@@ -567,8 +567,20 @@ def restore_from_history(root, trashed, to):
             write_bytes_atomic(out, r.stdout)
     return {'t': 'restored', 'rel': os.path.relpath(dst, root), 'trashed': trashed}
 
-PI_HOST = '100.65.188.9'
+PI_HOST = '100.65.188.9'  # used only when the csync agent cannot be asked
 PI_PORT = 8792
+
+def pi_host():
+    """Where the Pi is: the csync agent on this Mac knows, so ask it; fall back to the last known address."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8790/local/pi', timeout=1) as r:
+            ip = json.loads(r.read().decode('utf-8')).get('ip')
+            if ip:
+                return ip
+    except (OSError, ValueError):
+        pass
+    return PI_HOST
 
 def pi_token():
     """The Pi's mesh token from the owner's csync config, or None. It is read here and never leaves this process."""
@@ -603,7 +615,7 @@ def op_pi_show(root, rel):
     text = pi_screen_text(body) if body else title
     if not text:
         return {'t': 'pi', 'ok': False, 'message': 'This note has no words to show.'}
-    base = os.environ.get('BFB_PI_BASE') or f'http://{PI_HOST}:{PI_PORT}'
+    base = os.environ.get('BFB_PI_BASE') or f'http://{pi_host()}:{PI_PORT}'
     req = urllib.request.Request(base + '/v1/display/show', data=json.dumps({'title': title, 'text': text}).encode('utf-8'),
                                  headers={'Content-Type': 'application/json', 'X-Csync-Token': token}, method='POST')
     try:
