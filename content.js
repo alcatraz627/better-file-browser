@@ -4523,7 +4523,7 @@ ${text}
     return template.innerHTML;
   }
   function headingId(text, seen2) {
-    let id = text.trim().toLowerCase().replace(/[^a-z0-9À-ɏͰ-﷏]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+    let id = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-") || "section";
     const n = seen2.get(id) ?? 0;
     seen2.set(id, n + 1);
     if (n) id += "-" + n;

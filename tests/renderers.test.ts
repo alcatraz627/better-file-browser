@@ -326,6 +326,11 @@ describe('renderMarkdown', () => {
     expect(html).toContain('<h3 id="three">Three');
     expect(html).toContain('<h3 id="three-1">Three');
   });
+  it('gives numbered headings the id GitHub gives them, so GitHub-style links work', () => {
+    const html = plain(renderMarkdown('## 2.11 What must be confirmed\n\n## 1.1 TL;DR'));
+    expect(html).toContain('<h2 id="211-what-must-be-confirmed">');
+    expect(html).toContain('<h2 id="11-tldr">');
+  });
   it('renders front matter as a key and value block, task items as boxes, fences with a chip', () => {
     const html = renderMarkdown('---\ntitle: T\nn: 2\n---\n# H\n\n- [x] a\n- [ ] b\n\n```py\nx = 1\n```\n');
     expect(html).toContain('<dl class="fe-md-fm" data-fm-base=""><dt>title</dt><dd>T</dd><dt>n</dt><dd>2</dd></dl>');

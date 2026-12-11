@@ -690,9 +690,12 @@ function linkLocalPaths(html: string): string {
 }
 
 // Heading ids come from the text, deduplicated per document, so the file
-// page's table of contents and the hover anchors agree.
+// page's table of contents and the hover anchors agree. They follow GitHub's
+// rule (drop punctuation, spaces become hyphens), so a link written for GitHub,
+// such as #211-what-must-be-confirmed for "2.11 What must be confirmed",
+// works here too.
 export function headingId(text: string, seen: Map<string, number>): string {
-  let id = text.trim().toLowerCase().replace(/[^a-z0-9À-ɏͰ-﷏]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+  let id = text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section';
   const n = seen.get(id) ?? 0; seen.set(id, n + 1);
   if (n) id += '-' + n;
   return id;
