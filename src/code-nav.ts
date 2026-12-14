@@ -45,6 +45,8 @@ const KIND: Record<SymbolKind, [string, string]> = {
 const badge = (k: SymbolKind) => `<i class="fe-sym-k" data-k="${k}" title="${KIND[k][1]}">${KIND[k][0]}</i>`;
 const HOVER = 'bfb-sym-hover', USES = 'bfb-sym-uses';
 const MAX_USES = 80;
+/** Rows the symbol list draws; a generated file can hold a hundred thousand, and every one would slow each key while editing. */
+const MAX_LISTED = 1500;
 
 const disk: Files = {
   text: p => fetchFileText(fileHref(p)).catch(() => null),
@@ -227,7 +229,7 @@ export function mountCodeNav(p: CodeNavParts): CodeNav | null {
       hover = null; page.classList.remove('fe-sym-on');
       s = scan(src, p.ext);
       const list = listed();
-      toc.innerHTML = list.map(d => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? ' in' : ''}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ''}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join('');
+      toc.innerHTML = list.slice(0, MAX_LISTED).map(d => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? ' in' : ''}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ''}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join('') + (list.length > MAX_LISTED ? `<div class="fe-hint">${(list.length - MAX_LISTED).toLocaleString()} more</div>` : '');
       return list.length;
     },
     spy(toc) {

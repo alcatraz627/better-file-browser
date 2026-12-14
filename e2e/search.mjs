@@ -77,6 +77,10 @@ try {
   assert.equal(await b.$eval('#fe-find-cancel', el => el.hidden), true);
   await b.$eval('#fe-find-text', input => { input.value = '(a+)+$'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await b.$eval('#fe-find-run', button => button.click());
+  assert.match(await b.$eval('#fe-find-error', el => el.textContent), /freeze/, 'a repeat inside a repeat is refused before it runs');
+  // Slow in a way the guard does not know, so stopping it and its time limit still matter.
+  await b.$eval('#fe-find-text', input => { input.value = 'a*a*a*a*a*b'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await b.$eval('#fe-find-run', button => button.click());
   await new Promise(resolve => setTimeout(resolve, 200));
   const responsive = await Promise.race([
     b.evaluate(() => { document.getElementById('fe-find-cancel').click(); return true; }),

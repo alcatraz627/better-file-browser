@@ -28423,6 +28423,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   var HOVER = "bfb-sym-hover";
   var USES = "bfb-sym-uses";
   var MAX_USES = 80;
+  var MAX_LISTED = 1500;
   var disk = {
     text: (p) => fetchFileText(fileHref(p)).catch(() => null),
     list: async (d) => {
@@ -28632,7 +28633,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         page.classList.remove("fe-sym-on");
         s = scan2(src, p.ext);
         const list3 = listed2();
-        toc.innerHTML = list3.map((d) => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("");
+        toc.innerHTML = list3.slice(0, MAX_LISTED).map((d) => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("") + (list3.length > MAX_LISTED ? `<div class="fe-hint">${(list3.length - MAX_LISTED).toLocaleString()} more</div>` : "");
         return list3.length;
       },
       spy(toc) {
