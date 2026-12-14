@@ -3073,7 +3073,7 @@ ${text}
     { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true },
     { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true },
     { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true },
-    { id: "fp-toc", group: "File page", title: "Contents", keys: ["\u21E7O"], scope: "file", own: true },
+    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true },
     { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true },
     { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true },
     { id: "fp-copy", group: "File page", title: "Copy the file", keys: ["y"], scope: "file", own: true },
@@ -4434,9 +4434,12 @@ ${text}
     ts: "js",
     tsx: "js",
     jsx: "js",
+    mts: "js",
+    cts: "js",
     vue: "js",
     svelte: "js",
     py: "py",
+    pyi: "py",
     rb: "py",
     go: "go",
     rs: "rs",
@@ -4518,6 +4521,9 @@ ${text}
   function reEsc(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
+  var TICK_HOLE = (inner) => `\\$\\{(?:[^{}\`]|${inner}|\\{(?:[^{}\`]|${inner})*\\})*\\}`;
+  var TICK_IN = "`(?:\\\\[\\s\\S]|[^`\\\\])*`";
+  var TICK_BODY = `(?:\\\\[\\s\\S]|${TICK_HOLE("`(?:\\\\[\\s\\S]|" + TICK_HOLE(TICK_IN) + "|[^`\\\\])*`")}|[^\`\\\\])*(?:\`|$)`;
   function buildRules(lang) {
     const rules = [];
     if (lang.block) rules.push({ kind: "cmt", pattern: `${reEsc(lang.block[0])}[\\s\\S]*?(?:${reEsc(lang.block[1])}|(?![\\s\\S]))` });
@@ -4525,11 +4531,11 @@ ${text}
       const starters = lang.line.map(reEsc).join("|");
       rules.push({ kind: "cmt", pattern: `(?:${starters})[^\\n]*` });
     }
-    if (lang.regexLiterals) rules.push({ kind: "regex", pattern: String.raw`(?:(?<=^)|(?<=[=(,:;!&|?{}\n][ \t]{0,16})|(?<=\breturn[ \t]{1,16}))/(?:\\.|[^/\\\n])+/[dgimsuvy]*` });
+    if (lang.regexLiterals) rules.push({ kind: "regex", pattern: String.raw`(?:(?<=^)|(?<=[=(,:;!&|?{}\n][ \t]{0,16})|(?<==>[ \t]{0,16})|(?<=\breturn[ \t]{1,16}))/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[dgimsuvy]*` });
     rules.push(...lang.special ?? []);
     for (const p of lang.strRules ?? []) rules.push({ kind: "str", pattern: p });
     for (const q of lang.strings ?? []) {
-      const body = q === "`" && lang.tickML ? "(?:\\\\.|[^`\\\\])*(?:`|$)" : `(?:\\\\.|[^${reEsc(q)}\\\\\\n])*(?:${reEsc(q)}|\\n|$)`;
+      const body = q === "`" && lang.tickML ? TICK_BODY : `(?:\\\\.|[^${reEsc(q)}\\\\\\n])*(?:${reEsc(q)}|\\n|$)`;
       rules.push({ kind: "str", pattern: `${reEsc(q)}${body}` });
     }
     if (lang.vars) rules.push({ kind: "var", pattern: "\\$\\{[^}\\n]*\\}?|\\$[\\w@#?!*-]+" });
@@ -4610,6 +4616,17 @@ ${text}
     }
     out += esc(src.slice(last));
     return out;
+  }
+  function* codeTokens(src, ext2) {
+    const { re, kinds } = compile(buildRules(LANGS[EXT_LANG[ext2.toLowerCase()] ?? "plain"]));
+    for (let m = re.exec(src); m; m = re.exec(src)) {
+      const g = m.groups ?? {};
+      for (let i3 = 0; i3 < kinds.length; i3++) if (g[`g${i3}`] !== void 0) {
+        yield { kind: kinds[i3], at: m.index, text: m[0] };
+        break;
+      }
+      if (!m[0].length) re.lastIndex++;
+    }
   }
   var CODE_BLOCK = 200;
   function renderCode(src, ext2) {
@@ -5260,10 +5277,10 @@ ${text}
     if (v !== null && typeof v === "object") {
       const isArr = Array.isArray(v);
       const entries = isArr ? v.map((x2, i3) => [String(i3), x2]) : Object.entries(v);
-      const badge = isArr ? `[${entries.length}]` : `{${entries.length}}`;
+      const badge2 = isArr ? `[${entries.length}]` : `{${entries.length}}`;
       if (!entries.length) return `<div class="fe-jt-row">${keyHtml}<span class="fe-jt-badge">${isArr ? "[]" : "{}"}</span></div>`;
       const open2 = depth < 2 ? " open" : "";
-      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth + 1, budget)).join("")}</div></details>`;
+      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge2}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth + 1, budget)).join("")}</div></details>`;
     }
     return `<div class="fe-jt-row">${keyHtml}${jsonLeaf(v)}</div>`;
   }
@@ -6103,8 +6120,8 @@ ${body}
   }
 
   // src/line-diff.ts
-  function lineDiffHtml(disk, mine) {
-    const rows2 = lineDiff(disk, mine);
+  function lineDiffHtml(disk2, mine) {
+    const rows2 = lineDiff(disk2, mine);
     const keep = /* @__PURE__ */ new Set();
     let changed = 0;
     rows2.forEach((r, i3) => {
@@ -6127,8 +6144,8 @@ ${body}
     return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">\u2212 on disk</span><span data-k="new">+ yours</span>' : "The two copies have the same lines."}</div>${html}`;
   }
   var MAX_CELLS = 4e6;
-  function lineDiff(disk, mine) {
-    const a = disk.split("\n"), b = mine.split("\n");
+  function lineDiff(disk2, mine) {
+    const a = disk2.split("\n"), b = mine.split("\n");
     let head = 0;
     while (head < a.length && head < b.length && a[head] === b[head]) head++;
     let tail = 0;
@@ -21358,6 +21375,40 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-fe-row.err .fe-fe-ln,.fe-cl.err .fe-cl-n{color:var(--nc-red);font-weight:600}
 .fe-fe-row.warn .fe-fe-ln,.fe-cl.warn .fe-cl-n{color:var(--nc-orange);font-weight:600}
 .fe-fe-row.err .fe-fe-code,.fe-cl.err .fe-cl-t{text-decoration:underline wavy color-mix(in srgb,var(--nc-red) 70%,transparent);text-underline-offset:3px}
+.fe-cl.at{background:color-mix(in srgb,var(--gold) 13%,transparent)}
+.fe-cl.at .fe-cl-n{background:color-mix(in srgb,var(--gold) 13%,var(--card));color:var(--tx)}
+.fe-cl-n{cursor:pointer}
+.fe-cl-n:hover{color:var(--tx)}
+/* A name that can be looked up, under the pointer; and every use of the one being looked at. */
+#fe-page.fe-sym-on{cursor:pointer}
+::highlight(bfb-sym-hover){text-decoration:underline;text-decoration-color:var(--ac);text-underline-offset:3px}
+::highlight(bfb-sym-uses){background-color:color-mix(in srgb,var(--ac) 22%,transparent)}
+.fe-sym-k{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:var(--r-xs);font:600 10px/1 var(--mono);font-style:normal;color:var(--k,var(--mt));background:color-mix(in srgb,var(--k,var(--mt)) 16%,transparent)}
+.fe-sym-k:is([data-k="function"],[data-k="method"]){--k:var(--nc-purple)}
+.fe-sym-k:is([data-k="class"],[data-k="enum"]){--k:var(--nc-orange)}
+.fe-sym-k:is([data-k="interface"],[data-k="type"]){--k:var(--nc-blue)}
+.fe-sym-k:is([data-k="const"],[data-k="local"]){--k:var(--nc-teal)}
+#fe-toc a.fe-sym{display:flex;align-items:center;gap:var(--sp-3)}
+#fe-toc a.fe-sym>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--fs-sm)}
+#fe-toc a.fe-sym.in{padding-left:var(--sp-8)}
+.fe-sym-card{width:min(560px,calc(100vw - 24px));max-height:min(460px,64vh);display:flex;flex-direction:column;overflow:hidden}
+.fe-sym-head{display:flex;align-items:center;gap:var(--sp-3);flex:none;padding:var(--sp-3) var(--row-px)}
+.fe-sym-head b{font-family:var(--mono);color:var(--tx);overflow:hidden;text-overflow:ellipsis}
+.fe-sym-sub{color:var(--dm);font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-sym-card code{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre;font:var(--fs-sm)/1.5 var(--mono);color:var(--tx)}
+.fe-sym-defs{flex:none}
+.fe-sym-def{height:auto!important;padding-top:var(--sp-3)!important;padding-bottom:var(--sp-3)!important}
+.fe-sym-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.fe-sym-where{display:flex;align-items:center;gap:var(--sp-2);color:var(--mt);font-size:var(--fs-sm)}
+.fe-sym-where b{font-weight:500;color:var(--dm);margin-left:calc(-1 * var(--sp-2))}
+.fe-sym-where svg{width:12px;height:12px}
+.fe-sym-doc{color:var(--mt);font-size:var(--fs-sm);line-height:1.45;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.fe-sym-doc.alone{padding:0 var(--row-px) var(--sp-3)}
+.fe-sym-h{flex:none;margin-top:var(--sp-2);padding:var(--sp-3) var(--row-px) var(--sp-1);border-top:1px solid var(--pop-bd);color:var(--dm);font-size:var(--fs-xs)}
+.fe-sym-uses{flex:1;min-height:0;overflow-y:auto}
+.fe-sym-uses .row{min-height:24px}
+.fe-sym-n{flex:none;min-width:4ch;text-align:right;color:var(--dm);font:var(--fs-sm) var(--mono)}
+.fe-sym-uses [data-here] .fe-sym-n{color:var(--ac);font-weight:600}
 .fe-cl.flash{background:var(--on);transition:background var(--t-flash) var(--ease)}
 .fe-fe-diag.error{color:var(--nc-red)}
 .fe-fe-diag.warn{color:var(--nc-orange)}
@@ -24340,14 +24391,14 @@ and ${diags.length - 12} more` : "");
         diffBox.hidden = true;
         return;
       }
-      let disk;
+      let disk2;
       try {
-        disk = (await notes.fileRead(host.root, host.rel)).text;
+        disk2 = (await notes.fileRead(host.root, host.rel)).text;
       } catch (err) {
         host.status(errorText(err, "Reading the file on disk"));
         return;
       }
-      diffBox.innerHTML = lineDiffHtml(disk, tw.text());
+      diffBox.innerHTML = lineDiffHtml(disk2, tw.text());
       diffBox.hidden = false;
     };
     const external = async () => {
@@ -26225,6 +26276,843 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
   }
 
+  // src/symbols.ts
+  var JS = /* @__PURE__ */ new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"]);
+  var codeLang = (ext2) => JS.has(ext2) ? "js" : ext2 === "py" || ext2 === "pyi" ? "py" : null;
+  var NAME2 = "[A-Za-z_$][\\w$]*";
+  var JS_WORDS = new Set("const let var function return if else for while do switch case break continue new class extends super this typeof instanceof in of import export from default async await yield try catch finally throw delete void null undefined true false interface type enum implements private public protected readonly static namespace declare as is keyof never unknown any string number boolean object symbol get set satisfies infer abstract override".split(" "));
+  var JS_FIRM = new Set("const let var function return if else for while do switch case break continue new class extends super this typeof instanceof in import export default await yield try catch finally throw delete void null undefined true false constructor".split(" "));
+  var PY_WORDS = new Set("def class return if elif else for while break continue pass import from as with lambda try except finally raise yield global nonlocal assert del in is not and or None True False async await self cls print".split(" "));
+  var isReserved = (w, lang) => (lang === "js" ? JS_WORDS : PY_WORDS).has(w);
+  function blank(src, ext2) {
+    const words5 = [];
+    let code = "", last = 0;
+    const gap = (s) => s.replace(/[^\n]/g, " ");
+    for (const t of codeTokens(src, ext2)) {
+      code += src.slice(last, t.at);
+      last = t.at + t.text.length;
+      if (t.kind === "cmt" || t.kind === "str" || t.kind === "regex") {
+        code += gap(t.text);
+        if (t.text[0] === "`") for (const h of holes(t.text)) for (const w of blank(h.code, ext2).words) words5.push({ name: w.name, at: t.at + h.at + w.at });
+      } else {
+        code += t.text;
+        if (t.kind === "word") words5.push({ name: t.text, at: t.at });
+        else if (t.kind === "deco") words5.push({ name: t.text.slice(1).split(".")[0], at: t.at + 1 });
+      }
+    }
+    return { code: code + src.slice(last), words: words5 };
+  }
+  function holes(text) {
+    const out = [];
+    for (let i3 = text.indexOf("${"); i3 >= 0; i3 = text.indexOf("${", i3)) {
+      const at = i3 + 2;
+      let depth = 1, k = at;
+      for (; k < text.length && depth; k++) {
+        if (text[k] === "{") depth++;
+        else if (text[k] === "}") depth--;
+      }
+      out.push({ code: text.slice(at, k - 1), at });
+      i3 = k;
+    }
+    return out;
+  }
+  var lineFinder = (src) => {
+    const starts = [0];
+    for (let i3 = src.indexOf("\n"); i3 >= 0; i3 = src.indexOf("\n", i3 + 1)) starts.push(i3 + 1);
+    return (at) => {
+      let lo = 0, hi = starts.length - 1;
+      while (lo < hi) {
+        const mid = lo + hi + 1 >> 1;
+        if (starts[mid] <= at) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo + 1;
+    };
+  };
+  function bound2(code, from, to) {
+    const out = [];
+    let depth = 0, start = from;
+    const part = (s, e) => {
+      const text = code.slice(s, e);
+      const open2 = /^\s*(?:(?:public|private|protected|readonly|override)\s+)*(\.\.\.)?\s*([{[])/.exec(text);
+      if (open2) {
+        const at = s + open2[0].length;
+        let d = 1, i3 = at;
+        for (; i3 < e && d; i3++) {
+          if ("{[(".includes(code[i3])) d++;
+          else if ("}])".includes(code[i3])) d--;
+        }
+        for (const b of bound2(code, at, i3 - 1)) out.push(b);
+        return;
+      }
+      const renamed = pattern ? /^\s*[\w$]+\s*:\s*([\s\S]*)$/.exec(text) : null;
+      if (renamed) {
+        part(e - renamed[1].length, e);
+        return;
+      }
+      const m = new RegExp(`^\\s*(?:(?:public|private|protected|readonly|override)\\s+)*(?:\\.\\.\\.|\\*{1,2})?\\s*(${NAME2})`).exec(text);
+      if (m) out.push({ name: m[1], at: s + m[0].length - m[1].length });
+    };
+    const pattern = from > 0 && /[{[]/.test(code[from - 1]);
+    for (let i3 = from; i3 < to; i3++) {
+      const c = code[i3];
+      if ("([{<".includes(c)) depth++;
+      else if (")]}".includes(c) || c === ">" && code[i3 - 1] !== "=") depth = Math.max(0, depth - 1);
+      else if (c === "," && !depth) {
+        part(start, i3);
+        start = i3 + 1;
+      }
+    }
+    if (code.slice(start, to).trim()) part(start, to);
+    return out;
+  }
+  function scanJs(src, ext2) {
+    const { code, words: words5 } = blank(src, ext2);
+    const lineAt = lineFinder(src);
+    const pairs2 = [];
+    const closeOf = /* @__PURE__ */ new Map();
+    const stack2 = [];
+    for (let i3 = 0; i3 < code.length; i3++) {
+      const c = code[i3];
+      if (c === "{" || c === "(" || c === "[") stack2.push(i3);
+      else if ((c === "}" || c === ")" || c === "]") && stack2.length) {
+        const o = stack2.pop();
+        pairs2.push({ open: o, close: i3, ch: code[o] });
+        closeOf.set(o, i3);
+      }
+    }
+    for (const o of stack2) {
+      pairs2.push({ open: o, close: code.length, ch: code[o] });
+      closeOf.set(o, code.length);
+    }
+    const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
+    const blockOf = (at) => {
+      let best = null;
+      for (const b of blocks) {
+        if (b.open >= at) break;
+        if (b.close > at) best = b;
+      }
+      return best;
+    };
+    const defs = [];
+    const seen2 = /* @__PURE__ */ new Set();
+    const add = (name2, kind, at, o = {}) => {
+      if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at}`)) return;
+      seen2.add(`${at}`);
+      const b = o.from === void 0 ? blockOf(at) : null;
+      defs.push({ name: name2, kind, at, line: lineAt(at), from: b?.open ?? 0, to: b?.close ?? src.length, top: !b, ...o });
+    };
+    const each = (re, fn) => {
+      for (const m of code.matchAll(new RegExp(re, "g"))) fn(m, m.index);
+    };
+    const tail = (m, at, g) => at + m[0].lastIndexOf(g);
+    each(`\\bfunction\\s*\\*?\\s*(${NAME2})`, (m, at) => add(m[1], "function", tail(m, at, m[1])));
+    const bodies = [];
+    each(`(?<![.\\w$])(class|interface|enum|namespace)\\s+(${NAME2})(?=[\\s<{])`, (m, at) => {
+      const name2 = tail(m, at, m[2]);
+      add(m[2], m[1] === "namespace" ? "class" : m[1], name2);
+      const open2 = code.indexOf("{", name2);
+      if (open2 >= 0 && m[1] !== "namespace") bodies.push({ name: m[2], open: open2, close: closeOf.get(open2) ?? code.length, type: m[1] !== "class" });
+    });
+    each(`(?<![.\\w$])type\\s+(${NAME2})\\s*(?:<[^=;]*>)?\\s*=`, (m, at) => {
+      add(m[1], "type", at + m[0].indexOf(m[1], 4));
+      const open2 = /^\s*\{/.exec(code.slice(at + m[0].length));
+      if (open2) {
+        const o = at + m[0].length + open2[0].length - 1;
+        bodies.push({ name: m[1], open: o, close: closeOf.get(o) ?? code.length, type: true });
+      }
+    });
+    each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at) => {
+      if (m[2]) {
+        const open2 = at + m[0].length - 1;
+        for (const b of bound2(code, open2 + 1, closeOf.get(open2) ?? open2)) add(b.name, blockOf(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
+        return;
+      }
+      const name2 = tail(m, at, m[1]), rest = code.slice(name2 + m[1].length, name2 + m[1].length + 400);
+      const fn = /^\s*(?::[^=]*(?:=>[^=]*)?)?=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>|(?:<[^>]*>\s*)?\()/.test(rest);
+      const arrow = fn && isArrow(name2 + m[1].length);
+      add(m[1], arrow ? "function" : blockOf(at) ? "local" : "const", name2);
+      for (let i3 = name2 + m[1].length; i3 < code.length && code[i3] !== ";" && code[i3] !== "\n"; i3++) {
+        if (closeOf.has(i3)) {
+          i3 = closeOf.get(i3);
+          continue;
+        }
+        const more = code[i3] === "," ? new RegExp(`^,\\s*(${NAME2})\\s*(?=[=,:;\\n]|$)`).exec(code.slice(i3, i3 + 120)) : null;
+        if (more) add(more[1], blockOf(at) ? "local" : "const", i3 + more[0].indexOf(more[1]));
+      }
+    });
+    function scopeAround(at) {
+      const b = blockOf(at);
+      return { from: b?.open ?? 0, to: b?.close ?? src.length, top: !b };
+    }
+    function isArrow(at) {
+      const eq = code.indexOf("=", at), open2 = code.indexOf("(", eq);
+      const text = code.slice(eq, eq + 120);
+      if (/^=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>)/.test(text)) return true;
+      const close = closeOf.get(open2);
+      return close !== void 0 && /^\)\s*(?::[^=;]+)?=>/.test(code.slice(close, close + 200));
+    }
+    for (const b of bodies) {
+      const inside = code.slice(b.open + 1, b.close);
+      for (const m of inside.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
+        const at = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
+        const own2 = blockOf(at);
+        if (own2?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at && p.close > at && p.open > b.open)) continue;
+        add(m[1], m[3] === "(" ? "method" : "field", at, { from: 0, to: src.length, top: false, owner: b.name });
+      }
+    }
+    function bodyAfter(i3) {
+      const skip = () => {
+        while (/\s/.test(code[i3] ?? "")) i3++;
+      };
+      skip();
+      if (code[i3] === ":") {
+        let last = ":";
+        for (i3++; i3 < code.length; i3++) {
+          const c = code[i3];
+          if (/\s/.test(c)) continue;
+          if (c === ";" || c === ")" || c === "]" || c === "}") return -1;
+          if (c === "=" && code[i3 + 1] === ">") break;
+          if (c === "=") return -1;
+          if (c === "{" && !/[:|&<,([]/.test(last)) break;
+          if ((c === "{" || c === "(" || c === "[") && closeOf.has(i3)) {
+            i3 = closeOf.get(i3);
+            last = "x";
+            continue;
+          }
+          last = c;
+        }
+      }
+      return code[i3] === "{" ? i3 + 1 : code[i3] === "=" && code[i3 + 1] === ">" ? i3 + 2 : -1;
+    }
+    each(`(?<![.\\w$])(?:function\\s*\\*?|class|interface|type)\\s+${NAME2}\\s*<`, (m, at) => {
+      const open2 = at + m[0].length;
+      let d = 1, i3 = open2;
+      for (; i3 < code.length && d; i3++) {
+        if (code[i3] === "<") d++;
+        else if (code[i3] === ">" && code[i3 - 1] !== "=") d--;
+      }
+      const brace = code.indexOf("{", i3), semi = code.indexOf(";", i3);
+      const to = brace >= 0 && (semi < 0 || brace < semi) ? closeOf.get(brace) ?? src.length : semi >= 0 ? semi : src.length;
+      for (const b of bound2(code, open2, i3 - 1)) add(b.name, "type", b.at, { from: at, to, top: false });
+    });
+    for (const p of pairs2) {
+      if (p.ch !== "(") continue;
+      const before = code.slice(Math.max(0, p.open - 24), p.open);
+      if (/\b(?:if|for|while|switch|with)\s*$/.test(before)) continue;
+      const at = bodyAfter(p.close + 1);
+      if (at < 0) continue;
+      let end;
+      if (code[at - 1] === "{") end = closeOf.get(at - 1) ?? src.length;
+      else {
+        const o = /^\s*\{/.exec(code.slice(at));
+        end = o ? closeOf.get(at + o[0].length - 1) ?? src.length : pairs2.filter((x2) => x2.open < p.open && x2.close > p.close).sort((x2, y) => y.open - x2.open)[0]?.close ?? src.length;
+      }
+      const params = bound2(code, p.open + 1, p.close);
+      for (const b of params) add(b.name, "param", b.at, { from: p.open, to: end, top: false });
+    }
+    each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at) => {
+      const nl = blockOf(at)?.close ?? src.length;
+      add(m[1], "param", at, { from: at, to: nl, top: false });
+    });
+    const imports = [], reexports = [], exportedAs = {};
+    const quoted = (at) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at, at + 300))?.[2];
+    const list3 = (text, at, fn) => {
+      for (const m of text.matchAll(new RegExp(`(?:\\btype\\s+)?(${NAME2})(?:\\s*(?:as|:)\\s*(${NAME2}))?`, "g"))) {
+        const name2 = m[2] ?? m[1];
+        fn(m[1], name2, at + m.index + m[0].lastIndexOf(name2));
+      }
+    };
+    each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at) => {
+      const module = quoted(at + m[0].length);
+      if (!module) return;
+      const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put("default", m[1], at + m[0].indexOf(m[1], 7));
+      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put);
+      if (m[3]) put("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
+    });
+    each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at) => {
+      const module = quoted(at + m[0].length);
+      if (!module) return;
+      const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put("*", m[1], at + m[0].indexOf(m[1], 4));
+      else list3(m[2], at + m[0].indexOf("{") + 1, put);
+    });
+    each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at) => {
+      const module = m[3] ? quoted(at + m[0].length) : void 0;
+      if (m[1] === void 0) {
+        if (module) reexports.push({ name: m[2] ?? "*", orig: "*", module });
+        return;
+      }
+      list3(m[1], 0, (orig, name2) => {
+        if (module) reexports.push({ name: name2, orig, module });
+        else exportedAs[name2] = orig;
+      });
+    });
+    each(`(?<![.\\w$])export\\s+default\\s+(?:(?:async\\s+)?function\\s*\\*?\\s*|(?:abstract\\s+)?class\\s+)?(${NAME2})`, (m) => {
+      if (!JS_WORDS.has(m[1])) exportedAs.default = m[1];
+    });
+    each(`(?<![.\\w$])export\\s*=\\s*(${NAME2})`, (m) => {
+      exportedAs.default = m[1];
+    });
+    const importAt = new Set(imports.map((i3) => i3.at));
+    return { defs: defs.filter((d) => !importAt.has(d.at)).sort((a, b) => a.at - b.at), imports, reexports, exportedAs, words: words5.sort((a, b) => a.at - b.at).map((w) => ({ ...w, line: lineAt(w.at) })) };
+  }
+  function scanPy(src, ext2) {
+    const { code, words: words5 } = blank(src, ext2);
+    const lineAt = lineFinder(src);
+    const defs = [];
+    const lines = code.split("\n");
+    const starts = [];
+    let pos = 0;
+    for (const l of lines) {
+      starts.push(pos);
+      pos += l.length + 1;
+    }
+    const indent = (l) => /^[ \t]*/.exec(l)[0].replace(/\t/g, "    ").length;
+    const open2 = [];
+    const endOf = (i3, ind) => {
+      for (let k = i3 + 1; k < lines.length; k++) if (lines[k].trim() && indent(lines[k]) <= ind && !/^\s*[)\]}]/.test(lines[k])) return starts[k];
+      return src.length;
+    };
+    const known = /* @__PURE__ */ new Map();
+    const add = (name2, kind, at, o = {}) => {
+      if (PY_WORDS.has(name2)) return;
+      const b = open2[open2.length - 1];
+      defs.push({ name: name2, kind, at, line: lineAt(at), from: b && b.kind === "def" ? b.at : 0, to: b && b.kind === "def" ? endOf(b.i, b.indent) : src.length, top: !b, ...b?.kind === "class" ? { owner: b.name } : {}, ...o });
+    };
+    let depth = 0;
+    lines.forEach((l, i3) => {
+      const cont = depth > 0;
+      for (const c of l) {
+        if ("([{".includes(c)) depth++;
+        else if (")]}".includes(c)) depth = Math.max(0, depth - 1);
+      }
+      if (cont || !l.trim()) return;
+      const ind = indent(l);
+      while (open2.length && open2[open2.length - 1].indent >= ind) open2.pop();
+      const b = open2[open2.length - 1];
+      const d = /^(\s*(?:async\s+)?(def|class)\s+)([A-Za-z_]\w*)/.exec(l);
+      if (d) {
+        const at = starts[i3] + d[1].length;
+        add(d[3], d[2] === "class" ? "class" : b?.kind === "class" ? "method" : "function", at);
+        open2.push({ indent: ind, at, kind: d[2], name: d[3], i: i3 });
+        if (d[2] === "def") {
+          const p = code.indexOf("(", at);
+          let e = p, n = 0;
+          for (; e < code.length; e++) {
+            if ("([{".includes(code[e])) n++;
+            else if (")]}".includes(code[e]) && !--n) break;
+          }
+          for (const x2 of bound2(code, p + 1, e)) add(x2.name, "param", x2.at, { owner: void 0 });
+        }
+        return;
+      }
+      const scope = b?.kind === "def" ? `${b.at}` : b?.name ?? "";
+      const once = (name2, at, kind2) => {
+        const had = known.get(scope) ?? /* @__PURE__ */ new Set();
+        if (had.has(name2)) return;
+        had.add(name2);
+        known.set(scope, had);
+        add(name2, kind2, at);
+      };
+      const kind = b?.kind === "class" ? "field" : b ? "local" : "const";
+      const as = /^(\s*)([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?::[^=]+)?=(?!=)/.exec(l) ?? /^(\s*)([A-Za-z_]\w*)\s*:\s*[^=]+$/.exec(b?.kind === "class" ? l : "");
+      if (as) for (const m of as[2].matchAll(/[A-Za-z_]\w*/g)) once(m[0], starts[i3] + as[1].length + m.index, kind);
+      const loop = /^(\s*(?:async\s+)?for\s+)([\w\s,()]+?)\s+in\b/.exec(l);
+      if (loop) for (const m of loop[2].matchAll(/[A-Za-z_]\w*/g)) once(m[0], starts[i3] + loop[1].length + m.index, "local");
+      for (const m of l.matchAll(/\bas\s+([A-Za-z_]\w*)/g)) if (!/^\s*(?:from|import)\b/.test(l)) once(m[1], starts[i3] + m.index + m[0].length - m[1].length, "local");
+      const own2 = /^\s*self\.([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)/.exec(l);
+      const cls = own2 && [...open2].reverse().find((o) => o.kind === "class");
+      if (own2 && cls && !defs.some((x2) => x2.owner === cls.name && x2.name === own2[1])) defs.push({ name: own2[1], kind: "field", at: starts[i3] + l.indexOf(own2[1], l.indexOf("self.") + 5), line: i3 + 1, from: 0, to: src.length, owner: cls.name, top: false });
+    });
+    const brackets = [], up = [];
+    for (let i3 = 0; i3 < code.length; i3++) {
+      if ("([{".includes(code[i3])) up.push(i3);
+      else if (")]}".includes(code[i3]) && up.length) brackets.push([up.pop(), i3]);
+    }
+    const around = (at) => brackets.filter(([o, c]) => o < at && c > at).sort((a, b) => b[0] - a[0])[0];
+    const inner = (name2, at, kind, from) => {
+      if (PY_WORDS.has(name2)) return;
+      const b = around(from), nl = code.indexOf("\n", at);
+      defs.push({ name: name2, kind, at, line: lineAt(at), from: b ? b[0] : from, to: b ? b[1] : nl < 0 ? src.length : nl, top: false });
+    };
+    for (const m of code.matchAll(/\blambda\b([^:\n]*):/g)) for (const b of bound2(code, m.index + 6, m.index + 6 + m[1].length)) inner(b.name, b.at, "param", m.index);
+    for (const m of code.matchAll(/\bfor\s+([\w\s,()*]+?)\s+in\b/g)) if (around(m.index)) for (const x2 of m[1].matchAll(/[A-Za-z_]\w*/g)) inner(x2[0], m.index + m[0].indexOf(m[1], 3) + x2.index, "local", m.index);
+    const imports = [];
+    for (const m of code.matchAll(/^[ \t]*from[ \t]+([.\w]+)[ \t]+import[ \t]+(?:\(([^)]*)\)|([^\n]*))/gm)) {
+      const text = m[2] ?? m[3] ?? "", at = m.index + m[0].length - text.length - (m[2] !== void 0 ? 1 : 0);
+      for (const x2 of text.matchAll(/([A-Za-z_]\w*|\*)(?:\s+as\s+([A-Za-z_]\w*))?/g)) {
+        const name2 = x2[2] ?? x2[1], p = at + x2.index + x2[0].lastIndexOf(name2);
+        imports.push({ name: name2, orig: x2[1], module: m[1], at: p, line: lineAt(p) });
+      }
+    }
+    for (const m of code.matchAll(/^[ \t]*import[ \t]+([^\n]+)/gm)) {
+      const at = m.index + m[0].length - m[1].length;
+      for (const x2 of m[1].matchAll(/([A-Za-z_][\w.]*)(?:\s+as\s+([A-Za-z_]\w*))?/g)) {
+        const name2 = x2[2] ?? x2[1].split(".")[0], p = at + x2.index + (x2[2] ? x2[0].lastIndexOf(x2[2]) : 0);
+        imports.push({ name: name2, orig: "*", module: x2[2] ? x2[1] : x2[1].split(".")[0], at: p, line: lineAt(p) });
+      }
+    }
+    const reexports = imports.filter((i3) => i3.orig !== "*" || i3.name === "*").map((i3) => ({ name: i3.name, orig: i3.orig, module: i3.module }));
+    return { defs: defs.sort((a, b) => a.at - b.at), imports, reexports, exportedAs: {}, words: words5.map((w) => ({ ...w, line: lineAt(w.at) })) };
+  }
+  function scan2(src, ext2) {
+    const lang = codeLang(ext2);
+    return lang === "js" ? scanJs(src, ext2) : lang === "py" ? scanPy(src, ext2) : null;
+  }
+  function defsFor(s, name2, at, member) {
+    const all = s.defs.filter((d) => d.name === name2);
+    const here = all.find((d) => d.at === at);
+    if (here) return [here];
+    const members = all.filter((d) => d.owner);
+    if (member) return members;
+    const inScope = all.filter((d) => !d.owner && d.from <= at && at <= d.to);
+    if (!inScope.length) return [];
+    const tight = Math.min(...inScope.map((d) => d.to - d.from));
+    return inScope.filter((d) => d.to - d.from === tight).slice(0, 4);
+  }
+  function docFor(src, d, ext2) {
+    const lines = src.split("\n");
+    const tidy = (t) => t.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+|#+|"""|''')\s?/gm, "").replace(/\*\/\s*$|"""\s*$|'''\s*$/g, "").trim().split("\n").slice(0, 4).join("\n");
+    if (codeLang(ext2) === "py") {
+      for (let i4 = d.line; i4 < Math.min(lines.length, d.line + 12); i4++) {
+        const m = /^\s*[rbfuRBFU]*("""|''')/.exec(lines[i4]);
+        if (m) {
+          const from = lines.slice(i4).join("\n");
+          const q = m[1], end2 = from.indexOf(q, from.indexOf(q) + 3);
+          return tidy(from.slice(0, end2 < 0 ? 400 : end2));
+        }
+        if (lines[i4].trim() && /:\s*(#.*)?$/.test(lines[i4 - 1] ?? "")) break;
+      }
+    }
+    let i3 = d.line - 2;
+    while (i3 >= 0 && /^\s*@/.test(lines[i3])) i3--;
+    const end = i3;
+    if (i3 < 0) return "";
+    if (/\*\/\s*$/.test(lines[i3])) {
+      while (i3 > 0 && !/\/\*/.test(lines[i3])) i3--;
+      return tidy(lines.slice(i3, end + 1).join("\n"));
+    }
+    while (i3 >= 0 && /^\s*(?:\/\/|#(?!!))/.test(lines[i3])) i3--;
+    return end > i3 ? tidy(lines.slice(i3 + 1, end + 1).join("\n")) : "";
+  }
+
+  // src/module-paths.ts
+  var dirOf2 = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+  function join(dir, rel) {
+    const out = [];
+    for (const part of (rel.startsWith("/") ? rel : dir + "/" + rel).split("/")) {
+      if (part === "..") out.pop();
+      else if (part && part !== ".") out.push(part);
+    }
+    return "/" + out.join("/");
+  }
+  var ups = (from) => {
+    const out = [];
+    for (let d = dirOf2(from); ; d = dirOf2(d.slice(0, -1))) {
+      out.push(d);
+      if (d === "/" || d === "") return out;
+    }
+  };
+  var JS_ENDS = [".ts", ".tsx", ".d.ts", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".json"];
+  function readJsonc(text) {
+    const bare = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
+    try {
+      const v = JSON.parse(bare);
+      return v && typeof v === "object" ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function modulePaths(files) {
+    const folders = /* @__PURE__ */ new Map();
+    const names = (dir) => {
+      const key = dir.replace(/\/?$/, "/");
+      if (!folders.has(key)) folders.set(key, files.list(key).then((l) => l && new Set(l)));
+      return folders.get(key);
+    };
+    const isFile = async (p) => !!(await names(dirOf2(p)))?.has(p.slice(p.lastIndexOf("/") + 1));
+    const isDir = async (p) => {
+      const q = p.replace(/\/$/, "");
+      return !!(await names(dirOf2(q)))?.has(q.slice(q.lastIndexOf("/") + 1) + "/");
+    };
+    const first = async (paths) => {
+      for (const p of paths) if (await isFile(p)) return p;
+      return null;
+    };
+    async function jsFile(p) {
+      const swapped = /\.(m|c)?jsx?$/.test(p) ? [p.replace(/\.(m|c)?js(x?)$/, ".$1ts$2"), p.replace(/\.(m|c)?jsx?$/, ".d.$1ts")] : [];
+      return await first([...swapped, .../\.\w+$/.test(p) ? [p] : [], ...JS_ENDS.map((e) => p + e)]) ?? (await isDir(p) ? first(JS_ENDS.slice(0, 9).map((e) => `${p}/index${e}`)) : null);
+    }
+    async function aliased(from, spec) {
+      for (const d of ups(from)) {
+        const own2 = await names(d);
+        const cfg = ["tsconfig.json", "jsconfig.json"].find((n) => own2?.has(n));
+        if (!cfg) continue;
+        let path = d + cfg;
+        for (let hop = 0; hop < 3 && path; hop++) {
+          const json2 = readJsonc(await files.text(path) ?? "");
+          const o = json2?.compilerOptions;
+          const base3 = join(dirOf2(path), o?.baseUrl ?? ".");
+          for (const [key, to] of Object.entries(o?.paths ?? {})) {
+            const [head, tail = ""] = key.split("*");
+            const fits = key.includes("*") ? spec.startsWith(head) && spec.endsWith(tail) && spec.length >= key.length - 1 : spec === key;
+            if (!fits) continue;
+            const rest = key.includes("*") ? spec.slice(head.length, spec.length - tail.length) : "";
+            for (const t of to) {
+              const hit = await jsFile(join(base3, t.replace("*", rest)));
+              if (hit) return hit;
+            }
+          }
+          if (o?.baseUrl) {
+            const hit = await jsFile(join(base3, spec));
+            if (hit) return hit;
+          }
+          const up = json2?.extends;
+          path = typeof up === "string" && up.startsWith(".") ? join(dirOf2(path), /\.json$/.test(up) ? up : up + ".json") : "";
+        }
+        return null;
+      }
+      return null;
+    }
+    function exported(exp, sub) {
+      const flat = (v) => typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(flat) : v && typeof v === "object" ? ["types", "import", "module", "default", "require", "node"].flatMap((k) => flat(v[k])) : [];
+      if (!exp || typeof exp !== "object") return sub === "." ? flat(exp) : [];
+      const map2 = exp;
+      if (!Object.keys(map2).some((k) => k.startsWith("."))) return sub === "." ? flat(map2) : [];
+      if (map2[sub]) return flat(map2[sub]);
+      for (const [k, v] of Object.entries(map2)) {
+        const [head, tail] = k.split("*");
+        if (tail !== void 0 && sub.startsWith(head) && sub.endsWith(tail)) return flat(v).map((x2) => x2.replace("*", sub.slice(head.length, sub.length - tail.length)));
+      }
+      return [];
+    }
+    async function packaged(from, spec) {
+      const bare = spec.replace(/^node:/, "");
+      const parts2 = bare.split("/"), pkg = parts2.splice(0, bare.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
+      for (const d of ups(from)) {
+        if (!(await names(d))?.has("node_modules/")) continue;
+        const at = `${d}node_modules/${pkg}`;
+        if (!spec.startsWith("node:") && await isDir(at)) {
+          const json2 = readJsonc(await files.text(`${at}/package.json`) ?? "");
+          const tries = [...!sub ? [json2?.types, json2?.typings].filter((x2) => !!x2) : [], ...exported(json2?.exports, sub ? "./" + sub : "."), ...sub ? [sub] : [json2?.module, json2?.main, "index"].filter((x2) => !!x2)];
+          const hits = [];
+          for (const t of tries) {
+            const hit = await jsFile(join(at, t));
+            if (hit) hits.push(hit);
+          }
+          const typed = hits.find((h) => /\.[mc]?tsx?$/.test(h));
+          if (typed) return typed;
+          const types2 = await jsFile(`${d}node_modules/@types/${pkg.replace(/^@(.+)\/(.+)$/, "$1__$2")}/${sub || "index"}`);
+          return types2 ?? hits[0] ?? null;
+        }
+        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare}`);
+        if (types) return types;
+      }
+      return null;
+    }
+    async function pyFile(from, module) {
+      const dots = /^\.*/.exec(module)[0].length, rest = module.slice(dots).split(".").filter(Boolean).join("/");
+      const at = async (root2) => first(rest ? [`${join(root2, rest)}.py`, `${join(root2, rest)}/__init__.py`, `${join(root2, rest)}.pyi`, `${join(root2, rest)}/__init__.pyi`] : [join(root2, "__init__.py")]);
+      if (dots) return at(join(dirOf2(from), "../".repeat(dots - 1)));
+      for (const d of ups(from)) {
+        const hit = await at(d) ?? (await isDir(`${d}src`) ? await at(`${d}src`) : null);
+        if (hit) return hit;
+        for (const v of [".venv", "venv", "env"]) {
+          if (!await isDir(`${d}${v}`)) continue;
+          for (const py of await names(`${d}${v}/lib`) ?? []) if (py.startsWith("python")) {
+            const site = await at(`${d}${v}/lib/${py}site-packages`);
+            if (site) return site;
+          }
+        }
+        if ((await names(d))?.has(".git/")) return null;
+      }
+      return null;
+    }
+    async function resolve(from, module) {
+      if (codeLang(from.split(".").pop()) === "py") return pyFile(from, module);
+      if (/^\.{0,2}\//.test(module) || module === "." || module === "..") return jsFile(join(dirOf2(from), module));
+      return await aliased(from, module) ?? packaged(from, module);
+    }
+    async function find(from, module, orig, hops = 5, been = /* @__PURE__ */ new Set()) {
+      const path = await resolve(from, module);
+      if (!path || been.has(path + orig)) return null;
+      been.add(path + orig);
+      const text = await files.text(path);
+      if (text === null) return null;
+      const s = scan2(text, path.split(".").pop());
+      if (!s || orig === "*") return { path, def: null, text };
+      const name2 = s.exportedAs[orig] ?? orig;
+      const def = s.defs.find((d) => d.name === name2 && d.top) ?? s.defs.find((d) => d.name === name2 && !d.owner && d.kind !== "param" && d.kind !== "local");
+      if (def) return { path, def, text };
+      if (hops > 0) {
+        const passed = s.reexports.filter((r) => r.name === orig && r.name !== "*").map((r) => ({ module: r.module, orig: r.orig }));
+        const imported = s.imports.filter((i3) => i3.name === name2).map((i3) => ({ module: i3.module, orig: i3.orig }));
+        const stars = s.reexports.filter((r) => r.name === "*").map((r) => ({ module: r.module, orig }));
+        for (const next of [...passed, ...imported, ...orig === "default" ? [] : stars]) {
+          const hit = await find(path, next.module, next.orig, hops - 1, been);
+          if (hit?.def || hit && next.orig === "*") return hit;
+        }
+      }
+      if (codeLang(path.split(".").pop()) === "py" && /__init__\.pyi?$/.test(path)) {
+        const own2 = await first([`${dirOf2(path)}${orig}.py`, `${dirOf2(path)}${orig}/__init__.py`]);
+        if (own2) return { path: own2, def: null, text: await files.text(own2) ?? "" };
+      }
+      return { path, def: null, text };
+    }
+    return { resolve, find };
+  }
+
+  // src/code-nav.ts
+  var lineHash = (path, line2) => pageHref(fileHref(path)).includes("#view=") ? `&L=${line2}` : `#L${line2}`;
+  function lineFrom(hash) {
+    const m = /(?:^#L|&L=)(\d+)(?:-L?(\d+))?$/.exec(hash);
+    return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null;
+  }
+  var KIND = {
+    function: ["f", "Function"],
+    class: ["C", "Class"],
+    interface: ["I", "Interface"],
+    type: ["T", "Type"],
+    enum: ["E", "Enum"],
+    const: ["c", "Constant"],
+    method: ["m", "Method"],
+    field: ["p", "Field"],
+    param: ["a", "Parameter"],
+    local: ["v", "Variable"]
+  };
+  var badge = (k) => `<i class="fe-sym-k" data-k="${k}" title="${KIND[k][1]}">${KIND[k][0]}</i>`;
+  var HOVER = "bfb-sym-hover";
+  var USES = "bfb-sym-uses";
+  var MAX_USES = 80;
+  var disk = {
+    text: (p) => fetchFileText(fileHref(p)).catch(() => null),
+    list: async (d) => {
+      const url = fileHref(d);
+      try {
+        return parseListing(await fetchFileText(url), url).filter((e) => !e.isParent).map((e) => e.name + (e.isDir ? "/" : ""));
+      } catch {
+        return null;
+      }
+    }
+  };
+  function mountCodeNav(p) {
+    const lang = codeLang(p.ext);
+    if (!lang) return null;
+    const { page } = p;
+    let s = null;
+    let src = "", lines = [], starts = [];
+    let modules = null;
+    const highlights = typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
+    const lineEl = (n) => page.querySelector(`.fe-cl-blk:nth-of-type(${Math.ceil(n / 200)}) > .fe-cl:nth-child(${(n - 1) % 200 + 1})`);
+    const isMember = (at) => src[at - 1] === "." && src[at - 2] !== ".";
+    function meaning(w) {
+      if (!s) return null;
+      const member = isMember(w.at);
+      if (member) {
+        const before = s.words.find((x2) => x2.at + x2.name.length === w.at - 1 - (src[w.at - 2] === "?" ? 1 : 0));
+        const ns = before && !isMember(before.at) ? s.imports.find((i3) => i3.name === before.name && i3.orig === "*") : void 0;
+        if (ns) return { defs: [], from: ns, orig: w.name };
+      }
+      const defs = defsFor(s, w.name, w.at, member);
+      if (defs.length) return { defs, from: null, orig: "" };
+      const from = member || isReserved(w.name, lang) ? void 0 : s.imports.find((i3) => i3.name === w.name);
+      return from ? { defs: [], from, orig: from.orig } : null;
+    }
+    const usesOf = (w, m) => s.words.filter((x2) => {
+      if (x2.name !== w.name) return false;
+      if (x2.at === w.at) return true;
+      const other = meaning(x2);
+      return m.from ? other?.from === m.from : !!other && other.defs.some((d) => m.defs.some((e) => e.at === d.at));
+    });
+    function wordAt(x2, y) {
+      const doc = document;
+      const c = doc.caretPositionFromPoint?.(x2, y) ?? ((r2) => r2 && { offsetNode: r2.startContainer, offset: r2.startOffset })(document.caretRangeFromPoint?.(x2, y));
+      const row2 = c && c.offsetNode.parentElement?.closest(".fe-cl-t");
+      if (!s || !row2 || !page.contains(row2)) return null;
+      const line2 = Number(row2.previousElementSibling?.textContent);
+      const r = document.createRange();
+      r.setStart(row2, 0);
+      r.setEnd(c.offsetNode, c.offset);
+      const at = starts[line2 - 1] + r.toString().length;
+      const w = s.words.find((v) => v.line === line2 && v.at <= at && at <= v.at + v.name.length);
+      if (!w) return null;
+      const box = rangeOf(w)?.getBoundingClientRect();
+      return box && x2 >= box.left - 1 && x2 <= box.right + 1 && y >= box.top && y <= box.bottom ? w : null;
+    }
+    function rangeOf(w) {
+      const row2 = lineEl(w.line)?.querySelector(".fe-cl-t");
+      if (!row2) return null;
+      const r = document.createRange();
+      const from = w.at - starts[w.line - 1], to = from + w.name.length;
+      const walk = document.createTreeWalker(row2, NodeFilter.SHOW_TEXT);
+      let seen2 = 0, set2 = false;
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const len = n.nodeValue.length;
+        if (!set2 && from < seen2 + len) {
+          r.setStart(n, from - seen2);
+          set2 = true;
+        }
+        if (set2 && to <= seen2 + len) {
+          r.setEnd(n, to - seen2);
+          return r;
+        }
+        seen2 += len;
+      }
+      return null;
+    }
+    let hover = null, frame = 0;
+    const setHover = (w) => {
+      if (w === hover) return;
+      hover = w;
+      page.classList.toggle("fe-sym-on", !!w);
+      const r = w && rangeOf(w);
+      if (highlights) {
+        if (r) CSS.highlights.set(HOVER, new Highlight(r));
+        else CSS.highlights.delete(HOVER);
+      }
+    };
+    page.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" || e.buttons) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const w = wordAt(e.clientX, e.clientY);
+        setHover(w && meaning(w) ? w : null);
+      });
+    });
+    page.addEventListener("pointerleave", () => {
+      cancelAnimationFrame(frame);
+      setHover(null);
+    });
+    let card5 = null;
+    page.addEventListener("click", (e) => {
+      const num3 = e.target.closest(".fe-cl-n");
+      if (num3) {
+        goLine(Number(num3.textContent), void 0, true);
+        return;
+      }
+      if (e.button || e.detail > 1 || e.metaKey || e.altKey || e.shiftKey || getSelection()?.toString()) return;
+      const w = wordAt(e.clientX, e.clientY), m = w && meaning(w);
+      if (w && m) showCard(w, m);
+    });
+    const codeLine = (text, ext2) => highlightCode(text.trim().slice(0, 160), ext2);
+    const defRow = (path, line2, text, kind, ext2, doc, where2) => `<div class="row fe-ctx-item fe-sym-def" data-path="${esc(path)}" data-line="${line2}" title="${esc(path)}">
+      <span class="fe-sym-tx"><span class="fe-sym-where">${badge(kind)}${esc(where2)}<b>:${line2}</b></span><code>${codeLine(text, ext2)}</code>${doc ? `<span class="fe-sym-doc">${esc(doc)}</span>` : ""}</span></div>`;
+    const short = (path) => {
+      const dir = p.path.slice(0, p.path.lastIndexOf("/") + 1);
+      if (path.startsWith(dir)) return path.slice(dir.length);
+      const pkg = path.lastIndexOf("/node_modules/");
+      if (pkg >= 0) return path.slice(pkg + 14);
+      return path.split("/").slice(-3).join("/");
+    };
+    function showCard(w, m) {
+      const uses = usesOf(w, m), here = m.defs.filter((d) => d.at !== w.at);
+      const kind = m.defs[0]?.kind;
+      const el3 = document.createElement("div");
+      el3.className = "fe-ctx fe-sym-card";
+      const doc = (d) => docFor(src, d, p.ext);
+      el3.innerHTML = `<div class="fe-sym-head">${kind ? badge(kind) : ""}<b>${esc(w.name)}</b><span class="fe-sym-sub">${kind ? `${KIND[kind][1]}${m.defs[0].owner ? ` of ${esc(m.defs[0].owner)}` : ""}` : `from ${esc(m.from.module)}`}</span></div>
+      <div class="fe-sym-defs">${m.from ? '<div class="fe-hint fe-sym-wait">Finding where it is defined\u2026</div>' : here.length ? here.map((d) => defRow(p.path, d.line, lines[d.line - 1], d.kind, p.ext, doc(d), "This file")).join("") : m.defs[0] && doc(m.defs[0]) ? `<div class="fe-sym-doc alone">${esc(doc(m.defs[0]))}</div>` : ""}</div>
+      <div class="fe-sym-h">${uses.length} ${uses.length === 1 ? "place" : "places"} in this file</div>
+      <div class="fe-sym-uses">${uses.slice(0, MAX_USES).map((u) => `<div class="row fe-ctx-item" data-line="${u.line}"${u.at === w.at ? " data-here" : ""}><span class="fe-sym-n">${u.line}</span><code>${codeLine(lines[u.line - 1], p.ext)}</code></div>`).join("")}${uses.length > MAX_USES ? `<div class="fe-hint">${uses.length - MAX_USES} more</div>` : ""}</div>`;
+      el3.addEventListener("click", (e) => {
+        const row2 = e.target.closest(".fe-ctx-item");
+        if (!row2) return;
+        const path = row2.dataset.path ?? p.path, line2 = Number(row2.dataset.line);
+        card5?.close("pick");
+        if (path === p.path) goLine(line2, void 0, true);
+        else p.open(path, line2);
+      });
+      const r = rangeOf(w)?.getBoundingClientRect();
+      if (highlights) CSS.highlights.set(USES, new Highlight(...uses.slice(0, 500).map(rangeOf).filter((x2) => !!x2)));
+      const mine = card5 = openLayer(el3, {
+        kind: "popover",
+        place: "point",
+        point: { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 },
+        origin: page,
+        role: "menu",
+        label: `About ${w.name}`,
+        onClose: () => {
+          if (highlights) CSS.highlights.delete(USES);
+          card5 = null;
+        }
+      });
+      (el3.querySelector(".fe-sym-defs .fe-ctx-item") ?? el3.querySelector("[data-here]"))?.classList.add("kb");
+      if (!m.from) return;
+      modules ??= modulePaths(disk);
+      void modules.find(p.path, m.from.module, m.orig).catch(() => null).then((hit) => {
+        if (card5 !== mine) return;
+        const box = el3.querySelector(".fe-sym-defs");
+        if (!hit) box.innerHTML = '<div class="fe-hint">Not found in this project</div>';
+        else {
+          const ext2 = hit.path.split(".").pop(), text = hit.text.split("\n");
+          box.innerHTML = hit.def ? defRow(hit.path, hit.def.line, text[hit.def.line - 1] ?? "", hit.def.kind, ext2, docFor(hit.text, hit.def, ext2), short(hit.path)) : `<div class="row fe-ctx-item fe-sym-def" data-path="${esc(hit.path)}" data-line="1" title="${esc(hit.path)}"><span class="fe-sym-tx"><span class="fe-sym-where">${UI_ICON.file}${esc(short(hit.path))}</span><span class="fe-sym-doc">${m.orig === "*" ? "The whole module" : `The file it comes from; ${esc(w.name)} is not defined in it by name`}</span></span></div>`;
+          if (!el3.querySelector(".kb:not([data-here])")) {
+            el3.querySelector(".kb")?.classList.remove("kb");
+            box.querySelector(".fe-ctx-item")?.classList.add("kb");
+          }
+        }
+        mine.place();
+      });
+    }
+    function goLine(line2, last = line2, mark = false) {
+      const el3 = lineEl(line2);
+      if (!el3) return false;
+      page.querySelectorAll(".fe-cl.at").forEach((x2) => x2.classList.remove("at"));
+      for (let n = line2; n <= Math.min(last, line2 + 2e3); n++) lineEl(n)?.classList.add("at");
+      const r = el3.getBoundingClientRect(), b = page.getBoundingClientRect();
+      if (r.top < b.top + 40 || r.bottom > b.bottom - 60) el3.scrollIntoView({ block: "center" });
+      if (mark) {
+        const now2 = location.hash.startsWith("#view=") ? location.hash.replace(/&L=[\d-]+$/, "") + `&L=${line2}` : `#L${line2}`;
+        markPlace(now2);
+      }
+      return true;
+    }
+    const listed2 = () => (s?.defs ?? []).filter((d) => d.top || d.owner && d.kind === "method");
+    addPaletteSource(() => listed2().slice(0, 400).map((d) => ({
+      title: d.name,
+      sub: `${KIND[d.kind][1].toLowerCase()}${d.owner ? ` of ${d.owner}` : ""} \xB7 line ${d.line}`,
+      group: "Symbols",
+      tab: "here",
+      icon: UI_ICON.fmtCode,
+      run: () => {
+        goLine(d.line, void 0, true);
+      }
+    })));
+    return {
+      goLine,
+      draw(toc) {
+        src = p.text();
+        lines = src.split("\n");
+        starts = [];
+        let at = 0;
+        for (const l of lines) {
+          starts.push(at);
+          at += l.length + 1;
+        }
+        hover = null;
+        page.classList.remove("fe-sym-on");
+        s = scan2(src, p.ext);
+        const list3 = listed2();
+        toc.innerHTML = list3.map((d) => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("");
+        return list3.length;
+      },
+      spy(toc) {
+        const box = page.getBoundingClientRect();
+        const row2 = document.elementFromPoint(box.left + 12, box.top + 60)?.closest(".fe-cl");
+        const line2 = Number(row2?.querySelector(".fe-cl-n")?.textContent || 1);
+        let on = null;
+        for (const a of toc.querySelectorAll("a[data-line]")) {
+          a.classList.remove("on");
+          if (Number(a.dataset.line) <= line2) on = a;
+        }
+        on?.classList.add("on");
+        if (on && (on.offsetTop < toc.scrollTop || on.offsetTop + on.offsetHeight > toc.scrollTop + toc.clientHeight)) toc.scrollTop = on.offsetTop - toc.clientHeight / 3;
+      }
+    };
+  }
+
   // src/rail-box.ts
   var boxPref = jsonPref("bfb-rail-box-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
   var MIN_W2 = 240;
@@ -27234,6 +28122,13 @@ ${d.message}` : d.message;
   }
   var TOC_ROOMY = 1e3;
   var RAIL_ROOM = { toc: 240 + 16 + 16, cm: 320 + 16 + 16 };
+  function goLinePlain(page, [from, to]) {
+    const rows2 = page.querySelectorAll(".fe-cl");
+    if (!rows2[from - 1]) return false;
+    for (let n = from; n <= Math.min(to, rows2.length); n++) rows2[n - 1].classList.add("at");
+    rows2[from - 1].scrollIntoView({ block: "center" });
+    return true;
+  }
   function readingOffset(page, text) {
     if (page.scrollTop < 8) return 0;
     const top2 = page.getBoundingClientRect().top;
@@ -27272,6 +28167,7 @@ ${d.message}` : d.message;
       document.getElementById("fe-ff-next")
     );
     const isMd = ext2 === "md" || ext2 === "mdx";
+    const code = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => text, open: (path, line2) => opts.openAt?.(path, line2) });
     let raw = false;
     let headings = 0;
     let tocOpen = tocPref.get();
@@ -27298,18 +28194,18 @@ ${d.message}` : d.message;
       rawBtn.style.display = editor ? "none" : "";
       const cmOpen = comments?.open() ?? 0;
       const hasToc = headings >= 2 && !editor;
-      const tab = railTab === "toc" && !hasToc ? "cm" : railTab;
+      const tab = code ? "toc" : railTab === "toc" && !hasToc ? "cm" : railTab;
       const open2 = tight ? peek : tocOpen;
-      rail.hidden = !isMd || raw || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
+      rail.hidden = !(isMd || code) || raw && isMd || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
       rail.dataset.tab = tab;
       toc.hidden = tab !== "toc";
       cmBox.hidden = tab !== "cm";
       rail.querySelector(".fe-rail-ico").innerHTML = tab === "cm" ? UI_ICON.comment : UI_ICON.contents;
-      rail.querySelector(".fe-rail-name").textContent = tab === "cm" ? "Comments" : "On this page";
+      rail.querySelector(".fe-rail-name").textContent = tab === "cm" ? "Comments" : code ? "Symbols" : "On this page";
       cmN.textContent = tab === "cm" && cmOpen ? String(cmOpen) : "";
       cmBtn.hidden = !isMd;
       tocBtn.hidden = !hasToc;
-      cmBtn.disabled = tocBtn.disabled = raw;
+      cmBtn.disabled = tocBtn.disabled = raw && isMd;
       cmBtn.title = raw ? "Comments sit on the rendered page; leave Raw to see them" : "Comments (\u21E7C)";
       for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
         const on = !rail.hidden && tab === t;
@@ -27332,11 +28228,12 @@ ${d.message}` : d.message;
       if (box) box.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
-      headings = !raw && isMd ? buildToc(page, toc) : 0;
+      headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
       page.scrollTop = top2;
       rawBtn.classList.toggle("on", raw);
       paint();
-      spy(page, toc);
+      if (code) code.spy(toc);
+      else spy(page, toc);
       find.refresh();
       comments?.redraw();
     };
@@ -27382,7 +28279,7 @@ ${d.message}` : d.message;
     const measureTight = () => {
       if (!fp || fp.clientWidth < TOC_ROOMY) return true;
       const md2 = page.querySelector(".fe-md");
-      if (!md2) return false;
+      if (!md2) return !!code;
       const textRight = md2.getBoundingClientRect().right - parseFloat(getComputedStyle(md2).paddingRight);
       if (railBox.placed(railTab)) return false;
       return fp.getBoundingClientRect().right - textRight < RAIL_ROOM[railTab];
@@ -27423,7 +28320,9 @@ ${d.message}` : d.message;
       refit();
     });
     page.addEventListener("scroll", () => {
-      if (isMd && !raw) spy(page, toc);
+      if (code) {
+        if (!rail.hidden) code.spy(toc);
+      } else if (isMd && !raw) spy(page, toc);
     });
     page.addEventListener("click", (e) => {
       const row2 = e.target.closest(".fe-diag-row");
@@ -27439,6 +28338,13 @@ ${d.message}` : d.message;
       setTimeout(() => line2.classList.remove("flash"), 1200);
     });
     toc.addEventListener("click", (e) => {
+      const sym = e.target.closest("a[data-line]");
+      if (sym) {
+        e.preventDefault();
+        code?.goLine(Number(sym.dataset.line), void 0, true);
+        code?.spy(toc);
+        return;
+      }
       const a = e.target.closest("a[data-id]");
       const target = a && document.getElementById(a.dataset.id);
       if (!target) return;
@@ -27456,7 +28362,16 @@ ${d.message}` : d.message;
     page.addEventListener("wheel", unpin, { passive: true });
     page.addEventListener("pointerdown", unpin);
     page.addEventListener("keydown", unpin);
-    const remembered = scrollMemory()[rawPath];
+    let wanted2 = lineFrom(location.hash);
+    const toLine = () => {
+      if (wanted2 && (code?.goLine(...wanted2) ?? goLinePlain(page, wanted2))) wanted2 = null;
+    };
+    toLine();
+    window.addEventListener("hashchange", () => {
+      wanted2 = lineFrom(location.hash);
+      toLine();
+    });
+    const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
     if (!remembered && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
     let scrollTimer = null;
     const scrolledTo = holdScroll(page, remembered ?? 0, (top2) => {
@@ -27801,6 +28716,7 @@ ${d.message}` : d.message;
         text = fresh;
         paintMeta();
         render();
+        toLine();
       }
     };
   }
@@ -35954,8 +36870,8 @@ ${rows2.join("\n")}`, name: name2 };
       const st = row2.querySelector(".fe-ow-st");
       const cmdBox = row2.querySelector(".fe-ow-cmd");
       const nameBox = row2.querySelector(".fe-ow-name");
-      const blank = !c.name.trim() && !c.cmd.trim();
-      const problem = blank ? "" : commandProblem(c, rows2.filter((_, j) => j !== i3));
+      const blank2 = !c.name.trim() && !c.cmd.trim();
+      const problem = blank2 ? "" : commandProblem(c, rows2.filter((_, j) => j !== i3));
       const paint = (text, tone) => {
         st.textContent = text;
         st.dataset.tone = tone;
@@ -35963,7 +36879,7 @@ ${rows2.join("\n")}`, name: name2 };
       };
       nameBox.toggleAttribute("aria-invalid", /name/i.test(problem));
       cmdBox.toggleAttribute("aria-invalid", !!problem && !/name/i.test(problem));
-      if (blank) return paint("", "");
+      if (blank2) return paint("", "");
       if (problem) return paint(problem, "bad");
       paint("", "");
       const cmd = c.cmd;
@@ -36850,7 +37766,7 @@ ${rows2.join("\n")}`, name: name2 };
           aiModel.setOptions(tiers.map((t) => ({ value: t.model, label: t.model, icon: UI_ICON.bot, hint: t.alias })));
           aiModel.value = def;
         }
-        const rowHtml2 = (icon2, name2, model, remote, badge = "", badgeTip = "") => `<div class="fe-ai-m">${icon2}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
+        const rowHtml2 = (icon2, name2, model, remote, badge2 = "", badgeTip = "") => `<div class="fe-ai-m">${icon2}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge2 ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge2}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
         const lead = def && defAt < 0 ? rowHtml2(UI_ICON.bot, def, "", /^gemini/i.test(def) ? "Google" : "", "default", "The model Ask answers with") : "";
         models.innerHTML = tiers.length || gemini.length || gpt.length ? lead + tiers.map((t, i3) => rowHtml2(UI_ICON.bot, t.alias, t.model, "", i3 === defAt ? "default" : "", "The model Ask answers with")).join("") + gemini.map((g) => rowHtml2(UI_ICON.ai, g.name.replace(/^gemini-/, "Gemini "), g.name, "Google", g.default ? "Gemini default" : "", "Used when you ask Gemini without naming a model")).join("") + gpt.map((g) => rowHtml2(UI_ICON.ai, g.label, g.name, "OpenAI", g.default ? "Codex default" : "", "Used when you ask GPT without naming a model; answers through your Codex sign-in")).join("") + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>` : '<p class="fe-set-note">No model list from lm.</p>';
       });
@@ -38336,7 +39252,7 @@ ${rows2.join("\n")}`, name: name2 };
     const settings = getSettings();
     loadKeys();
     syncHtmlGuard(settings);
-    const viewName = location.hash.startsWith("#view=") ? location.hash.slice(6) : "";
+    const viewName = location.hash.startsWith("#view=") ? location.hash.slice(6).replace(/&L=[\d-]+$/, "") : "";
     const viewHref = viewName ? location.href.split("#")[0] + viewName : "";
     const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
@@ -38596,6 +39512,7 @@ ${rows2.join("\n")}`, name: name2 };
         href,
         column: settings.readerColumn,
         editableFolders: editableFoldersOf(settings),
+        openAt: (path, line2) => goTab(path, lineHash(path, line2)),
         rename: (anchor, done) => askRename(app2, anchor, rawPath, done),
         del: async (root2, rel) => {
           try {

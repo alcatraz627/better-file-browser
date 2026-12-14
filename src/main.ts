@@ -23,6 +23,7 @@ import { esc, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
 import { PI, icoFile } from './icons';
 import { filePageExt, mountFileContent } from './file-page';
+import { lineHash } from './code-nav';
 import { editableFoldersOf } from './file-editor';
 import { fetchFileText } from './file-fetch';
 import { mountStrip, type Strip } from './strip';
@@ -108,7 +109,7 @@ loadKv().catch(() => {}).then(function () {
   loadKeys();
   syncHtmlGuard(settings);   // a change made in another browser window reaches the loader too
   // folder/#view=name shows a file Chrome would otherwise download (see pageHref).
-  const viewName = location.hash.startsWith('#view=') ? location.hash.slice(6) : '';
+  const viewName = location.hash.startsWith('#view=') ? location.hash.slice(6).replace(/&L=[\d-]+$/, '') : '';
   const viewHref = viewName ? location.href.split('#')[0] + viewName : '';
   const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
@@ -310,6 +311,7 @@ loadKv().catch(() => {}).then(function () {
   if (fileMode) {
     const href = viewHref || location.href;
     app.filePage = mountFileContent({ ext: fileExt!, text: fileText, rawPath, href, column: settings.readerColumn, editableFolders: editableFoldersOf(settings),
+      openAt: (path, line) => goTab(path, lineHash(path, line)),
       rename: (anchor, done) => askRename(app, anchor, rawPath, done),
       del: async (root, rel) => {
         try {

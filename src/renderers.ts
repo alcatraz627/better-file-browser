@@ -199,9 +199,9 @@ const LANGS: Record<string, LangDef> = {
 
 const EXT_LANG: Record<string, string> = {
   sh: 'shell', bash: 'shell', zsh: 'shell', fish: 'shell',
-  js: 'js', mjs: 'js', cjs: 'js', ts: 'js', tsx: 'js', jsx: 'js',
+  js: 'js', mjs: 'js', cjs: 'js', ts: 'js', tsx: 'js', jsx: 'js', mts: 'js', cts: 'js',
   vue: 'js', svelte: 'js',
-  py: 'py', rb: 'py',
+  py: 'py', pyi: 'py', rb: 'py',
   go: 'go', rs: 'rs',
   java: 'cstyle', kt: 'cstyle', swift: 'cstyle', c: 'cstyle', cpp: 'cstyle',
   h: 'cstyle', cs: 'cstyle', php: 'cstyle',
@@ -238,6 +238,12 @@ interface Rule { kind: TokKind; pattern: string; }   // pattern: a regex fragmen
 // Ordered rules per language. Order IS the greedy guarantee: comments and
 // strings come before `word`/`num`, so a `//` inside a string stays a string —
 // the property Prism's `greedy` flag buys, free from single-regex alternation.
+// A template string may hold code in ${}, and that code another template
+// string; two deep is as far as real code goes.
+const TICK_HOLE = (inner: string) => `\\$\\{(?:[^{}\`]|${inner}|\\{(?:[^{}\`]|${inner})*\\})*\\}`;
+const TICK_IN = '`(?:\\\\[\\s\\S]|[^`\\\\])*`';
+const TICK_BODY = `(?:\\\\[\\s\\S]|${TICK_HOLE('`(?:\\\\[\\s\\S]|' + TICK_HOLE(TICK_IN) + '|[^`\\\\])*`')}|[^\`\\\\])*(?:\`|$)`;
+
 function buildRules(lang: LangDef): Rule[] {
   const rules: Rule[] = [];
   // An unclosed comment runs to the end of the text; `$` would stop it at the end of its line.
@@ -246,12 +252,12 @@ function buildRules(lang: LangDef): Rule[] {
     const starters = lang.line.map(reEsc).join('|');
     rules.push({ kind: 'cmt', pattern: `(?:${starters})[^\\n]*` });
   }
-  if (lang.regexLiterals) rules.push({ kind: 'regex', pattern: String.raw`(?:(?<=^)|(?<=[=(,:;!&|?{}\n][ \t]{0,16})|(?<=\breturn[ \t]{1,16}))/(?:\\.|[^/\\\n])+/[dgimsuvy]*` });
+  if (lang.regexLiterals) rules.push({ kind: 'regex', pattern: String.raw`(?:(?<=^)|(?<=[=(,:;!&|?{}\n][ \t]{0,16})|(?<==>[ \t]{0,16})|(?<=\breturn[ \t]{1,16}))/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[dgimsuvy]*` });
   rules.push(...(lang.special ?? []));
   for (const p of lang.strRules ?? []) rules.push({ kind: 'str', pattern: p });
   for (const q of lang.strings ?? []) {
     const body = q === '`' && lang.tickML
-      ? '(?:\\\\.|[^`\\\\])*(?:`|$)'
+      ? TICK_BODY
       : `(?:\\\\.|[^${reEsc(q)}\\\\\\n])*(?:${reEsc(q)}|\\n|$)`;
     rules.push({ kind: 'str', pattern: `${reEsc(q)}${body}` });
   }
@@ -328,6 +334,18 @@ function highlightMarkup(src: string, lang: LangDef): string {
   }
   out += esc(src.slice(last));
   return out;
+}
+
+/** One coloured piece of a source file, by kind, where it starts and what it says; plain text between pieces is left out. */
+export interface CodeToken { kind: TokKind; at: number; text: string }
+/** A source file's pieces as the highlighter reads them, so other readers agree with it on what is a comment or a string. */
+export function* codeTokens(src: string, ext: string): Generator<CodeToken> {
+  const { re, kinds } = compile(buildRules(LANGS[EXT_LANG[ext.toLowerCase()] ?? 'plain']));
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    const g = m.groups ?? {};
+    for (let i = 0; i < kinds.length; i++) if (g[`g${i}`] !== undefined) { yield { kind: kinds[i], at: m.index, text: m[0] }; break; }
+    if (!m[0].length) re.lastIndex++;
+  }
 }
 
 const CODE_BLOCK = 200;

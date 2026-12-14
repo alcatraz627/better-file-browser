@@ -73,7 +73,7 @@ Select a file and press **Space** (or click the eye button on hover, or right-cl
 
 | File type | Rendering |
 |-----------|-----------|
-| `.sh`, `.ts`/`.tsx`, `.py`, `.go`, `.rs`, `.sql`, `.yaml`, `.toml`, `.env`, CSS/HTML… | Syntax highlighting + line numbers |
+| `.sh`, `.ts`/`.tsx`, `.py`, `.go`, `.rs`, `.sql`, `.yaml`, `.toml`, `.env`, CSS/HTML… | Syntax highlighting + line numbers. In TypeScript, JavaScript and Python, click a name to see where it is defined (here, in another file, or in a package) and every use in the file; **⇧O** lists the file's symbols; `#L42` in the address, or a click on a line number, names a line ([how](docs/plan/symbol-lookup.md)) |
 | `.tsv` / `.csv` | Sortable table; numeric columns detected and right-aligned |
 | `.json` | Collapsible tree |
 | `.jsonl` / `.ndjson` | One collapsible row per line; malformed lines badged |

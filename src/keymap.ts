@@ -160,7 +160,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'fp-find', group: 'File page', title: 'Find in file', keys: ['/'], scope: 'file', own: true },
   { id: 'fp-comment', group: 'File page', title: 'Comment on the selection or paragraph', keys: ['c'], scope: 'file', own: true },
   { id: 'fp-cm-reply', group: 'File page', title: 'Reply to the comment', keys: ['⇧R'], scope: 'file', own: true },
-  { id: 'fp-toc', group: 'File page', title: 'Contents', keys: ['⇧O'], scope: 'file', own: true },
+  { id: 'fp-toc', group: 'File page', title: 'Contents, or the symbols of a code file', keys: ['⇧O'], scope: 'file', own: true },
   { id: 'fp-width', group: 'File page', title: 'Reading width', keys: ['⇧W'], scope: 'file', own: true },
   { id: 'fp-comments', group: 'File page', title: 'Comments panel', keys: ['⇧C'], scope: 'file', own: true },
   { id: 'fp-copy', group: 'File page', title: 'Copy the file', keys: ['y'], scope: 'file', own: true },

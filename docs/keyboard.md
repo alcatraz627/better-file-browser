@@ -153,7 +153,7 @@ This file is generated from `src/keymap.ts`, the same list the app reads.
 | Find in file | <kbd>/</kbd> |
 | Comment on the selection or paragraph | <kbd>c</kbd> |
 | Reply to the comment | <kbd>⇧R</kbd> |
-| Contents | <kbd>⇧O</kbd> |
+| Contents, or the symbols of a code file | <kbd>⇧O</kbd> |
 | Reading width | <kbd>⇧W</kbd> |
 | Comments panel | <kbd>⇧C</kbd> |
 | Copy the file | <kbd>y</kbd> |

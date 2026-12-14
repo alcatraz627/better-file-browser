@@ -27,6 +27,7 @@ import { setSidebarShown, sidebarShown } from './motion';
 import { attachFind } from './find-in-page';
 import { mountComments, type CommentsPanel, type CommentAction } from './comments-ui';
 import { markPlace } from './nav';
+import { mountCodeNav, lineFrom } from './code-nav';
 import { watch } from './watch';
 import { KEEP_BTN } from './doc-keep';
 import { wireRailBox } from './rail-box';
@@ -214,6 +215,15 @@ const TOC_ROOMY = 1000;
 /// The room the docked card needs right of the text: its width, its 16px inset and a gap.
 const RAIL_ROOM = { toc: 240 + 16 + 16, cm: 320 + 16 + 16 } as const;
 
+/** A line asked for in a file with no symbols still lights and comes into view. */
+function goLinePlain(page: HTMLElement, [from, to]: [number, number]): boolean {
+  const rows = page.querySelectorAll<HTMLElement>('.fe-cl');
+  if (!rows[from - 1]) return false;
+  for (let n = from; n <= Math.min(to, rows.length); n++) rows[n - 1].classList.add('at');
+  rows[from - 1].scrollIntoView({ block: 'center' });
+  return true;
+}
+
 /** Where in the source the reader is: the first block at the top of the view, found by its words. Zero when it cannot be placed. */
 function readingOffset(page: HTMLElement, text: string): number {
   if (page.scrollTop < 8) return 0;
@@ -234,6 +244,8 @@ function readingOffset(page: HTMLElement, text: string): number {
 }
 
 export function mountFileContent(opts: { ext: string; text: string; rawPath: string; href: string; column?: boolean | ColumnMode; editableFolders?: string[];
+  /** Open another file at a line, for a name defined there. */
+  openAt?(path: string, line: number): void;
   /** Rename this file on disk, asking beside `anchor`; `done` hears the new path. */
   rename?(anchor: HTMLElement, done: (to: string) => void): void;
   /** Move this file to .trash and go elsewhere. False when it stayed. */
@@ -257,6 +269,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const find = attachFind(page, document.getElementById('fe-ff-q') as HTMLInputElement, document.getElementById('fe-ff-n')!,
     document.getElementById('fe-ff-prev')!, document.getElementById('fe-ff-next')!);
   const isMd = ext === 'md' || ext === 'mdx';
+  // In code the side card lists the file's symbols, and a click on a name looks it up.
+  const code = mountCodeNav({ page, path: rawPath, ext, text: () => text, open: (path, line) => opts.openAt?.(path, line) });
   let raw = false;
   let headings = 0;
   // Two remembered choices: the contents rail open or folded, and a reading
@@ -294,18 +308,18 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     // one or the other, or hide it. While editing only Comments stays.
     const cmOpen = comments?.open() ?? 0;
     const hasToc = headings >= 2 && !editor;
-    const tab = railTab === 'toc' && !hasToc ? 'cm' : railTab;
+    const tab = code ? 'toc' : railTab === 'toc' && !hasToc ? 'cm' : railTab;
     const open = tight ? peek : tocOpen;
-    rail.hidden = !isMd || raw || !open || (tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
+    rail.hidden = !(isMd || code) || (raw && isMd) || !open || (tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
     rail.dataset.tab = tab;
     toc.hidden = tab !== 'toc';
     cmBox.hidden = tab !== 'cm';
     rail.querySelector('.fe-rail-ico')!.innerHTML = tab === 'cm' ? UI_ICON.comment : UI_ICON.contents;
-    rail.querySelector('.fe-rail-name')!.textContent = tab === 'cm' ? 'Comments' : 'On this page';
+    rail.querySelector('.fe-rail-name')!.textContent = tab === 'cm' ? 'Comments' : code ? 'Symbols' : 'On this page';
     cmN.textContent = tab === 'cm' && cmOpen ? String(cmOpen) : '';
     cmBtn.hidden = !isMd;
     tocBtn.hidden = !hasToc;
-    (cmBtn as HTMLButtonElement).disabled = (tocBtn as HTMLButtonElement).disabled = raw;
+    (cmBtn as HTMLButtonElement).disabled = (tocBtn as HTMLButtonElement).disabled = raw && isMd;
     cmBtn.title = raw ? 'Comments sit on the rendered page; leave Raw to see them' : 'Comments (⇧C)';
     for (const [b, t] of [[tocBtn, 'toc'], [cmBtn, 'cm']] as const) {
       const on = !rail.hidden && tab === t;
@@ -330,11 +344,11 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (box) box.insertAdjacentHTML('beforeend', `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join('')}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
     else if (inBox.length) page.insertAdjacentHTML('afterbegin', diagStrip(inBox));
     markRows(page.querySelectorAll('.fe-cl'), diags);
-    headings = !raw && isMd ? buildToc(page, toc) : 0;
+    headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
     page.scrollTop = top;
     rawBtn.classList.toggle('on', raw);
     paint();
-    spy(page, toc);
+    if (code) code.spy(toc); else spy(page, toc);
     find.refresh();
     comments?.redraw();
   };
@@ -373,7 +387,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const measureTight = (): boolean => {
     if (!fp || fp.clientWidth < TOC_ROOMY) return true;
     const md = page.querySelector<HTMLElement>('.fe-md');
-    if (!md) return false;
+    if (!md) return !!code;
     const textRight = md.getBoundingClientRect().right - parseFloat(getComputedStyle(md).paddingRight);
     // A card the reader placed or sized by hand stays where they left it.
     if (railBox.placed(railTab)) return false;
@@ -399,7 +413,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   columnHeard = () => { const next = savedColumnMode(columnPref.get()); if (next !== column) { column = next; paint(); refit(); } };
   columnPref.onChange(columnHeard);
   colBtn.addEventListener('click', () => { column = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length]; columnPref.set(column); paint(); refit(); });
-  page.addEventListener('scroll', () => { if (isMd && !raw) spy(page, toc); });
+  page.addEventListener('scroll', () => { if (code) { if (!rail.hidden) code.spy(toc); } else if (isMd && !raw) spy(page, toc); });
   // A problem's line number opens the source at that line.
   page.addEventListener('click', e => {
     const row = (e.target as Element).closest<HTMLElement>('.fe-diag-row');
@@ -413,6 +427,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   });
   // A contents click glides to the heading and keeps the address in step.
   toc.addEventListener('click', e => {
+    const sym = (e.target as Element).closest<HTMLAnchorElement>('a[data-line]');
+    if (sym) { e.preventDefault(); code?.goLine(Number(sym.dataset.line), undefined, true); code?.spy(toc); return; }
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-id]');
     const target = a && document.getElementById(a.dataset.id!);
     if (!target) return;
@@ -430,7 +446,12 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   page.addEventListener('pointerdown', unpin);
   page.addEventListener('keydown', unpin);
 
-  const remembered = scrollMemory()[rawPath];
+  // An address naming a line lands on it, whatever was remembered; a file still being read gets there once it has the line.
+  let wanted = lineFrom(location.hash);
+  const toLine = () => { if (wanted && (code?.goLine(...wanted) ?? goLinePlain(page, wanted))) wanted = null; };
+  toLine();
+  window.addEventListener('hashchange', () => { wanted = lineFrom(location.hash); toLine(); });
+  const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
   if (!remembered && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   let scrollTimer: ReturnType<typeof setTimeout> | null = null;
   const scrolledTo = holdScroll(page, remembered ?? 0, top => {
@@ -673,6 +694,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
       text = fresh;
       paintMeta();
       render();
+      toLine();
     },
   };
 }
