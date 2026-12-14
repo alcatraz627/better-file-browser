@@ -542,4 +542,69 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-hj-steps li::before{content:counter(step);flex:none;width:16px;font-size:var(--fs-xs);color:var(--dm)}
 .fe-hj-steps li > span:first-of-type{flex:1;min-width:0}
 #fe-help-modal .fe-dlg-pane.on{gap:22px}
+/* Diff: a changed file per card, its name and counts staying in view while its lines scroll. */
+.fe-df{--df-new:color-mix(in srgb,var(--tone-ok) 13%,transparent);--df-gone:color-mix(in srgb,var(--tone-danger) 13%,transparent);
+  display:flex;flex-direction:column;gap:var(--sp-5);padding:0 var(--sp-6) var(--sp-8);container-type:inline-size}
+.fe-df [data-k="new"]{--k:var(--tone-ok);--kb:var(--df-new)}
+.fe-df [data-k="gone"]{--k:var(--tone-danger);--kb:var(--df-gone)}
+.fe-df-bar{display:flex;align-items:center;gap:var(--sp-4);min-height:40px;color:var(--mt);font-size:var(--fs-md)}
+.fe-df-bar b{color:var(--tx)}
+.fe-df-sp{flex:1}
+.fe-df-n{display:inline-flex;gap:var(--sp-3);font:600 var(--fs-sm) var(--mono);font-variant-numeric:tabular-nums}
+.fe-df .fe-df-n b{font-weight:600;color:var(--k)}
+.fe-df-sq{display:inline-flex;gap:2px}
+.fe-df-sq i{width:8px;height:8px;border-radius:2px;background:var(--k)}
+.fe-df-list>summary{cursor:pointer;color:var(--dm);font-size:var(--fs-sm);padding:var(--sp-1) 0;width:max-content}
+.fe-df-list .row{width:100%;display:flex;align-items:center;gap:var(--sp-4);font:inherit;font-size:var(--fs-md);color:var(--tx);background:none;border:0;text-align:left;cursor:pointer}
+.fe-df-list .row:hover{background:var(--hover)}
+.fe-df-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
+.fe-df-st{flex:none;width:7px;height:7px;border-radius:50%;background:var(--nc-orange)}
+.fe-df-st[data-state="added"]{background:var(--tone-ok)}.fe-df-st[data-state="deleted"]{background:var(--tone-danger)}
+.fe-df-st:is([data-state="renamed"],[data-state="copied"]){background:var(--tone-info)}
+.fe-df-lead>summary{cursor:pointer;font-weight:600;color:var(--tx)}
+.fe-df-lead>pre{margin:var(--sp-3) 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:var(--fs-md)/1.5 var(--mono);color:var(--mt)}
+.fe-df-f{overflow:clip;scroll-margin-top:var(--sp-3)}
+.fe-df-f>summary{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--sp-4);min-height:38px;padding:0 var(--sp-3) 0 var(--sp-4);background:var(--s2);cursor:pointer;list-style:none}
+.fe-df-f[open]>summary{border-bottom:1px solid var(--bd)}
+.fe-df-f>summary::-webkit-details-marker{display:none}
+.fe-df-f>summary:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.fe-df-fold{display:grid;color:var(--dm);transition:transform var(--t-fast) var(--ease)}
+.fe-df-f:not([open]) .fe-df-fold{transform:rotate(-90deg)}
+.fe-df-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--sp-3);white-space:nowrap;overflow:hidden;font-size:var(--fs-lg)}
+.fe-df-name b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.fe-df-dir{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dm);font:var(--fs-sm) var(--mono);direction:rtl;unicode-bidi:plaintext}
+.fe-df-from{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mt);text-decoration:line-through;text-decoration-color:var(--dm)}
+.fe-df-arrow{color:var(--dm)}
+.fe-df-acts{flex:none;display:inline-flex}
+.fe-df-b{font:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1))/1.6 var(--mono)}
+.fe-df-note{font-family:var(--font-text)}
+.fe-df-h{display:flex;gap:var(--sp-5);padding:var(--sp-2) var(--sp-5);color:var(--dm);background:color-mix(in srgb,var(--tone-info) 8%,transparent);font-size:var(--fs-sm);white-space:nowrap}
+.fe-df-ctx{overflow:hidden;text-overflow:ellipsis}
+.fe-df-l,.fe-df-c{display:grid;grid-template-columns:5.5ch 5.5ch minmax(0,1fr);background:var(--kb,none)}
+.fe-df-c{grid-template-columns:5.5ch minmax(0,1fr)}
+/* Numbers and signs are drawn, not written, so a copy holds only the code. */
+.fe-df-ln{padding-right:var(--sp-3);text-align:right;color:var(--dm);font-size:.86em;line-height:1.86;user-select:none;background:var(--kb,none)}
+.fe-df-ln::before{content:attr(data-n)}
+.fe-df-t{position:relative;padding:0 var(--sp-4) 0 3ch;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.fe-df-t::before{position:absolute;left:1ch;color:var(--k);font-weight:600}
+[data-k="new"]>.fe-df-t::before{content:"+"}[data-k="gone"]>.fe-df-t::before{content:"−"}
+.fe-df-w{border-radius:3px;background:color-mix(in srgb,var(--k) 34%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.fe-df-eol{margin-left:var(--sp-4);font:normal var(--fs-xs) var(--font-text);color:var(--dm)}
+.fe-df-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fe-df-c+.fe-df-c{border-left:1px solid var(--bd)}
+.fe-df-c.none{background:repeating-linear-gradient(-45deg,transparent 0 5px,color-mix(in srgb,var(--tx) 4%,transparent) 5px 6px)}
+.fe-df[data-pick="old"] .fe-df-c[data-side="new"],.fe-df[data-pick="new"] .fe-df-c[data-side="old"]{user-select:none}
+/* Wrap off: one column keeps each line whole and scrolls sideways; Split always wraps to fit its halves. */
+#fe[data-wrap="off"] .fe-df[data-layout="one"] .fe-df-b{overflow-x:auto}
+#fe[data-wrap="off"] .fe-df-l{width:max-content;min-width:100%}
+#fe[data-wrap="off"] .fe-df-l>.fe-df-t{white-space:pre}
+/* A narrow pane stacks the two sides and keeps one number per line. */
+@container (max-width:560px){
+  .fe-df-2{grid-template-columns:minmax(0,1fr)}
+  .fe-df-2>.fe-df-c.none,.fe-df-2:not(:has([data-k="gone"],[data-k="new"]))>[data-side="old"]{display:none}
+  .fe-df-c+.fe-df-c{border-left:0}
+  .fe-df-l{grid-template-columns:4.5ch 4.5ch minmax(0,1fr)}
+  .fe-df-sq,.fe-df-dir{display:none}
+}
+#fe-ql-body .fe-df{padding:0 var(--sp-4) var(--sp-5)}
 `;

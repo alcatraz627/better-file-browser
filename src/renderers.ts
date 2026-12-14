@@ -240,7 +240,8 @@ interface Rule { kind: TokKind; pattern: string; }   // pattern: a regex fragmen
 // the property Prism's `greedy` flag buys, free from single-regex alternation.
 function buildRules(lang: LangDef): Rule[] {
   const rules: Rule[] = [];
-  if (lang.block) rules.push({ kind: 'cmt', pattern: `${reEsc(lang.block[0])}[\\s\\S]*?(?:${reEsc(lang.block[1])}|$)` });
+  // An unclosed comment runs to the end of the text; `$` would stop it at the end of its line.
+  if (lang.block) rules.push({ kind: 'cmt', pattern: `${reEsc(lang.block[0])}[\\s\\S]*?(?:${reEsc(lang.block[1])}|(?![\\s\\S]))` });
   if (lang.line?.length) {
     const starters = lang.line.map(reEsc).join('|');
     rules.push({ kind: 'cmt', pattern: `(?:${starters})[^\\n]*` });

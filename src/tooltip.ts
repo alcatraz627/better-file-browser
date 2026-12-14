@@ -51,10 +51,11 @@ export function initTooltips(root: HTMLElement): void {
   let target: HTMLElement | null = null;
   let lifted = '';
   let labelled = false;   // we gave the target an aria-label while its title is lifted
-  let timer = 0;
+  let timer = 0, watch = 0;
 
   function hide(): void {
     clearTimeout(timer);
+    clearInterval(watch);
     tip.classList.remove('on');
     if (target && lifted && !target.hasAttribute('title')) target.setAttribute('title', lifted);
     if (target && labelled) target.removeAttribute('aria-label');
@@ -89,6 +90,10 @@ export function initTooltips(root: HTMLElement): void {
     if (!el.hasAttribute('aria-label')) { el.setAttribute('aria-label', text); labelled = true; }
     timer = window.setTimeout(() => {
       if (target !== el || !shown) return;
+      // A key can take the control away under a resting pointer, and no pointer event follows.
+      const gone = () => !el.getClientRects().length;
+      if (gone()) { hide(); return; }
+      watch = window.setInterval(() => { if (gone()) hide(); }, 200);
       // A control (a button or a link that draws an icon, or anything with
       // keys) gets the full pattern; content keeps a plain label.
       // A line with a problem: its line number and kind, then each message.

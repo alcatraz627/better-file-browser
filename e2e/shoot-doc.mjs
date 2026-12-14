@@ -13,7 +13,7 @@ try {
     const page = await h.browser.newPage();
     await page.setViewport({ width: 1440, height: 1000 });
     await page.goto('file://' + file, { waitUntil: 'load' });
-    await page.waitForSelector('#fe.fe-file-page .fe-md', { timeout: 10_000 });
+    await page.waitForSelector('#fe.fe-file-page :is(.fe-md,.fe-df,.fe-code)', { timeout: 10_000 });
     await new Promise(r => setTimeout(r, 400));
     const path = `${SHOTS}/${label}-page-${theme}.png`;
     await page.screenshot({ path });
@@ -28,7 +28,7 @@ try {
     const row = await page.$(`#fe-tbody tr[data-idx]:has(a[href$="${encodeURIComponent(basename(file))}"]) td.c-nm`);
     if (row) {
       await row.click();
-      await page.waitForSelector('#fe-ql-body .fe-md', { timeout: 8_000 }).catch(() => null);
+      await page.waitForSelector('#fe-ql-body :is(.fe-md,.fe-df,.fe-code)', { timeout: 8_000 }).catch(() => null);
       await new Promise(r => setTimeout(r, 400));
       await page.screenshot({ path: `${SHOTS}/${label}-preview-${theme}.png` });
     }

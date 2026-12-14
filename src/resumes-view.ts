@@ -51,7 +51,7 @@ function draw(root: HTMLElement, toast: (m: string, ms?: number, a?: { label: st
       ${segHtml('fe-rs-layout', [{ value: 'list', label: 'List' }, { value: 'doc', label: 'Doc' }], 'Show as a list or as written')}
       <label class="fe-dir-q" title="Only sessions holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter sessions"></label>
       <span class="fe-dir-status" aria-live="polite"></span>
-      <form class="fe-rs-add"><input type="text" class="tb" placeholder="Paste a /catchup line to add it" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A /catchup line, a clo command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
+      <form class="fe-rs-add"><input type="text" class="tb" placeholder="Paste a /catchup line to add it" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
     </div><div class="fe-rs-list"></div>`;
   const list = box.querySelector<HTMLElement>('.fe-rs-list')!;
   const days: { day: string; rows: number[] }[] = [];

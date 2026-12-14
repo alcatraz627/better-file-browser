@@ -155,6 +155,11 @@ describe('highlightCode', () => {
     expect(html).toContain('tok-str');
   });
 
+  it('colours a comment on every line it runs over, closed or not', () => {
+    expect(highlightCode('/* a\n b */ x', 'ts')).toBe('<span class="tok-cmt">/* a\n b */</span> x');
+    expect(highlightCode('/* a\n b', 'ts')).toBe('<span class="tok-cmt">/* a\n b</span>');
+  });
+
   it('escapes HTML in all output paths', () => {
     const html = highlightCode('echo "<b>" # <i>', 'sh');
     expect(html).not.toContain('<b>');

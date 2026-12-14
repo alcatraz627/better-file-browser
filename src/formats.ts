@@ -1,5 +1,5 @@
 // The text formats the file page can show richly and check for mistakes:
-// Markdown, JSON, JSON Lines, YAML and HTML. Each one supplies a rich view
+// Markdown, JSON, JSON Lines, YAML, HTML and diffs. Each one supplies a rich view
 // and a checker that returns line-numbered errors and warnings. The reading
 // page, the editor's Rich and Split views and the problem markers all go
 // through this one table, so a new format is one entry here.
@@ -10,6 +10,8 @@ import { parseAllDocuments, LineCounter } from 'yaml';
 import { esc } from './utils';
 import { renderMarkdown, renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, parseDSV, numericCols, renderDSVTable, TABLE_EXTS } from './renderers';
 import { detailOf } from './errors';
+import { parseDiff } from './diff-model';
+import { renderDiff } from './diff-view';
 
 export type Severity = 'error' | 'warn';
 /** One mistake found in a file, at a 1-based line (and column when known). */
@@ -225,6 +227,7 @@ export const FORMATS: Format[] = [
   { id: 'jsonl', label: 'JSON Lines', exts: ['jsonl', 'ndjson'], rich: safely(t => renderJsonl(t), 'json'), check: checkJsonl },
   { id: 'yaml', label: 'YAML', exts: ['yaml', 'yml'], rich: safely(t => richYaml(t), 'yaml'), check: t => checkYaml(t) },
   { id: 'html', label: 'HTML', exts: ['html', 'htm', 'xhtml'], rich: safely(richHtml, 'html'), check: checkHtml },
+  { id: 'diff', label: 'Diff', exts: ['diff', 'patch'], rich: safely(renderDiff, 'diff'), check: t => parseDiff(t).problems.map(p => ({ ...p, severity: 'warn' })) },
 ];
 
 /**
