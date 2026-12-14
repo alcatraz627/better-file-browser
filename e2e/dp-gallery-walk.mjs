@@ -129,10 +129,10 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
 
   // Several at once; a grown lower picture comes into view.
   await page.evaluate(() => document.getElementById('fe-dp').scrollTo(0, 0));
-  await page.evaluate(() => document.querySelectorAll('.fe-dp-card[data-id="s1"] .fe-dv-media img')[1].click());
+  await page.evaluate(() => document.querySelectorAll('.fe-dp-card[data-id="D3"] .fe-dv-media img')[5].click());
   await wait(900);
   const lower = await page.evaluate(() => {
-    const f = document.querySelectorAll('.fe-dp-card[data-id="s1"] .fe-dv-media')[1], r = f.getBoundingClientRect(), s = document.getElementById('fe-dp').getBoundingClientRect();
+    const f = document.querySelectorAll('.fe-dp-card[data-id="D3"] .fe-dv-media')[5], r = f.getBoundingClientRect(), s = document.getElementById('fe-dp').getBoundingClientRect();
     return { zoomed: f.classList.contains('zoomed'), inView: r.top >= s.top - 2 && r.top < s.bottom, count: document.querySelectorAll('#fe-dp .zoomed.fe-dv-media').length };
   });
   check(lower.zoomed && lower.inView && lower.count === 2, `D2 D3 two pictures can be grown at once and a lower one scrolls into view: ${JSON.stringify(lower)}`);
@@ -365,6 +365,76 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   });
   check(mockCmp[0] === 600 && mockCmp[1] === 600, `compare two mock pages: scrolling one scrolls the other: ${JSON.stringify(mockCmp)}`);
   await page.keyboard.press('Escape');
+
+  // A page heavy with pictures: each question shows its screens one large at a time,
+  // and the page opens one card at a time with the words and options beside them.
+  const heavy = join(h.fixture, 'dp-heavy');
+  mkdirSync(heavy);
+  const put = (from, to) => cpSync(join(src, from), join(heavy, to));
+  for (const n of ['01-list', '02-panel-open']) { put('listing.png', `${n}-dark-1440.png`); put('listing-light.png', `${n}-light-1440.png`); }
+  put('listing-light.png', '05-list-light-1024.png');
+  put('listing.png', '03-edge-dark-1440.png');
+  const six = ['01-list-light-1440.png', '01-list-dark-1440.png', '05-list-light-1024.png', '02-panel-open-light-1440.png', '02-panel-open-dark-1440.png', '03-edge-dark-1440.png'];
+  const opts = [{ code: 'a', label: 'Keep it', rec: true }, { code: 'b', label: 'Change it, see my note' }];
+  writeFileSync(join(heavy, 'config.json'), JSON.stringify({ title: 'Heavy', storageKey: 'heavy', intro: 'What was built.', decisions: [
+    { id: 'D1', question: 'The list?', context: 'One line about the list. '.repeat(20), images: six, options: opts },
+    { id: 'D2', question: 'The same again?', context: 'Short.', images: six, options: opts },
+    { id: 'D3', question: 'Words only?', options: opts },
+  ] }));
+  await page.goto('file://' + heavy + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-stage .on img', { timeout: 8000 });
+  await wait(700);
+  const look = () => page.evaluate(() => {
+    const c = [...document.querySelectorAll('.fe-dp-card')].filter(x => x.checkVisibility());
+    const st = c[0]?.querySelector('.fe-dv-stage'), o = c[0]?.querySelector('.fe-dp-opts').getBoundingClientRect(), v = st?.querySelector('.on')?.getBoundingClientRect();
+    return { one: document.getElementById('fe-dp').classList.contains('one'), cards: c.map(x => x.dataset.id).join(), at: document.getElementById('fe-dp-at').textContent, picks: [...st?.querySelectorAll('.fe-dv-stage-pick') ?? []].map(p => p.textContent.trim()), name: st?.querySelector('.fe-dv-stage-name').textContent,
+      shown: [...st?.querySelectorAll('.fe-dv-media') ?? []].filter(m => m.checkVisibility()).map(m => m.dataset.name).join(), vars: [...st?.querySelectorAll('.fe-dv-stage-vars .btn') ?? []].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '),
+      beside: !!v && o.left >= v.right, inView: !!o && o.bottom <= innerHeight, picW: Math.round(v?.width ?? 0), end: document.getElementById('fe-dp-end').checkVisibility() };
+  });
+  const dark = await page.$eval('#fe', f => f.dataset.theme === 'dark');
+  const o1 = await look();
+  check(o1.one && o1.cards === 'D1' && o1.at === '1 of 3' && o1.beside && o1.inView && o1.picW > 500 && !o1.end, `a page with many pictures opens one card at a time, its options beside a large picture: ${JSON.stringify(o1)}`);
+  check(o1.picks.join() === 'List,Panel open,Edge' && o1.shown === `01-list-${dark ? 'dark' : 'light'}-1440.png`, `six pictures are three named screens, starting in the page's own theme: ${JSON.stringify([o1.picks, o1.shown])}`);
+  await shot(page, 'dp-one');
+  const to = dark ? 'light' : 'dark';
+  await page.click(`.fe-dp-card.current .fe-dv-stage-vars [data-value="${to}"]`);
+  await wait(250);
+  check((await look()).shown === `01-list-${to}-1440.png` && await page.evaluate(t => document.activeElement?.dataset.value === t, to), `${to} swaps the picture in its place and keeps the keyboard`);
+  if (to === 'light') {
+    await page.click('.fe-dp-card.current .fe-dv-stage-vars [data-value="1024"]');
+    await wait(250);
+    check((await look()).shown === '05-list-light-1024.png', 'a width shot later, under another number, is the same screen');
+  }
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('ArrowRight');
+  await wait(250);
+  check((await look()).shown === `02-panel-open-${to}-1440.png`, 'the right arrow goes to the next screen and keeps the theme');
+  await page.click('.fe-dp-card.current .fe-dv-stage .on img');
+  await page.waitForSelector('.fe-dv-view .fe-ql-img', { timeout: 5000 });
+  check(await page.$$eval('.fe-dv-view .fe-dv-thumb', t => t.length) === 6, 'a click opens it large, with all six beside it');
+  await page.keyboard.press('Escape');
+  await wait(300);
+  await page.keyboard.press('j');
+  await wait(300);
+  const o2 = await look();
+  check(o2.cards === 'D2' && o2.at === '2 of 3' && o2.shown === `01-list-${to}-1440.png`, `j goes to the next card, whose pictures are in the theme last picked: ${JSON.stringify([o2.cards, o2.at, o2.shown])}`);
+  await page.keyboard.press('2');
+  await page.click('#fe-dp-next');
+  await wait(300);
+  const o3 = await look();
+  check(o3.cards === 'D3' && o3.end && await page.$eval('.fe-dv-outline-row[data-target="D2"] .fe-dv-outline-val', v => v.textContent) === 'b', `Next goes on, the last card brings the notes for Claude, and the row along the top has the pick: ${JSON.stringify([o3.cards, o3.end])}`);
+  await page.keyboard.press('o');
+  await wait(500);
+  check((await look()).cards === 'D1,D2,D3', 'o lists every card again');
+  await page.keyboard.press('g');
+  await wait(900);
+  const q = await page.evaluate(() => { const t = document.querySelector('.fe-dp-card[data-id="D1"] .fe-dp-q').getBoundingClientRect(), b = document.getElementById('fe-dp-bar').getBoundingClientRect(); return { q: Math.round(t.top), bar: Math.round(b.bottom) }; });
+  check(q.q >= q.bar, `in the list, going to a tall card starts at its question, clear of the bar: ${JSON.stringify(q)}`);
+  await shot(page, 'dp-stage-list');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-stage .on img', { timeout: 8000 });
+  await wait(500);
+  check(!(await look()).one, 'the list is remembered');
 } finally {
   console.log(results.join('\n'));
   await h.close();

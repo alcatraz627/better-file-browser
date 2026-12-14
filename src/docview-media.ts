@@ -409,7 +409,8 @@ export function wireMedia(box: HTMLElement, notify: (m: string) => void): void {
     if (!f) return;
     // Anywhere on a picture grows or shrinks it, its frame and button strip
     // included, so a click near an edge never falls through to the option.
-    const act = t.closest<HTMLElement>('[data-media]')?.dataset.media ?? (f.dataset.kind === 'img' ? 'zoom' : '');
+    // On a stage the picture is already as large as the column, so a click opens it large.
+    const act = t.closest<HTMLElement>('[data-media]')?.dataset.media ?? (f.dataset.kind !== 'img' ? '' : f.closest('.fe-dv-stage') ? 'focus' : 'zoom');
     // Looking at a picture never picks the option it sits in.
     e.preventDefault();
     e.stopPropagation();

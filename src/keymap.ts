@@ -191,6 +191,8 @@ export const KEYMAP: KeyDef[] = [
   // Decision page: a folder an agent asked the owner to answer
   { id: 'dp-next', group: 'Decision page', title: 'Next card', keys: ['j', '↓'], scope: 'decision', own: true },
   { id: 'dp-prev', group: 'Decision page', title: 'Previous card', keys: ['k', '↑'], scope: 'decision', own: true },
+  { id: 'dp-one', group: 'Decision page', title: 'One card at a time, or all of them', keys: ['o'], scope: 'decision', own: true },
+  { id: 'dp-shot', group: 'Decision page', title: 'Previous or next screen of this card', keys: ['←', '→'], scope: 'decision', own: true, slots: ['Previous', 'Next'] },
   { id: 'dp-first', group: 'Decision page', title: 'First card', keys: ['g', 'Home'], scope: 'decision', own: true },
   { id: 'dp-last', group: 'Decision page', title: 'Last card', keys: ['⇧G', 'End'], scope: 'decision', own: true },
   { id: 'dp-pick', group: 'Decision page', title: 'Pick an option of this decision', keys: ['1…9'], scope: 'decision', own: true, fixed: true },

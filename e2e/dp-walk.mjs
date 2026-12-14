@@ -90,11 +90,11 @@ try {
     return {
       decisions: document.querySelectorAll('.fe-dp-card[data-kind="decision"]').length, d1: checked('D1'), d2: checked('D2'),
       recs: document.querySelectorAll('.fe-dp-rec').length, recOn: [...document.querySelectorAll('.fe-dp-rec')].map(b => b.closest('.fe-dp-opt').dataset.code).join(''),
-      ctxParas: card('D1').querySelectorAll('.fe-dp-md p').length, d1Strip: card('D1').querySelectorAll('.fe-dv-strip img').length,
+      ctxParas: card('D1').querySelectorAll('.fe-dp-md p').length, d1Strip: card('D1').querySelectorAll(':is(.fe-dv-strip,.fe-dv-stage-view) img').length,
       tileTops: tiles, noneCode: none?.dataset.code, noneLabel: none?.querySelector('.fe-dp-opt-lbl').textContent, noneFull: Math.abs(none.getBoundingClientRect().width - gal) < 2,
       d2Note: { open: !card('D2').querySelector('.fe-dp-note').hidden, text: card('D2').querySelector('textarea').value },
       s3Note: { open: !card('s3').querySelector('.fe-dp-note').hidden, text: card('s3').querySelector('textarea').value },
-      s1: { title: card('s1').querySelector('.fe-dp-q').textContent, prio: card('s1').querySelector('.fe-dp-prio')?.textContent, read: card('s1').querySelector('.fe-dp-md')?.textContent.trim(), slots: card('s1').querySelectorAll('.fe-dp-slot').length, agree: card('s1').querySelector('.fe-dp-agree-sw').checked, imgs: card('s1').querySelectorAll('.fe-dv-strip img').length },
+      s1: { title: card('s1').querySelector('.fe-dp-q').textContent, prio: card('s1').querySelector('.fe-dp-prio')?.textContent, read: card('s1').querySelector('.fe-dp-md')?.textContent.trim(), slots: card('s1').querySelectorAll('.fe-dp-slot').length, agree: card('s1').querySelector('.fe-dp-agree-sw').checked, imgs: card('s1').querySelectorAll(':is(.fe-dv-strip,.fe-dv-stage-view) img').length },
       grps, lookColor: getComputedStyle(look.querySelector('summary')).color, lookLink: !!look.querySelector('.fe-dp-grp-ctx a[href^="https://example.com"]'),
       pre: { font: getComputedStyle(pre).fontFamily, ws: getComputedStyle(pre).whiteSpace, text: pre.textContent },
       end: !!document.getElementById('fe-dp-endnotes'),

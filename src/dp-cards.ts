@@ -11,7 +11,8 @@ import { switchHtml } from './controls';
 import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
-import { mediaOf, mediaHtml, stripHtml, type Media, type ImageEntry } from './docview-media';
+import { mediaOf, mediaHtml, type Media, type ImageEntry } from './docview-media';
+import { stageHtml } from './docview-stage';
 import { clampHtml } from './docview-clamp';
 
 // Agent-written context keeps its line breaks, as the old page's pre-wrap did.
@@ -73,12 +74,13 @@ function decisionGroupHtml(d: DpDecision, cfg: DpConfig): string {
 }
 
 function decisionHtml(d: DpDecision, cfg: DpConfig, base: string, notes: boolean): string {
+  const pics = mediaList(d.images, base);
   const tiles = d.options.filter(o => o.images?.length).length;
   const none: DpOption | null = d.none ? { code: noneCode(d), label: d.noneLabel || 'None of these' } : null;
   return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
     <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
-    ${d.context ? clampHtml(md(d.context, base), 3) : ''}
-    ${stripHtml(mediaList(d.images, base))}
+    ${d.context ? clampHtml(md(d.context, base), pics.length > 1 ? 6 : 3) : ''}
+    ${stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? ' gallery' : ''}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ''} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
       ${d.options.map((o, i) => optionHtml(d, o, i + 1, base)).join('')}
       ${none ? optionHtml(d, none, d.options.length + 1, base, true) : ''}
@@ -99,7 +101,7 @@ function sectionHtml(x: DpSection, base: string, notes: boolean): string {
     ${x.read ? clampHtml(md(x.read, base), 4) : ''}
     ${x.pre ? preHtml(x.pre, base) : ''}
     ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-    ${stripHtml(mediaList(x.images, base))}
+    ${stageHtml(mediaList(x.images, base))}
     ${noteHtml(x.id, notes)}
   </article>`;
 }

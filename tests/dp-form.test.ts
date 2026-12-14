@@ -4,6 +4,26 @@ import { parseDpConfig, originFacts } from '../src/dp-page';
 import type { DpConfig } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
 import { mediaOf, marksOf } from '../src/docview-media';
+import { shotsOf, nearest } from '../src/docview-stage';
+
+describe('what a picture shows, read from its file name', () => {
+  const screens = (names: string[]) => shotsOf(names).map(s => s.screen);
+  it('light, dark and the widths of one screen come together under its name', () => {
+    expect(shotsOf(['03-column-open-light-1440.png', '03-column-open-dark-1024.png', '10-filled-view-dark-1440.png'])).toEqual([
+      { screen: 'Column open', theme: 'light', size: '1440' }, { screen: 'Column open', theme: 'dark', size: '1024' }, { screen: 'Filled view', theme: 'dark', size: '1440' }]);
+    expect(screens(['02-sheets-light-1440.png', '09-sheets-dark-1024.png'])).toEqual(['Sheets', 'Sheets']);
+  });
+  it('words every name starts with are left out, and numbers stay where they tell two apart', () => {
+    expect(screens(['trial-transit-home-dark.png', 'trial-transit-media-dark.png'])).toEqual(['Home', 'Media']);
+    expect(screens(['a13-row.png', 'a15-row.png'])).toEqual(['A13 row', 'A15 row']);
+    expect(screens(['dark.png', 'light.png'])).toEqual(['Screen', 'Screen']);
+  });
+  it('the next screen keeps the theme asked for, then the width', () => {
+    const s = shotsOf(['a-light-1440.png', 'a-dark-1024.png', 'b-light-1440.png', 'b-light-1024.png', 'b-dark-1440.png']);
+    expect(nearest(s, { screen: 'B', theme: 'dark', size: '1024' })).toBe(4);
+    expect(nearest(s, { screen: 'B', theme: 'light', size: '1024' })).toBe(3);
+  });
+});
 
 describe('marks on a picture', () => {
   it('keeps boxes that lie inside the picture, with their labels', () => {

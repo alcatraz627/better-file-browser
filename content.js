@@ -3102,6 +3102,8 @@ ${text}
     // Decision page: a folder an agent asked the owner to answer
     { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true },
     { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
+    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true },
+    { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"] },
     { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
@@ -3572,6 +3574,8 @@ ${text}
     "tab-list": UI_ICON.list,
     "pv-dock": UI_ICON.preview,
     "pv-list": UI_ICON.list,
+    "dp-one": UI_ICON.image,
+    "dp-shot": UI_ICON.next,
     "pv-copy": UI_ICON.copy,
     "pv-ask": UI_ICON.ai,
     "pv-tab": UI_ICON.tab,
@@ -14897,18 +14901,18 @@ ${t}`)) say("Note title saved");
       const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
-      const word = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
+      const word2 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
       return {
         legend,
         rowsFor(key) {
           if (!key) return [];
-          const re = word(key);
+          const re = word2(key);
           return tables.filter((t) => t !== legendTable).flatMap((t) => t.rows.filter((r) => r.some((c) => re.test(c))).map((r) => ({ t, r })));
         },
         // The step's line in the text path and the branch lines under it, as plain items.
         pathFor(key) {
           if (!key) return [];
-          const re = word(key), at = textPath.findIndex((x2) => re.test(x2));
+          const re = word2(key), at = textPath.findIndex((x2) => re.test(x2));
           if (at < 0) return [];
           const out = [];
           for (let j = at + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
@@ -16888,7 +16892,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       const f = t.closest(".fe-dv-media");
       if (!f) return;
-      const act2 = t.closest("[data-media]")?.dataset.media ?? (f.dataset.kind === "img" ? "zoom" : "");
+      const act2 = t.closest("[data-media]")?.dataset.media ?? (f.dataset.kind !== "img" ? "" : f.closest(".fe-dv-stage") ? "focus" : "zoom");
       e.preventDefault();
       e.stopPropagation();
       if (!act2) return;
@@ -16915,6 +16919,128 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         }
       }
     }, true);
+  }
+
+  // src/docview-stage.ts
+  var THEME = /^(light|dark)$/i;
+  var SIZE = /^(\d{3,4}|phone|mobile|tablet|desktop|narrow|wide)$/i;
+  var word = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  function shotsOf(names) {
+    const parts2 = names.map((n) => {
+      const words5 = n.split("/").pop().replace(/\.\w+$/, "").split(/[-_ .]+/).filter(Boolean);
+      return {
+        theme: words5.find((w) => THEME.test(w))?.toLowerCase() ?? "",
+        size: words5.find((w) => SIZE.test(w))?.toLowerCase() ?? "",
+        rest: words5.filter((w) => !THEME.test(w) && !SIZE.test(w))
+      };
+    });
+    const distinct = new Set(parts2.map((p) => p.rest.join(" "))).size;
+    let lead = 0;
+    while (distinct > 1 && parts2.every((p) => p.rest.length > lead + 1 && p.rest[lead] === parts2[0].rest[lead])) lead++;
+    const named = (number) => parts2.map((p) => {
+      const at = number || p.rest.length <= lead + 1 || !/^[a-z]?\d{1,3}$/i.test(p.rest[lead]) ? lead : lead + 1;
+      return { theme: p.theme, size: p.size, screen: word(p.rest.slice(at).join(" ") || "Screen") };
+    });
+    const short = named(false);
+    return new Set(short.map((s) => JSON.stringify(s))).size === names.length ? short : named(true);
+  }
+  function nearest(shots, want) {
+    const of = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.screen === want.screen);
+    const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
+    return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
+  }
+  function stageHtml(ms) {
+    if (ms.length < 2) return stripHtml(ms);
+    const shots = shotsOf(ms.map((m) => m.name));
+    const screens = [...new Set(shots.map((s) => s.screen))];
+    return `<div class="fe-dv-stage" data-media-set data-shots="${esc(JSON.stringify(shots))}">
+    <div class="fe-dv-stage-view">${ms.map((m) => mediaHtml(m)).join("")}</div>
+    <div class="fe-dv-stage-cap">
+      <b class="fe-dv-stage-name"></b><span class="fe-dv-stage-at"></span>
+      <span class="fe-dv-stage-vars" data-var="theme" role="group" aria-label="Light or dark"></span>
+      <span class="fe-dv-stage-vars" data-var="size" role="group" aria-label="Width"></span>
+      ${screens.length > 1 ? `<button type="button" class="btn" data-icon data-size="sm" data-stage="-1" title="Previous screen (\u2190)" aria-label="Previous screen">${UI_ICON.prev}</button><button type="button" class="btn" data-icon data-size="sm" data-stage="1" title="Next screen (\u2192)" aria-label="Next screen">${UI_ICON.next}</button>` : ""}
+    </div>
+    ${screens.length > 1 ? `<div class="fe-dv-stage-rail">${screens.map((s) => {
+      const m = ms[shots.findIndex((x2) => x2.screen === s)];
+      return `<button type="button" class="fe-dv-stage-pick" data-screen="${esc(s)}" title="${esc(s)}">${m.kind === "img" ? `<img src="${esc(m.src)}" alt="" loading="lazy" draggable="false">` : `<span class="fe-dv-thumb-mock">${UI_ICON.file}</span>`}<span>${esc(s)}</span></button>`;
+    }).join("")}</div>` : ""}
+  </div>`;
+  }
+  function wireStages(box, dark) {
+    const stages = [...box.querySelectorAll(".fe-dv-stage")];
+    const shotsIn = new Map(stages.map((s) => [s, JSON.parse(s.dataset.shots)]));
+    const now2 = /* @__PURE__ */ new Map();
+    let theme = dark() ? "dark" : "light";
+    function show(stage, at) {
+      const shots = shotsIn.get(stage), on = shots[at];
+      now2.set(stage, at);
+      const figs = [...stage.querySelectorAll(".fe-dv-stage-view > .fe-dv-media")];
+      figs.forEach((f, i3) => f.classList.toggle("on", i3 === at));
+      const screens = [...new Set(shots.map((s) => s.screen))];
+      stage.querySelector(".fe-dv-stage-name").textContent = on.screen;
+      stage.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
+      for (const part of ["theme", "size"]) {
+        const host = stage.querySelector(`[data-var="${part}"]`);
+        const other = part === "theme" ? "size" : "theme";
+        const values = [...new Set(shots.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
+        host.hidden = values.length < 2;
+        host.innerHTML = values.length < 2 ? "" : values.map((v) => {
+          const there = shots.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
+          return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
+        }).join("");
+      }
+      stage.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
+        const is = b.dataset.screen === on.screen;
+        const img = b.querySelector("img"), src = figs[nearest(shots, { screen: b.dataset.screen, theme: theme || on.theme, size: "" })]?.dataset.src;
+        if (img && src && img.getAttribute("src") !== src) img.src = src;
+        if (is) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+        const rail = b.parentElement;
+        if (is && (b.offsetLeft < rail.scrollLeft || b.offsetLeft + b.offsetWidth > rail.scrollLeft + rail.clientWidth)) rail.scrollLeft = b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2;
+      });
+    }
+    const go2 = (stage, screen) => {
+      const shots = shotsIn.get(stage), on = shots[now2.get(stage)];
+      show(stage, nearest(shots, { screen, theme: theme || on.theme, size: on.size }));
+    };
+    function step2(stage, by) {
+      const shots = shotsIn.get(stage), screens = [...new Set(shots.map((s) => s.screen))];
+      const i3 = screens.indexOf(shots[now2.get(stage)].screen);
+      go2(stage, screens[(i3 + by + screens.length) % screens.length]);
+    }
+    for (const s of stages) {
+      const shots = shotsIn.get(s);
+      show(s, nearest(shots, { screen: shots[0].screen, theme, size: shots[0].size }));
+    }
+    box.addEventListener("click", (e) => {
+      const t = e.target, stage = t.closest(".fe-dv-stage");
+      if (!stage) return;
+      const by = t.closest("[data-stage]"), pick2 = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
+      if (by) step2(stage, Number(by.dataset.stage));
+      else if (pick2) go2(stage, pick2.dataset.screen);
+      else if (v) {
+        const shots = shotsIn.get(stage), on = shots[now2.get(stage)];
+        const part = v.parentElement.dataset.var, value = v.dataset.value;
+        if (part === "theme") {
+          theme = value;
+          show(stage, nearest(shots, { ...on, theme }));
+          for (const other of stages) if (other !== stage) go2(other, shotsIn.get(other)[now2.get(other)].screen);
+        } else {
+          const same2 = shots.findIndex((x2) => x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
+          show(stage, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.screen === on.screen && x2.size === value));
+        }
+        stage.querySelector(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
+      }
+    });
+    return {
+      step(within2, by) {
+        const s = within2.querySelector(".fe-dv-stage");
+        if (!s || !s.querySelector(".fe-dv-stage-rail")) return false;
+        step2(s, by);
+        return true;
+      }
+    };
   }
 
   // src/docview-clamp.ts
@@ -16977,12 +17103,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return `<span class="badge fe-dp-dgrp" data-size="sm" data-tone="quiet"${color ? ` style="--grp:${esc(color)}"` : ""}>${esc(d.group)}</span>`;
   }
   function decisionHtml(d, cfg, base3, notes2) {
+    const pics = mediaList(d.images, base3);
     const tiles = d.options.filter((o) => o.images?.length).length;
     const none2 = d.none ? { code: noneCode(d), label: d.noneLabel || "None of these" } : null;
     return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
     <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
-    ${d.context ? clampHtml(md(d.context, base3), 3) : ""}
-    ${stripHtml(mediaList(d.images, base3))}
+    ${d.context ? clampHtml(md(d.context, base3), pics.length > 1 ? 6 : 3) : ""}
+    ${stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? " gallery" : ""}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ""} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
       ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base3)).join("")}
       ${none2 ? optionHtml(d, none2, d.options.length + 1, base3, true) : ""}
@@ -17002,7 +17129,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ${x2.read ? clampHtml(md(x2.read, base3), 4) : ""}
     ${x2.pre ? preHtml(x2.pre, base3) : ""}
     ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
-    ${stripHtml(mediaList(x2.images, base3))}
+    ${stageHtml(mediaList(x2.images, base3))}
     ${noteHtml(x2.id, notes2)}
   </article>`;
   }
@@ -17501,6 +17628,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <div class="fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
+      <span class="fe-dp-steps" role="group" aria-label="Cards">
+        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
+        <span id="fe-dp-at"></span>
+        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
+      </span>
+      <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ""}
       <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
@@ -17684,12 +17817,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       current3?.classList.remove("current");
       current3 = c;
       c.classList.add("current");
+      paintStep();
       markRail();
     };
     const focusCard = (c, scroll = true) => {
       setCurrent(c);
       c.focus({ preventScroll: true });
-      if (scroll) c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (one()) {
+        if (scroll) box.scrollTop = 0;
+        return;
+      }
+      if (scroll) c.scrollIntoView({ block: c.offsetHeight > box.clientHeight - 160 ? "start" : "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
     const openNote2 = (c) => {
       if (!notesAllowed) return;
@@ -17709,16 +17847,53 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (g && !g.open) g.open = true;
       focusCard(c);
     }, () => current3);
-    const reachable = () => cards2().filter((c) => c.offsetParent !== null);
+    const reachable = () => cards2().filter((c) => one() ? !box.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
       const list3 = reachable();
       if (!list3.length) return;
       const at = current3 ? list3.indexOf(current3) : -1;
       focusCard(list3[Math.max(0, Math.min(list3.length - 1, at < 0 ? by > 0 ? 0 : list3.length - 1 : at + by))]);
     };
+    const one = () => box.classList.contains("one");
+    const paintStep = () => {
+      const list3 = reachable(), at = current3 ? list3.indexOf(current3) : -1;
+      box.querySelector("#fe-dp-at").textContent = `${at + 1} of ${list3.length}`;
+      box.querySelector("#fe-dp-prev").disabled = at <= 0;
+      box.querySelector("#fe-dp-next").disabled = at < 0 || at >= list3.length - 1;
+      box.classList.toggle("at-end", at === list3.length - 1);
+    };
+    const setOne = (on) => {
+      if (on && !current3) {
+        const l = cards2().filter((c) => c.offsetParent !== null);
+        if (l[0] ?? cards2()[0]) setCurrent(l[0] ?? cards2()[0]);
+      }
+      box.classList.toggle("one", on);
+      const btn = box.querySelector("#fe-dp-one");
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on ? "Every card in a list (o)" : "One card at a time (o)";
+      const g = current3?.closest("details");
+      if (on && g && !g.open) g.open = true;
+      paintStep();
+      if (on) box.scrollTop = 0;
+      else current3?.scrollIntoView({ block: "start" });
+    };
+    const onePref = textPref("bfb-dp-one-v1", "auto");
+    const toggleOne = () => {
+      setOne(!one());
+      onePref.set(one() ? "on" : "off");
+    };
+    box.querySelector("#fe-dp-one").addEventListener("click", toggleOne);
+    box.querySelector("#fe-dp-prev").addEventListener("click", () => step2(-1));
+    box.querySelector("#fe-dp-next").addEventListener("click", () => step2(1));
+    const stages = wireStages(box, () => (box.closest("[data-theme]") ?? document.documentElement).dataset.theme !== "light");
     const flaggedOnly = (on) => {
       box.classList.toggle("flagged-only", on);
       box.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
+      if (one()) {
+        const l = reachable();
+        if (l.length && !l.includes(current3)) focusCard(l[0]);
+      }
+      paintStep();
     };
     const allNotes = (on) => {
       if (!notesAllowed) return;
@@ -17748,6 +17923,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const live3 = () => !box.hidden;
     bind("dp-next", () => step2(1), live3);
     bind("dp-prev", () => step2(-1), live3);
+    bind("dp-one", toggleOne, live3);
+    bind("dp-shot", (k) => {
+      const c = current3 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
+      if (c) stages.step(c, k === "\u2190" ? -1 : 1);
+    }, () => live3() && !!box.querySelector(".fe-dv-stage-rail"));
     bind("dp-first", () => {
       const l = reachable();
       if (l[0]) focusCard(l[0]);
@@ -17791,6 +17971,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (c) focusCard(c, false);
     }, () => live3() && (typingNote() || !!box.querySelector(".zoomed")));
     paint();
+    const heavy = [...box.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
+    setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box.parentElement?.clientWidth ?? 0) >= 1e3);
   }
 
   // src/directions-state.ts
@@ -21468,6 +21650,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-grp>.fe-grp-body{display:flex;flex-direction:column;gap:var(--sp-4)}
 .fe-dp-grp-ctx{margin:0 0 var(--sp-4);padding:0 var(--row-px);color:var(--mt)}
 .fe-dp-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border-left:3px solid var(--bd);outline:none;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.fe-dp-card{scroll-margin-top:56px}
 .fe-dp-card[data-flag="changed"]{border-left-color:var(--gold)}
 .fe-dp-card[data-flag="noted"]{border-left-color:var(--ac)}
 .fe-dp-card.current{box-shadow:0 0 0 2px var(--ac)}
@@ -21504,6 +21687,56 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-tile-img>:first-child,.fe-dp-tile-img>.zoomed{grid-column:1 / -1}
 .fe-dv-media{position:relative;margin:0;border:1px solid var(--bd);border-radius:var(--row-r);overflow:hidden;background:var(--s2)}
 .fe-dv-media img{display:block;width:100%;aspect-ratio:16 / 10;object-fit:contain;cursor:zoom-in}
+.fe-dv-stage{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;min-height:0}
+.fe-dv-stage-view{position:relative;min-height:0}
+.fe-dv-stage-view>.fe-dv-media{display:none}
+.fe-dv-stage-view>.fe-dv-media.on{display:block}
+.fe-dv-stage-view>.fe-dv-media img{aspect-ratio:auto;max-height:62vh}
+.fe-dv-stage [data-media="zoom"]{display:none}
+.fe-dv-stage-cap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);flex:none}
+.fe-dv-stage-name{font-weight:600;color:var(--tx)}
+.fe-dv-stage-at{flex:1;color:var(--dm);font-size:var(--fs-sm)}
+.fe-dv-stage-vars{display:inline-flex;gap:1px;padding:1px;border:1px solid var(--bd);border-radius:var(--row-r)}
+.fe-dv-stage-vars[hidden]{display:none}
+.fe-dv-stage-vars .btn[aria-pressed="true"]{background:var(--on);color:var(--tx)}
+.fe-dv-stage-rail{display:flex;gap:var(--sp-3);flex:none;overflow-x:auto;padding:2px 2px var(--sp-2)}
+.fe-dv-stage-pick{flex:none;width:132px;display:flex;flex-direction:column;gap:var(--sp-1);padding:0;border:0;background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer}
+.fe-dv-stage-pick :is(img,.fe-dv-thumb-mock){width:100%;height:78px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s2);object-fit:cover;object-position:top}
+.fe-dv-stage-pick>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dv-stage-pick:hover{color:var(--tx)}
+.fe-dv-stage-pick[aria-current]{color:var(--tx);font-weight:600}
+.fe-dv-stage-pick[aria-current] :is(img,.fe-dv-thumb-mock){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+/* One card at a time: the list of cards runs along the top, and a card with pictures puts them beside its words and options. */
+.fe-dp-steps{display:none;align-items:center;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
+#fe-dp.one .fe-dp-steps{display:inline-flex}
+#fe-dp.one{--dp-pad-y:var(--sp-6);padding-left:var(--sp-8);padding-right:var(--sp-8)}
+#fe-dp.one .fe-dp-layout{display:flex;flex-direction:column;gap:var(--sp-4);max-width:1720px;min-height:100%}
+#fe-dp.one .fe-dp-col{flex:1;display:flex;flex-direction:column;min-height:0}
+#fe-dp.one .fe-dp-head{margin-bottom:var(--sp-4);gap:var(--sp-1)}
+#fe-dp.one :is(.fe-dp-topicline,.fe-dp-origin,.fe-dp-grp>summary,.fe-dp-grp-ctx){display:none}
+#fe-dp.one .fe-dp-title{font-size:calc(var(--fs-xl) * 1.2)}
+#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open){--lines:1!important;display:flex;align-items:baseline;gap:var(--sp-3)}
+#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open)>.fe-dv-clamp-in{flex:1;min-width:0}
+#fe-dp.one .fe-dp-bar{margin-bottom:var(--sp-4)}
+#fe-dp.one .fe-dp-side{position:static;align-self:stretch;order:-1}
+#fe-dp.one .fe-dp-grp:not(:has(.fe-dp-card.current)),#fe-dp.one .fe-dp-card:not(.current),#fe-dp.one:not(.at-end) .fe-dp-end{display:none}
+#fe-dp.one .fe-dp-card{box-shadow:none;outline:none}
+#fe-dp.one #fe-dp-body{flex:1}
+/* Words alone keep a line length that reads. */
+#fe-dp.one :is(.fe-dp-card:not(:has(.fe-dv-media,.fe-dp-preview)),.fe-dp-end){width:100%;max-width:920px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+#fe-dp.one .fe-dv-outline{max-height:none;padding:var(--sp-2);flex-direction:row}
+#fe-dp.one :is(.fe-dv-outline-h,.fe-dv-outline-grp){display:none}
+#fe-dp.one .fe-dv-outline ol{display:flex;gap:var(--sp-1);padding:0;min-width:0;overflow-x:auto}
+#fe-dp.one .fe-dv-outline li{flex:0 1 auto;min-width:64px;max-width:260px}
+#fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
+@container fe-main (min-width:900px){
+  #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
+  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
+  #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
+  #fe-dp.one .fe-dp-card-head{align-items:flex-start;flex-wrap:wrap}
+  #fe-dp.one .fe-dv-stage-view>.fe-dv-media img{max-height:calc(100vh - 350px);min-height:240px}
+  #fe-dp.one .fe-dp-opt-tx{flex-direction:column}
+}
 .fe-dv-strip>.fe-dv-media img{aspect-ratio:auto;max-height:calc(var(--sp-9) * 8)}
 .fe-dv-media.zoomed img{aspect-ratio:auto;cursor:zoom-out}
 .fe-dv-frame{position:relative;aspect-ratio:16 / 10;overflow:hidden;background:rgb(var(--paper))}
@@ -23427,8 +23660,8 @@ button.chip:disabled{opacity:.45;cursor:default}
     }
     return d[a.length][b.length];
   }
-  function nearest(word, list3) {
-    const w = word.toLowerCase();
+  function nearest2(word2, list3) {
+    const w = word2.toLowerCase();
     const near = (x2) => distance(w, x2);
     const best = [...list3].sort((a, b) => near(a) - near(b))[0];
     return best && near(best) <= (Math.min(w.length, best.length) <= 5 ? 1 : 2) ? best : null;
@@ -23439,7 +23672,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     if (!known) {
       const own2 = key.toLowerCase().startsWith("bfb");
       if (!own2 && !inNotes) return null;
-      const to = nearest(key, FRONT_KEYS.filter((k) => own2 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
+      const to = nearest2(key, FRONT_KEYS.filter((k) => own2 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
       if (to) return { key, part: "key", say: `Did you mean ${to}?`, fix: to };
       return own2 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
     }
@@ -23452,7 +23685,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     }
     if (known.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
     if (known.choices.includes(v)) return null;
-    return { key, part: "value", say: `Expects ${known.choices.join(", ")}`, fix: nearest(v, known.choices) ?? void 0 };
+    return { key, part: "value", say: `Expects ${known.choices.join(", ")}`, fix: nearest2(v, known.choices) ?? void 0 };
   }
   var isNote = (inFolder, keys2) => inFolder || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
   function frontSlips(text, inFolder) {

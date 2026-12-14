@@ -9,7 +9,7 @@ import { esc, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { UI_ICON, GLYPH } from './control-icons';
 import { renderMarkdown } from './renderers';
-import { jsonPref, flagPref } from './storage';
+import { jsonPref, flagPref, textPref } from './storage';
 import { dpIo } from './dp-io';
 import { bind, runCommand } from './commands';
 import { bodyHtml, sectionGroup } from './dp-cards';
@@ -18,6 +18,7 @@ import { ago } from './dp-lens';
 import type { DocView, DocViewCtx } from './docview';
 import type { ImageEntry } from './docview-media';
 import { wireMedia, unzoomAll, showMarks } from './docview-media';
+import { wireStages } from './docview-stage';
 import { clampHtml, wireClamps } from './docview-clamp';
 import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
@@ -90,6 +91,12 @@ function headHtml(cfg: DpConfig, base: string): string {
     <div class="fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
+      <span class="fe-dp-steps" role="group" aria-label="Cards">
+        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
+        <span id="fe-dp-at"></span>
+        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
+      </span>
+      <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ''}
       <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
@@ -264,12 +271,16 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     if (current === c) return;
     current?.classList.remove('current');
     current = c; c.classList.add('current');
+    paintStep();
     markRail();
   };
   const focusCard = (c: HTMLElement, scroll = true) => {
     setCurrent(c);
     c.focus({ preventScroll: true });
-    if (scroll) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // One at a time, the card has the page to itself and starts at its top.
+    if (one()) { if (scroll) box.scrollTop = 0; return; }
+    // A card taller than the page starts at its question, not its middle.
+    if (scroll) c.scrollIntoView({ block: c.offsetHeight > box.clientHeight - 160 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   const openNote = (c: HTMLElement) => {
     if (!notesAllowed) return;
@@ -292,16 +303,45 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     focusCard(c);
   }, () => current);
   // The cards the keys move through: the visible ones, skipping folded groups and, in Flagged only, unflagged cards.
-  const reachable = () => cards().filter(c => c.offsetParent !== null);
+  const reachable = () => cards().filter(c => one() ? !box.classList.contains('flagged-only') || !!c.dataset.flag : c.offsetParent !== null);
   const step = (by: number) => {
     const list = reachable();
     if (!list.length) return;
     const at = current ? list.indexOf(current) : -1;
     focusCard(list[Math.max(0, Math.min(list.length - 1, at < 0 ? (by > 0 ? 0 : list.length - 1) : at + by))]);
   };
+  // One card at a time: its pictures, its words and its options side by side, with nothing to scroll past.
+  const one = () => box.classList.contains('one');
+  const paintStep = () => {
+    const list = reachable(), at = current ? list.indexOf(current) : -1;
+    box.querySelector('#fe-dp-at')!.textContent = `${at + 1} of ${list.length}`;
+    (box.querySelector('#fe-dp-prev') as HTMLButtonElement).disabled = at <= 0;
+    (box.querySelector('#fe-dp-next') as HTMLButtonElement).disabled = at < 0 || at >= list.length - 1;
+    // The last card carries the notes for Claude, which otherwise end the page.
+    box.classList.toggle('at-end', at === list.length - 1);
+  };
+  const setOne = (on: boolean) => {
+    if (on && !current) { const l = cards().filter(c => c.offsetParent !== null); if (l[0] ?? cards()[0]) setCurrent(l[0] ?? cards()[0]); }
+    box.classList.toggle('one', on);
+    const btn = box.querySelector<HTMLElement>('#fe-dp-one')!;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = on ? 'Every card in a list (o)' : 'One card at a time (o)';
+    const g = current?.closest<HTMLDetailsElement>('details');
+    if (on && g && !g.open) g.open = true;
+    paintStep();
+    if (on) box.scrollTop = 0; else current?.scrollIntoView({ block: 'start' });
+  };
+  const onePref = textPref('bfb-dp-one-v1', 'auto');
+  const toggleOne = () => { setOne(!one()); onePref.set(one() ? 'on' : 'off'); };
+  box.querySelector('#fe-dp-one')!.addEventListener('click', toggleOne);
+  box.querySelector('#fe-dp-prev')!.addEventListener('click', () => step(-1));
+  box.querySelector('#fe-dp-next')!.addEventListener('click', () => step(1));
+  const stages = wireStages(box, () => (box.closest<HTMLElement>('[data-theme]') ?? document.documentElement).dataset.theme !== 'light');
   const flaggedOnly = (on: boolean) => {
     box.classList.toggle('flagged-only', on);
     box.querySelector('#fe-dp-flagged')!.setAttribute('aria-pressed', String(on));
+    if (one()) { const l = reachable(); if (l.length && !l.includes(current!)) focusCard(l[0]); }
+    paintStep();
   };
   const allNotes = (on: boolean) => {
     if (!notesAllowed) return;
@@ -328,6 +368,8 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   const live = () => !box.hidden;
   bind('dp-next', () => step(1), live);
   bind('dp-prev', () => step(-1), live);
+  bind('dp-one', toggleOne, live);
+  bind('dp-shot', k => { const c = current ?? cards().find(x => x.querySelector('.fe-dv-stage')); if (c) stages.step(c, k === '←' ? -1 : 1); }, () => live() && !!box.querySelector('.fe-dv-stage-rail'));
   bind('dp-first', () => { const l = reachable(); if (l[0]) focusCard(l[0]); }, live);
   bind('dp-last', () => { const l = reachable(); if (l.length) focusCard(l[l.length - 1]); }, live);
   bind('dp-pick', k => {
@@ -357,4 +399,8 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   }, () => live() && (typingNote() || !!box.querySelector('.zoomed')));
 
   paint();
+  // A page with many pictures opens one card at a time where there is room, until the person says otherwise.
+  // The view is still hidden here, so the room is its pane's.
+  const heavy = [...box.querySelectorAll('.fe-dv-stage')].filter(s => s.querySelectorAll('.fe-dv-media').length > 2).length > 1;
+  setOne(onePref.get() === 'on' || (onePref.get() === 'auto' && heavy && (box.parentElement?.clientWidth ?? 0) >= 1000));
 }

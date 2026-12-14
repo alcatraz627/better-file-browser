@@ -69,7 +69,7 @@ try {
     if (cfg) {
       try { await tab.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 8000 }); }
       catch { why.push('the page never drew its cards'); }
-      await tab.evaluate(() => document.querySelectorAll('#fe-dp img').forEach(i => { i.loading = 'eager'; }));
+      await tab.evaluate(() => { document.querySelectorAll('#fe-dp img').forEach(i => { i.loading = 'eager'; }); document.querySelectorAll('.fe-dv-stage .fe-dv-media').forEach(m => m.classList.add('on')); });
       await new Promise(r => setTimeout(r, 600));
       const got = await tab.evaluate(async () => {
         const imgs = [...document.querySelectorAll('#fe-dp img')];

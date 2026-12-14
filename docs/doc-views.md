@@ -75,6 +75,15 @@ gcc and is described in `~/.claude/features/decision-pages.md`.
   key-value slots and pictures.
 - A rail on the right listing every item with its current pick. It shows when
   the pane is 720px wide or more.
+- A question with two or more pictures shows them on a stage (`docview-stage`):
+  one large, the rest as named screens under it. File names say which belong
+  together: `03-column-open-dark-1440.png` is the screen "Column open", dark,
+  at 1440 wide, so name light, dark and width shots that way. The theme picked
+  holds for every stage on the page.
+- **One by one** (`o`) shows one card at a time. A card with a stage puts its
+  words and options beside the picture. Pages where two or more cards have
+  three or more pictures open this way when there is room, until it is
+  switched off.
 - Pictures that grow in place, open large with ← → through their set, or
   compare two side by side. An `.html` entry is a live mock in a sandboxed
   frame. An agent can draw labelled boxes ("marks") on a picture; the Marks
@@ -203,6 +212,7 @@ holds exactly the rows the doc would show. A row opens the doc at that row.
 | `src/docview.ts` | The view contract and registry |
 | `src/docviews.ts` | Registers the views; mounts folder and file views; the Files and back buttons |
 | `src/docview-media.ts` | Pictures, mock pages, marks, large view, compare |
+| `src/docview-stage.ts` | Several pictures as one large one: screens, light or dark, width |
 | `src/docview-status.ts` | Pills, meters, the filtering chip bar |
 | `src/docview-clamp.ts` | More / Less folding |
 | `src/docview-outline.ts` | The item rail |
