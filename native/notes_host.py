@@ -779,6 +779,8 @@ def _page_places(full, threads):
             end = d['offset'] + (d.get('length') or 0)
             d['offset'] = u.to_page(d['offset'])
             if isinstance(d.get('length'), int): d['length'] = u.to_page(end) - d['offset']
+        if isinstance(d, dict) and 'near' in d: d['near'] = u.to_page(d['near'])
+        if isinstance(d, dict) and 'places' in d: d['places'] = [u.to_page(p) for p in d['places']]
     for t in threads:
         fix(t.get('place'))
         a = t.get('anchor') or {}

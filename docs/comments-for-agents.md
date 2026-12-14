@@ -38,9 +38,11 @@ write as: your claude-ipc alias when you have one, otherwise your session id.
 
 A thread holds on to the words it quotes. After an edit, bfb finds them again
 on its own when it can: text added above or below, a paragraph moved within
-the file, a word changed inside the quote (shown as "moved"). When the words
-are gone, the thread is "detached" and waits to be placed again. Placement is
-best effort; you keep it right by fixing what you moved.
+the file, a sentence reworded in place (shown as "moved"). When the words are
+gone, the thread is "detached": it says which line it was near and waits to be
+placed again. When the same words stand in several places and nothing says
+which, it is "ambiguous". Placement is best effort; you keep it right by
+fixing what you moved.
 
 If you moved, reworded or deleted text that has comments, put the threads back
 before you finish:
@@ -61,9 +63,9 @@ bfb-docs comments relink plan.md.bfb.json new-name.md
 - Deleted what a thread was about: leave it detached and say so in a reply.
   The owner can place it again from the comments panel.
 
-The owner can also place a thread by hand in the browser: a thread that is
-moved or detached has "Attach to selection"; select the new words on the
-page, press it, then "Attach here".
+The owner can also place a thread by hand in the browser: open it, press
+"Change these words" beside the quote (⇧A), select the new words on the page,
+then "Use these words". An ambiguous thread steps through its places instead.
 
 ## Paragraph for a project's CLAUDE.md
 

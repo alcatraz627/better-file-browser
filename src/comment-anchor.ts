@@ -95,14 +95,28 @@ function flatText(blocks: HTMLElement[]): { flat: string; at: [Text, number][] }
   return { flat, at };
 }
 
-/** A DOM Range over the rendered text of source lines first..last that reads `needle`, or null. */
-export function rangeFor(page: HTMLElement, first: number, last: number, needle: string): Range | null {
-  const blocks = blocksFor(page, first, last);
+/** The `nth` place `needle` stands in `hay`, or the last one there is. */
+function nthIndex(hay: string, needle: string, nth: number): number {
+  let at = hay.indexOf(needle);
+  for (let i = 0; i < nth && at !== -1; i++) { const next = hay.indexOf(needle, at + 1); if (next === -1) break; at = next; }
+  return at;
+}
+const timesIn = (hay: string, needle: string) => { let n = 0; for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + 1)) n++; return n; };
+
+/** A DOM Range over the rendered text of source lines first..last that reads `needle`, or null.
+ *  `src` is the source and where in it the words start, which tells them from the same words earlier in the block. */
+export function rangeFor(page: HTMLElement, first: number, last: number, needle: string, src?: { text: string; start: number }): Range | null {
+  const all = blocksFor(page, first, last);
+  // The smallest block holding every line, not the list or quote around it.
+  const whole = all.filter(b => { const [a, z] = b.dataset.sl!.split('-').map(Number); return a <= first && z >= last; });
+  const blocks = whole.length ? [whole[whole.length - 1]] : all;
   if (!blocks.length) return null;
   const { flat, at } = flatText(blocks);
   const range = document.createRange();
-  let s = needle ? flat.indexOf(needle) : -1;
-  if (s === -1 && needle) s = flat.toLowerCase().indexOf(needle.toLowerCase());
+  const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl!.split('-')[0]) - 1) : 0;
+  const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
+  let s = needle ? nthIndex(flat, needle, nth) : -1;
+  if (s === -1 && needle) s = nthIndex(flat.toLowerCase(), needle.toLowerCase(), nth);
   if (s === -1) {
     range.selectNodeContents(blocks[0]);   // the words are not on the page as typed: mark the block
     return range;
@@ -180,7 +194,8 @@ export function sourceSpan(page: HTMLElement, text: string, range: Range): Sourc
   let s = at.findIndex(([n, o]) => { try { return range.comparePoint(n, o) >= 0; } catch { return false; } });
   let e = -1;
   for (let i = at.length - 1; i >= 0; i--) {
-    try { if (range.comparePoint(at[i][0], at[i][1]) === 0) { e = i + 1; break; } } catch { /* outside */ }
+    // A character is in the selection when the point after it is, or a selection ending mid-word takes one too many.
+    try { if (range.comparePoint(at[i][0], at[i][1] + 1) <= 0) { e = i + 1; break; } } catch { /* outside */ }
   }
   if (s === -1 || e <= s) return block;
   while (s < e && flat[s] === ' ') s++;

@@ -61,7 +61,7 @@ This sentence will be removed before the page opens.
     chips: [...document.querySelectorAll('#fe-cm .fe-cm-chip')].map(x => x.textContent.trim()),
   }));
   check(panel.shown && panel.open === 3 && panel.badge === '3', `the Comments tab lists open threads and the button counts them: ${JSON.stringify(panel)}`);
-  check(panel.groups.join('|') === 'Moved 1|Detached 1|Done 1', `moved, detached and done threads have their own groups: ${panel.groups.join(' | ')}`);
+  check(panel.groups.join('|') === 'Moved 1|Words gone 1|Done 1', `moved, detached and done threads have their own groups: ${panel.groups.join(' | ')}`);
   check(panel.authors.includes('bfb') && panel.authors.includes('You') && panel.chips.includes('#schedule') && panel.chips.some(x => /Oct 30/.test(x)),
     `authors, tags and the due date show: ${panel.authors.join(',')} ${panel.chips.join(',')}`);
 

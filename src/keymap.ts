@@ -167,7 +167,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'fp-cm-brief', group: 'File page', title: 'Copy the open comment, or else the comments shown, as a brief for an agent', keys: ['⇧B'], scope: 'file', own: true },
   { id: 'fp-cm-send', group: 'File page', title: 'Send the comment to an agent', keys: ['⇧S'], scope: 'file', own: true },
   { id: 'fp-cm-due', group: 'File page', title: 'Set a due date on the comment', keys: ['⇧U'], scope: 'file', own: true },
-  { id: 'fp-cm-attach', group: 'File page', title: 'Attach the comment to the selected words', keys: ['⇧A'], scope: 'file', own: true },
+  { id: 'fp-cm-attach', group: 'File page', title: 'Change the words the comment sits on', keys: ['⇧A'], scope: 'file', own: true },
   { id: 'fp-cm-step', group: 'File page', title: 'Previous or next comment', keys: ['⌥↑', '⌥↓'], scope: 'file', own: true, slots: ['Previous', 'Next'] },
   { id: 'fp-cm-clear', group: 'File page', title: 'Let go of the comment being looked at or written, or close a floating Contents', keys: ['Esc'], scope: 'file', own: true, fixed: true },
   { id: 'fp-cm-post', group: 'File page', title: 'Post or reply; with ⇧, also mark the thread done or reopen it', keys: ['⌘↩', '⌘⇧↩'], scope: 'file', slots: ['Post', 'Post and close'] },

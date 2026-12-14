@@ -1831,6 +1831,7 @@ ${text}
     send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
     plane: svg('<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/>'),
     file: svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+    pickText: svg('<path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1M7 8h8M7 12h10M7 16h6"/>'),
     comment: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
     contents: svg('<path d="M15 12H3M17 18H3M21 6H3"/>'),
     info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
@@ -2774,7 +2775,7 @@ ${text}
     { id: "fp-cm-brief", group: "File page", title: "Copy the open comment, or else the comments shown, as a brief for an agent", keys: ["\u21E7B"], scope: "file", own: true },
     { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true },
     { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true },
-    { id: "fp-cm-attach", group: "File page", title: "Attach the comment to the selected words", keys: ["\u21E7A"], scope: "file", own: true },
+    { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true },
     { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
     { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "file", slots: ["Post", "Post and close"] },
@@ -14582,6 +14583,38 @@ ${t}`)) say("Note title saved");
     return { picks, lines };
   }
 
+  // src/grow-box.ts
+  var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
+  var boxOf = (t) => {
+    const grip = t?.closest?.(".fe-grip");
+    const ta = grip?.previousElementSibling;
+    return ta instanceof HTMLTextAreaElement ? ta : null;
+  };
+  function initGrips(root2) {
+    root2.addEventListener("pointerdown", (e) => {
+      const ta = boxOf(e.target);
+      if (!ta || e.button) return;
+      e.preventDefault();
+      const grip = e.target, from = e.clientY, was = ta.offsetHeight;
+      grip.setPointerCapture(e.pointerId);
+      const move = (m) => {
+        ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
+      };
+      const stop = () => {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", stop);
+        grip.removeEventListener("pointercancel", stop);
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", stop);
+      grip.addEventListener("pointercancel", stop);
+    });
+    root2.addEventListener("dblclick", (e) => {
+      const ta = boxOf(e.target);
+      if (ta) ta.style.minHeight = "";
+    });
+  }
+
   // src/vendor/diagram-lab.js
   (() => {
     const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -16455,7 +16488,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!source) return;
     const box = document.createElement("label");
     box.className = "fe-dv-rail-note";
-    box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>`;
+    box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
     rail.append(box);
     const note2 = box.querySelector("textarea");
     note2.value = source.value;
@@ -16715,7 +16748,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var mediaList = (images, base3) => (images ?? []).map((p) => mediaOf(base3, p)).filter((m) => !!m);
   var noteHtml = (id, notes2) => notes2 ? `
   <div class="fe-dp-note" hidden>
-    <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>
+    <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
   <div class="fe-dp-notefoot">
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
@@ -16791,7 +16824,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base3));
     if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
-    <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>
+    <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
   </section>`);
     return out.join("");
   }
@@ -18481,7 +18514,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.className = "fe-bug";
     box.innerHTML = `
     <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(/* @__PURE__ */ new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
-    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>
+    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
     <div class="fe-bug-pics" hidden></div>
     <div class="fe-bug-f">
       <button type="button" class="btn" data-icon data-size="sm" data-a="pic" title="Add a picture, or paste or drop one" aria-label="Add a picture">${UI_ICON.image}</button>
@@ -19257,7 +19290,11 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
   transition:border-color var(--t-fast) var(--ease)}
 .tb[data-size="sm"]{--tb-h:var(--ctl-sm);padding:0 var(--sp-3);font-size:var(--type-small)}
 .tb[data-size="lg"]{--tb-h:var(--ctl-lg);padding:0 var(--sp-5)}
-textarea.tb{height:auto;min-height:var(--tb-h);padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical}
+textarea.tb{height:auto;min-height:calc(2lh + 2*var(--sp-3) + 2px);max-height:70vh;padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical;field-sizing:content}
+/* The grip under a box: the whole strip drags, so it needs no aim. */
+textarea:has(+ .fe-grip){resize:none}
+.fe-grip{display:block;height:12px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--bd2),var(--bd2)) center/32px 3px no-repeat;border-radius:var(--r-sm)}
+.fe-grip:hover,.fe-grip:active{background-image:linear-gradient(var(--ac),var(--ac));background-color:var(--hover)}
 .tb::placeholder{color:var(--dm)}
 .tb:hover{border-color:color-mix(in srgb,var(--mt) 60%,var(--bd2))}
 .tb:focus{border-color:var(--ac)}
@@ -20058,13 +20095,22 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 .fe-cm-sug-msg svg{flex:none;width:13px;height:13px;margin-top:var(--sp-1)}
 .fe-cm-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
 .fe-cm-note{margin:0 var(--sp-1) var(--sp-4);font-size:var(--fs-sm);color:var(--dm);line-height:1.4}
-.fe-cm-hint{color:var(--dm);font-size:var(--fs-sm)}
-.fe-cm-hint kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--r-xs)}
+/* The words the open comment sits on, and the way to change them. */
+.fe-cm-on{display:flex;align-items:flex-start;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.fe-cm-on>.fe-cm-q{flex:1;min-width:0;margin:0}
+.fe-cm-on>.btn{flex:none;margin:-3px -4px 0 0}
+.fe-cm-th.picking .fe-cm-on{outline:1.5px dashed color-mix(in srgb,var(--ac) 70%,transparent);outline-offset:4px;border-radius:var(--r-xs)}
+.fe-cm-spots{display:inline-flex;align-items:center;gap:var(--sp-1);margin-left:auto}
+.fe-cm-pick{position:fixed;z-index:var(--z-panel);display:flex;align-items:center;gap:var(--sp-4);height:var(--ctl-lg);padding:0 var(--sp-2) 0 var(--sp-5);border-radius:var(--r-full);color:var(--tx);font-size:var(--fs-md);
+  background:var(--pop-bg);border:1px solid color-mix(in srgb,var(--ac) 55%,var(--pop-bd));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
+.fe-cm-pick[hidden]{display:none}
+.fe-cm-pick>svg{width:14px;height:14px;color:var(--ac)}
+#fe-page.fe-cm-picking{cursor:text}
 /* Writing: the composer card, the reply box on the open thread, its tools. */
 .fe-cm-new{cursor:default}
 .fe-cm-box{margin-top:var(--sp-4)}
 .fe-cm-new .fe-cm-box{margin-top:0}
-.fe-cm-box textarea{display:block;width:100%;max-height:220px;resize:vertical}
+.fe-cm-box textarea{display:block;width:100%}
 
 .fe-cm-ac{position:absolute;z-index:var(--z-step);max-width:calc(100% - 20px);box-sizing:border-box;padding:var(--sp-2);border-radius:10px;
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
@@ -20250,7 +20296,7 @@ button.fe-chip-title:focus-visible{outline:2px solid var(--ac);outline-offset:1p
 button.fe-chip-title svg{flex:none;width:12px;height:12px;color:var(--dm);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 button.fe-chip-title:hover svg,button.fe-chip-title:focus-visible svg{opacity:1}
 button.fe-chip-title.untitled{color:var(--dm);font-weight:400;font-style:italic}
-textarea.fe-chip-title{resize:none;overflow:hidden;box-sizing:border-box;padding:var(--sp-1) var(--sp-3);background:var(--s2);border-color:var(--ac);outline:none}
+textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:border-box;padding:var(--sp-1) var(--sp-3);background:var(--s2);border-color:var(--ac);outline:none}
 .fe-cdot{flex:none}
 .fe-pmenu{position:fixed;width:250px;padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-pmenu .btn{justify-content:flex-start}
@@ -20456,7 +20502,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
 .fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
 .fe-bug-h span{flex:1;font-size:var(--fs-sm);color:var(--dm)}
-.fe-bug textarea{width:100%;min-height:104px;resize:vertical;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
+.fe-bug textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
 .fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-bug-pics[hidden]{display:none}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
@@ -22764,13 +22810,34 @@ button.chip:disabled{opacity:.45;cursor:default}
     }
     return { flat, at };
   }
-  function rangeFor(page, first, last, needle) {
-    const blocks = blocksFor(page, first, last);
+  function nthIndex(hay, needle, nth) {
+    let at = hay.indexOf(needle);
+    for (let i3 = 0; i3 < nth && at !== -1; i3++) {
+      const next = hay.indexOf(needle, at + 1);
+      if (next === -1) break;
+      at = next;
+    }
+    return at;
+  }
+  var timesIn = (hay, needle) => {
+    let n = 0;
+    for (let i3 = hay.indexOf(needle); i3 !== -1; i3 = hay.indexOf(needle, i3 + 1)) n++;
+    return n;
+  };
+  function rangeFor(page, first, last, needle, src) {
+    const all = blocksFor(page, first, last);
+    const whole = all.filter((b) => {
+      const [a, z] = b.dataset.sl.split("-").map(Number);
+      return a <= first && z >= last;
+    });
+    const blocks = whole.length ? [whole[whole.length - 1]] : all;
     if (!blocks.length) return null;
     const { flat, at } = flatText(blocks);
     const range = document.createRange();
-    let s = needle ? flat.indexOf(needle) : -1;
-    if (s === -1 && needle) s = flat.toLowerCase().indexOf(needle.toLowerCase());
+    const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl.split("-")[0]) - 1) : 0;
+    const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
+    let s = needle ? nthIndex(flat, needle, nth) : -1;
+    if (s === -1 && needle) s = nthIndex(flat.toLowerCase(), needle.toLowerCase(), nth);
     if (s === -1) {
       range.selectNodeContents(blocks[0]);
       return range;
@@ -22851,7 +22918,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     let e = -1;
     for (let i3 = at.length - 1; i3 >= 0; i3--) {
       try {
-        if (range.comparePoint(at[i3][0], at[i3][1]) === 0) {
+        if (range.comparePoint(at[i3][0], at[i3][1] + 1) <= 0) {
           e = i3 + 1;
           break;
         }
@@ -24097,7 +24164,7 @@ and ${diags.length - 12} more` : "");
       `Answer: bfb-docs comments reply|done ${path} <thread> "text"`
     ];
     const body = threads.map((t) => {
-      const where2 = t.place.line !== null ? `line ${t.place.line}` : "not found in the file";
+      const where2 = t.place.line !== null ? `line ${t.place.line}` : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : "not found in the file";
       const meta = [short(t.id), where2, t.status, ...(t.tags ?? []).map((g) => "#" + g), t.due ? `due ${t.due}` : ""].filter(Boolean).join(" \xB7 ");
       const quote = t.anchor.exact.length > 200 ? t.anchor.exact.slice(0, 199) + "\u2026" : t.anchor.exact;
       return [
@@ -24122,9 +24189,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     let editing = "";
     let busy2 = false;
     let dueOpen = "";
+    let picking = "";
     const seen2 = /* @__PURE__ */ new Set();
     const ranges = /* @__PURE__ */ new Map();
     const typed = /* @__PURE__ */ new Map();
+    const roomy = /* @__PURE__ */ new Map();
+    const spot = /* @__PURE__ */ new Map();
+    const placeOf = (t) => {
+      const i3 = spot.get(t.id), p = t.place;
+      return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
+    };
     let linked = location.hash.startsWith("#c=") ? decodeURIComponent(location.hash.slice(3)) : "";
     let fromLens = location.hash === "#comments";
     if (fromLens) setTimeout(() => o.reveal(), 0);
@@ -24292,9 +24366,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const visible2 = () => threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
     const box = (id, label, place, start = "") => `
     <div class="fe-cm-box">
-      <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}">${esc(typed.get(id) ?? start)}</textarea>
+      <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}"${roomy.has(id) ? ` style="min-height:${roomy.get(id)}"` : ""}>${esc(typed.get(id) ?? start)}</textarea>${gripHtml}
     </div>`;
-    const notice = (text, why = "") => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ""}>${UI_ICON.info}<span>${esc(text)}</span></div>`;
+    const notice = (text, why = "", tools = "") => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ""}>${UI_ICON.info}<span>${esc(text)}</span>${tools}</div>`;
     const iconBtn2 = (a, icon2, title2, v = "") => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${v ? ` data-v="${esc(v)}"` : ""} title="${esc(title2)}" aria-label="${esc(title2)}">${icon2}</button>`;
     let sugMsg = null;
     const sugHtml = (t, c, on) => {
@@ -24311,6 +24385,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const said2 = on && sugMsg?.id === c.id ? `<p class="fe-cm-sug-msg" role="status">${UI_ICON.info}<span>${esc(sugMsg.text)}</span></p>` : "";
       return `<div class="fe-cm-sug pending">${diff}${tools}${said2}</div>`;
     };
+    const quoteHtml = (q) => `<blockquote class="fe-cm-q">${esc(q.length > 140 ? q.slice(0, 139) + "\u2026" : q)}</blockquote>`;
+    const repick = (q) => `<div class="fe-cm-on">${quoteHtml(q)}${iconBtn2("attach", UI_ICON.pickText, "Change these words")}</div>`;
     const threadHtml = (t) => {
       const on = t.id === active;
       const quote = visibleOf(t.place.state === "moved" && t.place.offset !== null ? o.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact);
@@ -24333,7 +24409,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       </div>`;
       }).join("");
       const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
-      const where2 = applied ? "" : t.place.state === "moved" ? notice("Moved: the words changed", "The quoted words were edited; this is where they seem to be now.") : t.place.state === "ambiguous" ? notice("These words appear more than once") : t.place.state === "detached" ? notice("No longer in the file", "The quoted words were removed. Select new words and press Attach to selection to move the thread.") : "";
+      const many = t.place.places?.length ?? 0, at = many ? placeOf(t).offset : 0;
+      const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : "Words gone") : "";
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
       const tools = on ? `
@@ -24342,7 +24419,6 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ${status}${done ? iconBtn2("reopen", UI_ICON.reset, "Reopen this thread (\u2318\u21E7\u21B5)") : iconBtn2("done", UI_ICON.check, "Mark done (\u2318\u21E7\u21B5)")}
         ${dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? "")}">` : iconBtn2("due", UI_ICON.clock, "Set a due date")}
         ${iconBtn2("link", UI_ICON.link, "Copy a link to this thread")}
-        ${t.place.state !== "anchored" && !applied ? iconBtn2("attach", UI_ICON.attach, "Attach to the selected words \xB7 Select them on the page first") : ""}
         <span class="fe-cm-grow"></span>
         <span class="fe-cm-grp" role="group" aria-label="For an agent">
           ${iconBtn2("brief", UI_ICON.bot, "Copy as a brief for an agent")}
@@ -24350,20 +24426,20 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         </span>
         <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (\u2318\u21B5)" aria-label="Reply">${UI_ICON.send}</button>
       </div>` : "";
-      return `<article class="fe-cm-th card${on ? " on" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(t.anchor.exact.slice(0, 80))}">
-      ${on ? "" : status}<blockquote class="fe-cm-q">${esc(quote.length > 140 ? quote.slice(0, 139) + "\u2026" : quote)}</blockquote>${where2}${cs}
+      return `<article class="fe-cm-th card${on ? " on" : ""}${picking === t.id ? " picking" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(t.anchor.exact.slice(0, 80))}">
+      ${on ? applied ? quoteHtml(quote) : repick(quote) : status + quoteHtml(quote)}${where2}${cs}
       ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ""}${tools}</article>`;
     };
-    const draftHtml = () => draft2 ? `<form class="fe-cm-th card fe-cm-new on" data-new aria-label="${draft2.attach ? "Attach the thread here" : "New comment"}">
-      <blockquote class="fe-cm-q">${esc(draft2.quote.length > 140 ? draft2.quote.slice(0, 139) + "\u2026" : draft2.quote)}</blockquote>
+    const draftHtml = () => draft2 ? `<form class="fe-cm-th card fe-cm-new on${picking === "new" ? " picking" : ""}" data-new aria-label="New comment">
+      ${repick(draft2.quote)}
       ${draft2.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
-      ${draft2.attach ? '<p class="fe-cm-hint">The thread moves to these words.</p>' : box("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
+      ${box("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="${draft2.attach ? "Attach" : "Comment"} (\u2318\u21B5)">${draft2.attach ? "Attach here" : "Comment"}</button></div>
+        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: "Select some text,<br>then press <kbd>c</kbd>" });
-    const wanted2 = (id) => id === "new" ? !!draft2 && !draft2.attach : id.startsWith("edit:") ? editing === id.slice(5) : true;
+    const wanted2 = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
     const paint = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
@@ -24371,6 +24447,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         const id = ta.dataset.for;
         if (ta.value && wanted2(id)) typed.set(id, ta.value);
         else typed.delete(id);
+        if (ta.style.minHeight && wanted2(id)) roomy.set(id, ta.style.minHeight);
+        else roomy.delete(id);
       });
       const listTop = o.box.querySelector(".fe-cm-list")?.scrollTop ?? 0;
       const root2 = o.root();
@@ -24390,7 +24468,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const groups = filter === "done" || filter === "all" ? [["", list3]] : [
         ["", list3.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous")],
         ["Moved", list3.filter((t) => t.place.state === "moved")],
-        ["Detached", list3.filter((t) => t.place.state === "detached")]
+        ["Words gone", list3.filter((t) => t.place.state === "detached")]
       ];
       const done = filter === "open" ? threads.filter((t) => t.status === "done") : [];
       const count2 = (f) => threads.filter((t) => f === "all" ? true : f === "done" ? t.status === "done" : f === "me" ? forOwner(t) : t.status !== "done").length;
@@ -24426,7 +24504,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const text = o.text();
       const src = text.slice(offset, offset + length);
       const line2 = lineOf(text, offset);
-      return rangeFor(o.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src));
+      return rangeFor(o.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
     };
     const reg = CSS.highlights;
     const H = window.Highlight;
@@ -24435,8 +24513,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
       const all = [], closed = [];
       for (const t of threads) {
-        if (t.place.offset === null || t.place.line === null) continue;
-        const r = rangeOfSpan(t.place.offset, t.place.length);
+        const p = placeOf(t);
+        if (p.offset === null || p.line === null) continue;
+        const r = rangeOfSpan(p.offset, p.length);
         if (!r) continue;
         ranges.set(t.id, r);
         if (t.status === "done") {
@@ -24457,8 +24536,21 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         hovered = "";
       }
     };
+    const showPlace = (t) => {
+      const r = t && ranges.get(t.id);
+      const block = !r && t?.place.near !== void 0 ? rangeOfSpan(t.place.near, 1) : null;
+      const to = r ?? block;
+      if (!to) return;
+      const box2 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
+      if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
+        o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+      const el2 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
+      if (el2) pulse(el2);
+    };
     const focusThread = (id, scroll = true) => {
       const opening = id !== active;
+      if (opening) stopPick();
       hidePeek();
       const cardOf = () => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
       const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
@@ -24485,14 +24577,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (opening) setTimeout(() => {
         if (active === id) replyInView("smooth");
       }, 400);
-      const r = ranges.get(id);
-      if (scroll && r) {
-        const box2 = r.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
-        if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
-          o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-        }
-      }
       const t = threads.find((x2) => x2.id === id);
+      if (scroll) showPlace(t);
       if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
       if (o.editing?.()) o.box.querySelector(".fe-cm-th.on textarea[data-for]")?.focus({ preventScroll: true });
     };
@@ -24507,6 +24593,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return span ? { span, range } : null;
     };
     let held3 = null;
+    o.page.addEventListener("pointerdown", () => {
+      held3 = null;
+    });
     const typedKey = `bfb-cm-typed:${o.path}`;
     let restored = false;
     const restoreTyped = () => {
@@ -24535,7 +24624,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } catch {
       }
     });
-    const startDraft = async (span, attach) => {
+    const focusDraft = () => {
+      const ta = o.box.querySelector('textarea[data-for="new"]');
+      ta?.focus();
+      ta?.setSelectionRange(ta.value.length, ta.value.length);
+    };
+    const startDraft = async (span) => {
       if (!o.root()) {
         if (!await o.allow()) return;
         loaded = false;
@@ -24548,21 +24642,22 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (kept !== void 0) typed.set("new", kept);
       }
       parked.delete(spanKey(span));
-      draft2 = { ...span, quote: visibleOf(src) || src, attach };
-      if (!attach) active = "";
+      draft2 = { ...span, quote: visibleOf(src) || src };
+      active = "";
+      stopPick();
       window.getSelection()?.removeAllRanges();
       addBtn.hidden = true;
       o.reveal();
       paint();
       redraw();
       o.box.querySelector(".fe-cm-new")?.scrollIntoView({ block: "nearest" });
-      (o.box.querySelector('textarea[data-for="new"]') ?? o.box.querySelector('[data-a="post"]'))?.focus();
+      focusDraft();
     };
     const parked = /* @__PURE__ */ new Map();
     const spanKey = (s) => `${s.start}:${s.end}`;
     const cancelDraft = (keep = false) => {
       const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed.get("new") ?? "";
-      if (draft2 && !draft2.attach) {
+      if (draft2) {
         if (keep && raw.trim()) {
           parked.set(spanKey(draft2), raw);
           o.status("Comment put away. Select the same words and press c to pick it up");
@@ -24570,19 +24665,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       draft2 = null;
       typed.delete("new");
+      stopPick();
       paint();
       redraw();
     };
     const post = async () => {
       if (!draft2) return;
       const d = draft2;
-      if (d.attach) {
-        if (await write2([{ op: "attach", thread: d.attach, start: d.start, end: d.end }], "Attach")) {
-          draft2 = null;
-          focusThread(d.attach);
-        }
-        return;
-      }
       const ta = o.box.querySelector('textarea[data-for="new"]');
       const text = (ta?.value ?? "").trim();
       if (!text) {
@@ -24686,28 +24775,109 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } catch {
       }
     };
-    const attachHere = () => {
-      const span = held3 ?? selected()?.span;
-      if (!span) {
-        o.status("Select the words on the page first, then attach");
+    const pickBar = document.createElement("div");
+    pickBar.className = "fe-cm-pick";
+    pickBar.setAttribute("role", "status");
+    pickBar.hidden = true;
+    pickBar.innerHTML = `${UI_ICON.pickText}<span>Select the new words</span><button type="button" class="btn" data-size="sm" title="Leave it where it is (Esc)">${UI_ICON.close}Cancel</button>`;
+    (document.getElementById("fe") ?? document.body).appendChild(pickBar);
+    const stopPick = () => {
+      if (!picking) return;
+      picking = "";
+      pickBar.hidden = true;
+      o.page.classList.remove("fe-cm-picking");
+      addBtn.hidden = true;
+      drawAdd();
+    };
+    pickBar.querySelector("button").addEventListener("click", () => {
+      stopPick();
+      paint();
+    });
+    const startPick = (what) => {
+      picking = what;
+      held3 = null;
+      o.page.classList.add("fe-cm-picking");
+      pickBar.hidden = false;
+      const pg = o.page.getBoundingClientRect();
+      pickBar.style.left = `${pg.left + (pg.width - pickBar.offsetWidth) / 2}px`;
+      pickBar.style.top = `${pg.top + 12}px`;
+      riseIn(pickBar);
+      drawAdd();
+      paint();
+      o.page.focus({ preventScroll: true });
+    };
+    const putOn = async (what, span) => {
+      held3 = null;
+      window.getSelection()?.removeAllRanges();
+      stopPick();
+      if (what === "new") {
+        if (!draft2) return;
+        const src = o.text().slice(span.start, span.end);
+        draft2 = { ...span, quote: visibleOf(src) || src };
+        paint();
+        redraw();
+        focusDraft();
         return;
       }
-      held3 = null;
-      void startDraft(span, active);
+      const was = threads.find((x2) => x2.id === what)?.place;
+      spot.delete(what);
+      if (!await write2([{ op: "attach", thread: what, start: span.start, end: span.end }], "place")) return;
+      focusThread(what);
+      const back = was && was.offset !== null && was.state !== "ambiguous" ? { start: was.offset, end: was.offset + was.length } : null;
+      const before = o.text();
+      o.toast?.("Comment moved", 6e3, back ? { label: "Undo", run: () => {
+        if (o.text() !== before) {
+          o.status("The file changed since, so the old place is gone");
+          return;
+        }
+        void write2([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
+      } } : void 0);
+    };
+    const changeWords = () => {
+      const what = draft2 ? "new" : active;
+      if (!what) return;
+      if (picking) {
+        stopPick();
+        paint();
+        return;
+      }
+      const span = held3 ?? selected()?.span;
+      if (span) void putOn(what, span);
+      else startPick(what);
+    };
+    const stepSpot = (t, by) => {
+      const all = t.place.places ?? [];
+      if (!all.length) return;
+      spot.set(t.id, (all.indexOf(placeOf(t).offset) + by + all.length) % all.length);
+      paint();
+      redraw();
+      showPlace(t);
     };
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.id = "fe-cm-add";
     addBtn.className = "btn";
     addBtn.hidden = true;
-    addBtn.title = "Comment on the selection (c)";
-    addBtn.innerHTML = `${UI_ICON.comment}Comment`;
+    function drawAdd() {
+      addBtn.title = picking ? "Put the comment here (\u21B5)" : "Comment on the selection (c)";
+      addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
+    }
+    drawAdd();
     (document.getElementById("fe") ?? document.body).appendChild(addBtn);
     addBtn.addEventListener("pointerdown", (e) => e.preventDefault());
-    addBtn.addEventListener("click", () => {
+    const useSelection = () => {
       const s = selected();
-      if (s) void startDraft(s.span);
-    });
+      if (!s) return;
+      if (picking) void putOn(picking, s.span);
+      else void startDraft(s.span);
+    };
+    addBtn.addEventListener("click", useSelection);
+    document.addEventListener("keydown", (e) => {
+      if (!picking || e.key !== "Enter" || e.isComposing || e.target.closest?.("textarea, input, button") || !selected()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      useSelection();
+    }, true);
     let selTimer = 0;
     document.addEventListener("selectionchange", () => {
       clearTimeout(selTimer);
@@ -24916,6 +25086,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void copyBrief(act3);
         return;
       }
+      if (a === "attach") {
+        changeWords();
+        return;
+      }
       if (a && active) {
         const v = act3.dataset.v ?? "";
         const t = threads.find((x2) => x2.id === active);
@@ -24978,8 +25152,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           void copy(agentBrief(o.path, o.href, [t]), "Thread copied as a brief for an agent", act3);
           return;
         }
-        if (a === "attach") {
-          attachHere();
+        if (a === "spot" && t) {
+          stepSpot(t, Number(v));
+          return;
+        }
+        if (a === "spot-keep" && t) {
+          const p = placeOf(t);
+          void putOn(t.id, { start: p.offset, end: p.offset + p.length, block: false });
           return;
         }
       }
@@ -25090,7 +25269,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
       }
-      if (window.getSelection()?.toString()) return;
+      if (picking || window.getSelection()?.toString()) return;
       const id = threadAt(me.clientX, me.clientY);
       if (id) {
         o.reveal();
@@ -25125,6 +25304,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "clear") {
+        if (picking) {
+          stopPick();
+          paint();
+          return true;
+        }
         if (!active && !draft2) return false;
         if (draft2) cancelDraft(true);
         active = "";
@@ -25137,6 +25321,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return placed().length > 0;
       }
       const open = threads.find((x2) => x2.id === active);
+      if (a === "attach" && draft2) {
+        changeWords();
+        return true;
+      }
       if (a === "send" || a === "due" || a === "attach") {
         if (!open) {
           o.status("Open a comment first");
@@ -25147,8 +25335,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           const b = o.box.querySelector('.fe-cm-th.on [data-a="send-agent"]');
           if (b) void openSendMenu(b, open);
         } else if (a === "due") openDue();
-        else if (open.place.state === "anchored") o.status("This thread already sits on its words");
-        else attachHere();
+        else changeWords();
         return true;
       }
       if (a === "brief" && open) {
@@ -25169,9 +25356,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "comment") {
-        const s = selected();
-        if (s) {
-          void startDraft(s.span);
+        if (selected()) {
+          useSelection();
           return true;
         }
         const block = readingBlock();
@@ -25215,7 +25401,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         else paint();
       },
       marks: () => placed().map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
-      held: () => !!active || !!draft2
+      held: () => !!active || !!draft2 || !!picking
     };
   }
 
@@ -36062,6 +36248,7 @@ ${rows2.join("\n")}`, name: subject };
     const fe = document.getElementById("fe");
     if (fe) {
       initDiffUi(fe, toast);
+      initGrips(fe);
       const directionsHere = () => {
         const md2 = document.querySelector("#fe-page .fe-md");
         if (md2 && !md2.dataset.docview) decorateFileView(md2, decodeURIComponent(location.pathname), toast);

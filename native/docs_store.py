@@ -652,8 +652,12 @@ def confirm(data, text, base):
             fresh = C.make_anchor(text, r['offset'], r['offset'] + r['length'])
             if fresh['exact'] == a['exact']:
                 a.update(fresh); a.pop('lastSeen', None)
-        elif r['state'] in ('moved', 'ambiguous') and r['offset'] is not None:
+        # The text being confirmed becomes the one the next diff starts from, so
+        # the place is kept even when the words are gone, or it would be lost here.
+        elif r['offset'] is not None:
             a['lastSeen'] = {'offset': r['offset'], 'length': r['length'], 'line': r['line']}
+        elif 'near' in r:
+            a['lastSeen'] = {'offset': r['near'], 'length': 0, 'line': r['nearLine']}
 
 
 def view(doc):
@@ -671,7 +675,7 @@ def view(doc):
         if t.get('deleted'): continue
         r = C.resolve(t['anchor'], text, base, segs) if t.get('anchor') else {'state': 'detached', 'offset': None, 'length': 0, 'line': None}
         out.append({**t, 'place': r})
-    out.sort(key=lambda t: (t['place']['offset'] is None, t['place']['offset'] or 0, t.get('created', '')))
+    out.sort(key=lambda t: (t['place']['offset'] is None, t['place']['offset'] or t['place'].get('near') or 0, t.get('created', '')))
     lost = sum(1 for t in out if t['place']['state'] == 'detached')
     if len(out) >= 2 and lost * 2 > len(out) and data['doc'].get('fingerprint') != C.fingerprint(text):
         notes.append(f'{lost} of {len(out)} threads no longer match this file; it may be a different document '

@@ -9,6 +9,7 @@ import { notes, type DocThread, type CommentAuthor, type CommentOp, type Comment
 import { esc, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse } from './motion';
+import { gripHtml } from './grow-box';
 import { mdInline } from './renderers';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
@@ -102,7 +103,7 @@ export function agentBrief(path: string, href: string, threads: DocThread[]): st
     `Answer: bfb-docs comments reply|done ${path} <thread> "text"`,
   ];
   const body = threads.map(t => {
-    const where = t.place.line !== null ? `line ${t.place.line}` : 'not found in the file';
+    const where = t.place.line !== null ? `line ${t.place.line}` : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : 'not found in the file';
     const meta = [short(t.id), where, t.status, ...(t.tags ?? []).map(g => '#' + g), t.due ? `due ${t.due}` : ''].filter(Boolean).join(' · ');
     const quote = t.anchor.exact.length > 200 ? t.anchor.exact.slice(0, 199) + '…' : t.anchor.exact;
     return [
@@ -134,7 +135,7 @@ export interface CommentsPanel {
 
 export type CommentAction = 'comment' | 'reply' | 'panel' | 'next' | 'prev' | 'clear' | 'link' | 'brief' | 'send' | 'due' | 'attach';
 
-interface Draft extends SourceSpan { quote: string; attach?: string }
+interface Draft extends SourceSpan { quote: string }
 
 export function mountComments(o: {
   page: HTMLElement; box: HTMLElement; href: string; path: string;
@@ -163,10 +164,19 @@ export function mountComments(o: {
   let editing = '';   // the id of the comment being edited
   let busy = false;
   let dueOpen = '';
+  let picking = '';   // what is waiting for new words: 'new' for the draft, else a thread's id
   const seen = new Set<string>();
   const ranges = new Map<string, Range>();
   // Unsent text per box ('new' for the composer, 'edit:<id>' for an edit), kept across repaints.
   const typed = new Map<string, string>();
+  // Room given to a box with its grip, per box, kept the same way.
+  const roomy = new Map<string, string>();
+  // Which of several matching places a thread is being shown at, while its owner looks for the right one.
+  const spot = new Map<string, number>();
+  const placeOf = (t: DocThread) => {
+    const i = spot.get(t.id), p = t.place;
+    return i !== undefined && p.state === 'ambiguous' && p.places?.[i] !== undefined ? { ...p, offset: p.places[i] } : p;
+  };
   let linked = location.hash.startsWith('#c=') ? decodeURIComponent(location.hash.slice(3)) : '';
   // Opened from the Comments lens: show the panel straight away, and open
   // the first open thread once the threads are in.
@@ -302,9 +312,9 @@ export function mountComments(o: {
 
   const box = (id: string, label: string, place: string, start = '') => `
     <div class="fe-cm-box">
-      <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}">${esc(typed.get(id) ?? start)}</textarea>
+      <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}"${roomy.has(id) ? ` style="min-height:${roomy.get(id)}"` : ''}>${esc(typed.get(id) ?? start)}</textarea>${gripHtml}
     </div>`;
-  const notice = (text: string, why = '') => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ''}>${UI_ICON.info}<span>${esc(text)}</span></div>`;
+  const notice = (text: string, why = '', tools = '') => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ''}>${UI_ICON.info}<span>${esc(text)}</span>${tools}</div>`;
   const iconBtn = (a: string, icon: string, title: string, v = '') => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${v ? ` data-v="${esc(v)}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${icon}</button>`;
 
   // A suggested edit reads as a small diff: the words now, struck through, and
@@ -325,6 +335,10 @@ export function mountComments(o: {
     const said = on && sugMsg?.id === c.id ? `<p class="fe-cm-sug-msg" role="status">${UI_ICON.info}<span>${esc(sugMsg.text)}</span></p>` : '';
     return `<div class="fe-cm-sug pending">${diff}${tools}${said}</div>`;
   };
+
+  const quoteHtml = (q: string) => `<blockquote class="fe-cm-q">${esc(q.length > 140 ? q.slice(0, 139) + '…' : q)}</blockquote>`;
+  // The words a comment sits on, with the way to change them beside them.
+  const repick = (q: string) => `<div class="fe-cm-on">${quoteHtml(q)}${iconBtn('attach', UI_ICON.pickText, 'Change these words')}</div>`;
 
   const threadHtml = (t: DocThread) => {
     const on = t.id === active;
@@ -352,9 +366,10 @@ export function mountComments(o: {
     // A thread closed by accepting its own suggestion did what it asked; the
     // words it quoted being gone is the point, not a lost comment.
     const applied = t.status === 'done' && t.comments.some(c => c.suggestion?.state === 'accepted');
-    const where = applied ? '' : t.place.state === 'moved' ? notice('Moved: the words changed', 'The quoted words were edited; this is where they seem to be now.')
-      : t.place.state === 'ambiguous' ? notice('These words appear more than once')
-      : t.place.state === 'detached' ? notice('No longer in the file', 'The quoted words were removed. Select new words and press Attach to selection to move the thread.') : '';
+    const many = t.place.places?.length ?? 0, at = many ? placeOf(t).offset! : 0;
+    const where = applied ? '' : t.place.state === 'moved' ? notice('Words edited', 'This is how they read now')
+      : t.place.state === 'ambiguous' ? (on && many ? notice(`Place ${t.place.places!.indexOf(at) + 1} of ${many}`, '', `<span class="fe-cm-spots">${iconBtn('spot', UI_ICON.prev, 'Previous place', '-1')}${iconBtn('spot', UI_ICON.next, 'Next place', '1')}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : 'In several places'))
+      : t.place.state === 'detached' ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : 'Words gone') : '';
     const done = t.status === 'done';
     // Open or done, as an icon in its colour: in the corner of a folded card, left of the toggle in an open one.
     const status = `<span class="fe-cm-status" data-state="${done ? 'done' : 'open'}" role="img" aria-label="${done ? 'Done' : 'Open'}" title="${done ? 'Done' : 'Open'}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
@@ -367,7 +382,6 @@ export function mountComments(o: {
         ${dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? '')}">`
           : iconBtn('due', UI_ICON.clock, 'Set a due date')}
         ${iconBtn('link', UI_ICON.link, 'Copy a link to this thread')}
-        ${t.place.state !== 'anchored' && !applied ? iconBtn('attach', UI_ICON.attach, 'Attach to the selected words · Select them on the page first') : ''}
         <span class="fe-cm-grow"></span>
         <span class="fe-cm-grp" role="group" aria-label="For an agent">
           ${iconBtn('brief', UI_ICON.bot, 'Copy as a brief for an agent')}
@@ -375,18 +389,18 @@ export function mountComments(o: {
         </span>
         <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (⌘↵)" aria-label="Reply">${UI_ICON.send}</button>
       </div>` : '';
-    return `<article class="fe-cm-th card${on ? ' on' : ''}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(t.anchor.exact.slice(0, 80))}">
-      ${on ? '' : status}<blockquote class="fe-cm-q">${esc(quote.length > 140 ? quote.slice(0, 139) + '…' : quote)}</blockquote>${where}${cs}
+    return `<article class="fe-cm-th card${on ? ' on' : ''}${picking === t.id ? ' picking' : ''}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(t.anchor.exact.slice(0, 80))}">
+      ${on ? (applied ? quoteHtml(quote) : repick(quote)) : status + quoteHtml(quote)}${where}${cs}
       ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ''}${tools}</article>`;
   };
 
-  const draftHtml = () => draft ? `<form class="fe-cm-th card fe-cm-new on" data-new aria-label="${draft.attach ? 'Attach the thread here' : 'New comment'}">
-      <blockquote class="fe-cm-q">${esc(draft.quote.length > 140 ? draft.quote.slice(0, 139) + '…' : draft.quote)}</blockquote>
+  const draftHtml = () => draft ? `<form class="fe-cm-th card fe-cm-new on${picking === 'new' ? ' picking' : ''}" data-new aria-label="New comment">
+      ${repick(draft.quote)}
       ${draft.block ? notice('On the whole block', 'These words could not be placed exactly, so the comment covers the whole block.') : ''}
-      ${draft.attach ? '<p class="fe-cm-hint">The thread moves to these words.</p>' : box('new', 'New comment', 'Comment… @ to mention, # to tag')}
+      ${box('new', 'New comment', 'Comment… @ to mention, # to tag')}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="${draft.attach ? 'Attach' : 'Comment'} (⌘↵)">${draft.attach ? 'Attach here' : 'Comment'}</button></div>
+        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (⌘↵)">${UI_ICON.comment}Comment</button></div>
     </form>` : '';
 
   const noneHtml = () => threads.length
@@ -394,7 +408,7 @@ export function mountComments(o: {
     : emptyHtml('empty', 'No comments yet', { icon: UI_ICON.comment, hintHtml: 'Select some text,<br>then press <kbd>c</kbd>' });
 
   // Which boxes are on screen now; text typed in a box that is going away is not kept.
-  const wanted = (id: string) => id === 'new' ? !!draft && !draft.attach : id.startsWith('edit:') ? editing === id.slice(5) : true;   // a reply waits for its thread to reopen
+  const wanted = (id: string) => id === 'new' ? !!draft : id.startsWith('edit:') ? editing === id.slice(5) : true;   // a reply waits for its thread to reopen
 
   const paint = () => {
     // Keep what was being typed, and where, across the repaint.
@@ -403,6 +417,7 @@ export function mountComments(o: {
     o.box.querySelectorAll<HTMLTextAreaElement>('textarea[data-for]').forEach(ta => {
       const id = ta.dataset.for!;
       if (ta.value && wanted(id)) typed.set(id, ta.value); else typed.delete(id);
+      if (ta.style.minHeight && wanted(id)) roomy.set(id, ta.style.minHeight); else roomy.delete(id);
     });
     const listTop = o.box.querySelector('.fe-cm-list')?.scrollTop ?? 0;
     const root = o.root();
@@ -417,7 +432,7 @@ export function mountComments(o: {
       ? [['', list]]
       : [['', list.filter(t => t.place.state === 'anchored' || t.place.state === 'ambiguous')],
          ['Moved', list.filter(t => t.place.state === 'moved')],
-         ['Detached', list.filter(t => t.place.state === 'detached')]];
+         ['Words gone', list.filter(t => t.place.state === 'detached')]];
     const done = filter === 'open' ? threads.filter(t => t.status === 'done') : [];
     const count = (f: Filter) => threads.filter(t => f === 'all' ? true : f === 'done' ? t.status === 'done' : f === 'me' ? forOwner(t) : t.status !== 'done').length;
     o.box.innerHTML = `
@@ -446,7 +461,7 @@ export function mountComments(o: {
     const text = o.text();
     const src = text.slice(offset, offset + length);
     const line = lineOf(text, offset);
-    return rangeFor(o.page, line, line + (src.match(/\n/g)?.length ?? 0), visibleOf(src));
+    return rangeFor(o.page, line, line + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
   };
 
   const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
@@ -459,8 +474,9 @@ export function mountComments(o: {
     // so their words can still be found and opened without calling for attention.
     const all: Range[] = [], closed: Range[] = [];
     for (const t of threads) {
-      if (t.place.offset === null || t.place.line === null) continue;
-      const r = rangeOfSpan(t.place.offset, t.place.length);
+      const p = placeOf(t);
+      if (p.offset === null || p.line === null) continue;
+      const r = rangeOfSpan(p.offset, p.length);
       if (!r) continue;
       ranges.set(t.id, r);
       if (t.status === 'done') { closed.push(r); continue; }
@@ -477,10 +493,26 @@ export function mountComments(o: {
     }
   };
 
+  // Bring a thread's words into view, or the block they used to stand in.
+  const showPlace = (t?: DocThread) => {
+    const r = t && ranges.get(t.id);
+    const block = !r && t?.place.near !== undefined ? rangeOfSpan(t.place.near, 1) : null;
+    const to = r ?? block;
+    if (!to) return;
+    const box = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
+    // The page glides there, so the reader sees where it went.
+    if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {
+      o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    const el = block && (block.startContainer.nodeType === 1 ? block.startContainer as Element : block.startContainer.parentElement)?.closest<HTMLElement>('[data-sl]');
+    if (el) pulse(el);
+  };
+
   // `scroll` false: the reader picked the words on the page, so the page stays
   // put and the card in the panel glides into view and pulses once.
   const focusThread = (id: string, scroll = true) => {
     const opening = id !== active;
+    if (opening) stopPick();
     hidePeek();
     const cardOf = () => o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
     const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
@@ -498,15 +530,8 @@ export function mountComments(o: {
     const replyInView = (how: ScrollBehavior) => o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: how });
     replyInView(behavior);
     if (opening) setTimeout(() => { if (active === id) replyInView('smooth'); }, 400);
-    const r = ranges.get(id);
-    if (scroll && r) {
-      const box = r.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
-      // The page glides to the words, so the reader sees where they went.
-      if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {
-        o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      }
-    }
     const t = threads.find(x => x.id === id);
+    if (scroll) showPlace(t);
     if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
     // While editing, a thread opened from its card takes the next key as a reply, never as an edit.
     if (o.editing?.()) o.box.querySelector<HTMLElement>('.fe-cm-th.on textarea[data-for]')?.focus({ preventScroll: true });
@@ -523,8 +548,10 @@ export function mountComments(o: {
     const span = sourceSpan(inView ? view! : o.page, o.text(), range);
     return span ? { span, range } : null;
   };
-  // A selection seen just before a click in the panel, which may clear it.
+  // A selection seen just before a click in the panel, which may clear it. It
+  // goes stale as soon as the reader is back on the page.
   let held: SourceSpan | null = null;
+  o.page.addEventListener('pointerdown', () => { held = null; });
 
   // Words typed in a comment box survive leaving the doc and coming back with Back.
   const typedKey = `bfb-cm-typed:${o.path}`;
@@ -547,7 +574,9 @@ export function mountComments(o: {
     try { sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft })); } catch { /* storage blocked */ }
   });
 
-  const startDraft = async (span: SourceSpan, attach?: string) => {
+  // The caret goes after what is already written.
+  const focusDraft = () => { const ta = o.box.querySelector<HTMLTextAreaElement>('textarea[data-for="new"]'); ta?.focus(); ta?.setSelectionRange(ta.value.length, ta.value.length); };
+  const startDraft = async (span: SourceSpan) => {
     if (!o.root()) {
       if (!(await o.allow())) return;
       loaded = false; void load();
@@ -561,14 +590,14 @@ export function mountComments(o: {
       if (kept !== undefined) typed.set('new', kept);
     }
     parked.delete(spanKey(span));
-    draft = { ...span, quote: visibleOf(src) || src, attach };
-    if (!attach) active = '';
+    draft = { ...span, quote: visibleOf(src) || src };
+    active = ''; stopPick();
     window.getSelection()?.removeAllRanges();
     addBtn.hidden = true;
     o.reveal();
     paint(); redraw();
     o.box.querySelector<HTMLElement>('.fe-cm-new')?.scrollIntoView({ block: 'nearest' });
-    (o.box.querySelector<HTMLElement>('textarea[data-for="new"]') ?? o.box.querySelector<HTMLElement>('[data-a="post"]'))?.focus();
+    focusDraft();
   };
   // Esc puts a typed comment away rather than throwing it out; selecting the
   // same words again brings it back, even after commenting on other words in
@@ -578,21 +607,17 @@ export function mountComments(o: {
   const cancelDraft = (keep = false) => {
     // The box's own value: what was typed may not have been copied out yet.
     const raw = o.box.querySelector<HTMLTextAreaElement>('textarea[data-for="new"]')?.value ?? typed.get('new') ?? '';
-    if (draft && !draft.attach) {
+    if (draft) {
       if (keep && raw.trim()) {
         parked.set(spanKey(draft), raw);
         o.status('Comment put away. Select the same words and press c to pick it up');
       } else parked.delete(spanKey(draft));
     }
-    draft = null; typed.delete('new'); paint(); redraw();
+    draft = null; typed.delete('new'); stopPick(); paint(); redraw();
   };
   const post = async () => {
     if (!draft) return;
     const d = draft;
-    if (d.attach) {
-      if (await write([{ op: 'attach', thread: d.attach, start: d.start, end: d.end }], 'Attach')) { draft = null; focusThread(d.attach); }
-      return;
-    }
     const ta = o.box.querySelector<HTMLTextAreaElement>('textarea[data-for="new"]');
     const text = (ta?.value ?? '').trim();
     if (!text) { ta?.focus(); return; }
@@ -658,11 +683,70 @@ export function mountComments(o: {
     inp?.focus();
     try { inp?.showPicker(); } catch { /* not allowed here; the field still takes typing */ }
   };
-  const attachHere = () => {
-    const span = held ?? selected()?.span;
-    if (!span) { o.status('Select the words on the page first, then attach'); return; }
+
+  // Changing the words a comment sits on. With words already selected they are
+  // used at once; with none, the page waits for a selection, and the button
+  // over it (or Enter) puts the comment there. Esc leaves it where it was.
+  const pickBar = document.createElement('div');
+  pickBar.className = 'fe-cm-pick';
+  pickBar.setAttribute('role', 'status');
+  pickBar.hidden = true;
+  pickBar.innerHTML = `${UI_ICON.pickText}<span>Select the new words</span><button type="button" class="btn" data-size="sm" title="Leave it where it is (Esc)">${UI_ICON.close}Cancel</button>`;
+  (document.getElementById('fe') ?? document.body).appendChild(pickBar);
+  const stopPick = () => {
+    if (!picking) return;
+    picking = ''; pickBar.hidden = true;
+    o.page.classList.remove('fe-cm-picking');
+    addBtn.hidden = true; drawAdd();
+  };
+  pickBar.querySelector('button')!.addEventListener('click', () => { stopPick(); paint(); });
+  const startPick = (what: string) => {
+    picking = what; held = null;
+    o.page.classList.add('fe-cm-picking');
+    pickBar.hidden = false;
+    const pg = o.page.getBoundingClientRect();
+    pickBar.style.left = `${pg.left + (pg.width - pickBar.offsetWidth) / 2}px`;
+    pickBar.style.top = `${pg.top + 12}px`;
+    riseIn(pickBar);
+    drawAdd(); paint();
+    o.page.focus({ preventScroll: true });
+  };
+  const putOn = async (what: string, span: SourceSpan) => {
     held = null;
-    void startDraft(span, active);
+    window.getSelection()?.removeAllRanges();
+    stopPick();
+    if (what === 'new') {
+      if (!draft) return;
+      const src = o.text().slice(span.start, span.end);
+      draft = { ...span, quote: visibleOf(src) || src };
+      paint(); redraw();
+      focusDraft();
+      return;
+    }
+    const was = threads.find(x => x.id === what)?.place;
+    spot.delete(what);
+    if (!(await write([{ op: 'attach', thread: what, start: span.start, end: span.end }], 'place'))) return;
+    focusThread(what);
+    const back = was && was.offset !== null && was.state !== 'ambiguous' ? { start: was.offset, end: was.offset + was.length } : null;
+    const before = o.text();
+    o.toast?.('Comment moved', 6000, back ? { label: 'Undo', run: () => {
+      if (o.text() !== before) { o.status('The file changed since, so the old place is gone'); return; }
+      void write([{ op: 'attach', thread: what, ...back }], 'place').then(() => focusThread(what));
+    } } : undefined);
+  };
+  const changeWords = () => {
+    const what = draft ? 'new' : active;
+    if (!what) return;
+    if (picking) { stopPick(); paint(); return; }
+    const span = held ?? selected()?.span;
+    if (span) void putOn(what, span); else startPick(what);
+  };
+  // Step through the places the same words stand in, or settle on the one shown.
+  const stepSpot = (t: DocThread, by: number) => {
+    const all = t.place.places ?? [];
+    if (!all.length) return;
+    spot.set(t.id, (all.indexOf(placeOf(t).offset!) + by + all.length) % all.length);
+    paint(); redraw(); showPlace(t);
   };
 
   // The floating Comment button sits just above the end of a selection.
@@ -671,11 +755,20 @@ export function mountComments(o: {
   addBtn.id = 'fe-cm-add';
   addBtn.className = 'btn';
   addBtn.hidden = true;
-  addBtn.title = 'Comment on the selection (c)';
-  addBtn.innerHTML = `${UI_ICON.comment}Comment`;
+  function drawAdd(): void {
+    addBtn.title = picking ? 'Put the comment here (↵)' : 'Comment on the selection (c)';
+    addBtn.innerHTML = picking ? `${UI_ICON.check}Use these words` : `${UI_ICON.comment}Comment`;
+  }
+  drawAdd();
   (document.getElementById('fe') ?? document.body).appendChild(addBtn);
   addBtn.addEventListener('pointerdown', e => e.preventDefault());   // keep the selection
-  addBtn.addEventListener('click', () => { const s = selected(); if (s) void startDraft(s.span); });
+  const useSelection = () => { const s = selected(); if (!s) return; if (picking) void putOn(picking, s.span); else void startDraft(s.span); };
+  addBtn.addEventListener('click', useSelection);
+  document.addEventListener('keydown', e => {
+    if (!picking || e.key !== 'Enter' || e.isComposing || (e.target as Element).closest?.('textarea, input, button') || !selected()) return;
+    e.preventDefault(); e.stopPropagation();
+    useSelection();
+  }, true);
   let selTimer = 0;
   document.addEventListener('selectionchange', () => {
     clearTimeout(selTimer);
@@ -799,6 +892,7 @@ export function mountComments(o: {
     if (a === 'cancel') { cancelDraft(); return; }
     if (a === 'post') { e.preventDefault(); void post(); return; }
     if (a === 'brief-all') { void copyBrief(act); return; }
+    if (a === 'attach') { changeWords(); return; }
     if (a && active) {
       const v = act!.dataset.v ?? '';
       const t = threads.find(x => x.id === active);
@@ -820,7 +914,8 @@ export function mountComments(o: {
       if (a === 'accept' && t) { void accept(t, v); return; }
       if (a === 'link') { void copy(threadLink(active), 'Link to this thread copied', act); return; }
       if (a === 'brief' && t) { void copy(agentBrief(o.path, o.href, [t]), 'Thread copied as a brief for an agent', act); return; }
-      if (a === 'attach') { attachHere(); return; }
+      if (a === 'spot' && t) { stepSpot(t, Number(v)); return; }
+      if (a === 'spot-keep' && t) { const p = placeOf(t); void putOn(t.id, { start: p.offset!, end: p.offset! + p.length, block: false }); return; }
     }
     if (el.closest('a, textarea, input, .fe-cm-tools, .fe-cm-ac, .fe-cm-new, button')) return;
     const th = el.closest<HTMLElement>('.fe-cm-th[data-id]');
@@ -905,7 +1000,7 @@ export function mountComments(o: {
       const id = [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0];
       if (id) { o.reveal(); focusThread(id, false); o.changed(); return; }
     }
-    if (window.getSelection()?.toString()) return;
+    if (picking || window.getSelection()?.toString()) return;
     const id = threadAt(me.clientX, me.clientY);
     if (id) { o.reveal(); focusThread(id, false); o.changed(); }
   });
@@ -942,6 +1037,7 @@ export function mountComments(o: {
   const act = (a: CommentAction): boolean => {
     if (a === 'panel') { o.toggle(); return true; }
     if (a === 'clear') {
+      if (picking) { stopPick(); paint(); return true; }
       if (!active && !draft) return false;
       if (draft) cancelDraft(true);
       active = ''; paint(); redraw();
@@ -950,13 +1046,13 @@ export function mountComments(o: {
     if (a === 'next' || a === 'prev') { step(a === 'next' ? 1 : -1); return placed().length > 0; }
     // The open thread's own actions; with none open they say how to get one.
     const open = threads.find(x => x.id === active);
+    if (a === 'attach' && draft) { changeWords(); return true; }
     if (a === 'send' || a === 'due' || a === 'attach') {
       if (!open) { o.status('Open a comment first'); return true; }
       o.reveal();
       if (a === 'send') { const b = o.box.querySelector<HTMLElement>('.fe-cm-th.on [data-a="send-agent"]'); if (b) void openSendMenu(b, open); }
       else if (a === 'due') openDue();
-      else if (open.place.state === 'anchored') o.status('This thread already sits on its words');
-      else attachHere();
+      else changeWords();
       return true;
     }
     if (a === 'brief' && open) {
@@ -974,8 +1070,7 @@ export function mountComments(o: {
       return true;
     }
     if (a === 'comment') {
-      const s = selected();
-      if (s) { void startDraft(s.span); return true; }
+      if (selected()) { useSelection(); return true; }
       const block = readingBlock();
       if (!block) return false;
       const r = document.createRange();
@@ -1006,6 +1101,6 @@ export function mountComments(o: {
     fromSelection: () => { const s = selected(); if (s) void startDraft(s.span); return !!s; },
     show: (id?: string) => { if (id) focusThread(id); else paint(); },
     marks: () => placed().map(t => ({ id: t.id, offset: t.place.offset!, length: t.place.length })),
-    held: () => !!active || !!draft,
+    held: () => !!active || !!draft || !!picking,
   };
 }

@@ -95,6 +95,28 @@ gone = DOC.replace('We agreed to ship on Friday after the smoke run, unless the 
 r = C.resolve(a, gone, DOC)
 check(r['state'] == 'detached' and r['offset'] is None, f'(e) a deleted quote is detached, not guessed: {r}')
 
+# (f) the whole sentence is rewritten: the thread goes to the new one, by the text around it
+rewritten = DOC.replace('We agreed to ship on Friday after the smoke run, unless the e2e suite is red.', 'Shipping waits for the smoke run, then goes out on Friday.')
+r = C.resolve(a, rewritten, DOC)
+check(r['state'] == 'moved' and r['line'] == 5 and 'smoke run' in rewritten[r['offset']:r['offset'] + r['length']], f'(f) a rewritten sentence is followed to its replacement: {r}')
+
+# (g) the words are cut: the thread remembers where they stood, through a later edit too
+check(C.resolve(a, gone, DOC).get('nearLine') in (4, 5), f'(g) a deleted quote says where it stood: {C.resolve(a, gone, DOC)}')
+later = 'One more line.\n\n' + gone
+near = C.resolve(a, gone, DOC)['near']
+r = C.resolve({**a, 'lastSeen': {'offset': near, 'length': 0}}, later, gone)
+check(r['state'] == 'detached' and r['near'] == near + len('One more line.\n\n'), f'and the place moves with later edits: {r}')
+
+# (h) words that stand in several places: the diff says which when it can, else every place is offered
+row = '| A | yes |\n| B | yes |\n| C | yes |\n'
+yes = anchor_for(row, 'yes', 1)
+grown = row.replace('| B | yes |', '| B, the second one | **yes** |')
+r = C.resolve(yes, grown, row)
+check(r['state'] == 'anchored' and r['line'] == 2, f'(h) repeated words stay on their own row: {r}')
+lone = {**yes, 'prefix': '', 'suffix': '', 'offset': None, 'line': 0, 'headings': []}
+r = C.resolve(lone, row)
+check(r['state'] == 'ambiguous' and len(r['places']) == 3, f'with nothing to go on, each place is offered: {r}')
+
 # Two far-apart edits in one save: the anchor between them is carried exactly.
 risk = anchor_for(DOC, 'The lens rail could slip.')
 two = DOC.replace('# Release plan', '# Release plan (draft)').replace('Nothing else.', 'Nothing else at all.')

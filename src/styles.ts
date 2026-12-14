@@ -197,7 +197,11 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
   transition:border-color var(--t-fast) var(--ease)}
 .tb[data-size="sm"]{--tb-h:var(--ctl-sm);padding:0 var(--sp-3);font-size:var(--type-small)}
 .tb[data-size="lg"]{--tb-h:var(--ctl-lg);padding:0 var(--sp-5)}
-textarea.tb{height:auto;min-height:var(--tb-h);padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical}
+textarea.tb{height:auto;min-height:calc(2lh + 2*var(--sp-3) + 2px);max-height:70vh;padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical;field-sizing:content}
+/* The grip under a box: the whole strip drags, so it needs no aim. */
+textarea:has(+ .fe-grip){resize:none}
+.fe-grip{display:block;height:12px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--bd2),var(--bd2)) center/32px 3px no-repeat;border-radius:var(--r-sm)}
+.fe-grip:hover,.fe-grip:active{background-image:linear-gradient(var(--ac),var(--ac));background-color:var(--hover)}
 .tb::placeholder{color:var(--dm)}
 .tb:hover{border-color:color-mix(in srgb,var(--mt) 60%,var(--bd2))}
 .tb:focus{border-color:var(--ac)}
@@ -998,13 +1002,22 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 .fe-cm-sug-msg svg{flex:none;width:13px;height:13px;margin-top:var(--sp-1)}
 .fe-cm-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
 .fe-cm-note{margin:0 var(--sp-1) var(--sp-4);font-size:var(--fs-sm);color:var(--dm);line-height:1.4}
-.fe-cm-hint{color:var(--dm);font-size:var(--fs-sm)}
-.fe-cm-hint kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--r-xs)}
+/* The words the open comment sits on, and the way to change them. */
+.fe-cm-on{display:flex;align-items:flex-start;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.fe-cm-on>.fe-cm-q{flex:1;min-width:0;margin:0}
+.fe-cm-on>.btn{flex:none;margin:-3px -4px 0 0}
+.fe-cm-th.picking .fe-cm-on{outline:1.5px dashed color-mix(in srgb,var(--ac) 70%,transparent);outline-offset:4px;border-radius:var(--r-xs)}
+.fe-cm-spots{display:inline-flex;align-items:center;gap:var(--sp-1);margin-left:auto}
+.fe-cm-pick{position:fixed;z-index:var(--z-panel);display:flex;align-items:center;gap:var(--sp-4);height:var(--ctl-lg);padding:0 var(--sp-2) 0 var(--sp-5);border-radius:var(--r-full);color:var(--tx);font-size:var(--fs-md);
+  background:var(--pop-bg);border:1px solid color-mix(in srgb,var(--ac) 55%,var(--pop-bd));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
+.fe-cm-pick[hidden]{display:none}
+.fe-cm-pick>svg{width:14px;height:14px;color:var(--ac)}
+#fe-page.fe-cm-picking{cursor:text}
 /* Writing: the composer card, the reply box on the open thread, its tools. */
 .fe-cm-new{cursor:default}
 .fe-cm-box{margin-top:var(--sp-4)}
 .fe-cm-new .fe-cm-box{margin-top:0}
-.fe-cm-box textarea{display:block;width:100%;max-height:220px;resize:vertical}
+.fe-cm-box textarea{display:block;width:100%}
 
 .fe-cm-ac{position:absolute;z-index:var(--z-step);max-width:calc(100% - 20px);box-sizing:border-box;padding:var(--sp-2);border-radius:10px;
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
@@ -1190,7 +1203,7 @@ button.fe-chip-title:focus-visible{outline:2px solid var(--ac);outline-offset:1p
 button.fe-chip-title svg{flex:none;width:12px;height:12px;color:var(--dm);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 button.fe-chip-title:hover svg,button.fe-chip-title:focus-visible svg{opacity:1}
 button.fe-chip-title.untitled{color:var(--dm);font-weight:400;font-style:italic}
-textarea.fe-chip-title{resize:none;overflow:hidden;box-sizing:border-box;padding:var(--sp-1) var(--sp-3);background:var(--s2);border-color:var(--ac);outline:none}
+textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:border-box;padding:var(--sp-1) var(--sp-3);background:var(--s2);border-color:var(--ac);outline:none}
 .fe-cdot{flex:none}
 .fe-pmenu{position:fixed;width:250px;padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-pmenu .btn{justify-content:flex-start}
@@ -1396,7 +1409,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
 .fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
 .fe-bug-h span{flex:1;font-size:var(--fs-sm);color:var(--dm)}
-.fe-bug textarea{width:100%;min-height:104px;resize:vertical;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
+.fe-bug textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
 .fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-bug-pics[hidden]{display:none}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}

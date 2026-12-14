@@ -291,25 +291,23 @@ const beta = 2;
   // Edits in another program.
   const now = readFileSync(doc, 'utf8');
   writeFileSync(doc, 'Added elsewhere.\n\n' + now.replace('The lens rail landed yesterday and looks good.', 'The rail went out with mixed reviews from everyone.'));
-  await page.waitForFunction(() => /Moved|Detached/.test(document.getElementById('fe-cm').textContent), { timeout: 8000 }).catch(() => null);
+  await page.waitForFunction(() => /Moved|Words gone/.test(document.getElementById('fe-cm').textContent), { timeout: 8000 }).catch(() => null);
   const groups = await page.$$eval('#fe-cm .fe-cm-group', g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  check(groups.some(g => /^(Moved|Detached) 1$/.test(g)), `rewriting the quoted words moves that thread out of the open list: ${groups.join(' | ')}`);
+  check(groups.some(g => /^(Moved|Words gone) 1$/.test(g)), `rewriting the quoted words moves that thread out of the open list: ${groups.join(' | ')}`);
   t = all().find(x => x.id === id);
   check(t && t.place.state === 'anchored' && t.place.line === 9, `an outside edit above keeps the other thread exact: ${JSON.stringify(t && t.place)}`);
   await page.screenshot({ path: join(SHOTS, `comment-moved${sfx}.png`) });
 
-  // A detached thread is attached to new words: select them, open the thread, Attach.
+  // A thread whose words were rewritten goes onto new ones: select them, open the thread, Change these words.
   await select('The rail went out with mixed reviews');
   await page.click(`#fe-cm .fe-cm-th[data-id="${seed}"] .fe-cm-q`);
   await page.waitForSelector(`#fe-cm .fe-cm-th.on[data-id="${seed}"] [data-a="attach"]`, { timeout: 3000 }).catch(() => null);
   await page.click(`#fe-cm .fe-cm-th.on [data-a="attach"]`);
-  await page.waitForSelector('#fe-cm .fe-cm-new', { timeout: 3000 }).catch(() => null);
-  const attachQuote = await page.evaluate(() => document.querySelector('.fe-cm-new .fe-cm-q')?.textContent);
-  await page.click('#fe-cm .fe-cm-new [data-a="post"]').catch(() => null);
   await page.waitForFunction(() => !document.querySelector('#fe-cm .fe-cm-group'), { timeout: 6000 }).catch(() => null);
+  const attachQuote = await page.evaluate(() => document.querySelector('.fe-cm-th.on .fe-cm-q')?.textContent);
   t = all().find(x => x.id === seed);
   check(attachQuote === 'The rail went out with mixed reviews' && t?.place.state === 'anchored' && t.anchor.exact === 'The rail went out with mixed reviews',
-    `Attach to selection moves a detached thread onto the selected words: ${JSON.stringify({ attachQuote, place: t?.place.state, exact: t?.anchor.exact })}`);
+    `Change these words puts a thread on the words already selected: ${JSON.stringify({ attachQuote, place: t?.place.state, exact: t?.anchor.exact })}`);
 
   // Typed comment words survive the ordinary moves that used to drop them.
   const keep = join(h.fixture, 'keep.md');

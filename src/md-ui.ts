@@ -12,6 +12,7 @@ import { mountDiagram } from './diagram-lab';
 import { openDiagram, openFocus } from './docview-media';
 import { openBlockMenu } from './doc-export';
 import { initDiffUi } from './diff-view';
+import { initGrips } from './grow-box';
 
 export function initMarkdownUi(toast: Toast): void {
   const mounted = new WeakSet<HTMLElement>();
@@ -44,6 +45,7 @@ export function initMarkdownUi(toast: Toast): void {
   const fe = document.getElementById('fe');
   if (fe) {
     initDiffUi(fe, toast);
+    initGrips(fe);
     // A file page whose doc has a view (a directions doc) is decorated once rendered, and again after a reload from disk.
     const directionsHere = () => {
       const md = document.querySelector<HTMLElement>('#fe-page .fe-md');

@@ -10,6 +10,7 @@ import { renderMarkdown } from './renderers';
 import { switchHtml } from './controls';
 import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
+import { gripHtml } from './grow-box';
 import { mediaOf, mediaHtml, stripHtml, type Media, type ImageEntry } from './docview-media';
 import { clampHtml } from './docview-clamp';
 
@@ -42,7 +43,7 @@ const mediaList = (images: ImageEntry[] | undefined, base: string): Media[] =>
 // with what is typed, and a button at the bottom right that opens and folds it.
 const noteHtml = (id: string, notes: boolean) => notes ? `
   <div class="fe-dp-note" hidden>
-    <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>
+    <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
   <div class="fe-dp-notefoot">
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
@@ -130,7 +131,7 @@ export function bodyHtml(cfg: DpConfig, base: string): string {
   for (const [name, cards] of bands) out.push(groupHtml('s:' + name, name, cards, cfg, base));
   if (notes) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
-    <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>
+    <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
   </section>`);
   return out.join('');
 }

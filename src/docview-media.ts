@@ -6,6 +6,7 @@
 // prose (markdown images) open large the same way.
 import { esc, midHtml } from './utils';
 import { UI_ICON, GLYPH } from './control-icons';
+import { gripHtml } from './grow-box';
 import { openLayer, type Layer } from './layer';
 import { openWithMenu, ownCommands } from './open-with';
 import { getSettings } from './storage';
@@ -220,7 +221,7 @@ function linkRailToCard(rail: HTMLElement, card: HTMLElement): void {
   if (!source) return;
   const box = document.createElement('label');
   box.className = 'fe-dv-rail-note';
-  box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>`;
+  box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
   rail.append(box);
   const note = box.querySelector('textarea')!;
   note.value = source.value;

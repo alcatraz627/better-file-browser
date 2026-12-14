@@ -5,6 +5,7 @@
 import type { App } from './app';
 import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
+import { gripHtml } from './grow-box';
 import { notes, NotesError, stampUpdated } from './notes';
 import { errorText } from './errors';
 import { textPref, getSettings } from './storage';
@@ -58,7 +59,7 @@ export function openFeedback(anchor?: HTMLElement | null): void {
   box.className = 'fe-bug';
   box.innerHTML = `
     <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
-    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>
+    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
     <div class="fe-bug-pics" hidden></div>
     <div class="fe-bug-f">
       <button type="button" class="btn" data-icon data-size="sm" data-a="pic" title="Add a picture, or paste or drop one" aria-label="Add a picture">${UI_ICON.image}</button>

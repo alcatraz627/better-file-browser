@@ -79,6 +79,18 @@ describe('sourceSpan', () => {
     const s = sourceSpan(page, src, r)!;
     expect(s && src.slice(s.start, s.end)).toBe('Second para');
   });
+  it('a selection that ends mid-word or before a comma takes no character more', () => {
+    expect(quote('One thing, then Friday.\n', 'One thing')?.q).toBe('One thing');
+    expect(quote('One thing, then Friday.\n', 'Fri')?.q).toBe('Fri');
+  });
+  it('words repeated in a block are lit where the comment is, not at the first of them', () => {
+    const src = '- same\n- same\n- one same two same\n';
+    const { page } = pick(src, 'one');
+    const lit = (start: number, line: number) => { const r = rangeFor(page, line, line, 'same', { text: src, start })!; return [(r.startContainer.parentElement!.closest('li'))!.textContent!.trim(), r.startOffset]; };
+    expect(lit(src.indexOf('same', 5), 2)).toEqual(['same', 0]);
+    expect(page.querySelectorAll('li')[1].contains(rangeFor(page, 2, 2, 'same', { text: src, start: src.indexOf('same', 5) })!.startContainer)).toBe(true);
+    expect(lit(src.lastIndexOf('same'), 3)).toEqual(['one same two same', 13]);
+  });
   it('a list item maps without its marker', () => expect(quote('- one item\n- two item\n', 'two')?.q).toBe('two'));
   it('front matter cannot be commented', () => {
     const src = '---\ntitle: Plan\n---\n# H\n\nbody\n';

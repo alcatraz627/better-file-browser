@@ -39,7 +39,7 @@ def _short(s, n=60):
 def _thread_line(rel, t):
     p = t['place']
     where = f"{rel}:{p['line']}" if p['line'] else f'{rel}:-'
-    state = '' if p['state'] == 'anchored' else f" [{p['state']}]"
+    state = '' if p['state'] == 'anchored' else f" [{p['state']}, was near line {p['nearLine']}]" if 'nearLine' in p else f" [{p['state']}]"
     first = t['comments'][0] if t['comments'] else {}
     extra = ''.join(f' #{g}' for g in t.get('tags', [])) + (f" due {t['due']}" if t.get('due') else '')
     status = 'done ' if t.get('status') == 'done' else ''

@@ -3,10 +3,11 @@
 Anchors point at a span of the document's source text by its exact words
 plus a little context. When the document changes, an anchor first follows
 a diff from the text it was last confirmed against (exact, whoever edited
-the file); only a span whose own text changed falls back to searching for
-its words: exact, then ignoring whitespace, then fuzzy. A fuzzy result is
-shown as moved and never replaces the stored words. Nothing here reads or
-writes files. Spec: .claude/specs/bfb-docs.md sections 2 and 6.
+the file). A span whose own text changed is placed between the unchanged
+text on either side of it, as a word processor would; only when that is
+gone too are its words searched for: exact, then ignoring whitespace, then
+fuzzy. A place found without the exact words is shown as moved and never
+replaces the stored words. Nothing here reads or writes files. Spec: .claude/specs/bfb-docs.md sections 2 and 6.
 """
 import difflib
 import hashlib
@@ -17,6 +18,10 @@ QUOTE_MAX = 1000      # longest span a comment can anchor to
 CLEAR_MARGIN = 8      # context characters a best match must win by
 FUZZY_MIN = 0.75      # similarity a fuzzy match needs (about 25% edits)
 CHAR_DIFF_MAX = 20000 # a changed hunk larger than this is not diffed by character
+FIRM = 12             # unchanged text shorter than this is a coincidence, not a landmark
+NEAR = 400            # how far a landmark may be from a span and still place it
+REWRITE_MIN = 0.35    # words a rewritten span must share with the old one
+PLACES_MAX = 50       # places offered when the same words stand in several
 
 
 def fingerprint(text):
@@ -206,24 +211,100 @@ def locate(text, anchor):
     return 'detached', None, 0
 
 
+def _region(cur, offset, length, segs):
+    """Where a span of the old text lies in `cur` when its own words changed:
+    between the nearest text on either side that did not. None when neither
+    side survived near it."""
+    end, lo, hi, before, after = offset + length, 0, len(cur), None, None
+    for b0, c0, n in segs:
+        if n < FIRM: continue
+        if b0 < offset:
+            before, lo = offset - min(b0 + n, offset), c0 + min(n, offset - b0)
+        if b0 + n > end and after is None:
+            after, hi = max(b0 - end, 0), c0 + max(end - b0, 0)
+    if hi < lo or min(x for x in (before, after, NEAR + 1) if x is not None) > NEAR:
+        return None
+    return lo, hi
+
+
+def _rewritten(text, lo, hi, exact):
+    """The words now standing in a region, when they read as an edit of `exact`."""
+    while lo < hi and text[lo].isspace(): lo += 1
+    while hi > lo and text[hi - 1].isspace(): hi -= 1
+    if not lo < hi or hi - lo > max(3 * len(exact), len(exact) + 80):
+        return None
+    words = lambda s: re.findall(r'\w+|[^\w\s]', s.lower())
+    alike = difflib.SequenceMatcher(None, words(exact), words(text[lo:hi]), autojunk=False).ratio()
+    return (lo, hi - lo) if alike >= REWRITE_MIN else None
+
+
+def _nearest(hits, lo, hi):
+    """The hit closest to a region, when no other is nearly as close."""
+    away = lambda at: max(lo - at, at - hi, 0)
+    ranked = sorted(hits, key=away)
+    return ranked[0] if len(ranked) == 1 or away(ranked[1]) - away(ranked[0]) >= NEAR // 4 else None
+
+
+def _by_context(text, anchor):
+    """The place a lost span sat, from the words that stood around it or its
+    heading. The document's title says nothing about where, so it is not used."""
+    for words, side in ((anchor.get('prefix', ''), 1), (anchor.get('suffix', ''), 0)):
+        words = words.strip()
+        hits = occurrences(text, words) if len(words) >= 12 else []
+        if len(hits) == 1:
+            return hits[0] + side * len(words)
+    for title in reversed(anchor.get('headings') or []):
+        m = re.search(r'^#{2,6}\s+' + re.escape(title) + r'\s*#*\s*$', text, re.M)
+        if m:
+            return m.start()
+    return None
+
+
 def resolve(anchor, text, base=None, segs=None):
     """Where an anchor is in `text` now: through the diff from `base` when the
-    span survived unchanged, else by searching. Returns a dict with state,
-    offset, length and line (offset None when detached)."""
-    off, exact = anchor.get('offset'), anchor.get('exact', '')
-    if off is not None and text[off:off + len(exact)] == exact and (base is None or base == text):
-        state, at, n = 'anchored', off, len(exact)
-    else:
-        at = None
-        if base is not None and off is not None and base[off:off + len(exact)] == exact:
+    span survived, else beside the text around it that did, else by searching.
+    Returns a dict with state, offset, length and line (offset None when
+    detached, with `near` and `nearLine` where it used to sit), and `places`
+    when the words are there more than once and nothing says which."""
+    off, exact, seen = anchor.get('offset'), anchor.get('exact', ''), anchor.get('lastSeen') or {}
+    def out(state, at, n=0, **more):
+        return {'state': state, 'offset': at, 'length': n, 'line': line_of(text, at) if at is not None else None, **more}
+    same = base is None or base == text
+    if off is not None and text[off:off + len(exact)] == exact and same:
+        return out('anchored', off, len(exact))
+    region, held = None, False
+    if base is not None:
+        held = off is not None and base[off:off + len(exact)] == exact
+        was = (off, len(exact)) if held else (seen['offset'], seen.get('length', 0)) if 'offset' in seen else None
+        if was and segs is None:
+            segs = [(0, 0, len(text))] if same else _segments(base, text)
+        if held:
             at = carry(base, text, off, len(exact), segs)
-            if at is not None and text[at:at + len(exact)] != exact:
-                at = None
+            if at is not None and text[at:at + len(exact)] == exact:
+                return out('anchored', at, len(exact))
+        if was:
+            region = _region(text, was[0], was[1], segs)
+    hits = occurrences(text, exact) if exact else []
+    if region and hits:
+        at = _nearest(hits, *region)
         if at is not None:
-            state, n = 'anchored', len(exact)
-        else:
-            state, at, n = locate(text, anchor)
-    return {'state': state, 'offset': at, 'length': n, 'line': line_of(text, at) if at is not None else None}
+            # A place that was itself a guess among several stays one.
+            if len(hits) > 1 and not held and seen.get('length'):
+                return out('ambiguous', at, len(exact), places=hits[:PLACES_MAX])
+            return out('anchored', at, len(exact))
+    if region and not hits and exact:
+        found = _rewritten(text, region[0], region[1], exact)
+        if found:
+            return out('moved', *found)
+    state, at, n = locate(text, anchor)
+    if state == 'ambiguous':
+        return out(state, at, n, places=hits[:PLACES_MAX]) if hits else out('moved', at, n)
+    if at is None:
+        near = region[0] if region else _by_context(text, anchor)
+        if near is not None:
+            near = min(near, max(len(text) - 1, 0))
+            return out('detached', None, near=near, nearLine=line_of(text, near))
+    return out(state, at, n)
 
 
 # ── What a comment says ─────────────────────────────────────────────────
