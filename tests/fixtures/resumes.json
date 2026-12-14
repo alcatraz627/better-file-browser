@@ -1,0 +1,35 @@
+{
+  "home": "/Users/me",
+  "parse": [
+    { "in": "clo -n v-auth \"/catchup at /Users/me/Code/auth/_20261212-v-auth.claude.md\"",
+      "out": { "path": "/Users/me/Code/auth/_20261212-v-auth.claude.md", "project": "/Users/me/Code/auth", "name": "v-auth", "named": true, "run": "clo", "note": "", "saved": "2026-12-12" } },
+    { "in": "- `/catchup at /catchup at ~/Code/winhere-pim/_20261211-winhere-export.claude.md`",
+      "out": { "path": "/Users/me/Code/winhere-pim/_20261211-winhere-export.claude.md", "project": "/Users/me/Code/winhere-pim", "name": "winhere-export", "named": false, "run": "clo", "note": "", "saved": "2026-12-11" } },
+    { "in": "- `clo -n winhere-design \"/catchup at /Users/me/Code/winhere-pim/_20261205-desig-prs-7c.claude.md\" # (winhere + vb)`",
+      "out": { "path": "/Users/me/Code/winhere-pim/_20261205-desig-prs-7c.claude.md", "project": "/Users/me/Code/winhere-pim", "name": "winhere-design", "named": true, "run": "clo", "note": "(winhere + vb)", "saved": "2026-12-05" } },
+    { "in": "clo -n bfb \"/catchup at /Users/me/Code/bfb/.claude/_20261105-maps-tokyo-c4.claude.md\"",
+      "out": { "path": "/Users/me/Code/bfb/.claude/_20261105-maps-tokyo-c4.claude.md", "project": "/Users/me/Code/bfb", "name": "bfb", "named": true, "run": "clo", "note": "", "saved": "2026-11-05" } },
+    { "in": "claude -n cmap \"/catchup at /Users/me/.claude/_20261123-cmap.claude.md\"",
+      "out": { "path": "/Users/me/.claude/_20261123-cmap.claude.md", "project": "/Users/me/.claude", "name": "cmap", "named": true, "run": "claude", "note": "", "saved": "2026-11-23" } },
+    { "in": "/Users/me/Code/x/_checkpoint.claude.md",
+      "out": { "path": "/Users/me/Code/x/_checkpoint.claude.md", "project": "/Users/me/Code/x", "name": "checkpoint", "named": false, "run": "clo", "note": "", "saved": "" } },
+    { "in": "- local-models", "out": null }
+  ],
+  "add": [
+    { "why": "a new session goes first under today", "now": "2026-12-14",
+      "doc": "### Claude Resumes\n\n### Dec 09\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n",
+      "in": "clo -n b \"/catchup at /Users/me/Code/b/_20261214-b.claude.md\"", "did": "added",
+      "out": "### Claude Resumes\n\n### Dec 14\n\n- `clo -n b \"/catchup at /Users/me/Code/b/_20261214-b.claude.md\"`\n\n### Dec 09\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n" },
+    { "why": "the same checkpoint is not listed twice", "now": "2026-12-14",
+      "doc": "### Dec 09\n\n- `/catchup at ~/Code/a/_20261209-a.claude.md`\n",
+      "in": "clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"", "did": "already there",
+      "out": "### Dec 09\n\n- `/catchup at ~/Code/a/_20261209-a.claude.md`\n" },
+    { "why": "a newer checkpoint of the same session replaces the older one", "now": "2026-12-14",
+      "doc": "### Dec 14\n\n- `clo -n c \"/catchup at /Users/me/Code/c/_20261214-c.claude.md\"`\n\n### Dec 09\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n- local-models\n",
+      "in": "clo -n a \"/catchup at /Users/me/Code/a/_20261213-a.claude.md\" # after the merge", "did": "updated",
+      "out": "### Dec 14\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261213-a.claude.md\"` # after the merge\n- `clo -n c \"/catchup at /Users/me/Code/c/_20261214-c.claude.md\"`\n\n### Dec 09\n\n- local-models\n" },
+    { "why": "a doc with no days gets one at its end", "now": "2026-12-03",
+      "doc": "# Resumes\n", "in": "/Users/me/Code/a/_20261209-a.claude.md", "did": "added",
+      "out": "# Resumes\n\n### Dec 03\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n" }
+  ]
+}

@@ -320,12 +320,12 @@
     });
   }
   function filterSaved(list3, text) {
-    const words2 = text.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words2.length) return list3;
+    const words4 = text.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words4.length) return list3;
     return list3.filter((p) => {
       const tags = (p.tags ?? []).map((t) => t.toLowerCase());
       const hay = `${p.label} ${p.path} ${tags.join(" ")}`.toLowerCase();
-      return words2.every((w) => w.startsWith("#") ? w.length > 1 && tags.some((t) => t.includes(w.slice(1))) : hay.includes(w));
+      return words4.every((w) => w.startsWith("#") ? w.length > 1 && tags.some((t) => t.includes(w.slice(1))) : hay.includes(w));
     });
   }
   function groupByTag(list3, tags) {
@@ -341,9 +341,9 @@
     for (const b of bookmarks) out = upsertPlace(out, { path: b.path, label: b.label });
     return out;
   }
-  function isWithin(path, folder, depth = 4) {
-    const base3 = folder.endsWith("/") ? folder : folder + "/";
-    if (path === folder || path === base3 || path + "/" === base3) return true;
+  function isWithin(path, folder2, depth = 4) {
+    const base3 = folder2.endsWith("/") ? folder2 : folder2 + "/";
+    if (path === folder2 || path === base3 || path + "/" === base3) return true;
     return path.startsWith(base3) && path.slice(base3.length).split("/").filter(Boolean).length <= depth;
   }
 
@@ -979,6 +979,7 @@
     "bfb-lens-v1",
     "bfb-comments-filter-v1",
     "bfb-ask-quote-v1",
+    "bfb-feedback-draft-v1",
     "bfb-reset-undo-v1",
     "bfb-saved-dirty-v1",
     "bfb-saved-premigration-v1",
@@ -1007,7 +1008,7 @@
     // Folders kept with their own view: chosen one folder at a time, like Saved.
     "bfb-folder-views-v1"
   ];
-  var KEEP_IN_SETTINGS = ["notesRoot", "editableFolders", "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
+  var KEEP_IN_SETTINGS = ["notesRoot", "feedbackFile", "editableFolders", "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
   function exportAll() {
     const out = {};
     for (const k of kvKeys().sort()) {
@@ -1486,6 +1487,7 @@
   function stampUpdated(text, now2 = /* @__PURE__ */ new Date()) {
     return splitNote(text).head ? setField(text, "updated", now2.toISOString()) : text;
   }
+  var stampIfKept = (text, now2 = /* @__PURE__ */ new Date()) => /^updated: \d{4}-\d{2}-\d{2}T/m.test(splitNote(text).head) ? stampUpdated(text, now2) : text;
   var NOTE_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
   var LEGACY_COLORS = { indigo: "purple", mint: "green", brown: "orange", gray: "blue", cyan: "teal" };
   function colorName(v) {
@@ -1582,12 +1584,12 @@ ${body}`;
     });
   }
   function filterNotes(list3, query) {
-    const words2 = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words2.length) return list3;
+    const words4 = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words4.length) return list3;
     return list3.filter((n) => {
       const tags = (n.tags ?? []).map((t) => t.toLowerCase());
       const hay = `${n.title || noteTitle(n.rel)} ${n.rel} ${colorName(n.color) ?? ""} ${tags.join(" ")}`.toLowerCase();
-      return words2.every((w) => w.startsWith("colour:") ? w.slice(7) === (colorName(n.color) ?? "") : w.startsWith("#") ? w.length > 1 && tags.some((t) => t.includes(w.slice(1))) : hay.includes(w));
+      return words4.every((w) => w.startsWith("colour:") ? w.slice(7) === (colorName(n.color) ?? "") : w.startsWith("#") ? w.length > 1 && tags.some((t) => t.includes(w.slice(1))) : hay.includes(w));
     });
   }
   function keyBetween(a, b) {
@@ -1789,6 +1791,7 @@ ${text}
     // Text formatting in the note editor.
     fmtBold: svg('<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>'),
     fmtItalic: svg('<path d="M19 4h-9M14 20H5M15 4 9 20"/>'),
+    bug: svg('<path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
     chevronDown: svg('<path d="m6 9 6 6 6-6"/>'),
     fmtCode: svg('<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>'),
     fmtStrike: svg('<path d="M16 4H9a3 3 0 0 0-2.83 4M14 12a4 4 0 0 1 0 8H6M4 12h16"/>'),
@@ -2269,7 +2272,7 @@ ${text}
     anchor?.setAttribute("aria-expanded", "true");
     if (anchor && el2.id) anchor.setAttribute("aria-controls", el2.id);
     let open = true;
-    const layer = {
+    const layer2 = {
       el: el2,
       kind: opts.kind,
       opts,
@@ -2283,7 +2286,7 @@ ${text}
       close(why = "api") {
         if (!open) return;
         open = false;
-        const i3 = stack.indexOf(layer);
+        const i3 = stack.indexOf(layer2);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
         const hadFocus = el2.contains(document.activeElement);
@@ -2291,21 +2294,21 @@ ${text}
         el2.removeAttribute("popover");
         delete el2.dataset.layer;
         if (added) el2.remove();
-        if ((hadFocus || document.activeElement === document.body) && layer.returnTo !== document.body) {
-          const back = anchor ?? layer.returnTo;
+        if ((hadFocus || document.activeElement === document.body) && layer2.returnTo !== document.body) {
+          const back = anchor ?? layer2.returnTo;
           if (back?.isConnected) back.focus({ preventScroll: true });
         }
         opts.onClose?.(why);
       }
     };
-    stack.push(layer);
-    layer.seq = ++opened;
+    stack.push(layer2);
+    layer2.seq = ++opened;
     position(el2, opts);
-    layer.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
+    layer2.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
     const f = opts.focus ?? (MODAL[opts.kind] ? "first" : "none");
     if (f === "first") el2.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
-    return layer;
+    return layer2;
   }
   function raise(el2) {
     if (!topLayer) return;
@@ -2433,18 +2436,18 @@ ${text}
     });
   }
   function hoverCard(anchor, build, o = {}) {
-    let timer3 = 0, layer = null, dragging = false;
+    let timer3 = 0, layer2 = null, dragging = false;
     const show = () => {
-      if (dragging || layer?.open) return;
+      if (dragging || layer2?.open) return;
       const el2 = build();
       if (!el2) return;
-      layer = openLayer(el2, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
+      layer2 = openLayer(el2, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
       el2.addEventListener("pointerenter", () => clearTimeout(timer3));
       el2.addEventListener("pointerleave", hideSoon);
     };
     const hideSoon = () => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => layer?.close("api"), o.hide ?? 120);
+      timer3 = window.setTimeout(() => layer2?.close("api"), o.hide ?? 120);
     };
     const onEnter = () => {
       clearTimeout(timer3);
@@ -2453,7 +2456,7 @@ ${text}
     const onDrag = () => {
       dragging = true;
       clearTimeout(timer3);
-      layer?.close("api");
+      layer2?.close("api");
     };
     const onDragEnd = () => {
       dragging = false;
@@ -2466,7 +2469,7 @@ ${text}
     anchor.addEventListener("dragend", onDragEnd);
     return () => {
       clearTimeout(timer3);
-      layer?.close("api");
+      layer2?.close("api");
       anchor.removeEventListener("pointerenter", onEnter);
       anchor.removeEventListener("pointerleave", hideSoon);
       anchor.removeEventListener("focus", onEnter);
@@ -2506,8 +2509,8 @@ ${text}
       const ae = document.activeElement;
       if (ae?.closest('textarea, [contenteditable="true"]')) return;
       const inside = !!ae && root2.contains(ae);
-      const layer = ae?.closest("[data-layer]");
-      if (!inside && layer && !layer.contains(root2)) return;
+      const layer2 = ae?.closest("[data-layer]");
+      if (!inside && layer2 && !layer2.contains(root2)) return;
       const seen2 = /* @__PURE__ */ new Set();
       const stops = [...root2.querySelectorAll(FOCUSABLE)].filter((x2) => {
         if (x2.offsetParent === null || x2.disabled || x2.tabIndex < 0) return false;
@@ -2596,8 +2599,8 @@ ${text}
   function openWithItems(commands, isDir = false) {
     return APPS.map((a) => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join("") + commands.map((c, i3) => isDir && c.filesOnly ? "" : `<div class="row fe-ctx-item" data-act="ow:#${i3}" title="${esc(c.cmd)} <path>${c.terminal ? ", in Ghostty" : ", in the background"}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join("");
   }
-  function runOpenWith(act, path, commands, toast) {
-    const pick2 = act.replace(/^ow:/, "");
+  function runOpenWith(act2, path, commands, toast) {
+    const pick2 = act2.replace(/^ow:/, "");
     const own2 = pick2.startsWith("#") ? commands[Number(pick2.slice(1))] : null;
     const payload = own2 ? { action: "run_with", path, cmd: own2.cmd, terminal: own2.terminal } : { action: "open_with", path, target: pick2 };
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
@@ -2612,12 +2615,12 @@ ${text}
     const menu = document.createElement("div");
     menu.className = "fe-ctx fe-export-menu";
     menu.innerHTML = openWithItems(commands, isDir);
-    const layer = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
+    const layer2 = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
     menu.addEventListener("click", (e) => {
-      const act = e.target.closest("[data-act]")?.dataset.act;
-      if (!act) return;
-      layer.close("pick");
-      runOpenWith(act, path, commands, toast);
+      const act2 = e.target.closest("[data-act]")?.dataset.act;
+      if (!act2) return;
+      layer2.close("pick");
+      runOpenWith(act2, path, commands, toast);
     });
   }
 
@@ -2645,6 +2648,7 @@ ${text}
     { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true },
     { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true },
     { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"] },
@@ -3188,6 +3192,7 @@ ${text}
   var TAB_OF_GROUP = { Tabs: "tabs", Saved: "saved", Recent: "recent", Notes: "notes", "This folder": "here", Comments: "comments", Chats: "chats" };
   var tabOf = (it) => it.tab ?? TAB_OF_GROUP[it.group] ?? "actions";
   var ACTION_ICON = {
+    feedback: UI_ICON.bug,
     keys: UI_ICON.keyboard,
     settings: PI.gear,
     hints: UI_ICON.keyboard,
@@ -3328,7 +3333,7 @@ ${text}
     const input = box.querySelector("input");
     const tabsEl = box.querySelector(".fe-pal-tabs");
     const list3 = box.querySelector(".fe-pal-list");
-    let shown2 = [];
+    let shown3 = [];
     let at = 0;
     let tab = "all";
     const matches2 = (it, q) => Math.max(score(it.title, q), score(it.sub ?? "", q) * 0.6, q ? score((it.keys ?? []).join(" "), q) * 0.9 : 0);
@@ -3342,10 +3347,10 @@ ${text}
       }
       tabsEl.innerHTML = TABS.map((t) => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? " on" : ""}${counts.get(t.id) ? "" : " is-empty"}" data-tab="${t.id}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ""}</button>`).join("");
       tabsEl.querySelector(".on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
-      shown2 = items.filter((it) => tab === "all" || tabOf(it) === tab).map((it) => ({ it, s: matches2(it, q) })).filter((x2) => x2.s > 0).sort((a, b) => q ? b.s - a.s : 0).slice(0, 80).map((x2) => x2.it);
-      at = Math.min(at, Math.max(0, shown2.length - 1));
+      shown3 = items.filter((it) => tab === "all" || tabOf(it) === tab).map((it) => ({ it, s: matches2(it, q) })).filter((x2) => x2.s > 0).sort((a, b) => q ? b.s - a.s : 0).slice(0, 80).map((x2) => x2.it);
+      at = Math.min(at, Math.max(0, shown3.length - 1));
       let lastGroup = "";
-      list3.innerHTML = shown2.length ? shown2.map((it, i3) => {
+      list3.innerHTML = shown3.length ? shown3.map((it, i3) => {
         const head = !q && it.group !== lastGroup ? `<div class="fe-pal-g sect" data-level="group">${esc(it.group)}</div>` : "";
         lastGroup = it.group;
         return `${head}<div class="row fe-pal-i${i3 === at ? " on" : ""}" role="option" aria-selected="${i3 === at}" data-i="${i3}" data-tab="${tabOf(it)}">${it.icon ?? ""}<span class="fe-pal-t">${esc(it.title)}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ""}${(it.keys ?? []).slice(0, 1).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</div>`;
@@ -3358,9 +3363,9 @@ ${text}
       paint();
     };
     const fire2 = (i3, alt = false) => {
-      const it = shown2[i3];
+      const it = shown3[i3];
       if (!it) return;
-      layer.close("pick");
+      layer2.close("pick");
       if (alt && it.runAlt) it.runAlt();
       else it.run();
     };
@@ -3371,7 +3376,7 @@ ${text}
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        at = (at + (e.key === "ArrowDown" ? 1 : -1) + shown2.length) % Math.max(1, shown2.length);
+        at = (at + (e.key === "ArrowDown" ? 1 : -1) + shown3.length) % Math.max(1, shown3.length);
         paint();
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -3414,11 +3419,11 @@ ${text}
       paint();
     }).catch(() => {
     });
-    const layer = openLayer(box, { kind: "command", place: "none", focus: input, backdrop: box, onClose: () => {
+    const layer2 = openLayer(box, { kind: "command", place: "none", focus: input, backdrop: box, onClose: () => {
       paletteEl = null;
       closePalette = null;
     } });
-    closePalette = () => layer.close("api");
+    closePalette = () => layer2.close("api");
   }
 
   // src/panel-size.ts
@@ -3536,8 +3541,8 @@ ${text}
     side.classList.remove("peek");
     running?.cancel();
     running = null;
-    const shown2 = side.style.display !== "none";
-    if (show === shown2) return;
+    const shown3 = side.style.display !== "none";
+    if (show === shown3) return;
     if (reduced()) {
       side.style.display = rz.style.display = show ? "" : "none";
       return;
@@ -3625,7 +3630,7 @@ ${text}
       placeBtn.classList.toggle("on", place === "side");
     };
     paintPlace();
-    let layer = null;
+    let layer2 = null;
     function open(tab) {
       hooks2.onOpen?.();
       show(tab ?? lastTab.get());
@@ -3643,11 +3648,11 @@ ${text}
         return;
       }
       root2.hidden = false;
-      if (layer?.open) {
+      if (layer2?.open) {
         box.focus();
         return;
       }
-      layer = openLayer(root2, { kind: "dialog", place: "none", focus: box, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
+      layer2 = openLayer(root2, { kind: "dialog", place: "none", focus: box, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
         root2.hidden = true;
         hooks2.onClose?.();
       } });
@@ -3665,7 +3670,7 @@ ${text}
         hooks2.onClose?.();
         return;
       }
-      layer?.close("api");
+      layer2?.close("api");
     }
     placeBtn.addEventListener("click", () => {
       const tab = tabs.find((t) => t.classList.contains("on"))?.dataset.tab;
@@ -4962,12 +4967,12 @@ ${text}
   function renderJsonl(text) {
     const lines = text.split("\n").map((l, i3) => ({ l, n: i3 + 1 })).filter((x2) => x2.l.trim() !== "");
     let truncNote = "";
-    let shown2 = lines;
+    let shown3 = lines;
     if (lines.length > RENDER_CAPS.jsonlLines) {
-      shown2 = lines.slice(0, RENDER_CAPS.jsonlLines);
+      shown3 = lines.slice(0, RENDER_CAPS.jsonlLines);
       truncNote = `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.jsonlLines.toLocaleString()} of ${lines.length.toLocaleString()} lines.</div>`;
     }
-    const body = shown2.map(({ l: line2, n }) => {
+    const body = shown3.map(({ l: line2, n }) => {
       try {
         const v = JSON.parse(line2);
         const compact = JSON.stringify(v);
@@ -4985,12 +4990,12 @@ ${text}
   function fileMeta(text, ext2, path, bytes = new Blob([text]).size) {
     const e = ext2.toLowerCase();
     const lines = text ? text.split("\n").length - (text.endsWith("\n") ? 1 : 0) : 0;
-    const words2 = (text.match(/\S+/g) || []).length;
+    const words4 = (text.match(/\S+/g) || []).length;
     const items = [
       { key: "size", label: "Size", value: fmtSize(bytes) },
       { key: "lines", label: "Lines", value: plural(lines, "line") }
     ];
-    if (e === "md" || e === "mdx" || e === "txt") items.push({ key: "words", label: "Words", value: plural(words2, "word") });
+    if (e === "md" || e === "mdx" || e === "txt") items.push({ key: "words", label: "Words", value: plural(words4, "word") });
     if (e === "md" || e === "mdx") {
       let fenced = false, heads = 0;
       for (const l of text.split("\n")) {
@@ -5311,20 +5316,20 @@ ${body}
   }
 
   // src/note-tools.ts
-  var button = (act, icon2, title) => `<button type="button" class="btn" data-icon data-act="${act}" title="${title}" aria-label="${title.replace(/ \(.*$/, "")}">${icon2}</button>`;
+  var button = (act2, icon2, title) => `<button type="button" class="btn" data-icon data-act="${act2}" title="${title}" aria-label="${title.replace(/ \(.*$/, "")}">${icon2}</button>`;
   function formatButtons(o) {
     return button("bold", UI_ICON.fmtBold, "Bold (\u2318B)") + button("italic", UI_ICON.fmtItalic, "Italic (\u2318I)") + button("code", UI_ICON.fmtCode, "Code (\u2318E)") + button("strike", UI_ICON.fmtStrike, "Strikethrough (\u2318\u21E7X)") + button("heading", UI_ICON.fmtHeading, "Heading, deeper each press (\u2318\u21E7H)") + button("link", UI_ICON.link, o.linkKey ? "Link (\u2318K)" : "Link") + button("quote", UI_ICON.fmtQuote, "Quote (\u2318\u21E7.)") + button("olist", UI_ICON.fmtOlist, "Numbered list (\u2318\u21E77)") + button("list", UI_ICON.list, "Bullet list") + button("task", UI_ICON.task, "Task list") + button("table", UI_ICON.table, "Insert a table") + button("image", UI_ICON.image, "Insert an image (or paste or drop one)") + `<input type="file" class="fe-ed-file" accept="image/*" hidden>`;
   }
   function fileButtons(o) {
     return button("versions", UI_ICON.versions, "Versions, every save from git history") + (o.steps ? button("prev", UI_ICON.prev, "Previous note in the list (\u2325\u2318\u2191)") + button("next", UI_ICON.next, "Next note in the list (\u2325\u2318\u2193)") : "") + (o.manage ? button("rename", UI_ICON.rename, "Rename (F2)") + button("delete", UI_ICON.trash, "Move to .trash (\u2318\u21E7\u232B)") : "");
   }
-  function wireBar(bar, act) {
+  function wireBar(bar, act2) {
     bar.addEventListener("mousedown", (e) => {
       if (e.target.closest("[data-act]")) e.preventDefault();
     });
     bar.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]");
-      if (b) act(b.dataset.act, b);
+      if (b) act2(b.dataset.act, b);
     });
   }
   function prefixed(text, sel, line2) {
@@ -5385,31 +5390,31 @@ ${body}
     const home = notesRoot.replace(/\/$/, "");
     if (home && full.startsWith(home + "/")) {
       const inNotes = full.slice(home.length + 1);
-      const file2 = attachmentRel(inNotes, ext2, now2);
-      return { root: home, rel: file2, ref: "../".repeat(inNotes.split("/").length - 1) + file2 };
+      const file3 = attachmentRel(inNotes, ext2, now2);
+      return { root: home, rel: file3, ref: "../".repeat(inNotes.split("/").length - 1) + file3 };
     }
-    const file = attachmentRel(rel, ext2, now2);
+    const file2 = attachmentRel(rel, ext2, now2);
     const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/") + 1) : "";
-    return { root: root2, rel: dir + file, ref: file };
+    return { root: root2, rel: dir + file2, ref: file2 };
   }
   var MAX_PICTURE = 20 * 1024 * 1024;
   var BIG_PICTURE = 5 * 1024 * 1024;
-  async function addPicture(file, host) {
-    if (file.size > MAX_PICTURE) {
+  async function addPicture(file2, host) {
+    if (file2.size > MAX_PICTURE) {
       host.failed("Adding the image: over 20 MB, so it is not added");
       return;
     }
-    if (file.size > BIG_PICTURE) host.warn("That picture is over 5 MB and stays in the notes history for good");
-    const ext2 = (file.type.split("/")[1] || "png").replace("jpeg", "jpg");
+    if (file2.size > BIG_PICTURE) host.warn("That picture is over 5 MB and stays in the notes history for good");
+    const ext2 = (file2.type.split("/")[1] || "png").replace("jpeg", "jpg");
     const place = picturePlace(host.root(), host.rel(), host.notesRoot(), ext2);
     const b64 = await new Promise((res) => {
       const r = new FileReader();
       r.onload = () => res(String(r.result).split(",")[1] || "");
-      r.readAsDataURL(file);
+      r.readAsDataURL(file2);
     });
     try {
       await notes.writeBinary(place.root, place.rel, b64);
-      host.insert(`![${file.name.replace(/\.[^.]+$/, "")}](${place.ref})`);
+      host.insert(`![${file2.name.replace(/\.[^.]+$/, "")}](${place.ref})`);
     } catch (err) {
       host.failed(errorText(err, "Adding the image"));
     }
@@ -5431,7 +5436,7 @@ ${body}
     });
   }
   function mountVersions(panel, host) {
-    const draw = async () => {
+    const draw2 = async () => {
       panel.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
       try {
         const { versions, repo } = await notes.history(host.root(), host.rel());
@@ -5462,12 +5467,12 @@ ${body}
       const t = e.target;
       const row2 = t.closest(".fe-hist-row");
       if (row2) void open(row2.dataset.sha);
-      else if (t.closest('[data-a="retry"]')) void draw();
+      else if (t.closest('[data-a="retry"]')) void draw2();
     });
     return () => {
       if (panel.hidden) {
         panel.hidden = false;
-        void draw();
+        void draw2();
       } else {
         panel.hidden = true;
         host.back();
@@ -5596,12 +5601,12 @@ ${body}
       }).join("");
       drawFonts(list);
       list.style.minWidth = `${btn.getBoundingClientRect().width}px`;
-      const layer = openLayer(list, { kind: "popover", anchor: btn, align: "end", role: "listbox", group: "menu", onClose: () => {
+      const layer2 = openLayer(list, { kind: "popover", anchor: btn, align: "end", role: "listbox", group: "menu", onClose: () => {
         keys2 = null;
         list = null;
         closeList = null;
       } });
-      if (!layer.open) return;
+      if (!layer2.open) return;
       const items = [...list.querySelectorAll(".fe-dd-opt")];
       let at = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
       const mark = () => {
@@ -5613,7 +5618,7 @@ ${body}
         const changed = v !== cur;
         cur = v;
         paint();
-        layer.close("pick");
+        layer2.close("pick");
         btn.focus();
         if (changed) fire(host);
       };
@@ -5639,7 +5644,7 @@ ${body}
         } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
           if (items[at]) pick2(items[at].dataset.v);
         } else if (e.key === "Tab") {
-          layer.close("blur");
+          layer2.close("blur");
           return;
         } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
           typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
@@ -5653,7 +5658,7 @@ ${body}
         e.preventDefault();
         e.stopPropagation();
       };
-      closeList = () => layer.close("api");
+      closeList = () => layer2.close("api");
     }
     btn.addEventListener("click", () => {
       if (btn.getAttribute("aria-expanded") === "true") closeList?.();
@@ -5895,7 +5900,7 @@ ${body}
     openMenu = openLayer(menu, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu.querySelector("#fe-exp-at") });
   }
   function mountMetaBar(host, o) {
-    const draw = () => {
+    const draw2 = () => {
       const p = o.props();
       const none2 = o.untitled();
       host.innerHTML = `
@@ -5935,7 +5940,7 @@ ${body}
           done = true;
           const v = box.value.replace(/\s*\n\s*/g, " ").trim();
           if (save && v && (none2 || v !== p.title)) o.setTitle(v);
-          else draw();
+          else draw2();
         };
         box.addEventListener("input", fit);
         box.addEventListener("blur", () => finish(true));
@@ -5957,37 +5962,37 @@ ${body}
       const p = o.props();
       if (b.dataset.m === "pin") {
         await o.apply({ pinned: !p.pinned });
-        draw();
+        draw2();
       } else if (b.dataset.m === "remind") openReminderMenu(b, p, async (c) => {
         const r = await o.apply(c);
-        draw();
+        draw2();
         return r;
       });
       else if (b.dataset.m === "expires") openExpiryMenu(b, p, async (c) => {
         const r = await o.apply(c);
-        draw();
+        draw2();
         return r;
       });
       else if (b.dataset.m === "expires-clear") {
         await o.apply({ expires: null });
-        draw();
+        draw2();
       } else if (b.dataset.m === "url-open") window.open(p.url, "_blank", "noopener");
       else if (b.dataset.m === "url-copy") {
         void navigator.clipboard?.writeText(p.url).catch(() => void 0);
         b.title = "Copied";
       } else if (b.dataset.m === "untag") {
         await o.apply({ tags: p.tags.filter((t) => t !== b.dataset.tag) });
-        draw();
+        draw2();
       } else {
         openPropsMenu(b, p, async (c) => {
           const r = await o.apply(c);
-          draw();
+          draw2();
           return r;
         });
       }
     });
-    draw();
-    return draw;
+    draw2();
+    return draw2;
   }
   function openTagsMenu(anchor, tags, set2) {
     let cur = { tags };
@@ -6019,7 +6024,7 @@ ${body}
   function viewTransform(v) {
     return `translate(-50%,-50%) scaleX(${v.flip ? -1 : 1}) rotate(${v.rot}deg)`;
   }
-  var BTN = (act, icon2, title) => `<button class="btn" data-icon data-img="${act}" title="${esc(title)}" aria-label="${esc(title)}">${icon2}</button>`;
+  var BTN = (act2, icon2, title) => `<button class="btn" data-icon data-img="${act2}" title="${esc(title)}" aria-label="${esc(title)}">${icon2}</button>`;
   var SEP = '<span class="bar-sep" aria-hidden="true"></span>';
   function mountImageTools(wrap, o) {
     wrap.innerHTML = `
@@ -6045,7 +6050,7 @@ ${body}
     let v = { ...o.start?.view ?? START_VIEW };
     const natural = () => ({ w: img.naturalWidth, h: img.naturalHeight });
     const zoomNow = () => v.fit ? fitZoom(natural().w, natural().h, v.rot, stage.clientWidth, stage.clientHeight) : v.zoom;
-    const draw = () => {
+    const draw2 = () => {
       const n = natural();
       if (!n.w) return;
       const z = zoomNow();
@@ -6062,7 +6067,7 @@ ${body}
       stage.classList.toggle("can-pan", stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight);
     };
     const first = () => {
-      draw();
+      draw2();
       if (o.start) {
         stage.scrollLeft = o.start.left;
         stage.scrollTop = o.start.top;
@@ -6071,13 +6076,13 @@ ${body}
     if (img.complete) first();
     else img.addEventListener("load", first, { once: true });
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
-      if (v.fit) draw();
+      if (v.fit) draw2();
     }).observe(stage);
     const zoomAround = (next, x2, y) => {
       const a = sizer.getBoundingClientRect();
       const fx = a.width ? (x2 - a.left) / a.width : 0.5, fy = a.height ? (y - a.top) / a.height : 0.5;
       v = next;
-      draw();
+      draw2();
       const b = sizer.getBoundingClientRect();
       stage.scrollLeft += b.left + fx * b.width - x2;
       stage.scrollTop += b.top + fy * b.height - y;
@@ -6117,7 +6122,7 @@ ${body}
         o.notify(errorText(e, "Copying the image"));
       }
     };
-    const act = (a) => {
+    const act2 = (a) => {
       if (a === "in" || a === "out") {
         zoomAround({ ...v, zoom: clampZoom(zoomNow() * (a === "in" ? STEP : 1 / STEP)), fit: false }, ...middle());
         return;
@@ -6136,12 +6141,12 @@ ${body}
         });
         return;
       }
-      draw();
+      draw2();
     };
     wrap.querySelector(".fe-ql-imgbar").addEventListener("click", (e) => {
       const b = e.target.closest("[data-img]");
       if (b?.dataset.img === "open-more") o.openMore?.(b);
-      else if (b) act(b.dataset.img);
+      else if (b) act2(b.dataset.img);
     });
     stage.addEventListener("wheel", (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -6172,7 +6177,7 @@ ${body}
     stage.addEventListener("dblclick", (e) => {
       if (!v.fit) {
         v = { ...v, fit: true };
-        draw();
+        draw2();
         return;
       }
       zoomAround({ ...v, fit: false, zoom: zoomNow() < 1 ? 1 : 2 }, e.clientX, e.clientY);
@@ -13189,7 +13194,7 @@ ${end.comment}` : end.comment;
       ta.focus();
     };
     const sel = () => ({ start: ta.selectionStart, end: ta.selectionEnd });
-    const act = (name2) => {
+    const act2 = (name2) => {
       const change2 = formatEdit(name2, ta.value, sel());
       if (change2) {
         apply2(change2);
@@ -13219,7 +13224,7 @@ ${end.comment}` : end.comment;
       back: () => renderView(),
       emptyHint: (notRepo) => notRepo ? "The notes folder is not a git repository; Switchboard makes it one on its first save." : "This note has not been committed to the notes folder's git history."
     });
-    wireBar(document.getElementById("fe-ed-bar"), act);
+    wireBar(document.getElementById("fe-ed-bar"), act2);
     wirePictures(ta, body.querySelector(".fe-ed-file"), {
       root: () => root2,
       rel: () => edit?.rel ?? doc.rel,
@@ -13294,10 +13299,10 @@ ${end.comment}` : end.comment;
         closePreview();
       } else if (mod && !e.shiftKey && k === "k") {
         stop();
-        act("link");
+        act2("link");
       } else if (formatKey(e)) {
         stop();
-        act(formatKey(e));
+        act2(formatKey(e));
       } else if (mod && e.altKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && actions) {
         stop();
         actions.step(edit.rel, e.key === "ArrowDown" ? 1 : -1);
@@ -13665,9 +13670,9 @@ ${end.comment}` : end.comment;
     edge.id = "fe-edge";
     edge.title = "Show the sidebar";
     fe.append(edge);
-    let layer = null;
+    let layer2 = null;
     let timer3 = null;
-    const peeking = () => !!layer?.open;
+    const peeking = () => !!layer2?.open;
     const typing = () => !!side.querySelector('input:focus, textarea:focus, [contenteditable="true"]:focus');
     const syncEdge = () => {
       edge.hidden = peeking() || sidebarShown();
@@ -13683,7 +13688,7 @@ ${end.comment}` : end.comment;
       side.style.display = "";
       side.classList.add("peek");
       edge.classList.remove("near");
-      layer = openLayer(side, {
+      layer2 = openLayer(side, {
         kind: "popover",
         place: "none",
         focus: "none",
@@ -13691,7 +13696,7 @@ ${end.comment}` : end.comment;
         keepOnEsc: typing,
         onClose: () => {
           stay();
-          layer = null;
+          layer2 = null;
           side.classList.remove("peek");
           if (!sidebarShown()) side.style.display = "none";
           syncEdge();
@@ -13701,7 +13706,7 @@ ${end.comment}` : end.comment;
     };
     const close = () => {
       stay();
-      layer?.close("api");
+      layer2?.close("api");
     };
     const later = () => {
       stay();
@@ -13773,8 +13778,8 @@ ${end.comment}` : end.comment;
       if (e.key === key()) mark(null);
     });
     window.addEventListener("blur", () => mark(null));
-    const app = document.getElementById("fe") ?? document.body;
-    app.addEventListener("pointerdown", (e) => {
+    const app2 = document.getElementById("fe") ?? document.body;
+    app2.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || !held2(e, key())) return;
       const root2 = surfaceAt(e.target);
       if (!root2) return;
@@ -13806,29 +13811,29 @@ ${end.comment}` : end.comment;
   }
   var baseOf2 = (p) => p.slice(p.lastIndexOf("/") + 1);
   var dirOf = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
-  async function renameOnDisk(app, path, name2) {
+  async function renameOnDisk(app2, path, name2) {
     name2 = name2.trim();
     if (name2 === baseOf2(path)) return null;
     const problem = nameProblem(name2);
     if (problem) {
-      app.toast(problem);
+      app2.toast(problem);
       return null;
     }
     const to = dirOf(path).replace(/\/$/, "") + "/" + name2;
     try {
       await notes.rename(dirOf(path), baseOf2(path), name2);
     } catch (err) {
-      app.toast(err.code === "notes_exists" ? `${name2} is already there. Pick another name.` : errorText(err, "Renaming the file"));
+      app2.toast(err.code === "notes_exists" ? `${name2} is already there. Pick another name.` : errorText(err, "Renaming the file"));
       return null;
     }
     const list3 = getSaved();
     if (list3.some((p) => samePlace(p.path, path))) {
       saveSaved(retargetPlace(list3, path, to));
-      app.refreshSaved();
+      app2.refreshSaved();
     }
-    app.strip?.retarget(path, to);
-    app.refreshNotes();
-    app.toast(`Renamed to ${name2}`);
+    app2.strip?.retarget(path, to);
+    app2.refreshNotes();
+    app2.toast(`Renamed to ${name2}`);
     return to;
   }
   function noteOf(path) {
@@ -13836,11 +13841,11 @@ ${end.comment}` : end.comment;
     return root2 && path.startsWith(root2 + "/") && /\.md$/i.test(path) ? { root: root2, rel: path.slice(root2.length + 1) } : null;
   }
   var KEEP_BTN = `<button id="fe-fp-keep" class="btn" title="Name, Saved and Notes for this file">${PI.bm}<span>Keep</span></button>`;
-  function mountKeep(app) {
+  function mountKeep(app2) {
     const btn = document.getElementById("fe-fp-keep");
     if (!btn) return;
-    const path = app.rawPath;
-    let layer = null;
+    const path = app2.rawPath;
+    let layer2 = null;
     const paintBtn = () => btn.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
     const open = async () => {
@@ -13872,7 +13877,7 @@ ${end.comment}` : end.comment;
         box.querySelector(".fe-keep-msg").textContent = t;
       };
       const isLinked = () => !!box.querySelector("#fe-keep-link")?.checked;
-      const busyEditing = () => !!app.filePage?.unsaved();
+      const busyEditing = () => !!app2.filePage?.unsaved();
       const writeNote = async (change) => {
         if (!note2) return false;
         try {
@@ -13881,8 +13886,8 @@ ${end.comment}` : end.comment;
           if (text === now2.text) return true;
           await notes.write(note2.root, note2.rel, text, now2.mtime);
           props = readProps(note2.rel, text);
-          if (!app.filePage?.editing()) app.filePage?.setText(text);
-          app.refreshNotes();
+          if (!app2.filePage?.editing()) app2.filePage?.setText(text);
+          app2.refreshNotes();
           return true;
         } catch (err) {
           say(errorText(err, "Saving the note"));
@@ -13893,7 +13898,7 @@ ${end.comment}` : end.comment;
         const cur = saved();
         if (cur && label && cur.label !== label) {
           saveSaved(renamePlace(getSaved(), cur.path, label));
-          app.refreshSaved();
+          app2.refreshSaved();
         }
       };
       const setTitle2 = async (title) => {
@@ -13913,7 +13918,7 @@ ${t}`)) say("Note title saved");
             const kept = getSaved().some((p) => samePlace(p.path, path));
             check.checked = kept;
             field("label").disabled = !kept;
-            app.refreshSaved();
+            app2.refreshSaved();
             paintBtn();
           };
           if (on) {
@@ -13921,7 +13926,7 @@ ${t}`)) say("Note title saved");
             refresh();
             say("Saved");
           } else {
-            removeSavedWithUndo(path, app.toast, refresh);
+            removeSavedWithUndo(path, app2.toast, refresh);
             say("");
           }
         } else if (k === "pinned") {
@@ -13962,13 +13967,13 @@ ${t}`)) say("Note title saved");
           say("Save your edits first, then rename.");
           return;
         }
-        const to = await renameOnDisk(app, path, field("name").value);
+        const to = await renameOnDisk(app2, path, field("name").value);
         if (to) {
-          layer?.close("pick");
+          layer2?.close("pick");
           go(fileHref(to));
         }
       });
-      layer = openLayer(box, {
+      layer2 = openLayer(box, {
         kind: "popover",
         anchor: btn,
         align: "end",
@@ -13977,13 +13982,13 @@ ${t}`)) say("Note title saved");
         label: "Keep this file",
         focus: field("name"),
         onClose: () => {
-          layer = null;
+          layer2 = null;
           btn.classList.remove("open");
           paintBtn();
         }
       });
-      if (!layer.open) {
-        layer = null;
+      if (!layer2.open) {
+        layer2 = null;
         return;
       }
       btn.classList.add("open");
@@ -13992,25 +13997,25 @@ ${t}`)) say("Note title saved");
       name2.setSelectionRange(0, dot2 > 0 ? dot2 : name2.value.length);
     };
     btn.addEventListener("click", () => {
-      if (layer) layer.close("api");
+      if (layer2) layer2.close("api");
       else void open();
     });
   }
-  function askRename(app, anchor, path, done) {
+  function askRename(app2, anchor, path, done) {
     const box = document.createElement("form");
     box.id = "fe-keep";
     box.className = "fe-rename";
     box.innerHTML = `<label class="fe-keep-f"><span class="fe-keep-l">Rename</span>
     <input class="tb" value="${esc(baseOf2(path))}" spellcheck="false" autocomplete="off" aria-label="New name"></label>`;
     const input = box.querySelector("input");
-    const layer = openLayer(box, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
-    if (!layer.open) return;
+    const layer2 = openLayer(box, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
+    if (!layer2.open) return;
     const dot2 = input.value.lastIndexOf(".");
     input.setSelectionRange(0, dot2 > 0 ? dot2 : input.value.length);
     box.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const to = await renameOnDisk(app, path, input.value);
-      layer.close("pick");
+      const to = await renameOnDisk(app2, path, input.value);
+      layer2.close("pick");
       if (to) done(to);
     });
   }
@@ -14020,8 +14025,8 @@ ${t}`)) say("Note title saved");
   function registerDocView(v) {
     if (!views.some((x2) => x2.id === v.id)) views.push(v);
   }
-  function docViewsFor(on, path, names = []) {
-    return views.filter((v) => v.on === on && v.claims(path, names));
+  function docViewsFor(on, path, names = [], text = "") {
+    return views.filter((v) => v.on === on && v.claims(path, names, text));
   }
   function markDocView(root2, id) {
     root2.dataset.docview = id;
@@ -14042,7 +14047,7 @@ ${t}`)) say("Note title saved");
       </div>`;
       (document.getElementById("fe") ?? document.body).append(root2);
       let answer2 = false;
-      const layer = openLayer(root2, {
+      const layer2 = openLayer(root2, {
         kind: "dialog",
         place: "none",
         backdrop: root2.querySelector(".fe-dlg-bg"),
@@ -14056,7 +14061,7 @@ ${t}`)) say("Note title saved");
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (!a) return;
         answer2 = a === "yes";
-        layer.close("pick");
+        layer2.close("pick");
       });
     });
   }
@@ -14093,11 +14098,11 @@ ${t}`)) say("Note title saved");
     return s;
   }
   function flagOf(cfg, s, id) {
-    const draft = draftedState(cfg);
-    const changed = id in s.picks && s.picks[id] !== draft.picks[id] || id in s.agree && s.agree[id] !== draft.agree[id];
+    const draft2 = draftedState(cfg);
+    const changed = id in s.picks && s.picks[id] !== draft2.picks[id] || id in s.agree && s.agree[id] !== draft2.agree[id];
     if (changed) return "changed";
     const note2 = (s.notes[id] ?? "").trim();
-    return note2 && note2 !== (draft.notes[id] ?? "").trim() ? "noted" : null;
+    return note2 && note2 !== (draft2.notes[id] ?? "").trim() ? "noted" : null;
   }
   function progress(cfg, s) {
     const ids = [...(cfg.decisions ?? []).map((d) => d.id), ...(cfg.sections ?? []).map((x2) => x2.id)];
@@ -14139,11 +14144,11 @@ ${t}`)) say("Note title saved");
     return lines.join("\n");
   }
   function sentSummary(cfg, s) {
-    const draft = draftedState(cfg);
+    const draft2 = draftedState(cfg);
     const picks = (cfg.decisions ?? []).map((d) => {
       const code = s.picks[d.id] ?? "";
       const label = d.options.find((o) => o.code === code)?.label ?? (d.none && code === noneCode(d) ? d.noneLabel || "None of these" : code);
-      return { id: d.id, code, label, moved: code !== draft.picks[d.id] };
+      return { id: d.id, code, label, moved: code !== draft2.picks[d.id] };
     });
     const lines = [];
     for (const d of cfg.decisions ?? []) if ((s.notes[d.id] ?? "").trim()) lines.push(`${d.id}: ${s.notes[d.id].trim()}`);
@@ -14474,7 +14479,7 @@ ${t}`)) say("Note title saved");
       const els2 = { svg: null, nodes: /* @__PURE__ */ new Map(), edges: /* @__PURE__ */ new Map(), base: /* @__PURE__ */ new Map(), boxes0: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map(), W: 0, H: 0 };
       let renders = 0, offsets = {};
       const posKey = () => `pos-${view.layout}-${view.dir}-${view.look}`;
-      async function draw() {
+      async function draw2() {
         const font2 = getComputedStyle(root2).fontFamily;
         const config = graph.flow ? { layout: view.layout, look: view.look, theme: "base", themeVariables: { fontFamily: font2, fontSize: "13.5px" }, flowchart: { padding: 16, wrappingWidth: 240, nodeSpacing: 40, rankSpacing: 56 } } : { theme: root2.dataset.tone === "light" ? "default" : "dark", themeVariables: { fontFamily: font2 } };
         const head = "---\nconfig:\n" + Object.entries(config).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`).join("\n") + "\n---\n";
@@ -15224,14 +15229,14 @@ ${t}`)) say("Note title saved");
           body();
           put("\nendobj\n");
         };
-        const draw2 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+        const draw3 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
         put("%PDF-1.4\n");
         obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
         obj(2, () => put("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
         obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
-        obj(4, () => put(`<< /Length ${draw2.length} >>
+        obj(4, () => put(`<< /Length ${draw3.length} >>
 stream
-${draw2}
+${draw3}
 endstream`));
         obj(5, () => {
           put(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
@@ -15273,7 +15278,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           toast(`${label2} failed: ${e.message}. SVG still works`);
         }
       }
-      async function act(kind) {
+      async function act2(kind) {
         if (kind === "copy") {
           try {
             await navigator.clipboard.writeText(opts.src);
@@ -15308,7 +15313,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           return;
         }
         const b = e.target.closest("[data-act]");
-        if (b) act(b.dataset.act);
+        if (b) act2(b.dataset.act);
       });
       function closeMenus(except) {
         root2.querySelectorAll(".dl-menu").forEach((m) => {
@@ -15416,7 +15421,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           buildMini();
           return;
         }
-        if (await draw()) {
+        if (await draw2()) {
           fitDefault(false);
           modes[view.mode].enter();
         }
@@ -15494,7 +15499,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (!root2.isConnected) return;
         const was = root2.dataset.tone;
         tone();
-        if (!graph.flow && was !== root2.dataset.tone) draw().then((ok) => ok && fitDefault(false));
+        if (!graph.flow && was !== root2.dataset.tone) draw2().then((ok) => ok && fitDefault(false));
         else buildMini();
       });
       themed.observe(host, { attributes: true, attributeFilter: ["data-theme"] });
@@ -15534,7 +15539,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
         if (sub) sub.textContent = [opts.subtitle, graph.flow ? `${count(graph.nodes.size, "step")}, ${count(graph.edges.length, "link")}` : "Mermaid diagram"].filter(Boolean).join(" \xB7 ");
         paintOpts();
-        if (await draw()) {
+        if (await draw2()) {
           fitDefault(false);
           setMode(view.mode);
         }
@@ -15903,24 +15908,24 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var marksHtml = (marks) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i3) => `<span class="fe-dv-mark" style="--x:${m.x};--y:${m.y};--w:${m.w};--h:${m.h}"${m.label ? ` title="${esc(m.label)}"` : ""}><b>${i3 + 1}</b></span>`).join("")}</span>`;
   var markKeyHtml = (marks) => marks.some((m) => m.label) ? `<figcaption class="fe-dv-mark-key">${marks.map((m, i3) => `<span><b>${i3 + 1}</b>${esc(m.label ?? "")}</span>`).join("")}</figcaption>` : "";
-  function placeMarks(img, layer) {
-    const host = layer.offsetParent;
+  function placeMarks(img, layer2) {
+    const host = layer2.offsetParent;
     if (!host || !img.naturalWidth) return;
     const r = img.getBoundingClientRect(), h = host.getBoundingClientRect();
     const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
     const w = img.naturalWidth * s, ht = img.naturalHeight * s;
-    layer.style.left = `${r.left - h.left + host.scrollLeft + (r.width - w) / 2}px`;
-    layer.style.top = `${r.top - h.top + host.scrollTop + (r.height - ht) / 2}px`;
-    layer.style.width = `${w}px`;
-    layer.style.height = `${ht}px`;
+    layer2.style.left = `${r.left - h.left + host.scrollLeft + (r.width - w) / 2}px`;
+    layer2.style.top = `${r.top - h.top + host.scrollTop + (r.height - ht) / 2}px`;
+    layer2.style.width = `${w}px`;
+    layer2.style.height = `${ht}px`;
   }
-  function followMarks(img, layer) {
-    const place = () => placeMarks(img, layer);
+  function followMarks(img, layer2) {
+    const place = () => placeMarks(img, layer2);
     if (img.complete) place();
     else img.addEventListener("load", place, { once: true });
     new ResizeObserver(place).observe(img);
   }
-  var actBtn = (act, icon2, title, extra = "") => `<button type="button" class="btn" data-icon data-size="sm" data-media="${act}" title="${esc(title)}" aria-label="${esc(title)}"${extra}>${icon2}</button>`;
+  var actBtn = (act2, icon2, title, extra = "") => `<button type="button" class="btn" data-icon data-size="sm" data-media="${act2}" title="${esc(title)}" aria-label="${esc(title)}"${extra}>${icon2}</button>`;
   function mediaHtml(m, compare = false) {
     const body = m.kind === "html" ? `<div class="fe-dv-frame"><iframe sandbox="allow-scripts" src="${esc(m.src)}" title="${esc(m.name)}" loading="lazy" tabindex="-1"></iframe></div>` : `<img src="${esc(m.src)}" alt="${esc(m.name)}" loading="lazy">${m.marks ? marksHtml(m.marks) : ""}`;
     return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ""}>
@@ -15980,7 +15985,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return { root: root2, body: root2.querySelector(".fe-dv-view-body"), head: root2.querySelector(".fe-dv-view-head") };
   }
   function openShell(root2, onClose) {
-    const layer = openLayer(root2, {
+    const layer2 = openLayer(root2, {
       kind: "dialog",
       place: "none",
       focus: root2.querySelector(".fe-dv-view-box"),
@@ -15991,8 +15996,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         onClose?.();
       }
     });
-    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer.close("api"));
-    return layer;
+    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer2.close("api"));
+    return layer2;
   }
   function railHtml(set2, pick2 = false) {
     const groups = [];
@@ -16068,7 +16073,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     root2.classList.toggle("marks-off", !marksShown);
     marksBtn?.setAttribute("aria-pressed", String(marksShown));
     let i3 = at;
-    const draw = () => {
+    const draw2 = () => {
       const m = set2[i3];
       const place = set2.length > 1 ? `${i3 + 1} of ${set2.length}` : "";
       if (m.cat) {
@@ -16112,7 +16117,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const step2 = (by) => {
       if (set2.length > 1) {
         i3 = (i3 + by + set2.length) % set2.length;
-        draw();
+        draw2();
       }
     };
     head.querySelector('[data-media="prev"]')?.addEventListener("click", () => step2(-1));
@@ -16121,7 +16126,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const t = e.target.closest(".fe-dv-thumb");
       if (t) {
         i3 = Number(t.dataset.at);
-        draw();
+        draw2();
       }
     });
     root2.addEventListener("wheel", (e) => {
@@ -16131,7 +16136,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const off = root2.classList.toggle("marks-off");
       marksBtn.setAttribute("aria-pressed", String(!off));
     });
-    draw();
+    draw2();
     viewer = { layer: openShell(root2), step: step2 };
   }
   function openDiagram(o) {
@@ -16139,8 +16144,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const { root: root2, body } = shell(o.name || "Diagram", "Diagram, large");
     root2.classList.add("fe-dv-view-diagram");
     body.innerHTML = '<div class="fe-dv-diagram"></div>';
-    const layer = openShell(root2);
-    viewer = { layer };
+    const layer2 = openShell(root2);
+    viewer = { layer: layer2 };
     void mountDiagram(body.firstElementChild, {
       ...o,
       compact: false,
@@ -16149,7 +16154,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       height: "100%",
       title: o.name || "Diagram",
       subtitle: o.file ? decodeURIComponent(new URL(o.file).pathname.split("/").pop() ?? "") : void 0,
-      onClose: () => layer.close("api")
+      onClose: () => layer2.close("api")
     });
   }
   function openCompare(a, b, labels, onClose) {
@@ -16168,10 +16173,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       panes.forEach((p) => p.style.setProperty("--zoom", String(zoom)));
     };
     head.querySelector(".fe-dv-view-tools").addEventListener("click", (e) => {
-      const act = e.target.closest("[data-media]")?.dataset.media;
-      if (act === "in") setZoom(zoom * 1.5);
-      else if (act === "out") setZoom(zoom / 1.5);
-      else if (act === "fit") setZoom(1);
+      const act2 = e.target.closest("[data-media]")?.dataset.media;
+      if (act2 === "in") setZoom(zoom * 1.5);
+      else if (act2 === "out") setZoom(zoom / 1.5);
+      else if (act2 === "fit") setZoom(1);
     });
     let syncing = false;
     for (const p of panes) p.addEventListener("scroll", () => {
@@ -16199,8 +16204,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ro.observe(f);
     });
     box.querySelectorAll(".fe-dv-media[data-marks]").forEach((f) => {
-      const img = f.querySelector("img"), layer = f.querySelector(".fe-dv-marks");
-      if (img && layer) followMarks(img, layer);
+      const img = f.querySelector("img"), layer2 = f.querySelector(".fe-dv-marks");
+      if (img && layer2) followMarks(img, layer2);
     });
     for (const img of proseImgs(box)) {
       img.classList.add("fe-dv-prose-img");
@@ -16223,18 +16228,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       const f = t.closest(".fe-dv-media");
       if (!f) return;
-      const act = t.closest("[data-media]")?.dataset.media ?? (f.dataset.kind === "img" ? "zoom" : "");
+      const act2 = t.closest("[data-media]")?.dataset.media ?? (f.dataset.kind === "img" ? "zoom" : "");
       e.preventDefault();
       e.stopPropagation();
-      if (!act) return;
-      if (act === "marks") {
+      if (!act2) return;
+      if (act2 === "marks") {
         const off = f.classList.toggle("marks-off");
         f.querySelector('[data-media="marks"]').setAttribute("aria-pressed", String(!off));
-      } else if (act === "zoom") toggleZoom(f);
-      else if (act === "focus") {
+      } else if (act2 === "zoom") toggleZoom(f);
+      else if (act2 === "focus") {
         const set2 = mediaIn(f.closest("[data-media-set]") ?? f);
         openFocus(set2.map(toMedia), set2.indexOf(f), notify, f.closest(".fe-dp-card"));
-      } else if (act === "compare") {
+      } else if (act2 === "compare") {
         const at = comparing.indexOf(f);
         if (at >= 0) {
           comparing.splice(at, 1);
@@ -16408,7 +16413,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     </div><div class="fe-dpl-rows"></div>`;
     const top = box.querySelector(".fe-lens-tools"), rowsBox = box.querySelector(".fe-dpl-rows");
     const input = box.querySelector("#fe-dpl-q");
-    const rowHtml = (r) => {
+    const rowHtml2 = (r) => {
       const unseen = r.state === "waiting" && !r.seen;
       const when2 = r.state === "answered" && r.answered ? r.answered : r.mtime;
       const byHand = archived().has(r.slug);
@@ -16439,7 +16444,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       rowsBox.innerHTML = bands.map((b) => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? " open" : ""}>
         <summary class="sect" data-level="group">${DISCLOSE}${esc(b.label)}<span class="fe-grp-n">${b.rows.length}</span></summary>
-        <div class="fe-grp-body">${b.rows.map(rowHtml).join("")}</div>
+        <div class="fe-grp-body">${b.rows.map(rowHtml2).join("")}</div>
       </details>`).join("");
     };
     let seq2 = 0;
@@ -17011,13 +17016,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (c && !t.closest("input, textarea, a, button, label")) focusCard(c, false);
       else if (c) setCurrent(c);
     });
-    let current = null;
+    let current2 = null;
     let markRail = () => {
     };
     const setCurrent = (c) => {
-      if (current === c) return;
-      current?.classList.remove("current");
-      current = c;
+      if (current2 === c) return;
+      current2?.classList.remove("current");
+      current2 = c;
       c.classList.add("current");
       markRail();
     };
@@ -17043,12 +17048,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current);
+    }, () => current2);
     const reachable = () => cards2().filter((c) => c.offsetParent !== null);
     const step2 = (by) => {
       const list3 = reachable();
       if (!list3.length) return;
-      const at = current ? list3.indexOf(current) : -1;
+      const at = current2 ? list3.indexOf(current2) : -1;
       focusCard(list3[Math.max(0, Math.min(list3.length - 1, at < 0 ? by > 0 ? 0 : list3.length - 1 : at + by))]);
     };
     const flaggedOnly = (on) => {
@@ -17093,20 +17098,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }, live2);
     bind("dp-pick", (k) => {
       const n = Number(k?.slice(-1));
-      const r = current?.dataset.kind === "decision" ? current.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
+      const r = current2?.dataset.kind === "decision" ? current2.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
       if (r && !r.checked) {
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live2() && current?.dataset.kind === "decision");
+    }, () => live2() && current2?.dataset.kind === "decision");
     bind("dp-agree", () => {
-      const sw2 = current?.querySelector(".fe-dp-agree-sw");
+      const sw2 = current2?.querySelector(".fe-dp-agree-sw");
       if (sw2) {
         sw2.checked = !sw2.checked;
         sw2.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live2() && current?.dataset.kind === "section");
-    bind("dp-note", () => current && openNote2(current), () => live2() && notesAllowed && !!current);
+    }, () => live2() && current2?.dataset.kind === "section");
+    bind("dp-note", () => current2 && openNote2(current2), () => live2() && notesAllowed && !!current2);
     bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live2() && notesAllowed);
     bind("dp-end-notes", () => {
       const end = box.querySelector("#fe-dp-endnotes");
@@ -17370,8 +17375,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (!filtered || k.matches("h1, .fe-dir-next, .fe-dir-sum, .fe-dir-list, .fe-md-fm")) continue;
       const table2 = k.matches("table") ? k : k.querySelector(":scope > table");
       if (table2) {
-        const shown2 = [...table2.querySelectorAll("tbody tr")].some((r) => !r.hidden && !r.hasAttribute("data-view-hide"));
-        k.toggleAttribute("data-view-hide", !shown2);
+        const shown3 = [...table2.querySelectorAll("tbody tr")].some((r) => !r.hidden && !r.hasAttribute("data-view-hide"));
+        k.toggleAttribute("data-view-hide", !shown3);
         continue;
       }
       if (/^H[23]$/.test(k.tagName)) {
@@ -17542,11 +17547,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   };
   function cardsHtml(groups) {
     const cards2 = groups.filter((g) => g.section && g.section.kind !== "waiting").map((g) => {
-      const shown2 = g.rows.filter((r) => !r.el.hidden);
-      if (!shown2.length) return "";
+      const shown3 = g.rows.filter((r) => !r.el.hidden);
+      if (!shown3.length) return "";
       const n = (rs, s) => rs.filter((r) => r.el.dataset.state === s).length;
-      const legend = STATES.filter((s) => n(shown2, s.id)).map((s) => `<span data-state="${s.id}"><i></i>${n(shown2, s.id)} ${s.label}</span>`).join("");
-      const next = shown2.filter((r) => r.el.dataset.state === "needs" || r.el.dataset.state === "ready").slice(0, 3);
+      const legend = STATES.filter((s) => n(shown3, s.id)).map((s) => `<span data-state="${s.id}"><i></i>${n(shown3, s.id)} ${s.label}</span>`).join("");
+      const next = shown3.filter((r) => r.el.dataset.state === "needs" || r.el.dataset.state === "ready").slice(0, 3);
       const nextHtml = next.length ? next.map((r) => `<span class="fe-dc-row" data-state="${r.el.dataset.state}"><i></i>${r.id ? `<b>${esc(r.id)}</b>` : ""}<span>${esc(plain3(r.text || "Row"))}</span></span>`).join("") : '<span class="fe-dc-none">Nothing to pick up</span>';
       return `<button type="button" class="fe-dc" data-goto="${esc(g.key)}" title="Show these rows in the list"><span class="fe-dc-hd">${ringHtml(n(g.rows, "done"), g.rows.length)}<span class="fe-dc-t">${esc(g.title)}</span></span><span class="fe-dc-legend">${legend}</span><span class="fe-dc-next">${nextHtml}</span></button>`;
     }).join("");
@@ -17558,16 +17563,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const linked = [...links.values()].some((ls) => ls.length);
     const cols = linked ? 5 : 4;
     const body = groups.map((g) => {
-      const shown2 = brief ? g.rows : g.rows.filter((r) => !r.el.hidden);
-      if (!shown2.length) return "";
+      const shown3 = brief ? g.rows : g.rows.filter((r) => !r.el.hidden);
+      if (!shown3.length) return "";
       const folded = brief ? !open.has(g.key) : open.has("-" + g.key);
-      const rows2 = folded ? "" : shown2.map((r) => {
+      const rows2 = folded ? "" : shown3.map((r) => {
         const st = r.el.dataset.state;
         const label = STATES.find((s) => s.id === st)?.label;
         const sub = r.need || (r.section && r.section !== g.section ? plain3(r.section.title) : "");
         return `<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${st ? pillHtml(st, label) : '<span class="fe-dl-none">unmarked</span>'}</td><td class="fe-dl-id">${r.id ? esc(r.id) : ""}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain3(r.text || "Row"))}</span>${sub ? `<span class="fe-dl-sub">${esc(plain3(sub))}</span>` : ""}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(links.get(r) ?? [])}</td>` : "") + `<td class="fe-dl-when">${r.when ?? ""}</td></tr>`;
       }).join("");
-      return `<tbody data-group="${esc(g.key)}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${meterOf(g.rows)}<span class="fe-dl-n">${shown2.length}${shown2.length !== g.rows.length ? ` of ${g.rows.length}` : ""}</span>${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
+      return `<tbody data-group="${esc(g.key)}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${meterOf(g.rows)}<span class="fe-dl-n">${shown3.length}${shown3.length !== g.rows.length ? ` of ${g.rows.length}` : ""}</span>${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
     }).join("");
     return body ? `<table class="fe-dl">${body}</table>` : '<p class="fe-dl-empty">No row matches the filter.</p>';
   }
@@ -17791,8 +17796,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       depthSeg.set(f.depth);
       chips.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String(f.states.has(c.dataset.state))));
       if (qBox.value !== f.q && document.activeElement !== qBox) qBox.value = f.q;
-      const shown2 = tasks.filter((r) => !r.hidden).length;
-      status.innerHTML = isFiltered(f) ? `Showing ${shown2} of ${tasks.length} <button type="button" class="fe-dir-clear" title="Show every row again">Clear</button>` : [
+      const shown3 = tasks.filter((r) => !r.hidden).length;
+      status.innerHTML = isFiltered(f) ? `Showing ${shown3} of ${tasks.length} <button type="button" class="fe-dir-clear" title="Show every row again">Clear</button>` : [
         `<span class="fe-dir-total" title="${all.done} of ${tasks.length} rows done">${all.done}/${tasks.length} done</span>`,
         unmarked ? `<span class="fe-dir-unmarked" title="Rows with no state mark or state word">${unmarked} unmarked</span>` : "",
         next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>` : ""
@@ -17882,40 +17887,737 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
   };
 
+  // src/page-doc.ts
+  var current = null;
+  var setPageDoc = (d) => {
+    current = d;
+  };
+  var pageDoc = () => current;
+  function bfbKey(text, key) {
+    if (!/^---\r?\n/.test(text)) return "";
+    const end = text.search(/\r?\n---[ \t]*(\r?\n|$)/);
+    if (end < 0) return "";
+    const m = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(text.slice(0, end));
+    return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
+  }
+
+  // src/feedback-model.ts
+  var ITEM = /^[-*+] (?:\[([ xX])\] ?)?(.*)$/;
+  var REPLY = /^\s+[-*+] ([a-z][\w-]*) (\d{4}-\d{2}-\d{2}):/;
+  var FENCE = /^\s*(```|~~~)/;
+  function bodyStart(lines) {
+    if (lines[0] !== "---") return 0;
+    const end = lines.indexOf("---", 1);
+    return end < 0 ? 0 : end + 1;
+  }
+  function readFeedback(text) {
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let day = "", fence = false, cur = null, ownerLast = false;
+    const close = (last) => {
+      if (!cur) return;
+      let to = last;
+      while (to > cur.from && !lines[to].trim()) to--;
+      cur.to = to;
+      const tail = cur.replies[cur.replies.length - 1];
+      if (tail) tail.to = Math.min(tail.to, to);
+      cur.state = cur.done ? "done" : cur.replies.length && !ownerLast ? "check" : "open";
+      if (cur.text.trim() || cur.to > cur.from) out.push(cur);
+      cur = null;
+    };
+    for (let i3 = bodyStart(lines); i3 < lines.length; i3++) {
+      const l = lines[i3];
+      if (FENCE.test(l)) {
+        fence = !fence;
+        continue;
+      }
+      if (fence) continue;
+      const head = /^#{1,6}\s+(.*)$/.exec(l);
+      if (head || /^(---|\*\*\*|___)\s*$/.test(l)) {
+        close(i3 - 1);
+        if (head) day = head[1].trim();
+        else day = "";
+        continue;
+      }
+      const m = ITEM.exec(l);
+      if (m) {
+        close(i3 - 1);
+        cur = { from: i3, to: i3, text: m[2], done: /[xX]/.test(m[1] ?? ""), day, replies: [], state: "open" };
+        ownerLast = false;
+        continue;
+      }
+      if (!cur) continue;
+      const r = REPLY.exec(l);
+      if (r) {
+        cur.replies.push({ who: r[1], date: r[2], from: i3, to: i3 });
+        ownerLast = false;
+      } else if (/^\s+[-*+] /.test(l)) {
+        const last = cur.replies[cur.replies.length - 1];
+        const deep = (s) => s.match(/^\s*/)[0].length;
+        if (last && deep(l) > deep(lines[last.from])) last.to = i3;
+        else if (last) ownerLast = true;
+      } else if (cur.replies.length && l.trim() && !ownerLast) cur.replies[cur.replies.length - 1].to = i3;
+    }
+    close(lines.length - 1);
+    return out;
+  }
+  function setDone(text, item2, done) {
+    const lines = text.split("\n");
+    const is = (l) => {
+      const m = l === void 0 ? null : ITEM.exec(l.replace(/\r$/, ""));
+      return !!m && m[2] === item2.text;
+    };
+    let at = is(lines[item2.from]) ? item2.from : lines.findIndex(is);
+    if (at < 0) return null;
+    const mark = lines[at].slice(0, 2);
+    lines[at] = `${mark}[${done ? "x" : " "}] ${item2.text}${lines[at].endsWith("\r") ? "\r" : ""}`;
+    return lines.join("\n");
+  }
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var dayName = (d) => `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, "0")}`;
+  function asItems(typed) {
+    const lines = typed.replace(/\r\n/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
+    if (/^\s*([-*+] |\d+[.)] |#{1,6} )/.test(lines[0])) return lines.join("\n");
+    return lines.map((l, i3) => (i3 === 0 ? "- " : l.trim() ? "  " : "") + l).join("\n");
+  }
+  function addFeedback(text, typed, now2 = /* @__PURE__ */ new Date()) {
+    const body = asItems(typed);
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const start = bodyStart(lines);
+    const today2 = new RegExp(`^###\\s+${MONTHS[now2.getMonth()]}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
+    let at = lines.findIndex((l, i3) => i3 >= start && today2.test(l));
+    if (at >= 0) {
+      let end = at + 1;
+      for (let fence = false; end < lines.length; end++) {
+        if (FENCE.test(lines[end])) fence = !fence;
+        else if (!fence && /^(#{1,6}\s|---\s*$)/.test(lines[end])) break;
+      }
+      let last = end;
+      while (last > at + 1 && !lines[last - 1].trim()) last--;
+      lines.splice(last, 0, body);
+      return lines.join("\n");
+    }
+    at = lines.findIndex((l, i3) => i3 >= start && /^###\s/.test(l));
+    const block = [`### ${dayName(now2)}`, ...body.split("\n")];
+    if (at < 0) {
+      const title = lines.findIndex((l, i3) => i3 >= start && /^#{1,2}\s/.test(l));
+      at = title >= 0 ? title + 1 : start;
+      if (title >= 0) block.unshift("");
+      while (at < lines.length && title >= 0 && !lines[at].trim()) lines.splice(at, 1);
+    }
+    if (at < lines.length && lines[at].trim()) block.push("");
+    lines.splice(at, 0, ...block);
+    return lines.join("\n").replace(/\n*$/, "\n");
+  }
+  var NEW_FEEDBACK_DOC = "---\npinned: true\nbfb-view: feedback\n---\n## Feedback\n";
+
+  // src/feedback-file.ts
+  var draft = textPref("bfb-feedback-draft-v1");
+  var TRIES = 4;
+  var app = null;
+  var folder = () => (getSettings().notesRoot ?? "").replace(/\/+$/, "");
+  var fileName = () => (getSettings().feedbackFile ?? "").trim().replace(/^\/+/, "") || "feedback.md";
+  var isFeedbackFile = (path) => !!folder() && path === `${folder()}/${fileName()}`;
+  async function file(typed) {
+    const root2 = folder(), rel = fileName();
+    for (let i3 = 0; ; i3++) {
+      let doc;
+      try {
+        doc = await notes.read(root2, rel);
+      } catch (err) {
+        if (err.code !== "notes_missing") throw err;
+        const made = await notes.create(root2, rel, NEW_FEEDBACK_DOC);
+        doc = { text: NEW_FEEDBACK_DOC, mtime: made.mtime };
+      }
+      try {
+        await notes.write(root2, rel, stampUpdated(addFeedback(doc.text, typed)), doc.mtime);
+        return;
+      } catch (err) {
+        if (err.code !== "notes_conflict" || i3 >= TRIES) throw err;
+      }
+    }
+  }
+  async function editorSettled() {
+    if (!app?.filePage || !isFeedbackFile(app.rawPath)) return;
+    for (let i3 = 0; i3 < 30 && app.filePage.unsaved(); i3++) await new Promise((r) => setTimeout(r, 100));
+  }
+  var layer = null;
+  function openFeedback(anchor) {
+    if (!app) return;
+    if (layer?.open) {
+      layer.close("api");
+      return;
+    }
+    const a = app;
+    if (!folder()) {
+      a.toast("Feedback goes in your notes folder. Choose one first.");
+      a.openSettings("notes");
+      return;
+    }
+    const at = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
+    const box = document.createElement("div");
+    box.className = "fe-bug";
+    box.innerHTML = `
+    <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(/* @__PURE__ */ new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
+    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>
+    <div class="fe-bug-pics" hidden></div>
+    <div class="fe-bug-f">
+      <button type="button" class="btn" data-icon data-size="sm" data-a="pic" title="Add a picture, or paste or drop one" aria-label="Add a picture">${UI_ICON.image}</button>
+      <button type="button" class="btn" data-size="sm" data-a="here" title="Add a link to ${esc(a.fileMode ? a.fileName : "this folder")}">${UI_ICON.link}This page</button>
+      <span class="fe-bug-say" role="status"></span>
+      <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="file" title="File it (\u2318\u21B5)">${UI_ICON.check}File</button>
+      <input type="file" accept="image/*" multiple hidden>
+    </div>`;
+    const ta = box.querySelector("textarea"), pics = box.querySelector(".fe-bug-pics"), say = box.querySelector(".fe-bug-say");
+    const go2 = box.querySelector('[data-a="file"]'), pick2 = box.querySelector('input[type="file"]');
+    ta.value = draft.get();
+    const paint = () => {
+      ta.style.height = "auto";
+      ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + "px";
+      go2.disabled = !ta.value.trim();
+      const refs = [...ta.value.matchAll(/!\[[^\]]*\]\((attachments\/[^)\s]+)\)/g)].map((m) => m[1]);
+      if (pics.dataset.refs !== refs.join("|")) {
+        pics.dataset.refs = refs.join("|");
+        pics.hidden = !refs.length;
+        const dir = fileName().includes("/") ? fileName().replace(/[^/]*$/, "") : "";
+        pics.innerHTML = refs.map((r) => `<img src="${esc(fileHref(`${folder()}/${dir}${r}`))}" alt="">`).join("");
+      }
+    };
+    const host = {
+      root: folder,
+      rel: fileName,
+      notesRoot: folder,
+      insert: (t) => insertAtCursor(ta, t),
+      failed: (t) => {
+        say.textContent = t;
+      },
+      warn: (t) => {
+        say.textContent = t;
+      }
+    };
+    wirePictures(ta, pick2, host);
+    box.addEventListener("dragover", (e) => e.preventDefault());
+    box.addEventListener("drop", (e) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      [...e.dataTransfer?.files ?? []].filter((f) => f.type.startsWith("image/")).forEach((f) => void addPicture(f, host));
+    });
+    ta.addEventListener("input", () => {
+      draft.set(ta.value);
+      paint();
+    });
+    let busy2 = false;
+    const send = async () => {
+      const typed = ta.value;
+      if (busy2 || !typed.trim()) return;
+      busy2 = true;
+      go2.disabled = true;
+      say.textContent = "";
+      try {
+        await editorSettled();
+        await file(typed);
+        draft.set("");
+        layer?.close("pick");
+        const path = `${folder()}/${fileName()}`;
+        a.toast(`Filed under ${dayName(/* @__PURE__ */ new Date())}`, 5e3, a.rawPath === path ? void 0 : { label: "Open", run: () => a.strip.go(path) });
+      } catch (err) {
+        say.textContent = errorText(err, "Filing it");
+      } finally {
+        busy2 = false;
+        paint();
+      }
+    };
+    ta.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      const sel = { start: ta.selectionStart, end: ta.selectionEnd };
+      const put = (r) => {
+        e.preventDefault();
+        ta.value = r.text;
+        ta.setSelectionRange(r.start, r.end);
+        ta.dispatchEvent(new Event("input"));
+      };
+      const name2 = formatKey(e);
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void send();
+      } else if (name2) {
+        const r = formatEdit(name2, ta.value, sel);
+        if (r) put(r);
+      } else if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+        const r = continueList(ta.value, sel);
+        if (r) put(r);
+      }
+    });
+    box.addEventListener("click", (e) => {
+      const act2 = e.target.closest("[data-a]")?.dataset.a;
+      if (act2 === "file") void send();
+      else if (act2 === "pic") pick2.click();
+      else if (act2 === "here") {
+        const gap = ta.value && !/\s$/.test(ta.value.slice(0, ta.selectionStart)) ? " " : "";
+        insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
+      }
+    });
+    layer = openLayer(box, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
+    paint();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+  function initFeedback(a) {
+    app = a;
+    const btn = document.getElementById("fe-bug-btn");
+    btn?.addEventListener("click", () => openFeedback(btn));
+  }
+
+  // src/feedback-view.ts
+  var TONE = { check: "needs", open: "waiting", done: "done" };
+  var LABEL = { check: "to check", open: "open", done: "done" };
+  var ORDER2 = ["check", "open", "done"];
+  var shown = /* @__PURE__ */ new Set();
+  var words = "";
+  var opened2 = /* @__PURE__ */ new Set();
+  function elementsOf(root2, items) {
+    const out = /* @__PURE__ */ new Map();
+    for (const ul of root2.querySelectorAll(":scope > ul[data-sl]")) {
+      const [a, b] = ul.dataset.sl.split("-").map((n) => Number(n) - 1);
+      const mine = items.filter((i3) => i3.from >= a && i3.from <= b);
+      const lis = [...ul.children].filter((li) => li instanceof HTMLLIElement && !/^(\[ ?\])?$/.test(li.textContent.trim()));
+      if (mine.length === lis.length) mine.forEach((it, i3) => out.set(it, lis[i3]));
+    }
+    return out;
+  }
+  var iconButton = (cls, icon2, title) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `btn ${cls}`;
+    b.dataset.icon = "";
+    b.dataset.size = "sm";
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.innerHTML = icon2;
+    return b;
+  };
+  function dress(li, item2) {
+    li.classList.add("fe-fb");
+    li.classList.remove("fe-task");
+    li.querySelector(':scope > input[type="checkbox"]')?.remove();
+    li.dataset.state = TONE[item2.state];
+    li.dataset.turn = item2.state;
+    const tick2 = document.createElement("button");
+    tick2.type = "button";
+    tick2.className = "fe-fb-tick";
+    tick2.setAttribute("role", "checkbox");
+    tick2.setAttribute("aria-checked", String(item2.done));
+    tick2.title = item2.done ? "Open it again" : "Mark done";
+    tick2.setAttribute("aria-label", tick2.title);
+    tick2.innerHTML = UI_ICON.check;
+    tick2.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void pageDoc()?.save((t) => setDone(t, item2, !item2.done));
+    });
+    li.prepend(tick2);
+    const replies = [...li.querySelectorAll(":scope > ul > li")].filter((x2) => /^[a-z][\w-]* \d{4}-\d{2}-\d{2}:/.test(x2.textContent.trim()));
+    replies.forEach((r, i3) => {
+      r.classList.add("fe-fb-reply");
+      const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+      const first = walker.nextNode();
+      const sig = first && /^\s*[a-z][\w-]* \d{4}-\d{2}-\d{2}:/.exec(first.data);
+      if (first && sig) {
+        const rest = first.splitText(sig[0].length);
+        const s = document.createElement("span");
+        s.className = "fe-fb-sig";
+        s.textContent = first.data;
+        first.replaceWith(s);
+        rest.before("");
+      }
+      if (i3 < replies.length - 1) r.classList.add("old");
+    });
+    if (replies.length > 1) {
+      const n = replies.length - 1;
+      const more = iconButton("fe-fb-more", UI_ICON.chevronDown, `${n} earlier answer${n > 1 ? "s" : ""}`);
+      more.dataset.n = `${n} earlier`;
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", (e) => {
+        e.stopPropagation();
+        more.setAttribute("aria-expanded", String(li.toggleAttribute("data-all")));
+      });
+      replies[0].before(more);
+    }
+    if (item2.done) {
+      const key = `${item2.day}
+${item2.text}`;
+      const fold = iconButton("fe-fb-fold", UI_ICON.chevronDown, "Show all of it");
+      const paint = () => {
+        const on = opened2.has(key);
+        li.toggleAttribute("data-open", on);
+        fold.setAttribute("aria-expanded", String(on));
+        fold.title = on ? "Fold it" : "Show all of it";
+      };
+      fold.addEventListener("click", () => {
+        if (opened2.has(key)) opened2.delete(key);
+        else opened2.add(key);
+        paint();
+      });
+      li.append(fold);
+      paint();
+    }
+  }
+  function dressFeedback(root2, text) {
+    const items = readFeedback(text);
+    const els2 = elementsOf(root2, items);
+    if (items.length && !els2.size) return false;
+    for (const [it, li] of els2) dress(li, it);
+    const count = (s) => items.filter((i3) => i3.state === s).length;
+    const bar = document.createElement("div");
+    bar.className = "fe-dir-sum fe-fb-bar";
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE[s], n: count(s), label: LABEL[s] })))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
+    const title = root2.querySelector(":scope > h1, :scope > h2");
+    if (title && !root2.querySelector("h3")?.compareDocumentPosition(title)) title.after(bar);
+    else if (title) title.after(bar);
+    else root2.prepend(bar);
+    const q = bar.querySelector("input"), status = bar.querySelector(".fe-dir-status");
+    q.value = words;
+    const paint = () => {
+      const w = words.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      for (const [it, li] of els2) {
+        const hit = (!shown.size || shown.has(it.state)) && w.every((x2) => li.textContent.toLowerCase().includes(x2));
+        li.hidden = !hit;
+        if (hit) n++;
+      }
+      for (const h of root2.querySelectorAll(":scope > h3")) {
+        const lists = [];
+        for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2 instanceof HTMLUListElement) lists.push(x2);
+        const own2 = lists.flatMap((l) => [...l.children]).filter((l) => l.classList.contains("fe-fb"));
+        h.hidden = own2.length > 0 && own2.every((l) => l.hidden);
+      }
+      bar.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown].some((s) => TONE[s] === c.dataset.state))));
+      status.textContent = shown.size || w.length ? `${n} of ${items.length}` : `${count("done")} of ${items.length} done`;
+    };
+    bar.addEventListener("click", (e) => {
+      const c = e.target.closest(".fe-dv-chip");
+      if (c) {
+        const s = ORDER2.find((x2) => TONE[x2] === c.dataset.state);
+        if (shown.has(s)) shown.delete(s);
+        else shown.add(s);
+        paint();
+      } else if (e.target.closest(".fe-fb-new")) openFeedback(e.target.closest(".fe-fb-new"));
+    });
+    q.addEventListener("input", () => {
+      words = q.value;
+      paint();
+    });
+    q.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && q.value) {
+        e.stopPropagation();
+        q.value = words = "";
+        paint();
+      }
+    });
+    paint();
+    return true;
+  }
+  var feedbackView = {
+    id: "feedback",
+    on: "file",
+    claims: (path, _names, text = "") => bfbKey(text, "bfb-view") === "feedback" || isFeedbackFile(path),
+    mount({ root: root2, toast }) {
+      const doc = pageDoc();
+      if (root2.dataset.docview || !doc) return true;
+      if (!dressFeedback(root2, doc.text())) return false;
+      markDocView(root2, "feedback");
+      wireMedia(root2, toast);
+      return true;
+    }
+  };
+
+  // src/project-id.ts
+  var HUES = [220, 245, 270, 295, 320];
+  function projectHue(path) {
+    let n = 0;
+    for (const ch of path) n = n * 31 + ch.charCodeAt(0) >>> 0;
+    return HUES[n % HUES.length];
+  }
+  var projectName = (path) => path.replace(/\/+$/, "").split("/").pop() || path;
+  function projectLetters(path) {
+    const base3 = projectName(path), name2 = base3.replace(/^[^A-Za-z0-9]+/, "") || base3;
+    const parts2 = name2.split(/[-_. ]+/).filter(Boolean);
+    return (parts2.length > 1 ? parts2[0][0] + parts2[1][0] : name2.slice(0, 2)).toLowerCase();
+  }
+  function projectOf(file2) {
+    const dir = file2.slice(0, file2.lastIndexOf("/")) || "/";
+    const m = /^(.*)\/\.claude(\/.*)?$/.exec(dir);
+    if (!m) return dir;
+    return /^\/(Users|home)\/[^/]+$/.test(m[1]) || m[1] === "~" ? `${m[1]}/.claude` : m[1];
+  }
+  var projectTile = (path) => `<span class="fe-ptile" style="--h:${projectHue(path)}" aria-hidden="true">${esc(projectLetters(path))}</span>`;
+
+  // src/resumes-model.ts
+  var CHECKPOINT = /(?:~|\/)[^\s"'`]*?\/_?[^\s"'`/]*\.claude\.md/;
+  function parseResume(raw, home = "") {
+    const s = raw.replace(/\s+/g, " ").trim();
+    const found = [...s.matchAll(new RegExp(CHECKPOINT, "g"))].pop();
+    if (!found) return null;
+    const path = home && found[0].startsWith("~/") ? home + found[0].slice(1) : found[0];
+    const file2 = path.split("/").pop();
+    const stamp = /^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$/.exec(file2);
+    const flag = /(?:^|\s)(?:-n|--name)[ =]["']?([\w.-]+)/.exec(s);
+    const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(s.replace(/^[-*+] (\[[ xX]\] )?/, ""));
+    const after = s.slice(found.index + found[0].length).replace(/^["'`\s]+/, "").replace(/[`\s]+$/, "");
+    return {
+      path,
+      project: projectOf(path),
+      name: flag?.[1] ?? stamp?.[4] ?? file2.replace(/^_|\.claude\.md$/g, ""),
+      named: !!flag,
+      run: run?.[1] ?? "clo",
+      note: after.replace(/^#\s*/, ""),
+      saved: stamp ? `${stamp[1]}-${stamp[2]}-${stamp[3]}` : ""
+    };
+  }
+  var catchupLine = (r) => `/catchup at ${r.path}`;
+  var resumeCommand = (r) => `${r.run} -n ${r.name} "${catchupLine(r)}"`;
+  function readResumes(text, home = "") {
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let day = "";
+    for (let i3 = 0; i3 < lines.length; i3++) {
+      const head = /^#{1,6}\s+(.*)$/.exec(lines[i3]);
+      if (head) {
+        day = head[1].trim();
+        continue;
+      }
+      if (/^\s*(```|~~~)/.test(lines[i3])) {
+        let end = i3 + 1;
+        while (end < lines.length && !/^\s*(```|~~~)\s*$/.test(lines[end])) end++;
+        const label = i3 > 0 && lines[i3 - 1].trim() && !/^(#|[-*+] |---)/.test(lines[i3 - 1]) ? i3 - 1 : i3;
+        const p2 = parseResume(lines.slice(i3 + 1, end).join(" "), home);
+        if (p2) out.push({ ...p2, from: label, to: Math.min(end, lines.length - 1), day });
+        i3 = end;
+        continue;
+      }
+      const p = parseResume(lines[i3], home);
+      if (p) out.push({ ...p, from: i3, to: i3, day });
+    }
+    return out;
+  }
+  function dropResume(text, path, home = "") {
+    const r = readResumes(text, home).find((x2) => x2.path === path);
+    if (!r) return null;
+    const lines = text.split("\n");
+    lines.splice(r.from, r.to - r.from + 1);
+    return lines.join("\n");
+  }
+  function addResume(text, raw, now2 = /* @__PURE__ */ new Date(), home = "") {
+    const p = typeof raw === "string" ? parseResume(raw, home) : raw;
+    if (!p) return null;
+    const all = readResumes(text, home);
+    if (all.some((r) => r.path === p.path)) return { text, did: "already there", entry: p };
+    const older = all.find((r) => r.project === p.project && r.name === p.name);
+    let t = text.replace(/\r\n/g, "\n");
+    if (older) t = dropResume(t, older.path, home) ?? t;
+    const line2 = `- \`${resumeCommand(p)}\`${p.note ? ` # ${p.note}` : ""}`;
+    const lines = t.split("\n");
+    const today2 = new RegExp(`^###\\s+${dayName(now2).slice(0, 3)}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
+    let at = lines.findIndex((l) => today2.test(l));
+    if (at >= 0) {
+      at++;
+      while (at < lines.length && !lines[at].trim()) at++;
+      lines.splice(at, 0, line2);
+    } else {
+      at = lines.findIndex((l) => /^###\s+[A-Z][a-z]{2,8}\.?\s+\d{1,2}\s*$/.test(l));
+      const block = [`### ${dayName(now2)}`, "", line2, ""];
+      if (at >= 0) lines.splice(at, 0, ...block);
+      else {
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        lines.push(...lines.length ? [""] : [], ...block);
+      }
+    }
+    return { text: lines.join("\n"), did: older ? "updated" : "added", entry: p, ...older ? { was: older.path } : {} };
+  }
+
+  // src/resumes-view.ts
+  var layoutPref2 = choicePref("bfb-resumes-layout-v1", ["list", "doc"], "list");
+  var words2 = "";
+  var DAY = 864e5;
+  function ageOf(saved) {
+    if (!saved) return "";
+    const n = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - (/* @__PURE__ */ new Date(`${saved}T00:00:00`)).getTime()) / DAY);
+    return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`;
+  }
+  var act = (a, icon2, title, label = "") => `<button type="button" class="btn" data-size="sm" data-a="${a}"${label ? "" : ` data-icon aria-label="${title}"`} title="${title}">${icon2}${label}</button>`;
+  function rowHtml(r, i3) {
+    const file2 = r.path.split("/").pop();
+    return `<li class="fe-rs-row" data-i="${i3}">
+    ${projectTile(r.project)}
+    <span class="fe-rs-tx"><b>${esc(projectName(r.project))}</b><span class="fe-rs-name">${esc(r.name)}</span><span class="fe-rs-live" hidden>running</span><span class="fe-rs-gone" hidden>checkpoint is gone</span>
+      <span class="fe-rs-sub">${r.note ? `<i>${esc(r.note)}</i>` : ""}<a href="${esc(fileHref(r.path))}" title="Open the checkpoint">${esc(file2)}</a></span></span>
+    <span class="fe-rs-age" title="${esc(r.saved)}">${ageOf(r.saved)}</span>
+    <span class="fe-rs-acts">${act("run", UI_ICON.terminal, "Start it in a terminal", "Run")}${act("copy", UI_ICON.copy, "Copy the command", "Copy")}${act("line", UI_ICON.comment, "Copy only the /catchup line")}${act("drop", UI_ICON.trash, "Take it off the list")}</span>
+  </li>`;
+  }
+  function draw(root2, toast) {
+    const doc = pageDoc();
+    const home = homeDir(doc.path);
+    const all = readResumes(doc.text(), home);
+    const box = document.createElement("section");
+    box.className = "fe-rs";
+    box.innerHTML = `<div class="fe-dir-sum fe-rs-bar">
+      ${segHtml("fe-rs-layout", [{ value: "list", label: "List" }, { value: "doc", label: "Doc" }], "Show as a list or as written")}
+      <label class="fe-dir-q" title="Only sessions holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter sessions"></label>
+      <span class="fe-dir-status" aria-live="polite"></span>
+      <form class="fe-rs-add"><input type="text" class="tb" placeholder="Paste a /catchup line to add it" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A /catchup line, a clo command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
+    </div><div class="fe-rs-list"></div>`;
+    const list3 = box.querySelector(".fe-rs-list");
+    const days = [];
+    all.forEach((r, i3) => {
+      const last = days[days.length - 1];
+      if (last?.day === r.day) last.rows.push(i3);
+      else days.push({ day: r.day, rows: [i3] });
+    });
+    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb cl in a terminal" });
+    const title = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
+    if (title) title.after(box);
+    else root2.prepend(box);
+    upgradeControls(box);
+    const seg = box.querySelector("#fe-rs-layout");
+    const layout2 = (l) => {
+      root2.dataset.rsLayout = l;
+      list3.hidden = l === "doc";
+      seg.value = l;
+    };
+    layout2(layoutPref2.get());
+    seg.addEventListener("change", () => {
+      layoutPref2.set(seg.value);
+      layout2(seg.value);
+    });
+    const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
+    const status = box.querySelector(".fe-dir-status"), q = box.querySelector(".fe-dir-q input");
+    q.value = words2;
+    const paint = () => {
+      const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      rows2.forEach((r) => {
+        r.hidden = !w.every((x2) => `${r.textContent} ${all[Number(r.dataset.i)].project}`.toLowerCase().includes(x2));
+        if (!r.hidden) n++;
+      });
+      list3.querySelectorAll(".fe-rs-day").forEach((d) => {
+        d.hidden = !d.querySelector(".fe-rs-row:not([hidden])");
+      });
+      status.textContent = w.length ? `${n} of ${all.length}` : `${all.length} session${all.length === 1 ? "" : "s"}`;
+    };
+    paint();
+    q.addEventListener("input", () => {
+      words2 = q.value;
+      paint();
+    });
+    q.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && q.value) {
+        e.stopPropagation();
+        q.value = words2 = "";
+        paint();
+      }
+    });
+    rows2.forEach((r) => void fileExists(fileHref(all[Number(r.dataset.i)].path)).then((ok) => {
+      if (ok) return;
+      r.classList.add("gone");
+      r.querySelector(".fe-rs-gone").hidden = false;
+      r.querySelector('[data-a="run"]').disabled = true;
+    }));
+    void notes.people().then((peers) => {
+      const live2 = new Set(peers.map((p) => p.alias));
+      rows2.forEach((r) => {
+        const e = all[Number(r.dataset.i)];
+        if (live2.has(e.name)) r.querySelector(".fe-rs-live").hidden = false;
+      });
+    }).catch(() => {
+    });
+    const add = box.querySelector(".fe-rs-add"), input = add.querySelector("input");
+    add.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const typed = input.value.trim();
+      if (!typed) return;
+      const tried = addResume(doc.text(), typed, /* @__PURE__ */ new Date(), home);
+      if (!tried) {
+        toast("No checkpoint in that. It needs a path ending in .claude.md");
+        return;
+      }
+      if (tried.did === "already there") {
+        toast(`${tried.entry.name} is already on the list`);
+        return;
+      }
+      void doc.save((t) => addResume(t, typed, /* @__PURE__ */ new Date(), home)?.text ?? null).then((ok) => {
+        if (ok) toast(tried.did === "updated" ? `${tried.entry.name} now points at its newer checkpoint` : `${tried.entry.name} added`);
+      });
+    });
+    list3.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-a]");
+      const r = b && all[Number(b.closest(".fe-rs-row").dataset.i)];
+      if (!b || !r) return;
+      if (b.dataset.a === "copy") void copyWithCheck(b, resumeCommand(r));
+      else if (b.dataset.a === "line") void copyWithCheck(b, catchupLine(r));
+      else if (b.dataset.a === "run") {
+        chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "resume", cwd: r.project, run: r.run, name: r.name, checkpoint: r.path } }, (res) => {
+          if (chrome.runtime.lastError || !res?.ok) toast("Could not start it. Is the launcher installed (native/install.sh)?");
+          else if (res.response?.success === false) toast(`Could not start it: ${res.response.error}`);
+          else toast(`${r.name} is starting in Ghostty`);
+        });
+      } else if (b.dataset.a === "drop") {
+        const before = doc.text();
+        void doc.save((t) => dropResume(t, r.path, home)).then((ok) => {
+          const after = pageDoc()?.text();
+          if (ok) toast(`${r.name} taken off the list`, 8e3, { label: "Undo", run: () => {
+            void pageDoc()?.save((t) => t === after ? before : null);
+          } });
+        });
+      }
+    });
+  }
+  var resumesView = {
+    id: "resumes",
+    on: "file",
+    claims: (_path, _names, text = "") => bfbKey(text, "bfb-view") === "resumes",
+    mount({ root: root2, toast }) {
+      if (root2.dataset.docview || !pageDoc()) return true;
+      markDocView(root2, "resumes");
+      draw(root2, toast);
+      return true;
+    }
+  };
+
   // src/docviews.ts
   registerDocView(decisionPageView);
   registerDocView(directionsView);
-  async function mountFolderView(app) {
-    const fe = app.fe;
+  registerDocView(feedbackView);
+  registerDocView(resumesView);
+  async function mountFolderView(app2) {
+    const fe = app2.fe;
     const box = document.getElementById("fe-dp");
-    if (app.fileMode || !box) return null;
-    const views2 = docViewsFor("folder", app.rawPath, app.entryNames);
+    if (app2.fileMode || !box) return null;
+    const views2 = docViewsFor("folder", app2.rawPath, app2.entryNames);
     if (!views2.length) return null;
     fe.classList.add("fe-dp-pending");
-    const base3 = fileHref(app.rawPath);
-    let shown2 = null;
+    const base3 = fileHref(app2.rawPath);
+    let shown3 = null;
     for (const v of views2) {
       try {
-        if (await v.mount({ root: box, base: base3, path: app.rawPath, toast: (m) => app.toast(m), app })) {
-          shown2 = v.id;
+        if (await v.mount({ root: box, base: base3, path: app2.rawPath, toast: (m) => app2.toast(m), app: app2 })) {
+          shown3 = v.id;
           break;
         }
       } catch (err) {
         box.innerHTML = "";
-        app.toast(`This folder's page could not be drawn. ${errorText(err)}`);
+        app2.toast(`This folder's page could not be drawn. ${errorText(err)}`);
       }
     }
     fe.classList.remove("fe-dp-pending");
-    if (!shown2) return null;
-    markDocView(box, shown2);
-    const filesPref = textPref("bfb-dp-files:" + app.rawPath, "", "tab");
+    if (!shown3) return null;
+    markDocView(box, shown3);
+    const filesPref = textPref("bfb-dp-files:" + app2.rawPath, "", "tab");
     const back = document.createElement("button");
     back.type = "button";
     back.id = "fe-dp-back";
     back.className = "btn";
     Object.assign(back.dataset, { variant: "outline", size: "sm", tone: "accent" });
     back.title = "Show this folder as its page";
-    back.innerHTML = UI_ICON.opinion + (shown2 === "decision-page" ? "Decision page" : "Page");
+    back.innerHTML = UI_ICON.opinion + (shown3 === "decision-page" ? "Decision page" : "Page");
     document.getElementById("fe-toolbar")?.append(back);
     const show = (page) => {
       fe.classList.toggle("fe-dp-page", page);
@@ -17926,11 +18628,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.querySelector("[data-docview-files]")?.addEventListener("click", () => show(false));
     back.addEventListener("click", () => show(true));
     show(filesPref.get() !== "1");
-    return shown2;
+    return shown3;
   }
   function decorateFileView(root2, path, toast) {
     const base3 = fileHref(path.replace(/[^/]*$/, ""));
-    for (const v of docViewsFor("file", path)) Promise.resolve().then(() => v.mount({ root: root2, base: base3, path, toast })).catch(() => {
+    for (const v of docViewsFor("file", path, [], pageDoc()?.text() ?? "")) Promise.resolve().then(() => v.mount({ root: root2, base: base3, path, toast })).catch(() => {
     });
   }
 
@@ -19302,6 +20004,68 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-md-tablewrap>.fe-blk-x{position:absolute;top:var(--sp-2);right:var(--sp-2);z-index:1;opacity:0;background:var(--card);border:1px solid var(--bd);transition:opacity var(--t-fast) var(--ease)}
 .fe-md-tablewrap:is(:hover,:focus-within)>.fe-blk-x{opacity:1}
 /* A directions doc: one tone per state mark, on the row's edge, the meters and the filter chips. */
+/* A project's tile: two letters on its own colour, the same one frontdesk shows. */
+.fe-ptile{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--r-sm);background:oklch(.62 .13 var(--h) / .2);color:oklch(.82 .09 var(--h));font:600 var(--fs-sm) var(--mono)}
+[data-theme="light"] .fe-ptile{background:oklch(.62 .13 var(--h) / .16);color:oklch(.42 .14 var(--h))}
+/* Feedback doc: a tick, whose turn it is, the newest answer, done items shut. */
+.fe-md ul:has(> .fe-fb){padding-left:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.fe-md li.fe-fb{position:relative;list-style:none;margin:0;padding:var(--sp-3) var(--sp-8) var(--sp-3) calc(var(--sp-5) + 26px);border:1px solid var(--bd);border-left:2px solid var(--st);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 2%,transparent)}
+.fe-md li.fe-fb[hidden]{display:none}
+.fe-fb-tick{position:absolute;left:var(--sp-4);top:calc(var(--sp-3) + .42em);display:grid;place-items:center;width:18px;height:18px;padding:0;border:1.5px solid color-mix(in srgb,var(--tx) 35%,transparent);border-radius:5px;background:none;color:transparent;cursor:pointer;transition:background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
+.fe-fb-tick::after{content:"";position:absolute;inset:-8px}
+.fe-fb-tick svg{width:12px;height:12px;stroke-width:3}
+.fe-fb-tick:hover{border-color:var(--ac);color:var(--mt)}
+.fe-fb-tick:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.fe-fb-tick[aria-checked="true"]{border-color:var(--st);background:var(--st);color:var(--bg)}
+.fe-md .fe-fb>ul{margin:var(--sp-2) 0 0}
+.fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 calc(var(--sp-6) * -1);padding:var(--sp-2) 0 var(--sp-2) var(--sp-4);border-left:2px solid color-mix(in srgb,var(--ac) 45%,transparent);color:var(--mt)}
+.fe-fb-sig{margin-right:var(--sp-2);font:500 var(--fs-sm) var(--mono);color:var(--ac)}
+.fe-fb:not([data-all]) .fe-fb-reply.old{display:none}
+.fe-fb-more{display:inline-flex;width:auto;margin:var(--sp-2) 0 0 calc(var(--sp-6) * -1);padding:0 var(--sp-3);color:var(--dm)}
+.fe-fb-more::after{content:attr(data-n);font-size:var(--fs-sm);margin-left:var(--sp-2)}
+.fe-fb-more svg,.fe-fb-fold svg{transition:transform var(--t-fast) var(--ease)}
+.fe-fb-more[aria-expanded="true"] svg,.fe-fb-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+.fe-fb-fold{position:absolute;right:var(--sp-2);top:var(--sp-2)}
+.fe-md li.fe-fb[data-turn="done"]{background:none;color:var(--dm)}
+.fe-md li.fe-fb[data-turn="done"]:not([data-open]){max-height:calc(1.65em + var(--sp-3) * 2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fe-md li.fe-fb[data-turn="done"]:not([data-open])>:is(ul,p:not(:first-of-type),pre,br){display:none}
+.fe-fb-bar .fe-dir-status{margin-left:auto}
+/* The box that files feedback. */
+.fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
+.fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
+.fe-bug-h span{flex:1;font-size:var(--fs-sm);color:var(--dm)}
+.fe-bug textarea{width:100%;min-height:104px;resize:vertical;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
+.fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.fe-bug-pics[hidden]{display:none}
+.fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
+.fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
+.fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
+/* Sessions to resume. */
+[data-docview="resumes"][data-rs-layout="list"]>:not(.fe-rs,h1,h2,h3:first-of-type,.fe-md-fm){display:none}
+.fe-rs-bar{flex-wrap:wrap}
+.fe-rs-add{display:flex;flex:1 1 280px;gap:var(--sp-2);justify-content:flex-end}
+.fe-rs-add input{flex:0 1 300px;height:var(--ctl-sm)}
+.fe-rs-list{display:flex;flex-direction:column;gap:var(--sp-6)}
+.fe-rs-list[hidden]{display:none}
+.fe-rs-day>.sect{margin-bottom:var(--sp-2)}
+.fe-md .fe-rs-day ul{margin:0;padding:0;list-style:none;overflow:hidden}
+.fe-md li.fe-rs-row{display:flex;align-items:center;gap:var(--sp-4);margin:0;padding:var(--sp-3) var(--sp-4);list-style:none;line-height:1.35}
+.fe-md li.fe-rs-row[hidden]{display:none}
+.fe-rs-row+.fe-rs-row{border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-rs-row:hover{background:var(--hover)}
+.fe-rs-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-3)}
+.fe-rs-tx b{font-weight:600;color:var(--tx)}
+.fe-rs-name{font:500 var(--fs-md) var(--mono);color:var(--mt)}
+.fe-rs-sub{flex:1 0 100%;display:flex;gap:var(--sp-3);min-width:0;font-size:var(--fs-sm);color:var(--dm)}
+.fe-rs-sub i{font-style:normal;color:var(--mt)}
+.fe-md .fe-rs-sub a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm);text-decoration:none}
+.fe-md .fe-rs-sub a:hover{color:var(--ac);text-decoration:underline}
+.fe-rs-live,.fe-rs-gone{font-size:var(--fs-sm);color:var(--nc-green)}
+.fe-rs-gone{color:var(--nc-orange)}
+.fe-rs-age{flex:none;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
+.fe-rs-acts{flex:none;display:flex;gap:var(--sp-1)}
+.fe-rs-row.gone .fe-ptile{filter:grayscale(1);opacity:.6}
+@media (max-width:760px){.fe-md li.fe-rs-row{flex-wrap:wrap}.fe-rs-acts{flex:1 0 100%;justify-content:flex-end}}
 [data-state="needs"]{--st:var(--nc-red)}
 [data-state="waiting"]{--st:var(--nc-orange)}
 [data-state="ready"]{--st:var(--nc-green)}
@@ -19617,10 +20381,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-nt-item.drop-after{box-shadow:inset 0 -2px 0 var(--ac)}
 .fe-nt-grp.drop-in,.fe-nt-pinzone.drop-in{box-shadow:inset 0 0 0 1px var(--ac);color:var(--tx)}
 .fe-nt-pinzone{display:flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);margin:0 var(--sp-3) var(--sp-2);padding:0 var(--row-px);border:1px dashed var(--bd2);border-radius:var(--row-r);color:var(--dm);font-size:var(--fs-sm);animation:fe-rise var(--t-fast) var(--ease)}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,#fe-toc-rail,#fe-fe-pill,#fe-toast{
+#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-fe-pill,#fe-toast{
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,#fe-toc-rail{border-radius:var(--pop-r)}
+#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,.fe-bug,#fe-toc-rail{border-radius:var(--pop-r)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx{padding:var(--pop-pad)}
 #fe-hint{position:fixed;top:0;left:0;z-index:var(--z-popover);max-width:320px;pointer-events:none;background:var(--s2);color:var(--tx);border:1px solid var(--bd);box-shadow:0 4px 14px rgb(var(--ink) / .4);font-size:var(--fs-md);line-height:1.4;white-space:pre-line;opacity:0;transition:opacity var(--t-fast) ease-out;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-4)}
 .fe-dd-search-wrap{border-bottom:1px solid var(--bd);padding:0 0 var(--sp-3);margin-bottom:var(--sp-2)}
@@ -20739,14 +21503,14 @@ button.chip:disabled{opacity:.45;cursor:default}
   #fe-page [data-cm]::after{display:none!important}
 }`;
   function initPrint() {
-    let opened2 = [];
+    let opened3 = [];
     addEventListener("beforeprint", () => {
-      opened2 = [...document.querySelectorAll("#fe-page .fe-dv-clamp:not(.open)")];
-      for (const c of opened2) c.classList.add("open");
+      opened3 = [...document.querySelectorAll("#fe-page .fe-dv-clamp:not(.open)")];
+      for (const c of opened3) c.classList.add("open");
     });
     addEventListener("afterprint", () => {
-      for (const c of opened2) c.classList.remove("open");
-      opened2 = [];
+      for (const c of opened3) c.classList.remove("open");
+      opened3 = [];
     });
   }
 
@@ -20803,17 +21567,17 @@ button.chip:disabled{opacity:.45;cursor:default}
     const typed = input.trim().replace(/^['"]|['"]$/g, "");
     const abs = absPath(typed, home);
     const tilde = !!home && (typed === "~" || typed.startsWith("~/"));
-    const shown2 = (p) => tilde && p.startsWith(home) ? "~" + p.slice(home.length) : p;
+    const shown3 = (p) => tilde && p.startsWith(home) ? "~" + p.slice(home.length) : p;
     const out = [];
     if (abs) {
       const dir = abs.endsWith("/") ? abs : abs.slice(0, abs.lastIndexOf("/") + 1) || "/";
       const stem = abs.slice(dir.length).toLowerCase();
       const names = await namesIn(dir).catch(() => []);
       const hits = names.filter((n) => n.name.toLowerCase().startsWith(stem) && (stem.startsWith(".") || !n.name.startsWith("."))).sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
-      for (const n of hits) out.push(shown2(dir + n.name + (n.dir ? "/" : "")));
+      for (const n of hits) out.push(shown3(dir + n.name + (n.dir ? "/" : "")));
     }
     const needle = typed.toLowerCase();
-    for (const r of getRecents()) if (needle && r.path.toLowerCase().includes(needle.replace(/^~/, home.toLowerCase())) && !out.includes(shown2(r.path))) out.push(shown2(r.path));
+    for (const r of getRecents()) if (needle && r.path.toLowerCase().includes(needle.replace(/^~/, home.toLowerCase())) && !out.includes(shown3(r.path))) out.push(shown3(r.path));
     return out.slice(0, limit);
   }
   function suggestPaths(input, list3, home) {
@@ -20835,8 +21599,8 @@ button.chip:disabled{opacity:.45;cursor:default}
   }
   function mountGoto(btn, home, go2) {
     let box = null;
-    let layer = null;
-    const close = () => layer?.close("api");
+    let layer2 = null;
+    const close = () => layer2?.close("api");
     const open = () => {
       box = document.createElement("form");
       box.id = "fe-goto";
@@ -20848,7 +21612,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       const input = box.querySelector("input");
       input.value = lastPref.get();
       suggestPaths(input, box.querySelector("datalist"), home);
-      layer = openLayer(box, {
+      layer2 = openLayer(box, {
         kind: "popover",
         anchor: btn,
         offset: 6,
@@ -20864,7 +21628,7 @@ button.chip:disabled{opacity:.45;cursor:default}
           btn.classList.remove("on");
         }
       });
-      if (!layer.open) {
+      if (!layer2.open) {
         box = null;
         return;
       }
@@ -21025,10 +21789,10 @@ button.chip:disabled{opacity:.45;cursor:default}
     } catch {
     }
   }
-  function initChrome(app) {
-    const { fe, settings, toast } = app;
+  function initChrome(app2) {
+    const { fe, settings, toast } = app2;
     el("fe-status-path").addEventListener("click", () => {
-      void copyToClipboard(app.rawPath).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
+      void copyToClipboard(app2.rawPath).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
     });
     el("fe-theme-btn").addEventListener("click", () => setThemeMode(fe, fe.dataset.theme === "dark" ? "light" : "dark"));
     function getTermCmd(path) {
@@ -21042,7 +21806,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       });
       toast(`Copied: ${cmd}`);
     }
-    app.openInTerminal = (path) => {
+    app2.openInTerminal = (path) => {
       const term = settings.terminalApp || "ghostty";
       if (term !== "custom") {
         chrome.runtime.sendMessage(
@@ -21056,8 +21820,8 @@ button.chip:disabled{opacity:.45;cursor:default}
       fallbackCopy(path);
     };
     el("fe-term-btn").addEventListener("click", (e) => {
-      if (e.shiftKey) fallbackCopy(app.folderPath);
-      else app.openInTerminal(app.folderPath);
+      if (e.shiftKey) fallbackCopy(app2.folderPath);
+      else app2.openInTerminal(app2.folderPath);
     });
     const crumbMenu = el("fe-crumb-menu");
     let crumbMenuUrl = null;
@@ -21099,7 +21863,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       closeCrumbMenu();
       fitCrumbs();
     }).observe(bc);
-    const home = homeDir(app.rawPath);
+    const home = homeDir(app2.rawPath);
     let edit2 = null;
     const endEdit = () => {
       if (!edit2) return;
@@ -21111,7 +21875,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     const startEdit = () => {
       if (edit2) return;
       closeCrumbMenu();
-      const shown2 = home && (app.rawPath === home || app.rawPath.startsWith(home + "/")) ? "~" + app.rawPath.slice(home.length) : app.rawPath;
+      const shown3 = home && (app2.rawPath === home || app2.rawPath.startsWith(home + "/")) ? "~" + app2.rawPath.slice(home.length) : app2.rawPath;
       edit2 = document.createElement("form");
       edit2.id = "fe-bc-edit";
       edit2.innerHTML = `<input class="tb" type="text" list="fe-bc-recent" spellcheck="false" autocomplete="off" aria-label="Path to a file or folder" title="Enter goes there \xB7 Esc cancels">
@@ -21119,7 +21883,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       bc.after(edit2);
       bc.hidden = true;
       const input = edit2.querySelector("input");
-      input.value = shown2;
+      input.value = shown3;
       input.focus();
       input.select();
       input.addEventListener("blur", () => setTimeout(() => {
@@ -21154,7 +21918,7 @@ button.chip:disabled{opacity:.45;cursor:default}
           toast(`The browser could not open ${found}. It may not have permission to read it.`);
           return;
         }
-        if (found.replace(/\/$/, "") === app.rawPath.replace(/\/$/, "")) {
+        if (found.replace(/\/$/, "") === app2.rawPath.replace(/\/$/, "")) {
           endEdit();
           return;
         }
@@ -21177,7 +21941,7 @@ button.chip:disabled{opacity:.45;cursor:default}
         const hid = [...bc.querySelectorAll(".fe-cg[hidden] .fe-crumb")];
         openCrumbMenu(more, "more", `<div class="fe-dd-items">${hid.map((a) => {
           const href = a.getAttribute("href"), name2 = a.textContent;
-          const icon2 = getIcon({ name: name2, href, isDir: true, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" }, app.iconRules);
+          const icon2 = getIcon({ name: name2, href, isDir: true, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" }, app2.iconRules);
           return `<a href="${esc(href)}" class="row fe-dd-item dir" data-name="${esc(name2.toLowerCase())}" title="${esc(decodeURIComponent(href.slice(7)))}">${icon2}<span>${esc(name2)}</span></a>`;
         }).join("")}</div>`);
         return;
@@ -21209,7 +21973,7 @@ button.chip:disabled{opacity:.45;cursor:default}
           return;
         }
         crumbMenu.innerHTML = `<div class="fe-dd-search-wrap"><input class="tb fe-dd-search" data-lead="search" type="text" placeholder="Filter" autocomplete="off" spellcheck="false" title="Type to narrow \xB7 Enter opens the first"></div><div class="fe-dd-items">${entries.map(
-          (en) => `<a href="${esc(en.href)}" class="row fe-dd-item${en.isDir ? " dir" : ""}" data-name="${esc(en.name.toLowerCase())}" title="${esc(decodeURIComponent(en.href.slice(7)))}">${getIcon(en, app.iconRules)}<span>${esc(en.name)}</span></a>`
+          (en) => `<a href="${esc(en.href)}" class="row fe-dd-item${en.isDir ? " dir" : ""}" data-name="${esc(en.name.toLowerCase())}" title="${esc(decodeURIComponent(en.href.slice(7)))}">${getIcon(en, app2.iconRules)}<span>${esc(en.name)}</span></a>`
         ).join("")}</div>`;
         crumbLayer?.place();
         const ddSearch = crumbMenu.querySelector(".fe-dd-search");
@@ -21742,7 +22506,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       curRow = i3;
     };
     let painted = [];
-    const rowHtml = (r, i3) => `<div class="fe-fe-row"><span class="fe-fe-ln">${i3 + 1}</span><span class="fe-fe-code">${r || " "}</span></div>`;
+    const rowHtml2 = (r, i3) => `<div class="fe-fe-row"><span class="fe-fe-ln">${i3 + 1}</span><span class="fe-fe-code">${r || " "}</span></div>`;
     const win = box.querySelector("#fe-fe-win");
     let lines = [];
     let lh = 0, winFirst = 0, winLast = -1;
@@ -21770,7 +22534,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       for (let b = Math.floor(first / BLOCK); b <= Math.floor(last / BLOCK); b++) {
         const rows2 = blockRows(b);
         const from = Math.max(first, b * BLOCK), to = Math.min(last, b * BLOCK + rows2.length - 1);
-        for (let i3 = from; i3 <= to; i3++) html += rowHtml(rows2[i3 - b * BLOCK], i3);
+        for (let i3 = from; i3 <= to; i3++) html += rowHtml2(rows2[i3 - b * BLOCK], i3);
       }
       win.style.transform = `translateY(${first * lh}px)`;
       win.innerHTML = html;
@@ -21844,7 +22608,7 @@ button.chip:disabled{opacity:.45;cursor:default}
         c--;
       }
       for (let i3 = b - 1; i3 >= a; i3--) paintEl.children[i3].remove();
-      const html = rows2.slice(a, c).map((r, k) => rowHtml(r, a + k)).join("");
+      const html = rows2.slice(a, c).map((r, k) => rowHtml2(r, a + k)).join("");
       const next = paintEl.children[a];
       if (next) next.insertAdjacentHTML("beforebegin", html);
       else paintEl.insertAdjacentHTML("beforeend", html);
@@ -21919,12 +22683,12 @@ and ${diags.length - 12} more` : "");
       state.title = failed2 && dirty ? failed2 : "";
       renderView();
     };
-    let shown2 = "";
+    let shown3 = "";
     let renderTimer = 0;
     let block = null;
     const renderView = () => {
-      if (!view || !fmt || mode === "raw" || shown2 === tw.text()) return;
-      if (!shown2) {
+      if (!view || !fmt || mode === "raw" || shown3 === tw.text()) return;
+      if (!shown3) {
         drawView();
         return;
       }
@@ -21935,11 +22699,11 @@ and ${diags.length - 12} more` : "");
     };
     const drawView = () => {
       const t = tw.text();
-      if (!view || !fmt || mode === "raw" || shown2 === t || block) return;
+      if (!view || !fmt || mode === "raw" || shown3 === t || block) return;
       const top = view.scrollTop;
       morphView(fmt.rich(t, host.href));
       view.scrollTop = top;
-      shown2 = t;
+      shown3 = t;
     };
     const setMode = (m) => {
       if (!view) return;
@@ -22066,7 +22830,7 @@ and ${diags.length - 12} more` : "");
       block = null;
       ed.remove();
       el2.hidden = false;
-      shown2 = "";
+      shown3 = "";
       drawView();
     }
     const lineOf = (t, pos) => {
@@ -22111,13 +22875,14 @@ and ${diags.length - 12} more` : "");
       let retryAt = 0;
       try {
         const text = tw.text();
-        const r = await notes.fileWrite(host.root, host.rel, text, expect);
-        doc = { text, mtime: r.mtime };
+        const out = stampIfKept(text);
+        const r = await notes.fileWrite(host.root, host.rel, out, expect);
+        doc = { text: out, mtime: r.mtime };
         base3 = text;
         failed2 = "";
         banner.hidden = true;
         diffBox.hidden = true;
-        host.saved(text);
+        host.saved(out);
       } catch (err) {
         const e = err;
         if (e.code === "notes_conflict") {
@@ -22291,12 +23056,12 @@ and ${diags.length - 12} more` : "");
       if (m) setMode(m);
     });
     box.addEventListener("click", async (e) => {
-      const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "save") save();
-      else if (act === "done") void close();
-      else if (act === "diag" && diags.length) goToLine(diags[0].line);
-      else if (act === "compare") void showDiff();
-      else if (act === "reload") {
+      const act2 = e.target.closest("[data-act]")?.dataset.act;
+      if (act2 === "save") save();
+      else if (act2 === "done") void close();
+      else if (act2 === "diag" && diags.length) goToLine(diags[0].line);
+      else if (act2 === "compare") void showDiff();
+      else if (act2 === "reload") {
         const now2 = await notes.fileRead(host.root, host.rel);
         doc = now2;
         takeFromDisk(now2.text);
@@ -22304,10 +23069,10 @@ and ${diags.length - 12} more` : "");
         diffBox.hidden = true;
         paint();
         host.typed?.(now2.text);
-      } else if (act === "copy-all") {
+      } else if (act2 === "copy-all") {
         await navigator.clipboard.writeText(tw.text());
         host.status("Copied all of the text");
-      } else if (act === "recheck") {
+      } else if (act2 === "recheck") {
         try {
           const now2 = await notes.fileStat(host.root, host.rel);
           doc = { ...doc, mtime: now2.mtime };
@@ -22318,7 +23083,7 @@ and ${diags.length - 12} more` : "");
         } catch {
           host.status("Still not there");
         }
-      } else if (act === "overwrite") {
+      } else if (act2 === "overwrite") {
         const now2 = await notes.fileRead(host.root, host.rel);
         void write2(now2.mtime);
       }
@@ -22331,11 +23096,11 @@ and ${diags.length - 12} more` : "");
     };
     const pill2 = box.querySelector("#fe-fe-pill");
     const clearPill = () => {
-      const words2 = rowEl(curRow)?.querySelector(".fe-fe-code");
+      const words4 = rowEl(curRow)?.querySelector(".fe-fe-code");
       let under = false;
-      if (words2 && mode !== "rich") {
+      if (words4 && mode !== "rich") {
         const r = document.createRange();
-        r.selectNodeContents(words2);
+        r.selectNodeContents(words4);
         const a = r.getBoundingClientRect(), b = pill2.getBoundingClientRect();
         under = a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
       }
@@ -22444,13 +23209,13 @@ and ${diags.length - 12} more` : "");
     const del = () => {
       void whenSaved(() => void host.del?.());
     };
-    const fileName2 = () => host.rel.split("/").pop() ?? host.rel;
+    const fileName3 = () => host.rel.split("/").pop() ?? host.rel;
     let modeWas = null;
     const leaveVersion = () => {
       diffBox.hidden = true;
       if (view) {
         view.innerHTML = "";
-        shown2 = "";
+        shown3 = "";
         if (modeWas && modeWas !== mode) setMode(modeWas);
         else renderView();
       }
@@ -22464,7 +23229,7 @@ and ${diags.length - 12} more` : "");
           modeWas ??= mode;
           if (mode === "raw") setMode("split");
           clearTimeout(renderTimer);
-          shown2 = tw.text();
+          shown3 = tw.text();
           view.innerHTML = head + fmt.rich(text, host.href);
         } else {
           diffBox.innerHTML = head + lineDiffHtml(text, tw.text());
@@ -22484,7 +23249,7 @@ and ${diags.length - 12} more` : "");
         ta.focus({ preventScroll: true });
       },
       back: leaveVersion,
-      emptyHint: (notRepo) => notRepo ? "This folder is not a git repository, so earlier saves are not kept here." : `${fileName2()} has not been committed to this folder's git history.`
+      emptyHint: (notRepo) => notRepo ? "This folder is not a git repository, so earlier saves are not kept here." : `${fileName3()} has not been committed to this folder's git history.`
     });
     wireBar(box.querySelector("#fe-fe-bar"), (name2) => {
       if (block) {
@@ -22866,7 +23631,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     let active = "";
     let loaded = false, failed2 = "";
     let lastCompanion = null, lastText = "";
-    let draft = null;
+    let draft2 = null;
     let editing = "";
     let busy2 = false;
     let dueOpen = "";
@@ -22905,11 +23670,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       menu.innerHTML = all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>';
       (document.getElementById("fe") ?? document.body).append(menu);
       const r = btn.getBoundingClientRect();
-      const layer = openLayer(menu, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu.remove() });
+      const layer2 = openLayer(menu, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu.remove() });
       menu.addEventListener("click", (e) => {
         const to = e.target.closest("[data-to]")?.dataset.to;
         if (!to) return;
-        layer.close("pick");
+        layer2.close("pick");
         const root2 = o.root();
         if (!root2) return;
         o.status(`Sending to ${to}\u2026`);
@@ -22994,7 +23759,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         sugSay(commentId, "The file is open in the editor. Press Done there, then accept.");
         return;
       }
-      const shown2 = o.text();
+      const shown3 = o.text();
       let cur;
       try {
         cur = await notes.fileRead(root2, o.rel());
@@ -23002,7 +23767,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         sugSay(commentId, errorText(e, "Applying the suggestion"));
         return;
       }
-      if (cur.text !== shown2) {
+      if (cur.text !== shown3) {
         sugSay(commentId, "The file changed on disk since this page loaded it. Reload, then accept again.");
         return;
       }
@@ -23102,16 +23867,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       ${on ? "" : status}<blockquote class="fe-cm-q">${esc(quote.length > 140 ? quote.slice(0, 139) + "\u2026" : quote)}</blockquote>${where2}${cs}
       ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ""}${tools}</article>`;
     };
-    const draftHtml = () => draft ? `<form class="fe-cm-th card fe-cm-new on" data-new aria-label="${draft.attach ? "Attach the thread here" : "New comment"}">
-      <blockquote class="fe-cm-q">${esc(draft.quote.length > 140 ? draft.quote.slice(0, 139) + "\u2026" : draft.quote)}</blockquote>
-      ${draft.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
-      ${draft.attach ? '<p class="fe-cm-hint">The thread moves to these words.</p>' : box("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
+    const draftHtml = () => draft2 ? `<form class="fe-cm-th card fe-cm-new on" data-new aria-label="${draft2.attach ? "Attach the thread here" : "New comment"}">
+      <blockquote class="fe-cm-q">${esc(draft2.quote.length > 140 ? draft2.quote.slice(0, 139) + "\u2026" : draft2.quote)}</blockquote>
+      ${draft2.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
+      ${draft2.attach ? '<p class="fe-cm-hint">The thread moves to these words.</p>' : box("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="${draft.attach ? "Attach" : "Comment"} (\u2318\u21B5)">${draft.attach ? "Attach here" : "Comment"}</button></div>
+        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="${draft2.attach ? "Attach" : "Comment"} (\u2318\u21B5)">${draft2.attach ? "Attach here" : "Comment"}</button></div>
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: "Select some text,<br>then press <kbd>c</kbd>" });
-    const wanted2 = (id) => id === "new" ? !!draft && !draft.attach : id.startsWith("edit:") ? editing === id.slice(5) : true;
+    const wanted2 = (id) => id === "new" ? !!draft2 && !draft2.attach : id.startsWith("edit:") ? editing === id.slice(5) : true;
     const paint = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
@@ -23150,7 +23915,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       <div class="fe-cm-list">
         ${draftHtml()}
         ${notesLine.map((n) => `<p class="fe-cm-note">${esc(n)}</p>`).join("")}
-        ${list3.length || draft ? "" : noneHtml()}
+        ${list3.length || draft2 ? "" : noneHtml()}
         ${groups.filter(([, ts]) => ts.length).map(([name2, ts]) => `${name2 ? `<h4 class="sect fe-cm-group" data-level="group">${name2} <span>${ts.length}</span></h4>` : ""}${ts.map(threadHtml).join("")}`).join("")}
         ${done.length ? `<details class="fe-cm-done"${done.some((t) => t.id === active) ? " open" : ""}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map(threadHtml).join("")}</details>` : ""}
       </div>
@@ -23198,7 +23963,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (reg && H) {
         reg.set("bfb-cm", new H(...all));
         reg.set("bfb-cm-done", new H(...closed));
-        const on = draft ? rangeOfSpan(draft.start, draft.end - draft.start) : ranges.get(active);
+        const on = draft2 ? rangeOfSpan(draft2.start, draft2.end - draft2.start) : ranges.get(active);
         if (on) reg.set("bfb-cm-on", new H(on));
         else reg.delete("bfb-cm-on");
         reg.delete("bfb-cm-hover");
@@ -23267,7 +24032,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         was.typed.forEach(([k, v]) => typed.set(k, v));
         was.parked.forEach(([k, v]) => parked.set(k, v));
         if (was.draft) {
-          draft = was.draft;
+          draft2 = was.draft;
           o.reveal();
         }
       } catch {
@@ -23277,9 +24042,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
         if (ta.value) typed.set(ta.dataset.for, ta.value);
       });
-      if (!typed.size && !parked.size && !draft) return;
+      if (!typed.size && !parked.size && !draft2) return;
       try {
-        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft }));
+        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft: draft2 }));
       } catch {
       }
     });
@@ -23290,13 +24055,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void load();
       }
       const src = o.text().slice(span.start, span.end);
-      if (!draft || draft.start !== span.start || draft.end !== span.end) {
+      if (!draft2 || draft2.start !== span.start || draft2.end !== span.end) {
         typed.delete("new");
         const kept = parked.get(spanKey(span));
         if (kept !== void 0) typed.set("new", kept);
       }
       parked.delete(spanKey(span));
-      draft = { ...span, quote: visibleOf(src) || src, attach };
+      draft2 = { ...span, quote: visibleOf(src) || src, attach };
       if (!attach) active = "";
       window.getSelection()?.removeAllRanges();
       addBtn.hidden = true;
@@ -23310,23 +24075,23 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const spanKey = (s) => `${s.start}:${s.end}`;
     const cancelDraft = (keep = false) => {
       const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed.get("new") ?? "";
-      if (draft && !draft.attach) {
+      if (draft2 && !draft2.attach) {
         if (keep && raw.trim()) {
-          parked.set(spanKey(draft), raw);
+          parked.set(spanKey(draft2), raw);
           o.status("Comment put away. Select the same words and press c to pick it up");
-        } else parked.delete(spanKey(draft));
+        } else parked.delete(spanKey(draft2));
       }
-      draft = null;
+      draft2 = null;
       typed.delete("new");
       paint();
       redraw();
     };
     const post = async () => {
-      if (!draft) return;
-      const d = draft;
+      if (!draft2) return;
+      const d = draft2;
       if (d.attach) {
         if (await write2([{ op: "attach", thread: d.attach, start: d.start, end: d.end }], "Attach")) {
-          draft = null;
+          draft2 = null;
           focusThread(d.attach);
         }
         return;
@@ -23339,7 +24104,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const r = await write2([{ op: "new", start: d.start, end: d.end, text }], "Comment");
       if (!r) return;
-      draft = null;
+      draft2 = null;
       typed.delete("new");
       const id = r.results?.[0]?.thread;
       if (id) {
@@ -23628,8 +24393,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         redraw();
         return;
       }
-      const act2 = el2.closest("[data-a]");
-      const a = act2?.dataset.a;
+      const act3 = el2.closest("[data-a]");
+      const a = act3?.dataset.a;
       if (a === "allow") {
         if (await o.allow()) {
           loaded = false;
@@ -23661,11 +24426,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return;
       }
       if (a === "brief-all") {
-        void copyBrief(act2);
+        void copyBrief(act3);
         return;
       }
       if (a && active) {
-        const v = act2.dataset.v ?? "";
+        const v = act3.dataset.v ?? "";
         const t = threads.find((x2) => x2.id === active);
         if (a === "reply") {
           void reply(active);
@@ -23676,7 +24441,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "send-agent" && t) {
-          void openSendMenu(act2, t);
+          void openSendMenu(act3, t);
           return;
         }
         if (a === "untag") {
@@ -23719,11 +24484,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "link") {
-          void copy(threadLink(active), "Link to this thread copied", act2);
+          void copy(threadLink(active), "Link to this thread copied", act3);
           return;
         }
         if (a === "brief" && t) {
-          void copy(agentBrief(o.path, o.href, [t]), "Thread copied as a brief for an agent", act2);
+          void copy(agentBrief(o.path, o.href, [t]), "Thread copied as a brief for an agent", act3);
           return;
         }
         if (a === "attach") {
@@ -23867,14 +24632,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const top = o.page.getBoundingClientRect().top + 8;
       return [...o.page.querySelectorAll("[data-sl]")].find((b) => !b.querySelector("[data-sl]") && b.getBoundingClientRect().bottom > top && b.textContent.trim()) ?? null;
     };
-    const act = (a) => {
+    const act2 = (a) => {
       if (a === "panel") {
         o.toggle();
         return true;
       }
       if (a === "clear") {
-        if (!active && !draft) return false;
-        if (draft) cancelDraft(true);
+        if (!active && !draft2) return false;
+        if (draft2) cancelDraft(true);
         active = "";
         paint();
         redraw();
@@ -23950,7 +24715,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     paint();
     void load();
     return {
-      act,
+      act: act2,
       redraw,
       open: () => threads.filter((t) => t.status !== "done").length,
       fromSelection: () => {
@@ -23963,7 +24728,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         else paint();
       },
       marks: () => placed().map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
-      held: () => !!active || !!draft
+      held: () => !!active || !!draft2
     };
   }
 
@@ -24004,9 +24769,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const cardSize = () => ({ w: rail.offsetWidth, h: rail.offsetHeight });
     let cur = {};
-    let shown2 = {};
+    let shown3 = {};
     const paintBox = (b) => {
-      shown2 = b;
+      shown3 = b;
       rail.style.right = b.right === void 0 ? "" : `${b.right}px`;
       rail.style.top = b.top === void 0 ? "" : `${b.top}px`;
       rail.style.width = b.w === void 0 ? "" : `${b.w}px`;
@@ -24036,7 +24801,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         (dx, dy) => paintBox(clampBox({ ...cur, right: start.right - dx, top: start.top + dy }, pageSize(), cardSize())),
         () => {
           delete rail.dataset.moving;
-          keep(shown2);
+          keep(shown3);
         }
       );
     });
@@ -24046,7 +24811,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       label: "Resize the card",
       size: () => cardSize(),
       apply: (w, h) => paintBox(clampBox({ ...cur, w, h }, pageSize(), cardSize())),
-      commit: () => keep(shown2),
+      commit: () => keep(shown3),
       reset: () => keep({})
     });
     reset.addEventListener("click", () => keep({}));
@@ -24479,14 +25244,14 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       if (svg2) diagrams.push({ el: el2, ...diagramSvg(svg2) });
       else el2.remove();
     });
-    const shown2 = new Map([...page.querySelectorAll(".fe-md img")].map((i3) => [i3.src, i3]));
+    const shown3 = new Map([...page.querySelectorAll(".fe-md img")].map((i3) => [i3.src, i3]));
     root2.querySelectorAll("img").forEach((img) => {
       const src = img.src;
-      const data = shown2.get(src) && imageData(shown2.get(src));
+      const data = shown3.get(src) && imageData(shown3.get(src));
       if (data) {
         img.src = data;
-        img.setAttribute("width", String(shown2.get(src).naturalWidth));
-        img.setAttribute("height", String(shown2.get(src).naturalHeight));
+        img.setAttribute("width", String(shown3.get(src).naturalWidth));
+        img.setAttribute("height", String(shown3.get(src).naturalHeight));
       } else img.src = src;
     });
     const title = root2.querySelector("h1")?.textContent?.trim() || decodeURIComponent(href.split("/").pop() || "Document").replace(/\.\w+$/, "");
@@ -24576,16 +25341,16 @@ li.fe-task{list-style:none;margin-left:-1.3em}
     h1?.remove();
     root2.querySelectorAll("h1[id], h2[id], h3[id], h4[id]").forEach((h) => h.insertAdjacentHTML("beforeend", `<a class="anchor" href="#${esc(h.id)}" aria-label="Link to this section">#</a>`));
     const sections = [...root2.querySelectorAll("h2[id]")];
-    const words2 = (root2.textContent ?? "").trim().split(/\s+/).filter(Boolean).length;
+    const words4 = (root2.textContent ?? "").trim().split(/\s+/).filter(Boolean).length;
     const path = decodeURIComponent(new URL(href, location.href).pathname);
-    const folder = path.replace(/\/[^/]*$/, "").split("/").slice(-2).join("/");
+    const folder2 = path.replace(/\/[^/]*$/, "").split("/").slice(-2).join("/");
     const firstPara = (root2.querySelector(":scope > p")?.textContent ?? "").replace(/\s+/g, " ").trim();
     const desc = (doc.meta.find(([k]) => /^(description|summary)$/i.test(k))?.[1] || firstPara).slice(0, 160);
     const when2 = /* @__PURE__ */ new Date();
     const facts2 = [
       `<li>${when2.toLocaleDateString(void 0, { day: "numeric", month: "short", year: "numeric" })}</li>`,
-      `<li>${words2.toLocaleString()} words</li>`,
-      `<li>${Math.max(1, Math.round(words2 / 230))} min read</li>`,
+      `<li>${words4.toLocaleString()} words</li>`,
+      `<li>${Math.max(1, Math.round(words4 / 230))} min read</li>`,
       sections.length ? `<li>${sections.length} sections</li>` : ""
     ].join("");
     const chips = doc.meta.filter(([k, v]) => k && v && !/^title$/i.test(k)).slice(0, 8).map(([k, v]) => `<li><b>${esc(k)}</b>${esc(v.length > 60 ? v.slice(0, 59) + "\u2026" : v)}</li>`).join("");
@@ -24609,7 +25374,7 @@ li.fe-task{list-style:none;margin-left:-1.3em}
 </head>
 <body>
 <header class="doc-head"><div class="doc-head-in">
-<p class="kicker">${esc(folder)} / ${esc(path.split("/").pop() ?? "")}</p>
+<p class="kicker">${esc(folder2)} / ${esc(path.split("/").pop() ?? "")}</p>
 <h1 id="${esc(h1?.id || "top")}">${esc(doc.title)}</h1>
 <ul class="facts">${facts2}</ul>
 ${chips ? `<ul class="chips">${chips}</ul>` : ""}
@@ -24640,7 +25405,7 @@ ${body}
     });
     return `<meta charset="utf-8">${box.innerHTML}`;
   }
-  var fileName = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
+  var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
   async function exportDoc(fmt, text, href, page) {
     if (fmt === "pdf") {
       window.print();
@@ -24649,7 +25414,7 @@ ${body}
     const doc = cleanDoc(text, href, page);
     if (fmt === "html") {
       for (const d of doc.diagrams) d.el.outerHTML = `<figure>${d.svg}</figure>`;
-      const name2 = fileName(href, "html");
+      const name2 = fileName2(href, "html");
       saveBlob(new Blob([pageHtml(doc, href)], { type: "text/html" }), name2);
       return `Saved ${name2}`;
     }
@@ -24662,7 +25427,7 @@ ${body}
       d.el.replaceWith(img);
     }
     if (fmt === "docx") {
-      const name2 = fileName(href, "docx");
+      const name2 = fileName2(href, "docx");
       saveBlob(toDocx(doc.root, doc.title), name2);
       return `Saved ${name2}`;
     }
@@ -24677,14 +25442,14 @@ ${body}
     const menu = document.createElement("div");
     menu.className = "fe-ctx fe-export-menu";
     menu.innerHTML = FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
-    let layer = null;
+    let layer2 = null;
     btn.addEventListener("click", () => {
-      layer = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Export" });
+      layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Export" });
     });
     menu.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt]");
       if (!item2) return;
-      layer?.close("pick");
+      layer2?.close("pick");
       const { text, href } = doc();
       void exportDoc(item2.dataset.fmt, text, href, page).then((msg) => {
         if (msg) toast(msg, 4e3);
@@ -24725,7 +25490,7 @@ ${body}
     const w = Math.ceil(Math.max(box.width, el2.scrollWidth)), h = Math.ceil(Math.max(box.height, el2.scrollHeight));
     const dx = box.left - el2.scrollLeft, dy = box.top - el2.scrollTop;
     const shapes = [];
-    const draw = (n) => {
+    const draw2 = (n) => {
       if (n.nodeType === Node.TEXT_NODE) {
         if (!n.textContent?.trim()) return;
         const cs2 = getComputedStyle(n.parentElement);
@@ -24761,9 +25526,9 @@ ${body}
         const ink = width && cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none" ? plainColour(cs.getPropertyValue(`border-${side.toLowerCase()}-color`)) : null;
         if (ink) shapes.push(`<line x1="${num(x1 - dx)}" y1="${num(y1 - dy)}" x2="${num(x2 - dx)}" y2="${num(y2 - dy)}" stroke="${ink.hex}"${ink.alpha < 1 ? ` stroke-opacity="${ink.alpha}"` : ""} stroke-width="${num(width)}"/>`);
       }
-      e.childNodes.forEach(draw);
+      e.childNodes.forEach(draw2);
     };
-    draw(el2);
+    draw2(el2);
     const back = plainColour(backdrop(el2)) ?? { hex: "#ffffff", alpha: 1 };
     const svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${back.hex}"/>${shapes.join("")}</svg>`;
     return { svg: svg2, w, h };
@@ -24825,11 +25590,11 @@ ${body}
     const menu = document.createElement("div");
     menu.className = "fe-ctx fe-export-menu";
     menu.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Save or copy this block" });
+    const layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Save or copy this block" });
     menu.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
-      layer.close("pick");
+      layer2.close("pick");
       if (fmt === "md") {
         void navigator.clipboard.writeText(tableMarkdown(target)).then(() => toast("Copied the table as Markdown"), () => toast("Copy failed"));
         return;
@@ -24907,20 +25672,20 @@ ${d.message}` : d.message;
   function spy(page, toc) {
     const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")];
     const top = page.getBoundingClientRect().top + 40;
-    let current = heads[0] ?? null;
+    let current2 = heads[0] ?? null;
     for (const h of heads) {
-      if (h.getBoundingClientRect().top <= top) current = h;
+      if (h.getBoundingClientRect().top <= top) current2 = h;
       else break;
     }
-    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current = heads[heads.length - 1];
+    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current2 = heads[heads.length - 1];
     const picked = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
     if (picked) {
       const r = picked.getBoundingClientRect(), p = page.getBoundingClientRect();
-      if (r.top >= p.top - 1 && r.top < p.bottom) current = picked;
+      if (r.top >= p.top - 1 && r.top < p.bottom) current2 = picked;
     }
     let on = null;
     toc.querySelectorAll("a").forEach((a) => {
-      const hit = !!current && a.dataset.id === current.id;
+      const hit = !!current2 && a.dataset.id === current2.id;
       a.classList.toggle("on", hit);
       if (hit) on = a;
     });
@@ -24983,10 +25748,10 @@ ${d.message}` : d.message;
     for (let i3 = 0; i3 < blocks.length && i3 < 2e4; i3++) {
       const r = blocks[i3].getBoundingClientRect();
       if (r.bottom <= top) continue;
-      const words2 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
+      const words4 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
-        const at = text.indexOf(words2.slice(0, n).join(" "));
-        if (words2[0] && at >= 0) return at;
+        const at = text.indexOf(words4.slice(0, n).join(" "));
+        if (words4[0] && at >= 0) return at;
       }
       return 0;
     }
@@ -24995,6 +25760,7 @@ ${d.message}` : d.message;
   function mountFileContent(opts) {
     const { ext: ext2, rawPath, href } = opts;
     let text = opts.text;
+    setPageDoc({ path: rawPath, text: () => text, save: (change) => saveChange(change) });
     const page = document.getElementById("fe-page");
     page.tabIndex = -1;
     page.focus({ preventScroll: true });
@@ -25019,8 +25785,8 @@ ${d.message}` : d.message;
     let tight = false, peek = askedPref.get() === opts.rawPath;
     let column = savedColumnMode(opts.column);
     const fe = document.getElementById("fe");
-    const paintMeta = (shown2 = text) => {
-      const fm = fileMeta(shown2, ext2, rawPath);
+    const paintMeta = (shown3 = text) => {
+      const fm = fileMeta(shown3, ext2, rawPath);
       meta.textContent = fm.kind;
       const row2 = document.getElementById("fe-status-meta");
       if (row2) row2.innerHTML = metaChips(fm);
@@ -25230,19 +25996,19 @@ ${d.message}` : d.message;
     };
     const home = homeDir(rawPath);
     let root2 = editableRoot(rawPath, opts.editableFolders, home);
-    const folder = rawPath.slice(0, rawPath.lastIndexOf("/"));
+    const folder2 = rawPath.slice(0, rawPath.lastIndexOf("/"));
     editBtn.title = "Edit this file (e)";
     const askToAllow = () => new Promise((resolve) => {
       const pop = document.createElement("div");
       pop.id = "fe-allow";
-      const short = home && folder.startsWith(home + "/") ? "~" + folder.slice(home.length) : folder;
+      const short = home && folder2.startsWith(home + "/") ? "~" + folder2.slice(home.length) : folder2;
       pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Allow editing here?</div>
       <p>Saves write to <code>${esc(short)}</code>. Each save keeps the old text for 14 days.</p>
       <div class="fe-allow-acts"><button type="button" class="btn" data-a="cancel">${UI_ICON.close}Cancel</button>
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
       <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`;
       let ok = false;
-      const layer = openLayer(pop, {
+      const layer2 = openLayer(pop, {
         kind: "popover",
         anchor: editBtn,
         align: "end",
@@ -25253,7 +26019,7 @@ ${d.message}` : d.message;
         focus: pop.querySelector('[data-a="folder"]'),
         onClose: () => resolve(ok)
       });
-      if (!layer.open) {
+      if (!layer2.open) {
         resolve(false);
         return;
       }
@@ -25262,12 +26028,12 @@ ${d.message}` : d.message;
         if (!a) return;
         if (a !== "cancel") {
           const s = getSettings();
-          s.editableFolders = [.../* @__PURE__ */ new Set([...s.editableFolders ?? [], a === "folder" ? folder : rawPath])];
+          s.editableFolders = [.../* @__PURE__ */ new Set([...s.editableFolders ?? [], a === "folder" ? folder2 : rawPath])];
           saveSettings(s);
           root2 = editableRoot(rawPath, editableFoldersOf(s), home);
           ok = !!root2;
         }
-        layer.close("pick");
+        layer2.close("pick");
       });
     });
     const noteAtButton = (msg) => {
@@ -25275,8 +26041,8 @@ ${d.message}` : d.message;
       pop.id = "fe-allow";
       pop.className = "fe-allow-note";
       pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Cannot edit this file</div><p>${esc(msg)}</p>`;
-      const layer = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
-      setTimeout(() => layer.close("api"), 8e3);
+      const layer2 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
+      setTimeout(() => layer2.close("api"), 8e3);
     };
     const edit2 = async () => {
       if (editor || editBtn.classList.contains("busy")) return;
@@ -25373,6 +26139,30 @@ ${d.message}` : d.message;
       }
     };
     editBtn.addEventListener("click", () => void edit2());
+    const saveChange = async (change) => {
+      if (editor) return false;
+      if (!root2) root2 = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
+      if (!root2 && !await askToAllow()) return false;
+      const rel = rawPath.slice(root2.length + 1);
+      try {
+        const now2 = await notes.fileRead(root2, rel);
+        const next = change(now2.text);
+        if (next === null) {
+          toast("The file changed. Try again.");
+          text = now2.text;
+          render2();
+          return false;
+        }
+        const out = stampIfKept(next);
+        await notes.fileWrite(root2, rel, out, now2.mtime);
+        text = out;
+        render2();
+        return true;
+      } catch (err) {
+        toast(errorText(err, "Saving"));
+        return false;
+      }
+    };
     if (editAgain.get() === rawPath) {
       editAgain.set("");
       void edit2();
@@ -25921,8 +26711,8 @@ ${d.message}` : d.message;
     const listBtn = document.getElementById("fe-tab-list");
     const menu = document.createElement("div");
     menu.className = "fe-ctx fe-tab-menu";
-    let layer = null;
-    const closeMenu = () => layer?.close("pick");
+    let layer2 = null;
+    const closeMenu = () => layer2?.close("pick");
     el2.addEventListener("contextmenu", (e) => {
       const a = e.target.closest(".fe-tab[data-id]");
       const t = a && state.list.find((x2) => x2.id === a.dataset.id);
@@ -25944,7 +26734,7 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
       ].join("");
       menu.dataset.id = t.id;
-      layer = openLayer(menu, { kind: "popover", anchor, role: "menu", group: "menu" });
+      layer2 = openLayer(menu, { kind: "popover", anchor, role: "menu", group: "menu" });
     }
     menu.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
@@ -25955,15 +26745,15 @@ ${d.message}` : d.message;
       }
       const t = state.list.find((x2) => x2.id === menu.dataset.id);
       if (!item2 || !t) return;
-      const act = item2.dataset.act;
-      if (act === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
-      else if (act === "phone") void copyPhoneLink(t.path, toast);
-      else if (act === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host.onSavedChange?.());
-      else if (act === "term") host.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
-      else if (act === "pin") commit(togglePin(state, t.id));
-      else if (act === "close") closeById(t.id);
-      else if (act === "others") closeMany(closeOthers(state, t.id));
-      else if (act === "right") closeMany(closeToRight(state, t.id));
+      const act2 = item2.dataset.act;
+      if (act2 === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
+      else if (act2 === "phone") void copyPhoneLink(t.path, toast);
+      else if (act2 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host.onSavedChange?.());
+      else if (act2 === "term") host.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
+      else if (act2 === "pin") commit(togglePin(state, t.id));
+      else if (act2 === "close") closeById(t.id);
+      else if (act2 === "others") closeMany(closeOthers(state, t.id));
+      else if (act2 === "right") closeMany(closeToRight(state, t.id));
     });
     function fitHeads() {
       for (const head of el2.querySelectorAll(".fe-tab-head")) {
@@ -26010,7 +26800,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       pinSizes.disconnect();
       el2.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
     }
-    function shown2() {
+    function shown3() {
       if (hereIn(state) || !rawPath) return state.list;
       return [...state.list, { id: "", path: rawPath, kind: kindOf(rawPath), label: labelFor(rawPath), pinned: false }];
     }
@@ -26049,14 +26839,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       onTab?.scrollIntoView({ inline: "nearest", block: "nearest" });
       if (onTab && onTab === el2.lastElementChild) el2.scrollLeft = el2.scrollWidth;
       if (listBtn) {
-        const all = shown2();
+        const all = shown3();
         listBtn.hidden = all.length < 2;
         listBtn.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
           menu.innerHTML = all.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "") : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu.dataset.id = "";
-          layer = openLayer(menu, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
+          layer2 = openLayer(menu, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
       }
       el2.querySelectorAll(".fe-tab").forEach((a) => {
@@ -26230,7 +27020,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         listeners.push(fn);
       },
       state: () => state,
-      shown: shown2,
+      shown: shown3,
       closedSets,
       restoreSet,
       goHome
@@ -26600,11 +27390,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       const face = on ? rec.first ? `${caps(rec.first)}<i>then</i>` : "<i>Press a key</i>" : key ? caps(key) : "<i>None</i>";
       return `<span class="fe-key-slot">${place ? `<span class="fe-key-place">${esc(place)}</span>` : ""}<button type="button" class="fe-key-k${on ? " on" : ""}" data-slot="${slot}" title="Change the key" aria-label="Change the key: ${esc(name2)}">${face}</button>${on ? `<button type="button" class="btn fe-key-none" data-icon data-size="sm" title="Remove this key" aria-label="Remove this key">${UI_ICON.trash}</button>` : ""}</span>`;
     }
-    function rowHtml(d) {
+    function rowHtml2(d) {
       const keys2 = currentKeys(d.id), changed = isChanged(d.id);
       const adding = rec?.id === d.id && rec.slot >= keys2.length;
-      const shown2 = adding ? [...keys2, ""] : keys2;
-      const slots = shown2.map((k, i3) => slotHtml(d, i3, k)).join("");
+      const shown3 = adding ? [...keys2, ""] : keys2;
+      const slots = shown3.map((k, i3) => slotHtml(d, i3, k)).join("");
       const ctl = d.fixed ? `<span class="fe-key-fixed" title="A standard key">${keys2.map((k) => caps(k.replace("hold ", ""))).join("")}${UI_ICON.lock}</span>` : slots + (d.slots || adding ? "" : `<button type="button" class="btn fe-key-add" data-icon data-size="sm" title="Add a key" aria-label="Add a key for ${esc(d.title)}">${UI_ICON.add}</button>`) + `<button type="button" class="btn fe-key-reset" data-icon data-size="sm" title="Back to ${esc(defaultKeys(d.id).join(" or ") || "no key")}" aria-label="Reset ${esc(d.title)}"${changed ? "" : " disabled"}>${UI_ICON.reset}</button>`;
       return `<div class="fe-set fe-key${changed ? " changed" : ""}" data-id="${d.id}"><div class="fe-set-tx"><span class="fe-set-l">${esc(d.title)}</span></div><div class="fe-set-c fe-key-c">${ctl}</div>${noticeHtml(d)}</div>`;
     }
@@ -26625,7 +27415,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
       host.innerHTML = GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
-        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml).join("")}</div></section>` : "";
+        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml2).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q ? "No keys changed" : "No action matches"}</p>`;
       const n = changedIds().length;
       count.textContent = n ? String(n) : "";
@@ -26949,7 +27739,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         ) + card2("Marked pages", '<div id="fe-st-web-marks"></div>', '<span class="sect-acts fe-set-d" id="fe-st-web-marks-count"></span>') },
         { key: "notes", label: "Notes and Saved", hint: "Folder, tags", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Your notes folder, where Saved lives, and tag colours.", body: card2(
           "Notes",
-          row("Folder", "Markdown files, for example ~/Notes", `<input type="text" id="fe-st-notes-root" class="tb fe-st-input" data-size="lg" placeholder="Not set" spellcheck="false" title="Notes folder">${iconBtn("fe-st-notes-pick", UI_ICON.folderOpen, "Choose a folder")}`) + note("", "fe-st-notes-hint") + row("Saved", '<span id="fe-st-saved-where"></span>', `<button id="fe-st-saved-move" class="btn" data-size="lg" data-variant="outline" title="Keep Saved in the notes folder" hidden>${UI_ICON.notes}Move to Notes</button>`)
+          row("Folder", "Markdown files, for example ~/Notes", `<input type="text" id="fe-st-notes-root" class="tb fe-st-input" data-size="lg" placeholder="Not set" spellcheck="false" title="Notes folder">${iconBtn("fe-st-notes-pick", UI_ICON.folderOpen, "Choose a folder")}`) + note("", "fe-st-notes-hint") + row("Feedback", "Where the bug button files", `<input type="text" id="fe-st-feedback" class="tb fe-st-input" data-size="lg" placeholder="feedback.md" spellcheck="false" title="A note inside the notes folder">`) + row("Saved", '<span id="fe-st-saved-where"></span>', `<button id="fe-st-saved-move" class="btn" data-size="lg" data-variant="outline" title="Keep Saved in the notes folder" hidden>${UI_ICON.notes}Move to Notes</button>`)
         ) + card2(
           "Tag colours",
           note("", "fe-st-tags-note") + '<div id="fe-st-tags" class="fe-tc"></div>'
@@ -27095,10 +27885,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
   function tagChips(e, ctx) {
     if (e.isParent || !ctx.tagsOf) return "";
     const tags = ctx.tagsOf(fullPath(ctx.rawPath, e));
-    const shown2 = tags.length > CHIPS_SHOWN + 1 ? tags.slice(0, CHIPS_SHOWN) : tags;
-    const rest = tags.slice(shown2.length);
+    const shown3 = tags.length > CHIPS_SHOWN + 1 ? tags.slice(0, CHIPS_SHOWN) : tags;
+    const rest = tags.slice(shown3.length);
     if (!tags.length) return "";
-    return '<div class="fe-chips">' + shown2.map((t) => `<span class="chip" data-size="sm" style="--chip:${esc(t.color)}" title="Tag: ${esc(t.name)}"><span>${esc(t.name)}</span></span>`).join("") + (rest.length ? `<span class="chip fe-chip-more" data-size="sm" title="Also tagged: ${esc(rest.map((t) => t.name).join(", "))}">+${rest.length}</span>` : "") + "</div>";
+    return '<div class="fe-chips">' + shown3.map((t) => `<span class="chip" data-size="sm" style="--chip:${esc(t.color)}" title="Tag: ${esc(t.name)}"><span>${esc(t.name)}</span></span>`).join("") + (rest.length ? `<span class="chip fe-chip-more" data-size="sm" title="Also tagged: ${esc(rest.map((t) => t.name).join(", "))}">+${rest.length}</span>` : "") + "</div>";
   }
   function buildTipData(e, ctx) {
     if (e.isParent) {
@@ -27323,7 +28113,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     ).join("");
   }
   function renderPage(p) {
-    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName: fileName2, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
+    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
     const ALL_ENTRIES = p.entries;
     const ctx0 = p.ctx;
     const VIEW_MODES = VIEW_ICONS;
@@ -27352,8 +28142,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
 
   <div id="fe-bar" class="bar">
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
-    <div id="fe-bc">${renderCrumbs(folderPath, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName2)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
+    <div id="fe-bc">${renderCrumbs(folderPath, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
     <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
@@ -27911,13 +28702,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   };
 
   // src/listing.ts
-  function initListing(app, all, init) {
-    const { fe, toast, rawPath } = app;
-    const here = app.fileMode || location.hash === "#home" ? null : folderView(app.folderPath);
+  function initListing(app2, all, init) {
+    const { fe, toast, rawPath } = app2;
+    const here = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
     let keptHere = !!here;
-    app.keptHere = () => keptHere;
+    app2.keptHere = () => keptHere;
     const saveView = (v) => {
-      if (keptHere) keepFolderView(app.folderPath, { view: v });
+      if (keptHere) keepFolderView(app2.folderPath, { view: v });
       else viewPref.set(v);
     };
     const ls = {
@@ -27948,8 +28739,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const byPath = new Map(getSaved().filter((p) => p.tags?.length).map((p) => [p.path.replace(/\/+$/, ""), p.tags]));
       return {
         rawPath,
-        iconRules: app.iconRules,
-        settings: app.settings,
+        iconRules: app2.iconRules,
+        settings: app2.settings,
         tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour.get(name2) ?? "#8b949e" })),
         openComments: (name2) => openComments.get(name2) ?? 0
       };
@@ -27988,7 +28779,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         const hit = ls.contentHits?.get(en.href);
         rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" data-url="${esc(en.href)}" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}">${getIcon(en, app.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
         if (!en.isDir || !expanded) return;
         if (treeLoading.has(en.href)) {
@@ -28159,16 +28950,16 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         renderTree(entries, parent);
       }
       fe.classList.toggle("fe-no-tags", !entries.some((e) => c.tagsOf(fullPath(rawPath, e)).length));
-      const shown2 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
+      const shown3 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
       const filtered = !!ls.filter.q || ls.filter.type !== "all";
       if (ls.contentHits) {
-        ls.baseStatus = `${shown2} file${shown2 !== 1 ? "s" : ""} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ""}`;
+        ls.baseStatus = `${shown3} file${shown3 !== 1 ? "s" : ""} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ""}`;
       } else if (ls.deepOn) {
-        ls.baseStatus = ls.deepScanning ? `Scanning\u2026 ${ls.deepFolders} folder${ls.deepFolders !== 1 ? "s" : ""}` : `${shown2} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ""}`;
+        ls.baseStatus = ls.deepScanning ? `Scanning\u2026 ${ls.deepFolders} folder${ls.deepFolders !== 1 ? "s" : ""}` : `${shown3} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ""}`;
       } else {
-        ls.baseStatus = filtered ? `${shown2} of ${nonPar.length} item${nonPar.length !== 1 ? "s" : ""} shown` : countText();
+        ls.baseStatus = filtered ? `${shown3} of ${nonPar.length} item${nonPar.length !== 1 ? "s" : ""} shown` : countText();
       }
-      if (!app.fileMode) el("fe-count").textContent = ls.baseStatus;
+      if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus;
       lastEntries = entries;
       paintEmpty();
       let lead = -1;
@@ -28184,26 +28975,26 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const box = el("fe-empty");
       const showHidden = fe.classList.contains("show-hidden");
       const seen2 = lastEntries.filter((e) => showHidden || !e.isHidden).length;
-      const busy2 = ls.deepScanning || !!nameFilterAbort || app.fileMode;
+      const busy2 = ls.deepScanning || !!nameFilterAbort || app2.fileMode;
       const filtered = !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
       box.hidden = busy2 || seen2 > 0;
       const showThem = "Press <kbd>.</kbd> to show them";
       box.innerHTML = box.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
     }
-    app.applyAll = applyAll;
+    app2.applyAll = applyAll;
     void loadOpenCounts(all).then((m) => {
       if (m.size) {
         openComments = m;
         applyAll();
       }
     });
-    app.setView = (v) => {
+    app2.setView = (v) => {
       el("fe-view-group").value = v;
       fe.dataset.view = v;
       saveView(v);
       applyAll();
     };
-    app.setOrder = (sort, group2) => {
+    app2.setOrder = (sort, group2) => {
       ls.sort = { ...sort };
       ls.group = group2;
       syncSortUi();
@@ -28319,7 +29110,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         t.textContent = `${ls.selSet.size} selected`;
       } else {
         const en = ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
-        t.textContent = en && !en.isParent ? en.isDir ? `${en.name}/` : `${en.name} \xB7 ${fmtSize(en.rawBytes)}` : app.fileMode ? "" : ls.baseStatus;
+        t.textContent = en && !en.isParent ? en.isDir ? `${en.name}/` : `${en.name} \xB7 ${fmtSize(en.rawBytes)}` : app2.fileMode ? "" : ls.baseStatus;
       }
     }
     function scrollToLead() {
@@ -28349,16 +29140,16 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const keepBtn = document.getElementById("fe-keep-view");
     keepBtn?.addEventListener("click", () => {
       if (!keptHere) {
-        keepFolderView(app.folderPath, { view: el("fe-view-group").value, sort: { ...ls.sort }, group: ls.group });
+        keepFolderView(app2.folderPath, { view: el("fe-view-group").value, sort: { ...ls.sort }, group: ls.group });
         toast("This folder keeps its own view");
       } else {
-        dropFolderView(app.folderPath);
+        dropFolderView(app2.folderPath);
         toast("This folder follows the default view");
       }
-      app.syncKept?.();
+      app2.syncKept?.();
     });
-    app.syncKept = () => {
-      const now2 = app.fileMode || location.hash === "#home" ? null : folderView(app.folderPath);
+    app2.syncKept = () => {
+      const now2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
       keptHere = !!now2;
       keepBtn?.setAttribute("aria-pressed", String(keptHere));
       if (keepBtn) keepBtn.title = keptHere ? KEEP_ON : KEEP_OFF;
@@ -28370,7 +29161,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       syncSortUi();
       applyAll();
     };
-    app.order = () => ({ sort: { ...ls.sort }, group: ls.group });
+    app2.order = () => ({ sort: { ...ls.sort }, group: ls.group });
     el("fe-tree").addEventListener("click", (e) => {
       const toggle = e.target.closest(".fe-tree-toggle");
       if (!toggle) return;
@@ -28421,7 +29212,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
       hiddenPref.set(on);
       toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
-      if (!app.fileMode) el("fe-count").textContent = ls.baseStatus = countText();
+      if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus = countText();
       if (win) applyAll();
       else paintEmpty();
     });
@@ -28460,7 +29251,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         h.querySelector(".si").textContent = on ? dir === "asc" ? "\u2191" : "\u2193" : "\u2195";
       });
       groupSeg.value = ls.group;
-      if (keptHere) keepFolderView(app.folderPath, { sort: { ...ls.sort }, group: ls.group });
+      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group: ls.group });
       else {
         saveSortConfig(ls.sort);
         saveGroupMode(ls.group);
@@ -28749,7 +29540,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         return;
       }
       saveSaved(upsertPlace(getSaved(), { path: rawPath + hash, label: describeFind(q) }));
-      app.refreshSaved();
+      app2.refreshSaved();
       toast("View saved");
     });
     function applyFindFromHash() {
@@ -28909,8 +29700,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   }
 
   // src/listing-input.ts
-  function initListingInput(app, listing) {
-    const { fe, toast, rawPath } = app;
+  function initListingInput(app2, listing) {
+    const { fe, toast, rawPath } = app2;
     const { ls, sel } = listing;
     const scroll = el("fe-scroll");
     const onHome = () => fe.classList.contains("fe-home-mode");
@@ -28922,7 +29713,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const renameRow = (en) => {
       const row2 = scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"]`);
       if (!row2) return;
-      askRename(app, row2.querySelector(".fe-nm") ?? row2, fullPath(rawPath, en), (to) => {
+      askRename(app2, row2.querySelector(".fe-nm") ?? row2, fullPath(rawPath, en), (to) => {
         textPref("bfb-lead:" + rawPath, "", "tab").set(to.slice(to.lastIndexOf("/") + 1));
         reload();
       });
@@ -28987,7 +29778,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         return;
       }
       if (e.altKey) {
-        app.strip.open(fullPath(rawPath, en), true);
+        app2.strip.open(fullPath(rawPath, en), true);
         return;
       }
       if (e.shiftKey || e.metaKey || e.ctrlKey) {
@@ -29004,7 +29795,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (!sel.selectable(i3)) return;
       sel.setSel(i3);
       if (gallery) return;
-      if (!canPreview(en) || app.settings.clickOpens === "go") {
+      if (!canPreview(en) || app2.settings.clickOpens === "go") {
         go(en.href);
         return;
       }
@@ -29105,7 +29896,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${isSaved(fullPath(rawPath, en)) ? "Unsave" : "Save"}</span></div>`,
         `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>`,
         `<div class="fe-ctx-sep"></div>`,
-        openWithItems(ownCommands(app.settings), en.isDir)
+        openWithItems(ownCommands(app2.settings), en.isDir)
       ].join("");
       ctxMenu.dataset.idx = String(idx);
       ctx = openLayer(ctxMenu, { kind: "popover", place: "point", point: { x: e.clientX, y: e.clientY }, origin: holder, role: "menu", group: "menu" });
@@ -29119,17 +29910,17 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const fp = fullPath(rawPath, en);
       if (item2.dataset.act === "pv") openPreview(en);
       else if (item2.dataset.act === "cp-path") copyText(fp);
-      else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app.toast);
+      else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app2.toast);
       else if (item2.dataset.act === "cp-name") copyText(en.name);
       else if (item2.dataset.act === "cp-text") copyContents(en, toast);
       else if (item2.dataset.act === "keep") {
-        app.strip.open(fp, true);
+        app2.strip.open(fp, true);
         toast(`Kept ${en.name} as a tab`);
       } else if (item2.dataset.act === "ask") askAbout(en);
-      else if (item2.dataset.act === "term") app.openInTerminal(en.isDir ? fp : rawPath);
+      else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : rawPath);
       else if (item2.dataset.act === "rename") renameRow(en);
-      else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app.settings), toast);
-      else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app.refreshSaved());
+      else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
+      else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
       else if (item2.dataset.act === "cp-paths") sel.copySelection();
       else if (item2.dataset.act === "cp-names") {
         const names = [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3].name).join("\n");
@@ -29138,13 +29929,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     });
     const lead = () => ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
     const leadRow = () => scroll.querySelector(`[data-idx="${ls.selIdx}"]`);
-    const shown2 = () => ls.visible.map((_, i3) => i3).filter((i3) => sel.selectable(i3) || ls.visible[i3].isParent);
+    const shown3 = () => ls.visible.map((_, i3) => i3).filter((i3) => sel.selectable(i3) || ls.visible[i3].isParent);
     const perPage = () => Math.max(1, Math.floor(scroll.clientHeight / (leadRow()?.offsetHeight || 32)) - 1);
     const jump = (to) => {
-      const list3 = shown2();
+      const list3 = shown3();
       if (list3.length) sel.setSel(list3[Math.max(0, Math.min(list3.length - 1, to))]);
     };
-    const pos = () => shown2().indexOf(ls.selIdx);
+    const pos = () => shown3().indexOf(ls.selIdx);
     bind("to-listing", () => {
       document.activeElement?.blur();
       if (ls.selIdx < 0) sel.moveSel(1);
@@ -29155,7 +29946,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("page-up", () => jump(pos() - perPage()), onListing);
     bind("page-down", () => jump(Math.max(0, pos()) + perPage()), onListing);
     const extend = (dir) => {
-      const list3 = shown2();
+      const list3 = shown3();
       const to = list3[list3.indexOf(ls.selIdx) + dir];
       if (to !== void 0 && sel.selectable(to)) {
         if (ls.anchor < 0) ls.anchor = ls.selIdx;
@@ -29171,7 +29962,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("open-bg", () => {
       const en = lead();
       if (en && !en.isParent) {
-        app.strip.open(fullPath(rawPath, en), true);
+        app2.strip.open(fullPath(rawPath, en), true);
         toast(`Kept ${en.name} as a tab`);
       }
     }, () => onListing() && !!lead());
@@ -29183,7 +29974,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const en = lead();
       if (en) copyText(fullPath(rawPath, en), rowBtn(en, "fe-act-cp"));
     }, () => onListing() && !!lead());
-    bind("up", () => app.goUp(), () => !onHome());
+    bind("up", () => app2.goUp(), () => !onHome());
     bind("move", (key) => {
       const on = document.activeElement;
       if (on?.closest("#fe-scroll")) on.blur();
@@ -29224,7 +30015,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("tree-open", () => treeToggle(true), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
     bind("tree-close", () => treeToggle(false), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
     bind("filter", () => {
-      if (app.fileMode) return;
+      if (app2.fileMode) return;
       const s = el("fe-search");
       s.focus({ preventScroll: true });
       s.select();
@@ -29234,10 +30025,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     for (const v of ["details", "list", "tree", "tiles", "icons", "gallery"]) {
       bind("view-" + v, () => document.querySelector(`#fe-view-group [data-v="${v}"]`)?.click(), onListing);
     }
-    const cur = () => app.order?.() ?? { sort: getSortConfig(), group: getGroupMode() };
+    const cur = () => app2.order?.() ?? { sort: getSortConfig(), group: getGroupMode() };
     const sortBy = (col) => {
       const { sort: s, group: group2 } = cur();
-      app.setOrder({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }, group2);
+      app2.setOrder({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }, group2);
     };
     bind("sort-name", () => sortBy("name"), onListing);
     bind("sort-date", () => sortBy("date"), onListing);
@@ -29245,13 +30036,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("sort-type", () => sortBy("type"), onListing);
     bind("sort-rev", () => {
       const { sort: s, group: group2 } = cur();
-      app.setOrder({ col: s.col ?? "name", dir: s.dir === "asc" ? "desc" : "asc" }, group2);
+      app2.setOrder({ col: s.col ?? "name", dir: s.dir === "asc" ? "desc" : "asc" }, group2);
     }, onListing);
     const GROUPS3 = ["none", "folders-first", "files-first", "ext", "type"];
     bind("group", () => {
       const { sort, group: group2 } = cur();
       const next = GROUPS3[(GROUPS3.indexOf(group2) + 1) % GROUPS3.length];
-      app.setOrder(sort, next);
+      app2.setOrder(sort, next);
       toast(`Grouping: ${next.replace("-", " ")}`);
     }, onListing);
     const detail = (to) => {
@@ -29263,23 +30054,23 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("zoom-out", () => detail((d) => d + 1), onListing);
     bind("zoom-reset", () => detail(() => 3), onListing);
     addPaletteSource(() => {
-      const path = app.fileMode ? app.rawPath : app.folderPath;
-      const cmds = ownCommands(app.settings);
+      const path = app2.fileMode ? app2.rawPath : app2.folderPath;
+      const cmds = ownCommands(app2.settings);
       return [
         ...APPS.map((a) => ({ title: a.label, sub: "this page", group: "Open with", icon: UI_ICON.external, run: () => runOpenWith("ow:" + a.id, path, cmds, toast) })),
-        ...cmds.flatMap((c, i3) => !app.fileMode && c.filesOnly ? [] : [{ title: c.name, sub: `${c.cmd} on this page`, group: "Open with", icon: UI_ICON.terminal, run: () => runOpenWith("ow:#" + i3, path, cmds, toast) }])
+        ...cmds.flatMap((c, i3) => !app2.fileMode && c.filesOnly ? [] : [{ title: c.name, sub: `${c.cmd} on this page`, group: "Open with", icon: UI_ICON.terminal, run: () => runOpenWith("ow:#" + i3, path, cmds, toast) }])
       ];
     });
     addPaletteSource(() => onListing() ? ls.all.filter((en) => !en.isParent).slice(0, 400).map((en) => ({
       title: en.name,
       sub: en.isDir ? "folder here" : "file here",
       group: "This folder",
-      icon: getIcon(en, app.iconRules),
+      icon: getIcon(en, app2.iconRules),
       run: () => {
         go(en.href);
       },
       runAlt: () => {
-        app.strip.open(fullPath(rawPath, en), true);
+        app2.strip.open(fullPath(rawPath, en), true);
         toast(`Kept ${en.name} as a tab`);
       }
     })) : []);
@@ -29294,8 +30085,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const x2 = getExt(e);
     return x2 === "md" || x2 === "txt" || x2 === "json" || x2 === "" || CODE_EXTS.has(x2) || TABLE_EXTS.has(x2);
   };
-  function initGallery(app, listing) {
-    const { fe } = app;
+  function initGallery(app2, listing) {
+    const { fe } = app2;
     const { ls, sel } = listing;
     const stage = document.getElementById("fe-gal");
     const grip = document.getElementById("fe-gal-rz");
@@ -29332,7 +30123,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         return;
       }
       card5.hidden = false;
-      card5.innerHTML = en ? cardHtml(app, en) : '<p class="fe-gal-none">Nothing to show in this folder.</p>';
+      card5.innerHTML = en ? cardHtml(app2, en) : '<p class="fe-gal-none">Nothing to show in this folder.</p>';
     };
     card5.addEventListener("click", (e) => {
       if (!e.target.closest(".fe-gal-open")) return;
@@ -29424,10 +30215,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     } catch {
     }
   }
-  function cardHtml(app, en) {
-    const facts2 = [fmtType(en), en.isDir ? "" : fmtSize(en.rawBytes), fmtDate(en.dateMs, app.settings, en.dateStr)].filter(Boolean);
+  function cardHtml(app2, en) {
+    const facts2 = [fmtType(en), en.isDir ? "" : fmtSize(en.rawBytes), fmtDate(en.dateMs, app2.settings, en.dateStr)].filter(Boolean);
     return `<div class="fe-gal-card-in">
-    <span class="fe-gal-card-ic">${getIcon(en, app.iconRules)}</span>
+    <span class="fe-gal-card-ic">${getIcon(en, app2.iconRules)}</span>
     <div class="fe-gal-card-nm">${esc(en.isParent ? ".." : en.name)}</div>
     <div class="fe-gal-card-meta">${facts2.map(esc).join(" \xB7 ")}</div>
     <p class="fe-gal-card-note">${en.isDir || en.isParent ? "A folder. Open it to see what it holds." : "No preview for this kind of file."}</p>
@@ -29488,9 +30279,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   function setTooltipKeyNames(fn) {
     nameOf2 = fn;
   }
-  var shown = true;
+  var shown2 = true;
   function setTooltips(on) {
-    shown = on;
+    shown2 = on;
   }
   function initTooltips(root2) {
     const tip = document.createElement("div");
@@ -29535,7 +30326,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         labelled = true;
       }
       timer3 = window.setTimeout(() => {
-        if (target !== el2 || !shown) return;
+        if (target !== el2 || !shown2) return;
         if (el2.dataset.tip === "problem") {
           const err = el2.classList.contains("err");
           const msgs = text.split("\n").map((m) => m.replace(/^Line \d+:\s*/, ""));
@@ -29598,8 +30389,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     e.stopImmediatePropagation();
     return true;
   }
-  function initFocusNav(app) {
-    const fe = app.fe;
+  function initFocusNav(app2) {
+    const fe = app2.fe;
     const dialogOpen = () => [...document.querySelectorAll(".fe-dlg")].some((d) => !d.hidden);
     setContext(() => {
       const ae2 = document.activeElement;
@@ -29609,13 +30400,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const preview = isPreviewOpen();
       if (preview) scopes.add("preview");
       const docked = preview && !!document.getElementById("fe-qlook")?.classList.contains("side");
-      if (app.fileMode && !preview) scopes.add("file");
+      if (app2.fileMode && !preview) scopes.add("file");
       if (document.getElementById("fe-goto")) scopes.add("goto");
       if ([...document.querySelectorAll("#fe-ed-bar, #fe-fe-bar")].some(visible)) scopes.add("editor");
       const area2 = areaOf(ae2);
       if (area2?.scope) scopes.add(area2.scope);
-      if (!app.fileMode && !preview && !area2?.widget && fe.classList.contains("fe-dp-page")) scopes.add("decision");
-      else if (!app.fileMode && !preview && !area2?.widget) {
+      if (!app2.fileMode && !preview && !area2?.widget && fe.classList.contains("fe-dp-page")) scopes.add("decision");
+      else if (!app2.fileMode && !preview && !area2?.widget) {
         scopes.add("listing");
         if (fe.dataset.view === "tree") scopes.add("tree");
       }
@@ -29713,7 +30504,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         return;
       }
       const leave = inArea();
-      app.closeSideOverlay?.();
+      app2.closeSideOverlay?.();
       if (leave) {
         ae()?.blur();
         runCommand("to-listing");
@@ -29723,8 +30514,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const inLens = () => !!ae()?.closest("#fe-lenses .fe-lens");
     const LENS_ROWS = ".fe-si, .fe-si-link, .fe-grp > summary, .fe-nt-grp";
     bind("side-bg", () => ae()?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, altKey: true })), () => inLens() && !!ae()?.matches("a"));
-    const LABEL = ".fe-pl-label, .fe-nt-label";
-    bind("side-rename", () => sideRow().querySelector(LABEL).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL));
+    const LABEL2 = ".fe-pl-label, .fe-nt-label";
+    bind("side-rename", () => sideRow().querySelector(LABEL2).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL2));
     bind("side-remove", () => {
       const row2 = sideRow(), lens = row2.closest(".fe-lens");
       const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible);
@@ -29745,14 +30536,14 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const onBar = () => !!ae()?.closest("#fe-rail");
     const movable = () => {
       const r = sideRow();
-      return !!r && !!app.canMoveRow?.(r) && !!ae()?.closest(".fe-si-link");
+      return !!r && !!app2.canMoveRow?.(r) && !!ae()?.closest(".fe-si-link");
     };
     bind("side-reorder", (key) => {
       if (onBar()) {
         if (key === "\u2325\u2193") areaNamed("sidebar")?.enter();
         return;
       }
-      app.moveRow?.(sideRow(), key === "\u2325\u2191" ? -1 : 1);
+      app2.moveRow?.(sideRow(), key === "\u2325\u2191" ? -1 : 1);
     }, () => onBar() || movable());
     bind("side-rail", () => document.querySelector("#fe-rail .fe-rail-btn.on")?.focus(), () => inLens() && !!ae()?.matches(LENS_ROWS));
     const focusedTab = () => {
@@ -29761,7 +30552,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     };
     bind("tab-focus-shift", (key) => {
       const id = focusedTab().dataset.id;
-      app.strip.move(id, key === "\u21E7\u2190" ? -1 : 1);
+      app2.strip.move(id, key === "\u21E7\u2190" ? -1 : 1);
       document.querySelector(`#fe-tabs .fe-tab[data-id="${id}"]`)?.focus();
     }, () => !!focusedTab()?.dataset.id);
     bind("tab-focus-close", () => {
@@ -29787,52 +30578,53 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     };
     bind("palette", () => togglePalette());
     const stripKey = (key) => () => {
-      app.strip.handleKey(new KeyboardEvent("keydown", { key }));
+      app2.strip.handleKey(new KeyboardEvent("keydown", { key }));
     };
-    bind("settings", () => app.openSettings());
-    bind("keys", () => app.openHelp("keys"));
+    bind("settings", () => app2.openSettings());
+    bind("feedback", () => openFeedback());
+    bind("keys", () => app2.openHelp("keys"));
     bind("tab-keep", stripKey("t"));
     bind("tab-close", stripKey("w"));
     bind("tab-pin", stripKey("p"));
     bind("tab-step", (key) => stripKey(key === "[" ? "[" : "]")());
     bind("tab-jump", (key) => stripKey(key?.slice(-1) ?? "1")());
     bind("tab-reopen", stripKey("T"));
-    bind("new-note", () => app.newNote(), () => !!app.settings.notesRoot);
-    bind("new-note-path", () => app.newNoteCopyPath(), () => !!app.settings.notesRoot);
-    bind("new-note-clip", () => app.newNoteFromClipboard(), () => !!app.settings.notesRoot);
-    bind("fp-raw", () => app.filePage?.toggleRaw(), () => !!app.filePage);
-    bind("fp-edit", () => app.filePage?.edit(), () => !!app.filePage);
-    const noteBtn = (act) => document.querySelector(`#fe-ed-bar [data-act="${act}"]`);
+    bind("new-note", () => app2.newNote(), () => !!app2.settings.notesRoot);
+    bind("new-note-path", () => app2.newNoteCopyPath(), () => !!app2.settings.notesRoot);
+    bind("new-note-clip", () => app2.newNoteFromClipboard(), () => !!app2.settings.notesRoot);
+    bind("fp-raw", () => app2.filePage?.toggleRaw(), () => !!app2.filePage);
+    bind("fp-edit", () => app2.filePage?.edit(), () => !!app2.filePage);
+    const noteBtn = (act2) => document.querySelector(`#fe-ed-bar [data-act="${act2}"]`);
     bind("note-rename", () => noteAction("rename"), () => visible(noteBtn("rename")));
     bind("note-delete", () => noteAction("delete"), () => visible(noteBtn("delete")));
     bind("goto-bg", gotoBackground, () => !!document.getElementById("fe-goto"));
-    const commentable = () => !!app.filePage?.commentable();
-    bind("fp-comment", () => app.filePage?.comment("comment"), commentable);
-    bind("fp-cm-reply", () => app.filePage?.comment("reply"), commentable);
-    bind("fp-comments", () => app.filePage?.comment("panel"), commentable);
-    bind("fp-cm-link", () => app.filePage?.comment("link"), commentable);
-    bind("fp-cm-brief", () => app.filePage?.comment("brief"), commentable);
-    bind("fp-cm-send", () => app.filePage?.comment("send"), commentable);
-    bind("fp-cm-due", () => app.filePage?.comment("due"), commentable);
-    bind("fp-cm-attach", () => app.filePage?.comment("attach"), commentable);
-    bind("fp-copy", click("fe-fp-copy"), () => !!app.filePage && !app.filePage.editing());
-    const reading = () => !!app.filePage && !app.filePage.editing();
+    const commentable = () => !!app2.filePage?.commentable();
+    bind("fp-comment", () => app2.filePage?.comment("comment"), commentable);
+    bind("fp-cm-reply", () => app2.filePage?.comment("reply"), commentable);
+    bind("fp-comments", () => app2.filePage?.comment("panel"), commentable);
+    bind("fp-cm-link", () => app2.filePage?.comment("link"), commentable);
+    bind("fp-cm-brief", () => app2.filePage?.comment("brief"), commentable);
+    bind("fp-cm-send", () => app2.filePage?.comment("send"), commentable);
+    bind("fp-cm-due", () => app2.filePage?.comment("due"), commentable);
+    bind("fp-cm-attach", () => app2.filePage?.comment("attach"), commentable);
+    bind("fp-copy", click("fe-fp-copy"), () => !!app2.filePage && !app2.filePage.editing());
+    const reading = () => !!app2.filePage && !app2.filePage.editing();
     const page = () => document.getElementById("fe-page");
     bind("fp-line", (key) => page()?.scrollBy({ top: key === "k" ? -60 : 60 }), reading);
     bind("fp-ends", (key) => {
       const p = page();
       if (p) p.scrollTop = key === "\u21E7G" ? p.scrollHeight : 0;
     }, reading);
-    bind("fp-cm-step", (key) => app.filePage?.comment(key === "\u2325\u2191" ? "prev" : "next"), commentable);
+    bind("fp-cm-step", (key) => app2.filePage?.comment(key === "\u2325\u2191" ? "prev" : "next"), commentable);
     bind(
       "fp-cm-clear",
       () => {
-        if (app.filePage?.commentHeld()) app.filePage.comment("clear");
-        else app.filePage?.closePeek();
+        if (app2.filePage?.commentHeld()) app2.filePage.comment("clear");
+        else app2.filePage?.closePeek();
       },
-      () => !!app.filePage?.commentHeld() && !ae()?.closest("#fe-cm") || !!app.filePage?.peeking()
+      () => !!app2.filePage?.commentHeld() && !ae()?.closest("#fe-cm") || !!app2.filePage?.peeking()
     );
-    bind("fp-find", () => document.getElementById("fe-ff-q")?.focus(), () => app.fileMode && !app.filePage?.editing());
+    bind("fp-find", () => document.getElementById("fe-ff-q")?.focus(), () => app2.fileMode && !app2.filePage?.editing());
     bind("to-path", () => {
       focusFirst("#fe-bc", "a.fe-crumb:last-of-type, .fe-crumb.cur, a");
       flash(document.activeElement);
@@ -29846,23 +30638,23 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       else click("fe-open-path")();
     });
     bind("open-pick", click("fe-open-pick"));
-    bind("save", click("fe-bm-btn"), () => !!document.getElementById("fe-bm-btn") && !app.fe.classList.contains("fe-home-mode"));
+    bind("save", click("fe-bm-btn"), () => !!document.getElementById("fe-bm-btn") && !app2.fe.classList.contains("fe-home-mode"));
     bind("terminal", click("fe-term-btn"));
     bind("terminal-copy", click("fe-term-btn", { shiftKey: true }));
     const moveHere = (dir) => {
       const id = document.querySelector("#fe-tabs .fe-tab.on")?.dataset.id;
-      if (id) app.strip.move(id, dir);
+      if (id) app2.strip.move(id, dir);
     };
     bind("tab-left", () => moveHere(-1), () => !!document.querySelector('#fe-tabs .fe-tab.on[data-id]:not([data-id=""])'));
     bind("tab-right", () => moveHere(1), () => !!document.querySelector('#fe-tabs .fe-tab.on[data-id]:not([data-id=""])'));
     bind("tab-list", click("fe-tab-list"), () => !document.getElementById("fe-tab-list")?.hidden);
-    bind("home", () => app.strip.goHome(), () => !!homeDir(app.rawPath));
+    bind("home", () => app2.strip.goHome(), () => !!homeDir(app2.rawPath));
     const LENSES2 = [["lens-home", "home"], ["lens-places", "places"], ["lens-saved", "saved"], ["lens-notes", "notes"], ["lens-recent", "history"], ["lens-search", "search"], ["lens-ask", "ask"], ["lens-docs", "comments"], ["lens-dp", "decisions"]];
     for (const [id, lens] of LENSES2) bind(id, () => {
       if (!sidebarShown()) runCommand("sidebar");
       const railBtn = document.getElementById(`fe-rail-${lens}`);
       if (railBtn) railBtn.click();
-      else app.showLens?.(lens);
+      else app2.showLens?.(lens);
       setTimeout(() => {
         const box = document.getElementById(`fe-lens-${lens}`);
         (box?.querySelector('input[type="search"], textarea, .fe-tl-input') ?? box?.querySelector(".fe-si, .fe-si-link"))?.focus();
@@ -29900,36 +30692,37 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     bind("pv-ask", () => {
       askInPreview();
     }, () => pv() && visible(document.getElementById("fe-ql-ai-btn")));
-    bind("fp-toc", click("fe-fp-toc"), () => app.fileMode && visible(document.getElementById("fe-fp-toc")));
-    bind("fp-width", click("fe-fp-column"), () => app.fileMode && visible(document.getElementById("fe-fp-column")));
+    bind("fp-toc", click("fe-fp-toc"), () => app2.fileMode && visible(document.getElementById("fe-fp-toc")));
+    bind("fp-width", click("fe-fp-column"), () => app2.fileMode && visible(document.getElementById("fe-fp-column")));
     const placeIcon = (p) => p.endsWith("/") ? PI.folder : PI.docs;
-    addPaletteSource(() => app.strip.shown().map((t, i3) => ({
+    addPaletteSource(() => app2.strip.shown().map((t, i3) => ({
       title: t.label,
       sub: !t.id ? "this page, not kept" : i3 < 9 ? `tab ${i3 + 1}` : "tab",
       group: "Tabs",
       icon: placeIcon(t.path),
-      run: () => app.strip.go(t.path)
+      run: () => app2.strip.go(t.path)
     })));
     addPaletteSource(() => getSaved().map((p) => ({
       title: p.label || p.path,
       sub: (p.tags ?? []).map((t) => "#" + t).join(" ") || "saved",
       group: "Saved",
       icon: PI.bm,
-      run: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app.strip.go(p.path),
-      runAlt: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app.strip.open(p.path, true)
+      run: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app2.strip.go(p.path),
+      runAlt: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app2.strip.open(p.path, true)
     })));
     addPaletteSource(() => getRecents().slice(0, 30).map((r) => ({
       title: r.path.split("/").filter(Boolean).pop() || "/",
       sub: r.path,
       group: "Recent",
       icon: PI.recent,
-      run: () => app.strip.go(r.path),
-      runAlt: () => app.strip.open(r.path, true)
+      run: () => app2.strip.go(r.path),
+      runAlt: () => app2.strip.open(r.path, true)
     })));
     const KEY_OF = {
       "fe-side-toggle": "sidebar",
       "fe-theme-btn": "theme",
       "fe-help-btn": "keys",
+      "fe-bug-btn": "feedback",
       "fe-settings-btn": "settings",
       "fe-term-btn": "terminal",
       "fe-bm-btn": "save",
@@ -30429,7 +31222,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     };
     place();
   }
-  function initLenses(app) {
+  function initLenses(app2) {
     const rail = el("fe-rail");
     const btns = els("#fe-rail .fe-rail-btn");
     const lenses = els("#fe-lenses .fe-lens");
@@ -30479,11 +31272,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         { duration: 180, easing: "cubic-bezier(.2, .8, .2, 1)" }
       );
     });
-    app.showLens = (lens, hideHistory) => {
+    app2.showLens = (lens, hideHistory) => {
       if (hideHistory !== void 0) el("fe-rail-history").hidden = hideHistory;
       show(lens ?? lensPref.get(), void 0, false, !!lens);
     };
-    app.arrangeLenses = (s) => {
+    app2.arrangeLenses = (s) => {
       for (const l of lensOrder(s)) {
         const b = btns.find((x2) => x2.dataset.lens === l.id);
         if (!b) continue;
@@ -30507,7 +31300,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       pick2(b);
     });
     dismissOutside(side, () => side.classList.contains("open"), closeOverlay);
-    app.closeSideOverlay = () => {
+    app2.closeSideOverlay = () => {
       const was = side.classList.contains("open");
       closeOverlay();
       return was;
@@ -30545,9 +31338,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     show(lensPref.get(), void 0, true);
     keepLensScroll(() => lensPref.get());
   }
-  function initSidebar(app) {
-    const { rawPath, settings, toast } = app;
-    initLenses(app);
+  function initSidebar(app2) {
+    const { rawPath, settings, toast } = app2;
+    initLenses(app2);
     const collapsedPref = setPref("bfb-sidebar-collapsed-v1");
     const sections = els("#fe-side .fe-sec[data-collapse]");
     const collapsed = () => collapsedPref.get();
@@ -30660,7 +31453,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const on = getSaved().some((p) => samePlace(p.path, rawPath));
       const btn = el("fe-bm-btn");
       btn.classList.toggle("on", on);
-      const what = app.fileMode ? "file" : "folder";
+      const what = app2.fileMode ? "file" : "folder";
       btn.title = on ? `Remove this ${what} from Saved` : `Save this ${what} (sidebar)`;
       el("fe-bm-path").setAttribute("fill", on ? "currentColor" : "none");
     }
@@ -30690,7 +31483,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       row2.innerHTML = names.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" style="--chip:${esc(colour.get(n) ?? "#8b949e")}" title="Show only items tagged ${esc(n)}"><i style="--dot:${esc(colour.get(n) ?? "#8b949e")}"></i>${esc(n)}</button>`).join("");
     }
     const foldedGroups = getFoldedGroups;
-    app.refreshSaved = refreshSaved;
+    app2.refreshSaved = refreshSaved;
     svFilter.addEventListener("input", refreshSaved);
     svFilter.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -30786,7 +31579,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           const path = item2.dataset.path;
           openTagsMenu(btn, getSaved().find((p) => p.path === path)?.tags ?? [], (tags) => {
             saveSaved(setTags(getSaved(), path, tags));
-            app.refreshSaved();
+            app2.refreshSaved();
           });
         });
       });
@@ -30801,14 +31594,14 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           <button class="btn" data-size="sm" data-keep="first" role="menuitem">${UI_ICON.file}The first version</button>
           <button class="btn" data-size="sm" data-keep="second" role="menuitem">${UI_ICON.file}The second version</button>
           <button class="btn" data-size="sm" data-keep="both" role="menuitem">${UI_ICON.copy}Both</button>`;
-          let layer = null;
+          let layer2 = null;
           menu.addEventListener("click", (ev) => {
             const k = ev.target.closest("[data-keep]")?.dataset.keep;
             if (!k) return;
-            layer?.close("pick");
+            layer2?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu" });
+          layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -30842,8 +31635,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       });
     }
     const savedSiblings = (row2) => els(".fe-pl-item", row2.parentElement).filter((x2) => x2.parentElement === row2.parentElement);
-    app.canMoveRow = (row2) => row2.classList.contains("fe-pl-item") ? !svFilter.value.trim() : row2.classList.contains("fe-nt-item") ? row2.draggable : false;
-    app.moveRow = (row2, dir) => {
+    app2.canMoveRow = (row2) => row2.classList.contains("fe-pl-item") ? !svFilter.value.trim() : row2.classList.contains("fe-nt-item") ? row2.draggable : false;
+    app2.moveRow = (row2, dir) => {
       if (row2.classList.contains("fe-nt-item")) {
         const root2 = notesRoot(), rel = row2.dataset.rel, pinned = row2.classList.contains("pinned");
         const group2 = allNotes.filter((n) => !!n.pinned === pinned), at2 = group2.findIndex((n) => n.rel === rel);
@@ -31071,8 +31864,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       lensNotes.count = allNotes.length;
       lensNotes.tags = [...new Set(allNotes.flatMap((n) => n.tags ?? []))];
       syncLens();
-      const shown2 = shownNotes();
-      ntHint.textContent = ntFilter.value.trim() ? `${shown2.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
+      const shown3 = shownNotes();
+      ntHint.textContent = ntFilter.value.trim() ? `${shown3.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
       const row2 = (n) => {
         const c = colorName(n.color);
         return `
@@ -31088,17 +31881,17 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
             </span>
           </div>`;
       };
-      const pinned = shown2.filter((n) => n.pinned);
+      const pinned = shown3.filter((n) => n.pinned);
       const lane = (n) => !n.pinned && (n.agent ? "agents" : isExpired(n) ? "expired" : "");
-      const agents = shown2.filter((n) => lane(n) === "agents"), expired = shown2.filter((n) => lane(n) === "expired");
-      const rest = shown2.filter((n) => !n.pinned && !lane(n));
+      const agents = shown3.filter((n) => lane(n) === "agents"), expired = shown3.filter((n) => lane(n) === "expired");
+      const rest = shown3.filter((n) => !n.pinned && !lane(n));
       const folded = noteFolds();
       const group2 = (key, label, list3) => {
         const open = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
         return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open}" title="${open ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open ? "" : " hidden"}>${list3.map(row2).join("")}</div>`;
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
-      ntList.innerHTML = shown2.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group2("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group2("all", "All notes", rest) : "") + (agents.length ? group2("agents", "Agents", agents) : "") + (expired.length ? group2("expired", "Expired", expired) : "") : shown2.map(row2).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+      ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group2("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group2("all", "All notes", rest) : "") + (agents.length ? group2("agents", "Agents", agents) : "") + (expired.length ? group2("expired", "Expired", expired) : "") : shown3.map(row2).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
     }
@@ -31109,8 +31902,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         sub: (n.tags ?? []).map((t) => "#" + t).join(" ") || "note",
         group: "Notes",
         icon: PI.docs,
-        run: () => app.strip.go(root2 + "/" + n.rel),
-        runAlt: () => app.strip.open(root2 + "/" + n.rel, true)
+        run: () => app2.strip.go(root2 + "/" + n.rel),
+        runAlt: () => app2.strip.open(root2 + "/" + n.rel, true)
       })) : [];
     });
     let searchTimer = null;
@@ -31184,11 +31977,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (insideTimer) clearTimeout(insideTimer);
       const q = svFilter.value.trim().toLowerCase();
       if (!q || q.startsWith("#") || !deep()) return;
-      const words2 = q.split(/\s+/);
+      const words4 = q.split(/\s+/);
       insideTimer = setTimeout(async () => {
         const found = /* @__PURE__ */ new Map();
         await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
-          const name2 = (await namesIn2(p.path)).find((n) => words2.every((w) => n.toLowerCase().includes(w)));
+          const name2 = (await namesIn2(p.path)).find((n) => words4.every((w) => n.toLowerCase().includes(w)));
           if (name2) found.set(p.path, name2);
         }));
         if (svFilter.value.trim().toLowerCase() !== q || !deep()) return;
@@ -31252,9 +32045,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           { id: "fe-nt-pick", label: "Choose folder", title: "Pick the notes folder in the system chooser", icon: UI_ICON.folderOpen },
           { id: "fe-nt-setup", label: "Type it in Settings", title: "Type the notes folder in Settings" }
         ] });
-        el("fe-nt-pick").addEventListener("click", () => app.pickNotesFolder());
+        el("fe-nt-pick").addEventListener("click", () => app2.pickNotesFolder());
         el("fe-nt-setup").addEventListener("click", () => {
-          app.openSettings("notes");
+          app2.openSettings("notes");
           el("fe-st-notes-root").focus();
         });
         return;
@@ -31284,7 +32077,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         ntList.innerHTML = err.code === "unavailable" ? emptyHtml("failed", "Notes host not installed", { inline: true, hint: errorText(err) }) : emptyHtml("failed", "Notes could not be listed", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the notes again" }] });
       });
     }
-    app.refreshNotes = refreshNotes;
+    app2.refreshNotes = refreshNotes;
     function noteRowText(n) {
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
       const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags">${n.tags.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t) ?? "var(--dm)")}"></i>${esc(t)}</span>`).join("")}</span>` : "";
@@ -31301,8 +32094,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const noteName = (n) => n.title || noteTitle(n.rel);
     const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
     function stepNote(root2, rel, dir) {
-      const shown2 = shownNotes();
-      const pool = shown2.some((n) => n.rel === rel) ? shown2 : allNotes;
+      const shown3 = shownNotes();
+      const pool = shown3.some((n) => n.rel === rel) ? shown3 : allNotes;
       const at = pool.findIndex((n) => n.rel === rel);
       const next = at < 0 ? void 0 : pool[at + dir];
       if (!next) {
@@ -31417,7 +32210,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       };
       notes.read(root2, rel).then((doc) => openNote(root2, doc, refreshNotes, actions)).catch((err) => toast(errorText(err, "Opening the note")));
     }
-    app.editNoteProps = (rel, anchor) => {
+    app2.editNoteProps = (rel, anchor) => {
       const root2 = notesRoot();
       if (root2) openProps(root2, rel, anchor);
     };
@@ -31481,7 +32274,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           openNoteRel(root2, rel);
           break;
         case "tab":
-          app.strip.go(notePath(root2, rel));
+          app2.strip.go(notePath(root2, rel));
           break;
         case "rename":
           renameNote(root2, rel, false);
@@ -31572,14 +32365,14 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         item2.querySelector(".fe-nt-tab").addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          app.strip.go(notePath(root2, rel));
+          app2.strip.go(notePath(root2, rel));
         });
       });
     }
     function makeNote(copyPath) {
       const root2 = notesRoot();
       if (!root2) {
-        app.openSettings("notes");
+        app2.openSettings("notes");
         el("fe-st-notes-root").focus();
         return;
       }
@@ -31591,12 +32384,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         openNoteRel(root2, rel);
       }).catch((err) => toast(errorText(err, "Making the note")));
     }
-    app.newNote = () => makeNote(false);
-    app.newNoteCopyPath = () => makeNote(true);
-    app.newNoteFromClipboard = () => {
+    app2.newNote = () => makeNote(false);
+    app2.newNoteCopyPath = () => makeNote(true);
+    app2.newNoteFromClipboard = () => {
       const root2 = notesRoot();
       if (!root2) {
-        app.openSettings("notes");
+        app2.openSettings("notes");
         return;
       }
       void (async () => {
@@ -31627,7 +32420,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         }
       })();
     };
-    app.pickNotesFolder = () => {
+    app2.pickNotesFolder = () => {
       notes.pick(notesRoot() || void 0).then((root2) => {
         if (!root2) return;
         settings.notesRoot = root2;
@@ -31637,7 +32430,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         refreshNotes();
       }).catch((err) => toast(errorText(err, "Picking the folder")));
     };
-    el("fe-nt-add").addEventListener("click", () => app.newNote());
+    el("fe-nt-add").addEventListener("click", () => app2.newNote());
     refreshNotes();
     const ntWhere = el("fe-nt-where");
     let syncTimer = null;
@@ -31665,7 +32458,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       });
       syncTimer = setTimeout(paintSync, 6e4);
     };
-    app.paintSync = paintSync;
+    app2.paintSync = paintSync;
     startSavedSync({ refresh: refreshSaved, toast: (m, ms, a) => toast(m, ms, a) });
     onKvChange((k) => {
       if ((k === SAVED_KEY || k === TAGS_KEY) && kvGet(k) !== null) refreshSaved();
@@ -31691,7 +32484,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         const path = anchorPath(a);
         if (e.altKey) {
           e.preventDefault();
-          app.strip.open(isViewPath(path) ? path.split("#")[0] : path, true);
+          app2.strip.open(isViewPath(path) ? path.split("#")[0] : path, true);
           return;
         }
         if (host.id !== "fe-side" || a.closest("#fe-nt-list") || isViewPath(path)) return;
@@ -31701,10 +32494,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           if (clickTimer) clearTimeout(clickTimer);
           clickTimer = setTimeout(() => {
             clickTimer = null;
-            app.strip.go(path);
+            app2.strip.go(path);
           }, 250);
         } else {
-          app.strip.go(path);
+          app2.strip.go(path);
         }
       });
     }
@@ -32072,8 +32865,8 @@ ${answer2}`;
   function allChats() {
     return Object.entries(read2()).flatMap(([subject, list3]) => list3.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
   }
-  function chatsUnder(folder, depth = 4) {
-    return allChats().filter(({ subject }) => isWithin(subject, folder, depth));
+  function chatsUnder(folder2, depth = 4) {
+    return allChats().filter(({ subject }) => isWithin(subject, folder2, depth));
   }
   function chatsFor(subject) {
     return (read2()[subject] ?? []).slice().sort((a, b) => b.at - a.at);
@@ -32144,13 +32937,13 @@ ${body}
   // src/tool-lenses.ts
   var listDir = async (url) => parseListing(await fetchFileText(url), url);
   var extOf = (name2) => name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
-  function initToolLenses(app) {
-    initSearch(app);
-    initAsk(app);
+  function initToolLenses(app2) {
+    initSearch(app2);
+    initAsk(app2);
   }
   var SEARCH_MAX_FILES = 1e5;
   var SEARCH_DEPTH = 8;
-  function initSearch(app) {
+  function initSearch(app2) {
     const box = document.getElementById("fe-srch");
     if (!box) return;
     box.innerHTML = `
@@ -32167,9 +32960,9 @@ ${body}
     const status = el("fe-srch-status");
     const list3 = el("fe-srch-list");
     let run = 0;
-    const lastPref2 = textPref("bfb-srch-last:" + app.folderPath, "", "tab");
-    const remember = (term, shown2) => {
-      const keep = shown2 && shown2.html.length < 2e5 ? shown2 : void 0;
+    const lastPref2 = textPref("bfb-srch-last:" + app2.folderPath, "", "tab");
+    const remember = (term, shown3) => {
+      const keep = shown3 && shown3.html.length < 2e5 ? shown3 : void 0;
       lastPref2.set(term ? JSON.stringify({ term, deep: el("fe-srch-deep").checked, matchCase: el("fe-srch-case").checked, ...keep }) : "");
     };
     async function search() {
@@ -32182,7 +32975,7 @@ ${body}
         status.textContent = "Type a word and press Enter.";
         return;
       }
-      const root2 = fileHref(app.folderPath.replace(/\/?$/, "/"));
+      const root2 = fileHref(app2.folderPath.replace(/\/?$/, "/"));
       const deep = el("fe-srch-deep").checked;
       status.textContent = deep ? "Listing folders\u2026" : "Searching\u2026";
       let files;
@@ -32277,16 +33070,16 @@ ${body}
     freshPref.set(on ? [...l, key].slice(-50) : l);
   };
   var when = (at) => whenText(at);
-  function initAsk(app) {
+  function initAsk(app2) {
     const box = document.getElementById("fe-ask");
     if (!box) return;
-    const pageSubject = app.fileMode ? app.fileName : app.folderPath.split("/").filter(Boolean).pop() || "/";
+    const pageSubject = app2.fileMode ? app2.fileName : app2.folderPath.split("/").filter(Boolean).pop() || "/";
     let subject = pageSubject;
-    const pageKey = app.fileMode ? app.rawPath : app.folderPath;
+    const pageKey = app2.fileMode ? app2.rawPath : app2.folderPath;
     let key = pageKey;
     let about = null;
-    const quick = app.fileMode ? [["summarize", "Summarize"], ["explain", "Explain"]] : [["folder", "What is in here?"]];
-    const pageWhat = app.fileMode ? "this file" : "this folder";
+    const quick = app2.fileMode ? [["summarize", "Summarize"], ["explain", "Explain"]] : [["folder", "What is in here?"]];
+    const pageWhat = app2.fileMode ? "this file" : "this folder";
     let what = pageWhat;
     box.innerHTML = `
     <div class="fe-ask-top">
@@ -32296,18 +33089,18 @@ ${body}
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-save" title="Save the whole chat to Notes" disabled>${UI_ICON.notes}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-large" title="Open the chat large" aria-pressed="false">${UI_ICON.expand}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat">${UI_ICON.add}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Earlier chats about ${app.fileMode ? what : "this folder and what is in it"}" aria-expanded="false">${UI_ICON.clock}<span class="badge fe-ask-n" data-size="sm" data-tone="solid" id="fe-ask-hist-n"></span></button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Earlier chats about ${app2.fileMode ? what : "this folder and what is in it"}" aria-expanded="false">${UI_ICON.clock}<span class="badge fe-ask-n" data-size="sm" data-tone="solid" id="fe-ask-hist-n"></span></button>
       <div class="fe-ask-hist" id="fe-ask-hist" hidden></div>
     </div>
     <div class="fe-ask-status" id="fe-ask-status" hidden><span class="dot"></span><span id="fe-ask-state">Not checked yet</span><button type="button" class="btn" data-icon data-size="xs" id="fe-ask-recheck" title="Check again" aria-label="Check the model again">${UI_ICON.reset}</button></div>
-    <p class="fe-ask-cloud" id="fe-ask-cloud" hidden>${UI_ICON.info}<span>Sends ${app.fileMode ? "the text" : "the listing"}<span class="fe-ask-cloud-and" hidden> and attached files</span> to <span class="fe-ask-cloud-to">Google</span></span></p>
+    <p class="fe-ask-cloud" id="fe-ask-cloud" hidden>${UI_ICON.info}<span>Sends ${app2.fileMode ? "the text" : "the listing"}<span class="fe-ask-cloud-and" hidden> and attached files</span> to <span class="fe-ask-cloud-to">Google</span></span></p>
     <div id="fe-ask-thread"></div>
     <div class="fe-ask-empty" id="fe-ask-empty"><p>Ask anything about ${what}.</p><div class="fe-ask-quick">${quick.map(([k, l]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}">${l}</button>`).join("")}</div></div>
     <div class="fe-ask-form">
       <div class="fe-ask-box">
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
         <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="Enter asks \xB7 @gemini asks that model"></textarea>
-        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span></span>
+        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app2.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span></span>
           <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (Enter)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
       </div>
@@ -32345,7 +33138,7 @@ ${body}
     let chatId = "";
     let turns = [];
     let attached = [];
-    const model = () => pick2.value || app.settings.aiModel || "";
+    const model = () => pick2.value || app2.settings.aiModel || "";
     const isCloud = () => isRemote(model());
     let defaultName = "";
     const modelName = () => bareModel(model()) || defaultName || "default";
@@ -32382,7 +33175,7 @@ ${body}
       chipDot.title = a.kind === "ready" && !a.cold ? "Ready" : runnable ? "Starts on the first question" : state.textContent;
       localReady = runnable;
       const saved = askModelPref.get();
-      const def = app.settings.aiModel || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
+      const def = app2.settings.aiModel || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
       const opts = [
         { value: "", label: def ? `${def} (default)` : "Default model", .../^gemini/i.test(def) ? { hint: "remote" } : {} },
         ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
@@ -32401,11 +33194,11 @@ ${body}
     async function context() {
       if (about) return { ctx: about.image ? "" : await fetchFileText(about.href), name: about.name };
       const viewed = new URLSearchParams(location.hash.slice(1)).get("view");
-      if (viewed) return { ctx: await fetchFileText(fileHref(app.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
-      if (app.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app.fileName };
-      const url = fileHref(app.folderPath.replace(/\/?$/, "/"));
+      if (viewed) return { ctx: await fetchFileText(fileHref(app2.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
+      if (app2.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app2.fileName };
+      const url = fileHref(app2.folderPath.replace(/\/?$/, "/"));
       const rows2 = (await listDir(url)).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
-      return { ctx: `Folder ${app.folderPath}
+      return { ctx: `Folder ${app2.folderPath}
 ${rows2.join("\n")}`, name: subject };
     }
     const answers = /* @__PURE__ */ new WeakMap();
@@ -32429,8 +33222,8 @@ ${rows2.join("\n")}`, name: subject };
       const out = turn.querySelector(".fe-ask-a");
       const { thinking, answer: answer2, open } = splitThinking(text);
       answers.set(turn, answer2);
-      const words2 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
-      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words2} word${words2 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
+      const words4 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
+      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words4} word${words4 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
       const was = out.querySelector(".fe-ask-think")?.open;
       let sc = thread;
       while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
@@ -32449,7 +33242,7 @@ ${rows2.join("\n")}`, name: subject };
       else out.innerHTML = card5;
       turn.querySelector(".fe-ask-meta").textContent = "";
     };
-    const listed2 = () => app.fileMode ? chatsFor(key).map((chat) => ({ subject: key, chat })) : chatsUnder(key);
+    const listed2 = () => app2.fileMode ? chatsFor(key).map((chat) => ({ subject: key, chat })) : chatsUnder(key);
     const below = (subject2) => subject2 === key ? "" : subject2.slice(key.length).replace(/^\//, "");
     const syncHistN = () => {
       const n = listed2().length;
@@ -32514,16 +33307,16 @@ ${rows2.join("\n")}`, name: subject };
     async function ask(intent, question, o = {}) {
       if (go2.disabled && !o.model) return;
       cancel?.();
-      const shown2 = o.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
+      const shown3 = o.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
       const files = about?.image && !attached.includes(key) ? [key, ...attached] : attached.slice();
       const useModel = o.model ?? model();
-      const turn = turnEl(shown2, attached, o.via);
+      const turn = turnEl(shown3, attached, o.via);
       asks.set(turn, { intent, question, ...o });
       turn.scrollIntoView({ block: "end" });
       const started = Date.now();
       if (!chatId) chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const base3 = {
-        q: shown2,
+        q: shown3,
         model: bareModel(useModel) || modelName(),
         at: started,
         ...intent === "qa" ? {} : { intent },
@@ -32715,10 +33508,10 @@ ${rows2.join("\n")}`, name: subject };
       hoverBlock = hoverTurn = null;
       blkBar.hidden = true;
     });
-    const fromName = () => app.fileMode ? app.fileName : subject;
+    const fromName = () => app2.fileMode ? app2.fileName : subject;
     const copyText = (text, btn) => {
       void copyWithCheck(btn, text).then((ok) => {
-        if (!ok) app.toast("Copy failed");
+        if (!ok) app2.toast("Copy failed");
       });
     };
     let quoteLayer = null;
@@ -32727,7 +33520,7 @@ ${rows2.join("\n")}`, name: subject };
       const md2 = quoteMarkdown(text, fromName());
       const targets = quoteTargets(
         { subject: key, chatId, title: turns[0]?.q ?? "New chat" },
-        app.strip.shown().map((t) => t.path),
+        app2.strip.shown().map((t) => t.path),
         allChats().slice(0, 30),
         chatsFor
       );
@@ -32747,7 +33540,7 @@ ${rows2.join("\n")}`, name: subject };
           return;
         }
         sendQuote({ subject: t.subject, chatId: t.chatId, text: md2, at: Date.now() });
-        app.strip.go(t.subject, "#ask=" + encodeURIComponent(t.chatId));
+        app2.strip.go(t.subject, "#ask=" + encodeURIComponent(t.chatId));
       });
       const r = (anchor ?? hoverBlock ?? thread).getBoundingClientRect();
       quoteLayer = openLayer(menu, anchor ? { kind: "popover", anchor, align: "end", role: "menu", label: "Quote into" } : { kind: "popover", place: "point", point: { x: r.left + 12, y: r.top + 12 }, origin: thread, role: "menu", label: "Quote into" });
@@ -32774,9 +33567,9 @@ ${rows2.join("\n")}`, name: subject };
     const chatSubject = () => key;
     const turnOf = (turn) => turnData.get(turn);
     const saveToNotes = (md2, title) => {
-      const root2 = app.settings.notesRoot;
+      const root2 = app2.settings.notesRoot;
       if (!root2) {
-        app.toast("Choose a Notes folder in Settings first");
+        app2.toast("Choose a Notes folder in Settings first");
         return;
       }
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
@@ -32786,11 +33579,11 @@ ${rows2.join("\n")}`, name: subject };
         const rel = `${base3}${n > 1 ? `-${n}` : ""}.md`;
         return notes.create(root2, rel, md2).then(() => rel, (e) => e?.code === "notes_exists" && n < 20 ? tryAt(n + 1) : Promise.reject(e));
       };
-      tryAt(1).then((rel) => app.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app.strip.go(fileHref(`${root2.replace(/\/$/, "")}/${rel}`)) })).catch((e) => app.toast(errorText(e, "Saving to Notes")));
+      tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(fileHref(`${root2.replace(/\/$/, "")}/${rel}`)) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
     copyAllBtn.addEventListener("click", () => {
       if (turns.length) void copyWithCheck(copyAllBtn, chatMarkdown(chatSubject(), turns)).then((ok) => {
-        if (!ok) app.toast("Copy failed");
+        if (!ok) app2.toast("Copy failed");
       });
     });
     saveBtn.addEventListener("click", () => {
@@ -32841,15 +33634,15 @@ ${rows2.join("\n")}`, name: subject };
       const menu = document.createElement("div");
       menu.className = "fe-ctx fe-ask-qmenu";
       menu.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
-      let layer = null;
+      let layer2 = null;
       menu.addEventListener("click", (e) => {
         const row2 = e.target.closest(".fe-ctx-item");
         if (!row2) return;
-        if (!keepOpen) layer?.close("pick");
+        if (!keepOpen) layer2?.close("pick");
         onPick(Number(row2.dataset.i));
         if (keepOpen) row2.classList.toggle("on");
       });
-      layer = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", label: head });
+      layer2 = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", label: head });
       return menu;
     };
     const askOther = (turn, anchor) => {
@@ -32906,16 +33699,16 @@ ${rows2.join("\n")}`, name: subject };
     });
     el("fe-ask-attach").addEventListener("click", async (e) => {
       const anchor = e.currentTarget;
-      const dir = app.folderPath.replace(/\/?$/, "/");
+      const dir = app2.folderPath.replace(/\/?$/, "/");
       let entries = [];
       try {
-        entries = (await listDir(fileHref(dir))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir + x2.name !== app.rawPath);
+        entries = (await listDir(fileHref(dir))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir + x2.name !== app2.rawPath);
       } catch {
-        app.toast("Could not list this folder");
+        app2.toast("Could not list this folder");
         return;
       }
       if (!entries.length) {
-        app.toast("No other files in this folder");
+        app2.toast("No other files in this folder");
         return;
       }
       const menu = menuOf(anchor, "Attach from this folder", entries.slice(0, 60).map((x2) => ({ label: x2.name, icon: isImageName(x2.name) ? UI_ICON.image : UI_ICON.file })), (i3) => {
@@ -32973,7 +33766,7 @@ ${rows2.join("\n")}`, name: subject };
       if (row2 && t.closest(".fe-ask-h-open")) {
         if (at !== key) {
           showHist(false);
-          app.strip.go(at, "#ask=" + encodeURIComponent(row2.dataset.chat));
+          app2.strip.go(at, "#ask=" + encodeURIComponent(row2.dataset.chat));
           return;
         }
         const c = chatsFor(key).find((x2) => x2.id === row2.dataset.chat);
@@ -33038,7 +33831,7 @@ ${rows2.join("\n")}`, name: subject };
     const reopen = (id) => {
       const c = chatsFor(key).find((x2) => x2.id === id);
       if (!c) return;
-      app.showLens?.("ask");
+      app2.showLens?.("ask");
       openChat(c);
     };
     const setSubject = (e) => {
@@ -33048,7 +33841,7 @@ ${rows2.join("\n")}`, name: subject };
       subject = e ? e.name : pageSubject;
       what = e ? `this ${about.image ? "image" : "file"}` : pageWhat;
       box.querySelector(".fe-ask-ctx").title = key;
-      box.querySelector(".fe-ask-ctx").innerHTML = `${e || app.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
+      box.querySelector(".fe-ask-ctx").innerHTML = `${e || app2.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
       const chips = about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
       box.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${what}.`;
       box.querySelector(".fe-ask-quick").innerHTML = chips.map(([k, l, ask2]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}"${ask2 ? ` data-q="${esc(ask2)}"` : ""}>${l}</button>`).join("");
@@ -33062,7 +33855,7 @@ ${rows2.join("\n")}`, name: subject };
       syncHistN();
       syncUsable();
     };
-    app.askAbout = (e) => {
+    app2.askAbout = (e) => {
       setSubject(e);
       runCommand("lens-ask");
     };
@@ -33074,7 +33867,7 @@ ${rows2.join("\n")}`, name: subject };
       icon: UI_ICON.ai,
       run: () => {
         if (subject2 === key) reopen(chat.id);
-        else app.strip.go(subject2, "#ask=" + encodeURIComponent(chat.id));
+        else app2.strip.go(subject2, "#ask=" + encodeURIComponent(chat.id));
       }
     })));
     const askHash = /^#ask=(.+)$/.exec(location.hash);
@@ -33082,7 +33875,7 @@ ${rows2.join("\n")}`, name: subject };
     if (askHash || landed) setTimeout(() => {
       if (askHash) reopen(decodeURIComponent(askHash[1]));
       if (!landed) return;
-      app.showLens?.("ask");
+      app2.showLens?.("ask");
       q.value = landed.text + q.value;
       grow();
       q.focus();
@@ -33164,7 +33957,7 @@ ${rows2.join("\n")}`, name: subject };
       settings.openWith = rows2.map((r) => ({ ...r }));
       saveSettings(settings);
     };
-    function rowHtml(c, i3) {
+    function rowHtml2(c, i3) {
       return `<div class="fe-ow-row" data-idx="${i3}">
       <button type="button" class="fe-ow-color" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
       <input type="text" class="tb fe-ow-name" data-size="lg" value="${esc(c.name)}" placeholder="Name" spellcheck="false" title="Shown in the Open with menu" aria-label="Name">
@@ -33207,7 +34000,7 @@ ${rows2.join("\n")}`, name: subject };
       }), 350));
     }
     function render2() {
-      list3.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
+      list3.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml2).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
       rows2.forEach((_, i3) => check(i3));
     }
     const rowAt = (e) => {
@@ -33304,11 +34097,11 @@ ${rows2.join("\n")}`, name: subject };
   }
 
   // src/settings-lenses.ts
-  function initLensSettings(app, settings, toast) {
+  function initLensSettings(app2, settings, toast) {
     const list3 = el("fe-st-lenses");
     const apply2 = () => {
       saveSettings(settings);
-      app.arrangeLenses?.(settings);
+      app2.arrangeLenses?.(settings);
     };
     function render2() {
       list3.innerHTML = lensOrder(settings).map((l) => {
@@ -33382,14 +34175,14 @@ ${rows2.join("\n")}`, name: subject };
   var VIEW_NAME = Object.fromEntries(VIEW_ICONS.map((v) => [v.id, v.label]));
   var shapePref = textPref("bfb-fv-shape", "list");
   var treePref = textPref("bfb-fv-tree", "on");
-  function initFolderViewSettings(app, toast) {
+  function initFolderViewSettings(app2, toast) {
     const list3 = el("fe-st-fv-list");
     const shape = el("fe-st-fv-shape");
     const tree = el("fe-st-fv-tree");
     const home = homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home && (p === home || p.startsWith(home + "/")) ? "~" + p.slice(home.length) : p;
-    function rowHtml(path, view, depth, tail, inTree) {
-      const here = !app.fileMode && folderKey(app.folderPath) === path;
+    function rowHtml2(path, view, depth, tail, inTree) {
+      const here = !app2.fileMode && folderKey(app2.folderPath) === path;
       const label = inTree && depth ? tail : short(path);
       return `<div class="fe-fv-row${here ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth : 0}">
       <a class="fe-fv-path" href="${esc(fileHref(path === "/" ? "/" : path + "/"))}" title="${esc(short(path))}">${UI_ICON.folderOpen}<span>${esc(label)}</span>${here ? "<em>this folder</em>" : ""}</a>
@@ -33412,10 +34205,10 @@ ${rows2.join("\n")}`, name: subject };
       if (shape.value === "view") {
         list3.innerHTML = VIEW_ICONS.map((v) => {
           const rows2 = laid.filter((r) => viewOf(r.path) === v.id);
-          return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
+          return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml2(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
         }).join("");
       } else {
-        list3.innerHTML = laid.map((r) => rowHtml(r.path, viewOf(r.path), r.depth, r.tail, inTree)).join("");
+        list3.innerHTML = laid.map((r) => rowHtml2(r.path, viewOf(r.path), r.depth, r.tail, inTree)).join("");
       }
       upgradeControls(list3);
       list3.querySelectorAll(".fe-fv-row").forEach((row2) => {
@@ -33428,7 +34221,7 @@ ${rows2.join("\n")}`, name: subject };
       if (!dd || !row2) return;
       const v = dd.value;
       keepFolderView(row2.dataset.path, { view: v });
-      if (row2.classList.contains("here")) app.setView(v);
+      if (row2.classList.contains("here")) app2.setView(v);
       toast(`${short(row2.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
       if (shape.value === "view") render2();
     });
@@ -33440,11 +34233,11 @@ ${rows2.join("\n")}`, name: subject };
       const kept = allFolderViews()[path];
       const here = row2.classList.contains("here");
       dropFolderView(path);
-      if (here) app.syncKept?.();
+      if (here) app2.syncKept?.();
       render2();
       toast(`${short(path)} follows the default view`, 8e3, { label: "Undo", run: () => {
         keepFolderView(path, kept);
-        if (here) app.syncKept?.();
+        if (here) app2.syncKept?.();
         render2();
       } });
     });
@@ -33461,7 +34254,7 @@ ${rows2.join("\n")}`, name: subject };
 
   // src/settings-search.ts
   var HL = "bfb-settings-hit";
-  var words = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+  var words3 = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
   function said(node) {
     const parts2 = [node.textContent ?? ""];
     node.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => {
@@ -33515,7 +34308,7 @@ ${rows2.join("\n")}`, name: subject };
       input.setAttribute("data-own-esc", "");
     }
     function run() {
-      const ws = words(input.value);
+      const ws = words3(input.value);
       if (!ws.length) {
         stop();
         return;
@@ -33534,18 +34327,18 @@ ${rows2.join("\n")}`, name: subject };
           const titleSays = title.toLowerCase();
           const units = [...group2.querySelectorAll(".fe-set-card > *")];
           const whole = hasAll(tabSays + " " + titleSays, ws);
-          let shown2 = 0;
+          let shown3 = 0;
           for (const u of units) {
             const ok = whole || hasAll(said(u) + " " + titleSays + " " + tabSays, ws);
             u.classList.toggle("fe-sr-miss", !ok);
             if (ok) {
-              shown2++;
+              shown3++;
               marked.push(u);
               if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title), el: u });
             }
           }
-          group2.classList.toggle("fe-sr-miss", !shown2);
-          if (shown2) marked.push(group2.querySelector(".fe-set-h"));
+          group2.classList.toggle("fe-sr-miss", !shown3);
+          if (shown3) marked.push(group2.querySelector(".fe-set-h"));
         });
         tab.classList.toggle("fe-sr-none", !hits.length);
         if (!hits.length) return;
@@ -33681,7 +34474,7 @@ ${rows2.join("\n")}`, name: subject };
     return changed;
   }
   function mountTagColours(host, o) {
-    const draw = async () => {
+    const draw2 = async () => {
       const root2 = o.root();
       let list3 = [];
       if (root2) {
@@ -33715,7 +34508,7 @@ ${rows2.join("\n")}`, name: subject };
         setTagColour(tag, pick2.dataset.c || null);
         pop.close("api");
         o.refresh();
-        void draw();
+        void draw2();
       });
     });
     host.addEventListener("change", (e) => {
@@ -33741,12 +34534,12 @@ ${rows2.join("\n")}`, name: subject };
     const rename = async (tag, typed) => {
       const name2 = cleanTag(typed);
       if (!name2 || name2 === tag) {
-        await draw();
+        await draw2();
         return;
       }
       const taken = await inUse(name2);
       if (taken && !await askYesNo(`"${name2}" is already a tag on ${taken} ${taken === 1 ? "item" : "items"}. Merge "${tag}" into it? This cannot be undone.`, "Merge tags")) {
-        await draw();
+        await draw2();
         return;
       }
       try {
@@ -33758,7 +34551,7 @@ ${rows2.join("\n")}`, name: subject };
       } catch (err) {
         o.toast(errorText(err, "Renaming the tag"));
       }
-      await draw();
+      await draw2();
     };
     const inUse = async (name2) => {
       let list3 = [];
@@ -33771,7 +34564,7 @@ ${rows2.join("\n")}`, name: subject };
       return tagRows(list3.map((n) => n.tags ?? []), getSaved(), []).find((r) => r.tag === name2)?.count ?? 0;
     };
     return () => {
-      void draw();
+      void draw2();
     };
   }
 
@@ -33828,14 +34621,14 @@ ${rows2.join("\n")}`, name: subject };
     { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "#4a9eff" },
     { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "#d97757" }
   ];
-  function initSettingsUi(app) {
-    const { fe, settings, toast } = app;
+  function initSettingsUi(app2) {
+    const { fe, settings, toast } = app2;
     const v = (id) => el(id);
     upgradeControls(el("fe-settings-modal"));
     const refreshWeb = initWebSettings(toast);
     const refreshOpenWith = initOpenWithSettings(settings, toast);
-    const refreshLenses = initLensSettings(app, settings, toast);
-    const refreshFolderViews = initFolderViewSettings(app, toast);
+    const refreshLenses = initLensSettings(app2, settings, toast);
+    const refreshFolderViews = initFolderViewSettings(app2, toast);
     const resetKeys = initKeySettings(toast);
     const badRegex = (p) => {
       try {
@@ -33848,14 +34641,14 @@ ${rows2.join("\n")}`, name: subject };
     const hits = (p) => {
       try {
         const r = new RegExp(p, "i");
-        return app.entryNames.filter((n) => r.test(n)).length;
+        return app2.entryNames.filter((n) => r.test(n)).length;
       } catch {
         return 0;
       }
     };
     function renderRulesList() {
       const list3 = el("fe-st-rules-list");
-      list3.innerHTML = app.iconRules.length ? app.iconRules.map((rule, i3) => {
+      list3.innerHTML = app2.iconRules.length ? app2.iconRules.map((rule, i3) => {
         const bad = badRegex(rule.pattern);
         return `<div class="fe-rule${rule.enabled ? "" : " off"}" data-idx="${i3}">
         ${switchHtml({ title: rule.enabled ? "On" : "Off", label: "Use this rule", checked: rule.enabled, small: true, cls: "fe-st-rule-en" })}
@@ -33866,7 +34659,7 @@ ${rows2.join("\n")}`, name: subject };
         <button type="button" class="btn fe-ibtn fe-st-rule-del" data-icon data-size="sm" data-tone="danger" title="Delete rule" aria-label="Delete rule">${UI_ICON.trash}</button>
       </div>`;
       }).join("") : emptyHtml("empty", "No rules yet", { inline: true, hint: "Add one, or pick a suggestion" });
-      const have = new Set(app.iconRules.map((r) => r.pattern));
+      const have = new Set(app2.iconRules.map((r) => r.pattern));
       const left = RULE_SUGGESTIONS.filter((s) => !have.has(s.pattern));
       el("fe-st-rule-sugg").innerHTML = left.length ? `<span class="fe-rule-sugg-l">Add</span>` + left.map((s) => `<button type="button" class="chip fe-rule-add" data-add data-name="${esc(s.name)}" title="${esc(s.pattern)}">${icoCustom(s.label, s.color, s.glyph)}${esc(s.name)}</button>`).join("") : "";
       tryName();
@@ -33880,24 +34673,24 @@ ${rows2.join("\n")}`, name: subject };
         return;
       }
       const isDir = raw.endsWith("/"), name2 = isDir ? raw.replace(/\/+$/, "") : raw;
-      const won = ruleFor(name2, isDir, app.iconRules);
+      const won = ruleFor(name2, isDir, app2.iconRules);
       if (won < 0) {
         out.innerHTML = `${getIcon({ name: name2, isDir }, null)}<span>No rule matches, so the usual icon</span>`;
         return;
       }
-      const r = app.iconRules[won];
+      const r = app2.iconRules[won];
       el("fe-st-rules-list").querySelector(`.fe-rule[data-idx="${won}"]`)?.classList.add("win");
       out.innerHTML = `${icoCustom(r.label, r.color, r.glyph)}<span><b>${esc(r.name || r.pattern)}</b> wins</span>`;
     }
     el("fe-st-rule-try").addEventListener("input", tryName);
     const saveRules = () => {
-      saveIconRules(app.iconRules);
-      app.applyAll();
+      saveIconRules(app2.iconRules);
+      app2.applyAll();
     };
     const rulesUndo = () => {
-      const before = app.iconRules.map((r) => ({ ...r }));
+      const before = app2.iconRules.map((r) => ({ ...r }));
       return { label: "Undo", run: () => {
-        app.iconRules = before;
+        app2.iconRules = before;
         saveRules();
         renderRulesList();
       } };
@@ -33907,14 +34700,14 @@ ${rows2.join("\n")}`, name: subject };
       const row2 = e.target.closest(".fe-rule");
       if (!row2) return null;
       const idx = parseInt(row2.dataset.idx);
-      return isNaN(idx) || idx >= app.iconRules.length ? null : [row2, idx];
+      return isNaN(idx) || idx >= app2.iconRules.length ? null : [row2, idx];
     };
     rulesList.addEventListener("change", (e) => {
       const hit = ruleAt(e);
       if (!hit) return;
       const t = e.target;
       if (t.classList.contains("fe-st-rule-en")) {
-        app.iconRules[hit[1]].enabled = t.checked;
+        app2.iconRules[hit[1]].enabled = t.checked;
         hit[0].classList.toggle("off", !t.checked);
         saveRules();
         tryName();
@@ -33925,13 +34718,13 @@ ${rows2.join("\n")}`, name: subject };
       if (!hit) return;
       const t = e.target;
       if (t.classList.contains("fe-st-rule-name")) {
-        app.iconRules[hit[1]].name = t.value.trim() || void 0;
-        saveIconRules(app.iconRules);
+        app2.iconRules[hit[1]].name = t.value.trim() || void 0;
+        saveIconRules(app2.iconRules);
         tryName();
         return;
       }
       if (!t.classList.contains("fe-st-rule-pattern")) return;
-      app.iconRules[hit[1]].pattern = t.value;
+      app2.iconRules[hit[1]].pattern = t.value;
       const bad = badRegex(t.value);
       if (bad) t.setAttribute("aria-invalid", "true");
       else t.removeAttribute("aria-invalid");
@@ -33946,7 +34739,7 @@ ${rows2.join("\n")}`, name: subject };
       const t = e.target;
       if (t.closest(".fe-st-rule-del")) {
         const undo2 = rulesUndo();
-        app.iconRules.splice(hit[1], 1);
+        app2.iconRules.splice(hit[1], 1);
         saveRules();
         renderRulesList();
         toast("Rule deleted", 8e3, undo2);
@@ -33956,19 +34749,19 @@ ${rows2.join("\n")}`, name: subject };
       const b = e.target.closest(".fe-rule-add");
       const s = b && RULE_SUGGESTIONS.find((x2) => x2.name === b.dataset.name);
       if (!s) return;
-      app.iconRules.push({ id: "r" + Date.now(), name: s.name, pattern: s.pattern, label: s.label, color: s.color, glyph: s.glyph, enabled: true });
+      app2.iconRules.push({ id: "r" + Date.now(), name: s.name, pattern: s.pattern, label: s.label, color: s.color, glyph: s.glyph, enabled: true });
       saveRules();
       renderRulesList();
     });
     el("fe-st-add-rule").addEventListener("click", () => {
-      app.iconRules.push({ id: "r" + Date.now(), pattern: "", label: "NEW", color: "#4a9eff", enabled: true });
-      saveIconRules(app.iconRules);
+      app2.iconRules.push({ id: "r" + Date.now(), pattern: "", label: "NEW", color: "#4a9eff", enabled: true });
+      saveIconRules(app2.iconRules);
       renderRulesList();
       els(".fe-st-rule-pattern", rulesList).pop()?.focus();
     });
     el("fe-st-reset-rules").addEventListener("click", () => {
       const undo2 = rulesUndo();
-      app.iconRules = DEFAULT_ICON_RULES.map((r) => ({ ...r }));
+      app2.iconRules = DEFAULT_ICON_RULES.map((r) => ({ ...r }));
       saveRules();
       renderRulesList();
       toast("Icon rules reset", 8e3, undo2);
@@ -33976,7 +34769,7 @@ ${rows2.join("\n")}`, name: subject };
     let pop = null;
     const closePop = () => pop?.close("api");
     function openRulePop(idx, anchor) {
-      const rule = app.iconRules[idx];
+      const rule = app2.iconRules[idx];
       const box = document.createElement("div");
       box.className = "fe-rule-pop";
       box.setAttribute("role", "dialog");
@@ -34078,9 +34871,9 @@ ${rows2.join("\n")}`, name: subject };
           aiModel.setOptions(tiers.map((t) => ({ value: t.model, label: t.model, icon: UI_ICON.bot, hint: t.alias })));
           aiModel.value = def;
         }
-        const rowHtml = (icon2, name2, model, remote, badge = "", badgeTip = "") => `<div class="fe-ai-m">${icon2}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
-        const lead = def && defAt < 0 ? rowHtml(UI_ICON.bot, def, "", /^gemini/i.test(def) ? "Google" : "", "default", "The model Ask answers with") : "";
-        models.innerHTML = tiers.length || gemini.length || gpt.length ? lead + tiers.map((t, i3) => rowHtml(UI_ICON.bot, t.alias, t.model, "", i3 === defAt ? "default" : "", "The model Ask answers with")).join("") + gemini.map((g) => rowHtml(UI_ICON.ai, g.name.replace(/^gemini-/, "Gemini "), g.name, "Google", g.default ? "Gemini default" : "", "Used when you ask Gemini without naming a model")).join("") + gpt.map((g) => rowHtml(UI_ICON.ai, g.label, g.name, "OpenAI", g.default ? "Codex default" : "", "Used when you ask GPT without naming a model; answers through your Codex sign-in")).join("") + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>` : '<p class="fe-set-note">No model list from lm.</p>';
+        const rowHtml2 = (icon2, name2, model, remote, badge = "", badgeTip = "") => `<div class="fe-ai-m">${icon2}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
+        const lead = def && defAt < 0 ? rowHtml2(UI_ICON.bot, def, "", /^gemini/i.test(def) ? "Google" : "", "default", "The model Ask answers with") : "";
+        models.innerHTML = tiers.length || gemini.length || gpt.length ? lead + tiers.map((t, i3) => rowHtml2(UI_ICON.bot, t.alias, t.model, "", i3 === defAt ? "default" : "", "The model Ask answers with")).join("") + gemini.map((g) => rowHtml2(UI_ICON.ai, g.name.replace(/^gemini-/, "Gemini "), g.name, "Google", g.default ? "Gemini default" : "", "Used when you ask Gemini without naming a model")).join("") + gpt.map((g) => rowHtml2(UI_ICON.ai, g.label, g.name, "OpenAI", g.default ? "Codex default" : "", "Used when you ask GPT without naming a model; answers through your Codex sign-in")).join("") + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>` : '<p class="fe-set-note">No model list from lm.</p>';
       });
     }
     el("fe-st-ai-refresh").addEventListener("click", refreshAi);
@@ -34100,12 +34893,12 @@ ${rows2.join("\n")}`, name: subject };
     function updateTermHint() {
       const term = settings.terminalApp || "ghostty";
       const cmd = term === "custom" ? settings.terminalCmd || "" : TERMINAL_CMDS[term] || "";
-      el("fe-st-term-hint").textContent = cmd ? cmd.replace(/\$\{p\}/g, app.folderPath) : "";
+      el("fe-st-term-hint").textContent = cmd ? cmd.replace(/\$\{p\}/g, app2.folderPath) : "";
     }
     const refreshPhone = initPhoneSettings(toast);
     const refreshTagColours = mountTagColours(el("fe-st-tags"), { root: () => (settings.notesRoot || "").replace(/\/$/, ""), toast, refresh: () => {
-      app.refreshSaved();
-      app.refreshNotes();
+      app2.refreshSaved();
+      app2.refreshNotes();
     } });
     const settingsDlg = mountDialog("fe-settings-modal", { onClose: () => {
       closePop();
@@ -34184,6 +34977,7 @@ ${rows2.join("\n")}`, name: subject };
       const excluded = Array.isArray(settings.excludedFileExtensions) ? settings.excludedFileExtensions : DEFAULT_SETTINGS.excludedFileExtensions ?? [];
       v("fe-st-excluded-exts").value = excluded.map((x2) => "." + x2).join(", ");
       el("fe-st-notes-root").value = settings.notesRoot || "";
+      el("fe-st-feedback").value = settings.feedbackFile || "";
       renderEditList();
       updateTermHint();
       renderRulesList();
@@ -34213,8 +35007,8 @@ ${rows2.join("\n")}`, name: subject };
       settingsDlg.close();
       helpDlg.open("keys");
     });
-    app.openHelp = (tab) => helpDlg.open(tab);
-    app.openSettings = openSettings;
+    app2.openHelp = (tab) => helpDlg.open(tab);
+    app2.openSettings = openSettings;
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => setThemeMode(fe, r.value)));
     els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => {
       fe.dataset.palette = r.value;
@@ -34253,17 +35047,26 @@ ${rows2.join("\n")}`, name: subject };
       saveSettings(settings);
       setTooltips(this.checked);
     });
+    el("fe-st-feedback").addEventListener("change", function() {
+      const typed = this.value.trim().replace(/^\/+/, "");
+      const bad = typed.split("/").includes("..");
+      const name2 = !typed || bad ? "" : /\.md$/i.test(typed) ? typed : `${typed}.md`;
+      if (bad) toast("That is outside the notes folder");
+      this.value = name2;
+      settings.feedbackFile = name2 || void 0;
+      saveSettings(settings);
+    });
     v("fe-st-defview").addEventListener("change", () => {
       viewPref.set(v("fe-st-defview").value);
-      if (!app.keptHere?.()) app.setView(v("fe-st-defview").value);
+      if (!app2.keptHere?.()) app2.setView(v("fe-st-defview").value);
     });
     const applyOrder = () => {
       const sort = { col: v("fe-st-sort").value || null, dir: v("fe-st-sort-dir").value };
       const group2 = v("fe-st-group").value;
-      if (app.keptHere?.()) {
+      if (app2.keptHere?.()) {
         saveSortConfig(sort);
         saveGroupMode(group2);
-      } else app.setOrder(sort, group2);
+      } else app2.setOrder(sort, group2);
     };
     el("fe-st-sort-dir").addEventListener("change", () => {
       if (!v("fe-st-sort").value) v("fe-st-sort").value = "name";
@@ -34287,7 +35090,7 @@ ${rows2.join("\n")}`, name: subject };
     v("fe-st-datefmt").addEventListener("change", () => {
       settings.dateFormat = v("fe-st-datefmt").value;
       saveSettings(settings);
-      app.applyAll();
+      app2.applyAll();
     });
     v("fe-st-click").addEventListener("change", () => {
       settings.clickOpens = v("fe-st-click").value;
@@ -34399,11 +35202,11 @@ ${rows2.join("\n")}`, name: subject };
       v("fe-st-excluded-exts").value = settings.excludedFileExtensions.map((x2) => "." + x2).join(", ");
       saveSettings(settings);
     });
-    el("fe-st-notes-pick").addEventListener("click", () => app.pickNotesFolder());
+    el("fe-st-notes-pick").addEventListener("click", () => app2.pickNotesFolder());
     el("fe-st-notes-root").addEventListener("change", function() {
       settings.notesRoot = this.value.trim() || void 0;
       saveSettings(settings);
-      app.refreshNotes();
+      app2.refreshNotes();
     });
     const editList = el("fe-st-edit-list");
     const myHome = () => homeDir(decodeURIComponent(location.pathname));
@@ -34764,7 +35567,7 @@ ${rows2.join("\n")}`, name: subject };
     if (fe) {
       const directionsHere = () => {
         const md2 = document.querySelector("#fe-page .fe-md");
-        if (md2 && !md2.dataset.docview) decorateFileView(md2, decodeURIComponent(location.pathname), (m) => toast(m));
+        if (md2 && !md2.dataset.docview) decorateFileView(md2, decodeURIComponent(location.pathname), toast);
       };
       directionsHere();
       new MutationObserver(() => {
@@ -34859,9 +35662,9 @@ ${rows2.join("\n")}`, name: subject };
     const q = f.q.trim().toLowerCase();
     return rows2.filter((r) => r.exists !== false && r.open + r.done > 0).filter((r) => (!q || r.doc.toLowerCase().includes(q)) && (!f.me || forMe(r)) && (!f.due || !!r.due?.length) && (!f.tag || (r.tags ?? []).includes(f.tag)) && (!f.here || !f.folder || isWithin(r.doc, f.folder))).sort((a, b) => (b.open > 0 ? 1 : 0) - (a.open > 0 ? 1 : 0) || a.name.localeCompare(b.name));
   }
-  function initDocsLens(box, home, folder, go2) {
+  function initDocsLens(box, home, folder2, go2) {
     let loaded = false, all = [];
-    const f = { q: "", me: false, due: false, tag: "", here: true, folder };
+    const f = { q: "", me: false, due: false, tag: "", here: true, folder: folder2 };
     box.innerHTML = `<div class="fe-docs-top" hidden>
       <input id="fe-docs-q" class="tb" data-size="lg" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
       <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
@@ -34976,7 +35779,7 @@ ${rows2.join("\n")}`, name: subject };
 
   // src/waiting.ts
   var FADE_DAYS = 7;
-  var DAY = 864e5;
+  var DAY2 = 864e5;
   var isUnclaimedCapture = (n) => !!n.source && !(n.tags ?? []).length && !n.pinned && !n.agent;
   var noteTitle2 = (n) => n.title || n.rel.replace(/\.md$/, "");
   var forMe2 = (r) => (r.mentions ?? []).some((m) => m === "user" || m === "owner");
@@ -34986,7 +35789,7 @@ ${rows2.join("\n")}`, name: subject };
     const add = (kind, key, title, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
-      items.push({ kind, key, title, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY });
+      items.push({ kind, key, title, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY2 });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
@@ -35021,7 +35824,7 @@ ${rows2.join("\n")}`, name: subject };
     const n = (v) => v.toLocaleString("en-US");
     const plural4 = (v, one, many = one + "s") => `${n(v)} ${v === 1 ? one : many}`;
     const asked = lastSevenDays(o.chats.flatMap((c) => c.chat.turns.map((t) => t.at)), now2);
-    const opened2 = lastSevenDays(o.recents.map((r) => r.ts), now2);
+    const opened3 = lastSevenDays(o.recents.map((r) => r.ts), now2);
     const tags = new Set(o.saved.flatMap((s) => s.tags ?? []));
     const week = now2 - 7 * 864e5;
     const changed = o.notes.filter((x2) => (x2.mtime < 1e12 ? x2.mtime * 1e3 : x2.mtime) >= week).length;
@@ -35030,7 +35833,7 @@ ${rows2.join("\n")}`, name: subject };
       { id: "waiting", label: "waiting on you", value: n(o.waiting), sub: o.waiting ? "pages to answer" : "nothing to answer", hot: o.waiting > 0 },
       { id: "asks", label: "asks on you", value: n(o.asks), sub: o.asks ? `in ${plural4(o.askRepos, "repo")}` : "no repo needs you", hot: o.asks > 0 },
       { id: "asked", label: "questions", value: n(sum(asked)), sub: "this week", series: asked },
-      { id: "opened", label: "places opened", value: n(opened2[6]), sub: "today", series: opened2 },
+      { id: "opened", label: "places opened", value: n(opened3[6]), sub: "today", series: opened3 },
       { id: "saved", label: "saved", value: n(o.saved.length), sub: tags.size ? plural4(tags.size, "tag") : "no tags yet" },
       { id: "notes", label: "notes", value: n(o.notes.length), sub: `${n(changed)} changed this week` }
     ];
@@ -35088,7 +35891,7 @@ ${rows2.join("\n")}`, name: subject };
   </button>`;
   };
   var none = (text) => `<p class="fe-home-none">${esc(text)}</p>`;
-  var moreBtn = (shown2, all) => shown2 < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : "";
+  var moreBtn = (shown3, all) => shown3 < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : "";
   var group = (id, label, n, body, open) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${open ? " open" : ""}><summary class="sect" data-level="group">${DISCLOSE}${esc(label)}<span class="fe-grp-n">${n}</span></summary><div class="fe-grp-body">${body}</div></details>`;
   function paintSide(d, allShown, folded) {
     const asks = d.repos.filter((r) => r.onYou);
@@ -35110,10 +35913,10 @@ ${rows2.join("\n")}`, name: subject };
     notes: { icon: UI_ICON.notes, tone: "var(--nc-green)", to: "Open Notes in the sidebar" }
   };
   var tile2 = (icon2, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon2}</span>`;
-  var DAY2 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
+  var DAY3 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
     const top = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top * 100))}%"${v ? "" : ' class="nil"'} title="${DAY2(i3)}: ${v}"></i>`).join("")}</span>`;
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top * 100))}%"${v ? "" : ' class="nil"'} title="${DAY3(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
@@ -35124,7 +35927,7 @@ ${rows2.join("\n")}`, name: subject };
     ["keys", UI_ICON.keyboard, "Keyboard map (?)"],
     ["settings", line(LINE_ICON.gear, 16), "Settings (,)"]
   ];
-  var actionBtn = ([act, icon2, title]) => `<button type="button" class="btn" data-icon data-hp-act="${act}" title="${esc(title)}" aria-label="${esc(title)}">${icon2}</button>`;
+  var actionBtn = ([act2, icon2, title]) => `<button type="button" class="btn" data-icon data-hp-act="${act2}" title="${esc(title)}" aria-label="${esc(title)}">${icon2}</button>`;
   var linkCard = (l) => {
     const dir = l.path.endsWith("/");
     const ext2 = l.label.includes(".") ? l.label.split(".").pop().toLowerCase() : "";
@@ -35183,10 +35986,10 @@ ${rows2.join("\n")}`, name: subject };
     </div>
   </div>`;
   }
-  function mountHome(box, go2, layout2, app) {
+  function mountHome(box, go2, layout2, app2) {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
     const folded = new Set(layout2 === "page" ? foldedPref.get() : []);
-    const notesRoot = () => app?.settings.notesRoot?.replace(/\/+$/, "") ?? "";
+    const notesRoot = () => app2?.settings.notesRoot?.replace(/\/+$/, "") ?? "";
     const noteLinks = (list3) => [...list3].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
     const quick = () => {
       const saved = getSaved(), savedPaths = new Set(saved.map((p) => p.path));
@@ -35299,10 +36102,10 @@ ${rows2.join("\n")}`, name: subject };
     }
     const menu = document.createElement("div");
     menu.className = "fe-ctx fe-hp-menu";
-    let layer = null;
+    let layer2 = null;
     function openMenu3(btn) {
       const kind = btn.dataset.kind;
-      const item2 = (act, icon2, text) => `<div class="row fe-ctx-item" data-act="${act}">${icon2}<span>${text}</span></div>`;
+      const item2 = (act2, icon2, text) => `<div class="row fe-ctx-item" data-act="${act2}">${icon2}<span>${text}</span></div>`;
       menu.innerHTML = [
         item2("open", UI_ICON.files, "Open"),
         item2("chrome", UI_ICON.external, "Open in a new Chrome tab"),
@@ -35313,29 +36116,29 @@ ${rows2.join("\n")}`, name: subject };
       ].join("");
       menu.dataset.path = btn.dataset.menu;
       menu.dataset.kind = kind;
-      layer = openLayer(menu, { kind: "popover", anchor: btn, align: "end", role: "menu", group: "menu" });
+      layer2 = openLayer(menu, { kind: "popover", anchor: btn, align: "end", role: "menu", group: "menu" });
     }
     menu.addEventListener("click", (e) => {
-      const act = e.target.closest(".fe-ctx-item")?.dataset.act;
+      const act2 = e.target.closest(".fe-ctx-item")?.dataset.act;
       const path = menu.dataset.path, kind = menu.dataset.kind;
       const anchor = box.querySelector(`[data-menu="${CSS.escape(path)}"]`);
-      layer?.close("pick");
-      if (!act) return;
-      if (act === "open") go2(path);
-      else if (act === "chrome") go(pageHref(fileHref(path)), "chrome-tab");
-      else if (act === "side") showInSidebar(kind === "note" ? "notes" : "saved", path);
-      else if (act === "edit" && anchor) editSaved(path, anchor);
-      else if (act === "props" && anchor) app?.editNoteProps?.(path.slice(notesRoot().length + 1), anchor);
-      else if (act === "unsave") {
-        removeSavedWithUndo(path, app?.toast ?? (() => {
+      layer2?.close("pick");
+      if (!act2) return;
+      if (act2 === "open") go2(path);
+      else if (act2 === "chrome") go(pageHref(fileHref(path)), "chrome-tab");
+      else if (act2 === "side") showInSidebar(kind === "note" ? "notes" : "saved", path);
+      else if (act2 === "edit" && anchor) editSaved(path, anchor);
+      else if (act2 === "props" && anchor) app2?.editNoteProps?.(path.slice(notesRoot().length + 1), anchor);
+      else if (act2 === "unsave") {
+        removeSavedWithUndo(path, app2?.toast ?? (() => {
         }), () => {
-          app?.refreshSaved();
+          app2?.refreshSaved();
           refreshQuick();
         });
       }
     });
     function showInSidebar(lens, path) {
-      app?.showLens?.(lens);
+      app2?.showLens?.(lens);
       requestAnimationFrame(() => {
         const row2 = lens === "notes" ? document.querySelector(`#fe-side .fe-nt-item[data-rel="${CSS.escape(path.slice(notesRoot().length + 1))}"]`) : document.querySelector(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
         row2?.scrollIntoView({ block: "nearest" });
@@ -35363,9 +36166,9 @@ ${rows2.join("\n")}`, name: subject };
         if (label.value.trim()) list3 = renamePlace(list3, path, label.value.trim());
         saveSaved(setTags(list3, path, parseTags(tags.value)));
         l.close("pick");
-        app?.refreshSaved();
+        app2?.refreshSaved();
         refreshQuick();
-        app?.toast("Saved the name and tags");
+        app2?.toast("Saved the name and tags");
       });
     }
     const refreshQuick = () => {
@@ -35393,16 +36196,16 @@ ${rows2.join("\n")}`, name: subject };
         render2();
         return;
       }
-      const act = hit("[data-hp-act]")?.dataset.hpAct;
-      if (act) {
-        if (act === "note") {
-          if (app?.settings.notesRoot) app.newNote();
-          else app?.openSettings("notes");
-        } else if (act === "ask") app?.showLens?.("ask");
-        else if (act === "pick") document.getElementById("fe-open-pick")?.click();
-        else if (act === "palette") runCommand("palette");
-        else if (act === "keys") app?.openHelp("keys");
-        else if (act === "settings") app?.openSettings();
+      const act2 = hit("[data-hp-act]")?.dataset.hpAct;
+      if (act2) {
+        if (act2 === "note") {
+          if (app2?.settings.notesRoot) app2.newNote();
+          else app2?.openSettings("notes");
+        } else if (act2 === "ask") app2?.showLens?.("ask");
+        else if (act2 === "pick") document.getElementById("fe-open-pick")?.click();
+        else if (act2 === "palette") runCommand("palette");
+        else if (act2 === "keys") app2?.openHelp("keys");
+        else if (act2 === "settings") app2?.openSettings();
         return;
       }
       const stat = hit("[data-stat]")?.dataset.stat;
@@ -35413,7 +36216,7 @@ ${rows2.join("\n")}`, name: subject };
         if (c) {
           c.open = true;
           c.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else if (lens2) app?.showLens?.(lens2);
+        } else if (lens2) app2?.showLens?.(lens2);
         return;
       }
       const jump = hit("[data-jump]");
@@ -35427,7 +36230,7 @@ ${rows2.join("\n")}`, name: subject };
       }
       const lens = hit("[data-hp-lens]");
       if (lens) {
-        app?.showLens?.(lens.dataset.hpLens);
+        app2?.showLens?.(lens.dataset.hpLens);
         return;
       }
       const forget = hit("[data-forget]");
@@ -35444,7 +36247,7 @@ ${rows2.join("\n")}`, name: subject };
       const stop = hit("[data-tool-stop]");
       if (stop) {
         const s = data?.tools.find((t2) => t2.name === stop.dataset.toolStop);
-        notes.service(stop.dataset.toolStop, "stop").then(() => app?.toast(`Stopped ${s?.label ?? "the tool"}`), (err) => app?.toast(`Couldn't stop ${s?.label ?? "the tool"}: ${err.message}`, 8e3)).finally(() => void load());
+        notes.service(stop.dataset.toolStop, "stop").then(() => app2?.toast(`Stopped ${s?.label ?? "the tool"}`), (err) => app2?.toast(`Couldn't stop ${s?.label ?? "the tool"}: ${err.message}`, 8e3)).finally(() => void load());
         return;
       }
       const tool = hit("[data-tool]");
@@ -35456,11 +36259,11 @@ ${rows2.join("\n")}`, name: subject };
           go(s.url, "chrome-tab");
           return;
         }
-        app?.toast(`Starting ${s.label}\u2026`);
+        app2?.toast(`Starting ${s.label}\u2026`);
         notes.service(s.name, "start").then((r) => {
           if (r.up) go(r.url, "chrome-tab");
-          else app?.toast(`${s.label} did not start in time. Try again, or run: svc up ${s.name}`, 8e3);
-        }, (err) => app?.toast(`Couldn't start ${s.label}: ${err.message}`, 8e3)).finally(() => void load());
+          else app2?.toast(`${s.label} did not start in time. Try again, or run: svc up ${s.name}`, 8e3);
+        }, (err) => app2?.toast(`Couldn't start ${s.label}: ${err.message}`, 8e3)).finally(() => void load());
         return;
       }
       const link = hit("[data-link]");
@@ -35492,7 +36295,7 @@ ${rows2.join("\n")}`, name: subject };
     });
   }
   var initHomeLens = (box, go2) => mountHome(box, go2, "side");
-  var initHomePage = (box, go2, app) => mountHome(box, go2, "page", app);
+  var initHomePage = (box, go2, app2) => mountHome(box, go2, "page", app2);
 
   // src/main.ts
   var afterGo = jsonPref("bfb-after-go-v1", null, () => true, "tab");
@@ -35562,7 +36365,7 @@ ${rows2.join("\n")}`, name: subject };
     const rawPath = decodeURIComponent(window.location.pathname + viewName);
     setLinkHome(homeDir(rawPath));
     const segments = rawPath.split("/").filter(Boolean);
-    const fileName2 = fileMode ? segments.pop() || "" : "";
+    const fileName3 = fileMode ? segments.pop() || "" : "";
     const folderPath = fileMode ? "/" + segments.join("/") + (segments.length ? "/" : "") : rawPath;
     const entries = fileMode ? [] : parseEntries();
     if (!fileMode && segments.length && !entries.some((e) => e.isParent)) {
@@ -35627,7 +36430,7 @@ ${rows2.join("\n")}`, name: subject };
       fileMode,
       rawPath,
       folderPath,
-      fileName: fileName2,
+      fileName: fileName3,
       segments,
       settings,
       curIsBookmarked: getSaved().some((p) => samePlace(p.path, rawPath)),
@@ -35638,7 +36441,7 @@ ${rows2.join("\n")}`, name: subject };
       entries,
       ctx: { rawPath, iconRules, settings }
     });
-    const dirName = fileMode ? fileName2 : segments[segments.length - 1] || "/";
+    const dirName = fileMode ? fileName3 : segments[segments.length - 1] || "/";
     const shortDir = dirName.length > 20 ? dirName.slice(0, 20) + "\u2026" : dirName;
     document.title = `${homeMode ? "Home" : shortDir} | Better File Browser`;
     document.head.innerHTML = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${document.title}</title><link rel="icon" type="image/svg+xml" href="${appIconUrl()}">`;
@@ -35698,11 +36501,11 @@ ${rows2.join("\n")}`, name: subject };
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === SETTINGS_KEY || k === PALETTE_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });
-    const app = {
+    const app2 = {
       fileMode,
       rawPath,
       folderPath,
-      fileName: fileName2,
+      fileName: fileName3,
       fe,
       settings,
       iconRules,
@@ -35747,18 +36550,18 @@ ${rows2.join("\n")}`, name: subject };
       }
     };
     initPreview({
-      iconRules: () => app.iconRules,
-      askAbout: (e) => app.askAbout?.(e),
+      iconRules: () => app2.iconRules,
+      askAbout: (e) => app2.askAbout?.(e),
       keepTab: (path) => {
-        app.strip.open(path, true);
-        app.toast("Kept as a tab");
+        app2.strip.open(path, true);
+        app2.toast("Kept as a tab");
       },
-      saveError: (message) => app.toast(message),
-      toast: app.toast,
-      savedChanged: () => app.refreshSaved(),
-      openInTerminal: (p) => app.openInTerminal(p),
+      saveError: (message) => app2.toast(message),
+      toast: app2.toast,
+      savedChanged: () => app2.refreshSaved(),
+      openInTerminal: (p) => app2.openInTerminal(p),
       // The renamed file stays selected when its folder reloads.
-      rename: (anchor, p) => askRename(app, anchor, p, (to) => {
+      rename: (anchor, p) => askRename(app2, anchor, p, (to) => {
         closePreview();
         textPref("bfb-lead:" + rawPath, "", "tab").set(to.slice(to.lastIndexOf("/") + 1));
         reload();
@@ -35766,63 +36569,63 @@ ${rows2.join("\n")}`, name: subject };
       // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
       dockRoom: (docked) => setSidebarShown(docked && settings.dockFoldsSidebar !== false ? false : settings.showSidebar)
     });
-    app.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app.toast, onSavedChange: () => app.refreshSaved(), openInTerminal: (p) => app.openInTerminal(p) });
-    void showClosedSets(app.strip, !settings.hideRecent);
-    const goTab = (path, hash = "") => app.strip.go(path, hash);
+    app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });
+    void showClosedSets(app2.strip, !settings.hideRecent);
+    const goTab = (path, hash = "") => app2.strip.go(path, hash);
     initDocsLens(el("fe-docs-list"), homeDir(rawPath), folderPath, goTab);
     initDpLens(el("fe-dpl-list"), (p) => goTab(p));
     initHomeLens(el("fe-home"), goTab);
     if (homeMode) {
       el("fe-home-page").hidden = false;
-      initHomePage(el("fe-home-page"), goTab, app);
+      initHomePage(el("fe-home-page"), goTab, app2);
     }
     mountGoto(el("fe-open-path"), () => homeDir(rawPath), (path, background) => {
       if (!background) {
         goTab(path);
         return;
       }
-      app.strip.open(path, true);
-      app.toast("Kept as a tab");
+      app2.strip.open(path, true);
+      app2.toast("Kept as a tab");
     });
     el("fe-open-pick").addEventListener("click", () => {
       notes.pick(rawPath, "any").then(async (p) => {
         const path = p && absPath(p, "");
         const found = path && await resolvePath(path);
         if (found) goTab(found);
-      }).catch((err) => app.toast(errorText(err, "Opening the chooser")));
+      }).catch((err) => app2.toast(errorText(err, "Opening the chooser")));
     });
     const left = afterGo.get();
     if (left) {
       afterGo.set(null);
-      app.toast(left.text, 8e3, { label: "Undo", run: () => {
-        notes.restore(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path))).catch((err) => app.toast(errorText(err, "Putting the file back")));
+      app2.toast(left.text, 8e3, { label: "Undo", run: () => {
+        notes.restore(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path))).catch((err) => app2.toast(errorText(err, "Putting the file back")));
       } });
     }
     if (fileMode) {
       const href = viewHref || location.href;
-      app.filePage = mountFileContent({
+      app2.filePage = mountFileContent({
         ext: fileExt,
         text: fileText,
         rawPath,
         href,
         column: settings.readerColumn,
         editableFolders: editableFoldersOf(settings),
-        rename: (anchor, done) => askRename(app, anchor, rawPath, done),
+        rename: (anchor, done) => askRename(app2, anchor, rawPath, done),
         del: async (root2, rel) => {
           try {
             const { trashed } = await notes.delete(root2, rel);
             afterGo.set({ text: "Moved to .trash", root: root2, trashed, rel, path: rawPath });
-            app.refreshNotes();
-            app.strip.closeHere();
+            app2.refreshNotes();
+            app2.strip.closeHere();
             return true;
           } catch (err) {
-            app.toast(errorText(err, "Moving the file to .trash"));
+            app2.toast(errorText(err, "Moving the file to .trash"));
             return false;
           }
         }
       });
-      if (fetchSource) fetchFileText(href).then((text) => app.filePage?.setText(text)).catch(() => {
-        app.filePage?.setText("Could not read this file.");
+      if (fetchSource) fetchFileText(href).then((text) => app2.filePage?.setText(text)).catch(() => {
+        app2.filePage?.setText("Could not read this file.");
       });
     }
     document.addEventListener("mousedown", (e) => {
@@ -35835,25 +36638,26 @@ ${rows2.join("\n")}`, name: subject };
     window.addEventListener("hashchange", () => {
       if (location.hash.startsWith("#view=") || viewName || homeMode !== (location.hash === "#home")) reload();
     });
-    initChrome(app);
-    initMarkdownUi(app.toast);
+    initChrome(app2);
+    initMarkdownUi(app2.toast);
     initPrint();
     installColumnResize();
-    const listing = initListing(app, entries, { view: initView, density: initDensity, hidden: initHidden });
-    initListingInput(app, listing);
-    if (!homeMode) void mountFolderView(app);
-    initGallery(app, listing);
-    initSettingsUi(app);
+    const listing = initListing(app2, entries, { view: initView, density: initDensity, hidden: initHidden });
+    initListingInput(app2, listing);
+    if (!homeMode) void mountFolderView(app2);
+    initGallery(app2, listing);
+    initSettingsUi(app2);
     initPhoneSeed();
-    initPhoneButtons(rawPath, app.toast);
+    initFeedback(app2);
+    initPhoneButtons(rawPath, app2.toast);
     initAddressRouting();
-    initToolLenses(app);
+    initToolLenses(app2);
     watchConnection();
-    initSidebar(app);
+    initSidebar(app2);
     initSidePeek();
     initDragPan();
-    if (fileMode) mountKeep(app);
-    initFocusNav(app);
+    if (fileMode) mountKeep(app2);
+    initFocusNav(app2);
     if (!homeDir(rawPath)) {
       notes.home().then((home) => {
         if (!setHomeDir(home)) return;

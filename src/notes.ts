@@ -236,6 +236,11 @@ export function stampUpdated(text: string, now = new Date()): string {
   return splitNote(text).head ? setField(text, 'updated', now.toISOString()) : text;
 }
 
+/// Refresh `updated` only where the file already keeps a full time there, as notes do. A file that
+/// keeps a plain date, or none, is the writer's own business.
+export const stampIfKept = (text: string, now = new Date()): string =>
+  /^updated: \d{4}-\d{2}-\d{2}T/m.test(splitNote(text).head) ? stampUpdated(text, now) : text;
+
 // ── Properties: title, colour, pin and tags, read and written the way Switchboard does ──
 
 /// The eight colours Switchboard and the phone offer, in their order.

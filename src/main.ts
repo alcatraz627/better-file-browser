@@ -48,6 +48,7 @@ import { mountGoto, absPath, resolvePath } from './goto';
 import { initDocsLens } from './docs-lens';
 import { initDpLens } from './dp-lens';
 import { initHomeLens, initHomePage } from './home-lens';
+import { initFeedback } from './feedback-file';
 import { emptyHtml } from './empty-state';
 import { go, reload } from './nav';
 import { jsonPref } from './storage';
@@ -342,6 +343,7 @@ loadKv().catch(() => {}).then(function () {
   initGallery(app, listing);
   initSettingsUi(app);
   initPhoneSeed();
+  initFeedback(app);
   initPhoneButtons(rawPath, app.toast);
   initAddressRouting();
   initToolLenses(app);

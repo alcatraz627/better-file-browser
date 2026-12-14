@@ -34,6 +34,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'area-prev', group: 'Anywhere', title: 'Previous area', keys: ['⇧F6', '⌃⇧`'], own: true, over: true },
   { id: 'sidebar', group: 'Anywhere', title: 'Sidebar on or off', keys: ['\\'], own: true, over: true },
   { id: 'theme', group: 'Anywhere', title: 'Dark or light', keys: ['⇧L'], own: true, over: true },
+  { id: 'feedback', group: 'Anywhere', title: 'File feedback', keys: ['⇧F'], own: true, over: true },
   { id: 'esc', group: 'Anywhere', title: 'Close, or step back', keys: ['Esc'], fixed: true },
 
   // Go

@@ -166,7 +166,7 @@ const tabOf = (it: PaletteItem): PaletteTab => it.tab ?? TAB_OF_GROUP[it.group] 
 // An icon for each command, so the palette reads at a glance; a command not
 // listed takes its group's icon.
 const ACTION_ICON: Record<string, string> = {
-  keys: UI_ICON.keyboard, settings: PI.gear, hints: UI_ICON.keyboard, sidebar: UI_ICON.preview, theme: UI_ICON.appearance, esc: UI_ICON.close,
+  feedback: UI_ICON.bug, keys: UI_ICON.keyboard, settings: PI.gear, hints: UI_ICON.keyboard, sidebar: UI_ICON.preview, theme: UI_ICON.appearance, esc: UI_ICON.close,
   up: UI_ICON.prev, home: PI.home, path: UI_ICON.link, 'goto-bg': UI_ICON.link, 'note-rename': UI_ICON.rename, 'note-delete': UI_ICON.trash, 'open-pick': UI_ICON.folderOpen, save: PI.bm, terminal: UI_ICON.terminal, 'terminal-copy': UI_ICON.copy,
   'area-next': UI_ICON.stack, 'area-prev': UI_ICON.stack, 'to-listing': UI_ICON.list, 'to-sidebar': UI_ICON.preview, 'to-tabs': UI_ICON.tab, 'to-toolbar': UI_ICON.stack, 'to-path': UI_ICON.link,
   'lens-places': PI.home, 'lens-saved': PI.bm, 'lens-notes': UI_ICON.notes, 'lens-recent': PI.recent, 'lens-search': PI.search, 'lens-ask': UI_ICON.ai, 'lens-docs': UI_ICON.comment,

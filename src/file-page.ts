@@ -4,7 +4,8 @@
 // main.ts builds the shell and calls mountFileContent. HTML source is fetched
 // after takeover because the document contains rendered text, not source.
 import { makeToast } from './toast';
-import { notes } from './notes';
+import { notes, stampIfKept } from './notes';
+import { setPageDoc } from './page-doc';
 import { errorText } from './errors';
 import { askYesNo } from './ask-yes-no';
 import { esc, whenText, fileHref } from './utils';
@@ -238,6 +239,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
 }): FileContent {
   const { ext, rawPath, href } = opts;
   let text = opts.text;
+  // Set before the first draw, so a view finds the words as soon as the page has them.
+  setPageDoc({ path: rawPath, text: () => text, save: change => saveChange(change) });
   const page = document.getElementById('fe-page')!;
   // The reading column holds focus on arrival, so PageDown, Space and the arrows scroll it straight away.
   page.tabIndex = -1;
@@ -542,6 +545,23 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (!editor) { editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); sideBack(); render(); }
   };
   editBtn.addEventListener('click', () => void edit());
+  // Views over the page (the feedback doc's ticks) change the file through here.
+  const saveChange = async (change: (t: string) => string | null): Promise<boolean> => {
+    if (editor) return false;
+    if (!root) root = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
+    if (!root && !(await askToAllow())) return false;
+    const rel = rawPath.slice(root!.length + 1);
+    try {
+      const now = await notes.fileRead(root!, rel);
+      const next = change(now.text);
+      if (next === null) { toast('The file changed. Try again.'); text = now.text; render(); return false; }
+      const out = stampIfKept(next);
+      await notes.fileWrite(root!, rel, out, now.mtime);
+      text = out;
+      render();
+      return true;
+    } catch (err) { toast(errorText(err, 'Saving')); return false; }
+  };
   if (editAgain.get() === rawPath) { editAgain.set(''); void edit(); }
   const showComments = () => showPane('cm');
   const toggleComments = () => togglePane('cm');

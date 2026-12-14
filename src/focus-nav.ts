@@ -14,6 +14,7 @@ import { setTooltipKeys } from './tooltip';
 import { sidebarShown } from './motion';
 import { closeSideDialog } from './dialog';
 import { gotoBackground } from './goto';
+import { openFeedback } from './feedback-file';
 import { homeDir, getSaved, getRecents } from './storage';
 import { PI } from './icons';
 import { fileHref, esc } from './utils';
@@ -205,6 +206,7 @@ export function initFocusNav(app: App): void {
   // Actions whose keys their own surfaces answer, bound here so the palette can run them too.
   const stripKey = (key: string) => () => { app.strip.handleKey(new KeyboardEvent('keydown', { key })); };
   bind('settings', () => app.openSettings());
+  bind('feedback', () => openFeedback());
   bind('keys', () => app.openHelp('keys'));
   bind('tab-keep', stripKey('t'));
   bind('tab-close', stripKey('w'));
@@ -316,7 +318,7 @@ export function initFocusNav(app: App): void {
 
   // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
   const KEY_OF: Record<string, string> = {
-    'fe-side-toggle': 'sidebar', 'fe-theme-btn': 'theme', 'fe-help-btn': 'keys', 'fe-settings-btn': 'settings', 'fe-term-btn': 'terminal',
+    'fe-side-toggle': 'sidebar', 'fe-theme-btn': 'theme', 'fe-help-btn': 'keys', 'fe-bug-btn': 'feedback', 'fe-settings-btn': 'settings', 'fe-term-btn': 'terminal',
     'fe-bm-btn': 'save', 'fe-open-pick': 'open-pick', 'fe-open-path': 'path', 'fe-tab-list': 'tab-list', 'fe-filter-btn': 'filter-panel',
     'fe-hidden-btn': 'hidden', 'fe-search': 'filter', 'fe-fp-raw': 'fp-raw', 'fe-fp-edit': 'fp-edit', 'fe-fp-toc': 'fp-toc', 'fe-fp-column': 'fp-width', 'fe-fp-copy': 'fp-copy',
     'fe-ql-dock': 'pv-dock', 'fe-ql-copy': 'pv-copy', 'fe-ql-tab': 'pv-tab', 'fe-ql-go': 'pv-open', 'fe-ql-close': 'pv-close',

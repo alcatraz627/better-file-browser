@@ -8,10 +8,16 @@ import { UI_ICON } from './control-icons';
 import { errorText } from './errors';
 import { decisionPageView } from './dp-page';
 import { directionsView } from './directions';
+import { feedbackView } from './feedback-view';
+import { resumesView } from './resumes-view';
+import { pageDoc } from './page-doc';
+import type { Toast } from './toast';
 import { fileHref } from './utils';
 
 registerDocView(decisionPageView);
 registerDocView(directionsView);
+registerDocView(feedbackView);
+registerDocView(resumesView);
 
 /**
  * Show this folder through the first folder view that takes it. Until the
@@ -58,8 +64,8 @@ export async function mountFolderView(app: App): Promise<string | null> {
 }
 
 /** Decorate a rendered markdown file with the file views that take its path. Safe to call again. */
-export function decorateFileView(root: HTMLElement, path: string, toast: (m: string) => void): void {
+export function decorateFileView(root: HTMLElement, path: string, toast: Toast): void {
   const base = fileHref(path.replace(/[^/]*$/, ''));
   // A view that fails leaves the doc as plain markdown.
-  for (const v of docViewsFor('file', path)) Promise.resolve().then(() => v.mount({ root, base, path, toast })).catch(() => {});
+  for (const v of docViewsFor('file', path, [], pageDoc()?.text() ?? '')) Promise.resolve().then(() => v.mount({ root, base, path, toast })).catch(() => {});
 }

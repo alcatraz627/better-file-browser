@@ -9,7 +9,7 @@ import { esc } from './utils';
 import { highlightCode, splitHighlighted } from './renderers';
 import { formatFor, diagnose, type Diagnostic } from './formats';
 import { textPref, getSettings } from './storage';
-import { notes, NotesError } from './notes';
+import { notes, NotesError, stampIfKept } from './notes';
 import { attachBuffer, diffText, mapCaret, indentLines, continueList, absorbTypedMarker, autoMarkerAfter, moveLines, duplicateLines, type AutoMarker, type TextEdit } from './editor';
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
 import { wholeText, windowedText, lineStart, type TextWindow } from './text-window';
@@ -501,10 +501,12 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     let retryAt = 0;
     try {
       const text = tw.text();
-      const r = await notes.fileWrite(host.root, host.rel, text, expect);
-      doc = { text, mtime: r.mtime }; base = text; failed = '';
+      // The file's `updated` time moves with every save; the text being typed in is left alone.
+      const out = stampIfKept(text);
+      const r = await notes.fileWrite(host.root, host.rel, out, expect);
+      doc = { text: out, mtime: r.mtime }; base = text; failed = '';
       banner.hidden = true; diffBox.hidden = true;
-      host.saved(text);
+      host.saved(out);
     } catch (err) {
       const e = err as NotesError;
       if (e.code === 'notes_conflict') {

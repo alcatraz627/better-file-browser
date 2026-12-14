@@ -45,7 +45,7 @@ export function initMarkdownUi(toast: Toast): void {
     // A file page whose doc has a view (a directions doc) is decorated once rendered, and again after a reload from disk.
     const directionsHere = () => {
       const md = document.querySelector<HTMLElement>('#fe-page .fe-md');
-      if (md && !md.dataset.docview) decorateFileView(md, decodeURIComponent(location.pathname), m => toast(m));
+      if (md && !md.dataset.docview) decorateFileView(md, decodeURIComponent(location.pathname), toast);
     };
     directionsHere();
     new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); linkGccRefs(); directionsHere(); }).observe(fe, {

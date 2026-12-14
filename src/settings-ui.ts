@@ -378,6 +378,7 @@ export function initSettingsUi(app: App): void {
     const excluded = Array.isArray(settings.excludedFileExtensions) ? settings.excludedFileExtensions : DEFAULT_SETTINGS.excludedFileExtensions ?? [];
     v('fe-st-excluded-exts').value = excluded.map(x => '.' + x).join(', ');
     el<HTMLInputElement>('fe-st-notes-root').value = settings.notesRoot || '';
+    el<HTMLInputElement>('fe-st-feedback').value = settings.feedbackFile || '';
     renderEditList();
     updateTermHint();
     renderRulesList();
@@ -428,6 +429,16 @@ export function initSettingsUi(app: App): void {
   el<HTMLInputElement>('fe-st-tooltips').addEventListener('change', function () {
     settings.tooltips = this.checked; saveSettings(settings);
     setTooltips(this.checked);
+  });
+
+  // A path outside the notes folder, or one that is not Markdown, is put right rather than kept.
+  el<HTMLInputElement>('fe-st-feedback').addEventListener('change', function () {
+    const typed = this.value.trim().replace(/^\/+/, '');
+    const bad = typed.split('/').includes('..');
+    const name = !typed || bad ? '' : /\.md$/i.test(typed) ? typed : `${typed}.md`;
+    if (bad) toast('That is outside the notes folder');
+    this.value = name;
+    settings.feedbackFile = name || undefined; saveSettings(settings);
   });
 
   // Folders.

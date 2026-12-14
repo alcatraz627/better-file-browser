@@ -477,7 +477,7 @@ export const setPref = (id: string): Pref<Set<string>> =>
 // Keys that hold where the person happens to be, not what they chose: scroll places, the last
 // lens, a dialog's open tab, decision-page drafts. They stay out of an export, an import and a reset.
 const PASSING_STATE = ['bfb-dialog-tab:', 'bfb-dp-', 'bfb-lead:', 'bfb-scroll:', 'bfb-page-scroll-v1', 'bfb-goto-last-v1', 'bfb-lens-v1',
-  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-reset-undo-v1', 'bfb-saved-dirty-v1', 'bfb-saved-premigration-v1', 'bfb-tags-premigration-v1'];
+  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-feedback-draft-v1', 'bfb-reset-undo-v1', 'bfb-saved-dirty-v1', 'bfb-saved-premigration-v1', 'bfb-tags-premigration-v1'];
 export const isPassingState = (k: string): boolean => PASSING_STATE.some(p => k === p || ((p.endsWith(':') || p.endsWith('-')) && k.startsWith(p)));
 
 // What a person built up (Saved places, tags, history) rather than chose in Settings: exported and
@@ -488,7 +488,7 @@ const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RUL
   // Folders kept with their own view: chosen one folder at a time, like Saved.
   'bfb-folder-views-v1'];
 // Settings a person wrote out or that name folders on this Mac: commands, exclusions, the notes and edit folders. A reset keeps them.
-const KEEP_IN_SETTINGS = ['notesRoot', 'editableFolders', 'openWithCmds', 'openWith', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
+const KEEP_IN_SETTINGS = ['notesRoot', 'feedbackFile', 'editableFolders', 'openWithCmds', 'openWith', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
 
 /** Every stored setting, for Settings' export. Values that are JSON come out parsed. */
 export function exportAll(): Record<string, unknown> {

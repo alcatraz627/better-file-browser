@@ -14,14 +14,14 @@ export interface DocViewCtx {
   base: string;
   /** The decoded path of the folder or file. */
   path: string;
-  toast: (message: string) => void;
+  toast: (message: string, ms?: number, action?: { label: string; run: () => void }) => void;
 }
 
 export interface DocView<C extends DocViewCtx = DocViewCtx> {
   id: string;
   on: 'folder' | 'file';
-  /** Whether the view wants this path: a file view sees the file path, a folder view the folder path and its entry names. */
-  claims: (path: string, names: string[]) => boolean;
+  /** Whether the view wants this path: a file view sees the file path and its text, a folder view the folder path and its entry names. */
+  claims: (path: string, names: string[], text?: string) => boolean;
   /** Draw the view; false when, having looked, it is not one after all. */
   mount: (ctx: C) => boolean | Promise<boolean>;
 }
@@ -33,8 +33,8 @@ export function registerDocView<C extends DocViewCtx>(v: DocView<C>): void {
 }
 
 /** The registered views of one kind that want this path, in registration order. */
-export function docViewsFor(on: DocView['on'], path: string, names: string[] = []): DocView<any>[] {
-  return views.filter(v => v.on === on && v.claims(path, names));
+export function docViewsFor(on: DocView['on'], path: string, names: string[] = [], text = ''): DocView<any>[] {
+  return views.filter(v => v.on === on && v.claims(path, names, text));
 }
 
 /** Mark an element as drawn by a doc view, so page-wide handlers (a markdown picture opening in a tab) leave it to the view. */

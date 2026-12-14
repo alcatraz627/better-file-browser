@@ -190,6 +190,7 @@ export function settingsDialog(): DialogSpec {
         card('Notes',
           row('Folder', 'Markdown files, for example ~/Notes', `<input type="text" id="fe-st-notes-root" class="tb fe-st-input" data-size="lg" placeholder="Not set" spellcheck="false" title="Notes folder">${iconBtn('fe-st-notes-pick', UI_ICON.folderOpen, 'Choose a folder')}`) +
           note('', 'fe-st-notes-hint') +
+          row('Feedback', 'Where the bug button files', `<input type="text" id="fe-st-feedback" class="tb fe-st-input" data-size="lg" placeholder="feedback.md" spellcheck="false" title="A note inside the notes folder">`) +
           row('Saved', '<span id="fe-st-saved-where"></span>', `<button id="fe-st-saved-move" class="btn" data-size="lg" data-variant="outline" title="Keep Saved in the notes folder" hidden>${UI_ICON.notes}Move to Notes</button>`)) +
         card('Tag colours',
           note('', 'fe-st-tags-note') +

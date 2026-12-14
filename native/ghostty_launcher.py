@@ -71,6 +71,26 @@ elif msg and msg.get('action') == 'run_with':
         write_msg({'success': True})
     except Exception as e:
         write_msg({'success': False, 'error': str(e)})
+elif msg and msg.get('action') == 'resume':
+    # A Claude session from the owner's resumes note, started again in its project in a new
+    # Ghostty window that stays open. Only a checkpoint that exists, in a folder that exists;
+    # the starter is one word (an alias such as `clo`), so the shell is an interactive one.
+    import re, shlex
+    cwd, run, name, ck = (msg.get(k) for k in ('cwd', 'run', 'name', 'checkpoint'))
+    try:
+        if not all(isinstance(x, str) for x in (cwd, run, name, ck)):
+            raise ValueError('a part is missing')
+        if not re.fullmatch(r'[A-Za-z][\w.-]*', run) or not re.fullmatch(r'\w[\w.-]*', name):
+            raise ValueError('the command or the name has odd characters')
+        if not ck.startswith('/') or not ck.endswith('.claude.md') or not os.path.isfile(ck):
+            raise ValueError('the checkpoint is gone')
+        if not cwd.startswith('/') or not os.path.isdir(cwd):
+            raise ValueError('the project folder is gone')
+        line = f'cd {shlex.quote(cwd)} && {run} -n {name} {shlex.quote("/catchup at " + ck)}'
+        subprocess.Popen(['open', '-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l'])
+        write_msg({'success': True})
+    except Exception as e:
+        write_msg({'success': False, 'error': str(e)})
 elif msg and msg.get('action') == 'check_cmd':
     # Whether a command's program can be found by the same login shell that runs it,
     # so Settings can say "not found" before the command is ever picked. The command itself

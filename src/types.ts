@@ -51,6 +51,7 @@ export interface Settings {
   terminalApp:  string;
   terminalCmd:  string;
   aiModel?:     string;   // overrides the lm default model for AI queries (-m)
+  feedbackFile?: string;   // the note the bug button files into, inside the notes folder; feedback.md when absent
   notesRoot?:   string;   // absolute folder the Notes section reads and writes
   editableFolders?: string[];   // folders whose text files can be edited in place
   renderFilePages?: 'all' | 'not-md' | 'off';   // take over file:// text pages
