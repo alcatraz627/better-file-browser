@@ -6,7 +6,9 @@
 export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision';
 /// `field`: the key is a chord no text box types (such as ⌥↩), so it runs while typing too.
 /// `over`: an anywhere key that also works over the open preview; true for all its keys, or the ones listed.
-export interface KeyDef { id: string; group: string; title: string; keys: string[]; scope?: Scope; own?: boolean; field?: boolean; over?: true | string[] }
+/// `fixed`: a standard key (Esc, Tab, arrows in a menu) that Settings shows but does not change.
+/// `slots`: what each key does when a command's keys differ ("Up", "Down"); such a command keeps one key per place.
+export interface KeyDef { id: string; group: string; title: string; keys: string[]; scope?: Scope; own?: boolean; field?: boolean; over?: true | string[]; fixed?: true; slots?: string[] }
 
 export const GROUPS: { name: string; icon: string }[] = [
   { name: 'Anywhere', icon: 'apps' },
@@ -27,12 +29,12 @@ export const KEYMAP: KeyDef[] = [
   { id: 'palette', group: 'Anywhere', title: 'Command palette', keys: ['⌘K'], own: true, over: true },
   { id: 'keys', group: 'Anywhere', title: 'Keyboard map', keys: ['?'], own: true, over: true },
   { id: 'settings', group: 'Anywhere', title: 'Settings', keys: [','], own: true, over: true },
-  { id: 'hints', group: 'Anywhere', title: 'Show keys on screen', keys: ['hold ⌥'], own: true, over: true },
+  { id: 'hints', group: 'Anywhere', title: 'Show keys on screen', keys: ['hold ⌥'], own: true, over: true, fixed: true },
   { id: 'area-next', group: 'Anywhere', title: 'Next area', keys: ['F6', '⌃`'], own: true, over: true },
   { id: 'area-prev', group: 'Anywhere', title: 'Previous area', keys: ['⇧F6', '⌃⇧`'], own: true, over: true },
   { id: 'sidebar', group: 'Anywhere', title: 'Sidebar on or off', keys: ['\\'], own: true, over: true },
   { id: 'theme', group: 'Anywhere', title: 'Dark or light', keys: ['⇧L'], own: true, over: true },
-  { id: 'esc', group: 'Anywhere', title: 'Close, or step back', keys: ['Esc'] },
+  { id: 'esc', group: 'Anywhere', title: 'Close, or step back', keys: ['Esc'], fixed: true },
 
   // Go
   { id: 'up', group: 'Go', title: 'Parent folder', keys: ['⌫', '⌘↑', 'h'], own: true, over: ['⌘↑'] },
@@ -44,7 +46,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'terminal', group: 'Go', title: 'Terminal here', keys: ['`'], own: true },
   { id: 'terminal-copy', group: 'Go', title: 'Copy terminal command', keys: ['⇧`'], own: true },
   { id: 'to-listing', group: 'Go', title: 'Focus the listing', keys: ['g l'], own: true },
-  { id: 'area-leave', group: 'Go', title: 'Close the sidebar over the page, or go back to the listing', keys: ['Esc'], own: true, over: true },
+  { id: 'area-leave', group: 'Go', title: 'Close the sidebar over the page, or go back to the listing', keys: ['Esc'], own: true, over: true, fixed: true },
   { id: 'crumb-menu', group: 'Go', title: 'Folder menu of a path crumb', keys: ['↓'], scope: 'bar', own: true },
   { id: 'to-sidebar', group: 'Go', title: 'Focus the sidebar', keys: ['g s'], own: true },
   { id: 'to-tabs', group: 'Go', title: 'Focus the tabs', keys: ['g t'], own: true },
@@ -61,7 +63,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'lens-dp', group: 'Go', title: 'Decisions', keys: ['g 8'], own: true },
 
   // Listing
-  { id: 'move', group: 'Listing', title: 'Move', keys: ['↑', '↓', 'k', 'j'], scope: 'listing', own: true },
+  { id: 'move', group: 'Listing', title: 'Move', keys: ['↑', '↓', 'k', 'j'], scope: 'listing', own: true, slots: ['Up', 'Down', 'Up', 'Down'] },
   { id: 'extend-up', group: 'Listing', title: 'Select upward', keys: ['⇧↑'], scope: 'listing', own: true },
   { id: 'extend-down', group: 'Listing', title: 'Select downward', keys: ['⇧↓'], scope: 'listing', own: true },
   { id: 'first', group: 'Listing', title: 'First item', keys: ['Home', 'g g'], scope: 'listing', own: true },
@@ -109,29 +111,29 @@ export const KEYMAP: KeyDef[] = [
   { id: 'tab-keep', group: 'Tabs', title: 'Keep this place', keys: ['t'], own: true },
   { id: 'tab-close', group: 'Tabs', title: 'Close', keys: ['w'], own: true },
   { id: 'tab-pin', group: 'Tabs', title: 'Pin', keys: ['p'], own: true },
-  { id: 'tab-step', group: 'Tabs', title: 'Previous or next', keys: ['[', ']'], own: true, over: true },
-  { id: 'tab-jump', group: 'Tabs', title: 'Jump to tab 1 to 9', keys: ['e 1…9'], own: true, over: true },
+  { id: 'tab-step', group: 'Tabs', title: 'Previous or next', keys: ['[', ']'], own: true, over: true, slots: ['Previous', 'Next'] },
+  { id: 'tab-jump', group: 'Tabs', title: 'Jump to tab 1 to 9', keys: ['e 1…9'], own: true, over: true, slots: ['Tab number'] },
   { id: 'tab-reopen', group: 'Tabs', title: 'Reopen closed', keys: ['⇧T'], own: true },
   { id: 'tab-left', group: 'Tabs', title: 'Move tab left', keys: ['⇧['], own: true },
   { id: 'tab-right', group: 'Tabs', title: 'Move tab right', keys: ['⇧]'], own: true },
   { id: 'tab-list', group: 'Tabs', title: 'All tabs', keys: ['g a'], own: true },
-  { id: 'tab-focus-move', group: 'Tabs', title: 'Move between tabs', keys: ['←', '→'], scope: 'tabs' },
-  { id: 'tab-focus-shift', group: 'Tabs', title: 'Drag the focused tab', keys: ['⇧←', '⇧→'], scope: 'tabs', own: true },
+  { id: 'tab-focus-move', group: 'Tabs', title: 'Move between tabs', keys: ['←', '→'], scope: 'tabs', fixed: true },
+  { id: 'tab-focus-shift', group: 'Tabs', title: 'Drag the focused tab', keys: ['⇧←', '⇧→'], scope: 'tabs', own: true, slots: ['Left', 'Right'] },
   { id: 'tab-focus-close', group: 'Tabs', title: 'Close the focused tab', keys: ['⌫'], scope: 'tabs', own: true },
   { id: 'tab-focus-menu', group: 'Tabs', title: 'Menu of the focused tab', keys: ['⇧F10'], scope: 'tabs', own: true },
 
   // Sidebar
-  { id: 'side-move', group: 'Sidebar', title: 'Move', keys: ['↑', '↓'], scope: 'sidebar' },
-  { id: 'side-lens', group: 'Sidebar', title: 'Switch lens (on the bar)', keys: ['←', '→'], scope: 'sidebar' },
-  { id: 'side-open', group: 'Sidebar', title: 'Open as a tab', keys: ['↩'], scope: 'sidebar' },
+  { id: 'side-move', group: 'Sidebar', title: 'Move', keys: ['↑', '↓'], scope: 'sidebar', fixed: true },
+  { id: 'side-lens', group: 'Sidebar', title: 'Switch lens (on the bar)', keys: ['←', '→'], scope: 'sidebar', fixed: true },
+  { id: 'side-open', group: 'Sidebar', title: 'Open as a tab', keys: ['↩'], scope: 'sidebar', fixed: true },
   { id: 'side-bg', group: 'Sidebar', title: 'Background tab', keys: ['⌥↩'], scope: 'sidebar', own: true },
   { id: 'side-rename', group: 'Sidebar', title: 'Rename', keys: ['F2'], scope: 'sidebar', own: true },
-  { id: 'side-tags', group: 'Sidebar', title: 'Tags', keys: ['#'], scope: 'sidebar' },
+  { id: 'side-tags', group: 'Sidebar', title: 'Tags', keys: ['#'], scope: 'sidebar', fixed: true },
   { id: 'side-remove', group: 'Sidebar', title: 'Remove', keys: ['⌫'], scope: 'sidebar', own: true },
-  { id: 'side-reorder', group: 'Sidebar', title: 'Move a Saved or Notes row up or down (⌥↓ on the bar goes into the lens)', keys: ['⌥↑', '⌥↓'], scope: 'sidebar', own: true },
+  { id: 'side-reorder', group: 'Sidebar', title: 'Move a Saved or Notes row up or down (⌥↓ on the bar goes into the lens)', keys: ['⌥↑', '⌥↓'], scope: 'sidebar', own: true, slots: ['Up', 'Down'] },
   { id: 'side-rail', group: 'Sidebar', title: 'To the lens bar', keys: ['←'], scope: 'sidebar', own: true },
-  { id: 'side-into', group: 'Sidebar', title: 'Into the open lens (on the bar)', keys: ['⌥↓'], scope: 'sidebar' },
-  { id: 'side-fold', group: 'Sidebar', title: 'Fold a group', keys: ['Space'], scope: 'sidebar' },
+  { id: 'side-into', group: 'Sidebar', title: 'Into the open lens (on the bar)', keys: ['⌥↓'], scope: 'sidebar', fixed: true },
+  { id: 'side-fold', group: 'Sidebar', title: 'Fold a group', keys: ['Space'], scope: 'sidebar', fixed: true },
   { id: 'lens-filter', group: 'Sidebar', title: 'Filter this list', keys: ['/'], scope: 'sidebar', own: true },
   { id: 'ask-quote', group: 'Sidebar', title: 'Quote the selection or the part of a chat under the pointer into a chat', keys: ['q'], own: true },
   { id: 'lens-tags', group: 'Sidebar', title: 'Tag chips', keys: ['g #'], own: true },
@@ -141,7 +143,7 @@ export const KEYMAP: KeyDef[] = [
 
   // Preview
   { id: 'pv-close', group: 'Preview', title: 'Close', keys: ['Space', 'Esc'], scope: 'preview', own: true },
-  { id: 'pv-step', group: 'Preview', title: 'Previous or next file', keys: ['↑', '↓', '←', '→', 'k', 'j'], scope: 'preview', own: true },
+  { id: 'pv-step', group: 'Preview', title: 'Previous or next file', keys: ['↑', '↓', '←', '→', 'k', 'j'], scope: 'preview', own: true, slots: ['Previous', 'Next', 'Previous', 'Next', 'Previous', 'Next'] },
   { id: 'pv-open', group: 'Preview', title: 'Open the page', keys: ['↩'], scope: 'preview', own: true },
   { id: 'pv-tab', group: 'Preview', title: 'Keep as a tab', keys: ['t'], scope: 'preview', own: true },
   { id: 'pv-dock', group: 'Preview', title: 'Dock or float', keys: ['d'], scope: 'preview', own: true },
@@ -150,8 +152,8 @@ export const KEYMAP: KeyDef[] = [
 
   // File page
   { id: 'fp-raw', group: 'File page', title: 'Raw or rendered', keys: ['r'], scope: 'file', own: true },
-  { id: 'fp-line', group: 'File page', title: 'Scroll a little', keys: ['k', 'j'], scope: 'file', own: true },
-  { id: 'fp-ends', group: 'File page', title: 'Top or end of the file', keys: ['g g', '⇧G'], scope: 'file', own: true },
+  { id: 'fp-line', group: 'File page', title: 'Scroll a little', keys: ['k', 'j'], scope: 'file', own: true, slots: ['Up', 'Down'] },
+  { id: 'fp-ends', group: 'File page', title: 'Top or end of the file', keys: ['g g', '⇧G'], scope: 'file', own: true, slots: ['Top', 'End'] },
   { id: 'fp-edit', group: 'File page', title: 'Edit', keys: ['e e'], scope: 'file', own: true },
   { id: 'fp-find', group: 'File page', title: 'Find in file', keys: ['/'], scope: 'file', own: true },
   { id: 'fp-comment', group: 'File page', title: 'Comment on the selection or paragraph', keys: ['c'], scope: 'file', own: true },
@@ -165,19 +167,19 @@ export const KEYMAP: KeyDef[] = [
   { id: 'fp-cm-send', group: 'File page', title: 'Send the comment to an agent', keys: ['⇧S'], scope: 'file', own: true },
   { id: 'fp-cm-due', group: 'File page', title: 'Set a due date on the comment', keys: ['⇧U'], scope: 'file', own: true },
   { id: 'fp-cm-attach', group: 'File page', title: 'Attach the comment to the selected words', keys: ['⇧A'], scope: 'file', own: true },
-  { id: 'fp-cm-step', group: 'File page', title: 'Previous or next comment', keys: ['⌥↑', '⌥↓'], scope: 'file', own: true },
-  { id: 'fp-cm-clear', group: 'File page', title: 'Let go of the comment being looked at or written, or close a floating Contents', keys: ['Esc'], scope: 'file', own: true },
-  { id: 'fp-cm-post', group: 'File page', title: 'Post or reply; with ⇧, also mark the thread done or reopen it', keys: ['⌘↩', '⌘⇧↩'], scope: 'file' },
+  { id: 'fp-cm-step', group: 'File page', title: 'Previous or next comment', keys: ['⌥↑', '⌥↓'], scope: 'file', own: true, slots: ['Previous', 'Next'] },
+  { id: 'fp-cm-clear', group: 'File page', title: 'Let go of the comment being looked at or written, or close a floating Contents', keys: ['Esc'], scope: 'file', own: true, fixed: true },
+  { id: 'fp-cm-post', group: 'File page', title: 'Post or reply; with ⇧, also mark the thread done or reopen it', keys: ['⌘↩', '⌘⇧↩'], scope: 'file', slots: ['Post', 'Post and close'] },
 
   // Editor
   { id: 'ed-save', group: 'Editor', title: 'Save', keys: ['⌘S'], scope: 'editor' },
-  { id: 'ed-bold', group: 'Editor', title: 'Bold, italic, code', keys: ['⌘B', '⌘I', '⌘E'], scope: 'editor' },
-  { id: 'ed-move', group: 'Editor', title: 'Move line', keys: ['⌥↑', '⌥↓'], scope: 'editor' },
-  { id: 'ed-dup', group: 'Editor', title: 'Copy line', keys: ['⌥⇧↑', '⌥⇧↓'], scope: 'editor' },
-  { id: 'ed-indent', group: 'Editor', title: 'Indent', keys: ['⇥', '⇧⇥'], scope: 'editor' },
-  { id: 'ed-undo', group: 'Editor', title: 'Undo, redo', keys: ['⌘Z', '⌘⇧Z'], scope: 'editor' },
+  { id: 'ed-bold', group: 'Editor', title: 'Bold, italic, code', keys: ['⌘B', '⌘I', '⌘E'], scope: 'editor', slots: ['Bold', 'Italic', 'Code'] },
+  { id: 'ed-move', group: 'Editor', title: 'Move line', keys: ['⌥↑', '⌥↓'], scope: 'editor', slots: ['Up', 'Down'] },
+  { id: 'ed-dup', group: 'Editor', title: 'Copy line', keys: ['⌥⇧↑', '⌥⇧↓'], scope: 'editor', slots: ['Up', 'Down'] },
+  { id: 'ed-indent', group: 'Editor', title: 'Indent', keys: ['⇥', '⇧⇥'], scope: 'editor', fixed: true },
+  { id: 'ed-undo', group: 'Editor', title: 'Undo, redo', keys: ['⌘Z', '⌘⇧Z'], scope: 'editor', fixed: true },
   { id: 'ed-link', group: 'Editor', title: 'Link', keys: ['⌘K'], scope: 'editor' },
-  { id: 'ed-more', group: 'Editor', title: 'Strike, heading, quote, numbered list', keys: ['⌘⇧X', '⌘⇧H', '⌘⇧.', '⌘⇧7'], scope: 'editor' },
+  { id: 'ed-more', group: 'Editor', title: 'Strike, heading, quote, numbered list', keys: ['⌘⇧X', '⌘⇧H', '⌘⇧.', '⌘⇧7'], scope: 'editor', slots: ['Strike', 'Heading', 'Quote', 'Numbered list'] },
   { id: 'ed-mode', group: 'Editor', title: 'Raw, split or rich', keys: ['⌘⇧P'], scope: 'editor' },
   { id: 'note-rename', group: 'Editor', title: 'Rename this note', keys: ['F2'], scope: 'editor', own: true, field: true },
   { id: 'note-delete', group: 'Editor', title: 'Move this note to .trash', keys: ['⌘⇧⌫'], scope: 'editor', own: true, field: true },
@@ -187,7 +189,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'dp-prev', group: 'Decision page', title: 'Previous card', keys: ['k', '↑'], scope: 'decision', own: true },
   { id: 'dp-first', group: 'Decision page', title: 'First card', keys: ['g', 'Home'], scope: 'decision', own: true },
   { id: 'dp-last', group: 'Decision page', title: 'Last card', keys: ['⇧G', 'End'], scope: 'decision', own: true },
-  { id: 'dp-pick', group: 'Decision page', title: 'Pick an option of this decision', keys: ['1…9'], scope: 'decision', own: true },
+  { id: 'dp-pick', group: 'Decision page', title: 'Pick an option of this decision', keys: ['1…9'], scope: 'decision', own: true, fixed: true },
   { id: 'dp-agree', group: 'Decision page', title: 'Agree or disagree with this item', keys: ['a'], scope: 'decision', own: true },
   { id: 'dp-note', group: 'Decision page', title: 'Note on this card', keys: ['n'], scope: 'decision', own: true },
   { id: 'dp-notes-all', group: 'Decision page', title: 'Note fields on every card', keys: ['m'], scope: 'decision', own: true },
@@ -197,15 +199,15 @@ export const KEYMAP: KeyDef[] = [
   { id: 'dp-panel', group: 'Decision page', title: 'Show the answer as it will be sent', keys: ['p'], scope: 'decision', own: true },
   { id: 'dp-copy', group: 'Decision page', title: 'Copy the answer', keys: ['c'], scope: 'decision', own: true },
   { id: 'dp-submit', group: 'Decision page', title: 'Send the answer, or replace the one sent', keys: ['s', '⌘↩'], scope: 'decision', own: true },
-  { id: 'dp-esc', group: 'Decision page', title: 'Shrink grown pictures, or leave the note you are typing in', keys: ['Esc'], scope: 'decision', own: true, field: true },
-  { id: 'dp-view-step', group: 'Decision page', title: 'Previous or next picture in the large view', keys: ['←', '→'], scope: 'dialog', own: true },
+  { id: 'dp-esc', group: 'Decision page', title: 'Shrink grown pictures, or leave the note you are typing in', keys: ['Esc'], scope: 'decision', own: true, field: true, fixed: true },
+  { id: 'dp-view-step', group: 'Decision page', title: 'Previous or next picture in the large view', keys: ['←', '→'], scope: 'dialog', own: true, slots: ['Previous', 'Next'] },
 
   // Menus and dialogs
-  { id: 'menu-move', group: 'Menus and dialogs', title: 'Move in a menu', keys: ['↑', '↓'], scope: 'menu', own: true },
-  { id: 'menu-pick', group: 'Menus and dialogs', title: 'Pick', keys: ['↩'], scope: 'menu', own: true },
-  { id: 'dlg-tabs', group: 'Menus and dialogs', title: 'Dialog pages', keys: ['[', ']'], scope: 'dialog', own: true },
-  { id: 'dlg-fields', group: 'Menus and dialogs', title: 'Next control', keys: ['⇥'], scope: 'dialog' },
-  { id: 'dlg-choice', group: 'Menus and dialogs', title: 'Change a choice', keys: ['←', '→'], scope: 'dialog' },
+  { id: 'menu-move', group: 'Menus and dialogs', title: 'Move in a menu', keys: ['↑', '↓'], scope: 'menu', own: true, fixed: true },
+  { id: 'menu-pick', group: 'Menus and dialogs', title: 'Pick', keys: ['↩'], scope: 'menu', own: true, fixed: true },
+  { id: 'dlg-tabs', group: 'Menus and dialogs', title: 'Dialog pages', keys: ['[', ']'], scope: 'dialog', own: true, slots: ['Previous', 'Next'] },
+  { id: 'dlg-fields', group: 'Menus and dialogs', title: 'Next control', keys: ['⇥'], scope: 'dialog', fixed: true },
+  { id: 'dlg-choice', group: 'Menus and dialogs', title: 'Change a choice', keys: ['←', '→'], scope: 'dialog', fixed: true },
 ];
 
 /// The physical keys a written key presses, for lighting them on the map:

@@ -19,7 +19,9 @@ import { copyWithCheck } from './copy-done';
 import { llmAvailability, llmWarm, llmModels, defaultTier } from './llm';
 import { mountDialog } from './dialog';
 import { openLayer, type Layer } from './layer';
-import { wireKeyboardMap } from './help';
+import { wireKeyboardMap, drawHelp } from './help';
+import { initKeySettings } from './settings-keys';
+import { onKeysChange, shownKey } from './key-overrides';
 import { setColumn, parseExcludedExtensions, savedColumnMode, tocPref } from './file-page';
 import { modePref } from './file-editor';
 import { UI_ICON } from './control-icons';
@@ -36,7 +38,7 @@ const reloadWhenSaved = (): void => { void Promise.all([kvFlush(), new Promise(r
 import { errorText } from './errors';
 import { initPhoneSettings } from './phone';
 import { mountTagColours } from './tag-colours';
-import { setTooltips } from './tooltip';
+import { setTooltips, setTooltipKeyNames } from './tooltip';
 import { askModelPref } from './tool-lenses';
 import { savedWhere, onSavedWhere, enableSavedFolder } from './saved-sync';
 import { initWebSettings } from './settings-web';
@@ -46,7 +48,7 @@ import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from 
 const KEY_NAMES: Record<string, string> = {
   'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
   'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
-  'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-preview-layout-v1': 'Preview',
+  'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-preview-layout-v1': 'Preview',
 };
 const keyName = (k: string) => KEY_NAMES[k] ?? k.replace(/^bfb-/, '').replace(/-v\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 const listSize = (text: string | null | undefined): number | null => { try { const v = JSON.parse(text ?? 'null') as unknown; return Array.isArray(v) ? v.length : null; } catch { return null; } };
@@ -81,6 +83,7 @@ export function initSettingsUi(app: App): void {
   const refreshOpenWith = initOpenWithSettings(settings, toast);
   const refreshLenses = initLensSettings(app, settings, toast);
   const refreshFolderViews = initFolderViewSettings(app, toast);
+  const resetKeys = initKeySettings(toast);
 
   // Icon rules.
   const badRegex = (p: string) => { try { new RegExp(p, 'i'); return slowRegex(p) ? SLOW_REGEX_WHY : ''; } catch (e) { return String((e as Error).message); } };
@@ -304,7 +307,7 @@ export function initSettingsUi(app: App): void {
   }
   const refreshPhone = initPhoneSettings(toast);
   const refreshTagColours = mountTagColours(el('fe-st-tags'), { root: () => (settings.notesRoot || '').replace(/\/$/, ''), toast, refresh: () => { app.refreshSaved(); app.refreshNotes(); } });
-  const settingsDlg = mountDialog('fe-settings-modal', { onClose: () => { closePop(); resetSettingsSearch(el('fe-settings-modal')); } });
+  const settingsDlg = mountDialog('fe-settings-modal', { onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
   initSettingsSearch(el('fe-settings-modal'));
   // Where Saved and tag colours live right now, in the words the Saved lens uses.
   function paintSavedRow(): void {
@@ -394,6 +397,10 @@ export function initSettingsUi(app: App): void {
   el('fe-settings-btn').addEventListener('click', () => openSettings());
   const helpDlg = mountDialog('fe-help-modal');
   wireKeyboardMap(el('fe-help-modal'));
+  // Help shows the keys in force, so it is drawn again when one changes.
+  onKeysChange(() => drawHelp(el('fe-help-modal')));
+  setTooltipKeyNames(shownKey);
+  el('fe-help-modal').addEventListener('click', e => { if ((e.target as Element).closest('.fe-km-edit')) { helpDlg.close(); openSettings('keys'); } });
   el('fe-help-btn').addEventListener('click', () => helpDlg.open());
   el('fe-st-keys').addEventListener('click', () => { settingsDlg.close(); helpDlg.open('keys'); });
   app.openHelp = tab => helpDlg.open(tab);

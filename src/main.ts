@@ -41,6 +41,7 @@ import { watchConnection } from './connection';
 import { initSettingsUi } from './settings-ui';
 import { initMarkdownUi } from './md-ui';
 import { loadKv, onKvChange } from './kv';
+import { loadKeys } from './key-overrides';
 import { initTooltips, setTooltips } from './tooltip';
 import { installColumnResize } from './col-resize';
 import { mountGoto, absPath, resolvePath } from './goto';
@@ -102,6 +103,7 @@ async function showClosedSets(strip: Strip, visible: boolean): Promise<void> {
 loadKv().catch(() => {}).then(function () {
   const preload = document.getElementById('bfb-preload');
   const settings = getSettings();
+  loadKeys();
   syncHtmlGuard(settings);   // a change made in another browser window reaches the loader too
   // folder/#view=name shows a file Chrome would otherwise download (see pageHref).
   const viewName = location.hash.startsWith('#view=') ? location.hash.slice(6) : '';

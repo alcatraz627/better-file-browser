@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { KEYMAP, capsFor } from '../src/keymap';
 import { keyToken, score } from '../src/commands';
+import { setKeys, restoreKeys, currentKeys, ranAs, refuse, clashes, asWritten, shownKey } from '../src/key-overrides';
 
 const ev = (key: string, mods: Partial<Record<'metaKey' | 'shiftKey' | 'altKey' | 'ctrlKey', boolean>> = {}, code = '') =>
   ({ key, code, metaKey: false, shiftKey: false, altKey: false, ctrlKey: false, ...mods }) as KeyboardEvent;
@@ -65,5 +66,51 @@ describe('palette score', () => {
     expect(score('Tree', 'xyz')).toBe(0);
     expect(score('Copy selected paths', 'sett')).toBe(0);
     expect(score('Settings', 'sett')).toBeGreaterThan(score('Copy selected paths', 'sele'));
+  });
+});
+
+describe('the owner\'s own keys', () => {
+  afterEach(() => restoreKeys({}));
+  const def = (id: string) => KEYMAP.find(d => d.id === id)!;
+
+  it('tells a command the key it shipped with, so its code needs no change', () => {
+    setKeys({ 'tab-step': ['9', ']'] });
+    expect(ranAs(def('tab-step'), '9')).toBe('[');
+    expect(ranAs(def('tab-step'), '[')).toBe('');
+    setKeys({ 'tab-jump': ['z 1…9'] });
+    expect(ranAs(def('tab-jump'), 'z 4')).toBe('e 4');
+    expect(ranAs(def('tab-jump'), 'e 4')).toBe('');
+  });
+  it('lists only the keys in force, and drops a choice that equals the default', () => {
+    setKeys({ move: ['↑', '↓', '', 'j'] });
+    expect(def('move').keys).toEqual(['↑', '↓', 'j']);
+    expect(ranAs(def('move'), 'j')).toBe('j');
+    setKeys({ move: ['↑', '↓', 'k', 'j'] });
+    expect(localStorage.getItem('bfb-keys-v1')).toBe('{}');
+  });
+  it('finds who has a key, and lets a place keep its own', () => {
+    expect(clashes('terminal', 'b').map(c => [c.id, c.both])).toEqual([['save', false]]);
+    expect(clashes('copy-path', 'b').map(c => [c.id, c.both])).toEqual([['save', true]]);
+    expect(clashes('terminal', 'g').some(c => c.id === 'home')).toBe(true);   // g starts pairs
+    expect(clashes('terminal', 'e 4').map(c => c.id)).toEqual(['tab-jump']);
+    expect(clashes('sidebar', 'm')).toEqual([]);   // only decision pages use m
+    expect(clashes('ed-bold', '⌘K').map(c => c.id)).toEqual(['ed-link']);
+  });
+  it('refuses keys that cannot work', () => {
+    expect(refuse('sidebar', '⌘T')).not.toBe('');
+    expect(refuse('sidebar', 'Esc')).not.toBe('');
+    expect(refuse('ed-save', 'q')).not.toBe('');
+    expect(refuse('ed-save', '⌃S')).toBe('');
+  });
+  it('writes a number row as nine keys, and renames keys shown in tooltips', () => {
+    expect(asWritten('tab-jump', 0, 'z')).toBe('z 1…9');
+    setKeys({ 'ed-bold': ['⌘⇧B', '⌘I', '⌘E'] });
+    expect(shownKey('⌘B')).toBe('⌘⇧B');
+    expect(shownKey('⌘I')).toBe('⌘I');
+  });
+  it('a damaged store reads as no changes', () => {
+    localStorage.setItem('bfb-keys-v1', '{"sidebar":"m"}');
+    restoreKeys(JSON.parse('{}'));
+    expect(currentKeys('sidebar')).toEqual(['\\']);
   });
 });

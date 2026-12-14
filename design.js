@@ -2690,6 +2690,27 @@ button.chip:disabled{opacity:.45;cursor:default}
 
 /* Help: the keyboard map. Keys with a use are tinted; hovering an action
    lights its keys, hovering a key lights its actions. */
+/* Settings, Keyboard: one row per action, its keys as buttons. */
+.fe-keys-bar{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-5)}
+.fe-keys-bar>input{flex:1;min-width:0}
+.fe-keys-bar .badge:empty{display:none}
+.fe-set.fe-key{flex-wrap:wrap;min-height:42px;padding-block:var(--sp-2)}
+.fe-key.changed .fe-set-l{color:var(--ac)}
+.fe-key-c{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2)}
+.fe-key-slot{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.fe-key-slot+.fe-key-slot{margin-left:var(--sp-2)}
+.fe-key-place{font-size:var(--fs-sm);color:var(--dm)}
+.fe-key-k{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--ctl-md);padding:0 var(--sp-2);border:1px solid transparent;border-radius:var(--row-r);background:none;color:var(--tx);cursor:pointer;font:inherit}
+.fe-key-k:hover{background:var(--hover);border-color:var(--bd2)}
+.fe-key-k:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.fe-key-k.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.fe-key-k i,.fe-key-fixed i{font-style:normal;font-size:var(--fs-sm);color:var(--dm)}
+.fe-key-k.on i{color:var(--ac)}
+#fe-st-keys-list{display:flex;flex-direction:column;gap:var(--sp-6)}
+.fe-key-fixed{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--dm)}
+.fe-key-fixed svg{width:13px;height:13px}
+.fe-key-reset:disabled{visibility:hidden}
+.fe-key-ask{flex:1 0 100%;margin-top:var(--sp-2)}
 .fe-km{display:flex;flex-direction:column;gap:var(--sp-5)}
 .fe-km-board{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5);border-radius:14px;background:color-mix(in srgb,var(--tx) 4%,var(--card));
   border:1px solid var(--bd);position:sticky;top:-2px;z-index:2;box-shadow:0 8px 16px -12px rgb(var(--ink) / .4)}
@@ -2711,7 +2732,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-km-g h3 svg{width:14px;height:14px}
 .fe-km-i{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);min-height:var(--ctl-lg);padding:0 var(--sp-4);border-radius:var(--row-r);font-size:var(--row-fs);color:var(--tx)}
 .fe-km-k{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);flex:0 1 auto;min-width:0}
-.fe-km-k kbd,.fe-hc-how kbd,.fe-km-legend kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:var(--ctl-sm);padding:0 var(--sp-3);border-radius:var(--r-sm);
+.fe-km-k kbd,.fe-hc-how kbd,.fe-km-legend kbd,.fe-key kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:var(--ctl-sm);padding:0 var(--sp-3);border-radius:var(--r-sm);
   background:color-mix(in srgb,var(--tx) 8%,transparent);box-shadow:inset 0 -1.5px 0 color-mix(in srgb,var(--tx) 16%,transparent);color:var(--tx);font:600 var(--fs-xs) var(--mono)}
 .fe-km-then,.fe-km-or{font-style:normal;font-size:var(--fs-xs);color:var(--dm);padding:0 var(--sp-1)}
 

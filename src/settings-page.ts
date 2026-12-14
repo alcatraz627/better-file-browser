@@ -10,6 +10,7 @@ import { APP_ICONS, TEXT_FONTS, HEAD_FONTS, CODE_FONTS, type FontChoice } from '
 import { MODE_OPTS } from './settings-web';
 import { EXPORT_PARTS } from './export-parts';
 import { DENSITY_NAMES } from './storage';
+import { keysPane } from './settings-keys';
 
 // A view drawn small: bars for rows, boxes for tiles.
 const bars = (n: number, w: (i: number) => string) => Array.from({ length: n }, (_, i) => `<i style="width:${w(i)}"></i>`).join('');
@@ -156,7 +157,7 @@ export function settingsDialog(): DialogSpec {
           row('New tabs open Home', '', sw('fe-st-newtab-home', 'Every new Chrome tab shows Home instead of Chrome’s own page')) +
           row('Home address', '', `<input type="text" id="fe-st-home-url" class="tb fe-st-input" data-size="lg" readonly spellcheck="false" title="For Chrome’s start-up page or Home button">${iconBtn('fe-st-home-copy', UI_ICON.copy, 'Copy the Home address')}`)) },
 
-      { key: 'tools', label: 'Tools', hint: 'Terminal, icons, keys', icon: UI_ICON.terminal, tone: 'var(--nc-red)', desc: 'Your terminal, your commands, icon rules and keys.', body:
+      { key: 'tools', label: 'Tools', hint: 'Terminal, icons', icon: UI_ICON.terminal, tone: 'var(--nc-red)', desc: 'Your terminal, your commands and icon rules.', body:
         card('Terminal',
           row('Terminal app', '', ddHtml('fe-st-terminal', TERM_OPTS, 'Terminal app', 'lg')) +
           row('Command to copy', 'A custom command is copied, not run. ${p} is the folder.', `<input type="text" id="fe-st-term-custom" class="tb fe-st-input" data-size="lg" placeholder='open -a MyTerm "\${p}"' spellcheck="false" title='The terminal button copies this. \${p} is the folder.'>`, ' id="fe-st-term-custom-row" hidden') +
@@ -167,9 +168,10 @@ export function settingsDialog(): DialogSpec {
           <div class="fe-rule-sugg" id="fe-st-rule-sugg"></div>
           <div class="fe-rule-try"><input type="text" id="fe-st-rule-try" class="tb" data-size="lg" placeholder="Try a file name, e.g. notes.md" spellcheck="false" title="Which rule wins; end with / for folders"><span id="fe-st-rule-try-out" aria-live="polite"></span></div>
           <div id="fe-st-rules-list"></div>`,
-          `<span class="sect-acts">${iconBtn('fe-st-reset-rules', UI_ICON.reset, 'Reset to the built-in rules')}<button id="fe-st-add-rule" class="btn" data-size="sm" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`) +
-        card('Keyboard',
-          row('Keys', 'Every key, on a map', `<button id="fe-st-keys" class="btn" data-size="lg" data-variant="outline" title="Open the keyboard map">${UI_ICON.keyboard}Keys</button>`)) },
+          `<span class="sect-acts">${iconBtn('fe-st-reset-rules', UI_ICON.reset, 'Reset to the built-in rules')}<button id="fe-st-add-rule" class="btn" data-size="sm" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`) },
+
+      { key: 'keys', label: 'Keyboard', hint: 'Change any key', icon: UI_ICON.keyboard, tone: 'var(--nc-purple)', desc: 'Click a key, then press the new one. Press two in a row for a pair.', body:
+        keysPane(switchHtml({ id: 'fe-st-keys-changed', title: 'Only the keys you changed', small: true })) },
 
       { key: 'web', label: 'Web pages', hint: 'Dark mode, marks', icon: WEB_ICON, tone: 'var(--nc-blue)', desc: 'Dark mode on websites, and the comments and pins you leave on them.', body:
         card('Dark mode',

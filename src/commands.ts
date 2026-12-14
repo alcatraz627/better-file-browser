@@ -2,6 +2,7 @@
 // command palette (⌘K), or from a key sequence such as "g h". Modules bind
 // the actions they own with bind(); the keys themselves come from keymap.ts.
 import { KEYMAP, GROUPS, type KeyDef, type Scope } from './keymap';
+import { ranAs, sendMoved, wasSent, currentKeys } from './key-overrides';
 import { PI } from './icons';
 import { UI_ICON, GLYPH } from './control-icons';
 import { esc } from './utils';
@@ -48,7 +49,7 @@ export function keyToken(ev: KeyboardEvent): string {
   }
   else if (k.length === 1) shift = false;   // "?" and "#" already say shift
   // ⌥ turns letters into other characters on a Mac; read the key's place instead.
-  if (e.altKey && /^Key[A-Z]$/.test(e.code)) k = e.code.slice(3);
+  if (e.altKey && /^(Key[A-Z]|Digit\d)$/.test(e.code)) k = e.code.slice(-1);
   return (e.metaKey ? '⌘' : '') + (e.ctrlKey ? '⌃' : '') + (e.altKey ? '⌥' : '') + (shift ? '⇧' : '') + k;
 }
 
@@ -60,13 +61,9 @@ let contextOf: () => Context = () => ({ scopes: new Set(['any']), typing: false,
 export function setContext(fn: () => Context): void { contextOf = fn; }
 
 const OWN = KEYMAP.filter(d => d.own);
-// The keys a row answers: the map writes the digit row as "1…9", after a
-// chord prefix when there is one ("e 1…9").
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const keysOf = (d: KeyDef) => d.keys.flatMap(k => k.endsWith('1…9') ? DIGITS.map(n => k.slice(0, -3) + n) : [k]);
 const MOVING = new Set(['↑', '↓', '←', '→', '↩', 'Space', '⌫', 'Home', 'End']);
 // The keys the preview's own commands answer; a docked preview claims only these.
-const PREVIEW_KEYS = new Set(KEYMAP.filter(d => d.scope === 'preview').flatMap(d => keysOf(d)));
+const previewHas = (tok: string) => KEYMAP.some(d => d.scope === 'preview' && !!ranAs(d, tok));
 // The base key of a token, without modifiers: "⌘↑" is "↑".
 const baseOf = (tok: string) => tok.replace(/^[⌘⌃⌥⇧]+/, '');
 const live = (d: KeyDef, ctx: Context, tok = '') => {
@@ -76,8 +73,8 @@ const live = (d: KeyDef, ctx: Context, tok = '') => {
   if (scope !== 'any') return ctx.scopes.has(scope);
   if (!ctx.scopes.has('any')) return false;
   if (ctx.widget && MOVING.has(baseOf(tok))) return false;
-  if (!ctx.scopes.has('preview') || d.over === true || (!!tok && !!d.over?.includes(tok))) return true;
-  return !!ctx.docked && !!tok && !PREVIEW_KEYS.has(tok);
+  if (!ctx.scopes.has('preview') || d.over === true || (!!tok && !!d.over?.includes(ranAs(d, tok)))) return true;
+  return !!ctx.docked && !!tok && !previewHas(tok);
 };
 
 // A sequence such as "g h": the first key waits a moment for the second, with
@@ -101,27 +98,29 @@ export function dispatch(e: KeyboardEvent): boolean {
   const tok = keyToken(e);
   // The note editor binds ⌘K to Link, and a name being edited in place keeps its keys; every other box still opens the palette.
   const ae = document.activeElement as HTMLElement | null;
-  if (tok === '⌘K' && !(ae?.id === 'fe-ed-src' || ae?.isContentEditable)) { e.preventDefault(); return runCommand('palette'); }
+  const palette = currentKeys('palette').includes(tok) && (/^[⌘⌃⌥]/.test(tok) || !ctx.typing);
+  if (palette && !(ae?.id === 'fe-ed-src' || ae?.isContentEditable)) { e.preventDefault(); return runCommand('palette'); }
   if (ctx.blocked || (tok === 'Esc' && escTaken())) { setPending(''); return false; }
+  if (sendMoved(e, tok, d => ctx.scopes.has(d.scope ?? 'any'))) { setPending(''); return true; }
   if (ctx.typing) {
     setPending('');
-    const d = OWN.find(x => x.field && keysOf(x).includes(tok) && live(x, ctx, tok) && canRun(x.id));
-    if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, tok); return true; }
+    const d = OWN.find(x => x.field && ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
+    if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, ranAs(d, tok)); return true; }
     return false;
   }
   if (pending) {
     const want = `${pending} ${tok}`;
     setPending('');
-    const seq = OWN.filter(x => keysOf(x).includes(want) && live(x, ctx, want) && canRun(x.id));
+    const seq = OWN.filter(x => ranAs(x, want) && live(x, ctx, want) && canRun(x.id));
     const d = seq.find(x => (x.scope ?? 'any') !== 'any') ?? seq[0];
-    if (d && runCommand(d.id, want)) { e.preventDefault(); e.stopImmediatePropagation(); return true; }
+    if (d && runCommand(d.id, ranAs(d, want))) { e.preventDefault(); e.stopImmediatePropagation(); return true; }
     return false;
   }
   // A command for where the keyboard is beats one that works anywhere.
-  const all = OWN.filter(x => keysOf(x).includes(tok) && live(x, ctx, tok) && canRun(x.id));
+  const all = OWN.filter(x => ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
   const d = all.find(x => (x.scope ?? 'any') !== 'any') ?? all[0];
-  if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, tok); return true; }
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && OWN.some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
+  if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, ranAs(d, tok)); return true; }
+  if (OWN.some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
     e.preventDefault(); e.stopImmediatePropagation();
     setPending(tok);
     return true;
@@ -134,7 +133,7 @@ export function dispatch(e: KeyboardEvent): boolean {
 /// else falls through untouched. `first` gets a look before the commands do.
 export function listenForKeys(first?: (e: KeyboardEvent) => boolean): void {
   document.addEventListener('keydown', e => {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || wasSent(e)) return;
     if (first?.(e)) return;
     dispatch(e);
   }, true);

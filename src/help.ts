@@ -12,6 +12,9 @@ const kbd = (k: string) => k.startsWith('hold ')
   : k.split(' ').map(p => `<kbd>${esc(p)}</kbd>`).join('<i class="fe-km-then">then</i>');
 const keys = (list: string[]) => list.map(kbd).join('<i class="fe-km-or">or</i>');
 
+/// The first key each action has now, as one hint.
+const keyFor = (...ids: string[]) => keys(ids.map(id => KEYMAP.find(d => d.id === id)?.keys[0] ?? '').filter(Boolean));
+
 // A Mac keyboard, row by row: [cap id, label, width in key units].
 type Cap = [string, string, number?];
 const ROWS: Cap[][] = [
@@ -39,7 +42,8 @@ function keyboardMap(): string {
   return `<div class="fe-km">
     ${board}
     <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
-      <span class="fe-km-legend"><kbd>⌘K</kbd> run any of these · hold <kbd>⌥</kbd> to see keys on screen</span></div>
+      <span class="fe-km-legend">${keyFor('palette')} run any of these · hold <kbd>⌥</kbd> to see keys on screen</span>
+      <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.rename}Change keys</button></div>
     <div class="fe-km-list">${list}</div>
   </div>`;
 }
@@ -58,25 +62,25 @@ const journey = (icon: string, tone: string, title: string, steps: [string, stri
 const T = { blue: 'var(--nc-blue)', teal: 'var(--nc-teal)', green: 'var(--nc-green)', orange: 'var(--nc-orange)', pink: 'var(--nc-pink)', purple: 'var(--nc-purple)', red: 'var(--nc-red)', yellow: 'var(--nc-yellow)' };
 const POINTER = i('<path d="M4 4l7 17 2.5-7.5L21 11z"/>');
 
-export const HELP_TABS: DialogTab[] = [
+export const helpTabs = (): DialogTab[] => [
   { key: 'keys', label: 'Keyboard', hint: 'Every key, on a map', icon: UI_ICON.keyboard, tone: 'var(--nc-purple)', desc: 'Hover a row to see its keys. Hover a key to see what it does.', body: keyboardMap() },
 
   { key: 'start', label: 'Tour', hint: 'The basics', icon: UI_ICON.ai, tone: 'var(--nc-pink)', desc: 'Twelve things worth knowing, and eight journeys by keyboard.', body:
     cards('Move around',
-      card(PI.folder, T.blue, 'Browse', 'Folders open in place.', keys(['↩', '⌫'])) +
-      card(UI_ICON.eye, T.teal, 'Preview', 'Look without leaving.', keys(['Space'])) +
-      card(UI_ICON.tab, T.green, 'Tabs', 'Keep places open.', keys(['t', 'w'])) +
-      card(PI.bm, T.orange, 'Save', 'A folder for later.', keys(['b']))) +
+      card(PI.folder, T.blue, 'Browse', 'Folders open in place.', keyFor('open', 'up')) +
+      card(UI_ICON.eye, T.teal, 'Preview', 'Look without leaving.', keyFor('look')) +
+      card(UI_ICON.tab, T.green, 'Tabs', 'Keep places open.', keyFor('tab-keep', 'tab-close')) +
+      card(PI.bm, T.orange, 'Save', 'A folder for later.', keyFor('save'))) +
     cards('Find things',
-      card(PI.search, T.purple, 'Filter', 'Narrow this folder.', keys(['/'])) +
-      card(UI_ICON.stack, T.pink, 'Palette', 'Any command or place.', keys(['⌘K'])) +
-      card(UI_ICON.link, T.blue, 'Go to a path', 'Type or paste one.', keys(['l'])) +
-      card(PI.recent, T.teal, 'History', 'Where you have been.', keys(['g 4']))) +
+      card(PI.search, T.purple, 'Filter', 'Narrow this folder.', keyFor('filter')) +
+      card(UI_ICON.stack, T.pink, 'Palette', 'Any command or place.', keyFor('palette')) +
+      card(UI_ICON.link, T.blue, 'Go to a path', 'Type or paste one.', keyFor('path')) +
+      card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent'))) +
     cards('Make things',
-      card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keys(['n'])) +
-      card(UI_ICON.rename, T.green, 'Edit', 'Any text file you allow.', keys(['e e'])) +
-      card(UI_ICON.comment, T.yellow, 'Comment', 'On a selection in a doc.', keys(['c'])) +
-      card(UI_ICON.ai, T.purple, 'Ask', 'A model reads the file.', keys(['g 6']))) +
+      card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keyFor('new-note')) +
+      card(UI_ICON.rename, T.green, 'Edit', 'Any text file you allow.', keyFor('fp-edit')) +
+      card(UI_ICON.comment, T.yellow, 'Comment', 'On a selection in a doc.', keyFor('fp-comment')) +
+      card(UI_ICON.ai, T.purple, 'Ask', 'A model reads the file.', keyFor('lens-ask'))) +
     cards('Journeys, by keyboard',
       journey(UI_ICON.eye, T.teal, 'Preview and sidebar', [['Preview a file', 'look'], ['Dock or float it', 'pv-dock'], ['Close it', 'pv-close'], ['Sidebar on or off', 'sidebar']]) +
       journey(PI.bm, T.orange, 'Saved, by tag', [['Go to Saved', 'lens-saved'], ['Pick a tag', 'lens-tags'], ['Filter the list', 'lens-filter'], ['Preview a file', 'side-look'], ['Open it as a tab', 'side-open'], ['Or keep it in the background', 'side-bg']]) +
@@ -93,14 +97,14 @@ export const HELP_TABS: DialogTab[] = [
       card(POINTER, T.teal, 'Double-click', 'Open the file page.', '<span class="fe-hc-tag">2×</span>') +
       card(UI_ICON.tab, T.green, '⌥-click', 'Keep as a background tab.', '<kbd>⌥</kbd>') +
       card(UI_ICON.external, T.orange, 'Middle-click', 'A new Chrome tab.', '<span class="fe-hc-tag">middle</span>') +
-      card(UI_ICON.list, T.purple, 'Right-click', 'The item menu.', keys(['x'])) +
+      card(UI_ICON.list, T.purple, 'Right-click', 'The item menu.', keyFor('menu')) +
       card(UI_ICON.check, T.pink, '⇧ or ⌘-click', 'Pick several.', '<kbd>⇧</kbd><kbd>⌘</kbd>') +
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +
-      card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keys(['F2']))) +
+      card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keyFor('side-rename'))) +
     cards('Panels',
-      card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keys(['d'])) +
+      card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keyFor('pv-dock')) +
       card(UI_ICON.fit, T.teal, 'Resize', 'Drag any edge or corner.', '<span class="fe-hc-tag">drag</span>') +
-      card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, 'Sidebar', 'Toggle, or drag its edge.', keys(['\\']))) },
+      card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, 'Sidebar', 'Toggle, or drag its edge.', keyFor('sidebar'))) },
 
   { key: 'files', label: 'Files', hint: 'What opens as what', icon: UI_ICON.files, tone: 'var(--nc-teal)', desc: 'Files show as pages, with the sidebar and tabs still there.', body:
     cards('Shown as',
@@ -111,33 +115,33 @@ export const HELP_TABS: DialogTab[] = [
       card(UI_ICON.image, T.pink, 'Images', 'Fit, zoom, rotate, copy.') +
       card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, 'Media, PDF', 'Played or embedded.')) +
     cards('On a file page',
-      card(UI_ICON.contents, T.blue, 'Contents', 'Jump between headings.', keys(['⇧O'])) +
-      card(PI.search, T.teal, 'Find', 'Inside this file.', keys(['/'])) +
-      card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keys(['r'])) +
-      card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keys(['⇧W']))) },
+      card(UI_ICON.contents, T.blue, 'Contents', 'Jump between headings.', keyFor('fp-toc')) +
+      card(PI.search, T.teal, 'Find', 'Inside this file.', keyFor('filter')) +
+      card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
+      card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width'))) },
 
   { key: 'notes', label: 'Notes and AI', hint: 'Write, ask, comment', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Plain Markdown on your disk, and models that read it.', body:
     cards('Notes',
-      card(UI_ICON.add, T.orange, 'New note', 'Untitled until you type.', keys(['n'])) +
-      card(UI_ICON.check, T.green, 'Autosave', 'A pause saves. So does ⌘S.', keys(['⌘S'])) +
+      card(UI_ICON.add, T.orange, 'New note', 'Untitled until you type.', keyFor('new-note')) +
+      card(UI_ICON.check, T.green, 'Autosave', 'A pause saves.', keyFor('ed-save')) +
       card(UI_ICON.pin, T.yellow, 'Pin and colour', 'Pinned notes sit on top.') +
       card(UI_ICON.tag, T.pink, 'Tags', 'Filter with #tag.') +
       card(UI_ICON.image, T.blue, 'Images', 'Paste one in.') +
       card(UI_ICON.versions, T.purple, 'Versions', 'Every save, from git.')) +
     cards('AI',
-      card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keys(['g 6'])) +
+      card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keyFor('lens-ask')) +
       card(UI_ICON.bot, T.green, 'On this Mac', 'Local models stay local.') +
       card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, 'Gemini', 'Sends the file to Google.')) +
     cards('Comments',
-      card(UI_ICON.comment, T.yellow, 'Comment', 'Select words, press c.', keys(['c'])) +
+      card(UI_ICON.comment, T.yellow, 'Comment', 'Select words first.', keyFor('fp-comment')) +
       card(UI_ICON.at, T.teal, 'Mention', '@claude answers in the file.') +
       card(UI_ICON.check, T.green, 'Suggest', 'Accept or reject edits.')) },
 
   { key: 'how', label: 'How it works', hint: 'The idea, and your data', icon: UI_ICON.info, tone: 'var(--nc-green)', desc: 'Three actions on four things.', body:
     cards('Three actions',
-      card(UI_ICON.next, T.blue, 'Go', 'Move to it.', keys(['↩'])) +
-      card(UI_ICON.eye, T.teal, 'Look', 'See it, stay put.', keys(['Space'])) +
-      card(UI_ICON.pin, T.orange, 'Keep', 'Make it stay.', keys(['t', 'b']))) +
+      card(UI_ICON.next, T.blue, 'Go', 'Move to it.', keyFor('open')) +
+      card(UI_ICON.eye, T.teal, 'Look', 'See it, stay put.', keyFor('look')) +
+      card(UI_ICON.pin, T.orange, 'Keep', 'Make it stay.', keyFor('tab-keep', 'save'))) +
     cards('Four things',
       card(PI.folder, T.blue, 'Place', 'A folder.') +
       card(UI_ICON.file, T.green, 'File', 'Something in it.') +
@@ -148,6 +152,17 @@ export const HELP_TABS: DialogTab[] = [
       card(UI_ICON.tab, T.pink, 'Tabs', 'In this Chrome tab only.') +
       card(UI_ICON.lock, T.green, 'Your files', 'Never leave the Mac, unless you ask Gemini.')) },
 ];
+
+/// Draw every Help page again, after a key changed.
+export function drawHelp(root: HTMLElement): void {
+  for (const t of helpTabs()) {
+    const pane = root.querySelector<HTMLElement>(`.fe-dlg-pane[data-tab="${t.key}"]`);
+    if (!pane) continue;
+    [...pane.children].forEach(c => { if (!c.matches('.fe-dlg-ph')) c.remove(); });
+    pane.insertAdjacentHTML('beforeend', t.body);
+  }
+  wireKeyboardMap(root);
+}
 
 /// Make the keyboard map respond: hovering an action lights its keys,
 /// hovering a key shows the actions that use it, typing filters both.

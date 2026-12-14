@@ -35,6 +35,10 @@ export function tipParts(text: string, keys: string[] = []): { title: string; su
 let keysFor: (el: HTMLElement) => string[] = () => [];
 export function setTooltipKeys(fn: (el: HTMLElement) => string[]): void { keysFor = fn; }
 
+// How a key written by hand in a title reads now, once the person has moved it.
+let nameOf: (key: string) => string = k => k;
+export function setTooltipKeyNames(fn: (key: string) => string): void { nameOf = fn; }
+
 let shown = true;
 /** Switch tooltips on or off for this page. Off also keeps the browser's own label from showing. */
 export function setTooltips(on: boolean): void { shown = on; }
@@ -101,6 +105,7 @@ export function initTooltips(root: HTMLElement): void {
       const icon = el.matches('button, a, [role="button"]') ? el.querySelector('svg') : null;
       if (keys.length || icon) {
         const p = tipParts(text, keys);
+        if (!keys.length) p.keys = p.keys.map(nameOf).filter(Boolean);
         tip.className = 'rich';
         tip.innerHTML = `<span class="fe-hint-h">${icon ? icon.outerHTML : ''}<b>${esc(p.title)}</b></span>`
           + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : '')

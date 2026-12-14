@@ -65,7 +65,7 @@ export function initFocusNav(app: App): void {
     const docked = preview && !!document.getElementById('fe-qlook')?.classList.contains('side');
     if (app.fileMode && !preview) scopes.add('file');
     if (document.getElementById('fe-goto')) scopes.add('goto');
-    if (visible(document.getElementById('fe-ed-bar'))) scopes.add('editor');
+    if ([...document.querySelectorAll('#fe-ed-bar, #fe-fe-bar')].some(visible)) scopes.add('editor');
     const area = areaOf(ae);
     if (area?.scope) scopes.add(area.scope);
     // A folder shown as its decision page answers the page's keys instead of the listing's.
