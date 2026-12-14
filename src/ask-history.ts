@@ -7,11 +7,12 @@ import { isWithin } from './places';
 import { splitThinking } from './ask-quote';
 import { whenText } from './utils';
 
-/** One question and its answer. `stopped` and `error` mark an answer that did
- *  not finish; `files` names what was attached; `via` marks a second opinion. */
+/** One question and its answer. `pending` marks a question still waiting for
+ *  its answer; `stopped` and `error` mark one that did not finish; `files`
+ *  names what was attached; `via` marks a second opinion. */
 export interface AskTurn {
   q: string; a: string; model: string; ms: number; at: number;
-  tokensIn?: number; tokensOut?: number; stopped?: boolean; error?: string; files?: string[]; via?: string; intent?: string;
+  tokensIn?: number; tokensOut?: number; stopped?: boolean; error?: string; files?: string[]; via?: string; intent?: string; pending?: boolean;
 }
 
 /** The line under an answer: model, tokens in and out, time, and how it ended.
@@ -38,7 +39,8 @@ export function endedTurn(base: Omit<AskTurn, 'a' | 'ms'>, text: string,
   return { ...base, a: '', ms: 0, error: end.code || 'unknown' };
 }
 
-export interface AskChat { id: string; at: number; title: string; turns: AskTurn[] }
+/** `namedAt` is when the person last gave the chat a title of their own. */
+export interface AskChat { id: string; at: number; title: string; turns: AskTurn[]; namedAt?: number }
 type Store = Record<string, AskChat[]>;
 
 const historyPref = jsonPref<Store>('bfb-ask-history-v1', {}, v => !!v && typeof v === 'object');
@@ -65,16 +67,20 @@ export function chatsFor(subject: string): AskChat[] {
   return (read()[subject] ?? []).slice().sort((a, b) => b.at - a.at);
 }
 
-/** Add a turn to a chat, starting the chat if it is new; returns the chat. */
+/** Add a turn to a chat, starting the chat if it is new; returns the chat. A
+ *  question is filed the moment it is sent, marked pending, and filing it again
+ *  with its answer takes that one's place. */
 export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat {
   const store = read();
   const list = store[subject] ?? [];
   let chat = list.find(c => c.id === chatId);
   if (!chat) { chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] }; list.push(chat); }
-  // Two tabs watching one answer both finish it; the turn is filed once.
-  if (chat.turns.some(t => t.at === turn.at && t.q === turn.q)) return chat;
-  chat.turns.push({ ...turn, a: turn.a.slice(0, ANSWER_MAX) });
-  chat.at = turn.at;
+  const had = chat.turns.findIndex(t => t.at === turn.at && t.q === turn.q);
+  // Two tabs watching one answer both finish it; the first one filed stays.
+  if (had >= 0 && !chat.turns[had].pending) return chat;
+  const kept = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
+  if (had >= 0) chat.turns[had] = kept; else chat.turns.push(kept);
+  chat.at = Math.max(chat.at, turn.at);
   store[subject] = list.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT);
   // Past the subject cap, the subjects asked about longest ago go first.
   const subjects = Object.keys(store);
@@ -84,6 +90,21 @@ export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat
   }
   historyPref.set(store);
   return chat;
+}
+
+/** Give a chat a title of the person's own; an empty one goes back to its first question. */
+export function renameChat(subject: string, chatId: string, title: string): void {
+  const store = read();
+  const chat = store[subject]?.find(c => c.id === chatId);
+  if (!chat) return;
+  chat.title = title.replace(/\s+/g, ' ').trim().slice(0, 120) || (chat.turns[0]?.q.slice(0, 80) ?? 'Chat');
+  chat.namedAt = Date.now();
+  historyPref.set(store);
+}
+
+/** The model that gave a chat's latest answer, for the grey line under its title. */
+export function chatModel(c: AskChat): string {
+  return [...c.turns].reverse().find(t => t.model && t.model !== 'stopped')?.model ?? '';
 }
 
 export function deleteChat(subject: string, chatId: string): void {

@@ -1257,7 +1257,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-ql-more{padding:var(--sp-2) var(--sp-4);color:var(--dm);font-size:var(--fs-sm)}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
-#fe-ql-body:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
+#fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
 #fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
 #fe-ql-app-group{display:inline-flex;align-items:center}
 /* Two buttons that read as one: the action, and the arrow listing the others. */
@@ -1266,7 +1266,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-split > .fe-split-more svg{width:12px;height:12px}
 .fe-ql-html{flex:1;min-height:0;width:100%;border:0;background:rgb(var(--paper))}
 /* The preview panel reads at the same reader sizes as the file page; dialogs keep the base size. */
-#fe-ql-body .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+:is(#fe-ql-body,.fe-fv) .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}

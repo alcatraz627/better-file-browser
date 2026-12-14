@@ -2,15 +2,19 @@
 // phone starts from the Mac's copy on every load, so what was asked on the phone
 // has to be kept beside it. Plain data in and out, so the phone shim can use it
 // before the app has started.
-interface Turn { at: number; q: string }
-interface Chat { id: string; at: number; title: string; turns: Turn[] }
+interface Turn { at: number; q: string; pending?: boolean }
+interface Chat { id: string; at: number; title: string; turns: Turn[]; namedAt?: number }
 export type AskStore = Record<string, Chat[]>;
 
 const CHATS_PER_SUBJECT = 20, SUBJECTS = 100;
 
+const answered = (c: Chat) => c.turns.filter(t => !t?.pending).length;
+// Whether `b` is the fuller copy of a chat than `a`: more turns, then more of them answered, then later.
+const fuller = (a: Chat, b: Chat) => b.turns.length - a.turns.length || answered(b) - answered(a) || b.at - a.at;
+
 const isStore = (v: unknown): v is AskStore => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Every chat from both copies. The same chat in both keeps the copy with more turns (the later one on a tie). */
+/** Every chat from both copies. The same chat in both keeps the fuller copy, under the title given last. */
 export function mergeAskStores(a: unknown, b: unknown): AskStore {
   const out: AskStore = {};
   for (const store of [a, b]) {
@@ -22,7 +26,11 @@ export function mergeAskStores(a: unknown, b: unknown): AskStore {
         if (!chat || typeof chat.id !== 'string' || !Array.isArray(chat.turns)) continue;
         const at = mine.findIndex(c => c.id === chat.id);
         if (at < 0) mine.push(chat);
-        else if (chat.turns.length > mine[at].turns.length || (chat.turns.length === mine[at].turns.length && chat.at > mine[at].at)) mine[at] = chat;
+        else {
+          const was = mine[at], keep = fuller(was, chat) > 0 ? chat : was;
+          const named = (chat.namedAt ?? 0) > (was.namedAt ?? 0) ? chat : was;
+          mine[at] = named.namedAt ? { ...keep, title: named.title, namedAt: named.namedAt } : keep;
+        }
       }
       out[subject] = mine;
     }

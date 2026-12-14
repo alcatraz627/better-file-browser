@@ -11,7 +11,8 @@
 import type { App } from './app';
 import type { Listing } from './listing';
 import type { Entry } from './types';
-import { openPreview, canPreview, closePreview, setPreviewHost, VIDEO_EXTS } from './preview';
+import { openPreview, canPreview, closePreview, setPreviewHost } from './preview';
+import { VIDEO_EXTS } from './file-view';
 import { esc, getExt, fmtSize, fmtDate, fmtType } from './utils';
 import { getIcon, IMG_EXTS } from './icons';
 import { CODE_EXTS, TABLE_EXTS } from './renderers';

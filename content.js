@@ -5803,7 +5803,7 @@ ${body}
     const menu = document.createElement("div");
     menu.className = "fe-pmenu";
     let cur = props;
-    const render2 = () => {
+    const render = () => {
       menu.innerHTML = `${o.tagsOnly ? "" : `
       <button data-size="sm" class="btn fe-pm-pin${cur.pinned ? " active" : ""}" data-pm="pin" role="menuitem">${UI_ICON.pin}<span>${cur.pinned ? "Unpin" : "Pin to top"}</span></button>
       <div class="fe-pm-lbl">Colour</div>
@@ -5820,7 +5820,7 @@ ${body}
     const run = async (c) => {
       const r = await apply2(c);
       if (r) cur = r;
-      render2();
+      render();
       openMenu?.place();
       menu.querySelector(".fe-pm-add input")?.focus();
     };
@@ -5848,7 +5848,7 @@ ${body}
       if (fresh.length) void run({ tags: [...cur.tags, ...fresh] });
       else inp.value = "";
     });
-    render2();
+    render();
     openMenu = openLayer(menu, { kind: "popover", anchor, role: "menu", group: "menu", focus: menu.querySelector(".fe-pm-add input") });
   }
   var pad = (n) => String(n).padStart(2, "0");
@@ -6059,6 +6059,247 @@ ${body}
     }, { tagsOnly: true });
   }
 
+  // src/watch.ts
+  var EVERY_MS = 2e3;
+  var STALE_TICKS = 3;
+  var subs = /* @__PURE__ */ new Set();
+  var timer = 0;
+  function tick() {
+    if (document.visibilityState !== "visible") return;
+    for (const s of subs) {
+      if (s.running && ++s.running <= STALE_TICKS) continue;
+      let paused;
+      try {
+        paused = !!s.pause?.();
+      } catch {
+        paused = true;
+      }
+      if (paused) {
+        s.running = 0;
+        continue;
+      }
+      const run = s.running = 1;
+      Promise.resolve().then(s.check).catch(() => {
+      }).finally(() => {
+        if (s.running === run) s.running = 0;
+      });
+    }
+  }
+  function watch(check, o = {}) {
+    const s = { check, pause: o.pause, running: 0 };
+    subs.add(s);
+    if (!timer) timer = window.setInterval(tick, EVERY_MS);
+    return () => {
+      subs.delete(s);
+      if (!subs.size) {
+        clearInterval(timer);
+        timer = 0;
+      }
+    };
+  }
+
+  // src/line-diff.ts
+  function lineDiffHtml(disk, mine) {
+    const rows2 = lineDiff(disk, mine);
+    const keep = /* @__PURE__ */ new Set();
+    let changed = 0;
+    rows2.forEach((r, i3) => {
+      if (r.kind === "same") return;
+      changed++;
+      for (let k = Math.max(0, i3 - 2); k <= Math.min(rows2.length - 1, i3 + 2); k++) keep.add(k);
+    });
+    let html = "", skipped = false;
+    rows2.forEach((r, i3) => {
+      if (!keep.has(i3)) {
+        skipped = true;
+        return;
+      }
+      if (skipped) {
+        html += '<div class="fe-fe-dgap">\u2026</div>';
+        skipped = false;
+      }
+      html += `<div class="fe-fe-dl" data-k="${r.kind}"><span class="fe-fe-dm">${r.kind === "gone" ? "\u2212" : r.kind === "new" ? "+" : ""}</span><span class="fe-fe-dt">${esc(r.text) || " "}</span></div>`;
+    });
+    return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">\u2212 on disk</span><span data-k="new">+ yours</span>' : "The two copies have the same lines."}</div>${html}`;
+  }
+  var MAX_CELLS = 4e6;
+  function lineDiff(disk, mine) {
+    const a = disk.split("\n"), b = mine.split("\n");
+    let head = 0;
+    while (head < a.length && head < b.length && a[head] === b[head]) head++;
+    let tail = 0;
+    while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+    const ma = a.slice(head, a.length - tail), mb = b.slice(head, b.length - tail);
+    const out = [];
+    for (let i4 = 0; i4 < head; i4++) out.push({ kind: "same", text: a[i4] });
+    let i3 = 0, j = 0;
+    const emit = (kind, text) => out.push({ kind, text });
+    if (ma.length * mb.length > MAX_CELLS) {
+      for (; i3 < ma.length; i3++) emit("gone", ma[i3]);
+      for (; j < mb.length; j++) emit("new", mb[j]);
+    } else {
+      const w = mb.length + 1;
+      const lcs = new Uint32Array((ma.length + 1) * w);
+      for (let x2 = ma.length - 1; x2 >= 0; x2--) for (let y = mb.length - 1; y >= 0; y--)
+        lcs[x2 * w + y] = ma[x2] === mb[y] ? lcs[(x2 + 1) * w + y + 1] + 1 : Math.max(lcs[(x2 + 1) * w + y], lcs[x2 * w + y + 1]);
+      while (i3 < ma.length && j < mb.length) {
+        if (ma[i3] === mb[j]) {
+          emit("same", mb[j]);
+          i3++;
+          j++;
+        } else if (lcs[(i3 + 1) * w + j] >= lcs[i3 * w + j + 1]) {
+          emit("gone", ma[i3]);
+          i3++;
+        } else {
+          emit("new", mb[j]);
+          j++;
+        }
+      }
+      for (; i3 < ma.length; i3++) emit("gone", ma[i3]);
+      for (; j < mb.length; j++) emit("new", mb[j]);
+    }
+    for (let k = 0; k < tail; k++) out.push({ kind: "same", text: a[a.length - tail + k] });
+    return out;
+  }
+
+  // src/nav.ts
+  function go(href, how = "here", o = {}) {
+    if (how === "chrome-tab") {
+      window.open(href, "_blank");
+      return;
+    }
+    location.href = (o.exact ? href : pageHref(href)) + (o.hash ?? "");
+  }
+  function reload() {
+    location.reload();
+  }
+  function markPlace(hash) {
+    history.replaceState(null, "", hash);
+  }
+
+  // src/morph-view.ts
+  var blocksOf = (root2) => {
+    let at = root2;
+    while (at.children.length === 1 && at.children[0].matches(".fe-md")) at = at.children[0];
+    return at;
+  };
+  var sourceKey = (block) => block.outerHTML.replace(/^(<[^>]*?) data-sl="[^"]*"/, "$1");
+  function morphInto(view) {
+    const sourceOf = /* @__PURE__ */ new WeakMap();
+    return (html) => {
+      const next = document.createElement("template");
+      next.innerHTML = html;
+      const fresh = [...blocksOf(next.content).children];
+      if (!view.children.length) {
+        const keys3 = fresh.map(sourceKey);
+        view.innerHTML = html;
+        [...blocksOf(view).children].forEach((c, i3) => sourceOf.set(c, keys3[i3] ?? ""));
+        return;
+      }
+      const into = blocksOf(view);
+      const olds = [...into.children];
+      const keys2 = fresh.map(sourceKey);
+      let a = 0;
+      while (a < olds.length && a < fresh.length && sourceOf.get(olds[a]) === keys2[a]) a++;
+      let oe = olds.length, fe = fresh.length;
+      while (oe > a && fe > a && sourceOf.get(olds[oe - 1]) === keys2[fe - 1]) {
+        oe--;
+        fe--;
+      }
+      const renumber = (kept, from) => {
+        const sl = from.getAttribute("data-sl");
+        if (sl !== null) kept.setAttribute("data-sl", sl);
+      };
+      for (let i3 = 0; i3 < a; i3++) renumber(olds[i3], fresh[i3]);
+      for (let i3 = 0; i3 < olds.length - oe; i3++) renumber(olds[oe + i3], fresh[fe + i3]);
+      const after = olds[oe] ?? null;
+      for (let i3 = a; i3 < oe; i3++) olds[i3].remove();
+      for (let i3 = a; i3 < fe; i3++) {
+        sourceOf.set(fresh[i3], keys2[i3]);
+        into.insertBefore(fresh[i3], after);
+      }
+    };
+  }
+
+  // src/preview-files.ts
+  var source = null;
+  function setPreviewFiles(s) {
+    source = s;
+  }
+  var open = flagPref("bfb-preview-files-v1", true);
+  var REACH = 100;
+  var STEP_HTML = `
+  <span id="fe-ql-step" role="group" aria-label="Files in this folder" hidden>
+    <button id="fe-ql-prev" class="btn" data-icon title="Previous file (\u2191)" aria-label="Previous file">${UI_ICON.prev}</button>
+    <span id="fe-ql-at"></span>
+    <button id="fe-ql-next" class="btn" data-icon title="Next file (\u2193)" aria-label="Next file">${UI_ICON.next}</button>
+  </span>`;
+  var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
+  var el2 = (id) => document.getElementById(id);
+  var drawn = null;
+  var same = (a, b) => a.length === b.length && a.every((x2, i3) => x2 === b[i3]);
+  function stepPreview(e, dir) {
+    const a = source?.around(e);
+    const to = a && a.at >= 0 ? a.files[a.at + dir] : void 0;
+    if (!to) return false;
+    source.show(to);
+    return true;
+  }
+  function toggleFileList() {
+    open.set(!open.get());
+    paintOpen();
+  }
+  function paintOpen() {
+    const on = open.get(), btn = el2("fe-ql-list");
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    el2("fe-ql-files").hidden = btn.hidden || !on;
+    if (!el2("fe-ql-files").hidden) el2("fe-ql-files").querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  }
+  function paintPreviewFiles(e, rules) {
+    const a = e && source ? source.around(e) : null;
+    const some = !!a && a.at >= 0 && a.files.length > 1;
+    el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
+    const list3 = el2("fe-ql-files");
+    if (!some) {
+      list3.replaceChildren();
+      drawn = null;
+      paintOpen();
+      return;
+    }
+    const { files, at } = a;
+    el2("fe-ql-at").textContent = `${at + 1} of ${files.length}`;
+    el2("fe-ql-prev").disabled = at === 0;
+    el2("fe-ql-next").disabled = at === files.length - 1;
+    if (!drawn || at < drawn.from || at >= drawn.to || !same(drawn.files, files)) {
+      const from = Math.max(0, at - REACH), to = Math.min(files.length, at + REACH + 1);
+      const more = (n) => n ? `<div class="fe-ql-more">${n} more</div>` : "";
+      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<button type="button" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></button>`).join("") + more(files.length - to);
+      drawn = { files, from, to };
+    }
+    list3.querySelectorAll(".row").forEach((r) => {
+      const on = Number(r.dataset.at) === at;
+      r.classList.toggle("active", on);
+      if (on) r.setAttribute("aria-current", "true");
+      else r.removeAttribute("aria-current");
+    });
+    paintOpen();
+  }
+  function initPreviewFiles(current3) {
+    el2("fe-ql-list").addEventListener("click", toggleFileList);
+    const step2 = (dir) => {
+      const e = current3();
+      if (e) stepPreview(e, dir);
+    };
+    el2("fe-ql-prev").addEventListener("click", () => step2(-1));
+    el2("fe-ql-next").addEventListener("click", () => step2(1));
+    el2("fe-ql-files").addEventListener("click", (ev) => {
+      const row2 = ev.target.closest(".row");
+      const f = row2 && drawn?.files[Number(row2.dataset.at)];
+      if (f) source?.show(f);
+    });
+  }
+
   // src/image-tools.ts
   var START_VIEW = { fit: true, zoom: 1, rot: 0, flip: false };
   function turnedSize(w, h, rot) {
@@ -6237,168 +6478,6 @@ ${body}
       zoomAround({ ...v, fit: false, zoom: zoomNow() < 1 ? 1 : 2 }, e.clientX, e.clientY);
     });
     return { state: () => ({ view: { ...v }, left: stage.scrollLeft, top: stage.scrollTop }) };
-  }
-
-  // src/watch.ts
-  var EVERY_MS = 2e3;
-  var STALE_TICKS = 3;
-  var subs = /* @__PURE__ */ new Set();
-  var timer = 0;
-  function tick() {
-    if (document.visibilityState !== "visible") return;
-    for (const s of subs) {
-      if (s.running && ++s.running <= STALE_TICKS) continue;
-      let paused;
-      try {
-        paused = !!s.pause?.();
-      } catch {
-        paused = true;
-      }
-      if (paused) {
-        s.running = 0;
-        continue;
-      }
-      const run = s.running = 1;
-      Promise.resolve().then(s.check).catch(() => {
-      }).finally(() => {
-        if (s.running === run) s.running = 0;
-      });
-    }
-  }
-  function watch(check, o = {}) {
-    const s = { check, pause: o.pause, running: 0 };
-    subs.add(s);
-    if (!timer) timer = window.setInterval(tick, EVERY_MS);
-    return () => {
-      subs.delete(s);
-      if (!subs.size) {
-        clearInterval(timer);
-        timer = 0;
-      }
-    };
-  }
-
-  // src/line-diff.ts
-  function lineDiffHtml(disk, mine) {
-    const rows2 = lineDiff(disk, mine);
-    const keep = /* @__PURE__ */ new Set();
-    let changed = 0;
-    rows2.forEach((r, i3) => {
-      if (r.kind === "same") return;
-      changed++;
-      for (let k = Math.max(0, i3 - 2); k <= Math.min(rows2.length - 1, i3 + 2); k++) keep.add(k);
-    });
-    let html = "", skipped = false;
-    rows2.forEach((r, i3) => {
-      if (!keep.has(i3)) {
-        skipped = true;
-        return;
-      }
-      if (skipped) {
-        html += '<div class="fe-fe-dgap">\u2026</div>';
-        skipped = false;
-      }
-      html += `<div class="fe-fe-dl" data-k="${r.kind}"><span class="fe-fe-dm">${r.kind === "gone" ? "\u2212" : r.kind === "new" ? "+" : ""}</span><span class="fe-fe-dt">${esc(r.text) || " "}</span></div>`;
-    });
-    return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">\u2212 on disk</span><span data-k="new">+ yours</span>' : "The two copies have the same lines."}</div>${html}`;
-  }
-  var MAX_CELLS = 4e6;
-  function lineDiff(disk, mine) {
-    const a = disk.split("\n"), b = mine.split("\n");
-    let head = 0;
-    while (head < a.length && head < b.length && a[head] === b[head]) head++;
-    let tail = 0;
-    while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-    const ma = a.slice(head, a.length - tail), mb = b.slice(head, b.length - tail);
-    const out = [];
-    for (let i4 = 0; i4 < head; i4++) out.push({ kind: "same", text: a[i4] });
-    let i3 = 0, j = 0;
-    const emit = (kind, text) => out.push({ kind, text });
-    if (ma.length * mb.length > MAX_CELLS) {
-      for (; i3 < ma.length; i3++) emit("gone", ma[i3]);
-      for (; j < mb.length; j++) emit("new", mb[j]);
-    } else {
-      const w = mb.length + 1;
-      const lcs = new Uint32Array((ma.length + 1) * w);
-      for (let x2 = ma.length - 1; x2 >= 0; x2--) for (let y = mb.length - 1; y >= 0; y--)
-        lcs[x2 * w + y] = ma[x2] === mb[y] ? lcs[(x2 + 1) * w + y + 1] + 1 : Math.max(lcs[(x2 + 1) * w + y], lcs[x2 * w + y + 1]);
-      while (i3 < ma.length && j < mb.length) {
-        if (ma[i3] === mb[j]) {
-          emit("same", mb[j]);
-          i3++;
-          j++;
-        } else if (lcs[(i3 + 1) * w + j] >= lcs[i3 * w + j + 1]) {
-          emit("gone", ma[i3]);
-          i3++;
-        } else {
-          emit("new", mb[j]);
-          j++;
-        }
-      }
-      for (; i3 < ma.length; i3++) emit("gone", ma[i3]);
-      for (; j < mb.length; j++) emit("new", mb[j]);
-    }
-    for (let k = 0; k < tail; k++) out.push({ kind: "same", text: a[a.length - tail + k] });
-    return out;
-  }
-
-  // src/nav.ts
-  function go(href, how = "here", o = {}) {
-    if (how === "chrome-tab") {
-      window.open(href, "_blank");
-      return;
-    }
-    location.href = (o.exact ? href : pageHref(href)) + (o.hash ?? "");
-  }
-  function reload() {
-    location.reload();
-  }
-  function markPlace(hash) {
-    history.replaceState(null, "", hash);
-  }
-
-  // src/morph-view.ts
-  var blocksOf = (root2) => {
-    let at = root2;
-    while (at.children.length === 1 && at.children[0].matches(".fe-md")) at = at.children[0];
-    return at;
-  };
-  var sourceKey = (block) => block.outerHTML.replace(/^(<[^>]*?) data-sl="[^"]*"/, "$1");
-  function morphInto(view) {
-    const sourceOf = /* @__PURE__ */ new WeakMap();
-    return (html) => {
-      const next = document.createElement("template");
-      next.innerHTML = html;
-      const fresh = [...blocksOf(next.content).children];
-      if (!view.children.length) {
-        const keys3 = fresh.map(sourceKey);
-        view.innerHTML = html;
-        [...blocksOf(view).children].forEach((c, i3) => sourceOf.set(c, keys3[i3] ?? ""));
-        return;
-      }
-      const into = blocksOf(view);
-      const olds = [...into.children];
-      const keys2 = fresh.map(sourceKey);
-      let a = 0;
-      while (a < olds.length && a < fresh.length && sourceOf.get(olds[a]) === keys2[a]) a++;
-      let oe = olds.length, fe = fresh.length;
-      while (oe > a && fe > a && sourceOf.get(olds[oe - 1]) === keys2[fe - 1]) {
-        oe--;
-        fe--;
-      }
-      const renumber = (kept, from) => {
-        const sl = from.getAttribute("data-sl");
-        if (sl !== null) kept.setAttribute("data-sl", sl);
-      };
-      for (let i3 = 0; i3 < a; i3++) renumber(olds[i3], fresh[i3]);
-      for (let i3 = 0; i3 < olds.length - oe; i3++) renumber(olds[oe + i3], fresh[fe + i3]);
-      const after = olds[oe] ?? null;
-      for (let i3 = a; i3 < oe; i3++) olds[i3].remove();
-      for (let i3 = a; i3 < fe; i3++) {
-        sourceOf.set(fresh[i3], keys2[i3]);
-        into.insertBefore(fresh[i3], after);
-      }
-    };
   }
 
   // node_modules/yaml/browser/dist/nodes/identity.js
@@ -12853,7 +12932,7 @@ ${end.comment}` : end.comment;
   var layoutPref = choicePref("bfb-diff-layout", ["one", "two"], "one");
   var FOLD_OVER = 800;
   var STATE = { added: "New", deleted: "Deleted", renamed: "Renamed", copied: "Copied" };
-  var drawn = /* @__PURE__ */ new Map();
+  var drawn2 = /* @__PURE__ */ new Map();
   var serial = 0;
   var baseName = (p) => p.slice(p.lastIndexOf("/") + 1);
   var extOf = (p) => {
@@ -12923,8 +13002,8 @@ ${end.comment}` : end.comment;
     const { files } = parseDiff(cut ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
     if (!files.length) return renderCode(text, "diff");
     const id = String(++serial), layout2 = layoutPref.get();
-    drawn.set(id, { files, href });
-    for (const k of drawn.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn.delete(k);
+    drawn2.set(id, { files, href });
+    for (const k of drawn2.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn2.delete(k);
     const all = files.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
     const list3 = files.length < 2 ? "" : `<details class="fe-df-list"${files.length <= 12 ? " open" : ""}><summary>Files</summary>${files.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
     return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
@@ -12948,7 +13027,7 @@ ${end.comment}` : end.comment;
   function initDiffUi(fe, toast) {
     const of = (el3) => {
       const root2 = el3.closest(".fe-df");
-      return root2 ? { root: root2, d: drawn.get(root2.dataset.diff) } : null;
+      return root2 ? { root: root2, d: drawn2.get(root2.dataset.diff) } : null;
     };
     const fill = (box, files, layout2) => {
       const b = box.querySelector(".fe-df-b");
@@ -12965,7 +13044,7 @@ ${end.comment}` : end.comment;
       const seg = root2.querySelector(".fe-seg");
       seg.value = root2.dataset.layout;
       seg.addEventListener("change", () => {
-        const d = drawn.get(root2.dataset.diff), layout2 = seg.value;
+        const d = drawn2.get(root2.dataset.diff), layout2 = seg.value;
         if (!d) return;
         layoutPref.set(layout2);
         root2.dataset.layout = layout2;
@@ -13298,85 +13377,6 @@ ${end.comment}` : end.comment;
     }
   }
 
-  // src/preview-files.ts
-  var source = null;
-  function setPreviewFiles(s) {
-    source = s;
-  }
-  var open = flagPref("bfb-preview-files-v1", true);
-  var REACH = 100;
-  var STEP_HTML = `
-  <span id="fe-ql-step" role="group" aria-label="Files in this folder" hidden>
-    <button id="fe-ql-prev" class="btn" data-icon title="Previous file (\u2191)" aria-label="Previous file">${UI_ICON.prev}</button>
-    <span id="fe-ql-at"></span>
-    <button id="fe-ql-next" class="btn" data-icon title="Next file (\u2193)" aria-label="Next file">${UI_ICON.next}</button>
-  </span>`;
-  var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
-  var el2 = (id) => document.getElementById(id);
-  var drawn2 = null;
-  var same = (a, b) => a.length === b.length && a.every((x2, i3) => x2 === b[i3]);
-  function stepPreview(e, dir) {
-    const a = source?.around(e);
-    const to = a && a.at >= 0 ? a.files[a.at + dir] : void 0;
-    if (!to) return false;
-    source.show(to);
-    return true;
-  }
-  function toggleFileList() {
-    open.set(!open.get());
-    paintOpen();
-  }
-  function paintOpen() {
-    const on = open.get(), btn = el2("fe-ql-list");
-    btn.classList.toggle("on", on);
-    btn.setAttribute("aria-pressed", String(on));
-    el2("fe-ql-files").hidden = btn.hidden || !on;
-    if (!el2("fe-ql-files").hidden) el2("fe-ql-files").querySelector(".active")?.scrollIntoView({ block: "nearest" });
-  }
-  function paintPreviewFiles(e, rules) {
-    const a = e && source ? source.around(e) : null;
-    const some = !!a && a.at >= 0 && a.files.length > 1;
-    el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
-    const list3 = el2("fe-ql-files");
-    if (!some) {
-      list3.replaceChildren();
-      drawn2 = null;
-      paintOpen();
-      return;
-    }
-    const { files, at } = a;
-    el2("fe-ql-at").textContent = `${at + 1} of ${files.length}`;
-    el2("fe-ql-prev").disabled = at === 0;
-    el2("fe-ql-next").disabled = at === files.length - 1;
-    if (!drawn2 || at < drawn2.from || at >= drawn2.to || !same(drawn2.files, files)) {
-      const from = Math.max(0, at - REACH), to = Math.min(files.length, at + REACH + 1);
-      const more = (n) => n ? `<div class="fe-ql-more">${n} more</div>` : "";
-      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<button type="button" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></button>`).join("") + more(files.length - to);
-      drawn2 = { files, from, to };
-    }
-    list3.querySelectorAll(".row").forEach((r) => {
-      const on = Number(r.dataset.at) === at;
-      r.classList.toggle("active", on);
-      if (on) r.setAttribute("aria-current", "true");
-      else r.removeAttribute("aria-current");
-    });
-    paintOpen();
-  }
-  function initPreviewFiles(current3) {
-    el2("fe-ql-list").addEventListener("click", toggleFileList);
-    const step2 = (dir) => {
-      const e = current3();
-      if (e) stepPreview(e, dir);
-    };
-    el2("fe-ql-prev").addEventListener("click", () => step2(-1));
-    el2("fe-ql-next").addEventListener("click", () => step2(1));
-    el2("fe-ql-files").addEventListener("click", (ev) => {
-      const row2 = ev.target.closest(".row");
-      const f = row2 && drawn2?.files[Number(row2.dataset.at)];
-      if (f) source?.show(f);
-    });
-  }
-
   // src/frame-keys.ts
   var FRAME_KEY = "bfb-frame-key";
   if (window !== top && parent === top) {
@@ -13390,17 +13390,17 @@ ${end.comment}` : end.comment;
     });
   }
 
-  // src/preview.ts
+  // src/file-view.ts
   var FETCH_WARN_BYTES = 8 * 1024 * 1024;
   var PDF_EXTS = /* @__PURE__ */ new Set(["pdf"]);
   var VIDEO_EXTS = /* @__PURE__ */ new Set(["mp4", "m4v", "webm", "ogv", "mov"]);
   var AUDIO_EXTS = /* @__PURE__ */ new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac"]);
   var FONT_EXTS = /* @__PURE__ */ new Set(["ttf", "otf", "woff", "woff2"]);
-  function canPreview(e) {
-    if (e.isDir || e.isParent) return false;
-    const ext2 = getExt(e);
-    return IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || CODE_EXTS.has(ext2) || ext2 === "";
-  }
+  var isMedia = (ext2) => IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2);
+  var openNative = (path) => new Promise((res) => chrome.runtime.sendMessage(
+    { type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "open_file", path } },
+    (r) => res(!chrome.runtime.lastError && !!r?.ok && r.response?.success === true)
+  ));
   function fontSpecimen(href) {
     const sample = "The quick brown fox jumps over the lazy dog 0123456789";
     const sizes = [14, 20, 28, 40, 56];
@@ -13411,13 +13411,161 @@ ${end.comment}` : end.comment;
     </div>`;
   }
   var scrollMemo = /* @__PURE__ */ new Map();
+  var htmlSource = false;
+  function mountFileView(p) {
+    const { body, modes } = p;
+    let entry = null;
+    let seq2 = 0;
+    let head = [], rows2 = [], num3 = /* @__PURE__ */ new Set();
+    let sort = null;
+    body.classList.add("fe-fv");
+    body.addEventListener("scroll", () => {
+      if (entry) scrollMemo.set(entry.href, body.scrollTop);
+    });
+    body.addEventListener("click", (e) => {
+      const th = e.target.closest(".fe-ql-table th");
+      if (!th || !head.length) return;
+      const col = parseInt(th.dataset.col);
+      sort = sort?.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" };
+      body.innerHTML = renderDSVTable(head, sortDSVRows(rows2, col, sort.dir, num3.has(col)), num3, sort);
+    });
+    keepKeys();
+    function keepKeys() {
+      body.tabIndex = -1;
+      window.addEventListener("blur", () => setTimeout(() => {
+        const on = document.activeElement;
+        if (on?.matches(".fe-ql-pdf") && body.contains(on)) body.focus({ preventScroll: true });
+      }));
+      window.addEventListener("message", (e) => {
+        const frame = body.querySelector("iframe.fe-ql-html");
+        if (frame && e.source === frame.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data));
+      });
+    }
+    const note2 = (text, o = {}) => {
+      body.innerHTML = `<div class="fe-ql-center"><div class="notice fe-ql-note"${o.tone ? ` data-tone="${o.tone}"` : ""}>${text}</div>${o.act ? `<button type="button" class="btn fe-ql-${o.act}" title="${o.title}">${o.icon}${o.label}</button>` : ""}</div>`;
+      return body.querySelector("button");
+    };
+    function clear() {
+      seq2++;
+      entry = null;
+      head = [];
+      rows2 = [];
+      sort = null;
+      modes.hidden = true;
+      body.innerHTML = "";
+    }
+    function show(e) {
+      clear();
+      entry = e;
+      const mine = seq2, ext2 = getExt(e);
+      if (IMG_EXTS.has(ext2)) {
+        const path = decodeURIComponent(new URL(e.href, location.href).pathname);
+        body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
+        mountImageTools(body.querySelector(".fe-ql-imgwrap"), {
+          href: e.href,
+          name: e.name,
+          path,
+          notify: p.notify,
+          openNative,
+          openMore: (anchor) => openWithMenu(anchor, path, false, ownCommands(getSettings()), p.notify)
+        });
+        return;
+      }
+      if (PDF_EXTS.has(ext2)) {
+        body.innerHTML = `<embed class="fe-ql-pdf" src="${esc(e.href)}" type="application/pdf">`;
+        return;
+      }
+      if (VIDEO_EXTS.has(ext2)) {
+        body.innerHTML = `<div class="fe-ql-media-wrap"><video class="fe-ql-media" src="${esc(e.href)}" controls autoplay muted></video></div>`;
+        return;
+      }
+      if (AUDIO_EXTS.has(ext2)) {
+        body.innerHTML = `<div class="fe-ql-center"><audio src="${esc(e.href)}" controls></audio></div>`;
+        return;
+      }
+      if (FONT_EXTS.has(ext2)) {
+        body.innerHTML = fontSpecimen(e.href);
+        return;
+      }
+      if (e.rawBytes > FETCH_WARN_BYTES) {
+        note2(`This file is ${fmtSize(e.rawBytes)}, so it may render slowly.`, { act: "force", title: "Render despite the size", icon: UI_ICON.eye, label: "Load anyway" }).addEventListener("click", () => void read3(e, ext2, mine));
+        return;
+      }
+      void read3(e, ext2, mine);
+    }
+    async function read3(e, ext2, mine) {
+      note2("Loading\u2026");
+      try {
+        const text = await fetchFileText(e.href);
+        if (mine !== seq2) return;
+        p.onText?.(text, metaSummary(fileMeta(text, ext2, e.href, e.rawBytes >= 0 ? e.rawBytes : void 0)));
+        render(e, text, ext2);
+      } catch (err) {
+        if (mine !== seq2) return;
+        console.error("[BFB] preview failed:", e.href, err);
+        const stale = err instanceof FileFetchError && err.code === "context-invalidated";
+        const again = stale ? note2("The extension was reloaded; this page needs a refresh.", { tone: "danger", act: "retry", title: "Reload this page", icon: UI_ICON.refresh, label: "Refresh page" }) : note2("Could not read file.", { tone: "danger", act: "retry", title: "Try reading the file again", icon: UI_ICON.refresh, label: "Retry" });
+        again.addEventListener("click", () => {
+          if (stale) reload();
+          else void read3(e, ext2, mine);
+        });
+      }
+    }
+    function render(e, text, ext2) {
+      const bad = unrenderableNote(text);
+      if (bad) {
+        if (sniffBinary(text)) p.onBinary?.();
+        body.innerHTML = `<div class="fe-ql-center">${bad}</div>`;
+        return;
+      }
+      if (TABLE_EXTS.has(ext2)) {
+        const all = parseDSV(text, ext2 === "tsv" ? "	" : ",");
+        if (!all.length) {
+          body.innerHTML = `<div class="fe-ql-center">${unrenderableNote("")}</div>`;
+          return;
+        }
+        head = all[0];
+        rows2 = all.slice(1);
+        num3 = numericCols(all);
+        body.innerHTML = renderDSVTable(head, rows2, num3);
+        return;
+      }
+      if (formatFor(ext2)?.id === "html") {
+        renderHtml(e, text);
+        return;
+      }
+      body.innerHTML = renderFile(text, ext2, e.href, "preview");
+      body.querySelectorAll(".fe-md a[href]:not(.fe-md-anchor)").forEach((a) => {
+        a.target = "_blank";
+        a.rel = "noopener";
+      });
+      const top2 = scrollMemo.get(e.href);
+      if (top2) body.scrollTop = top2;
+    }
+    function renderHtml(e, text) {
+      const btn = (v, icon2, title2, on) => `<button type="button" class="fe-seg-b ico${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${title2}" aria-label="${title2}">${icon2}</button>`;
+      modes.hidden = false;
+      modes.innerHTML = btn("page", UI_ICON.eye, "Show the rendered page", !htmlSource) + btn("src", UI_ICON.fmtCode, "Show the HTML source", htmlSource);
+      body.innerHTML = htmlSource ? renderCode(text, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
+      const frame = body.querySelector("iframe.fe-ql-html");
+      if (frame) frame.src = e.href;
+      modes.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+        htmlSource = b.dataset.v === "src";
+        renderHtml(e, text);
+      }));
+    }
+    return { show, clear };
+  }
+
+  // src/preview.ts
+  function canPreview(e) {
+    if (e.isDir || e.isParent) return false;
+    const ext2 = getExt(e);
+    return IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || CODE_EXTS.has(ext2) || ext2 === "";
+  }
   function previewEntry() {
     return currentEntry;
   }
-  var openNative = (path) => new Promise((res) => chrome.runtime.sendMessage(
-    { type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "open_file", path } },
-    (r) => res(!chrome.runtime.lastError && !!r?.ok && r.response?.success === true)
-  ));
   function previewedPath() {
     return currentEntry ? decodeURIComponent(new URL(currentEntry.href, location.href).pathname) : edit ? edit.root.replace(/\/$/, "") + "/" + edit.rel : null;
   }
@@ -13450,12 +13598,7 @@ ${end.comment}` : end.comment;
   var layout = { mode: "modal" };
   var currentEntry = null;
   var currentText = null;
-  var currentImage = null;
-  var reqSeq = 0;
-  var dsvHeader = [];
-  var dsvRows = [];
-  var dsvNum = /* @__PURE__ */ new Set();
-  var dsvSort = null;
+  var fileView;
   function initPreview(d) {
     deps = d;
     layout = getPreviewLayout();
@@ -13539,9 +13682,22 @@ ${end.comment}` : end.comment;
     });
     const bodyEl = document.getElementById("fe-ql-body");
     initPreviewFiles(() => currentEntry);
-    keepKeys(bodyEl);
-    bodyEl.addEventListener("scroll", () => {
-      if (currentEntry) scrollMemo.set(currentEntry.href, bodyEl.scrollTop);
+    fileView = mountFileView({
+      body: bodyEl,
+      modes: document.getElementById("fe-ql-modes"),
+      notify: (m) => deps.toast?.(m),
+      onText: (text, facts2) => {
+        currentText = text;
+        document.getElementById("fe-ql-copy").disabled = false;
+        document.getElementById("fe-ql-meta").textContent = facts2;
+      },
+      onBinary: () => {
+        document.getElementById("fe-ql-ai-btn").hidden = true;
+      },
+      onKey: (tok) => {
+        const d2 = FRAME_COMMANDS.find((x2) => ranAs(x2, tok));
+        if (d2) runCommand(d2.id, ranAs(d2, tok));
+      }
     });
     document.getElementById("fe-ql-bg").addEventListener("click", closePreview);
     document.getElementById("fe-ql-dock").addEventListener("click", () => {
@@ -13598,29 +13754,8 @@ ${end.comment}` : end.comment;
       });
     });
     document.getElementById("fe-ql-ai-btn").addEventListener("click", askInPreview);
-    document.getElementById("fe-ql-body").addEventListener("click", (e) => {
-      const th = e.target.closest(".fe-ql-table th");
-      if (!th || !dsvHeader.length) return;
-      const col = parseInt(th.dataset.col);
-      dsvSort = dsvSort?.col === col ? { col, dir: dsvSort.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" };
-      const sorted = sortDSVRows(dsvRows, col, dsvSort.dir, dsvNum.has(col));
-      document.getElementById("fe-ql-body").innerHTML = renderDSVTable(dsvHeader, sorted, dsvNum, dsvSort);
-    });
   }
   var FRAME_COMMANDS = KEYMAP.filter((d) => ["pv-close", "pv-step", "pv-dock", "pv-list"].includes(d.id));
-  function keepKeys(body) {
-    body.tabIndex = -1;
-    window.addEventListener("blur", () => setTimeout(() => {
-      if (document.activeElement?.matches(".fe-ql-pdf")) body.focus({ preventScroll: true });
-    }));
-    window.addEventListener("message", (e) => {
-      const frame = body.querySelector("iframe.fe-ql-html");
-      if (!frame || e.source !== frame.contentWindow || e.data?.type !== FRAME_KEY) return;
-      const tok = keyToken(e.data);
-      const d = FRAME_COMMANDS.find((x2) => ranAs(x2, tok));
-      if (d) runCommand(d.id, ranAs(d, tok));
-    });
-  }
   function isPreviewOpen() {
     return overlay?.style.display !== "none";
   }
@@ -13684,10 +13819,7 @@ ${end.comment}` : end.comment;
     document.getElementById("fe-ql-body").classList.remove("fe-editing");
     currentEntry = null;
     currentText = null;
-    dsvHeader = [];
-    dsvRows = [];
-    dsvSort = null;
-    document.getElementById("fe-ql-body").innerHTML = "";
+    fileView.clear();
   }
   function askInPreview() {
     if (!currentEntry || !canAsk(currentEntry)) return false;
@@ -13744,7 +13876,7 @@ ${end.comment}` : end.comment;
     document.getElementById("fe-ed-conflict")?.remove();
     document.getElementById("fe-ed-diff")?.remove();
     currentEntry = null;
-    reqSeq++;
+    fileView.clear();
     paintPreviewFiles(null, null);
     const { head, body: noteBody } = splitNote(doc.text);
     edit = { root: root2, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: /* @__PURE__ */ new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
@@ -14135,7 +14267,6 @@ ${end.comment}` : end.comment;
     document.getElementById("fe-ql-body").classList.remove("fe-editing");
     closePropsMenu();
     currentEntry = e;
-    const seq2 = ++reqSeq;
     const ext2 = getExt(e);
     document.getElementById("fe-ql-icon").innerHTML = getIcon(e, deps.iconRules());
     const nameEl = document.getElementById("fe-ql-name");
@@ -14145,121 +14276,18 @@ ${end.comment}` : end.comment;
     document.getElementById("fe-ql-meta").textContent = [kindName(ext2), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
     document.getElementById("fe-ql-open").href = e.href;
     paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
-    const body = document.getElementById("fe-ql-body");
     if (overlay.style.display === "none") rememberFocus();
     overlay.style.display = "flex";
     deps.dockRoom?.(layout.mode === "side" && !galleryHost);
     if (!isPreviewDocked()) raise(overlay);
     syncSaveBtn();
-    dsvHeader = [];
-    dsvRows = [];
-    dsvSort = null;
     currentText = null;
-    currentImage = null;
     document.getElementById("fe-ql-ai-btn").hidden = !canAsk(e);
     const copyBtn = document.getElementById("fe-ql-copy");
     copyBtn.disabled = true;
-    document.getElementById("fe-ql-modes").hidden = true;
     document.getElementById("fe-ql-app-group").hidden = IMG_EXTS.has(ext2);
-    if (IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2)) {
-      copyBtn.style.display = "none";
-      if (IMG_EXTS.has(ext2)) {
-        currentImage = decodeURIComponent(new URL(e.href, location.href).pathname);
-        body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
-        mountImageTools(body.querySelector(".fe-ql-imgwrap"), {
-          href: e.href,
-          name: e.name,
-          path: decodeURIComponent(new URL(e.href, location.href).pathname),
-          notify: (m) => deps.toast?.(m),
-          openMore: (anchor) => openWithMenu(anchor, currentImage, false, ownCommands(getSettings()), (m) => deps.toast?.(m)),
-          openNative
-        });
-      } else if (PDF_EXTS.has(ext2)) body.innerHTML = `<embed class="fe-ql-pdf" src="${esc(e.href)}" type="application/pdf">`;
-      else if (VIDEO_EXTS.has(ext2)) body.innerHTML = `<div class="fe-ql-media-wrap"><video class="fe-ql-media" src="${esc(e.href)}" controls autoplay muted></video></div>`;
-      else if (AUDIO_EXTS.has(ext2)) body.innerHTML = `<div class="fe-ql-center"><audio src="${esc(e.href)}" controls></audio></div>`;
-      else body.innerHTML = fontSpecimen(e.href);
-      return;
-    }
-    copyBtn.style.display = "";
-    if (e.rawBytes > FETCH_WARN_BYTES) {
-      body.innerHTML = `
-      <div class="fe-ql-center">
-        <div class="notice fe-ql-note">This file is ${fmtSize(e.rawBytes)}, so it may render slowly.</div>
-        <button id="fe-ql-force" class="btn" title="Render despite the size">${UI_ICON.eye}Load anyway</button>
-      </div>`;
-      document.getElementById("fe-ql-force").addEventListener("click", () => fetchAndRender(e, ext2, seq2));
-      return;
-    }
-    fetchAndRender(e, ext2, seq2);
-  }
-  function fetchAndRender(e, ext2, seq2) {
-    const body = document.getElementById("fe-ql-body");
-    body.innerHTML = `<div class="fe-ql-center"><div class="notice fe-ql-note">Loading\u2026</div></div>`;
-    fetchFileText(e.href).then((text) => {
-      if (seq2 !== reqSeq) return;
-      currentText = text;
-      document.getElementById("fe-ql-copy").disabled = false;
-      document.getElementById("fe-ql-meta").textContent = metaSummary(fileMeta(text, ext2, e.href, e.rawBytes >= 0 ? e.rawBytes : void 0));
-      render(text, ext2);
-    }).catch((err) => {
-      if (seq2 !== reqSeq) return;
-      console.error("[BFB] preview failed:", e.href, err);
-      const stale = err instanceof FileFetchError && err.code === "context-invalidated";
-      body.innerHTML = stale ? `<div class="fe-ql-center"><div class="notice fe-ql-note" data-tone="danger">The extension was reloaded; this page needs a refresh.</div><button id="fe-ql-retry" class="btn" title="Reload this page">${UI_ICON.refresh}Refresh page</button></div>` : `<div class="fe-ql-center"><div class="notice fe-ql-note" data-tone="danger">Could not read file.</div><button id="fe-ql-retry" class="btn" title="Try reading the file again">${UI_ICON.refresh}Retry</button></div>`;
-      document.getElementById("fe-ql-retry").addEventListener("click", () => {
-        if (stale) reload();
-        else fetchAndRender(e, ext2, seq2);
-      });
-    });
-  }
-  function render(text, ext2) {
-    const body = document.getElementById("fe-ql-body");
-    const note2 = unrenderableNote(text);
-    if (note2) {
-      if (sniffBinary(text)) document.getElementById("fe-ql-ai-btn").hidden = true;
-      body.innerHTML = `<div class="fe-ql-center">${note2}</div>`;
-      return;
-    }
-    if (TABLE_EXTS.has(ext2)) {
-      const rows2 = parseDSV(text, ext2 === "tsv" ? "	" : ",");
-      if (rows2.length) {
-        dsvHeader = rows2[0];
-        dsvRows = rows2.slice(1);
-        dsvNum = numericCols(rows2);
-        body.innerHTML = renderDSVTable(dsvHeader, dsvRows, dsvNum);
-        return;
-      }
-      body.innerHTML = `<div class="fe-ql-center">${unrenderableNote("")}</div>`;
-      return;
-    }
-    if (formatFor(ext2)?.id === "html") {
-      renderHtml(body, text);
-      return;
-    }
-    body.innerHTML = renderFile(text, ext2, currentEntry?.href ?? "", "preview");
-    body.querySelectorAll(".fe-md a[href]:not(.fe-md-anchor)").forEach((a) => {
-      a.target = "_blank";
-      a.rel = "noopener";
-    });
-    restoreScroll(body);
-  }
-  var htmlSource = false;
-  function renderHtml(body, text) {
-    const btn = (v, icon2, title2, on) => `<button type="button" class="fe-seg-b ico${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${title2}" aria-label="${title2}">${icon2}</button>`;
-    const modes = document.getElementById("fe-ql-modes");
-    modes.hidden = false;
-    modes.innerHTML = btn("page", UI_ICON.eye, "Show the rendered page", !htmlSource) + btn("src", UI_ICON.fmtCode, "Show the HTML source", htmlSource);
-    body.innerHTML = htmlSource ? renderCode(text, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
-    const frame = body.querySelector("iframe.fe-ql-html");
-    if (frame && currentEntry) frame.src = currentEntry.href;
-    modes.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-      htmlSource = b.dataset.v === "src";
-      renderHtml(body, text);
-    }));
-  }
-  function restoreScroll(body) {
-    const top2 = currentEntry ? scrollMemo.get(currentEntry.href) : void 0;
-    if (top2) body.scrollTop = top2;
+    copyBtn.style.display = isMedia(ext2) ? "none" : "";
+    fileView.show(e);
   }
 
   // src/side-peek.ts
@@ -18420,7 +18448,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (legend.open && !legend.contains(e.target)) legend.open = false;
       });
     }
-    function render2() {
+    function render() {
       applyView(root2, model, f);
       list3.paint(f);
       root2.dataset.dirLayout = f.layout;
@@ -18443,7 +18471,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     function set2(p) {
       f = { ...f, ...p };
-      render2();
+      render();
     }
     chips.addEventListener("click", (e) => {
       const c = e.target.closest(".fe-dv-chip");
@@ -18499,11 +18527,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const p = filterFromHash(location.hash);
       if (p) {
         f = { ...f, ...p };
-        render2();
+        render();
       }
     });
     new ResizeObserver(() => root2.style.setProperty("--dir-bar-h", `${bar.offsetHeight}px`)).observe(bar);
-    render2();
+    render();
     markOutline(model);
   }
   var directionsView = {
@@ -20527,7 +20555,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-ql-more{padding:var(--sp-2) var(--sp-4);color:var(--dm);font-size:var(--fs-sm)}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
-#fe-ql-body:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
+#fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
 #fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
 #fe-ql-app-group{display:inline-flex;align-items:center}
 /* Two buttons that read as one: the action, and the arrow listing the others. */
@@ -20536,7 +20564,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-split > .fe-split-more svg{width:12px;height:12px}
 .fe-ql-html{flex:1;min-height:0;width:100%;border:0;background:rgb(var(--paper))}
 /* The preview panel reads at the same reader sizes as the file page; dialogs keep the base size. */
-#fe-ql-body .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+:is(#fe-ql-body,.fe-fv) .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
@@ -26988,7 +27016,7 @@ ${d.message}` : d.message;
       if (!rail.hidden) railBox.apply();
       findBox.hidden = !!editor;
     };
-    const render2 = () => {
+    const render = () => {
       paintMeta();
       const top2 = page.scrollTop;
       const diags = diagnose(ext2, text);
@@ -27064,7 +27092,7 @@ ${d.message}` : d.message;
     };
     const railBox = wireRailBox(rail, () => refit());
     if (fp) tight = fp.clientWidth < TOC_ROOMY;
-    render2();
+    render();
     refit();
     if (fp) new ResizeObserver(refit).observe(fp);
     toc.addEventListener("click", (e) => {
@@ -27097,7 +27125,7 @@ ${d.message}` : d.message;
       if (!row2) return;
       if (!raw) {
         raw = true;
-        render2();
+        render();
       }
       const line2 = page.querySelectorAll(".fe-cl")[Number(row2.dataset.line) - 1];
       if (!line2) return;
@@ -27137,7 +27165,7 @@ ${d.message}` : d.message;
     const toggleRaw = () => {
       if (!editor) {
         raw = !raw;
-        render2();
+        render();
       }
     };
     const editBox = document.getElementById("fe-fe");
@@ -27278,7 +27306,7 @@ ${d.message}` : d.message;
             text = fresh;
             paintMeta();
           }).catch(() => {
-          }).finally(render2);
+          }).finally(render);
         },
         comments: comments ? { marks: () => comments.marks(), open: (id) => {
           showComments();
@@ -27296,7 +27324,7 @@ ${d.message}` : d.message;
         page.style.display = "";
         editBtn.classList.remove("on");
         sideBack();
-        render2();
+        render();
       }
     };
     editBtn.addEventListener("click", () => void edit2());
@@ -27311,13 +27339,13 @@ ${d.message}` : d.message;
         if (next === null) {
           toast("The file changed. Try again.");
           text = now2.text;
-          render2();
+          render();
           return false;
         }
         const out = stampIfKept(next);
         await notes.fileWrite(root2, rel, out, now2.mtime);
         text = out;
-        render2();
+        render();
         return true;
       } catch (err) {
         toast(errorText(err, "Saving"));
@@ -27353,7 +27381,7 @@ ${d.message}` : d.message;
       edited: (fresh) => {
         text = fresh;
         paintMeta();
-        render2();
+        render();
       }
     });
     cmBtn.addEventListener("click", toggleComments);
@@ -27400,7 +27428,7 @@ ${d.message}` : d.message;
       stopWaiting();
       text = fresh;
       paintMeta();
-      render2();
+      render();
       live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
     };
     const stopWaiting = () => {
@@ -27467,7 +27495,7 @@ ${d.message}` : d.message;
       setText(fresh) {
         text = fresh;
         paintMeta();
-        render2();
+        render();
       }
     };
   }
@@ -27806,7 +27834,7 @@ ${d.message}` : d.message;
       state = next;
       writeSession(sid, state, closed);
       writeRecovery(sid, state, false);
-      render2();
+      render();
       listeners.forEach((f) => f());
     }
     function closeMany(next) {
@@ -27980,7 +28008,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       e.preventDefault();
       goHome();
     });
-    function render2() {
+    function render() {
       const here = hereIn(state);
       const labels = displayLabels(state.list);
       const keeps = distinctKeeps(labels);
@@ -28145,7 +28173,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     } else {
       sid = Math.random().toString(36).slice(2, 12);
       writeSession(sid, state, closed);
-      render2();
+      render();
     }
     window.addEventListener("pagehide", () => writeRecovery(sid, state, true));
     return {
@@ -28570,7 +28598,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       ${both ? `<button type="button" class="btn" data-size="sm" data-ask="both" title="Each runs in its own place">${UI_ICON.stack}Keep both</button>` : ""}
       <button type="button" class="btn" data-size="sm" data-ask="no" title="Leave the keys as they are">${UI_ICON.close}Cancel</button></span></div>`;
     }
-    function render2() {
+    function render() {
       const at = document.activeElement?.closest(".fe-key")?.dataset.id;
       const q = search.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
@@ -28591,7 +28619,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       const tok = keyToken(e);
       if (tok === "Esc") {
         stop();
-        render2();
+        render();
         return;
       }
       clearTimeout(rec.timer);
@@ -28608,7 +28636,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       rec.timer = window.setTimeout(() => {
         if (rec) take(rec.first);
       }, PAIR_MS);
-      render2();
+      render();
     }
     function stop() {
       if (rec) clearTimeout(rec.timer);
@@ -28622,7 +28650,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         if (first) take(first);
         else {
           stop();
-          render2();
+          render();
         }
       }
     };
@@ -28633,7 +28661,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       rec = { id, slot, first: "", timer: 0 };
       window.addEventListener("keydown", onPress, true);
       document.addEventListener("pointerdown", onAway, true);
-      render2();
+      render();
       host.querySelector(".fe-key-k.on")?.focus({ preventScroll: true });
     }
     function take(pressed) {
@@ -28643,17 +28671,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       const why = refuse(id, key);
       if (why) {
         refused = { id, text: why };
-        render2();
+        render();
         return;
       }
       const found = clashes(id, key);
       if (currentKeys(id)[slot] === key) {
-        render2();
+        render();
         return;
       }
       if (found.length) {
         asking = { id, slot, key, found };
-        render2();
+        render();
         host.querySelector('[data-ask="take"]')?.focus();
         return;
       }
@@ -28684,7 +28712,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         const slot = rec?.slot ?? 0;
         stop();
         if (slot < currentKeys(id).length) put(id, slot, "", []);
-        else render2();
+        else render();
       } else if (k) record(id, Number(k.dataset.slot));
       else if (t.closest(".fe-key-add")) record(id, currentKeys(id).length);
       else if (t.closest(".fe-key-reset")) {
@@ -28695,12 +28723,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         const a = asking;
         if (ask === "no") {
           asking = null;
-          render2();
+          render();
         } else put(a.id, a.slot, a.key, ask === "take" ? a.found : []);
       }
     });
-    search.addEventListener("input", render2);
-    only.addEventListener("change", render2);
+    search.addEventListener("input", render);
+    only.addEventListener("change", render);
     resetAll.addEventListener("click", () => {
       const before = keysSnapshot();
       restoreKeys({});
@@ -28709,14 +28737,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     onKeysChange(() => {
       asking = null;
       refused = null;
-      render2();
+      render();
     });
-    render2();
+    render();
     return () => {
       stop();
       asking = null;
       refused = null;
-      render2();
+      render();
     };
   }
   var keysPane = (switchOn) => `
@@ -34063,9 +34091,12 @@ ${answer2}`;
       chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] };
       list3.push(chat);
     }
-    if (chat.turns.some((t) => t.at === turn.at && t.q === turn.q)) return chat;
-    chat.turns.push({ ...turn, a: turn.a.slice(0, ANSWER_MAX) });
-    chat.at = turn.at;
+    const had = chat.turns.findIndex((t) => t.at === turn.at && t.q === turn.q);
+    if (had >= 0 && !chat.turns[had].pending) return chat;
+    const kept = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
+    if (had >= 0) chat.turns[had] = kept;
+    else chat.turns.push(kept);
+    chat.at = Math.max(chat.at, turn.at);
     store4[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT);
     const subjects = Object.keys(store4);
     if (subjects.length > SUBJECTS) {
@@ -35183,7 +35214,7 @@ ${rows2.join("\n")}`, name: subject };
         }
       }), 350));
     }
-    function render2() {
+    function render() {
       list3.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml2).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
       rows2.forEach((_, i3) => check(i3));
     }
@@ -35224,18 +35255,18 @@ ${rows2.join("\n")}`, name: subject };
         const gone = rows2[i3].name || "Command";
         rows2.splice(i3, 1);
         save();
-        render2();
+        render();
         toast(`${gone} deleted`, 8e3, { label: "Undo", run: () => {
           rows2 = before;
           save();
-          render2();
+          render();
         } });
       } else if (t.closest(".fe-ow-color")) openColour(i3, t.closest(".fe-ow-color"));
     });
     el("fe-st-ow-add").addEventListener("click", () => {
       rows2.push({ name: "", cmd: "", terminal: true });
       save();
-      render2();
+      render();
       list3.querySelector(`.fe-ow-row[data-idx="${rows2.length - 1}"] .fe-ow-name`)?.focus();
     });
     let pop = null;
@@ -35271,7 +35302,7 @@ ${rows2.join("\n")}`, name: subject };
     const load = () => {
       const saved = Array.isArray(settings.openWith) ? settings.openWith.filter((r) => !!r && typeof r === "object") : null;
       rows2 = (saved ?? parseCommands(settings.openWithCmds)).map((r) => ({ name: String(r.name ?? ""), cmd: String(r.cmd ?? ""), terminal: r.terminal !== false, ...r.filesOnly ? { filesOnly: true } : {}, ...typeof r.color === "string" ? { color: r.color } : {} }));
-      render2();
+      render();
     };
     onKvChange((k) => {
       if (k !== SETTINGS_KEY || !Array.isArray(settings.openWith) || JSON.stringify(settings.openWith) === JSON.stringify(rows2)) return;
@@ -35287,7 +35318,7 @@ ${rows2.join("\n")}`, name: subject };
       saveSettings(settings);
       app2.arrangeLenses?.(settings);
     };
-    function render2() {
+    function render() {
       list3.innerHTML = lensOrder(settings).map((l) => {
         const on = lensOn(settings, l.id);
         return `<div class="fe-lens-row${on ? "" : " off"}" data-lens="${l.id}" draggable="true">
@@ -35351,7 +35382,7 @@ ${rows2.join("\n")}`, name: subject };
       dragged = null;
       if (order().join() !== lensOrder(settings).map((l) => l.id).join()) moved();
     });
-    return render2;
+    return render;
   }
 
   // src/settings-folder-views.ts
@@ -35374,7 +35405,7 @@ ${rows2.join("\n")}`, name: subject };
       <button type="button" class="btn fe-ibtn fe-fv-drop" data-icon data-size="sm" title="Follow the default view" aria-label="Follow the default view for ${esc(short(path))}">${UI_ICON.close}</button>
     </div>`;
     }
-    function render2() {
+    function render() {
       const all = allFolderViews();
       const paths = Object.keys(all);
       shape.value = shapePref.get();
@@ -35407,7 +35438,7 @@ ${rows2.join("\n")}`, name: subject };
       keepFolderView(row2.dataset.path, { view: v });
       if (row2.classList.contains("here")) app2.setView(v);
       toast(`${short(row2.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
-      if (shape.value === "view") render2();
+      if (shape.value === "view") render();
     });
     list3.addEventListener("click", (e) => {
       const drop = e.target.closest(".fe-fv-drop");
@@ -35418,22 +35449,22 @@ ${rows2.join("\n")}`, name: subject };
       const here = row2.classList.contains("here");
       dropFolderView(path);
       if (here) app2.syncKept?.();
-      render2();
+      render();
       toast(`${short(path)} follows the default view`, 8e3, { label: "Undo", run: () => {
         keepFolderView(path, kept);
         if (here) app2.syncKept?.();
-        render2();
+        render();
       } });
     });
     shape.addEventListener("change", () => {
       shapePref.set(shape.value);
-      render2();
+      render();
     });
     tree.addEventListener("change", () => {
       treePref.set(tree.checked ? "on" : "off");
-      render2();
+      render();
     });
-    return render2;
+    return render;
   }
 
   // src/settings-search.ts
@@ -37189,7 +37220,7 @@ ${rows2.join("\n")}`, name: subject };
         recent: getRecents().filter((r) => !savedPaths.has(r.path)).slice(0, LINKS).map((r) => ({ path: r.path, label: name(r.path), kind: "recent" }))
       };
     };
-    const render2 = () => {
+    const render = () => {
       if (!data) return;
       const input = box.querySelector(".fe-hp-go-in");
       const typed = input?.value ?? "", had = !!input && document.activeElement === input;
@@ -37234,7 +37265,7 @@ ${rows2.join("\n")}`, name: subject };
         waiting: wait.items,
         ...quick()
       };
-      render2();
+      render();
     };
     const start = () => {
       if (timer3) clearInterval(timer3);
@@ -37365,7 +37396,7 @@ ${rows2.join("\n")}`, name: subject };
     const refreshQuick = () => {
       if (data) {
         data = { ...data, ...quick() };
-        render2();
+        render();
       }
     };
     box.addEventListener("toggle", (e) => {
@@ -37384,7 +37415,7 @@ ${rows2.join("\n")}`, name: subject };
       };
       if (hit("[data-more]")) {
         allShown = true;
-        render2();
+        render();
         return;
       }
       const act2 = hit("[data-hp-act]")?.dataset.hpAct;

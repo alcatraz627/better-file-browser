@@ -6,7 +6,7 @@ import { barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
 import { esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
-import { getPreviewLayout, savePreviewLayout, getSettings, isSaved, toggleSavedWithUndo, flagPref, textPref } from './storage';
+import { getPreviewLayout, savePreviewLayout, getSettings, isSaved, toggleSavedWithUndo } from './storage';
 import { openSplitHtml, openWithMenu, ownCommands } from './open-with';
 import type { Toast } from './toast';
 import { rememberFocus, restoreFocus } from './dialog';
@@ -14,44 +14,27 @@ import { raise, lower, focusTrap } from './layer';
 import { getIcon, IMG_EXTS, PI } from './icons';
 import { UI_ICON, GLYPH } from './control-icons';
 import { SIZE_BTN, wireSize } from './panel-size';
-import { fileMeta, kindName, metaSummary } from './file-meta';
-import {
-  CODE_EXTS, TABLE_EXTS, JSONL_EXTS,
-  renderCode, renderMarkdown,
-  parseDSV, numericCols, sortDSVRows, renderDSVTable,
-  sniffBinary, unrenderableNote,
-} from './renderers';
-import { fetchFileText, FileFetchError } from './file-fetch';
+import { kindName } from './file-meta';
+import { CODE_EXTS, TABLE_EXTS, JSONL_EXTS, renderMarkdown, sniffBinary } from './renderers';
+import { fetchFileText } from './file-fetch';
 import { hasClash, isoNow } from './notefmt';
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
 import { notes, NotesError, noteTitle, stampUpdated, slugForTitle, settleClash, clashSides, splitNote, readProps, setField, setFirstLine, applyChange, changedKeys, frontmatterDrift, type Keep, type NoteDoc } from './notes';
 import { mountMetaBar, closePropsMenu } from './note-meta-ui';
-import { mountImageTools } from './image-tools';
 import {
   attachBuffer, moveLines, duplicateLines, indentLines, continueList, absorbTypedMarker, autoMarkerAfter, type AutoMarker, type TextEdit,
   diffText, mapCaret,
 } from './editor';
 import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
-import { emptyHtml } from './empty-state';
-import { go, reload } from './nav';
+import { go } from './nav';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
-import { formatFor, renderFile } from './formats';
 import { STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
-import { FRAME_KEY } from './frame-keys';
-import { keyToken, runCommand } from './commands';
+import { mountFileView, openNative, isMedia, PDF_EXTS, VIDEO_EXTS, AUDIO_EXTS, FONT_EXTS, type FileView } from './file-view';
+import { runCommand } from './commands';
 import { ranAs } from './key-overrides';
 import { KEYMAP } from './keymap';
-
-const FETCH_WARN_BYTES = 8 * 1024 * 1024;
-
-// Media types rendered straight from file:// (like images): no fetch, no text
-// copy, no AI bar. Only formats Chrome plays/renders natively are claimed.
-const PDF_EXTS   = new Set(['pdf']);
-export const VIDEO_EXTS = new Set(['mp4', 'm4v', 'webm', 'ogv', 'mov']);
-const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
-const FONT_EXTS  = new Set(['ttf', 'otf', 'woff', 'woff2']);
 
 export function canPreview(e: Entry): boolean {
   if (e.isDir || e.isParent) return false;
@@ -60,16 +43,6 @@ export function canPreview(e: Entry): boolean {
     || AUDIO_EXTS.has(ext) || FONT_EXTS.has(ext)
     || TABLE_EXTS.has(ext) || JSONL_EXTS.has(ext)
     || ext === 'json' || CODE_EXTS.has(ext) || ext === '';
-}
-
-function fontSpecimen(href: string): string {
-  const sample = 'The quick brown fox jumps over the lazy dog 0123456789';
-  const sizes = [14, 20, 28, 40, 56];
-  return `<style>@font-face{font-family:'bfb-spec';src:url("${esc(href)}")}</style>
-    <div class="fe-ql-font">
-      ${sizes.map(s => `<div style="--fs:${s}px">${sample}</div>`).join('')}
-      <div style="--fs:30px">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz</div>
-    </div>`;
 }
 
 interface PreviewDeps {
@@ -83,16 +56,9 @@ interface PreviewDeps {
   dockRoom?: (docked: boolean) => void;   // a docked preview is showing (true) or not (false)
   rename?: (anchor: HTMLElement, path: string) => void;   // rename the previewed file on disk
 }
-// Scroll position per previewed file, for this page's lifetime.
-const scrollMemo = new Map<string, number>();
 export function previewEntry(): Entry | null { return currentEntry; }
 // The file in the panel: a previewed file comes from currentEntry; a note
 // being edited nulls that, so it falls back to the note's own path.
-/** Hand a file to its default app. The Ghostty host does this too; a missing host answers not-ok. */
-const openNative = (path: string) => new Promise<boolean>(res => chrome.runtime.sendMessage(
-  { type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload: { action: 'open_file', path } },
-  r => res(!chrome.runtime.lastError && !!r?.ok && r.response?.success === true)));
-
 function previewedPath(): string | null {
   return currentEntry ? decodeURIComponent(new URL(currentEntry.href, location.href).pathname)
        : edit ? edit.root.replace(/\/$/, '') + '/' + edit.rel : null;
@@ -131,16 +97,7 @@ let overlay: HTMLElement;
 let layout: PreviewLayout = { mode: 'modal' };   // read in initPreview, once settings have loaded
 let currentEntry: Entry | null = null;
 let currentText: string | null = null;   // raw fetched contents, for copy
-// An image's path when one is shown; Ask sends it to the local vision model.
-let currentImage: string | null = null;
-let reqSeq = 0;
-
-// Table-sort state for the currently previewed .tsv/.csv
-let dsvHeader: string[] = [];
-let dsvRows:   string[][] = [];
-let dsvNum:    Set<number> = new Set();
-let dsvSort:   { col: number; dir: 'asc' | 'desc' } | null = null;
-
+let fileView: FileView;
 
 export function initPreview(d: PreviewDeps): void {
   deps = d;
@@ -218,8 +175,20 @@ export function initPreview(d: PreviewDeps): void {
   });
   const bodyEl = document.getElementById('fe-ql-body')!;
   initPreviewFiles(() => currentEntry);
-  keepKeys(bodyEl);
-  bodyEl.addEventListener('scroll', () => { if (currentEntry) scrollMemo.set(currentEntry.href, bodyEl.scrollTop); });
+  fileView = mountFileView({
+    body: bodyEl, modes: document.getElementById('fe-ql-modes')!,
+    notify: m => deps.toast?.(m),
+    onText: (text, facts) => {
+      currentText = text;
+      (document.getElementById('fe-ql-copy') as HTMLButtonElement).disabled = false;
+      document.getElementById('fe-ql-meta')!.textContent = facts;
+    },
+    onBinary: () => { document.getElementById('fe-ql-ai-btn')!.hidden = true; },
+    onKey: tok => {
+      const d = FRAME_COMMANDS.find(x => ranAs(x, tok));
+      if (d) runCommand(d.id, ranAs(d, tok));
+    },
+  });
   document.getElementById('fe-ql-bg')!.addEventListener('click', closePreview);
   document.getElementById('fe-ql-dock')!.addEventListener('click', () => {
     layout = { ...layout, mode: layout.mode === 'side' ? 'modal' : 'side' };
@@ -265,41 +234,11 @@ export function initPreview(d: PreviewDeps): void {
   });
 
   document.getElementById('fe-ql-ai-btn')!.addEventListener('click', askInPreview);
-
-  // Table header sorting via delegation — the body is re-rendered per click
-  document.getElementById('fe-ql-body')!.addEventListener('click', e => {
-    const th = (e.target as HTMLElement).closest<HTMLElement>('.fe-ql-table th');
-    if (!th || !dsvHeader.length) return;
-    const col = parseInt(th.dataset.col!);
-    dsvSort = dsvSort?.col === col
-      ? { col, dir: dsvSort.dir === 'asc' ? 'desc' : 'asc' }
-      : { col, dir: 'asc' };
-    const sorted = sortDSVRows(dsvRows, col, dsvSort.dir, dsvNum.has(col));
-    document.getElementById('fe-ql-body')!.innerHTML =
-      renderDSVTable(dsvHeader, sorted, dsvNum, dsvSort);
-  });
 }
 
-// A page or PDF shown in the preview takes the keyboard when it is clicked, and
-// the preview's own keys would go quiet. A PDF gives it straight back, since
-// Chrome's reader cannot be listened to; an HTML page keeps it and passes on
-// what it does not use (frame-keys.ts). That page could send anything, so only
-// keys that close, move or dock the preview count.
+// A web page in the preview passes on the keys it does not use, and could send
+// anything, so only keys that close, move or dock the preview count.
 const FRAME_COMMANDS = KEYMAP.filter(d => ['pv-close', 'pv-step', 'pv-dock', 'pv-list'].includes(d.id));
-function keepKeys(body: HTMLElement): void {
-  body.tabIndex = -1;
-  // The reader sends no focus event of its own; the window losing the keyboard to it is the sign.
-  window.addEventListener('blur', () => setTimeout(() => {
-    if (document.activeElement?.matches('.fe-ql-pdf')) body.focus({ preventScroll: true });
-  }));
-  window.addEventListener('message', e => {
-    const frame = body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
-    if (!frame || e.source !== frame.contentWindow || e.data?.type !== FRAME_KEY) return;
-    const tok = keyToken(e.data as KeyboardEvent);
-    const d = FRAME_COMMANDS.find(x => ranAs(x, tok));
-    if (d) runCommand(d.id, ranAs(d, tok));
-  });
-}
 
 export function isPreviewOpen(): boolean {
   return overlay?.style.display !== 'none';
@@ -379,8 +318,7 @@ export function closePreview(): void {
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   currentEntry = null;
   currentText  = null;
-  dsvHeader = []; dsvRows = []; dsvSort = null;
-  document.getElementById('fe-ql-body')!.innerHTML = '';
+  fileView.clear();
 }
 
 // Hands the file in the panel to the sidebar's Ask. A floating panel would cover the sidebar, so it docks first.
@@ -461,7 +399,8 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   if (edit) leaveNote(edit);
   document.getElementById('fe-ed-conflict')?.remove();
   document.getElementById('fe-ed-diff')?.remove();
-  currentEntry = null; reqSeq++;
+  currentEntry = null;
+  fileView.clear();
   paintPreviewFiles(null, null);
   const { head, body: noteBody } = splitNote(doc.text);
   edit = { root, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
@@ -757,7 +696,6 @@ export function openPreview(e: Entry): void {
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   closePropsMenu();
   currentEntry = e;
-  const seq = ++reqSeq;
   const ext = getExt(e);
 
   document.getElementById('fe-ql-icon')!.innerHTML = getIcon(e, deps.iconRules());
@@ -769,129 +707,17 @@ export function openPreview(e: Entry): void {
     [kindName(ext), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ''].filter(Boolean).join(' · ');
   (document.getElementById('fe-ql-open') as HTMLAnchorElement).href = e.href;
   paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
-  const body = document.getElementById('fe-ql-body')!;
   if (overlay.style.display === 'none') rememberFocus();
   overlay.style.display = 'flex';
   deps.dockRoom?.(layout.mode === 'side' && !galleryHost);
   if (!isPreviewDocked()) raise(overlay);
   syncSaveBtn();
-  dsvHeader = []; dsvRows = []; dsvSort = null;
   currentText = null;
-  currentImage = null;
   document.getElementById('fe-ql-ai-btn')!.hidden = !canAsk(e);
   const copyBtn = document.getElementById('fe-ql-copy') as HTMLButtonElement;
   copyBtn.disabled = true;
-  // A picture has this button in its own bar; every other file has it here. Only an HTML page has modes.
-  document.getElementById('fe-ql-modes')!.hidden = true;
+  // A picture has this button in its own bar; every other file has it here.
   document.getElementById('fe-ql-app-group')!.hidden = IMG_EXTS.has(ext);
-
-  if (IMG_EXTS.has(ext) || PDF_EXTS.has(ext) || VIDEO_EXTS.has(ext) || AUDIO_EXTS.has(ext) || FONT_EXTS.has(ext)) {
-    copyBtn.style.display = 'none';   // binary media: rendered from file://, no text; images still take Ask
-    if (IMG_EXTS.has(ext)) {
-      currentImage = decodeURIComponent(new URL(e.href, location.href).pathname);
-      body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
-      mountImageTools(body.querySelector<HTMLElement>('.fe-ql-imgwrap')!, {
-        href: e.href, name: e.name,
-        path: decodeURIComponent(new URL(e.href, location.href).pathname),
-        notify: m => deps.toast?.(m),
-        openMore: anchor => openWithMenu(anchor, currentImage!, false, ownCommands(getSettings()), m => deps.toast?.(m)),
-        openNative,
-      });
-    }
-    else if (PDF_EXTS.has(ext))   body.innerHTML = `<embed class="fe-ql-pdf" src="${esc(e.href)}" type="application/pdf">`;
-    else if (VIDEO_EXTS.has(ext)) body.innerHTML = `<div class="fe-ql-media-wrap"><video class="fe-ql-media" src="${esc(e.href)}" controls autoplay muted></video></div>`;
-    else if (AUDIO_EXTS.has(ext)) body.innerHTML = `<div class="fe-ql-center"><audio src="${esc(e.href)}" controls></audio></div>`;
-    else                          body.innerHTML = fontSpecimen(e.href);
-    return;
-  }
-  copyBtn.style.display = '';
-
-  if (e.rawBytes > FETCH_WARN_BYTES) {
-    body.innerHTML = `
-      <div class="fe-ql-center">
-        <div class="notice fe-ql-note">This file is ${fmtSize(e.rawBytes)}, so it may render slowly.</div>
-        <button id="fe-ql-force" class="btn" title="Render despite the size">${UI_ICON.eye}Load anyway</button>
-      </div>`;
-    document.getElementById('fe-ql-force')!.addEventListener('click', () => fetchAndRender(e, ext, seq));
-    return;
-  }
-
-  fetchAndRender(e, ext, seq);
-}
-
-function fetchAndRender(e: Entry, ext: string, seq: number): void {
-  const body = document.getElementById('fe-ql-body')!;
-  body.innerHTML = `<div class="fe-ql-center"><div class="notice fe-ql-note">Loading…</div></div>`;
-  fetchFileText(e.href)
-    .then(text => {
-      if (seq !== reqSeq) return;
-      currentText = text;
-      (document.getElementById('fe-ql-copy') as HTMLButtonElement).disabled = false;
-      document.getElementById('fe-ql-meta')!.textContent = metaSummary(fileMeta(text, ext, e.href, e.rawBytes >= 0 ? e.rawBytes : undefined));
-      render(text, ext);
-    })
-    .catch(err => {
-      if (seq !== reqSeq) return;
-      console.error('[BFB] preview failed:', e.href, err);
-      const stale = err instanceof FileFetchError && err.code === 'context-invalidated';
-      body.innerHTML = stale
-        ? `<div class="fe-ql-center"><div class="notice fe-ql-note" data-tone="danger">The extension was reloaded; this page needs a refresh.</div><button id="fe-ql-retry" class="btn" title="Reload this page">${UI_ICON.refresh}Refresh page</button></div>`
-        : `<div class="fe-ql-center"><div class="notice fe-ql-note" data-tone="danger">Could not read file.</div><button id="fe-ql-retry" class="btn" title="Try reading the file again">${UI_ICON.refresh}Retry</button></div>`;
-      document.getElementById('fe-ql-retry')!.addEventListener('click', () => {
-        if (stale) reload(); else fetchAndRender(e, ext, seq);
-      });
-    });
-}
-
-function render(text: string, ext: string): void {
-  const body = document.getElementById('fe-ql-body')!;
-  const note = unrenderableNote(text);
-  if (note) {
-    if (sniffBinary(text)) document.getElementById('fe-ql-ai-btn')!.hidden = true;   // nothing for a model to read
-    body.innerHTML = `<div class="fe-ql-center">${note}</div>`;
-    return;
-  }
-  if (TABLE_EXTS.has(ext)) {
-    const rows = parseDSV(text, ext === 'tsv' ? '\t' : ',');
-    if (rows.length) {
-      dsvHeader = rows[0];
-      dsvRows   = rows.slice(1);
-      dsvNum    = numericCols(rows);
-      body.innerHTML = renderDSVTable(dsvHeader, dsvRows, dsvNum);
-      return;
-    }
-    body.innerHTML = `<div class="fe-ql-center">${unrenderableNote('')}</div>`;
-    return;
-  }
-  // HTML runs live here, with a Source toggle; everything else is the file page's renderer.
-  if (formatFor(ext)?.id === 'html') { renderHtml(body, text); return; }
-  body.innerHTML = renderFile(text, ext, currentEntry?.href ?? '', 'preview');
-  // Links leave the explorer in place: every one opens a new tab.
-  body.querySelectorAll<HTMLAnchorElement>('.fe-md a[href]:not(.fe-md-anchor)').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
-  restoreScroll(body);
-}
-// HTML previews as the page it describes: the frame loads the file itself, so
-// its relative images, styles and scripts resolve as they would opened
-// directly. A sandboxed srcdoc copy cannot do that: its opaque origin is
-// refused every file:// image. Each file:// file is its own origin in Chrome,
-// so the page still cannot reach the explorer around it. Source flips to the
-// highlighted markup, and the choice holds for the next HTML file.
-let htmlSource = false;
-function renderHtml(body: HTMLElement, text: string): void {
-  const btn = (v: 'page' | 'src', icon: string, title: string, on: boolean) =>
-    `<button type="button" class="fe-seg-b ico${on ? ' on' : ''}" data-v="${v}" aria-pressed="${on}" title="${title}" aria-label="${title}">${icon}</button>`;
-  const modes = document.getElementById('fe-ql-modes')!;
-  modes.hidden = false;
-  modes.innerHTML = btn('page', UI_ICON.eye, 'Show the rendered page', !htmlSource) + btn('src', UI_ICON.fmtCode, 'Show the HTML source', htmlSource);
-  body.innerHTML = htmlSource ? renderCode(text, 'html') : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
-  const frame = body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
-  if (frame && currentEntry) frame.src = currentEntry.href;
-  modes.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.addEventListener('click', () => {
-    htmlSource = b.dataset.v === 'src';
-    renderHtml(body, text);
-  }));
-}
-function restoreScroll(body: HTMLElement): void {
-  const top = currentEntry ? scrollMemo.get(currentEntry.href) : undefined;
-  if (top) body.scrollTop = top;
+  copyBtn.style.display = isMedia(ext) ? 'none' : '';
+  fileView.show(e);
 }

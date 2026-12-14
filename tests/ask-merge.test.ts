@@ -20,6 +20,14 @@ describe('mergeAskStores', () => {
     const out = mergeAskStores({ '/a': [chat('c', 100)] }, { '/a': [chat('c', 300)] });
     expect(out['/a'][0].at).toBe(300);
   });
+  it('an answered copy beats one still waiting, and the last title given stays', () => {
+    const wait = { ...chat('c', 100), title: 'Mine', namedAt: 9, turns: [{ at: 100, q: 'q0', pending: true }] };
+    for (const [a, b] of [[wait, chat('c', 100)], [chat('c', 100), wait]]) {
+      const c = mergeAskStores({ '/a': [a] }, { '/a': [b] })['/a'][0];
+      expect(c).toMatchObject({ title: 'Mine', turns: [{ at: 100, q: 'q0' }] });
+      expect(c.turns[0].pending).toBeUndefined();
+    }
+  });
   it('survives a missing or broken copy', () => {
     expect(mergeAskStores(undefined, { '/a': [chat('c', 1)] })['/a']).toHaveLength(1);
     expect(mergeAskStores({ '/a': [chat('c', 1)] }, 'junk')['/a']).toHaveLength(1);

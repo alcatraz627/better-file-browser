@@ -44,6 +44,24 @@ describe('ask history', () => {
     expect(h.chatsFor('/a.md')).toEqual([]);
   });
 
+  it('a question is a chat as soon as it is sent, and its answer takes its place', async () => {
+    const h = await fresh();
+    h.addTurn('/a.md', 'c1', { ...turn('Why?', 1, ''), pending: true });
+    expect(h.chatsFor('/a.md')[0]).toMatchObject({ title: 'Why?', turns: [{ pending: true }] });
+    h.addTurn('/a.md', 'c1', turn('Why?', 1, 'Because'));
+    expect(h.chatsFor('/a.md')[0].turns).toEqual([turn('Why?', 1, 'Because')]);
+  });
+
+  it('a chat can be given a title, kept as it goes on; an empty one is its first question again', async () => {
+    const h = await fresh();
+    h.addTurn('/a.md', 'c1', turn('Why?', 1));
+    h.renameChat('/a.md', 'c1', '  The   reason ');
+    h.addTurn('/a.md', 'c1', turn('And?', 2));
+    expect(h.chatsFor('/a.md')[0].title).toBe('The reason');
+    h.renameChat('/a.md', 'c1', ' ');
+    expect(h.chatsFor('/a.md')[0].title).toBe('Why?');
+  });
+
   it('caps chats per subject at twenty, dropping the oldest', async () => {
     const h = await fresh();
     for (let i = 0; i < 25; i++) h.addTurn('/a.md', 'c' + i, turn('Q' + i, i));

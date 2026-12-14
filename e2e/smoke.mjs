@@ -1212,9 +1212,9 @@ try {
   const innerRow = await page.$('#fe-tbody tr[data-idx]:has(a[href$="inner.txt"]) td.c-nm');
   await innerRow.click();
   await page.keyboard.press('Space');
-  await page.waitForSelector('#fe-ql-retry', { timeout: 5_000 }).catch(() => null);
+  await page.waitForSelector('.fe-ql-retry', { timeout: 5_000 }).catch(() => null);
   const staleMsg = await page.$eval('#fe-ql-body .fe-ql-note', el => el.textContent).catch(() => null);
-  const staleBtn = await page.$eval('#fe-ql-retry', el => el.textContent).catch(() => null);
+  const staleBtn = await page.$eval('.fe-ql-retry', el => el.textContent).catch(() => null);
   check(/reloaded/.test(staleMsg || '') && staleBtn === 'Refresh page', `stale context explained: "${staleMsg}" [${staleBtn}]`);
   await shot(page, 'preview-stale-context');
 
