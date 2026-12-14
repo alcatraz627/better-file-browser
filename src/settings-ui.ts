@@ -344,6 +344,7 @@ export function initSettingsUi(app: App): void {
     v('fe-st-rd-size').value = String(settings.readerSize || 15);
     v('fe-st-density').value = String(densityPref.get());
     el<HTMLInputElement>('fe-st-tooltips').checked = settings.tooltips !== false;
+    el<HTMLInputElement>('fe-st-page-comments').checked = settings.pageComments !== false;
     v('fe-st-defview').value = getView();
     refreshFolderViews();
     const order = getSortConfig();
@@ -430,6 +431,7 @@ export function initSettingsUi(app: App): void {
     if (bar) { bar.value = n; bar.dispatchEvent(new Event('change')); }
     else { densityPref.set(Number(n)); fe.dataset.density = n; }
   });
+  el<HTMLInputElement>('fe-st-page-comments').addEventListener('change', function () { settings.pageComments = this.checked; saveSettings(settings); });
   el<HTMLInputElement>('fe-st-tooltips').addEventListener('change', function () {
     settings.tooltips = this.checked; saveSettings(settings);
     setTooltips(this.checked);

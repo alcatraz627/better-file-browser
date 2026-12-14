@@ -39,14 +39,16 @@ export interface CommentAuthor { kind: 'human' | 'agent'; name?: string; ipc?: s
 export interface DocComment { id: string; author: CommentAuthor; created: string; updated?: string; text: string; edited?: string; deleted?: boolean; suggestion?: { replace: string; state: string; decidedAt?: string; was?: string } }
 /// Where a thread sits now: anchored where it was, moved (its words were edited), ambiguous (its words
 /// stand in several `places`), or detached (gone; `near` is where they used to be).
-export interface ThreadPlace { state: 'anchored' | 'moved' | 'ambiguous' | 'detached'; offset: number | null; length: number; line: number | null; places?: number[]; near?: number; nearLine?: number }
+export interface ThreadPlace { state: 'anchored' | 'moved' | 'ambiguous' | 'detached' | 'page'; offset: number | null; length: number; line: number | null; places?: number[]; near?: number; nearLine?: number }
 export interface DocThread {
   id: string; status: 'open' | 'done'; tags?: string[]; mentions?: string[]; due?: string; created: string; updated?: string;
-  anchor: { exact: string; line: number; offset: number; headings?: string[] };
+  anchor: { exact: string; line: number; offset: number; headings?: string[]; spot?: import('./page-anchor').PageSpot };
   comments: DocComment[]; place: ThreadPlace; doneBy?: CommentAuthor; doneAt?: string;
+  /// The agent it was last handed to, and when.
+  sent?: { to: string; at: string };
 }
 export interface CommentsReply { rel: string; threads: DocThread[]; where: string; companion: string; notes: string[]; doc: { id: string } | null; results?: { thread?: string; comment?: string }[] }
-export type CommentOp = { op: string; thread?: string; comment?: string; text?: string; start?: number; end?: number; tags?: string[]; replace?: string; due?: string; state?: 'accepted' | 'rejected'; was?: string };
+export type CommentOp = { op: string; thread?: string; comment?: string; text?: string; start?: number; end?: number; tags?: string[]; replace?: string; due?: string; state?: 'accepted' | 'rejected'; was?: string; spot?: import('./page-anchor').PageSpot; to?: string };
 
 /// Whether bfb is reachable from the phone: the server running, the tailnet route in place, and its address.
 export interface PhoneState { on: boolean; server: boolean; served: boolean; url: string; why: string }

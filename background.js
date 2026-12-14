@@ -445,6 +445,8 @@ chrome.contextMenus?.onClicked.addListener((info, tab) => {
 });
 
 chrome.commands?.onCommand.addListener((command, tab) => {
+  // A page opened from disk has its own comments panel (page-bar.js).
+  if (command === 'mark' && tab?.url?.startsWith('file:')) { chrome.tabs.sendMessage(tab.id, { type: 'bfb-page-comments' }, { frameId: 0 }).catch(() => {}); return; }
   if (command === 'lights-toggle' || command === 'mark' || command === 'panel') siteTool(tab?.id, command);
 });
 

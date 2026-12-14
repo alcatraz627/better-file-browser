@@ -27,6 +27,7 @@ import subprocess
 import urllib.parse
 
 import comments as C
+import page_spots as P
 
 FORMAT = 'bfb-doc/1'
 COMMENTS_V = 1
@@ -488,14 +489,23 @@ def apply_adopt(data, op, text, author, base_text):
     return {'thread': t['id']}
 
 
+def _anchor(op, text, ts):
+    """The anchor an operation asks for: a span of the text, a spot on the page
+    drawn from it, or both."""
+    spot = P.clean(op.get('spot')) if op.get('spot') else None
+    if op.get('start') is None and not spot:
+        raise DocsError('docs_bad_args', 'a comment needs words in the file or a spot on the page')
+    words = C.make_anchor(text, op['start'], op['end']) if op.get('start') is not None else {'exact': ''}
+    return {**words, **({'spot': spot} if spot else {}), 'confirmedAt': ts}
+
+
 def apply(data, op, text, author, base_text):
     """Apply one operation to the companion data in place. Returns what it made."""
     kind = op['op']
     ts = now()
     threads = data['comments']['threads']
     if kind == 'new':
-        start, end = op['start'], op['end']
-        t = {'id': new_id('t-'), 'anchor': {**C.make_anchor(text, start, end), 'confirmedAt': ts},
+        t = {'id': new_id('t-'), 'anchor': _anchor(op, text, ts),
              'status': 'open', 'tags': [], 'mentions': [], 'created': ts, 'updated': ts,
              'comments': [_comment(author, op['text'])]}
         p = _apply_text(t, op['text'])
@@ -546,8 +556,12 @@ def apply(data, op, text, author, base_text):
         else: t.pop('due', None)
         t['updated'] = ts
         return {'thread': t['id']}
+    if kind == 'sent':
+        t['sent'] = {'to': op['to'], 'at': ts}
+        t['updated'] = ts
+        return {'thread': t['id']}
     if kind == 'attach':
-        t['anchor'] = {**C.make_anchor(text, op['start'], op['end']), 'confirmedAt': ts}
+        t['anchor'] = _anchor(op, text, ts)
         t['updated'] = ts
         return {'thread': t['id']}
     if kind == 'suggest':
@@ -675,6 +689,8 @@ def view(doc):
         if t.get('deleted'): continue
         r = C.resolve(t['anchor'], text, base, segs) if t.get('anchor') else {'state': 'detached', 'offset': None, 'length': 0, 'line': None}
         out.append({**t, 'place': r})
+    made = P.made_note(doc, text)
+    if made: notes.append(made)
     out.sort(key=lambda t: (t['place']['offset'] is None, t['place']['offset'] or t['place'].get('near') or 0, t.get('created', '')))
     lost = sum(1 for t in out if t['place']['state'] == 'detached')
     if len(out) >= 2 and lost * 2 > len(out) and data['doc'].get('fingerprint') != C.fingerprint(text):

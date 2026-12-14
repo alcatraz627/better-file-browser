@@ -123,7 +123,8 @@ def cmd_show(args):
     if not t:
         raise S.DocsError('docs_missing_thread', f'no thread {args.thread}')
     lines = [_thread_line(os.path.relpath(args.file), t).split('  ')[0] + f"  {t['id']}  {t.get('status')}",
-             f"  on: \"{t['anchor']['exact']}\""]
+             f"  on: \"{(t['anchor'].get('spot') or {}).get('text') or t['anchor']['exact']}\""]
+    lines += ['  ' + l for l in S.P.about(os.path.abspath(args.file), S.read_doc(args.file), t)]
     for c in t['comments']:
         tag = ' (deleted)' if c.get('deleted') else (' (edited)' if c.get('edited') else '')
         lines.append(f"  {_name(c.get('author', {}))} · {c.get('created', '')[:16].replace('T', ' ')}{tag}")
@@ -132,6 +133,21 @@ def cmd_show(args):
         if c.get('suggestion'):
             lines.append(f"    suggests: \"{c['suggestion']['replace']}\" ({c['suggestion']['state']})")
     _out(args, t, '\n'.join(lines))
+
+
+def cmd_picture(args):
+    """Photograph the spot a comment on a web page sits on, as the page looks now."""
+    doc = os.path.abspath(args.file)
+    if not S.P.is_page(doc):
+        raise S.DocsError('docs_bad_args', 'a picture is for comments on HTML files')
+    v = S.view(doc)
+    t = next((t for t in v['threads'] if t['id'].startswith(args.thread)), None)
+    if not t:
+        raise S.DocsError('docs_missing_thread', f'no thread {args.thread}')
+    dest = os.path.abspath(args.out) if args.out else S._state('pictures', t['id'] + '.png')
+    try: found = S.P.picture(doc, S.read_doc(doc), t, dest)
+    except (RuntimeError, TimeoutError, OSError) as e: raise S.DocsError('docs_no_picture', str(e))
+    _out(args, {'picture': dest, 'found': found}, dest + ('' if found else '\n  note: the spot is not on the page now, so this is the top of it'))
 
 
 def _span(text, quote, nth):
@@ -264,7 +280,7 @@ def main(argv=None):
     p.add_argument('--role', help='a label shown beside the author, for sub-agents')
     top = p.add_subparsers(dest='group', required=True)
 
-    cm = top.add_parser('comments', help='comments on markdown files').add_subparsers(dest='cmd', required=True)
+    cm = top.add_parser('comments', help='comments on markdown and HTML files').add_subparsers(dest='cmd', required=True)
     x = cm.add_parser('list', help='threads in a file or folder'); x.add_argument('target', nargs='?', default='.')
     g = x.add_mutually_exclusive_group()
     g.add_argument('--open', dest='state', action='store_const', const='open')
@@ -274,6 +290,7 @@ def main(argv=None):
     x.set_defaults(func=cmd_list, state='open')
     cm.add_parser('inbox', help='threads waiting on me, everywhere').set_defaults(func=cmd_inbox)
     x = cm.add_parser('show'); x.add_argument('file'); x.add_argument('thread'); x.set_defaults(func=cmd_show)
+    x = cm.add_parser('picture', help='photograph the spot a comment on an HTML page sits on'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('--out'); x.set_defaults(func=cmd_picture)
     x = cm.add_parser('new'); x.add_argument('file'); x.add_argument('--quote', required=True); x.add_argument('--nth', type=int); x.add_argument('text'); x.set_defaults(func=cmd_new)
     x = cm.add_parser('reply'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('text'); x.set_defaults(func=cmd_reply)
     for name, fn in (('done', cmd_done), ('reopen', cmd_reopen)):

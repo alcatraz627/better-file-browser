@@ -1,0 +1,74 @@
+// Comments on a web page shown in the folder preview: a panel beside the page,
+// a button in the preview's bar with the count of open comments, and the marks
+// on the page itself. The page is another document, so everything that happens
+// on it arrives by message (page-link.ts).
+import type { Entry } from './types';
+import { getExt } from './utils';
+import { UI_ICON } from './control-icons';
+import { mountComments, type CommentsPanel } from './comments-ui';
+import { askToAllow } from './allow-folder';
+import { editableFoldersOf, editableRoot } from './file-editor';
+import { fetchFileText } from './file-fetch';
+import { flagPref, getSettings, homeDir } from './storage';
+import type { Toast } from './toast';
+
+const PAGES = new Set(['html', 'htm', 'xhtml']);
+const shownPref = flagPref('bfb-preview-comments-v1', false);
+
+export const COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments (⇧C)" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
+export const COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
+  <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
+    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
+    <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (⇧C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
+  <div class="fe-cm-host"></div></aside>`;
+
+export interface PreviewComments {
+  /** The file now in the preview and its text; null when the preview closed or holds something else. */
+  show(e: Entry | null, text?: string): void;
+  toggle(): void;
+  /** Comment on what is selected on the page, or pick a spot. */
+  comment(): void;
+}
+
+export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast | undefined }): PreviewComments {
+  const btn = document.getElementById('fe-ql-cm')!, n = btn.querySelector<HTMLElement>('.fe-cm-btn-n')!;
+  const pane = document.getElementById('fe-ql-cm-pane')!, host = pane.querySelector<HTMLElement>('.fe-cm-host')!;
+  let on: { panel: CommentsPanel; ends: AbortController } | null = null;
+  const frame = () => o.body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
+  // A file page keeps the store's notes about git in its foot; here they would pop up over the page.
+  const say = (t: string) => { if (!t.startsWith('git: ')) o.toast()?.(t, 5000); };
+  const paintShown = () => { const is = !!on && shownPref.get(); pane.hidden = !is; btn.classList.toggle('on', is); btn.setAttribute('aria-pressed', String(is)); };
+  const setShown = (v: boolean) => { shownPref.set(v); paintShown(); };
+
+  const end = () => { on?.ends.abort(); on = null; host.innerHTML = ''; btn.hidden = true; n.textContent = ''; paintShown(); };
+  const show = (e: Entry | null, text = '') => {
+    end();
+    if (!e || !PAGES.has(getExt(e))) return;
+    const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
+    let root = editableRoot(path, editableFoldersOf(getSettings()), home);
+    const ends = new AbortController();
+    const showAgain = (fresh: string) => { text = fresh; const f = frame(); if (f) f.src = href; };
+    const panel = mountComments({
+      page: document.createElement('div'), box: host, href, path, signal: ends.signal,
+      root: () => root, rel: () => path.slice((root ?? '').length + 1), text: () => text,
+      allow: async () => { root = await askToAllow(path, home, btn, { title: 'Allow comments here?', note: 'The page itself is never changed.' }); return !!root; },
+      status: say, toast: (m, ms, a) => o.toast()?.(m, ms, a),
+      changed: () => { if (on?.ends === ends) { const open = panel.open(); n.textContent = open ? String(open) : ''; } },
+      reveal: () => setShown(true), toggle: () => setShown(!shownPref.get()),
+      edited: showAgain,
+      remote: () => frame()?.contentWindow,
+      reread: async () => { const fresh = await fetchFileText(href).catch(() => text); if (fresh !== text) showAgain(fresh); },
+    });
+    on = { panel, ends };
+    btn.hidden = false;
+    paintShown();
+  };
+
+  btn.addEventListener('click', () => setShown(!shownPref.get()));
+  pane.addEventListener('click', ev => {
+    const act = (ev.target as Element).closest<HTMLElement>('[data-cm-do]')?.dataset.cmDo;
+    if (act === 'hide') setShown(false);
+    else if (act === 'pick') on?.panel.act('comment');
+  });
+  return { show, toggle: () => { if (on) setShown(!shownPref.get()); }, comment: () => { on?.panel.act('comment'); } };
+}

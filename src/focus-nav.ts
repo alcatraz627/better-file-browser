@@ -8,7 +8,7 @@ import { KEYMAP, type Scope } from './keymap';
 import { bind, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource } from './commands';
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
-import { isPreviewOpen, openPreview, noteAction, askInPreview } from './preview';
+import { isPreviewOpen, openPreview, noteAction, askInPreview, togglePreviewComments } from './preview';
 import { raise, rovingFocus } from './layer';
 import { declareArea, areaOf, areaNamed, cycleArea, allRoots } from './areas';
 import { setTooltipKeys } from './tooltip';
@@ -302,6 +302,7 @@ export function initFocusNav(app: App): void {
   bind('pv-dock', click('fe-ql-dock'), pv);
   bind('pv-list', click('fe-ql-list'), () => pv() && visible(document.getElementById('fe-ql-list')));
   bind('pv-copy', click('fe-ql-copy'), pv);
+  bind('pv-comments', () => togglePreviewComments(), () => pv() && visible(document.getElementById('fe-ql-cm')));
   bind('pv-ask', () => { askInPreview(); }, () => pv() && visible(document.getElementById('fe-ql-ai-btn')));
   bind('fp-toc', click('fe-fp-toc'), () => app.fileMode && visible(document.getElementById('fe-fp-toc')));
   bind('fp-width', click('fe-fp-column'), () => app.fileMode && visible(document.getElementById('fe-fp-column')));
@@ -325,7 +326,7 @@ export function initFocusNav(app: App): void {
     'fe-side-toggle': 'sidebar', 'fe-theme-btn': 'theme', 'fe-help-btn': 'keys', 'fe-bug-btn': 'feedback', 'fe-settings-btn': 'settings', 'fe-term-btn': 'terminal',
     'fe-bm-btn': 'save', 'fe-open-pick': 'open-pick', 'fe-open-path': 'path', 'fe-tab-list': 'tab-list', 'fe-filter-btn': 'filter-panel',
     'fe-hidden-btn': 'hidden', 'fe-search': 'filter', 'fe-fp-raw': 'fp-raw', 'fe-fp-edit': 'fp-edit', 'fe-fp-toc': 'fp-toc', 'fe-fp-column': 'fp-width', 'fe-fp-copy': 'fp-copy',
-    'fe-ql-dock': 'pv-dock', 'fe-ql-copy': 'pv-copy', 'fe-ql-tab': 'pv-tab', 'fe-ql-go': 'pv-open', 'fe-ql-close': 'pv-close',
+    'fe-ql-dock': 'pv-dock', 'fe-ql-copy': 'pv-copy', 'fe-ql-cm': 'pv-comments', 'fe-ql-tab': 'pv-tab', 'fe-ql-go': 'pv-open', 'fe-ql-close': 'pv-close',
     'fe-rail-places': 'lens-places', 'fe-rail-saved': 'lens-saved', 'fe-rail-notes': 'lens-notes', 'fe-rail-history': 'lens-recent',
     'fe-rail-search': 'lens-search', 'fe-rail-ask': 'lens-ask', 'fe-rail-comments': 'lens-docs',
   };

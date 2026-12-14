@@ -12,6 +12,11 @@ export const BUNDLES: esbuild.BuildOptions[] = [
   { ...browser, entryPoints: ['src/main.ts'], outfile: 'content.js', format: 'iife', target: 'chrome100', sourcemap: false, minify: false, loader: { '.css': 'text' } },
   // Keys pressed inside a page shown in a frame, passed on to the explorer.
   { ...browser, entryPoints: ['src/frame-keys.ts'], outfile: 'frame-keys.js', format: 'iife', target: 'chrome100', minify: true },
+  // Comments on a web page opened from disk, in bfb's preview or on its own, and the panel that floats over the second.
+  { ...browser, entryPoints: ['src/page-bar.ts'], outfile: 'page-bar.js', format: 'iife', target: 'chrome120', minify: true },
+  { ...browser, entryPoints: ['src/page-comments.ts'], outfile: 'page-comments.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
+  // Finds a comment's spot when an agent asks for a picture of it (native/page_spots.py).
+  { ...browser, entryPoints: ['src/page-shot.ts'], outfile: 'assets/page-shot.js', format: 'iife', target: 'chrome120', minify: true },
   { ...browser, entryPoints: ['src/mermaid-runtime.ts'], outfile: 'vendor-mermaid.js', format: 'esm', target: 'chrome100', minify: true },
   { ...browser, entryPoints: ['src/search-worker.ts'], outfile: 'search-worker.js', format: 'iife', target: 'chrome100', minify: true },
   // The design-system page (design.html), opened from the extension's own URL.

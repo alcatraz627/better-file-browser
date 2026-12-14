@@ -1,11 +1,17 @@
-# Comments on HTML and PDF files, and talking to an agent about them
+# Comments on HTML files, and talking to an agent about them
 
-Select words in an HTML page or a PDF, or point at a picture or a button, and
-leave a comment there, the way you do on a markdown page. An agent gets the
-comment with enough to find the right line in the source, answers in the
-thread, and the comment stays on its spot after the file changes.
+Select words in an HTML page, or point at a picture or a button, and leave a
+comment there, the way you do on a markdown page. An agent gets the comment
+with enough to find the right line in the source, answers in the thread, and
+the comment stays on its spot after the file changes.
 
-Nothing here is built yet. The first slice is about two days of work.
+Everything here is built except PDF, which the owner dropped.
+
+| Where | How |
+|---|---|
+| In the folder preview | The comment button in its bar, or ⇧C. Select words and press Comment, or pick a spot |
+| On the page opened on its own | The button in its corner, or Alt+Shift+M. Settings, Web pages turns it off |
+| From an agent | `bfb-docs comments show`, `reply` and `picture` |
 
 ## What I measured first
 
@@ -20,15 +26,13 @@ and checked 10,191 pieces of visible text against the files.
 | Do the words appear only once? | 70% of the time | The words around them are needed to tell copies apart, as bfb already does |
 | How much text is hidden when the page opens? | 13%: deck slides, tabs, menus | A comment must be able to say "open the second tab first" |
 
-I also ran today's `bfb-docs comments new` on a copy of an HTML page. It works
-now with no change: the same `.bfb.json` file beside it, the right line, and
-`list`, `reply` and `inbox` all read it. So storage, the agent commands and
-Send are done. What is missing is the part you see.
+Comments sit in the same `.bfb.json` file beside the page that markdown uses, so
+`list`, `reply` and `inbox` read them with no change.
 
 ## What a comment holds on to
 
-Your guess was selectors plus coordinates. I would put the words first and keep
-those two as fallbacks, each used when the one before it fails.
+The words come first. A selector and a position are fallbacks, each used when the
+one before it fails.
 
 ```
   you select words            you press a spot or an element
@@ -59,23 +63,10 @@ custom dropdown that only exists while it is open cannot be reopened by bfb.
 That comment shows in the list with its picture, and the page says it is
 hidden.
 
-## PDF is a different problem
+## PDF is left out
 
-Chrome's own PDF reader gives an extension nothing: no selection, no click, no
-scroll position. Commenting on a PDF means drawing it ourselves with pdf.js
-(Mozilla's reader, Apache licence), which bfb would carry as one more file of
-roughly 1.5 to 2 MB. I have not measured the exact size.
-
-What that gives and costs:
-
-- **Gains:** selectable words, page and spot for each comment, bfb's own keys
-  and find inside the reader, dark pages.
-- **Costs:** form filling and signing stay with Chrome's reader, so it stays one
-  press away. Some scanned PDFs have no words, so only spots work there.
-- **The agent's side is weaker.** A PDF is usually made from something else.
-  When a file with the same name and a `.md`, `.html` or `.docx` ending sits
-  beside it, as in your interview question folders, the comment should also
-  point there, because that is the file worth changing.
+Chrome's own PDF reader tells an extension nothing, so commenting on a PDF
+would mean carrying a whole reader (pdf.js). The owner dropped it.
 
 ## Talking to an agent about it
 
@@ -91,28 +82,29 @@ So the thread is the agent chat. To make it feel like one:
 
 1. **Send** carries the comment, the source line, the element path and a
    picture of the spot.
-2. The thread shows the agent's state as a chip: Sent, Reading, Answered.
-3. When the agent saves the file, the page reloads in place, keeps your scroll
-   position, and the thread says which lines changed.
+2. The thread says Sent until the agent answers. Whether it is reading cannot
+   be known, so nothing claims it.
+3. When the agent saves the file, the page reloads in place and keeps your
+   scroll position, and every comment finds its spot again.
 4. **Ask** on selected words quotes them into the sidebar chat, as it does on
    markdown pages now.
 
-If no session is open for the project, Send offers to start one in that
-folder through `zbfb cl`.
+Send can also start a new Claude session in the file's project, told which
+thread to answer.
 
-## Slices
+## Where it lives
 
-1. **Words in HTML, in the preview.** Select, comment, highlight, the same
-   Comments panel, Send. The script that already runs inside previewed pages
-   for the keyboard carries it. About two days. Covers most of your files.
-2. **Elements and spots.** Press `c` with nothing selected, then press a thing.
-   Reuses the pins bfb already has for websites. One to two days.
-3. **The page opened on its own**, not in the preview: the same script with a
-   small bar. Half a day.
-4. **Hidden parts**: tabs, sections, slides. One day.
-5. **PDF** with pdf.js: words, spots, the source file beside it. Three days.
-6. **Pictures sent along with a comment.** Needs one new permission from
-   Chrome, to photograph the visible page. Half a day.
+| File | Does |
+|---|---|
+| `src/page-anchor.ts` | Finds words and elements of a page in its source, and back |
+| `src/page-marks.ts` | Inside the page: the tint, the pins, picking a spot |
+| `src/page-link.ts`, `src/page-wire.ts` | The messages between the page and the panel |
+| `src/preview-comments.ts` | The panel beside the preview |
+| `src/page-bar.ts`, `src/page-comments.ts` | The corner button and the panel over a page opened alone |
+| `native/page_spots.py` | What an agent is told about a spot, and the picture of it |
+
+A page can read and fake the messages, so they never carry what a comment
+says, and none of them writes anything by itself.
 
 ## What can go wrong
 
@@ -126,13 +118,12 @@ folder through `zbfb cl`.
 - **A page that is not yours.** Page text goes to an agent as quoted material,
   marked as such, never as instructions.
 
-## Yours to decide
+## Decided
 
-Each has the answer I would go with if you say nothing.
-
-| Question | My pick |
+| Question | Answer |
 |---|---|
-| Build slice 1 next? | Yes. It covers 46 of 60 files and needs no new permission |
-| Carry pdf.js for PDFs? | Yes, after slices 1 to 4, only if you comment on PDFs that have no source beside them |
-| Allow bfb to photograph the visible page? | Yes, but only at the press of Send |
-| Should comments on a generated file go to the script that made it? | Say so in the message; do not guess the script |
+| What to build | All of it, without PDF |
+| A picture of the spot | Made only when an agent asks for it, by a hidden Chrome. This needs no new permission and nothing is stored beside the file |
+| Comments on a generated file | They name what builds the file when the file says so, and the agent is told to change that |
+
+A page that bfb itself shows as source (Settings, Files) has no comments yet.

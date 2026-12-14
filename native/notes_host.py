@@ -1294,10 +1294,14 @@ def op_send_thread(root, rel, thread_id, to):
     quote = ((t.get('anchor') or {}).get('exact') or '').strip()
     said = '\n'.join(f"- {c.get('author', {}).get('alias') or c.get('author', {}).get('name') or 'owner'}: {c.get('text', '').strip()}"
                      for c in t.get('comments', []) if not c.get('deleted'))
+    S = _docs()
+    page = S.P.about(full, _read_text(full), t)
+    spot = (t.get('anchor') or {}).get('spot') or {}
     msg = (f"A comment thread from bfb.\n"
            f"Doc: {full}{f' (line {line})' if line else ''}\n"
-           f"On: \"{quote[:300]}\"\n{said}\n\n"
+           f"On: \"{(spot.get('text') or quote)[:300]}\"\n" + ''.join(l + '\n' for l in page) + f"{said}\n\n"
            f"Read it with: bfb-docs comments show {full} {thread_id}\n"
+           + (f"See it with: bfb-docs comments picture {full} {thread_id}\n" if S.P.is_page(full) else '') +
            f"Answer in the thread with: bfb-docs comments reply {full} {thread_id} \"<your reply>\"")
     exe = os.environ.get('BFB_CLAUDE_IPC') or _exe('claude-ipc')
     if not exe:
@@ -1310,6 +1314,9 @@ def op_send_thread(root, rel, thread_id, to):
     r = _run([exe, 'send', '--source', 'bfb', '--to', to, '--kind', 'request', '--no-reply-expected', msg], 15)
     if r.returncode:
         raise NotesError('notes_io', (r.stderr or r.stdout).strip()[-300:] or f'could not send to {to}')
+    # It was sent whatever happens here; the mark only lets the panel say so.
+    try: S.write(full, [{'op': 'sent', 'thread': thread_id, 'to': to}], S.whoami('user')[0])
+    except (S.DocsError, OSError): pass
     return {'t': 'sent', 'to': to, 'thread': thread_id}
 
 

@@ -82,6 +82,18 @@ for label, odd in [('a missing checkpoint', {'checkpoint': ck + '.claude.md'}), 
     r = ask({**good, **odd})
     verdict(r.get('success') is False and len(launched()) == before, f'{label} is refused: {r.get("error")}')
 
+# Answering a comment in a new session: the thread is named, never quoted.
+doc = os.path.join(work, 'a page.html')
+open(doc, 'w').write('<p>x</p>')
+good = {'action': 'answer', 'cwd': work, 'run': 'clo', 'doc': doc, 'thread': 't-abc123-9'}
+r = ask(good)
+line = launched()[-1]
+verdict(r.get('success') and f'cd {work} && clo -n bfb-abc123 ' in line and 'Answer comment t-abc123-9 on' in line, f'a session starts on a comment: {line}')
+before = len(launched())
+for label, odd in [('a thread with more in it', {'thread': 't-a; ls'}), ('a missing document', {'doc': doc + 'x'}), ('a command with more in it', {'run': 'clo; ls'}), ('a missing folder', {'cwd': work + '/no'})]:
+    r = ask({**good, **odd})
+    verdict(r.get('success') is False and len(launched()) == before, f'{label} is refused: {r.get("error")}')
+
 # Settings checks a command before it is picked: is its program there, and is it one line?
 r = ask({'action': 'check_cmd', 'cmd': 'cat -n'})
 verdict(r.get('success') and r.get('found') and r.get('program') == 'cat' and r.get('where', '').endswith('/cat'), f'a program on PATH is found: {r}')

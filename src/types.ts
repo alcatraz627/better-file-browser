@@ -67,6 +67,7 @@ export interface Settings {
   readerSize?: number;               // file page body size in px
   readerLineHeight?: number;
   readerCodeSize?: number;
+  pageComments?: boolean;            // the comment button on web pages opened from disk (default on)
   tooltips?: boolean;                // native title tooltips (default on)
   uiScale?: number;                  // whole-interface zoom in percent (default 100)
   sidebarWidth?: number;             // sidebar width in px (default 220), set by dragging its edge

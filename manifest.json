@@ -22,7 +22,7 @@
     "128": "icon128.png"
   },
   "web_accessible_resources": [
-    { "resources": ["vendor-mermaid.js", "search-worker.js", "assets/favicon.svg", "assets/app-icons/*.svg"], "matches": ["file://*/*"] }
+    { "resources": ["vendor-mermaid.js", "search-worker.js", "assets/favicon.svg", "assets/app-icons/*.svg", "page-comments.html"], "matches": ["file://*/*"] }
   ],
   "content_scripts": [
     {
@@ -41,6 +41,12 @@
       "matches": ["file://*/*"],
       "js": ["frame-keys.js"],
       "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["file://*/*"],
+      "js": ["page-bar.js"],
+      "run_at": "document_idle",
       "all_frames": true
     },
     {

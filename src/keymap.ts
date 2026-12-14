@@ -151,6 +151,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'pv-list', group: 'Preview', title: 'Files in this folder', keys: ['l'], scope: 'preview', own: true },
   { id: 'pv-dock', group: 'Preview', title: 'Dock or float', keys: ['d'], scope: 'preview', own: true },
   { id: 'pv-copy', group: 'Preview', title: 'Copy contents', keys: ['c'], scope: 'preview', own: true },
+  { id: 'pv-comments', group: 'Preview', title: 'Comments on a web page', keys: ['⇧C'], scope: 'preview', own: true },
   { id: 'pv-ask', group: 'Preview', title: 'Ask about it', keys: ['a'], scope: 'preview', own: true },
 
   // File page

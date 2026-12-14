@@ -1,0 +1,137 @@
+// Comments on a web page: in the folder preview and on the page opened alone.
+// Words, a picture, words inside a closed section and words a script drew each
+// take a comment, keep their place when the file changes, and reach an agent
+// with what it needs, a picture included.
+//
+//   node e2e/page-comments-walk.mjs      (BFB_THEME=light for the light theme)
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { launch, shot, applyTheme, findChrome } from './harness.mjs';
+
+const CLI = resolve(new URL('..', import.meta.url).pathname, 'native', 'bfb_docs.py');
+const results = [];
+const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 8000) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => null); if (v || Date.now() > end) return v; await sleep(120); } };
+const PAGE = lead => `<!doctype html><html><head><title>Tides</title><style>body{font:16px/1.6 system-ui;margin:40px;max-width:640px}.gap{height:900px}</style></head><body>
+<h1>Tides &amp; berths</h1>${lead}
+<p>The north gate opens at <b>six</b>&nbsp;in the morning.</p>
+<p>The south gate opens at noon, after the crane.</p>
+<svg id="map" role="img" aria-label="Berth map" width="300" height="160"><rect width="300" height="160" fill="#8fb7d8"/><circle cx="220" cy="80" r="24" fill="#23527c"/></svg>
+<details><summary>Fees</summary><p id="fee">Long stays cost less than short ones.</p></details>
+<p id="drawn"></p><div class="gap"></div><p>The end of the page.</p>
+<script>document.getElementById('drawn').textContent = 'Drawn ' + 'by the script today.';</script></body></html>`;
+
+const h = await launch();
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDE_') && !k.startsWith('BFB_'))), BFB_DOCS_HOME: h.docsHome, BFB_CHROME: findChrome() };
+const cli = (...a) => spawnSync('python3', [CLI, ...a], { env, encoding: 'utf8' });
+try {
+  const file = join(h.fixture, 'tides.html');
+  writeFileSync(file, PAGE(''));
+  await h.store.edit('bfb-settings-v1', s => ({ ...s, editableFolders: [h.fixture] }));
+  const saved = () => JSON.parse(readFileSync(file + '.bfb.json', 'utf8')).comments.threads;
+  const page = await h.open();
+  await applyTheme(page);
+  await page.evaluate(() => [...document.querySelectorAll('#fe-tbody a')].find(a => a.textContent.includes('tides.html')).click());
+  const frameOf = async () => (await (await page.waitForSelector('iframe.fe-ql-html', { timeout: 8000 })).contentFrame());
+  let frame = await frameOf();
+  await frame.waitForSelector('#map');
+  check(!!await until(() => frame.$('bfb-page-marks')), 'a web page in the preview can take comments');
+
+  // What the page side shows, read through its open shadow root.
+  const marks = f => f.evaluate(() => { const r = document.querySelector('bfb-page-marks')?.shadowRoot; return { add: !!r && !r.querySelector('.add').hidden, pins: r ? [...r.querySelectorAll('.pin')].filter(p => !p.hidden).length : 0, picking: document.documentElement.hasAttribute('data-bfb-picking'), lit: ['bfb-pm', 'bfb-pm-on'].reduce((n, k) => n + (CSS.highlights.get(k)?.size ?? 0), 0) }; });
+  const select = (f, sel, words) => f.evaluate((sel, words) => {
+    const walk = document.createTreeWalker(document.querySelector(sel), NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const i = walk.currentNode.data.indexOf(words); if (i >= 0) { const r = document.createRange(); r.setStart(walk.currentNode, i); r.setEnd(walk.currentNode, i + words.length); getSelection().removeAllRanges(); getSelection().addRange(r); return true; } }
+    return false;
+  }, sel, words);
+  const pressAdd = async f => { await until(async () => (await marks(f)).add); await f.evaluate(() => document.querySelector('bfb-page-marks').shadowRoot.querySelector('.add').click()); };
+  const write = async (p, text) => {
+    await p.waitForSelector('textarea[data-for="new"]', { timeout: 6000 });
+    const quote = await p.$eval('.fe-cm-new .fe-cm-q', q => q.textContent);
+    await p.focus('textarea[data-for="new"]'); await p.keyboard.type(text);
+    await p.click('.fe-cm-new [data-a="post"]');
+    await p.waitForFunction(() => !document.querySelector('.fe-cm-new'), { timeout: 8000 });
+    return quote;
+  };
+
+  // Words. The same words stand in two places; the one selected is the one kept.
+  await select(frame, 'p:nth-of-type(2)', 'gate opens at');
+  await pressAdd(frame);
+  check(await write(page, 'Is noon still right?') === 'gate opens at', 'the comment quotes the words selected');
+  let t = saved()[0];
+  check(t.anchor.exact === 'gate opens at' && t.anchor.line === readFileSync(file, 'utf8').split('\n').findIndex(l => l.includes('south gate')) + 1, `it holds on to the right line of the file: ${t.anchor.line}`);
+  check(!!await until(async () => (await marks(frame)).lit === 1), 'the words are tinted on the page');
+  check(await page.$eval('#fe-ql-cm .fe-cm-btn-n', n => n.textContent) === '1', 'the button in the bar counts it');
+
+  // A picture: pick, press, and a pin stands there.
+  await page.click('[data-cm-do="pick"]');
+  check(!!await until(async () => (await marks(frame)).picking), 'Pick asks for a spot');
+  const spot = await (await frame.$('#map')).boundingBox();
+  await page.mouse.move(spot.x + 200, spot.y + 70); await page.mouse.move(spot.x + 220, spot.y + 80);
+  await shot(page, 'page-comments-pick');
+  await page.mouse.click(spot.x + 220, spot.y + 80);
+  check(await write(page, 'Move this buoy') === 'Berth map', 'a picture is named by its label');
+  t = saved().find(x => x.anchor.spot?.kind === 'el');
+  check(t?.anchor.exact.startsWith('<svg') && Math.abs(t.anchor.spot.fx - 220 / 300) < .02, `its place in the file and on the picture are kept: ${JSON.stringify(t?.anchor.spot)}`);
+  check(!!await until(async () => (await marks(frame)).pins === 1), 'a pin marks it');
+
+  // Inside a closed section, and words only a script draws.
+  await frame.evaluate(() => { document.querySelector('details').open = true; });
+  await select(frame, '#fee', 'Long stays'); await pressAdd(frame); await write(page, 'How long is long?');
+  await select(frame, '#drawn', 'by the script'); await pressAdd(frame); await write(page, 'Say which day');
+  const drawn = saved().find(x => x.anchor.spot?.text === 'by the script');
+  check(drawn && !drawn.anchor.exact && !!drawn.anchor.spot.quote, 'words a script drew are kept by what the page says');
+  await frame.evaluate(() => { document.querySelector('details').open = false; });
+  check(!!await until(() => page.evaluate(() => [...document.querySelectorAll('.fe-cm-th')].some(c => c.textContent.includes('Long stays') && c.textContent.includes('Hidden on the page')))), 'a comment in a closed section says it is hidden');
+  await page.evaluate(() => [...document.querySelectorAll('.fe-cm-th')].find(c => c.textContent.includes('Long stays')).click());
+  check(!!await until(() => frame.evaluate(() => document.querySelector('details').open)), 'opening that comment opens the section');
+  await sleep(500);
+  await shot(page, 'page-comments-preview');
+
+  // The file changes on disk: the page shows it, the marks follow, the reader stays put.
+  await frame.evaluate(() => scrollTo(0, 420)); await sleep(500);
+  writeFileSync(file, PAGE('\n<p>A new line at the top.</p>'));
+  await until(async () => { frame = await frameOf(); return frame.evaluate(() => document.body.textContent.includes('A new line at the top')); }, 12000);
+  check(!!await until(async () => { const m = await marks(frame); return m.lit >= 2 && m.pins === 1; }), `after an edit the page reloads and every mark is back: ${JSON.stringify(await marks(frame))}`);
+  check(!!await until(() => frame.evaluate(() => scrollY > 300)), 'and it is still scrolled where it was');
+
+  // The agent's side.
+  const el = saved().find(x => x.anchor.spot?.kind === 'el').id;
+  const told = cli('comments', 'show', file, el).stdout;
+  check(/Element: <svg>/.test(told) && /Berth map/.test(told), `an agent is told which element: ${JSON.stringify(told.split('\n').slice(0, 4))}`);
+  const pic = cli('--json', 'comments', 'picture', file, el);
+  const made = pic.status === 0 ? JSON.parse(pic.stdout) : null;
+  check(made?.found && existsSync(made.picture) && statSync(made.picture).size > 2000, `and can have a picture of the spot: ${pic.stdout.trim()}${pic.stderr.trim().slice(-200)}`);
+
+  // The page opened on its own.
+  const alone = await h.browser.newPage();
+  alone.on('pageerror', e => check(false, `page error: ${e.message}`));
+  await alone.setViewport({ width: 1200, height: 800 });
+  await alone.goto('file://' + file, { waitUntil: 'load' });
+  const corner = () => alone.evaluate(() => { const b = document.querySelector('bfb-page-bar')?.shadowRoot.querySelector('button'); return b && { n: b.textContent.trim(), shown: b.style.display !== 'none' }; });
+  check((await until(async () => (await corner())?.n === '4' && corner()))?.shown, `opened alone, the page has a button with its count: ${JSON.stringify(await corner())}`);
+  await shot(alone, 'page-comments-corner');
+  await alone.evaluate(() => document.querySelector('bfb-page-bar').shadowRoot.querySelector('button').click());
+  const panel = await until(async () => alone.frames().find(f => f.url().includes('page-comments.html')));
+  check(!!panel && !!await until(() => panel.$('.fe-cm-th')), 'the button opens the comments over the page');
+  check(panel && await panel.$$eval('.fe-cm-th', c => c.length) === 4 && !!await until(async () => (await marks(alone)).pins === 1), 'with every thread, and the marks on the page');
+  await select(alone, 'h1', 'Tides'); await pressAdd(alone);
+  await panel.waitForSelector('textarea[data-for="new"]', { timeout: 6000 });
+  await panel.type('textarea[data-for="new"]', 'Good title');
+  await panel.click('.fe-cm-new [data-a="post"]');
+  check(!!await until(async () => saved().length === 5), 'a comment can be made there too');
+  await sleep(600);
+  await shot(alone, 'page-comments-alone');
+  await panel.click('#fe-cmp-close');
+  check(!!await until(async () => (await corner())?.shown && (await corner()).n === '5'), 'closing it brings the button back, counted again');
+  await h.store.edit('bfb-settings-v1', s => ({ ...s, pageComments: false }));
+  await alone.reload({ waitUntil: 'load' }); await sleep(700);
+  check(await alone.$('bfb-page-bar') === null, 'Settings can turn the button off');
+} catch (e) {
+  check(false, `walk stopped: ${String(e.stack).split('\n').slice(0, 3).join(' | ')}`);
+} finally {
+  await h.close();
+  console.log(results.join('\n'));
+}

@@ -26,6 +26,7 @@ import { editableRoot, editableFoldersOf, openFileEditor, type FileEditor } from
 import { setSidebarShown, sidebarShown } from './motion';
 import { attachFind } from './find-in-page';
 import { mountComments, type CommentsPanel, type CommentAction } from './comments-ui';
+import { askToAllow } from './allow-folder';
 import { markPlace } from './nav';
 import { mountCodeNav, lineFrom } from './code-nav';
 import { watch } from './watch';
@@ -499,33 +500,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   editBtn.title = 'Edit this file (e)';
 
   // A folder not allowed yet asks once, next to the button you pressed.
-  const askToAllow = (): Promise<boolean> => new Promise(resolve => {
-    const pop = document.createElement('div');
-    pop.id = 'fe-allow';
-    const short = home && folder.startsWith(home + '/') ? '~' + folder.slice(home.length) : folder;
-    pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Allow editing here?</div>
-      <p>Saves write to <code>${esc(short)}</code>. Each save keeps the old text for 14 days.</p>
-      <div class="fe-allow-acts"><button type="button" class="btn" data-a="cancel">${UI_ICON.close}Cancel</button>
-      <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
-      <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`;
-    // Esc, a click away or a second Edit press answer no; only a pick answers yes.
-    let ok = false;
-    const layer = openLayer(pop, { kind: 'popover', anchor: editBtn, align: 'end', offset: 8, role: 'dialog', label: 'Allow editing', group: 'allow',
-      focus: pop.querySelector<HTMLElement>('[data-a="folder"]')!, onClose: () => resolve(ok) });
-    if (!layer.open) { resolve(false); return; }
-    pop.addEventListener('click', e => {
-      const a = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
-      if (!a) return;
-      if (a !== 'cancel') {
-        const s = getSettings();
-        s.editableFolders = [...new Set([...(s.editableFolders ?? []), a === 'folder' ? folder : rawPath])];
-        saveSettings(s);
-        root = editableRoot(rawPath, editableFoldersOf(s), home);
-        ok = !!root;
-      }
-      layer.close('pick');
-    });
-  });
+  const askHere = (): Promise<boolean> => askToAllow(rawPath, home, editBtn).then(r => { if (r) root = r; return !!r; });
 
   // A failure to open says so next to the button, where the eye already is.
   const noteAtButton = (msg: string) => {
@@ -541,7 +516,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (editor || editBtn.classList.contains('busy')) return;
     // Allowed since this page loaded, perhaps in another tab: ask the stored settings, not the copy from load.
     if (!root) root = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    if (!root && !(await askToAllow())) return;
+    if (!root && !(await askHere())) return;
     if (!root) return;
     editBtn.classList.add('busy');
     // The page stays until the text is here, so pressing Edit never shows a blank frame.
@@ -590,7 +565,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const saveChange = async (change: (t: string) => string | null): Promise<boolean> => {
     if (editor) return false;
     if (!root) root = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    if (!root && !(await askToAllow())) return false;
+    if (!root && !(await askHere())) return false;
     const rel = rawPath.slice(root!.length + 1);
     try {
       const now = await notes.fileRead(root!, rel);
@@ -609,7 +584,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   if (isMd) comments = mountComments({
     page, box: cmBox, href, path: rawPath,
     root: () => root, rel: () => rawPath.slice((root ?? '').length + 1), text: () => text,
-    allow: askToAllow, status, toast, changed: () => { paint(); editor?.marks(); },
+    allow: askHere, status, toast, changed: () => { paint(); editor?.marks(); },
     reveal: showComments, toggle: toggleComments,
     picked: span => editor?.select(span.offset, span.offset + span.length),
     view: () => (editor && !editor.dirty() ? document.querySelector<HTMLElement>('#fe-fe-view:not([hidden])') : null),

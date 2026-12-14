@@ -91,6 +91,26 @@ elif msg and msg.get('action') == 'resume':
         write_msg({'success': True})
     except Exception as e:
         write_msg({'success': False, 'error': str(e)})
+elif msg and msg.get('action') == 'answer':
+    # A new Claude session in a document's project, asked to answer one comment on it. The
+    # comment is named by its id, never quoted: what it says is read from the file later.
+    import re, shlex
+    cwd, run, doc, thread = (msg.get(k) for k in ('cwd', 'run', 'doc', 'thread'))
+    try:
+        if not all(isinstance(x, str) for x in (cwd, run, doc, thread)):
+            raise ValueError('a part is missing')
+        if not re.fullmatch(r'[A-Za-z][\w.-]*', run) or not re.fullmatch(r't-[\w-]+', thread):
+            raise ValueError('the command or the thread has odd characters')
+        if not doc.startswith('/') or not os.path.isfile(doc):
+            raise ValueError('the document is gone')
+        if not cwd.startswith('/') or not os.path.isdir(cwd):
+            raise ValueError('the folder is gone')
+        ask = f'Answer comment {thread} on {doc}. Read it with: bfb-docs comments show {shlex.quote(doc)} {thread}'
+        line = f'cd {shlex.quote(cwd)} && {run} -n bfb-{thread[2:8]} {shlex.quote(ask)}'
+        subprocess.Popen(['open', '-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l'])
+        write_msg({'success': True})
+    except Exception as e:
+        write_msg({'success': False, 'error': str(e)})
 elif msg and msg.get('action') == 'check_cmd':
     # Whether a command's program can be found by the same login shell that runs it,
     # so Settings can say "not found" before the command is ever picked. The command itself

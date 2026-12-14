@@ -187,6 +187,8 @@ export function settingsDialog(): DialogSpec {
         card('Keys',
           row('On any page', 'Alt+Shift+D dark mode on or off · Alt+Shift+M comment or pin · Alt+Shift+K page panel',
             `<button type="button" id="fe-st-web-shortcuts" class="btn" data-size="lg" data-variant="outline" title="Change these keys in Chrome">${UI_ICON.keyboard}Change</button>`)) +
+        card('Your own HTML files',
+          row('Comment button', 'In the corner of a page opened from disk', sw('fe-st-page-comments', 'Show the comment button'))) +
         card('Marked pages', '<div id="fe-st-web-marks"></div>', '<span class="sect-acts fe-set-d" id="fe-st-web-marks-count"></span>') },
 
       { key: 'notes', label: 'Notes and Saved', hint: 'Folder, tags', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Your notes folder, where Saved lives, and tag colours.', body:

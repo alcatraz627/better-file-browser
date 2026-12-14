@@ -28,6 +28,7 @@ import {
 import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
 import { go } from './nav';
+import { mountPreviewComments, COMMENTS_BTN, COMMENTS_PANE, type PreviewComments } from './preview-comments';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
 import { STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
@@ -57,6 +58,8 @@ interface PreviewDeps {
   rename?: (anchor: HTMLElement, path: string) => void;   // rename the previewed file on disk
 }
 export function previewEntry(): Entry | null { return currentEntry; }
+/** Show or hide the comments on the web page in the preview. */
+export function togglePreviewComments(): void { pageComments.toggle(); }
 // The file in the panel: a previewed file comes from currentEntry; a note
 // being edited nulls that, so it falls back to the note's own path.
 function previewedPath(): string | null {
@@ -98,6 +101,7 @@ let layout: PreviewLayout = { mode: 'modal' };   // read in initPreview, once se
 let currentEntry: Entry | null = null;
 let currentText: string | null = null;   // raw fetched contents, for copy
 let fileView: FileView;
+let pageComments: PreviewComments;
 
 export function initPreview(d: PreviewDeps): void {
   deps = d;
@@ -127,6 +131,7 @@ export function initPreview(d: PreviewDeps): void {
         <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
         <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <button id="fe-ql-term" class="btn" data-icon title="Open its folder in the terminal">${UI_ICON.terminal}</button>
+        ${COMMENTS_BTN}
         <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file in the sidebar (a)" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${SIZE_BTN('fe-ql-size')}
@@ -140,6 +145,7 @@ export function initPreview(d: PreviewDeps): void {
       <div id="fe-ql-main">
         <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
         <div id="fe-ql-body"></div>
+        ${COMMENTS_PANE}
       </div>
     </div>`;
   document.getElementById('fe')!.appendChild(overlay);
@@ -175,6 +181,7 @@ export function initPreview(d: PreviewDeps): void {
   });
   const bodyEl = document.getElementById('fe-ql-body')!;
   initPreviewFiles(() => currentEntry);
+  pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast });
   fileView = mountFileView({
     body: bodyEl, modes: document.getElementById('fe-ql-modes')!,
     notify: m => deps.toast?.(m),
@@ -182,9 +189,12 @@ export function initPreview(d: PreviewDeps): void {
       currentText = text;
       (document.getElementById('fe-ql-copy') as HTMLButtonElement).disabled = false;
       document.getElementById('fe-ql-meta')!.textContent = facts;
+      pageComments.show(currentEntry, text);
     },
     onBinary: () => { document.getElementById('fe-ql-ai-btn')!.hidden = true; },
     onKey: tok => {
+      // A page with the keyboard takes a comment on c, as a file page does.
+      if (tok === 'c') { pageComments.comment(); return; }
       const d = FRAME_COMMANDS.find(x => ranAs(x, tok));
       if (d) runCommand(d.id, ranAs(d, tok));
     },
@@ -238,7 +248,7 @@ export function initPreview(d: PreviewDeps): void {
 
 // A web page in the preview passes on the keys it does not use, and could send
 // anything, so only keys that close, move or dock the preview count.
-const FRAME_COMMANDS = KEYMAP.filter(d => ['pv-close', 'pv-step', 'pv-dock', 'pv-list'].includes(d.id));
+const FRAME_COMMANDS = KEYMAP.filter(d => ['pv-close', 'pv-step', 'pv-dock', 'pv-list', 'pv-comments'].includes(d.id));
 
 export function isPreviewOpen(): boolean {
   return overlay?.style.display !== 'none';
@@ -318,6 +328,7 @@ export function closePreview(): void {
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   currentEntry = null;
   currentText  = null;
+  pageComments.show(null);
   fileView.clear();
 }
 
@@ -695,6 +706,7 @@ export function openPreview(e: Entry): void {
   if (edit) { if (edit.timer) clearTimeout(edit.timer); if (edit.dirty) void saveNote(); leaveNote(edit); edit = null; document.getElementById('fe-ed-conflict')?.remove(); }
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   closePropsMenu();
+  pageComments.show(null);
   currentEntry = e;
   const ext = getExt(e);
 

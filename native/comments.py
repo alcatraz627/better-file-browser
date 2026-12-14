@@ -272,10 +272,13 @@ def resolve(anchor, text, base=None, segs=None):
     span survived, else beside the text around it that did, else by searching.
     Returns a dict with state, offset, length and line (offset None when
     detached, with `near` and `nearLine` where it used to sit), and `places`
-    when the words are there more than once and nothing says which."""
+    when the words are there more than once and nothing says which. State `page`
+    is a spot only the rendered page can find, since a script drew it."""
     off, exact, seen = anchor.get('offset'), anchor.get('exact', ''), anchor.get('lastSeen') or {}
     def out(state, at, n=0, **more):
         return {'state': state, 'offset': at, 'length': n, 'line': line_of(text, at) if at is not None else None, **more}
+    if not exact and anchor.get('spot'):
+        return out('page', None)
     same = base is None or base == text
     if off is not None and text[off:off + len(exact)] == exact and same:
         return out('anchored', off, len(exact))
