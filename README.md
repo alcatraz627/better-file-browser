@@ -92,7 +92,7 @@ With the [local-models `lm` CLI](https://github.com/alcatraz627/local-models) in
 **Ask** in the sidebar is a chat about the file or folder you are on. A chat is kept from the moment you send, under its first question until you click the title and give it another, with the model in a small line below. The clock lists this file's chats or every chat, to open, rename or delete. The expand button opens the chat as a window: the same list beside it, or the file itself in the same viewer the preview uses. Opening another chat leaves an answer running; only Stop ends it.
 
 ### Keyboard
-Every action has a key. **⌘K** opens the command palette (any action, tab, saved place, note or file here). **?** opens a keyboard map you can hover. Holding **⌥** shows each button's key on screen. **F6** walks the areas (sidebar, tabs, path bar, toolbar, listing), and sequences like **g h** (home), **v t** (tree view) and **s m** (sort by modified) cover the rest. The full list is [`docs/keyboard.md`](docs/keyboard.md), generated from `src/keymap.ts`.
+Every action has a key. **⌘K** opens the command palette (any action, tab, saved place, note or file here). **?** opens a keyboard map you can hover. Holding **⌥** shows each button's key on screen. **F6** walks the areas (sidebar, tabs, path bar, toolbar, listing), and sequences like **g h** (home), **v t** (tree view) and **s m** (sort by modified) cover the rest. The full list is [`docs/keyboard.md`](docs/keyboard.md), generated from `src/keymap.ts`. **Settings, Keyboard** changes any of them.
 
 ### Context menu
 Right-click any row or tile for **Preview · Copy path · Copy name · Open in terminal**.
@@ -231,6 +231,17 @@ better-file-browser/
 │   ├── help.ts                 the in-product help text, one markdown doc per Help tab
 │   ├── preview.ts              Quick Look panel (modal or docked) + AI bar + note editor
 │   ├── file-page.ts            takeover for a file opened directly in the tab
+│   ├── file-view.ts            one file drawn in a panel: the preview and the chat window both use it
+│   ├── preview-files.ts        the folder's files beside the preview; frame-keys.ts passes keys on from inside a page
+│   ├── symbols.ts · module-paths.ts · code-nav.ts   names in code: what defines them, which file an import is, the card
+│   ├── diff-model.ts · diff-view.ts   .diff and .patch files
+│   ├── ask-*.ts                the chat: its panel, list, window, history and quoting
+│   ├── comments-ui.ts · comment-anchor.ts   comments on markdown, and keeping them on their words
+│   ├── front-keys*.ts · doc-tabs.ts   typed front matter; a long doc split into tabs
+│   ├── feedback-*.ts · resumes-*.ts · page-doc.ts   the feedback and resumes pages, and filing feedback
+│   ├── keymap.ts · commands.ts · key-overrides.ts   every key, what it runs, and your changes to it
+│   ├── controls.ts · layer.ts · resize.ts   the shared controls, popovers and drag edges (docs/system/)
+│   ├── site-*.ts               dark mode, marks and the metro map on web pages
 │   ├── md-ui.ts                behaviour inside rendered markdown: code-block copy, image opens natively
 │   ├── docview*.ts             doc views: the registry and the shared kit (pictures, meters, folding, rail)
 │   ├── dp-*.ts · directions.ts the decision page, its answer panel and lens; the directions doc
@@ -253,6 +264,8 @@ better-file-browser/
     ├── ghostty_launcher.py     Native host: opens Ghostty
     ├── llm_host.py             Native host: bridges the preview AI bar to the lm CLI
     ├── notes_host.py           Native host: reads and writes notes in one folder
+    ├── bfb_docs.py             bfb-docs: comments on files, from a terminal
+    ├── zbfb                    one command for everything bfb does in a terminal
     ├── test_notes_host.py      Protocol test for the notes host
     ├── install.sh              Registers the three hosts with Chrome
     └── com.better_file_browser.{ghostty,llm,notes}.json  Host manifest templates
@@ -298,6 +311,7 @@ Only a remote model you pick (Gemini) sends your text off the machine, and that 
 
 | Version | Highlights |
 |---------|------------|
+| **Unreleased** | Feedback filed from the top bar; resumes page and `zbfb`; every key can be changed; diffs drawn side by side; typed front matter and tabs in long docs; editor split that drags and scrolls; the chat rebuilt, with its own window; pictures on decision pages shown large, one card at a time; files beside the preview; names in code looked up |
 | **2.12** | Bare URLs link; fence aliases, case-free SQL, YAML values and coloured Raw; YAML/SQL/CSV/XML open in the explorer; edit any text file in folders you allow; HTML page preview; nested lists, alerts, footnotes; contents in the sidebar; no surprise tab restore, files in Recent; Notes text search and toolbar; every listed terminal opens. [Release details](docs/release-2.12.md) |
 | **2.11** | Clickable sidebar titles; Notes reading tabs; Markdown HTML, fences, table and path-link fixes; reading width and text size; interface polish; bounded filename regex matching. [Release details](docs/release-2.11.md) |
 | **2.10** | Lazy Tree view; HTML/PDF native-page exclusions; more syntax highlighting; Find snippets, counts, content regex and depth limit; cancellable, bounded search across tabs; Markdown Mermaid diagrams and reading controls |

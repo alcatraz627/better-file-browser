@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { resetPreferences, ICON_RULES_KEY, SETTINGS_KEY } from '../src/storage';
+import { resetPreferences, planImport, importPlan, ICON_RULES_KEY, SETTINGS_KEY } from '../src/storage';
 
 describe('resetPreferences', () => {
   beforeEach(() => localStorage.clear());
@@ -15,6 +15,18 @@ describe('resetPreferences', () => {
     expect(localStorage.getItem(ICON_RULES_KEY)).toBe(rules);
     const kept = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     expect(kept).toEqual({ openWithCmds: 'Code: code "$p"', terminalApp: 'custom', terminalCmd: 'cd "${p}"', excludedFileExtensions: ['pyc'], notesRoot: '/n' });
+  });
+
+  it('an import keeps the folders chosen here, and takes them from the file only when none are', () => {
+    const file = { [SETTINGS_KEY]: { notesRoot: '/other/notes', editableFolders: ['/other'], terminalApp: 'iterm' } };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ notesRoot: '/n', editableFolders: ['/a', '/b'], terminalApp: 'ghostty' }));
+    importPlan(planImport(file));
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ notesRoot: '/n', editableFolders: ['/a', '/b'], terminalApp: 'iterm' });
+    // Only the folders differ: nothing to import.
+    expect(planImport({ [SETTINGS_KEY]: { notesRoot: '/x', editableFolders: ['/y'], terminalApp: 'iterm' } }).changed).toEqual([]);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ notesRoot: '', editableFolders: [] }));
+    importPlan(planImport(file));
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toMatchObject({ notesRoot: '/other/notes', editableFolders: ['/other'] });
   });
 
   it('still resets a plain preference', () => {

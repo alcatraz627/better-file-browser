@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 const read = vi.hoisted(() => ({ fn: (url: string): Promise<string> => Promise.reject(new Error(url)) }));
 vi.mock('../src/file-fetch', () => ({ fetchFileText: (url: string) => read.fn(url) }));
 
-import { pathToHref, resolvePath, readable } from '../src/goto';
+import { pathToHref, resolvePath, readable, pathSuggestions } from '../src/goto';
 
 describe('pathToHref', () => {
   it.each([
@@ -44,4 +44,13 @@ describe('readable', () => {
     read.fn = () => Promise.resolve('');
     expect(await readable('/tmp/')).toBe(true);
   });
+});
+
+it('keys typed while a big folder is being read share that one read', async () => {
+  let reads = 0, answer: (t: string) => void = () => {};
+  read.fn = () => { reads++; return new Promise(r => { answer = r; }); };
+  const typed = ['n', 'ne', 'nes'].map(x => pathSuggestions('/big/' + x, ''));
+  answer('<script>addRow("nested","nested",1,0,"","");</script>');
+  expect(await Promise.all(typed)).toEqual([['/big/nested/'], ['/big/nested/'], ['/big/nested/']]);
+  expect(reads).toBe(1);
 });

@@ -54,7 +54,7 @@ export function initOpenWithSettings(settings: Settings, toast: Toast): () => vo
 
   function rowHtml(c: OwnCommand, i: number): string {
     return `<div class="fe-ow-row" data-idx="${i}">
-      <button type="button" class="fe-ow-color" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
+      <button type="button" class="btn fe-ow-color" data-icon data-size="lg" data-variant="outline" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
       <input type="text" class="tb fe-ow-name" data-size="lg" value="${esc(c.name)}" placeholder="Name" spellcheck="false" title="Shown in the Open with menu" aria-label="Name">
       <input type="text" class="tb fe-ow-cmd" data-size="lg" data-mono value="${esc(c.cmd)}" placeholder="e.g. code --add" spellcheck="false" title="The path is added last, quoted" aria-label="Command">
       ${switchHtml({ title: c.filesOnly ? 'Files only' : 'Files and folders', label: 'Files only', checked: !!c.filesOnly, small: true, cls: 'fe-ow-files' })}

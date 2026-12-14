@@ -255,6 +255,13 @@ function draw() {
     if (!el) {
       el = document.createElement('div');
       el.dataset.id = m.id;
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); e.stopPropagation();
+        openCard(m);
+      });
       el.className = m.kind === 'pin' ? 'pin' : 'badge';
       el.innerHTML = m.kind === 'pin' ? ICON.pin : ICON.comment;
       el.title = m.note ? m.note.slice(0, 140) : m.kind === 'pin' ? 'Pin' : 'Comment';
@@ -263,6 +270,7 @@ function draw() {
       layer.append(el);
     }
     el.title = m.note ? m.note.slice(0, 140) : m.kind === 'pin' ? 'Pin' : 'Comment';
+    el.setAttribute('aria-label', `${m.kind === 'pin' ? 'Pin' : 'Comment'}${m.note ? `: ${m.note.slice(0, 140)}` : ''}`);
     el.style.left = `${pos.x}px`;
     el.style.top = `${pos.y}px`;
   }
@@ -432,6 +440,7 @@ export function openCard(m: Mark, isNew = false) {
   const done = (keep: boolean) => {
     if (!card) return;
     const text = box.value.trim();
+    const keys = card.contains((card.getRootNode() as ShadowRoot).activeElement);
     card.remove();
     card = null; closeCard = null; activeId = null;
     removeEventListener('pointerdown', outside, true);
@@ -440,6 +449,8 @@ export function openCard(m: Mark, isNew = false) {
     if (isNew && !m.note) { marks = marks.filter(x => x !== m); ranges.delete(m.id); gone.add(m.id); }
     changed();
     paintHighlights();
+    // Closed from the keyboard, the mark it belongs to has the focus again.
+    if (keys) pageLayer().querySelector<HTMLElement>(`[data-id="${m.id}"]`)?.focus({ preventScroll: true });
   };
   // Closing any way but Delete keeps what was typed, so no words are lost.
   closeCard = () => done(true);

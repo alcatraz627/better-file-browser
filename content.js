@@ -1008,7 +1008,8 @@
     // Folders kept with their own view: chosen one folder at a time, like Saved.
     "bfb-folder-views-v1"
   ];
-  var KEEP_IN_SETTINGS = ["notesRoot", "feedbackFile", "editableFolders", "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
+  var FOLDERS_HERE = ["notesRoot", "feedbackFile", "editableFolders"];
+  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
   function exportAll() {
     const out = {};
     for (const k of kvKeys().sort()) {
@@ -1030,6 +1031,22 @@
       return false;
     }
   };
+  function withFoldersHere(val) {
+    let here = {}, file2 = val;
+    try {
+      here = JSON.parse(kvGet(SETTINGS_KEY) ?? "{}");
+      if (typeof val === "string") file2 = JSON.parse(val);
+    } catch {
+      return val;
+    }
+    if (!file2 || typeof file2 !== "object" || !here) return val;
+    const out = { ...file2 };
+    for (const f of FOLDERS_HERE) {
+      const own2 = here[f];
+      if (Array.isArray(own2) ? own2.length : own2) out[f] = own2;
+    }
+    return out;
+  }
   function planImport(data) {
     const plan = { changed: [], added: [], same: 0, skipped: 0, writes: {} };
     for (const [k, val] of Object.entries(data)) {
@@ -1037,7 +1054,7 @@
         plan.skipped++;
         continue;
       }
-      const text = asText(val), now2 = kvGet(k);
+      const text = asText(k === SETTINGS_KEY ? withFoldersHere(val) : val), now2 = kvGet(k);
       if (now2 === null) plan.added.push(k);
       else if (now2 === text || sameJson(now2, text)) {
         plan.same++;
@@ -22278,8 +22295,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-switch.sm{width:28px;height:16px;border-radius:var(--row-r)}
 .fe-switch.sm::after{width:12px;height:12px}
 .fe-switch.sm:checked::after{transform:translateX(12px)}
-.fe-rule-ico{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--card);cursor:pointer}
-.fe-rule-ico:hover{border-color:var(--ac)}
 .fe-rule-ico svg{width:18px;height:20px}
 .fe-st-rule-pattern{width:100%}
 .fe-rule-n{min-width:26px;padding:var(--sp-1) var(--sp-3);border-radius:10px;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--mt);font:500 var(--fs-sm) var(--mono);text-align:center}
@@ -22359,9 +22374,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-ow-head span:nth-child(2),.fe-ow-head span:nth-child(3){text-align:left}
 .fe-ow-row>.fe-switch{justify-self:center}
 .fe-ow-row>input.tb{width:100%;min-width:0}
-.fe-ow-color{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--card);cursor:pointer}
-.fe-ow-color:hover{border-color:var(--ac)}
-.fe-ow-color:focus-visible,.fe-rule-ico:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-ow-ball{width:14px;height:14px;border-radius:50%;background:var(--c)}
 .fe-ow-ball.none{background:none;border:1.5px dashed var(--dm)}
 .fe-ow-st{grid-column:2/-1;padding-top:var(--sp-1);font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
@@ -22689,12 +22701,13 @@ button.chip:disabled{opacity:.45;cursor:default}
     return hit ? clean2 + (hit.isDir ? "/" : "") : null;
   }
   var listed = /* @__PURE__ */ new Map();
-  async function namesIn(dir) {
+  function namesIn(dir) {
     const hit = listed.get(dir);
     if (hit && Date.now() - hit.at < 1e4) return hit.names;
     const href = fileHref(dir);
-    const names = parseListing(await fetchFileText(href), href).filter((e) => !e.isParent).map((e) => ({ name: e.name, dir: e.isDir }));
+    const names = fetchFileText(href).then((text) => parseListing(text, href).filter((e) => !e.isParent).map((e) => ({ name: e.name, dir: e.isDir })));
     listed.set(dir, { at: Date.now(), names });
+    names.catch(() => listed.delete(dir));
     return names;
   }
   async function pathSuggestions(input, home, limit = 12) {
@@ -30077,7 +30090,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           "Opening a folder",
           wide("View", "Each drawn as it looks", segHtml("fe-st-defview", VIEW_ICONS.map((v) => ({ value: v.id, label: v.label, icon: `<span class="fe-st-mini" aria-hidden="true">${VIEW_MINI[v.id]}</span>`, hint: v.label })), "View a folder opens in", "lg")) + row("Sort", "", ddHtml("fe-st-sort", SORT_OPTS, "Order a folder opens in", "lg") + segHtml("fe-st-sort-dir", SORT_DIR_OPTS, "Direction", "lg")) + row("Group", "", ddHtml("fe-st-group", GROUP_OPTS, "Grouping a folder opens with", "lg")) + row("Folders on top", "Whatever the sort", sw("fe-st-dirs-first", "Keep folders above files")) + row("Hidden files", "Dotfiles and comment files", sw("fe-st-hidden", "Show hidden files")) + row("Dates", "", segHtml("fe-st-datefmt", [{ value: "short", label: "Apr 17" }, { value: "full", label: "April 17, 2025" }], "How dates read", "lg"))
         ) + card2(
-          "Folders with their own view",
+          "Own-view folders",
           `<div class="fe-fv-bar"><span class="fe-fv-l">Show</span>${segHtml("fe-st-fv-shape", [{ value: "list", label: "List" }, { value: "view", label: "By view" }], "Show as a list, or grouped by view", "lg")}<label class="fe-fv-tree" title="Indent folders inside other kept folders">${switchHtml({ id: "fe-st-fv-tree", title: "Indent nested folders", small: true })}<span>Tree</span></label></div>
           <div id="fe-st-fv-list"></div>` + note("Pin a folder with the keep button beside the view switch.")
         ) + card2(
@@ -30100,7 +30113,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           ], "Reading width", "lg")) + row("Line height", "", sliderHtml("fe-st-rd-lh", [1.4, 1.5, 1.65, 1.8, 2], "", "Line height")) + row("Wrap lines", "Raw text and code", sw("fe-st-wrap", "Wrap long lines")) + row("Follow changes on disk", "Off: a change made elsewhere waits behind a Reload link", sw("fe-st-follow", "Pages and the editor take changes made on disk at once")) + row("Contents beside pages", "From the next page on", sw("fe-st-toc", "Show a page\u2019s contents beside it")) + row("Drag to scroll", "", ddHtml("fe-st-pan", PAN_OPTS, "Hold this key and drag to scroll", "lg"))
         ) + card2(
           "Which files open here",
-          row("Open text files in bfb", "", segHtml("fe-st-filepages", [
+          row("Text files in bfb", "", segHtml("fe-st-filepages", [
             { value: "all", label: "All" },
             { value: "not-md", label: "All but Markdown" },
             { value: "off", label: "None" }
@@ -30112,7 +30125,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         ) },
         { key: "sidebar", label: "Sidebar and Home", hint: "Sidebar, new tabs", icon: i2('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'), tone: "var(--nc-yellow)", desc: "The sidebar, and what a new tab shows.", body: card2(
           "Sidebar",
-          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for a docked preview", "", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + row("Peek closes", "", ddHtml("fe-st-peek-close", PEEK_OPTS, "How long after the pointer leaves it closes", "lg")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
+          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for docked preview", "", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + row("Peek closes", "", ddHtml("fe-st-peek-close", PEEK_OPTS, "How long after the pointer leaves it closes", "lg")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
         ) + card2(
           "Home",
           row("New tabs open Home", "", sw("fe-st-newtab-home", "Every new Chrome tab shows Home instead of Chrome\u2019s own page")) + row("Home address", "", `<input type="text" id="fe-st-home-url" class="tb fe-st-input" data-size="lg" readonly spellcheck="false" title="For Chrome\u2019s start-up page or Home button">${iconBtn("fe-st-home-copy", UI_ICON.copy, "Copy the Home address")}`)
@@ -30137,7 +30150,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           "Dark mode",
           row("Every site", "Sites without a mode of their own", segHtml("fe-st-web-default", MODE_OPTS, "Dark mode for every site", "lg")) + note("", "fe-st-web-default-note") + note("<b>Auto</b> picks per page. <b>Site</b> turns on the site's own dark theme. <b>Smart</b> rewrites its colours and keeps pictures. <b>Invert</b> flips the page.")
         ) + card2(
-          "Sites with their own mode",
+          "Own-mode sites",
           '<div id="fe-st-web-sites"></div>' + row("Add a site", "", `<input type="text" id="fe-st-web-add-host" class="tb fe-st-input" data-size="lg" placeholder="github.com" spellcheck="false" title="A site, such as github.com">${ddHtml("fe-st-web-add-mode", MODE_OPTS, "Mode for the new site", "lg")}<button type="button" id="fe-st-web-add" class="btn" data-size="lg" data-variant="outline" title="Give this site its own mode">${UI_ICON.add}Add</button>`)
         ) + card2(
           "Keys",
@@ -36854,7 +36867,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
     function rowHtml2(c, i3) {
       return `<div class="fe-ow-row" data-idx="${i3}">
-      <button type="button" class="fe-ow-color" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
+      <button type="button" class="btn fe-ow-color" data-icon data-size="lg" data-variant="outline" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
       <input type="text" class="tb fe-ow-name" data-size="lg" value="${esc(c.name)}" placeholder="Name" spellcheck="false" title="Shown in the Open with menu" aria-label="Name">
       <input type="text" class="tb fe-ow-cmd" data-size="lg" data-mono value="${esc(c.cmd)}" placeholder="e.g. code --add" spellcheck="false" title="The path is added last, quoted" aria-label="Command">
       ${switchHtml({ title: c.filesOnly ? "Files only" : "Files and folders", label: "Files only", checked: !!c.filesOnly, small: true, cls: "fe-ow-files" })}
@@ -37547,7 +37560,7 @@ ${rows2.join("\n")}`, name: name2 };
         const bad = badRegex(rule.pattern);
         return `<div class="fe-rule${rule.enabled ? "" : " off"}" data-idx="${i3}">
         ${switchHtml({ title: rule.enabled ? "On" : "Off", label: "Use this rule", checked: rule.enabled, small: true, cls: "fe-st-rule-en" })}
-        <button type="button" class="fe-rule-ico" title="Icon and colour">${icoCustom(rule.label, rule.color, rule.glyph)}</button>
+        <button type="button" class="btn fe-rule-ico" data-icon data-size="lg" data-variant="outline" title="Icon and colour">${icoCustom(rule.label, rule.color, rule.glyph)}</button>
         <input type="text" class="tb fe-st-rule-name" data-size="lg" value="${esc(rule.name || "")}" placeholder="Name" spellcheck="false" title="What you call this rule">
         <input type="text" class="tb fe-st-rule-pattern" data-size="lg" data-mono${bad ? ' aria-invalid="true"' : ""} value="${esc(rule.pattern)}" placeholder="name pattern, e.g. \\.md$" spellcheck="false" title="${bad ? esc(bad) : "Matches file names, any case"}">
         <span class="fe-rule-n" title="Matches in this folder">${bad ? "!" : hits(rule.pattern)}</span>
@@ -39295,7 +39308,8 @@ ${rows2.join("\n")}`, name: name2 };
     const initTheme = resolveTheme(themeMode());
     const initPalette = getPalette();
     const initHidden = getShowHidden();
-    const recents = getRecents().filter((r) => r.path !== rawPath);
+    const placesOpened = () => getRecents().filter((r) => r.path !== rawPath);
+    const recents = placesOpened();
     if (!homeMode) pushRecent(rawPath);
     const ago5 = (ts) => {
       if (!ts) return "";
@@ -39308,16 +39322,15 @@ ${rows2.join("\n")}`, name: name2 };
       const ext2 = name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
       return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoFile(ext2)}<span class="fe-sl">${esc(name2)}</span><span class="fe-rc-ago">${ago5(r.ts)}</span></a>`;
     };
-    const recentDirs = recents.filter((r) => r.path.endsWith("/")).slice(0, 12);
-    const recentFiles = recents.filter((r) => !r.path.endsWith("/")).slice(0, 12);
+    const recentRows = (list3, kind) => list3.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
     const recentsHTML = `
       <div class="fe-sec" data-sec="recent" data-collapse="recent">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Folders</span></div>
-        ${recentDirs.length ? recentDirs.map(recentRow).join("") : emptyHtml("empty", "Folders you open show up here", { inline: true })}
+        <div id="fe-rc-dirs">${recentRows(recents, "dirs")}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-files">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Files</span></div>
-        ${recentFiles.length ? recentFiles.map(recentRow).join("") : emptyHtml("empty", "Files you open show up here", { inline: true })}
+        <div id="fe-rc-files">${recentRows(recents, "files")}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-tabs" id="fe-rc-tabs-sec" hidden>
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Closed tabs</span></div>
@@ -39401,6 +39414,10 @@ ${rows2.join("\n")}`, name: name2 };
     applyLook();
     onKvChange((k) => {
       if (k === SETTINGS_KEY) refreshSettings(settings);
+      if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {
+        const box = document.getElementById(`fe-rc-${kind}`);
+        if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
+      }
       if (k === SETTINGS_KEY || k === PALETTE_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });
     const app2 = {

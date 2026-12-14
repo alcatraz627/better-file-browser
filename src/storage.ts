@@ -488,7 +488,9 @@ const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RUL
   // Folders kept with their own view: chosen one folder at a time, like Saved.
   'bfb-folder-views-v1'];
 // Settings a person wrote out or that name folders on this Mac: commands, exclusions, the notes and edit folders. A reset keeps them.
-const KEEP_IN_SETTINGS = ['notesRoot', 'feedbackFile', 'editableFolders', 'openWithCmds', 'openWith', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
+// The folders among them; an import from another browser leaves these alone too, once they are chosen here.
+const FOLDERS_HERE = ['notesRoot', 'feedbackFile', 'editableFolders'] as const;
+const KEEP_IN_SETTINGS = [...FOLDERS_HERE, 'openWithCmds', 'openWith', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
 
 /** Every stored setting, for Settings' export. Values that are JSON come out parsed. */
 export function exportAll(): Record<string, unknown> {
@@ -502,13 +504,23 @@ const sameJson = (a: string, b: string): boolean => {
   try { return JSON.stringify(JSON.parse(a)) === JSON.stringify(JSON.parse(b)); } catch { return false; }
 };
 
+/** An export's settings with this browser's own folders put back over the file's. A folder not chosen here yet is taken from the file. */
+function withFoldersHere(val: unknown): unknown {
+  let here: Record<string, unknown> = {}, file = val as Record<string, unknown>;
+  try { here = JSON.parse(kvGet(SETTINGS_KEY) ?? '{}'); if (typeof val === 'string') file = JSON.parse(val); } catch { return val; }
+  if (!file || typeof file !== 'object' || !here) return val;
+  const out = { ...file };
+  for (const f of FOLDERS_HERE) { const own = here[f]; if (Array.isArray(own) ? own.length : own) out[f] = own; }
+  return out;
+}
+
 /** What importing an export would do: keys it would change, keys it would add, how many already match, how many it skips. */
 export interface ImportPlan { changed: string[]; added: string[]; same: number; skipped: number; writes: Record<string, string> }
 export function planImport(data: Record<string, unknown>): ImportPlan {
   const plan: ImportPlan = { changed: [], added: [], same: 0, skipped: 0, writes: {} };
   for (const [k, val] of Object.entries(data)) {
     if (!k.startsWith('bfb-') || isPassingState(k)) { plan.skipped++; continue; }
-    const text = asText(val), now = kvGet(k);
+    const text = asText(k === SETTINGS_KEY ? withFoldersHere(val) : val), now = kvGet(k);
     if (now === null) plan.added.push(k);
     else if (now === text || sameJson(now, text)) { plan.same++; continue; }
     else plan.changed.push(k);
@@ -535,8 +547,6 @@ function applyWrites(label: string, writes: Record<string, string | null>): numb
 
 /** Apply an import plan. Returns how many keys were written. */
 export function importPlan(plan: ImportPlan): number { return applyWrites('Imported', plan.writes); }
-
-/** Write back an export; only the explorer's own keys are taken. Returns how many. */
 
 /** Put every preference back to its default. Saved places, history, icon rules, commands and folders stay. Returns how many keys changed. */
 export function resetPreferences(): number {

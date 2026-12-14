@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 7px;
   border: 1px solid var(--line); background: var(--bg); }
 .btn:hover { background: var(--bg-2); }
-.btn:focus-visible, .seg button:focus-visible, .icon-btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn:focus-visible, .seg button:focus-visible, .icon-btn:focus-visible, .pin:focus-visible, .badge:focus-visible, .list .open:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .btn.primary:hover { opacity: .9; }
 .btn:disabled { opacity: .45; cursor: default; }

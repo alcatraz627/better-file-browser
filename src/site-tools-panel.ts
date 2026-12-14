@@ -37,7 +37,11 @@ function openPanel() {
   overlay().append(panel);
   unsub.push(onLightsChange(() => { syncTheme(); render(); }), onMarksChange(render));
   addEventListener('keydown', onKey, true);
-  panel.addEventListener('keydown', e => e.stopPropagation());
+  panel.addEventListener('keydown', e => {
+    e.stopPropagation();
+    const row = (e.target as Element).closest<HTMLElement>('.list .open');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
+  });
   panel.addEventListener('click', onClick);
   void render();
 }
@@ -49,7 +53,7 @@ async function render() {
   const seg = LIGHTS_MODES.map(m => `<button data-mode="${m}" aria-pressed="${s.mode === m}" title="${MODE_TIP[m]}">${MODE_LABEL[m]}</button>`).join('');
   const applied = s.mode === 'auto' && s.applied !== 'off' ? ` Using ${MODE_LABEL[s.applied]}.` : '';
   const rows = marks.map(m => `<li data-id="${m.id}">${m.kind === 'pin' ? ICON.pin : ICON.comment}
-      <div class="text">${m.quote ? `<div class="q">“${esc(m.quote.exact.slice(0, 120))}”</div>` : ''}
+      <div class="text open" role="button" tabindex="0" title="Show on the page">${m.quote ? `<div class="q">“${esc(m.quote.exact.slice(0, 120))}”</div>` : ''}
       <div class="n">${m.note ? esc(m.note) : `<i>${m.kind === 'pin' ? 'Pin' : 'Comment'} with no note</i>`}</div>
       ${isFound(m) ? '' : '<div class="lost">Those words are not on the page now</div>'}</div>
       <button class="icon-btn danger" data-del="${m.id}" title="Delete" aria-label="Delete">${ICON.trash}</button></li>`).join('');

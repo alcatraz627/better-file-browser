@@ -348,9 +348,21 @@ try {
   stored = await sw.evaluate(k => chrome.storage.local.get(k).then(r => r[k]), key);
   check('dragging a pin moves it to the new spot', stored.find(m => m.kind === 'pin')?.pin?.selector?.includes('#note'), stored.find(m => m.kind === 'pin')?.pin);
 
+  // ---- Marks from the keyboard ----
+  await shadow(page, `root.querySelector('.pin').focus()`);
+  check('a pin can hold the keyboard and says its note', (await shadow(page, `return root.activeElement?.getAttribute('aria-label')`)) === 'Pin: Pinned on the card', await shadow(page, `return root.activeElement?.outerHTML`));
+  await page.keyboard.press('Enter');
+  await sleep(150);
+  check('Enter opens its note', (await shadow(page, `return root.querySelector('.card textarea')?.value`)) === 'Pinned on the card', null);
+  await page.keyboard.press('Escape');
+  await sleep(150);
+  check('Esc closes it and gives the pin the keyboard back', await shadow(page, `return !root.querySelector('.card') && !!root.activeElement?.classList.contains('pin')`), null);
+  await shot(page, 'site-marks-keyboard');
+
   // ---- Panel ----
   await send('panel');
   await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
+  check('each mark in the panel can be reached and opened by keyboard', await shadow(page, `return [...root.querySelectorAll('.panel .list li[data-id] .open')].every(x => x.tabIndex === 0)`), null);
   check('panel lists this page\'s three marks', await shadow(page, `return root.querySelectorAll('.panel .list li[data-id]').length`) === 3, null);
   await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
   await waitLights(page, 'smart');

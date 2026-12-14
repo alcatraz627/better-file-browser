@@ -94,7 +94,7 @@ export function initSettingsUi(app: App): void {
       const bad = badRegex(rule.pattern);
       return `<div class="fe-rule${rule.enabled ? '' : ' off'}" data-idx="${i}">
         ${switchHtml({ title: rule.enabled ? 'On' : 'Off', label: 'Use this rule', checked: rule.enabled, small: true, cls: 'fe-st-rule-en' })}
-        <button type="button" class="fe-rule-ico" title="Icon and colour">${icoCustom(rule.label, rule.color, rule.glyph)}</button>
+        <button type="button" class="btn fe-rule-ico" data-icon data-size="lg" data-variant="outline" title="Icon and colour">${icoCustom(rule.label, rule.color, rule.glyph)}</button>
         <input type="text" class="tb fe-st-rule-name" data-size="lg" value="${esc(rule.name || '')}" placeholder="Name" spellcheck="false" title="What you call this rule">
         <input type="text" class="tb fe-st-rule-pattern" data-size="lg" data-mono${bad ? ' aria-invalid="true"' : ''} value="${esc(rule.pattern)}" placeholder="name pattern, e.g. \\.md$" spellcheck="false" title="${bad ? esc(bad) : 'Matches file names, any case'}">
         <span class="fe-rule-n" title="Matches in this folder">${bad ? '!' : hits(rule.pattern)}</span>

@@ -61,14 +61,17 @@ export async function resolvePath(path: string): Promise<string | null> {
   return hit ? clean + (hit.isDir ? '/' : '') : null;
 }
 
-// Folder listings read for suggestions, kept briefly so each key typed does not read the folder again.
-const listed = new Map<string, { at: number; names: { name: string; dir: boolean }[] }>();
-async function namesIn(dir: string): Promise<{ name: string; dir: boolean }[]> {
+// Folder listings read for suggestions, kept briefly. The read itself is kept, not only its result,
+// so keys typed while a big folder is still being read wait for that one read instead of each starting another.
+type Names = { name: string; dir: boolean }[];
+const listed = new Map<string, { at: number; names: Promise<Names> }>();
+function namesIn(dir: string): Promise<Names> {
   const hit = listed.get(dir);
   if (hit && Date.now() - hit.at < 10_000) return hit.names;
   const href = fileHref(dir);
-  const names = parseListing(await fetchFileText(href), href).filter(e => !e.isParent).map(e => ({ name: e.name, dir: e.isDir }));
+  const names = fetchFileText(href).then(text => parseListing(text, href).filter(e => !e.isParent).map(e => ({ name: e.name, dir: e.isDir })));
   listed.set(dir, { at: Date.now(), names });
+  names.catch(() => listed.delete(dir));
   return names;
 }
 

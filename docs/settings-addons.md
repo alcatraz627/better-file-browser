@@ -33,7 +33,7 @@ Compact choice became Detailed, once.
 
 **View** shows a small drawing of each view.
 
-**Folders with their own view.** Nothing is kept per folder unless you ask.
+**Own-view folders.** Nothing is kept per folder unless you ask.
 
 - The pin beside the view switch keeps the view, sort and grouping you see, for
   that folder alone.

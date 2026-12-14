@@ -377,6 +377,28 @@ hover and must not take focus.
 ListRow states its height token and never wraps. A windowed list may measure
 rows but never guesses their height.
 
+### Where each part stands (2026-12-14)
+
+| Part | Stands | Where |
+|---|---|---|
+| Button, IconButton, Toggle | built | `.btn` in `src/styles.ts`, [button.md](../system/button.md) |
+| Segmented, Dropdown, Check, Switch, Slider | built | `src/controls.ts`, one page each in `docs/system/` |
+| TextBox, Chip, Badge | built | [textbox.md](../system/textbox.md), [chip.md](../system/chip.md), [badge.md](../system/badge.md) |
+| Icon | built as two sets | `src/icons.ts` for files and places, `src/control-icons.ts` for controls |
+| Kbd | a plain `<kbd>`, styled per place | no part of its own |
+| Skeleton | not built | lists show the loading state of EmptyState instead |
+| Layer, HoverCard, RovingFocus, FocusTrap | built | `src/layer.ts`, [services.md](../system/services.md) |
+| Resize | built | `src/resize.ts`, [resize.md](../system/resize.md) |
+| Disclosure | built | `foldTo` in `src/motion.ts`, [disclosure.md](../system/disclosure.md) |
+| Selection | part | `src/selection.ts` has the range rule; the listing holds the rest |
+| Reorder | built twice | the tab strip and the sidebar each have their own drag; the sidebar also moves by keyboard |
+| Busy | part | `aria-busy` draws the spinner; nothing shares the run-then-done steps |
+| Toolbar, SectionTitle, Panel, Card, ListRow, Dialog, EmptyState, Notice | built | one page each in `docs/system/` |
+| Menu, Tabs, Breadcrumb, FieldRow, Toast | built, no page | `fe-ctx`, `src/strip.ts`, `src/chrome.ts`, `row()` in `src/settings-page.ts`, `src/toast.ts` |
+
+`node e2e/check-system.mjs` counts what still goes around these parts. Its
+limits were set again on 2026-12-14, so it fails only on something new.
+
 ## 9. Services
 
 ### 9.1 Actions

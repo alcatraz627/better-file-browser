@@ -116,7 +116,7 @@ export function settingsDialog(): DialogSpec {
           row('Folders on top', 'Whatever the sort', sw('fe-st-dirs-first', 'Keep folders above files')) +
           row('Hidden files', 'Dotfiles and comment files', sw('fe-st-hidden', 'Show hidden files')) +
           row('Dates', '', segHtml('fe-st-datefmt', [{ value: 'short', label: 'Apr 17' }, { value: 'full', label: 'April 17, 2025' }], 'How dates read', 'lg'))) +
-        card('Folders with their own view',
+        card('Own-view folders',
           `<div class="fe-fv-bar"><span class="fe-fv-l">Show</span>${segHtml('fe-st-fv-shape', [{ value: 'list', label: 'List' }, { value: 'view', label: 'By view' }], 'Show as a list, or grouped by view', 'lg')}<label class="fe-fv-tree" title="Indent folders inside other kept folders">${switchHtml({ id: 'fe-st-fv-tree', title: 'Indent nested folders', small: true })}<span>Tree</span></label></div>
           <div id="fe-st-fv-list"></div>` +
           note('Pin a folder with the keep button beside the view switch.')) +
@@ -139,7 +139,7 @@ export function settingsDialog(): DialogSpec {
           row('Contents beside pages', 'From the next page on', sw('fe-st-toc', 'Show a page’s contents beside it')) +
           row('Drag to scroll', '', ddHtml('fe-st-pan', PAN_OPTS, 'Hold this key and drag to scroll', 'lg'))) +
         card('Which files open here',
-          row('Open text files in bfb', '', segHtml('fe-st-filepages', [
+          row('Text files in bfb', '', segHtml('fe-st-filepages', [
             { value: 'all', label: 'All' }, { value: 'not-md', label: 'All but Markdown' }, { value: 'off', label: 'None' }], 'Which files open as pages', 'lg')) +
           row('Leave to Chrome', 'Chrome’s own viewer opens these', chipsHtml('fe-st-excluded-exts', '.ext', 'Extensions Chrome opens itself') + iconBtn('fe-st-excluded-reset', UI_ICON.reset, 'Restore .pdf .html .htm'))) +
         card('Editing',
@@ -150,7 +150,7 @@ export function settingsDialog(): DialogSpec {
       { key: 'sidebar', label: 'Sidebar and Home', hint: 'Sidebar, new tabs', icon: i('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'), tone: 'var(--nc-yellow)', desc: 'The sidebar, and what a new tab shows.', body:
         card('Sidebar',
           row('Sidebar', '', sw('fe-st-sidebar', 'Show the sidebar')) +
-          row('Fold for a docked preview', '', sw('fe-st-dock-fold', 'Fold the sidebar while a docked preview is open')) +
+          row('Fold for docked preview', '', sw('fe-st-dock-fold', 'Fold the sidebar while a docked preview is open')) +
           row('Peek closes', '', ddHtml('fe-st-peek-close', PEEK_OPTS, 'How long after the pointer leaves it closes', 'lg')) +
           wide('Sections', 'Switch one off to take it off the sidebar. Drag to reorder.', '<div id="fe-st-lenses" class="fe-st-lenses"></div>')) +
         card('Home',
@@ -178,7 +178,7 @@ export function settingsDialog(): DialogSpec {
           row('Every site', 'Sites without a mode of their own', segHtml('fe-st-web-default', MODE_OPTS, 'Dark mode for every site', 'lg')) +
           note('', 'fe-st-web-default-note') +
           note('<b>Auto</b> picks per page. <b>Site</b> turns on the site\'s own dark theme. <b>Smart</b> rewrites its colours and keeps pictures. <b>Invert</b> flips the page.')) +
-        card('Sites with their own mode',
+        card('Own-mode sites',
           '<div id="fe-st-web-sites"></div>' +
           row('Add a site', '', `<input type="text" id="fe-st-web-add-host" class="tb fe-st-input" data-size="lg" placeholder="github.com" spellcheck="false" title="A site, such as github.com">${ddHtml('fe-st-web-add-mode', MODE_OPTS, 'Mode for the new site', 'lg')}<button type="button" id="fe-st-web-add" class="btn" data-size="lg" data-variant="outline" title="Give this site its own mode">${UI_ICON.add}Add</button>`)) +
         card('Keys',

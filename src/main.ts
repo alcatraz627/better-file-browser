@@ -4,7 +4,7 @@
 import { parseEntries } from './parse';
 import { getExt } from './utils';
 import {
-  getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, pushRecent, getSaved,
+  getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
   homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY,
 } from './storage';
 import { notes } from './notes';
@@ -160,7 +160,8 @@ loadKv().catch(() => {}).then(function () {
   // Snapshot history BEFORE recording this visit so the list shown
   // excludes the folder or file we're on. Files count as visits too, so a
   // doc read yesterday is one click away without restoring a whole strip.
-  const recents = getRecents().filter(r => r.path !== rawPath);
+  const placesOpened = () => getRecents().filter(r => r.path !== rawPath);
+  const recents = placesOpened();
   if (!homeMode) pushRecent(rawPath);   // Home is not a visit to the home folder
   // Closed tab sets are added below the list once the strip has read them; the
   // section stays hidden while it has nothing to show.
@@ -176,16 +177,16 @@ loadKv().catch(() => {}).then(function () {
     const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : 'txt';
     return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoFile(ext)}<span class="fe-sl">${esc(name)}</span><span class="fe-rc-ago">${ago(r.ts)}</span></a>`;
   };
-  const recentDirs = recents.filter(r => r.path.endsWith('/')).slice(0, 12);
-  const recentFiles = recents.filter(r => !r.path.endsWith('/')).slice(0, 12);
+  const recentRows = (list: typeof recents, kind: 'dirs' | 'files') => list.filter(r => r.path.endsWith('/') === (kind === 'dirs')).slice(0, 12).map(recentRow).join('')
+    || emptyHtml('empty', kind === 'dirs' ? 'Folders you open show up here' : 'Files you open show up here', { inline: true });
   const recentsHTML = `
       <div class="fe-sec" data-sec="recent" data-collapse="recent">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Folders</span></div>
-        ${recentDirs.length ? recentDirs.map(recentRow).join('') : emptyHtml('empty', 'Folders you open show up here', { inline: true })}
+        <div id="fe-rc-dirs">${recentRows(recents, 'dirs')}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-files">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Files</span></div>
-        ${recentFiles.length ? recentFiles.map(recentRow).join('') : emptyHtml('empty', 'Files you open show up here', { inline: true })}
+        <div id="fe-rc-files">${recentRows(recents, 'files')}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-tabs" id="fe-rc-tabs-sec" hidden>
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Closed tabs</span></div>
@@ -258,6 +259,11 @@ loadKv().catch(() => {}).then(function () {
   applyLook();
   onKvChange(k => {
     if (k === SETTINGS_KEY) refreshSettings(settings);
+    // A folder opened in another tab joins this one's History, unless the keyboard is in the list.
+    if (k === RECENTS_KEY) for (const kind of ['dirs', 'files'] as const) {
+      const box = document.getElementById(`fe-rc-${kind}`);
+      if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
+    }
     if (k === SETTINGS_KEY || k === PALETTE_KEY || k === THEME_KEY || k.startsWith('bfb-font-')) applyLook();
   });
 

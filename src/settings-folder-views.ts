@@ -1,4 +1,4 @@
-// Settings, Browse, Folders with their own view: every folder that keeps its own
+// Settings, Browse, Own-view folders: every folder that keeps its own
 // view, with that view as a dropdown that can be changed here. The list can be
 // plain or grouped by view, and the tree switch indents a folder kept inside
 // another kept folder. Each row can open its folder or let it follow the

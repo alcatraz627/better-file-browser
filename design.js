@@ -2783,8 +2783,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-switch.sm{width:28px;height:16px;border-radius:var(--row-r)}
 .fe-switch.sm::after{width:12px;height:12px}
 .fe-switch.sm:checked::after{transform:translateX(12px)}
-.fe-rule-ico{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--card);cursor:pointer}
-.fe-rule-ico:hover{border-color:var(--ac)}
 .fe-rule-ico svg{width:18px;height:20px}
 .fe-st-rule-pattern{width:100%}
 .fe-rule-n{min-width:26px;padding:var(--sp-1) var(--sp-3);border-radius:10px;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--mt);font:500 var(--fs-sm) var(--mono);text-align:center}
@@ -2864,9 +2862,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-ow-head span:nth-child(2),.fe-ow-head span:nth-child(3){text-align:left}
 .fe-ow-row>.fe-switch{justify-self:center}
 .fe-ow-row>input.tb{width:100%;min-width:0}
-.fe-ow-color{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--card);cursor:pointer}
-.fe-ow-color:hover{border-color:var(--ac)}
-.fe-ow-color:focus-visible,.fe-rule-ico:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-ow-ball{width:14px;height:14px;border-radius:50%;background:var(--c)}
 .fe-ow-ball.none{background:none;border:1.5px dashed var(--dm)}
 .fe-ow-st{grid-column:2/-1;padding-top:var(--sp-1);font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
@@ -3785,6 +3780,8 @@ button.chip:disabled{opacity:.45;cursor:default}
   var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
   var hiddenPref = flagPref(HIDDEN_KEY, false, "true", "false");
   var dirsFirstPref = flagPref("bfb-dirs-first-v1", false);
+  var FOLDERS_HERE = ["notesRoot", "feedbackFile", "editableFolders"];
+  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
 
   // src/design-page.ts
   var PAGE_CSS = `

@@ -50,6 +50,14 @@ try {
   const hist = await page.evaluate(() => [...document.querySelectorAll('#fe-lens-history a.fe-si')].map(a => a.getAttribute('title')));
   check(hist.includes(homedir() + '/'), `History lists the folder opened before: ${JSON.stringify(hist)}`);
   await page.mouse.move(700, 700); await settle();
+  // A folder opened in another tab joins this tab's History without a reload.
+  const other = await h.browser.newPage();
+  await other.goto('file://' + h.fixture + '/nested/deeper/', { waitUntil: 'load' });
+  await other.waitForSelector('#fe');
+  const joined = await page.waitForFunction(p => [...document.querySelectorAll('#fe-rc-dirs a.fe-si')].some(a => a.getAttribute('title') === p), { timeout: 4000 }, h.fixture + '/nested/deeper/').then(() => true, () => false);
+  check(joined, 'a folder opened in another tab shows in this tab\'s History at once');
+  await other.close();
+  await page.bringToFront();
   await page.screenshot({ path: join(SHOTS, 'lens-history-light.png'), clip: { x: 0, y: 0, width: 700, height: 520 } });
 
   await page.reload({ waitUntil: 'load' });
