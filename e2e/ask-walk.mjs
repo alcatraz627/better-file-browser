@@ -97,6 +97,8 @@ try {
   // A failure partway keeps what was written, on screen and after a reload.
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => !document.getElementById('fe-ask-q')?.readOnly, { timeout: 15000 });
+  await page.waitForFunction(() => JSON.parse(document.getElementById('fe-ask-model').dataset.opts || '[]').length > 1, { timeout: 15000 });
+  await pickModel(page, 'small');
   await page.type('#fe-ask-q', 'Break midway');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => /took too long/i.test(document.getElementById('fe-ask-thread')?.innerText ?? ''), { timeout: 15000 }).catch(() => null);

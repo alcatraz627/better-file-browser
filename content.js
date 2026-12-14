@@ -4042,11 +4042,11 @@ ${text}
   function freeze(table2) {
     if (table2.classList.contains("fe-rz-fixed")) return;
     const ths = cellsOf(table2);
-    const widths = ths.map((h) => h.getBoundingClientRect().width);
+    const widths2 = ths.map((h) => h.getBoundingClientRect().width);
     ths.forEach((h, i3) => {
-      h.style.width = widths[i3] + "px";
+      h.style.width = widths2[i3] + "px";
     });
-    table2.style.width = widths.reduce((a, b) => a + b, 0) + "px";
+    table2.style.width = widths2.reduce((a, b) => a + b, 0) + "px";
     table2.classList.add("fe-rz-fixed");
   }
   function fitColumns(table2) {
@@ -4075,11 +4075,11 @@ ${text}
     });
     const total = want.reduce((a, b) => a + b, 0);
     const spare = box.clientWidth - total;
-    const widths = spare > 0 ? want.map((w) => w + spare * (w / total)) : want;
+    const widths2 = spare > 0 ? want.map((w) => w + spare * (w / total)) : want;
     ths.forEach((h, i3) => {
-      h.style.width = Math.round(widths[i3]) + "px";
+      h.style.width = Math.round(widths2[i3]) + "px";
     });
-    table2.style.width = Math.round(widths.reduce((a, b) => a + b, 0)) + "px";
+    table2.style.width = Math.round(widths2.reduce((a, b) => a + b, 0)) + "px";
     table2.classList.add("fe-rz-fixed", "fe-rz-fit");
   }
   function installColumnResize() {
@@ -21204,13 +21204,26 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    pinned to the bottom of the lens. */
 #fe-lens-ask:not([hidden]){display:flex;flex-direction:column;min-height:100%}
 #fe-ask{flex:1;display:flex;flex-direction:column}
-.fe-ask-top{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-1);margin:0 var(--sp-4) var(--sp-4) var(--sp-5)}
-.fe-ask-top .fe-ask-sp{display:none}
-.fe-ask-sp{flex:1}
-.fe-ask-model{position:relative;display:inline-flex;min-width:0;max-width:100%;flex:1 1 100%}
-.fe-ask-model>.fe-dd{min-width:0;width:100%}
-.fe-ask-model > .dot{position:absolute;left:10px;top:50%;margin-top:-3.5px;pointer-events:none}
-.fe-ask-model .fe-dd-btn{min-width:0;width:100%;padding-left:var(--sp-8)}
+.fe-ask-top{position:relative;display:flex;align-items:center;gap:var(--sp-1);margin:0 var(--sp-3) var(--sp-3) var(--sp-5)}
+.fe-ask-id{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#fe-side .fe-ask-top{flex-wrap:wrap;row-gap:0}
+#fe-side .fe-ask-id{display:contents}
+#fe-side :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
+#fe-side .fe-ask-model{order:9;flex:1 1 100%}
+.fe-ask-title{max-width:100%;padding:0;border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ask-title:disabled{cursor:default;color:var(--mt);font-weight:500}
+.fe-ask-title:not(:disabled):hover{color:var(--ac)}
+.fe-ask-title[hidden]{display:none}
+.fe-ask-rename{width:100%;min-width:0;height:var(--ctl-sm)}
+/* The model under the title: a small grey line that is still the picker. */
+.fe-ask-model{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:100%;font-size:var(--fs-xs);color:var(--dm)}
+.fe-ask-model > .fe-dd{min-width:0}
+.fe-ask-model .fe-dd-btn{min-width:0;height:18px;gap:var(--sp-1);padding:0;border:0;background:none;color:inherit;font-size:inherit}
+.fe-ask-model .fe-dd-btn:hover{color:var(--tx)}
+.fe-ask-model .fe-dd-btn > svg{width:10px;height:10px}
+.fe-ask-cloud{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--gold)}
+.fe-ask-cloud[hidden]{display:none}
+.fe-ask-cloud svg{flex:none}
 .fe-ask-model .dot,.fe-ask-status .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dm)}
 .dot.ready{background:var(--green)}
 .dot.cold{background:var(--gold)}
@@ -21221,25 +21234,24 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-status{display:flex;align-items:center;gap:var(--sp-3);margin:0 var(--sp-6) var(--sp-4);font-size:var(--fs-sm);line-height:1.4;color:var(--mt);min-width:0}
 #fe-ask-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fe-ask-status[hidden]{display:none}
-.fe-ask-cloud{display:flex;align-items:center;gap:var(--sp-3);margin:0 var(--sp-6) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
-.fe-ask-cloud[hidden]{display:none}
-.fe-ask-cloud svg{width:12px;height:12px;flex:none;color:var(--gold)}
 #fe-ask-thread{position:relative;display:flex;flex-direction:column;gap:var(--sp-5);padding:var(--sp-2) var(--sp-5) var(--sp-5) var(--sp-5)}
 .fe-ask-turn{position:relative;display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-ask-q{align-self:flex-end;max-width:88%;padding:var(--sp-3) var(--sp-4);border-radius:var(--pop-r) var(--pop-r) var(--r-xs) var(--pop-r);background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--tx);font-size:var(--fs-md);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.fe-ask-day{align-self:center;color:var(--dm);font-size:var(--fs-xs)}
 .fe-ask-a.fe-md{padding:0;font-size:var(--fs-md);line-height:1.55;max-width:none}
 /* renderMarkdown wraps its output in its own .fe-md, which must not pad again. */
 .fe-ask-a .fe-md{padding:0;font-size:inherit;max-width:none}
 .fe-ask-wait{color:var(--dm)}
-.fe-ask-meta{font-size:var(--fs-xs);color:var(--dm)}
+.fe-ask-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--btn-h)}
-.fe-ask-acts{display:flex;gap:var(--sp-1);margin-left:auto;opacity:0;transition:opacity var(--t-fast) var(--ease)}
+.fe-ask-foot2{position:relative}
+.fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);background:linear-gradient(to right,transparent,var(--ask-bg,var(--side)) var(--sp-6));opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-ask-turn:hover .fe-ask-acts,.fe-ask-turn:focus-within .fe-ask-acts{opacity:1}
 .fe-ask-blk{position:absolute;right:var(--sp-2);z-index:var(--z-sticky);display:flex;gap:var(--sp-1);padding:var(--sp-1);border:1px solid var(--pop-bd);border-radius:var(--r-sm);background:var(--pop-bg)}
 .fe-ask-blk[hidden]{display:none}
 .fe-ask-err{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
 .fe-ask-err > span{flex:1;min-width:0}
-.fe-ask-err svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--nc-red)}
+.fe-ask-err > svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--nc-red)}
 .fe-ask-think{margin-bottom:var(--sp-4);border-left:2px solid var(--bd2);padding-left:var(--sp-4);color:var(--mt)}
 .fe-ask-think summary{display:flex;align-items:center;gap:var(--sp-3);cursor:pointer;list-style:none;font-size:var(--fs-sm);color:var(--dm)}
 .fe-ask-think summary::-webkit-details-marker{display:none}
@@ -21273,6 +21285,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-4);padding:var(--sp-6);color:var(--dm);font-size:var(--fs-md);text-align:center}
 .fe-ask-empty[hidden]{display:none}
 .fe-ask-empty p{margin:0}
+.fe-ask-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.fe-ask-mark svg{width:20px;height:20px}
 .fe-ask-quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3)}
 .fe-ask-form{position:sticky;bottom:0;margin-top:auto;padding:var(--sp-4) var(--sp-4) var(--sp-4);background:linear-gradient(to bottom,transparent,var(--side) 14px)}
 .fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:14px;background:var(--bg);transition:border-color var(--t-fast) var(--ease)}
@@ -21287,14 +21301,27 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 .fe-ask-send.stop svg{display:none}
 .fe-ask-send.stop::before{content:'';width:9px;height:9px;border-radius:2px;background:currentColor}
-.fe-ask-hist{position:absolute;right:0;top:32px;width:240px;max-height:320px;overflow-y:auto;padding:var(--sp-2);border:1px solid var(--pop-bd,var(--bd2));border-radius:10px;background:var(--pop-bg,var(--s2));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
+.fe-ask-hist{position:absolute;right:0;top:32px;width:min(320px,calc(100vw - 24px));max-height:min(440px,70vh);overflow:hidden;padding:var(--sp-3);border:1px solid var(--pop-bd,var(--bd2));border-radius:10px;background:var(--pop-bg,var(--s2));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 .fe-ask-hist[hidden]{display:none}
-.fe-ask-h{display:flex;align-items:center;border-radius:var(--row-r)}
-.fe-ask-h-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
-.fe-ask-h-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md)}
-.fe-ask-h-m{font-size:var(--fs-xs);color:var(--dm)}
-.fe-ask-h-del{opacity:0}
-.fe-ask-h:hover .fe-ask-h-del,.fe-ask-h-del:focus-visible{opacity:1}
+/* The list of chats, in the popover and down the side of the window. */
+.fe-ask-list{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0}
+.fe-ask-list-top{display:flex;flex-direction:column;gap:var(--sp-3);flex:none}
+.fe-ask-list-top .fe-seg{display:flex}
+.fe-ask-list-top .fe-seg-b{flex:1;justify-content:center}
+.fe-ask-find{width:100%}
+.fe-ask-rows{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.fe-ask-h{position:relative;display:flex;align-items:center;flex:none;padding:0;border-radius:var(--row-r)}
+.fe-ask-h-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.fe-ask-h-open[hidden]{display:none}
+.fe-ask-h-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);line-height:1.4}
+.fe-ask-h-m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
+.fe-ask-live{display:none;width:7px;height:7px;margin-right:var(--sp-2);border-radius:50%;background:var(--ac);vertical-align:1px;animation:fe-ask-live 1.2s ease-in-out infinite alternate}
+.live .fe-ask-live{display:inline-block}
+@keyframes fe-ask-live{to{opacity:.3}}
+.fe-ask-h-acts{display:none;flex:none;gap:1px;padding-right:var(--sp-2)}
+.fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts{display:flex}
+.fe-ask-h:has(.fe-ask-rename) .fe-ask-h-acts{display:none}
+.fe-ask-h > .fe-ask-rename{margin:var(--sp-3)}
 /* Review fixes: Settings follows the page order (panel a step below, cards
    on top), fields share one look, path chevrons show on hover only, and
    the palette swatch previews the theme in use. */
@@ -21483,8 +21510,53 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-frame iframe{position:absolute;inset:0 auto auto 0;width:var(--mock-w);height:calc(100% / var(--scale,1));border:0;transform:scale(var(--scale,1));transform-origin:0 0}
 .fe-dv-media-acts{position:absolute;top:var(--sp-2);right:var(--sp-2);display:flex;gap:var(--sp-1);padding:var(--sp-1);background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-dv-media:hover>.fe-dv-media-acts,.fe-dv-media:focus-within>.fe-dv-media-acts,.fe-dv-media-acts:has([aria-pressed="true"]){opacity:1}
-.fe-ask-large-box{position:relative;z-index:1;width:min(1040px,calc(100vw - var(--sp-9) * 2));height:calc(100vh - var(--sp-9) * 2);display:flex;flex-direction:column;overflow:hidden}
-.fe-ask-large-box>*{flex:1;min-height:0}
+.fe-ask-large-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:row;overflow:hidden}
+.fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
+.fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
+#fe-ask-side-btn,#fe-ask-size{display:none}
+.fe-ask-large-box :is(#fe-ask-side-btn:not([hidden]),#fe-ask-size){display:inline-flex}
+.fe-ask-large-box #fe-ask-hist-btn{display:none}
+.fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}
+.fe-ask-side[hidden]{display:none}
+.fe-ask-side-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex:none;padding:var(--sp-4) var(--sp-3) var(--sp-4) var(--sp-4)}
+.fe-ask-side-chats{flex:1;padding:0 var(--sp-3) var(--sp-3)}
+.fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--bd);background:var(--bg)}
+.fe-ask-side[data-tab="chats"] .fe-ask-side-file,.fe-ask-side[data-tab="file"] .fe-ask-side-chats{display:none}
+.fe-ask-file-bar{flex:none;border-bottom:1px solid var(--bd)}
+.fe-ask-file-bar [hidden]{display:none}
+.fe-ask-file-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx);font-size:var(--fs-md);font-weight:600;text-decoration:none}
+.fe-ask-file-name:hover{color:var(--ac);text-decoration:underline}
+.fe-ask-file-facts{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm);font-size:var(--fs-sm)}
+.fe-ask-file-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
+.fe-ask-file-body .fe-md{font-size:var(--fs-lg)}
+.fe-ask-files-in{display:flex;flex-direction:column;padding:var(--sp-3)}
+.fe-ask-files-in .row{border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
+.fe-ask-files-in .row:hover{background:var(--hover)}
+.fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
+/* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
+.fe-ask-large-box > #fe-ask{--ask-bg:var(--card);flex:1;min-width:0;min-height:0;overflow:hidden;--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
+.fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
+.fe-ask-large-box .fe-ask-top:has(#fe-ask-side-btn:not([hidden])){padding-left:var(--sp-4)}
+.fe-ask-large-box .fe-ask-title{font-size:var(--fs-lg)}
+.fe-ask-large-box .fe-ask-rename{max-width:420px}
+.fe-ask-large-box #fe-ask-thread{flex:1;min-height:0;overflow-y:auto;gap:var(--sp-7);padding:var(--sp-6) var(--ask-in) var(--sp-7)}
+.fe-ask-large-box #fe-ask-thread:not(:has(.fe-ask-turn)){display:none}
+.fe-ask-large-box .fe-ask-turn{gap:var(--sp-5);flex:none}
+.fe-ask-large-box .fe-ask-q{max-width:80%;padding:var(--sp-4) var(--sp-6);border-radius:18px 18px 5px 18px;font-size:var(--fs-lg);line-height:1.5}
+.fe-ask-large-box .fe-ask-a.fe-md{font-size:var(--fs-lg);line-height:1.65}
+.fe-ask-large-box .fe-ask-empty{font-size:var(--fs-lg)}
+.fe-ask-large-box .fe-ask-mark{width:60px;height:60px}
+.fe-ask-large-box .fe-ask-mark svg{width:26px;height:26px}
+.fe-ask-large-box .fe-ask-form{position:static;flex:none;margin:0;padding:0 var(--ask-in) var(--sp-6);background:none}
+.fe-ask-large-box .fe-ask-box{padding:var(--sp-5) var(--sp-5) var(--sp-4) var(--sp-6);border-radius:18px;box-shadow:var(--pop-sh)}
+.fe-ask-large-box #fe-ask-q{font-size:var(--fs-lg)}
+@media (max-width:760px){
+  .fe-ask-large-box,.fe-ask-large-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}
+  .fe-ask-large-box #fe-ask-size{display:none}
+  .fe-ask-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(88%,360px)!important;box-shadow:var(--pop-sh)}
+  .fe-ask-side[data-tab="file"]{width:100%!important}
+}
 .fe-dv-view-box{position:relative;z-index:1;width:calc(100vw - var(--sp-9) * 2);height:calc(100vh - var(--sp-9) * 2);display:flex;flex-direction:column;outline:none}
 .fe-dv-view-head{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);border-bottom:1px solid var(--bd)}
 .fe-dv-view-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
@@ -26274,13 +26346,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const cols = Math.max(1, ...rows2.map((r) => r.cells.length));
       const need = Array.from({ length: cols }, (_x, k) => Math.min(60, Math.max(4, ...rows2.map((r) => (r.cells[k]?.textContent ?? "").trim().length))));
       const sum = need.reduce((a, b) => a + b, 0);
-      const widths = need.map((n) => Math.floor(TEXT_W * n / sum));
-      const out = [`<w:tbl><w:tblPr><w:tblStyle w:val="Grid"/><w:tblW w:w="${TEXT_W}" w:type="dxa"/>${BORDERS}<w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="1"/></w:tblPr><w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>`];
+      const widths2 = need.map((n) => Math.floor(TEXT_W * n / sum));
+      const out = [`<w:tbl><w:tblPr><w:tblStyle w:val="Grid"/><w:tblW w:w="${TEXT_W}" w:type="dxa"/>${BORDERS}<w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="1"/></w:tblPr><w:tblGrid>${widths2.map((w) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>`];
       rows2.forEach((r) => {
         const head = r.parentElement?.tagName === "THEAD";
         out.push(`<w:tr>${head ? "<w:trPr><w:tblHeader/></w:trPr>" : ""}`);
         for (const [k, c] of [...r.cells].entries()) {
-          out.push(`<w:tc><w:tcPr><w:tcW w:w="${widths[k]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="EEF2F4"/>' : ""}</w:tcPr><w:p>${this.runs(c, { b: head })}</w:p></w:tc>`);
+          out.push(`<w:tc><w:tcPr><w:tcW w:w="${widths2[k]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="EEF2F4"/>' : ""}</w:tcPr><w:p>${this.runs(c, { b: head })}</w:p></w:tc>`);
         }
         for (let k = r.cells.length; k < cols; k++) out.push("<w:tc><w:p/></w:tc>");
         out.push("</w:tr>");
@@ -29668,7 +29740,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     }
     return out.replace(/\/$/, "");
   }
-  async function crawl(rootUrl, listDir2, opts = {}, isCancelled = () => false) {
+  async function crawl(rootUrl, listDir3, opts = {}, isCancelled = () => false) {
     const maxDepth = opts.maxDepth ?? 8;
     const maxEntries = opts.maxEntries ?? 5e3;
     const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
@@ -29680,7 +29752,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const batch = queue.splice(0, CONCURRENCY);
       const listed2 = await Promise.all(batch.map(async (b) => {
         try {
-          return { b, kids: await listDir2(b.url) };
+          return { b, kids: await listDir3(b.url) };
         } catch {
           return { b, kids: [] };
         }
@@ -30497,16 +30569,16 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           th.style.width = Math.min(maxW, Math.max(MIN_W3, w)) + "px";
         },
         reset: () => {
-          const widths = getColWidths();
-          delete widths[key];
-          saveColWidths(widths);
+          const widths2 = getColWidths();
+          delete widths2[key];
+          saveColWidths(widths2);
           applyWidths();
         },
         commit: () => {
           if (!th.style.width || th.style.width === "auto") return;
-          const widths = getColWidths();
-          widths[key] = parseFloat(th.style.width);
-          saveColWidths(widths);
+          const widths2 = getColWidths();
+          widths2[key] = parseFloat(th.style.width);
+          saveColWidths(widths2);
         }
       });
     });
@@ -33715,278 +33787,6 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     }
   }
 
-  // src/llm.ts
-  var localOnly = () => getSettings().localOnly === true;
-  function openProxyPort() {
-    try {
-      return chrome.runtime.connect({ name: "bfb-llm" });
-    } catch {
-      return null;
-    }
-  }
-  function llmAvailability() {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (res) => {
-        if (done) return;
-        done = true;
-        resolve(res);
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ kind: "unavailable", reason: "status check timed out" });
-      }, 5e3);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        if (msg.t === "status" && msg.data?.server === "up") {
-          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
-        } else if (msg.t === "status") {
-          settle2({ kind: "down", status: msg.data });
-        } else {
-          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
-        }
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
-      });
-      port.postMessage({ op: "status" });
-    });
-  }
-  function defaultTier(tiers, def) {
-    const bare = (x2) => x2.replace(/:latest$/, "");
-    const d = bare(def);
-    if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare(t.model) === d);
-  }
-  var REMOTE = /^(gemini|gpt):/;
-  var isRemote = (value) => REMOTE.test(value);
-  var bareModel = (value) => value.replace(REMOTE, "");
-  function llmModels() {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (!done) {
-          done = true;
-          resolve(localOnly() ? { ...r, gemini: [], gpt: [] } : r);
-        }
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ tiers: [], gemini: [], gpt: [] });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ tiers: [], gemini: [], gpt: [] });
-      }, 2e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [] } : { tiers: [], gemini: [], gpt: [] });
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ tiers: [], gemini: [], gpt: [] });
-      });
-      port.postMessage({ op: "models" });
-    });
-  }
-  function llmQuery(opts, cb, job) {
-    if (localOnly() && opts.model && isRemote(opts.model)) {
-      cb.onError("local_only", "");
-      return () => {
-      };
-    }
-    const port = openProxyPort();
-    if (!port) {
-      cb.onError("unavailable", "AI host not installed");
-      return () => {
-      };
-    }
-    const stop = follow(port, cb, job?.id);
-    port.postMessage({
-      op: "query",
-      ctx: opts.ctx,
-      ctxName: opts.ctxName,
-      intent: opts.intent,
-      question: opts.question,
-      timeout: opts.timeout ?? 120,
-      model: opts.model,
-      files: opts.files,
-      ...job ? { job } : {}
-    });
-    return stop;
-  }
-  function llmAttach(id, cb) {
-    const port = openProxyPort();
-    if (!port) {
-      cb.onGone();
-      return () => {
-      };
-    }
-    const stop = follow(port, cb, id, cb);
-    port.postMessage({ op: "attach", id });
-    return stop;
-  }
-  function llmRunning() {
-    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
-  }
-  function llmOrphans() {
-    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
-  }
-  function oneFrame(msg, t, read3, empty) {
-    return new Promise((resolve) => {
-      const port = openProxyPort();
-      if (!port) {
-        resolve(empty);
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(empty);
-      }, 3e3);
-      port.onMessage.addListener((m) => {
-        if (m?.t !== t) return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        resolve(read3(m));
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        resolve(empty);
-      });
-      port.postMessage(msg);
-    });
-  }
-  function follow(port, cb, jobId, attach) {
-    let finished = false;
-    let gotFrame = false;
-    const finish = () => {
-      finished = true;
-      try {
-        port.disconnect();
-      } catch {
-      }
-    };
-    port.onMessage.addListener((msg) => {
-      if (finished || !msg) return;
-      if (msg.t === "replay") {
-        gotFrame = true;
-        attach?.onReplay(msg.text ?? "", msg.steps ?? []);
-      } else if (msg.t === "gone") {
-        finish();
-        attach?.onGone();
-      } else if (msg.t === "chunk") {
-        gotFrame = true;
-        cb.onChunk(msg.text ?? "");
-      } else if (msg.t === "step") {
-        gotFrame = true;
-        cb.onStep?.(msg.text ?? "");
-      } else if (msg.t === "done") {
-        finish();
-        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
-      } else if (msg.t === "error") {
-        finish();
-        cb.onError(msg.code ?? "unknown", msg.message ?? "");
-      } else if (msg.t === "native-gone") {
-        finish();
-        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
-      }
-    });
-    port.onDisconnect.addListener(() => {
-      if (!finished) {
-        finished = true;
-        cb.onError("disconnected", "AI host disconnected");
-      }
-    });
-    return () => {
-      if (jobId && !finished) try {
-        port.postMessage({ op: "cancel", id: jobId });
-      } catch {
-      }
-      finish();
-    };
-  }
-  function llmWarm(on) {
-    return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (!done) {
-          done = true;
-          resolve(r);
-        }
-      };
-      const port = openProxyPort();
-      if (!port) {
-        settle2({ ok: false, message: "AI host not installed" });
-        return;
-      }
-      const timer3 = setTimeout(() => {
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2({ ok: false, message: "timed out" });
-      }, 3e4);
-      port.onMessage.addListener((msg) => {
-        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
-        clearTimeout(timer3);
-        try {
-          port.disconnect();
-        } catch {
-        }
-        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
-      });
-      port.onDisconnect.addListener(() => {
-        clearTimeout(timer3);
-        settle2({ ok: false, message: chrome.runtime.lastError?.message });
-      });
-      port.postMessage({ op: "warm", on });
-    });
-  }
-  var LLM_ERROR_TEXT = {
-    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
-    model_missing: "The model is not available on the server.",
-    ctx_too_large: "This file is too large for the model.",
-    timeout: "The model took too long and was stopped.",
-    invalid_args: "Invalid request.",
-    cancelled: "Cancelled.",
-    host_no_lm: "The lm CLI was not found on this machine.",
-    unavailable: "Local AI is not set up. Settings, AI shows how.",
-    disconnected: "The AI host disconnected unexpectedly.",
-    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
-    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
-    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
-  };
-
   // src/ask-quote.ts
   var QUOTE_MAX = 4e3;
   function quoteMarkdown(text, from) {
@@ -34108,6 +33908,24 @@ ${answer2}`;
     historyPref.set(store4);
     return chat;
   }
+  function dropTurn(subject, chatId, at) {
+    const store4 = read2();
+    const chat = store4[subject]?.find((c) => c.id === chatId);
+    if (!chat) return;
+    chat.turns = chat.turns.filter((t) => t.at !== at || !!t.a);
+    historyPref.set(store4);
+  }
+  function renameChat(subject, chatId, title2) {
+    const store4 = read2();
+    const chat = store4[subject]?.find((c) => c.id === chatId);
+    if (!chat) return;
+    chat.title = title2.replace(/\s+/g, " ").trim().slice(0, 120) || (chat.turns[0]?.q.slice(0, 80) ?? "Chat");
+    chat.namedAt = Date.now();
+    historyPref.set(store4);
+  }
+  function chatModel(c) {
+    return [...c.turns].reverse().find((t) => t.model && t.model !== "stopped")?.model ?? "";
+  }
   function deleteChat(subject, chatId) {
     const store4 = read2();
     store4[subject] = (store4[subject] ?? []).filter((c) => c.id !== chatId);
@@ -34137,7 +33955,7 @@ Now: ${question}` : question;
 _Asked about [${name2}](file://${encodeURI(subject)})${turns[0] ? `, ${whenText(turns[0].at)}` : ""}_
 `;
     const body = turns.map((t) => {
-      const answer2 = t.error ? `_No answer: ${t.error}_` : splitThinking(t.a).answer.trim();
+      const answer2 = t.error ? `_No answer: ${t.error}_` : t.pending ? "_Still waiting for its answer_" : splitThinking(t.a).answer.trim();
       return `## ${t.via ? `Second opinion: ${t.via}` : t.q.replace(/\s+/g, " ").trim()}
 
 ${answer2}
@@ -34149,135 +33967,584 @@ ${body}
 `;
   }
 
-  // src/tool-lenses.ts
-  var listDir = async (url) => parseListing(await fetchFileText(url), url);
-  var extOf2 = (name2) => name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
-  function initToolLenses(app2) {
-    initSearch(app2);
-    initAsk(app2);
-  }
-  var SEARCH_MAX_FILES = 1e5;
-  var SEARCH_DEPTH = 8;
-  function initSearch(app2) {
-    const box = document.getElementById("fe-srch");
-    if (!box) return;
-    box.innerHTML = `
-    <div class="fe-tl-form">
-      <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search" spellcheck="false" autocomplete="off" title="Enter searches the text of every file here">
-      <div class="fe-tl-opts">
-        ${checkHtml("fe-srch-deep", "Subfolders", "Subfolders: search every folder under this one too", true)}
-        ${checkHtml("fe-srch-case", "Match case", "Match upper and lower case exactly")}
-      </div>
-    </div>
-    <div id="fe-srch-status" class="fe-hint">Type a word and press Enter.</div>
-    <div id="fe-srch-list"></div>`;
-    const q = el("fe-srch-q");
-    const status = el("fe-srch-status");
-    const list3 = el("fe-srch-list");
-    let run = 0;
-    const lastPref2 = textPref("bfb-srch-last:" + app2.folderPath, "", "tab");
-    const remember = (term, shown3) => {
-      const keep = shown3 && shown3.html.length < 2e5 ? shown3 : void 0;
-      lastPref2.set(term ? JSON.stringify({ term, deep: el("fe-srch-deep").checked, matchCase: el("fe-srch-case").checked, ...keep }) : "");
-    };
-    async function search() {
-      const term = q.value.trim();
-      remember(term);
-      const mine = ++run;
-      const cancelled = () => mine !== run;
-      list3.innerHTML = "";
-      if (!term) {
-        status.textContent = "Type a word and press Enter.";
-        return;
-      }
-      const root2 = fileHref(app2.folderPath.replace(/\/?$/, "/"));
-      const deep = el("fe-srch-deep").checked;
-      status.textContent = deep ? "Listing folders\u2026" : "Searching\u2026";
-      let files;
-      let limit = "";
-      try {
-        if (deep) {
-          const r = await crawl(root2, listDir, { maxEntries: SEARCH_MAX_FILES, maxDepth: SEARCH_DEPTH }, cancelled);
-          files = r.entries;
-          limit = [r.entryCapped ? `stopped listing at ${SEARCH_MAX_FILES.toLocaleString("en-US")} items` : "", r.depthCapped ? `folders deeper than ${SEARCH_DEPTH} levels were not searched` : ""].filter(Boolean).join("; ");
-        } else files = await listDir(root2);
-      } catch {
-        if (!cancelled()) status.textContent = "Could not list this folder.";
-        return;
-      }
-      if (cancelled()) return;
-      files = files.filter((f) => !f.isDir && !f.isParent && isTextCandidate(f));
-      const query = { ...EMPTY_FIND, text: term, caseSensitive: el("fe-srch-case").checked };
-      const res = await searchContents(
-        files,
-        fetchFileText,
-        query,
-        (done, total2) => {
-          if (!cancelled()) status.textContent = `Searching ${done} of ${total2} files\u2026`;
-        },
-        cancelled
-      );
-      if (cancelled()) return;
-      const hits = [...res.hits].sort((a, b) => b[1].count - a[1].count);
-      const total = hits.reduce((n, [, h]) => n + h.count, 0);
-      const saves = filterSaved(getSaved(), term).slice(0, 30);
-      const threads = await notes.commentsSearch(term).catch(() => []);
-      if (cancelled()) return;
-      const elsewhere = [saves.length ? `${saves.length} saved` : "", threads.length ? `${threads.length} comment${threads.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
-      status.textContent = (hits.length ? `${total} match${total === 1 ? "" : "es"} in ${hits.length} file${hits.length === 1 ? "" : "s"}` : `No file here contains "${term}".`) + (elsewhere ? `; also ${elsewhere}` : "") + (limit ? ` (${limit})` : "");
-      const extra = (saves.length ? `<div class="sect fe-srch-sect" data-level="group">Saved<span class="fe-grp-n">${saves.length}</span></div>` + saves.map((p) => `<a class="row fe-si fe-srch-hit fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" title="${esc(p.path)}">${isWebPath(p.path) ? UI_ICON.link : p.path.endsWith("/") ? PI.folder : PI.docs}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || p.path)}</span><span class="fe-srch-snip">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || p.path)}</span></span></a>`).join("") : "") + (threads.length ? `<div class="sect fe-srch-sect" data-level="group">Comments<span class="fe-grp-n">${threads.length}</span></div>` + threads.map((t) => `<a class="row fe-si fe-srch-hit fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" title="${esc(t.doc)}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(t.doc.split("/").pop() ?? t.doc)}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-snip">${esc(t.line)}</span></span></a>`).join("") : "");
-      list3.innerHTML = hits.map(([href, h]) => {
-        const name2 = relativeName(href, root2);
-        const snip = `${esc(h.line.slice(0, h.start))}<mark>${esc(h.line.slice(h.start, h.end))}</mark>${esc(h.line.slice(h.end))}`;
-        return `<a class="row fe-si fe-srch-hit" href="${esc(pageHref(href))}" title="${esc(name2)}, line ${h.lineNumber}">${icoFile(extOf2(name2))}<span class="fe-srch-tx"><span class="fe-sl">${esc(name2)}</span><span class="fe-srch-snip">${snip}</span></span><span class="fe-rc-ago">${h.count}</span></a>`;
-      }).join("") + extra;
-      remember(term, { status: status.textContent ?? "", html: list3.innerHTML });
+  // src/llm.ts
+  var localOnly = () => getSettings().localOnly === true;
+  function openProxyPort() {
+    try {
+      return chrome.runtime.connect({ name: "bfb-llm" });
+    } catch {
+      return null;
     }
-    q.addEventListener("keydown", (e) => {
+  }
+  function llmAvailability() {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (res) => {
+        if (done) return;
+        done = true;
+        resolve(res);
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ kind: "unavailable", reason: "extension messaging unavailable" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ kind: "unavailable", reason: "status check timed out" });
+      }, 5e3);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "status" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "status" && msg.data?.server === "up") {
+          settle2({ kind: "ready", cold: msg.data.latency_class !== "warm", status: msg.data });
+        } else if (msg.t === "status") {
+          settle2({ kind: "down", status: msg.data });
+        } else {
+          settle2({ kind: "unavailable", reason: msg.message || "lm host not found" });
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ kind: "unavailable", reason: chrome.runtime.lastError?.message || "lm host not found" });
+      });
+      port.postMessage({ op: "status" });
+    });
+  }
+  function defaultTier(tiers, def) {
+    const bare = (x2) => x2.replace(/:latest$/, "");
+    const d = bare(def);
+    if (!d) return -1;
+    const byName = tiers.findIndex((t) => bare(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare(t.model) === d);
+  }
+  var REMOTE = /^(gemini|gpt):/;
+  var isRemote = (value) => REMOTE.test(value);
+  var bareModel = (value) => value.replace(REMOTE, "");
+  function llmModels() {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (!done) {
+          done = true;
+          resolve(localOnly() ? { ...r, gemini: [], gpt: [] } : r);
+        }
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ tiers: [], gemini: [], gpt: [] });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ tiers: [], gemini: [], gpt: [] });
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [] } : { tiers: [], gemini: [], gpt: [] });
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ tiers: [], gemini: [], gpt: [] });
+      });
+      port.postMessage({ op: "models" });
+    });
+  }
+  var NO_ANSWER = { stop() {
+  }, leave() {
+  } };
+  function llmQuery(opts, cb, job) {
+    if (localOnly() && opts.model && isRemote(opts.model)) {
+      cb.onError("local_only", "");
+      return NO_ANSWER;
+    }
+    const port = openProxyPort();
+    if (!port) {
+      cb.onError("unavailable", "AI host not installed");
+      return NO_ANSWER;
+    }
+    const answer2 = follow(port, cb, job?.id);
+    port.postMessage({
+      op: "query",
+      ctx: opts.ctx,
+      ctxName: opts.ctxName,
+      intent: opts.intent,
+      question: opts.question,
+      timeout: opts.timeout ?? 120,
+      model: opts.model,
+      files: opts.files,
+      ...job ? { job } : {}
+    });
+    return answer2;
+  }
+  function llmAttach(id, cb) {
+    const port = openProxyPort();
+    if (!port) {
+      cb.onGone();
+      return NO_ANSWER;
+    }
+    const answer2 = follow(port, cb, id, cb);
+    port.postMessage({ op: "attach", id });
+    return answer2;
+  }
+  function llmRunning() {
+    return oneFrame({ op: "running" }, "running", (m) => m.jobs ?? [], []);
+  }
+  function llmOrphans() {
+    return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
+  }
+  function oneFrame(msg, t, read3, empty) {
+    return new Promise((resolve) => {
+      const port = openProxyPort();
+      if (!port) {
+        resolve(empty);
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(empty);
+      }, 3e3);
+      port.onMessage.addListener((m) => {
+        if (m?.t !== t) return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        resolve(read3(m));
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        resolve(empty);
+      });
+      port.postMessage(msg);
+    });
+  }
+  function follow(port, cb, jobId, attach) {
+    let finished = false;
+    let gotFrame = false;
+    const finish = () => {
+      finished = true;
+      try {
+        port.disconnect();
+      } catch {
+      }
+    };
+    port.onMessage.addListener((msg) => {
+      if (finished || !msg) return;
+      if (msg.t === "replay") {
+        gotFrame = true;
+        attach?.onReplay(msg.text ?? "", msg.steps ?? []);
+      } else if (msg.t === "gone") {
+        finish();
+        attach?.onGone();
+      } else if (msg.t === "chunk") {
+        gotFrame = true;
+        cb.onChunk(msg.text ?? "");
+      } else if (msg.t === "step") {
+        gotFrame = true;
+        cb.onStep?.(msg.text ?? "");
+      } else if (msg.t === "done") {
+        finish();
+        cb.onDone({ model: msg.model ?? "", ms: msg.ms ?? 0, truncated: !!msg.truncated, tokensIn: msg.tokens_in || void 0, tokensOut: msg.tokens_out || void 0 });
+      } else if (msg.t === "error") {
+        finish();
+        cb.onError(msg.code ?? "unknown", msg.message ?? "");
+      } else if (msg.t === "native-gone") {
+        finish();
+        cb.onError(gotFrame ? "disconnected" : "unavailable", msg.message ?? "");
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      if (!finished) {
+        finished = true;
+        cb.onError("disconnected", "AI host disconnected");
+      }
+    });
+    return {
+      stop: () => {
+        if (jobId && !finished) try {
+          port.postMessage({ op: "cancel", id: jobId });
+        } catch {
+        }
+        finish();
+      },
+      leave: finish
+    };
+  }
+  function llmWarm(on) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (!done) {
+          done = true;
+          resolve(r);
+        }
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({ ok: false, message: "AI host not installed" });
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({ ok: false, message: "timed out" });
+      }, 3e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "warm" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2(msg.t === "warm" ? { ok: !!msg.ok } : { ok: false, message: msg.message });
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        settle2({ ok: false, message: chrome.runtime.lastError?.message });
+      });
+      port.postMessage({ op: "warm", on });
+    });
+  }
+  var LLM_ERROR_TEXT = {
+    server_down: "The local model is not running. Start it with lm in a terminal, then try again.",
+    model_missing: "The model is not available on the server.",
+    ctx_too_large: "This file is too large for the model.",
+    timeout: "The model took too long and was stopped.",
+    invalid_args: "Invalid request.",
+    cancelled: "Cancelled.",
+    host_no_lm: "The lm CLI was not found on this machine.",
+    unavailable: "Local AI is not set up. Settings, AI shows how.",
+    disconnected: "The AI host disconnected unexpectedly.",
+    gemini_unavailable: "Gemini did not answer. Check lm gemini in a terminal, or pick a local model.",
+    gpt_unavailable: "GPT did not answer. Check codex login in a terminal, or pick another model.",
+    local_only: "Only on this Mac is on, so nothing was sent online. Pick a local model, or turn it off in Settings, AI."
+  };
+
+  // src/ask-list.ts
+  var everywhere = flagPref("bfb-ask-everywhere-v1", false);
+  var SHOWN = 80;
+  function editTitle(at, value, done) {
+    const box = document.createElement("input");
+    box.className = "tb fe-ask-rename";
+    box.value = value;
+    box.maxLength = 120;
+    box.spellcheck = false;
+    box.title = "Enter saves \xB7 Esc cancels";
+    box.setAttribute("aria-label", "Chat title");
+    box.dataset.ownEsc = "";
+    at.hidden = true;
+    at.after(box);
+    let over = false;
+    const end = (title2) => {
+      if (over) return;
+      over = true;
+      box.remove();
+      at.hidden = false;
+      done(title2);
+    };
+    box.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Enter") {
         e.preventDefault();
-        void search();
-      } else if (e.key === "ArrowDown") {
-        const hit = list3.querySelector(".fe-srch-hit");
-        if (hit) {
-          e.preventDefault();
-          hit.focus();
-        }
+        end(box.value);
       } else if (e.key === "Escape") {
-        q.value = "";
-        remember("");
-        run++;
-        list3.innerHTML = "";
-        status.textContent = "Type a word and press Enter.";
+        e.preventDefault();
+        end(null);
       }
     });
-    let restore = null;
-    try {
-      restore = JSON.parse(lastPref2.get() || "null");
-    } catch {
-      restore = null;
-    }
-    if (restore?.term) {
-      q.value = restore.term;
-      el("fe-srch-deep").checked = restore.deep;
-      el("fe-srch-case").checked = restore.matchCase;
-    }
-    document.addEventListener("bfb-lens", (e) => {
-      if (e.detail !== "search" || !restore) return;
-      const r = restore;
-      restore = null;
-      if (r.html === void 0 || r.status === void 0) {
-        void search();
-        return;
-      }
-      status.textContent = `${r.status} \xB7 from earlier, Enter searches again`;
-      list3.innerHTML = r.html;
-    });
-    document.addEventListener("bfb-lens-open", (e) => {
-      if (e.detail === "search") q.focus({ preventScroll: true });
-    });
+    box.addEventListener("click", (e) => e.stopPropagation());
+    box.addEventListener("blur", () => end(box.value));
+    box.focus();
+    box.select();
   }
+  function mountChatList(host, p) {
+    host.classList.add("fe-ask-list");
+    host.innerHTML = `
+    <div class="fe-ask-list-top">
+      ${segHtml("", [{ value: "here", label: "" }, { value: "all", label: "Everywhere" }], "Which chats to list")}
+      <input type="search" class="tb fe-ask-find" data-lead="search" placeholder="Find a chat" spellcheck="false" title="Find by title, question or file" aria-label="Find a chat">
+    </div>
+    <div class="fe-ask-rows"></div>`;
+    const seg = host.querySelector(".fe-seg");
+    seg.removeAttribute("id");
+    const hereBtn = seg.querySelector('[data-v="here"]');
+    hereBtn.classList.remove("ico");
+    hereBtn.innerHTML = "<span></span>";
+    upgradeControls(host);
+    const which = seg;
+    const find = host.querySelector(".fe-ask-find");
+    const rows2 = host.querySelector(".fe-ask-rows");
+    function paint() {
+      which.value = everywhere.get() ? "all" : "here";
+      const name2 = p.hereName();
+      hereBtn.querySelector("span").textContent = name2;
+      hereBtn.title = `Chats about ${name2.toLowerCase()}`;
+      const term = find.value.trim().toLowerCase();
+      const list3 = (everywhere.get() ? allChats() : p.here()).filter(({ subject, chat }) => !term || `${chat.title}
+${subject}
+${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
+      const now2 = p.current();
+      rows2.innerHTML = list3.length ? list3.slice(0, SHOWN).map(({ subject, chat: c }) => {
+        const place = p.place(subject), model = chatModel(c), n = c.turns.length;
+        const facts2 = [place, model, `${n} question${n === 1 ? "" : "s"}`, whenText(c.at)].filter(Boolean);
+        return `<div class="row fe-ask-h${c.id === now2 ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
+        <button type="button" class="fe-ask-h-open" title="${esc(c.title)}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts2.map(esc).join(" \xB7 ")}</span></button>
+        <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
+      </div>`;
+      }).join("") + (list3.length > SHOWN ? `<div class="fe-hint">${list3.length - SHOWN} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
+      void llmRunning().then((jobs) => {
+        const live3 = new Set(jobs.map((j) => j.job.chatId));
+        rows2.querySelectorAll(".fe-ask-h").forEach((r) => r.classList.toggle("live", live3.has(r.dataset.chat)));
+      });
+    }
+    seg.addEventListener("change", () => {
+      everywhere.set(which.value === "all");
+      paint();
+    });
+    find.addEventListener("input", paint);
+    find.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape" && find.value) {
+        e.preventDefault();
+        find.value = "";
+        paint();
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        rows2.querySelector(".fe-ask-h-open")?.focus();
+      }
+    });
+    rows2.addEventListener("click", (e) => {
+      const t = e.target, row2 = t.closest(".fe-ask-h");
+      if (!row2) return;
+      const subject = row2.dataset.subject, id = row2.dataset.chat;
+      if (t.closest(".fe-ask-h-del")) {
+        void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
+          if (!yes) return;
+          deleteChat(subject, id);
+          p.changed(subject, id, "deleted");
+          paint();
+        });
+      } else if (t.closest(".fe-ask-h-name")) {
+        const open2 = row2.querySelector(".fe-ask-h-open");
+        editTitle(open2, open2.title, (title2) => {
+          if (title2 !== null && title2 !== open2.title) {
+            renameChat(subject, id, title2);
+            p.changed(subject, id, "renamed");
+          }
+          paint();
+        });
+      } else if (t.closest(".fe-ask-h-open")) p.open(subject, id);
+    });
+    return { paint };
+  }
+
+  // src/ask-window.ts
+  var sideShown = flagPref("bfb-ask-side-v1", true);
+  var sideTab = textPref("bfb-ask-side-tab-v1", "chats");
+  var WIDTH = { chats: 300, file: 520 };
+  var widths = jsonPref("bfb-ask-side-w-v1", {}, (v) => !!v && typeof v === "object");
+  var entryOf = (path) => ({ name: path.split("/").pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
+  function chatWindow(p) {
+    let layer2 = null;
+    let wrap = null;
+    let refresh = () => {
+    };
+    let over = false;
+    function build() {
+      const w = document.createElement("div");
+      w.className = "fe-dlg fe-ask-large";
+      w.innerHTML = `<div class="fe-dlg-bg scrim"></div>
+      <div class="panel fe-ask-large-box" role="dialog" aria-label="Chat">
+        <aside class="fe-ask-side" aria-label="Chats and the linked file">
+          <div class="fe-ask-side-top">
+            ${segHtml("fe-ask-side-tab", [{ value: "chats", label: "Chats", icon: UI_ICON.comment }, { value: "file", label: "File", icon: UI_ICON.file }], "What the side shows")}
+            <button type="button" class="btn" data-icon data-fold title="Hide the side" aria-label="Hide the side">${UI_ICON.split}</button>
+          </div>
+          <div class="fe-ask-side-chats"></div>
+          <div class="fe-ask-side-file">
+            <div class="bar fe-ask-file-bar">
+              <button type="button" class="btn" data-icon data-up hidden title="Back to the folder" aria-label="Back to the folder">${UI_ICON.prev}</button>
+              <a class="fe-ask-file-name"></a>
+              <span class="fe-ask-file-facts"></span>
+              <span class="fe-seg" role="group" aria-label="View" data-modes hidden></span>
+            </div>
+            <div class="fe-ask-file-body"></div>
+          </div>
+          <div class="fe-ask-side-rz"></div>
+        </aside>
+      </div>`;
+      const q = (s) => w.querySelector(s);
+      const side = q(".fe-ask-side"), panel = q(".fe-ask-large-box");
+      upgradeControls(w);
+      const tab = q("#fe-ask-side-tab");
+      const list3 = mountChatList(q(".fe-ask-side-chats"), { ...p.list, open: (subject, id) => {
+        over = false;
+        p.list.open(subject, id);
+      } });
+      const name2 = q(".fe-ask-file-name"), facts2 = q(".fe-ask-file-facts"), up = q("[data-up]");
+      const body = q(".fe-ask-file-body");
+      const view = mountFileView({
+        body,
+        modes: q("[data-modes]"),
+        notify: p.notify,
+        onText: (_text, line2) => {
+          facts2.textContent = line2;
+        },
+        onKey: (tok) => {
+          if (tok === "Esc") layer2?.close("esc");
+        }
+      });
+      wireSize(p.sizeBtn, panel, "ask");
+      let shown3 = "", inside = null;
+      async function paintFile() {
+        const on = p.linked(), path = inside ?? on.path;
+        up.hidden = !inside;
+        name2.textContent = path.split("/").filter(Boolean).pop() ?? "/";
+        name2.href = fileHref(path);
+        name2.title = "Open its page";
+        if (shown3 === path) return;
+        shown3 = path;
+        facts2.textContent = "";
+        if (inside || !on.folder) {
+          view.show(entryOf(path));
+          return;
+        }
+        view.clear();
+        const url = fileHref(path.replace(/\/?$/, "/"));
+        const files = await fetchFileText(url).then((t) => parseListing(t, url)).catch(() => null);
+        if (shown3 !== path) return;
+        const here = files?.filter((f) => !f.isParent && !f.isHidden);
+        facts2.textContent = here ? `${here.length} item${here.length === 1 ? "" : "s"}` : "";
+        body.innerHTML = !here ? emptyHtml("empty", "Could not list this folder", { inline: true }) : `<div class="fe-ask-files-in">${here.map((f) => `<button type="button" class="row" data-path="${esc(path.replace(/\/?$/, "/") + f.name)}"${f.isDir ? " data-dir" : ""} title="${esc(f.name)}">${f.isDir ? PI.folder : getIcon(f, null)}<span>${esc(f.name)}</span></button>`).join("")}</div>`;
+      }
+      body.addEventListener("click", (e) => {
+        const row2 = e.target.closest(".fe-ask-files-in .row");
+        if (!row2) return;
+        if ("dir" in row2.dataset) {
+          layer2?.close("api");
+          p.goTo(row2.dataset.path + "/");
+          return;
+        }
+        inside = row2.dataset.path;
+        void paintFile();
+      });
+      up.addEventListener("click", () => {
+        inside = null;
+        void paintFile();
+      });
+      name2.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.button) return;
+        e.preventDefault();
+        layer2?.close("api");
+        p.goTo(inside ?? p.linked().path);
+      });
+      const at = () => sideTab.get() === "file" ? "file" : "chats";
+      const size = () => {
+        const want = widths.get()[at()] ?? WIDTH[at()];
+        side.style.width = `min(${want}px, 60%)`;
+      };
+      const room = matchMedia("(max-width:760px)");
+      const narrow = () => room.matches;
+      room.addEventListener("change", () => {
+        if (layer2) paintSide2();
+      });
+      const paintSide2 = () => {
+        const on = narrow() ? over : sideShown.get();
+        side.hidden = !on;
+        p.sideBtn.hidden = on;
+        tab.value = side.dataset.tab = at();
+        size();
+        if (!on) return;
+        if (at() === "file") void paintFile();
+        else list3.paint();
+      };
+      tab.addEventListener("change", () => {
+        sideTab.set(tab.value);
+        paintSide2();
+      });
+      const fold = (on) => {
+        if (narrow()) over = on;
+        else sideShown.set(on);
+        paintSide2();
+        (on ? tab.querySelector("button.on") : p.sideBtn)?.focus();
+      };
+      q("[data-fold]").addEventListener("click", () => fold(false));
+      p.sideBtn.addEventListener("click", () => fold(true));
+      resizable(q(".fe-ask-side-rz"), {
+        axis: "x",
+        label: "Resize the side",
+        size: () => ({ w: side.getBoundingClientRect().width, h: 0 }),
+        apply: (x2) => {
+          side.style.width = `${Math.round(Math.min(panel.clientWidth * 0.6, Math.max(220, x2)))}px`;
+        },
+        commit: () => widths.set({ ...widths.get(), [at()]: Math.round(side.getBoundingClientRect().width) }),
+        reset: () => {
+          const { [at()]: _, ...rest } = widths.get();
+          widths.set(rest);
+          size();
+        }
+      });
+      refresh = () => {
+        if (inside && !inside.startsWith(p.linked().path)) inside = null;
+        paintSide2();
+      };
+      return w;
+    }
+    function open2() {
+      if (layer2) return;
+      const { box } = p;
+      const home = box.parentElement, next = box.nextSibling;
+      wrap ??= build();
+      (document.getElementById("fe") ?? document.body).append(wrap);
+      wrap.querySelector(".fe-ask-large-box").append(box);
+      over = false;
+      refresh();
+      layer2 = openLayer(wrap, {
+        kind: "dialog",
+        place: "none",
+        focus: p.focus,
+        backdrop: wrap.querySelector(".fe-dlg-bg"),
+        keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"),
+        onClose: () => {
+          home.insertBefore(box, next);
+          wrap.remove();
+          layer2 = null;
+          p.onClose();
+        }
+      });
+    }
+    return { isOpen: () => !!layer2, open: open2, close: () => layer2?.close("api"), refresh: () => {
+      if (layer2) refresh();
+    } };
+  }
+
+  // src/ask-panel.ts
+  var listDir = async (url) => parseListing(await fetchFileText(url), url);
+  var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
+  var NOTHING_SAID = "Stopped before an answer came.";
   var askModelPref = textPref("bfb-ask-model-v1");
   var freshPref = jsonPref("bfb-ask-fresh-v1", [], Array.isArray, "tab");
   var markFresh = (key, on) => {
@@ -34298,24 +34565,26 @@ ${body}
     let what = pageWhat;
     box.innerHTML = `
     <div class="fe-ask-top">
-      <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers. Models on this machine stay here; remote ones (Gemini) run on Google's servers.")}</span>
-      <span class="fe-ask-sp"></span>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-copyall" title="Copy the whole chat as markdown" disabled>${UI_ICON.copy}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-save" title="Save the whole chat to Notes" disabled>${UI_ICON.notes}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-side-btn" title="Show chats and the file" aria-label="Show chats and the file">${UI_ICON.split}</button>
+      <div class="fe-ask-id">
+        <button type="button" class="fe-ask-title" id="fe-ask-title" disabled>New chat</button>
+        <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers")}<span class="fe-ask-cloud" id="fe-ask-cloud" hidden>${CLOUD}<span class="fe-ask-cloud-to">Google</span></span></span>
+      </div>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Chats" aria-label="Chats" aria-expanded="false">${UI_ICON.clock}<span class="badge fe-ask-n" data-size="sm" data-tone="solid" id="fe-ask-hist-n"></span></button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat" aria-label="New chat">${UI_ICON.add}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-more" title="Copy, save or delete" aria-label="More" disabled>${UI_ICON.more}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-size" title="Size">${UI_ICON.size}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-large" title="Open the chat large" aria-pressed="false">${UI_ICON.expand}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat">${UI_ICON.add}</button>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Earlier chats about ${app2.fileMode ? what : "this folder and what is in it"}" aria-expanded="false">${UI_ICON.clock}<span class="badge fe-ask-n" data-size="sm" data-tone="solid" id="fe-ask-hist-n"></span></button>
       <div class="fe-ask-hist" id="fe-ask-hist" hidden></div>
     </div>
     <div class="fe-ask-status" id="fe-ask-status" hidden><span class="dot"></span><span id="fe-ask-state">Not checked yet</span><button type="button" class="btn" data-icon data-size="xs" id="fe-ask-recheck" title="Check again" aria-label="Check the model again">${UI_ICON.reset}</button></div>
-    <p class="fe-ask-cloud" id="fe-ask-cloud" hidden>${UI_ICON.info}<span>Sends ${app2.fileMode ? "the text" : "the listing"}<span class="fe-ask-cloud-and" hidden> and attached files</span> to <span class="fe-ask-cloud-to">Google</span></span></p>
     <div id="fe-ask-thread"></div>
-    <div class="fe-ask-empty" id="fe-ask-empty"><p>Ask anything about ${what}.</p><div class="fe-ask-quick">${quick.map(([k, l]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}">${l}</button>`).join("")}</div></div>
+    <div class="fe-ask-empty" id="fe-ask-empty"><span class="fe-ask-mark">${UI_ICON.ai}</span><p>Ask anything about ${what}.</p><div class="fe-ask-quick">${quick.map(([k, l]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}">${l}</button>`).join("")}</div></div>
     <div class="fe-ask-form">
       <div class="fe-ask-box">
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
         <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="Enter asks \xB7 @gemini asks that model"></textarea>
-        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app2.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span></span>
+        <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app2.fileMode ? UI_ICON.file : PI.folder}<span>${esc(subject)}</span></span>
           <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (Enter)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
       </div>
@@ -34336,11 +34605,14 @@ ${body}
     const chipDot = box.querySelector(".fe-ask-model .dot");
     const recheck = el("fe-ask-recheck");
     recheck.addEventListener("click", () => void checkModel());
-    const copyAllBtn = el("fe-ask-copyall"), saveBtn = el("fe-ask-save"), largeBtn = el("fe-ask-large");
+    const titleBtn = el("fe-ask-title"), moreBtn2 = el("fe-ask-more"), largeBtn = el("fe-ask-large");
     const syncEmpty = () => {
       const any = !!thread.querySelector(".fe-ask-turn");
       emptyBox.hidden = any;
-      copyAllBtn.disabled = saveBtn.disabled = !any;
+      moreBtn2.disabled = titleBtn.disabled = !any;
+      const c = chatId ? chatsFor(key).find((x2) => x2.id === chatId) : void 0;
+      titleBtn.textContent = c?.title ?? "New chat";
+      titleBtn.title = c ? `${c.title} \xB7 click to rename` : "New chat";
     };
     const grow = () => {
       q.style.height = "auto";
@@ -34348,6 +34620,7 @@ ${body}
     };
     q.addEventListener("input", grow);
     let cancel = null;
+    let leave = null;
     let checked = false;
     let localReady = false;
     let chatId = "";
@@ -34372,6 +34645,7 @@ ${body}
       chipDot.className = isCloud() ? "dot ready" : chipDot.dataset.local ?? "dot";
       cloud.hidden = !isCloud();
       cloudTo.textContent = model().startsWith("gpt:") ? "OpenAI" : "Google";
+      cloud.title = `Sends ${isFolder() ? "the listing" : about?.image ? "the image" : "the text"}${attached.length ? " and attached files" : ""} to ${cloudTo.textContent}`;
       statusRow.hidden = !checked || localReady || isCloud();
     };
     async function checkModel() {
@@ -34407,14 +34681,17 @@ ${body}
       syncUsable();
     });
     async function context() {
+      if (about?.folder) return folderList(about.path, about.name);
       if (about) return { ctx: about.image ? "" : await fetchFileText(about.href), name: about.name };
       const viewed = new URLSearchParams(location.hash.slice(1)).get("view");
       if (viewed) return { ctx: await fetchFileText(fileHref(app2.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
       if (app2.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app2.fileName };
-      const url = fileHref(app2.folderPath.replace(/\/?$/, "/"));
-      const rows2 = (await listDir(url)).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
-      return { ctx: `Folder ${app2.folderPath}
-${rows2.join("\n")}`, name: subject };
+      return folderList(app2.folderPath, subject);
+    }
+    async function folderList(path, name2) {
+      const rows2 = (await listDir(fileHref(path.replace(/\/?$/, "/")))).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
+      return { ctx: `Folder ${path}
+${rows2.join("\n")}`, name: name2 };
     }
     const answers = /* @__PURE__ */ new WeakMap();
     const turnData = /* @__PURE__ */ new WeakMap();
@@ -34440,12 +34717,20 @@ ${rows2.join("\n")}`, name: subject };
       const words5 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
       const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
       const was = out.querySelector(".fe-ask-think")?.open;
-      let sc = thread;
-      while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      const sc = scroller2();
       const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
       out.innerHTML = think + renderMarkdown(done ? answer2 : closeOpenFence(answer2));
       if (was) out.querySelector(".fe-ask-think").open = true;
       if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
+    };
+    const scroller2 = () => {
+      let sc = thread;
+      while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      return sc;
+    };
+    const toEnd = () => {
+      const sc = scroller2();
+      sc.scrollTop = sc.scrollHeight;
     };
     const asks = /* @__PURE__ */ new WeakMap();
     const paintError = (turn, code, message, keep = false) => {
@@ -34457,34 +34742,84 @@ ${rows2.join("\n")}`, name: subject };
       else out.innerHTML = card5;
       turn.querySelector(".fe-ask-meta").textContent = "";
     };
-    const listed2 = () => app2.fileMode ? chatsFor(key).map((chat) => ({ subject: key, chat })) : chatsUnder(key);
-    const below = (subject2) => subject2 === key ? "" : subject2.slice(key.length).replace(/^\//, "");
+    const isFolder = () => about ? about.folder : !app2.fileMode;
+    const listed2 = () => !isFolder() ? chatsFor(key).map((chat) => ({ subject: key, chat })) : chatsUnder(key);
     const syncHistN = () => {
       const n = listed2().length;
       histN.textContent = n ? String(n) : "";
     };
-    const clearThread = () => thread.querySelectorAll(".fe-ask-turn").forEach((t) => t.remove());
+    const clearThread = () => thread.querySelectorAll(".fe-ask-turn, .fe-ask-day").forEach((t) => t.remove());
+    const listParts = {
+      here: listed2,
+      hereName: () => isFolder() ? "This folder" : about?.image ? "This image" : "This file",
+      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf5(s),
+      current: () => chatId,
+      open: (s, id) => openAny(s, id),
+      changed: (_s, id, how) => {
+        if (how === "deleted" && id === chatId) {
+          cancel?.();
+          newChat();
+        } else chatChanged();
+      }
+    };
+    const histList = mountChatList(hist, listParts);
+    const win = chatWindow({
+      box,
+      sideBtn: el("fe-ask-side-btn"),
+      sizeBtn: el("fe-ask-size"),
+      focus: q,
+      list: listParts,
+      linked: () => ({ path: key, name: subject, folder: isFolder() }),
+      goTo: (path) => app2.strip.go(path),
+      notify: (m) => app2.toast(m),
+      onClose: () => {
+        largeBtn.setAttribute("aria-pressed", "false");
+        largeBtn.title = "Open the chat large";
+        largeBtn.innerHTML = UI_ICON.expand;
+      }
+    });
+    const chatChanged = () => {
+      syncEmpty();
+      syncHistN();
+      if (histLayer) histList.paint();
+      win.refresh();
+    };
     const newChat = () => {
-      cancel?.();
+      leave?.();
       chatId = "";
       turns = [];
       clearThread();
       clearAttached();
-      syncEmpty();
       markFresh(key, true);
+      chatChanged();
       q.focus();
     };
+    const dayName2 = (at) => {
+      const d = new Date(at), today2 = /* @__PURE__ */ new Date();
+      if (d.toDateString() === today2.toDateString()) return "Today";
+      return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
+    };
     const openChat = (c) => {
-      cancel?.();
+      leave?.();
       chatId = c.id;
       turns = c.turns.slice();
       clearThread();
+      let day = "";
       for (const t of turns) {
+        if (dayName2(t.at) !== day) {
+          day = dayName2(t.at);
+          thread.insertAdjacentHTML("beforeend", `<div class="fe-ask-day">${esc(day)}</div>`);
+        }
         const el3 = turnEl(t.q, t.files, t.via);
         asks.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
         turnData.set(el3, t);
+        if (t.pending) continue;
         if (t.error && !t.a) {
           paintError(el3, t.error, "");
+          continue;
+        }
+        if (t.stopped && !t.a) {
+          el3.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
           continue;
         }
         paint(el3, t.a, true);
@@ -34494,31 +34829,40 @@ ${rows2.join("\n")}`, name: subject };
         }
         el3.querySelector(".fe-ask-meta").textContent = turnMeta(t);
       }
-      syncEmpty();
       showHist(false);
+      chatChanged();
+      toEnd();
+      if (turns.some((t) => t.pending)) void pickUp();
     };
-    const paintHist = () => {
-      const chats = listed2();
-      hist.innerHTML = chats.length ? chats.map(({ subject: subject2, chat: c }) => `<div class="row fe-ask-h${c.id === chatId ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject2)}">
-        <button type="button" class="fe-ask-h-open" title="${below(subject2) ? `Open this chat about ${esc(below(subject2))}` : "Open this chat"}"><span class="fe-ask-h-t">${esc(c.title)}</span><span class="fe-ask-h-m">${below(subject2) ? `${esc(below(subject2))} \xB7 ` : ""}${esc(when(c.at))} \xB7 ${c.turns.length} question${c.turns.length === 1 ? "" : "s"}</span></button>
-        <button type="button" class="btn fe-ask-h-del" data-icon data-size="sm" data-tone="danger" title="Delete this chat" aria-label="Delete this chat">${UI_ICON.close}</button>
-      </div>`).join("") : emptyHtml("empty", "No earlier chats about this yet", { inline: true });
-    };
+    function openAny(s, id) {
+      if (s === key) {
+        const c = chatsFor(key).find((x2) => x2.id === id);
+        if (c) openChat(c);
+        return;
+      }
+      showHist(false);
+      if (win.isOpen() || s === pageKey) {
+        setSubject(s === pageKey ? null : aboutOf(s), id);
+        return;
+      }
+      app2.strip.go(s, "#ask=" + encodeURIComponent(id));
+    }
     let histLayer = null;
-    const showHist = (on) => {
+    function showHist(on) {
       if (!on) {
         histLayer?.close("api");
         return;
       }
       hist.hidden = false;
-      paintHist();
-      histLayer = openLayer(hist, { kind: "popover", anchor: histBtn, align: "end", onClose: () => {
+      histList.paint();
+      histLayer = openLayer(hist, { kind: "popover", anchor: histBtn, align: "end", keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), onClose: () => {
         hist.hidden = true;
         histBtn.classList.remove("on");
+        histLayer = null;
       } });
       if (histLayer.open) histBtn.classList.add("on");
       else hist.hidden = true;
-    };
+    }
     async function ask(intent, question, o = {}) {
       if (go2.disabled && !o.model) return;
       cancel?.();
@@ -34538,30 +34882,49 @@ ${rows2.join("\n")}`, name: subject };
         ...attached.length ? { files: attached.slice() } : {},
         ...o.via ? { via: o.via } : {}
       };
+      const subjectNow = key, chatNow = chatId;
+      const earlier = turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
+      const waits = { ...base3, a: "", ms: 0, pending: true };
+      turnData.set(turn, waits);
+      turns.push(waits);
+      addTurn(key, chatId, waits);
+      markFresh(key, false);
+      chatChanged();
       let c;
       try {
         c = await context();
       } catch {
-        paintError(turn, "unreadable", "Could not read this to send it.");
+        const bad = { ...base3, a: "", ms: 0, error: "unreadable" };
+        addTurn(subjectNow, chatNow, bad);
+        if (turn.isConnected) {
+          turnData.set(turn, bad);
+          turns = turns.map((t) => t === waits ? bad : t);
+          paintError(turn, "unreadable", "");
+        }
         return;
       }
       const asked = intent === "folder" ? "What is in this folder? Group the files by purpose in a few short lines." : question;
-      const job = { id: started.toString(36) + Math.random().toString(36).slice(2, 8), subject: key, chatId, turn: base3 };
-      run(turn, base3, (cb) => llmQuery(
-        {
-          ctx: c.ctx,
-          ctxName: c.name,
-          // The host knows summarize, explain-code and qa; a folder question is a qa.
-          intent: intent === "explain" ? "explain-code" : intent === "summarize" ? "summarize" : "qa",
-          question: asked && intent === "qa" ? withHistory(turns.filter((t) => !t.error && !t.via), asked) : asked,
-          model: useModel || void 0,
-          // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
-          timeout: isRemote(useModel) ? 300 : void 0,
-          files: files.length ? files : void 0
-        },
-        cb,
-        job
-      ));
+      const job = { id: started.toString(36) + Math.random().toString(36).slice(2, 8), subject: subjectNow, chatId: chatNow, turn: base3 };
+      const request = {
+        ctx: c.ctx,
+        ctxName: c.name,
+        // The host knows summarize, explain-code and qa; a folder question is a qa.
+        intent: intent === "explain" ? "explain-code" : intent === "summarize" ? "summarize" : "qa",
+        question: asked && intent === "qa" ? withHistory(earlier, asked) : asked,
+        model: useModel || void 0,
+        // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
+        timeout: isRemote(useModel) ? 300 : void 0,
+        files: files.length ? files : void 0
+      };
+      if (!turn.isConnected) {
+        llmQuery(request, { onChunk() {
+        }, onDone() {
+        }, onError() {
+        } }, job).leave();
+        watchAway();
+        return;
+      }
+      run(turn, base3, (cb) => llmQuery(request, cb, job));
     }
     function run(turn, base3, begin) {
       const out = turn.querySelector(".fe-ask-a");
@@ -34569,9 +34932,11 @@ ${rows2.join("\n")}`, name: subject };
       const started = base3.at;
       const save = (t) => {
         turnData.set(turn, t);
-        turns.push(t);
+        const at = turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
+        if (at < 0) turns.push(t);
+        else turns[at] = t;
         addTurn(key, chatId, t);
-        syncHistN();
+        chatChanged();
       };
       const steps = [];
       const showSteps = () => {
@@ -34588,7 +34953,7 @@ ${rows2.join("\n")}`, name: subject };
       const done = () => {
         clearInterval(waiting);
         if (!full) meta.textContent = "";
-        cancel = null;
+        cancel = leave = null;
         cancelAnimationFrame(frame);
         go2.classList.remove("stop");
         syncUsable();
@@ -34600,7 +34965,8 @@ ${rows2.join("\n")}`, name: subject };
         over = true;
         done();
         if (!full.trim()) {
-          out.textContent = "Stopped before an answer came.";
+          out.textContent = NOTHING_SAID;
+          save({ ...base3, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
         paint(turn, full, true);
@@ -34608,8 +34974,7 @@ ${rows2.join("\n")}`, name: subject };
         meta.textContent = turnMeta(t);
         save(t);
       };
-      markFresh(key, false);
-      const stop = begin(
+      const answer2 = begin(
         {
           // Reading an image takes a while; each one shows as a step until the answer starts.
           onStep: (s) => {
@@ -34639,9 +35004,12 @@ ${rows2.join("\n")}`, name: subject };
             save(t);
           },
           onError: (code, message) => {
+            if (code === "cancelled") {
+              stopped();
+              return;
+            }
             over = true;
             done();
-            if (code === "cancelled") return;
             const kept = !!full.trim();
             if (kept) paint(turn, full, true);
             paintError(turn, code, message, kept);
@@ -34666,9 +35034,17 @@ ${rows2.join("\n")}`, name: subject };
           }
         }
       );
+      if (over) return;
       cancel = () => {
-        stop();
+        answer2.stop();
         stopped();
+      };
+      leave = () => {
+        if (over) return;
+        over = true;
+        done();
+        answer2.leave();
+        watchAway();
       };
     }
     async function settleOrphans() {
@@ -34680,22 +35056,57 @@ ${rows2.join("\n")}`, name: subject };
           console.warn("[BFB] a finished answer could not be filed", e);
         }
       }
-      if (list3.length) syncHistN();
+      if (list3.length) chatChanged();
     }
-    async function resumeRunning() {
-      const mine = (await llmRunning()).find((r) => r.job.subject === key);
-      if (!mine || cancel) return;
-      const c = chatsFor(key).find((x2) => x2.id === mine.job.chatId);
-      if (c) openChat(c);
-      else {
-        chatId = mine.job.chatId;
+    let awayTimer = 0;
+    function watchAway() {
+      if (awayTimer) return;
+      awayTimer = window.setInterval(() => void (async () => {
+        const left = (await llmRunning()).length;
+        await settleOrphans();
+        if (!left) {
+          clearInterval(awayTimer);
+          awayTimer = 0;
+        }
+      })(), 2e3);
+    }
+    async function pickUp() {
+      const waiting = (l) => l.filter((t) => t.pending);
+      const forChat = chatId;
+      const job = (await llmRunning()).find((r) => r.job.subject === key && (!chatId || r.job.chatId === chatId));
+      if (cancel || chatId !== forChat) return;
+      if (!job) {
+        await settleOrphans();
+        const c = chatsFor(key).find((x2) => x2.id === chatId);
+        if (!c || cancel || chatId !== forChat) return;
+        if (waiting(c.turns).length < waiting(turns).length) {
+          openChat(c);
+          return;
+        }
+        const lost = waiting(turns).filter((t) => Date.now() - t.at > 4e3);
+        if (lost.length < waiting(turns).length) setTimeout(() => {
+          if (chatId === forChat) void pickUp();
+        }, 4e3);
+        thread.querySelectorAll(".fe-ask-turn").forEach((t) => {
+          if (lost.includes(turnData.get(t))) paintError(t, "lost", "No answer came.");
+        });
+        return;
+      }
+      if (job.job.chatId !== chatId) {
+        const c = chatsFor(key).find((x2) => x2.id === job.job.chatId);
+        if (c) {
+          openChat(c);
+          return;
+        }
+        chatId = job.job.chatId;
         turns = [];
         clearThread();
       }
-      const base3 = mine.job.turn;
-      const turn = turnEl(base3.q, base3.files ?? [], base3.via);
+      const base3 = job.job.turn;
+      const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base3.at);
+      const turn = there ?? turnEl(base3.q, base3.files ?? [], base3.via);
       asks.set(turn, { intent: base3.intent ?? "qa", question: base3.intent && base3.intent !== "qa" ? void 0 : base3.q });
-      run(turn, base3, (cb, resume) => llmAttach(mine.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      run(turn, base3, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     const blkBar = document.createElement("div");
     blkBar.className = "fe-ask-blk";
@@ -34767,8 +35178,14 @@ ${rows2.join("\n")}`, name: subject };
       const inBar = blkBar.contains(btn);
       const turn = btn.closest(".fe-ask-turn");
       if (btn.dataset.act === "retry") {
-        const a = turn && asks.get(turn);
-        if (a) void ask(a.intent, a.question, a);
+        const a = turn && asks.get(turn), t = turn && turnData.get(turn);
+        if (!a) return;
+        if (t && !t.a) {
+          dropTurn(key, chatId, t.at);
+          turns = turns.filter((x2) => x2.at !== t.at);
+          turn.remove();
+        }
+        void ask(a.intent, a.question, a);
         return;
       }
       if (btn.dataset.act === "other" && turn) {
@@ -34781,13 +35198,13 @@ ${rows2.join("\n")}`, name: subject };
     });
     const chatSubject = () => key;
     const turnOf = (turn) => turnData.get(turn);
-    const saveToNotes = (md2, title2) => {
+    const saveToNotes = (md2, title3) => {
       const root2 = app2.settings.notesRoot;
       if (!root2) {
         app2.toast("Choose a Notes folder in Settings first");
         return;
       }
-      const slug = title2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
+      const slug = title3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
       const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
       const base3 = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
       const tryAt = (n) => {
@@ -34796,13 +35213,31 @@ ${rows2.join("\n")}`, name: subject };
       };
       tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(fileHref(`${root2.replace(/\/$/, "")}/${rel}`)) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
-    copyAllBtn.addEventListener("click", () => {
-      if (turns.length) void copyWithCheck(copyAllBtn, chatMarkdown(chatSubject(), turns)).then((ok) => {
-        if (!ok) app2.toast("Copy failed");
-      });
+    const title2 = () => chatsFor(key).find((x2) => x2.id === chatId)?.title;
+    const rename = () => editTitle(titleBtn, title2() ?? "", (t) => {
+      if (t !== null && t !== title2()) renameChat(key, chatId, t);
+      chatChanged();
     });
-    saveBtn.addEventListener("click", () => {
-      if (turns.length) saveToNotes(chatMarkdown(chatSubject(), turns), turns[0].q);
+    titleBtn.addEventListener("click", rename);
+    moreBtn2.addEventListener("click", () => {
+      if (!turns.length) return;
+      menuOf(moreBtn2, "This chat", [
+        { label: "Copy chat", icon: UI_ICON.copy },
+        { label: "Save to Notes", icon: UI_ICON.notes },
+        { label: "Rename", icon: UI_ICON.rename },
+        { label: "Delete", icon: UI_ICON.trash }
+      ], (i3) => {
+        if (i3 === 0) void copyToClipboard(chatMarkdown(chatSubject(), turns, title2())).then((ok) => app2.toast(ok ? "Chat copied" : "Copy failed"));
+        else if (i3 === 1) saveToNotes(chatMarkdown(chatSubject(), turns, title2()), title2() ?? turns[0].q);
+        else if (i3 === 2) rename();
+        else void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
+          if (yes) {
+            cancel?.();
+            deleteChat(key, chatId);
+            newChat();
+          }
+        });
+      });
     });
     thread.addEventListener("click", (e) => {
       const b = e.target.closest('[data-act="note"]');
@@ -34810,33 +35245,17 @@ ${rows2.join("\n")}`, name: subject };
       const t = turn && turnOf(turn);
       if (t) saveToNotes(chatMarkdown(chatSubject(), [t], t.q), t.q);
     });
-    let large = null;
     largeBtn.addEventListener("click", () => {
-      if (large) {
-        large.close("api");
+      if (win.isOpen()) {
+        win.close();
         return;
       }
-      const home = box.parentElement, next = box.nextSibling;
-      const wrap = document.createElement("div");
-      wrap.className = "fe-dlg fe-ask-large";
-      wrap.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-ask-large-box" role="dialog" aria-label="Chat"></div>`;
-      (document.getElementById("fe") ?? document.body).append(wrap);
-      wrap.querySelector(".fe-ask-large-box").append(box);
+      showHist(false);
+      win.open();
+      toEnd();
       largeBtn.setAttribute("aria-pressed", "true");
-      largeBtn.title = "Put the chat back in the sidebar";
-      large = openLayer(wrap, {
-        kind: "dialog",
-        place: "none",
-        focus: q,
-        backdrop: wrap.querySelector(".fe-dlg-bg"),
-        onClose: () => {
-          home.insertBefore(box, next);
-          wrap.remove();
-          large = null;
-          largeBtn.setAttribute("aria-pressed", "false");
-          largeBtn.title = "Open the chat large";
-        }
-      });
+      largeBtn.title = "Back to the sidebar (Esc)";
+      largeBtn.innerHTML = UI_ICON.close;
     });
     const modelOpts = () => {
       try {
@@ -34877,7 +35296,7 @@ ${rows2.join("\n")}`, name: subject };
     const paintFiles = () => {
       filesBox.hidden = !attached.length;
       filesBox.innerHTML = attached.map((p) => fileChip(p, true)).join("");
-      cloud.querySelector(".fe-ask-cloud-and").hidden = !attached.length;
+      syncUsable();
       try {
         if (attached.length) sessionStorage.setItem(filesKey, JSON.stringify(attached));
         else sessionStorage.removeItem(filesKey);
@@ -34966,27 +35385,6 @@ ${rows2.join("\n")}`, name: subject };
         setSubject(null);
         return;
       }
-      const row2 = t.closest(".fe-ask-h");
-      const at = row2?.dataset.subject ?? key;
-      if (row2 && t.closest(".fe-ask-h-del")) {
-        void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
-          if (!yes) return;
-          deleteChat(at, row2.dataset.chat);
-          if (row2.dataset.chat === chatId) newChat();
-          paintHist();
-          syncHistN();
-        });
-        return;
-      }
-      if (row2 && t.closest(".fe-ask-h-open")) {
-        if (at !== key) {
-          showHist(false);
-          app2.strip.go(at, "#ask=" + encodeURIComponent(row2.dataset.chat));
-          return;
-        }
-        const c = chatsFor(key).find((x2) => x2.id === row2.dataset.chat);
-        if (c) openChat(c);
-      }
     });
     el("fe-ask-new").addEventListener("click", () => {
       showHist(false);
@@ -35040,7 +35438,7 @@ ${rows2.join("\n")}`, name: subject };
     document.addEventListener("visibilitychange", () => {
       if (document.hidden || cancel || !chatId) return;
       const c = chatsFor(key).find((x2) => x2.id === chatId);
-      if (c && c.turns.length !== turns.length) openChat(c);
+      if (c && (c.turns.length !== turns.length || c.turns.some((t, i3) => !!t.pending !== !!turns[i3].pending))) openChat(c);
     });
     syncHistN();
     const reopen = (id) => {
@@ -35049,29 +35447,32 @@ ${rows2.join("\n")}`, name: subject };
       app2.showLens?.("ask");
       openChat(c);
     };
-    const setSubject = (e) => {
-      cancel?.();
-      about = e ? { name: e.name, href: e.href, image: IMG_EXTS.has(getExt(e)) } : null;
-      key = e ? decodeURIComponent(new URL(e.href, location.href).pathname) : pageKey;
+    const aboutOf = (path) => {
+      const folder2 = path.endsWith("/"), name2 = nameOf5(path) || "/";
+      return { path, name: name2, href: fileHref(path), folder: folder2, image: !folder2 && isImageName(name2) };
+    };
+    const setSubject = (e, id) => {
+      leave?.();
+      about = e;
+      key = e ? e.path : pageKey;
       subject = e ? e.name : pageSubject;
-      what = e ? `this ${about.image ? "image" : "file"}` : pageWhat;
+      what = e ? `this ${e.folder ? "folder" : e.image ? "image" : "file"}` : pageWhat;
       box.querySelector(".fe-ask-ctx").title = key;
-      box.querySelector(".fe-ask-ctx").innerHTML = `${e || app2.fileMode ? UI_ICON.file ?? "" : ""}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
-      const chips = about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
+      box.querySelector(".fe-ask-ctx").innerHTML = `${isFolder() ? PI.folder : UI_ICON.file}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
+      const chips = about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e?.folder ? [["folder", "What is in here?"]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
       box.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${what}.`;
       box.querySelector(".fe-ask-quick").innerHTML = chips.map(([k, l, ask2]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}"${ask2 ? ` data-q="${esc(ask2)}"` : ""}>${l}</button>`).join("");
       chatId = "";
       turns = [];
       clearThread();
       clearAttached();
-      const last = chatsFor(key)[0];
+      const last = id ? chatsFor(key).find((c) => c.id === id) : chatsFor(key)[0];
       if (last) openChat(last);
-      else syncEmpty();
-      syncHistN();
+      else chatChanged();
       syncUsable();
     };
     app2.askAbout = (e) => {
-      setSubject(e);
+      setSubject({ path: decodeURIComponent(new URL(e.href, location.href).pathname), name: e.name, href: e.href, folder: false, image: IMG_EXTS.has(getExt(e)) });
       runCommand("lens-ask");
     };
     addPaletteSource(() => allChats().slice(0, 60).map(({ subject: subject2, chat }) => ({
@@ -35096,7 +35497,7 @@ ${rows2.join("\n")}`, name: subject };
       q.focus();
       q.setSelectionRange(q.value.length, q.value.length);
     }, 0);
-    void settleOrphans().then(resumeRunning).then(() => {
+    void settleOrphans().then(pickUp).then(() => {
       if (chatId || askHash || landed || freshPref.get().includes(key)) return;
       const last = chatsFor(key)[0];
       if (last) openChat(last);
@@ -35106,6 +35507,136 @@ ${rows2.join("\n")}`, name: subject };
     });
     document.addEventListener("bfb-lens-open", (e) => {
       if (e.detail === "ask") q.focus({ preventScroll: true });
+    });
+  }
+
+  // src/tool-lenses.ts
+  var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
+  var extOf2 = (name2) => name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
+  function initToolLenses(app2) {
+    initSearch(app2);
+    initAsk(app2);
+  }
+  var SEARCH_MAX_FILES = 1e5;
+  var SEARCH_DEPTH = 8;
+  function initSearch(app2) {
+    const box = document.getElementById("fe-srch");
+    if (!box) return;
+    box.innerHTML = `
+    <div class="fe-tl-form">
+      <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search" spellcheck="false" autocomplete="off" title="Enter searches the text of every file here">
+      <div class="fe-tl-opts">
+        ${checkHtml("fe-srch-deep", "Subfolders", "Subfolders: search every folder under this one too", true)}
+        ${checkHtml("fe-srch-case", "Match case", "Match upper and lower case exactly")}
+      </div>
+    </div>
+    <div id="fe-srch-status" class="fe-hint">Type a word and press Enter.</div>
+    <div id="fe-srch-list"></div>`;
+    const q = el("fe-srch-q");
+    const status = el("fe-srch-status");
+    const list3 = el("fe-srch-list");
+    let run = 0;
+    const lastPref2 = textPref("bfb-srch-last:" + app2.folderPath, "", "tab");
+    const remember = (term, shown3) => {
+      const keep = shown3 && shown3.html.length < 2e5 ? shown3 : void 0;
+      lastPref2.set(term ? JSON.stringify({ term, deep: el("fe-srch-deep").checked, matchCase: el("fe-srch-case").checked, ...keep }) : "");
+    };
+    async function search() {
+      const term = q.value.trim();
+      remember(term);
+      const mine = ++run;
+      const cancelled = () => mine !== run;
+      list3.innerHTML = "";
+      if (!term) {
+        status.textContent = "Type a word and press Enter.";
+        return;
+      }
+      const root2 = fileHref(app2.folderPath.replace(/\/?$/, "/"));
+      const deep = el("fe-srch-deep").checked;
+      status.textContent = deep ? "Listing folders\u2026" : "Searching\u2026";
+      let files;
+      let limit = "";
+      try {
+        if (deep) {
+          const r = await crawl(root2, listDir2, { maxEntries: SEARCH_MAX_FILES, maxDepth: SEARCH_DEPTH }, cancelled);
+          files = r.entries;
+          limit = [r.entryCapped ? `stopped listing at ${SEARCH_MAX_FILES.toLocaleString("en-US")} items` : "", r.depthCapped ? `folders deeper than ${SEARCH_DEPTH} levels were not searched` : ""].filter(Boolean).join("; ");
+        } else files = await listDir2(root2);
+      } catch {
+        if (!cancelled()) status.textContent = "Could not list this folder.";
+        return;
+      }
+      if (cancelled()) return;
+      files = files.filter((f) => !f.isDir && !f.isParent && isTextCandidate(f));
+      const query = { ...EMPTY_FIND, text: term, caseSensitive: el("fe-srch-case").checked };
+      const res = await searchContents(
+        files,
+        fetchFileText,
+        query,
+        (done, total2) => {
+          if (!cancelled()) status.textContent = `Searching ${done} of ${total2} files\u2026`;
+        },
+        cancelled
+      );
+      if (cancelled()) return;
+      const hits = [...res.hits].sort((a, b) => b[1].count - a[1].count);
+      const total = hits.reduce((n, [, h]) => n + h.count, 0);
+      const saves = filterSaved(getSaved(), term).slice(0, 30);
+      const threads = await notes.commentsSearch(term).catch(() => []);
+      if (cancelled()) return;
+      const elsewhere = [saves.length ? `${saves.length} saved` : "", threads.length ? `${threads.length} comment${threads.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+      status.textContent = (hits.length ? `${total} match${total === 1 ? "" : "es"} in ${hits.length} file${hits.length === 1 ? "" : "s"}` : `No file here contains "${term}".`) + (elsewhere ? `; also ${elsewhere}` : "") + (limit ? ` (${limit})` : "");
+      const extra = (saves.length ? `<div class="sect fe-srch-sect" data-level="group">Saved<span class="fe-grp-n">${saves.length}</span></div>` + saves.map((p) => `<a class="row fe-si fe-srch-hit fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" title="${esc(p.path)}">${isWebPath(p.path) ? UI_ICON.link : p.path.endsWith("/") ? PI.folder : PI.docs}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || p.path)}</span><span class="fe-srch-snip">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || p.path)}</span></span></a>`).join("") : "") + (threads.length ? `<div class="sect fe-srch-sect" data-level="group">Comments<span class="fe-grp-n">${threads.length}</span></div>` + threads.map((t) => `<a class="row fe-si fe-srch-hit fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" title="${esc(t.doc)}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(t.doc.split("/").pop() ?? t.doc)}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-snip">${esc(t.line)}</span></span></a>`).join("") : "");
+      list3.innerHTML = hits.map(([href, h]) => {
+        const name2 = relativeName(href, root2);
+        const snip = `${esc(h.line.slice(0, h.start))}<mark>${esc(h.line.slice(h.start, h.end))}</mark>${esc(h.line.slice(h.end))}`;
+        return `<a class="row fe-si fe-srch-hit" href="${esc(pageHref(href))}" title="${esc(name2)}, line ${h.lineNumber}">${icoFile(extOf2(name2))}<span class="fe-srch-tx"><span class="fe-sl">${esc(name2)}</span><span class="fe-srch-snip">${snip}</span></span><span class="fe-rc-ago">${h.count}</span></a>`;
+      }).join("") + extra;
+      remember(term, { status: status.textContent ?? "", html: list3.innerHTML });
+    }
+    q.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        void search();
+      } else if (e.key === "ArrowDown") {
+        const hit = list3.querySelector(".fe-srch-hit");
+        if (hit) {
+          e.preventDefault();
+          hit.focus();
+        }
+      } else if (e.key === "Escape") {
+        q.value = "";
+        remember("");
+        run++;
+        list3.innerHTML = "";
+        status.textContent = "Type a word and press Enter.";
+      }
+    });
+    let restore = null;
+    try {
+      restore = JSON.parse(lastPref2.get() || "null");
+    } catch {
+      restore = null;
+    }
+    if (restore?.term) {
+      q.value = restore.term;
+      el("fe-srch-deep").checked = restore.deep;
+      el("fe-srch-case").checked = restore.matchCase;
+    }
+    document.addEventListener("bfb-lens", (e) => {
+      if (e.detail !== "search" || !restore) return;
+      const r = restore;
+      restore = null;
+      if (r.html === void 0 || r.status === void 0) {
+        void search();
+        return;
+      }
+      status.textContent = `${r.status} \xB7 from earlier, Enter searches again`;
+      list3.innerHTML = r.html;
+    });
+    document.addEventListener("bfb-lens-open", (e) => {
+      if (e.detail === "search") q.focus({ preventScroll: true });
     });
   }
 

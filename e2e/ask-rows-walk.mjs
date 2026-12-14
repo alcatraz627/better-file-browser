@@ -144,7 +144,7 @@ try {
     check((await p.$$eval('#fe-ask-files > *', c => c.length)) === att, 'and so do the attached files');
     await pickModel(p, 'gemini:gemini-3.5-flash');
     await wait(100);
-    check(/attached files/.test(await p.$eval('#fe-ask-cloud', c => c.innerText)), 'the note about what leaves the machine names the attached files');
+    check(/attached files/.test(await p.$eval('#fe-ask-cloud', c => c.title)), 'the note about what leaves the machine names the attached files');
     if (shots) await p.screenshot({ path: join(shots, `ask-rows-cloud-${THEME}.png`), clip: { x: 0, y: 40, width: 320, height: 860 } });
     await p.click('#fe-ask-new');
     await wait(100);

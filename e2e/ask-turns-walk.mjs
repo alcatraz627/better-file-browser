@@ -45,10 +45,11 @@ try {
   await page.screenshot({ path: join(SHOTS, `ask-error${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 760 } });
   const before = await page.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length);
   await page.click(last + ' [data-act="retry"]');
-  await page.waitForFunction(n => document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length > n, { timeout: 10000 }, before);
+  await page.waitForFunction(s => !document.querySelector(s + ' .fe-ask-err'), { timeout: 10000, polling: 20 }, last);
   await page.waitForSelector(last + ' .fe-ask-err', { timeout: 10000 });
   const retried = await page.$eval(last + ' .fe-ask-q', q => q.textContent);
-  check(retried === 'Fail please', `Retry asks the same question again: ${retried}`);
+  const after = await page.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length);
+  check(retried === 'Fail please' && after === before, `Retry asks the same question again, in its own place: ${retried}, ${after} of ${before}`);
 
   // Reopened from history, the failure and the stop still show as they were.
   await page.reload({ waitUntil: 'load' });
@@ -56,7 +57,7 @@ try {
   await page.click('#fe-ask-hist-btn');
   await page.click('#fe-ask-hist .fe-ask-h-open'); await sleep(200);
   const back = await page.$$eval('#fe-ask-thread .fe-ask-turn', ts => ts.map(t => t.querySelector('.fe-ask-err') ? 'error' : t.querySelector('.fe-ask-meta').textContent));
-  check(back.length === 4 && back[2] === 'error' && back[3] === 'error' &&/stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
+  check(back.length === 3 && back[2] === 'error' && /stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
   const sent = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
   check(!/Fail please\nA:/.test(sent?.args.at(-1) ?? ''), 'a failed turn is not sent as part of the chat so far');
 } finally {

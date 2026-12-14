@@ -1,6 +1,8 @@
-// A chat in the Ask lens can be copied whole as markdown, saved to Notes whole
-// or one answer at a time, and opened large over the page and put back
-// without losing anything.
+// A chat exists from the moment its question is sent, has a title that can be
+// changed, and shows its model in a small line. It can be copied whole as
+// markdown, saved to Notes whole or one answer at a time, and opened in a
+// window beside every other chat and the file it is about. An answer still
+// coming when another chat is opened finishes in its own.
 // BFB_THEME=light runs it on the light theme.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,29 +23,33 @@ try {
   await applyTheme(page);
   await page.waitForSelector('#fe-ask-q', { timeout: 15000 });
   await sleep(600);
-  check(await page.$eval('#fe-ask-copyall', b => b.disabled), 'with no chat yet, Copy chat is off');
+  const menu = async text => { await page.click('#fe-ask-more'); await sleep(200); await page.evaluate(t => [...document.querySelectorAll('.fe-ask-qmenu .fe-ctx-item')].find(r => r.textContent.trim() === t).click(), text); };
+  const title = () => page.$eval('#fe-ask-title', t => t.textContent);
+  const rows = scope => page.$$eval(`${scope} .fe-ask-h`, r => r.map(x => ({ t: x.querySelector('.fe-ask-h-t').textContent.trim(), m: x.querySelector('.fe-ask-h-m').textContent, on: x.classList.contains('on') })));
+  check(await page.$eval('#fe-ask-more', b => b.disabled) && await title() === 'New chat', 'with no chat yet, it is called New chat and has nothing to copy');
   const top = await page.evaluate(() => {
-    const m = document.querySelector('.fe-ask-model .fe-dd-btn').getBoundingClientRect();
-    const first = document.getElementById('fe-ask-copyall').getBoundingClientRect();
-    const row = document.querySelector('.fe-ask-top').getBoundingClientRect();
-    const apart = m.right <= first.left || m.left >= first.right || m.bottom <= first.top || m.top >= first.bottom;
-    return { apart, inside: m.right <= row.right + 1, width: Math.round(m.width) };
+    const m = document.querySelector('.fe-ask-model').getBoundingClientRect(), t = document.getElementById('fe-ask-title').getBoundingClientRect();
+    const first = document.getElementById('fe-ask-hist-btn').getBoundingClientRect(), row = document.querySelector('.fe-ask-top').getBoundingClientRect();
+    return { under: m.top >= t.bottom - 1, apart: t.right <= first.left + 1 && m.top >= first.bottom - 6, high: Math.round(row.height), size: getComputedStyle(document.querySelector('.fe-ask-model')).fontSize };
   });
-  check(top.apart && top.inside && top.width > 100, `the model picker has its own room, clear of the header buttons: ${JSON.stringify(top)}`);
+  check(top.under && top.apart && top.high <= 48, `the model is one small line under the title, beside the buttons: ${JSON.stringify(top)}`);
 
   await page.type('#fe-ask-q', 'What is this file?');
   await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('fe-ask-title').textContent !== 'New chat', { timeout: 3000 }).catch(() => null);
+  const early = await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v) ?? {}).catch(() => ({}));
+  const first = Object.values(early).flat()[0];
+  check(await title() === 'What is this file?' && first?.turns?.length === 1, `the chat is there as soon as the question is sent: ${JSON.stringify({ title: await title(), stored: first && { t: first.title, pending: first.turns[0].pending ?? false } })}`);
   await page.waitForFunction(() => { const a = document.querySelector('.fe-ask-turn .fe-ask-a'); return a && !a.querySelector('.fe-ask-wait') && a.textContent.trim().length > 3; }, { timeout: 20000 });
   await page.waitForFunction(() => !!document.querySelector('.fe-ask-turn .fe-ask-meta')?.textContent.trim(), { timeout: 20000 }).catch(() => null);
   await sleep(300);
   const answer = await page.$eval('.fe-ask-turn .fe-ask-a', a => a.textContent.trim().slice(0, 40));
 
   // Copy the whole chat.
-  await page.click('#fe-ask-copyall');
+  await menu('Copy chat');
   await sleep(300);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-  const checked = await page.$eval('#fe-ask-copyall', b => b.hasAttribute('data-done'));
-  check(/^# What is this file\?/.test(clip) && /## What is this file\?/.test(clip) && /readme\.md/.test(clip) && checked, `Copy chat puts the chat on the clipboard as markdown and shows the check: ${JSON.stringify(clip.slice(0, 120))}`);
+  check(/^# What is this file\?/.test(clip) && /## What is this file\?/.test(clip) && /readme\.md/.test(clip), `Copy chat puts the chat on the clipboard as markdown: ${JSON.stringify(clip.slice(0, 120))}`);
 
   // Save one answer, then the whole chat, to Notes.
   const before = readdirSync(h.notesDir).filter(f => f.startsWith('chat-'));
@@ -55,24 +61,118 @@ try {
   const text = saved[0] ? readFileSync(join(h.notesDir, saved[0]), 'utf8') : '';
   check(saved.length === 1 && /## What is this file\?/.test(text) && text.includes(answer.slice(0, 15)), `an answer saves to Notes as its own note: ${JSON.stringify({ toast, saved, head: text.slice(0, 80) })}`);
   await sleep(1200);
-  await page.click('#fe-ask-save');
+  await menu('Save to Notes');
   await sleep(800);
   check(readdirSync(h.notesDir).filter(f => f.startsWith('chat-')).length === before.length + 2, 'the whole chat saves to Notes too');
 
-  // Large and back.
+  // A title of its own, in the header and in the list.
+  await page.click('#fe-ask-title');
+  await page.keyboard.type('The fixture');
+  await page.keyboard.press('Enter');
+  await sleep(200);
+  check(await title() === 'The fixture', 'clicking the title renames the chat');
+  await page.click('#fe-ask-title');
+  await page.keyboard.type('Never mind');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  check(await title() === 'The fixture', 'Esc leaves the title as it was');
+  await page.click('#fe-ask-hist-btn');
+  await sleep(300);
+  const listed = await rows('#fe-ask-hist');
+  check(listed.length === 1 && listed[0].t === 'The fixture' && /gemma4-e4b-warm · 1 question/.test(listed[0].m), `the list has its title and its model under it: ${JSON.stringify(listed)}`);
+  await shot(page, 'ask-chat-list');
+  await page.hover('#fe-ask-hist .fe-ask-h');
+  await page.click('#fe-ask-hist .fe-ask-h-name');
+  await page.keyboard.type('What it holds');
+  await page.keyboard.press('Enter');
+  await sleep(200);
+  check((await rows('#fe-ask-hist'))[0]?.t === 'What it holds' && await title() === 'What it holds', 'a row renames its chat too');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+
+  // Leaving an answer while it comes.
+  await page.click('#fe-ask-new');
+  await page.type('#fe-ask-q', 'Stream code slowly');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('fe-ask-title').textContent === 'Stream code slowly', { timeout: 3000 }).catch(() => null);
+  await page.click('#fe-ask-new');
+  await sleep(200);
+  const away = await title();
+  let slow;
+  for (let i = 0; i < 40; i++) {
+    const all = await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v) ?? {});
+    slow = Object.values(all).flat().find(c => c.title === 'Stream code slowly');
+    if (slow?.turns[0].a) break;
+    await sleep(500);
+  }
+  check(away === 'New chat' && !!slow?.turns[0].a && !slow.turns[0].stopped && !slow.turns[0].pending, `an answer left behind finishes in its own chat: ${JSON.stringify(slow?.turns[0])}`);
+
+  // The window: the chat, every other chat, and the file.
+  await page.click('#fe-ask-hist-btn');
+  await sleep(200);
+  await page.evaluate(() => [...document.querySelectorAll('#fe-ask-hist .fe-ask-h')].find(r => /What it holds/.test(r.textContent)).querySelector('.fe-ask-h-open').click());
+  await sleep(300);
   await page.click('#fe-ask-large');
-  await sleep(400);
+  await sleep(500);
   const big = await page.evaluate(() => {
-    const boxEl = document.querySelector('.fe-ask-large-box');
-    const t = document.querySelector('.fe-ask-large-box #fe-ask-thread');
-    return { open: !!boxEl, w: Math.round(boxEl?.getBoundingClientRect().width ?? 0), turns: t?.querySelectorAll('.fe-ask-turn').length ?? 0, pressed: document.getElementById('fe-ask-large').getAttribute('aria-pressed') };
+    const boxEl = document.querySelector('.fe-ask-large-box').getBoundingClientRect(), side = document.querySelector('.fe-ask-side').getBoundingClientRect();
+    const a = document.querySelector('.fe-ask-large-box .fe-ask-turn').getBoundingClientRect(), t = document.querySelector('.fe-ask-large-box .fe-ask-top').getBoundingClientRect();
+    return { w: Math.round(boxEl.width), turns: document.querySelectorAll('.fe-ask-large-box .fe-ask-turn').length, side: Math.round(side.width), column: Math.round(a.width), topInside: t.top >= boxEl.top, beside: side.right <= t.left + 1 && Math.abs(side.height - boxEl.height) < 4, pressed: document.getElementById('fe-ask-large').getAttribute('aria-pressed') };
   });
-  check(big.open && big.w >= 900 && big.turns === 1 && big.pressed === 'true', `Open large moves the same chat into a wide panel: ${JSON.stringify(big)}`);
+  check(big.w >= 900 && big.turns === 1 && big.side >= 220 && big.column <= 762 && big.topInside && big.beside && big.pressed === 'true', `Open large puts the same chat in a window, in a readable column, with a side: ${JSON.stringify(big)}`);
+  check((await rows('.fe-ask-side')).length === 2, `the side lists this file's chats: ${JSON.stringify(await rows('.fe-ask-side'))}`);
+  await page.mouse.move(700, 600);
+  await sleep(400);
   await shot(page, 'ask-chat-large');
+
+  // Another file's chat, filed beforehand, opens in place.
+  const other = h.fixture + '/rows.tsv';
+  await h.store.edit('bfb-ask-history-v1', v => { const all = (typeof v === 'string' ? JSON.parse(v) : v) ?? {}; all[other] = [{ id: 'oth1', at: Date.now() - 864e5, title: 'Rows of what', turns: [{ q: 'Rows of what', a: 'Of **names**.', model: 'gemini-3.8-flash', ms: 900, at: Date.now() - 864e5 }, { q: 'And how many?', a: 'Two.', model: 'gemini-3.8-flash', ms: 700, at: Date.now() - 1000 }] }]; return typeof v === 'string' ? JSON.stringify(all) : all; });
+  await sleep(400);
+  await page.evaluate(() => document.querySelector('.fe-ask-side .fe-seg [data-v="all"]').click());
+  await sleep(300);
+  const all = await rows('.fe-ask-side');
+  check(all.length === 3 && all.some(r => /rows\.tsv · gemini-3\.8-flash · 2 questions/.test(r.m)), `Everywhere lists every chat, with its file: ${JSON.stringify(all)}`);
+  await page.type('.fe-ask-side .fe-ask-find', 'rows');
+  await sleep(150);
+  check((await rows('.fe-ask-side')).length === 1, 'Find narrows the list by title or file');
+  const url = page.url();
+  await page.click('.fe-ask-side .fe-ask-h-open');
+  await sleep(400);
+  const swapped = await page.evaluate(() => ({ title: document.getElementById('fe-ask-title').textContent, about: document.querySelector('.fe-ask-ctx').textContent.trim(), days: [...document.querySelectorAll('.fe-ask-day')].map(d => d.textContent), turns: document.querySelectorAll('.fe-ask-turn').length }));
+  check(swapped.title === 'Rows of what' && swapped.about === 'rows.tsv' && swapped.turns === 2 && swapped.days.length === 2 && page.url() === url, `a chat about another file opens in the window, day by day: ${JSON.stringify(swapped)}`);
+  await page.click('#fe-ask-side-tab [data-v="file"]');
+  await page.waitForSelector('.fe-ask-file-body .fe-ql-table', { timeout: 4000 }).catch(() => null);
+  const file = await page.evaluate(() => ({ name: document.querySelector('.fe-ask-file-name').textContent, table: !!document.querySelector('.fe-ask-file-body .fe-ql-table'), facts: document.querySelector('.fe-ask-file-facts').textContent }));
+  check(file.name === 'rows.tsv' && file.table && /rows|lines/.test(file.facts), `File shows what the chat is about, as the preview does: ${JSON.stringify(file)}`);
+  await page.mouse.move(700, 600);
+  await sleep(400);
+  await shot(page, 'ask-chat-file');
+  await page.click('.fe-ask-side [data-fold]');
+  await sleep(200);
+  check(!(await page.$eval('.fe-ask-side', e => e.checkVisibility())) && await page.$eval('#fe-ask-side-btn', e => e.checkVisibility()), 'the side folds away, with a button to bring it back');
+  await shot(page, 'ask-chat-folded');
+  await page.click('#fe-ask-side-btn');
+  await sleep(200);
+  check(await page.$eval('.fe-ask-side', e => e.checkVisibility() && e.dataset.tab === 'file'), 'and comes back on the tab it had');
+  await page.click('.fe-ask-ctx [data-ask-page]');
+  await page.waitForSelector('.fe-ask-file-body .fe-md', { timeout: 4000 }).catch(() => null);
+  check(await page.$eval('.fe-ask-file-name', e => e.textContent) === 'readme.md', 'going back to the page brings its file');
+
+  await page.setViewport({ width: 600, height: 800 });
+  await sleep(300);
+  const small = await page.evaluate(() => document.querySelector('.fe-ask-side').checkVisibility());
+  await page.click('#fe-ask-side-btn');
+  await sleep(200);
+  const pulled = await page.evaluate(() => document.querySelector('.fe-ask-side').checkVisibility());
+  check(!small && pulled, 'on a narrow screen the side starts away and comes over the chat when asked');
+  await page.setViewport({ width: 1400, height: 900 });
+  await sleep(300);
+
   await page.keyboard.press('Escape');
   await sleep(400);
-  const back = await page.evaluate(() => ({ gone: !document.querySelector('.fe-ask-large'), inSide: !!document.querySelector('#fe-side #fe-ask-thread, #fe-sidebar #fe-ask-thread, aside #fe-ask-thread') || !!document.getElementById('fe-ask-thread')?.closest('[id*="side"]'), turns: document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length }));
-  check(back.gone && back.turns === 1, `Esc puts the chat back in the sidebar with nothing lost: ${JSON.stringify(back)}`);
+  const back = await page.evaluate(() => ({ gone: !document.querySelector('.fe-ask-large'), inSide: !!document.getElementById('fe-ask-thread')?.closest('#fe-side'), turns: document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length }));
+  check(back.gone && back.inSide && back.turns === 1, `Esc puts the chat back in the sidebar with nothing lost: ${JSON.stringify(back)}`);
   await shot(page, 'ask-chat-side');
 } catch (e) {
   check(false, `walk stopped: ${String(e.message).split('\n')[0]}`);

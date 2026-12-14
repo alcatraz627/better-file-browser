@@ -39,7 +39,7 @@ import { errorText } from './errors';
 import { initPhoneSettings } from './phone';
 import { mountTagColours } from './tag-colours';
 import { setTooltips, setTooltipKeyNames } from './tooltip';
-import { askModelPref } from './tool-lenses';
+import { askModelPref } from './ask-panel';
 import { savedWhere, onSavedWhere, enableSavedFolder } from './saved-sync';
 import { initWebSettings } from './settings-web';
 import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from './export-parts';

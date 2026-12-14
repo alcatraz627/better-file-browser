@@ -141,30 +141,34 @@ export interface LlmCallbacks {
  *  page has gone: which chat it belongs to and the turn as it was asked. */
 export interface AskJob { id: string; subject: string; chatId: string; turn: Record<string, unknown> }
 
-/** Start a streamed query; the returned function cancels it. With `job`, the
- *  answer belongs to the background worker and keeps going if this page goes. */
-export function llmQuery(opts: LlmQueryOpts, cb: LlmCallbacks, job?: AskJob): () => void {
+/** An answer on its way: `stop` ends it, `leave` stops watching and lets a job finish in the background. */
+export interface Answer { stop(): void; leave(): void }
+const NO_ANSWER: Answer = { stop() {}, leave() {} };
+
+/** Start a streamed query. With `job`, the answer belongs to the background
+ *  worker and keeps going if this page goes. */
+export function llmQuery(opts: LlmQueryOpts, cb: LlmCallbacks, job?: AskJob): Answer {
   // A chat that picked an online model before the switch went on still stays here.
-  if (localOnly() && opts.model && isRemote(opts.model)) { cb.onError('local_only', ''); return () => {}; }
+  if (localOnly() && opts.model && isRemote(opts.model)) { cb.onError('local_only', ''); return NO_ANSWER; }
   const port = openProxyPort();
-  if (!port) { cb.onError('unavailable', 'AI host not installed'); return () => {}; }
-  const stop = follow(port, cb, job?.id);
+  if (!port) { cb.onError('unavailable', 'AI host not installed'); return NO_ANSWER; }
+  const answer = follow(port, cb, job?.id);
   port.postMessage({
     op: 'query', ctx: opts.ctx, ctxName: opts.ctxName,
     intent: opts.intent, question: opts.question, timeout: opts.timeout ?? 120,
     model: opts.model, files: opts.files, ...(job ? { job } : {}),
   });
-  return stop;
+  return answer;
 }
 
 /** Pick up an answer still running in the background: `onReplay` gets what
  *  arrived so far, then frames flow as usual. `onGone` means it already ended. */
-export function llmAttach(id: string, cb: LlmCallbacks & { onReplay: (text: string, steps: string[]) => void; onGone: () => void }): () => void {
+export function llmAttach(id: string, cb: LlmCallbacks & { onReplay: (text: string, steps: string[]) => void; onGone: () => void }): Answer {
   const port = openProxyPort();
-  if (!port) { cb.onGone(); return () => {}; }
-  const stop = follow(port, cb, id, cb);
+  if (!port) { cb.onGone(); return NO_ANSWER; }
+  const answer = follow(port, cb, id, cb);
   port.postMessage({ op: 'attach', id });
-  return stop;
+  return answer;
 }
 
 /** Answers running in the background, with what each has said so far. */
@@ -193,10 +197,9 @@ function oneFrame<T>(msg: object, t: string, read: (m: unknown) => T, empty: T):
   });
 }
 
-// Feeds one port's frames to the callbacks; the returned function stops the
-// answer (a background job is told to stop, not just left).
+// Feeds one port's frames to the callbacks.
 function follow(port: chrome.runtime.Port, cb: LlmCallbacks, jobId?: string,
-  attach?: { onReplay: (text: string, steps: string[]) => void; onGone: () => void }): () => void {
+  attach?: { onReplay: (text: string, steps: string[]) => void; onGone: () => void }): Answer {
   let finished = false;
   let gotFrame = false;
   const finish = () => { finished = true; try { port.disconnect(); } catch { /* gone */ } };
@@ -218,9 +221,12 @@ function follow(port: chrome.runtime.Port, cb: LlmCallbacks, jobId?: string,
   port.onDisconnect.addListener(() => {
     if (!finished) { finished = true; cb.onError('disconnected', 'AI host disconnected'); }
   });
-  return () => {
-    if (jobId && !finished) try { port.postMessage({ op: 'cancel', id: jobId }); } catch { /* gone */ }
-    finish();
+  return {
+    stop: () => {
+      if (jobId && !finished) try { port.postMessage({ op: 'cancel', id: jobId }); } catch { /* gone */ }
+      finish();
+    },
+    leave: finish,
   };
 }
 

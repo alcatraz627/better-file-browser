@@ -92,6 +92,15 @@ export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat
   return chat;
 }
 
+/** Take back a question that never got an answer, so asking it again does not leave the dead one above. */
+export function dropTurn(subject: string, chatId: string, at: number): void {
+  const store = read();
+  const chat = store[subject]?.find(c => c.id === chatId);
+  if (!chat) return;
+  chat.turns = chat.turns.filter(t => t.at !== at || !!t.a);
+  historyPref.set(store);
+}
+
 /** Give a chat a title of the person's own; an empty one goes back to its first question. */
 export function renameChat(subject: string, chatId: string, title: string): void {
   const store = read();
@@ -135,7 +144,7 @@ export function chatMarkdown(subject: string, turns: AskTurn[], title = turns[0]
   const name = subject.split('/').filter(Boolean).pop() ?? subject;
   const head = `# ${title.replace(/\s+/g, ' ').trim().slice(0, 120)}\n\n_Asked about [${name}](file://${encodeURI(subject)})${turns[0] ? `, ${whenText(turns[0].at)}` : ''}_\n`;
   const body = turns.map(t => {
-    const answer = t.error ? `_No answer: ${t.error}_` : splitThinking(t.a).answer.trim();
+    const answer = t.error ? `_No answer: ${t.error}_` : t.pending ? '_Still waiting for its answer_' : splitThinking(t.a).answer.trim();
     return `## ${t.via ? `Second opinion: ${t.via}` : t.q.replace(/\s+/g, ' ').trim()}\n\n${answer}\n\n<sub>${t.model}${t.stopped ? ' · stopped' : ''}</sub>`;
   }).join('\n\n');
   return `${head}\n${body}\n`;

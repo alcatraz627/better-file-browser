@@ -46,8 +46,8 @@ try {
   await h.store.set('bfb-ask-model-v1', 'gpt:gpt-6.1-sol');
   await page.close();
   page = await openAsk();
-  const notice = await page.$eval('#fe-ask-cloud', c => ({ hidden: c.hidden, text: c.textContent.trim() }));
-  check(!notice.hidden && /to OpenAI$/.test(notice.text), `with GPT picked, the remote notice names OpenAI: ${JSON.stringify(notice)}`);
+  const notice = await page.$eval('#fe-ask-cloud', c => ({ hidden: c.hidden, text: c.textContent.trim(), title: c.title }));
+  check(!notice.hidden && notice.text === 'OpenAI' && /^Sends the text to OpenAI$/.test(notice.title), `with GPT picked, the remote notice names OpenAI: ${JSON.stringify(notice)}`);
 
   const answer = await askAndWait(page, 'What is this file?');
   const call = codexCalls().at(-1);

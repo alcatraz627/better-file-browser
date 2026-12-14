@@ -1,7 +1,7 @@
 // Moving text between Ask chats, and reading a model's thinking out of its
 // answer. A quote is markdown that says where it came from; it travels to
 // another page's chat through one stored hand-off that the page picks up when
-// it opens. These are the pure parts; tool-lenses.ts draws them.
+// it opens. These are the pure parts; ask-panel.ts draws them.
 import { jsonPref } from './storage';
 import type { AskChat } from './ask-history';
 
