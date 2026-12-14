@@ -117,6 +117,10 @@ lone = {**yes, 'prefix': '', 'suffix': '', 'offset': None, 'line': 0, 'headings'
 r = C.resolve(lone, row)
 check(r['state'] == 'ambiguous' and len(r['places']) == 3, f'with nothing to go on, each place is offered: {r}')
 
+# (i) found only with the spacing ignored, in two places: still in two places, not "moved" to the first
+r = C.resolve({'exact': 'hello   world', 'offset': None, 'line': 0, 'prefix': '', 'suffix': '', 'headings': []}, 'hello world\n\nand hello world\n')
+check(r['state'] == 'ambiguous' and r['places'] == [0, 17], f'(i) words that match twice once spacing is ignored are not settled by guess: {r}')
+
 # Two far-apart edits in one save: the anchor between them is carried exactly.
 risk = anchor_for(DOC, 'The lens rail could slip.')
 two = DOC.replace('# Release plan', '# Release plan (draft)').replace('Nothing else.', 'Nothing else at all.')

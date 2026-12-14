@@ -107,6 +107,24 @@ try {
   }
   check(away === 'New chat' && !!slow?.turns[0].a && !slow.turns[0].stopped && !slow.turns[0].pending, `an answer left behind finishes in its own chat: ${JSON.stringify(slow?.turns[0])}`);
 
+  // Two questions sent before the file has even been read, then New chat: both stay in the chat they were asked in.
+  await page.evaluate(() => {
+    const q = document.getElementById('fe-ask-q');
+    for (const t of ['Race one', 'Race two']) { q.value = t; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+    document.getElementById('fe-ask-new').click();
+  });
+  let race = [];
+  for (let i = 0; i < 30; i++) {
+    const all = await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v) ?? {});
+    race = Object.values(all).flat().filter(c => c.turns.some(t => /^Race/.test(t.q)));
+    if (race[0]?.turns.length === 2 && race[0].turns.every(t => !t.pending)) break;
+    await sleep(300);
+  }
+  check(race.length === 1 && !!race[0].id && race[0].turns.map(t => t.q).join() === 'Race one,Race two' && !!race[0].turns[0].stopped && !!race[0].turns[1].a, `two questions sent at once stay in their own chat, the first stopped: ${JSON.stringify(race.map(c => ({ id: !!c.id, turns: c.turns.map(t => [t.q, !!t.stopped, !!t.pending, t.a.slice(0, 20)]) })))}`);
+  check(await title() === 'New chat', 'and the new chat is empty');
+  await h.store.edit('bfb-ask-history-v1', all => { for (const k of Object.keys(all)) all[k] = all[k].filter(c => !c.turns.some(t => /^Race/.test(t.q))); });
+  await sleep(200);
+
   // The window: the chat, every other chat, and the file.
   await page.click('#fe-ask-hist-btn');
   await sleep(200);

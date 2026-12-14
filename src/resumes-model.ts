@@ -26,19 +26,33 @@ export interface Resume {
 }
 
 type Parts = Omit<Resume, 'from' | 'to' | 'day'>;
-const CHECKPOINT = /(?:~|\/)[^\s"'`]*?\/_?[^\s"'`/]*\.claude\.md/;
+const END = /\.claude\.md(?=$|[\s"'`])/g;
+// Where the path begins when nothing else says: a word of its own that starts at the root or home.
+const WORD = /(?:^|[\s"'`=(])((?:~|\/)[^\s"'`]*\/[^\s"'`/]*)$/;
+
+/** The checkpoint path in a line, and where it ends. It may hold spaces when "/catchup at", a quote or the line's start says where it begins. */
+function checkpointIn(s: string): { path: string; end: number } | null {
+  const last = [...s.matchAll(END)].pop();
+  if (!last) return null;
+  const head = s.slice(0, last.index), end = last.index! + last[0].length;
+  const said = head.lastIndexOf('/catchup at '), quoted = Math.max(...['"', "'", '`'].map(c => Math.max(head.lastIndexOf(c + '/'), head.lastIndexOf(c + '~/'))));
+  const from = said >= 0 ? said + 12 : quoted >= 0 ? quoted + 1 : 0;
+  const rest = head.slice(from);
+  const path = /^(~|\/)/.test(rest) && rest.includes('/', 1) ? rest : WORD.exec(head)?.[1];
+  return path ? { path: path + last[0], end } : null;
+}
 
 /** The session a pasted string names, or null when it holds no checkpoint. */
 export function parseResume(raw: string, home = ''): Parts | null {
   const s = raw.replace(/\s+/g, ' ').trim();
-  const found = [...s.matchAll(new RegExp(CHECKPOINT, 'g'))].pop();
+  const found = checkpointIn(s);
   if (!found) return null;
-  const path = home && found[0].startsWith('~/') ? home + found[0].slice(1) : found[0];
+  const path = home && found.path.startsWith('~/') ? home + found.path.slice(1) : found.path;
   const file = path.split('/').pop()!;
   const stamp = /^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$/.exec(file);
   const flag = /(?:^|\s)(?:-n|--name)[ =]["']?([\w.-]+)/.exec(s);
   const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(s.replace(/^[-*+] (\[[ xX]\] )?/, ''));
-  const after = s.slice(found.index! + found[0].length).replace(/^["'`\s]+/, '').replace(/[`\s]+$/, '');
+  const after = s.slice(found.end).replace(/^["'`\s]+/, '').replace(/[`\s]+$/, '');
   return {
     path, project: projectOf(path), name: flag?.[1] ?? stamp?.[4] ?? file.replace(/^_|\.claude\.md$/g, ''), named: !!flag,
     run: run?.[1] ?? 'clo', note: after.replace(/^#\s*/, ''), saved: stamp ? `${stamp[1]}-${stamp[2]}-${stamp[3]}` : '',

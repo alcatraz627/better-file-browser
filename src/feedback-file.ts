@@ -98,7 +98,7 @@ export function openFeedback(anchor?: HTMLElement | null): void {
   });
   ta.addEventListener('input', () => { draft.set(ta.value); paint(); });
 
-  let busy = false;
+  let busy = false, mine: Layer | null = null;
   const send = async () => {
     const typed = ta.value;
     if (busy || !typed.trim()) return;
@@ -106,8 +106,11 @@ export function openFeedback(anchor?: HTMLElement | null): void {
     try {
       await editorSettled();
       await file(typed);
-      draft.set('');
-      layer?.close('pick');
+      // Words added while it was being filed are not filed yet, so they stay.
+      const rest = ta.value === typed ? '' : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
+      if (rest) ta.value = rest;
+      draft.set(rest);
+      if (!rest) mine?.close('pick');
       const path = `${folder()}/${fileName()}`;
       a.toast(`Filed under ${dayName(new Date())}`, 5000, a.rawPath === path ? undefined : { label: 'Open', run: () => a.strip.go(path) });
     } catch (err) { say.textContent = errorText(err, 'Filing it'); }
@@ -128,7 +131,7 @@ export function openFeedback(anchor?: HTMLElement | null): void {
     else if (act === 'pic') pick.click();
     else if (act === 'here') { const gap = ta.value && !/\s$/.test(ta.value.slice(0, ta.selectionStart)) ? ' ' : ''; insertAtCursor(ta, `${gap}${location.href.split('#')[0]} `); }
   });
-  layer = openLayer(box, { kind: 'popover', anchor: at, align: 'end', offset: 8, role: 'dialog', label: 'File feedback', group: 'feedback', focus: ta });
+  mine = layer = openLayer(box, { kind: 'popover', anchor: at, align: 'end', offset: 8, role: 'dialog', label: 'File feedback', group: 'feedback', focus: ta });
   paint();
   ta.setSelectionRange(ta.value.length, ta.value.length);
 }

@@ -187,6 +187,13 @@ def _fuzzy(text, exact, anchor):
     return a, m
 
 
+def _spaced(text, exact):
+    """Where `exact` stands when runs of spaces and line breaks count as one, as (offset, length)."""
+    flat, idx = _collapse(text)
+    q = _collapse(exact)[0].strip()
+    return [(idx[at], idx[at + len(q)] - idx[at]) for at in occurrences(flat, q)] if q else []
+
+
 def locate(text, anchor):
     """Search `text` for an anchor's words. Returns (state, offset, length)
     with state anchored, ambiguous, moved or detached."""
@@ -298,7 +305,9 @@ def resolve(anchor, text, base=None, segs=None):
             return out('moved', *found)
     state, at, n = locate(text, anchor)
     if state == 'ambiguous':
-        return out(state, at, n, places=hits[:PLACES_MAX]) if hits else out('moved', at, n)
+        # Found only with the spacing ignored, each copy may be a different length; those like the one shown can be stepped through.
+        places = hits or [s for s, size in _spaced(text, exact) if size == n]
+        return out(state, at, n, **({'places': places[:PLACES_MAX]} if len(places) > 1 else {}))
     if at is None:
         near = region[0] if region else _by_context(text, anchor)
         if near is not None:

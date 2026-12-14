@@ -108,6 +108,26 @@ try {
   check(new RegExp(`${today}\\n- The sidebar jumps\\n- one\\n  - nested\\n- two !\\[shot\\]\\(attachments/feedback-\\w+\\.png\\)\\n\\n### Jan 02`).test(read(FB)), 'a list is filed as it was typed, with the picture, under the same heading', read(FB).slice(0, 320));
   check(readdirSync(join(h.notesDir, 'attachments')).some(f => /^feedback-/.test(f)), 'the picture is in the notes folder');
 
+  // Words typed while the last ones are still being filed stay in the box.
+  await sleep(300);
+  if (await page.$('.fe-bug')) { await page.keyboard.press('Escape'); await sleep(150); }
+  const kept = read(FB);
+  await page.click('#fe-bug-btn');
+  await page.waitForSelector('.fe-bug textarea');
+  await page.evaluate(() => {
+    const t = document.querySelector('.fe-bug textarea');
+    t.value = 'first part'; t.dispatchEvent(new Event('input'));
+    document.querySelector('.fe-bug [data-a="file"]').click();
+    t.value += ' and a late thought'; t.dispatchEvent(new Event('input'));
+  });
+  await until(() => read(FB).includes('- first part'));
+  await sleep(300);
+  check(read(FB).includes('- first part\n') && await page.$eval('.fe-bug textarea', t => t.value).catch(() => null) === 'and a late thought', 'words typed while filing stay in the box', await page.$eval('.fe-bug textarea', t => t.value).catch(() => 'closed'));
+  await page.$eval('.fe-bug textarea', t => { t.value = ''; t.dispatchEvent(new Event('input')); }).catch(() => null);
+  await page.keyboard.press('Escape');
+  await sleep(150);
+  writeFileSync(FB, kept);
+
   // The doc itself.
   await page.goto(`file://${FB}`, { waitUntil: 'load' });
   await page.waitForSelector('[data-docview="feedback"] .fe-fb');

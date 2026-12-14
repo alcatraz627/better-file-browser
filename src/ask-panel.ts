@@ -341,14 +341,30 @@ export function initAsk(app: App): void {
     addTurn(key, chatId, waits);
     markFresh(key, false);
     chatChanged();
+    // Stop and New chat count from now, not from when the file has been read: until then they only settle what happens next.
+    const early: { how: 'stopped' | 'left' | '' } = { how: '' };
+    const mine = { cancel: () => {
+      early.how = 'stopped'; free();
+      const t: AskTurn = { ...base, a: '', ms: Date.now() - started, stopped: true };
+      turnData.set(turn, t); turns = turns.map(x => x === waits ? t : x); addTurn(subjectNow, chatNow, t);
+      turn.querySelector('.fe-ask-a')!.textContent = NOTHING_SAID;
+      chatChanged();
+    }, leave: () => { early.how = 'left'; free(); } };
+    const free = () => { if (cancel === mine.cancel) { cancel = leave = null; showStop(false); } };
+    cancel = mine.cancel; leave = mine.leave;
+    showStop(true);
     let c: { ctx: string; name: string };
     try { c = await context(); }
     catch {
+      free();
+      if (early.how === 'stopped') return;
       const bad: AskTurn = { ...base, a: '', ms: 0, error: 'unreadable' };
       addTurn(subjectNow, chatNow, bad);
       if (turn.isConnected) { turnData.set(turn, bad); turns = turns.map(t => t === waits ? bad : t); paintError(turn, 'unreadable', ''); }
       return;
     }
+    free();
+    if (early.how === 'stopped') return;
     const asked = intent === 'folder' ? 'What is in this folder? Group the files by purpose in a few short lines.' : question;
     const job: AskJob = { id: started.toString(36) + Math.random().toString(36).slice(2, 8), subject: subjectNow, chatId: chatNow, turn: base };
     const request: LlmQueryOpts = {
@@ -362,21 +378,29 @@ export function initAsk(app: App): void {
       files: files.length ? files : undefined,
     };
     // Another chat was opened while the file was being read: the answer still comes, to its own chat.
-    if (!turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }
-    run(turn, base, cb => llmQuery(request, cb, job));
+    if (early.how === 'left' || !turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }
+    run(turn, base, { subject: subjectNow, id: chatNow }, cb => llmQuery(request, cb, job));
   }
+  const showStop = (on: boolean) => {
+    go.classList.toggle('stop', on);
+    syncUsable();
+    go.setAttribute('aria-label', on ? 'Stop' : 'Ask');
+  };
 
   // One answer as it streams into its turn, whether it was just asked or is a
   // background answer this page picked up again (`resume` replays what it had).
-  function run(turn: HTMLElement, base: Omit<AskTurn, 'a' | 'ms'>, begin: (cb: LlmCallbacks, resume: { replay: (text: string, steps: string[]) => void; gone: () => void }) => Answer): void {
+  function run(turn: HTMLElement, base: Omit<AskTurn, 'a' | 'ms'>, chat: { subject: string; id: string }, begin: (cb: LlmCallbacks, resume: { replay: (text: string, steps: string[]) => void; gone: () => void }) => Answer): void {
     const out = turn.querySelector<HTMLElement>('.fe-ask-a')!;
     const meta = turn.querySelector<HTMLElement>('.fe-ask-meta')!;
     const started = base.at;
     const save = (t: AskTurn) => {
       turnData.set(turn, t);
-      const at = turns.findIndex(x => x.at === t.at && x.q === t.q);
-      if (at < 0) turns.push(t); else turns[at] = t;
-      addTurn(key, chatId, t);
+      // The chat on screen may be another one by now; the answer goes to the one it was asked in.
+      if (chat.subject === key && chat.id === chatId) {
+        const at = turns.findIndex(x => x.at === t.at && x.q === t.q);
+        if (at < 0) turns.push(t); else turns[at] = t;
+      }
+      addTurn(chat.subject, chat.id, t);
       chatChanged();
     };
     const steps: string[] = [];
@@ -385,8 +409,8 @@ export function initAsk(app: App): void {
     let frame = 0;
     // Some models send nothing until they finish, so the wait shows it is alive.
     const waiting = window.setInterval(() => { if (!full) meta.textContent = `Thinking… ${Math.round((Date.now() - started) / 1000)}s`; }, 1000);
-    go.classList.add('stop'); go.title = 'Stop'; go.setAttribute('aria-label', 'Stop');
-    const done = () => { clearInterval(waiting); if (!full) meta.textContent = ''; cancel = leave = null; cancelAnimationFrame(frame); go.classList.remove('stop'); syncUsable(); go.setAttribute('aria-label', 'Ask'); };
+    const own: { cancel: () => void; leave: () => void } = { cancel: () => {}, leave: () => {} };
+    const done = () => { clearInterval(waiting); if (!full) meta.textContent = ''; cancelAnimationFrame(frame); if (cancel === own.cancel) { cancel = leave = null; showStop(false); } };
     // Stopping ends the answer: the button returns to Ask and what arrived is
     // kept, marked as stopped. Opening another chat only leaves it, and the
     // background worker finishes it.
@@ -440,8 +464,9 @@ export function initAsk(app: App): void {
       });
     // A question refused at once is already over.
     if (over) return;
-    cancel = () => { answer.stop(); stopped(); };
-    leave = () => { if (over) return; over = true; done(); answer.leave(); watchAway(); };
+    own.cancel = cancel = () => { answer.stop(); stopped(); };
+    own.leave = leave = () => { if (over) return; over = true; done(); answer.leave(); watchAway(); };
+    showStop(true);
   }
 
   // Answers that finished after their page had gone are filed into their chats.
@@ -491,7 +516,7 @@ export function initAsk(app: App): void {
     const there = [...thread.querySelectorAll<HTMLElement>('.fe-ask-turn')].find(t => turnData.get(t)?.at === base.at);
     const turn = there ?? turnEl(base.q, base.files ?? [], base.via);
     asks.set(turn, { intent: base.intent ?? 'qa', question: base.intent && base.intent !== 'qa' ? undefined : base.q });
-    run(turn, base, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+    run(turn, base, { subject: key, id: chatId }, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
   }
 
   // Copy and Quote act on a selection in the chat first, then on the part

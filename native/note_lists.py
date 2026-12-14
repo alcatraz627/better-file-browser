@@ -17,7 +17,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
 MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-CHECKPOINT = re.compile(r'(?:~|/)[^\s"\'`]*?/_?[^\s"\'`/]*\.claude\.md')
+END = re.compile(r'\.claude\.md(?=$|[\s"\'`])')
+# Where the path begins when nothing else says: a word of its own that starts at the root or home.
+WORD = re.compile(r'(?:^|[\s"\'`=(])((?:~|/)[^\s"\'`]*/[^\s"\'`/]*)$')
 FENCE = re.compile(r'^\s*(```|~~~)')
 HEAD = re.compile(r'^#{1,6}\s+(.*)$')
 
@@ -45,19 +47,37 @@ def project_of(file):
     return m[1] + '/.claude' if re.match(r'^/(Users|home)/[^/]+$', m[1]) or m[1] == '~' else m[1]
 
 
+def checkpoint_in(s):
+    """The checkpoint path in a line and where it ends, or None. It may hold
+    spaces when "/catchup at", a quote or the line's start says where it begins."""
+    ends = list(END.finditer(s))
+    if not ends:
+        return None
+    last = ends[-1]
+    head = s[:last.start()]
+    said = head.rfind('/catchup at ')
+    quoted = max(max(head.rfind(c + '/'), head.rfind(c + '~/')) for c in '"\'`')
+    rest = head[said + 12 if said >= 0 else quoted + 1 if quoted >= 0 else 0:]
+    if rest[:1] in ('~', '/') and '/' in rest[1:]:
+        return rest + last[0], last.end()
+    word = WORD.search(head)
+    return (word[1] + last[0], last.end()) if word else None
+
+
 def parse_resume(raw, home=''):
     """A pasted line into its parts, or None when it holds no checkpoint."""
     s = re.sub(r'\s+', ' ', raw).strip()
-    found = list(CHECKPOINT.finditer(s))
+    found = checkpoint_in(s)
     if not found:
         return None
-    last = found[-1]
-    path = home + last[0][1:] if home and last[0].startswith('~/') else last[0]
+    path, end = found
+    if home and path.startswith('~/'):
+        path = home + path[1:]
     file = path.split('/')[-1]
     stamp = re.match(r'^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$', file)
     flag = re.search(r'(?:^|\s)(?:-n|--name)[ =]["\']?([\w.-]+)', s)
     run = re.match(r'^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["\']/catchup)', re.sub(r'^[-*+] (\[[ xX]\] )?', '', s))
-    after = re.sub(r'[`\s]+$', '', re.sub(r'^["\'`\s]+', '', s[last.end():]))
+    after = re.sub(r'[`\s]+$', '', re.sub(r'^["\'`\s]+', '', s[end:]))
     return {
         'path': path, 'project': project_of(path),
         'name': flag[1] if flag else stamp[4] if stamp else re.sub(r'^_|\.claude\.md$', '', file),

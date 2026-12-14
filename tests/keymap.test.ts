@@ -101,6 +101,8 @@ describe('the owner\'s own keys', () => {
     expect(refuse('sidebar', 'Esc')).not.toBe('');
     expect(refuse('ed-save', 'q')).not.toBe('');
     expect(refuse('ed-save', '⌃S')).toBe('');
+    expect(refuse('ed-bold', '⌘Z')).toMatch(/cannot move/);   // Undo keeps its key, so nothing else may take it
+    expect(refuse('ed-bold', '⌘K')).toBe('');
   });
   it('writes a number row as nine keys, and renames keys shown in tooltips', () => {
     expect(asWritten('tab-jump', 0, 'z')).toBe('z 1…9');

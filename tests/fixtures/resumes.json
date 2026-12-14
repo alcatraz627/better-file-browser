@@ -13,6 +13,11 @@
       "out": { "path": "/Users/me/.claude/_20261123-cmap.claude.md", "project": "/Users/me/.claude", "name": "cmap", "named": true, "run": "claude", "note": "", "saved": "2026-11-23" } },
     { "in": "/Users/me/Code/x/_checkpoint.claude.md",
       "out": { "path": "/Users/me/Code/x/_checkpoint.claude.md", "project": "/Users/me/Code/x", "name": "checkpoint", "named": false, "run": "clo", "note": "", "saved": "" } },
+    { "in": "clo -n demo \"/catchup at /tmp/My Project/sub/_20261214-demo.claude.md\" # two words",
+      "out": { "path": "/tmp/My Project/sub/_20261214-demo.claude.md", "project": "/tmp/My Project/sub", "name": "demo", "named": true, "run": "clo", "note": "two words", "saved": "2026-12-14" } },
+    { "in": "~/My Project/_20261214-demo.claude.md",
+      "out": { "path": "/Users/me/My Project/_20261214-demo.claude.md", "project": "/Users/me/My Project", "name": "demo", "named": false, "run": "clo", "note": "", "saved": "2026-12-14" } },
+    { "in": "see /tmp/My Project/sub/_20261214-demo.claude.md", "out": null },
     { "in": "- local-models", "out": null }
   ],
   "add": [

@@ -99,6 +99,8 @@ export function refuse(id: string, key: string): string {
   if (key.split(' ').some(p => base(p) === 'Esc' || base(p) === '⇥')) return 'Esc and Tab stay as they are';
   if (typesText(d) && (key.includes(' ') || !isChord(key))) return 'Needs ⌘, ⌥, ⌃ or an F key, since you type here';
   if (!d.own && key.includes(' ')) return 'One key only here';
+  const held = clashes(id, key).find(c => !c.both && byId.get(c.id)!.fixed);
+  if (held) return `${held.title}: that key cannot move`;
   return '';
 }
 
