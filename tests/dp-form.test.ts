@@ -4,7 +4,7 @@ import { parseDpConfig, originFacts } from '../src/dp-page';
 import type { DpConfig } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
 import { mediaOf, marksOf } from '../src/docview-media';
-import { shotsOf, nearest } from '../src/docview-stage';
+import { shotsOf, nearest, flips } from '../src/docview-stage';
 
 describe('what a picture shows, read from its file name', () => {
   const screens = (names: string[]) => shotsOf(names).map(s => s.screen);
@@ -22,6 +22,15 @@ describe('what a picture shows, read from its file name', () => {
     const s = shotsOf(['a-light-1440.png', 'a-dark-1024.png', 'b-light-1440.png', 'b-light-1024.png', 'b-dark-1440.png']);
     expect(nearest(s, { screen: 'B', theme: 'dark', size: '1024' })).toBe(4);
     expect(nearest(s, { screen: 'B', theme: 'light', size: '1024' })).toBe(3);
+  });
+  it('answers flip one picture only when each brings several of the same screens', () => {
+    const c = (...names: string[]) => ({ code: 'a', label: 'A', rec: false, media: names.map(name => ({ src: name, name, kind: 'img' as const })) });
+    const full = c('x/01-folder-dark.png', 'x/02-doc-dark.png', 'x/03-home-dark.png');
+    expect(flips([full, c('y/01-folder-dark.png', 'y/02-doc-dark.png', 'y/04-code-dark.png')])).toBe(true);
+    expect(flips([full, c('y/01-folder-dark.png')])).toBe(false);
+    expect(flips([full, c('y/05-a.png', 'y/06-b.png', 'y/07-c.png')])).toBe(false);
+    expect(flips([full, c()])).toBe(false);
+    expect(flips([c('a.png', 'b.png', 'a.png'), c('b.png', 'a.png', 'b.png')])).toBe(false);
   });
 });
 

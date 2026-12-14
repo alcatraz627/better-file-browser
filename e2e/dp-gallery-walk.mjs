@@ -435,6 +435,35 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-stage .on img', { timeout: 8000 });
   await wait(500);
   check(!(await look()).one, 'the list is remembered');
+
+  // Answers shown on the same screens share one large picture: picking an answer flips it, screen and theme held.
+  const flip = join(h.fixture, 'dp-flip');
+  for (const look of ['one', 'two', 'plain']) {
+    mkdirSync(join(flip, look), { recursive: true });
+    for (const n of look === 'plain' ? ['01-folder', '02-doc'] : ['01-folder', '02-doc', '03-home']) { cpSync(join(src, 'listing.png'), join(flip, look, `${n}-dark-1440.png`)); cpSync(join(src, 'listing-light.png'), join(flip, look, `${n}-light-1440.png`)); }
+  }
+  const all = l => ['01-folder', '02-doc', ...(l === 'plain' ? [] : ['03-home'])].flatMap(n => [`${l}/${n}-dark-1440.png`, `${l}/${n}-light-1440.png`]);
+  writeFileSync(join(flip, 'config.json'), JSON.stringify({ title: 'Flip', storageKey: 'flip', decisions: [
+    { id: 'D1', question: 'Which look?', options: [{ code: 'a', label: 'Look one', rec: true, images: all('one') }, { code: 'b', label: 'Look two', images: all('two') }, { code: 'c', label: 'Plain', images: all('plain') }, { code: 'd', label: 'None, in words' }] },
+  ] }));
+  await page.goto('file://' + flip + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-stage .on img', { timeout: 8000 });
+  await wait(500);
+  const t = dark ? 'dark' : 'light', said = () => page.$eval('.fe-dv-stage-choice', c => c.textContent);
+  check((await look()).shown === `one/01-folder-${t}-1440.png` && await said() === 'Look one' && !(await page.$('.fe-dp-opt.tile')), 'options with the same screens share one large picture, opening on the recommended one');
+  await page.keyboard.press('j'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await wait(150);
+  await page.keyboard.press('2'); await wait(200);
+  check((await look()).shown === `two/03-home-${t}-1440.png` && await said() === 'Look two', `picking another flips the picture and keeps the screen: ${(await look()).shown}`);
+  await shot(page, 'dp-flip');
+  await page.keyboard.press('3'); await wait(200);
+  check((await look()).shown === `plain/01-folder-${t}-1440.png` && (await page.$$eval('.fe-dv-stage-pick', p => p.filter(x => x.checkVisibility()).length)) === 2, 'one without that screen shows its first, and only its own screens');
+  await page.keyboard.press('4'); await wait(200);
+  check(await said() === 'Plain', 'an option with no pictures leaves the last one up, still named');
+  await page.keyboard.press('1'); await wait(200);
+  check((await look()).shown === `one/03-home-${t}-1440.png`, 'and going back finds the screen you were on');
+  await page.click('.fe-dv-stage .on img');
+  await page.waitForSelector('.fe-dv-view .fe-dv-rail-pick', { timeout: 5000 });
+  check(await page.$$eval('.fe-dv-view .fe-dv-rail-grp', g => g.length) === 3 && await page.$$eval('.fe-dv-view .fe-dv-thumb', g => g.length) === 16, 'opened large, every option\'s pictures are in the rail under its name');
 } finally {
   console.log(results.join('\n'));
   await h.close();

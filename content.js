@@ -6378,13 +6378,13 @@ ${body}
     </div>
     <div class="fe-ql-imgstage"><div class="fe-ql-imgsizer"><img class="fe-ql-img" src="${esc(o.href)}" alt="${esc(o.name)}" draggable="false"></div></div>
     <div class="fe-ql-dim"></div>`;
-    const stage = wrap.querySelector(".fe-ql-imgstage");
+    const stage2 = wrap.querySelector(".fe-ql-imgstage");
     const sizer = wrap.querySelector(".fe-ql-imgsizer");
     const img = wrap.querySelector("img.fe-ql-img");
     const dim = wrap.querySelector(".fe-ql-dim");
     let v = { ...o.start?.view ?? START_VIEW };
     const natural = () => ({ w: img.naturalWidth, h: img.naturalHeight });
-    const zoomNow = () => v.fit ? fitZoom(natural().w, natural().h, v.rot, stage.clientWidth, stage.clientHeight) : v.zoom;
+    const zoomNow = () => v.fit ? fitZoom(natural().w, natural().h, v.rot, stage2.clientWidth, stage2.clientHeight) : v.zoom;
     const draw2 = () => {
       const n = natural();
       if (!n.w) return;
@@ -6399,31 +6399,31 @@ ${body}
       wrap.dataset.zoom = String(Math.round(z * 100));
       wrap.dataset.rot = String(v.rot);
       wrap.dataset.flip = v.flip ? "1" : "0";
-      stage.classList.toggle("can-pan", stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight);
+      stage2.classList.toggle("can-pan", stage2.scrollWidth > stage2.clientWidth || stage2.scrollHeight > stage2.clientHeight);
     };
     const first = () => {
       draw2();
       if (o.start) {
-        stage.scrollLeft = o.start.left;
-        stage.scrollTop = o.start.top;
+        stage2.scrollLeft = o.start.left;
+        stage2.scrollTop = o.start.top;
       }
     };
     if (img.complete) first();
     else img.addEventListener("load", first, { once: true });
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
       if (v.fit) draw2();
-    }).observe(stage);
+    }).observe(stage2);
     const zoomAround = (next, x2, y) => {
       const a = sizer.getBoundingClientRect();
       const fx = a.width ? (x2 - a.left) / a.width : 0.5, fy = a.height ? (y - a.top) / a.height : 0.5;
       v = next;
       draw2();
       const b = sizer.getBoundingClientRect();
-      stage.scrollLeft += b.left + fx * b.width - x2;
-      stage.scrollTop += b.top + fy * b.height - y;
+      stage2.scrollLeft += b.left + fx * b.width - x2;
+      stage2.scrollTop += b.top + fy * b.height - y;
     };
     const middle = () => {
-      const r = stage.getBoundingClientRect();
+      const r = stage2.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
     const copy = async () => {
@@ -6483,33 +6483,33 @@ ${body}
       if (b?.dataset.img === "open-more") o.openMore?.(b);
       else if (b) act2(b.dataset.img);
     });
-    stage.addEventListener("wheel", (e) => {
+    stage2.addEventListener("wheel", (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
       zoomAround({ ...v, zoom: clampZoom(zoomNow() * pinchFactor(e.deltaY, e.deltaMode === 1)), fit: false }, e.clientX, e.clientY);
     }, { passive: false });
-    stage.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || !stage.classList.contains("can-pan")) return;
+    stage2.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !stage2.classList.contains("can-pan")) return;
       let x2 = e.clientX, y = e.clientY;
-      stage.setPointerCapture(e.pointerId);
-      stage.classList.add("panning");
+      stage2.setPointerCapture(e.pointerId);
+      stage2.classList.add("panning");
       const move = (m) => {
-        stage.scrollLeft -= m.clientX - x2;
-        stage.scrollTop -= m.clientY - y;
+        stage2.scrollLeft -= m.clientX - x2;
+        stage2.scrollTop -= m.clientY - y;
         x2 = m.clientX;
         y = m.clientY;
       };
       const end = () => {
-        stage.classList.remove("panning");
-        stage.removeEventListener("pointermove", move);
-        stage.removeEventListener("pointerup", end);
-        stage.removeEventListener("pointercancel", end);
+        stage2.classList.remove("panning");
+        stage2.removeEventListener("pointermove", move);
+        stage2.removeEventListener("pointerup", end);
+        stage2.removeEventListener("pointercancel", end);
       };
-      stage.addEventListener("pointermove", move);
-      stage.addEventListener("pointerup", end);
-      stage.addEventListener("pointercancel", end);
+      stage2.addEventListener("pointermove", move);
+      stage2.addEventListener("pointerup", end);
+      stage2.addEventListener("pointercancel", end);
     });
-    stage.addEventListener("dblclick", (e) => {
+    stage2.addEventListener("dblclick", (e) => {
       if (!v.fit) {
         v = { ...v, fit: true };
         draw2();
@@ -6517,7 +6517,7 @@ ${body}
       }
       zoomAround({ ...v, fit: false, zoom: zoomNow() < 1 ? 1 : 2 }, e.clientX, e.clientY);
     });
-    return { state: () => ({ view: { ...v }, left: stage.scrollLeft, top: stage.scrollTop }) };
+    return { state: () => ({ view: { ...v }, left: stage2.scrollLeft, top: stage2.scrollTop }) };
   }
 
   // node_modules/yaml/browser/dist/nodes/identity.js
@@ -15097,7 +15097,7 @@ ${t}`)) say("Note title saved");
       </div>
       <pre class="dl-raw" hidden></pre>`;
       const $ = (s) => root2.querySelector(s);
-      const stage = $(".dl-stage"), world = $(".dl-world"), panel = $(".dl-panel"), hint = $(".dl-hint");
+      const stage2 = $(".dl-stage"), world = $(".dl-world"), panel = $(".dl-panel"), hint = $(".dl-hint");
       root2.addEventListener("pointerenter", () => {
         active = me;
       });
@@ -15203,7 +15203,7 @@ ${t}`)) say("Note title saved");
           }
           opts.cache?.set(ck, svg2);
         }
-        stage.querySelector(".dl-msg")?.remove();
+        stage2.querySelector(".dl-msg")?.remove();
         world.innerHTML = svg2;
         const s = world.querySelector("svg"), vb = s.viewBox.baseVal;
         s.removeAttribute("style");
@@ -15348,7 +15348,7 @@ ${t}`)) say("Note title saved");
         buildMini();
       }
       const cam = { x: 0, y: 0, k: 1 }, READ_FLOOR = 0.85;
-      const size = () => ({ w: stage.clientWidth, h: stage.clientHeight });
+      const size = () => ({ w: stage2.clientWidth, h: stage2.clientHeight });
       function apply2(anim = false) {
         world.classList.toggle("dl-anim", anim && !reduced2());
         world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
@@ -15398,10 +15398,10 @@ ${t}`)) say("Note title saved");
         cam.k = k;
         apply2(false);
       }
-      stage.addEventListener("wheel", (e) => {
+      stage2.addEventListener("wheel", (e) => {
         if (compact && !(e.ctrlKey || e.metaKey)) return;
         e.preventDefault();
-        const r = stage.getBoundingClientRect();
+        const r = stage2.getBoundingClientRect();
         if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.01));
         else {
           cam.x -= e.deltaX;
@@ -15410,7 +15410,7 @@ ${t}`)) say("Note title saved");
         }
       }, { passive: false });
       let drag = null;
-      stage.addEventListener("pointerdown", (e) => {
+      stage2.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 || e.target.closest(".dl-float")) return;
         const node = e.target.closest("g.node")?.dataset.node;
         drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, node, d0: node ? { ...delta(node) } : null };
@@ -15428,7 +15428,7 @@ ${t}`)) say("Note title saved");
         if (!drag.moved && Math.hypot(dx, dy) < 4) return;
         if (!drag.moved) {
           drag.moved = true;
-          stage.classList.add(drag.node ? "dl-dragging" : "dl-panning");
+          stage2.classList.add(drag.node ? "dl-dragging" : "dl-panning");
         }
         if (!drag.node) {
           cam.x = drag.cx + dx;
@@ -15470,7 +15470,7 @@ ${t}`)) say("Note title saved");
         if (!drag) return;
         const d = drag;
         drag = null;
-        stage.classList.remove("dl-panning", "dl-dragging");
+        stage2.classList.remove("dl-panning", "dl-dragging");
         if (d.moved && d.node) {
           guide([]);
           store4.set(posKey(), offsets);
@@ -15482,17 +15482,17 @@ ${t}`)) say("Note title saved");
         if (d.node) modes[view.mode].click(d.node, e);
         else modes[view.mode].background();
       });
-      stage.addEventListener("dblclick", (e) => {
+      stage2.addEventListener("dblclick", (e) => {
         if (!e.target.closest("g.node, .dl-float")) fitDefault(true);
       });
-      stage.addEventListener("pointerover", (e) => {
+      stage2.addEventListener("pointerover", (e) => {
         if (drag) return;
         const id = e.target.closest?.("g.node")?.dataset.node;
         if (id) return modes[view.mode].hover?.(id);
         const eid = e.target.closest?.("[data-e]")?.dataset.e;
         if (eid) hoverEdge(eid);
       });
-      stage.addEventListener("pointerout", (e) => {
+      stage2.addEventListener("pointerout", (e) => {
         if (drag) return;
         const g = e.target.closest?.("g.node");
         if (g && !g.contains(e.relatedTarget)) return modes[view.mode].hover?.(null);
@@ -15883,7 +15883,7 @@ ${t}`)) say("Note title saved");
         c.classList.remove("dl-dim", "dl-hide", "dl-ehovering");
         const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
         const vb = src.viewBox.baseVal;
-        Object.entries({ x: vb.x, y: vb.y, width: vb.width, height: vb.height, fill: getComputedStyle(stage).backgroundColor }).forEach(([k, v]) => bg.setAttribute(k, v));
+        Object.entries({ x: vb.x, y: vb.y, width: vb.width, height: vb.height, fill: getComputedStyle(stage2).backgroundColor }).forEach(([k, v]) => bg.setAttribute(k, v));
         c.prepend(bg);
         c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
         return new XMLSerializer().serializeToString(c);
@@ -16108,7 +16108,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         modes[m].enter();
       }
       function paintOpts() {
-        stage.dataset.style = view.style;
+        stage2.dataset.style = view.style;
         root2.querySelectorAll("[data-opt]").forEach((s) => s.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute(b.role === "menuitemradio" ? "aria-checked" : "aria-pressed", String(view[s.dataset.opt] === b.dataset.v))));
       }
       async function setOpt(opt, v) {
@@ -16205,7 +16205,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       themed.observe(host, { attributes: true, attributeFilter: ["data-theme"] });
       new ResizeObserver(() => {
         if (els2.svg) drawMiniView();
-      }).observe(stage);
+      }).observe(stage2);
       function fitDefault(anim) {
         if (!compact) {
           const { w: w2, h: h2 } = size(), k2 = Math.min(1.15, (w2 - 64) / els2.W, (h2 - 120) / els2.H);
@@ -16215,7 +16215,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           cam.y = 56 + (h2 - 120 - els2.H * k2) / 2;
           return apply2(anim);
         }
-        const w = stage.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els2.W));
+        const w = stage2.clientWidth, k = Math.max(READ_FLOOR, Math.min(1, (w - 32) / els2.W));
         const h = Math.min(Math.round(els2.H * k + 32), Math.round(innerHeight * 0.7));
         root2.style.setProperty("--dl-height", `${h + $(".dl-top").offsetHeight + 2}px`);
         cam.k = k;
@@ -16224,8 +16224,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         apply2(anim);
       }
       function fail(e) {
-        stage.querySelector(".dl-msg")?.remove();
-        stage.insertAdjacentHTML("beforeend", `<div class="dl-msg">Could not render this diagram: ${esc2(e?.message ?? e)}</div>`);
+        stage2.querySelector(".dl-msg")?.remove();
+        stage2.insertAdjacentHTML("beforeend", `<div class="dl-msg">Could not render this diagram: ${esc2(e?.message ?? e)}</div>`);
         opts.onError?.(e);
       }
       (async () => {
@@ -16981,17 +16981,34 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return new Set(short.map((s) => JSON.stringify(s))).size === names.length ? short : named(true);
   }
   function nearest(shots, want) {
-    const of = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.screen === want.screen);
+    const mine = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
+    const same2 = mine.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine;
     const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
     return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
   }
   function stageHtml(ms) {
     if (ms.length < 2) return stripHtml(ms);
-    const shots = shotsOf(ms.map((m) => m.name));
+    return stage(ms, shotsOf(ms.map((m) => m.name)), ms.map((m) => mediaHtml(m)).join(""));
+  }
+  function flips(choices) {
+    const sets = choices.filter((c) => c.media.length).map((c) => shotsOf(c.media.map((m) => m.name)));
+    const screens = sets.map((s) => new Set(s.map((x2) => x2.screen)));
+    return sets.length > 1 && sets.every((s, i3) => s.length > 2 && new Set(s.map((x2) => JSON.stringify(x2))).size === s.length && [...screens[i3]].filter((x2) => screens[0].has(x2)).length * 2 >= Math.min(screens[i3].size, screens[0].size));
+  }
+  function choiceStageHtml(choices) {
+    const with_ = choices.filter((c) => c.media.length);
+    return stage(
+      with_.flatMap((c) => c.media),
+      with_.flatMap((c) => shotsOf(c.media.map((m) => m.name)).map((s) => ({ ...s, of: c.code }))),
+      with_.map((c) => `<div class="fe-dv-stage-of" data-media-label="${esc(`${c.code} \xB7 ${c.label}`)}" data-media-choice="${esc(c.code)}" data-media-name="${esc(c.label)}"${c.rec ? " data-media-rec" : ""}>${c.media.map((m) => mediaHtml(m, true)).join("")}</div>`).join("")
+    );
+  }
+  function stage(ms, shots, figures) {
     const screens = [...new Set(shots.map((s) => s.screen))];
     return `<div class="fe-dv-stage" data-media-set data-shots="${esc(JSON.stringify(shots))}">
-    <div class="fe-dv-stage-view">${ms.map((m) => mediaHtml(m)).join("")}</div>
+    <div class="fe-dv-stage-view">${figures}</div>
     <div class="fe-dv-stage-cap">
+      ${shots[0].of ? '<span class="fe-dv-stage-choice"></span>' : ""}
       <b class="fe-dv-stage-name"></b><span class="fe-dv-stage-at"></span>
       <span class="fe-dv-stage-vars" data-var="theme" role="group" aria-label="Light or dark"></span>
       <span class="fe-dv-stage-vars" data-var="size" role="group" aria-label="Width"></span>
@@ -17007,28 +17024,36 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const stages = [...box.querySelectorAll(".fe-dv-stage")];
     const shotsIn = new Map(stages.map((s) => [s, JSON.parse(s.dataset.shots)]));
     const now2 = /* @__PURE__ */ new Map();
+    const asked = /* @__PURE__ */ new Map();
     let theme = dark() ? "dark" : "light";
-    function show(stage, at) {
-      const shots = shotsIn.get(stage), on = shots[at];
-      now2.set(stage, at);
-      const figs = [...stage.querySelectorAll(".fe-dv-stage-view > .fe-dv-media")];
+    function show(stage2, at) {
+      const shots = shotsIn.get(stage2), on = shots[at];
+      now2.set(stage2, at);
+      const figs = [...stage2.querySelectorAll(".fe-dv-stage-view .fe-dv-media")];
       figs.forEach((f, i3) => f.classList.toggle("on", i3 === at));
-      const screens = [...new Set(shots.map((s) => s.screen))];
-      stage.querySelector(".fe-dv-stage-name").textContent = on.screen;
-      stage.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
+      const mine = shots.filter((s) => s.of === on.of), screens = [...new Set(mine.map((s) => s.screen))];
+      const choice = stage2.querySelector(".fe-dv-stage-choice");
+      if (choice) choice.textContent = choice.title = figs[at].closest("[data-media-name]").dataset.mediaName;
+      for (const of of new Set(shots.map((s) => s.of))) if (of !== on.of) {
+        const img = figs[nearest(shots, { ...on, of })]?.querySelector("img");
+        if (img) img.loading = "eager";
+      }
+      stage2.querySelector(".fe-dv-stage-name").textContent = on.screen;
+      stage2.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
       for (const part of ["theme", "size"]) {
-        const host = stage.querySelector(`[data-var="${part}"]`);
+        const host = stage2.querySelector(`[data-var="${part}"]`);
         const other = part === "theme" ? "size" : "theme";
-        const values = [...new Set(shots.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
+        const values = [...new Set(mine.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
         host.hidden = values.length < 2;
         host.innerHTML = values.length < 2 ? "" : values.map((v) => {
-          const there = shots.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
+          const there = mine.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
           return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
         }).join("");
       }
-      stage.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
+      stage2.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
         const is = b.dataset.screen === on.screen;
-        const img = b.querySelector("img"), src = figs[nearest(shots, { screen: b.dataset.screen, theme: theme || on.theme, size: "" })]?.dataset.src;
+        b.hidden = !screens.includes(b.dataset.screen);
+        const img = b.querySelector("img"), src = figs[nearest(shots, { screen: b.dataset.screen, theme: theme || on.theme, size: "", of: on.of })]?.dataset.src;
         if (img && src && img.getAttribute("src") !== src) img.src = src;
         if (is) b.setAttribute("aria-current", "true");
         else b.removeAttribute("aria-current");
@@ -17036,37 +17061,38 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (is && (b.offsetLeft < rail.scrollLeft || b.offsetLeft + b.offsetWidth > rail.scrollLeft + rail.clientWidth)) rail.scrollLeft = b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2;
       });
     }
-    const go2 = (stage, screen) => {
-      const shots = shotsIn.get(stage), on = shots[now2.get(stage)];
-      show(stage, nearest(shots, { screen, theme: theme || on.theme, size: on.size }));
+    const go2 = (stage2, screen) => {
+      const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
+      asked.set(stage2, screen);
+      show(stage2, nearest(shots, { screen, theme: theme || on.theme, size: on.size, of: on.of }));
     };
-    function step2(stage, by) {
-      const shots = shotsIn.get(stage), screens = [...new Set(shots.map((s) => s.screen))];
-      const i3 = screens.indexOf(shots[now2.get(stage)].screen);
-      go2(stage, screens[(i3 + by + screens.length) % screens.length]);
+    function step2(stage2, by) {
+      const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)], screens = [...new Set(shots.filter((s) => s.of === on.of).map((s) => s.screen))];
+      const i3 = screens.indexOf(on.screen);
+      go2(stage2, screens[(i3 + by + screens.length) % screens.length]);
     }
     for (const s of stages) {
       const shots = shotsIn.get(s);
-      show(s, nearest(shots, { screen: shots[0].screen, theme, size: shots[0].size }));
+      show(s, nearest(shots, { ...shots[0], theme }));
     }
     box.addEventListener("click", (e) => {
-      const t = e.target, stage = t.closest(".fe-dv-stage");
-      if (!stage) return;
+      const t = e.target, stage2 = t.closest(".fe-dv-stage");
+      if (!stage2) return;
       const by = t.closest("[data-stage]"), pick2 = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
-      if (by) step2(stage, Number(by.dataset.stage));
-      else if (pick2) go2(stage, pick2.dataset.screen);
+      if (by) step2(stage2, Number(by.dataset.stage));
+      else if (pick2) go2(stage2, pick2.dataset.screen);
       else if (v) {
-        const shots = shotsIn.get(stage), on = shots[now2.get(stage)];
+        const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
         const part = v.parentElement.dataset.var, value = v.dataset.value;
         if (part === "theme") {
           theme = value;
-          show(stage, nearest(shots, { ...on, theme }));
-          for (const other of stages) if (other !== stage) go2(other, shotsIn.get(other)[now2.get(other)].screen);
+          show(stage2, nearest(shots, { ...on, theme }));
+          for (const other of stages) if (other !== stage2) go2(other, shotsIn.get(other)[now2.get(other)].screen);
         } else {
-          const same2 = shots.findIndex((x2) => x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
-          show(stage, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.screen === on.screen && x2.size === value));
+          const same2 = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
+          show(stage2, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
         }
-        stage.querySelector(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
+        stage2.querySelector(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
       }
     });
     return {
@@ -17075,6 +17101,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (!s || !s.querySelector(".fe-dv-stage-rail")) return false;
         step2(s, by);
         return true;
+      },
+      choose(within2, of) {
+        const s = within2.querySelector(".fe-dv-stage"), shots = s && shotsIn.get(s);
+        if (!s || !shots?.some((x2) => x2.of === of)) return;
+        const on = shots[now2.get(s)];
+        if (on.of !== of) show(s, nearest(shots, { screen: asked.get(s) ?? on.screen, theme: theme || on.theme, size: on.size, of }));
       }
     };
   }
@@ -17120,8 +17152,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   <div class="fe-dp-notefoot">
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : "";
-  function optionHtml(d, o, n, base3, none2 = false) {
-    const imgs = mediaList(o.images, base3);
+  function optionHtml(d, o, n, base3, none2 = false, words5 = false) {
+    const imgs = words5 ? [] : mediaList(o.images, base3);
     return `<label class="fe-dp-opt${imgs.length ? " tile" : ""}${none2 ? " none" : ""}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} \xB7 ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}"${o.rec ? " data-media-rec" : ""} title="Answer code ${esc(o.code)}">
       <input type="radio" name="dp-${esc(d.id)}" value="${esc(o.code)}">
       ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, imgs.length - 1))}">${imgs.map((m) => mediaHtml(m, true)).join("")}</span>` : ""}
@@ -17140,14 +17172,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   function decisionHtml(d, cfg, base3, notes2) {
     const pics = mediaList(d.images, base3);
-    const tiles = d.options.filter((o) => o.images?.length).length;
+    const choices = d.options.map((o) => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base3) }));
+    const flip = !pics.length && flips(choices);
+    const tiles = flip ? 0 : d.options.filter((o) => o.images?.length).length;
     const none2 = d.none ? { code: noneCode(d), label: d.noneLabel || "None of these" } : null;
     return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
     <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
-    ${d.context ? clampHtml(md(d.context, base3), pics.length > 1 ? 6 : 3) : ""}
-    ${stageHtml(pics)}
+    ${d.context ? clampHtml(md(d.context, base3), pics.length > 1 || flip ? 6 : 3) : ""}
+    ${flip ? choiceStageHtml(choices) : stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? " gallery" : ""}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ""} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
-      ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base3)).join("")}
+      ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base3, false, flip)).join("")}
       ${none2 ? optionHtml(d, none2, d.options.length + 1, base3, true) : ""}
     </div>
     ${noteHtml(d.id, notes2)}
@@ -17768,6 +17802,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       for (const c of cards2()) {
         const id = c.dataset.id;
         if (c.dataset.kind === "decision") for (const r of c.querySelectorAll('input[type="radio"]')) r.checked = r.value === state.picks[id];
+        if (c.dataset.kind === "decision") stages.choose(c, state.picks[id]);
         const sw2 = c.querySelector(".fe-dp-agree-sw");
         if (sw2) {
           sw2.checked = state.agree[id] !== false;
@@ -17806,8 +17841,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const t = e.target;
       const c = t.closest(".fe-dp-card");
       if (!c) return;
-      if (t.type === "radio") state.picks[c.dataset.id] = t.value;
-      else if (t.classList.contains("fe-dp-agree-sw")) {
+      if (t.type === "radio") {
+        state.picks[c.dataset.id] = t.value;
+        stages.choose(c, t.value);
+      } else if (t.classList.contains("fe-dp-agree-sw")) {
         state.agree[c.dataset.id] = t.checked;
         c.classList.toggle("disagree", !t.checked);
       } else return;
@@ -21782,11 +21819,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-media img{display:block;width:100%;aspect-ratio:16 / 10;object-fit:contain;cursor:zoom-in}
 .fe-dv-stage{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;min-height:0}
 .fe-dv-stage-view{position:relative;min-height:0}
-.fe-dv-stage-view>.fe-dv-media{display:none}
-.fe-dv-stage-view>.fe-dv-media.on{display:block}
-.fe-dv-stage-view>.fe-dv-media img{aspect-ratio:auto;max-height:62vh}
+.fe-dv-stage-of{display:contents}
+.fe-dv-stage-view .fe-dv-media{display:none}
+.fe-dv-stage-view .fe-dv-media.on{display:block}
+.fe-dv-stage-view .fe-dv-media img{aspect-ratio:auto;max-height:62vh}
 .fe-dv-stage [data-media="zoom"]{display:none}
 .fe-dv-stage-cap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);flex:none}
+.fe-dv-stage-choice{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
 .fe-dv-stage-name{font-weight:600;color:var(--tx)}
 .fe-dv-stage-at{flex:1;color:var(--dm);font-size:var(--fs-sm)}
 .fe-dv-stage-vars{display:inline-flex;gap:1px;padding:1px;border:1px solid var(--bd);border-radius:var(--row-r)}
@@ -21796,6 +21835,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-stage-pick{flex:none;width:132px;display:flex;flex-direction:column;gap:var(--sp-1);padding:0;border:0;background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer}
 .fe-dv-stage-pick :is(img,.fe-dv-thumb-mock){width:100%;height:78px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s2);object-fit:cover;object-position:top}
 .fe-dv-stage-pick>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dv-stage-pick[hidden]{display:none}
 .fe-dv-stage-pick:hover{color:var(--tx)}
 .fe-dv-stage-pick[aria-current]{color:var(--tx);font-weight:600}
 .fe-dv-stage-pick[aria-current] :is(img,.fe-dv-thumb-mock){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
@@ -21821,13 +21861,16 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-dp.one :is(.fe-dv-outline-h,.fe-dv-outline-grp){display:none}
 #fe-dp.one .fe-dv-outline ol{display:flex;gap:var(--sp-1);padding:0;min-width:0;overflow-x:auto}
 #fe-dp.one .fe-dv-outline li{flex:0 1 auto;min-width:64px;max-width:260px}
+/* Nine questions or more leave no room to read every title along the top, so only the open one keeps its words. */
+#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) .fe-dv-outline-row:not(.active) .fe-dv-outline-id+.fe-dv-outline-lbl{display:none}
+#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex-shrink:0}
 #fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
 @container fe-main (min-width:900px){
   #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
   #fe-dp.one .fe-dp-card-head{align-items:flex-start;flex-wrap:wrap}
-  #fe-dp.one .fe-dv-stage-view>.fe-dv-media img{max-height:calc(100vh - 350px);min-height:240px}
+  #fe-dp.one .fe-dv-stage-view .fe-dv-media img{max-height:calc(100vh - 350px);min-height:240px}
   #fe-dp.one .fe-dp-opt-tx{flex-direction:column}
 }
 .fe-dv-strip>.fe-dv-media img{aspect-ratio:auto;max-height:calc(var(--sp-9) * 8)}
@@ -34007,11 +34050,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   function initGallery(app2, listing) {
     const { fe } = app2;
     const { ls, sel } = listing;
-    const stage = document.getElementById("fe-gal");
+    const stage2 = document.getElementById("fe-gal");
     const grip = document.getElementById("fe-gal-rz");
     const scroll = document.getElementById("fe-scroll");
-    if (!stage || !grip || !scroll) return;
-    const card5 = stage.querySelector(".fe-gal-card");
+    if (!stage2 || !grip || !scroll) return;
+    const card5 = stage2.querySelector(".fe-gal-card");
     const on = () => fe.dataset.view === "gallery" && listingShown();
     const setStrip = (h) => {
       const room = (document.getElementById("fe-main")?.clientHeight ?? 600) - 160;
@@ -34057,9 +34100,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         return;
       }
       was = now2;
-      stage.hidden = grip.hidden = !now2;
+      stage2.hidden = grip.hidden = !now2;
       if (now2) {
-        setPreviewHost(stage);
+        setPreviewHost(stage2);
         if (ls.selIdx < 0 || ls.visible[ls.selIdx]?.isParent) {
           const first = ls.visible.findIndex((en, i3) => !en.isDir && sel.selectable(i3));
           const any = ls.visible.findIndex((_, i3) => sel.selectable(i3));
@@ -39998,8 +40041,8 @@ ${rows2.join("\n")}`, name: name2 };
         if (!view) return;
         const src = block.querySelector(".fe-md-mermaid-source")?.textContent || "";
         const slow = setTimeout(() => {
-          const stage = view.querySelector(".dl-stage");
-          if (stage && !view.dataset.ready && !stage.querySelector(".dl-msg")) stage.insertAdjacentHTML("beforeend", '<div class="dl-msg">Rendering diagram\u2026</div>');
+          const stage2 = view.querySelector(".dl-stage");
+          if (stage2 && !view.dataset.ready && !stage2.querySelector(".dl-msg")) stage2.insertAdjacentHTML("beforeend", '<div class="dl-msg">Rendering diagram\u2026</div>');
         }, 200);
         const name2 = decodeURIComponent(location.pathname.split("/").pop() || "diagram").replace(/\.[^.]+$/, "");
         void mountDiagram(view, {

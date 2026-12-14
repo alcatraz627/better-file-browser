@@ -76,5 +76,4 @@ is why step 1 rewrites them instead of keeping them.
 
 ## Not checked
 
-How the motion feels by eye, decision pages and directions pages in each look,
-the phone page, palettes other than the default, and a folder with thousands of files.
+How the motion feels by eye, directions pages in each look, the phone page, palettes other than the default, and a folder with thousands of files.

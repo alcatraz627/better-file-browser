@@ -206,6 +206,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     for (const c of cards()) {
       const id = c.dataset.id!;
       if (c.dataset.kind === 'decision') for (const r of c.querySelectorAll<HTMLInputElement>('input[type="radio"]')) r.checked = r.value === state.picks[id];
+      if (c.dataset.kind === 'decision') stages.choose(c, state.picks[id]);
       const sw = c.querySelector<HTMLInputElement>('.fe-dp-agree-sw');
       if (sw) { sw.checked = state.agree[id] !== false; c.classList.toggle('disagree', !sw.checked); }
       const ta = c.querySelector<HTMLTextAreaElement>('textarea[data-note]');
@@ -235,7 +236,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const t = e.target as HTMLInputElement;
     const c = t.closest<HTMLElement>('.fe-dp-card');
     if (!c) return;
-    if (t.type === 'radio') state.picks[c.dataset.id!] = t.value;
+    if (t.type === 'radio') { state.picks[c.dataset.id!] = t.value; stages.choose(c, t.value); }
     else if (t.classList.contains('fe-dp-agree-sw')) { state.agree[c.dataset.id!] = t.checked; c.classList.toggle('disagree', !t.checked); }
     else return;
     focusCard(c, false);

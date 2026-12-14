@@ -12,7 +12,7 @@ import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { mediaOf, mediaHtml, type Media, type ImageEntry } from './docview-media';
-import { stageHtml } from './docview-stage';
+import { stageHtml, choiceStageHtml, flips } from './docview-stage';
 import { clampHtml } from './docview-clamp';
 
 // Agent-written context keeps its line breaks, as the old page's pre-wrap did.
@@ -50,8 +50,8 @@ const noteHtml = (id: string, notes: boolean) => notes ? `
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : '';
 
-function optionHtml(d: DpDecision, o: DpOption, n: number, base: string, none = false): string {
-  const imgs = mediaList(o.images, base);
+function optionHtml(d: DpDecision, o: DpOption, n: number, base: string, none = false, words = false): string {
+  const imgs = words ? [] : mediaList(o.images, base);
   return `<label class="fe-dp-opt${imgs.length ? ' tile' : ''}${none ? ' none' : ''}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} · ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}"${o.rec ? ' data-media-rec' : ''} title="Answer code ${esc(o.code)}">
       <input type="radio" name="dp-${esc(d.id)}" value="${esc(o.code)}">
       ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, imgs.length - 1))}">${imgs.map(m => mediaHtml(m, true)).join('')}</span>` : ''}
@@ -75,14 +75,17 @@ function decisionGroupHtml(d: DpDecision, cfg: DpConfig): string {
 
 function decisionHtml(d: DpDecision, cfg: DpConfig, base: string, notes: boolean): string {
   const pics = mediaList(d.images, base);
-  const tiles = d.options.filter(o => o.images?.length).length;
+  const choices = d.options.map(o => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base) }));
+  // Answers shown on the same screens flip one large picture; others keep their pictures beside their words.
+  const flip = !pics.length && flips(choices);
+  const tiles = flip ? 0 : d.options.filter(o => o.images?.length).length;
   const none: DpOption | null = d.none ? { code: noneCode(d), label: d.noneLabel || 'None of these' } : null;
   return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
     <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
-    ${d.context ? clampHtml(md(d.context, base), pics.length > 1 ? 6 : 3) : ''}
-    ${stageHtml(pics)}
+    ${d.context ? clampHtml(md(d.context, base), pics.length > 1 || flip ? 6 : 3) : ''}
+    ${flip ? choiceStageHtml(choices) : stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? ' gallery' : ''}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ''} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
-      ${d.options.map((o, i) => optionHtml(d, o, i + 1, base)).join('')}
+      ${d.options.map((o, i) => optionHtml(d, o, i + 1, base, false, flip)).join('')}
       ${none ? optionHtml(d, none, d.options.length + 1, base, true) : ''}
     </div>
     ${noteHtml(d.id, notes)}
