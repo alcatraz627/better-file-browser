@@ -45,7 +45,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .icon-btn.danger:hover { color: var(--danger); }
 
 /* A pin on the page, its point at the spot it marks. */
-.pin { position: absolute; width: 26px; height: 26px; margin: -24px 0 0 -13px; display: grid; place-items: center;
+.pin { position: absolute; width: 26px; height: 26px; padding: 0; margin: -24px 0 0 -13px; display: grid; place-items: center;
   border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accent); color: #fff; border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: grab; pointer-events: auto; }
 .pin svg { transform: rotate(45deg); width: 13px; height: 13px; stroke-width: 2.4; }
@@ -54,7 +54,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes flash { 50% { box-shadow: 0 0 0 8px rgba(251,191,36,.45); } }
 
 /* A comment's badge, raised above the end of its first line so it covers no words. */
-.badge { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; margin: -11px 0 0 -5px; border-radius: 50%;
+.badge { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; margin: -11px 0 0 -5px; border-radius: 50%;
   background: var(--accent); color: #fff; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: pointer; pointer-events: auto; }
 .badge svg { width: 9px; height: 9px; stroke-width: 2.6; }
 

@@ -253,15 +253,8 @@ function draw() {
     if (!pos) { el?.remove(); continue; }
     seen.add(m.id);
     if (!el) {
-      el = document.createElement('div');
+      el = document.createElement('button');
       el.dataset.id = m.id;
-      el.tabIndex = 0;
-      el.setAttribute('role', 'button');
-      el.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault(); e.stopPropagation();
-        openCard(m);
-      });
       el.className = m.kind === 'pin' ? 'pin' : 'badge';
       el.innerHTML = m.kind === 'pin' ? ICON.pin : ICON.comment;
       el.title = m.note ? m.note.slice(0, 140) : m.kind === 'pin' ? 'Pin' : 'Comment';
@@ -367,7 +360,8 @@ function makeDraggable(el: HTMLElement, m: Mark) {
     m.updated = Date.now();
     changed();
   });
-  el.addEventListener('click', e => e.stopPropagation());
+  // A press is handled above; a click with no press behind it came from the keyboard.
+  el.addEventListener('click', e => { e.stopPropagation(); if (!e.detail) openCard(m); });
 }
 
 // ---- Comments ----
