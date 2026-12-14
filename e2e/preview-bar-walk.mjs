@@ -126,7 +126,20 @@ try {
   await peek('n05');
   await page.keyboard.press('d'); await wait(400);
   check(!(await page.$eval('#fe-ql-files', f => f.checkVisibility())) && !(await page.$eval('#fe-ql-step', f => f.checkVisibility())), 'docked, the folder itself is in view, so the list goes');
-  await page.keyboard.press('d'); await wait(300);
+  // Every header button must stay in view however narrow the docked pane is, on the file with the most of them.
+  const outside = () => page.evaluate(() => {
+    const box = document.getElementById('fe-ql-dialog').getBoundingClientRect();
+    return [...document.querySelectorAll('#fe-ql-hdr :is(.btn,button)')].filter(b => b.checkVisibility()).filter(b => { const r = b.getBoundingClientRect(); return r.right > box.right + 1 || r.left < box.left - 1; }).map(b => b.id || b.title);
+  });
+  await peek('a-page'); await wait(300);
+  for (const wide of [420, 320]) {
+    await page.$eval('#fe-qlook', (q, w) => { q.style.width = w + 'px'; }, wide); await wait(150);
+    const cut = await outside();
+    check(cut.length === 0, `docked at ${wide} wide, every button is in view${cut.length ? `: cut off ${cut.join(', ')}` : ''}`);
+    await snap(`preview-docked-${wide}`);
+  }
+  await page.$eval('#fe-qlook', q => { q.style.width = ''; });
+  await page.click('#fe-ql-dock'); await wait(300);
   check(await page.$eval('#fe-ql-files', f => f.checkVisibility()), 'floating again, the list is back');
 } finally {
   for (const r of results) console.log(r);

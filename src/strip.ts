@@ -338,13 +338,13 @@ export function mountStrip(host: StripHost): Strip {
     watchPins();
     fitHeads();
     el.classList.toggle('is-empty', state.list.length === 0);
+    const all = shown();
+    if (listBtn) listBtn.hidden = all.length < 2;   // before the scroll below: it takes room from the strip
     const onTab = el.querySelector<HTMLElement>('.fe-tab.on');
     onTab?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     // The last tab goes all the way to the end, so its edge is never left a sub-pixel outside.
     if (onTab && onTab === el.lastElementChild) el.scrollLeft = el.scrollWidth;
     if (listBtn) {
-      const all = shown();
-      listBtn.hidden = all.length < 2;
       listBtn.onclick = e => {
         e.preventDefault(); e.stopPropagation();
         menu.innerHTML = all.map((t, i) => `<div class="row fe-ctx-item${t.id === (here?.id ?? '') ? ' on' : ''}" data-go="${esc(t.id)}">`
