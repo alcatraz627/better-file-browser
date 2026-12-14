@@ -28,8 +28,6 @@ whole group or moves it into an overflow menu (Bars, slice 5).
 
 ## Sanctioned and banned
 
-- Sanctioned: the editor's mode switch keeps a pill shape (`.fe-fe-modes`)
-  because it sits inside the editor pill. Only the radius differs.
 - Banned: a hand-built group of buttons with its own `.active` look. The view
   switch was one; it is now `segHtml('fe-view-group', …)`.
 - Banned: setting a Segmented's height from its context. Pass the size.

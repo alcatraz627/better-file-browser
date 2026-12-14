@@ -62,7 +62,7 @@ try {
   await page.click('#fe-fp-edit');
   await page.waitForSelector('#fe-fe-view:not([hidden]) [data-sl]');
   await page.waitForSelector('#fe-fe-view svg', { timeout: 8000 });
-  check(await page.$eval('#fe-fe', b => b.dataset.mode).catch(() => null) === 'rich' || await page.evaluate(() => document.querySelector('[data-mode="rich"]') !== null), 'the editor opens in Rich');
+  check(await page.$eval('#fe-fe', b => b.dataset.mode).catch(() => null) === 'rich', 'the editor opens in Rich');
 
   // Mark the drawn diagram, so a redraw (which makes a new one) shows.
   await page.evaluate(() => document.querySelector('#fe-fe-view svg').setAttribute('data-probe', 'kept'));
@@ -87,7 +87,7 @@ try {
   // Esc ends the block but stays in Rich.
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.fe-fe-block'));
-  check(await page.evaluate(() => !!document.querySelector('[data-mode="rich"]') && [...document.querySelectorAll('#fe-fe-view p')].some(p => p.textContent.includes('EDITED'))), 'Esc renders the block again with the edit, and Rich stays');
+  check(await page.evaluate(() => !!document.querySelector('#fe-fe[data-mode="rich"]') && [...document.querySelectorAll('#fe-fe-view p')].some(p => p.textContent.includes('EDITED'))), 'Esc renders the block again with the edit, and Rich stays');
   await wait(1300);
   const disk = readFileSync(file, 'utf8');
   const before = DOC.split('\n'), after = disk.split('\n');

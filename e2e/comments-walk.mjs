@@ -100,7 +100,7 @@ This sentence will be removed before the page opens.
   const editing = await page.evaluate(() => ({ rail: !document.getElementById('fe-toc-rail').hidden, got: document.getElementById('fe-cm').textContent.includes('Measured: 2 s') }));
   check(editing.rail && editing.got, `with the editor open the panel stays and a reply still arrives: ${JSON.stringify(editing)}`);
   await page.screenshot({ path: join(SHOTS, `comments-editing${THEME === 'light' ? '-light' : ''}.png`) });
-  await page.click('#fe-fe-pill [data-act="done"]');
+  await page.click('#fe-fe-bar [data-act="done"]');
   await sleep(500);
 
   // Marking a thread done sends it to the Done group, which stays folded: no expanded thread, no stray tooltip.

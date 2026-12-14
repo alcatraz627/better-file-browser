@@ -44,12 +44,12 @@ try {
   const mdActs = await acts();
   check(['bold', 'italic', 'code', 'strike', 'heading', 'link', 'quote', 'olist', 'list', 'task', 'table', 'image'].every(a => mdActs.includes(a)), 'a Markdown file gets every format button');
   check(['versions', 'rename', 'delete'].every(a => mdActs.includes(a)), 'a Markdown file gets Versions, Rename and Delete');
-  check(await page.$$eval('#fe-fe-bar .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.textContent.trim())), 'every bar button is an icon with a tooltip');
-  const overlap = await page.evaluate(() => {
-    const a = document.querySelector('#fe-fe-bar').getBoundingClientRect(), b = document.querySelector('#fe-fe-pill').getBoundingClientRect();
-    return a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right;
+  check(await page.$$eval('#fe-fe-bar > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.textContent.trim())), 'every bar button is an icon with a tooltip');
+  const tail = await page.evaluate(() => {
+    const bar = document.querySelector('#fe-fe-bar').getBoundingClientRect(), e = document.querySelector('#fe-fe-bar .fe-ed-end').getBoundingClientRect();
+    return { right: Math.round(bar.right - e.right), inside: e.top >= bar.top && e.bottom <= bar.bottom, icons: [...document.querySelectorAll('.fe-ed-end button:not([hidden])')].every(b => b.querySelector('svg')) };
   });
-  check(!overlap, 'the pill does not cover the bar');
+  check(tail.right < 16 && tail.inside && tail.icons, `what is saved, the view and Done sit at the bar's end, with icons: ${JSON.stringify(tail)}`);
 
   // Format buttons change the text and leave the caret in it.
   await select(0, 5);
@@ -115,13 +115,13 @@ try {
   await wait(400);
   check(!(await page.$('#fe-hist-use')), 'Back to now takes the old version away');
   check(await page.$eval('#fe-fe-view', e => e.hidden), 'and the view goes back to how it was');
-  await page.click('[data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await page.evaluate(() => [...document.querySelectorAll('.fe-hist-row')].find(r => r.textContent.includes('first save')).click());
   await page.waitForSelector('#fe-hist-use');
   await page.click('#fe-hist-back');
   await wait(400);
   check(!(await page.$('#fe-hist-use')) && /Second words/.test(await page.$eval('#fe-fe-view', e => e.textContent)), 'in Split, Back to now draws the text as it is');
-  await page.click('[data-mode="raw"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
   await page.evaluate(() => [...document.querySelectorAll('.fe-hist-row')].find(r => r.textContent.includes('first save')).click());
   await page.waitForSelector('#fe-hist-use');
   await page.click('#fe-hist-use');
@@ -130,6 +130,59 @@ try {
   check((await saved(md)).includes('First words'), 'and they are saved');
   await page.click('[data-act="done"]');
   await wait(500);
+
+  // Split with Wrap off: a long line scrolls in its own pane, the caret layer stays on it, and the line between the panes drags.
+  const wide = join(dir, 'wide.md');
+  writeFileSync(wide, `# Wide\n\n${'A very long line that will not fit its pane. '.repeat(12)}\n\n${Array.from({ length: 40 }, (_, i) => `Line ${i}`).join('\n\n')}\n`);
+  await openEdit(wide);
+  await page.click('#fe-fp-wrap');
+  await page.click('#fe-fe-modes [data-v="split"]');
+  await wait(400);
+  const sp = () => page.evaluate(() => {
+    const r = q => document.querySelector(q).getBoundingClientRect().toJSON(), src = document.querySelector('#fe-fe-src'), ta = document.querySelector('#fe-fe-ta');
+    return { src: r('#fe-fe-src'), view: r('#fe-fe-view'), scrolls: src.scrollWidth - src.clientWidth, taFits: Math.abs(ta.offsetWidth - document.querySelector('#fe-fe-paint').offsetWidth) < 2 && ta.scrollWidth <= ta.clientWidth + 1, pct: r('#fe-fe-src').width / r('#fe-fe-col').width };
+  });
+  const s0 = await sp();
+  check(s0.src.right <= s0.view.left && s0.scrolls > 500 && s0.taFits, `with Wrap off the text scrolls in its own half: ${JSON.stringify({ edge: [s0.src.right, s0.view.left], scrolls: s0.scrolls, taFits: s0.taFits })}`);
+  await snap('split-nowrap');
+  await page.click('#fe-fp-cm');
+  await wait(400);
+  const clash = await page.evaluate(() => { const r = document.querySelector('#fe-toc-rail').getBoundingClientRect(), d = document.querySelector('#fe-fe-bar [data-act="done"]').getBoundingClientRect(); return { shown: r.width > 0, below: r.top >= d.bottom }; });
+  check(clash.shown && clash.below, `the comments card hangs below the bar, clear of Done: ${JSON.stringify(clash)}`);
+  await snap('split-comments');
+  await page.click('#fe-fp-cm');
+  await wait(300);
+  const rz = await page.$eval('#fe-fe-rz', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 200 }; });
+  await page.mouse.move(rz.x, rz.y); await page.mouse.down(); await page.mouse.move(rz.x - 300, rz.y, { steps: 5 }); await page.mouse.up();
+  const s1 = await sp();
+  check(Math.abs(s0.src.width - s1.src.width - 300) < 20, `the line between them drags: ${s0.src.width} to ${s1.src.width}`);
+  await page.click('#fe-fp-wrap');
+  await wait(300);
+  const s2 = await sp();
+  check(s2.scrolls <= 1 && s2.taFits, `with Wrap on it wraps to the new width, caret layer too: ${JSON.stringify({ scrolls: s2.scrolls, taFits: s2.taFits })}`);
+  await snap('split-wrap');
+  await openEdit(wide);
+  await wait(300);
+  check(Math.abs((await sp()).pct - s1.pct) < 0.02, 'and the width is remembered');
+  await page.evaluate(() => document.querySelector('#fe-fe-rz').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  check(Math.abs((await sp()).pct - s0.pct) < 0.02, 'a double click puts it back');
+
+  // ⌘↩ saves what was just typed and goes back to reading, from the text and from Rich.
+  const cmdEnter = async () => { await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta'); };
+  await select(0, 0);
+  await page.keyboard.type('typed last ');
+  await cmdEnter();
+  await page.waitForFunction(() => !document.querySelector('#fe-fe-ta'), { timeout: 4000 }).catch(() => null);
+  check(!(await page.$('#fe-fe-ta')) && readFileSync(wide, 'utf8').startsWith('typed last # Wide'), '⌘↩ saves and closes the editor');
+  await openEdit(wide);
+  await page.click('#fe-fe-modes [data-v="rich"]');
+  await wait(300);
+  await page.evaluate(() => document.activeElement?.blur());
+  await cmdEnter();
+  await page.waitForFunction(() => !document.querySelector('#fe-fe-ta'), { timeout: 4000 }).catch(() => null);
+  check(!(await page.$('#fe-fe-ta')), '⌘↩ closes from Rich too');
+  await openEdit(wide);
+  await page.click('#fe-fe-modes [data-v="raw"]');
 
   // A file with no rendered view: no format buttons, and a version shows as a difference.
   await openEdit(code);

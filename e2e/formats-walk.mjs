@@ -46,7 +46,7 @@ try {
   check(own.ran === null && own.page,`an HTML file the explorer takes over runs none of its own scripts: ${JSON.stringify(own)}`);
   await page.click('#fe-fp-edit');
   await page.waitForSelector('#fe-fe-ta');
-  await page.click('#fe-fe-pill [data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await page.waitForSelector('#fe-fe-view iframe.fe-html-frame');
   await sleep(400);
   const frame = await page.$('#fe-fe-view iframe.fe-html-frame');
@@ -55,8 +55,8 @@ try {
   check(inner.h1 === 'Hello' && inner.ran === null, `HTML Split draws the page and runs none of its scripts: ${JSON.stringify(inner)}`);
   check(marks.rows.includes(3), `the span closed by </div> is marked on line 3: ${JSON.stringify(marks)}`);
   await page.screenshot({ path: join(SHOTS, 'formats-html-split.png') });
-  await page.click('#fe-fe-pill [data-mode="raw"]');
-  await page.click('#fe-fe-pill [data-act="done"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
+  await page.click('#fe-fe-bar [data-act="done"]');
 } finally {
   console.log(results.join('\n'));
   await h.close();

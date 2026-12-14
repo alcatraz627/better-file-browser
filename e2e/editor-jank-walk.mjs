@@ -52,7 +52,7 @@ try {
   check(blank.blank === 0, `Edit shows no blank frame: ${JSON.stringify(blank)}`);
 
   // Split: the rendered side holds still while typing, and diagrams survive.
-  await page.click('[data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await wait(1500);
   const svgs = await page.$$eval('#fe-fe-view svg', s => s.length);
   check(svgs > 0, `diagrams draw in Split: ${svgs}`);
@@ -98,7 +98,7 @@ try {
   check(drewDuring === 0 && split.updated, `Split draws after a pause, not on each key: ${drewDuring} draws while typing, updated=${split.updated}`);
 
   // Keys held by an input method do not act as editor commands.
-  await page.click('[data-mode="raw"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
   await wait(200);
   await page.evaluate(() => {
     const ta = document.getElementById('fe-fe-ta');
@@ -122,14 +122,14 @@ try {
   check(l1 > l0 + 5, `PageDown moves the caret with the view: ${l0} to ${l1}`);
 
   // ⌘S in Rich stays ours, wherever focus is.
-  await page.click('[data-mode="rich"]');
+  await page.click('#fe-fe-modes [data-v="rich"]');
   await wait(300);
   await page.evaluate(() => { window.__sKey = null; window.addEventListener('keydown', e => { if (e.key === 's') window.__sKey = e; }, true); });
   await page.keyboard.down('Meta'); await page.keyboard.press('s'); await page.keyboard.up('Meta');
   await wait(150);
   const sKey = await page.evaluate(() => ({ seen: !!window.__sKey, handled: window.__sKey?.defaultPrevented, focus: document.activeElement?.tagName }));
   check(sKey.seen && sKey.handled, `⌘S in Rich is handled, so Chrome does not offer to save the page: ${JSON.stringify(sKey)}`);
-  await page.click('[data-mode="raw"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
   await wait(1200);
 
   // Around the caret: Wrap works while editing, the pill holds still and clears the caret's words.
@@ -154,30 +154,18 @@ try {
 
   await page.evaluate(() => { const t = document.getElementById('fe-fe-ta'); t.focus(); t.setSelectionRange(0, 0); document.getElementById('fe-fe-scroll').scrollTop = 0; });
   await wait(200);
-  const pillState = () => page.$eval('#fe-fe-pill', p => ({ left: Math.round(p.getBoundingClientRect().left), opacity: Number(getComputedStyle(p).opacity), under: p.classList.contains('under') }));
-  await page.keyboard.press('ArrowRight');
-  await page.evaluate(() => {
-    const s = document.getElementById('fe-fe-scroll'), row = document.querySelector('#fe-fe-paint .fe-fe-row.cur'), p = document.getElementById('fe-fe-pill').getBoundingClientRect();
-    s.scrollTop += row.getBoundingClientRect().top - p.top;
-  });
-  await wait(400);
-  const overWords = await pillState();
-  check(overWords.under && overWords.opacity < 0.5, `the pill fades when the caret's words are under it: ${JSON.stringify(overWords)}`);
-  await page.evaluate(() => { const t = document.getElementById('fe-fe-ta'); const at = t.value.indexOf('Line 40'); t.setSelectionRange(at, at); document.getElementById('fe-fe-paint').children[40].scrollIntoView({ block: 'center' }); });
-  await wait(400);
-  const clearOfWords = await pillState();
-  check(!clearOfWords.under && clearOfWords.opacity === 1, `the pill stays solid when the caret's words are clear of it: ${JSON.stringify(clearOfWords)}`);
+  const endLeft = () => page.$eval('#fe-fe-modes', e => Math.round(e.getBoundingClientRect().left));
   writeFileSync(h.writeStall, '0.6');
-  const lefts = new Set([clearOfWords.left]);
+  const lefts = new Set([await endLeft()]);
   await page.keyboard.type('x');
   await wait(100);
-  lefts.add((await pillState()).left);
+  lefts.add(await endLeft());
   await wait(900);
-  lefts.add((await pillState()).left);
+  lefts.add(await endLeft());
   await wait(1100);
-  lefts.add((await pillState()).left);
+  lefts.add(await endLeft());
   rmSync(h.writeStall);
-  check(lefts.size === 1, `the pill holds still through Edited, Saving and Saved: ${JSON.stringify([...lefts])}`);
+  check(lefts.size === 1, `the bar holds still through Edited, Saving and Saved: ${JSON.stringify([...lefts])}`);
 
   // The conflict banner does not move the line being typed, and typing at the end keeps the caret in view.
   const lineY = () => page.evaluate(() => { const r = document.querySelector('#fe-fe-paint .fe-fe-row.cur'); return Math.round(r.getBoundingClientRect().top); });

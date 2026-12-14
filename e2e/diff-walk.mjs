@@ -135,7 +135,7 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('#fe-fe button')].find(b => b.textContent.trim() === 'Rich').click());
   check(!!await page.waitForSelector('#fe-fe .fe-df', { timeout: 4000 }).catch(() => null), 'the editor draws it in Rich');
   await sleep(500);
-  check(!await page.$('#fe-hint.on'), 'a label goes when the control under the pointer does');
+  check(await page.evaluate(() => { const t = document.querySelector('#fe-hint.on'); if (!t) return true; const r = t.getBoundingClientRect(); return r.left > 10 || r.top > 20; }), 'no label is left in the corner when the control under the pointer goes');
   await shot('diff-editor');
 
   await page.goto(`file://${dir}/change.diff`, { waitUntil: 'load' });

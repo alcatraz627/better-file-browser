@@ -38,7 +38,6 @@ These rows hold controls but are something else, and keep their own layout:
 - A key-map row: a key and what it does (Lists).
 - The comments filter row and the palette footer: filters and key hints that
   belong to the list above them (Lists).
-- The editor's floating pill: a menu that follows the selection (Layers).
 - The note history header (`.fe-hist-head`): a panel's title line (Panels).
 
 ## Sanctioned and banned

@@ -147,7 +147,7 @@ try {
   await page.waitForSelector('#fe-fp-edit');
   await page.click('#fe-fp-edit');
   await page.waitForSelector('#fe-fe-ta', { timeout: 60_000 });
-  await page.click('#fe-fe-pill [data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await sleep(1500);
   const split = await page.evaluate(() => {
     const s = document.getElementById('fe-fe-src').getBoundingClientRect(), v = document.getElementById('fe-fe-view').getBoundingClientRect();

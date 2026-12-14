@@ -174,6 +174,7 @@ export const KEYMAP: KeyDef[] = [
 
   // Editor
   { id: 'ed-save', group: 'Editor', title: 'Save', keys: ['⌘S'], scope: 'editor' },
+  { id: 'ed-done', group: 'Editor', title: 'Save and close', keys: ['⌘↩'], scope: 'editor' },
   { id: 'ed-bold', group: 'Editor', title: 'Bold, italic, code', keys: ['⌘B', '⌘I', '⌘E'], scope: 'editor', slots: ['Bold', 'Italic', 'Code'] },
   { id: 'ed-move', group: 'Editor', title: 'Move line', keys: ['⌥↑', '⌥↓'], scope: 'editor', slots: ['Up', 'Down'] },
   { id: 'ed-dup', group: 'Editor', title: 'Copy line', keys: ['⌥⇧↑', '⌥⇧↓'], scope: 'editor', slots: ['Up', 'Down'] },

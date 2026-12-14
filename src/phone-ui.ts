@@ -121,19 +121,22 @@ const PHONE_CSS = `
 
   /* Editing: one pane at a time. The file editor's Raw and Rich read as Write
      and Preview and Split steps aside; the note editor gets the same switch. */
-  .bfb-web .fe-fe-modes [data-mode="split"]{display:none}
-  .bfb-web .fe-fe-modes [data-mode="raw"],.bfb-web .fe-fe-modes [data-mode="rich"]{font-size:0}
-  .bfb-web .fe-fe-modes [data-mode="raw"]::after{content:'Write';font-size:13px}
-  .bfb-web .fe-fe-modes [data-mode="rich"]::after{content:'Preview';font-size:13px}
-  .bfb-web #fe-fe-pill{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));right:8px;left:8px;justify-content:space-between}
-  .bfb-web #fe-fe-state{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bfb-web #fe-fe-modes [data-v="split"]{display:none}
+  .bfb-web #fe-fe-modes .fe-seg-b{font-size:0;gap:0}
+  .bfb-web #fe-fe-modes [data-v="raw"]::after{content:'Write';font-size:13px}
+  .bfb-web #fe-fe-modes [data-v="rich"]::after{content:'Preview';font-size:13px}
+  .bfb-web #fe-fe-modes svg{display:none}
+  /* The state, the switch and Done stay at the bar's end while the buttons slide under them. */
+  .bfb-web .fe-ed-end{position:sticky;right:0;gap:4px;padding-left:8px;background:var(--s2);box-shadow:-10px 0 8px -4px var(--s2)}
+  .bfb-web :is(#fe-fe-state,#fe-ed-state){min-width:0;font-size:0;gap:0}
+  .bfb-web #fe-ed-rz{display:none}
   .bfb-web .fe-ed{flex-direction:column}
-  .bfb-web #fe-ed-src{border:0;font-size:16px}
+  .bfb-web #fe-ed-src{flex:1;border:0;font-size:16px}
   .bfb-web .fe-ed:not(.bfb-ed-preview) #fe-ed-view,.bfb-web .fe-ed.bfb-ed-preview #fe-ed-src{display:none}
   .bfb-web #bfb-ed-switch{display:flex;margin:4px 6px 0;align-self:flex-start}
   .bfb-web :is(#fe-ed-bar,#fe-fe-bar){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:0;padding:2px 4px}
   .bfb-web :is(#fe-ed-bar,#fe-fe-bar) > *{flex-shrink:0}
-  .bfb-web #fe-ed-bar .btn > span,.bfb-web .fe-ed-hint{display:none}
+  .bfb-web #fe-ed-bar .btn > span{display:none}
 
   /* Tiles fill the width in even columns instead of fixed widths with a gap at the end. */
   .bfb-web #fe[data-view="tiles"] #fe-tiles,.bfb-web #fe[data-view="icons"] #fe-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:2px;padding:4px}

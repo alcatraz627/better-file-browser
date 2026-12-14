@@ -1831,6 +1831,7 @@ ${text}
     send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
     plane: svg('<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/>'),
     file: svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+    split: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>'),
     pickText: svg('<path d="M5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M21 19a2 2 0 0 1-2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1M7 8h8M7 12h10M7 16h6"/>'),
     comment: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
     contents: svg('<path d="M15 12H3M17 18H3M21 6H3"/>'),
@@ -1893,46 +1894,6 @@ ${text}
     dock: '<svg width="13" height="13" viewBox="0 0 13 13"><rect x="1" y="1.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v10" stroke="currentColor" stroke-width="1.3"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
   };
-
-  // src/copy-done.ts
-  var SHOWN_MS = 3e3;
-  var held = /* @__PURE__ */ new WeakMap();
-  function swapIcon(btn, html) {
-    const old = btn.querySelector("svg");
-    if (!old) return;
-    const t = document.createElement("template");
-    t.innerHTML = html.trim();
-    const next = t.content.firstElementChild;
-    if (!next) return;
-    for (const a of ["width", "height", "class"]) {
-      const v = old.getAttribute(a);
-      if (v !== null) next.setAttribute(a, v);
-    }
-    next.setAttribute("aria-hidden", "true");
-    old.replaceWith(next);
-  }
-  function flashCopied(btn) {
-    if (!btn) return;
-    let st = held.get(btn);
-    if (!st) {
-      st = { icon: btn.querySelector("svg")?.outerHTML ?? "", timer: 0 };
-      held.set(btn, st);
-      if (st.icon) swapIcon(btn, UI_ICON.check);
-    }
-    clearTimeout(st.timer);
-    btn.dataset.done = "";
-    const s = st;
-    s.timer = window.setTimeout(() => {
-      delete btn.dataset.done;
-      if (s.icon) swapIcon(btn, s.icon);
-      held.delete(btn);
-    }, SHOWN_MS);
-  }
-  async function copyWithCheck(btn, text) {
-    const ok = await copyToClipboard(text);
-    if (ok) flashCopied(btn);
-    return ok;
-  }
 
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
@@ -2536,6 +2497,350 @@ ${text}
     return () => document.removeEventListener("keydown", onKey, true);
   }
 
+  // src/controls.ts
+  var fontAttr = (o) => o.font ? ` data-font="${esc(o.font)}"` : "";
+  var drawFonts = (box) => box.querySelectorAll("[data-font]").forEach((e) => {
+    e.style.fontFamily = e.dataset.font;
+  });
+  function segHtml(id, opts, title2, size = "md") {
+    return `<div class="fe-seg" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
+  }
+  function sliderHtml(id, values, unit, title2, names) {
+    return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names ? ` data-names="${esc(names.join("|"))}"` : ""} title="${esc(title2)}">
+    <input type="range" min="0" max="${values.length - 1}" step="1" aria-label="${esc(title2)}" title="${esc(title2)}">
+    <output></output>
+  </div>`;
+  }
+  function ddHtml(id, opts, title2, size = "md") {
+    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
+    <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title2)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
+  </div>`;
+  }
+  function checkHtml(id, label, title2, checked = false) {
+    return `<label class="fe-check" title="${esc(title2)}"><input type="checkbox" id="${id}" title="${esc(title2)}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
+  }
+  function switchHtml(o) {
+    return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}>`;
+  }
+  function chipsHtml(id, placeholder, title2, spaces = false) {
+    return `<div class="fe-chipin"${spaces ? " data-spaces" : ""} id="${id}" title="${esc(title2)}"><input class="fe-chipin-in" placeholder="${esc(placeholder)}" spellcheck="false" aria-label="${esc(title2)}"></div>`;
+  }
+  var fire = (host) => host.dispatchEvent(new Event("change", { bubbles: true }));
+  function upgradeSeg(host) {
+    const btns = [...host.querySelectorAll(".fe-seg-b")];
+    let cur = "";
+    const paint = () => btns.forEach((b) => {
+      const on = b.dataset.v === cur;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on || !cur && b === btns[0] ? 0 : -1;
+    });
+    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
+      cur = String(v);
+      paint();
+    } });
+    btns.forEach((b) => b.addEventListener("click", () => {
+      if (cur !== b.dataset.v) {
+        cur = b.dataset.v;
+        paint();
+        fire(host);
+      }
+    }));
+    rovingFocus(host, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
+    paint();
+  }
+  function upgradeSlider(host) {
+    const values = host.dataset.values.split(",").map(Number);
+    const unit = host.dataset.unit ?? "";
+    const names = host.dataset.names?.split("|");
+    const range = host.querySelector("input");
+    const out = host.querySelector("output");
+    const show = () => {
+      const v = values[Number(range.value)];
+      out.textContent = names?.[Number(range.value)] ?? `${v}${unit}`;
+      if (names) range.setAttribute("aria-valuetext", out.textContent);
+      host.style.setProperty("--pct", `${Number(range.value) / (values.length - 1) * 100}%`);
+    };
+    Object.defineProperty(host, "value", {
+      get: () => String(values[Number(range.value)]),
+      set: (v) => {
+        const n = Number(v);
+        let best = 0;
+        values.forEach((x2, i3) => {
+          if (Math.abs(x2 - n) < Math.abs(values[best] - n)) best = i3;
+        });
+        range.value = String(best);
+        show();
+      }
+    });
+    range.addEventListener("input", () => {
+      show();
+      host.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    range.addEventListener("change", (e) => {
+      e.stopPropagation();
+      fire(host);
+    });
+    show();
+  }
+  var list = null;
+  var closeList = null;
+  function upgradeDd(host) {
+    const btn = host.querySelector(".fe-dd-btn");
+    const curEl = host.querySelector(".fe-dd-cur");
+    let opts = JSON.parse(host.dataset.opts || "[]");
+    let cur = "";
+    const paint = () => {
+      host.dataset.value = cur;
+      const o = opts.find((x2) => x2.value === cur);
+      curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
+      drawFonts(curEl);
+    };
+    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
+      cur = String(v);
+      paint();
+    } });
+    host.setOptions = (o) => {
+      opts = o;
+      host.dataset.opts = JSON.stringify(o);
+      paint();
+    };
+    let keys2 = null;
+    function open() {
+      closeList?.();
+      list = document.createElement("div");
+      list.className = "fe-dd-list";
+      const optHtml = (o) => `<div role="option" class="row fe-dd-opt${o.value === cur ? " on" : ""}" data-v="${esc(o.value)}" aria-selected="${o.value === cur}">${o.icon ?? ""}<span class="fe-dd-l"${fontAttr(o)}>${esc(o.label ?? o.value)}</span>${o.hint ? `<span class="fe-dd-h">${esc(o.hint)}</span>` : ""}</div>`;
+      const groups = [...new Set(opts.map((o) => o.group ?? ""))];
+      list.innerHTML = groups.map((g) => {
+        const inner = opts.filter((o) => (o.group ?? "") === g).map(optHtml).join("");
+        return g ? `<div role="group" aria-label="${esc(g)}"><div class="fe-dd-g" aria-hidden="true">${esc(g)}</div>${inner}</div>` : inner;
+      }).join("");
+      drawFonts(list);
+      list.style.minWidth = `${btn.getBoundingClientRect().width}px`;
+      const layer2 = openLayer(list, { kind: "popover", anchor: btn, align: "end", role: "listbox", group: "menu", onClose: () => {
+        keys2 = null;
+        list = null;
+        closeList = null;
+      } });
+      if (!layer2.open) return;
+      const items = [...list.querySelectorAll(".fe-dd-opt")];
+      let at = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
+      const mark = () => {
+        items.forEach((it, i3) => it.classList.toggle("kb", i3 === at));
+        items[at]?.scrollIntoView({ block: "nearest" });
+      };
+      mark();
+      const pick2 = (v) => {
+        const changed = v !== cur;
+        cur = v;
+        paint();
+        layer2.close("pick");
+        btn.focus();
+        if (changed) fire(host);
+      };
+      list.addEventListener("click", (e) => {
+        const it = e.target.closest(".fe-dd-opt");
+        if (it) pick2(it.dataset.v);
+      });
+      list.addEventListener("mousemove", (e) => {
+        const it = e.target.closest(".fe-dd-opt");
+        if (it) {
+          at = items.indexOf(it);
+          mark();
+        }
+      });
+      let typed = "", typedAt = 0;
+      keys2 = (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          at = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+          mark();
+        } else if (e.key === "Home" || e.key === "End") {
+          at = e.key === "Home" ? 0 : items.length - 1;
+          mark();
+        } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
+          if (items[at]) pick2(items[at].dataset.v);
+        } else if (e.key === "Tab") {
+          layer2.close("blur");
+          return;
+        } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+          typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
+          typedAt = Date.now();
+          const hit = items.findIndex((it) => (it.querySelector(".fe-dd-l")?.textContent ?? "").toLowerCase().startsWith(typed));
+          if (hit >= 0) {
+            at = hit;
+            mark();
+          }
+        } else return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      closeList = () => layer2.close("api");
+    }
+    btn.addEventListener("click", () => {
+      if (btn.getAttribute("aria-expanded") === "true") closeList?.();
+      else open();
+    });
+    btn.addEventListener("keydown", (e) => {
+      if (keys2) keys2(e);
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        open();
+      }
+    });
+    paint();
+  }
+  function upgradeChips(host) {
+    const input = host.querySelector(".fe-chipin-in");
+    let items = [];
+    const paint = () => {
+      host.dataset.value = items.join(", ");
+      host.querySelectorAll(".chip").forEach((c) => c.remove());
+      input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
+    };
+    const commit = () => {
+      const add = input.value.split(host.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
+      input.value = "";
+      if (!add.length) return;
+      items = [...items, ...add.filter((a) => !items.includes(a))];
+      paint();
+      fire(host);
+    };
+    Object.defineProperty(host, "value", {
+      get: () => items.join(", "),
+      set: (v) => {
+        items = String(v).split(",").map((x2) => x2.trim()).filter(Boolean);
+        paint();
+      }
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        commit();
+      } else if (e.key === "Backspace" && !input.value && items.length) {
+        items.pop();
+        paint();
+        fire(host);
+      }
+    });
+    input.addEventListener("blur", commit);
+    input.addEventListener("change", (e) => e.stopPropagation());
+    host.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip button");
+      if (b) {
+        items.splice(Number(b.dataset.i), 1);
+        paint();
+        fire(host);
+        input.focus();
+      } else if (e.target === host) input.focus();
+    });
+  }
+  function upgradeControls(root2 = document) {
+    root2.querySelectorAll(".fe-seg:not([data-up])").forEach((h) => {
+      h.dataset.up = "1";
+      upgradeSeg(h);
+    });
+    root2.querySelectorAll(".fe-sld:not([data-up])").forEach((h) => {
+      h.dataset.up = "1";
+      upgradeSlider(h);
+    });
+    root2.querySelectorAll(".fe-dd:not([data-up])").forEach((h) => {
+      h.dataset.up = "1";
+      upgradeDd(h);
+    });
+    root2.querySelectorAll(".fe-chipin:not([data-up])").forEach((h) => {
+      h.dataset.up = "1";
+      upgradeChips(h);
+    });
+  }
+
+  // src/editor-bar.ts
+  var SAID = {
+    saved: `${UI_ICON.check}Saved`,
+    dirty: '<span class="fe-fe-dot"></span>Edited',
+    busy: "Saving",
+    failed: '<span class="fe-fe-dot"></span>Not saved'
+  };
+  function barEnd(id, modes) {
+    return `<span class="fe-ed-end">
+      <span id="${id}-state" aria-live="polite"></span>
+      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
+      ${modes ? segHtml(`${id}-modes`, modes, "View (\u2318\u21E7P)") : ""}
+      <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (\u2318\u21A9)">${UI_ICON.check}Done</button>
+    </span>`;
+  }
+  function showState(el2, s, why = "") {
+    if (!el2) return;
+    if (el2.className !== s) {
+      el2.className = s;
+      el2.innerHTML = SAID[s];
+    }
+    el2.title = s === "failed" ? why : "";
+  }
+  var MIN = 20;
+  var MAX = 80;
+  var START = 60;
+  var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN && n <= MAX);
+  function wireSplit(row2, text, handle) {
+    let pct = splitPref.get();
+    const show = () => row2.style.setProperty("--split", `${pct}%`);
+    show();
+    resizable(handle, {
+      axis: "x",
+      label: "Text and rendered widths",
+      size: () => ({ w: text.offsetWidth, h: 0 }),
+      apply: (w) => {
+        pct = Math.round(Math.min(MAX, Math.max(MIN, w / Math.max(1, row2.clientWidth) * 100)));
+        show();
+      },
+      commit: () => splitPref.set(pct),
+      reset: () => {
+        pct = START;
+        show();
+      }
+    });
+  }
+
+  // src/copy-done.ts
+  var SHOWN_MS = 3e3;
+  var held = /* @__PURE__ */ new WeakMap();
+  function swapIcon(btn, html) {
+    const old = btn.querySelector("svg");
+    if (!old) return;
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    const next = t.content.firstElementChild;
+    if (!next) return;
+    for (const a of ["width", "height", "class"]) {
+      const v = old.getAttribute(a);
+      if (v !== null) next.setAttribute(a, v);
+    }
+    next.setAttribute("aria-hidden", "true");
+    old.replaceWith(next);
+  }
+  function flashCopied(btn) {
+    if (!btn) return;
+    let st = held.get(btn);
+    if (!st) {
+      st = { icon: btn.querySelector("svg")?.outerHTML ?? "", timer: 0 };
+      held.set(btn, st);
+      if (st.icon) swapIcon(btn, UI_ICON.check);
+    }
+    clearTimeout(st.timer);
+    btn.dataset.done = "";
+    const s = st;
+    s.timer = window.setTimeout(() => {
+      delete btn.dataset.done;
+      if (s.icon) swapIcon(btn, s.icon);
+      held.delete(btn);
+    }, SHOWN_MS);
+  }
+  async function copyWithCheck(btn, text) {
+    const ok = await copyToClipboard(text);
+    if (ok) flashCopied(btn);
+    return ok;
+  }
+
   // src/open-with.ts
   var APPS = [
     { id: "zed", label: "Open in Zed" },
@@ -2781,6 +3086,7 @@ ${text}
     { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "file", slots: ["Post", "Post and close"] },
     // Editor
     { id: "ed-save", group: "Editor", title: "Save", keys: ["\u2318S"], scope: "editor" },
+    { id: "ed-done", group: "Editor", title: "Save and close", keys: ["\u2318\u21A9"], scope: "editor" },
     { id: "ed-bold", group: "Editor", title: "Bold, italic, code", keys: ["\u2318B", "\u2318I", "\u2318E"], scope: "editor", slots: ["Bold", "Italic", "Code"] },
     { id: "ed-move", group: "Editor", title: "Move line", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "editor", slots: ["Up", "Down"] },
     { id: "ed-dup", group: "Editor", title: "Copy line", keys: ["\u2325\u21E7\u2191", "\u2325\u21E7\u2193"], scope: "editor", slots: ["Up", "Down"] },
@@ -5479,263 +5785,6 @@ ${body}
         host.back();
       }
     };
-  }
-
-  // src/controls.ts
-  var fontAttr = (o) => o.font ? ` data-font="${esc(o.font)}"` : "";
-  var drawFonts = (box) => box.querySelectorAll("[data-font]").forEach((e) => {
-    e.style.fontFamily = e.dataset.font;
-  });
-  function segHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-seg" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
-  }
-  function sliderHtml(id, values, unit, title2, names) {
-    return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names ? ` data-names="${esc(names.join("|"))}"` : ""} title="${esc(title2)}">
-    <input type="range" min="0" max="${values.length - 1}" step="1" aria-label="${esc(title2)}" title="${esc(title2)}">
-    <output></output>
-  </div>`;
-  }
-  function ddHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
-    <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title2)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
-  </div>`;
-  }
-  function checkHtml(id, label, title2, checked = false) {
-    return `<label class="fe-check" title="${esc(title2)}"><input type="checkbox" id="${id}" title="${esc(title2)}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
-  }
-  function switchHtml(o) {
-    return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}>`;
-  }
-  function chipsHtml(id, placeholder, title2, spaces = false) {
-    return `<div class="fe-chipin"${spaces ? " data-spaces" : ""} id="${id}" title="${esc(title2)}"><input class="fe-chipin-in" placeholder="${esc(placeholder)}" spellcheck="false" aria-label="${esc(title2)}"></div>`;
-  }
-  var fire = (host) => host.dispatchEvent(new Event("change", { bubbles: true }));
-  function upgradeSeg(host) {
-    const btns = [...host.querySelectorAll(".fe-seg-b")];
-    let cur = "";
-    const paint = () => btns.forEach((b) => {
-      const on = b.dataset.v === cur;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-checked", String(on));
-      b.tabIndex = on || !cur && b === btns[0] ? 0 : -1;
-    });
-    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
-      cur = String(v);
-      paint();
-    } });
-    btns.forEach((b) => b.addEventListener("click", () => {
-      if (cur !== b.dataset.v) {
-        cur = b.dataset.v;
-        paint();
-        fire(host);
-      }
-    }));
-    rovingFocus(host, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
-    paint();
-  }
-  function upgradeSlider(host) {
-    const values = host.dataset.values.split(",").map(Number);
-    const unit = host.dataset.unit ?? "";
-    const names = host.dataset.names?.split("|");
-    const range = host.querySelector("input");
-    const out = host.querySelector("output");
-    const show = () => {
-      const v = values[Number(range.value)];
-      out.textContent = names?.[Number(range.value)] ?? `${v}${unit}`;
-      if (names) range.setAttribute("aria-valuetext", out.textContent);
-      host.style.setProperty("--pct", `${Number(range.value) / (values.length - 1) * 100}%`);
-    };
-    Object.defineProperty(host, "value", {
-      get: () => String(values[Number(range.value)]),
-      set: (v) => {
-        const n = Number(v);
-        let best = 0;
-        values.forEach((x2, i3) => {
-          if (Math.abs(x2 - n) < Math.abs(values[best] - n)) best = i3;
-        });
-        range.value = String(best);
-        show();
-      }
-    });
-    range.addEventListener("input", () => {
-      show();
-      host.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    range.addEventListener("change", (e) => {
-      e.stopPropagation();
-      fire(host);
-    });
-    show();
-  }
-  var list = null;
-  var closeList = null;
-  function upgradeDd(host) {
-    const btn = host.querySelector(".fe-dd-btn");
-    const curEl = host.querySelector(".fe-dd-cur");
-    let opts = JSON.parse(host.dataset.opts || "[]");
-    let cur = "";
-    const paint = () => {
-      host.dataset.value = cur;
-      const o = opts.find((x2) => x2.value === cur);
-      curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
-      drawFonts(curEl);
-    };
-    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
-      cur = String(v);
-      paint();
-    } });
-    host.setOptions = (o) => {
-      opts = o;
-      host.dataset.opts = JSON.stringify(o);
-      paint();
-    };
-    let keys2 = null;
-    function open() {
-      closeList?.();
-      list = document.createElement("div");
-      list.className = "fe-dd-list";
-      const optHtml = (o) => `<div role="option" class="row fe-dd-opt${o.value === cur ? " on" : ""}" data-v="${esc(o.value)}" aria-selected="${o.value === cur}">${o.icon ?? ""}<span class="fe-dd-l"${fontAttr(o)}>${esc(o.label ?? o.value)}</span>${o.hint ? `<span class="fe-dd-h">${esc(o.hint)}</span>` : ""}</div>`;
-      const groups = [...new Set(opts.map((o) => o.group ?? ""))];
-      list.innerHTML = groups.map((g) => {
-        const inner = opts.filter((o) => (o.group ?? "") === g).map(optHtml).join("");
-        return g ? `<div role="group" aria-label="${esc(g)}"><div class="fe-dd-g" aria-hidden="true">${esc(g)}</div>${inner}</div>` : inner;
-      }).join("");
-      drawFonts(list);
-      list.style.minWidth = `${btn.getBoundingClientRect().width}px`;
-      const layer2 = openLayer(list, { kind: "popover", anchor: btn, align: "end", role: "listbox", group: "menu", onClose: () => {
-        keys2 = null;
-        list = null;
-        closeList = null;
-      } });
-      if (!layer2.open) return;
-      const items = [...list.querySelectorAll(".fe-dd-opt")];
-      let at = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
-      const mark = () => {
-        items.forEach((it, i3) => it.classList.toggle("kb", i3 === at));
-        items[at]?.scrollIntoView({ block: "nearest" });
-      };
-      mark();
-      const pick2 = (v) => {
-        const changed = v !== cur;
-        cur = v;
-        paint();
-        layer2.close("pick");
-        btn.focus();
-        if (changed) fire(host);
-      };
-      list.addEventListener("click", (e) => {
-        const it = e.target.closest(".fe-dd-opt");
-        if (it) pick2(it.dataset.v);
-      });
-      list.addEventListener("mousemove", (e) => {
-        const it = e.target.closest(".fe-dd-opt");
-        if (it) {
-          at = items.indexOf(it);
-          mark();
-        }
-      });
-      let typed = "", typedAt = 0;
-      keys2 = (e) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          at = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-          mark();
-        } else if (e.key === "Home" || e.key === "End") {
-          at = e.key === "Home" ? 0 : items.length - 1;
-          mark();
-        } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
-          if (items[at]) pick2(items[at].dataset.v);
-        } else if (e.key === "Tab") {
-          layer2.close("blur");
-          return;
-        } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
-          typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
-          typedAt = Date.now();
-          const hit = items.findIndex((it) => (it.querySelector(".fe-dd-l")?.textContent ?? "").toLowerCase().startsWith(typed));
-          if (hit >= 0) {
-            at = hit;
-            mark();
-          }
-        } else return;
-        e.preventDefault();
-        e.stopPropagation();
-      };
-      closeList = () => layer2.close("api");
-    }
-    btn.addEventListener("click", () => {
-      if (btn.getAttribute("aria-expanded") === "true") closeList?.();
-      else open();
-    });
-    btn.addEventListener("keydown", (e) => {
-      if (keys2) keys2(e);
-      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        open();
-      }
-    });
-    paint();
-  }
-  function upgradeChips(host) {
-    const input = host.querySelector(".fe-chipin-in");
-    let items = [];
-    const paint = () => {
-      host.dataset.value = items.join(", ");
-      host.querySelectorAll(".chip").forEach((c) => c.remove());
-      input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
-    };
-    const commit = () => {
-      const add = input.value.split(host.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
-      input.value = "";
-      if (!add.length) return;
-      items = [...items, ...add.filter((a) => !items.includes(a))];
-      paint();
-      fire(host);
-    };
-    Object.defineProperty(host, "value", {
-      get: () => items.join(", "),
-      set: (v) => {
-        items = String(v).split(",").map((x2) => x2.trim()).filter(Boolean);
-        paint();
-      }
-    });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === ",") {
-        e.preventDefault();
-        commit();
-      } else if (e.key === "Backspace" && !input.value && items.length) {
-        items.pop();
-        paint();
-        fire(host);
-      }
-    });
-    input.addEventListener("blur", commit);
-    input.addEventListener("change", (e) => e.stopPropagation());
-    host.addEventListener("click", (e) => {
-      const b = e.target.closest(".chip button");
-      if (b) {
-        items.splice(Number(b.dataset.i), 1);
-        paint();
-        fire(host);
-        input.focus();
-      } else if (e.target === host) input.focus();
-    });
-  }
-  function upgradeControls(root2 = document) {
-    root2.querySelectorAll(".fe-seg:not([data-up])").forEach((h) => {
-      h.dataset.up = "1";
-      upgradeSeg(h);
-    });
-    root2.querySelectorAll(".fe-sld:not([data-up])").forEach((h) => {
-      h.dataset.up = "1";
-      upgradeSlider(h);
-    });
-    root2.querySelectorAll(".fe-dd:not([data-up])").forEach((h) => {
-      h.dataset.up = "1";
-      upgradeDd(h);
-    });
-    root2.querySelectorAll(".fe-chipin:not([data-up])").forEach((h) => {
-      h.dataset.up = "1";
-      upgradeChips(h);
-    });
   }
 
   // src/note-meta-ui.ts
@@ -13552,6 +13601,8 @@ ${end.comment}` : end.comment;
     const nameEl = document.getElementById("fe-ql-name");
     nameEl.hidden = true;
     document.getElementById("fe-ql-meta").textContent = `${edit.dirty ? "\u25CF " : ""}${edit.rel} \xB7 ${status}`;
+    const kind = status.startsWith("saved") ? "saved" : status === "unsaved" ? "dirty" : "failed";
+    showState(document.getElementById("fe-ed-state"), kind, status);
   }
   var stripFrontMatter = (t) => splitNote(t).body;
   function noteAction(name2) {
@@ -13599,14 +13650,15 @@ ${end.comment}` : end.comment;
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: !!actions, manage: !!actions })}
-      <span class="fe-ed-hint">\u2325\u2191\u2193 move line \xB7 \u2325\u21E7\u2191\u2193 duplicate \xB7 \u21E5 indent \xB7 Enter continues lists</span>
+      ${barEnd("fe-ed", null)}
     </div>
     <div id="fe-ed-hist" hidden></div>
-    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-view" class="fe-md"></div></div>`;
+    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
     const ta = document.getElementById("fe-ed-src");
     const view = document.getElementById("fe-ed-view");
     ta.value = noteBody;
     edit.ta = ta;
+    wireSplit(body.querySelector(".fe-ed"), ta, document.getElementById("fe-ed-rz"));
     const buf = attachBuffer(ta, `note:${root2}/${doc.rel}`);
     edit.autoName = doc.text === "" && /^untitled-/.test(doc.rel.split("/").pop());
     const apply2 = (r) => {
@@ -13630,6 +13682,7 @@ ${end.comment}` : end.comment;
       if (name2 === "next") actions?.step(edit.rel, 1);
       if (name2 === "rename") actions?.rename(edit.rel);
       if (name2 === "delete") actions?.del(edit.rel);
+      if (name2 === "done") closePreview();
     };
     const toggleVersions = mountVersions(document.getElementById("fe-ed-hist"), {
       root: () => root2,
@@ -13717,6 +13770,9 @@ ${end.comment}` : end.comment;
       if (mod && k === "s") {
         stop();
         void saveNote();
+      } else if (mod && !e.shiftKey && e.key === "Enter") {
+        stop();
+        closePreview();
       } else if (e.key === "Escape") {
         stop();
         closePreview();
@@ -19998,7 +20054,8 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 /* Contents and Comments float over the page as a translucent card, shown and
    hidden by the two buttons right of find. The text keeps clear of the card. */
 #fe-fp{display:flex;flex:1;min-height:0;position:relative}
-#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;max-height:calc(100% - 24px);display:flex;flex-direction:column;min-height:0;
+/* While editing it hangs below the editor's bar (--ed-bar, its height), wherever it was put, so Done is never under it. */
+#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
   transition:width var(--t-base) var(--ease),border-radius var(--t-base) var(--ease)}
 #fe-toc-rail[hidden]{display:none}
 #fe-toc-rail.peek{box-shadow:var(--pop-sh)}
@@ -20028,7 +20085,6 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-resizing #fe-toc-rail{transition:none}
 .fe-rail-rz{position:absolute;left:0;bottom:0;width:14px;aspect-ratio:1;z-index:1;transform:scaleX(-1)}
 .fe-rail-rz.rz[data-axis="xy"]{cursor:nesw-resize}
-/* The editor's floating pill moves left of the comments rail instead of covering its tabs. */
 /* Comments open beside the editor: the text and rendered sides make room rather than sit under the card. */
 #fe-fp:has(#fe-toc-rail[data-tab="cm"]:not([hidden])) #fe-fe-stage{margin-right:336px}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
@@ -20207,7 +20263,6 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-dl[data-k="new"]{color:var(--tx);background:color-mix(in srgb,var(--tone-ok) 12%,transparent)}
 .fe-fe-dgap{color:var(--dm);padding-left:var(--sp-6)}
 #fe-fe-scroll{flex:1;min-height:0;overflow:auto;cursor:text}
-/* The top padding clears the floating pill, so a long first line is never under it. */
 #fe-fe-src{position:relative}
 #fe-fe-src[hidden]{display:none}
 #fe-fe-paint,#fe-fe-ta{margin:0;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.7;
@@ -20224,6 +20279,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 /* The Wrap button: long lines run on, and the column scrolls sideways to reach them. */
 #fe[data-wrap="off"] #fe-fe-src{width:max-content;min-width:100%}
 #fe[data-wrap="off"] :is(#fe-fe-paint,#fe-fe-ta){white-space:pre;overflow-wrap:normal}
+#fe[data-wrap="off"] #fe-fe-paint{width:max-content;min-width:100%}
 /* Large files: no wrapping, so every row is one line tall and only a window
    of rows is painted (#fe-fe-win, moved down to where the viewport is). */
 .fe-fe-big #fe-fe-paint,.fe-fe-big #fe-fe-ta{white-space:pre;overflow-wrap:normal}
@@ -20235,17 +20291,14 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-block{display:block;box-sizing:border-box;width:100%;margin:.5em 0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ac) 55%,var(--bd));border-radius:8px;
   background:color-mix(in srgb,var(--ac) 5%,transparent);color:inherit;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.6;
   resize:none;overflow:hidden;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent);white-space:pre-wrap;tab-size:2}
-#fe-fe-pill{position:absolute;top:12px;right:18px;z-index:var(--z-sticky);display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2);
-  border-radius:var(--r-full)}
-#fe-fe-pill{transition:opacity var(--t-fast) var(--ease)}
-#fe-fe-pill.under:not(:hover,:focus-within){opacity:.12}
-/* One width for every word it says, so the pill holds still while saving. */
-#fe-fe-state{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:88px;padding:0 var(--sp-4) 0 var(--sp-4);font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
+/* The end of an editor's bar: what is saved, the view, Done. The state keeps one width, so nothing beside it moves while saving. */
+.fe-ed-end{display:inline-flex;align-items:center;gap:var(--sp-4);margin-left:auto}
+:is(#fe-fe-state,#fe-ed-state){display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:76px;font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
   transition:color var(--t-fast) var(--ease)}
-#fe-fe-state.saved{color:var(--green)}
-#fe-fe-state.failed{color:var(--nc-red)}
-#fe-fe-state.failed .fe-fe-dot{background:var(--nc-red)}
-#fe-fe-state svg{width:13px;height:13px}
+:is(#fe-fe-state,#fe-ed-state).saved{color:var(--green)}
+:is(#fe-fe-state,#fe-ed-state).failed{color:var(--nc-red)}
+:is(#fe-fe-state,#fe-ed-state).failed .fe-fe-dot{background:var(--nc-red)}
+:is(#fe-fe-state,#fe-ed-state) svg{width:13px;height:13px}
 .fe-fe-dot{width:6px;height:6px;border-radius:50%;background:var(--ac)}
 #fe-allow{position:fixed;width:340px;padding:var(--sp-5);animation:fe-pop var(--t-base) var(--ease)}
 #fe-allow p{color:var(--mt);font-size:var(--fs-md);margin:var(--sp-3) 0 var(--sp-5);line-height:1.5}
@@ -20271,7 +20324,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-keep-msg:empty{display:none}
 #fe-fp-reload{animation:fe-fade-in var(--t-base) var(--ease);font-size:var(--fs-sm);color:var(--dm)}
 #fe-ed-bar,#fe-fe-bar{border-bottom:1px solid var(--bd);background:var(--s2);flex-shrink:0;flex-wrap:wrap}
-/* The pill floats inside this, so it never covers the bar above. */
+/* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
 #fe-ed-hist{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s2);max-height:180px;overflow:auto;flex-shrink:0;font-size:var(--fs-sm);color:var(--dm)}
@@ -20280,11 +20333,14 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-hist-head{display:flex;gap:var(--sp-4);align-items:center;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd);color:var(--dm);font-size:var(--fs-sm)}
 #fe-ql-body.fe-editing{display:flex;flex-direction:column}
 .fe-ed{display:flex;flex:1;min-height:0}
-#fe-ed-src{flex:1;min-width:0;resize:none;border:none;border-right:1px solid var(--bd);background:var(--s1);color:var(--tx);
+#fe-ed-src{flex:0 0 var(--split,60%);min-width:0;resize:none;border:none;background:var(--s1);color:var(--tx);
   font:var(--fs-md)/1.6 var(--mono);padding:var(--sp-5) var(--sp-6);outline:none;tab-size:2}
+#fe-ed-rz{flex:0 0 9px}
 #fe-ed-view{flex:1;min-width:0;overflow:auto}
+/* Docked, the two sit one above the other. */
 #fe-qlook.side .fe-ed{flex-direction:column}
-#fe-qlook.side #fe-ed-src{border-right:none;border-bottom:1px solid var(--bd);min-height:40%}
+#fe-qlook.side #fe-ed-src{flex:1;border-bottom:1px solid var(--bd);min-height:40%}
+#fe-qlook.side #fe-ed-rz{display:none}
 #fe-ed-conflict{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd)}
 #fe-ed-meta{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s1);flex-shrink:0;flex-wrap:wrap}
 /* The note's title reads as a heading on the chip row; hover shows it can be
@@ -20849,7 +20905,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-nt-item.drop-after{box-shadow:inset 0 -2px 0 var(--ac)}
 .fe-nt-grp.drop-in,.fe-nt-pinzone.drop-in{box-shadow:inset 0 0 0 1px var(--ac);color:var(--tx)}
 .fe-nt-pinzone{display:flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);margin:0 var(--sp-3) var(--sp-2);padding:0 var(--row-px);border:1px dashed var(--bd2);border-radius:var(--row-r);color:var(--dm);font-size:var(--fs-sm);animation:fe-rise var(--t-fast) var(--ease)}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-fe-pill,#fe-toast{
+#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-toast{
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,.fe-bug,#fe-toc-rail{border-radius:var(--pop-r)}
@@ -20911,18 +20967,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw-chip{width:40px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%);box-shadow:inset 0 0 0 1px var(--bd2)}
 /* Editing: the reading width applies to Raw and Rich; Split gives each side
    half the pane and its own scroll. Problems mark their row in the gutter. */
-#fe-fe-col{margin:0 auto;padding:62px 28px 120px;max-width:none}
+#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:none}
 #fe.fe-column-xl #fe-fe-col{max-width:150ch}
 #fe.fe-column-lg #fe-fe-col{max-width:130ch}
 #fe.fe-column-md #fe-fe-col{max-width:80ch}
 [data-mode="split"] #fe-fe-scroll{overflow:hidden}
-#fe [data-mode="split"] #fe-fe-col{max-width:none;height:100%;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);padding:0}
+#fe [data-mode="split"] #fe-fe-col{max-width:none;height:100%;display:grid;grid-template-columns:minmax(0,var(--split,60%)) 9px minmax(0,1fr);padding:0}
 /* Spacing on the text side is border, not padding: the typing layer is placed
    against the padding box, so padding would shift it off the painted text. */
 [data-mode="split"] #fe-fe-src{overflow:auto;padding:0 var(--sp-7) 120px 0;border-top:24px solid transparent;border-left:12px solid transparent}
-/* The typing box spans the padding box; in Split it stops short of the right padding, so it wraps where the painted text wraps. */
-[data-mode="split"] #fe-fe-ta{width:calc(100% - var(--sp-7))}
-[data-mode="split"] #fe-fe-view{overflow:auto;padding:60px 28px 120px;border-left:1px solid var(--bd)}
+/* Its own pane holds a line too long for it and scrolls, so the text never runs under the rendered side. */
+#fe [data-mode="split"] #fe-fe-src{width:auto;min-width:0!important}
+[data-mode="split"] #fe-fe-view{overflow:auto;padding:var(--sp-7) 28px 120px}
+#fe-fe-rz{display:none}
+/* A line at rest, so the two panes read as two and the place to drag is seen. */
+:is(#fe-fe-rz,#fe-ed-rz):not(:hover,.drag,:focus-visible){background:linear-gradient(var(--bd2),var(--bd2)) center/1px 100% no-repeat}
+[data-mode="split"] #fe-fe-rz{display:block}
 #fe-fe-diag[hidden]{display:none}
 .fe-fe-rich{padding:0}
 [data-mode="rich"] #fe-fe-view,[data-mode="split"] #fe-fe-view{animation:fe-fade var(--t-base) var(--ease)}
@@ -20934,8 +20994,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-fe-row.warn .fe-fe-ln,.fe-cl.warn .fe-cl-n{color:var(--nc-orange);font-weight:600}
 .fe-fe-row.err .fe-fe-code,.fe-cl.err .fe-cl-t{text-decoration:underline wavy color-mix(in srgb,var(--nc-red) 70%,transparent);text-underline-offset:3px}
 .fe-cl.flash{background:var(--on);transition:background var(--t-flash) var(--ease)}
-.fe-fe-modes,.fe-fe-modes .fe-seg-b{border-radius:var(--r-full)}
-#fe-fe-pill .fe-fe-diag{border-radius:var(--r-full);padding:0 var(--sp-4);font-size:var(--fs-md)}
 .fe-fe-diag.error{color:var(--nc-red)}
 .fe-fe-diag.warn{color:var(--nc-orange)}
 .fe-diag{margin:0 0 var(--sp-5);font-size:var(--fs-md)}
@@ -22950,9 +23008,9 @@ button.chip:disabled{opacity:.45;cursor:default}
   var RETRY_MS = 4e3;
   var modePref = textPref("bfb-edit-mode-v1");
   var MODES = [
-    { id: "raw", label: "Raw", hint: "The text alone" },
-    { id: "split", label: "Split", hint: "Text and rendered view side by side" },
-    { id: "rich", label: "Rich", hint: "The rendered view; click a block to edit its text" }
+    { value: "raw", label: "Raw", icon: UI_ICON.fmtCode, hint: "The text alone" },
+    { value: "split", label: "Split", icon: UI_ICON.split, hint: "Text beside the rendered view" },
+    { value: "rich", label: "Rich", icon: UI_ICON.eye, hint: "Rendered; click a block to edit it" }
   ];
   var BIG_LINES = 4e3;
   var BIG_CHARS = 4e5;
@@ -22993,30 +23051,32 @@ button.chip:disabled{opacity:.45;cursor:default}
     const fmt = formatFor(host.ext);
     const isMd = fmt?.id === "markdown";
     box.innerHTML = `
-    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
     <div id="fe-fe-diff" hidden></div>
-    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Format and file">
+    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ""}
       ${fileButtons({ steps: false, manage: !!host.rename })}
+      ${barEnd("fe-fe", fmt ? MODES : null)}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div id="fe-fe-stage">
+    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
     <div id="fe-fe-scroll">
       <div id="fe-fe-col">
         <div id="fe-fe-src">
           <pre id="fe-fe-paint" aria-hidden="true">${big ? '<div id="fe-fe-win"></div>' : ""}</pre>
           <textarea id="fe-fe-ta" spellcheck="false" aria-label="File text"${big ? ' wrap="off"' : ""}></textarea>
         </div>
-        ${fmt ? `<div id="fe-fe-view" class="${isMd ? "fe-md" : "fe-fe-rich"}" hidden></div>` : ""}
+        ${fmt ? `<div id="fe-fe-rz"></div><div id="fe-fe-view" class="${isMd ? "fe-md" : "fe-fe-rich"}" hidden></div>` : ""}
       </div>
     </div>
-    <div id="fe-fe-pill" role="toolbar" aria-label="Editing">
-      <span id="fe-fe-state"></span>
-      <button type="button" class="btn" id="fe-fe-diag" data-act="diag" hidden></button>
-      ${fmt ? `<span class="fe-seg fe-fe-modes" role="group" aria-label="View">${MODES.map((m) => `<button type="button" class="fe-seg-b" data-mode="${m.id}" title="${m.hint} (\u2318\u21E7P cycles)">${m.label}</button>`).join("")}</span>` : ""}
-      <button type="button" class="btn" data-variant="solid" data-shape="pill" data-act="done" title="Back to reading (Esc)">${UI_ICON.check}Done</button>
-    </div>
     </div>`;
+    upgradeControls(box);
+    const modeSeg = box.querySelector("#fe-fe-modes");
+    const bar = box.querySelector("#fe-fe-bar"), pane = box.parentElement;
+    const barSize = new ResizeObserver(() => pane?.style.setProperty("--ed-bar", `${bar.offsetHeight}px`));
+    barSize.observe(bar);
+    const rz = box.querySelector("#fe-fe-rz");
+    if (rz) wireSplit(box.querySelector("#fe-fe-col"), box.querySelector("#fe-fe-src"), rz);
     const ta = box.querySelector("#fe-fe-ta");
     const paintEl = box.querySelector("#fe-fe-paint");
     const src = box.querySelector("#fe-fe-src");
@@ -23043,7 +23103,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     let saving = false;
     let failed2 = "";
     const saved = modePref.get();
-    let mode = fmt && saved && MODES.some((m) => m.id === saved) ? saved : "raw";
+    let mode = fmt && saved && MODES.some((m) => m.value === saved) ? saved : "raw";
     if (mode === "split" && matchMedia("(max-width:760px)").matches) mode = "raw";
     let diags = [];
     let checkTimer = 0;
@@ -23126,7 +23186,9 @@ button.chip:disabled{opacity:.45;cursor:default}
       for (const l of lines) if (l.length > w) w = l.length;
       if (w > widest || w < widest - 40) {
         widest = w;
-        src.style.minWidth = `${52 + (w + 4) * charW}px`;
+        const px2 = 52 + (w + 4) * charW;
+        src.style.minWidth = `${px2}px`;
+        paintEl.style.width = `max(100%, ${px2}px)`;
       }
       paintEl.style.height = lines.length * lh + "px";
       placeTa();
@@ -23137,9 +23199,11 @@ button.chip:disabled{opacity:.45;cursor:default}
       const vp = viewport();
       moveWindow(Math.floor((vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top + vp.clientHeight / 2) / lh));
     }, { passive: true });
-    const sizeTa = new ResizeObserver(() => {
+    const fitTa = () => {
       if (!big) ta.style.height = paintEl.offsetHeight + "px";
-    });
+      ta.style.width = paintEl.offsetWidth + "px";
+    };
+    const sizeTa = new ResizeObserver(fitTa);
     sizeTa.observe(paintEl);
     ta.addEventListener("scroll", () => {
       if (big) return;
@@ -23232,9 +23296,7 @@ and ${diags.length - 12} more` : "");
     };
     const paint = () => {
       const dirty = isDirty();
-      state.innerHTML = saving ? "Saving\u2026" : failed2 && dirty ? '<span class="fe-fe-dot"></span>Not saved' : dirty ? '<span class="fe-fe-dot"></span>Edited' : `${UI_ICON.check}Saved`;
-      state.className = saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved";
-      state.title = failed2 && dirty ? failed2 : "";
+      showState(state, saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved", failed2);
       renderView();
     };
     let shown3 = "";
@@ -23267,15 +23329,13 @@ and ${diags.length - 12} more` : "");
       box.dataset.mode = m;
       view.hidden = m === "raw";
       src.hidden = m === "rich";
+      if (m !== "rich") fitTa();
       if (big && m !== "rich") paintWindow(true);
-      box.querySelectorAll("[data-mode]").forEach((b) => {
-        b.classList.toggle("on", b.dataset.mode === m);
-        b.setAttribute("aria-pressed", String(b.dataset.mode === m));
-      });
+      if (modeSeg) modeSeg.value = m;
       renderView();
       if (m !== "rich") ta.focus({ preventScroll: true });
     };
-    const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.id === mode) + 1) % MODES.length].id);
+    const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.value === mode) + 1) % MODES.length].value);
     const blockAt = (line2, dir) => {
       const all = view ? [...view.querySelectorAll("[data-sl]")] : [];
       const span = (el2) => el2.dataset.sl.split("-").map(Number);
@@ -23351,6 +23411,10 @@ and ${diags.length - 12} more` : "");
         } else if (mod && k === "s") {
           e.preventDefault();
           save();
+        } else if (mod && !e.shiftKey && e.key === "Enter") {
+          e.preventDefault();
+          closeBlock();
+          void close();
         } else if (e.key === "Escape") {
           e.preventDefault();
           closeBlock();
@@ -23572,6 +23636,8 @@ and ${diags.length - 12} more` : "");
       clearTimeout(renderTimer);
       document.removeEventListener("selectionchange", onSelection);
       sizeTa.disconnect();
+      barSize.disconnect();
+      pane?.style.removeProperty("--ed-bar");
       host.noWrap?.(false);
       box.innerHTML = "";
       host.closed();
@@ -23605,10 +23671,7 @@ and ${diags.length - 12} more` : "");
       e.preventDefault();
       host.comments?.open(id);
     });
-    box.addEventListener("click", (e) => {
-      const m = e.target.closest("button[data-mode]")?.dataset.mode;
-      if (m) setMode(m);
-    });
+    modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
     box.addEventListener("click", async (e) => {
       const act2 = e.target.closest("[data-act]")?.dataset.act;
       if (act2 === "save") save();
@@ -23648,19 +23711,6 @@ and ${diags.length - 12} more` : "");
       const gap = vp.getBoundingClientRect().bottom - row2.getBoundingClientRect().bottom;
       if (gap < lhPx) vp.scrollTop += lhPx - gap;
     };
-    const pill2 = box.querySelector("#fe-fe-pill");
-    const clearPill = () => {
-      const words5 = rowEl(curRow)?.querySelector(".fe-fe-code");
-      let under = false;
-      if (words5 && mode !== "rich") {
-        const r = document.createRange();
-        r.selectNodeContents(words5);
-        const a = r.getBoundingClientRect(), b = pill2.getBoundingClientRect();
-        under = a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-      }
-      pill2.classList.toggle("under", under);
-    };
-    box.addEventListener("scroll", clearPill, true);
     ta.addEventListener("input", () => {
       paintSource();
       paint();
@@ -23668,13 +23718,9 @@ and ${diags.length - 12} more` : "");
       checkLater();
       if (!big) keepCaretClear();
       markLine();
-      clearPill();
     });
     const onSelection = () => {
-      if (document.activeElement === ta) {
-        markLine();
-        clearPill();
-      }
+      if (document.activeElement === ta) markLine();
     };
     document.addEventListener("selectionchange", onSelection);
     for (const ev of ["selectionchange", "mouseup", "keyup", "focus"]) ta.addEventListener(ev, markLine);
@@ -23703,6 +23749,10 @@ and ${diags.length - 12} more` : "");
         e.preventDefault();
         e.stopPropagation();
         save();
+      } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        void close();
       } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "p" && fmt) {
         e.preventDefault();
         nextMode();
@@ -23713,12 +23763,13 @@ and ${diags.length - 12} more` : "");
     });
     function richUndo(e) {
       const k = e.key.toLowerCase();
-      if (mode !== "rich" || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y") return;
+      if (mode !== "rich" || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
       const on = document.activeElement;
       if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box.contains(on) && on.closest('[role="dialog"]'))) return;
       e.preventDefault();
       e.stopPropagation();
-      if (k === "y" || e.shiftKey) buf.redo();
+      if (k === "enter") void close();
+      else if (k === "y" || e.shiftKey) buf.redo();
       else buf.undo();
     }
     window.addEventListener("keydown", richUndo, true);
@@ -23889,6 +23940,9 @@ and ${diags.length - 12} more` : "");
       } else if (mod && k === "s") {
         e.preventDefault();
         save();
+      } else if (mod && !e.shiftKey && e.key === "Enter") {
+        e.preventDefault();
+        void close();
       } else if (mod && e.key.toLowerCase() === "z") e.preventDefault();
       else if (e.key === "Escape") {
         e.preventDefault();
@@ -23919,7 +23973,7 @@ and ${diags.length - 12} more` : "");
     window.addEventListener("beforeunload", onUnload);
     function strayKey(e) {
       const on = document.activeElement;
-      const lost = !on || on === document.body || on === document.documentElement || !!on.closest?.("#fe-fe-pill, #fe-fe-bar, #fe-ed-hist, #fe-status, #fe-ed-meta");
+      const lost = !on || on === document.body || on === document.documentElement || !!on.closest?.("#fe-fe-bar, #fe-ed-hist, #fe-status, #fe-ed-meta");
       if (!lost || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || mode === "rich" || [...document.querySelectorAll('[role="dialog"], .fe-dlg')].some((d) => d.checkVisibility())) return;
       e.stopPropagation();
       ta.focus({ preventScroll: true });
@@ -25466,7 +25520,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (e.button !== 0 || e.target.closest('button, a, input, [role="tab"]')) return;
       const p = host()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
       if (!p) return;
-      const start = { right: p.right - r.right, top: r.top - p.top };
+      const start = { right: p.right - r.right, top: r.top - p.top - parseFloat(getComputedStyle(rail).marginTop) };
       rail.dataset.moving = "";
       startDrag(
         e,

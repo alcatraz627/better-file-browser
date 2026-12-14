@@ -63,7 +63,8 @@ export function wireRailBox(rail: HTMLElement, onChange: () => void): { placed: 
     if (e.button !== 0 || (e.target as Element).closest('button, a, input, [role="tab"]')) return;
     const p = host()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
     if (!p) return;
-    const start = { right: p.right - r.right, top: r.top - p.top };
+    // The room left for the editor's bar is not part of where the card was put.
+    const start = { right: p.right - r.right, top: r.top - p.top - parseFloat(getComputedStyle(rail).marginTop) };
     rail.dataset.moving = '';
     startDrag(e, 'grabbing', (dx, dy) => paintBox(clampBox({ ...cur, right: start.right - dx, top: start.top + dy }, pageSize(), cardSize())),
       () => { delete rail.dataset.moving; keep(shown); });

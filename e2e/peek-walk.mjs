@@ -34,9 +34,9 @@ try {
   await sleep(400);
   const editing = await state();
   check(!editing.shown && editing.edge, `opening the editor folds the sidebar and readies the edge: ${JSON.stringify(editing)}`);
-  await page.click('#fe-fe-pill [data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await sleep(200);
-  const split = await page.$eval('#fe-fe-col', c => { const [a, b] = [...c.children].filter(x => x.offsetWidth).map(x => x.getBoundingClientRect().width); return b / (a + b); });
+  const split = await page.$eval('#fe-fe-col', c => { const [a, b] = ['#fe-fe-src', '#fe-fe-view'].map(q => c.querySelector(q).getBoundingClientRect().width); return b / (a + b); });
   check(split > 0.37 && split < 0.43, `Split gives the rendered side 40%: ${(split * 100).toFixed(1)}%`);
 
   await page.mouse.move(700, 400);
@@ -80,7 +80,7 @@ try {
     check(!(await state()).peek, 'a click on the page closes it');
   } else check(false, 'the sidebar has a text field to type in');
 
-  await page.click('#fe-fe-pill [data-act="done"]');
+  await page.click('#fe-fe-bar [data-act="done"]');
   await sleep(500);
   const after = await state();
   check(after.shown && !after.edge, `Done brings the sidebar back: ${JSON.stringify(after)}`);

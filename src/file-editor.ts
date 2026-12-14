@@ -1,10 +1,11 @@
 // Editing a text file in place on its file page. Only files inside a folder
 // the owner allowed (or a file allowed on its own) can be edited; the native
 // host enforces that boundary and keeps a backup of the previous text on
-// every save. The reading column becomes coloured, numbered source, a small
-// floating pill holds the save state, the Raw / Split / Rich switch for
-// formats with a rendered view, the problem count and Done, and the text
-// saves itself shortly after you stop typing (⌘S saves at once).
+// every save. The reading column becomes coloured, numbered source; its bar
+// holds the format and file buttons, then the save state, the problem count,
+// the Raw / Split / Rich switch for formats with a rendered view, and Done.
+// The text saves itself shortly after you stop typing (⌘S saves at once, ⌘↩
+// saves and closes).
 import { esc } from './utils';
 import { highlightCode, splitHighlighted } from './renderers';
 import { formatFor, diagnose, type Diagnostic } from './formats';
@@ -14,6 +15,8 @@ import { attachBuffer, diffText, mapCaret, indentLines, continueList, absorbType
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
 import { wholeText, windowedText, lineStart, type TextWindow } from './text-window';
 import { UI_ICON } from './control-icons';
+import { barEnd, showState, wireSplit } from './editor-bar';
+import { upgradeControls, type ValuedEl } from './controls';
 import { carrier, visibleMap } from './comment-anchor';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
@@ -26,10 +29,10 @@ const RENDER_MS = 150;      // the rendered side waits this long after a key, so
 const RETRY_MS = 4000;      // a failed save tries again this often while the text differs
 export const modePref = textPref('bfb-edit-mode-v1');
 type Mode = 'raw' | 'split' | 'rich';
-const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: 'raw', label: 'Raw', hint: 'The text alone' },
-  { id: 'split', label: 'Split', hint: 'Text and rendered view side by side' },
-  { id: 'rich', label: 'Rich', hint: 'The rendered view; click a block to edit its text' },
+const MODES: { value: Mode; label: string; icon: string; hint: string }[] = [
+  { value: 'raw', label: 'Raw', icon: UI_ICON.fmtCode, hint: 'The text alone' },
+  { value: 'split', label: 'Split', icon: UI_ICON.split, hint: 'Text beside the rendered view' },
+  { value: 'rich', label: 'Rich', icon: UI_ICON.eye, hint: 'Rendered; click a block to edit it' },
 ];
 // Past this size a file edits in large mode: lines do not wrap, so every row
 // has one height and only the rows near the viewport are painted, coloured a
@@ -111,31 +114,33 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   const fmt = formatFor(host.ext);
   const isMd = fmt?.id === 'markdown';
   box.innerHTML = `
-    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
     <div id="fe-fe-diff" hidden></div>
-    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Format and file">
+    <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ''}
       ${fileButtons({ steps: false, manage: !!host.rename })}
+      ${barEnd('fe-fe', fmt ? MODES : null)}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div id="fe-fe-stage">
+    <div id="fe-fe-banner" class="notice" data-tone="warn" hidden></div>
     <div id="fe-fe-scroll">
       <div id="fe-fe-col">
         <div id="fe-fe-src">
           <pre id="fe-fe-paint" aria-hidden="true">${big ? '<div id="fe-fe-win"></div>' : ''}</pre>
           <textarea id="fe-fe-ta" spellcheck="false" aria-label="File text"${big ? ' wrap="off"' : ''}></textarea>
         </div>
-        ${fmt ? `<div id="fe-fe-view" class="${isMd ? 'fe-md' : 'fe-fe-rich'}" hidden></div>` : ''}
+        ${fmt ? `<div id="fe-fe-rz"></div><div id="fe-fe-view" class="${isMd ? 'fe-md' : 'fe-fe-rich'}" hidden></div>` : ''}
       </div>
     </div>
-    <div id="fe-fe-pill" role="toolbar" aria-label="Editing">
-      <span id="fe-fe-state"></span>
-      <button type="button" class="btn" id="fe-fe-diag" data-act="diag" hidden></button>
-      ${fmt ? `<span class="fe-seg fe-fe-modes" role="group" aria-label="View">${MODES.map(m =>
-        `<button type="button" class="fe-seg-b" data-mode="${m.id}" title="${m.hint} (⌘⇧P cycles)">${m.label}</button>`).join('')}</span>` : ''}
-      <button type="button" class="btn" data-variant="solid" data-shape="pill" data-act="done" title="Back to reading (Esc)">${UI_ICON.check}Done</button>
-    </div>
     </div>`;
+  upgradeControls(box);
+  const modeSeg = box.querySelector<ValuedEl>('#fe-fe-modes');
+  // The comments card hangs below the bar, which can wrap to a second row.
+  const bar = box.querySelector<HTMLElement>('#fe-fe-bar')!, pane = box.parentElement;
+  const barSize = new ResizeObserver(() => pane?.style.setProperty('--ed-bar', `${bar.offsetHeight}px`));
+  barSize.observe(bar);
+  const rz = box.querySelector<HTMLElement>('#fe-fe-rz');
+  if (rz) wireSplit(box.querySelector<HTMLElement>('#fe-fe-col')!, box.querySelector<HTMLElement>('#fe-fe-src')!, rz);
   const ta = box.querySelector<HTMLTextAreaElement>('#fe-fe-ta')!;
   const paintEl = box.querySelector<HTMLElement>('#fe-fe-paint')!;
   const src = box.querySelector<HTMLElement>('#fe-fe-src')!;
@@ -160,7 +165,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   let saving = false;
   let failed = '';   // why the last save failed, until one succeeds
   const saved = modePref.get() as Mode;
-  let mode: Mode = fmt && saved && MODES.some(m => m.id === saved) ? saved : 'raw';
+  let mode: Mode = fmt && saved && MODES.some(m => m.value === saved) ? saved : 'raw';
   // Two panes side by side do not fit a phone, so it opens on the text alone.
   if (mode === 'split' && matchMedia('(max-width:760px)').matches) mode = 'raw';
   let diags: Diagnostic[] = [];
@@ -251,7 +256,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     // Without wrapping the text is as wide as its longest line.
     let w = 0;
     for (const l of lines) if (l.length > w) w = l.length;
-    if (w > widest || w < widest - 40) { widest = w; src.style.minWidth = `${52 + (w + 4) * charW}px`; }
+    if (w > widest || w < widest - 40) { widest = w; const px = 52 + (w + 4) * charW; src.style.minWidth = `${px}px`; paintEl.style.width = `max(100%, ${px}px)`; }
     paintEl.style.height = lines.length * lh + 'px';
     placeTa();
     paintWindow(true);
@@ -266,7 +271,9 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   // resize, sidebar, Split, a font arriving late); the textarea must follow, or
   // it ends up shorter than its text, scrolls inside itself, and the caret
   // drifts off the words. It never scrolls itself: the page scrolls instead.
-  const sizeTa = new ResizeObserver(() => { if (!big) ta.style.height = paintEl.offsetHeight + 'px'; });
+  // Without wrapping it is as wide as the longest line, past the edge of its pane.
+  const fitTa = () => { if (!big) ta.style.height = paintEl.offsetHeight + 'px'; ta.style.width = paintEl.offsetWidth + 'px'; };
+  const sizeTa = new ResizeObserver(fitTa);
   sizeTa.observe(paintEl);
   ta.addEventListener('scroll', () => { if (big) return; if (ta.scrollTop) ta.scrollTop = 0; if (ta.scrollLeft) ta.scrollLeft = 0; });
 
@@ -290,7 +297,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     markComments();
   };
   // Problem rows: the gutter number turns red or amber and the message shows
-  // on hover; the pill counts them and a click goes to the first.
+  // on hover; the bar counts them and a click goes to the first.
   const markProblems = () => {
     for (const r of paintEl.querySelectorAll('.fe-fe-row.err, .fe-fe-row.warn')) { r.classList.remove('err', 'warn'); r.removeAttribute('title'); delete (r as HTMLElement).dataset.tip; }
     for (const d of diags) {
@@ -330,9 +337,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   const checkLater = () => { clearTimeout(checkTimer); checkTimer = window.setTimeout(check, CHECK_MS); };
   const paint = () => {
     const dirty = isDirty();
-    state.innerHTML = saving ? 'Saving…' : failed && dirty ? '<span class="fe-fe-dot"></span>Not saved' : dirty ? '<span class="fe-fe-dot"></span>Edited' : `${UI_ICON.check}Saved`;
-    state.className = saving ? 'busy' : failed && dirty ? 'failed' : dirty ? 'dirty' : 'saved';
-    state.title = failed && dirty ? failed : '';
+    showState(state, saving ? 'busy' : failed && dirty ? 'failed' : dirty ? 'dirty' : 'saved', failed);
     renderView();
   };
   // The rendered view follows the text; an HTML frame is only rebuilt when
@@ -364,12 +369,13 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     modePref.set(m);
     box.dataset.mode = m;
     view.hidden = m === 'raw'; src.hidden = m === 'rich';
+    if (m !== 'rich') fitTa();   // hidden in Rich it measured nothing, and the caret is wanted now
     if (big && m !== 'rich') paintWindow(true);
-    box.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    if (modeSeg) modeSeg.value = m;
     renderView();
     if (m !== 'rich') ta.focus({ preventScroll: true });
   };
-  const nextMode = () => setMode(MODES[(MODES.findIndex(x => x.id === mode) + 1) % MODES.length].id);
+  const nextMode = () => setMode(MODES[(MODES.findIndex(x => x.value === mode) + 1) % MODES.length].value);
 
   // Rich editing: a click on a rendered block shows that block's Markdown in
   // place. Only its own lines change as you type, so a save can never touch any
@@ -435,6 +441,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
       const fmtName = formatKey(e);
       if (fmtName) { e.preventDefault(); const r = formatEdit(fmtName, ed.value, { start: ed.selectionStart, end: ed.selectionEnd }); if (r) put(r); }
       else if (mod && k === 's') { e.preventDefault(); save(); }
+      else if (mod && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); closeBlock(); void close(); }
       else if (e.key === 'Escape') { e.preventDefault(); closeBlock(); }
       else if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) {
         const r = continueList(ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
@@ -620,6 +627,8 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     clearTimeout(renderTimer);
     document.removeEventListener('selectionchange', onSelection);
     sizeTa.disconnect();
+    barSize.disconnect();
+    pane?.style.removeProperty('--ed-bar');
     host.noWrap?.(false);
     box.innerHTML = '';
     host.closed();
@@ -651,11 +660,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     e.preventDefault();
     host.comments?.open(id);
   });
-  box.addEventListener('click', e => {
-    // The box itself carries data-mode, so only the switch's own buttons count.
-    const m = (e.target as HTMLElement).closest<HTMLElement>('button[data-mode]')?.dataset.mode as Mode | undefined;
-    if (m) setMode(m);
-  });
+  modeSeg?.addEventListener('change', () => setMode(modeSeg.value as Mode));
   box.addEventListener('click', async e => {
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'save') save();
@@ -677,23 +682,8 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     const gap = vp.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
     if (gap < lhPx) vp.scrollTop += lhPx - gap;
   };
-  // The pill floats over the text. When the caret's own words reach under it, it fades
-  // so they can be read, and comes back under the pointer.
-  const pill = box.querySelector<HTMLElement>('#fe-fe-pill')!;
-  const clearPill = () => {
-    const words = rowEl(curRow)?.querySelector('.fe-fe-code');
-    let under = false;
-    if (words && mode !== 'rich') {
-      const r = document.createRange();
-      r.selectNodeContents(words);
-      const a = r.getBoundingClientRect(), b = pill.getBoundingClientRect();
-      under = a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-    }
-    pill.classList.toggle('under', under);
-  };
-  box.addEventListener('scroll', clearPill, true);
-  ta.addEventListener('input', () => { paintSource(); paint(); later(); checkLater(); if (!big) keepCaretClear(); markLine(); clearPill(); });
-  const onSelection = () => { if (document.activeElement === ta) { markLine(); clearPill(); } };
+  ta.addEventListener('input', () => { paintSource(); paint(); later(); checkLater(); if (!big) keepCaretClear(); markLine(); });
+  const onSelection = () => { if (document.activeElement === ta) markLine(); };
   document.addEventListener('selectionchange', onSelection);
   for (const ev of ['selectionchange', 'mouseup', 'keyup', 'focus']) ta.addEventListener(ev, markLine);
   // The textarea only covers the text itself, so a click on the blank space
@@ -715,19 +705,20 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   });
   box.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); e.stopPropagation(); save(); }
+    else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void close(); }
     else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p' && fmt) { e.preventDefault(); nextMode(); }
     else if (e.key === 'Escape' && mode === 'rich') { e.preventDefault(); setMode('raw'); }
   });
-  // In Rich with no block open nothing in the editor has focus, so undo and
-  // redo are taken from the window, unless another field is being typed in.
+  // In Rich with no block open nothing in the editor has focus, so undo, redo
+  // and save-and-close are taken from the window, unless another field is being typed in.
   function richUndo(e: KeyboardEvent): void {
     const k = e.key.toLowerCase();
-    if (mode !== 'rich' || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || (k !== 'z' && k !== 'y')) return;
+    if (mode !== 'rich' || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || (k !== 'z' && k !== 'y' && k !== 'enter')) return;
     const on = document.activeElement as HTMLElement | null;
     if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box.contains(on) && on.closest('[role="dialog"]'))) return;
     e.preventDefault();
     e.stopPropagation();
-    if (k === 'y' || e.shiftKey) buf.redo(); else buf.undo();
+    if (k === 'enter') void close(); else if (k === 'y' || e.shiftKey) buf.redo(); else buf.undo();
   }
   window.addEventListener('keydown', richUndo, true);
   // Large mode: keys that move the caret far bring the window along first.
@@ -854,6 +845,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
       markLine();
     }
     else if (mod && k === 's') { e.preventDefault(); save(); }
+    else if (mod && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); void close(); }
     // The undo buffer's own listener takes the step; this only keeps the
     // browser's undo, which knows nothing of the buffer, from running too.
     else if (mod && e.key.toLowerCase() === 'z') e.preventDefault();
@@ -878,7 +870,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   // A plain key then belongs in the text, never to the page commands behind it.
   function strayKey(e: KeyboardEvent): void {
     const on = document.activeElement as HTMLElement | null;
-    const lost = !on || on === document.body || on === document.documentElement || !!on.closest?.('#fe-fe-pill, #fe-fe-bar, #fe-ed-hist, #fe-status, #fe-ed-meta');
+    const lost = !on || on === document.body || on === document.documentElement || !!on.closest?.('#fe-fe-bar, #fe-ed-hist, #fe-status, #fe-ed-meta');
     if (!lost || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || mode === 'rich' || [...document.querySelectorAll<HTMLElement>('[role="dialog"], .fe-dlg')].some(d => d.checkVisibility())) return;
     e.stopPropagation();
     ta.focus({ preventScroll: true });

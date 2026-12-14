@@ -72,10 +72,9 @@ try {
     lines: [...document.querySelectorAll('#fe-fe-paint .fe-fe-ln')].map(e => e.textContent),
     tokens: document.querySelectorAll('#fe-fe-paint span[class^="tok-"]').length,
     toc: document.getElementById('fe-toc-rail').hidden ? 'none' : 'shown',
-    pill: !!document.querySelector('#fe-fe-pill [data-act="done"]'),
-    stateInBar: !!document.querySelector('#fe-fe-bar #fe-fe-state, #fe-fe-bar [data-act="done"], #fe-fe-bar [data-mode]'),
+    inBar: ['#fe-fe-state', '[data-act="done"]', '#fe-fe-modes'].every(q => document.querySelector('#fe-fe-bar ' + q)),
   }));
-  check(src.lines.join() === '1,2,3,4' && src.tokens > 0 && src.toc === 'none' && src.pill && !src.stateInBar, `source is coloured and numbered, Contents hides, one pill: ${JSON.stringify(src)}`);
+  check(src.lines.join() === '1,2,3,4' && src.tokens > 0 && src.toc === 'none' && src.inBar, `source is coloured and numbered, Contents hides, one bar: ${JSON.stringify(src)}`);
 
   await typeAtEnd(page, 'second line\n');
   const edited = await page.$eval('#fe-fe-state', el => ({ cls: el.className, text: el.textContent }));
@@ -129,10 +128,10 @@ try {
 
   // Raw, Split and Rich: Rich shows the rendered page alone, Split shows both
   // side by side, and the reading width narrows Raw and Rich.
-  await page.click('#fe-fe-pill [data-mode="rich"]');
+  await page.click('#fe-fe-modes [data-v="rich"]');
   const preview = await page.evaluate(() => ({ view: !document.getElementById('fe-fe-view').hidden, text: document.getElementById('fe-fe-view').textContent, src: document.getElementById('fe-fe-src').hidden }));
   check(preview.view && preview.src && /second line/.test(preview.text), `Rich shows the rendered page alone: ${JSON.stringify(preview)}`);
-  await page.click('#fe-fe-pill [data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   const split = await page.evaluate(() => { const s = document.getElementById('fe-fe-src').getBoundingClientRect(), v = document.getElementById('fe-fe-view').getBoundingClientRect(); return { both: s.width > 100 && v.width > 100, sideBySide: Math.abs(s.top - v.top) < 2 && v.left >= s.right - 1 }; });
   check(split.both && split.sideBySide, `Split shows text and rendered view side by side: ${JSON.stringify(split)}`);
   const splitAlign = await page.evaluate(() => {
@@ -145,7 +144,7 @@ try {
   const splitWide = await page.evaluate(() => { const ta = document.getElementById("fe-fe-ta"), cs = getComputedStyle(ta), cell = document.querySelector("#fe-fe-paint .fe-fe-row > :last-child"); return { ta: Math.round(ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), cell: Math.round(cell.getBoundingClientRect().width) }; });
   check(splitWide.ta === splitWide.cell, `in Split the typing box is as wide as the painted text, so both wrap alike: ${JSON.stringify(splitWide)}`);
   await page.screenshot({ path: join(SHOTS, 'edit-split-dark.png') });
-  await page.click('#fe-fe-pill [data-mode="raw"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
   const fullW = await page.$eval('#fe-fe-col', el => el.getBoundingClientRect().width);
   for (let i = 0; i < 4 && !(await page.$eval('#fe-fp-column', b => /Narrow/.test(b.textContent))); i++) await page.click('#fe-fp-column');
   const mdW = await page.$eval('#fe-fe-col', el => el.getBoundingClientRect().width);
@@ -191,7 +190,7 @@ try {
   check(await page.$eval('#fe-fe-diff', el => el.hidden), 'Load from disk closes the comparison');
   await page.waitForFunction(() => document.getElementById('fe-fe-ta').value.includes('changed elsewhere'), { timeout: 5000 }).catch(() => null);
   check(await page.$eval('#fe-fe-ta', el => el.value.includes('changed elsewhere')), 'Load from disk replaces the editor text');
-  await page.click('#fe-fe-pill [data-act="done"]');
+  await page.click('#fe-fe-bar [data-act="done"]');
   await page.waitForFunction(() => document.getElementById('fe-page').style.display !== 'none', { timeout: 3000 }).catch(() => null);
   const back = await page.$eval('#fe-page', el => el.style.display !== 'none' && el.textContent.includes('changed elsewhere'));
   const tocBack = await page.$eval('#fe-toc-rail', el => !el.hidden && el.querySelectorAll('#fe-toc a').length === 2);
@@ -238,10 +237,10 @@ try {
   const bad = await page.evaluate(() => ({ pill: document.getElementById('fe-fe-diag').textContent, rows: [...document.querySelectorAll('#fe-fe-paint .fe-fe-row')].map((r, i) => r.classList.contains('err') ? i + 1 : 0).filter(Boolean) }));
   check(/1 error/.test(bad.pill) && bad.rows.includes(5), `a duplicate key marks line 5 and the pill counts it: ${JSON.stringify(bad)}`);
   await page.screenshot({ path: join(SHOTS, 'edit-yaml-problem-dark.png') });
-  await page.click('#fe-fe-pill [data-mode="rich"]');
+  await page.click('#fe-fe-modes [data-v="rich"]');
   const tree = await page.$$eval('#fe-fe-view .fe-jt-key', s => s.map(x => x.textContent));
   check(tree.includes('steps') && tree.includes('done'), `YAML Rich still draws the tree with the mistake in it: ${JSON.stringify(tree)}`);
-  await page.click('#fe-fe-pill [data-mode="raw"]');
+  await page.click('#fe-fe-modes [data-v="raw"]');
   await page.evaluate(() => { const t = document.getElementById('fe-fe-ta'); t.value = t.value.replace('name: again\n', ''); t.dispatchEvent(new Event('input')); });
   await page.waitForFunction(() => document.getElementById('fe-fe-diag').hidden, { timeout: 3000 }).catch(() => null);
   check(await page.$eval('#fe-fe-diag', el => el.hidden) && !(await page.$('#fe-fe-paint .fe-fe-row.err')), 'removing the duplicate clears the mark and the count');

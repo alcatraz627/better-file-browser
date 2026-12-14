@@ -44,7 +44,7 @@ try {
   log('## sidebar hidden: ' + JSON.stringify(await measure()));
   await page.click('#fe-side-toggle'); await sleep(400);
   log('## sidebar back: ' + JSON.stringify(await measure()));
-  const split = await page.$('[data-mode="split"]');
+  const split = await page.$('#fe-fe-modes [data-v="split"]');
   if (split) { await split.click(); await sleep(500); log('## split: ' + JSON.stringify(await measure())); }
   else log('## no Split control on this file');
   // A caret far down: does the textarea scroll itself when typing at the end in Split?

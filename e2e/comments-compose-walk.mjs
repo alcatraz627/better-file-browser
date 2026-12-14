@@ -285,7 +285,7 @@ const beta = 2;
   await page.mouse.click(gut.x, gut.y);
   await sleep(200);
   check(await page.$eval('#fe-cm .fe-cm-th.on', e => e.dataset.id).catch(() => null) === id, 'a click on a gutter marker opens its thread');
-  await page.click('#fe-fe-pill [data-act="done"]');
+  await page.click('#fe-fe-bar [data-act="done"]');
   await page.waitForFunction(() => document.getElementById('fe-page').style.display !== 'none', { timeout: 4000 }).catch(() => null);
 
   // Edits in another program.

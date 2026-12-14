@@ -2,6 +2,7 @@
 // Fetches file:// content over XHR (the same trick the crumb dropdown uses)
 // and hands it to a renderer picked by extension. No new permissions needed.
 import { resizable } from './resize';
+import { barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
 import { esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
@@ -395,6 +396,8 @@ function editHeader(status: string): void {
   const nameEl = document.getElementById('fe-ql-name') as HTMLAnchorElement;
   nameEl.hidden = true;
   document.getElementById('fe-ql-meta')!.textContent = `${edit.dirty ? '● ' : ''}${edit.rel} · ${status}`;
+  const kind = status.startsWith('saved') ? 'saved' : status === 'unsaved' ? 'dirty' : 'failed';
+  showState(document.getElementById('fe-ed-state'), kind, status);
 }
 
 const stripFrontMatter = (t: string) => splitNote(t).body;
@@ -447,14 +450,15 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: !!actions, manage: !!actions })}
-      <span class="fe-ed-hint">⌥↑↓ move line · ⌥⇧↑↓ duplicate · ⇥ indent · Enter continues lists</span>
+      ${barEnd('fe-ed', null)}
     </div>
     <div id="fe-ed-hist" hidden></div>
-    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-view" class="fe-md"></div></div>`;
+    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
   const ta = document.getElementById('fe-ed-src') as HTMLTextAreaElement;
   const view = document.getElementById('fe-ed-view')!;
   ta.value = noteBody;
   edit.ta = ta;
+  wireSplit(body.querySelector<HTMLElement>('.fe-ed')!, ta, document.getElementById('fe-ed-rz')!);
   const buf = attachBuffer(ta, `note:${root}/${doc.rel}`);
   edit.autoName = doc.text === '' && /^untitled-/.test(doc.rel.split('/').pop()!);
   const apply = (r: TextEdit) => {
@@ -475,6 +479,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     if (name === 'next')   actions?.step(edit!.rel, 1);
     if (name === 'rename') actions?.rename(edit!.rel);
     if (name === 'delete') actions?.del(edit!.rel);
+    if (name === 'done') closePreview();
   };
   const toggleVersions = mountVersions(document.getElementById('fe-ed-hist')!, {
     root: () => root,
@@ -541,6 +546,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     const k = e.key.toLowerCase();
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     if (mod && k === 's') { stop(); void saveNote(); }
+    else if (mod && !e.shiftKey && e.key === 'Enter') { stop(); closePreview(); }
     else if (e.key === 'Escape') { stop(); closePreview(); }
     else if (mod && !e.shiftKey && k === 'k') { stop(); act('link'); }
     else if (formatKey(e)) { stop(); act(formatKey(e)!); }

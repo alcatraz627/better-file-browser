@@ -74,7 +74,7 @@ try {
   await page.click('#fe-fp-edit');
   await page.waitForSelector('#fe-fe-ta');
   await wait(300);
-  await page.click('[data-mode="split"]');
+  await page.click('#fe-fe-modes [data-v="split"]');
   await wait(400);
   if (!(await railShown())) await page.click('#fe-fp-cm');
   await wait(400);

@@ -905,7 +905,8 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 /* Contents and Comments float over the page as a translucent card, shown and
    hidden by the two buttons right of find. The text keeps clear of the card. */
 #fe-fp{display:flex;flex:1;min-height:0;position:relative}
-#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;max-height:calc(100% - 24px);display:flex;flex-direction:column;min-height:0;
+/* While editing it hangs below the editor's bar (--ed-bar, its height), wherever it was put, so Done is never under it. */
+#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
   transition:width var(--t-base) var(--ease),border-radius var(--t-base) var(--ease)}
 #fe-toc-rail[hidden]{display:none}
 #fe-toc-rail.peek{box-shadow:var(--pop-sh)}
@@ -935,7 +936,6 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-resizing #fe-toc-rail{transition:none}
 .fe-rail-rz{position:absolute;left:0;bottom:0;width:14px;aspect-ratio:1;z-index:1;transform:scaleX(-1)}
 .fe-rail-rz.rz[data-axis="xy"]{cursor:nesw-resize}
-/* The editor's floating pill moves left of the comments rail instead of covering its tabs. */
 /* Comments open beside the editor: the text and rendered sides make room rather than sit under the card. */
 #fe-fp:has(#fe-toc-rail[data-tab="cm"]:not([hidden])) #fe-fe-stage{margin-right:336px}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
@@ -1114,7 +1114,6 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-dl[data-k="new"]{color:var(--tx);background:color-mix(in srgb,var(--tone-ok) 12%,transparent)}
 .fe-fe-dgap{color:var(--dm);padding-left:var(--sp-6)}
 #fe-fe-scroll{flex:1;min-height:0;overflow:auto;cursor:text}
-/* The top padding clears the floating pill, so a long first line is never under it. */
 #fe-fe-src{position:relative}
 #fe-fe-src[hidden]{display:none}
 #fe-fe-paint,#fe-fe-ta{margin:0;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.7;
@@ -1131,6 +1130,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 /* The Wrap button: long lines run on, and the column scrolls sideways to reach them. */
 #fe[data-wrap="off"] #fe-fe-src{width:max-content;min-width:100%}
 #fe[data-wrap="off"] :is(#fe-fe-paint,#fe-fe-ta){white-space:pre;overflow-wrap:normal}
+#fe[data-wrap="off"] #fe-fe-paint{width:max-content;min-width:100%}
 /* Large files: no wrapping, so every row is one line tall and only a window
    of rows is painted (#fe-fe-win, moved down to where the viewport is). */
 .fe-fe-big #fe-fe-paint,.fe-fe-big #fe-fe-ta{white-space:pre;overflow-wrap:normal}
@@ -1142,17 +1142,14 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-block{display:block;box-sizing:border-box;width:100%;margin:.5em 0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ac) 55%,var(--bd));border-radius:8px;
   background:color-mix(in srgb,var(--ac) 5%,transparent);color:inherit;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.6;
   resize:none;overflow:hidden;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent);white-space:pre-wrap;tab-size:2}
-#fe-fe-pill{position:absolute;top:12px;right:18px;z-index:var(--z-sticky);display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2);
-  border-radius:var(--r-full)}
-#fe-fe-pill{transition:opacity var(--t-fast) var(--ease)}
-#fe-fe-pill.under:not(:hover,:focus-within){opacity:.12}
-/* One width for every word it says, so the pill holds still while saving. */
-#fe-fe-state{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:88px;padding:0 var(--sp-4) 0 var(--sp-4);font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
+/* The end of an editor's bar: what is saved, the view, Done. The state keeps one width, so nothing beside it moves while saving. */
+.fe-ed-end{display:inline-flex;align-items:center;gap:var(--sp-4);margin-left:auto}
+:is(#fe-fe-state,#fe-ed-state){display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:76px;font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
   transition:color var(--t-fast) var(--ease)}
-#fe-fe-state.saved{color:var(--green)}
-#fe-fe-state.failed{color:var(--nc-red)}
-#fe-fe-state.failed .fe-fe-dot{background:var(--nc-red)}
-#fe-fe-state svg{width:13px;height:13px}
+:is(#fe-fe-state,#fe-ed-state).saved{color:var(--green)}
+:is(#fe-fe-state,#fe-ed-state).failed{color:var(--nc-red)}
+:is(#fe-fe-state,#fe-ed-state).failed .fe-fe-dot{background:var(--nc-red)}
+:is(#fe-fe-state,#fe-ed-state) svg{width:13px;height:13px}
 .fe-fe-dot{width:6px;height:6px;border-radius:50%;background:var(--ac)}
 #fe-allow{position:fixed;width:340px;padding:var(--sp-5);animation:fe-pop var(--t-base) var(--ease)}
 #fe-allow p{color:var(--mt);font-size:var(--fs-md);margin:var(--sp-3) 0 var(--sp-5);line-height:1.5}
@@ -1178,7 +1175,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-keep-msg:empty{display:none}
 #fe-fp-reload{animation:fe-fade-in var(--t-base) var(--ease);font-size:var(--fs-sm);color:var(--dm)}
 #fe-ed-bar,#fe-fe-bar{border-bottom:1px solid var(--bd);background:var(--s2);flex-shrink:0;flex-wrap:wrap}
-/* The pill floats inside this, so it never covers the bar above. */
+/* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
 #fe-ed-hist{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s2);max-height:180px;overflow:auto;flex-shrink:0;font-size:var(--fs-sm);color:var(--dm)}
@@ -1187,11 +1184,14 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-hist-head{display:flex;gap:var(--sp-4);align-items:center;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd);color:var(--dm);font-size:var(--fs-sm)}
 #fe-ql-body.fe-editing{display:flex;flex-direction:column}
 .fe-ed{display:flex;flex:1;min-height:0}
-#fe-ed-src{flex:1;min-width:0;resize:none;border:none;border-right:1px solid var(--bd);background:var(--s1);color:var(--tx);
+#fe-ed-src{flex:0 0 var(--split,60%);min-width:0;resize:none;border:none;background:var(--s1);color:var(--tx);
   font:var(--fs-md)/1.6 var(--mono);padding:var(--sp-5) var(--sp-6);outline:none;tab-size:2}
+#fe-ed-rz{flex:0 0 9px}
 #fe-ed-view{flex:1;min-width:0;overflow:auto}
+/* Docked, the two sit one above the other. */
 #fe-qlook.side .fe-ed{flex-direction:column}
-#fe-qlook.side #fe-ed-src{border-right:none;border-bottom:1px solid var(--bd);min-height:40%}
+#fe-qlook.side #fe-ed-src{flex:1;border-bottom:1px solid var(--bd);min-height:40%}
+#fe-qlook.side #fe-ed-rz{display:none}
 #fe-ed-conflict{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--bd)}
 #fe-ed-meta{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4);border-bottom:1px solid var(--bd);background:var(--s1);flex-shrink:0;flex-wrap:wrap}
 /* The note's title reads as a heading on the chip row; hover shows it can be
@@ -1756,7 +1756,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-nt-item.drop-after{box-shadow:inset 0 -2px 0 var(--ac)}
 .fe-nt-grp.drop-in,.fe-nt-pinzone.drop-in{box-shadow:inset 0 0 0 1px var(--ac);color:var(--tx)}
 .fe-nt-pinzone{display:flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);margin:0 var(--sp-3) var(--sp-2);padding:0 var(--row-px);border:1px dashed var(--bd2);border-radius:var(--row-r);color:var(--dm);font-size:var(--fs-sm);animation:fe-rise var(--t-fast) var(--ease)}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-fe-pill,#fe-toast{
+#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-toast{
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,.fe-bug,#fe-toc-rail{border-radius:var(--pop-r)}
@@ -1818,18 +1818,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw-chip{width:40px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%);box-shadow:inset 0 0 0 1px var(--bd2)}
 /* Editing: the reading width applies to Raw and Rich; Split gives each side
    half the pane and its own scroll. Problems mark their row in the gutter. */
-#fe-fe-col{margin:0 auto;padding:62px 28px 120px;max-width:none}
+#fe-fe-col{margin:0 auto;padding:var(--sp-7) 28px 120px;max-width:none}
 #fe.fe-column-xl #fe-fe-col{max-width:150ch}
 #fe.fe-column-lg #fe-fe-col{max-width:130ch}
 #fe.fe-column-md #fe-fe-col{max-width:80ch}
 [data-mode="split"] #fe-fe-scroll{overflow:hidden}
-#fe [data-mode="split"] #fe-fe-col{max-width:none;height:100%;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);padding:0}
+#fe [data-mode="split"] #fe-fe-col{max-width:none;height:100%;display:grid;grid-template-columns:minmax(0,var(--split,60%)) 9px minmax(0,1fr);padding:0}
 /* Spacing on the text side is border, not padding: the typing layer is placed
    against the padding box, so padding would shift it off the painted text. */
 [data-mode="split"] #fe-fe-src{overflow:auto;padding:0 var(--sp-7) 120px 0;border-top:24px solid transparent;border-left:12px solid transparent}
-/* The typing box spans the padding box; in Split it stops short of the right padding, so it wraps where the painted text wraps. */
-[data-mode="split"] #fe-fe-ta{width:calc(100% - var(--sp-7))}
-[data-mode="split"] #fe-fe-view{overflow:auto;padding:60px 28px 120px;border-left:1px solid var(--bd)}
+/* Its own pane holds a line too long for it and scrolls, so the text never runs under the rendered side. */
+#fe [data-mode="split"] #fe-fe-src{width:auto;min-width:0!important}
+[data-mode="split"] #fe-fe-view{overflow:auto;padding:var(--sp-7) 28px 120px}
+#fe-fe-rz{display:none}
+/* A line at rest, so the two panes read as two and the place to drag is seen. */
+:is(#fe-fe-rz,#fe-ed-rz):not(:hover,.drag,:focus-visible){background:linear-gradient(var(--bd2),var(--bd2)) center/1px 100% no-repeat}
+[data-mode="split"] #fe-fe-rz{display:block}
 #fe-fe-diag[hidden]{display:none}
 .fe-fe-rich{padding:0}
 [data-mode="rich"] #fe-fe-view,[data-mode="split"] #fe-fe-view{animation:fe-fade var(--t-base) var(--ease)}
@@ -1841,8 +1845,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-fe-row.warn .fe-fe-ln,.fe-cl.warn .fe-cl-n{color:var(--nc-orange);font-weight:600}
 .fe-fe-row.err .fe-fe-code,.fe-cl.err .fe-cl-t{text-decoration:underline wavy color-mix(in srgb,var(--nc-red) 70%,transparent);text-underline-offset:3px}
 .fe-cl.flash{background:var(--on);transition:background var(--t-flash) var(--ease)}
-.fe-fe-modes,.fe-fe-modes .fe-seg-b{border-radius:var(--r-full)}
-#fe-fe-pill .fe-fe-diag{border-radius:var(--r-full);padding:0 var(--sp-4);font-size:var(--fs-md)}
 .fe-fe-diag.error{color:var(--nc-red)}
 .fe-fe-diag.warn{color:var(--nc-orange)}
 .fe-diag{margin:0 0 var(--sp-5);font-size:var(--fs-md)}
