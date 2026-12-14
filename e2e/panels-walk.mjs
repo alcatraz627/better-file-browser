@@ -21,7 +21,7 @@ try {
   await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal .fe-dlg-box', { visible: true }); await sleep(300);
   const dlg = await skin('#fe-settings-modal .fe-dlg-box');
   const card = await page.$eval('#fe-settings-modal .fe-set-card', c => getComputedStyle(c).borderTopLeftRadius);
-  check(dlg.r === '12px' && dlg.sh && card === '8px', `a dialog is a 12px panel with a shadow and 8px cards: ${JSON.stringify({ dlg, card })}`);
+  check(dlg.r === '16px' && dlg.sh && card === '8px', `a dialog is a 16px panel with a shadow and 8px cards: ${JSON.stringify({ dlg, card })}`);
   const sizes = [];
   for (let i = 0; i < 3; i++) {
     await page.click('#fe-settings-modal-size'); await sleep(250);

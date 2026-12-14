@@ -153,7 +153,7 @@ try {
   await page.click('#fe-st-notes-pick');
   await page.waitForFunction(s => document.getElementById('fe-st-notes-root').value === s, { timeout: 5_000 }, store).catch(() => null);
   check(await page.$eval('#fe-st-notes-root', e => e.value) === store, 'the Settings Choose button fills the folder field');
-  // Row 4: long titles stay on one line, cut in the middle; the box shows the whole title.
+  // Row 4: a long title takes up to two lines and nothing beside it covers it; the box shows the whole title.
   await page.keyboard.press('Escape');
   const LONG = 'A very long title that keeps going well past the width of the sidebar, then carries on for a good while longer, until the very last words here';
   writeFileSync(join(store, 'zz-long-title.md'), `---\ntitle: "${LONG}"\npinned: true\n---\nbody of the long note\n`);
@@ -165,9 +165,9 @@ try {
     full: e.title.split('\n')[0], h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight),
     cut: (() => { const hd = e.querySelector('.fe-mid-h'); return !!hd && hd.scrollWidth > hd.clientWidth + 1; })(),
     tail: e.querySelector('.fe-mid-t')?.textContent ?? '' })));
-  check(geo.every(g => g.h <= g.lh + 2), `no title wraps: tallest label ${Math.max(...geo.map(g => g.h)).toFixed(1)}px for a ${geo[0].lh.toFixed(1)}px line`);
+  check(geo.every(g => g.h <= g.lh * 2 + 2), `no title passes two lines: tallest label ${Math.max(...geo.map(g => g.h)).toFixed(1)}px for a ${geo[0].lh.toFixed(1)}px line`);
   const longest = [...geo].sort((a, b) => b.full.length - a.full.length)[0];
-  check(longest.full === LONG && longest.cut && longest.tail.length === 10 && longest.full.endsWith(longest.tail), `the longest title (${longest.full.length} chars) is cut in the middle and keeps its ending "${longest.tail}"`);
+  check(longest.full === LONG && longest.h > longest.lh * 1.5, `the longest title (${longest.full.length} chars) uses both lines`);
   const short = geo.find(g => g.full.length < 10 && /^[\x20-\x7e]+$/.test(g.full));
   check(!short || (!short.cut && short.tail === ''), 'a short title shows whole, without a cut');
   await shot(page, 'nt-oneline-titles');
@@ -179,9 +179,9 @@ try {
   await shot(page, 'nt-title-edit-box');
   await page.keyboard.press('Escape');
   await sleep(200);
-  const back1 = await page.$eval(`${rowSel(longRel)} .fe-nt-label`, e => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) + 2 && !!e.querySelector('.fe-mid-t'));
-  check(back1, 'Escape puts the row back on one line');
-  await page.setViewport({ width: 760, height: 900 });
+  const back1 = await page.$eval(`${rowSel(longRel)} .fe-nt-label`, e => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) * 2 + 2 && !e.classList.contains('editing'));
+  check(back1, 'Escape puts the row back as it was');
+  await page.setViewport({ width: 1100, height: 900 });
   await page.click(`${rowSel(longRel)} .fe-si-link`);
   await page.waitForSelector('#fe-meta-title', { timeout: 8_000 }).catch(() => null);
   await sleep(300);

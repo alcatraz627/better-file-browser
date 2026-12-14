@@ -197,6 +197,19 @@ chrome.runtime.onConnect.addListener(port => {
     });
     return;
   }
+  if (port.name === 'bfb-find') {
+    // One search per port: its batches come through as they are found, and closing the port stops it.
+    let native = null;
+    port.onMessage.addListener(msg => {
+      if (native || msg?.op !== 'find') return;
+      try { native = chrome.runtime.connectNative('com.better_file_browser.notes'); } catch (e) { sendTo(port, { t: 'error', code: 'unavailable', message: String(e) }); return; }
+      native.onMessage.addListener(m => sendTo(port, m));
+      native.onDisconnect.addListener(() => { sendTo(port, { t: 'gone', message: chrome.runtime.lastError?.message || '' }); try { port.disconnect(); } catch { /* already closed */ } });
+      native.postMessage({ op: 'find', q: msg.q, stream: true });
+    });
+    port.onDisconnect.addListener(() => { try { native?.disconnect(); } catch { /* already closed */ } });
+    return;
+  }
   if (port.name !== 'bfb-llm') return;
   let native = null;
   port.onMessage.addListener(msg => {

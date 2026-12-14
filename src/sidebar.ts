@@ -242,7 +242,7 @@ export function initSidebar(app: App): void {
     const home = homeDir(rawPath);
     const where = isViewPath(p.path) ? 'Saved view in ' + p.path.split('#')[0] : p.path;
     card.innerHTML = `<b>${esc(p.label || where)}</b><span class="fe-svc-path">${esc(home && where.startsWith(home) ? '~' + where.slice(home.length) : where)}</span>`
-      + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags!.map(t => `<span class="chip fe-lens-tag"><i style="--dot:${esc(colour.get(t) ?? '#8b949e')}"></i>${esc(t)}</span>`).join('')}</span>` : '')
+      + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags!.map(t => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour.get(t) ?? '#8b949e')}"></i>${esc(t)}</span>`).join('')}</span>` : '')
       + `<span class="fe-svc-hint">Double-click to rename · drag to reorder</span>`;
     const r = item.getBoundingClientRect();
     card.hidden = false;
@@ -316,7 +316,7 @@ export function initSidebar(app: App): void {
       cr.innerHTML = inNotes ? [['', 'All', 'var(--dm)'], ...NOTE_COLORS.map(c => [c, c[0].toUpperCase() + c.slice(1), `var(--nc-${c})`])].map(([c, label, dot]) =>
         `<button type="button" class="chip fe-lens-tag fe-lens-colour${cur === c ? ' on' : ''}" aria-pressed="${cur === c}" data-colour="${c}" style="--chip:${dot}" title="${c ? `Show only ${c} notes` : 'Show every colour'}"><i style="--dot:${dot}"></i>${label}</button>`).join('') : '';
     }
-    row.innerHTML = names.map(n => `<button type="button" class="chip fe-lens-tag${on === '#' + n.toLowerCase() ? ' on' : ''}" aria-pressed="${on === '#' + n.toLowerCase()}" data-tag="${esc(n)}" style="--chip:${esc(colour.get(n) ?? '#8b949e')}" title="Show only items tagged ${esc(n)}"><i style="--dot:${esc(colour.get(n) ?? '#8b949e')}"></i>${esc(n)}</button>`).join('');
+    row.innerHTML = names.map(n => `<button type="button" class="chip fe-lens-tag${on === '#' + n.toLowerCase() ? ' on' : ''}" aria-pressed="${on === '#' + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour.get(n) ? ` style="--chip:${esc(colour.get(n)!)}"` : ''} title="Show only items tagged ${esc(n)}">${colour.get(n) ? `<i style="--dot:${esc(colour.get(n)!)}"></i>` : ''}${esc(n)}</button>`).join('');
   }
   const foldedGroups = getFoldedGroups;
   app.refreshSaved = refreshSaved;
@@ -869,19 +869,20 @@ export function initSidebar(app: App): void {
     });
   }
   app.refreshNotes = refreshNotes;
-  // Colour dot and pin first, then the title with tags beneath.
   function noteRowText(n: NoteMeta): string {
     const colour = new Map(getTags().map(t => [t.name, t.color]));
-    const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags">${n.tags!.map(t => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t) ?? 'var(--dm)')}"></i>${esc(t)}</span>`).join('')}</span>` : '';
+// The title owns the row: a tag you gave a colour is its dot, every tag's name is on hover and beside it only where a wide sidebar has room.
+    const hued = (n.tags ?? []).filter(t => colour.has(t));
+    const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags!.map(t => '#' + t).join('  '))}">${hued.map(t => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t)!)}"></i><b>${esc(t)}</b></span>`).join('')}</span>` : '';
     const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : '';
     const rs = reminderState(n);
     const marks = [
-      n.agent ? `<span class="fe-nt-mark agent" title="Made or last edited by ${esc(n.agent)}">${UI_ICON.ai}<span>${esc(n.agent)}</span></span>` : '',
-      rs !== 'none' ? `<span class="fe-nt-mark rem${rs === 'missed' ? ' missed' : ''}" title="${rs === 'missed' ? 'This reminder passed and was not dismissed' : 'Reminder'}${n.remindOn === 'phone' ? ' (rings on the phone)' : ''}">${UI_ICON.clock}<span>${rs === 'missed' ? 'Missed ' : ''}${esc(whenShort(n.remindAt!))}</span></span>` : '',
+      n.agent ? `<span class="fe-nt-mark agent" title="By ${esc(n.agent)}">${UI_ICON.ai}</span>` : '',
+      rs !== 'none' ? `<span class="fe-nt-mark rem${rs === 'missed' ? ' missed' : ''}" title="${rs === 'missed' ? 'Missed' : 'Reminder'} ${esc(whenShort(n.remindAt!))}${n.remindOn === 'phone' ? ', on the phone' : ''}">${UI_ICON.clock}</span>` : '',
       n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : '',
     ].join('');
     const marked = marks ? `<span class="fe-nt-marks">${marks}</span>` : '';
-    return `<span class="fe-nt-main"><span class="fe-sl fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${midHtml(noteName(n))}</span>${tags}${marked}</span>${pin}`;
+    return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags}${marked}</span>${pin}`;
   }
   const noteName = (n: NoteMeta) => n.title || noteTitle(n.rel);
   const notePath = (root: string, rel: string) => root.replace(/\/$/, '') + '/' + rel;
@@ -1139,7 +1140,7 @@ export function initSidebar(app: App): void {
   };
   el('fe-nt-add').addEventListener('click', () => app.newNote());
   refreshNotes();
-  // One plain line above the notes: whether they are reaching other devices, how far behind, and what is wrong.
+  // The sync state above the notes, in a word or a count. A conflict is a way to the note that has it.
   const ntWhere = el('fe-nt-where');
   let syncTimer: ReturnType<typeof setTimeout> | null = null;
   const paintSync = (): void => {
@@ -1148,10 +1149,13 @@ export function initSidebar(app: App): void {
     if (!root) { ntWhere.hidden = true; return; }
     notes.syncState(root).then(r => {
       const v = describeSync(r);
-      const here = allNotes.filter(n => n.conflicted).length;
-      const extra = here && !v.clashes ? ` ${here} ${here === 1 ? 'note holds' : 'notes hold'} two versions here.` : '';
-      ntWhere.hidden = false; ntWhere.dataset.state = v.level; ntWhere.textContent = v.text + extra;
-    }, () => { ntWhere.hidden = false; ntWhere.dataset.state = 'off'; ntWhere.textContent = 'Sync status unavailable: the notes helper did not answer.'; });
+      const torn = allNotes.filter(n => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? '' : 's'}` : '';
+      ntWhere.hidden = false; ntWhere.dataset.state = more ? 'trouble' : v.level;
+      ntWhere.innerHTML = torn.length
+        ? `<button type="button" class="btn" data-size="sm" title="Open the note and choose a version">${UI_ICON.versions}<span>${esc([more, v.text].filter(Boolean).join(' · '))}</span></button>`
+        : `<span title="${esc(v.why)}">${esc(v.text)}</span>`;
+      ntWhere.querySelector('button')?.addEventListener('click', () => openNoteRel(root, torn[0].rel));
+    }, () => { ntWhere.hidden = false; ntWhere.dataset.state = 'off'; ntWhere.innerHTML = '<span title="No answer from the notes helper">Sync unknown</span>'; });
     syncTimer = setTimeout(paintSync, 60_000);
   };
   app.paintSync = paintSync;

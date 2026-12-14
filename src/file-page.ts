@@ -165,7 +165,7 @@ export function renderFileContent(): string {
       <div id="fe-fp-bar" class="bar">
         <span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
-        <button id="fe-fp-edit" class="btn" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
         ${KEEP_BTN}
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}Wrap</button>
         <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
@@ -222,6 +222,23 @@ function goLinePlain(page: HTMLElement, [from, to]: [number, number]): boolean {
   for (let n = from; n <= Math.min(to, rows.length); n++) rows[n - 1].classList.add('at');
   rows[from - 1].scrollIntoView({ block: 'center' });
   return true;
+}
+
+/** A rendered document has no lines, so the block holding the line's first words is shown and lit for a moment. */
+function goLineRendered(page: HTMLElement, text: string, line: number): boolean {
+  const words = (text.split('\n')[line - 1] ?? '').replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, ' ').replace(/[*_`|]|\]\([^)]*\)|\[/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return false;
+  const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+  for (const n of [8, 4, 2, 1]) {
+    const want = words.slice(0, n).join(' ');
+    const hit = [...page.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd')].filter(b => flat(b.textContent ?? '').includes(want)).pop();
+    if (!hit) continue;
+    hit.scrollIntoView({ block: 'center' });
+    hit.classList.add('fe-area-flash');
+    setTimeout(() => hit.classList.remove('fe-area-flash'), 1600);
+    return true;
+  }
+  return false;
 }
 
 /** Where in the source the reader is: the first block at the top of the view, found by its words. Zero when it cannot be placed. */
@@ -448,7 +465,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
 
   // An address naming a line lands on it, whatever was remembered; a file still being read gets there once it has the line.
   let wanted = lineFrom(location.hash);
-  const toLine = () => { if (wanted && (code?.goLine(...wanted) ?? goLinePlain(page, wanted))) wanted = null; };
+  const toLine = () => { if (wanted && ((code?.goLine(...wanted) ?? goLinePlain(page, wanted)) || (!raw && !code && goLineRendered(page, text, wanted[0])))) wanted = null; };
   toLine();
   window.addEventListener('hashchange', () => { wanted = lineFrom(location.hash); toLine(); });
   const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];

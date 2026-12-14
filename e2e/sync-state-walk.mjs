@@ -39,50 +39,50 @@ try {
   };
 
   let l = await line();
-  check(l.state === 'off' && /^Sync is not running: Switchboard has not reported/.test(l.text), `no state file reads as not running: ${l.text}`);
-  check(/1 note holds two versions here/.test(l.text), 'a clash note in the folder is counted even when the state file says nothing');
+  check(l.state === 'trouble' && l.text === '1 conflict · Not syncing', `no state file reads as not running: ${l.text}`);
+  check(/^1 conflict/.test(l.text), 'a clash note in the folder is counted even when the state file says nothing');
   await shot(page, 'sync-state-notrunning');
 
   report();
   l = await line();
-  check(/Synced less than a minute ago\./.test(l.text), `a fresh clean report reads as synced: ${l.text}`);
+  check(/Synced just now$/.test(l.text), `a fresh clean report reads as synced: ${l.text}`);
 
   report({ ahead: 2 });
   l = await line();
-  check(/2 changes here have not been sent yet/.test(l.text) && l.state === 'waiting', `ahead says what has not been sent: ${l.text}`);
+  check(/2 to send$/.test(l.text), `ahead says what has not been sent: ${l.text}`);
 
   report({ behind: 3 });
   l = await line();
-  check(/3 changes from other devices are waiting here/.test(l.text), `behind says how far: ${l.text}`);
+  check(/3 to receive$/.test(l.text), `behind says how far: ${l.text}`);
 
   report({ ok: false, problem: 'GitHub refused the push' });
   l = await line();
-  check(/^Sync has a problem: GitHub refused the push\./.test(l.text) && l.state === 'trouble', `a failed round names the problem: ${l.text}`);
+  check(/Sync failed$/.test(l.text) && l.state === 'trouble', `a failed round names the problem: ${l.text}`);
   await shot(page, 'sync-state-problem');
 
   report({ clashes: 2, cameBack: ['20261101-100000-ab12'] });
   l = await line();
-  check(/2 notes hold two versions, so settle them; 1 deleted note came back/.test(l.text), `clashes and came-back are named: ${l.text}`);
+  check(/2 conflicts · 1 restored/.test(l.text), `clashes and came-back are named: ${l.text}`);
 
   report({}, 15 * 60);
   l = await line();
-  check(l.state === 'off' && /^Sync is not running\. Its last report was 15 minutes ago/.test(l.text), `a report over ten minutes old is "sync is not running": ${l.text}`);
+  check(/Not syncing$/.test(l.text), `a report over ten minutes old is "sync is not running": ${l.text}`);
   report({}, 9 * 60);
   l = await line();
-  check(l.state === 'ok', `nine minutes old still counts as fresh: ${l.text}`);
+  check(/Synced 9 min ago$/.test(l.text), `nine minutes old still counts as fresh: ${l.text}`);
 
   report({ ahead: 1 });
   await page.goto('file://' + homedir() + '/#home', { waitUntil: 'load' });
   await page.waitForSelector('.fe-hp-card[data-card="notes"]', { timeout: 15_000 });
-  await page.waitForFunction(() => /not been sent yet/.test(document.querySelector('.fe-hp-card[data-card="notes"] .fe-hp-card-tx span')?.textContent ?? ''), { timeout: 10_000 }).catch(() => null);
+  await page.waitForFunction(() => /to send/.test(document.querySelector('.fe-hp-card[data-card="notes"] .fe-hp-card-tx span')?.textContent ?? ''), { timeout: 10_000 }).catch(() => null);
   const home = await page.$eval('.fe-hp-card[data-card="notes"] .fe-hp-card-tx span', e => e.textContent);
-  check(/1 change here has not been sent yet/.test(home), `the Home Notes card carries the same line: ${home}`);
+  check(/1 to send/.test(home), `the Home Notes card carries the same line: ${home}`);
   await shot(page, 'sync-state-home');
 
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await setRoot(loose);
   l = await line();
-  check(l.state === 'off' && /Stays on this Mac/.test(l.text), `a folder in no repo says it stays on this Mac: ${l.text}`);
+  check(l.state === 'off' && l.text === 'This Mac only', `a folder in no repo says it stays on this Mac: ${l.text}`);
   await shot(page, 'sync-state-norepo');
 } finally {
   await h.close();

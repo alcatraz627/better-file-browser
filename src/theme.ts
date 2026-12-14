@@ -82,7 +82,7 @@ export const TEXT_FONTS: FontChoice[] = [
   font('open-sans', 'Open Sans', "'Open Sans'"),
   font('avenir', 'Avenir Next', "'Avenir Next',Avenir"),
   font('helvetica', 'Helvetica Neue', "'Helvetica Neue',Helvetica"),
-  font('rounded', 'SF Rounded', "'SF Pro Rounded'"),
+  font('rounded', 'SF Rounded', "ui-rounded,'SF Pro Rounded'"),
   font('seravek', 'Seravek', 'Seravek'),
   font('charter', 'Charter', 'Charter', 'Georgia,serif'),
   font('iowan', 'Iowan Old Style', "'Iowan Old Style'", 'Georgia,serif'),
@@ -93,7 +93,7 @@ export const HEAD_FONTS: FontChoice[] = [
   font('montserrat', 'Montserrat', 'Montserrat'),
   font('avenir', 'Avenir Next', "'Avenir Next',Avenir"),
   font('futura', 'Futura', 'Futura'),
-  font('rounded', 'SF Rounded', "'SF Pro Rounded'"),
+  font('rounded', 'SF Rounded', "ui-rounded,'SF Pro Rounded'"),
   font('gill', 'Gill Sans', "'Gill Sans'"),
   font('editorial', 'Editorial', "'PP Editorial Old'", 'Georgia,serif'),
   font('charter', 'Charter', 'Charter', 'Georgia,serif'),
@@ -109,7 +109,7 @@ export const CODE_FONTS: FontChoice[] = [
 ];
 export const fontPrefs = {
   text: textPref('bfb-font-text', 'system'),
-  head: textPref('bfb-font-head', 'system'),
+  head: textPref('bfb-font-head', 'rounded'),
   code: textPref('bfb-font-code', 'system'),
 };
 const FONT_LISTS = { text: TEXT_FONTS, head: HEAD_FONTS, code: CODE_FONTS };

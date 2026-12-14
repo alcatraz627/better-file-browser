@@ -29,7 +29,7 @@ try {
     window.__nav = seen;
     new MutationObserver(list => {
       const pre = document.getElementById('bfb-preload');
-      if (pre && !seen.cover) { seen.cover = pre.textContent.match(/(rgba?\([^)]*\)|#[0-9a-f]+)\s*!important/i)?.[1] ?? ''; seen.cards = (pre.textContent.match(/linear-gradient/g) ?? []).length; }
+      if (pre && !seen.cover) { seen.cover = pre.textContent.match(/((?:rgba?|oklch|oklab|color)\([^)]*\)|#[0-9a-f]+)\s*!important/i)?.[1] ?? ''; seen.cards = (pre.textContent.match(/linear-gradient/g) ?? []).length; }
       if (!seen.shell && document.getElementById('fe-nt-list')) { seen.shell = true; seen.first = document.querySelectorAll('#fe-nt-list .fe-nt-item').length; return; }
       if (!seen.shell) return;
       for (const m of list) {

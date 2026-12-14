@@ -46,12 +46,12 @@ try {
   await shot(page, 'fields-lanes-folded');
   await page.click('#fe-nt-list .fe-nt-grp[data-grp="agents"]');
   await sleep(500);
-  check((await lanes()).find(l => l.key === 'agents').open && await page.$eval('#fe-nt-list .fe-nt-item[data-rel="agent-1.md"] .fe-nt-mark.agent', e => e.textContent.includes('claude-1')), 'opening the lane shows its notes, each marked with the agent');
+  check((await lanes()).find(l => l.key === 'agents').open && await page.$eval('#fe-nt-list .fe-nt-item[data-rel="agent-1.md"] .fe-nt-mark.agent', e => (e.title || e.dataset.tip || '').includes('claude-1')), 'opening the lane shows its notes, each marked with the agent');
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#fe-nt-list .fe-nt-item');
   check((await lanes()).find(l => l.key === 'agents').open, 'an opened lane stays open after a reload');
 
   // 2. Row marks: reminders, missed, link
-  const marks = rel => page.$$eval(`#fe-nt-list .fe-nt-item[data-rel="${rel}"] .fe-nt-mark`, ms => ms.map(m => m.className + ':' + m.textContent));
+  const marks = rel => page.$$eval(`#fe-nt-list .fe-nt-item[data-rel="${rel}"] .fe-nt-mark`, ms => ms.map(m => m.className + ':' + (m.title || m.dataset.tip || '')));
   const miss = await marks('rem-missed.md'), soon = await marks('rem-soon.md'), link = await marks('link-note.md');
   check(miss.some(m => /missed/.test(m) && /Missed/.test(m)), `a reminder that passed shows as missed: ${miss}`);
   check(soon.some(m => /rem/.test(m) && /Jan 2/.test(m)), `an upcoming reminder shows its time: ${soon}`);

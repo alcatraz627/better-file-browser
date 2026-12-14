@@ -18,7 +18,7 @@ const tab = (page, t) => page.click(`#fe-settings-modal .fe-dlg-tab[data-tab="${
 const openSettings = async page => { await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal .fe-dlg-box'); };
 const closeSettings = async page => { await page.keyboard.press('Escape'); await sleep(200); };
 const toastText = page => page.evaluate(() => [...document.querySelectorAll('.fe-toast, #fe-toast')].map(t => t.textContent).join(' '));
-const pickSeg = (page, id, value) => page.click(`#${id} .fe-seg-b[data-v="${value}"]`);
+const pickSeg = (page, id, value) => page.$eval(`#${id} .fe-seg-b[data-v="${value}"]`, b => b.click());
 try {
   let page = await h.open();
   await applyTheme(page);
@@ -32,7 +32,7 @@ try {
   });
   check(homes['fe-st-pan'] === 'files' && homes['fe-st-rd-code'] === 'look' && homes['fe-st-edit-add'] === 'files' && homes['fe-st-peek-close'] === 'sidebar' && homes['fe-st-home-url'] === 'sidebar'
     && homes['fe-st-terminal'] === 'tools' && homes['fe-st-rules-list'] === 'tools' && homes['fe-st-keys'] === 'keys' && homes['fe-st-saved-where'] === 'notes', `rows sit in the tab of their subject: ${JSON.stringify(homes)}`);
-  const buttons = await page.$$eval('#fe-st-export, #fe-st-import, #fe-st-reset, #fe-st-keys', bs => bs.map(b => getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(b).borderTopWidth !== '0px'));
+  const buttons = await page.$$eval('#fe-st-export, #fe-st-import, #fe-st-reset, #fe-st-keys', bs => bs.map(b => getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)' || getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)'));
   check(buttons.length === 4 && buttons.every(Boolean), `Export, Import, Reset and Keys read as buttons at rest: ${buttons}`);
   check((await page.$eval('#fe-settings-modal', d => d.textContent)).includes('Changes apply at once') && !(await page.$eval('#fe-settings-modal', d => d.textContent)).includes('Kept in this browser'), 'the title no longer claims everything stays in this browser');
 
@@ -81,6 +81,7 @@ try {
   check(JSON.stringify(roots) === JSON.stringify(['/Users/me/My Notes']), `a folder with a space is one folder: ${JSON.stringify(roots)}`);
   // The reading sample follows the setting.
   await pickSeg(page, 'fe-st-rd-column', 'md');
+  await sleep(400);   // the sample eases to its new width
   const sample = await page.evaluate(() => { const f = document.getElementById('fe-st-readsample'), d = f.firstElementChild; return { w: d.getBoundingClientRect().width, of: f.getBoundingClientRect().width, h: f.getBoundingClientRect().height }; });
   check(sample.w < sample.of * 0.7 && sample.h > 40, `the sample narrows with Width: ${JSON.stringify(sample)}`);
   if (shots) await page.screenshot({ path: join(shots, `set-reading-${THEME}.png`) });
@@ -147,6 +148,7 @@ try {
   await openSettings(page);
   await tab(page, 'files');
   await pickSeg(page, 'fe-st-rd-column', 'md');
+  await sleep(400);   // the sample eases to its new width
   await sleep(400);
   const narrow = await pWidth();
   check(narrow < wide - 100, `Width applies to the open page: ${Math.round(wide)} to ${Math.round(narrow)}`);

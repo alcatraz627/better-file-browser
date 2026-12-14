@@ -38,6 +38,8 @@ export interface App {
   // Switch the sidebar to a lens (null keeps the current one); hideHistory
   // removes or restores the History lens's rail button.
   showLens?(lens: string | null, hideHistory?: boolean): void;
+  /** Open Search as a large window, with these words when given. */
+  openSearch?(words?: string): void;
   arrangeLenses?(s: Settings): void;
   keptHere?(): boolean;   // this folder keeps its own view, sort and grouping
   syncKept?(): void;      // show what is stored for this folder after Settings kept or dropped it

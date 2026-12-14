@@ -33,6 +33,9 @@ function installNotesHost(profile, pickReply) {
   // no such file it answers {}, and a file holding "fail" makes it exit 1.
   mkdirSync(dpRegistry(profile), { recursive: true });
   const dpStub = join(profile, 'fake_decision_page.py');
+  // Finder's sidebar as the notes helper would report it; a walk can rewrite this file to change it.
+  const home = homedir();
+  writeFileSync(join(profile, 'finder.json'), JSON.stringify({ favourites: ['Downloads', 'Code', 'Desktop', 'Movies'].map(n => ({ path: `${home}/${n}`, label: n })), disks: [{ path: '/Volumes/Backup', label: 'Backup' }] }));
   writeFileSync(dpStub, `#!/usr/bin/env python3
 import json, os, sys, time
 if sys.argv[1:] == ['reach']:
@@ -92,6 +95,7 @@ os.environ['BFB_TRASH_DIR'] = ${JSON.stringify(join(profile, 'macos-trash'))}
 os.environ.setdefault('BFB_PI_TOKEN_FILE', ${JSON.stringify(join(profile, 'pi-mesh.token'))})
 os.environ.setdefault('BFB_PI_BASE', 'http://127.0.0.1:9')
 os.environ['BFB_DIRECTIONS_ROOTS'] = ${JSON.stringify(join(profile, 'repos'))}
+os.environ['BFB_FINDER_PLACES'] = ${JSON.stringify(join(profile, 'finder.json'))}
 os.environ['BFB_PHONE_SEED'] = ${JSON.stringify(join(profile, 'phone-seed.json'))}
 spec = importlib.util.spec_from_file_location('notes_host', ${JSON.stringify(join(ROOT, 'native', 'notes_host.py'))})
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)

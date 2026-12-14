@@ -208,6 +208,7 @@ export function initFocusNav(app: App): void {
   const stripKey = (key: string) => () => { app.strip.handleKey(new KeyboardEvent('keydown', { key })); };
   bind('settings', () => app.openSettings());
   bind('feedback', () => openFeedback());
+  bind('search-large', () => app.openSearch?.());
   bind('keys', () => app.openHelp('keys'));
   bind('tab-keep', stripKey('t'));
   bind('tab-close', stripKey('w'));

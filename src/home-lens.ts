@@ -17,6 +17,7 @@ import { summarizeRepo, sortRepos, openPages, homeStats, splitByAge, type RepoSu
 import { runCommand } from './commands';
 import { emptyHtml } from './empty-state';
 import { DISCLOSE, PI, icoFile } from './icons';
+import { FRESH_DAYS, paintSide, sideModel, type SideInput } from './home-side';
 import { absPath, resolvePath, readable, suggestPaths } from './goto';
 import { openLayer, type Layer } from './layer';
 import { go as navigate } from './nav';
@@ -24,7 +25,7 @@ import type { App } from './app';
 
 type Chat = { subject: string; chat: AskChat };
 interface QuickLink { path: string; label: string; kind: 'saved' | 'note' | 'recent'; tags?: string[]; rel?: string }
-interface HomeData { chats: Chat[]; pages: DpRow[]; repos: RepoSummary[]; pagesFailed: boolean; stats: HomeStat[]; saved: QuickLink[]; notes: QuickLink[]; notesTotal: number; recent: QuickLink[]; tools: ServiceState[]; sync: SyncView | null; waiting: WaitItem[] }
+interface HomeData { chats: Chat[]; pages: DpRow[]; repos: RepoSummary[]; pagesFailed: boolean; stats: HomeStat[]; saved: QuickLink[]; notes: QuickLink[]; notesTotal: number; recent: QuickLink[]; tools: ServiceState[]; sync: SyncView | null; waiting: WaitItem[]; side: Omit<SideInput, 'later'> | null }
 type Go = (path: string, hash?: string) => void;
 
 // The Decisions lens's hand-archived pages, so Home leaves them out too.
@@ -33,9 +34,10 @@ const archivedPref = jsonPref<string[]>('bfb-dp-archived-v1', [], Array.isArray)
 const foldedPref = jsonPref<string[]>('bfb-home-folded-v1', [], Array.isArray);
 // When each waiting item first showed up here, so an old one can fade.
 const waitSeenPref = jsonPref<Record<string, number>>('bfb-waiting-seen-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
-const SIDE_CHATS = 5, PAGE_CHATS = 8, LINKS = 8;
-/** Waiting pages older than this many days are counted, not listed. */
-const FRESH_DAYS = 14;
+const PAGE_CHATS = 8, LINKS = 8;
+// Pages put off until tomorrow with Later, by slug, and the sections of the sidebar list shut by hand.
+const laterPref = jsonPref<Record<string, number>>('bfb-home-later-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
+const sideFoldedPref = jsonPref<string[]>('bfb-home-side-folded-v1', [], Array.isArray);
 
 const name = (p: string) => p.split('/').filter(Boolean).pop() || '/';
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -78,26 +80,6 @@ const repoRow = (r: RepoSummary) => {
 const none = (text: string) => `<p class="fe-home-none">${esc(text)}</p>`;
 const moreBtn = (shown: number, all: number) =>
   shown < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : '';
-const group = (id: string, label: string, n: number, body: string, open: boolean) =>
-  `<details class="fe-grp fe-home-grp" data-grp="${id}"${open ? ' open' : ''}><summary class="sect" data-level="group">${DISCLOSE}${esc(label)}<span class="fe-grp-n">${n}</span></summary><div class="fe-grp-body">${body}</div></details>`;
-
-// The sidebar: one card for what needs the owner, then folding groups.
-function paintSide(d: HomeData, allShown: boolean, folded: Set<string>): string {
-  const asks = d.repos.filter(r => r.onYou);
-  const waiting = d.pages.filter(p => p.state === 'waiting');
-  const quiet = [...d.repos.filter(r => !r.onYou).map(repoRow), ...d.pages.filter(p => p.state !== 'waiting').map(r => pageRow(r))];
-  const n = waiting.length + asks.length;
-  const card = n
-    ? `<section class="fe-home-card" data-tone="you"><div class="sect fe-home-card-h" data-level="group">Needs you<span class="fe-grp-n">${n}</span></div>${waiting.map(r => pageRow(r)).join('')}${asks.map(repoRow).join('')}</section>`
-    : `<section class="fe-home-card" data-tone="calm"><div class="sect fe-home-card-h" data-level="group">${UI_ICON.circleCheck}<span>Nothing waits on you</span></div></section>`;
-  const failed = d.pagesFailed ? none('Decision pages could not be listed') : '';
-  const chats = allShown ? d.chats : d.chats.slice(0, SIDE_CHATS);
-  const chatBody = (chats.map(chatRow).join('') || none('No chats yet. Ask about any file to start one.')) + moreBtn(chats.length, d.chats.length);
-  return `<header class="fe-home-head">${esc(today())}</header>${card}${failed}`
-    + group('chats', 'Continue', d.chats.length, chatBody, !folded.has('chats'))
-    + (quiet.length ? group('quiet', 'Quiet', quiet.length, quiet.join(''), !folded.has('quiet')) : '');
-}
-
 // Each number on the page gets its own icon and colour, and says where a click takes you.
 const STAT_LOOK: Record<HomeStat['id'], { icon: string; tone: string; to: string }> = {
   waiting: { icon: UI_ICON.opinion, tone: 'var(--nc-blue)', to: 'Show the decisions waiting' },
@@ -213,9 +195,9 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
 
 /** Fill `box` with Home and keep it current. The sidebar lens refreshes while
  *  its lens is open; the page refreshes while its tab is in front. */
-function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App): void {
+function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App, here = ''): void {
   let data: HomeData | null = null, timer: ReturnType<typeof setInterval> | null = null, seq = 0, allShown = false;
-  const folded = new Set<string>(layout === 'page' ? foldedPref.get() : []);
+  const folded = new Set<string>((layout === 'page' ? foldedPref : sideFoldedPref).get()), opened = new Set<string>();
   const notesRoot = () => app?.settings.notesRoot?.replace(/\/+$/, '') ?? '';
   const noteLinks = (list: NoteMeta[]): QuickLink[] => [...list].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS)
     .map(n => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ''), kind: 'note', tags: n.tags }));
@@ -231,26 +213,31 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App)
     if (!data) return;
     const input = box.querySelector<HTMLInputElement>('.fe-hp-go-in');
     const typed = input?.value ?? '', had = !!input && document.activeElement === input;
-    box.innerHTML = layout === 'page' ? paintPage(data, allShown, folded) : paintSide(data, allShown, folded);
+    if (layout === 'page') box.innerHTML = paintPage(data, allShown, folded);
+    else if (data.side) {
+      const side: SideInput = { ...data.side, later: laterPref.get() };
+      box.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened, data.pagesFailed);
+    }
     if (layout === 'page') wireGo(typed, had);
   };
   // Only the newest read paints, so a slow one never overwrites a fresher list.
   const load = async () => {
     const mine = ++seq;
     const root = notesRoot();
-    const [pages, docs, noteList, tools, sync, docRows] = await Promise.all([
+    const [pages, docs, noteList, tools, sync, docRows, late] = await Promise.all([
       notes.dpPages().then(rows => ({ rows, failed: false }), () => ({ rows: [] as DpRow[], failed: true })),
       notes.directionsDocs().catch(() => []),
-      layout === 'page' && root ? notes.list(root).catch(() => keptNotesList<NoteMeta>(root) ?? []) : Promise.resolve([] as NoteMeta[]),
+      root ? notes.list(root).catch(() => keptNotesList<NoteMeta>(root) ?? []) : Promise.resolve([] as NoteMeta[]),
       layout === 'page' ? notes.services().catch(() => [] as ServiceState[]) : Promise.resolve([] as ServiceState[]),
       layout === 'page' && root ? notes.syncState(root).then(describeSync, () => null) : Promise.resolve(null),
-      layout === 'page' ? notes.docsIndex().catch(() => []) : Promise.resolve([]),
+      notes.docsIndex().catch(() => []),
+      layout === 'side' ? notes.lately(here, getRecents().map(r => r.path).slice(0, 20)).catch(() => ({ project: null, files: [] })) : Promise.resolve(null),
     ]);
     if (mine !== seq) return;
     const chats = allChats();
     const open = openPages(pages.rows, new Set(archivedPref.get()));
     const wait = buildWaiting({ root, notes: noteList, docs: docRows, pages: open }, waitSeenPref.get());
-    if (layout === 'page') waitSeenPref.set(wait.seen);
+    waitSeenPref.set(wait.seen);
     const repos = sortRepos(docs.map(doc => summarizeRepo(doc)));
     data = {
       chats, pages: open, pagesFailed: pages.failed, repos,
@@ -262,6 +249,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App)
       notes: noteLinks(noteList),
       notesTotal: noteList.length,
       tools, sync, waiting: wait.items,
+      side: late && { here, project: late.project, home: homeDir(here), files: late.files, pages: open, repos, waiting: wait.items, chats, recents: getRecents() },
       ...quick(),
     };
     render();
@@ -380,13 +368,23 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App)
     const t = e.target as HTMLDetailsElement;
     const id = t.dataset?.grp ?? t.dataset?.card;
     if (!id) return;
-    if (t.open) folded.delete(id); else folded.add(id);
-    if (t.dataset.card) foldedPref.set([...folded]);
+    if (t.open) { folded.delete(id); opened.add(id); } else { folded.add(id); opened.delete(id); }
+    (layout === 'page' ? foldedPref : sideFoldedPref).set([...folded]);
   }, true);
   box.addEventListener('click', e => {
     const t = e.target as Element;
     // Only parts of Home answer: the sidebar around the lens has data- attributes of its own.
     const hit = <T extends HTMLElement>(sel: string) => { const m = t.closest<T>(sel); return m && box.contains(m) ? m : null; };
+    const later = hit('[data-later]')?.dataset.later;
+    if (later) {
+      // Tomorrow means the next morning, not 24 hours from now. Times already past are dropped.
+      const till = new Date(); till.setDate(till.getDate() + 1); till.setHours(6, 0, 0, 0);
+      const before = laterPref.get();
+      laterPref.set({ ...Object.fromEntries(Object.entries(before).filter(([, t]) => t > Date.now())), [later]: +till });
+      render();
+      app?.toast('Back tomorrow', 5000, { label: 'Undo', run: () => { laterPref.set(before); render(); } });
+      return;
+    }
     if (hit('[data-more]')) { allShown = true; render(); return; }
     const act = hit('[data-hp-act]')?.dataset.hpAct;
     if (act) {
@@ -448,7 +446,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App)
       go(link.dataset.link!);
       return;
     }
-    const row = hit('.fe-home-row');
+    const row = hit('button.fe-home-row') ?? hit('.fe-hs-next [data-page]');
     if (!row) return;
     if (row.dataset.chat) go(row.dataset.subject!, '#ask=' + encodeURIComponent(row.dataset.chat));
     else if (row.dataset.page) go(row.dataset.page + '/');
@@ -461,5 +459,5 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App)
   });
 }
 
-export const initHomeLens = (box: HTMLElement, go: Go) => mountHome(box, go, 'side');
+export const initHomeLens = (box: HTMLElement, go: Go, app: App, here: string) => mountHome(box, go, 'side', app, here);
 export const initHomePage = (box: HTMLElement, go: Go, app: App) => mountHome(box, go, 'page', app);

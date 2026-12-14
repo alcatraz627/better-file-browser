@@ -1,0 +1,82 @@
+import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { EMPTY_QUERY, isIdle, lift, patternFault, sinceOf, termsOf, toRequest, toText, type SearchQuery } from '../src/search-query';
+
+const q = (o: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...o });
+
+describe('what a search asks for', () => {
+  it('reads words, exact words, words to leave out and patterns', () => {
+    expect(termsOf(q({ words: 'winter "pump room" -draft /fee\\w+/ -"old plan" "half' }))).toEqual([
+      { text: 'winter' }, { text: 'pump room' }, { text: 'draft', not: true }, { text: 'fee\\w+', regex: true }, { text: 'old plan', not: true }, { text: 'half' }]);
+    expect(termsOf(q({ words: 'a b|c', regex: true, wholeWord: true }))).toEqual([{ text: 'a b|c', regex: true, word: true }]);
+    expect(termsOf(q({ words: 'src/app/ - "' })), 'a path is a word, and a lone mark is nothing yet').toEqual([{ text: 'src/app/' }]);
+  });
+  it('moves typed filters out of the words, and leaves what is not one', () => {
+    const l = lift(q({ words: 'berth kind:md,.html -path:test changed:7d in:~/Code/ tail' }));
+    expect(l).toEqual(q({ words: 'berth tail', kinds: ['md', 'html'], notPaths: ['test'], changed: '7d', scope: 'folder', folder: '~/Code' }));
+    for (const words of ['http://x.com', 'changed:soon', 'in:the middle', 'a:b']) expect(lift(q({ words })).words).toBe(words);
+  });
+  it('writes a search as one line that reads back the same', () => {
+    for (const s of [q({ words: 'two "exact words"', kinds: ['docs'], notKinds: ['csv'], changed: 'today', paths: ['a b'], scope: 'home' }), q({ words: 'x', scope: 'folder', folder: '/tmp/a b', matchCase: true, ignored: true })])
+      expect(lift(q({ words: toText(s) }))).toEqual(s);
+  });
+  it('says what is wrong with a pattern, and waits for something to look for', () => {
+    expect(patternFault(q({ words: '(a', regex: true }))).toMatch(/group/i);
+    expect(patternFault(q({ words: '(a' }))).toBeNull();
+    expect([q({}), q({ words: 'a' }), q({ words: '-draft' })].map(isIdle)).toEqual([true, true, true]);
+    expect([q({ words: 'ab' }), q({ kinds: ['md'] })].map(isIdle)).toEqual([false, false]);
+  });
+  it('counts back from now', () => {
+    const now = new Date('2026-12-15T10:00:00');
+    expect(sinceOf('2w', now)).toBe(+now / 1000 - 14 * 86400);
+    expect(sinceOf('today', now)).toBe(+new Date('2026-12-15T00:00:00') / 1000);
+    expect([sinceOf('', now), sinceOf('soon', now)]).toEqual([null, null]);
+  });
+});
+
+// The helper itself, over a small folder: what each part of a search finds and leaves out.
+describe('the search helper', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bfb-find-'));
+  const put = (p: string, text: string) => { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), text); };
+  mkdirSync(join(root, '.git'));
+  put('.gitignore', 'out/\n');
+  put('plan.md', 'The winter berths open.\nThe pump room is cold in winter.\n');
+  put('notes/winter.md', 'Nothing here.\n');
+  put('fees.ts', 'export function feeFor(n: number) { return n; } // Winter\n');
+  put('out/report.md', 'winter\n');
+  put('node_modules/x/readme.md', 'winter\n');
+  put('copy/.git', 'gitdir: elsewhere\n');
+  put('copy/plan.md', 'winter berths\n');
+  utimesSync(join(root, 'fees.ts'), 1e9, 1e9);
+  const run = (o: Partial<SearchQuery>) => {
+    const py = `import sys,json\nsys.path.insert(0,${JSON.stringify(join(__dirname, '../native'))})\nimport find_files as f\nr={'files':[],'names':[]}\ntry:\n  for m in f.Search(json.loads(sys.argv[1])).run():\n    for k in r: r[k]+=m.get(k,[])\n    if m['t']!='found': r['end']=m\nexcept f.SearchError as e: r['end']={'t':'error','code':e.code}\nprint(json.dumps(r))`;
+    const r = JSON.parse(execFileSync('python3', ['-c', py, JSON.stringify(toRequest(q(o), [root]))], { encoding: 'utf8' }));
+    const rel = (x: { path: string }) => x.path.slice(root.length + 1);
+    return { files: r.files.map(rel).sort(), names: r.names.map(rel).sort(), end: r.end, raw: r };
+  };
+  it('finds every word in text and names, skipping ignored files, packages and linked copies', () => {
+    const r = run({ words: 'winter' });
+    expect([r.files, r.names, r.end.copies]).toEqual([['fees.ts', 'plan.md'], ['notes/winter.md'], 1]);
+    expect(run({ words: 'winter pump' }).files).toEqual(['plan.md']);
+    expect(run({ words: 'winter -pump', where: 'text' }).files).toEqual(['fees.ts']);
+    expect(run({ words: 'winter', ignored: true }).files).toContain('out/report.md');
+  });
+  it('marks each match where it is, and puts the line holding both words forward', () => {
+    const [f] = run({ words: 'winter room' }).raw.files;
+    expect(f.lines).toEqual([{ n: 1, text: 'The winter berths open.', at: [[4, 10]] }, { n: 2, text: 'The pump room is cold in winter.', at: [[9, 13], [25, 31]], best: true }]);
+    expect(f.count).toBe(3);
+  });
+  it('takes patterns, case, whole words, kinds, dates and paths', () => {
+    expect(run({ words: 'fee[A-Z]\\w+\\(', regex: true, matchCase: true }).files).toEqual(['fees.ts']);
+    expect(run({ words: 'Winter', matchCase: true }).files).toEqual(['fees.ts']);
+    expect(run({ words: 'fee', wholeWord: true, where: 'text' }).files).toEqual([]);
+    expect(run({ words: 'winter', kinds: ['docs'] }).files).toEqual(['plan.md']);
+    expect(run({ words: 'winter', changed: '7d' }).files).toEqual(['plan.md']);
+    expect(run({ kinds: ['ts'] }).names, 'filters alone list files').toEqual(['fees.ts']);
+    expect(run({ words: 'winter', paths: ['notes/'] })).toMatchObject({ files: [], names: ['notes/winter.md'] });
+    expect(run({ words: '(a', regex: true }).end).toMatchObject({ t: 'error', code: 'bad_pattern' });
+  });
+});

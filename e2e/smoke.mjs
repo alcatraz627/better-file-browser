@@ -534,8 +534,8 @@ try {
     anchor: document.querySelector('#fe-page h1 .fe-md-anchor')?.getAttribute('href'),
     size: getComputedStyle(document.querySelector('#fe-page .fe-md')).fontSize,
   }));
-  check(mdBits.fm.join() === 'title,tags' && mdBits.tasks.join() === 'true,false' && mdBits.chip === 'js' && mdBits.copy && mdBits.wrap && mdBits.anchor === '#fixture' && mdBits.size === '15px',
-    `markdown viewer renders front matter, tasks, code chip, table wrap, anchors at 15px: ${JSON.stringify(mdBits)}`);
+  check(mdBits.fm.join() === 'title,tags' && mdBits.tasks.join() === 'true,false' && mdBits.chip === 'js' && mdBits.copy && mdBits.wrap && mdBits.anchor === '#fixture' && mdBits.size === '15.5px',
+    `markdown viewer renders front matter, tasks, code chip, table wrap, anchors at 15.5px: ${JSON.stringify(mdBits)}`);
   await fpage.waitForSelector('#fe-page .fe-md-mermaid-view .dl-world > svg', { timeout: 10_000 }).catch(() => null);
   check(!!await fpage.$('#fe-page .fe-md-mermaid-view .dl-world > svg'), 'Mermaid diagram renders on the file page');
   await fpage.setViewport({ width: 1900, height: 900 });
@@ -731,8 +731,8 @@ try {
   await (await page.$('#fe-tbody a[href$="readme.md"]')).click();
   await page.waitForSelector('#fe.fe-file-page', { timeout: 5_000 }).catch(() => null);
   const goSize = await page.evaluate(() => getComputedStyle(document.querySelector('#fe-page .fe-md')).fontSize);
-  check(afterSettings.recent === 'none' && afterSettings.size === String(17 / 15) && page.url().endsWith('/readme.md') && goSize === '17px',
-    `after a reload Recent stays hidden, a plain click goes, and the file page reads at 17px: ${JSON.stringify({ ...afterSettings, goSize })}`);
+  check(afterSettings.recent === 'none' && afterSettings.size === String(17 / 15) && page.url().endsWith('/readme.md') && parseFloat(goSize) > 17 && parseFloat(goSize) < 18,
+    `after a reload Recent stays hidden, a plain click goes, and the file page reads larger: ${JSON.stringify({ ...afterSettings, goSize })}`);
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe');
   const importPath = join(tmpdir(), `bfb-import-${process.pid}.json`);

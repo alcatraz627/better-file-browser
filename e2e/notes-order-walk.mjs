@@ -134,7 +134,7 @@ try {
   await sleep(500);
 
   // The note's title shows once, in its title chip under the header: one line, cut in the middle.
-  await page.setViewport({ width: 900, height: 900 });
+  await page.setViewport({ width: 1100, height: 900 });
   await page.click('#fe-nt-list .fe-nt-item[data-rel="zz-long.md"] .fe-si-link');
   await page.waitForSelector('#fe-ed-src', { timeout: 8_000 });
   await sleep(300);

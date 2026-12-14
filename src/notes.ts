@@ -55,6 +55,9 @@ export interface ServiceState { name: string; label: string; about: string; up: 
 /// One saved version of a note, from the folder's git log: short hash, epoch ms, the commit's reason.
 export interface NoteVersion { sha: string; when: number; reason: string }
 
+/// A document written lately, the project it is in, and when (seconds).
+export interface LateFile { path: string; mtime: number; project: string }
+
 const HOST = 'com.better_file_browser.notes';
 
 function call(payload: Record<string, unknown>): Promise<Frame> {
@@ -122,6 +125,8 @@ export const notes = {
   commentsRead: (root: string, rel: string) => call({ op: 'commentsRead', root, rel }) as unknown as Promise<CommentsReply>,
   /// Apply comment operations as the owner; the document itself is never written.
   commentsWrite: (root: string, rel: string, ops: CommentOp[]) => call({ op: 'commentsWrite', root, rel, ops }) as unknown as Promise<CommentsReply>,
+  /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
+  finderPlaces: () => call({ op: 'finderPlaces' }).then(f => { const { favourites, disks } = f as unknown as { favourites: { path: string; label: string }[]; disks: { path: string; label: string }[] }; return { favourites, disks }; }),
   /// Every document with comments, from the bfb-docs index.
   /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
   dpPages: () => call({ op: 'dpPages' }).then(f => (f as unknown as { pages: import('./dp-lens').DpRow[] }).pages ?? []),
@@ -130,6 +135,15 @@ export const notes = {
   /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
   dp: (verb: 'compose' | 'submit' | 'seen' | 'parse', slug: string, payload?: unknown) =>
             call({ op: 'dp', verb, slug, payload }).then(f => (f as unknown as { result: unknown }).result),
+  /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
+  find: (q: unknown) => call({ op: 'find', q }) as unknown as Promise<{ files: import('./search-client').FoundFile[]; names: import('./search-client').FoundName[]; end: import('./search-client').SearchEnd }>,
+  /// The text about one line of a file, for the preview beside search results.
+  around: (path: string, line: number) => call({ op: 'around', path, line }) as unknown as Promise<{ from: number; total: number; lines: string[] }>,
+  /// The repo a folder is in, or null.
+  projectOf: (path: string) => call({ op: 'projectOf', path }).then(f => (f as unknown as { project: string | null }).project),
+  /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
+  lately: (path: string, recent: string[]) => call({ op: 'lately', path, recent }) as unknown as Promise<{ project: string | null; files: LateFile[] }>,
+  /// Every document with comments, for the Docs lens.
   docsIndex: () => call({ op: 'docsIndex' }).then(f => (f as unknown as { docs: import('./docs-lens').DocRow[] }).docs ?? []),
   /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
   people: () => call({ op: 'people' }).then(f => (f as unknown as { peers: { alias: string; cwd: string; status: string; seen?: number }[] }).peers ?? []),

@@ -4,6 +4,7 @@
 // 13.2 and section 17), and it grows as each slice adds parts.
 import { CSS } from './styles';
 import { UI_CSS } from './styles-ui';
+import { SHELL_CSS } from './styles-shell';
 import { segHtml, ddHtml, sliderHtml, chipsHtml, upgradeControls, type ValuedEl } from './controls';
 import { UI_ICON } from './control-icons';
 import { PALETTES } from './storage';
@@ -93,7 +94,7 @@ function render(): string {
 }
 
 const style = document.createElement('style');
-style.textContent = CSS + UI_CSS + PAGE_CSS;
+style.textContent = CSS + UI_CSS + SHELL_CSS + PAGE_CSS;
 document.head.appendChild(style);
 const fe = document.createElement('div');
 fe.id = 'fe';

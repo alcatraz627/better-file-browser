@@ -26,6 +26,10 @@ Ops (request -> reply):
   {op:"fileStat",  root, rel}                -> {t:"fstat", rel, mtime, size}
   {op:"commentsRead",  root, rel}            -> {t:"comments", rel, threads, where, companion, notes, doc}   (bfb-docs comments; spec .claude/specs/bfb-docs.md)
   {op:"commentsWrite", root, rel, ops}       -> the same, plus results   (writes the companion only, as the owner)
+  {op:"find", q, stream}                     -> {t:"found", files, names}… then {t:"end"}; without stream, one {t:"found", files, names, end}
+  {op:"around", path, line}                  -> {t:"around", from, total, lines}   (the text about one match)
+  {op:"projectOf", path}                     -> {t:"projectOf", project}
+  {op:"lately", path, recent}                -> {t:"lately", project, files}   (what was written in a project lately)
   {op:"docsIndex"}                           -> {t:"docsIndex", docs}   (every document with comments)
   {op:"people"}                              -> {t:"people", peers}   (live and idle claude-ipc agents, for @claude:<alias>)
   {op:"fileWrite", root, rel, text, expectMtime} -> {t:"written", rel, mtime, backup}   (existing text files under 20 MB; old text backed up 14 days)
@@ -41,12 +45,15 @@ notes deleted in the last 300 git commits (trashed is `git:<sha>:<rel>`, history
 """
 import bisect
 import contextlib
+import threading
 import sys, os, re, json, struct, time, shutil, subprocess
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import notefmt
 import notes_lock
+import lately
+import find_files
 
 def read_msg():
     raw = sys.stdin.buffer.read(4)
@@ -832,6 +839,78 @@ def op_comments_write(root, rel, ops):
     out['notes'] = notes + out['notes']
     return out
 
+def op_finder_places():
+    """What Finder's sidebar shows now: the favourites in their order, then mounted disks.
+    macOS answers this for any program; the list's own file would need Full Disk Access.
+    BFB_FINDER_PLACES names a JSON file to answer from instead, for tests."""
+    fake = os.environ.get('BFB_FINDER_PLACES')
+    if fake:
+        with open(fake, encoding='utf-8') as fh: return {'t': 'finderPlaces', **json.load(fh)}
+    import ctypes
+    from ctypes import c_void_p as P, c_uint32, c_long, c_bool, c_char_p, byref
+    cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
+    cs = ctypes.CDLL('/System/Library/Frameworks/CoreServices.framework/CoreServices')
+    for lib, name, res, args in (
+        (cf, 'CFArrayGetCount', c_long, [P]), (cf, 'CFArrayGetValueAtIndex', P, [P, c_long]), (cf, 'CFRelease', None, [P]),
+        (cf, 'CFStringGetCString', c_bool, [P, c_char_p, c_long, c_uint32]), (cf, 'CFURLGetFileSystemRepresentation', c_bool, [P, c_bool, c_char_p, c_long]),
+        (cs, 'LSSharedFileListCreate', P, [P, P, P]), (cs, 'LSSharedFileListCopySnapshot', P, [P, P]),
+        (cs, 'LSSharedFileListItemCopyDisplayName', P, [P]), (cs, 'LSSharedFileListItemCopyResolvedURL', P, [P, c_uint32, P])):
+        fn = getattr(lib, name); fn.restype, fn.argtypes = res, args
+    def read(kind):
+        out, lst = [], cs.LSSharedFileListCreate(None, P.in_dll(cs, kind), None)
+        if not lst: return out
+        seed = c_uint32(0)
+        snap = cs.LSSharedFileListCopySnapshot(lst, byref(seed))
+        for i in range(cf.CFArrayGetCount(snap) if snap else 0):
+            item = cf.CFArrayGetValueAtIndex(snap, i)
+            url = cs.LSSharedFileListItemCopyResolvedURL(item, 3, None)   # never asks the person anything, never mounts a disk
+            if not url: continue
+            path, label = ctypes.create_string_buffer(4096), ctypes.create_string_buffer(1024)
+            ok = cf.CFURLGetFileSystemRepresentation(url, True, path, 4096)
+            cf.CFRelease(url)
+            name = cs.LSSharedFileListItemCopyDisplayName(item)
+            if name: cf.CFStringGetCString(name, label, 1024, 0x08000100); cf.CFRelease(name)
+            full = path.value.decode('utf-8', 'replace')
+            if ok and full.startswith('/') and os.path.isdir(full):
+                out.append({'path': full, 'label': label.value.decode('utf-8', 'replace') or os.path.basename(full)})
+        if snap: cf.CFRelease(snap)
+        cf.CFRelease(lst)
+        return out
+    # /Volumes also holds a link back to the startup disk, which is the root already.
+    disks = [{'path': '/Volumes/' + n, 'label': n} for n in sorted(os.listdir('/Volumes')) if not n.startswith('.') and os.path.ismount('/Volumes/' + n) and not os.path.islink('/Volumes/' + n)]
+    return {'t': 'finderPlaces', 'favourites': read('kLSSharedFileListFavoriteItems'), 'disks': disks}
+
+def find_stream(msg):
+    """A search's batches as they are found. Closing the page closes this program's input, which ends the search."""
+    q = dict(msg.get('q') or {})
+    home = os.path.expanduser('~')
+    q['roots'] = [os.path.expanduser(r) for r in q.get('roots') or []]
+    try:
+        search = find_files.Search(q, home)
+        def until_closed():
+            sys.stdin.buffer.read(1)
+            search.stop()
+            os._exit(0)
+        if msg.get('stream'):
+            threading.Thread(target=until_closed, daemon=True).start()
+        yield from search.run()
+    except find_files.SearchError as e:
+        yield {'t': 'error', 'code': e.code, 'message': str(e)}
+
+def op_find(msg):
+    """The whole search in one reply, for a page that cannot stream (the phone). It stops after ten seconds."""
+    out, began = {'t': 'found', 'files': [], 'names': []}, time.monotonic()
+    for m in find_stream(msg):
+        if m['t'] == 'error': return m
+        out['files'] += m.get('files', [])
+        out['names'] += m.get('names', [])
+        if m['t'] == 'end': out['end'] = m
+        if time.monotonic() - began > 10: break
+    out['files'] = out['files'][:150]
+    out['names'] = out['names'][:150]
+    out.setdefault('end', {'t': 'end', 'ms': 10000, 'capped': True, 'copies': 0})
+    return out
+
 def op_docs_index():
     """Every document with comments that bfb or the CLI has written, for the Docs lens."""
     rows = []
@@ -1384,7 +1463,12 @@ def handle_unlocked(msg):
     if op == 'people': return {'t': 'people', 'peers': _docs().ipc_peers()}
     if op == 'pick': return {'t': 'picked', 'root': run_picker(msg.get('start'), msg.get('kind'))}
     if op == 'home': return {'t': 'home', 'home': os.path.expanduser('~')}
+    if op == 'finderPlaces': return op_finder_places()
     if op == 'docsIndex': return op_docs_index()
+    if op == 'find': return op_find(msg)
+    if op == 'around': return find_files.around(str(msg.get('path')), int(msg.get('line') or 1))
+    if op == 'projectOf': return {'t': 'projectOf', 'project': lately.project_root(str(msg.get('path') or '/'))}
+    if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))
     if op == 'dpPages': return op_dp_pages()
     root = resolve_root(msg.get('root'))
@@ -1418,8 +1502,14 @@ def main():
     msg = read_msg()
     if msg is None:
         return
+    if msg.get('op') == 'find' and msg.get('stream'):
+        for m in find_stream(msg):
+            write_msg(m)
+        return
     try:
         write_msg(handle(msg))
+    except find_files.SearchError as e:
+        write_msg({'t': 'error', 'code': e.code, 'message': str(e)})
     except NotesError as e:
         write_msg({'t': 'error', 'code': e.code, 'message': str(e)})
     except OSError as e:

@@ -43,7 +43,7 @@ try {
   const folded = await page.$$eval('#fe-crumb-menu .fe-dd-item', as => as.map(a => a.textContent.trim()));
   const hidden = wide.shown.filter(n => !narrow.shown.includes(n));
   check(folded.join('/') === hidden.join('/'), `"…" lists the folded folders in order: ${folded.join(' › ')}`);
-  await page.screenshot({ path: join(SHOTS, `path-bar-more${sfx}.png`), clip: { x: 0, y: 0, width: 600, height: 300 } });
+  await page.screenshot({ path: join(SHOTS, `path-bar-more${sfx}.png`), captureBeyondViewport: false, clip: { x: 0, y: 0, width: 600, height: 300 } });
   const target = await page.$eval('#fe-crumb-menu .fe-dd-item:last-child', a => a.href);
   await sleep(250);   // the menu rises in; click once it has settled
   await Promise.all([page.waitForNavigation({ timeout: 6000 }).catch(() => null), page.click('#fe-crumb-menu .fe-dd-item:last-child')]);
@@ -53,6 +53,7 @@ try {
   await page.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
   await page.setViewport({ width: 1800, height: 800 });
   await page.waitForSelector('#fe-bc');
+  await sleep(500);   // the bar folds to the new width first
   await page.click('#fe-bc .fe-cg:nth-last-of-type(2) .fe-crumb-dd');
   await page.waitForSelector('#fe-crumb-menu .fe-dd-item');
   const inParent = await page.evaluate(name => {
@@ -62,9 +63,9 @@ try {
   check(inParent.has, `the chevron after a folder lists what it holds: ${inParent.n} items`);
   await page.keyboard.press('Escape');
 
-  const barH = await page.$eval('#fe-bar', b => b.getBoundingClientRect().height);
-  // Every bar is 40px (owner, 2026-10-22, docs/plan/component-system.md §15).
-  check(barH === 40, `the bar is one bar height: ${barH}px`);
+  // In a wide window the path sits in the foot, under the list and clear of the facts at its right.
+  const foot = await page.evaluate(() => { const b = document.querySelector('#fe-bc').getBoundingClientRect(), m = document.querySelector('#fe-main').getBoundingClientRect(), f = document.querySelector('#fe-status-text').getBoundingClientRect(); return { inFoot: b.bottom <= innerHeight && b.top >= m.bottom - 40, clear: b.right <= f.left + 1 }; });
+  check(foot.inFoot && foot.clear, `the path sits in the foot, clear of the facts: ${JSON.stringify(foot)}`);
 
   // Click an empty part of the bar to type a path.
   const typeBox = async () => {

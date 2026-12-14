@@ -4,6 +4,7 @@
 // reload, arrow keys move between lenses, and History can be switched off.
 import assert from 'node:assert/strict';
 import { homedir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, SHOTS } from './harness.mjs';
 
@@ -41,10 +42,18 @@ try {
   await page.click('#fe-rail-places');
   const places = await page.evaluate(() => [...document.querySelectorAll('#fe-lens-places a.fe-si')].map(a => ({ t: a.textContent.trim(), href: a.getAttribute('href') })));
   const home = 'file://' + homedir() + '/';
-  check(places[0]?.t === 'Home' && places[0]?.href === home && places.some(p => p.t === 'Downloads' && p.href === home + 'Downloads/') && places.at(-1)?.t === 'Root /',
-    `Places starts at your Home, read from a visit, and ends at Root: ${JSON.stringify(places.slice(0, 3))} … ${JSON.stringify(places.at(-1))}`);
+  check(places[0]?.t === 'Home' && places[0]?.href === home && places.some(p => p.t === 'Downloads' && p.href === home + 'Downloads/') && places.at(-1)?.t === 'Backup' && places.at(-2)?.t === 'This Mac',
+    `Places starts at your Home, read from a visit, and ends at the disks: ${JSON.stringify(places.slice(0, 3))} … ${JSON.stringify(places.at(-1))}`);
   await page.mouse.move(700, 700); await settle();
   await page.screenshot({ path: join(SHOTS, 'lens-places-light.png'), clip: { x: 0, y: 0, width: 700, height: 520 } });
+
+  // Finder's sidebar changes while the page is open: the list follows when the person comes back to it.
+  writeFileSync(join(h.dpRegistry, '..', 'finder.json'), JSON.stringify({ favourites: [{ path: homedir() + '/Music', label: 'Music' }], disks: [] }));
+  await new Promise(r => setTimeout(r, 5200));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(() => /Music/.test(document.querySelector('#fe-lens-places').textContent), { timeout: 5000 }).catch(() => null);
+  const moved = await page.$$eval('#fe-lens-places a.fe-si', as => as.map(a => a.textContent.trim()));
+  check(moved.join() === 'Home,Music,Applications,This Mac', `Places follows a change in Finder without a reload: ${moved}`);
 
   await page.click('#fe-rail-history');
   const hist = await page.evaluate(() => [...document.querySelectorAll('#fe-lens-history a.fe-si')].map(a => a.getAttribute('title')));

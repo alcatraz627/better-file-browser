@@ -82,7 +82,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.fe-srch-save'), { timeout: 10_000 }).catch(() => null);
   const save = await page.$eval('.fe-srch-save .fe-sl', e => e.textContent).catch(() => null);
   const status = await page.$eval('#fe-srch-status', e => e.textContent);
-  check(save === 'Roadmap ideas' && /also 1 saved/.test(status), `Search lists a matching save after the files: ${save} / ${status}`);
+  check(save === 'Roadmap ideas' && /1 saved/.test(status), `Search lists a matching save after the files: ${save} / ${status}`);
   await shot(page, 'waiting-search');
 } finally {
   await h.close();

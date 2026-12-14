@@ -362,6 +362,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       nameFilterFailure = errorText(error, 'Filtering names');
       applyAll();
       el('fe-count').textContent = nameFilterFailure;
+      countOnce();   // the foot does not say this, so the bar must
     });
   }
 
@@ -429,6 +430,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       }
     },
   };
+  // The folder's count stands in the bar and in the foot; while both say the same, the bar's copy steps aside.
+  const countOnce = () => { const c = el('fe-count'); c.toggleAttribute('data-twice', c.textContent === el('fe-status-text').textContent); };
   function paintSel(): void {
     // Walk the drawn rows, not the selection: a select-all on a big folder
     // would otherwise run one query per selected entry.
@@ -443,6 +446,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
         ? (en.isDir ? `${en.name}/` : `${en.name} · ${fmtSize(en.rawBytes)}`)
         : app.fileMode ? '' : ls.baseStatus;   // a file page's facts live in #fe-status-meta
     }
+    countOnce();
   }
   function scrollToLead(): void {
     if (ls.selIdx < 0) return;
@@ -541,7 +545,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     hiddenBtn.title = `Hidden files: ${on ? 'showing' : 'hiding'} dotfiles and comment files · click to toggle`;
     hiddenPref.set(on);
     toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? 's' : ''}` : 'Hidden files concealed');
-    if (!app.fileMode) el('fe-count').textContent = ls.baseStatus = countText();
+    if (!app.fileMode) { el('fe-count').textContent = ls.baseStatus = countText(); paintSel(); }
     if (win) applyAll();   // a windowed list leaves hidden files' rows out, so it is drawn again
     else paintEmpty();
   });

@@ -149,7 +149,9 @@ function measure(files) {
 // CSS lives in the styles* modules, and also in stylesheet strings other modules
 // carry for a page of their own (const PAGE_CSS = `...`); those count as CSS too.
 const CSS_BLOCK = /const [A-Z_]*CSS\s*=\s*`([\s\S]*?)`/g;
-const srcFiles = () => readdirSync(SRC).filter(n => n.endsWith('.ts')).flatMap(name => {
+// The sheets come in the order the page loads them, since a later rule wins.
+const SHEETS = ['styles.ts', 'styles-ui.ts', 'styles-shell.ts'];
+const srcFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
   const text = readFileSync(join(SRC, name), 'utf8');
   if (name.startsWith('styles')) return [{ name, text, css: true }];
   const blocks = [...text.matchAll(CSS_BLOCK)].map((m, i) => ({ name: `${name}#css${i}`, text: m[1], css: true }));

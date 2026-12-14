@@ -63,11 +63,16 @@ Switch with the toolbar buttons. Preference persists across sessions.
 ### Toolbar
 - **Detail slider**: from Overview (few big items, names only) to Full detail (small items with type, size, date, tags and comments). Keys `=`, `-`, `0`.
 - **View toggle** — Details / List / Tree / Tiles / Large Icons. Tree reads a folder when you expand it.
-- **Search** — live filter by filename as you type (covers all view modes)
+- **Filter**: narrows the folder on screen by name as you type, in every view
 - **Hidden files** — show/hide dotfiles with one click
 - **Terminal** — open current folder in Ghostty (or copy path to clipboard)
 - **Theme** — dark / light toggle; persisted in `localStorage`
-- **Trial looks**: four designs to try whole or part by part, in Settings, Look ([what they are](docs/plan/looks.md))
+- **One sheet on a quiet ground**: the work is lit, the rest steps back, and 20 palettes keep the same design ([how it looks and why](docs/plan/looks.md))
+
+### Search, Home and Places
+- **Search** (`g 5`, or `g f` for a large window): finds text and names in this folder, the project, your notes or your whole home folder. It takes exact words, words to leave out, patterns, and filters for kind, date and path. It needs `brew install ripgrep fd`. [What you can type](docs/plan/search.md)
+- **Home** (`g 0`): the next thing to answer, what was written lately in this project, what else waits on you by project, and where you left off.
+- **Places** (`g 1`): the folders in Finder's sidebar, kept up to date, and your disks.
 
 ### File preview (Quick Look)
 Select a file and press **Space** (or click the eye button on hover, or right-click → Preview) for a centered overlay that renders the file in place — Esc closes and ↑/↓ step between previewable files wherever you last clicked, inside an HTML page or a PDF too. The folder's other files are listed down its left side (**l** hides them), with Previous, Next and the place in the folder in the header. Renders by type:
@@ -253,8 +258,7 @@ better-file-browser/
 │   ├── notes.ts · editor.ts    notes host client + front matter; undo/insert core
 │   ├── llm.ts                  native-messaging client for the lm CLI
 │   ├── file-fetch.ts           service-worker fetch relay client (retries, error codes)
-│   ├── looks.ts · looks/       trial looks: four designs, one stylesheet per part
-│   ├── toast.ts · styles.ts · el.ts   status message; injected CSS; the two element lookups
+│   ├── toast.ts · styles*.ts · el.ts  status message; injected CSS (parts, menus, frame); the two element lookups
 │   ├── parse.ts · render.ts · sort-filter.ts · icons.ts · storage.ts · utils.ts · types.ts
 ├── tests/                      vitest unit tests
 ├── e2e/                        browser harness + smoke run (npm run e2e)
@@ -313,7 +317,7 @@ Only a remote model you pick (Gemini) sends your text off the machine, and that 
 
 | Version | Highlights |
 |---------|------------|
-| **Unreleased** | Feedback filed from the top bar; resumes page and `zbfb`; every key can be changed; diffs drawn side by side; typed front matter and tabs in long docs; editor split that drags and scrolls; the chat rebuilt, with its own window; pictures on decision pages shown large, one card at a time, and flipped in place between options; files beside the preview; names in code looked up; four trial looks to wear whole or mix ([how](docs/plan/looks.md)) |
+| **Unreleased** | Feedback filed from the top bar; resumes page and `zbfb`; every key can be changed; diffs drawn side by side; typed front matter and tabs in long docs; editor split that drags and scrolls; the chat rebuilt, with its own window; pictures on decision pages shown large, one card at a time, and flipped in place between options; files beside the preview; names in code looked up; a new look, with the path at the foot and four new palettes ([why](docs/plan/looks.md)) |
 | **2.12** | Bare URLs link; fence aliases, case-free SQL, YAML values and coloured Raw; YAML/SQL/CSV/XML open in the explorer; edit any text file in folders you allow; HTML page preview; nested lists, alerts, footnotes; contents in the sidebar; no surprise tab restore, files in Recent; Notes text search and toolbar; every listed terminal opens. [Release details](docs/release-2.12.md) |
 | **2.11** | Clickable sidebar titles; Notes reading tabs; Markdown HTML, fences, table and path-link fixes; reading width and text size; interface polish; bounded filename regex matching. [Release details](docs/release-2.11.md) |
 | **2.10** | Lazy Tree view; HTML/PDF native-page exclusions; more syntax highlighting; Find snippets, counts, content regex and depth limit; cancellable, bounded search across tabs; Markdown Mermaid diagrams and reading controls |

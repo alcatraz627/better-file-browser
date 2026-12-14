@@ -53,6 +53,20 @@ because a chat row carries a line of its answer.
 **Rail.** Saved, Notes and Opened lately stack in a fixed column on the right.
 Each row has its menu or its forget button.
 
+## Home in the sidebar
+
+The sidebar list (`g 0`) is for picking the next thing while you stay on a page.
+
+1. **Next.** One decision page, with its project, title and question count. It
+   prefers the project on screen, then a page whose agent is still there, then the
+   newest. Later holds it back until the next morning.
+2. **This project.** The last five documents written in it, ignored folders
+   included, because that is where agents leave reports. Its directions follow.
+   Outside a project, the list covers the projects opened last.
+3. **Waiting.** Everything else, grouped by project. Pages older than two weeks
+   are a count that opens Decisions.
+4. **Pick up.** Places and chats from the last days, newest first.
+
 ## What changed from the first version
 
 - The greeting card and the numbers took 40% of the first screen. The head is

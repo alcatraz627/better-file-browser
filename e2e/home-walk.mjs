@@ -1,8 +1,8 @@
-// The Home lens over a scratch registry, scratch repos and seeded chats (the
-// live ones are never touched): what waits on the owner sits in one card with
-// each repo's ask count as its doc head counts it, chats follow newest first
-// with the start of their last answer, and the rest is under Quiet. Archived
-// and answered pages and worktree copies stay out. Each row opens its thing.
+// Home in the sidebar, over a scratch registry, scratch repos and seeded chats (the
+// live ones are never touched): the one page to answer next on a card, what was
+// written lately in the project on screen, the rest of what waits grouped by project,
+// and where they left off. Archived and answered pages and worktree copies stay out.
+// Each row opens its thing, and Later holds a page back until tomorrow.
 //
 //   node e2e/home-walk.mjs      (BFB_THEME=light for the light theme)
 import { mkdirSync, writeFileSync, utimesSync, readFileSync } from 'node:fs';
@@ -40,8 +40,8 @@ try {
     for (const dot of dots) writeFileSync(join(d, dot), '{}');
     return d;
   };
-  const freshPath = page('fresh-ask', 0.01, { title: 'Fresh ask', origin: { project: 'bfb' } });
-  page('seen-ask', 0.2, { title: 'Seen ask' }, '.seen.json');
+  const freshPath = page('fresh-ask', 0.01, { title: 'Fresh ask', origin: { project: '~/Code/bfb' } });
+  page('seen-ask', 0.2, { title: 'Seen ask', origin: { project: '~/Code/other' } }, '.seen.json');
   page('put-away', 0.1, { title: 'Put away by hand' });
   page('old-quiet', 40, { title: 'Old and quiet' });
   page('answered-one', 1, { title: 'Answered one' }, '.answer.json');
@@ -55,7 +55,11 @@ try {
   await h.store.set('bfb-ask-history-v1', history);
   await h.store.set('bfb-lens-v1', 'home');
 
-  const tab = await h.open(h.fixture);
+  // A project on screen, with a report an agent left in an ignored folder.
+  const proj = join(h.reposDir, 'buckets-repo'), report = join(proj, '.claude', 'output', 'r1', 'report.html');
+  mkdirSync(join(report, '..'), { recursive: true });
+  writeFileSync(report, '<h1>Report</h1>');
+  const tab = await h.open(proj);
   await tab.setViewport({ width: 1400, height: 900 });
   await applyTheme(tab);
   await tab.waitForSelector('.fe-home-row', { timeout: 15000 });
@@ -66,35 +70,35 @@ try {
 
   const view = () => tab.evaluate(() => {
     const rows = sel => [...document.querySelectorAll(sel)].map(r => ({
-      title: r.querySelector('.fe-home-t').textContent, sub: r.querySelector('.fe-home-s').textContent,
-      you: r.querySelector('.fe-home-you')?.textContent ?? '', p: r.querySelector('.fe-home-p')?.textContent ?? '', unseen: r.classList.contains('unseen'),
+      title: r.querySelector('.fe-home-t').textContent, sub: r.querySelector('.fe-home-s')?.textContent ?? '', unseen: r.classList.contains('unseen'),
     }));
+    const side = '#fe-home ';
     return {
-      head: document.querySelector('.fe-home-head')?.textContent ?? '',
-      cardN: document.querySelector('.fe-home-card .fe-grp-n')?.textContent ?? '',
-      card: rows('.fe-home-card .fe-home-row'),
-      chats: rows('[data-grp="chats"] .fe-home-row'),
-      more: document.querySelector('[data-more]')?.textContent ?? '',
-      quiet: rows('[data-grp="quiet"] .fe-home-row'),
+      next: document.querySelector(side + '.fe-hs-next-t')?.textContent ?? '', nextP: document.querySelector(side + '.fe-hs-next-p')?.textContent ?? '',
+      here: rows(side + '[data-grp="here"] .fe-home-row'), wait: rows(side + '[data-grp="waiting"] .fe-home-row'),
+      pick: rows(side + '[data-grp="pick"] .fe-home-row'), older: document.querySelector(side + '[data-hp-lens="decisions"]')?.textContent ?? '', more: !!document.querySelector(side + '[data-more]'),
     };
   });
   let v = await view();
-  check(v.card.map(r => r.title).join('|') === 'Fresh ask|Seen ask|standard-repo|buckets-repo' && v.cardN === '4',
-    `Needs you holds the waiting pages, newest first, then the repos with asks: ${JSON.stringify(v.card.map(r => r.title))}`);
-  check(v.card.find(r => r.title === 'standard-repo')?.you === '3 on you' && v.card.find(r => r.title === 'buckets-repo')?.you === '1 on you' && /3 ready for an agent/.test(v.card.find(r => r.title === 'standard-repo')?.sub ?? ''),
-    `each repo shows its asks and ready rows as its doc head counts them: ${JSON.stringify(v.card.slice(2))}`);
-  check(v.card[0].unseen && !v.card[1].unseen, 'a page not yet opened is marked, a seen one is not');
-  check(!JSON.stringify(v).includes('Put away by hand') && !JSON.stringify(v).includes('Answered one') && v.card.filter(r => r.title === 'standard-repo').length === 1,
-    'archived and answered pages stay out, and a worktree copy of a repo is not listed twice');
-  check(v.chats.length === 5 && v.chats[0].title === 'Newest chat' && v.chats[0].p === 'Bold start of the last answer' && v.more === 'Show all 7',
-    `Continue lists five chats newest first with the start of the last answer, and offers the rest: ${JSON.stringify({ n: v.chats.length, first: v.chats[0], more: v.more })}`);
-  check(v.quiet.map(r => r.title).join('|') === 'quiet-repo|Old and quiet', `Quiet holds the repo with nothing on you and the page never answered: ${JSON.stringify(v.quiet.map(r => r.title))}`);
-  check(/^[A-Z][a-z]+day, [A-Z][a-z]{2} \d+$/.test(v.head), `the head names the day: ${JSON.stringify(v.head)}`);
+  check(v.next === 'Fresh ask' && v.nextP === 'bfb', `the newest page to answer is on the card, with its project: ${JSON.stringify([v.next, v.nextP])}`);
+  check(v.here.some(r => r.title === 'report.html' && r.sub === '.claude/output/r1') && v.here.some(r => r.title === 'Directions' && r.sub.startsWith('1 on you')),
+    `the project on screen lists its latest report and its directions: ${JSON.stringify(v.here)}`);
+  check(v.wait.map(r => r.title).sort().join('|') === 'Directions|Seen ask' && /^standard-repo · 3 on you$/.test(v.wait.find(r => r.title === 'Directions')?.sub ?? ''),
+    `the rest of what waits names its project: ${JSON.stringify(v.wait)}`);
+  check(!JSON.stringify(v).includes('Put away by hand') && !JSON.stringify(v).includes('Answered one') && v.older === '1 older', `archived and answered pages stay out, and an old one is only counted: ${v.older}`);
+  check(v.pick.filter(r => /chat/i.test(r.title)).length === 3 && v.pick.some(r => r.title === 'Newest chat') && v.more, `three recent chats are offered: ${JSON.stringify(v.pick.map(r => r.title))}`);
   await shot(tab, 'home');
 
-  await tab.click('[data-more]');
+  await tab.click('#fe-home [data-more]');
   v = await view();
-  check(v.chats.length === 7 && !v.more, 'Show all lists every chat');
+  check(v.pick.filter(r => /chat/i.test(r.title)).length === 7 && !v.more, 'All chats lists every chat');
+
+  // Later holds the page back, and it still shows under Waiting.
+  await tab.click('#fe-home [data-later]');
+  v = await view();
+  check(v.next === 'Seen ask' && v.wait.some(r => r.title === 'Fresh ask' && /tomorrow/.test(r.sub)), `Later moves on to the next page and says when the first is back: ${JSON.stringify([v.next, v.wait])}`);
+  await tab.evaluate(() => [...document.querySelectorAll('.fe-toast-act')].find(b => b.textContent === 'Undo')?.click());
+  check((await view()).next === 'Fresh ask', 'Undo brings it back');
 
   // Each row opens its thing.
   const opens = async (selector, expectUrl) => {
@@ -102,14 +106,16 @@ try {
     await tab.waitForFunction(u => location.href.startsWith(u), { timeout: 10000 }, expectUrl).catch(() => null);
     const href = await tab.evaluate(() => location.href);
     await tab.goBack({ waitUntil: 'load' }).catch(() => null);
-    await tab.waitForSelector('.fe-home-row', { timeout: 15000 }).catch(() => null);
+    await tab.waitForSelector('#fe-home .fe-home-row', { timeout: 15000 }).catch(() => null);
     return href;
   };
-  const docHref = await opens('.fe-home-card [data-doc*="standard-repo/"]', 'file://' + stdDoc);
-  check(docHref.startsWith('file://' + stdDoc), `a repo row opens its directions doc: ${docHref}`);
-  const pageHref = await opens('.fe-home-card [data-page$="fresh-ask"]', 'file://' + freshPath);
-  check(pageHref.startsWith('file://' + freshPath + '/'), `a page row opens the decision page: ${pageHref}`);
-  await tab.click('[data-grp="chats"] [data-chat="c-new"]');
+  const docHref = await opens('#fe-home [data-grp="waiting"] [data-doc*="standard-repo/"]', 'file://' + stdDoc);
+  check(docHref.startsWith('file://' + stdDoc), `a directions row opens its doc: ${docHref}`);
+  const pageHref = await opens('#fe-home .fe-hs-next [data-page$="fresh-ask"]', 'file://' + freshPath);
+  check(pageHref.startsWith('file://' + freshPath + '/'), `Answer opens the decision page: ${pageHref}`);
+  const repHref = await opens('#fe-home [data-doc$="report.html"]', 'file://' + report);
+  check(repHref.startsWith('file://' + report), `a file row opens the file: ${repHref}`);
+  await tab.click('#fe-home [data-chat="c-new"]');
   await tab.waitForFunction(() => /readme\.md#ask=c-new$/.test(location.href), { timeout: 10000 }).catch(() => null);
   await tab.waitForFunction(() => document.querySelector('#fe-rail-ask')?.classList.contains('on') && document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length === 1, { timeout: 15000 }).catch(() => null);
   const asked = await tab.evaluate(() => ({ href: location.href, ask: document.querySelector('#fe-rail-ask')?.classList.contains('on'), q: document.querySelector('#fe-ask-thread .fe-ask-turn .fe-ask-q')?.textContent ?? '' }));
@@ -122,9 +128,9 @@ try {
   writeFileSync(join(h.reposDir, 'buckets-repo', 'docs', 'plan', 'DIRECTIONS.md'), '# Directions\n\nNothing open.\n');
   const calm = await h.open(h.fixture);
   await calm.setViewport({ width: 1400, height: 900 });
-  await calm.waitForSelector('.fe-home-card', { timeout: 15000 });
+  await calm.waitForSelector('#fe-home .fe-hs-next', { timeout: 15000 });
   await sleep(400);
-  const c = await calm.evaluate(() => ({ tone: document.querySelector('.fe-home-card').dataset.tone, text: document.querySelector('.fe-home-card').textContent.trim() }));
+  const c = await calm.evaluate(() => ({ tone: document.querySelector('.fe-hs-next').dataset.tone, text: document.querySelector('.fe-hs-next').textContent.trim() }));
   check(c.tone === 'calm' && c.text === 'Nothing waits on you', `with nothing waiting the card says so: ${JSON.stringify(c)}`);
   await shot(calm, 'home-calm');
 } catch (e) {

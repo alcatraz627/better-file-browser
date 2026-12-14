@@ -16,8 +16,8 @@
   function parseEntries() {
     const table2 = document.querySelector("table") || document.getElementById("listing-table");
     if (!table2) return [];
-    return Array.from(table2.querySelectorAll("tr")).slice(1).flatMap((row2) => {
-      const cells = row2.querySelectorAll("td");
+    return Array.from(table2.querySelectorAll("tr")).slice(1).flatMap((row3) => {
+      const cells = row3.querySelectorAll("td");
       if (cells.length < 2) return [];
       const link = cells[0]?.querySelector("a");
       if (!link) return [];
@@ -67,8 +67,8 @@
   function parseFetchedDoc(doc, baseUrl) {
     const table2 = doc.querySelector("table");
     if (!table2) return [];
-    return Array.from(table2.querySelectorAll("tr")).slice(1).flatMap((row2) => {
-      const cells = row2.querySelectorAll("td");
+    return Array.from(table2.querySelectorAll("tr")).slice(1).flatMap((row3) => {
+      const cells = row3.querySelectorAll("td");
       if (cells.length < 2) return [];
       const link = cells[0]?.querySelector("a");
       if (!link) return [];
@@ -278,8 +278,8 @@
     return list3.map((p) => p.path === path ? { ...p, label } : p);
   }
   function retargetPlace(list3, from, to) {
-    const base3 = (p) => p.split("/").pop() || p;
-    return list3.map((p) => !samePlace(p.path, from) ? p : { ...p, path: to, label: p.label === base3(from) ? base3(to) : p.label });
+    const base5 = (p) => p.split("/").pop() || p;
+    return list3.map((p) => !samePlace(p.path, from) ? p : { ...p, path: to, label: p.label === base5(from) ? base5(to) : p.label });
   }
   function movePlace(list3, fromPath, toPath) {
     const from = list3.findIndex((p) => p.path === fromPath);
@@ -342,9 +342,9 @@
     return out;
   }
   function isWithin(path, folder2, depth = 4) {
-    const base3 = folder2.endsWith("/") ? folder2 : folder2 + "/";
-    if (path === folder2 || path === base3 || path + "/" === base3) return true;
-    return path.startsWith(base3) && path.slice(base3.length).split("/").filter(Boolean).length <= depth;
+    const base5 = folder2.endsWith("/") ? folder2 : folder2 + "/";
+    if (path === folder2 || path === base5 || path + "/" === base5) return true;
+    return path.startsWith(base5) && path.slice(base5.length).split("/").filter(Boolean).length <= depth;
   }
 
   // src/kv.ts
@@ -497,6 +497,10 @@
   var PALETTE_KEY = "bfb-palette";
   var PALETTES = [
     "slate",
+    "pine",
+    "rose",
+    "copper",
+    "teal",
     "violet",
     "sand",
     "ink",
@@ -1431,6 +1435,11 @@
     commentsRead: (root2, rel) => call({ op: "commentsRead", root: root2, rel }),
     /// Apply comment operations as the owner; the document itself is never written.
     commentsWrite: (root2, rel, ops) => call({ op: "commentsWrite", root: root2, rel, ops }),
+    /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
+    finderPlaces: () => call({ op: "finderPlaces" }).then((f) => {
+      const { favourites, disks } = f;
+      return { favourites, disks };
+    }),
     /// Every document with comments, from the bfb-docs index.
     /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
     dpPages: () => call({ op: "dpPages" }).then((f) => f.pages ?? []),
@@ -1438,6 +1447,15 @@
     directionsDocs: () => call({ op: "directionsDocs" }).then((f) => f.docs ?? []),
     /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
     dp: (verb, slug, payload) => call({ op: "dp", verb, slug, payload }).then((f) => f.result),
+    /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
+    find: (q) => call({ op: "find", q }),
+    /// The text about one line of a file, for the preview beside search results.
+    around: (path, line2) => call({ op: "around", path, line: line2 }),
+    /// The repo a folder is in, or null.
+    projectOf: (path) => call({ op: "projectOf", path }).then((f) => f.project),
+    /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
+    lately: (path, recent) => call({ op: "lately", path, recent }),
+    /// Every document with comments, for the Docs lens.
     docsIndex: () => call({ op: "docsIndex" }).then((f) => f.docs ?? []),
     /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
     people: () => call({ op: "people" }).then((f) => f.peers ?? []),
@@ -1709,8 +1727,8 @@ ${text}
     return [...["color", "pinned", "tags"].filter((k) => c[k] !== void 0), ...c.remind !== void 0 ? REMIND_KEYS : [], ...c.expires !== void 0 ? ["expires"] : []];
   }
   function attachmentRel(noteRel, ext2, now2 = Date.now()) {
-    const base3 = noteRel.split("/").pop().replace(/\.md$/i, "");
-    const id = validId(base3) ? base3 : base3.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "").slice(0, 64) || "note";
+    const base5 = noteRel.split("/").pop().replace(/\.md$/i, "");
+    const id = validId(base5) ? base5 : base5.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "").slice(0, 64) || "note";
     const clean2 = ext2.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
     return `attachments/${id}-${now2.toString(36)}.${clean2}`;
   }
@@ -1894,7 +1912,7 @@ ${text}
   ];
   var dotIcon = (fill) => `<svg class="fe-cdot" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">` + (fill ? `<circle cx="6" cy="6" r="4.5" fill="${fill}"/>` : `<circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.2"/>`) + `</svg>`;
   var factIcon = (body) => `<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-  var withId = (icon2, id) => icon2.replace("<svg ", `<svg id="${id}" `);
+  var withId = (icon3, id) => icon3.replace("<svg ", `<svg id="${id}" `);
   var GLYPH = {
     column: '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><rect x="1.5" y="1.5" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 1.5v10M9 1.5v10" stroke="currentColor" stroke-width="1.1"/></svg>',
     edit: '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="M8.5 2.5l2 2L4.5 10.5H2.5v-2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
@@ -2487,9 +2505,9 @@ ${text}
       if (e.key !== "Tab" || !root2.isConnected || getComputedStyle(root2).display === "none" || o.when && !o.when()) return;
       const ae = document.activeElement;
       if (ae?.closest('textarea, [contenteditable="true"]')) return;
-      const inside = !!ae && root2.contains(ae);
+      const inside2 = !!ae && root2.contains(ae);
       const layer2 = ae?.closest("[data-layer]");
-      if (!inside && layer2 && !layer2.contains(root2)) return;
+      if (!inside2 && layer2 && !layer2.contains(root2)) return;
       const seen2 = /* @__PURE__ */ new Set();
       const stops = [...root2.querySelectorAll(FOCUSABLE)].filter((x2) => {
         if (x2.offsetParent === null || x2.disabled || x2.tabIndex < 0) return false;
@@ -2505,7 +2523,7 @@ ${text}
       if (!stops.length) return;
       const first = stops[0], last = stops[stops.length - 1];
       const here = (s) => s === ae || ae?.type === "radio" && s.name === ae.name;
-      const to = !inside ? e.shiftKey ? last : first : e.shiftKey ? here(first) ? last : null : here(last) ? first : null;
+      const to = !inside2 ? e.shiftKey ? last : first : e.shiftKey ? here(first) ? last : null : here(last) ? first : null;
       if (!to) return;
       e.preventDefault();
       to.focus();
@@ -2716,10 +2734,10 @@ ${text}
       input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
     };
     const commit = () => {
-      const add = input.value.split(host.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
+      const add2 = input.value.split(host.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
       input.value = "";
-      if (!add.length) return;
-      items = [...items, ...add.filter((a) => !items.includes(a))];
+      if (!add2.length) return;
+      items = [...items, ...add2.filter((a) => !items.includes(a))];
       paint();
       fire(host);
     };
@@ -2798,16 +2816,16 @@ ${text}
   var MAX = 80;
   var START = 60;
   var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN && n <= MAX);
-  function wireSplit(row2, text, handle) {
+  function wireSplit(row3, text, handle) {
     let pct = splitPref.get();
-    const show = () => row2.style.setProperty("--split", `${pct}%`);
+    const show = () => row3.style.setProperty("--split", `${pct}%`);
     show();
     resizable(handle, {
       axis: "x",
       label: "Text and rendered widths",
       size: () => ({ w: text.offsetWidth, h: 0 }),
       apply: (w) => {
-        pct = Math.round(Math.min(MAX, Math.max(MIN, w / Math.max(1, row2.clientWidth) * 100)));
+        pct = Math.round(Math.min(MAX, Math.max(MIN, w / Math.max(1, row3.clientWidth) * 100)));
         show();
       },
       commit: () => splitPref.set(pct),
@@ -2995,6 +3013,7 @@ ${text}
     { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true },
     { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true },
     { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true },
+    { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true },
     { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true },
     { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true },
     { id: "lens-dp", group: "Go", title: "Decisions", keys: ["g 8"], own: true },
@@ -3551,6 +3570,7 @@ ${text}
     "lens-notes": UI_ICON.notes,
     "lens-recent": PI.recent,
     "lens-search": PI.search,
+    "search-large": PI.search,
     "lens-ask": UI_ICON.ai,
     "lens-docs": UI_ICON.comment,
     "open-bg": UI_ICON.tab,
@@ -3732,18 +3752,18 @@ ${text}
       }
     });
     list3.addEventListener("mousemove", (e) => {
-      const row2 = e.target.closest(".fe-pal-i");
-      if (row2 && Number(row2.dataset.i) !== at) {
-        at = Number(row2.dataset.i);
+      const row3 = e.target.closest(".fe-pal-i");
+      if (row3 && Number(row3.dataset.i) !== at) {
+        at = Number(row3.dataset.i);
         list3.querySelectorAll(".fe-pal-i").forEach((r) => {
-          r.classList.toggle("on", r === row2);
-          r.setAttribute("aria-selected", String(r === row2));
+          r.classList.toggle("on", r === row3);
+          r.setAttribute("aria-selected", String(r === row3));
         });
       }
     });
     list3.addEventListener("click", (e) => {
-      const row2 = e.target.closest(".fe-pal-i");
-      if (row2) fire2(Number(row2.dataset.i), e.altKey);
+      const row3 = e.target.closest(".fe-pal-i");
+      if (row3) fire2(Number(row3.dataset.i), e.altKey);
     });
     input.value = prefill;
     paint();
@@ -4050,9 +4070,9 @@ ${text}
     lit?.table.querySelectorAll(".fe-col-line").forEach((c) => c.classList.remove("fe-col-line"));
     lit = table2 ? { table: table2, col } : null;
     if (!table2) return;
-    for (const row2 of table2.rows) {
+    for (const row3 of table2.rows) {
       let end = -1;
-      for (const cell of row2.cells) {
+      for (const cell of row3.cells) {
         end += cell.colSpan;
         if (end === col) {
           cell.classList.add("fe-col-line");
@@ -4689,7 +4709,7 @@ ${text}
   }
   function parseDSV(text, delim) {
     const rows2 = [];
-    let row2 = [];
+    let row3 = [];
     let cell = "";
     let inQ = false;
     for (let i3 = 0; i3 < text.length; i3++) {
@@ -4704,19 +4724,19 @@ ${text}
       } else if (ch === '"' && cell === "") {
         inQ = true;
       } else if (ch === delim) {
-        row2.push(cell);
+        row3.push(cell);
         cell = "";
       } else if (ch === "\n" || ch === "\r") {
         if (ch === "\r" && text[i3 + 1] === "\n") i3++;
-        row2.push(cell);
+        row3.push(cell);
         cell = "";
-        rows2.push(row2);
-        row2 = [];
+        rows2.push(row3);
+        row3 = [];
       } else cell += ch;
     }
-    if (cell !== "" || row2.length) {
-      row2.push(cell);
-      rows2.push(row2);
+    if (cell !== "" || row3.length) {
+      row3.push(cell);
+      rows2.push(row3);
     }
     if (rows2.length && rows2[rows2.length - 1].every((c) => c === "")) rows2.pop();
     return rows2;
@@ -4776,12 +4796,12 @@ ${text}
   }
   var underHome = (path) => !!linkHome && (path === linkHome || path.startsWith(linkHome + "/"));
   var opensNewTab = (url) => isFileUrl(url) ? underHome(decodeURIComponent(url.slice(fileBase().length))) : /^https?:/i.test(url);
-  function resolveMdUrl(base3, url) {
+  function resolveMdUrl(base5, url) {
     if (underHome(url)) return localFileUrl(url);
-    if (!base3) return url;
+    if (!base5) return url;
     if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//") || url.startsWith("#")) return url;
     try {
-      return new URL(url, base3).href;
+      return new URL(url, base5).href;
     } catch {
       return url;
     }
@@ -5667,7 +5687,7 @@ ${body}
   }
 
   // src/note-tools.ts
-  var button = (act2, icon2, title2) => `<button type="button" class="btn" data-icon data-act="${act2}" title="${title2}" aria-label="${title2.replace(/ \(.*$/, "")}">${icon2}</button>`;
+  var button = (act2, icon3, title2) => `<button type="button" class="btn" data-icon data-act="${act2}" title="${title2}" aria-label="${title2.replace(/ \(.*$/, "")}">${icon3}</button>`;
   function formatButtons(o) {
     return button("bold", UI_ICON.fmtBold, "Bold (\u2318B)") + button("italic", UI_ICON.fmtItalic, "Italic (\u2318I)") + button("code", UI_ICON.fmtCode, "Code (\u2318E)") + button("strike", UI_ICON.fmtStrike, "Strikethrough (\u2318\u21E7X)") + button("heading", UI_ICON.fmtHeading, "Heading, deeper each press (\u2318\u21E7H)") + button("link", UI_ICON.link, o.linkKey ? "Link (\u2318K)" : "Link") + button("quote", UI_ICON.fmtQuote, "Quote (\u2318\u21E7.)") + button("olist", UI_ICON.fmtOlist, "Numbered list (\u2318\u21E77)") + button("list", UI_ICON.list, "Bullet list") + button("task", UI_ICON.task, "Task list") + button("table", UI_ICON.table, "Insert a table") + button("image", UI_ICON.image, "Insert an image (or paste or drop one)") + `<input type="file" class="fe-ed-file" accept="image/*" hidden>`;
   }
@@ -5816,8 +5836,8 @@ ${body}
     };
     panel.addEventListener("click", (e) => {
       const t = e.target;
-      const row2 = t.closest(".fe-hist-row");
-      if (row2) void open2(row2.dataset.sha);
+      const row3 = t.closest(".fe-hist-row");
+      if (row3) void open2(row3.dataset.sha);
       else if (t.closest('[data-a="retry"]')) void draw2();
     });
     return () => {
@@ -6334,8 +6354,8 @@ ${body}
     el2("fe-ql-prev").addEventListener("click", () => step2(-1));
     el2("fe-ql-next").addEventListener("click", () => step2(1));
     el2("fe-ql-files").addEventListener("click", (ev) => {
-      const row2 = ev.target.closest(".row");
-      const f = row2 && drawn?.files[Number(row2.dataset.at)];
+      const row3 = ev.target.closest(".row");
+      const f = row3 && drawn?.files[Number(row3.dataset.at)];
       if (f) source?.show(f);
     });
   }
@@ -6359,7 +6379,7 @@ ${body}
   function viewTransform(v) {
     return `translate(-50%,-50%) scaleX(${v.flip ? -1 : 1}) rotate(${v.rot}deg)`;
   }
-  var BTN = (act2, icon2, title2) => `<button class="btn" data-icon data-img="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon2}</button>`;
+  var BTN = (act2, icon3, title2) => `<button class="btn" data-icon data-img="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
   var SEP = '<span class="bar-sep" aria-hidden="true"></span>';
   function mountImageTools(wrap, o) {
     wrap.innerHTML = `
@@ -8287,7 +8307,7 @@ ${indent}${end}`;
     static from(schema4, obj, ctx) {
       const { keepUndefined, replacer } = ctx;
       const map2 = new this(schema4);
-      const add = (key, value) => {
+      const add2 = (key, value) => {
         if (typeof replacer === "function")
           value = replacer.call(obj, key, value);
         else if (Array.isArray(replacer) && !replacer.includes(key))
@@ -8297,10 +8317,10 @@ ${indent}${end}`;
       };
       if (obj instanceof Map) {
         for (const [key, value] of obj)
-          add(key, value);
+          add2(key, value);
       } else if (obj && typeof obj === "object") {
         for (const key of Object.keys(obj))
-          add(key, obj[key]);
+          add2(key, obj[key]);
       }
       if (typeof schema4.sortMapEntries === "function") {
         map2.items.sort(schema4.sortMapEntries);
@@ -12747,8 +12767,8 @@ ${end.comment}` : end.comment;
     return new TextDecoder().decode(new Uint8Array(bytes));
   }
   function gitPaths(rest) {
-    const quoted = /^("(?:\\.|[^"\\])*"|\S+) ("(?:\\.|[^"\\])*"|\S+)$/.exec(rest);
-    if (quoted) return [headerPath(quoted[1]), headerPath(quoted[2])];
+    const quoted2 = /^("(?:\\.|[^"\\])*"|\S+) ("(?:\\.|[^"\\])*"|\S+)$/.exec(rest);
+    if (quoted2) return [headerPath(quoted2[1]), headerPath(quoted2[2])];
     for (let i3 = rest.indexOf(" "); i3 > 0; i3 = rest.indexOf(" ", i3 + 1)) {
       const a = headerPath(rest.slice(0, i3)), b = headerPath(rest.slice(i3 + 1));
       if (a === b) return [a, b];
@@ -12846,11 +12866,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at) {
-    let bare = false, marked = false;
+    let bare = false, marked2 = false;
     for (let i3 = at + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
       if (/^[^ +\-\\]/.test(src[i3])) bare = true;
-      if (src[i3].search(WORDS2) >= 0) marked = true;
-      if (bare && marked) return true;
+      if (src[i3].search(WORDS2) >= 0) marked2 = true;
+      if (bare && marked2) return true;
     }
     return false;
   }
@@ -12921,7 +12941,7 @@ ${end.comment}` : end.comment;
     const rows2 = lineDiff(cut(a).join("\n"), cut(b).join("\n"));
     const ra = [], rb = [];
     let x2 = 0, y = 0, shared = 0;
-    const add = (list3, s, from, to) => {
+    const add2 = (list3, s, from, to) => {
       const last = list3[list3.length - 1];
       if (last && !/[\p{L}\p{N}]/u.test(s.slice(last[1], from))) last[1] = to;
       else list3.push([from, to]);
@@ -12933,10 +12953,10 @@ ${end.comment}` : end.comment;
         x2 += n;
         y += n;
       } else if (r.kind === "gone") {
-        add(ra, a, x2, x2 + n);
+        add2(ra, a, x2, x2 + n);
         x2 += n;
       } else {
-        add(rb, b, y, y + n);
+        add2(rb, b, y, y + n);
         y += n;
       }
     }
@@ -13014,43 +13034,43 @@ ${end.comment}` : end.comment;
   }
   var num = (n) => `<span class="fe-df-ln"${n === void 0 ? "" : ` data-n="${n}"`}></span>`;
   var words = (l, html) => `<span class="fe-df-t">${html || " "}${l.noEol ? '<i class="fe-df-eol" title="No line break at the end">no newline</i>' : ""}</span>`;
-  function hunkHtml(h, ext2, layout6) {
+  function hunkHtml(h, ext2, layout2) {
     const html = coloured(h, ext2);
     const head = `<div class="fe-df-h">${h.head ? `<span>${esc(h.head)}</span>` : ""}${h.context ? `<span class="fe-df-ctx">${esc(h.context)}</span>` : ""}</div>`;
-    if (layout6 === "one") {
+    if (layout2 === "one") {
       return head + h.lines.map((l) => `<div class="fe-df-l" data-k="${l.kind}">${num(l.a)}${num(l.b)}${words(l, html.get(l))}</div>`).join("");
     }
     const side = (l, which) => l ? `<div class="fe-df-c" data-side="${which}" data-k="${l.kind}">${num(which === "old" ? l.a : l.b)}${words(l, html.get(l))}</div>` : `<div class="fe-df-c none" data-side="${which}"></div>`;
     return head + pairLines(h.lines).map((p) => `<div class="fe-df-2">${side(p.old, "old")}${side(p.new, "new")}</div>`).join("");
   }
-  function bodyHtml(f, layout6) {
+  function bodyHtml(f, layout2) {
     const notes2 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
     const ext2 = extOf(f.to);
-    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout6)).join("");
+    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
   }
-  function fileHtml(f, i3, layout6) {
+  function fileHtml(f, i3, layout2) {
     const shut = f.plus + f.minus > FOLD_OVER;
-    const act2 = (a, icon2, tip) => `<button type="button" class="btn" data-icon data-size="sm" data-a="${a}" title="${tip}" aria-label="${tip}">${icon2}</button>`;
+    const act2 = (a, icon3, tip) => `<button type="button" class="btn" data-icon data-size="sm" data-a="${a}" title="${tip}" aria-label="${tip}">${icon3}</button>`;
     return `${f.lead ? `<details class="fe-df-lead"${i3 ? "" : " open"}><summary>${esc(f.lead.split("\n").find((l) => /^Subject:/.test(l))?.slice(9) ?? f.lead.split("\n")[0])}</summary><pre>${esc(f.lead)}</pre></details>` : ""}
   <details class="fe-df-f card" data-i="${i3}"${shut ? "" : " open"}>
     <summary><span class="fe-df-fold">${UI_ICON.chevronDown}</span>${STATE[f.state] ? `<span class="badge" data-state="${f.state}">${STATE[f.state]}</span>` : ""}${title(f)}${count(f)}${squares(f)}<span class="fe-df-acts">${act2("copy", UI_ICON.copy, "Copy the path")}${f.state === "deleted" ? "" : act2("open", UI_ICON.external, "Open the file")}</span></summary>
-    <div class="fe-df-b">${shut ? "" : bodyHtml(f, layout6)}</div>
+    <div class="fe-df-b">${shut ? "" : bodyHtml(f, layout2)}</div>
   </details>`;
   }
   function renderDiff(text, href) {
     const cut = text.length > RENDER_CAPS.codeChars;
     const { files } = parseDiff(cut ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
     if (!files.length) return renderCode(text, "diff");
-    const id = String(++serial), layout6 = layoutPref.get();
+    const id = String(++serial), layout2 = layoutPref.get();
     drawn2.set(id, { files, href });
     for (const k of drawn2.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn2.delete(k);
     const all = files.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
     const list3 = files.length < 2 ? "" : `<details class="fe-df-list"${files.length <= 12 ? " open" : ""}><summary>Files</summary>${files.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
-    return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout6}">
+    return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
     <div class="fe-df-bar"><span class="fe-df-sum"><b>${files.length}</b> file${files.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
       ${files.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
-    ${list3}${files.map((f, i3) => fileHtml(f, i3, layout6)).join("")}
+    ${list3}${files.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
   </div>`;
   }
   async function findFile(path, href) {
@@ -13069,9 +13089,9 @@ ${end.comment}` : end.comment;
       const root2 = el3.closest(".fe-df");
       return root2 ? { root: root2, d: drawn2.get(root2.dataset.diff) } : null;
     };
-    const fill = (box, files, layout6) => {
+    const fill = (box, files, layout2) => {
       const b = box.querySelector(".fe-df-b");
-      if (!b.firstChild) b.innerHTML = bodyHtml(files[Number(box.dataset.i)], layout6);
+      if (!b.firstChild) b.innerHTML = bodyHtml(files[Number(box.dataset.i)], layout2);
     };
     const boxes2 = (root2) => [...root2.querySelectorAll(".fe-df-f")];
     const paintFold = (root2) => {
@@ -13084,13 +13104,13 @@ ${end.comment}` : end.comment;
       const seg = root2.querySelector(".fe-seg");
       seg.value = root2.dataset.layout;
       seg.addEventListener("change", () => {
-        const d = drawn2.get(root2.dataset.diff), layout6 = seg.value;
+        const d = drawn2.get(root2.dataset.diff), layout2 = seg.value;
         if (!d) return;
-        layoutPref.set(layout6);
-        root2.dataset.layout = layout6;
+        layoutPref.set(layout2);
+        root2.dataset.layout = layout2;
         for (const b of boxes2(root2)) {
           b.querySelector(".fe-df-b").innerHTML = "";
-          if (b.open) fill(b, d.files, layout6);
+          if (b.open) fill(b, d.files, layout2);
         }
       });
       paintFold(root2);
@@ -13364,8 +13384,8 @@ ${end.comment}` : end.comment;
     return out;
   }
   function richHtml(text, href) {
-    const base3 = `<base href="${esc(href)}">`;
-    const doc = /<head[^>]*>/i.test(text) ? text.replace(/<head([^>]*)>/i, `<head$1>${base3}`) : base3 + text;
+    const base5 = `<base href="${esc(href)}">`;
+    const doc = /<head[^>]*>/i.test(text) ? text.replace(/<head([^>]*)>/i, `<head$1>${base5}`) : base5 + text;
     return `<iframe class="fe-html-frame" sandbox="allow-same-origin" title="Rendered page" srcdoc="${esc(doc)}"></iframe>`;
   }
   var safely = (f, ext2) => (text, href) => {
@@ -13583,7 +13603,7 @@ ${end.comment}` : end.comment;
       if (top2) body.scrollTop = top2;
     }
     function renderHtml(e, text) {
-      const btn = (v, icon2, title2, on) => `<button type="button" class="fe-seg-b ico${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${title2}" aria-label="${title2}">${icon2}</button>`;
+      const btn = (v, icon3, title2, on) => `<button type="button" class="fe-seg-b ico${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
       modes.hidden = false;
       modes.innerHTML = btn("page", UI_ICON.eye, "Show the rendered page", !htmlSource) + btn("src", UI_ICON.fmtCode, "Show the HTML source", htmlSource);
       body.innerHTML = htmlSource ? renderCode(text, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
@@ -14425,14 +14445,14 @@ ${end.comment}` : end.comment;
   }
   function initDragPan() {
     const doc = document.documentElement;
-    let marked = null;
+    let marked2 = null;
     let drag = null;
     const key = () => getSettings().panKey ?? "Shift";
     const mark = (root2) => {
-      if (root2 === marked) return;
-      marked?.removeAttribute("data-pan-on");
-      marked = root2;
-      marked?.setAttribute("data-pan-on", "");
+      if (root2 === marked2) return;
+      marked2?.removeAttribute("data-pan-on");
+      marked2 = root2;
+      marked2?.setAttribute("data-pan-on", "");
     };
     document.addEventListener("pointermove", (e) => {
       if (drag && e.pointerId === drag.id) {
@@ -14905,13 +14925,13 @@ ${t}`)) say("Note title saved");
     let instances = 0, active = null;
     function readDoc(md2) {
       const ls = (md2 ?? "").split("\n"), tables = [], blocks = [];
-      let section = "", fence = null, buf = [];
+      let section2 = "", fence = null, buf = [];
       const slug = (t) => t.toLowerCase().replace(/[^\w\- ]+/g, "").trim().replace(/ /g, "-");
       for (let i3 = 0; i3 < ls.length; i3++) {
         const l = ls[i3];
         if (fence !== null) {
           if (l.startsWith("```")) {
-            blocks.push({ section, lang: fence, lines: buf });
+            blocks.push({ section: section2, lang: fence, lines: buf });
             fence = null;
             buf = [];
           } else buf.push(l);
@@ -14923,12 +14943,12 @@ ${t}`)) say("Note title saved");
         }
         const h = l.match(/^#{1,4}\s+(.*)/);
         if (h) {
-          section = h[1].trim();
+          section2 = h[1].trim();
           continue;
         }
         if (l.startsWith("|") && ls[i3 + 1] && /^\|[\s:|-]+\|$/.test(ls[i3 + 1].trim())) {
           const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-          const t = { section, anchor: slug(section), headers: cells(l), rows: [] };
+          const t = { section: section2, anchor: slug(section2), headers: cells(l), rows: [] };
           for (i3 += 2; i3 < ls.length && ls[i3].startsWith("|"); i3++) t.rows.push(cells(ls[i3]));
           i3--;
           tables.push(t);
@@ -15030,10 +15050,10 @@ ${t}`)) say("Note title saved");
       const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
       const view = { layout: store4.get("layout", "elk"), dir: store4.get("dir", ownDir), look: store4.get("look", "classic"), style: store4.get("style", "soft"), edges: store4.get("edges", "curved"), mode: compact ? "navigate" : store4.get("mode", "navigate") };
       const doc = readDoc(opts.md);
-      const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon2, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon2}</button>`).join("")}</div>`;
-      const actBtn2 = (a, icon2, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon2}${text}</button>`;
-      const menu = (id, icon2, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon2}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
-      const item2 = (attrs, icon2, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon2}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
+      const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
+      const actBtn2 = (a, icon3, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text}</button>`;
+      const menu = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
+      const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt, label2, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc2(note2)}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
       const EXPORTS = [["svg", ICON.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON.fpdf, "PDF", "One page holding the picture"], ["md", ICON.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON.ftxt, "Text", "The mermaid source alone"]];
       const host = opts.themeHost ?? document.documentElement;
@@ -15045,7 +15065,7 @@ ${t}`)) say("Note title saved");
       root2.classList.toggle("dl-compact", compact);
       if (opts.panel === false || compact) root2.classList.add("dl-nopanel");
       if (opts.height) root2.style.setProperty("--dl-height", opts.height);
-      const modeBtn = (m, icon2, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(name2 + ": " + note2)}">${icon2}<b>${name2}</b></button>`;
+      const modeBtn = (m, icon3, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(name2 + ": " + note2)}">${icon3}<b>${name2}</b></button>`;
       root2.innerHTML = `
       <div class="dl-top">
         ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON.diagram}</span><div><b>${esc2(opts.title)}</b><small class="dl-subtitle">${esc2(opts.subtitle ?? "")}</small></div></div>` : ""}
@@ -15071,7 +15091,7 @@ ${t}`)) say("Note title saved");
           ${compact || opts.panel === false ? "" : actBtn2("panel", ICON.panel, "Show or hide the side panel", "", ' aria-pressed="true"')}
           ${actBtn2("raw", ICON.code, "Show the mermaid text", "", ' aria-pressed="false"')}
           ${actBtn2("copy", ICON.copy, "Copy the mermaid source")}
-          ${menu("export", ICON.save, "Download", EXPORTS.map(([f, icon2, name2, note2]) => item2(`data-export="${f}"`, icon2, name2, note2)).join(""))}
+          ${menu("export", ICON.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
           ${opts.expand ? actBtn2("expand", ICON.expand, "Open large, with the side panel") : ""}
           ${opts.onClose ? actBtn2("close", ICON.close, "Close (Esc)") : ""}
         </div>
@@ -15719,7 +15739,7 @@ ${t}`)) say("Note title saved");
         }
       };
       const foc = { sel: null, scope: store4.get("scope", "after") };
-      const SCOPES = [["near", "Next to it"], ["after", "After"], ["before", "Before"], ["both", "Both ways"]];
+      const SCOPES2 = [["near", "Next to it"], ["after", "After"], ["before", "Before"], ["both", "Both ways"]];
       function focusSet() {
         const id = foc.sel;
         if (foc.scope === "near") {
@@ -15773,7 +15793,7 @@ ${t}`)) say("Note title saved");
           }
           const f = focusSet();
           const list3 = (xs, t) => xs.length ? `<h3>${t} \xB7 ${xs.length}</h3><ul class="dl-links">${xs.map(([n, d]) => `<li><button type="button" data-go="${esc2(n)}"><small>${d === 1 ? "next" : d + " steps"}</small><span>${esc2(titleOf(n))}</span></button></li>`).join("")}</ul>` : "";
-          panel.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list3(f.before, "Before it") + list3(f.after, "After it") + fromDoc(id, this.cap);
+          panel.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES2.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list3(f.before, "Before it") + list3(f.after, "After it") + fromDoc(id, this.cap);
         },
         enter() {
           this.refresh();
@@ -16596,7 +16616,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!Array.isArray(v)) return [];
     return v.filter((m) => !!m && [m.x, m.y, m.w, m.h].every(fraction) && m.x + m.w <= 1.001 && m.y + m.h <= 1.001).slice(0, MAX_MARKS).map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h, label: typeof m.label === "string" ? m.label : void 0 }));
   }
-  function mediaOf(base3, entry) {
+  function mediaOf(base5, entry) {
     const p = typeof entry === "string" ? entry : entry?.src;
     if (typeof p !== "string") return null;
     const html = /\.html?$/i.test(p);
@@ -16604,7 +16624,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const withMarks = (m) => marks.length ? { ...m, marks } : m;
     if (/^https?:\/\//.test(p)) return html ? null : withMarks({ src: p, name: p.split("/").pop() || p, kind: "img" });
     if (!p || p.startsWith("/") || p.split(/[\\/]/).includes("..") || /^[a-z]+:/i.test(p)) return null;
-    return withMarks({ src: base3 + p.split("/").map(encodeURIComponent).join("/"), name: p, kind: html ? "html" : "img" });
+    return withMarks({ src: base5 + p.split("/").map(encodeURIComponent).join("/"), name: p, kind: html ? "html" : "img" });
   }
   var marksHtml = (marks) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i3) => `<span class="fe-dv-mark" style="--x:${m.x};--y:${m.y};--w:${m.w};--h:${m.h}"${m.label ? ` title="${esc(m.label)}"` : ""}><b>${i3 + 1}</b></span>`).join("")}</span>`;
   var markKeyHtml = (marks) => marks.some((m) => m.label) ? `<figcaption class="fe-dv-mark-key">${marks.map((m, i3) => `<span><b>${i3 + 1}</b>${esc(m.label ?? "")}</span>`).join("")}</figcaption>` : "";
@@ -16625,7 +16645,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     else img.addEventListener("load", place, { once: true });
     new ResizeObserver(place).observe(img);
   }
-  var actBtn = (act2, icon2, title2, extra = "") => `<button type="button" class="btn" data-icon data-size="sm" data-media="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}"${extra}>${icon2}</button>`;
+  var actBtn = (act2, icon3, title2, extra = "") => `<button type="button" class="btn" data-icon data-size="sm" data-media="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}"${extra}>${icon3}</button>`;
   function mediaHtml(m, compare = false) {
     const body = m.kind === "html" ? `<div class="fe-dv-frame"><iframe sandbox="allow-scripts" src="${esc(m.src)}" title="${esc(m.name)}" loading="lazy" tabindex="-1"></iframe></div>` : `<img src="${esc(m.src)}" alt="${esc(m.name)}" loading="lazy">${m.marks ? marksHtml(m.marks) : ""}`;
     return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ""}>
@@ -16754,13 +16774,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const { root: root2, body, head } = shell("", "Large view");
     const rail = document.createElement("nav");
     if (set2.length > 1) {
-      const row2 = document.createElement("div");
-      row2.className = "fe-dv-view-row";
+      const row3 = document.createElement("div");
+      row3.className = "fe-dv-view-row";
       rail.className = "fe-dv-rail";
       rail.setAttribute("aria-label", "Everything in this set");
       rail.innerHTML = railHtml(set2, !!card5?.querySelector('input[type="radio"]'));
-      body.replaceWith(row2);
-      row2.append(rail, body);
+      body.replaceWith(row3);
+      row3.append(rail, body);
       if (card5) linkRailToCard(rail, card5);
     }
     const titleEl = head.querySelector(".fe-dv-view-title");
@@ -17134,17 +17154,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/dp-cards.ts
-  var md = (text, base3) => `<div class="fe-dp-md">${renderMarkdown(text.replace(/([^\n])\n(?!\n)/g, "$1  \n"), base3)}</div>`;
+  var md = (text, base5) => `<div class="fe-dp-md">${renderMarkdown(text.replace(/([^\n])\n(?!\n)/g, "$1  \n"), base5)}</div>`;
   var isLaidOut = (text) => /[─│┌┐└┘├┤═║╭╮╰╯]/.test(text) || /\S {3,}\S/.test(text);
-  var preHtml = (text, base3) => {
+  var preHtml = (text, base5) => {
     const raw = isLaidOut(text);
     return `<div class="fe-dp-preview" data-view="${raw ? "raw" : "md"}">
     <button type="button" class="btn fe-dp-rawbtn" data-size="sm" aria-pressed="${raw}" title="Show the text exactly as written, or rendered">${UI_ICON.fmtCode}Raw</button>
-    ${md(text, base3)}
+    ${md(text, base5)}
     <pre class="fe-dp-pre">${esc(text)}</pre>
   </div>`;
   };
-  var mediaList = (images, base3) => (images ?? []).map((p) => mediaOf(base3, p)).filter((m) => !!m);
+  var mediaList = (images, base5) => (images ?? []).map((p) => mediaOf(base5, p)).filter((m) => !!m);
   var noteHtml = (id, notes2) => notes2 ? `
   <div class="fe-dp-note" hidden>
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
@@ -17152,8 +17172,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   <div class="fe-dp-notefoot">
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : "";
-  function optionHtml(d, o, n, base3, none2 = false, words5 = false) {
-    const imgs = words5 ? [] : mediaList(o.images, base3);
+  function optionHtml(d, o, n, base5, none2 = false, words5 = false) {
+    const imgs = words5 ? [] : mediaList(o.images, base5);
     return `<label class="fe-dp-opt${imgs.length ? " tile" : ""}${none2 ? " none" : ""}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} \xB7 ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}"${o.rec ? " data-media-rec" : ""} title="Answer code ${esc(o.code)}">
       <input type="radio" name="dp-${esc(d.id)}" value="${esc(o.code)}">
       ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, imgs.length - 1))}">${imgs.map((m) => mediaHtml(m, true)).join("")}</span>` : ""}
@@ -17170,24 +17190,24 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const color = cfg.groups?.[d.group]?.color;
     return `<span class="badge fe-dp-dgrp" data-size="sm" data-tone="quiet"${color ? ` style="--grp:${esc(color)}"` : ""}>${esc(d.group)}</span>`;
   }
-  function decisionHtml(d, cfg, base3, notes2) {
-    const pics = mediaList(d.images, base3);
-    const choices = d.options.map((o) => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base3) }));
+  function decisionHtml(d, cfg, base5, notes2) {
+    const pics = mediaList(d.images, base5);
+    const choices = d.options.map((o) => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base5) }));
     const flip = !pics.length && flips(choices);
     const tiles = flip ? 0 : d.options.filter((o) => o.images?.length).length;
     const none2 = d.none ? { code: noneCode(d), label: d.noneLabel || "None of these" } : null;
     return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
     <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
-    ${d.context ? clampHtml(md(d.context, base3), pics.length > 1 || flip ? 6 : 3) : ""}
+    ${d.context ? clampHtml(md(d.context, base5), pics.length > 1 || flip ? 6 : 3) : ""}
     ${flip ? choiceStageHtml(choices) : stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? " gallery" : ""}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ""} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
-      ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base3, false, flip)).join("")}
-      ${none2 ? optionHtml(d, none2, d.options.length + 1, base3, true) : ""}
+      ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base5, false, flip)).join("")}
+      ${none2 ? optionHtml(d, none2, d.options.length + 1, base5, true) : ""}
     </div>
     ${noteHtml(d.id, notes2)}
   </article>`;
   }
-  function sectionHtml(x2, base3, notes2) {
+  function sectionHtml(x2, base5, notes2) {
     const slots = Object.entries(x2.slots ?? {});
     return `<article class="card fe-dp-card" data-id="${esc(x2.id)}" data-kind="section" tabindex="-1">
     <header class="fe-dp-card-head">
@@ -17196,34 +17216,34 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ${x2.prio ? `<span class="badge fe-dp-prio" data-prio="${esc(x2.prio.toLowerCase())}">${esc(x2.prio)}</span>` : ""}
       <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: "Agree with this as drafted (a)", label: `Agree with ${x2.id}`, checked: true, small: true, cls: "fe-dp-agree-sw" })}</label>
     </header>
-    ${x2.read ? clampHtml(md(x2.read, base3), 4) : ""}
-    ${x2.pre ? preHtml(x2.pre, base3) : ""}
+    ${x2.read ? clampHtml(md(x2.read, base5), 4) : ""}
+    ${x2.pre ? preHtml(x2.pre, base5) : ""}
     ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
-    ${stageHtml(mediaList(x2.images, base3))}
+    ${stageHtml(mediaList(x2.images, base5))}
     ${noteHtml(x2.id, notes2)}
   </article>`;
   }
-  function groupHtml(key, title2, cards2, cfg, base3) {
+  function groupHtml(key, title2, cards2, cfg, base5) {
     const g = cfg.groups?.[title2];
     return `<details class="fe-grp fe-dp-grp" data-grp="${esc(key)}" open${g?.color ? ` style="--grp:${esc(g.color)}"` : ""}>
     <summary class="sect" data-level="group">${DISCLOSE}${esc(title2)}<span class="fe-grp-n">${cards2.length}</span></summary>
-    ${g?.context ? `<div class="fe-dp-grp-ctx">${clampHtml(md(g.context, base3), 2)}</div>` : ""}
+    ${g?.context ? `<div class="fe-dp-grp-ctx">${clampHtml(md(g.context, base5), 2)}</div>` : ""}
     <div class="fe-grp-body">${cards2.join("")}</div>
   </details>`;
   }
   var sectionGroup = (x2) => x2.group || "To review";
-  function bodyHtml2(cfg, base3) {
+  function bodyHtml2(cfg, base5) {
     const notes2 = cfg.notes !== false;
     const out = [];
     const ds = cfg.decisions ?? [];
-    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base3, notes2)), cfg, base3));
+    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base5, notes2)), cfg, base5));
     const bands = /* @__PURE__ */ new Map();
     for (const x2 of cfg.sections ?? []) {
       const name2 = sectionGroup(x2);
       if (!bands.has(name2)) bands.set(name2, []);
-      bands.get(name2).push(sectionHtml(x2, base3, notes2));
+      bands.get(name2).push(sectionHtml(x2, base5, notes2));
     }
-    for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base3));
+    for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base5));
     if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
@@ -17362,12 +17382,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }))));
     document.addEventListener("bfb-dp-answered", (e) => {
       const slug = e.detail;
-      const row2 = all.find((r) => r.slug === slug);
-      if (!row2) return;
+      const row3 = all.find((r) => r.slug === slug);
+      if (!row3) return;
       seq2++;
-      row2.state = "answered";
-      row2.answered = Date.now() / 1e3;
-      row2.seen = true;
+      row3.state = "answered";
+      row3.answered = Date.now() / 1e3;
+      row3.seen = true;
       paint();
       if (timer3) void load();
     });
@@ -17401,10 +17421,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   // src/docview-outline.ts
   var SHORT_ID = 4;
   function outlineHtml(items, title2) {
-    let group2;
+    let group;
     const rows2 = items.map((it) => {
-      const head = it.group && it.group !== group2 ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : "";
-      group2 = it.group;
+      const head = it.group && it.group !== group ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : "";
+      group = it.group;
       const shortId = it.id.length <= SHORT_ID;
       return `${head}<li><button type="button" class="row fe-dv-outline-row" data-target="${esc(it.id)}" data-state="${esc(it.state ?? "")}" title="${esc(shortId ? it.label : `${it.id}: ${it.label}`)}">
       <i></i>${shortId ? `<span class="fe-dv-outline-id">${esc(it.id)}</span>` : ""}<span class="fe-dv-outline-lbl">${esc(it.label)}</span><span class="fe-dv-outline-val">${esc(it.value ?? "")}</span>
@@ -17413,15 +17433,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return `<nav class="fe-dv-outline" aria-label="${esc(title2)}"><div class="fe-dv-outline-h">${esc(title2)}</div><ol>${rows2}</ol></nav>`;
   }
   function updateOutline(nav, id, o) {
-    const row2 = nav.querySelector(`.fe-dv-outline-row[data-target="${CSS.escape(id)}"]`);
-    if (!row2) return;
-    if (o.state !== void 0) row2.dataset.state = o.state;
-    if (o.value !== void 0) row2.querySelector(".fe-dv-outline-val").textContent = o.value;
+    const row3 = nav.querySelector(`.fe-dv-outline-row[data-target="${CSS.escape(id)}"]`);
+    if (!row3) return;
+    if (o.state !== void 0) row3.dataset.state = o.state;
+    if (o.value !== void 0) row3.querySelector(".fe-dv-outline-val").textContent = o.value;
   }
   function followOutline(nav, scroller2, targets, jump, prefer = () => null) {
     nav.addEventListener("click", (e) => {
-      const row2 = e.target.closest(".fe-dv-outline-row");
-      if (row2) jump(row2.dataset.target);
+      const row3 = e.target.closest(".fe-dv-outline-row");
+      if (row3) jump(row3.dataset.target);
     });
     const seen2 = /* @__PURE__ */ new Map();
     const onScreen = (t) => {
@@ -17436,12 +17456,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         r.classList.remove("active");
         r.removeAttribute("aria-current");
       });
-      const row2 = nav.querySelector(`.fe-dv-outline-row[data-target="${CSS.escape(first.dataset.id ?? "")}"]`);
-      if (!row2) return;
-      row2.classList.add("active");
-      row2.setAttribute("aria-current", "location");
-      const ol = row2.closest("ol");
-      if (row2.offsetTop < ol.scrollTop || row2.offsetTop + row2.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = row2.offsetTop - ol.clientHeight / 2;
+      const row3 = nav.querySelector(`.fe-dv-outline-row[data-target="${CSS.escape(first.dataset.id ?? "")}"]`);
+      if (!row3) return;
+      row3.classList.add("active");
+      row3.setAttribute("aria-current", "location");
+      const ol = row3.closest("ol");
+      if (row3.offsetTop < ol.scrollTop || row3.offsetTop + row3.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = row3.offsetTop - ol.clientHeight / 2;
     };
     const io2 = new IntersectionObserver((entries) => {
       entries.forEach((en) => seen2.set(en.target, en.isIntersecting));
@@ -17474,7 +17494,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <pre class="fe-dp-answer-text" id="fe-dp-answer-text"></pre>
   </section>`;
   var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
-  function wireAnswer(cfg, box, slug, base3, host, toast) {
+  function wireAnswer(cfg, box, slug, base5, host, toast) {
     const q = (sel) => box.querySelector(sel);
     const panel = q("#fe-dp-answer"), pre = q("#fe-dp-answer-text"), note2 = q("#fe-dp-answer-note");
     const panelBtn = q("#fe-dp-panel"), copyBtn = q("#fe-dp-copy"), submitBtn = q("#fe-dp-submit");
@@ -17573,9 +17593,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     let ruling = null;
     const readSent = async (fromSubmit = false) => {
       const readJson = async (name2) => {
-        if (!await dpIo().exists(base3 + name2)) return null;
+        if (!await dpIo().exists(base5 + name2)) return null;
         try {
-          return JSON.parse(await dpIo().text(base3 + name2));
+          return JSON.parse(await dpIo().text(base5 + name2));
         } catch {
           return null;
         }
@@ -17681,7 +17701,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const href = `${server}/b/${encodeURIComponent(o.board)}${o.card ? `?card=${encodeURIComponent(o.card)}` : ""}`;
     return `<a class="chip fe-dp-olink" data-size="sm" data-fill href="${esc(href)}" target="_blank" rel="noopener" title="${o.card ? "The card this page rules on" : "The board this page belongs to"}">${GLYPH.column}<span>${esc(o.card || o.board)}</span></a>`;
   }
-  function headHtml(cfg, base3) {
+  function headHtml(cfg, base5) {
     const d = cfg.decisions?.length ?? 0, s = cfg.sections?.length ?? 0;
     const count2 = [d ? `${d} decision${d === 1 ? "" : "s"}` : "", s ? `${s} to review` : ""].filter(Boolean).join(", ");
     const topic = cfg.origin?.topic;
@@ -17692,7 +17712,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </div>
       ${topic ? `<p class="fe-dp-topicline"><span class="fe-dp-topic" title="Topic">${esc(topic)}</span></p>` : ""}
       <p class="fe-dp-origin">${boardLinkHtml(cfg.origin)}${originFacts(cfg.origin).map((f) => `<button type="button" class="fe-dp-fact" data-fact="${esc(f.label.toLowerCase())}" data-copy="${esc(f.copy)}"${f.copyName ? ` data-copy-name="${esc(f.copyName)}"` : ""} title="${esc(`${f.title ?? f.label}. Click to copy ${f.copyName ?? f.copy}`)}">${esc(f.value)}</button>`).join("")}<span class="fe-dp-count">${esc(count2)}</span></p>
-      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base3), 2)}</div>` : ""}
+      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base5), 2)}</div>` : ""}
     </header>
     ${sentHtml()}
     <div class="fe-dp-bar" id="fe-dp-bar">
@@ -17722,10 +17742,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     id: "decision-page",
     on: "folder",
     claims: (_p, names) => names.includes("config.json"),
-    async mount({ root: box, base: base3, path, toast, slug: given }) {
+    async mount({ root: box, base: base5, path, toast, slug: given }) {
       let cfg = null;
       try {
-        cfg = parseDpConfig(await dpIo().text(base3 + "config.json"));
+        cfg = parseDpConfig(await dpIo().text(base5 + "config.json"));
       } catch {
         cfg = null;
       }
@@ -17734,11 +17754,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (slug) dpIo().dp("seen", slug).catch(() => {
       });
       box.innerHTML = `<div class="fe-dp-layout">
-        <div class="fe-dp-col">${headHtml(cfg, base3)}<div id="fe-dp-body">${bodyHtml2(cfg, base3)}</div></div>
+        <div class="fe-dp-col">${headHtml(cfg, base5)}<div id="fe-dp-body">${bodyHtml2(cfg, base5)}</div></div>
         <aside class="fe-dp-side">${outlineHtml(outlineItems(cfg), "On this page")}</aside>
       </div>`;
       if (cfg.accent) box.style.setProperty("--ac", cfg.accent);
-      wireAnswers(cfg, box, slug, base3, toast);
+      wireAnswers(cfg, box, slug, base5, toast);
       wireMedia(box, toast);
       wireClamps(box);
       box.querySelector(".fe-dp-origin")?.addEventListener("click", (e) => {
@@ -17760,7 +17780,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return true;
     }
   };
-  function wireAnswers(cfg, box, slug, base3, toast) {
+  function wireAnswers(cfg, box, slug, base5, toast) {
     const key = stateKey(cfg);
     const saved = jsonPref(key, null, (v) => v === null || typeof v === "object");
     const editedAt = jsonPref(key.replace("bfb-dp-answers:", "bfb-dp-edited:"), 0, (v) => typeof v === "number");
@@ -17772,10 +17792,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const cards2 = () => [...box.querySelectorAll(".fe-dp-card")];
     const card5 = (id) => cards2().find((c) => c.dataset.id === id);
     const showNote = (c, on) => {
-      const wrap = c.querySelector(".fe-dp-note"), add = c.querySelector(".fe-dp-addnote");
-      if (!wrap || !add) return;
+      const wrap = c.querySelector(".fe-dp-note"), add2 = c.querySelector(".fe-dp-addnote");
+      if (!wrap || !add2) return;
       wrap.hidden = !on;
-      add.setAttribute("aria-expanded", String(on));
+      add2.setAttribute("aria-expanded", String(on));
     };
     const mark = (c) => {
       const id = c.dataset.id;
@@ -17867,9 +17887,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
     box.addEventListener("click", (e) => {
       const t = e.target;
-      const add = t.closest(".fe-dp-addnote");
+      const add2 = t.closest(".fe-dp-addnote");
       const c = t.closest(".fe-dp-card");
-      if (add && c) {
+      if (add2 && c) {
         toggleNote(c);
         return;
       }
@@ -17983,7 +18003,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       editedAt.set(Date.now());
       paint();
     });
-    answer2 = wireAnswer(cfg, box, slug, base3, {
+    answer2 = wireAnswer(cfg, box, slug, base5, {
       state: () => state,
       // The sent answer refills the form; it is not an edit, so the edit time stays.
       replace: (s) => {
@@ -18072,8 +18092,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!hash.startsWith(PREFIX)) return null;
     const p = new URLSearchParams(hash.slice(PREFIX.length));
     const out = {};
-    const layout6 = p.get("layout"), depth = p.get("depth");
-    if (layout6 === "doc" || layout6 === "list") out.layout = layout6;
+    const layout2 = p.get("layout"), depth = p.get("depth");
+    if (layout2 === "doc" || layout2 === "list") out.layout = layout2;
     if (depth === "overview" || depth === "full") out.depth = depth;
     out.states = new Set((p.get("s") ?? "").split(",").filter((s) => STATE_IDS.includes(s)));
     out.q = p.get("q") ?? "";
@@ -18161,13 +18181,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         stack2.push(s);
         continue;
       }
-      const section = stack2[stack2.length - 1] ?? null;
+      const section2 = stack2[stack2.length - 1] ?? null;
       if (n.tagName === "P" || n.tagName === "LI") {
         const t = clean(n.textContent);
-        if (section && !section.accepted && /^(✅|accepted when|done when)/i.test(t)) section.accepted = t.replace(/^✅\s*/, "").replace(/^(accepted|done) when\s*:?\s*/i, "");
+        if (section2 && !section2.accepted && /^(✅|accepted when|done when)/i.test(t)) section2.accepted = t.replace(/^✅\s*/, "").replace(/^(accepted|done) when\s*:?\s*/i, "");
         continue;
       }
-      readTable(n, section, rows2);
+      readTable(n, section2, rows2);
     }
     const bare = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
     const titles = new Set(sections.map((s) => bare(s.title)).filter(Boolean));
@@ -18177,7 +18197,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     return { sections, rows: rows2, lastUpdated };
   }
-  function readTable(table2, section, out) {
+  function readTable(table2, section2, out) {
     const heads = [...table2.querySelectorAll("thead th")].map((th) => clean(th.textContent).toLowerCase());
     const col = (re) => heads.findIndex((h) => re.test(h));
     const cText = col(/^(ask|task|item|what|finding|bucket|direction|goal)\b/);
@@ -18185,7 +18205,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const cSilent = col(/say nothing|silent/);
     const cState = col(/^(state|status)\b/);
     const cWhen = col(/^when\b/);
-    const asks = !!section && (section.kind === "waiting" || section.parent?.kind === "waiting");
+    const asks = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
     for (const tr of table2.querySelectorAll("tbody tr")) {
       const cells = [...tr.cells].map((td) => clean(td.textContent));
       const all = cells.join(" | ");
@@ -18205,7 +18225,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         text: text ?? "",
         need: cNeed >= 0 ? cells[cNeed] ?? "" : "",
         silent: cSilent >= 0 ? cells[cSilent] ?? "" : "",
-        section,
+        section: section2,
         asks,
         summary: false
       });
@@ -18230,7 +18250,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   function nextHeadHtml(m, h) {
     const at = (r) => m.rows.indexOf(r);
     const inState = (s) => m.rows.filter((r) => !r.summary && (r.el.dataset.state ?? r.state) === s).length;
-    const group2 = (key, title2, rows2, sub, tip, empty, more) => {
+    const group = (key, title2, rows2, sub, tip, empty, more) => {
       const n = Math.max(inState(more), rows2.length);
       return `
     <div class="fe-dir-next-g" data-g="${key}">
@@ -18241,7 +18261,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const youSub = (r) => r.need ? esc(r.need) : r.section && !r.asks ? esc(plain2(r.section.title)) : "";
     const youTip = (r) => [r.need, r.silent && `If you say nothing: ${r.silent}`].filter(Boolean).join("\n");
     const readySub = (r) => [r.when, r.section && plain2(r.section.title)].filter(Boolean).map((s) => esc(s)).join(" \xB7 ");
-    return `${group2("you", "On you", h.you, youSub, youTip, "Nothing waits on you.", "needs")}${group2("ready", "Ready for an agent", h.ready, readySub, () => "", "Nothing is ready to pick up.", "ready")}`;
+    return `${group("you", "On you", h.you, youSub, youTip, "Nothing waits on you.", "needs")}${group("ready", "Ready for an agent", h.ready, readySub, () => "", "Nothing is ready to pick up.", "ready")}`;
   }
 
   // src/directions-views.ts
@@ -18552,8 +18572,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         hooks2.section(sec.dataset.sec);
         return;
       }
-      const row2 = m.rows[Number(t.closest("tr[data-row]")?.dataset.row)]?.el;
-      if (row2) hooks2.row(row2);
+      const row3 = m.rows[Number(t.closest("tr[data-row]")?.dataset.row)]?.el;
+      if (row3) hooks2.row(row3);
     });
     return { paint };
   }
@@ -18562,11 +18582,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/directions.ts
-  function flashRow(row2) {
+  function flashRow(row3) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    row2.dataset.flash = "";
-    for (const td of row2.cells) td.animate([{ backgroundColor: "color-mix(in srgb, var(--ac) 24%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" });
-    window.setTimeout(() => delete row2.dataset.flash, 1400);
+    row3.dataset.flash = "";
+    for (const td of row3.cells) td.animate([{ backgroundColor: "color-mix(in srgb, var(--ac) 24%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" });
+    window.setTimeout(() => delete row3.dataset.flash, 1400);
   }
   var isDirectionsDoc = (path) => /directions[^/]*\.md$/i.test(path);
   function tally(states) {
@@ -18673,10 +18693,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       set2({ depth: d });
     });
     bar.append(qBox.parentElement, status);
-    const jump = (row2) => {
-      if (row2.hidden || f.layout !== "doc") set2({ layout: "doc", ...row2.hidden ? { states: /* @__PURE__ */ new Set(), q: "", depth: "full" } : {} });
-      row2.scrollIntoView({ block: "center", behavior: "smooth" });
-      flashRow(row2);
+    const jump = (row3) => {
+      if (row3.hidden || f.layout !== "doc") set2({ layout: "doc", ...row3.hidden ? { states: /* @__PURE__ */ new Set(), q: "", depth: "full" } : {} });
+      row3.scrollIntoView({ block: "center", behavior: "smooth" });
+      flashRow(row3);
     };
     const list3 = mountList(bar, model, {
       row: jump,
@@ -18762,10 +18782,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         return;
       }
       const at = Number(t.closest("[data-row]")?.dataset.row);
-      const row2 = model.rows[at]?.el;
-      if (!row2) return;
+      const row3 = model.rows[at]?.el;
+      if (!row3) return;
       if (f.layout === "list") {
-        if (row2.hidden) set2({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
+        if (row3.hidden) set2({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
         const hit = listRow(root2, at);
         if (hit) {
           hit.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -18773,7 +18793,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           return;
         }
       }
-      jump(row2);
+      jump(row3);
     });
     document.getElementById("fe-toc")?.addEventListener("click", (e) => {
       if (f.layout === "list" && e.target.closest("a")) set2({ layout: "doc" });
@@ -19101,7 +19121,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     return out;
   }
-  var iconButton = (cls, icon2, title2) => {
+  var iconButton = (cls, icon3, title2) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = `btn ${cls}`;
@@ -19109,7 +19129,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     b.dataset.size = "sm";
     b.title = title2;
     b.setAttribute("aria-label", title2);
-    b.innerHTML = icon2;
+    b.innerHTML = icon3;
     return b;
   };
   function dress(li, item2) {
@@ -19255,7 +19275,7 @@ ${item2.text}`;
   }
   var projectName = (path) => path.replace(/\/+$/, "").split("/").pop() || path;
   function projectLetters(path) {
-    const base3 = projectName(path), name2 = base3.replace(/^[^A-Za-z0-9]+/, "") || base3;
+    const base5 = projectName(path), name2 = base5.replace(/^[^A-Za-z0-9]+/, "") || base5;
     const parts2 = name2.split(/[-_. ]+/).filter(Boolean);
     return (parts2.length > 1 ? parts2[0][0] + parts2[1][0] : name2.slice(0, 2)).toLowerCase();
   }
@@ -19274,8 +19294,8 @@ ${item2.text}`;
     const last = [...s.matchAll(END)].pop();
     if (!last) return null;
     const head = s.slice(0, last.index), end = last.index + last[0].length;
-    const said2 = head.lastIndexOf("/catchup at "), quoted = Math.max(...['"', "'", "`"].map((c) => Math.max(head.lastIndexOf(c + "/"), head.lastIndexOf(c + "~/"))));
-    const from = said2 >= 0 ? said2 + 12 : quoted >= 0 ? quoted + 1 : 0;
+    const said2 = head.lastIndexOf("/catchup at "), quoted2 = Math.max(...['"', "'", "`"].map((c) => Math.max(head.lastIndexOf(c + "/"), head.lastIndexOf(c + "~/"))));
+    const from = said2 >= 0 ? said2 + 12 : quoted2 >= 0 ? quoted2 + 1 : 0;
     const rest = head.slice(from);
     const path = /^(~|\/)/.test(rest) && rest.includes("/", 1) ? rest : WORD.exec(head)?.[1];
     return path ? { path: path + last[0], end } : null;
@@ -19370,7 +19390,7 @@ ${item2.text}`;
     const n = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - (/* @__PURE__ */ new Date(`${saved}T00:00:00`)).getTime()) / DAY);
     return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`;
   }
-  var act = (a, icon2, title2, label = "") => `<button type="button" class="btn" data-size="sm" data-a="${a}"${label ? "" : ` data-icon aria-label="${title2}"`} title="${title2}">${icon2}${label}</button>`;
+  var act = (a, icon3, title2, label = "") => `<button type="button" class="btn" data-size="sm" data-a="${a}"${label ? "" : ` data-icon aria-label="${title2}"`} title="${title2}">${icon3}${label}</button>`;
   function rowHtml(r, i3) {
     const file2 = r.path.split("/").pop();
     return `<li class="fe-rs-row" data-i="${i3}">
@@ -19406,15 +19426,15 @@ ${item2.text}`;
     else root2.prepend(box);
     upgradeControls(box);
     const seg = box.querySelector("#fe-rs-layout");
-    const layout6 = (l) => {
+    const layout2 = (l) => {
       root2.dataset.rsLayout = l;
       list3.hidden = l === "doc";
       seg.value = l;
     };
-    layout6(layoutPref3.get());
+    layout2(layoutPref3.get());
     seg.addEventListener("change", () => {
       layoutPref3.set(seg.value);
-      layout6(seg.value);
+      layout2(seg.value);
     });
     const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
     const status = box.querySelector(".fe-dir-status"), q = box.querySelector(".fe-dir-q input");
@@ -19457,8 +19477,8 @@ ${item2.text}`;
       });
     }).catch(() => {
     });
-    const add = box.querySelector(".fe-rs-add"), input = add.querySelector("input");
-    add.addEventListener("submit", (e) => {
+    const add2 = box.querySelector(".fe-rs-add"), input = add2.querySelector("input");
+    add2.addEventListener("submit", (e) => {
       e.preventDefault();
       const typed = input.value.trim();
       if (!typed) return;
@@ -19522,11 +19542,11 @@ ${item2.text}`;
     const views2 = docViewsFor("folder", app2.rawPath, app2.entryNames);
     if (!views2.length) return null;
     fe.classList.add("fe-dp-pending");
-    const base3 = fileHref(app2.rawPath);
+    const base5 = fileHref(app2.rawPath);
     let shown3 = null;
     for (const v of views2) {
       try {
-        if (await v.mount({ root: box, base: base3, path: app2.rawPath, toast: (m) => app2.toast(m), app: app2 })) {
+        if (await v.mount({ root: box, base: base5, path: app2.rawPath, toast: (m) => app2.toast(m), app: app2 })) {
           shown3 = v.id;
           break;
         }
@@ -19559,27 +19579,26 @@ ${item2.text}`;
     return shown3;
   }
   function decorateFileView(root2, path, toast) {
-    const base3 = fileHref(path.replace(/[^/]*$/, ""));
-    for (const v of docViewsFor("file", path, [], pageDoc()?.text() ?? "")) Promise.resolve().then(() => v.mount({ root: root2, base: base3, path, toast })).catch(() => {
+    const base5 = fileHref(path.replace(/[^/]*$/, ""));
+    for (const v of docViewsFor("file", path, [], pageDoc()?.text() ?? "")) Promise.resolve().then(() => v.mount({ root: root2, base: base5, path, toast })).catch(() => {
     });
   }
 
   // src/styles.ts
   var CSS2 = `
 *{box-sizing:border-box;margin:0;padding:0}
-/* Palettes (design-system.md, Soft round 2): Slate is the default; Violet,
-   Sand and Ink are picked in Settings. Each palette sets only the surface,
+/* Palettes: Slate is the default and the rest are picked in Settings. Each palette sets only the surface,
    text and accent colours below, so every rule reads the same tokens.
    Selection and hover are washes mixed from the accent, so they follow it. */
 /* The html:has twin of each rule paints the page behind #fe to match. */
 #fe[data-theme="light"],html:has(#fe[data-theme="light"]){
-  --bg:#eef3f5;--s1:#ffffff;--s2:#eaf0f2;--s3:#dde6ea;
-  --bd:#dbe4e8;--bd2:#c5d2d8;--tx:#17232a;--mt:#4f6370;--dm:#6b7f8a;
-  --ac:#0b7a76;--tx-on-ac:#ffffff;--dir:#5d717c;
-  --shade:rgb(110 119 129 / .10);--shade2:rgb(110 119 129 / .18);
+  --bg:oklch(0.905 0.012 255);--s1:oklch(0.99 0.003 255);--s2:oklch(0.955 0.007 255);--s3:oklch(0.91 0.012 255);--bd:oklch(0.89 0.011 255);--bd2:oklch(0.79 0.015 255);--tx:oklch(0.25 0.020 255);--mt:oklch(0.425 0.022 255);--dm:oklch(0.5 0.022 255);--ac:oklch(.43 .135 262);--tx-on-ac:#ffffff;--dir:oklch(.50 .075 252);
   --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 14%,transparent);
-  --card:var(--s1);--side:color-mix(in srgb,var(--s1),var(--bg) 45%);
-  --nc-red:#d92d2d;--nc-orange:#d9730d;--nc-yellow:#b58900;--nc-green:#2b8a3e;--nc-teal:#0c8f78;--nc-blue:#1971c2;--nc-purple:#7048e8;--nc-pink:#c2255c;
+  --card:var(--s1);--lit:rgb(var(--paper));--fall:var(--lit);--ink:26 30 44;
+  --lamp:linear-gradient(112deg,rgb(var(--paper) / .70),rgb(var(--paper) / .20) 26%,transparent 48%);--veil:rgb(38 44 62 / .36);
+  --desk-tx:var(--tx);--desk-mt:var(--mt);--desk-dm:var(--dm);
+  --gold:oklch(.60 .125 75);--green:oklch(.52 .12 152);
+  --nc-red:oklch(.53 .16 24);--nc-orange:oklch(.57 .13 50);--nc-yellow:oklch(.59 .115 86);--nc-green:oklch(.52 .11 150);--nc-teal:oklch(.52 .085 190);--nc-blue:oklch(.51 .13 255);--nc-purple:oklch(.52 .13 300);--nc-pink:oklch(.54 .14 354);
 }
 #fe[data-palette="violet"],html:has(#fe[data-palette="violet"]){
   --bg:#101014;--s1:#17171d;--s2:#1f1f27;--s3:#292933;
@@ -19613,7 +19632,8 @@ ${item2.text}`;
 }
 /* Button, the one button part (docs/system/button.md). Class btn.
    data-variant: plain (the default), shade, surface (a solid fill for a
-   button floating over content), outline, solid.
+   button floating over content), outline, solid (the main action: accent
+   words on a tint of the accent, never a filled block).
    data-size: xs 18, sm 22, md 28 (the default), lg 32.
    data-icon: an icon alone, square at its size and round.
    data-shape="pill": a text button with round ends, for a pill bar.
@@ -19626,28 +19646,27 @@ ${item2.text}`;
    keeps its rest look and loses every hover. */
 .btn{--btn-h:var(--ctl-md);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);height:var(--btn-h);padding:0 var(--sp-4);flex-shrink:0;
   border:1px solid transparent;border-radius:var(--row-r);background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);
-  line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-sizing:border-box;
-  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+  line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-sizing:border-box;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .btn[hidden]{display:none}
 .btn[data-size="xs"]{--btn-h:var(--ctl-xs);--btn-ic:10px;padding:0 var(--sp-2);font-size:var(--type-micro)}
 .btn[data-size="sm"]{--btn-h:var(--ctl-sm);--btn-ic:12px;padding:0 var(--sp-3);font-size:var(--type-small)}
 .btn[data-size="lg"]{--btn-h:var(--ctl-lg);--btn-ic:16px;padding:0 var(--sp-5)}
-.btn[data-icon]{width:var(--btn-h);padding:0;border-radius:var(--r-full)}
+.btn[data-icon]{width:var(--btn-h);padding:0;border-radius:var(--r-sm)}
 .btn[data-shape="pill"]{padding:0 var(--sp-5);border-radius:var(--r-full)}
 .btn svg{flex:none;width:var(--btn-ic,14px);height:var(--btn-ic,14px)}
 .btn[data-variant="shade"],.btn[data-shade]{background:var(--shade)}
-.btn[data-variant="surface"]{background:var(--s1);border-color:var(--bd)}
-.btn[data-variant="outline"]{border-color:var(--bd2)}
+.btn[data-variant="surface"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
+.btn[data-variant="outline"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 .btn[data-variant="outline"][data-tone="accent"]{border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
-.btn[data-variant="solid"]{background:var(--ac);color:var(--tx-on-ac)}
+.btn[data-variant="solid"]{background:var(--soft);color:var(--ac);font-weight:600}
 .btn[data-tone="accent"]{color:var(--ac)}
 .btn:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tx);background:var(--hover)}
 .btn:not(:disabled):not([aria-disabled="true"]):is([data-variant="shade"],[data-shade]):hover{background:var(--shade2)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="surface"]:hover{background:var(--s3)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-variant="outline"]:hover{border-color:var(--mt)}
-.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:hover{background:var(--ac);color:var(--tx-on-ac);filter:brightness(1.1)}
+.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:hover{background:var(--soft2);color:var(--ac)}
 .btn:not(:disabled):not([aria-disabled="true"])[data-tone="danger"]:hover{color:var(--tone-danger)}
-.btn[data-variant="solid"][data-tone="danger"],.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"][data-tone="danger"]:hover{background:var(--tone-danger);color:var(--tx-on-ac)}
+.btn[data-variant="solid"][data-tone="danger"],.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"][data-tone="danger"]:hover{background:color-mix(in srgb,var(--tone-danger) 16%,transparent);color:var(--tone-danger)}
 .btn.kb{color:var(--tx);background:var(--hover)}
 .btn.on,.btn.active,.btn[aria-pressed="true"],.btn[aria-expanded="true"],.btn:has(> input:checked){color:var(--ac);background:var(--on)}
 .btn[data-variant="outline"]:is(.on,.active,[aria-pressed="true"],:has(> input:checked)){border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
@@ -19656,8 +19675,7 @@ ${item2.text}`;
 .btn > input[type="checkbox"]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .btn:has(> input:focus-visible){outline:2px solid var(--ac);outline-offset:1px}
 .btn[data-mono]{font-family:var(--mono)}
-.btn:not(:disabled):not([data-variant="solid"]):active{background:var(--s3)}
-.btn[data-variant="solid"]:not(:disabled):active{filter:brightness(.95)}
+.btn:not(:disabled):active{background:var(--shade2)}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:default}
 .btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .btn[aria-busy="true"]{position:relative;cursor:progress;color:transparent}
@@ -19686,7 +19704,7 @@ ${item2.text}`;
   border-radius:var(--row-r);font-size:var(--row-fs);color:var(--mt);text-decoration:none;
   transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .row:hover,.row.kb,.row:focus-visible{background:var(--hover);color:var(--tx)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){background:var(--on);color:var(--tx)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){color:var(--tx);background:var(--on)}
 .row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]) svg,.row:has(> .active) svg{color:var(--ac);opacity:1}
 /* EmptyState: what a list shows in place of rows while it loads, when it is
    empty, when a filter hides everything, or when it could not be read. Inline
@@ -19713,8 +19731,8 @@ ${item2.text}`;
 .sect{display:flex;align-items:center;gap:var(--sp-3);min-width:0;margin:0}
 .sect-tx{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1}
 .sect-acts{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:auto}
-.sect[data-level="group"]{font-size:var(--type-micro);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--dm)}
-.sect[data-level="panel"]{font-size:var(--type-ui);font-weight:600;color:var(--tx)}
+.sect[data-level="group"]{text-transform:none;letter-spacing:0;font-family:var(--font-head);font-size:var(--fs-md);font-weight:600;color:var(--mt)}
+.sect[data-level="panel"]{font-size:var(--type-ui);color:var(--tx);font-family:var(--font-head);font-weight:650}
 .sect[data-level="page"]{gap:var(--sp-5)}
 .sect[data-level="page"] .sect-tx > :first-child{margin:0;font-size:var(--fs-xl);font-weight:650;line-height:1.25;color:var(--tx);letter-spacing:-.01em}
 .sect[data-level="page"] .sect-tx > :nth-child(2){margin:0;font-size:var(--fs-md);font-style:normal;font-weight:400;line-height:1.35;color:var(--dm)}
@@ -19723,11 +19741,11 @@ ${item2.text}`;
    behind a floating panel. (docs/system/panel.md) */
 .panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;outline:none;
   background:var(--card);border:1px solid var(--pop-bd);border-radius:var(--pop-r);box-shadow:var(--pop-sh)}
-.panel[data-dock]{border:0;border-radius:0;box-shadow:none}
-.scrim{position:absolute;inset:0;background:rgb(var(--ink) / .55);backdrop-filter:blur(2px);animation:fe-fade var(--t-base) var(--ease)}
-.panel:not([data-dock]){animation:fe-rise var(--t-base) var(--ease)}
+.panel[data-dock]{border:0;box-shadow:none;border-radius:0}
+.scrim{position:absolute;inset:0;backdrop-filter:blur(2px);animation:fe-fade var(--t-base) var(--ease);background:var(--veil)}
+.panel:not([data-dock]){border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);animation:fe-up var(--t-base) var(--ease)}
 /* Card: a bounded group inside a panel or a page. The place sets padding. */
-.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);border-color:transparent;box-shadow:var(--lift)}
 /* Notice, a line that tells the reader about the page itself
    (docs/system/notice.md): empty, cut short, could not render, changed on
    disk. Class notice; data-tone danger, warn or ok; buttons in it act on it. */
@@ -19760,7 +19778,7 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
    grows from one control high. Invalid: aria-invalid="true". */
 .tb{--tb-h:var(--ctl-md);display:block;width:100%;height:var(--tb-h);margin:0;padding:0 var(--sp-4);box-sizing:border-box;
   border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--type-ui);outline:0;
-  transition:border-color var(--t-fast) var(--ease)}
+  transition:border-color var(--t-fast) var(--ease);border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
 .tb[data-size="sm"]{--tb-h:var(--ctl-sm);padding:0 var(--sp-3);font-size:var(--type-small)}
 .tb[data-size="lg"]{--tb-h:var(--ctl-lg);padding:0 var(--sp-5)}
 textarea.tb{height:auto;min-height:calc(2lh + 2*var(--sp-3) + 2px);max-height:70vh;padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical;field-sizing:content}
@@ -19769,8 +19787,8 @@ textarea:has(+ .fe-grip){resize:none}
 .fe-grip{display:block;height:12px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--bd2),var(--bd2)) center/32px 3px no-repeat;border-radius:var(--r-sm)}
 .fe-grip:hover,.fe-grip:active{background-image:linear-gradient(var(--ac),var(--ac));background-color:var(--hover)}
 .tb::placeholder{color:var(--dm)}
-.tb:hover{border-color:color-mix(in srgb,var(--mt) 60%,var(--bd2))}
-.tb:focus{border-color:var(--ac)}
+.tb:hover{border-color:transparent}
+.tb:focus{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 .tb[aria-invalid="true"]{border-color:var(--tone-danger)}
 .tb:disabled{opacity:.45;cursor:default}
 .tb[data-mono]{font-family:var(--mono)}
@@ -19780,8 +19798,8 @@ textarea:has(+ .fe-grip){resize:none}
 html,body{height:100%;background:var(--bg);color:var(--tx);
   font:var(--fs-lg)/1.5 var(--font-text);overflow:hidden}
 body{opacity:1!important}
-#fe{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--tx);font-family:var(--font-text)}
-#fe-bar{background:var(--s1);border-bottom:1px solid var(--bd);flex-shrink:0}
+#fe{display:flex;flex-direction:column;height:100vh;color:var(--tx);font-family:var(--font-text);background:var(--lamp),var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+#fe-bar{flex-shrink:0;background:var(--bg);border-bottom:0}
 #fe-bc{display:flex;align-items:center;gap:var(--sp-1);flex:1;overflow:hidden;white-space:nowrap;min-width:0;align-self:stretch;cursor:text}
 #fe-bc[hidden]{display:none}
 #fe-bc > *{cursor:default}
@@ -19794,7 +19812,7 @@ body{opacity:1!important}
   max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .fe-cg{display:inline-flex;align-items:center;flex-shrink:0;min-width:0}
 .fe-cg[hidden]{display:none}
-.fe-crumb.cur{color:var(--tx);font-weight:500}
+.fe-crumb.cur{color:var(--tx);font-weight:600}
 /* The current folder and a file name keep their full width while middle
    folders fold; past that they shorten, but never below a readable share. */
 .fe-crumb.cur,.fe-crumb-file{flex-shrink:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -19824,19 +19842,19 @@ body{opacity:1!important}
 #fe[data-theme="light"] #fe-theme-btn #fe-moon{display:none}
 /* The lens bar sits on top: icons in a row, the open lens grown to show its
    name; the wheel over the bar moves between lenses. The lens fills the rest. */
-#fe-rail{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-3) var(--sp-3);border-bottom:1px solid var(--bd);overflow:hidden}
+#fe-rail{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-3) var(--sp-3);overflow:hidden;border-bottom:0}
 .fe-rail-btn{flex:0 1 auto;min-width:26px;height:var(--ctl-lg);display:flex;align-items:center;justify-content:center;gap:0;padding:0 var(--sp-2);border:0;border-radius:var(--row-r);background:none;color:var(--mt);cursor:pointer;
-  font:inherit;position:relative;z-index:1;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+  font:inherit;position:relative;z-index:1;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-rail-btn[hidden]{display:none}
 .fe-rail-btn svg{width:16px;height:16px;flex:none}
-.fe-rail-btn em{font-style:normal;font-size:var(--fs-md);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;opacity:0}
-.fe-rail-btn.on{flex:1 0 auto;gap:var(--sp-3);padding:0 var(--sp-4)}
+.fe-rail-btn em{font-style:normal;font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;opacity:0;font-family:var(--font-head);font-weight:600}
+.fe-rail-btn.on{flex:1 0 auto;padding:0 var(--sp-4);gap:5px;margin:0 3px}
 .fe-rail-btn.on em{max-width:110px;opacity:1}
 /* The open lens's highlight. It sits inside its button, so it always fits it;
    a lens switch slides it over from the old button. */
 .fe-rail-hl{position:absolute;inset:0;z-index:-1;border-radius:var(--row-r);pointer-events:none;transform-origin:0 0}
-.fe-rail-btn.on .fe-rail-hl{background:color-mix(in srgb,var(--ac) 16%,transparent)}
-.fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in srgb,var(--ac) 22%,transparent)}
+.fe-rail-btn.on .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise));box-shadow:var(--lift)}
+.fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise));box-shadow:var(--lift)}
 #fe-rail.tight{gap:0;padding-inline:var(--sp-2)}
 #fe-rail.tight .fe-rail-btn:not(.on){flex:1 1 0;min-width:18px;padding:0}
 #fe-rail.tight .fe-rail-btn.on{flex:0 0 auto;padding:0 var(--sp-2);gap:var(--sp-2)}
@@ -19862,14 +19880,14 @@ body{opacity:1!important}
 .fe-dpl-age{flex:none;font-size:var(--fs-sm);color:var(--dm)}
 .fe-dpl-reach[data-reach="hot"]{color:var(--green)}
 .fe-dpl-told{color:var(--tone-warn);font-weight:500}
-.fe-dpl-arch{flex:none;opacity:0;transition:opacity var(--t-fast) var(--ease)}
+.fe-dpl-arch{flex:none;opacity:0}
 .fe-dpl-row:hover .fe-dpl-arch,.fe-dpl-row:focus-visible .fe-dpl-arch{opacity:1}
 .fe-dpl-row.unseen{background:color-mix(in srgb,var(--gold) 9%,transparent)}
 .fe-dpl-row.unseen .fe-dpl-title{font-weight:600}
 .fe-dpl-row .fe-row-ico{position:relative;display:flex}
 .fe-dpl-dot{position:absolute;top:calc(var(--sp-1) * -1);right:calc(var(--sp-1) * -1);width:var(--sp-3);height:var(--sp-3);border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--side)}
 .fe-row-cm{flex:none}
-.fe-home-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 12px);margin:var(--sp-1) var(--sp-3);padding:var(--sp-3) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.fe-home-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 12px);margin:var(--sp-1) var(--sp-3);padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 .fe-home-row.unseen .fe-home-t{font-weight:600}
 .fe-home-row .fe-row-ico{position:relative;display:flex;align-self:flex-start;margin-top:var(--sp-1)}
 .fe-home-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
@@ -19881,43 +19899,54 @@ body{opacity:1!important}
 .fe-home-none{margin:var(--sp-2) var(--sp-6) var(--sp-4);font-size:var(--fs-sm);color:var(--dm)}
 .fe-home-more{margin:var(--sp-1) var(--sp-5) var(--sp-4)}
 .fe-home-row.has-p .fe-home-age{align-self:flex-start;margin-top:var(--sp-1)}
-.fe-home-head{padding:var(--sp-5) var(--sp-6) var(--sp-1);font-size:var(--fs-md);font-weight:600;color:var(--tx)}
-.fe-home-card{margin:var(--sp-3) var(--sp-3) var(--sp-4);padding:var(--sp-1) 0 var(--sp-2);border:1px solid color-mix(in srgb,var(--ac) 30%,var(--bd));border-radius:var(--r-sm);background:color-mix(in srgb,var(--ac) 5%,var(--s1))}
-.fe-home-card[data-tone="calm"]{border-color:var(--bd);background:var(--s1)}
-.fe-home-card-h{min-height:var(--ctl-md);padding:0 var(--sp-5)}
-.fe-home-card[data-tone="calm"] .fe-home-card-h{color:var(--tone-ok)}
-.fe-home-card .fe-home-row{width:calc(100% - 8px);margin:0 var(--sp-2)}
+/* Home in the sidebar: the one thing to do next on a tinted card, then folding sections of rows. */
+.fe-hs-next{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) var(--sp-4) var(--sp-4);padding:var(--sp-5);border-radius:var(--pop-r);background:var(--soft)}
+.fe-hs-next[data-tone="calm"]{flex-direction:row;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-5);background:none;font-size:var(--fs-md);color:var(--tone-ok)}
+.fe-hs-next-h{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--mt)}
+.fe-hs-next-p{flex:1;min-width:0;overflow-wrap:anywhere}
+.fe-hs-next-t{font-family:var(--font-head);font-size:var(--fs-xl);font-weight:650;line-height:1.3;color:var(--tx);overflow-wrap:anywhere}
+.fe-hs-next-s{font-size:var(--fs-sm);color:var(--mt)}
+.fe-hs-next-b{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
+#fe-home .fe-ptile{width:var(--sp-7);height:var(--sp-7);border-radius:var(--r-xs);font-size:var(--fs-xs)}
+#fe-home .fe-home-row{align-items:flex-start;width:calc(100% - 2 * var(--sp-3));min-height:var(--row-h);height:auto;margin:0 var(--sp-3);padding:var(--sp-3) var(--row-px);gap:var(--row-gap);border-radius:var(--row-r);white-space:normal}
+#fe-home .fe-home-row .fe-row-ico{width:var(--sp-7);justify-content:center;margin-top:0}
+#fe-home .fe-home-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+#fe-home .fe-grp>summary .fe-ptile+span{color:var(--tx)}
+.fe-hs-proj>summary{list-style:none;cursor:pointer}
+.fe-hs-proj>summary::-webkit-details-marker{display:none}
+.fe-hs-proj[open]>summary .fe-hs-peek{display:none}
+.fe-hs-proj[open]>summary .fe-home-t{font-weight:600}
+#fe-home .fe-hs-proj>.fe-home-row:not(summary){margin-left:var(--sp-7);width:calc(100% - var(--sp-7) - var(--sp-3))}
 /* Every part of the listing sits in #fe-listing, which adds no box of its own. A page
    that replaces the listing joins this one list; main-surface.ts reads the result. */
 #fe-listing{display:contents}
 #fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #fe-listing{display:none}
 #fe.fe-home-mode #fe-dp,#fe.fe-home-mode #fe-statusbar{display:none}
-#fe-home-page{flex:1;min-height:0;overflow:auto;padding:var(--sp-9)}
+#fe-home-page{flex:1;min-height:0;overflow:auto;background:var(--fall);padding:var(--sp-5) var(--sp-5) var(--sp-9)}
 #fe-home-page[hidden]{display:none}
 .fe-hp{max-width:100rem;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-6)}
 /* The head (docs/plan/home-rail.md): the day on the left, actions on the right, the path bar under both. */
-.fe-hp-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hello acts" "go go";align-items:center;gap:var(--sp-5) var(--sp-6);padding:var(--sp-6) var(--sp-7);border:1px solid var(--bd);border-radius:var(--r-sm);
-  background:radial-gradient(120% 160% at 0% 0%,color-mix(in srgb,var(--ac) 10%,transparent),transparent 55%),var(--s1)}
+.fe-hp-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hello acts" "go go";align-items:center;gap:var(--sp-5) var(--sp-6);border-radius:var(--r-sm);border:0;background:none;padding:var(--sp-2) 0 var(--sp-3)}
 .fe-hp-hello{grid-area:hello;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-5);min-width:0}
-.fe-hp-hello h1{margin:0;font-size:calc(var(--fs-xl) * 1.3);font-weight:650;letter-spacing:-.02em;line-height:1.15;color:var(--tx)}
+.fe-hp-hello h1{margin:0;line-height:1.15;color:var(--tx);font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.8);font-weight:700;letter-spacing:0}
 .fe-hp-date{font-size:var(--fs-md);color:var(--mt)}
 .fe-hp-acts{grid-area:acts;display:flex;gap:var(--sp-1)}
-.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);border:1px solid var(--bd2);border-radius:var(--r-sm);background:var(--bg);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);border:1px solid var(--bd2);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease);border-color:transparent;border-radius:var(--r-lg);background:var(--raise);box-shadow:var(--lift),0 8px 22px -12px rgb(var(--ink) / .4)}
 .fe-hp-go:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
 .fe-hp-go-ico{display:flex;flex:none;color:var(--dm)}
-.fe-hp-go-in{flex:1;min-width:0;height:var(--ctl-lg);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-family:var(--mono);outline:none}
+.fe-hp-go-in{flex:1;min-width:0;height:var(--ctl-lg);border:0;background:none;color:var(--tx);font:inherit;font-family:var(--mono);outline:none;font-size:var(--fs-lg)}
 .fe-hp-go-in::placeholder{color:var(--dm);font-family:var(--font-text)}
 .fe-hp-go-msg{grid-column:1 / -1;margin:calc(var(--sp-3) * -1) 0 0;font-size:var(--fs-sm);color:var(--tone-warn)}
 .fe-hp-go-msg[hidden]{display:none}
 /* The numbers: one band of buttons, each going where its count lives. */
-.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--bd);border-radius:var(--r-sm);overflow:hidden;background:var(--s1)}
+.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--s2);box-shadow:var(--lift)}
 @container fe-main (min-width:1100px){.fe-hp-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @container fe-main (max-width:480px){.fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.fe-hp-stat{display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-5);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:1px 0 0 var(--bd),0 1px 0 var(--bd);transition:background var(--t-fast) var(--ease)}
+.fe-hp-stat{display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-5);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background var(--t-fast) var(--ease);box-shadow:none}
 .fe-hp-stat:hover{background:var(--hover)}
 .fe-hp-stat:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 .fe-hp-stat-tx{flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.25}
-.fe-hp-stat b{font-size:calc(var(--fs-xl) * 1.4);font-weight:650;letter-spacing:-.01em;line-height:1.1;color:var(--tx);font-variant-numeric:tabular-nums}
+.fe-hp-stat b{font-size:calc(var(--fs-xl) * 1.4);letter-spacing:-.01em;line-height:1.1;color:var(--tx);font-variant-numeric:tabular-nums;font-family:var(--font-head);font-weight:700}
 .fe-hp-stat.hot b{color:var(--ac)}
 .fe-hp-stat-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--mt)}
 .fe-hp-stat-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
@@ -19932,19 +19961,19 @@ body{opacity:1!important}
 /* After .fe-hp-pair, or its two columns win and squeeze every title on a narrow page. */
 @container fe-main (max-width:720px){.fe-hp-body,.fe-hp-pair{grid-template-columns:minmax(0,1fr)}}
 @container fe-main (max-width:480px){
-  .fe-hp-head{grid-template-columns:minmax(0,1fr);grid-template-areas:"hello" "acts" "go";padding:var(--sp-5)}
+  .fe-hp-head{grid-template-columns:minmax(0,1fr);grid-template-areas:"hello" "acts" "go"}
   .fe-hp-acts{flex-wrap:wrap}
 }
 .fe-hp-rail{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
 /* A card: icon, title and what it holds, a count, and a body that folds away. */
-.fe-hp-card{border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);overflow:hidden}
+.fe-hp-card{overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--s2);box-shadow:var(--lift)}
 .fe-hp-card-h{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);list-style:none;cursor:pointer;user-select:none}
 .fe-hp-card-h::-webkit-details-marker{display:none}
 .fe-hp-card-h:hover{background:var(--hover)}
 .fe-hp-card-h:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-.fe-hp-card[open]>.fe-hp-card-h{border-bottom:1px solid var(--bd)}
+.fe-hp-card[open]>.fe-hp-card-h{border-bottom:0;padding-bottom:var(--sp-2)}
 .fe-hp-card-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.fe-hp-card-tx b{font-size:var(--fs-md);font-weight:600;color:var(--tx)}
+.fe-hp-card-tx b{color:var(--tx);font-family:var(--font-head);font-size:var(--fs-lg);font-weight:650}
 .fe-hp-card-tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--dm)}
 .fe-hp-card-h>.chev{flex:none;color:var(--dm)}
 .fe-hp-card-b{padding:var(--sp-2) 0 var(--sp-3)}
@@ -19953,7 +19982,7 @@ body{opacity:1!important}
 .fe-hp-calm{display:flex;align-items:center;gap:var(--sp-3);color:var(--tone-ok)}
 /* Quick links: a row per place, its actions showing on hover. */
 .fe-hp-links{display:flex;flex-direction:column;padding:0 var(--sp-2)}
-.fe-hp-link{display:flex;align-items:center;gap:var(--sp-1);min-width:0;border-radius:var(--row-r);transition:background var(--t-fast) var(--ease)}
+.fe-hp-link{display:flex;align-items:center;gap:var(--sp-1);min-width:0;transition:background var(--t-fast) var(--ease);border-radius:var(--r-sm)}
 .fe-hp-link:hover,.fe-hp-link:focus-within{background:var(--hover)}
 .fe-hp-link-a{flex:1;display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-3) var(--sp-4);color:var(--tx);font-size:var(--fs-sm);text-decoration:none;border-radius:var(--row-r)}
 .fe-hp-link-a:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
@@ -19962,8 +19991,8 @@ body{opacity:1!important}
 .fe-hp-link-l{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The name is what you came for: tags give up their room first. */
 .fe-hp-link-tags{display:flex;gap:var(--sp-1);flex:0 1000 auto;min-width:0;overflow:hidden}
-.fe-hp-link-tags i{flex:none;font-style:normal;font-size:var(--fs-xs);color:var(--mt);padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--s3)}
-.fe-hp-link-act{flex:none;margin-right:var(--sp-2);opacity:0;transition:opacity var(--t-fast) var(--ease)}
+.fe-hp-link-tags i{flex:none;font-style:normal;font-size:var(--fs-xs);color:var(--mt);padding:0 var(--sp-2);border-radius:var(--r-full);background:color-mix(in srgb,var(--tx) 8%,transparent)}
+.fe-hp-link-act{flex:none;margin-right:var(--sp-2);opacity:0}
 .fe-hp-link:hover .fe-hp-link-act,.fe-hp-link:focus-within .fe-hp-link-act,.fe-hp-link-act[aria-expanded="true"]{opacity:1}
 .fe-hp-edit{display:flex;flex-direction:column;gap:var(--sp-4);width:18rem;padding:var(--sp-5)}
 .fe-hp-edit label{display:flex;flex-direction:column;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mt)}
@@ -19973,7 +20002,7 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);border:1px solid var(--pop-bd);border-radius:var(--r-sm);box-shadow:var(--pop-sh);animation:fe-lens-in var(--t-fast) var(--ease)}
+#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);animation:fe-lens-in var(--t-fast) var(--ease);border:0;border-radius:var(--r-sheet);background:var(--bg);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -20003,7 +20032,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 #fe-lens-filter[hidden],.fe-lens-tags[hidden]{display:none}
 .fe-proxy-filter{display:none}
 .fe-grp > summary::-webkit-details-marker{display:none}
-.fe-grp-n{margin-left:auto;font-weight:500;color:var(--dm)}
+.fe-grp-n{margin-left:auto;font-weight:500;color:var(--dm);font-variant-numeric:tabular-nums}
 .fe-sv-dot:hover{transform:scale(1.25)}
 .fe-pl-dots{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;padding-right:var(--sp-1);flex:none}
 .fe-sv-mini{width:6px;height:6px;border-radius:50%;display:inline-block}
@@ -20016,8 +20045,8 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 /* clip, not hidden: focusing a control past the edge must not scroll the pane sideways.
    The pane is a size container so its toolbar wraps by the pane's width, which a
    docked preview can make narrow in a wide window. */
-#fe-main{flex:1;display:flex;flex-direction:column;container:fe-main / inline-size;min-width:0}
-#fe-toolbar{border-bottom:1px solid var(--bd);flex-shrink:0}
+#fe-main{flex:1;display:flex;flex-direction:column;container:fe-main / inline-size;min-width:0;position:relative;isolation:isolate;margin:0;border:0;border-radius:0;box-shadow:none;background:none;overflow:visible}
+#fe-toolbar{flex-shrink:0;border:0;background:none;min-height:var(--head-h);padding-inline:var(--sp-4)}
 #fe-count{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap}
 #fe-tb-right{display:flex;align-items:center;gap:var(--sp-2)}
 #fe-sg-cur{font-variant-numeric:tabular-nums}
@@ -20041,7 +20070,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-in-text input[type="text"]{padding-right:68px}
 .fe-in-chips{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;gap:var(--sp-2)}
 #fe-sg-panel,#fe-filter-bar{display:flex;flex-direction:column;gap:var(--sp-4);
-  padding:var(--sp-4) var(--sp-5);background:var(--s1);border-bottom:1px solid var(--bd);flex-shrink:0}
+  padding:var(--sp-4) var(--sp-5);background:var(--lit);border:0;flex-shrink:0}
 .fe-panel-row{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
 .fe-panel-lbl{min-width:52px;font-size:var(--fs-sm);color:var(--dm);font-weight:500;white-space:nowrap}
 .fe-panel-sub{display:inline-flex;align-items:center;gap:var(--sp-4)}
@@ -20053,7 +20082,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 #fe-find-save{margin-left:auto}
 .fe-view .fe-si-link svg{color:var(--ac);opacity:.9}
 thead{position:sticky;top:0;z-index:var(--z-sticky)}
-thead th{padding:var(--sp-3) var(--sp-5);text-align:left;font-size:var(--fs-sm);font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--dm);border-bottom:1px solid var(--bd);user-select:none;white-space:nowrap;position:relative}
+thead th{padding:var(--sp-3) var(--sp-5);text-align:left;border-bottom:1px solid var(--bd);user-select:none;white-space:nowrap;position:relative;border-bottom-color:color-mix(in srgb,var(--bd) 55%,transparent);text-transform:none;letter-spacing:0;font-size:var(--fs-sm);font-weight:500;padding-block:var(--sp-3);color:var(--dm)}
 thead th[data-sort]{cursor:pointer}
 thead th[data-sort]:hover{color:var(--tx)}
 .fe-col-rz{position:absolute;top:0;right:0;width:7px;height:100%}
@@ -20063,8 +20092,8 @@ thead th[data-sort]:hover{color:var(--tx)}
 table.fe-rz-fixed{table-layout:fixed}
 .fe-ql-table.fe-rz-fixed th,.fe-ql-table.fe-rz-fixed td{overflow:hidden;text-overflow:ellipsis}
 .fe-md-table.fe-rz-fixed td,.fe-md-table.fe-rz-fixed th{overflow-wrap:anywhere}
-.si{opacity:.35;font-size:var(--fs-xs)}
-th.sorted .si{opacity:1;color:var(--ac)}
+.si{font-size:var(--fs-xs);opacity:0}
+th.sorted .si{color:var(--ac);opacity:1}
 .c-nm{width:40%}.c-tp{width:14%}.c-tg{width:14%}.c-sz{width:11%;text-align:right}.c-dt{width:21%}
 td.c-tg{white-space:nowrap;overflow:hidden}
 /* With nothing in the folder tagged, the Tags column would only be an empty stripe. */
@@ -20085,22 +20114,19 @@ td.c-tg{white-space:nowrap;overflow:hidden}
 tbody tr{border-bottom:1px solid var(--bg);transition:background var(--t-fast)}
 tbody tr:hover{background:var(--hover)}
 tbody td{padding:var(--sp-2) var(--sp-5);vertical-align:middle}
-td.c-sz{text-align:right;white-space:nowrap;color:var(--dm);font-variant-numeric:tabular-nums;font-size:var(--fs-md)}
-td.c-dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dm);font-size:var(--fs-md)}
-td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
+td.c-sz{text-align:right;white-space:nowrap;font-size:var(--fs-md);font-variant-numeric:tabular-nums;color:var(--mt)}
+td.c-dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-md);font-variant-numeric:tabular-nums;color:var(--mt)}
+td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-lnk{display:flex;align-items:center;gap:var(--sp-4);text-decoration:none;color:var(--tx)}
 .fe-lnk svg{flex-shrink:0}
 .fe-lnk:hover .fe-nm{color:var(--ac);text-decoration:underline}
-.fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dir .fe-nm{color:var(--dir)}
+.fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
+.dir .fe-nm{color:var(--dir);font-weight:600}
 .par td.c-nm .fe-nm{color:var(--dm)}
 .par:hover .fe-nm{color:var(--mt)}
 .dotfile{opacity:.65}
-.fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;
-  text-transform:uppercase;letter-spacing:.08em;color:var(--dm);
-  background:var(--s2);border-bottom:1px solid var(--bd);border-top:1px solid var(--bd)}
-.fe-group-hdr-tile{width:100%;padding:var(--sp-3) var(--sp-2) var(--sp-1);font-size:var(--fs-sm);font-weight:600;
-  text-transform:uppercase;letter-spacing:.08em;color:var(--dm)}
+.fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;color:var(--mt)}
+.fe-group-hdr-tile{width:100%;padding:var(--sp-3) var(--sp-2) var(--sp-1);font-size:var(--fs-sm);font-weight:600;color:var(--dm);text-transform:none;letter-spacing:0}
 #fe:not(.show-hidden) .fe-row.dotfile,
 #fe:not(.show-hidden) .fe-tile.dotfile,
 #fe:not(.show-hidden) .fe-tree-row.dotfile{display:none}
@@ -20289,16 +20315,16 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 #fe-fp-reload.waiting{color:var(--ac);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @keyframes fe-fade-in{from{opacity:0}to{opacity:1}}
 /* The path reads as a link: pointer, accent and underline on hover; a click copies it. */
-#fe-status-path{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left;
-  height:var(--ctl-sm);padding:0;border:0;background:none;color:var(--mt);font:inherit;cursor:pointer;
-  text-decoration:underline transparent;text-underline-offset:3px;transition:color var(--t-fast) var(--ease),text-decoration-color var(--t-fast) var(--ease)}
-#fe-status-path:hover{color:var(--ac);text-decoration-color:currentColor}
+#fe-status-path{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left;padding:0;border:0;color:var(--mt);font:inherit;cursor:pointer;
+  text-decoration:underline transparent;text-underline-offset:3px;transition:color var(--t-fast) var(--ease),text-decoration-color var(--t-fast) var(--ease);flex:none;width:var(--ctl-md);height:var(--ctl-md);border-radius:var(--r-sm);font-size:0;background:none}
+#fe-status-path:hover{color:var(--ac);text-decoration-color:currentColor;background:var(--hover)}
 #fe-tip{
   position:fixed;pointer-events:none;z-index:var(--z-tip);
   padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.7;
   max-width:380px;overflow-wrap:anywhere;word-break:break-word;
   opacity:0;
   transition:opacity var(--t-fast) ease-out;
+  border-color:transparent;
 }
 #fe-tip.show{opacity:1;transition:opacity var(--t-base) ease-in calc(var(--t-fast) / 2)}
 .tip-header{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-2)}
@@ -20336,10 +20362,10 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
    browser's popover defaults; zero specificity, so every part's own rule wins. */
 :where([popover]){inset:auto;margin:0;padding:0;border:0;background:none;color:inherit;width:auto;height:auto;overflow:visible}
 #fe-toast.act.show{pointer-events:auto}
-::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar{width:9px;height:9px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
-::-webkit-scrollbar-thumb:hover{background:var(--dm)}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:var(--r-md);border:2px solid transparent;background-clip:padding-box;background-color:color-mix(in srgb,var(--tx) 20%,transparent)}
+::-webkit-scrollbar-thumb:hover{background:var(--dm);background-color:color-mix(in srgb,var(--tx) 36%,transparent)}
 /* Dialog: Settings and Help. A Panel over a Scrim with the title and the
    tabs down the left and one scrolling pane on the right. Every rule for it
    is here, and in the 700px block at the end (docs/system/dialog.md). */
@@ -20368,16 +20394,15 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-dlg-tab b{font-size:var(--row-fs);font-weight:500;color:inherit}
 .fe-dlg-tab i{padding-left:calc(22px + var(--row-gap));font-size:var(--fs-sm);font-style:normal;line-height:1.3;color:var(--dm);opacity:.85}
 .fe-dlg-tab.on i{opacity:1}
-.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;width:22px;height:var(--ctl-sm);border-radius:var(--r-sm);color:rgb(var(--paper));
-  background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 88%,rgb(var(--paper))),color-mix(in srgb,var(--tone) 80%,rgb(var(--ink))));
-  box-shadow:inset 0 0 0 .5px rgb(var(--paper) / .2),0 1px 2px rgb(var(--ink) / .22)}
+.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:rgb(var(--paper));
+  background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 88%,rgb(var(--paper))),color-mix(in srgb,var(--tone) 80%,rgb(var(--ink))));width:24px;height:24px;border-radius:var(--r-in);box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3);transition:transform var(--t-base) var(--ease)}
 .fe-dlg-tile svg{width:13px;height:13px}
 .fe-dlg-tile.lg{width:40px;height:var(--bar-h);border-radius:11px;box-shadow:inset 0 0 0 .5px rgb(var(--paper) / .22),0 4px 12px color-mix(in srgb,var(--tone) 30%,transparent)}
 .fe-dlg-tile.lg svg{width:22px;height:var(--ctl-sm)}
-.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;background:var(--side);scroll-padding-top:calc(var(--sp-9) * 3)}
+.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);background:var(--lit)}
 .fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-6)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
-.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8);background:linear-gradient(var(--side) 82%,color-mix(in srgb,var(--side) 0%,transparent))}
+.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8);background:linear-gradient(var(--lit) 82%,color-mix(in srgb,var(--lit) 0%,transparent))}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
 .fe-dlg-pane .fe-md h2{font-size:1.15em;border:0;padding:0}
 .fe-dlg-pane .fe-md>:first-child{margin-top:0;padding-right:36px}
@@ -20412,12 +20437,12 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 #fe-qlook.side #fe-ql-bg,#fe-qlook.side #fe-ql-rz,#fe-qlook.side #fe-ql-size{display:none}
 #fe-qlook.side #fe-ql-rz-side{display:block}
 #fe-qlook.side #fe-ql-dialog{width:100%;height:100%;max-width:none;max-height:none}
-#fe-tabbar{display:flex;align-items:stretch;border-bottom:1px solid var(--bd);flex-shrink:0;min-height:34px}
+#fe-tabbar{display:flex;flex-shrink:0;height:var(--head-h);min-height:0;border:0;background:none;align-items:center}
 /* The strip takes only the room its tabs need, so + and the path button sit
    right after the last tab; past the bar's width the tabs scroll and the
    buttons stay in view. */
-#fe-tabs{display:flex;align-items:stretch;gap:var(--sp-2);padding:var(--sp-3) var(--sp-2) 0 var(--sp-3);flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
-#fe-tabs-end{display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) 0 var(--sp-1);flex:none}
+#fe-tabs{display:flex;gap:var(--sp-2);flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;align-items:center;padding:var(--sp-1) var(--sp-2);background:none}
+#fe-tabs-end{display:flex;align-items:center;gap:var(--sp-1);flex:none;padding:0 var(--sp-2)}
 #fe-goto{position:fixed;width:min(460px,calc(100vw - 16px));padding:var(--sp-4);border-radius:var(--pop-r);
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 #fe-goto input{width:100%}
@@ -20436,18 +20461,16 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-tab.pinned .fe-tab-lbl,.fe-tab.pinned .fe-tab-more{display:none}
 /* Home sits before the tabs as a bare icon. It never looks selected: being on
    Home is what having no tab open looks like. */
-#fe-tab-home{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--ctl-md) + var(--sp-1));height:var(--ctl-md);margin:var(--sp-3) var(--sp-2) 0 var(--sp-3);position:relative;border-radius:var(--r-xs);color:var(--mt);text-decoration:none;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+#fe-tab-home{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--ctl-md) + var(--sp-1));height:var(--ctl-md);margin:var(--sp-3) var(--sp-2) 0 var(--sp-3);position:relative;color:var(--mt);text-decoration:none;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);border-radius:var(--r-sm);margin-top:0}
 #fe-tab-home:hover{background:var(--s3);color:var(--tx)}
 #fe-tab-home:focus-visible{outline:2px solid var(--mt);outline-offset:-2px}
 #fe-tab-home[hidden]{display:none}
-#fe-tab-home::after{content:'';position:absolute;top:var(--sp-2);bottom:var(--sp-2);right:calc(var(--sp-2) * -1);border-right:1px solid var(--bd2)}
+#fe-tab-home::after{content:'';position:absolute;top:var(--sp-2);bottom:var(--sp-2);right:calc(var(--sp-2) * -1);border-right:1px solid var(--bd2);display:none}
 #fe-tabs.is-empty{padding-top:var(--sp-2)}
-.fe-tab{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-4);min-height:29px;font-size:var(--fs-md);color:var(--mt);text-decoration:none;
-  background:var(--s2);border:1px solid var(--bd);border-bottom:none;border-radius:7px 7px 0 0;white-space:nowrap;max-width:200px;min-width:112px;flex:0 1 auto;position:relative;top:1px;
-  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
-.fe-tab:hover{background:var(--s3);color:var(--tx)}
-.fe-tab.temp{background:none;border-color:transparent}
-.fe-tab.temp.on{background:var(--bg);border-color:var(--bd);color:var(--mt)}
+.fe-tab{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-4);min-height:29px;font-size:var(--fs-md);color:var(--mt);text-decoration:none;white-space:nowrap;max-width:200px;min-width:112px;flex:0 1 auto;position:relative;border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+.fe-tab:hover{color:var(--tx);background:var(--hover)}
+.fe-tab.temp{border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm)}
+.fe-tab.temp.on{color:var(--tx);border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 .fe-tab.drag-over{border-left:2px solid var(--ac)}
 .fe-tab-lbl{display:flex;overflow:hidden;min-width:0}
 .fe-tab-head{overflow:hidden;white-space:pre;min-width:0}
@@ -20467,10 +20490,10 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-tab.pinned .fe-tab-ico::after{content:'';position:absolute;top:-3px;right:-3px;width:5px;height:5px;border-radius:50%;background:var(--ac)}
 .fe-tab-menu{position:fixed}
 /* Buttons that do not fit wrap to a second row; clipping would hide Find, Contents and Comments. */
-#fe-fp-bar{border-bottom:1px solid var(--bd);flex-shrink:0;flex-wrap:wrap}
+#fe-fp-bar{flex-shrink:0;flex-wrap:wrap;border:0;background:none;min-height:var(--head-h);padding-inline:var(--sp-4)}
 /* Contents and Comments float over the page as a translucent card, shown and
    hidden by the two buttons right of find. The text keeps clear of the card. */
-#fe-fp{display:flex;flex:1;min-height:0;position:relative}
+#fe-fp{display:flex;flex:1;min-height:0;position:relative;overflow:clip}
 /* While editing it hangs below the editor's bar (--ed-bar, its height), wherever it was put, so Done is never under it. */
 #fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
   transition:width var(--t-base) var(--ease),border-radius var(--t-base) var(--ease)}
@@ -20515,13 +20538,13 @@ td.c-tp{color:var(--dm);font-size:var(--fs-sm)}
 .fe-cm-top{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
 .fe-cm-list{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) var(--sp-4) var(--sp-5)}
 #fe-cm[hidden]{display:none}
-.fe-cm-filters{flex:1;display:flex;gap:var(--sp-1);padding:var(--sp-1);border-radius:10px;background:var(--bg);border:1px solid var(--bd)}
+.fe-cm-filters{flex:1;display:flex;gap:var(--sp-1);padding:var(--sp-1);border-radius:10px;border:0;background:var(--well);box-shadow:var(--well-sh)}
 .fe-cm-filters button{flex:1;border:0;background:none;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-2);font-size:var(--fs-sm);color:var(--mt);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);white-space:nowrap}
 .fe-cm-filters button svg{width:11px;height:11px;opacity:.75}
 .fe-cm-fn{color:var(--dm)}
 .fe-cm-ib{flex:none}
 
-.fe-cm-filters button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 2px rgb(var(--ink) / .18)}
+.fe-cm-filters button.on{color:var(--tx);background:var(--raise);box-shadow:var(--lift)}
 .fe-cm-group{gap:var(--sp-3);margin:var(--sp-5) var(--sp-1) var(--sp-3);cursor:default}
 .fe-cm-group span{font-weight:500;letter-spacing:0}
 details.fe-cm-done > summary{cursor:pointer;list-style:none}
@@ -20622,8 +20645,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 ::highlight(bfb-cm-on){background-color:color-mix(in srgb,var(--ac) 24%,transparent)}
 #fe-page.fe-cm-pointing{cursor:pointer;--cm-hov:100%}
 /* What a thread says, shown above its words after a few seconds of hover. */
-.fe-cm-peek{position:fixed;top:0;left:0;z-index:var(--z-popover);width:max-content;max-width:320px;background:var(--s2);color:var(--tx);border:1px solid var(--bd);
-  box-shadow:0 4px 14px rgb(var(--ink) / .4);border-radius:var(--row-r);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-md);line-height:1.4;cursor:pointer;animation:fe-fade var(--t-base) var(--ease)}
+.fe-cm-peek{position:fixed;top:0;left:0;z-index:var(--z-popover);width:max-content;max-width:320px;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:var(--row-r);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-md);line-height:1.4;cursor:pointer;animation:fe-fade var(--t-base) var(--ease);border-color:transparent;box-shadow:var(--pop-sh)}
 .fe-cm-peek[hidden]{display:none}
 .fe-cm-peek:hover{border-color:var(--bd2)}
 .fe-cm-peek-tx{white-space:pre-line;margin-top:var(--sp-1)}
@@ -20633,8 +20655,8 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
   background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--tx);font-size:var(--fs-xs);font-weight:600;line-height:18px;text-align:center;cursor:pointer}
 /* Find in file, at the right end of the file bar. */
 #fe-ff{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);padding:0 var(--sp-2) 0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--row-r);
-  background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
-#fe-ff:focus-within{border-color:color-mix(in srgb,var(--ac) 60%,var(--bd));background:var(--card)}
+  background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
+#fe-ff:focus-within{background:var(--card);border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 #fe-ff[hidden]{display:none}
 #fe-ff-q{width:150px;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
 #fe-ff-n{flex:none;width:7.5ch;text-align:right;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -20642,13 +20664,13 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 #fe-ff-n.part{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
-#fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
+#fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease);background:var(--fall)}
 #fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:28px 48px 80px;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
 #fe.fe-column-md #fe-page .fe-md{max-width:80ch;margin:0 auto}
 #fe-page .fe-md blockquote > .fe-md{padding:0;margin:0;max-width:none}
-.fe-md-alert{--al:#4493f8;border-left:3px solid var(--al);padding:.6em 1em;border-radius:var(--r-xs);background:color-mix(in srgb,var(--al) 9%,transparent)}
+.fe-md-alert{--al:#4493f8;border-left:0;border-radius:var(--r-md);padding:.8em 1.1em;background:color-mix(in srgb,var(--al) 11%,transparent)}
 .fe-md-alert>.fe-md-alert-title{font-weight:600;color:var(--al);margin:0 0 var(--sp-2)}
 .fe-md-alert-tip{--al:#3fb950}.fe-md-alert-important{--al:#ab7df8}.fe-md-alert-warning{--al:#d29922}.fe-md-alert-caution{--al:#f85149}
 #fe[data-theme="light"] .fe-md-alert{--al:#0969da}
@@ -20740,7 +20762,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-keep-msg{margin:0;font-size:var(--fs-sm);color:var(--mt)}
 .fe-keep-msg:empty{display:none}
 #fe-fp-reload{animation:fe-fade-in var(--t-base) var(--ease);font-size:var(--fs-sm);color:var(--dm)}
-#fe-ed-bar,#fe-fe-bar{border-bottom:1px solid var(--bd);background:var(--s2);flex-shrink:0;flex-wrap:wrap}
+#fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -20782,7 +20804,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-mid{display:flex;min-width:0;max-width:100%;overflow:hidden}
 .fe-mid-h{overflow:hidden;text-overflow:ellipsis;white-space:pre;min-width:0}
 .fe-mid-t{white-space:pre;flex:none}
-.fe-nt-label{flex:none;display:flex;min-width:0;white-space:nowrap;overflow:hidden;line-height:1.3}
+.fe-nt-label{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.3;font-weight:450}
 .fe-nt-label.editing{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .fe-nt-item:hover .fe-nt-acts,.fe-nt-item:focus-within .fe-nt-acts{opacity:1;pointer-events:auto}
 .fe-nt-tags span{display:inline-flex;align-items:center;gap:var(--sp-2)}
@@ -20798,7 +20820,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 
 .fe-sh a{color:inherit;text-decoration:none}
 .fe-sh a:hover{color:var(--ac)}
-#fe-ql-hdr{border-bottom:1px solid var(--bd);flex-shrink:0}
+#fe-ql-hdr{flex-shrink:0;background:var(--lit);border:0}
 #fe-ql-icon svg{display:block}
 /* Docked, the header keeps its name readable and its close button inside the panel: buttons go icon-only. */
 #fe-qlook.side #fe-ql-hdr > button > span,#fe-qlook.side #fe-ql-hdr > a:not(#fe-ql-name) > span{display:none}
@@ -20820,11 +20842,11 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qlook.side .fe-ed-hint{display:none}
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#fe-ql-name{font-weight:600;font-size:var(--fs-lg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1}
+#fe-ql-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1;font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
 #fe-ql-main{flex:1;min-height:0;display:flex}
-#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
+#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none;background:var(--fall)}
 /* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
-#fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:1px solid var(--bd);background:var(--s2)}
+#fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-files .row{width:100%;border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 #fe-ql-files .row:hover{background:var(--hover)}
@@ -20847,7 +20869,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
 .fe-ql-imgwrap{display:flex;flex-direction:column;height:100%}
-.fe-ql-imgbar{border-bottom:1px solid var(--bd);background:var(--s2);flex-shrink:0;flex-wrap:wrap}
+.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
 .fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex}
 .fe-ql-imgsizer{position:relative;margin:auto;flex:none}
 .fe-ql-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;border-radius:var(--r-xs);transform-origin:center}
@@ -20913,9 +20935,9 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md>:last-child,.fe-md-alert>:last-child,.fe-md blockquote>:last-child{margin-bottom:0}
 .fe-md h1,.fe-md h2,.fe-md h3,.fe-md h4,.fe-md h5,.fe-md h6{font-family:var(--font-head);font-weight:600;line-height:1.3;margin:1.6em 0 .5em;color:var(--tx)}
 .fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child,.fe-md>.fe-md-fm+h1,.fe-md>.fe-md-fm+h2{margin-top:0}
-.fe-md h1{font-size:1.75em;padding-bottom:.3em;border-bottom:1px solid var(--bd)}
-.fe-md h2{font-size:1.4em;padding-bottom:.3em;border-bottom:1px solid var(--bd)}
-.fe-md h3{font-size:1.15em}
+.fe-md h1{border-bottom:0;padding-bottom:0;font-size:2.05em;font-weight:700;letter-spacing:-.005em;line-height:1.15}
+.fe-md h2{border-bottom:0;padding-bottom:0;font-size:1.36em;font-weight:650;letter-spacing:0}
+.fe-md h3{font-size:1.12em;font-weight:650}
 .fe-md h4,.fe-md h5,.fe-md h6{font-size:1em}
 .fe-md h5,.fe-md h6{color:var(--mt)}
 .fe-md ul,.fe-md ol{padding-left:1.6em}
@@ -20924,17 +20946,17 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md li>p{margin:0}
 .fe-md li>p+p,.fe-md li>p+ul,.fe-md li>p+ol,.fe-md li>ul,.fe-md li>ol,.fe-md li>.fe-md-code,.fe-md li>.fe-md-pre{margin:.35em 0 0}
 .fe-md li::marker{color:var(--mt)}
-.fe-md code{background:var(--s2);border:0;padding:.12em .4em;border-radius:var(--r-xs);font-family:var(--mono);font-size:.86em}
+.fe-md code{border:0;padding:.12em .4em;font-family:var(--mono);font-size:.86em;border-radius:var(--r-xs);background:var(--wash)}
 .fe-md a code{color:inherit}
 .fe-md-code-bar{justify-content:space-between;padding:var(--sp-2) var(--sp-3) 0 var(--sp-5);background:none}
-.fe-md-lang{font:600 var(--fs-sm)/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dm)}
-.fe-md-pre{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-sm);padding:.75em 1em;
-  overflow-x:auto;font-family:var(--mono);font-size:.86em;line-height:1.55;white-space:pre;color:var(--tx)}
+.fe-md-lang{font:600 var(--fs-sm)/1 var(--mono);color:var(--dm);text-transform:none;letter-spacing:0}
+.fe-md-pre{padding:.75em 1em;
+  overflow-x:auto;font-family:var(--mono);font-size:.86em;line-height:1.55;white-space:pre;color:var(--tx);border:0;border-radius:var(--r-md);background:color-mix(in srgb,var(--tx) 4%,transparent)}
 .fe-md-code .fe-md-pre{border:none;border-radius:0;margin:0;padding-top:.4em;background:none}
-.fe-md-code{border:1px solid var(--bd);border-radius:var(--row-r);overflow:hidden;background:color-mix(in srgb,var(--s1),rgb(var(--ink)) 6%)}
+.fe-md-code{overflow:hidden;border:0;border-radius:var(--r-md);background:var(--wash)}
 .fe-md-lines{counter-reset:ln;padding-left:.2em}
 .fe-md-l{display:block;width:max-content;min-width:100%;box-sizing:border-box;padding-right:1em;border-radius:3px;counter-increment:ln}
-.fe-md-l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:var(--dm);opacity:.6;user-select:none}
+.fe-md-l::before{content:counter(ln);display:inline-block;width:2.2em;margin-right:1em;text-align:right;color:var(--dm);user-select:none;opacity:.85}
 .fe-md-l:hover{background:color-mix(in srgb,var(--tx) 6%,transparent)}
 .fe-md-mermaid{border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);overflow:hidden}
 /* The diagram viewer (diagram-lab.ts) draws inside the card; the card keeps the border. */
@@ -20948,7 +20970,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md-anchor{margin-left:var(--sp-4);color:var(--dm);font-weight:400;text-decoration:none;opacity:0;transition:opacity var(--t-fast)}
 .fe-md-anchor::before{content:'#'}
 .fe-md h1:hover .fe-md-anchor,.fe-md h2:hover .fe-md-anchor,.fe-md h3:hover .fe-md-anchor,.fe-md h4:hover .fe-md-anchor,.fe-md h5:hover .fe-md-anchor,.fe-md h6:hover .fe-md-anchor{opacity:1}
-.fe-md-fm{display:grid;grid-template-columns:max-content 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-sm);font-size:var(--fs-md)}
+.fe-md-fm{display:grid;grid-template-columns:max-content 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);border:0;border-radius:var(--r-md);background:var(--wash)}
 .fe-md-fm dt{color:var(--dm);font-weight:600}
 .fe-md-fm dd{margin:0;color:var(--tx)}
 /* A key bfb acts on carries the mark of what it takes; one that looks like a slip gets a light dashed line. */
@@ -21186,12 +21208,13 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-md a:hover{text-decoration:underline}
 .fe-md hr{border:none;border-top:1px solid var(--bd);margin:1.6em 0}
 .fe-md strong{font-weight:600}
-.fe-md-table{border-collapse:separate;border-spacing:0;margin:0;font-size:.93em;border:1px solid var(--bd);border-radius:var(--r-sm);overflow:hidden}
-.fe-md-table th,.fe-md-table td{border:0;border-bottom:1px solid var(--bd);padding:.55em .9em;text-align:left;vertical-align:top}
+.fe-md-table{border-collapse:separate;border-spacing:0;margin:0;font-size:.93em;overflow:hidden;border:1px solid var(--rule);border-radius:var(--r-md)}
+.fe-md-table th,.fe-md-table td{border:0;border-bottom:1px solid var(--rule);padding:.55em .9em;text-align:left;vertical-align:top}
 .fe-md-table tbody tr:last-child td{border-bottom:0}
 .fe-md-table thead{position:static;background:none}
-.fe-md-table thead th{background:color-mix(in srgb,var(--s1),var(--tx) 5%);font-weight:600;font-size:inherit;letter-spacing:0;text-transform:none;color:var(--tx);
-  white-space:normal;user-select:text;padding:.55em .9em}
+.fe-md-table thead th{font-size:inherit;letter-spacing:0;text-transform:none;color:var(--tx);
+  white-space:normal;user-select:text;padding:.55em .9em;background:var(--wash);font-weight:600}
+.fe-md-table tbody tr:hover td{background:color-mix(in srgb,var(--ac) 4%,transparent)}
 #fe-ctx,.fe-ctx{position:fixed;min-width:180px}
 .fe-ctx:not([data-layer]){display:none}
 .fe-ctx-item{display:flex;align-items:center;color:var(--tx);cursor:pointer;white-space:nowrap}
@@ -21210,33 +21233,29 @@ a.fe-fm-path:hover{text-decoration:underline}
   #fe-count{flex-basis:100%}
   #fe-tb-right{width:100%;flex-wrap:wrap;justify-content:flex-start}
 }
-/* Soft (design-system.md): the sidebar, the main pane and a docked preview
-   float as cards on the page background; rows are 36px with no lines, and
-   selection is a wash with rounded ends, never a ring. The sidebar's resize
-   handle is the 10px gutter between cards and shows a thin line on hover. */
-#fe-body{display:flex;flex:1;overflow:hidden;padding:var(--sp-4);background:var(--bg)}
-#fe-side,#fe-main,#fe-qlook.side{border:1px solid var(--bd);border-radius:var(--pop-r);overflow:hidden}
-/* The page is the lightest surface, the sidebar one step below it, and the
-   page background the deepest; bars inside the page share its colour and are
-   set apart by a hairline, not a grey band. */
-#fe-side{position:relative;width:272px;flex-shrink:0;border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--side)}
-#fe-main,#fe-toolbar,#fe-fp-bar,#fe-statusbar,thead{background:var(--card)}
-#fe-tabbar,#fe-tabs{background:var(--side)}
-.fe-tab.on{color:var(--tx);background:var(--card);min-width:140px;flex-shrink:0}
+/* The frame (design-system.md): the sidebar lies on the ground, and the work
+   and a docked preview are sheets on it; rows have no lines, and selection is a
+   wash with rounded ends, never a ring. The sidebar's resize handle is the gap
+   before the sheet and shows a thin line on hover. */
+#fe-body{display:flex;flex:1;overflow:hidden;padding:var(--sp-4);background:transparent}
+/* The sheet is the lightest surface; the sidebar and the ground are one step below it. */
+#fe-side{position:relative;width:272px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--bg);border:0;border-radius:0}
+thead{background:var(--card)}
+.fe-tab.on{min-width:140px;flex-shrink:0;color:var(--tx);font-weight:600;border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 #fe-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 #fe-table tbody tr{border-bottom:0}
 #fe-table tbody tr:hover{background:none}
 #fe-table tbody tr:hover td{background:var(--hover)}
 #fe-table tbody tr.selected td{background:var(--on)}
-#fe-table tbody td{height:36px}
+#fe-table tbody td{height:34px}
 /* Row height per detail level; it wins over Compact, which only sets level 3. */
 #fe[data-density="1"] #fe-table tbody td{height:52px}
 #fe[data-density="2"] #fe-table tbody td{height:44px}
 #fe[data-density="4"] #fe-table tbody td{height:var(--ctl-md)}
 #fe[data-density="5"] #fe-table tbody td{height:23px}
-#fe-table tbody td:first-child{border-radius:var(--row-r) 0 0 var(--row-r)}
+#fe-table tbody td:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
 #fe-table tbody td:last-child{border-radius:0 var(--row-r) var(--row-r) 0}
-#fe-scroll{flex:1;overflow-y:auto;transform-origin:top left;padding:0 var(--sp-3);scroll-padding-top:var(--fe-th-h,0px)}
+#fe-scroll{flex:1;overflow-y:auto;transform-origin:top left;padding:0 var(--sp-3);scroll-padding-top:var(--fe-th-h,0px);background:var(--fall)}
 .fe-row.selected .fe-nm{color:var(--tx)}
 .fe-tile.selected{background:var(--on);border-color:transparent}
 
@@ -21246,26 +21265,55 @@ a.fe-fm-path:hover{text-decoration:underline}
    the card edge, in a menu the menu's own 6px padding gives the same inset.
    Every popover, menu, tip and the Contents card share one surface. Notes
    rows grow to fit a tag line but keep the inset and corners. */
-:root{--bg:#0f1316;--s1:#151b1f;--s2:#1c2328;--s3:#253039;--bd:#243038;--bd2:#34434d;--tx:#e7eef1;--mt:#a3b2ba;--dm:#7f9099;--ac:#3cc6c0;--tx-on-ac:#0f1316;--dir:#a3b2ba;--shade:rgb(139 148 158 / .14);--shade2:rgb(139 148 158 / .24);--gold:#d29922;--green:#3fb950;--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--r-sm:6px;--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--side:var(--s1);--t-fast:120ms;--t-base:180ms;--t-slow:260ms;--ease:cubic-bezier(.2,.8,.2,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:#ff6b6b;--nc-orange:#ffa94d;--nc-yellow:#ffd43b;--nc-green:#51cf66;--nc-teal:#38d9a9;--nc-blue:#4dabf7;--nc-purple:#b197fc;--nc-pink:#f783ac;--fs-xs:calc(10px * var(--ui-text-scale,1));--fs-sm:calc(11px * var(--ui-text-scale,1));--fs-md:calc(12px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:12px;--pop-pad:6px;--pop-bg:color-mix(in srgb,var(--card) 90%,transparent);--pop-bd:var(--bd2);--pop-sh:0 12px 32px rgb(var(--ink) / .34),0 1px 3px rgb(var(--ink) / .2);--pop-blur:blur(16px) saturate(1.2)}
-#fe[data-theme="light"],html:has(#fe[data-theme="light"]){--pop-bg:color-mix(in srgb,var(--card) 94%,transparent);--pop-bd:var(--bd);
-  --syn-str:#0a7d33;--syn-kw:#cf222e;--syn-type:#1b7c83;--syn-builtin:#953800;--syn-lit:#8250df;--syn-num:#9a6700;--syn-var:#8250df;
-  --syn-deco:#9a6700;--syn-fn:#8250df;--syn-regex:#116329;--syn-key:#0550ae;--syn-section:#8250df;--syn-add:#1a7f37;--syn-del:#cf222e;
-  --pop-sh:0 10px 28px rgb(16 24 32 / .12),0 1px 3px rgb(16 24 32 / .08)}
+:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--side:var(--bg);--t-fast:110ms;--t-base:190ms;--t-slow:260ms;--ease:cubic-bezier(.22,.9,.3,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
+#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+  /* Daylight: a hairline of shade and a longer shadow. */
+  --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
+  --sheet-sh:0 0 0 .5px rgb(var(--ink) / .10),0 1px 2px rgb(var(--ink) / .07),0 14px 34px -16px rgb(var(--ink) / .32);
+  --well:rgb(var(--ink) / .07);--well-sh:inset 0 1px 2px rgb(var(--ink) / .10);--raise:var(--s1);
+  --tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.53 .13 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27);
+  --syn-kw:oklch(.47 .12 35);--syn-str:oklch(.46 .085 135);--syn-type:oklch(.46 .07 205);--syn-builtin:oklch(.48 .10 55);
+  --syn-lit:oklch(.46 .10 255);--syn-num:oklch(.50 .10 75);--syn-var:oklch(.46 .11 300);--syn-deco:oklch(.50 .10 75);
+  --syn-fn:oklch(.44 .12 264);--syn-regex:oklch(.46 .08 155);--syn-key:oklch(.44 .11 255);--syn-section:oklch(.46 .11 300);
+  --syn-add:oklch(.47 .11 145);--syn-del:oklch(.50 .15 27);
+  --pop-sh:0 0 0 .5px rgb(var(--ink) / .16),0 3px 8px rgb(var(--ink) / .10),0 28px 60px -14px rgb(var(--ink) / .42)}
 /* The component system's scales (docs/plan/component-system.md, sections 4
    and 5). Declared on #fe too, so tokens built from palette colours pick up
    the light theme's values rather than the root's. */
 :root,#fe{
   --sp-1:2px;--sp-2:4px;--sp-3:6px;--sp-4:8px;--sp-5:12px;--sp-6:16px;--sp-7:20px;--sp-8:24px;--sp-9:32px;
   --ctl-xs:18px;--ctl-sm:22px;--ctl-md:28px;--ctl-lg:32px;--bar-h:40px;
-  --r-xs:4px;--r-full:999px;
+  /* Corners nest: a sheet is 16, what sits 8 inside it is 8, a tray is 10 and the thumb in it 7. */
+  --r-xs:5px;--r-in:7px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-sheet:16px;--r-full:999px;
+  /* Tints of the accent: what is on or wants a press, a quiet wash behind quoted parts, and the line round them. */
+  --soft:color-mix(in srgb,var(--ac) 13%,transparent);--soft2:color-mix(in srgb,var(--ac) 22%,transparent);
+  --wash:color-mix(in srgb,var(--ac) 6%,transparent);--rule:color-mix(in srgb,var(--ac) 16%,var(--bd));
+  /* The title row above the sheet and the foot below it. */
+  --head-h:44px;--foot-h:34px;
   --z-sticky:5;--z-panel:30;--z-popover:300;--z-overlay:400;--z-command:500;--z-toast:600;--z-tip:700;--z-step:10;
   --t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
   /* Shadow and scrim ink, plain white, and a few fixed colours: the danger red, text on gold, the theme thumbnails. */
-  --ink:0 0 0;--paper:255 255 255;--danger:#f85149;--tx-on-gold:#0d1117;--thumb-dark:#1c2328;--thumb-dark-2:#131a1e;--thumb-light:#f4f6f8;--thumb-light-2:#e2e7eb;
+  --ink:4 5 9;--paper:255 255 255;--danger:oklch(.72 .16 27);--tx-on-gold:#0d1117;--thumb-dark:#1c2328;--thumb-dark-2:#131a1e;--thumb-light:#f4f6f8;--thumb-light-2:#e2e7eb;
   /* Syntax colours; the light theme sets its own below. */
-  --syn-str:#7ee787;--syn-kw:#ff7b72;--syn-type:#56d4dd;--syn-builtin:#ffa657;--syn-lit:#a5d6ff;--syn-num:#f2cc60;--syn-var:#d2a8ff;
-  --syn-deco:#e2b340;--syn-fn:#d2a8ff;--syn-regex:#a5d6a7;--syn-key:#79c0ff;--syn-section:#d2a8ff;--syn-add:#3fb950;--syn-del:#f85149;
-  --tone-ok:var(--nc-green);--tone-warn:var(--nc-orange);--tone-danger:var(--nc-red);--tone-info:var(--nc-blue);
+  --syn-kw:oklch(.77 .095 38);--syn-str:oklch(.80 .075 128);--syn-type:oklch(.80 .06 200);--syn-builtin:oklch(.80 .08 62);
+  --syn-lit:oklch(.80 .06 250);--syn-num:oklch(.84 .085 88);--syn-var:oklch(.80 .065 295);--syn-deco:oklch(.80 .08 80);
+  --syn-fn:oklch(.82 .065 262);--syn-regex:oklch(.80 .07 150);--syn-key:oklch(.82 .06 250);--syn-section:oklch(.80 .065 295);
+  --syn-add:oklch(.78 .10 142);--syn-del:oklch(.75 .12 27);
+  /* Problems stay louder than the quiet colours round them. */
+  --tone-ok:oklch(.76 .12 145);--tone-warn:oklch(.79 .13 70);--tone-danger:oklch(.72 .16 27);--tone-info:var(--nc-blue);
+  --gold:oklch(.83 .115 80);--green:oklch(.78 .12 152);
+  --shade:color-mix(in srgb,var(--tx) 7%,transparent);--shade2:color-mix(in srgb,var(--tx) 13%,transparent);
+  /* The light. The page you read is lit from above and falls off down its length; the desk round it lies in
+     shade, and so do the words on it. Every palette gets this from its own colours. */
+  --lit:color-mix(in oklab,var(--card) 95%,rgb(var(--paper)));--fall:linear-gradient(180deg,var(--lit),var(--card) 34rem);
+  --lamp:radial-gradient(70rem 26rem at 62% -6rem,color-mix(in srgb,var(--tx) 9%,transparent),color-mix(in srgb,var(--tx) 3%,transparent) 45%,transparent 72%);
+  --veil:rgb(var(--ink) / .68);--desk-tx:color-mix(in oklab,var(--tx) 92%,var(--bg));--desk-mt:color-mix(in oklab,var(--mt) 92%,var(--bg));--desk-dm:color-mix(in oklab,var(--dm) 95%,var(--bg));
+  /* Three heights: raised off a surface, the sheet on the desk, and sunk into either. */
+  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--ink) / .55),0 1px 2px rgb(var(--ink) / .5);
+  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .13),0 0 0 .5px rgb(var(--ink) / .6),0 2px 4px rgb(var(--ink) / .28),0 14px 30px -14px rgb(var(--ink) / .7);
+  --well:rgb(var(--ink) / .34);--well-sh:inset 0 1px 2px rgb(var(--ink) / .45),0 .5px 0 rgb(var(--paper) / .07);--raise:var(--s3);
+  --pop-bg:color-mix(in srgb,var(--lit) 96%,transparent);
+  --pop-sh:inset 0 .5px 0 rgb(var(--paper) / .18),0 0 0 .5px rgb(var(--ink) / .8),0 4px 10px rgb(var(--ink) / .3),0 24px 56px -12px rgb(var(--ink) / .8);
   --type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl)}
 /* While a page boots nothing eases in: the first frames show it settled (main.ts drops data-booting two frames in). */
 #fe[data-booting]{--t-fast:0ms;--t-base:0ms;--t-slow:0ms}
@@ -21293,10 +21341,10 @@ button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointe
 .fe-grp{margin:var(--sp-3) 0 0;padding:0;background:none;border-radius:0}
 .fe-grp:not([open]){padding-bottom:0;padding:0}
 .fe-grp .fe-bm-item{margin:0 var(--sp-3)}
-.fe-grp > summary{list-style:none;cursor:pointer;min-height:var(--ctl-md);margin:0 var(--sp-3);padding:0 var(--row-px);border-radius:var(--row-r);gap:var(--sp-4);font-size:var(--fs-sm);letter-spacing:.06em;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.fe-grp > summary{list-style:none;cursor:pointer;min-height:var(--ctl-md);margin:0 var(--sp-3);padding:0 var(--row-px);border-radius:var(--row-r);gap:var(--sp-4);font-size:var(--fs-sm);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);text-transform:none;letter-spacing:0}
 .fe-grp > summary:hover{background:var(--hover);color:var(--tx)}
 .fe-grp > summary svg{width:12px;height:12px;opacity:.8}
-.fe-sh{padding:var(--sp-4) var(--sp-6) var(--sp-2)}
+.fe-sh{padding:var(--sp-4) var(--sp-6) var(--sp-2);text-transform:none;letter-spacing:0}
 .fe-hint{font-size:var(--fs-md);color:var(--dm);font-style:italic;line-height:1.7;padding:var(--sp-3) var(--sp-6)}
 .fe-lens-tags{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-4)}
 .fe-nt-marks{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:2px}.fe-nt-mark{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-xs);color:var(--dm)}.fe-nt-mark svg{width:11px;height:11px;flex:none}.fe-nt-mark.rem.missed{color:var(--gold)}.fe-nt-mark.agent{color:var(--nc-purple)}
@@ -21336,10 +21384,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-svc-hint{color:var(--dm);font-size:var(--fs-xs)}
 /* A note row: a colour bar and tinted icon for a coloured note, the title with
    its tags as small chips beneath, and the pin in the end slot until hover. */
-.fe-nt-item.coloured::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--c)}
+.fe-nt-item.coloured::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--c);display:none}
 .fe-nt-item.coloured .fe-si-link > svg{color:var(--c);opacity:1}
-.fe-nt-item.two .fe-si-link{align-items:flex-start}
-.fe-nt-item.two .fe-si-link > svg{margin-top:var(--sp-1)}
+.fe-nt-item.two .fe-si-link{align-items:center;padding:0}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
 #fe-lens-notes.trashing .fe-lens-box,#fe-lens-notes.trashing #fe-lens-tags,#fe-lens-notes.trashing #fe-lens-colours{display:none}
 .fe-nt-trashed .fe-si-link{padding:var(--sp-3) 0;align-items:flex-start;cursor:default}
 .fe-nt-trashed .fe-si-link>svg{margin-top:var(--sp-1)}
@@ -21348,14 +21396,15 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-nt-trashed .fe-nt-when{white-space:normal}
 .fe-nt-main{display:flex;flex-direction:column;min-width:0;flex:1 1 0;gap:var(--sp-2)}
 .fe-nt-tags{font-size:var(--fs-sm);color:var(--mt);display:flex;gap:var(--sp-2);flex-wrap:nowrap;overflow:hidden}
-.fe-nt-tag{display:inline-flex;align-items:center;gap:var(--sp-2);height:17px;padding:0 var(--sp-3);border:1px solid var(--bd2);border-radius:var(--r-full);font-size:var(--fs-xs);color:var(--mt);white-space:nowrap;flex:none}
-.fe-nt-tag i{width:6px;height:6px;border-radius:50%;flex:none;background:var(--dot)}
+.fe-nt-tag{display:inline-flex;align-items:center;gap:var(--sp-2);height:16px;border-radius:var(--r-full);font-size:var(--fs-xs);color:var(--mt);white-space:nowrap;flex:none}
+@container lens (max-width:480px){.fe-nt-tag b{display:none}.fe-nt-tag:nth-child(n+5){display:none}}
+.fe-nt-tag i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dot)}
+.fe-nt-tag b{font-weight:400}
 .fe-nt-item .fe-nt-pin{display:inline-flex;margin-left:auto;padding-right:var(--sp-2);color:var(--gold);flex:none}
 .fe-nt-item .fe-nt-pin svg{width:12px;height:12px;opacity:1}
 .fe-nt-item:hover .fe-nt-pin,.fe-nt-item:focus-within .fe-nt-pin{visibility:hidden}
 
-.fe-nt-grp{gap:var(--sp-4);width:calc(100% - 12px);height:26px;margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px);border:0;border-radius:var(--row-r);background:none;cursor:pointer;
-  font-family:inherit;text-align:left}
+.fe-nt-grp{gap:var(--sp-4);width:calc(100% - 12px);height:26px;margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px);border:0;border-radius:var(--row-r);background:none;cursor:pointer;text-align:left;font-family:var(--font-head);font-size:var(--fs-md);font-weight:600;color:var(--mt)}
 .fe-nt-grp:first-child{margin-top:0}
 .fe-nt-grp:hover{background:var(--hover);color:var(--tx)}
 .fe-nt-grp .fe-grp-n{letter-spacing:0}
@@ -21371,7 +21420,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-allow,.fe-bug,#fe-toc-rail{border-radius:var(--pop-r)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx{padding:var(--pop-pad)}
-#fe-hint{position:fixed;top:0;left:0;z-index:var(--z-popover);max-width:320px;pointer-events:none;background:var(--s2);color:var(--tx);border:1px solid var(--bd);box-shadow:0 4px 14px rgb(var(--ink) / .4);font-size:var(--fs-md);line-height:1.4;white-space:pre-line;opacity:0;transition:opacity var(--t-fast) ease-out;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-4)}
+#fe-hint{position:fixed;top:0;left:0;z-index:var(--z-popover);max-width:320px;pointer-events:none;background:var(--s2);color:var(--tx);border:1px solid var(--bd);font-size:var(--fs-md);line-height:1.4;white-space:pre-line;opacity:0;transition:opacity var(--t-fast) ease-out;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-4);border-color:transparent;box-shadow:var(--pop-sh)}
 .fe-dd-search-wrap{border-bottom:1px solid var(--bd);padding:0 0 var(--sp-3);margin-bottom:var(--sp-2)}
 
 .fe-dd-items{max-height:288px;overflow-y:auto;padding:0}
@@ -21395,9 +21444,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 @keyframes fe-fade{from{opacity:0}to{opacity:1}}
 @keyframes fe-lens-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @keyframes fe-dock-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu{animation:fe-rise var(--t-fast) var(--ease);transform-origin:top left}
+#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu{animation:fe-drop var(--t-fast) var(--ease);transform-origin:top left}
 .fe-lens.entering{animation:fe-lens-in var(--t-base) var(--ease)}
-#fe-qlook.side{container:ql-docked / inline-size;position:relative;inset:auto;z-index:1;flex:none;width:420px;max-width:80vw;border-left:1px solid var(--bd);align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease)}
+#fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:420px;max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 .fe-sh-collapse svg{transition:transform var(--t-fast) var(--ease)}
 /* Settings and Help read as a page: the title across the top, the sections
    listed on the left the way the sidebar lists lenses, the pane on the right.
@@ -21506,12 +21555,79 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-tl-form{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-1) var(--sp-3) var(--sp-4)}
 .fe-tl-input{width:100%;resize:vertical}
 
-.fe-tl-opts{display:flex;gap:var(--sp-5);padding:0 var(--sp-2)}
-.fe-srch-hit{align-items:flex-start;padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
-.fe-srch-hit > svg{margin-top:var(--sp-1)}
-.fe-srch-tx{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1}
-.fe-srch-snip{font-size:var(--fs-md);color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fe-srch-snip mark{background:color-mix(in srgb,var(--ac) 28%,transparent);color:var(--tx);border-radius:3px;padding:0 var(--sp-1)}
+/* Search: the composer, then results grouped by file. The large window is the same panel beside a preview. */
+.fe-sq{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-1) var(--sp-3) var(--sp-3)}
+.fe-sq-in{position:relative}
+.fe-sq-in>input{padding-right:calc(var(--sp-9) * 3 - var(--sp-2))}
+.fe-sq-in>input::-webkit-search-cancel-button{display:none}
+.fe-sq-in>input[aria-invalid]{border-color:var(--tone-danger)}
+.fe-sq-modes b{font-weight:500}
+.fe-sq-modes{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;font-family:var(--mono)}
+.fe-sq-fault{margin:0 var(--sp-2);font-size:var(--fs-sm);color:var(--tone-danger);overflow-wrap:anywhere}
+.fe-sq-row{display:flex;align-items:center;gap:var(--sp-2)}
+.fe-sq-scope{min-width:0;flex:0 1 auto}
+.fe-sq :is(.fe-dd,.fe-dd-btn),.fe-sq-status :is(.fe-dd,.fe-dd-btn){width:auto;min-width:0;max-width:100%}
+.fe-sq-row>.fe-dd{flex:none}
+.fe-sq-status[hidden]{display:none}
+.fe-sq-status .fe-dd-btn{background:none;box-shadow:none;border-color:transparent;font-size:var(--fs-sm)}
+.fe-sq-row>[data-filter]{margin-left:auto}
+.fe-sq-size{display:none}
+.fe-srch-win .fe-sq-size{display:inline-flex}
+.fe-srch-win .fe-sq-large{display:none}
+.fe-sq-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.fe-sq-chips[hidden],.fe-sq-sort[hidden],.fe-sq-fault[hidden]{display:none}
+.fe-sq-status{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-sm);margin:0 var(--sp-3) var(--sp-2);padding-left:var(--row-px);font-size:var(--fs-sm);color:var(--dm)}
+.fe-sq-status>#fe-srch-status{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.fe-sq-busy .fe-sq-in::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:var(--sp-1);background:linear-gradient(90deg,transparent,var(--ac),transparent) 0 0/40% 100% no-repeat;animation:fe-sq-run calc(var(--t-slow) * 4) var(--ease) infinite}
+@keyframes fe-sq-run{from{background-position:-60% 0}to{background-position:160% 0}}
+.fe-sq-sheet{width:min(320px,calc(100vw - 24px));display:flex;flex-direction:column;gap:var(--sp-5);padding:var(--sp-6)}
+.fe-sq-f{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:var(--sp-4);font-size:var(--fs-md);color:var(--mt)}
+.fe-sq-opts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.fe-srch-sect{margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px)}
+.fe-srch-f+.fe-srch-f{margin-top:var(--sp-3)}
+#fe-srch-list .row{width:auto;height:auto;margin:0 var(--sp-3);padding:var(--sp-2) var(--row-px);gap:var(--row-gap);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;font-size:var(--row-fs);text-align:left;text-decoration:none;cursor:pointer}
+#fe-srch-list .row:hover{background:var(--hover)}
+#fe-srch-list .row.on{background:var(--soft)}
+#fe-srch-list .row:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.fe-srch-file{display:flex;align-items:flex-start;min-height:var(--ctl-md)}
+.fe-srch-file>svg{flex:none}
+.fe-srch-tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
+.fe-srch-file .fe-sl{white-space:normal;overflow-wrap:anywhere;font-weight:550}
+.fe-srch-dir{font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
+.fe-srch-pv-h>.fe-seg[hidden]{display:none}
+#fe-srch-list .fe-srch-line{display:grid;min-height:0;padding-block:var(--sp-1)}
+.fe-srch-line{grid-template-columns:34px minmax(0,1fr);align-items:baseline}
+.fe-srch-no{font:var(--fs-xs) var(--mono);color:var(--dm);text-align:right;font-variant-numeric:tabular-nums}
+.fe-srch-snip{font:var(--fs-sm)/1.45 var(--mono);color:var(--mt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#fe-srch mark,.fe-srch-ctx mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:var(--tx);border-radius:var(--r-xs)}
+.fe-srch-more{margin:var(--sp-1) var(--sp-3) var(--sp-2) calc(var(--sp-9) + var(--sp-7))}
+.fe-srch-none{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) var(--sp-5)}
+.fe-srch-past{display:flex;align-items:center;padding-right:var(--sp-3)}
+.fe-srch-past>.row{flex:1;min-width:0;display:flex;align-items:center}
+.fe-srch-past .fe-sl{white-space:normal;overflow-wrap:anywhere}
+.fe-srch-past:not(:hover,:focus-within)>.btn{opacity:0}
+.fe-srch-ex>.row{display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);align-items:baseline}
+.fe-srch-ex code{font:var(--fs-sm) var(--mono);color:var(--ac)}
+.fe-srch-ex span{font-size:var(--fs-sm);color:var(--mt)}
+.fe-srch-box{position:relative;z-index:1;width:min(1240px,calc(100vw - 48px));height:min(860px,calc(100vh - 48px));display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);overflow:hidden;padding:0}
+.fe-srch-box[data-size="lg"]{width:90vw;height:90vh}
+.fe-srch-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
+.fe-srch-left{min-height:0;min-width:0;border-right:1px solid var(--bd)}
+.fe-srch-left>#fe-srch{height:100%;display:flex;flex-direction:column;padding-top:var(--sp-5)}
+.fe-srch-left #fe-srch-list{flex:1;min-height:0;overflow:auto;padding-bottom:var(--sp-6)}
+.fe-srch-left .fe-sq{margin-inline:var(--sp-5)}
+.fe-srch-pv{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fe-srch-pv-h{flex:none;gap:var(--sp-4);padding:var(--sp-5) var(--sp-5) var(--sp-4) var(--sp-6)}
+.fe-srch-pv-h[hidden]{display:none}
+.fe-srch-pv-n{font-weight:600;overflow-wrap:anywhere}
+.fe-srch-pv-h>.fe-srch-dir{flex:1;min-width:0}
+.fe-srch-pv-b{flex:1;min-height:0;overflow:auto}
+.fe-srch-ctx{margin:0;padding:var(--sp-3) 0 var(--sp-8);background:none;border:0;font:var(--fs-md)/1.65 var(--mono);color:var(--mt)}
+.fe-srch-cl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--sp-5);padding-right:var(--sp-6);white-space:pre-wrap;overflow-wrap:anywhere}
+.fe-srch-cl>i{font-style:normal;text-align:right;color:var(--dm);opacity:.8;user-select:none}
+.fe-srch-cl.at{background:var(--soft);color:var(--tx)}
+@container dlg (max-width:720px){.fe-srch-box,.fe-srch-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}.fe-srch-left{border-right:0;border-bottom:1px solid var(--bd)}.fe-srch-win [data-sizes]{display:none}}
+@media (prefers-reduced-motion:reduce){.fe-sq-busy .fe-sq-in::after{animation:none;background-size:100% 100%}}
 /* Ask: a top row (model chip, new chat, history), the chat, and a composer
    pinned to the bottom of the lens. */
 #fe-lens-ask:not([hidden]){display:flex;flex-direction:column;min-height:100%}
@@ -21640,7 +21756,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 #fe-bar .fe-crumb-dd{background:none;border:none;cursor:pointer;font-size:var(--fs-xs);border-radius:3px;line-height:1;transition:opacity var(--t-fast),color var(--t-fast),background var(--t-fast);flex-shrink:0;min-width:0;opacity:1;color:var(--dm);padding:var(--sp-2) var(--sp-1)}
 #fe-bar .fe-crumb-dd:hover{background:var(--hover);opacity:1;border:none;color:var(--tx)}
-#fe-statusbar{min-width:0;overflow:hidden;white-space:nowrap}
+#fe-statusbar{min-width:0;overflow:hidden;white-space:nowrap;background:none;height:var(--foot-h);min-height:0;border:0;padding:0 var(--sp-4)}
 #fe[data-theme="light"] .fe-set-sw:nth-child(1) .fe-set-sw-chip{--b:#eaf0f2;--a:#0e8f8a}
 #fe[data-theme="light"] .fe-set-sw:nth-child(2) .fe-set-sw-chip{--b:#f0f0f5;--a:#6d4aff}
 #fe[data-theme="light"] .fe-set-sw:nth-child(3) .fe-set-sw-chip{--b:#f2ece4;--a:#c2406b}
@@ -21677,12 +21793,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw:has(.fe-set-thumb):hover .fe-set-thumb{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked):hover .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(input:focus-visible) .fe-set-thumb{outline:2px solid var(--ac);outline-offset:3px}
-.fe-set-thumb[data-p="slate"]{--a:#3cc6c0;--b:#1c2328}
+.fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
 .fe-set-thumb[data-p="ink"]{--a:#f2f2f3;--b:#1b1b1d}
 #fe[data-theme="light"] .fe-set-thumb[data-p]{--t:#000;--c:color-mix(in srgb,var(--b) 90%,rgb(var(--ink)))}
-#fe[data-theme="light"] .fe-set-thumb[data-p="slate"]{--a:#0e8f8a;--b:#eef3f5}
+#fe[data-theme="light"] .fe-set-thumb[data-p="slate"]{--a:oklch(.43 .135 262);--b:oklch(.95 .008 255)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="violet"]{--a:#6d4aff;--b:#f3f3f8}
 #fe[data-theme="light"] .fe-set-thumb[data-p="sand"]{--a:#c2406b;--b:#f5efe7}
 #fe[data-theme="light"] .fe-set-thumb[data-p="ink"]{--a:#141414;--b:#f4f4f4}
@@ -21711,7 +21827,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-st-ai-head.down .dot,.fe-st-ai-head.off .dot{background:var(--nc-red)}
 /* A decision page takes the listing's place; Files brings the listing back. While the
    config is read, the listing stays out of sight so it never flashes first. */
-#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9)}
+#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9);background:var(--fall)}
 #fe-dp[hidden]{display:none}
 /* One column of cards; from 720 wide a rail of every item sits beside it and stays in view, wider from 1100. */
 .fe-dp-layout{max-width:920px;margin:0 auto}
@@ -21779,7 +21895,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-dp-body .fe-dp-grp>summary{margin:0 0 var(--sp-3);color:var(--grp,var(--mt))}
 .fe-dp-grp>.fe-grp-body{display:flex;flex-direction:column;gap:var(--sp-4)}
 .fe-dp-grp-ctx{margin:0 0 var(--sp-4);padding:0 var(--row-px);color:var(--mt)}
-.fe-dp-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border-left:3px solid var(--bd);outline:none;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.fe-dp-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border-left:3px solid transparent;outline:none;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
 .fe-dp-card{scroll-margin-top:56px}
 .fe-dp-card[data-flag="changed"]{border-left-color:var(--gold)}
 .fe-dp-card[data-flag="noted"]{border-left-color:var(--ac)}
@@ -22069,6 +22185,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   // src/styles-ui.ts
   var UI_CSS = `
 /* Palettes beyond the first four: dark tokens, then light. */
+#fe[data-palette="pine"],html:has(#fe[data-palette="pine"]){
+  --bg:oklch(0.172 0.015 190);--s1:oklch(0.2 0.015 190);--s2:oklch(0.268 0.015 190);--s3:oklch(0.34 0.015 190);--bd:oklch(0.325 0.015 190);--bd2:oklch(0.42 0.015 190);--tx:oklch(0.945 0.007 190);--mt:oklch(0.785 0.013 190);--dm:oklch(0.69 0.013 190);--ac:oklch(.83 .095 170);--tx-on-ac:oklch(0.19 0.015 190);--dir:oklch(.80 .060 182)}
+#fe[data-palette="pine"][data-theme="light"],html:has(#fe[data-palette="pine"][data-theme="light"]){
+  --bg:oklch(0.905 0.012 190);--s1:oklch(0.99 0.003 190);--s2:oklch(0.955 0.007 190);--s3:oklch(0.91 0.012 190);--bd:oklch(0.89 0.011 190);--bd2:oklch(0.79 0.015 190);--tx:oklch(0.25 0.020 190);--mt:oklch(0.425 0.022 190);--dm:oklch(0.5 0.022 190);--ac:oklch(.43 .085 172);--tx-on-ac:#ffffff;--dir:oklch(.48 .065 186)}
+#fe[data-palette="rose"],html:has(#fe[data-palette="rose"]){
+  --bg:oklch(0.172 0.017 330);--s1:oklch(0.2 0.017 330);--s2:oklch(0.268 0.017 330);--s3:oklch(0.34 0.017 330);--bd:oklch(0.325 0.017 330);--bd2:oklch(0.42 0.017 330);--tx:oklch(0.945 0.009 330);--mt:oklch(0.785 0.015 330);--dm:oklch(0.69 0.015 330);--ac:oklch(.80 .100 350);--tx-on-ac:oklch(0.19 0.017 330);--dir:oklch(.79 .055 325)}
+#fe[data-palette="rose"][data-theme="light"],html:has(#fe[data-palette="rose"][data-theme="light"]){
+  --bg:oklch(0.905 0.011 330);--s1:oklch(0.99 0.002 330);--s2:oklch(0.955 0.006 330);--s3:oklch(0.91 0.011 330);--bd:oklch(0.89 0.010 330);--bd2:oklch(0.79 0.013 330);--tx:oklch(0.25 0.018 330);--mt:oklch(0.425 0.020 330);--dm:oklch(0.5 0.020 330);--ac:oklch(.46 .145 354);--tx-on-ac:#ffffff;--dir:oklch(.50 .070 328)}
+#fe[data-palette="copper"],html:has(#fe[data-palette="copper"]){
+  --bg:oklch(0.172 0.005 265);--s1:oklch(0.2 0.005 265);--s2:oklch(0.268 0.005 265);--s3:oklch(0.34 0.005 265);--bd:oklch(0.325 0.005 265);--bd2:oklch(0.42 0.005 265);--tx:oklch(0.945 0.003 265);--mt:oklch(0.785 0.005 265);--dm:oklch(0.69 0.005 265);--ac:oklch(.79 .110 48);--tx-on-ac:oklch(0.19 0.005 265);--dir:oklch(.77 .030 255)}
+#fe[data-palette="copper"][data-theme="light"],html:has(#fe[data-palette="copper"][data-theme="light"]){
+  --bg:oklch(0.905 0.004 265);--s1:oklch(0.99 0.001 265);--s2:oklch(0.955 0.002 265);--s3:oklch(0.91 0.004 265);--bd:oklch(0.89 0.003 265);--bd2:oklch(0.79 0.005 265);--tx:oklch(0.25 0.006 265);--mt:oklch(0.425 0.007 265);--dm:oklch(0.5 0.007 265);--ac:oklch(.54 .140 42);--tx-on-ac:#ffffff;--dir:oklch(.50 .030 255)}
+#fe[data-palette="teal"],html:has(#fe[data-palette="teal"]){
+  --bg:#0f1316;--s1:#151b1f;--s2:#1c2328;--s3:#253039;--bd:#243038;--bd2:#34434d;--tx:#e7eef1;--mt:#a3b2ba;--dm:#7f9099;--ac:#3cc6c0;--tx-on-ac:#0f1316;--dir:#a3b2ba}
+#fe[data-palette="teal"][data-theme="light"],html:has(#fe[data-palette="teal"][data-theme="light"]){
+  --bg:#eef3f5;--s1:#ffffff;--s2:#eaf0f2;--s3:#dde6ea;--bd:#dbe4e8;--bd2:#c5d2d8;--tx:#17232a;--mt:#4f6370;--dm:#6b7f8a;--ac:#0b7a76;--tx-on-ac:#ffffff;--dir:#5d717c}
 #fe[data-palette="ocean"],html:has(#fe[data-palette="ocean"]){
   --bg:#0d1219;--s1:#131a24;--s2:#19222f;--s3:#222d3d;--bd:#222c3a;--bd2:#313e50;--tx:#e6edf5;--mt:#a1b0c2;--dm:#7d8ca0;--ac:#4da3ff;--tx-on-ac:#0d1219;--dir:#a1b0c2}
 #fe[data-palette="ocean"][data-theme="light"],html:has(#fe[data-palette="ocean"][data-theme="light"]){
@@ -22117,6 +22249,14 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   --bg:#18121a;--s1:#1f1722;--s2:#281d2c;--s3:#332538;--bd:#322537;--bd2:#47354e;--tx:#f1e9f3;--mt:#bba7c1;--dm:#98859e;--ac:#f2c14e;--tx-on-ac:#18121a;--dir:#bba7c1}
 #fe[data-palette="plum"][data-theme="light"],html:has(#fe[data-palette="plum"][data-theme="light"]){
   --bg:#f8f2f9;--s1:#ffffff;--s2:#f1e7f3;--s3:#e6d7e9;--bd:#e5d6e8;--bd2:#d2bdd6;--tx:#2a1a2e;--mt:#634f68;--dm:#7a657f;--ac:#865700;--tx-on-ac:#ffffff;--dir:#705a75}
+.fe-set-thumb[data-p="pine"]{--a:oklch(.83 .095 170);--b:oklch(.242 0.015 190)}
+#fe[data-theme="light"] .fe-set-thumb[data-p="pine"]{--a:oklch(.43 .085 172);--b:oklch(.95 0.01 190)}
+.fe-set-thumb[data-p="rose"]{--a:oklch(.80 .100 350);--b:oklch(.242 0.017 330)}
+#fe[data-theme="light"] .fe-set-thumb[data-p="rose"]{--a:oklch(.46 .145 354);--b:oklch(.95 0.009 330)}
+.fe-set-thumb[data-p="copper"]{--a:oklch(.79 .110 48);--b:oklch(.242 0.005 265)}
+#fe[data-theme="light"] .fe-set-thumb[data-p="copper"]{--a:oklch(.54 .140 42);--b:oklch(.95 0.003 265)}
+.fe-set-thumb[data-p="teal"]{--a:#3cc6c0;--b:#1c2328}
+#fe[data-theme="light"] .fe-set-thumb[data-p="teal"]{--a:#0e8f8a;--b:#eef3f5}
 .fe-set-thumb[data-p="ocean"]{--a:#4da3ff;--b:#19222f}
 .fe-set-thumb[data-p="forest"]{--a:#5fc77a;--b:#1a231d}
 .fe-set-thumb[data-p="ember"]{--a:#ff8a3d;--b:#251d17}
@@ -22204,12 +22344,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    group is one control high, md 28 (the default) or lg 32 with data-size;
    its items are 4px shorter, rounded squares inside it. An item with only
    an icon is square. */
-.fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--row-r);
-  background:color-mix(in srgb,var(--tx) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bd2) 60%,transparent)}
+.fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well);box-shadow:var(--well-sh)}
 .fe-seg[data-size="lg"]{--seg-h:var(--ctl-lg)}
-.fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;border-radius:var(--r-sm);
-  background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;
-  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
+  background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-seg-b.ico{width:calc(var(--seg-h) - 4px);padding:0}
 .fe-seg-b svg{flex:none;width:14px;height:14px}
 .fe-seg-b:hover{color:var(--tx);background:var(--hover)}
@@ -22219,10 +22357,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 /* A slider that steps through set values, with the value beside it. */
 .fe-sld{display:inline-flex;align-items:center;gap:var(--sp-5);width:240px;--pct:50%}
 .fe-sld input{flex:1;min-width:0;height:20px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
-.fe-sld input::-webkit-slider-runnable-track{height:4px;border-radius:2px;
-  background:linear-gradient(90deg,var(--ac) var(--pct),color-mix(in srgb,var(--tx) 14%,transparent) var(--pct))}
-.fe-sld input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:rgb(var(--paper));
-  box-shadow:0 0 0 1px rgb(var(--ink) / .14),0 1px 3px rgb(var(--ink) / .3);transition:transform var(--t-fast) var(--ease)}
+.fe-sld input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--mt) var(--pct),var(--well) var(--pct))}
+.fe-sld input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:rgb(var(--paper));transition:transform var(--t-fast) var(--ease);box-shadow:var(--lift)}
 .fe-sld input:hover::-webkit-slider-thumb{transform:scale(1.12)}
 .fe-sld input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 40%,transparent),0 1px 3px rgb(var(--ink) / .3)}
 .fe-sld output{min-width:48px;padding:var(--sp-2) var(--sp-4);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 6%,transparent);font:500 var(--fs-md) var(--mono);color:var(--tx);text-align:center}
@@ -22231,10 +22367,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd{--dd-h:var(--ctl-md);display:inline-flex}
 .fe-dd[data-size="lg"]{--dd-h:var(--ctl-lg)}
 .fe-dd-btn{display:inline-flex;align-items:center;gap:var(--sp-4);min-width:160px;height:var(--dd-h);padding:0 var(--sp-4);border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);
-  color:var(--tx);font:inherit;font-size:var(--type-ui);cursor:pointer;transition:border-color var(--t-fast) var(--ease)}
+  color:var(--tx);font:inherit;font-size:var(--type-ui);cursor:pointer;border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 /* The same surface and hairline as a TextBox: fields and dropdowns read as one family. */
-.fe-dd-btn:hover{border-color:color-mix(in srgb,var(--mt) 60%,var(--bd2))}
-.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac)}
+.fe-dd-btn:hover{border-color:transparent}
+.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 .fe-dd-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-dd-cur{flex:1;display:flex;align-items:center;gap:var(--sp-4);min-width:0;text-align:left}
 .fe-dd-cur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -22242,8 +22378,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd-btn > svg{flex:none;color:var(--dm)}
 .fe-dd-none{color:var(--dm)}
 .fe-dd-list{position:fixed;z-index:var(--z-toast);max-height:min(360px,60vh);overflow-y:auto;padding:var(--sp-2);border-radius:var(--pop-r);
-  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);animation:fe-rise var(--t-fast) var(--ease)}
-.fe-dd-opt{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--ctl-lg);padding:0 var(--sp-4);border-radius:7px;color:var(--tx);font-size:var(--row-fs);cursor:pointer;white-space:nowrap}
+  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);animation:fe-drop var(--t-fast) var(--ease)}
+.fe-dd-opt{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--ctl-lg);padding:0 var(--sp-4);color:var(--tx);font-size:var(--row-fs);cursor:pointer;white-space:nowrap;border-radius:var(--r-sm)}
 .fe-dd-opt svg{flex:none;width:14px;height:14px;color:var(--mt)}
 .fe-dd-l{flex:1}
 .fe-dd-h{color:var(--dm);font-size:var(--fs-sm);padding-left:var(--sp-5)}
@@ -22257,7 +22393,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    ends in an xs Button. */
 .chip{--chip-h:var(--ctl-sm);display:inline-flex;align-items:center;gap:var(--sp-2);max-width:100%;height:var(--chip-h);padding:0 var(--sp-4);box-sizing:border-box;
   border:1px solid color-mix(in srgb,var(--chip,var(--bd2)) 55%,transparent);border-radius:var(--r-full);background:none;color:var(--mt);
-  font:inherit;font-size:var(--type-small);line-height:1;white-space:nowrap;vertical-align:middle}
+  font:inherit;font-size:var(--type-small);line-height:1;white-space:nowrap;vertical-align:middle;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .chip[data-size="sm"]{--chip-h:var(--ctl-xs);padding:0 var(--sp-3);font-size:var(--fs-sm)}
 .chip > svg{flex:none;width:12px;height:12px}
 .chip > i{flex:none;width:6px;height:6px;border-radius:var(--r-full);background:var(--dot)}
@@ -22269,10 +22405,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .chip[data-tone="quiet"]{background:var(--s2);color:var(--mt)}
 .chip[data-mono]{font-family:var(--mono)}
 .chip[data-add]{border-style:dashed}
+.chip:not([data-add]){border-color:transparent;background:color-mix(in srgb,var(--chip,var(--mt)) 15%,transparent);color:var(--tx)}
 button.chip{cursor:pointer;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
-button.chip:not(:disabled):hover{color:var(--tx);background:var(--hover)}
+button.chip:not(:disabled):hover{color:var(--tx);background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
 button.chip[data-add]:not(:disabled):hover{border-style:solid;border-color:var(--ac)}
-.chip.on,.chip[aria-pressed="true"],button.chip.on:hover{color:var(--tx);background:color-mix(in srgb,var(--chip,var(--ac)) 22%,transparent)}
+.chip.on,.chip[aria-pressed="true"],button.chip.on:hover{color:var(--tx);background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent)}
 button.chip:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 button.chip:disabled{opacity:.45;cursor:default}
 /* Badge: a count in a small pill (docs/system/badge.md). Class badge.
@@ -22280,7 +22417,7 @@ button.chip:disabled{opacity:.45;cursor:default}
    soft (the default), solid, quiet. Empty, it hides. */
 .badge{--badge-h:18px;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);min-width:var(--badge-h);height:var(--badge-h);padding:0 var(--sp-2);
   box-sizing:border-box;border-radius:var(--r-full);background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--tx);
-  font-size:var(--fs-xs);font-weight:500;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+  font-size:var(--fs-xs);font-weight:500;line-height:1;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
 .badge[data-size="sm"]{--badge-h:14px;padding:0 var(--sp-2)}
 .badge svg{flex:none;width:10px;height:10px}
 .badge[data-tone="solid"]{background:var(--ac);color:var(--tx-on-ac)}
@@ -22299,9 +22436,9 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-check input:disabled{opacity:.45;cursor:default}
 
 /* A list edited as chips. */
-.fe-chipin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:300px;max-width:100%;min-height:var(--ctl-lg);padding:var(--sp-1) var(--sp-3);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);cursor:text}
+.fe-chipin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:300px;max-width:100%;min-height:var(--ctl-lg);padding:var(--sp-1) var(--sp-3);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);cursor:text;border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
 .fe-set.wide .fe-chipin{width:100%}
-.fe-chipin:focus-within{border-color:var(--ac)}
+.fe-chipin:focus-within{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 .fe-chipin-in{flex:1;min-width:70px;height:24px;border:0;outline:0;background:none;color:var(--tx);font:var(--fs-md) var(--mono)}
 
 /* App icons: a grid of 16 tiles. */
@@ -22370,7 +22507,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rule-pop{position:fixed;width:330px;padding:var(--sp-5);border-radius:var(--pop-r);display:flex;flex-direction:column;gap:var(--sp-5);
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);animation:fe-rise var(--t-fast) var(--ease)}
 .fe-rp-sec{display:flex;flex-direction:column;gap:var(--sp-3)}
-.fe-rp-l{font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm)}
+.fe-rp-l{font-size:var(--fs-xs);font-weight:600;color:var(--dm);text-transform:none;letter-spacing:0}
 .fe-rp-glyphs{display:grid;grid-template-columns:repeat(9,1fr);gap:var(--sp-2)}
 .fe-rp-g{display:grid;place-items:center;height:34px;padding:0;border:0;border-radius:7px;background:none;cursor:pointer}
 .fe-rp-g svg{width:20px;height:var(--ctl-sm)}
@@ -22478,21 +22615,20 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-ai-def{padding:var(--sp-1) var(--sp-4);border-radius:10px;font-size:var(--fs-sm);background:var(--on);color:var(--ac)}
 
 /* The command palette. */
-.fe-pal-wrap{position:fixed;inset:0;z-index:var(--z-tip);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgb(var(--ink) / .32);animation:fe-fade var(--t-fast) var(--ease)}
-.fe-pal{width:min(640px,calc(100vw - 32px));max-height:min(560px,72vh);display:flex;flex-direction:column;border-radius:16px;overflow:hidden;
-  background:var(--card);border:1px solid var(--pop-bd);box-shadow:0 24px 64px rgb(var(--ink) / .45),0 2px 8px rgb(var(--ink) / .25);animation:fe-rise var(--t-base) var(--ease)}
-.fe-pal-q{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border-bottom:1px solid var(--bd);color:var(--dm)}
-.fe-pal-q input{flex:1;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-xl)}
+.fe-pal-wrap{position:fixed;inset:0;z-index:var(--z-tip);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;animation:fe-fade var(--t-fast) var(--ease);background:var(--veil)}
+.fe-pal{max-height:min(560px,72vh);display:flex;flex-direction:column;overflow:hidden;background:var(--lit);border:0;border-radius:var(--r-sheet);box-shadow:var(--pop-sh);width:min(760px,calc(100vw - 32px));animation:fe-up var(--t-base) var(--ease)}
+.fe-pal-q{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);color:var(--dm);border:0}
+.fe-pal-q input{flex:1;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.25);font-weight:550}
 .fe-pal-list{flex:1;overflow-y:auto;padding:var(--sp-3)}
 /* Palette tabs: one per kind of entry, each with its own colour, which the
    entries of that kind share. */
-.fe-pal-tabs{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--bd)}
+.fe-pal-tabs{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-2) var(--sp-3);border:0}
 .fe-pal-tab{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none;height:var(--ctl-md);padding:0 var(--sp-3);border:0;border-radius:var(--r-full);background:none;color:var(--mt);font:inherit;font-size:var(--fs-sm);cursor:pointer;transition:background var(--t-fast),color var(--t-fast)}
 .fe-pal-tab svg{width:1.1em;height:1.1em;color:var(--tab-c,var(--mt))}
 .fe-pal-tab i{font-style:normal;color:var(--dm);font-size:var(--fs-xs)}
 .fe-pal-tab:hover{background:var(--hover);color:var(--tx)}
 .fe-pal-tab.on{background:color-mix(in srgb,var(--tab-c,var(--ac)) 16%,transparent);color:var(--tx)}
-.fe-pal-tab.is-empty{opacity:.45}
+.fe-pal-tab.is-empty{opacity:.65}
 .fe-pal-tab[data-tab="actions"],.fe-pal-i[data-tab="actions"]{--tab-c:var(--ac)}
 .fe-pal-tab[data-tab="tabs"],.fe-pal-i[data-tab="tabs"]{--tab-c:var(--nc-blue)}
 .fe-pal-tab[data-tab="saved"],.fe-pal-i[data-tab="saved"]{--tab-c:var(--nc-yellow)}
@@ -22502,14 +22638,14 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-pal-tab[data-tab="comments"],.fe-pal-i[data-tab="comments"]{--tab-c:var(--nc-orange)}
 .fe-pal-tab[data-tab="chats"],.fe-pal-i[data-tab="chats"]{--tab-c:var(--nc-pink)}
 .fe-pal-g{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
-.fe-pal-i{display:flex;align-items:center;gap:var(--sp-4);min-height:36px;padding:0 var(--sp-4);border-radius:9px;color:var(--tx);font-size:var(--row-fs);cursor:pointer}
+.fe-pal-i{display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-4);color:var(--tx);font-size:var(--row-fs);cursor:pointer;border-radius:var(--r-md);min-height:34px}
 .fe-pal-i svg{flex:none;width:16px;height:16px;color:var(--tab-c,var(--mt))}
-.fe-pal-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fe-pal-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:450}
 .fe-pal-s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dm);font-size:var(--fs-sm)}
 .fe-pal-i kbd,.fe-pal kbd,.fe-chord kbd,.fe-hints kbd,#fe-hint kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 var(--sp-3);border-radius:5px;
   background:color-mix(in srgb,var(--tx) 8%,transparent);box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--tx) 14%,transparent);color:var(--mt);font:600 var(--fs-xs) var(--mono);white-space:nowrap}
 .fe-pal-i kbd{margin-left:auto}
-.fe-pal-foot{display:flex;gap:var(--sp-6);padding:var(--sp-4) var(--sp-5);border-top:1px solid var(--bd);font-size:var(--fs-sm);color:var(--dm)}
+.fe-pal-foot{display:flex;gap:var(--sp-6);padding:var(--sp-4) var(--sp-5);font-size:var(--fs-sm);color:var(--dm);border:0;border-top:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}
 .fe-pal-foot span{display:inline-flex;align-items:center;gap:var(--sp-2)}
 
 /* A key sequence waiting for its second key. */
@@ -22670,1311 +22806,100 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe-ql-body .fe-df{padding:0 var(--sp-4) var(--sp-5)}
 `;
 
-  // src/looks/cockpit/colour.css
-  var colour_default = '/* Cockpit, colour. One meaning each, taken from a real flight display: magenta is where you are, pale cyan is\n   somewhere you can go, and red, amber and green are left alone for trouble. Everything else is grey. The\n   content is the dark glass and the bars around it are the bezel, one step lighter. */\n#fe[data-theme="dark"][data-palette="slate"],html:has(#fe[data-theme="dark"][data-palette="slate"]){\n  --bg:oklch(.148 .006 230);--card:oklch(.168 .006 230);--s1:oklch(.205 .008 230);--side:oklch(.215 .008 230);--s2:oklch(.245 .009 230);--s3:oklch(.315 .011 230);\n  --bd:oklch(.315 .011 230);--bd2:oklch(.43 .013 230);\n  --tx:oklch(.94 .005 230);--mt:oklch(.79 .011 230);--dm:oklch(.67 .013 230);\n  --ac:oklch(.74 .205 336);--tx-on-ac:oklch(.16 .02 336);--dir:oklch(.84 .075 212);\n  --hover:color-mix(in srgb,var(--tx) 7%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);\n  --gold:oklch(.82 .15 80);--green:oklch(.78 .15 152);--danger:oklch(.7 .19 25);\n  --tone-ok:oklch(.78 .15 152);--tone-warn:oklch(.82 .15 80);--tone-danger:oklch(.7 .19 25);\n  --nc-red:oklch(.72 .15 25);--nc-orange:oklch(.77 .12 58);--nc-yellow:oklch(.84 .11 95);--nc-green:oklch(.77 .11 150);\n  --nc-teal:oklch(.78 .09 185);--nc-blue:oklch(.74 .1 248);--nc-purple:oklch(.74 .1 292);--nc-pink:oklch(.82 .075 8);\n  --syn-kw:oklch(.8 .085 235);--syn-str:oklch(.82 .09 150);--syn-type:oklch(.84 .075 195);--syn-builtin:oklch(.82 .08 60);--syn-lit:oklch(.84 .09 88);--syn-num:oklch(.84 .09 88);\n  --syn-var:oklch(.88 .03 230);--syn-fn:oklch(.87 .06 275);--syn-deco:oklch(.82 .08 60);--syn-regex:oklch(.82 .09 150);--syn-key:oklch(.84 .075 212);--syn-section:oklch(.87 .06 275);\n}\n/* Light is a printed chart, not dark turned over: white paper, lines drawn in real ink, and the rail and the\n   status line kept as the dark bezel that holds it. */\n#fe[data-theme="light"][data-palette="slate"],html:has(#fe[data-theme="light"][data-palette="slate"]){\n  --bg:oklch(.925 .006 225);--card:oklch(.995 .001 225);--s1:oklch(.975 .003 225);--side:oklch(.955 .005 225);--s2:oklch(.935 .006 225);--s3:oklch(.875 .009 225);\n  --bd:oklch(.83 .011 225);--bd2:oklch(.7 .016 225);\n  --tx:oklch(.21 .02 235);--mt:oklch(.4 .02 235);--dm:oklch(.49 .02 235);\n  --ac:oklch(.54 .235 342);--tx-on-ac:oklch(.99 0 0);--dir:oklch(.43 .085 235);\n  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 11%,transparent);\n  --gold:oklch(.56 .12 72);--green:oklch(.5 .13 150);--danger:oklch(.52 .2 27);\n  --tone-ok:oklch(.5 .13 150);--tone-warn:oklch(.56 .12 72);--tone-danger:oklch(.52 .2 27);\n  --nc-red:oklch(.55 .18 27);--nc-orange:oklch(.6 .14 52);--nc-yellow:oklch(.62 .12 90);--nc-green:oklch(.53 .12 150);\n  --nc-teal:oklch(.54 .09 188);--nc-blue:oklch(.5 .12 250);--nc-purple:oklch(.5 .14 292);--nc-pink:oklch(.62 .12 10);\n  --syn-kw:oklch(.43 .12 250);--syn-str:oklch(.44 .1 150);--syn-type:oklch(.45 .08 200);--syn-builtin:oklch(.48 .11 50);--syn-lit:oklch(.47 .1 75);--syn-num:oklch(.47 .1 75);\n  --syn-var:oklch(.3 .03 235);--syn-fn:oklch(.42 .13 285);--syn-deco:oklch(.48 .11 50);--syn-regex:oklch(.44 .1 150);--syn-key:oklch(.43 .085 235);--syn-section:oklch(.42 .13 285);\n}\n#fe[data-theme="light"][data-palette="slate"] :is(#ck-rail,#fe-rail,#fe-statusbar){\n  --side:oklch(.27 .02 235);--card:oklch(.27 .02 235);--bd:oklch(.27 .02 235);--tx:oklch(.98 .003 225);--mt:oklch(.85 .01 225);--dm:oklch(.74 .014 225);\n  --ac:oklch(.76 .19 338);--hover:color-mix(in srgb,var(--tx) 10%,transparent);--s3:oklch(.4 .02 235);background:var(--side);color:var(--mt);border-color:var(--bd)}\n\n/* The bezel: every bar, against the glass of the content. */\n#fe-bar,#fe-toolbar,#fe-fp-bar,thead,#fe-ql-hdr,#fe-ql-files{background:var(--side)}\n#fe-statusbar{background:var(--side)}\n\n/* A switch that is on is lit, not signalled: it is a setting, not a place. */\n.btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]),.btn:has(> input:checked),.btn[data-tone="accent"]{color:var(--tx)}\n.btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]),.btn:has(> input:checked),.fe-seg-b.on,.fe-seg-b.on:hover{background:var(--s3);color:var(--tx)}\n#fe-bm-btn.on,#fe-bm-btn.on:hover{color:var(--tx)}\n.btn[data-variant="solid"]:not([data-tone="danger"]),.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:not([data-tone="danger"]):hover{background:var(--tx);color:var(--card)}\n.fe-sld input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--mt) var(--pct),var(--bd2) var(--pct))}\n.badge,.badge[data-tone="solid"],#fe-fp-cm-n{background:var(--s3);color:var(--tx)}\n.fe-nt-item .fe-nt-pin,.fe-nt-grp-pin{color:var(--dm)}\n\n.fe-pal{background:var(--s1)}\n.fe-pal-tab.on{background:var(--s3)}\n.fe-pal-tab[data-tab="actions"]{--tab-c:var(--mt)}\n/* The open tab is the same sheet as the bar under it; the strip behind it is darker. */\n#fe-tabbar,#fe-tabs{background:var(--bg)}\n.fe-tab.on,.fe-tab.temp.on{background:var(--side);color:var(--tx)}\n#fe[data-theme="light"] :is(.tb,.fe-dd-btn,.fe-hp-go,#fe-ff){background-color:var(--card)}\n\n/* Somewhere you can go: links, and a folder in its name and its mark alike. */\nsvg path[fill="#4a9eff"]{fill:var(--dir)}\nsvg path[stroke="#2980d9"]{stroke:none}\n.fe-md a,a.fe-fm-path,.fe-dv-more{color:var(--dir)}\n.fe-md-alert,#fe[data-theme="light"] .fe-md-alert:not(.fe-md-alert-tip,.fe-md-alert-important,.fe-md-alert-warning,.fe-md-alert-caution){--al:var(--dir)}\n.fe-md li.fe-task input{accent-color:var(--mt)}\n.fe-fm-ico{color:var(--dm)}\n.fe-lnk:hover .fe-nm,.fe-tree-link:hover .fe-nm,#fe-status-path:hover{color:var(--tx)}\n/* Commented words are a mark on the page; only the thread you have open is where you are. */\n::highlight(bfb-cm){background-color:color-mix(in srgb,var(--dir) 20%,transparent)}\n::highlight(bfb-cm-hover){background-color:color-mix(in srgb,var(--dir) calc(var(--cm-hov) * .3),transparent);text-decoration-color:var(--dir)}\n.fe-cm-q,.fe-md li.fe-fb-reply{border-left-color:color-mix(in srgb,var(--dir) 60%,transparent)}\n.fe-fe-row.cm .fe-fe-ln::before{background:var(--dir)}\n.fe-md [data-cm]::after{background:color-mix(in srgb,var(--dir) 22%,var(--card))}\n\n/* Home: numbers in grey, the one that waits on you in full light; icon tiles give up their five colours. */\n.fe-hp-head{background:var(--s1)}\n.fe-hp-stat b{color:var(--dm)}\n.fe-hp-stat.hot b{color:var(--tx)}\n.fe-hp-bars i{background:var(--dir)}\n#fe .fe-dlg-tile,.fe-dlg-mark{background:var(--s3);color:var(--tx);box-shadow:none}\n#fe #fe-home-page .fe-dlg-tile{background:none;color:var(--mt)}\n';
-
-  // src/looks/cockpit/type.css
-  var type_default = `/* Cockpit, type. Two voices: the system face drawn narrow for every label, and monospace for anything you could
-   paste in a terminal (names, paths, sizes, dates). Reading text goes back to full width. */
-:root,#fe{--mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--font-text:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
-  --fs-lg:calc(12.5px * var(--ui-text-scale,1))}
-html{font-stretch:88%}
-.fe-md,.fe-ask-a{font-stretch:100%}
-
-/* What a terminal would print. */
-.fe-crumb,.fe-tab-lbl,#fe-status-path,#fe-ql-name,#fe-ql-files .row,.fe-row .fe-nm,.fe-tree-row .fe-nm,td.c-sz,td.c-dt{font-family:var(--mono);font-stretch:100%;letter-spacing:-.02em}
-.fe-crumb,.fe-tab-lbl,#fe-ql-files .row{font-size:calc(11.5px * var(--ui-text-scale,1))}
-#fe:not([data-density="1"]) .fe-row .fe-nm{font-size:calc(12px * var(--ui-text-scale,1))}
-td.c-sz,td.c-dt,#fe-status-path{font-size:calc(11px * var(--ui-text-scale,1))}
-.fe-tab-lbl{padding-top:1px}
-.fe-crumb.cur{font-weight:700}
-#fe-statusbar{font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
-
-/* Column heads and section names: narrow capitals, one size for all of them. */
-thead th,.sect[data-level="group"],.fe-group-hdr td,.fe-group-hdr-tile,.fe-grp > summary{font-size:var(--fs-xs);font-stretch:80%;font-weight:600;letter-spacing:.08em}
-
-/* Read-outs on Home. */
-.fe-hp-stat b{font-size:calc(28px * var(--ui-text-scale,1));font-stretch:75%;font-weight:500;letter-spacing:0;line-height:1}
-.fe-hp-hello h1{font-size:var(--fs-xl);letter-spacing:0}
-
-/* A page: the title carries the weight, and each section starts under a rule. */
-.fe-md{text-wrap:pretty}
-.fe-md h1,.fe-md h2,.fe-md h3{font-stretch:88%;letter-spacing:-.005em}
-.fe-md h1{font-size:2em;font-weight:700;line-height:1.1;padding-bottom:0;border-bottom:0;margin-bottom:.55em}
-.fe-md h2{font-size:1.28em;font-weight:650;padding:.7em 0 0;border-bottom:0;border-top:1px solid var(--bd)}
-.fe-md h3{font-size:1.06em;font-weight:650}
-.fe-md-fm{font-family:var(--mono);font-size:var(--fs-sm)}
-.fe-md-fm dt{font-weight:400}
-.fe-md-table th{font-stretch:88%}
-.fe-md-table td{font-variant-numeric:tabular-nums}
-`;
-
-  // src/looks/cockpit/shape.css
-  var shape_default = '/* Cockpit, shape. Panes touch. Two neighbours share one hairline, nothing floats in the page, nothing has a\n   rounded end. Only what truly opens over the page (menus, the palette, a dialog) keeps a shadow. */\n:root,#fe{--r-xs:1px;--r-sm:2px;--r-full:2px;--row-r:2px;--pop-r:3px;--pop-pad:4px;--pop-blur:none;--pop-bg:var(--card);--pop-bd:var(--bd2);\n  --pop-sh:0 8px 24px rgb(var(--ink) / .28)}\n\n#fe-body{padding:0}\n#fe-side,#fe-main,#fe-qlook.side{border:0;border-radius:0}\n#fe-side{border-right:1px solid var(--bd)}\n#fe-qlook.side{margin-left:0;border-left:1px solid var(--bd)}\n#fe-side.peek{border-radius:0}\n/* The gutter is gone; the handle lies over the shared line and still shows on hover. */\n#fe-side-rz{width:9px;margin:0 -5px 0 -4px;z-index:var(--z-sticky)}\n\n/* Tabs stand square on the line. */\n.fe-tab{border-radius:0}\n/* A spinner, a radio dot and the model light stay round; everything else is a small square. */\n.btn[aria-busy="true"]::after{border-radius:50%}\n.fe-sld input::-webkit-slider-runnable-track{height:2px;border-radius:0}\n.fe-sld input::-webkit-slider-thumb{width:6px;height:14px;margin-top:-6px;border-radius:1px;box-shadow:none;background:var(--tx)}\n.fe-nt-item.coloured::before{border-radius:0}\n\n/* The view buttons share their dividers. */\n.fe-seg{gap:0;padding:0;background:none;box-shadow:inset 0 0 0 1px var(--bd)}\n.fe-seg-b{border-radius:0}\n.fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}\n.fe-seg-b.ico{width:var(--seg-h)}\n\n.fe-pal{border-radius:3px;box-shadow:var(--pop-sh)}\n.fe-pal-i,.fe-dd-opt,.fe-set-sw,.fe-km-cap,.fe-hc-ico,.fe-ai-where,.fe-ai-def,.fe-hc-tag{border-radius:var(--row-r)}\n.fe-km-board,.fe-cm-filters,.fe-cm-ac,#fe-sv-card{border-radius:var(--pop-r)}\n.fe-ask-large-box .fe-ask-box,.fe-ask-large-box .fe-ask-q{border-radius:var(--pop-r)}\n#fe-toast{border-radius:var(--pop-r)}\n#fe-toc-rail{box-shadow:none;border-radius:0}\n.fe-dlg-tile,.fe-dlg-tile.lg{border-radius:2px;box-shadow:none}\n.fe-md [data-cm]::after{border-radius:2px}\n.fe-md-alert{border-radius:0;border-left-width:2px}\n.fe-md-l{border-radius:0}\n.fe-md-table{border-radius:0;border-width:1px 0}\n.fe-md-table th + th,.fe-md-table td + td{border-left:1px solid var(--bd)}\n.fe-md-fm{border-radius:0;border-width:1px 0;padding-inline:0;background:none}\n\n/* Home: one panel ruled into cells, edge to edge. */\n#fe-home-page{padding:0}\n.fe-hp{gap:0;max-width:none;min-height:100%}\n.fe-hp-head,.fe-hp-stats,.fe-hp-card{border:0;border-radius:0;border-bottom:1px solid var(--bd)}\n.fe-hp-head{background:var(--s1)}\n.fe-hp-go{border-radius:2px}\n.fe-hp-go:focus-within{box-shadow:none}\n.fe-hp-body{flex:1;gap:0;align-items:stretch}\n.fe-hp-main,.fe-hp-rail{gap:0}\n.fe-hp-rail{border-left:1px solid var(--bd)}\n.fe-hp-pair{gap:0;align-items:stretch}\n.fe-hp-pair > * + *{border-left:1px solid var(--bd)}\n.fe-hp-bars i{border-radius:0}\n@container fe-main (max-width:720px){.fe-hp-rail,.fe-hp-pair > * + *{border-left:0}}\n';
-
-  // src/looks/cockpit/rows.css
-  var rows_default = `/* Cockpit, rows. One 26px line per thing, columns that line up, and one mark for "you are here": a 2px bar on
-   the row's leading edge with a wash behind it. The same bar marks the open tab, the open lens and the cursor. */
-:root,#fe{--row-h:26px;--row-px:8px;--row-gap:6px;--row-ic:14px}
-
-/* Files. The five Detail steps keep their order, each a notch tighter. */
-#fe-scroll{padding:0}
-#fe-table tbody td{height:26px;padding-block:0;border-bottom:1px solid color-mix(in srgb,var(--bd) 45%,transparent)}
-#fe[data-density] #fe-table tbody td{border-radius:0}
-#fe[data-density="1"] #fe-table tbody td{height:46px}
-#fe[data-density="2"] #fe-table tbody td{height:34px}
-#fe[data-density="4"] #fe-table tbody td{height:23px;padding-block:0}
-#fe[data-density="5"] #fe-table tbody td{height:20px;padding-block:0}
-#fe[data-density="1"][data-view="details"] .fe-lnk svg{transform:scale(1.4)}
-#fe:not([data-density="1"],[data-density="2"]) .fe-row .fe-lnk > svg{width:13px;height:15px}
-#fe-table tbody tr.fe-spacer td{border:0}
-thead th{height:24px;padding-block:0;background:var(--side)}
-thead th + th{box-shadow:inset 1px 0 0 var(--bd)}
-.c-nm{width:44%}.c-tp{width:13%}.c-tg{width:15%}.c-sz{width:10%}.c-dt{width:18%}
-
-/* You are here. */
-#fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
-#fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 2px 0 0 var(--ac)}
-#fe-table tbody tr:is(.selected,.kb) .fe-nm{color:var(--tx)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active),.fe-pal-i:is(.on,.kb,[aria-selected="true"]){box-shadow:inset 2px 0 0 var(--ac);border-radius:0}
-.fe-dlg-tab.on{box-shadow:inset 2px 0 0 var(--ac);border-radius:0}
-.fe-tab.on{box-shadow:inset 0 2px 0 var(--ac)}
-.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:var(--on);box-shadow:inset 0 -2px 0 var(--ac);border-radius:0}
-.fe-crumb.cur{color:var(--tx)}
-
-/* File marks step back behind the names. */
-.fe-row:not(.dir) .fe-lnk > svg,#fe-ql-files svg{filter:saturate(.65)}
-
-/* Sidebar: rows run edge to edge, and a note with its tags is one line rather than two. */
-.fe-si,.fe-bm-item,.fe-grp .fe-bm-item{margin-inline:0;border-radius:0}
-.fe-si svg,.fe-si-link svg{width:var(--row-ic);height:var(--row-ic)}
-#fe-side .row{padding-inline:var(--sp-5) var(--sp-4)}
-.fe-nt-item .fe-si-link,.fe-nt-item.two .fe-si-link{align-items:center;min-height:var(--row-h);padding:0}
-.fe-nt-item.two .fe-si-link > svg{margin-top:0}
-.fe-nt-main{flex-direction:row;align-items:center;gap:var(--sp-4)}
-.fe-nt-main > .fe-sl{flex:1 1 auto}
-.fe-nt-tags{flex:0 1 auto;min-width:0}
-.fe-nt-tag{height:15px;padding:0 var(--sp-2);border-color:transparent;background:color-mix(in srgb,var(--tx) 7%,transparent)}
-.fe-nt-tag i,.chip > i{width:5px;height:5px}
-.fe-nt-item.coloured::before{top:3px;bottom:3px;width:3px}
-.fe-nt-grp,.fe-grp > summary{width:100%;height:24px;min-height:24px;margin:0;padding:0 var(--sp-4) 0 var(--sp-4);border-radius:0;border-block:1px solid var(--bd);background:color-mix(in srgb,var(--tx) 3%,transparent)}
-.fe-nt-grp:not(:first-child),.fe-grp + .fe-grp > summary{margin-top:var(--sp-3)}
-#fe-lenses{padding-top:0}
-.fe-lens-tools{padding:var(--sp-2) var(--sp-3);gap:0}
-.fe-lens-tools .btn[data-icon],.fe-lens-tools .tb{--btn-h:26px;--tb-h:26px}
-
-/* Filters: the colours make a grid, two lines rather than three. */
-.fe-lens-tags{padding:0 var(--sp-3) var(--sp-2);gap:var(--sp-1)}
-.fe-lens-tags .chip{--chip-h:20px;padding:0 var(--sp-2);gap:3px;border-color:transparent;font-size:var(--fs-sm)}
-.fe-lens-tags .chip:is(.on,[aria-pressed="true"]){background:var(--s3);color:var(--tx)}
-@container lens (min-width:244px){#fe-lens-colours:not([hidden]){display:grid;grid-template-columns:repeat(5,auto)}}
-.chip[data-size="sm"]{--chip-h:17px}
-
-/* The palette reads like the file list. */
-.fe-pal-list{padding:var(--sp-2) 0}
-.fe-pal-i{min-height:28px;padding:0 var(--sp-6)}
-#fe-ql-files{padding:var(--sp-2) 0}
-#fe-ql-files .row{min-height:26px;padding-inline:var(--sp-5)}
-#fe-ql-files svg{width:13px;height:15px}
-
-/* Home's lists sit on the same line height. */
-.fe-home-row,.fe-hp-card .fe-home-row{width:100%;margin:0;padding:var(--sp-2) var(--sp-5);border-radius:0}
-.fe-hp-links{padding:0}
-.fe-hp-link{border-radius:0}
-.fe-hp-link-a{min-height:26px;padding:0 var(--sp-5)}
-.fe-hp-card-h{padding:var(--sp-3) var(--sp-5)}
-.fe-hp-card-b{padding:var(--sp-1) 0}
-`;
-
-  // src/looks/cockpit/layout.css
-  var layout_default = `/* Cockpit, layout. Today stacks three bars over the files (path, tabs, tools) and says the count twice and
-   the path twice. Here the rail is a column of the window, the path takes the slack the count was wasting
-   beside the tools, and the bottom line carries every fact. Two bars above the content, one thin line below. */
-html[data-ck]{
-  #fe{display:grid;grid-template:auto minmax(0,1fr) / auto minmax(0,1fr)}
-  #fe-conn{grid-area:1 / 2}
-  #fe-body{grid-area:2 / 2;min-width:0;min-height:0}
-
-  /* The rail: the sidebar switch, every lens with its name, then the tools that belong to bfb itself. */
-  #ck-rail{grid-area:1 / 1 / -1;width:56px;min-height:0;display:flex;flex-direction:column;align-items:stretch;background:var(--side);border-right:1px solid var(--bd);z-index:1}
-  #ck-rail > .btn{width:100%;height:30px;flex:none;border-radius:0}
-  #ck-rail > #fe-settings-btn{margin-bottom:var(--sp-2)}
-  #fe-rail{flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;gap:0;padding:var(--sp-2) 0;border:0;overflow:hidden auto;scrollbar-width:none}
-  #fe-rail .fe-rail-btn,#fe-rail.tight .fe-rail-btn,#fe-rail.tight .fe-rail-btn:not(.on),#fe-rail.tighter .fe-rail-btn{flex:none;width:100%;height:42px;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:0}
-  #fe-rail .fe-rail-btn em,#fe-rail.tighter .fe-rail-btn em{display:block;max-width:100%;opacity:1;font-size:var(--fs-xs);line-height:1.1;font-stretch:76%;letter-spacing:0}
-  #fe-rail .fe-rail-hl{border-radius:0}
-  #fe-rail .fe-rail-btn.on .fe-rail-hl{box-shadow:inset 2px 0 0 var(--ac)}
-
-  /* The main pane: a grid, so the path and the tools share one line and each other part keeps its own. */
-  #fe-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;anchor-name:--ck-main}
-  #fe-main > *,#fe-listing > *{grid-column:1 / -1;min-width:0}
-  #fe-tabbar{grid-row:1}
-  #fe-bar{grid-row:2;grid-column:1;background:var(--side)}
-  #fe-toolbar,#fe-fp-bar{grid-row:2;grid-column:2}
-  #fe-sg-panel{grid-row:4}
-  #fe-filter-bar{grid-row:5}
-  #fe-gal{grid-row:6}
-  #fe-gal-rz{grid-row:7}
-  #fe-scroll,#fe-fp,#fe-dp,#fe-home-page{grid-row:8;min-height:0}
-  #fe-statusbar{grid-row:9}
-  #fe[data-view="gallery"]:not(.fe-file-page,.fe-home-mode) #fe-main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto}
-
-  /* Tabs: full cells that share hairlines, and at the far end what you can do with this page as a whole. */
-  #fe-tabbar{min-height:30px}
-  #fe-tabs,#fe-tabs.is-empty{gap:0;padding:0}
-  #fe-tabs-end{padding:0 var(--sp-2)}
-  #fe-tab-home{width:34px;height:auto;margin:0;border-radius:0}
-  #fe-tab-home::after{top:0;bottom:0;right:0;border-right-color:var(--bd)}
-  .fe-tab,.fe-tab.temp,.fe-tab.temp.on{top:0;min-height:30px;border:0;border-right:1px solid var(--bd);border-radius:0}
-  .fe-tab:not(.pinned){min-width:124px;padding:0 var(--sp-3) 0 var(--sp-4)}
-  .fe-tab.on:not(.pinned){min-width:140px}
-  .fe-tab.pinned,.fe-tab.pinned.on,.fe-tab.pinned:first-child{padding:0 var(--sp-5);box-shadow:none}
-  .fe-tab.pinned.pin-end::after{display:none}
-  #fe-tabbar > .btn{width:30px;height:auto;border-radius:0}
-  #fe-phone-btn{margin-left:auto}
-
-  /* Path and tools. */
-  #fe-bar,#fe-toolbar,#fe-fp-bar{min-height:34px;padding:var(--sp-1) var(--sp-4);border-bottom:1px solid var(--bd)}
-  #fe-toolbar,#fe-fp-bar{padding-right:var(--sp-3);background:var(--side)}
-  #fe-bar:has(#fe-bc-edit){padding-block:0}
-  #fe-count{display:none}
-  #fe-density input{width:60px}
-  #fe-density output{min-width:58px}
-  .fe-tb-box{width:140px}
-  #fe-ff-q{width:104px}
-  #fe-fp-cm-n{top:0;right:0}
-  /* Home and a decision page have no tools, so the path moves up beside the tabs rather than keep a line to itself. */
-  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-main{grid-template-columns:fit-content(45%) minmax(0,1fr)}
-  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bar{grid-row:1;min-height:30px;padding-block:0;border-right:1px solid var(--bd)}
-  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-tabbar{grid-column:2}
-
-  /* The status line: 24px, facts on the left, where you are on the right. */
-  #fe-statusbar{min-height:24px;padding:0 var(--sp-4);gap:var(--sp-5);font-size:var(--fs-sm)}
-  #fe-statusbar .bar-sep{display:none}
-  #fe-statusbar #fe-fp-meta{margin:0;color:inherit;font-weight:600;align-self:stretch;display:flex;align-items:center;padding:0 var(--sp-4);margin-left:calc(-1 * var(--sp-4));background:var(--s3)}
-  #fe-statusbar #fe-fp-meta:empty{display:none}
-  #fe-status-path{max-width:none;flex:0 1 auto;min-width:40px}
-
-  #fe-side{width:264px}
-  #fe-side.peek{left:56px;top:0;bottom:0}
-  #fe-edge{left:56px;top:0;width:var(--sp-4)}
-
-  /* Contents, Symbols and Comments hang from the right edge, full height, until you move the card yourself. */
-  #fe-toc-rail{top:0;right:0;height:calc(100% - var(--ed-bar,0px));max-height:calc(100% - var(--ed-bar,0px))}
-  #fe-toc-rail:not([style*="right"]){border-width:0 0 0 1px;border-color:var(--bd);border-radius:0;box-shadow:none}
-
-  /* The preview lands exactly on the main pane, so the sidebar stays where it was. Its corner still resizes it. */
-  #fe-qlook:not(.side,.gal) #fe-ql-dialog:not([data-size]){position:fixed;left:anchor(--ck-main left);top:anchor(--ck-main top);
-    width:anchor-size(--ck-main width);height:anchor-size(--ck-main height);max-width:none;max-height:none;border:0;border-radius:0}
-  #fe-qlook:not(.side,.gal) #fe-ql-bg{background:rgb(var(--ink) / .3);backdrop-filter:none}
-  #fe-ql-hdr{min-height:30px;padding:0 var(--sp-4)}
-
-  /* The command palette drops from the top edge, where a command line would open. */
-  .fe-pal-wrap{padding-top:0}
-  .fe-pal{width:min(720px,calc(100vw - 32px));border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-
-  /* The home head is one line: the day, the path box, the actions. */
-  @container fe-main (min-width:820px){
-    .fe-hp-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hello go acts";padding-block:var(--sp-4)}
-    .fe-hp-hello{flex-wrap:nowrap;white-space:nowrap}
-  }
-
-  /* Too narrow for both. The folder's tools drop to a line of their own; a file's tools first show their
-     icon alone, as a docked preview's already do, and only drop when even that does not fit. */
-  @container fe-main (max-width:1010px){
-    #fe:not(.fe-file-page) #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
-    #fe-toolbar{grid-row:3;grid-column:1 / -1}
-  }
-  @container fe-main (max-width:1080px){
-    #fe-fp-bar{gap:0 var(--sp-1)}
-    #fe-fp-bar > .btn{font-size:0;gap:0;width:30px;padding:0}
-    #fe-fp-bar > .btn span{display:none}
-  }
-  @container fe-main (max-width:700px){
-    #fe.fe-file-page #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
-    #fe-fp-bar{grid-row:3;grid-column:1 / -1}
-    #fe-ff{margin-left:auto}
-  }
-  @container fe-main (max-width:640px){
-    #fe-tb-right .bar-sep{display:none}
-    #fe-keep-view,.fe-tb-box{order:1}
-    .fe-tb-box{flex:1 1 90px;width:auto}
-    #fe-density-wrap,#fe-view-group{order:2}
-    #fe-view-group{margin-left:auto}
-    #fe-ff{flex:1 1 100%;order:9;margin:0 0 var(--sp-2)}
-    #fe-ff-q{flex:1;min-width:0}
-    .fe-fp-panes{margin-left:auto}
-    #fe-statusbar,#fe-status-meta{gap:var(--sp-3)}
-    #fe-statusbar{padding-inline:var(--sp-3)}
-    #fe-statusbar #fe-fp-meta{padding-inline:var(--sp-3);margin-left:calc(-1 * var(--sp-3))}
-    #fe-status-path{min-width:0}
-    .fe-md [data-cm]::after{right:-12px;min-width:12px;padding:0}
-  }
-  @media (max-width:520px){
-    #fe #fe-side{width:0!important;border:0}
-    #fe-side.open #fe-lenses{left:0;top:0;bottom:0;border-radius:0}
-    #fe-bc{justify-content:flex-start}
-  }
-}
-`;
-
-  // src/looks/cockpit/motion.css
-  var motion_default = "/* Cockpit, motion. Things light at once and let go slowly, so the pointer leaves a short trail and nothing ever\n   waits for you. Panes wipe open from their own edge; nothing scales or bounces. */\n@media (prefers-reduced-motion:no-preference){\n  #fe:not([data-booting]){--t-fast:90ms;--t-base:130ms;--t-slow:200ms;--ease:cubic-bezier(.2,0,0,1)}\n  #fe-table tbody td{transition:background 160ms ease-out}\n  .row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip{transition-duration:160ms}\n  #fe-table tbody tr:is(:hover,.selected,.kb) td,\n  :is(.row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip):is(:hover,.on,.active,.selected,.kb,:active){transition-duration:0ms}\n\n  @keyframes ck-down{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}\n  @keyframes ck-right{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}\n  @keyframes ck-left{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}\n  .fe-pal,#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:ck-down var(--t-base) var(--ease)}\n  #fe-qlook:not(.side,.gal) #fe-ql-dialog{animation:ck-right var(--t-slow) var(--ease)}\n  #fe-qlook.side{animation:ck-left var(--t-base) var(--ease)}\n  .fe-hc:hover,.fe-sv-dot:hover,.fe-sld input:hover::-webkit-slider-thumb{transform:none}\n}\n";
-
-  // src/looks/cockpit/layout.js
-  function layout2() {
-    const $ = (id) => document.getElementById(id);
-    const fe = $("fe"), side = $("fe-side"), rail = $("fe-rail"), bar = $("fe-bar"), tabs = $("fe-tabbar");
-    if (!fe || !side || !rail || !bar || !tabs || $("ck-rail") || document.documentElement.classList.contains("bfb-web")) return;
-    const col = document.createElement("div");
-    col.id = "ck-rail";
-    fe.prepend(col);
-    col.append($("fe-side-toggle"), rail, $("fe-bug-btn"), $("fe-theme-btn"), $("fe-help-btn"), $("fe-settings-btn"));
-    rail.setAttribute("aria-orientation", "vertical");
-    tabs.after(bar);
-    tabs.append($("fe-phone-btn"), $("fe-term-btn"), $("fe-bm-btn"));
-    if ($("fe-fp-meta")) $("fe-statusbar").prepend($("fe-fp-meta"));
-    document.documentElement.dataset.ck = "";
-    let was = null;
-    addEventListener("pointerdown", (e) => {
-      was = side.classList.contains("open") ? e.target.closest?.(".fe-rail-btn.on") : null;
-    }, true);
-    rail.addEventListener("click", (e) => {
-      const b = e.target.closest(".fe-rail-btn");
-      if (!b) return;
-      if (side.style.display === "none") $("fe-side-toggle").click();
-      else if (b === was) side.classList.remove("open");
-    });
-  }
-
-  // src/looks/reading-room/colour.css
-  var colour_default2 = '/* Reading room, colour. Dark is a lamp on a desk at night, light is paper by a window.\n   The sheet you read or choose from is the one lit surface; the desk and the tools on it sit in shade.\n   One ink (iron-gall blue) marks what is selected or active. Red, amber and green are kept for problems. */\n\n/* Night. Warm near-black desk, the sheet a few steps up. */\n#fe:not([data-theme="light"]),html:has(#fe:not([data-theme="light"])){\n  --bg:#13100e;--side:#13100e;--s1:#1c1815;--s2:#2d2722;--s3:#3b332c;\n  --card:#241f19;--lit:#2d2821;\n  --bd:#383126;--bd2:#54493a;\n  --tx:#f1e9db;--mt:#beb3a0;--dm:#a0957f;\n  --ac:#abc3ec;--tx-on-ac:#14120f;--dir:#d3c19f;\n  --shade:rgb(241 233 219 / .07);--shade2:rgb(241 233 219 / .13);\n  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);\n  --gold:oklch(.80 .085 82);--green:oklch(.76 .11 145);\n  --nc-red:oklch(.73 .10 26);--nc-orange:oklch(.76 .09 56);--nc-yellow:oklch(.81 .085 92);--nc-green:oklch(.77 .08 135);\n  --nc-teal:oklch(.77 .07 180);--nc-blue:oklch(.76 .075 252);--nc-purple:oklch(.76 .075 302);--nc-pink:oklch(.77 .08 355);\n  --pop-bg:color-mix(in srgb,#2d2821 96%,transparent);--pop-bd:#54493a;\n  --pop-sh:0 18px 48px rgb(0 0 0 / .55),0 2px 6px rgb(0 0 0 / .35);\n  --lamp:radial-gradient(70rem 26rem at 62% -6rem,rgb(255 205 140 / .13),rgb(255 205 140 / .04) 45%,transparent 72%);\n  --fall:linear-gradient(180deg,var(--lit),var(--card) 34rem);\n  --veil:rgb(8 6 4 / .72);\n}\n/* Day. Stone-grey desk by a window on the left, the sheet close to white. */\n#fe[data-theme="light"],html:has(#fe[data-theme="light"]){\n  --bg:#dfd8ca;--side:#dfd8ca;--s1:#f6f1e6;--s2:#ece5d7;--s3:#ddd3c1;\n  --card:#fbf8f1;--lit:#fffdf8;\n  --bd:#ddd4c4;--bd2:#b9ad98;\n  --tx:#27221b;--mt:#544b3d;--dm:#655b4b;\n  --ac:#244a88;--tx-on-ac:#fffdf8;--dir:#6f5732;\n  --shade:rgb(60 48 30 / .08);--shade2:rgb(60 48 30 / .15);\n  --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 13%,transparent);\n  --gold:oklch(.55 .10 75);--green:oklch(.50 .11 145);\n  --nc-red:oklch(.50 .13 26);--nc-orange:oklch(.54 .11 52);--nc-yellow:oklch(.56 .10 85);--nc-green:oklch(.50 .09 140);\n  --nc-teal:oklch(.50 .08 185);--nc-blue:oklch(.50 .10 255);--nc-purple:oklch(.50 .10 302);--nc-pink:oklch(.52 .12 357);\n  --pop-bg:color-mix(in srgb,#fffdf8 97%,transparent);--pop-bd:#cdc2ae;\n  --pop-sh:10px 18px 44px rgb(70 55 30 / .20),1px 2px 5px rgb(70 55 30 / .14);\n  --lamp:linear-gradient(112deg,rgb(255 253 246 / .75),rgb(255 253 246 / .22) 26%,transparent 48%);\n  --fall:var(--lit);\n  --veil:rgb(74 64 46 / .46);\n}\n/* Problems stay louder than anything else on the desk. */\n#fe{--tone-ok:oklch(.76 .12 145);--tone-warn:oklch(.79 .13 70);--tone-danger:oklch(.72 .16 27);--danger:oklch(.72 .16 27)}\n#fe[data-theme="light"]{--tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.53 .13 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27)}\n\n/* Code in the same inks: terracotta, moss, slate, ochre, violet. */\n#fe:not([data-theme="light"]){\n  --syn-kw:oklch(.77 .095 38);--syn-str:oklch(.80 .075 128);--syn-type:oklch(.80 .06 200);--syn-builtin:oklch(.80 .08 62);\n  --syn-lit:oklch(.80 .06 250);--syn-num:oklch(.84 .085 88);--syn-var:oklch(.80 .065 295);--syn-deco:oklch(.80 .08 80);\n  --syn-fn:oklch(.82 .065 262);--syn-regex:oklch(.80 .07 150);--syn-key:oklch(.82 .06 250);--syn-section:oklch(.80 .065 295);\n  --syn-add:oklch(.78 .10 142);--syn-del:oklch(.75 .12 27);\n}\n#fe[data-theme="light"]{\n  --syn-kw:oklch(.47 .12 35);--syn-str:oklch(.46 .085 135);--syn-type:oklch(.46 .07 205);--syn-builtin:oklch(.48 .10 55);\n  --syn-lit:oklch(.46 .10 255);--syn-num:oklch(.50 .10 75);--syn-var:oklch(.46 .11 300);--syn-deco:oklch(.50 .10 75);\n  --syn-fn:oklch(.44 .12 264);--syn-regex:oklch(.46 .08 155);--syn-key:oklch(.44 .11 255);--syn-section:oklch(.46 .11 300);\n  --syn-add:oklch(.47 .11 145);--syn-del:oklch(.50 .15 27);\n}\n\n/* The desk, with the light falling on it. */\n#fe{background:var(--lamp),var(--bg)}\n#fe-bar,#fe-body,#fe-tabbar,#fe-tabs{background:transparent}\n#fe #fe-bar{border-color:transparent}\n#fe #fe-side{background:transparent;border-color:transparent}\n/* What lies on the desk is in shade until you reach for it. */\n#fe:not([data-theme="light"]) :is(#fe-side,#fe-tabbar,#fe-statusbar){--tx:#d8cebd;--mt:#aa9f8b}\n#fe:not([data-theme="light"]) #fe-side{--dm:#91866f}\n/* The sheet. Its head and column row take the lit tone, and the light falls off down the page. */\n#fe-main{background:var(--card);border-color:var(--bd)}\n#fe-toolbar,#fe-fp-bar,#fe-sg-panel,#fe-filter-bar,#fe-table thead{background:var(--lit)}\n#fe-scroll,#fe-page,#fe-home-page,#fe-dp{background:var(--fall)}\n#fe-statusbar{background:var(--bg)}\n.fe-tab{background:transparent}\n.fe-tab.on,.fe-tab.temp.on{background:var(--lit);color:var(--tx)}\n#fe-page:has(.fe-code),#fe-page:has(.fe-code) .fe-cl-n{background:var(--lit)}\n.fe-hp-head{background:none}\n.fe-hp-stats,.fe-hp-card{background:transparent}\n.fe-hp-go{background:color-mix(in srgb,var(--bg) 34%,var(--card))}\n.fe-hp-stat.hot b{color:var(--ac)}\n.fe-seg{background:var(--shade);box-shadow:none}\n/* A field is a shallow dip in the paper, never a patch of desk. */\n.tb,.fe-dd-btn,#fe-ff,.fe-cm-filters,.fe-md-code,.fe-dp-note textarea{background-color:color-mix(in srgb,var(--bg) 34%,var(--card))}\n#fe-ff,#fe-toolbar .tb{border-color:var(--bd)}\n.fe-md-l::before{opacity:.85}\n#fe-side .tb{background-color:var(--shade);border-color:transparent}\n:is(#fe-side,#fe-toolbar) .tb:focus{border-color:var(--ac)}\n/* A window that opens is lit on the side you read, dim on the side you pick from. */\n.fe-dlg-pane{background:var(--lit)}\n.fe-dlg-ph{background:linear-gradient(var(--lit) 82%,color-mix(in srgb,var(--lit) 0%,transparent))}\n#fe-ql-files{background:var(--side)}\n#fe-ql-hdr{background:var(--lit)}\n#fe-ql-body{background:var(--fall)}\n.scrim,.fe-pal-wrap{background:var(--veil)}\n.fe-pal{background:var(--lit)}\n\n/* Folders are card, not signal blue. */\n:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}\n\n/* Notes to the reader take the note inks, not browser blue. */\n#fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}\n#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}\n#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}\n#fe[data-theme] .fe-md-alert-warning{--al:var(--tone-warn)}\n#fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}\n';
-
-  // src/looks/reading-room/type.css
-  var type_default2 = `/* Reading room, type. A bookish serif for what you read and choose, a calm sans for the tools around it.
-   Labels are set in italics instead of shouted in capitals. */
-#fe{
-  --serif:'Iowan Old Style',ui-serif,'New York',Charter,Georgia,serif;
-  --sans:'Avenir Next',system-ui,sans-serif;
-  --font-text:var(--sans)!important;--font-head:var(--serif)!important;
-  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));
-  --fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15px * var(--ui-text-scale,1));
-  --type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-md);--row-fs:var(--fs-lg);
-  font-family:var(--sans);font-weight:500;
-}
-:where(#fe) button{font-family:inherit}
-.btn,.fe-seg-b,.fe-crumb,.fe-tab,.fe-si,.fe-sl{font-weight:500}
-
-/* Group labels: quiet italics at reading case. */
-.sect[data-level="group"],.fe-group-hdr td,.fe-group-hdr-tile,.fe-grp > summary,.fe-dv-outline-grp{
-  font-family:var(--serif);font-style:italic;font-weight:400;font-size:calc(14px * var(--ui-text-scale,1));letter-spacing:0;text-transform:none}
-.sect[data-level="group"] .fe-grp-n,.fe-grp-n{font-family:var(--sans);font-style:normal;font-size:var(--fs-sm)}
-
-/* The catalogue: names in serif at reading size, facts small beside them. */
-#fe-table thead th{font-family:var(--serif);font-style:italic;font-weight:400;font-size:calc(13.5px * var(--ui-text-scale,1));letter-spacing:0;text-transform:none}
-:is(.fe-row,.fe-tree-row) .fe-nm{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400;line-height:1.25;letter-spacing:.002em}
-:is(.fe-row,.fe-tree-row).dir .fe-nm{font-weight:700}
-:is(.fe-row,.fe-tree-row).par .fe-nm{font-style:italic;font-weight:400}
-.fe-ql-table th{letter-spacing:0;text-transform:none}
-#fe[data-density="5"] .fe-nm{font-size:calc(13.5px * var(--ui-text-scale,1))}
-#fe[data-density="1"] .fe-row .fe-nm{font-size:calc(19px * var(--ui-text-scale,1))}
-td.c-tp{font-family:var(--serif);font-style:italic;font-size:calc(14px * var(--ui-text-scale,1))}
-td.c-sz,td.c-dt{font-size:var(--fs-md);font-variant-numeric:tabular-nums lining-nums}
-.fe-tile-nm{font-family:var(--serif);font-size:calc(13.5px * var(--ui-text-scale,1))}
-
-/* Where you are, set as a title. */
-.fe-crumb.cur,.fe-crumb-file{font-family:var(--serif);font-weight:700;font-size:calc(17px * var(--ui-text-scale,1));letter-spacing:-.003em}
-
-/* Reading: a 44em measure in the middle of the sheet, open leading, headings that step by size and cut. */
-#fe-page .fe-md,:is(#fe-ql-body,.fe-fv) .fe-md{font-family:var(--serif);font-weight:400;font-size:calc(17px * var(--ui-text-scale,1));font-variant-numeric:lining-nums}
-#fe:not(.fe-column-md,.fe-column-lg,.fe-column-xl) #fe-page > .fe-md{--side-room:max(48px,calc((100% - 44em) / 2));padding:44px var(--side-room) 96px}
-.fe-md > :is(p,ul,ol,blockquote){margin-bottom:1.05em}
-.fe-md h1{font-size:2.5em;font-weight:400;line-height:1.1;letter-spacing:-.018em;margin-bottom:.5em}
-.fe-md h2{font-size:1.5em;font-weight:700;line-height:1.2;letter-spacing:-.008em;margin:1.7em 0 .55em}
-.fe-md h3{font-size:1.16em;font-weight:700;font-style:italic;line-height:1.3}
-.fe-md h4{font-size:1em;font-weight:700}
-.fe-md :is(h5,h6){font-family:var(--sans);font-size:.82em;font-weight:600}
-.fe-md strong{font-weight:700}
-#fe-page .fe-md > h1:first-of-type + p{font-size:1.13em;line-height:1.55}
-.fe-md-table{font-size:.94em;font-variant-numeric:lining-nums tabular-nums}
-.fe-md-table thead th{font-style:italic;font-weight:400}
-.fe-md-fm,.fe-md-alert > .fe-md-alert-title{font-family:var(--sans)}
-.fe-md-fm{font-weight:500}
-.fe-md-alert > .fe-md-alert-title{font-size:.78em;font-weight:600}
-.fe-md-lang{font-family:var(--sans);font-weight:500;letter-spacing:0;text-transform:none}
-.fe-dp-intro .fe-md,.fe-ask-a.fe-md{font-family:var(--serif);font-size:calc(15.5px * var(--ui-text-scale,1))}
-
-/* A narrow page gives the margins back to the words. */
-@container fe-main (max-width:720px){
-  #fe:not(.fe-column-md,.fe-column-lg,.fe-column-xl) #fe-page > .fe-md{padding:24px 36px 60px 20px}
-  #fe-page .fe-md h1{font-size:1.95em}
-  #fe-page .fe-md h2{font-size:1.32em}
-  #fe-page .fe-md > h1:first-of-type + p{font-size:1.05em}
-}
-
-/* Home reads as a front page. */
-.fe-hp-hello h1{font-family:var(--serif);font-size:calc(40px * var(--ui-text-scale,1));font-weight:400;letter-spacing:-.02em;line-height:1.1}
-.fe-hp-date{font-family:var(--serif);font-style:italic;font-size:calc(17px * var(--ui-text-scale,1))}
-.fe-hp-stat b{font-family:var(--serif);font-size:calc(30px * var(--ui-text-scale,1));font-weight:400;font-variant-numeric:lining-nums;letter-spacing:-.01em}
-.fe-hp-card-tx b{font-family:var(--serif);font-size:calc(19px * var(--ui-text-scale,1));font-weight:700;letter-spacing:-.005em}
-.fe-hp-main .fe-home-t{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400}
-.fe-hp-main .unseen .fe-home-t{font-weight:700}
-.fe-hp-link-a{font-size:var(--fs-lg)}
-.fe-hp-card .fe-grp-n{font-size:var(--fs-lg)}
-
-/* Windows that open over the desk. */
-.sect[data-level="page"] .sect-tx > :first-child{font-family:var(--serif);font-size:calc(19px * var(--ui-text-scale,1));font-weight:700}
-#fe-ql-name,.fe-dv-view-title,.fe-ask-title{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:700}
-.fe-pal-q input{font-family:var(--serif);font-size:calc(22px * var(--ui-text-scale,1))}
-.fe-pal-t{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400}
-.fe-rail-name{font-family:var(--serif);font-size:calc(15px * var(--ui-text-scale,1));font-weight:700}
-`;
-
-  // src/looks/reading-room/shape.css
-  var shape_default2 = '/* Reading room, shape. One sheet of paper on a desk: near-square corners, no boxes round the tools,\n   printed rules instead of borders, and a single long shadow under the sheet. */\n#fe{\n  --pop-r:5px;--row-r:3px;--r-sm:3px;--r-xs:2px;--r-full:4px;\n  --rule:color-mix(in srgb,var(--tx) 58%,transparent);\n  --hair:color-mix(in srgb,var(--tx) 13%,transparent);\n  --sheet-r:3px;--sheet-bd:1px solid color-mix(in srgb,var(--tx) 7%,transparent);\n  --sheet-sh:0 0 70px rgb(255 210 150 / .055),0 22px 50px rgb(0 0 0 / .5),0 2px 5px rgb(0 0 0 / .4);\n}\n#fe[data-theme="light"]{--sheet-sh:14px 26px 54px rgb(70 55 30 / .20),3px 5px 12px rgb(70 55 30 / .13),0 0 0 .5px rgb(70 55 30 / .18)}\n\n/* The sidebar and the bars lie on the desk with no edge of their own. */\n#fe #fe-bar{border-bottom-color:transparent}\n#fe-side{border:0;border-radius:0}\n#fe-main{border:var(--sheet-bd);border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}\n#fe-rail{border-bottom-color:var(--hair)}\n#fe-tabbar{border-bottom-color:transparent}\n#fe-statusbar{border-top-color:var(--hair)}\n\n/* Rules as a printer sets them: a strong one under a head, hairlines inside. */\n#fe-toolbar,#fe-fp-bar{border-bottom:1px solid var(--rule)}\n#fe-table thead th{border-bottom:1px solid var(--hair)}\n.bar-sep{background:var(--hair)}\n#fe-toolbar .bar-sep{background:none;margin:0 var(--sp-1)}\n#fe-sg-panel,#fe-filter-bar{border-bottom-color:var(--hair)}\n#fe-ql-hdr{border-bottom:1px solid var(--rule)}\n#fe-ql-files{border-right:0}\n\n/* A tab is the index tab of the sheet under it. */\n.fe-tab{border-color:transparent;border-radius:3px 3px 0 0}\n.fe-tab.on,.fe-tab.temp.on{border:var(--sheet-bd);border-bottom:0}\n#fe-tab-home::after{border-right-color:var(--hair)}\n\n.btn[data-icon]{border-radius:4px}\n/* A tool that is switched on is underlined in ink, so a row of them never outshouts the page. */\n:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]),#fe-toolbar .fe-seg-b.on{background:none;box-shadow:inset 0 -2px 0 var(--ac);border-radius:2px}\n:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]):hover,#fe-toolbar .fe-seg-b.on:hover{background:var(--hover)}\n.btn[aria-busy="true"]::after{border-radius:50%}\n.badge{border-radius:3px}\n.chip{border-radius:3px}\n.fe-cm-filters{border-radius:4px}\n.chip > i,.fe-dv-outline-row > i{border-radius:50%}\n.tb,#fe-ff,.fe-hp-go,.fe-dd-btn{border-radius:3px}\n.fe-seg{border-radius:4px}\n\n/* The page: headings stand on white space, tables on three rules, the catalogue card on two. */\n.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}\n.fe-md-table{border:0;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule);border-radius:0}\n.fe-md-table thead th{background:none;border-bottom:1px solid var(--rule)}\n.fe-md-table tbody td{border-bottom-color:var(--hair)}\n.fe-md-fm{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:var(--sp-4) 0}\n#fe-ql-body .fe-md-fm{border-top:0;padding-top:0}\n.fe-md-alert{border-left:0;border-radius:3px;padding:.8em 1.1em}\n.fe-md blockquote{border-left:1px solid var(--rule)}\n.fe-md-code,.fe-md-pre,.fe-md-mermaid{border-color:var(--hair);border-radius:3px}\n.fe-md code{border-radius:2px}\n.fe-md hr{border:0;margin:2.2em auto;width:6em;border-top:1px solid var(--rule)}\n.fe-md [data-cm]::after{border-radius:3px}\n\n/* Home: no cards. Each part opens on a strong rule, as a section of a paper does. */\n.fe-hp-head{border:0;border-radius:0;padding:0 0 var(--sp-2)}\n.fe-hp-stats{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0}\n.fe-hp-stat{box-shadow:none;border-left:1px solid var(--hair);padding:var(--sp-4) var(--sp-5)}\n.fe-hp-stat:first-child{border-left:0;padding-left:var(--sp-1)}\n.fe-hp-card{border:0;border-top:1px solid var(--rule);border-radius:0}\n.fe-hp-card[open] > .fe-hp-card-h{border-bottom:0}\n.fe-hp-card-h{padding:var(--sp-4) var(--sp-1) var(--sp-3)}\n.fe-hp-card .fe-home-row{width:100%;margin:0;padding-inline:var(--sp-1)}\n.fe-hp-links{padding:0}\n.fe-hp-link-a{padding-inline:var(--sp-1)}\n.fe-home-none{margin-inline:var(--sp-1)}\n\n.fe-pal{border-radius:5px}\n.fe-pal-q{border-bottom:1px solid var(--rule)}\n.fe-pal-tabs,.fe-pal-foot{border-color:var(--hair)}\n.fe-pal-tab,.fe-pal-i{border-radius:3px}\n.fe-pal kbd,.fe-pal-i kbd{border-radius:3px}\n#fe-toast{border-radius:4px}\n';
-
-  // src/looks/reading-room/rows.css
-  var rows_default2 = `/* Reading room, rows. A folder reads like the contents page of a book: name, a run of dots, then the facts.
-   Icons keep their hue but give up their shout, and the chosen line gets an ink mark in the margin. */
-
-/* Slightly tighter than today, so the longer eye-line still shows more of the folder. */
-#fe-table tbody td{height:34px}
-#fe[data-density="4"] #fe-table tbody td{height:27px}
-#fe-table thead th{padding-block:5px}
-.fe-row .fe-lnk{gap:10px}
-/* The leader carries the eye from a short name to the facts on the far side. */
-#fe[data-view="details"] .fe-row:not(.par) .fe-lnk::after{content:'';flex:1;min-width:12px;height:0;margin:.55em 0 0 2px;border-bottom:1px dotted color-mix(in srgb,var(--mt) 46%,transparent)}
-#fe[data-view="details"] .fe-row:not(.par) td.c-nm{padding-right:0}
-#fe[data-view="details"] .fe-row:not(.par) .fe-lnk:hover::after{border-bottom-color:var(--ac)}
-#fe[data-density="1"] .fe-row .fe-lnk::after{display:none}
-/* Row buttons sit on the end of the leader, on their own ground. */
-.fe-row .fe-acts{right:0;padding-left:6px;background:var(--card)}
-
-/* File marks at one quiet strength; folders are one flat tone. */
-:is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.45) brightness(1.2)}
-#fe[data-theme="light"] :is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.6) brightness(.82)}
-:is(.fe-row.dir,.fe-tree-row.dir,.fe-tile.dir,.fe-tab-ico) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 62%,transparent);stroke:var(--dir)}
-.dir .fe-nm{color:var(--tx)}
-
-/* Hover is a breath of tone; the chosen line is a wash and an ink mark. */
-#fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
-#fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
-#fe-table tbody tr:is(.selected,.kb,:hover) :is(.c-tp,.c-sz,.c-dt){color:var(--mt)}
-#fe-table tbody tr:is(.selected,.kb) .fe-acts{background:none}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]){box-shadow:inset 2px 0 0 var(--ac)}
-.row.active .fe-dv-outline-id{color:var(--mt)}
-th .si{opacity:0}
-th:hover .si,th.sorted .si{opacity:1}
-
-/* Tags are written, not badged: a dot in the tag's colour and the word. */
-.chip[data-size="sm"]{border-color:transparent;padding:0 2px;gap:5px;color:var(--mt)}
-.fe-chips .chip::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--chip,var(--bd2))}
-.fe-chips .fe-chip-more::before{display:none}
-.fe-row-cm{background:none;color:var(--ac);font-size:var(--fs-sm);padding:0}
-.fe-row-cm svg{width:12px;height:12px}
-
-/* The sidebar's filters: words in a line, the chosen one underlined in ink. */
-.fe-lens-tags{gap:0 2px;padding-inline:10px}
-.fe-lens-tags .chip{--chip-h:21px;border-color:transparent;padding:0 5px;gap:5px;font-size:var(--fs-sm)}
-.fe-lens-tags .chip:is(.on,[aria-pressed="true"]){background:none;color:var(--tx);border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
-
-/* A note is one line: its title, then its tags where there is room. */
-.fe-nt-main{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.fe-nt-main > .fe-sl{flex:0 1 auto;max-width:100%}
-.fe-nt-tags{margin-left:auto;gap:8px}
-.fe-nt-tag{height:auto;padding:0;border:0;color:var(--dm);font-size:var(--fs-sm)}
-.fe-nt-tag i{width:5px;height:5px}
-.fe-nt-item.two .fe-si-link{align-items:center}
-.fe-nt-item.two .fe-si-link > svg{margin-top:0}
-.fe-nt-item .fe-si-link > svg{width:15px;height:15px}
-.fe-nt-item.coloured::before{left:0;top:6px;bottom:6px;width:2px;border-radius:0}
-
-/* Home: the marks are drawn, not poured into tiles. */
-.fe-hp .fe-dlg-tile{width:20px;background:none;box-shadow:none;color:var(--mt)}
-.fe-hp .fe-dlg-tile svg{width:17px;height:17px}
-.fe-hp-card-h .fe-dlg-tile{display:none}
-.fe-hp-links .fe-hp-link{border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent);border-radius:0}
-.fe-hp-links .fe-hp-link:last-child{border-bottom:0}
-.fe-hp-link-a svg{opacity:.75}
-.fe-hp-link-tx{justify-content:space-between}
-.fe-hp-link-tags i{background:none;padding:0;color:var(--dm);font-size:var(--fs-sm)}
-.fe-hp-main .fe-home-row{border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent)}
-.fe-hp-main .fe-home-row:last-child{border-bottom:0}
-
-/* The palette lists things the same way. */
-.fe-pal-i{min-height:34px}
-.fe-pal-i svg{color:color-mix(in srgb,var(--tab-c,var(--mt)) 55%,var(--mt))}
-.fe-pal-s{text-align:right}
-.fe-pal-tab svg{color:currentColor}
-.fe-pal-tab.on{background:none;border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
-
-/* Ticks on a page, with the words hanging clear of the box: an inked box, not the browser's grey one. */
-.fe-md li.fe-task input{appearance:none;-webkit-appearance:none;width:.92em;height:.92em;margin-right:.6em;border:1.5px solid var(--mt);border-radius:2px;vertical-align:-.1em;opacity:1;text-indent:0}
-.fe-md li.fe-task{margin-left:-1.6em;padding-left:1.6em;text-indent:-1.6em}
-.fe-md li.fe-task > *{text-indent:0}
-.fe-md li.fe-task input:checked{border-color:var(--ac);background:linear-gradient(var(--ac),var(--ac)) center/.46em .46em no-repeat}
-`;
-
-  // src/looks/reading-room/layout.css
-  var layout_default2 = `/* Reading room, layout. Two things on a desk: a shelf on the left and one sheet on the right.
-   The path bar's own row is gone. The path is the sheet's title with the sheet's tools beside it, the seven
-   buttons share the tab row, the lenses stand as book spines, and the status line lies on the desk under the sheet.
-   Needs layout.js, which sets data-room once it has moved the path bar into the sheet. */
-
-/* The desk. */
-#fe[data-room] #fe-body{padding:6px 12px 0 6px}
-
-/* The shelf: lenses stand upright, the open one shows its name down its spine. */
-@media (min-width:521px){
-  #fe[data-room] #fe-side{flex-direction:row;width:300px;margin-bottom:6px}
-  #fe[data-room] #fe-rail{flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:38px;padding:38px 0 8px;border-bottom:0;overflow:visible}
-  #fe[data-room] #fe-rail .fe-rail-btn{flex:none;width:32px;min-width:0;height:32px;padding:0;gap:0;flex-direction:column}
-  #fe[data-room] #fe-rail .fe-rail-btn em{display:block;max-width:none;max-height:0;writing-mode:vertical-rl}
-  #fe[data-room] #fe-rail .fe-rail-btn.on{height:auto;padding:8px 0;gap:8px}
-  #fe[data-room] #fe-rail .fe-rail-btn.on em{max-height:120px}
-  #fe[data-room] #fe-lenses{padding-top:36px;border-left:1px solid color-mix(in srgb,var(--tx) 9%,transparent)}
-}
-
-/* The sheet: a grid, so the path, the tabs, the buttons and the tools can share rows. */
-#fe[data-room] #fe-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;
-  background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
-#fe[data-room][data-view="gallery"]:not(.fe-file-page,.fe-home-mode,.fe-dp-page) #fe-main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto}
-#fe[data-room] :is(#fe-main,#fe-listing) > *{grid-column:1 / -1;min-width:0;position:relative}
-#fe[data-room] #fe-main::before{content:'';grid-area:2 / 1 / 9 / -1;background:var(--lit,var(--card));border:var(--sheet-bd,1px solid var(--bd));border-radius:var(--sheet-r,var(--pop-r));border-top-left-radius:0;box-shadow:var(--sheet-sh,none);pointer-events:none}
-#fe[data-room] #fe-bar{display:contents}
-#fe[data-room] #fe-bar > *{position:relative}
-
-/* Row 1, on the desk: show or hide the shelf, the tabs, the seven buttons. */
-#fe[data-room] #fe-side-toggle{grid-area:1 / 1;align-self:center;margin-right:2px}
-#fe[data-room] #fe-tabbar{grid-area:1 / 2 / auto / 4;border-bottom:0;min-height:36px;background:none}
-#fe[data-room] #fe-tabs{background:none;padding-top:4px}
-#fe[data-room] #fe-tab-home{margin-top:5px}
-#fe[data-room] .fe-tab.on{z-index:1}
-#fe[data-room] #fe-keys{grid-area:1 / 4;display:flex;align-items:center;gap:2px;padding-left:8px}
-
-/* Row 2, the head of the sheet: the folders and the facts on one small line, then the name with its tools beside it. */
-#fe[data-room] :is(#fe-bc,#fe-bc-edit){grid-area:2 / 1 / auto / -1}
-#fe[data-room] #fe-bc{align-self:stretch;align-items:flex-start;height:60px;padding:8px 200px 0 14px}
-#fe[data-room] #fe-bc-edit{align-self:stretch;align-items:flex-start;height:60px;padding:3px 200px 0 10px}
-#fe[data-room] #fe-bc-edit .tb{height:24px}
-#fe[data-room] #fe-bc .fe-crumb:not(.cur){padding:0 2px;font-size:calc(11.5px * var(--ui-text-scale,1));line-height:18px}
-#fe[data-room] #fe-bc .btn{height:18px;min-width:16px;width:auto}
-#fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){position:absolute;left:12px;bottom:4px;max-width:calc(100% - 810px);padding:0 4px}
-#fe[data-room] #fe-bc .cur{padding:0;font-size:calc(19px * var(--ui-text-scale,1));line-height:30px}
-#fe[data-room]:not(.fe-file-page) #fe-bc .cur{font-size:calc(24px * var(--ui-text-scale,1))}
-#fe[data-room] :is(#fe-toolbar,#fe-fp-bar){grid-area:2 / 1 / auto / -1;align-self:end;justify-self:end;width:max-content;max-width:100%;min-height:0;padding:0 12px 5px;flex-wrap:nowrap;background:none;border-bottom:0}
-#fe[data-room] :is(#fe-count,#fe-fp-meta){position:absolute;right:18px;bottom:calc(100% + 1px);line-height:18px}
-#fe[data-room] #fe-ff-q{width:104px}
-/* One rule under the whole head. */
-#fe[data-room] #fe-main::after{content:'';grid-area:2 / 1 / 3 / -1;align-self:end;border-bottom:1px solid var(--rule,var(--bd2));margin:0 1px;pointer-events:none}
-#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-main::after{display:none}
-
-/* The rows under it. */
-#fe[data-room] #fe-conn{grid-row:3}
-#fe[data-room] #fe-sg-panel{grid-row:4}
-#fe[data-room] #fe-filter-bar{grid-row:5}
-#fe[data-room] #fe-gal{grid-row:6}
-#fe[data-room] #fe-gal-rz{grid-row:7}
-#fe[data-room] :is(#fe-scroll,#fe-fp,#fe-home-page,#fe-dp){grid-row:8;margin:0 1px 1px}
-#fe[data-room] #fe-statusbar{grid-row:9;min-height:28px;height:28px;padding:0 4px;background:none;border-top:0}
-
-/* Home and a decision page have no tools of their own, so the path moves up beside the buttons. */
-#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-tabbar{grid-area:1 / 2 / auto / 3}
-#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) :is(#fe-bc,#fe-bc-edit){grid-area:1 / 3;align-self:center;align-items:center;height:30px;min-width:120px;max-width:360px;padding:0 4px;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent 2px,#000 18px)}
-#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bc .fe-cg:has(.cur){position:static;max-width:none}
-#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bc .cur{font-size:calc(15px * var(--ui-text-scale,1));line-height:18px}
-#fe[data-room].fe-home-mode #fe-main{margin-bottom:12px}
-
-/* A file's facts stand in the margin beside its title, like a catalogue card clipped to the page. */
-@container fe-main (min-width:1000px){
-  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md:has(> .fe-md-fm){padding-left:max(236px,calc((100% - 44em) / 2));padding-top:40px}
-  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md > .fe-md-fm{float:left;clear:left;width:172px;margin:6px 32px 0 -204px;grid-template-columns:1fr;gap:0}
-  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md > .fe-md-fm dd{margin-bottom:8px}
-  /* With Contents or Comments laid over the page the words need that margin, so the card goes back above the title. */
-  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md:has(> .fe-md-fm){padding-left:40px;padding-right:40px}
-  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md > .fe-md-fm{float:none;width:auto;margin:0 0 20px;grid-template-columns:max-content 1fr;gap:4px 12px}
-  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md > .fe-md-fm dd{margin:0}
-}
-/* A docked preview is a second sheet; its buttons close up so the last one stays inside it. */
-#fe[data-room] #fe-qlook.side{margin-bottom:12px}
-#fe[data-room] #fe-qlook.side #fe-ql-hdr{gap:0;padding-inline:8px}
-
-/* Narrow: tabs, then the path with the buttons, then the tools, each on its own row as today. */
-@container fe-main (max-width:980px){
-  #fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){max-width:calc(100% - 24px)}
-  #fe[data-room] :is(#fe-toolbar,#fe-fp-bar){grid-area:3 / 1 / auto / -1;justify-self:stretch;width:auto;flex-wrap:wrap;padding:5px 12px;border-bottom:1px solid var(--rule,var(--bd2))}
-  #fe[data-room] :is(#fe-count,#fe-fp-meta){bottom:calc(100% + 34px)}
-}
-@media (max-width:720px){
-  #fe[data-room] #fe-body{padding:4px 6px 0 2px}
-  #fe[data-room] #fe-tabbar{grid-area:1 / 2 / auto / -1}
-  #fe[data-room] :is(#fe-bc,#fe-bc-edit){grid-area:2 / 1 / auto / 4;height:40px;min-width:0;padding:0 0 0 10px;align-self:center;align-items:center;justify-content:flex-end}
-  #fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){position:static}
-  #fe[data-room] #fe-bc .cur{font-size:calc(15px * var(--ui-text-scale,1))}
-  #fe[data-room] #fe-keys{grid-area:2 / 4;padding:0 4px 0 0;gap:0}
-  #fe[data-room] #fe-keys .btn{width:26px}
-  #fe[data-room] :is(#fe-count,#fe-fp-meta){position:static;line-height:inherit}
-  /* A path too long for the row fades out at its far end; the name you are on stays whole. */
-  #fe[data-room] #fe-bc{mask-image:linear-gradient(90deg,transparent 2px,#000 22px)}
-  #fe[data-room] #fe-status-path{flex:0 1 0}
-}
-`;
-
-  // src/looks/reading-room/motion.css
-  var motion_default2 = "/* Reading room, motion. Light, not travel: things brighten when you reach for them and settle when you leave. */\n#fe{--t-fast:140ms;--t-base:240ms;--ease:cubic-bezier(.25,.7,.25,1)}\n@media (prefers-reduced-motion:no-preference){\n  /* Reaching for the desk is quick, letting it go dim again is slow. */\n  .btn,.fe-rail-btn,.fe-si,.fe-tab,.fe-crumb,.row{transition-duration:320ms}\n  :is(.btn,.fe-rail-btn,.fe-si,.fe-tab,.fe-crumb,.row):hover{transition-duration:90ms}\n  #fe-table tbody td{transition:background 260ms var(--ease)}\n  #fe-table tbody tr:hover td{transition-duration:60ms}\n  /* The keyboard's line never lags behind the key. */\n  #fe-table tbody tr:is(.selected,.kb) td{transition:none}\n  /* The page comes up out of the dark once, when it opens. */\n  #fe-page > .fe-md,.fe-hp{animation:room-light 260ms var(--ease) both}\n  #fe-qlook:not(.side,.gal) #fe-ql-dialog{animation:room-sheet 260ms var(--ease)}\n  .fe-pal{animation:room-sheet 170ms var(--ease)}\n  .scrim{animation-duration:260ms}\n}\n@keyframes room-light{from{opacity:.35}to{opacity:1}}\n@keyframes room-sheet{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}\n@media (prefers-reduced-motion:reduce){\n  #fe{--t-fast:0ms;--t-base:0ms}\n}\n";
-
-  // src/looks/reading-room/layout.js
-  function layout3() {
-    const fe = document.getElementById("fe"), main = document.getElementById("fe-main"), bar = document.getElementById("fe-bar");
-    if (!fe || !main || !bar || document.documentElement.classList.contains("bfb-web")) return;
-    const keys2 = document.createElement("div");
-    keys2.id = "fe-keys";
-    keys2.append(...[...bar.children].filter((b) => b.matches("button") && b.id !== "fe-side-toggle"));
-    bar.append(keys2);
-    main.prepend(bar);
-    fe.dataset.room = "";
-  }
-
-  // src/looks/chart-table/colour.css
-  var colour_default3 = `/* Chart table: colour. Water and land.
-   The page you read is water: deep sea in dark, pale chart blue in light. Everything that frames it
-   (the sidebar, the bars, a preview's file list) is land: warm charcoal in dark, chart buff in light.
-   Magenta is the one loud colour, as it is on a printed sea chart: the route, the selection, the open thing.
-   Kinds of file (--k-*) and note colours (--nc-*) each sit at one lightness and one chroma, only the hue moves. */
-#fe[data-theme="dark"],html:has(#fe[data-theme="dark"]){
-  --bg:#03101a;--s1:#051926;--s2:#0f2735;--s3:#1b3848;
-  --bd:#213a48;--bd2:#3b5a6a;
-  --tx:#f3f0e6;--mt:#aac2cc;--dm:#86a0ac;
-  --ac:#f772c4;--tx-on-ac:#190a12;
-  --dir:#e6cf98;--gold:#e8c773;
-  --card:#071f2d;--side:#26221c;
-  --nc-red:#fc958d;--nc-orange:#f59e68;--nc-yellow:#d2b34e;--nc-green:#77cc8b;--nc-teal:#32cfc5;--nc-blue:#6dbeff;--nc-purple:#bca5fd;--nc-pink:#f793b2;
-  --k-words:#67d2cc;--k-code:#86c5fa;--k-data:#c2b1f8;--k-page:#b5c87d;--k-pict:#f3aa85;--k-other:#aac2cc;
-  --tone-danger:#fa6863;--danger:#fa6863;--syn-del:#fa6863;
-  --syn-str:#89d298;--syn-kw:#f89fbb;--syn-type:#59d4cd;--syn-builtin:#f6a97a;--syn-lit:#80c5ff;--syn-num:#d7bc66;--syn-var:#c3b0fd;--syn-deco:#d7bc66;--syn-fn:#c3b0fd;--syn-regex:#89d298;--syn-key:#80c5ff;--syn-section:#c3b0fd;--syn-add:#89d298;
-  --shade:color-mix(in srgb,var(--tx) 9%,transparent);--shade2:color-mix(in srgb,var(--tx) 15%,transparent);
-  --hover:color-mix(in srgb,var(--tx) 7%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);
-  --pop-bg:var(--s2);--pop-bd:var(--bd2);--ink:0 8 14;
-}
-#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
-  --bg:#d7ecf6;--s1:#f9fdff;--s2:#e3f2f9;--s3:#cce4ef;
-  --bd:#c1d7e1;--bd2:#89a6b7;
-  --tx:#132331;--mt:#3b5060;--dm:#4e6576;
-  --ac:#b3167c;--tx-on-ac:#fefbfc;
-  --dir:#705223;--gold:#93640c;
-  --card:#f3fbfe;--side:#f3ead1;
-  --nc-red:#b24743;--nc-orange:#ab5202;--nc-yellow:#866c02;--nc-green:#17843f;--nc-teal:#008079;--nc-blue:#0074b8;--nc-purple:#765bb6;--nc-pink:#ad456b;
-  --k-words:#076f6b;--k-code:#216598;--k-data:#655395;--k-page:#596917;--k-pict:#8f4b25;--k-other:#3b5060;
-  --tone-danger:#ba1e20;--danger:#ba1e20;--syn-del:#ba1e20;
-  --syn-str:#006e30;--syn-kw:#923558;--syn-type:#056965;--syn-builtin:#8d4302;--syn-lit:#015f98;--syn-num:#6e5800;--syn-var:#61489b;--syn-deco:#6e5800;--syn-fn:#61489b;--syn-regex:#006e30;--syn-key:#015f98;--syn-section:#61489b;--syn-add:#006e30;
-  --shade:color-mix(in srgb,var(--tx) 7%,transparent);--shade2:color-mix(in srgb,var(--tx) 13%,transparent);
-  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 11%,transparent);
-  --pop-bg:var(--s1);--pop-bd:var(--bd2);--ink:14 48 70;
-}
-/* Land: the same token names, on warm ground, so a field or a line inside a bar is never sea blue. */
-#fe[data-theme="dark"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
-  --bg:#1a1712;--s1:#201c17;--s2:#363129;--s3:#453f35;--bd:#443d34;--bd2:#716858;--card:#1a1712;
-}
-#fe[data-theme="light"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
-  --bg:#fcf9ef;--s1:#f9f3e1;--s2:#e7dcbb;--s3:#ddd1ab;--bd:#d9cba8;--bd2:#a69771;--card:#fcf9ef;
-}
-#fe-bar,#fe-tabbar,#fe-tabs,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files{background:var(--side)}
-#fe thead{background:var(--card)}
-#fe .fe-tab{background:var(--s2)}
-#fe .fe-tab.on{background:var(--s1);border-color:var(--bd2)}
-#fe .fe-tab:is(.temp:not(.on)){background:none}
-#fe .fe-tab:hover:not(.on){background:var(--s3)}
-/* Sheets laid on the water: a home card, a table, a code block. */
-#fe #fe-home-page :is(.fe-hp-card,.fe-hp-stats,.fe-hp-head){background:var(--s1)}
-#fe .fe-hp-head{background:linear-gradient(100deg,var(--s2),var(--s1) 62%)}
-#fe .fe-hp-go{background:var(--card)}
-#fe .fe-md-table thead th{background:var(--s2)}
-#fe[data-theme] .fe-md-alert{--al:var(--nc-blue)}
+  // src/styles-shell.ts
+  var SHELL_CSS = `
+/* The desk, with the light falling on it. */
+#fe #fe-bar{border-color:transparent}
+#fe #fe-side:not(.peek){background:transparent;border-color:transparent}
+/* What lies on the desk is in shade until you reach for it. */
+:is(#fe-side,#fe-tabbar,#fe-statusbar){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+/* The sheet. Its head and column row take the lit tone, and the light falls off down the page. */
+#fe-table thead{background:var(--lit)}
+#fe-page:has(.fe-code),#fe-page:has(.fe-code) .fe-cl-n{background:var(--lit)}
+/* A field is a shallow dip in the paper, never a patch of desk. */
+.fe-dp-note textarea{background-color:color-mix(in srgb,var(--bg) 34%,var(--card))}
+#fe-toolbar .tb{border-color:var(--bd)}
+#fe-side .tb{background-color:var(--shade);border-color:transparent}
+:is(#fe-side,#fe-toolbar) .tb:focus{border-color:var(--ac)}
+/* A folder takes its palette's own colour. */
+:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
+/* Notes to the reader take the note inks, not browser blue. */
+#fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}
 #fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}
 #fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}
-#fe[data-theme] .fe-md-alert-warning{--al:var(--nc-orange)}
+#fe[data-theme] .fe-md-alert-warning{--al:var(--tone-warn)}
 #fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}
-`;
-
-  // src/looks/chart-table/type.css
-  var type_default3 = `/* Chart table: type. Map lettering.
-   Avenir Next carries everything; its condensed cut names places, labels columns and sets figures, so
-   a long name fits and a label never shouts. Two voices of one family, both shipped with macOS.
-   Important is needed only because the font setting is written on the page itself. */
-#fe{
-  --font-text:'Avenir Next',Avenir,system-ui,sans-serif!important;--font-head:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif!important;
-  --ct-cond:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif;
-  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13.5px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));
-  --row-fs:var(--fs-lg);--type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl);
-  font-weight:500;font-variant-numeric:lining-nums}
-
-/* Names: folders are places and weigh more than the files in them. */
-#fe .fe-nm,#fe .fe-nt-label{font-weight:500}
-#fe .dir .fe-nm,#fe .fe-tree-row.dir .fe-nm{font-weight:700;letter-spacing:.01em}
-#fe .fe-row.selected .fe-nm{font-weight:700}
-#fe .fe-crumb{font-weight:500}
-#fe .fe-crumb.cur{font-family:var(--ct-cond);font-weight:600;letter-spacing:.01em}
-#fe #ct-head .fe-crumb.cur{letter-spacing:.005em}
-
-/* Labels and figures in the condensed cut */
-#fe thead th{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:600;letter-spacing:.1em}
-#fe .sect[data-level="group"],#fe .fe-nt-grp,#fe .fe-group-hdr td{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:700;letter-spacing:.1em}
-#fe td:is(.c-tp,.c-sz,.c-dt){font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:500;letter-spacing:.015em}
-#fe :is(#fe-count,#fe-fp-meta,#fe-statusbar,#fe-status-text,#fe-ql-meta,#fe-ql-at){font-family:var(--ct-cond);letter-spacing:.02em}
-#fe #fe-statusbar{font-size:var(--fs-lg)}
-#fe .chip,#fe .badge,#fe .fe-nt-tag,#fe .fe-hp-link-tags i{font-family:var(--ct-cond);font-weight:600;letter-spacing:.02em}
-#fe .fe-rail-btn em{font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:600;letter-spacing:.01em}
-#fe .fe-rail-btn:not(.on) em{font-weight:500}
-#fe .fe-tab-lbl{font-weight:500}
-#fe .fe-tab.on .fe-tab-lbl{font-weight:600}
-
-#fe .fe-dlg-tab{font-family:inherit}
-
-/* Home */
-#fe .fe-hp-hello h1{font-family:var(--ct-cond);font-size:calc(var(--fs-xl) * 1.9);font-weight:600;letter-spacing:0}
-#fe .fe-hp-stat b{font-family:var(--ct-cond);font-weight:600;letter-spacing:0}
-#fe :is(.fe-hp-stat-l,.fe-hp-stat-s){font-family:var(--ct-cond);font-size:var(--fs-md);letter-spacing:.02em}
-#fe .fe-hp-card-tx b{font-family:var(--ct-cond);font-size:var(--fs-xl);font-weight:600;letter-spacing:.01em}
-#fe .fe-home-t{font-weight:600}
-
-/* The page: a title set like the name on a chart, sections stepping down clearly. */
-#fe :is(#fe-page,#fe-ql-body,.fe-fv) .fe-md{font-weight:400}
-#fe .fe-md :is(h1,h2,h3,h4){font-weight:600;line-height:1.15}
-#fe #fe-page .fe-md h1,#fe #fe-ql-body .fe-md h1{font-size:2.2em;letter-spacing:-.005em}
-#fe .fe-md h2{font-size:1.5em}
-#fe .fe-md h3{font-size:1.2em}
-#fe .fe-md strong{font-weight:600}
-#fe .fe-md-table :is(th,td){font-variant-numeric:tabular-nums}
-#fe .fe-md-table thead th{font-family:var(--ct-cond);font-size:1em;font-weight:600;letter-spacing:.02em}
-#fe .fe-md-fm dt{font-family:var(--ct-cond);font-weight:600;letter-spacing:.03em}
-#fe .fe-ql-table,#fe .fe-code-wrap{font-weight:400}
-`;
-
-  // src/looks/chart-table/shape.css
-  var shape_default3 = `/* Chart table: shape. Printed paper, not glass.
-   Sheets meet edge to edge with no gutters, corners are square, and the water starts at a graduated
-   border, the light and dark scale printed round a sea chart. Floating windows are inset maps: a
-   double frame. Nothing here sets a colour of its own. */
-#fe{--r-xs:1px;--r-sm:2px;--row-r:2px;--pop-r:2px;--pop-blur:none;
-  --pop-sh:0 1px 0 rgb(var(--ink) / .25),0 10px 24px rgb(var(--ink) / .32)}
-#fe[data-theme="light"]{--pop-sh:0 1px 0 rgb(var(--ink) / .12),0 10px 22px rgb(var(--ink) / .18)}
-
-/* One sheet: the index, a fold line, the map. */
-#fe #fe-body{padding:0}
-#fe #fe-side,#fe #fe-main{border:0;border-radius:0}
-#fe #fe-side:not(.peek){border-right:1px solid var(--bd2)}
-#fe #fe-side.peek{border:1px solid var(--bd2)}
-#fe #fe-side-rz{width:9px;margin:0 -4px;position:relative;z-index:6}
-#fe #fe-qlook.side{margin:0;border:0;border-left:1px solid var(--bd2);border-radius:0}
-
-/* The graduated border, between whatever heads the page and the page. */
-#fe :is(#fe-toolbar,#fe-fp-bar),#fe #ct-head{border-bottom:5px solid var(--bd2);
-  border-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--mt) 62%,var(--side)) 0 22px,var(--side) 22px 44px) 5}
-#fe #ct-head :is(#fe-toolbar,#fe-fp-bar){border:0}
-/* Open water: where Home has no sheet laid down, the graticule shows. */
-#fe #fe-home-page{background-image:linear-gradient(color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px);background-size:96px 96px;background-position:-1px -1px}
-
-/* Controls are stamped, not rounded. */
-#fe .btn[data-icon],#fe .btn[data-shape="pill"],#fe .chip,#fe .fe-nt-tag,#fe .fe-hp-link-tags i,#fe .badge,#fe .fe-pal-tab,#fe .fe-rt,#fe .fe-dir-sum .fe-seg,#fe .fe-dir-sum .fe-seg-b{border-radius:2px}
-#fe .fe-seg{padding:0;gap:0;background:none;box-shadow:inset 0 0 0 1px var(--bd2)}
-#fe .fe-seg-b{min-width:var(--seg-h);border-radius:0}
-#fe .fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}
-#fe .fe-pal-i,#fe .fe-dd-opt{border-radius:2px}
-/* A tool left on is underlined in the accent, so two of them do not outweigh the page's name. */
-#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]){background:none;box-shadow:inset 0 -2px 0 var(--ac)}
-#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]):hover{background:var(--hover)}
-#fe .fe-sld input::-webkit-slider-runnable-track{height:3px;border-radius:0}
-#fe .fe-sld input::-webkit-slider-thumb{width:9px;height:16px;margin-top:-6.5px;border-radius:1px}
-#fe #fe-toast{border-radius:2px}
-#fe .fe-md [data-cm]::after{border-radius:2px}
-
-/* Tabs: index tabs standing on the rule below them. */
-#fe .fe-tab{border-radius:2px 2px 0 0}
-#fe .fe-tab.on{box-shadow:inset 0 2px 0 var(--ac)}
-
-/* Inset maps: a window over the page has a double frame. */
-#fe #fe-ql-dialog,#fe .fe-dlg-box:not([data-dock]),#fe .fe-pal{border-radius:0;
-  box-shadow:0 0 0 4px var(--side),0 0 0 5px var(--bd2),0 24px 60px rgb(var(--ink) / .5)}
-#fe #fe-qlook.side #fe-ql-dialog{box-shadow:none}
-#fe .scrim{backdrop-filter:none;background:rgb(var(--ink) / .5)}
-
-/* Home cards are ruled panels: a heavy line over the name, none round the sides. */
-#fe .fe-hp-card{border-width:2px 0 1px;border-top-color:var(--bd2);border-radius:0}
-#fe .fe-hp-head,#fe .fe-hp-stats,#fe .fe-hp-go{border-radius:0}
-#fe .fe-hp-head,#fe .fe-hp-stats{border-color:var(--bd2)}
-
-/* The page itself */
-#fe .fe-md-alert{border:1px solid color-mix(in srgb,var(--al) 45%,transparent);border-left-width:5px;border-radius:0}
-#fe .fe-md-table,#fe .fe-md-fm{border-color:var(--bd2)}
-#fe .fe-md h1{border-bottom:3px double var(--bd2)}
-#fe #fe-toc-rail{border-radius:0}
-`;
-
-  // src/looks/chart-table/rows.css
-  var rows_default3 = `/* Chart table: rows. A legend you read without trying.
-   Every kind of file has one mark, told apart by shape first and colour second: words a disc, code a
-   diamond, data a square, pages a flag, pictures a peak, archives a crate. A folder is the same ring as a
-   stop on the route, because you can travel through it. The type column wears its kind's colour.
-   Icons chosen by an icon rule in Settings keep their own picture. */
-#fe{
-  --m-words:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.6'/%3E%3C/svg%3E");
-  --m-code:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .9 15.1 8 8 15.1.9 8z'/%3E%3C/svg%3E");
-  --m-data:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.6 2.6h10.8v10.8H2.6z'/%3E%3C/svg%3E");
-  --m-page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 1h1.8v14H3zM4.8 1.8 14.4 5.6 4.8 9.6z'/%3E%3C/svg%3E");
-  --m-pict:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.6 15.2 14H.8z'/%3E%3C/svg%3E");
-  --m-pack:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 2h12v12H2zM3.6 3.6v2.6h8.8V3.6zM3.6 7.8v4.6h8.8V7.8z'/%3E%3C/svg%3E");
-  --m-other:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z'/%3E%3C/svg%3E");
-  --m-place:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 .8a7.2 7.2 0 1 0 0 14.4A7.2 7.2 0 0 0 8 .8zM8 3a5 5 0 1 1 0 10A5 5 0 0 1 8 3z'/%3E%3Ccircle cx='8' cy='8' r='2.9'/%3E%3C/svg%3E");
-  --m-port:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m8 .6 2.2 4.9 5.3.6-3.9 3.6 1 5.3L8 12.4 3.4 15l1-5.3L.5 6.1l5.3-.6z'/%3E%3C/svg%3E");
-}
-/* Which kind: by name in a list, by the drawn icon's colour where a row carries no name. */
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".md"],[data-name$=".mdx"],[data-name$=".txt"],[data-name$=".rst"],[data-name$=".rtf"],[data-name$=".doc"],[data-name$=".docx"],[data-name$=".odt"],[data-name$=".tex"],[data-name$=".org"],[data-name$=".log"]),
-#fe .fe-hp-link-a:is([data-link$=".md"],[data-link$=".mdx"],[data-link$=".txt"],[data-link$=".rst"],[data-link$=".rtf"],[data-link$=".doc"],[data-link$=".docx"],[data-link$=".odt"],[data-link$=".tex"],[data-link$=".org"],[data-link$=".log"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#4a9eff"],[stroke="#a8b4c1"],[stroke="#c0c8d0"])){--k:var(--k-words,var(--nc-teal));--m:var(--m-words)}
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".ts"],[data-name$=".tsx"],[data-name$=".js"],[data-name$=".jsx"],[data-name$=".mjs"],[data-name$=".cjs"],[data-name$=".py"],[data-name$=".rb"],[data-name$=".go"],[data-name$=".rs"],[data-name$=".java"],[data-name$=".kt"],[data-name$=".swift"],[data-name$=".dart"],[data-name$=".c"],[data-name$=".h"],[data-name$=".cpp"],[data-name$=".cs"],[data-name$=".php"],[data-name$=".r"],[data-name$=".sh"],[data-name$=".bash"],[data-name$=".zsh"],[data-name$=".fish"],[data-name$=".css"],[data-name$=".scss"],[data-name$=".less"],[data-name$=".vue"],[data-name$=".svelte"],[data-name$=".sql"],[data-name$=".lua"]),
-#fe .fe-hp-link-a:is([data-link$=".ts"],[data-link$=".tsx"],[data-link$=".js"],[data-link$=".jsx"],[data-link$=".mjs"],[data-link$=".cjs"],[data-link$=".py"],[data-link$=".rb"],[data-link$=".go"],[data-link$=".rs"],[data-link$=".java"],[data-link$=".kt"],[data-link$=".swift"],[data-link$=".dart"],[data-link$=".c"],[data-link$=".h"],[data-link$=".cpp"],[data-link$=".cs"],[data-link$=".php"],[data-link$=".r"],[data-link$=".sh"],[data-link$=".bash"],[data-link$=".zsh"],[data-link$=".fish"],[data-link$=".css"],[data-link$=".scss"],[data-link$=".less"],[data-link$=".vue"],[data-link$=".svelte"],[data-link$=".sql"],[data-link$=".lua"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#00599c"],[stroke="#00add8"],[stroke="#0175c2"],[stroke="#1d365d"],[stroke="#239120"],[stroke="#264de4"],[stroke="#276dc2"],[stroke="#3178c6"],[stroke="#3776ab"],[stroke="#42b883"],[stroke="#4eaa25"],[stroke="#61dafb"],[stroke="#777bb4"],[stroke="#7f52ff"],[stroke="#a8b9cc"],[stroke="#cc342d"],[stroke="#cc6699"],[stroke="#dea584"],[stroke="#e38d13"],[stroke="#ed8b00"],[stroke="#f05138"],[stroke="#f0db4f"],[stroke="#ff3e00"])){--k:var(--k-code,var(--nc-blue));--m:var(--m-code)}
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".json"],[data-name$=".jsonl"],[data-name$=".yaml"],[data-name$=".yml"],[data-name$=".toml"],[data-name$=".csv"],[data-name$=".tsv"],[data-name$=".xml"],[data-name$=".xls"],[data-name$=".xlsx"],[data-name$=".db"],[data-name$=".sqlite"],[data-name$=".env"],[data-name$=".ini"],[data-name$=".lock"],[data-name$=".plist"],[data-name$=".parquet"]),
-#fe .fe-hp-link-a:is([data-link$=".json"],[data-link$=".jsonl"],[data-link$=".yaml"],[data-link$=".yml"],[data-link$=".toml"],[data-link$=".csv"],[data-link$=".tsv"],[data-link$=".xml"],[data-link$=".xls"],[data-link$=".xlsx"],[data-link$=".db"],[data-link$=".sqlite"],[data-link$=".env"],[data-link$=".ini"],[data-link$=".lock"],[data-link$=".plist"],[data-link$=".parquet"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#00b894"],[stroke="#8b949e"],[stroke="#9c4221"],[stroke="#cc2936"],[stroke="#e06c75"],[stroke="#ffd700"])){--k:var(--k-data,var(--nc-purple));--m:var(--m-data)}
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".html"],[data-name$=".htm"],[data-name$=".pdf"],[data-name$=".epub"],[data-name$=".pptx"],[data-name$=".key"]),
-#fe .fe-hp-link-a:is([data-link$=".html"],[data-link$=".htm"],[data-link$=".pdf"],[data-link$=".epub"],[data-link$=".pptx"],[data-link$=".key"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#e34c26"],[stroke="#e44c38"])){--k:var(--k-page,var(--nc-pink));--m:var(--m-page)}
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".png"],[data-name$=".jpg"],[data-name$=".jpeg"],[data-name$=".gif"],[data-name$=".svg"],[data-name$=".webp"],[data-name$=".ico"],[data-name$=".avif"],[data-name$=".bmp"],[data-name$=".heic"],[data-name$=".mp4"],[data-name$=".mov"],[data-name$=".avi"],[data-name$=".mkv"],[data-name$=".webm"],[data-name$=".mp3"],[data-name$=".wav"],[data-name$=".flac"],[data-name$=".ogg"],[data-name$=".m4a"]),
-#fe .fe-hp-link-a:is([data-link$=".png"],[data-link$=".jpg"],[data-link$=".jpeg"],[data-link$=".gif"],[data-link$=".svg"],[data-link$=".webp"],[data-link$=".ico"],[data-link$=".avif"],[data-link$=".bmp"],[data-link$=".heic"],[data-link$=".mp4"],[data-link$=".mov"],[data-link$=".avi"],[data-link$=".mkv"],[data-link$=".webm"],[data-link$=".mp3"],[data-link$=".wav"],[data-link$=".flac"],[data-link$=".ogg"],[data-link$=".m4a"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#9b59b6"],[stroke="#e67e22"],[stroke="#e74c3c"],[stroke="#ff9900"])){--k:var(--k-pict,var(--nc-orange));--m:var(--m-pict)}
-#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".zip"],[data-name$=".tar"],[data-name$=".gz"],[data-name$=".tgz"],[data-name$=".rar"],[data-name$=".7z"],[data-name$=".dmg"]),
-#fe .fe-hp-link-a:is([data-link$=".zip"],[data-link$=".tar"],[data-link$=".gz"],[data-link$=".tgz"],[data-link$=".rar"],[data-link$=".7z"],[data-link$=".dmg"]),
-#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#795548"])){--k:var(--k-other,var(--mt));--m:var(--m-pack)}
-
-#fe .dir{--k:var(--dir)}
-#fe svg[viewBox="0 0 16 18"]:is(:not(:has([fill-opacity])),:has([stroke="#4a9eff"])),#fe svg[viewBox="0 0 18 15"]{width:16px;height:16px;flex:none;opacity:1;
-  background:var(--k,var(--k-other,var(--mt)));mask:var(--m,var(--m-other)) center/13px 13px no-repeat;transition:scale var(--t-fast) var(--ease)}
-#fe svg[viewBox="0 0 16 18"]:is(:not(:has([fill-opacity])),:has([stroke="#4a9eff"])) > *,#fe svg[viewBox="0 0 18 15"] > *{display:none}
-#fe svg[viewBox="0 0 18 15"]{--k:var(--dir);--m:var(--m-place);mask-size:15px 15px}
-#fe svg[viewBox="0 0 18 15"]:has([fill="#e8a838"]){--m:var(--m-port)}
-
-#fe .fe-tile-img-wrap.err{display:grid;place-items:center;box-shadow:none}
-#fe .fe-tile-img-wrap.err svg{width:34px!important;height:34px;margin:0!important;mask-size:30px 30px!important}
-
-/* Places kept in Saved and on Home are folders too, so they wear the same ring. */
-#fe :is(.fe-hp-link-a[data-link$="/"],.fe-pl-item[data-path$="/"] .fe-si-link) > svg{background:var(--dir);stroke:none;opacity:1;width:16px;height:16px;mask:var(--m-place) center/14px 14px no-repeat}
-#fe :is(.fe-hp-link-a[data-link$="/"],.fe-pl-item[data-path$="/"] .fe-si-link) > svg > *{display:none}
-
-/* The list: one hairline per row like the lines of a graticule, more rows to the screen. */
-#fe-table tbody td{height:32px}
-#fe #fe-table tbody td{border-radius:0;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--bd) 60%,transparent)}
-#fe #fe-scroll{padding:0}
-#fe .fe-lnk{gap:10px}
-#fe td:first-child,#fe th:first-child{padding-left:var(--sp-6)}
-#fe td:last-child,#fe th:last-child{padding-right:var(--sp-6)}
-#fe td.c-tp{color:var(--k,var(--mt))}
-#fe .par td.c-tp{color:var(--dm)}
-#fe td:is(.c-sz,.c-dt){color:var(--mt)}
-#fe thead th{padding:var(--sp-2) var(--sp-5);color:var(--mt);border-bottom:1px solid var(--bd2)}
-#fe .fe-lnk:hover .fe-nm{color:inherit;text-decoration-color:var(--ac);text-decoration-thickness:2px;text-underline-offset:3px}
-
-/* Hover lifts a row's mark; selection is a position fixed on the chart: a wash and a solid edge. */
-#fe .fe-row:hover .fe-lnk > svg,#fe .fe-tile:hover .fe-tile-ic > svg{scale:1.18}
-#fe #fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
-#fe #fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 4px 0 0 var(--ac),inset 0 -1px 0 color-mix(in srgb,var(--bd) 60%,transparent)}
-#fe :is(.row,.fe-pal-i,.fe-dlg-tab):is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]){box-shadow:inset 3px 0 0 var(--ac)}
-
-/* Tags and filters are legend entries: a block of the colour, then the word. */
-#fe .chip{padding:0 7px 0 6px;border:0;border-left:4px solid var(--chip,var(--bd2));border-radius:0 2px 2px 0;background:color-mix(in srgb,var(--chip,var(--mt)) 13%,transparent);color:var(--tx)}
-#fe .chip > i{display:none}
-#fe .chip:has(> .btn:last-child){padding-right:1px}
-#fe .chip[data-add]{border:1px dashed var(--bd2);background:none}
-#fe button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
-#fe .chip:is(.on,[aria-pressed="true"]){background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent);box-shadow:inset 0 0 0 1px var(--chip,var(--ac))}
-#fe .fe-lens-tags{gap:4px}
-#fe .fe-lens-tags .chip{--chip-h:20px;padding:0 6px 0 5px;font-size:var(--fs-sm)}
-
-/* Sidebar rows: a note's tags sit beside its name when there is room and drop below when there is not. */
-#fe .fe-nt-item.coloured::before{display:none}
-#fe .fe-nt-item.coloured .fe-si-link > svg{fill:color-mix(in srgb,var(--c) 38%,transparent)}
-#fe .fe-nt-item .fe-si-link{padding:0;align-items:center}
-#fe .fe-nt-item.two .fe-si-link > svg{margin-top:0}
-#fe .fe-nt-item .fe-nt-main{flex-direction:row;flex-wrap:wrap;align-items:center;gap:1px var(--sp-4);padding:var(--sp-2) 0}
-#fe .fe-nt-item .fe-nt-label{flex:0 1 auto;max-width:100%}
-#fe .fe-nt-tag{height:16px;padding:0 5px 0 0;border:0;border-radius:0;gap:5px}
-#fe .fe-nt-tag i{width:4px;height:12px;border-radius:0}
-#fe :is(.fe-si,.fe-bm-item,.fe-nt-grp,.fe-doc-row,.fe-dpl-row,.fe-home-row){border-radius:0}
-#fe .fe-hp-link-tags i{border-radius:0;background:none;border-left:4px solid var(--bd2);padding:0 0 0 5px}
-
-/* The coloured tiles on Home and in Settings become printed symbols: the line in its colour, no gloss. */
-#fe .fe-dlg-tile{color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--tone);border-radius:50%}
-#fe .fe-dlg-tile:not(.lg){width:24px;height:24px}
-#fe .fe-hp-link,#fe .fe-hp-link-a{border-radius:0}
-`;
-
-  // src/looks/chart-table/layout.css
-  var layout_default3 = `/* Chart table: layout. A map sheet with its margins.
-   The sidebar runs the full height as the sheet's index. One title block heads the main sheet:
-   tabs and page tools, then the route to where you are with its facts, then the tools for this place.
-   The bottom status line is gone; its facts sit on the route line. layout.js does the moving. */
-
-/* The title block */
-#ct-head{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(7,auto);align-items:center;background:var(--side);border-bottom:1px solid var(--bd2)}
-#fe #ct-head > #fe-bar{display:contents}
-#fe #ct-head > *,#fe #ct-head > #fe-bar > *{border-bottom:0;border-top:0}
-#ct-head #fe-side-toggle{grid-row:1;grid-column:1;margin-left:var(--sp-3)}
-#ct-head #fe-tabbar{grid-row:1;grid-column:2;min-width:0;min-height:36px}
-#ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:1}
-#ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-4)}
-#ct-head #fe-bc,#ct-head #fe-bc-edit{grid-row:2;grid-column:1/-1;height:38px;margin:0 340px 0 var(--sp-6)}
-#ct-head #fe-bc-edit{align-items:center}
-#ct-head #fe-statusbar{grid-row:2;grid-column:1/-1;justify-self:end;max-width:330px;min-height:0;height:38px;padding:0 var(--sp-5) 0 0;gap:var(--sp-5);background:none;font-size:var(--fs-sm)}
-#ct-head :is(#fe-toolbar,#fe-fp-bar){grid-row:3;grid-column:1/-1;min-height:38px;padding:0 var(--sp-5) var(--sp-3);background:none}
-
-/* The listing hides its own toolbar with its wrapper; the toolbar has left the wrapper, so it needs telling. */
-#fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #ct-head > #fe-toolbar{display:none}
-
-/* The route: a line through a stop for every folder. The stop is the button that lists what is there. */
-#ct-head #fe-bc{gap:0;justify-content:flex-start}
-#ct-head .fe-cg{flex-direction:row-reverse;gap:var(--sp-1)}
-#ct-head .fe-cg::after{content:'';flex:none;width:14px;height:2px;margin:0 var(--sp-1) 0 var(--sp-2);background:var(--ac);opacity:.75}
-#ct-head .fe-cg[data-i="0"]::after{display:none}
-#ct-head .fe-crumb{font-size:var(--fs-md);padding:var(--sp-1) var(--sp-1)}
-#ct-head .fe-crumb-dd{width:16px;height:22px;padding:0;border-radius:0}
-#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"]){background:none}
-#ct-head .fe-crumb-dd > svg{display:none}
-#ct-head .fe-crumb-dd::before{content:'';box-sizing:border-box;width:9px;height:9px;border:2px solid var(--ac);border-radius:50%;background:var(--side)}
-#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"])::before{background:var(--ac)}
-/* The end of the route is the name of the sheet. */
-#ct-head .fe-crumb.cur{font-size:calc(var(--fs-xl) * 1.4);font-weight:650;line-height:1.2;letter-spacing:-.01em;color:var(--tx);padding-left:var(--sp-2)}
-#ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:60%}
-#ct-head .fe-cg:has(.cur) .fe-crumb-dd{width:22px}
-#ct-head .fe-cg:has(.cur) .fe-crumb-dd::before{width:16px;height:16px;border-width:3px;background:radial-gradient(circle,var(--ac) 2.6px,transparent 3.2px),var(--side)}
-#ct-head .fe-crumb-file.cur{display:flex;align-items:center;overflow:hidden}
-#ct-head .fe-crumb-file.cur::before{content:'';flex:none;width:38px;height:16px;margin-right:var(--sp-3);
-  background:radial-gradient(circle at 30px 8px,var(--ac) 0 2.6px,transparent 3.2px,transparent 4.6px,var(--ac) 5.2px 7.6px,transparent 8.2px),linear-gradient(color-mix(in srgb,var(--ac) 75%,transparent),color-mix(in srgb,var(--ac) 75%,transparent)) 2px 7px/14px 2px no-repeat}
-
-/* Facts at the right end of the route. The path is the route itself, so its copy button needs only its icon. */
-#ct-head :is(#fe-count,#fe-fp-meta){flex:none;margin:0;font-size:var(--fs-sm);color:var(--mt)}
-#fe.fe-file-page #ct-head #fe-count,#ct-head #fe-fp-meta:empty,#ct-head #fe-statusbar .bar-sep,#ct-head .fe-status-grow{display:none}
-#ct-head #fe-status-meta{gap:var(--sp-4)}
-#ct-head #fe-status-meta svg{display:none}
-#ct-head #fe-status-text{overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
-#ct-head #fe-status-text:empty,#fe:not(.fe-file-page):not(:has(#fe-scroll .selected)) #ct-head #fe-status-text{display:none}
-#ct-head #fe-status-path{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:var(--r-xs)}
-#ct-head #fe-status-path bdi{display:none}
-#ct-head #fe-status-path::before{content:'';width:14px;height:14px;background:currentColor;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
-#ct-head #fe-status-path:hover{background:var(--hover)}
-
-/* Tabs: labels along the top margin, the open one underlined. */
-#ct-head #fe-tabs{padding:var(--sp-2) var(--sp-2) 0;gap:0}
-#ct-head #fe-tabs-end{padding-top:0}
-#ct-head #fe-tab-home{margin:var(--sp-2) var(--sp-3) 0 var(--sp-1)}
-#ct-head .fe-tab{top:0;min-height:30px}
-
-/* This place's tools fill their row: what changes the list on the left, how it looks on the right. */
-#ct-head #fe-tb-right{flex:1;min-width:0}
-#ct-head #fe-tb-right > .btn:first-child{margin-left:calc(var(--sp-4) * -1)}
-#ct-head #fe-tb-right > .fe-tb-box{flex:0 1 240px;min-width:120px;width:auto;order:-1;margin:0 var(--sp-4) 0 0}
-#ct-head #fe-tb-right > #fe-view-group{margin-left:auto}
-#ct-head #fe-tb-right > .bar-sep:has(+ #fe-view-group){display:none}
-#ct-head #fe-fp-bar > #fe-ff{flex:0 1 270px;min-width:150px;order:-1;margin-right:var(--sp-3)}
-#ct-head #fe-fp-bar > #fe-ff > #fe-ff-q{flex:1;min-width:0}
-#ct-head #fe-fp-bar > .fe-fp-panes{margin-left:auto}
-
-/* Home has nowhere to route from: its stop joins the tab row. */
-#fe:is(.fe-home-mode) #ct-head #fe-bc{grid-row:1;grid-column:2;justify-self:end;align-self:center;margin:0 var(--sp-5) 0 0;height:30px}
-#fe:is(.fe-home-mode) #ct-head .fe-crumb.cur{font-size:var(--fs-lg)}
-#fe:is(.fe-home-mode) #ct-head #fe-tabbar{margin-right:110px}
-
-/* The index: every list by name, three to a row, so nothing hides behind an icon. */
-@media (min-width:521px){
-  #fe #fe-rail{flex-wrap:wrap;gap:1px;padding:var(--sp-3);container:ct-rail/inline-size}
-  #fe #fe-rail .fe-rail-btn{flex:1 1 31%;justify-content:flex-start;gap:var(--sp-2);height:27px;min-width:0;padding:0 var(--sp-1) 0 var(--sp-3)}
-  #fe #fe-rail .fe-rail-btn svg{width:14px;height:14px}
-  #fe #fe-rail .fe-rail-btn em{display:block;max-width:none;opacity:1;font-size:var(--fs-sm)}
-}
-@container ct-rail (max-width:235px){
-  #fe #fe-rail .fe-rail-btn{flex-basis:46%}
-}
-
-/* A document's properties sit in the corner like a map's key, so the title starts at the top. */
-@container fe-main (min-width:860px){
-  #fe-page .fe-md > .fe-md-fm{float:right;width:250px;margin:0 0 var(--sp-6) var(--sp-8)}
-  #fe-page .fe-md > :is(h1,h2,h3,.fe-md-alert,.fe-md-code,.fe-md-pre){display:flow-root}
-}
-
-/* Home: the greeting and the numbers are one title block, the numbers its key. */
-@container fe-main (min-width:900px){
-  .fe-hp{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:var(--sp-6)}
-  .fe-hp-head{align-content:space-evenly}
-  .fe-hp .fe-hp-go{padding-block:var(--sp-3)}
-  .fe-hp .fe-hp-stat :is(.fe-hp-stat-l,.fe-hp-stat-s){white-space:normal}
-  .fe-hp .fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fe-hp .fe-hp-stat{align-items:flex-start;padding:var(--sp-3) var(--sp-4)}
-  .fe-hp .fe-hp-stat b{font-size:calc(var(--fs-xl) * 1.15)}
-  .fe-hp .fe-hp-bars{height:16px}
-  .fe-hp .fe-hp-bars i{width:3px}
-  .fe-hp .fe-hp-body{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 24rem}
-}
-#fe #fe-home-page{padding:var(--sp-6)}
-
-/* Narrow: the facts take a thin line of their own and the page tools share the route's row. */
-@container fe-main (max-width:640px){
-  #ct-head #fe-tabbar{grid-column:2/-1}
-  #ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:2}
-  #ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-1)}
-  #ct-head :is(#fe-bc,#fe-bc-edit){grid-column:1/3;margin:0 var(--sp-1) 0 var(--sp-3);height:34px;justify-content:flex-end}
-  #ct-head .fe-cg::after{width:8px}
-  #ct-head #fe-crumb-more{min-width:0;padding:0 var(--sp-1)}
-  #ct-head #fe-crumb-more + .fe-cg::after{margin-left:0}
-  #ct-head .fe-crumb.cur{font-size:var(--fs-xl)}
-  #ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:100%;flex-shrink:0}
-  #fe:not(.fe-file-page) #ct-head #fe-bc{justify-content:safe flex-end}
-  #ct-head .fe-cg:has(.cur){flex-shrink:1;min-width:110px}
-  #ct-head .fe-crumb-file.cur{margin-left:0}
-  #ct-head #fe-statusbar{grid-row:4;justify-self:stretch;max-width:none;height:24px;padding:0 var(--sp-3) var(--sp-1) var(--sp-5)}
-  #ct-head #fe-status-path{margin-left:auto}
-  #ct-head :is(#fe-toolbar,#fe-fp-bar){padding:0 var(--sp-4) var(--sp-2);gap:var(--sp-1)}
-  #ct-head #fe-tb-right{flex-wrap:wrap}
-  #ct-head #fe-fp-bar > #fe-ff{flex:1 1 200px;order:-2}
-  #ct-head #fe-fp-bar > .fe-fp-panes{order:-1}
-  #fe-page .fe-md [data-cm]::after{top:-9px;right:6px}
-  #fe.fe-home-mode #ct-head #fe-bc{grid-row:2;grid-column:1/3;justify-self:stretch}
-  #fe.fe-home-mode #ct-head #fe-tabbar{margin-right:0}
-}
-`;
-
-  // src/looks/chart-table/motion.css
-  var motion_default3 = "/* Chart table: motion. Short, because a folder opens a hundred times a day.\n   The route plots itself to where you are, and the last stop lands. Everything else keeps bfb's timings.\n   With reduced motion every piece is simply there. */\n#fe{--t-fast:100ms;--t-base:170ms;--t-slow:240ms;--ease:cubic-bezier(.2,.9,.25,1)}\n@media (prefers-reduced-motion:no-preference){\n  @keyframes ct-plot{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -4px 0 0)}}\n  @keyframes ct-land{0%{scale:.4;opacity:0}70%{scale:1.14;opacity:1}100%{scale:1}}\n  @keyframes ct-unroll{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}\n  #fe-bar .fe-cg,#fe-bar .fe-crumb-file{animation:ct-plot 150ms linear backwards}\n  #fe-bar .fe-cg:nth-last-of-type(4){animation-delay:20ms}\n  #fe-bar .fe-cg:nth-last-of-type(3){animation-delay:60ms}\n  #fe-bar .fe-cg:nth-last-of-type(2){animation-delay:100ms}\n  #fe-bar .fe-cg:nth-last-of-type(1),#fe-bar .fe-crumb-file{animation-delay:140ms}\n  #fe-bar .fe-cg:has(.cur) .fe-crumb-dd{animation:ct-land 260ms var(--ease) 200ms backwards}\n  /* A menu opens like a folded sheet, from its top edge down. */\n  #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:ct-unroll var(--t-fast) var(--ease)}\n  #fe .btn:not(:disabled):active{translate:0 1px}\n}\n";
-
-  // src/looks/chart-table/layout.js
-  function layout4() {
-    const $ = (id) => document.getElementById(id);
-    const main = $("fe-main"), status = $("fe-statusbar");
-    if (!main || !status || $("ct-head")) return;
-    const head = document.createElement("header");
-    head.id = "ct-head";
-    main.prepend(head);
-    for (const id of ["fe-tabbar", "fe-bar", "fe-toolbar", "fe-fp-bar", "fe-statusbar"]) {
-      const e = $(id);
-      if (e) head.append(e);
-    }
-    for (const id of ["fe-fp-meta", "fe-count"]) {
-      const e = $(id);
-      if (e) status.prepend(e);
-    }
-    $("fe").classList.add("ct-sheet");
-  }
-
-  // src/looks/studio/colour.css
-  var colour_default4 = `/* Studio, colour. Two scenes: a workroom at night (graphite with a breath of violet, surfaces
-   get lighter as they come closer) and the same room by day (a soft grey desk, white paper,
-   violet-grey shadow). One blue says "yours, now". Only the default palette is repainted, so
-   the other palettes in Settings stay as they are. */
-:root{
-  --lens-home:oklch(.79 .105 262);--lens-places:oklch(.79 .105 225);--lens-saved:oklch(.79 .105 355);
-  --lens-notes:oklch(.82 .105 88);--lens-history:oklch(.79 .105 300);--lens-search:oklch(.79 .105 245);
-  --lens-ask:oklch(.79 .105 325);--lens-comments:oklch(.79 .105 165);--lens-decisions:oklch(.79 .105 45);
-}
-html:has(#fe[data-theme="light"]),#fe[data-theme="light"]{
-  --lens-home:oklch(.55 .15 262);--lens-places:oklch(.55 .11 225);--lens-saved:oklch(.55 .15 355);
-  --lens-notes:oklch(.57 .115 78);--lens-history:oklch(.55 .15 300);--lens-search:oklch(.55 .13 245);
-  --lens-ask:oklch(.55 .15 325);--lens-comments:oklch(.55 .1 165);--lens-decisions:oklch(.56 .13 45);
-}
-html:has(#fe[data-palette="slate"]),#fe[data-palette="slate"]{
-  --bg:oklch(.19 .011 285);--side:oklch(.19 .011 285);
-  --card:oklch(.262 .012 285);--s1:oklch(.262 .012 285);--s2:oklch(.312 .013 285);--s3:oklch(.375 .015 285);
-  --bd:oklch(.335 .013 285);--bd2:oklch(.43 .015 285);
-  --tx:oklch(.95 .005 285);--mt:oklch(.80 .010 285);--dm:oklch(.70 .012 285);--dir:oklch(.95 .005 285);
-  --ac:oklch(.76 .115 258);--tx-on-ac:oklch(.19 .03 262);
-  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 19%,transparent);
-  --gold:oklch(.83 .12 85);--green:oklch(.79 .14 155);--ink:6 5 12;
-  --nc-red:oklch(.74 .135 22);--nc-orange:oklch(.79 .12 55);--nc-yellow:oklch(.85 .12 92);--nc-green:oklch(.79 .12 152);
-  --nc-teal:oklch(.79 .1 185);--nc-blue:oklch(.77 .115 255);--nc-purple:oklch(.77 .115 298);--nc-pink:oklch(.78 .12 352);
-  --syn-str:oklch(.82 .1 155);--syn-kw:oklch(.79 .12 352);--syn-type:oklch(.82 .09 205);--syn-builtin:oklch(.83 .1 60);
-  --syn-lit:oklch(.82 .09 245);--syn-num:oklch(.85 .1 88);--syn-var:oklch(.81 .1 300);--syn-deco:oklch(.83 .1 88);
-  --syn-fn:oklch(.81 .105 285);--syn-regex:oklch(.82 .09 160);--syn-key:oklch(.81 .1 250);--syn-section:oklch(.81 .1 300);
-}
-html:has(#fe[data-palette="slate"][data-theme="light"]),#fe[data-palette="slate"][data-theme="light"]{
-  --bg:oklch(.934 .007 280);--side:oklch(.934 .007 280);
-  --card:#fff;--s1:#fff;--s2:oklch(.965 .004 280);--s3:oklch(.925 .008 280);
-  --bd:oklch(.905 .008 280);--bd2:oklch(.83 .012 280);
-  --tx:oklch(.26 .022 280);--mt:oklch(.43 .022 280);--dm:oklch(.505 .020 280);--dir:oklch(.26 .022 280);
-  --ac:oklch(.525 .185 262);--tx-on-ac:#fff;
-  --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 12%,transparent);
-  --gold:oklch(.60 .125 75);--green:oklch(.55 .14 152);--ink:40 38 62;
-  --nc-red:oklch(.55 .18 24);--nc-orange:oklch(.60 .14 52);--nc-yellow:oklch(.61 .12 84);--nc-green:oklch(.55 .13 152);
-  --nc-teal:oklch(.56 .095 188);--nc-blue:oklch(.53 .16 255);--nc-purple:oklch(.55 .17 296);--nc-pink:oklch(.56 .17 354);
-  --syn-str:oklch(.47 .11 152);--syn-kw:oklch(.50 .17 354);--syn-type:oklch(.49 .09 212);--syn-builtin:oklch(.51 .12 52);
-  --syn-lit:oklch(.48 .13 250);--syn-num:oklch(.50 .10 76);--syn-var:oklch(.49 .15 300);--syn-deco:oklch(.50 .10 76);
-  --syn-fn:oklch(.48 .17 285);--syn-regex:oklch(.47 .10 160);--syn-key:oklch(.48 .13 250);--syn-section:oklch(.49 .15 300);
-}
-/* Each section's icon wears its own hue, all at one lightness and one strength. */
-[data-lens="home"]{--lens:var(--lens-home)}[data-lens="places"]{--lens:var(--lens-places)}[data-lens="saved"]{--lens:var(--lens-saved)}
-[data-lens="notes"]{--lens:var(--lens-notes)}[data-lens="history"]{--lens:var(--lens-history)}[data-lens="search"]{--lens:var(--lens-search)}
-[data-lens="ask"]{--lens:var(--lens-ask)}[data-lens="comments"]{--lens:var(--lens-comments)}[data-lens="decisions"]{--lens:var(--lens-decisions)}
-.fe-rail-btn svg{color:var(--lens,var(--mt))}
-/* The coloured tiles: a dark-room version that does not glare, a daylight one that stays clean. */
-.fe-dlg-tile{background:linear-gradient(180deg,color-mix(in oklab,var(--tone) 84%,rgb(var(--ink))),color-mix(in oklab,var(--tone) 68%,rgb(var(--ink))))}
-#fe[data-theme="light"] .fe-dlg-tile{background:linear-gradient(180deg,color-mix(in oklab,var(--tone) 86%,#fff),var(--tone))}
-/* Callouts in a document speak the same colours as everything else. */
-#fe[data-theme] .fe-md-alert{--al:var(--nc-blue)}#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}
-#fe[data-theme] .fe-md-alert-warning{--al:var(--nc-orange)}#fe[data-theme] .fe-md-alert-caution{--al:var(--nc-red)}
-/* Inline file-type icons are drawn in fixed colours; the dark ones are lifted at night, the pale ones deepened by day. */
-#fe:not([data-theme="light"]) :is(.fe-lnk,.fe-tab-ico,#fe-ql-files .row,.fe-pal-i,.fe-tree-link) svg[viewBox="0 0 16 18"]{filter:brightness(1.35) saturate(.9)}
-#fe[data-theme="light"] :is(.fe-lnk,.fe-tab-ico,#fe-ql-files .row,.fe-pal-i,.fe-tree-link) svg[viewBox="0 0 16 18"]{filter:brightness(.84) saturate(1.1)}
-`;
-
-  // src/looks/studio/type.css
-  var type_default4 = `/* Studio, type. Names are rounded and firm, words are plain San Francisco, and no label shouts
-   in capitals. Three weights do the ranking: 650 for where you are, 500 for what you can open,
-   400 for facts about it. Every size still follows the text size in Settings. */
-:root,#fe{
-  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));
-  --fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));
-}
-/* Headings are rounded while Settings says System; a heading font picked there still wins. */
-#fe[style*="--font-head: -apple-system"]{--font-head:ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif !important}
-#fe{-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
-
-/* Labels: sentence case, no tracking. */
-thead th,.sect[data-level="group"],.fe-grp > summary,.fe-group-hdr td,.fe-group-hdr-tile,.fe-sh,.fe-md-lang,.fe-rp-l{text-transform:none;letter-spacing:0}
-thead th{font-size:var(--fs-sm);font-weight:500}
-.sect[data-level="group"],.fe-nt-grp{font-family:var(--font-head);font-size:var(--fs-md);font-weight:600;color:var(--mt)}
-.sect[data-level="panel"]{font-family:var(--font-head);font-weight:650}
-
-/* Where you are. */
-.fe-crumb.cur,.fe-crumb-file.cur{font-weight:600}
-@media (max-width:520px){.fe-crumb{font-size:calc(12px * var(--ui-text-scale,1))}.fe-crumb-file.cur{max-width:62%}}
-.fe-tab.on{font-weight:600}
-.fe-rail-btn em{font-family:var(--font-head);font-weight:600}
-
-/* What you can open. Folders carry more weight than files, so they read first without a colour. */
-.fe-nm,.fe-nt-label,.fe-pal-t{font-weight:450}
-.dir .fe-nm{font-weight:600}
-.par .fe-nm{font-weight:450}
-td.c-tp{font-size:var(--fs-md)}
-td.c-sz,td.c-dt,.fe-grp-n,.badge{font-variant-numeric:tabular-nums}
-
-/* Home. */
-.fe-hp-hello h1{font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.8);font-weight:700;letter-spacing:0}
-.fe-hp-stat b{font-family:var(--font-head);font-weight:700}
-.fe-hp-card-tx b{font-family:var(--font-head);font-size:var(--fs-lg);font-weight:650}
-.fe-hp-go-in{font-size:var(--fs-lg)}
-
-/* Reading. Prose keeps a line an eye can follow; tables, code and pictures may use the full page. */
-.fe-md h1{font-size:2.05em;font-weight:700;letter-spacing:-.005em;line-height:1.15}
-.fe-md h2{font-size:1.36em;font-weight:650;letter-spacing:0}
-.fe-md h3{font-size:1.12em;font-weight:650}
-:is(#fe-page,#fe-ql-body) .fe-md > :is(p,ul,ol,blockquote,.fe-md-alert){max-width:46em}
-.fe-md-table thead th{font-weight:600}
-.fe-md-table td{font-variant-numeric:tabular-nums}
-
-/* The palette's question is the loudest thing in it. */
-.fe-pal-q input{font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.25);font-weight:550}
-#fe-ql-name{font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
-`;
-
-  // src/looks/studio/shape.css
-  var shape_default4 = `/* Studio, shape. Three heights and no boxes: the ground, a sheet lying on it, and small controls
-   raised off either. Light does what the borders did. Corners nest: a sheet is 16, what sits 8
-   inside it is 8, a tray is 9 and the thumb 2 inside it is 7, a menu is 14 and its rows 8. */
-:root,#fe{
-  --pop-r:14px;--pop-pad:6px;--r-sm:8px;--r-xs:5px;--row-r:8px;--sheet-r:16px;
-  /* A lit top edge and a short shadow at night; a hairline of shade and a longer one by day. */
-  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--ink) / .55),0 1px 2px rgb(var(--ink) / .5);
-  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .13),0 0 0 .5px rgb(var(--ink) / .6),0 2px 4px rgb(var(--ink) / .28),0 14px 30px -14px rgb(var(--ink) / .7);
-  --well:rgb(var(--ink) / .34);--well-sh:inset 0 1px 2px rgb(var(--ink) / .45),0 .5px 0 rgb(var(--paper) / .07);
-  --raise:var(--s3);--sheet-bd:0;--ground:var(--bg);
-  --pop-bd:transparent;
-  --pop-sh:inset 0 .5px 0 rgb(var(--paper) / .18),0 0 0 .5px rgb(var(--ink) / .8),0 4px 10px rgb(var(--ink) / .3),0 24px 56px -12px rgb(var(--ink) / .8);
-}
-#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
-  --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
-  --sheet-sh:0 0 0 .5px rgb(var(--ink) / .10),0 1px 2px rgb(var(--ink) / .07),0 14px 34px -16px rgb(var(--ink) / .32);
-  --well:rgb(var(--ink) / .07);--well-sh:inset 0 1px 2px rgb(var(--ink) / .10);
-  --raise:var(--s1);
-  --pop-bd:transparent;
-  --pop-sh:0 0 0 .5px rgb(var(--ink) / .16),0 3px 8px rgb(var(--ink) / .10),0 28px 60px -14px rgb(var(--ink) / .42);
-}
-
-/* The sidebar is the ground itself; the page is the sheet. */
-#fe-bar{background:var(--bg);border-bottom:0}
-#fe-side{background:var(--bg);border:0;border-radius:0}
-#fe-fe-bar{margin:0 var(--sp-4);border:0;border-radius:10px}
-#fe-side.peek{border:0;border-radius:var(--sheet-r);background:var(--bg);box-shadow:var(--pop-sh)}
-#fe-rail{border-bottom:0}
-#fe-main,#fe-qlook.side{border:0;border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}
-#fe-main{margin:1px}
-#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,.fe-pal-q,.fe-pal-tabs,.fe-pal-foot,.fe-ql-imgbar,#fe-sg-panel,#fe-filter-bar{border:0}
-thead th{border-bottom-color:color-mix(in srgb,var(--bd) 55%,transparent)}
-
-/* Tabs are chips; the one you are on is raised. */
-#fe-tabs{padding-bottom:var(--sp-2);align-items:center}
-.fe-tab,.fe-tab.temp{top:0;border:0;border-radius:8px;background:none}
-.fe-tab:hover{background:var(--hover)}
-.fe-tab.on,.fe-tab.temp.on,.fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+/* Every bar in the sheet is the sheet: one height, one inset, no band of its own. */
+#fe-fe-bar{padding-inline:var(--sp-4)}
+/* A tab is a chip; the one you are on is raised. */
+.fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 .fe-tab.pinned{background:var(--side)}
-#fe-tab-home{border-radius:8px}
-#fe-tab-home::after{display:none}
-#fe-tabs::-webkit-scrollbar{display:none}
-
-/* Buttons rest flat. On means raised, with the accent only in the icon. */
-.btn[data-icon]{border-radius:8px}
-:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]){background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+/* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
 #fe-bar #fe-bm-btn.on svg{color:var(--gold)}
-.btn[data-variant="outline"],.btn[data-variant="surface"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
-.btn[data-variant="solid"]{box-shadow:var(--lift)}
-
 /* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
-.fe-seg{border-radius:9px;background:var(--well);box-shadow:var(--well-sh)}
-.fe-seg-b{border-radius:7px}
 .fe-seg-b:is(.on,[aria-checked="true"]),.fe-seg-b.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 .fe-seg-b:is(.on,[aria-checked="true"]) svg{color:var(--ac)}
-.fe-cm-filters{border:0;background:var(--well);box-shadow:var(--well-sh)}
-.fe-cm-filters button.on{background:var(--raise);box-shadow:var(--lift)}
-
-/* Somewhere to type is sunk too, so a field never looks like a button. */
-.tb,#fe-ff,.fe-dd-btn,.fe-chipin{border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
-.tb:hover,.fe-dd-btn:hover{border-color:transparent}
-.tb:focus,#fe-ff:focus-within,.fe-chipin:focus-within,.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
-.fe-sld input::-webkit-slider-thumb{box-shadow:var(--lift)}
-.fe-sld input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--mt) var(--pct),var(--well) var(--pct))}
-.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:var(--raise);box-shadow:var(--lift)}
-
-/* Floating things: the sheet's corner, a longer shadow, no outline. */
-.panel:not([data-dock]),.fe-pal{border:0;border-radius:18px;box-shadow:var(--pop-sh)}
-.fe-pal-i{border-radius:9px}
-.panel[data-dock]{border-radius:0}
-.fe-pal-foot{border-top:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}
 #fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
-.fe-dd-opt{border-radius:8px}
-#fe-tip,#fe-hint,.fe-cm-peek{border-color:transparent;box-shadow:var(--pop-sh)}
-
 /* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
-.fe-hp-head{border:0;background:none;padding:var(--sp-2) 0 var(--sp-3)}
-.fe-hp-go{border-color:transparent;border-radius:12px;background:var(--raise);box-shadow:var(--lift),0 8px 22px -12px rgb(var(--ink) / .4)}
-.fe-hp-go .btn[data-icon]{border-radius:8px}
-.fe-hp-card,.fe-hp-stats{border:0;border-radius:14px;background:var(--s2);box-shadow:var(--lift)}
+.fe-hp-go .btn[data-icon]{border-radius:var(--r-sm)}
 #fe[data-theme="light"] :is(.fe-hp-card,.fe-hp-stats){background:var(--s1)}
-.fe-hp-card[open]>.fe-hp-card-h{border-bottom:0;padding-bottom:var(--sp-2)}
-.fe-hp-stat{box-shadow:none}
-.fe-dlg-tile{width:24px;height:24px;border-radius:7px;box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3)}
-.fe-home-card,.card{border-color:transparent;box-shadow:var(--lift)}
-
 /* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
-.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}
-.fe-md-fm,.fe-md-code,.fe-md-pre{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
-.fe-md-code .fe-md-pre{background:none}
-.fe-md-alert{border-left:0;border-radius:10px;padding:.8em 1.1em;background:color-mix(in srgb,var(--al) 11%,transparent)}
-.fe-md-table{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
-.fe-md-table thead th{background:color-mix(in srgb,var(--tx) 4%,transparent)}
 .fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
-.fe-md code{border-radius:5px;background:color-mix(in srgb,var(--tx) 7%,transparent)}
 .fe-md-code code,.fe-md-pre code{background:none}
-#fe-ql-files{border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-thumb{border-radius:9px;border:2px solid transparent;background-clip:padding-box;background-color:color-mix(in srgb,var(--tx) 20%,transparent)}
-::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--tx) 36%,transparent)}
-`;
-
-  // src/looks/studio/rows.css
-  var rows_default4 = `/* Studio, rows. A row is one line. The row the keyboard is on lifts off the sheet like a card;
-   the rows you selected take the accent wash. Colour belongs to icons, never to rules or bars. */
-
+/* Where you are. */
+.fe-crumb-file.cur{font-weight:600}
+@media (max-width:520px){.fe-crumb{font-size:calc(12px * var(--ui-text-scale,1))}.fe-crumb-file.cur{max-width:62%}}
+/* What you can open. Folders carry more weight than files, so they read first without a colour. */
+.par .fe-nm{font-weight:450}
+/* Prose in a preview keeps a line an eye can follow. A file's own page goes by Width in Settings. */
+#fe-ql-body .fe-md > :is(p,ul,ol,blockquote,.fe-md-alert){max-width:46em}
+.fe-md-table td{font-variant-numeric:tabular-nums}
 /* Files. */
-#fe-table tbody td{height:34px}
-#fe-table tbody td:first-child{border-radius:9px 0 0 9px}
-#fe-table tbody td:is(:last-child,.c-dt){border-radius:0 9px 9px 0}
+#fe-table tbody td:is(:last-child,.c-dt){border-radius:0 var(--r-md) var(--r-md) 0}
 #fe.fe-has-find-hits #fe-table tbody td.c-dt{border-radius:0}
 #fe-table tbody tr.fe-row:hover td{background:color-mix(in srgb,var(--tx) 5%,transparent)}
-#fe-table tbody tr.fe-row.kb{border-radius:9px;box-shadow:var(--lift,0 0 0 1px var(--bd2),0 1px 3px rgb(var(--ink) / .22))}
-#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise,var(--s3)) 55%,var(--card))}
-#fe-table tbody tr.selected td,#fe-table tbody tr.selected:hover td{background:var(--on)}
+#fe-table tbody tr.fe-row.kb{border-radius:var(--r-md);box-shadow:var(--lift)}
+#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise) 55%,var(--card))}
+#fe-table tbody tr.selected:hover td{background:var(--on)}
 #fe-table tbody tr:hover .fe-lnk .fe-nm{text-decoration:none;color:inherit}
 #fe-table tbody tr .fe-lnk:hover .fe-nm{color:var(--ac)}
 .fe-lnk svg[viewBox="0 0 18 15"],.fe-tile-ic svg[viewBox="0 0 18 15"]{filter:drop-shadow(0 1px 1px rgb(var(--ink) / .35))}
-td.c-tp,td.c-dt,td.c-sz{color:var(--mt)}
 .par td:is(.c-sz,.c-dt){color:var(--dm)}
-thead th{padding-block:var(--sp-3);color:var(--dm)}
-.si{opacity:0}
-thead th[data-sort]:hover .si,th.sorted .si{opacity:1}
+thead th[data-sort]:hover .si{opacity:1}
 th.sorted{color:var(--tx)}
-.fe-group-hdr td{background:none;border:0;color:var(--mt)}
-
-/* Tags and filters: a soft fill in the tag's own colour. */
-.chip:not([data-add]){border-color:transparent;background:color-mix(in srgb,var(--chip,var(--mt)) 15%,transparent);color:var(--tx)}
-button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
-.chip.on,.chip[aria-pressed="true"],button.chip.on:hover{background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent)}
-.fe-nt-tag{border:0;background:color-mix(in srgb,var(--tx) 7%,transparent)}
-.fe-hp-link-tags i{background:color-mix(in srgb,var(--tx) 8%,transparent)}
-
 /* The note colours are nine dots in one line, the way Finder shows its tags; each still names itself on hover. */
 #fe-lens-colours:not([hidden]){flex-wrap:nowrap;justify-content:space-between;gap:0;padding:0 var(--sp-4) var(--sp-4)}
 #fe-lens-colours .fe-lens-colour{flex:1 1 0;min-width:18px;max-width:28px;justify-content:center;gap:0;padding:0;background:none;font-size:0}
-#fe-lens-colours .fe-lens-colour>i{width:12px;height:12px;box-shadow:inset 0 0 0 .5px rgb(var(--ink) / .25)}
+#fe-lens-colours .fe-lens-colour>i{width:12px;height:12px;box-shadow:inset 0 0 0 .5px rgb(var(--ink) / .25);transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
 #fe-lens-colours .fe-lens-colour[data-colour=""]>i{background:conic-gradient(var(--nc-red),var(--nc-yellow),var(--nc-green),var(--nc-blue),var(--nc-purple),var(--nc-red))}
 #fe-lens-colours .fe-lens-colour:hover{background:none}
 #fe-lens-colours .fe-lens-colour:hover>i{transform:scale(1.2)}
 #fe-lens-colours .fe-lens-colour.on{background:none}
 #fe-lens-colours .fe-lens-colour.on>i{box-shadow:0 0 0 2px var(--side),0 0 0 3.5px var(--tx)}
-
 /* The sections: every icon in its own hue, the open one a tile with its name. */
 .fe-rail-btn:not(.on):not(:hover) svg{opacity:.85}
-.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise,var(--s3)));box-shadow:var(--lift,none)}
 .fe-rail-btn.on svg{color:var(--lens,var(--ac))}
-.fe-rail-btn.on{gap:5px;margin:0 3px}
-
-/* Notes: name, tags and pin on one line; a coloured note says so with its icon alone. */
-.fe-nt-item{min-height:32px}
-.fe-nt-item.coloured::before{display:none}
-.fe-nt-item.two .fe-si-link{align-items:center;padding:0}
-.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+/* Notes: the name takes the row; tags, a reminder and the pin are marks at its end. A coloured note says so with its icon alone. */
+.fe-nt-item{min-height:32px;padding-block:var(--sp-1)}
+.fe-pl-h{margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px)}
 .fe-nt-item .fe-nt-main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--sp-3)}
-.fe-nt-item .fe-nt-label{flex:0 1 auto;color:var(--tx)}
-.fe-nt-item .fe-nt-tags{flex:0 1000 auto;min-width:22px;margin-left:auto}
+.fe-nt-item .fe-nt-label{flex:1 1 auto;color:var(--tx)}
+.fe-nt-item .fe-nt-tags{flex:none;max-width:45%;gap:var(--sp-1)}
 .fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
 .fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){background:var(--on)}
-
-/* Lists that float. */
-.fe-pal-i{min-height:34px}
-.fe-pal-tab.is-empty{opacity:.65}
-#fe-ql-files .row{border-radius:8px}
-.fe-home-row,.fe-hp-link{border-radius:8px}
-`;
-
-  // src/looks/studio/layout.css
-  var layout_default4 = `/* Studio, layout. The sidebar runs the full height of the window as part of the ground. The tabs
-   are the title bar, with the app's own buttons at their right; the path moves to the foot of the
-   window, where Finder keeps it, and the facts about the file sit at its other end. That is one
-   whole bar gone, and the sheet holds only the work. Below 900 wide the path stays on top. */
-
 /* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
-#fe-main{--head:44px;--foot:34px;position:relative;isolation:isolate;margin:0;border:0;border-radius:0;box-shadow:none;background:none;overflow:visible}
-#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head) 0 var(--foot);background:var(--card);
-  border:var(--sheet-bd,1px) solid var(--bd);border-radius:var(--sheet-r,var(--pop-r));box-shadow:var(--sheet-sh,none)}
-#fe-tabbar{height:var(--head);min-height:0;border:0;background:none;align-items:center}
-#fe-tabs{align-items:center;padding:var(--sp-1) var(--sp-2);background:none}
-.fe-tab,.fe-tab.temp{top:0;border-bottom:1px solid transparent;border-radius:8px}
-.fe-tab.on,.fe-tab.temp.on{border-color:transparent;background:var(--raise,var(--card));box-shadow:var(--lift,0 0 0 1px var(--bd2))}
-#fe-tabs-end{padding:0 var(--sp-2)}
-#fe-tab-home{margin-top:0}
-#fe-toolbar,#fe-fp-bar,#fe-statusbar{background:none}
-#fe-toolbar,#fe-fp-bar{min-height:44px;padding-inline:var(--sp-4)}
-#fe-statusbar{height:var(--foot);min-height:0;border:0;padding:0 var(--sp-4)}
-:is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--sheet-r,var(--pop-r)) var(--sheet-r,var(--pop-r))}
-#fe-fp{overflow:clip}
-
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--card);
+  border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
+:is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--r-sheet) var(--r-sheet)}
 /* The path is already on screen, so the button that copies it shows as a copy button. */
 #fe-statusbar .bar-sep{display:none}
-#fe-status-path{flex:none;width:28px;height:28px;border-radius:8px;font-size:0;background:none}
 #fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
-#fe-status-path:hover{background:var(--hover)}
-
 /* Home has no sheet: its groups are the sheets, set out on the ground. */
 #fe.fe-home-mode #fe-main::before{display:none}
-#fe-home-page{padding:var(--sp-5) var(--sp-5) var(--sp-9)}
+#fe.fe-home-mode #fe-home-page{background:none}
 @container fe-main (min-width:860px){
   .fe-hp{gap:var(--sp-5)}
   .fe-hp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:var(--sp-5)}
@@ -23988,12 +22913,11 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   #fe-page .fe-md{padding-top:var(--sp-5)}
   #fe-page .fe-md > .fe-md-fm + :is(h1,h2){margin-top:1.1em}
 }
-
 @media (min-width:900px){
   #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   #fe-body{display:contents}
   #fe-conn{grid-column:1 / -1;grid-row:1}
-  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:var(--sheet-bd,1px) solid var(--bd);border-radius:0;background:var(--ground,var(--side))}
+  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0;background:var(--side)}
   #fe-side-rz{grid-column:2;grid-row:2}
   #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
   #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
@@ -24002,15 +22926,15 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   #fe-edge{top:0}
   #fe-side.peek{top:var(--sp-4)}
 
-  /* The old top bar becomes a frame around the sheet: its buttons in the title row, its path in the foot. */
+  /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:44px minmax(0,1fr) 34px;gap:0 1px;padding:0 var(--sp-5) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 1px;padding:0 var(--sp-5) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > .btn{grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
   #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
   #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
-  #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:28px;padding-left:var(--sp-2)}
+  #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
   #fe-tabbar{padding-left:30px;padding-right:calc(7 * 29px + var(--sp-6))}
   #fe-tab-home{margin-left:var(--sp-1)}
 
@@ -24018,12 +22942,17 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
   .fe-status-grow{display:none}
   #fe-status-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  #fe.fe-home-mode #fe-home-page{margin-bottom:34px}
+  #fe.fe-home-mode #fe-home-page{margin-bottom:var(--foot-h)}
 
   /* The sidebar's sections line up with the title row. */
-  #fe-rail{height:44px;padding-block:0}
+  #fe-rail{height:var(--head-h);padding-block:0}
 }
-
+/* A short foot keeps the path and the first facts, so the two never meet. */
+@container fe-main (max-width:1100px){#fe-status-meta > :nth-child(n+4){display:none}}
+@container fe-main (max-width:720px){#fe-status-meta > :nth-child(n+3){display:none}}
+/* The foot already says how much is here, so the bar gives its place to the controls. */
+#fe-count[data-twice]{display:none}
+@container fe-main (max-width:720px){#fe-toolbar .bar-sep{display:none}}
 /* Folder bar, left to right: how it looks, how much, what is here, then what to show of it. */
 @container fe-main (min-width:900px){
   #fe-tb-right{display:contents}
@@ -24031,23 +22960,21 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   #fe-view-group{order:1}#fe-keep-view{order:2}
   #fe-density-wrap{order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  #fe-count[data-twice]{visibility:hidden}
+  #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
   .fe-tb-box{order:9;width:200px;margin-left:var(--sp-4)}
 }
 /* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. */
 @container fe-main (min-width:860px){
-  #fe-fp-edit{order:1;background:color-mix(in oklab,var(--ac) 88%,rgb(var(--ink)));color:var(--tx-on-ac)}
-  #fe-fp-edit:not(:disabled):hover{background:var(--ac);color:var(--tx-on-ac)}
-  #fe-fp-column{order:2;margin-left:var(--sp-4)}
-  #fe-fp-wrap{order:3}#fe-fp-raw{order:4}
+  #fe-fp-edit{order:1}
+  #fe-fp-raw{order:2;margin-left:var(--sp-4)}
+  #fe-fp-column{order:3}#fe-fp-wrap{order:4}
   #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
   #fe-fp-copy{order:6}#fe-fp-export{order:7}
   #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
   #fe-ff{order:9}.fe-fp-panes{order:10}
 }
-
-/* A phone-wide page: the file's buttons take one line as icons, Find the next; today they take three. */
+/* A phone-wide page: the file's buttons take one line as icons, Find the next. */
 @container fe-main (max-width:480px){
   #fe-fp-bar{gap:var(--sp-2) 0;justify-content:space-between}
   #fe-fp-bar > .btn{width:32px;padding:0;gap:0;font-size:0}
@@ -24060,71 +22987,18 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   #fe-status-meta{gap:var(--sp-4)}
   .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}
 }
-
 /* Preview: the files lie on the ground, the one you are reading is a sheet on top. */
 #fe-qlook:not(.side,.gal) #fe-ql-dialog{background:color-mix(in oklab,var(--bg) 78%,var(--card))}
-#fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:46px;background:none}
+#fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:var(--head-h);background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
-#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 8px 8px;border-radius:calc(var(--pop-r) - 4px);background:var(--card);box-shadow:var(--sheet-sh,0 0 0 1px var(--bd))}
+#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--card);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
-
-/* The palette is wide enough for its kinds to stay on one line. */
-.fe-pal{width:min(760px,calc(100vw - 32px))}
+/* A control gives when pressed, and what opens comes up from the surface it belongs to. */
+.btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
+.fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}
+@keyframes fe-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fe-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 `;
-
-  // src/looks/studio/motion.css
-  var motion_default4 = "/* Studio, motion. Things have a little weight: a control gives when pressed, and what opens comes up\n   from the surface it belongs to. Nothing loops, nothing runs longer than a fifth of a second, and\n   with reduced motion none of this file applies. */\n@media (prefers-reduced-motion:no-preference){\n  #fe:not([data-booting]){--t-fast:110ms;--t-base:190ms;--ease:cubic-bezier(.22,.9,.3,1)}\n  .btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.chip,.fe-dd-btn{transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}\n  .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}\n  #fe-lens-colours .fe-lens-colour>i{transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}\n  .fe-dlg-tile{transition:transform var(--t-base) var(--ease)}\n  .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}\n\n  @keyframes studio-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}\n  @keyframes studio-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}\n  .panel:not([data-dock]),.fe-pal{animation:studio-up var(--t-base) var(--ease)}\n  #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:studio-drop var(--t-fast) var(--ease)}\n}\n";
-
-  // src/looks/studio/layout.js
-  function layout5() {
-    const count2 = document.getElementById("fe-count"), foot = document.getElementById("fe-status-text");
-    if (count2 && foot) {
-      const once = () => count2.toggleAttribute("data-twice", count2.textContent.trim() === foot.textContent.trim());
-      const watch2 = new MutationObserver(once);
-      for (const n of [count2, foot]) watch2.observe(n, { childList: true, characterData: true, subtree: true });
-      once();
-    }
-  }
-
-  // src/looks.ts
-  var LOOK_PARTS = ["colour", "type", "shape", "rows", "layout", "motion"];
-  var LOOKS = [
-    { id: "cockpit", name: "Cockpit", css: { colour: colour_default, type: type_default, shape: shape_default, rows: rows_default, layout: layout_default, motion: motion_default }, moves: layout2 },
-    { id: "reading-room", name: "Reading room", css: { colour: colour_default2, type: type_default2, shape: shape_default2, rows: rows_default2, layout: layout_default2, motion: motion_default2 }, moves: layout3 },
-    { id: "chart-table", name: "Chart table", css: { colour: colour_default3, type: type_default3, shape: shape_default3, rows: rows_default3, layout: layout_default3, motion: motion_default3 }, moves: layout4 },
-    { id: "studio", name: "Studio", css: { colour: colour_default4, type: type_default4, shape: shape_default4, rows: rows_default4, layout: layout_default4, motion: motion_default4 }, moves: layout5 }
-  ];
-  var lookPref = jsonPref("bfb-look-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
-  var lookOf = (part, mix) => LOOKS.find((l) => l.id === mix[part]);
-  function withLook(mix, part, id) {
-    const next = { ...mix };
-    for (const p of part === "all" ? LOOK_PARTS : [part]) if (id) next[p] = id;
-    else delete next[p];
-    return next;
-  }
-  function wholeLook(mix) {
-    const ids = new Set(LOOK_PARTS.map((p) => lookOf(p, mix)?.id ?? ""));
-    return ids.size === 1 ? [...ids][0] : null;
-  }
-  function applyLooks(fe) {
-    const mix = lookPref.get();
-    if (fe.dataset.lookLayout === void 0) {
-      const first = lookOf("layout", mix);
-      fe.dataset.lookLayout = first?.id ?? "";
-      first?.moves();
-    }
-    const worn = { ...mix, layout: fe.dataset.lookLayout };
-    const css = LOOK_PARTS.map((p) => lookOf(p, worn)?.css[p] ?? "").join("\n");
-    let style2 = document.getElementById("fe-looks");
-    if (!style2 && css.trim()) {
-      style2 = document.createElement("style");
-      style2.id = "fe-looks";
-      document.head.append(style2);
-    }
-    if (style2 && style2.textContent !== css) style2.textContent = css;
-    if (lookOf("colour", mix)) fe.dataset.palette = "slate";
-  }
-  var needsFreshPage = (fe) => (fe.dataset.lookLayout ?? "") !== (lookOf("layout", lookPref.get())?.id ?? "");
 
   // src/doc-print.ts
   var LIGHT_INK = `--bg:#fff;--s1:#fff;--s2:#f3f5f7;--s3:#e7ebee;--bd:#d6dde2;--bd2:#bcc7ce;--tx:#111;--mt:#4a5a64;--dm:#66757e;
@@ -24393,8 +23267,8 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   ];
   var appIconPref = textPref("bfb-app-icon", "classic");
   function appIconUrl(id = appIconPref.get()) {
-    const icon2 = APP_ICONS.find((i3) => i3.id === id) ?? APP_ICONS[0];
-    return chrome.runtime.getURL(`assets/app-icons/${icon2.file}`);
+    const icon3 = APP_ICONS.find((i3) => i3.id === id) ?? APP_ICONS[0];
+    return chrome.runtime.getURL(`assets/app-icons/${icon3.file}`);
   }
   function setAppIcon(id) {
     appIconPref.set(id);
@@ -24414,7 +23288,7 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
     font("open-sans", "Open Sans", "'Open Sans'"),
     font("avenir", "Avenir Next", "'Avenir Next',Avenir"),
     font("helvetica", "Helvetica Neue", "'Helvetica Neue',Helvetica"),
-    font("rounded", "SF Rounded", "'SF Pro Rounded'"),
+    font("rounded", "SF Rounded", "ui-rounded,'SF Pro Rounded'"),
     font("seravek", "Seravek", "Seravek"),
     font("charter", "Charter", "Charter", "Georgia,serif"),
     font("iowan", "Iowan Old Style", "'Iowan Old Style'", "Georgia,serif")
@@ -24425,7 +23299,7 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
     font("montserrat", "Montserrat", "Montserrat"),
     font("avenir", "Avenir Next", "'Avenir Next',Avenir"),
     font("futura", "Futura", "Futura"),
-    font("rounded", "SF Rounded", "'SF Pro Rounded'"),
+    font("rounded", "SF Rounded", "ui-rounded,'SF Pro Rounded'"),
     font("gill", "Gill Sans", "'Gill Sans'"),
     font("editorial", "Editorial", "'PP Editorial Old'", "Georgia,serif"),
     font("charter", "Charter", "Charter", "Georgia,serif"),
@@ -24441,7 +23315,7 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
   ];
   var fontPrefs = {
     text: textPref("bfb-font-text", "system"),
-    head: textPref("bfb-font-head", "system"),
+    head: textPref("bfb-font-head", "rounded"),
     code: textPref("bfb-font-code", "system")
   };
   var FONT_LISTS = { text: TEXT_FONTS, head: HEAD_FONTS, code: CODE_FONTS };
@@ -24612,8 +23486,8 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
         const hid = [...bc.querySelectorAll(".fe-cg[hidden] .fe-crumb")];
         openCrumbMenu(more, "more", `<div class="fe-dd-items">${hid.map((a) => {
           const href = a.getAttribute("href"), name2 = a.textContent;
-          const icon2 = getIcon({ name: name2, href, isDir: true, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" }, app2.iconRules);
-          return `<a href="${esc(href)}" class="row fe-dd-item dir" data-name="${esc(name2.toLowerCase())}" title="${esc(decodeURIComponent(href.slice(7)))}">${icon2}<span>${esc(name2)}</span></a>`;
+          const icon3 = getIcon({ name: name2, href, isDir: true, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" }, app2.iconRules);
+          return `<a href="${esc(href)}" class="row fe-dd-item dir" data-name="${esc(name2.toLowerCase())}" title="${esc(decodeURIComponent(href.slice(7)))}">${icon3}<span>${esc(name2)}</span></a>`;
         }).join("")}</div>`);
         return;
       }
@@ -25451,7 +24325,7 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
       tw.select(at, at);
       revealCaret();
     } });
-    let base3 = doc.text;
+    let base5 = doc.text;
     let saving = false;
     let failed2 = "";
     const saved = modePref.get();
@@ -25460,7 +24334,7 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
     let diags = [];
     let checkTimer = 0;
     let timer3 = 0;
-    const isDirty = () => tw.text() !== base3;
+    const isDirty = () => tw.text() !== base5;
     let curRow = -1;
     const markLine = () => {
       const v = ta.value, end = ta.selectionStart;
@@ -25598,14 +24472,14 @@ button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--m
         delete r.dataset.tip;
       }
       for (const d of diags) {
-        const row2 = rowEl(d.line - 1);
-        if (!row2) continue;
-        row2.classList.add(d.severity === "error" || row2.classList.contains("err") ? "err" : "warn");
-        if (row2.classList.contains("err")) row2.classList.remove("warn");
-        row2.title = row2.title ? `${row2.title}
+        const row3 = rowEl(d.line - 1);
+        if (!row3) continue;
+        row3.classList.add(d.severity === "error" || row3.classList.contains("err") ? "err" : "warn");
+        if (row3.classList.contains("err")) row3.classList.remove("warn");
+        row3.title = row3.title ? `${row3.title}
 ${d.message}` : `Line ${d.line}: ${d.message}`;
-        row2.dataset.tip = "problem";
-        row2.dataset.line = String(d.line);
+        row3.dataset.tip = "problem";
+        row3.dataset.line = String(d.line);
       }
       const errors = diags.filter((d) => d.severity === "error").length;
       diagBtn.hidden = !diags.length;
@@ -25625,7 +24499,7 @@ and ${diags.length - 12} more` : "");
       const ms = host.comments?.marks() ?? [];
       if (!ms.length) return;
       const t = tw.text();
-      const at = carrier(base3, t);
+      const at = carrier(base5, t);
       let line2 = 0, p = -1;
       for (const m of ms.map((m2) => ({ id: m2.id, o: at(m2.offset) })).sort((a, b) => a.o - b.o)) {
         for (let nl = t.indexOf("\n", p + 1); nl !== -1 && nl < m.o; nl = t.indexOf("\n", p + 1)) {
@@ -25849,7 +24723,7 @@ and ${diags.length - 12} more` : "");
         const out = stampIfKept(text);
         const r = await notes.fileWrite(host.root, host.rel, out, expect);
         doc = { text: out, mtime: r.mtime };
-        base3 = text;
+        base5 = text;
         failed2 = "";
         banner.hidden = true;
         diffBox.hidden = true;
@@ -25963,7 +24837,7 @@ and ${diags.length - 12} more` : "");
     function takeFromDisk(next) {
       closeBlock();
       const was = tw.selection(), change = diffText(tw.text(), next), vp = viewport(), top2 = vp.scrollTop;
-      base3 = next;
+      base5 = next;
       buf.snap();
       tw.set(next);
       tw.select(mapCaret(was.start, change), mapCaret(was.end, change));
@@ -26059,9 +24933,9 @@ and ${diags.length - 12} more` : "");
       }
     });
     const keepCaretClear = () => {
-      const row2 = rowEl(curRow), vp = viewport();
-      if (!row2) return;
-      const gap = vp.getBoundingClientRect().bottom - row2.getBoundingClientRect().bottom;
+      const row3 = rowEl(curRow), vp = viewport();
+      if (!row3) return;
+      const gap = vp.getBoundingClientRect().bottom - row3.getBoundingClientRect().bottom;
       if (gap < lhPx) vp.scrollTop += lhPx - gap;
     };
     ta.addEventListener("input", () => {
@@ -26349,7 +25223,7 @@ and ${diags.length - 12} more` : "");
       dirty: isDirty,
       close: () => void close(),
       select: (start) => {
-        const pos = carrier(base3, tw.text())(start);
+        const pos = carrier(base5, tw.text())(start);
         if (mode === "rich") setMode("split");
         const was = document.activeElement;
         if (big) selectSpan(pos, pos);
@@ -26776,7 +25650,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}"${roomy.has(id) ? ` style="min-height:${roomy.get(id)}"` : ""}>${esc(typed.get(id) ?? start)}</textarea>${gripHtml}
     </div>`;
     const notice = (text, why = "", tools = "") => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ""}>${UI_ICON.info}<span>${esc(text)}</span>${tools}</div>`;
-    const iconBtn2 = (a, icon2, title2, v = "") => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${v ? ` data-v="${esc(v)}"` : ""} title="${esc(title2)}" aria-label="${esc(title2)}">${icon2}</button>`;
+    const iconBtn2 = (a, icon3, title2, v = "") => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${v ? ` data-v="${esc(v)}"` : ""} title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
     let sugMsg = null;
     const sugHtml = (t, c, on) => {
       const s = c.suggestion;
@@ -27933,7 +26807,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const defs = [];
     const seen2 = /* @__PURE__ */ new Set();
-    const add = (name2, kind, at, o = {}) => {
+    const add2 = (name2, kind, at, o = {}) => {
       if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at}`)) return;
       seen2.add(`${at}`);
       const b = o.from === void 0 ? blockOf(at) : null;
@@ -27943,16 +26817,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       for (const m of code.matchAll(new RegExp(re, "g"))) fn(m, m.index);
     };
     const tail = (m, at, g) => at + m[0].lastIndexOf(g);
-    each(`\\bfunction\\s*\\*?\\s*(${NAME2})`, (m, at) => add(m[1], "function", tail(m, at, m[1])));
+    each(`\\bfunction\\s*\\*?\\s*(${NAME2})`, (m, at) => add2(m[1], "function", tail(m, at, m[1])));
     const bodies = [];
     each(`(?<![.\\w$])(class|interface|enum|namespace)\\s+(${NAME2})(?=[\\s<{])`, (m, at) => {
       const name2 = tail(m, at, m[2]);
-      add(m[2], m[1] === "namespace" ? "class" : m[1], name2);
+      add2(m[2], m[1] === "namespace" ? "class" : m[1], name2);
       const open2 = code.indexOf("{", name2);
       if (open2 >= 0 && m[1] !== "namespace") bodies.push({ name: m[2], open: open2, close: closeOf.get(open2) ?? code.length, type: m[1] !== "class" });
     });
     each(`(?<![.\\w$])type\\s+(${NAME2})\\s*(?:<[^=;]*>)?\\s*=`, (m, at) => {
-      add(m[1], "type", at + m[0].indexOf(m[1], 4));
+      add2(m[1], "type", at + m[0].indexOf(m[1], 4));
       const open2 = /^\s*\{/.exec(code.slice(at + m[0].length));
       if (open2) {
         const o = at + m[0].length + open2[0].length - 1;
@@ -27962,20 +26836,20 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at) => {
       if (m[2]) {
         const open2 = at + m[0].length - 1;
-        for (const b of bound2(code, open2 + 1, closeOf.get(open2) ?? open2)) add(b.name, blockOf(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
+        for (const b of bound2(code, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
         return;
       }
       const name2 = tail(m, at, m[1]), rest = code.slice(name2 + m[1].length, name2 + m[1].length + 400);
       const fn = /^\s*(?::[^=]*(?:=>[^=]*)?)?=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>|(?:<[^>]*>\s*)?\()/.test(rest);
       const arrow = fn && isArrow(name2 + m[1].length);
-      add(m[1], arrow ? "function" : blockOf(at) ? "local" : "const", name2);
+      add2(m[1], arrow ? "function" : blockOf(at) ? "local" : "const", name2);
       for (let i3 = name2 + m[1].length; i3 < code.length && code[i3] !== ";" && code[i3] !== "\n"; i3++) {
         if (closeOf.has(i3)) {
           i3 = closeOf.get(i3);
           continue;
         }
         const more = code[i3] === "," ? new RegExp(`^,\\s*(${NAME2})\\s*(?=[=,:;\\n]|$)`).exec(code.slice(i3, i3 + 120)) : null;
-        if (more) add(more[1], blockOf(at) ? "local" : "const", i3 + more[0].indexOf(more[1]));
+        if (more) add2(more[1], blockOf(at) ? "local" : "const", i3 + more[0].indexOf(more[1]));
       }
     });
     function scopeAround(at) {
@@ -27990,12 +26864,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return close !== void 0 && /^\)\s*(?::[^=;]+)?=>/.test(code.slice(close, close + 200));
     }
     for (const b of bodies) {
-      const inside = code.slice(b.open + 1, b.close);
-      for (const m of inside.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
+      const inside2 = code.slice(b.open + 1, b.close);
+      for (const m of inside2.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
         const at = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
         const own2 = blockOf(at);
         if (own2?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at && p.close > at && p.open > b.open)) continue;
-        add(m[1], m[3] === "(" ? "method" : "field", at, { from: 0, to: src.length, top: false, owner: b.name });
+        add2(m[1], m[3] === "(" ? "method" : "field", at, { from: 0, to: src.length, top: false, owner: b.name });
       }
     }
     function bodyAfter(i3) {
@@ -28031,7 +26905,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const brace = code.indexOf("{", i3), semi = code.indexOf(";", i3);
       const to = brace >= 0 && (semi < 0 || brace < semi) ? closeOf.get(brace) ?? src.length : semi >= 0 ? semi : src.length;
-      for (const b of bound2(code, open2, i3 - 1)) add(b.name, "type", b.at, { from: at, to, top: false });
+      for (const b of bound2(code, open2, i3 - 1)) add2(b.name, "type", b.at, { from: at, to, top: false });
     });
     for (const p of pairs2) {
       if (p.ch !== "(") continue;
@@ -28046,14 +26920,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         end = o ? closeOf.get(at + o[0].length - 1) ?? src.length : pairs2.filter((x2) => x2.open < p.open && x2.close > p.close).sort((x2, y) => y.open - x2.open)[0]?.close ?? src.length;
       }
       const params = bound2(code, p.open + 1, p.close);
-      for (const b of params) add(b.name, "param", b.at, { from: p.open, to: end, top: false });
+      for (const b of params) add2(b.name, "param", b.at, { from: p.open, to: end, top: false });
     }
     each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at) => {
       const nl = blockOf(at)?.close ?? src.length;
-      add(m[1], "param", at, { from: at, to: nl, top: false });
+      add2(m[1], "param", at, { from: at, to: nl, top: false });
     });
     const imports = [], reexports = [], exportedAs = {};
-    const quoted = (at) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at, at + 300))?.[2];
+    const quoted2 = (at) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at, at + 300))?.[2];
     const list3 = (text, at, fn) => {
       for (const m of text.matchAll(new RegExp(`(?:\\btype\\s+)?(${NAME2})(?:\\s*(?:as|:)\\s*(${NAME2}))?`, "g"))) {
         const name2 = m[2] ?? m[1];
@@ -28061,7 +26935,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     };
     each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at) => {
-      const module = quoted(at + m[0].length);
+      const module = quoted2(at + m[0].length);
       if (!module) return;
       const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
       if (m[1]) put("default", m[1], at + m[0].indexOf(m[1], 7));
@@ -28069,14 +26943,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (m[3]) put("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
     });
     each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at) => {
-      const module = quoted(at + m[0].length);
+      const module = quoted2(at + m[0].length);
       if (!module) return;
       const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
       if (m[1]) put("*", m[1], at + m[0].indexOf(m[1], 4));
       else list3(m[2], at + m[0].indexOf("{") + 1, put);
     });
     each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at) => {
-      const module = m[3] ? quoted(at + m[0].length) : void 0;
+      const module = m[3] ? quoted2(at + m[0].length) : void 0;
       if (m[1] === void 0) {
         if (module) reexports.push({ name: m[2] ?? "*", orig: "*", module });
         return;
@@ -28113,7 +26987,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return src.length;
     };
     const known = /* @__PURE__ */ new Map();
-    const add = (name2, kind, at, o = {}) => {
+    const add2 = (name2, kind, at, o = {}) => {
       if (PY_WORDS.has(name2)) return;
       const b = open2[open2.length - 1];
       defs.push({ name: name2, kind, at, line: lineAt(at), from: b && b.kind === "def" ? b.at : 0, to: b && b.kind === "def" ? endOf(b.i, b.indent) : src.length, top: !b, ...b?.kind === "class" ? { owner: b.name } : {}, ...o });
@@ -28132,7 +27006,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const d = /^(\s*(?:async\s+)?(def|class)\s+)([A-Za-z_]\w*)/.exec(l);
       if (d) {
         const at = starts[i3] + d[1].length;
-        add(d[3], d[2] === "class" ? "class" : b?.kind === "class" ? "method" : "function", at);
+        add2(d[3], d[2] === "class" ? "class" : b?.kind === "class" ? "method" : "function", at);
         open2.push({ indent: ind, at, kind: d[2], name: d[3], i: i3 });
         if (d[2] === "def") {
           const p = code.indexOf("(", at);
@@ -28141,7 +27015,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             if ("([{".includes(code[e])) n++;
             else if (")]}".includes(code[e]) && !--n) break;
           }
-          for (const x2 of bound2(code, p + 1, e)) add(x2.name, "param", x2.at, { owner: void 0 });
+          for (const x2 of bound2(code, p + 1, e)) add2(x2.name, "param", x2.at, { owner: void 0 });
         }
         return;
       }
@@ -28151,7 +27025,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (had.has(name2)) return;
         had.add(name2);
         known.set(scope, had);
-        add(name2, kind2, at);
+        add2(name2, kind2, at);
       };
       const kind = b?.kind === "class" ? "field" : b ? "local" : "const";
       const as = /^(\s*)([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?::[^=]+)?=(?!=)/.exec(l) ?? /^(\s*)([A-Za-z_]\w*)\s*:\s*[^=]+$/.exec(b?.kind === "class" ? l : "");
@@ -28291,19 +27165,19 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         for (let hop = 0; hop < 3 && path; hop++) {
           const json2 = readJsonc(await files.text(path) ?? "");
           const o = json2?.compilerOptions;
-          const base3 = join(dirOf2(path), o?.baseUrl ?? ".");
+          const base5 = join(dirOf2(path), o?.baseUrl ?? ".");
           for (const [key, to] of Object.entries(o?.paths ?? {})) {
             const [head, tail = ""] = key.split("*");
             const fits = key.includes("*") ? spec.startsWith(head) && spec.endsWith(tail) && spec.length >= key.length - 1 : spec === key;
             if (!fits) continue;
             const rest = key.includes("*") ? spec.slice(head.length, spec.length - tail.length) : "";
             for (const t of to) {
-              const hit = await jsFile(join(base3, t.replace("*", rest)));
+              const hit = await jsFile(join(base5, t.replace("*", rest)));
               if (hit) return hit;
             }
           }
           if (o?.baseUrl) {
-            const hit = await jsFile(join(base3, spec));
+            const hit = await jsFile(join(base5, spec));
             if (hit) return hit;
           }
           const up = json2?.extends;
@@ -28467,11 +27341,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     function wordAt(x2, y) {
       const doc = document;
       const c = doc.caretPositionFromPoint?.(x2, y) ?? ((r2) => r2 && { offsetNode: r2.startContainer, offset: r2.startOffset })(document.caretRangeFromPoint?.(x2, y));
-      const row2 = c && c.offsetNode.parentElement?.closest(".fe-cl-t");
-      if (!s || !row2 || !page.contains(row2)) return null;
-      const line2 = Number(row2.previousElementSibling?.textContent);
+      const row3 = c && c.offsetNode.parentElement?.closest(".fe-cl-t");
+      if (!s || !row3 || !page.contains(row3)) return null;
+      const line2 = Number(row3.previousElementSibling?.textContent);
       const r = document.createRange();
-      r.setStart(row2, 0);
+      r.setStart(row3, 0);
       r.setEnd(c.offsetNode, c.offset);
       const at = starts[line2 - 1] + r.toString().length;
       const w = s.words.find((v) => v.line === line2 && v.at <= at && at <= v.at + v.name.length);
@@ -28480,11 +27354,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return box && x2 >= box.left - 1 && x2 <= box.right + 1 && y >= box.top && y <= box.bottom ? w : null;
     }
     function rangeOf(w) {
-      const row2 = lineEl(w.line)?.querySelector(".fe-cl-t");
-      if (!row2) return null;
+      const row3 = lineEl(w.line)?.querySelector(".fe-cl-t");
+      if (!row3) return null;
       const r = document.createRange();
       const from = w.at - starts[w.line - 1], to = from + w.name.length;
-      const walk = document.createTreeWalker(row2, NodeFilter.SHOW_TEXT);
+      const walk = document.createTreeWalker(row3, NodeFilter.SHOW_TEXT);
       let seen2 = 0, set2 = false;
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const len = n.nodeValue.length;
@@ -28555,9 +27429,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       <div class="fe-sym-h">${uses.length} ${uses.length === 1 ? "place" : "places"} in this file</div>
       <div class="fe-sym-uses">${uses.slice(0, MAX_USES).map((u) => `<div class="row fe-ctx-item" data-line="${u.line}"${u.at === w.at ? " data-here" : ""}><span class="fe-sym-n">${u.line}</span><code>${codeLine(lines[u.line - 1], p.ext)}</code></div>`).join("")}${uses.length > MAX_USES ? `<div class="fe-hint">${uses.length - MAX_USES} more</div>` : ""}</div>`;
       el3.addEventListener("click", (e) => {
-        const row2 = e.target.closest(".fe-ctx-item");
-        if (!row2) return;
-        const path = row2.dataset.path ?? p.path, line2 = Number(row2.dataset.line);
+        const row3 = e.target.closest(".fe-ctx-item");
+        if (!row3) return;
+        const path = row3.dataset.path ?? p.path, line2 = Number(row3.dataset.line);
         card5?.close("pick");
         if (path === p.path) goLine(line2, void 0, true);
         else p.open(path, line2);
@@ -28638,8 +27512,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       spy(toc) {
         const box = page.getBoundingClientRect();
-        const row2 = document.elementFromPoint(box.left + 12, box.top + 60)?.closest(".fe-cl");
-        const line2 = Number(row2?.querySelector(".fe-cl-n")?.textContent || 1);
+        const row3 = document.elementFromPoint(box.left + 12, box.top + 60)?.closest(".fe-cl");
+        const line2 = Number(row3?.querySelector(".fe-cl-n")?.textContent || 1);
         let on = null;
         for (const a of toc.querySelectorAll("a[data-line]")) {
           a.classList.remove("on");
@@ -28993,8 +27867,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     code(pre) {
       const lines = pre.querySelectorAll(":scope > .fe-md-l");
       const rows2 = lines.length ? [...lines] : [pre];
-      for (const row2 of rows2) {
-        const clone = row2.cloneNode(true);
+      for (const row3 of rows2) {
+        const clone = row3.cloneNode(true);
         const last = clone.lastChild;
         if (last?.nodeType === Node.TEXT_NODE) last.textContent = last.textContent.replace(/\n$/, "");
         this.para(this.runs(clone) || "<w:r><w:t></w:t></w:r>", '<w:pStyle w:val="Code"/>');
@@ -29492,9 +28366,9 @@ ${body}
     }
     return "#fff";
   }
-  async function saveBlock(el3, fmt, base3) {
+  async function saveBlock(el3, fmt, base5) {
     const { svg: svg2, w, h } = blockSvg(el3);
-    const name2 = `${base3}.${fmt}`;
+    const name2 = `${base5}.${fmt}`;
     if (fmt === "svg") saveBlob(new Blob([svg2], { type: "image/svg+xml" }), name2);
     else saveBlob(await (await fetch(await svgToPng(svg2, w, h))).blob(), name2);
     return `Saved ${name2}`;
@@ -29570,14 +28444,14 @@ ${body}
   }
   function markRows(rows2, diags) {
     for (const d of diags) {
-      const row2 = rows2[d.line - 1];
-      if (!row2) continue;
-      if (!row2.classList.contains("err")) row2.classList.add(d.severity === "error" ? "err" : "warn");
-      if (d.severity === "error") row2.classList.replace("warn", "err");
-      row2.title = row2.title ? `${row2.title}
+      const row3 = rows2[d.line - 1];
+      if (!row3) continue;
+      if (!row3.classList.contains("err")) row3.classList.add(d.severity === "error" ? "err" : "warn");
+      if (d.severity === "error") row3.classList.replace("warn", "err");
+      row3.title = row3.title ? `${row3.title}
 ${d.message}` : d.message;
-      row2.dataset.tip = "problem";
-      row2.dataset.line = String(d.line);
+      row3.dataset.tip = "problem";
+      row3.dataset.line = String(d.line);
     }
   }
   function buildToc(page, toc) {
@@ -29609,9 +28483,9 @@ ${d.message}` : d.message;
       if (hit) on = a;
     });
     const box = toc;
-    const row2 = on;
-    if (row2) {
-      const r = row2.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const row3 = on;
+    if (row3) {
+      const r = row3.getBoundingClientRect(), b = box.getBoundingClientRect();
       if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - box.clientHeight / 3;
     }
   }
@@ -29630,7 +28504,7 @@ ${d.message}` : d.message;
       <div id="fe-fp-bar" class="bar">
         <span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
-        <button id="fe-fp-edit" class="btn" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
         ${KEEP_BTN}
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}Wrap</button>
         <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
@@ -29666,6 +28540,21 @@ ${d.message}` : d.message;
     for (let n = from; n <= Math.min(to, rows2.length); n++) rows2[n - 1].classList.add("at");
     rows2[from - 1].scrollIntoView({ block: "center" });
     return true;
+  }
+  function goLineRendered(page, text, line2) {
+    const words5 = (text.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!words5.length) return false;
+    const flat = (s) => s.replace(/\s+/g, " ").trim();
+    for (const n of [8, 4, 2, 1]) {
+      const want = words5.slice(0, n).join(" ");
+      const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat(b.textContent ?? "").includes(want)).pop();
+      if (!hit) continue;
+      hit.scrollIntoView({ block: "center" });
+      hit.classList.add("fe-area-flash");
+      setTimeout(() => hit.classList.remove("fe-area-flash"), 1600);
+      return true;
+    }
+    return false;
   }
   function readingOffset(page, text) {
     if (page.scrollTop < 8) return 0;
@@ -29715,8 +28604,8 @@ ${d.message}` : d.message;
     const paintMeta = (shown3 = text) => {
       const fm = fileMeta(shown3, ext2, rawPath);
       meta.textContent = fm.kind;
-      const row2 = document.getElementById("fe-status-meta");
-      if (row2) row2.innerHTML = metaChips(fm);
+      const row3 = document.getElementById("fe-status-meta");
+      if (row3) row3.innerHTML = metaChips(fm);
       const count2 = document.getElementById("fe-count");
       if (count2) count2.textContent = metaSummary(fm);
     };
@@ -29863,13 +28752,13 @@ ${d.message}` : d.message;
       } else if (isMd && !raw) spy(page, toc);
     });
     page.addEventListener("click", (e) => {
-      const row2 = e.target.closest(".fe-diag-row");
-      if (!row2) return;
+      const row3 = e.target.closest(".fe-diag-row");
+      if (!row3) return;
       if (!raw) {
         raw = true;
         render();
       }
-      const line2 = page.querySelectorAll(".fe-cl")[Number(row2.dataset.line) - 1];
+      const line2 = page.querySelectorAll(".fe-cl")[Number(row3.dataset.line) - 1];
       if (!line2) return;
       line2.scrollIntoView({ block: "center" });
       line2.classList.add("flash");
@@ -29902,7 +28791,7 @@ ${d.message}` : d.message;
     page.addEventListener("keydown", unpin);
     let wanted2 = lineFrom(location.hash);
     const toLine = () => {
-      if (wanted2 && (code?.goLine(...wanted2) ?? goLinePlain(page, wanted2))) wanted2 = null;
+      if (wanted2 && ((code?.goLine(...wanted2) ?? goLinePlain(page, wanted2)) || !raw && !code && goLineRendered(page, text, wanted2[0]))) wanted2 = null;
     };
     toLine();
     window.addEventListener("hashchange", () => {
@@ -30271,8 +29160,8 @@ ${d.message}` : d.message;
   }
   function fileHrefOf(path) {
     const at = path.indexOf("#");
-    const base3 = at < 0 ? path : path.slice(0, at);
-    return "file://" + encodeURI(base3).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at < 0 ? "" : path.slice(at));
+    const base5 = at < 0 ? path : path.slice(0, at);
+    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at < 0 ? "" : path.slice(at));
   }
   function pathOnPhoneBase(href, phoneBase) {
     if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
@@ -30302,8 +29191,8 @@ ${d.message}` : d.message;
   var ON_KEY = "bfb-phone-on";
   var onPhone = () => /^https?:$/.test(location.protocol);
   function phoneLink(path) {
-    const base3 = onPhone() ? location.origin : kvGet(ON_KEY) === "1" ? kvGet(URL_KEY) || "" : "";
-    return base3 ? base3 + path.split("/").map(encodeURIComponent).join("/") : "";
+    const base5 = onPhone() ? location.origin : kvGet(ON_KEY) === "1" ? kvGet(URL_KEY) || "" : "";
+    return base5 ? base5 + path.split("/").map(encodeURIComponent).join("/") : "";
   }
   async function copyLink(path, toast) {
     const { text, say } = copyTarget(path, { onPhone: onPhone(), phoneLink: phoneLink(path) });
@@ -30354,11 +29243,11 @@ ${d.message}` : d.message;
         void copyPhoneLink(currentPath, toast);
         return;
       }
-      const row2 = t.closest(".fe-phone-row-btn");
-      if (row2?.dataset.path) {
+      const row3 = t.closest(".fe-phone-row-btn");
+      if (row3?.dataset.path) {
         e.preventDefault();
         e.stopPropagation();
-        void copyPhoneLink(row2.dataset.path.split("#")[0], toast);
+        void copyPhoneLink(row3.dataset.path.split("#")[0], toast);
       }
     }, true);
   }
@@ -30500,8 +29389,8 @@ ${d.message}` : d.message;
   function splitLabel(label, keep = 0) {
     if (label.length <= 12) return { head: label, tail: "" };
     const ext2 = label.match(/\.[A-Za-z0-9]{1,6}$/)?.[0] ?? "";
-    const base3 = label.length - ext2.length;
-    const cut = Math.max(0, base3 - keep);
+    const base5 = label.length - ext2.length;
+    const cut = Math.max(0, base5 - keep);
     if (keep > KEEP_WHOLE) return { head: label.slice(0, cut), tail: label.slice(cut, cut + Math.max(3, 13 - ext2.length)) + "\u2026" + ext2 };
     return { head: label.slice(0, cut), tail: label.slice(cut) };
   }
@@ -30724,11 +29613,11 @@ ${d.message}` : d.message;
       return `<span class="fe-tab-lbl"><span class="fe-tab-head">${esc(head)}</span>${tail ? `<span class="fe-tab-tail">${esc(tail)}</span>` : ""}</span>`;
     }
     function tabHtml(t, i3, on, label, keep) {
-      const ico = t.kind === "file" ? `<span class="fe-tab-ico">${icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
+      const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
       const tip = `${t.path}
 ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
       return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="true" data-id="${esc(t.id)}" href="${esc(hrefFor(t))}" title="${esc(tip)}">
-      ${ico}${lblHtml(label, keep)}
+      ${ico2}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
       ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
     </a>`;
@@ -30774,9 +29663,9 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       paintHome();
       const rows2 = state.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
       if (!here && !homeMode) {
-        const ico = kindOf(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
+        const ico2 = kindOf(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileUrl(rawPath))}" title="${esc(rawPath)}
-Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
+Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
       }
       el3.innerHTML = rows2.join("");
       pinLeft();
@@ -30975,6 +29864,41 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     };
   }
 
+  // src/finder-places.ts
+  var pref = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
+  var OWN2 = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
+  var iconOf = (path, home) => path === "/Applications" ? PI.apps : path === home ? PI.home : PI[OWN2[path.slice(home.length + 1)] ?? ""] ?? PI.folder;
+  function placesHTML(home, rawPath, finder = pref.get()) {
+    const favourites = finder?.favourites ?? (home ? ["Desktop", "Documents", "Downloads"].map((n) => ({ path: `${home}/${n}`, label: n })) : []);
+    const places = [...home && !favourites.some((f) => f.path === home) ? [{ path: home, label: "Home" }] : [], ...favourites];
+    if (!places.some((p) => p.path === "/Applications")) places.push({ path: "/Applications", label: "Applications" });
+    const here = rawPath.replace(/\/$/, "") || "/";
+    const row3 = (p, icon3) => {
+      const on = p.path === here;
+      return `<a href="${esc(fileHref(p.path === "/" ? "/" : p.path + "/"))}" class="row fe-si${on ? " active" : ""}"${on ? ' aria-current="page"' : ""} title="${esc(p.path)}">${icon3}<span class="fe-sl">${esc(p.label)}</span></a>`;
+    };
+    return places.map((p) => row3(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row3(p, PI.root)).join("");
+  }
+  function followFinder(list3, home, rawPath) {
+    let asked = 0;
+    const ask = () => {
+      if (document.hidden || Date.now() - asked < 5e3) return;
+      asked = Date.now();
+      notes.finderPlaces().then((now2) => {
+        if (JSON.stringify(now2) === JSON.stringify(pref.get())) return;
+        pref.set(now2);
+        list3.innerHTML = placesHTML(home(), rawPath, now2);
+      }).catch(() => {
+      });
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    window.addEventListener("focus", ask);
+    setInterval(() => {
+      if (list3.offsetParent) ask();
+    }, 2e4);
+  }
+
   // src/help.ts
   var kbd = (k) => k.startsWith("hold ") ? `<i class="fe-km-then">hold</i><kbd>${esc(k.slice(5))}</kbd>` : k.split(" ").map((p) => `<kbd>${esc(p)}</kbd>`).join('<i class="fe-km-then">then</i>');
   var keys = (list3) => list3.map(kbd).join('<i class="fe-km-or">or</i>');
@@ -31006,10 +29930,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
   </div>`;
   }
   var toned = (tone) => ` style="--tone:${tone}"`;
-  var card = (icon2, tone, title2, text, how = "") => `<div class="fe-hc card"${toned(tone)}><span class="fe-hc-ico">${icon2}</span><div class="fe-hc-tx"><b>${title2}</b><span>${text}</span></div>${how ? `<div class="fe-hc-how">${how}</div>` : ""}</div>`;
+  var card = (icon3, tone, title2, text, how = "") => `<div class="fe-hc card"${toned(tone)}><span class="fe-hc-ico">${icon3}</span><div class="fe-hc-tx"><b>${title2}</b><span>${text}</span></div>${how ? `<div class="fe-hc-how">${how}</div>` : ""}</div>`;
   var cards = (title2, body) => `<section class="fe-hs"><h3 class="sect" data-level="group">${title2}</h3><div class="fe-hcs">${body}</div></section>`;
   var i = (body) => line(body, 18);
-  var journey = (icon2, tone, title2, steps) => `<div class="fe-hj card"${toned(tone)}><div class="fe-hj-h"><span class="fe-hc-ico">${icon2}</span><b>${title2}</b></div><ol class="fe-hj-steps">${steps.map(([label, id]) => {
+  var journey = (icon3, tone, title2, steps) => `<div class="fe-hj card"${toned(tone)}><div class="fe-hj-h"><span class="fe-hc-ico">${icon3}</span><b>${title2}</b></div><ol class="fe-hj-steps">${steps.map(([label, id]) => {
     const k = KEYMAP.find((d) => d.id === id);
     return `<li data-key="${id}"><span>${label}</span>${k ? `<span class="fe-hc-how">${keys(k.keys)}</span>` : ""}</li>`;
   }).join("")}</ol></div>`;
@@ -31096,11 +30020,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       caps2.forEach((c) => c.classList.toggle("pin", c.dataset.cap === pinned));
     };
     km.addEventListener("mouseover", (e) => {
-      const row2 = e.target.closest(".fe-km-i");
+      const row3 = e.target.closest(".fe-km-i");
       const cap = e.target.closest(".fe-km-cap");
-      if (row2) {
-        light(row2.dataset.caps.split(" "));
-        rows2.forEach((r) => r.classList.toggle("on", r === row2));
+      if (row3) {
+        light(row3.dataset.caps.split(" "));
+        rows2.forEach((r) => r.classList.toggle("on", r === row3));
       } else if (cap) {
         light([cap.dataset.cap]);
         rows2.forEach((r) => r.classList.toggle("on", r.dataset.caps.split(" ").includes(cap.dataset.cap)));
@@ -31190,8 +30114,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           <button type="button" class="btn fe-ibtn fe-web-del" data-icon data-size="sm" data-tone="danger" title="Forget ${esc(h)}: it follows the default again" aria-label="Forget ${esc(h)}">${UI_ICON.trash}</button>
         </div>`).join("") : emptyHtml("empty", "No sites of their own yet", { inline: true, hint: "Add one here, or pick a mode on any page" });
       upgradeControls(sitesBox);
-      sitesBox.querySelectorAll(".fe-web-site").forEach((row2) => {
-        row2.querySelector(".fe-dd").value = s.sites[row2.dataset.host];
+      sitesBox.querySelectorAll(".fe-web-site").forEach((row3) => {
+        row3.querySelector(".fe-dd").value = s.sites[row3.dataset.host];
       });
     }
     async function renderMarks() {
@@ -31219,17 +30143,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       await write(s);
     });
     sitesBox.addEventListener("change", async (e) => {
-      const row2 = e.target.closest(".fe-web-site");
-      const dd = row2?.querySelector(".fe-dd");
-      if (!row2 || !dd) return;
+      const row3 = e.target.closest(".fe-web-site");
+      const dd = row3?.querySelector(".fe-dd");
+      if (!row3 || !dd) return;
       const s = await read();
-      s.sites[row2.dataset.host] = dd.value;
+      s.sites[row3.dataset.host] = dd.value;
       await write(s);
     });
     sitesBox.addEventListener("click", async (e) => {
-      const row2 = e.target.closest(".fe-web-site");
-      if (!row2 || !e.target.closest(".fe-web-del")) return;
-      const host = row2.dataset.host;
+      const row3 = e.target.closest(".fe-web-site");
+      if (!row3 || !e.target.closest(".fe-web-del")) return;
+      const host = row3.dataset.host;
       const s = await read();
       const was = s.sites[host];
       delete s.sites[host];
@@ -31240,7 +30164,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
         await write(now2);
       } });
     });
-    const add = async () => {
+    const add2 = async () => {
       const host = hostFrom(addInput.value);
       if (!host) {
         addInput.setAttribute("aria-invalid", "true");
@@ -31255,18 +30179,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       addInput.value = "";
       toast(`${host}: ${MODE_LABEL[addMode.value]}`);
     };
-    el("fe-st-web-add").addEventListener("click", () => void add());
+    el("fe-st-web-add").addEventListener("click", () => void add2());
     addInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        void add();
+        void add2();
       }
     });
     addInput.addEventListener("input", () => addInput.removeAttribute("aria-invalid"));
     marksBox.addEventListener("click", async (e) => {
-      const row2 = e.target.closest(".fe-web-page");
-      if (!row2 || !e.target.closest(".fe-web-forget")) return;
-      const key = row2.dataset.key;
+      const row3 = e.target.closest(".fe-web-page");
+      if (!row3 || !e.target.closest(".fe-web-forget")) return;
+      const key = row3.dataset.key;
       const got = await chrome.storage.local.get([MARKS_PREFIX + key, MARKS_INDEX]);
       const marks = got[MARKS_PREFIX + key];
       const index = got[MARKS_INDEX] ?? {};
@@ -31462,9 +30386,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       toast(key ? `${d.title}: ${key}` : `${d.title}: key removed`, 6e3, { label: "Undo", run: () => restoreKeys(before) });
     }
     host.addEventListener("click", (e) => {
-      const t = e.target, row2 = t.closest(".fe-key");
-      if (!row2) return;
-      const id = row2.dataset.id;
+      const t = e.target, row3 = t.closest(".fe-key");
+      if (!row3) return;
+      const id = row3.dataset.id;
       const k = t.closest(".fe-key-k");
       const ask = t.closest("[data-ask]")?.dataset.ask;
       if (t.closest(".fe-key-none")) {
@@ -31531,13 +30455,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
   var wide = (label, desc, ctl) => `<div class="fe-set wide"><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ""}</div><div class="fe-set-c">${ctl}</div></div>`;
   var card2 = (title2, rows2, action = "") => `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${title2}</span>${action}</h3><div class="fe-set-card card">${rows2}</div></section>`;
   var sw = (id, title2) => switchHtml({ id, title: title2 });
-  var iconBtn = (id, icon2, title2) => `<button type="button" id="${id}" class="btn fe-ibtn" data-icon data-size="lg" title="${title2}" aria-label="${title2}">${icon2}</button>`;
+  var iconBtn = (id, icon3, title2) => `<button type="button" id="${id}" class="btn fe-ibtn" data-icon data-size="lg" title="${title2}" aria-label="${title2}">${icon3}</button>`;
   var pick = (label, body) => `<div class="fe-set-pick"><span class="fe-set-l">${label}</span>${body}</div>`;
   var fontOpts = (list3) => list3.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text}</p>`;
-  var thumb = (group2, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group2}" value="${value}" title="${name2}"><span class="fe-set-thumb" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name2}</span></label>`;
+  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name2}</span></label>`;
   var PALETTE_NAMES = [
     ["slate", "Slate"],
+    ["pine", "Pine"],
+    ["rose", "Rose"],
+    ["copper", "Copper"],
+    ["teal", "Teal"],
     ["violet", "Violet"],
     ["sand", "Sand"],
     ["ink", "Ink"],
@@ -31594,8 +30522,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     { value: "kitty", label: "Kitty" },
     { value: "custom", label: "Custom", hint: "your own command" }
   ].map((o) => ({ ...o, icon: UI_ICON.terminal }));
-  var LOOK_OPTS = [{ value: "", label: "Today" }, ...LOOKS.map((l) => ({ value: l.id, label: l.name }))];
-  var LOOK_PART_NAME = { colour: "Colour", type: "Type", shape: "Edges and depth", rows: "Rows and chips", layout: "Layout", motion: "Motion" };
   function settingsDialog() {
     return {
       id: "fe-settings-modal",
@@ -31604,9 +30530,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       subtitle: "Changes apply at once",
       tabs: [
         { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2("Theme", `<div class="fe-set fe-set-theme">${pick("Mode", `<div class="fe-set-sws">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + pick("Palette", `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb("bfb-palette", v, n, "p")).join("")}</div>`)}</div>`) + card2(
-          "Trial looks",
-          `<p class="fe-set-note">Mix parts of four designs on your own files. Today is the look bfb has now.</p>` + row("Whole look", "", ddHtml("fe-st-look-all", [...LOOK_OPTS, { value: "mix", label: "A mix" }], "Take every part from one look", "lg")) + LOOK_PARTS.map((p) => row(LOOK_PART_NAME[p], "", ddHtml(`fe-st-look-${p}`, LOOK_OPTS, `${LOOK_PART_NAME[p]} from`, "lg"))).join("")
-        ) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
         ) + card2(
@@ -31918,16 +30841,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     saved = saved.filter((p) => byName.includes(p) || hits.has(p.path));
     if (!saved.length) return emptyHtml("filtered", "No saved item matches", { inline: true, actions: [CLEAR] });
     const VIEW_ICON = `${GLYPH.filter}`;
-    const row2 = (p) => {
+    const row3 = (p) => {
       const n = p.tags?.length ?? 0, hit = hits.get(p.path), web = isWebPath(p.path);
       const href = web ? esc(p.path) : isViewPath(p.path) ? esc(fileBase() + p.path) : fileHref(p.path);
-      const icon2 = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoFile(savedFileExt(p.path)) : PI.folder;
+      const icon3 = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoFile(savedFileExt(p.path)) : PI.folder;
       const name2 = p.label || (web ? p.path.replace(/^[a-z]+:\/\//i, "") : p.path.split("/").filter(Boolean).pop() || "/");
       return `
     <div class="row fe-bm-item fe-pl-item${isViewPath(p.path) ? " fe-view" : ""}${web ? " fe-web" : ""}${p.clash ? " fe-clash" : ""}" draggable="true" data-path="${esc(p.path)}"${p.clash ? ` data-clash="${esc(p.clash)}"` : ""}>
       <span class="fe-drag-h" aria-hidden="true">${PI.drag}</span>
       <a href="${href}"${web ? ' target="_blank" rel="noopener noreferrer"' : ""} class="fe-si-link${samePlace(p.path, rawPath) ? ' active" aria-current="page' : ""}">
-        ${icon2}<span class="fe-sl fe-pl-label">${esc(name2)}</span>
+        ${icon3}<span class="fe-sl fe-pl-label">${esc(name2)}</span>
         ${n ? `<span class="fe-pl-meta">${UI_ICON.tag}${n}</span>` : ""}
       </a>${hit ? `<span class="fe-pl-hit">${esc(hit)}</span>` : ""}
       ${p.clash ? `<button class="btn fe-clash-btn" data-size="sm" data-key="${esc(p.clash)}" title="Two versions after a merge. Choose one.">${UI_ICON.versions}Two versions</button>` : ""}
@@ -31938,11 +30861,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     </div>`;
     };
     return groupByTag(saved, tags).map((g) => {
-      if (!g.tag) return g.items.map(row2).join("");
+      if (!g.tag) return g.items.map(row3).join("");
       const open2 = filter.trim() || !folded.has(g.tag.name) ? " open" : "";
       return `<details class="fe-grp" data-tag="${esc(g.tag.name)}"${open2}>
       <summary class="sect fe-sv-tag" data-level="group">${DISCLOSE}<i class="fe-sv-dot" data-tag="${esc(g.tag.name)}" style="--dot:${esc(g.tag.color)}" title="Click to change colour"></i>${esc(g.tag.name)}<span class="fe-grp-n">${g.items.length}</span></summary>
-      <div class="fe-grp-body">${g.items.map(row2).join("")}</div>
+      <div class="fe-grp-body">${g.items.map(row3).join("")}</div>
     </details>`;
     }).join("");
   }
@@ -32043,28 +30966,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
   var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
   var PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
   var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
-  function placesHTML(home, rawPath) {
-    const places = [
-      ...home ? [
-        { label: "Home", icon: "home", sub: "" },
-        { label: "Desktop", icon: "desk", sub: "Desktop/" },
-        { label: "Documents", icon: "docs", sub: "Documents/" },
-        { label: "Downloads", icon: "down", sub: "Downloads/" },
-        { label: "Pictures", icon: "pics", sub: "Pictures/" },
-        { label: "Screenshots", icon: "scrnsh", sub: "Pictures/Screenshots/" },
-        { label: "Code", icon: "code", sub: "Code/" },
-        { label: "Versable", icon: "folder", sub: "Code/Versable/" },
-        { label: "enhancement-product", icon: "folder", sub: "Code/Versable/enhancement-product/" },
-        { label: "resumes", icon: "docs", sub: "Code/Claude/resumes/" }
-      ].map((p) => ({ label: p.label, icon: p.icon, href: fileHref(home + "/" + p.sub) })) : [],
-      { label: "Applications", icon: "apps", href: fileHref("/Applications/") },
-      { label: "Root /", icon: "root", href: fileHref("/") }
-    ];
-    return places.map(
-      (p) => `<a href="${p.href}" class="row fe-si${p.href.replace(/\/$/, "") === fileHref(rawPath).replace(/\/$/, "") ? ' active" aria-current="page' : ""}" title="${esc(p.label)}
-${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</span></a>`
-    ).join("");
-  }
   function renderPage(p) {
     const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
     const ALL_ENTRIES = p.entries;
@@ -32081,7 +30982,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const kept = !fileMode && location.hash !== "#home" && !!folderView(folderPath);
     const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept}" title="${kept ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
     const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
-    const railBtn = (lens, label, icon2, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon2}<em>${label}</em></button>`;
+    const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
     const SETTINGS_DIALOG = settingsDialog();
     const HELP_DIALOG = {
       id: "fe-help-modal",
@@ -32432,7 +31333,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     }
     return out.replace(/\/$/, "");
   }
-  async function crawl(rootUrl, listDir3, opts = {}, isCancelled = () => false) {
+  async function crawl(rootUrl, listDir2, opts = {}, isCancelled = () => false) {
     const maxDepth = opts.maxDepth ?? 8;
     const maxEntries = opts.maxEntries ?? 5e3;
     const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
@@ -32444,7 +31345,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const batch = queue.splice(0, CONCURRENCY);
       const listed2 = await Promise.all(batch.map(async (b) => {
         try {
-          return { b, kids: await listDir3(b.url) };
+          return { b, kids: await listDir2(b.url) };
         } catch {
           return { b, kids: [] };
         }
@@ -32724,7 +31625,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     ls.baseStatus = countText();
     function renderTree(entries, parent2) {
       const rows2 = [];
-      const add = (en, depth) => {
+      const add2 = (en, depth) => {
         const idx = ls.visible.length;
         ls.visible.push(en);
         const name2 = en.isParent ? "Parent Directory" : en.name.split("/").pop();
@@ -32747,11 +31648,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         if (!children) return;
         if (!children.length) rows2.push(emptyHtml("empty", "Empty folder", { inline: true, indent: depth + 1 }));
         for (const child of applySort(applyFilter(children, ls.filter, nameMatches ?? void 0), ls.sort, dirsFirstPref.get())) {
-          if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add(child, depth + 1);
+          if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth + 1);
         }
       };
-      parent2.forEach((en) => add(en, 0));
-      entries.forEach((en) => add(en, 0));
+      parent2.forEach((en) => add2(en, 0));
+      entries.forEach((en) => add2(en, 0));
       el("fe-tree").innerHTML = rows2.join("");
     }
     const WINDOW_MIN = 300, OVERSCAN = 40;
@@ -32786,12 +31687,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const tbody = el("fe-tbody");
       const held3 = tbody.getBoundingClientRect().height;
       tbody.innerHTML = win.parts.slice(0, 60).join("") + `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${Math.round(held3)}px"></td></tr>`;
-      const row2 = tbody.querySelector("tr[data-idx]")?.offsetHeight || 36;
-      const hdr = tbody.querySelector(".fe-group-hdr")?.offsetHeight || row2;
+      const row3 = tbody.querySelector("tr[data-idx]")?.offsetHeight || 36;
+      const hdr = tbody.querySelector(".fe-group-hdr")?.offsetHeight || row3;
       let y = 0;
       win.tops = win.parts.map((part, i3) => {
         const t = y;
-        y += win.idxOf[i3] < 0 ? hdr : row2;
+        y += win.idxOf[i3] < 0 ? hdr : row3;
         return t;
       });
       win.total = y;
@@ -32947,9 +31848,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       saveView(v);
       applyAll();
     };
-    app2.setOrder = (sort, group2) => {
+    app2.setOrder = (sort, group) => {
       ls.sort = { ...sort };
-      ls.group = group2;
+      ls.group = group;
       syncSortUi();
       applyAll();
     };
@@ -32980,6 +31881,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         nameFilterFailure = errorText(error, "Filtering names");
         applyAll();
         el("fe-count").textContent = nameFilterFailure;
+        countOnce();
       });
     }
     const sel = {
@@ -33064,6 +31966,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         }
       }
     };
+    const countOnce = () => {
+      const c = el("fe-count");
+      c.toggleAttribute("data-twice", c.textContent === el("fe-status-text").textContent);
+    };
     function paintSel() {
       els("#fe-scroll [data-idx]").forEach((x2) => x2.classList.toggle("selected", ls.selSet.has(Number(x2.dataset.idx))));
       if (leadRestored) leadPref.set(ls.selIdx >= 0 ? ls.visible[ls.selIdx]?.name ?? "" : "");
@@ -33074,6 +31980,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         const en = ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
         t.textContent = en && !en.isParent ? en.isDir ? `${en.name}/` : `${en.name} \xB7 ${fmtSize(en.rawBytes)}` : app2.fileMode ? "" : ls.baseStatus;
       }
+      countOnce();
     }
     function scrollToLead() {
       if (ls.selIdx < 0) return;
@@ -33174,7 +32081,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
       hiddenPref.set(on);
       toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
-      if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus = countText();
+      if (!app2.fileMode) {
+        el("fe-count").textContent = ls.baseStatus = countText();
+        paintSel();
+      }
       if (win) applyAll();
       else paintEmpty();
     });
@@ -33673,9 +32583,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     };
     const rowBtn = (en, cls) => scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"] .${cls}`);
     const renameRow = (en) => {
-      const row2 = scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"]`);
-      if (!row2) return;
-      askRename(app2, row2.querySelector(".fe-nm") ?? row2, fullPath(rawPath, en), (to) => {
+      const row3 = scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"]`);
+      if (!row3) return;
+      askRename(app2, row3.querySelector(".fe-nm") ?? row3, fullPath(rawPath, en), (to) => {
         textPref("bfb-lead:" + rawPath, "", "tab").set(to.slice(to.lastIndexOf("/") + 1));
         reload();
       });
@@ -33965,10 +32875,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (en) copyText(en.name, rowBtn(en, "fe-act-nm"));
     }, () => onListing() && !!lead());
     bind("menu", () => {
-      const row2 = leadRow();
-      if (!row2) return;
-      const r = row2.getBoundingClientRect();
-      row2.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + r.height }));
+      const row3 = leadRow();
+      if (!row3) return;
+      const r = row3.getBoundingClientRect();
+      row3.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + r.height }));
       ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
     }, () => onListing() && !!lead());
     const treeToggle = (open2) => {
@@ -33990,21 +32900,21 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     }
     const cur = () => app2.order?.() ?? { sort: getSortConfig(), group: getGroupMode() };
     const sortBy = (col) => {
-      const { sort: s, group: group2 } = cur();
-      app2.setOrder({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }, group2);
+      const { sort: s, group } = cur();
+      app2.setOrder({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }, group);
     };
     bind("sort-name", () => sortBy("name"), onListing);
     bind("sort-date", () => sortBy("date"), onListing);
     bind("sort-size", () => sortBy("size"), onListing);
     bind("sort-type", () => sortBy("type"), onListing);
     bind("sort-rev", () => {
-      const { sort: s, group: group2 } = cur();
-      app2.setOrder({ col: s.col ?? "name", dir: s.dir === "asc" ? "desc" : "asc" }, group2);
+      const { sort: s, group } = cur();
+      app2.setOrder({ col: s.col ?? "name", dir: s.dir === "asc" ? "desc" : "asc" }, group);
     }, onListing);
     const GROUPS3 = ["none", "folders-first", "files-first", "ext", "type"];
     bind("group", () => {
-      const { sort, group: group2 } = cur();
-      const next = GROUPS3[(GROUPS3.indexOf(group2) + 1) % GROUPS3.length];
+      const { sort, group } = cur();
+      const next = GROUPS3[(GROUPS3.indexOf(group) + 1) % GROUPS3.length];
       app2.setOrder(sort, next);
       toast(`Grouping: ${next.replace("-", " ")}`);
     }, onListing);
@@ -34310,12 +33220,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           return;
         }
         const keys2 = keysFor(el3);
-        const icon2 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
-        if (keys2.length || icon2) {
+        const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
+        if (keys2.length || icon3) {
           const p = tipParts(text, keys2);
           if (!keys2.length) p.keys = p.keys.map(nameOf2).filter(Boolean);
           tip.className = "rich";
-          tip.innerHTML = `<span class="fe-hint-h">${icon2 ? icon2.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
+          tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
         } else {
           tip.className = "";
           tip.textContent = text;
@@ -34489,12 +33399,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const LABEL2 = ".fe-pl-label, .fe-nt-label";
     bind("side-rename", () => sideRow().querySelector(LABEL2).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL2));
     bind("side-remove", () => {
-      const row2 = sideRow(), lens = row2.closest(".fe-lens");
+      const row3 = sideRow(), lens = row3.closest(".fe-lens");
       const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible);
       const at = rows2.indexOf(ae());
       const next = rows2[at + 1] ?? rows2[at - 1];
       const nextKey = next?.closest("[data-rel]")?.dataset.rel ?? next?.getAttribute("href") ?? "";
-      row2.querySelector(".fe-rm-btn").click();
+      row3.querySelector(".fe-rm-btn").click();
       const refocus = () => {
         const again = nextKey && [...lens.querySelectorAll(LENS_ROWS)].find((r) => (r.closest("[data-rel]")?.dataset.rel ?? r.getAttribute("href")) === nextKey);
         (again || (next && document.contains(next) ? next : lens.querySelector(".fe-si, .fe-si-link")))?.focus();
@@ -34554,6 +33464,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     };
     bind("settings", () => app2.openSettings());
     bind("feedback", () => openFeedback());
+    bind("search-large", () => app2.openSearch?.());
     bind("keys", () => app2.openHelp("keys"));
     bind("tab-keep", stripKey("t"));
     bind("tab-close", stripKey("w"));
@@ -34658,8 +33569,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     });
     bind("side-chrome", () => focusedRow().dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true })), () => !!focusedRow());
     bind("side-props", () => {
-      const row2 = document.activeElement.closest(".fe-bm-item, .fe-pl-item, .fe-nt-item");
-      row2.querySelector(".fe-tag-btn, .fe-nt-props").click();
+      const row3 = document.activeElement.closest(".fe-bm-item, .fe-pl-item, .fe-nt-item");
+      row3.querySelector(".fe-tag-btn, .fe-nt-props").click();
     }, () => !!document.activeElement?.closest(".fe-bm-item, .fe-pl-item, .fe-nt-item")?.querySelector(".fe-tag-btn, .fe-nt-props"));
     const pv = () => isPreviewOpen();
     bind("pv-dock", click("fe-ql-dock"), pv);
@@ -34807,55 +33718,54 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   var plural2 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
   function ago4(seconds) {
     const m = Math.floor(seconds / 60);
-    if (m < 1) return "less than a minute ago";
-    if (m < 60) return `${plural2(m, "minute")} ago`;
+    if (m < 1) return "just now";
+    if (m < 60) return `${m} min ago`;
     const h = Math.floor(m / 60);
-    if (h < 48) return `${plural2(h, "hour")} ago`;
-    return `${plural2(Math.floor(h / 24), "day")} ago`;
+    if (h < 48) return `${h} h ago`;
+    return `${Math.floor(h / 24)} d ago`;
   }
   function describeSync(r) {
     const none2 = { clashes: 0, cameBack: [] };
-    if (!r.repo) return { level: "off", text: "Stays on this Mac, not synced", ...none2 };
+    if (!r.repo) return { level: "off", text: "This Mac only", why: "The notes folder is not in a synced repository", ...none2 };
     const s = r.state;
-    if (!s) return { level: "off", text: "Sync is not running: Switchboard has not reported on this folder yet.", ...none2 };
-    if (s.unreadable) return { level: "trouble", text: "Sync status could not be read: the state file is damaged.", ...none2 };
+    if (!s) return { level: "off", text: "Not syncing", why: "No report from Switchboard for this folder", ...none2 };
+    if (s.unreadable) return { level: "trouble", text: "Sync status damaged", why: "The state file Switchboard writes is unreadable", ...none2 };
     const at = s.at ? Date.parse(s.at) / 1e3 : NaN;
     const clashes2 = s.clashes ?? 0, cameBack = s.cameBack ?? [];
     if (!isFinite(at) || r.now - at > STALE_SECONDS) {
-      const when2 = isFinite(at) ? ` Its last report was ${ago4(r.now - at)}.` : "";
-      return { level: "off", text: `Sync is not running.${when2} Notes still save here, but they are not reaching other devices.`, clashes: clashes2, cameBack };
+      return { level: "off", text: "Not syncing", why: `${isFinite(at) ? `Last report ${ago4(r.now - at)}. ` : ""}Notes still save on this Mac`, clashes: clashes2, cameBack };
     }
-    if (s.ok === false) {
-      return { level: "trouble", text: `Sync has a problem: ${s.problem || "it did not say what"}.`, clashes: clashes2, cameBack };
-    }
-    const parts2 = [];
-    if (clashes2) parts2.push(`${plural2(clashes2, "note")} hold${clashes2 === 1 ? "s" : ""} two versions, so settle ${clashes2 === 1 ? "it" : "them"}`);
-    if (s.behind) parts2.push(`${plural2(s.behind, "change")} from other devices ${s.behind === 1 ? "is" : "are"} waiting here`);
-    if (s.ahead) parts2.push(`${plural2(s.ahead, "change")} here ${s.ahead === 1 ? "has" : "have"} not been sent yet`);
-    if (cameBack.length) parts2.push(`${plural2(cameBack.length, "deleted note")} came back because it was edited elsewhere`);
-    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at)}.`, clashes: clashes2, cameBack };
-    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join("; ").replace(/^./, (c) => c.toUpperCase()) + ".", clashes: clashes2, cameBack };
+    if (s.ok === false) return { level: "trouble", text: "Sync failed", why: s.problem || "No reason given", clashes: clashes2, cameBack };
+    const parts2 = [
+      clashes2 ? plural2(clashes2, "conflict") : "",
+      s.behind ? `${s.behind} to receive` : "",
+      s.ahead ? `${s.ahead} to send` : "",
+      cameBack.length ? `${cameBack.length} restored` : ""
+    ].filter(Boolean);
+    const why = [clashes2 ? "Same note changed on two devices" : "", cameBack.length ? "Deleted here, edited on another device" : ""].filter(Boolean).join(". ");
+    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at)}`, why, clashes: clashes2, cameBack };
+    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join(" \xB7 "), why: why || `Synced ${ago4(r.now - at)}`, clashes: clashes2, cameBack };
   }
 
   // src/saved-files.ts
   function placeUrl(path) {
     if (isWebPath(path)) return path;
     const at = path.indexOf("#");
-    const base3 = at < 0 ? path : path.slice(0, at), hash = at < 0 ? "" : path.slice(at);
-    return "file://" + encodeURI(base3).replace(/\?/g, "%3F").replace(/#/g, "%23") + hash;
+    const base5 = at < 0 ? path : path.slice(0, at), hash = at < 0 ? "" : path.slice(at);
+    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + hash;
   }
   function urlPlace(url) {
     const u = url.trim();
     if (isWebPath(u)) return u;
     const m = /^file:\/\/(\/[^#]*)(#.*)?$/i.exec(u);
     if (!m) return null;
-    let base3;
+    let base5;
     try {
-      base3 = decodeURIComponent(m[1]);
+      base5 = decodeURIComponent(m[1]);
     } catch {
-      base3 = m[1];
+      base5 = m[1];
     }
-    return base3 + (m[2] ?? "");
+    return base5 + (m[2] ?? "");
   }
   var placeKey = (path) => saveKey(placeUrl(path));
   function assignPositions(list3) {
@@ -34894,8 +33804,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     return out;
   }
   function placeText(place, pos, existing, now2 = isoNow()) {
-    const base3 = existing ? parseNote(existing, "x") : null;
-    const note2 = base3 && !base3.conflicted ? { ...base3 } : {};
+    const base5 = existing ? parseNote(existing, "x") : null;
+    const note2 = base5 && !base5.conflicted ? { ...base5 } : {};
     note2.title = place.label;
     note2.tags = place.tags ?? [];
     note2.url = placeUrl(place.path);
@@ -35321,11 +34231,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const sections = els("#fe-side .fe-sec[data-collapse]");
     const collapsed = () => collapsedPref.get();
     const applyCollapsed = (keys2) => {
-      for (const section of sections) {
-        const key = section.dataset.collapse;
+      for (const section2 of sections) {
+        const key = section2.dataset.collapse;
         const isCollapsed = keys2.has(key);
-        section.classList.toggle("fe-collapsed", isCollapsed);
-        const toggle = section.querySelector(".fe-sh-collapse");
+        section2.classList.toggle("fe-collapsed", isCollapsed);
+        const toggle = section2.querySelector(".fe-sh-collapse");
         const label = toggle.dataset.label;
         toggle.setAttribute("aria-expanded", String(!isCollapsed));
         toggle.setAttribute("aria-label", `${isCollapsed ? "Expand" : "Collapse"} ${label}`);
@@ -35333,11 +34243,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         else toggle.removeAttribute("title");
       }
     };
-    for (const section of sections) {
-      const header2 = section.querySelector(":scope > .fe-sh");
+    for (const section2 of sections) {
+      const header2 = section2.querySelector(":scope > .fe-sh");
       const labelNode = header2.querySelector(".fe-sh-label");
       const label = labelNode.textContent.trim();
-      const key = section.dataset.collapse;
+      const key = section2.dataset.collapse;
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "fe-sh-collapse";
@@ -35347,12 +34257,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       toggle.append(labelNode);
       toggle.addEventListener("click", () => {
         const keys2 = collapsed();
-        if (section.classList.contains("fe-collapsed")) keys2.delete(key);
+        if (section2.classList.contains("fe-collapsed")) keys2.delete(key);
         else keys2.add(key);
         collapsedPref.set(keys2);
         toggle.setAttribute("aria-expanded", String(!keys2.has(key)));
-        foldTo(section, () => {
-          section.classList.toggle("fe-collapsed");
+        foldTo(section2, () => {
+          section2.classList.toggle("fe-collapsed");
         }, () => applyCollapsed(keys2));
       });
       header2.prepend(toggle);
@@ -35381,7 +34291,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
       const home = homeDir(rawPath);
       const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
-      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag"><i style="--dot:${esc(colour.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
+      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
       const r = item2.getBoundingClientRect();
       card5.hidden = false;
       raise(card5);
@@ -35443,20 +34353,20 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
     function syncLens() {
       const box = document.getElementById("fe-lens-filter");
-      const row2 = document.getElementById("fe-lens-tags");
-      if (!box || !row2) return;
+      const row3 = document.getElementById("fe-lens-tags");
+      if (!box || !row3) return;
       const inNotes = openLens() === "notes";
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
       const names = [...new Set(inNotes ? lensNotes.tags : getSaved().flatMap((p) => p.tags ?? []))].sort();
       const on = box.value.trim().toLowerCase();
-      row2.hidden = !names.length;
+      row3.hidden = !names.length;
       const cr = document.getElementById("fe-lens-colours");
       if (cr) {
         cr.hidden = !inNotes;
         const cur = /^colour:(\w+)$/.exec(on)?.[1] ?? "";
         cr.innerHTML = inNotes ? [["", "All", "var(--dm)"], ...NOTE_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1), `var(--nc-${c})`])].map(([c, label, dot2]) => `<button type="button" class="chip fe-lens-tag fe-lens-colour${cur === c ? " on" : ""}" aria-pressed="${cur === c}" data-colour="${c}" style="--chip:${dot2}" title="${c ? `Show only ${c} notes` : "Show every colour"}"><i style="--dot:${dot2}"></i>${label}</button>`).join("") : "";
       }
-      row2.innerHTML = names.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" style="--chip:${esc(colour.get(n) ?? "#8b949e")}" title="Show only items tagged ${esc(n)}"><i style="--dot:${esc(colour.get(n) ?? "#8b949e")}"></i>${esc(n)}</button>`).join("");
+      row3.innerHTML = names.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour.get(n) ? ` style="--chip:${esc(colour.get(n))}"` : ""} title="Show only items tagged ${esc(n)}">${colour.get(n) ? `<i style="--dot:${esc(colour.get(n))}"></i>` : ""}${esc(n)}</button>`).join("");
     }
     const foldedGroups = getFoldedGroups;
     app2.refreshSaved = refreshSaved;
@@ -35610,13 +34520,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         });
       });
     }
-    const savedSiblings = (row2) => els(".fe-pl-item", row2.parentElement).filter((x2) => x2.parentElement === row2.parentElement);
-    app2.canMoveRow = (row2) => row2.classList.contains("fe-pl-item") ? !svFilter.value.trim() : row2.classList.contains("fe-nt-item") ? row2.draggable : false;
-    app2.moveRow = (row2, dir) => {
-      if (row2.classList.contains("fe-nt-item")) {
-        const root2 = notesRoot(), rel = row2.dataset.rel, pinned = row2.classList.contains("pinned");
-        const group2 = allNotes.filter((n) => !!n.pinned === pinned), at2 = group2.findIndex((n) => n.rel === rel);
-        const next2 = group2[at2 + dir];
+    const savedSiblings = (row3) => els(".fe-pl-item", row3.parentElement).filter((x2) => x2.parentElement === row3.parentElement);
+    app2.canMoveRow = (row3) => row3.classList.contains("fe-pl-item") ? !svFilter.value.trim() : row3.classList.contains("fe-nt-item") ? row3.draggable : false;
+    app2.moveRow = (row3, dir) => {
+      if (row3.classList.contains("fe-nt-item")) {
+        const root2 = notesRoot(), rel = row3.dataset.rel, pinned = row3.classList.contains("pinned");
+        const group = allNotes.filter((n) => !!n.pinned === pinned), at2 = group.findIndex((n) => n.rel === rel);
+        const next2 = group[at2 + dir];
         if (!root2 || at2 < 0) return;
         if (!next2) {
           toast(dir > 0 ? "Already last" : "Already first");
@@ -35626,13 +34536,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel)?.querySelector(".fe-si-link")?.focus();
         return;
       }
-      const sibs = savedSiblings(row2), at = sibs.indexOf(row2), next = sibs[at + dir];
+      const sibs = savedSiblings(row3), at = sibs.indexOf(row3), next = sibs[at + dir];
       if (!next) {
         toast(dir > 0 ? "Already last" : "Already first");
         return;
       }
-      const path = row2.dataset.path;
-      const copy = els(".fe-pl-item", svList).filter((i3) => i3.dataset.path === path).indexOf(row2);
+      const path = row3.dataset.path;
+      const copy = els(".fe-pl-item", svList).filter((i3) => i3.dataset.path === path).indexOf(row3);
       saveSaved(movePlace(getSaved(), path, next.dataset.path));
       refreshSaved();
       els(".fe-pl-item", svList).filter((i3) => i3.dataset.path === path)[Math.max(0, copy)]?.querySelector(".fe-si-link, .fe-si")?.focus();
@@ -35666,9 +34576,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     function dropNote(root2, rel, toPinned, beforeRel, after) {
       const src = allNotes.find((n) => n.rel === rel);
       if (!src) return;
-      const group2 = allNotes.filter((n) => !!n.pinned === toPinned && n.rel !== rel);
-      const t = beforeRel ? group2.findIndex((n) => n.rel === beforeRel) : -1;
-      const order = [...group2];
+      const group = allNotes.filter((n) => !!n.pinned === toPinned && n.rel !== rel);
+      const t = beforeRel ? group.findIndex((n) => n.rel === beforeRel) : -1;
+      const order = [...group];
       order.splice(t < 0 ? 0 : t + (after ? 1 : 0), 0, src);
       const writes = arrangeWrites(order, rel);
       const pinChange = !!src.pinned !== toPinned;
@@ -35717,10 +34627,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     });
     const dropAt = (e) => {
       const t = e.target;
-      const row2 = t.closest(".fe-nt-item");
-      if (row2) {
-        const r = row2.getBoundingClientRect();
-        return { el: row2, rel: row2.dataset.rel, pinned: row2.classList.contains("pinned"), after: e.clientY > r.top + r.height / 2 };
+      const row3 = t.closest(".fe-nt-item");
+      if (row3) {
+        const r = row3.getBoundingClientRect();
+        return { el: row3, rel: row3.dataset.rel, pinned: row3.classList.contains("pinned"), after: e.clientY > r.top + r.height / 2 };
       }
       const head = t.closest(".fe-nt-grp, .fe-nt-pinzone");
       if (head) return { el: head, rel: null, pinned: head.classList.contains("fe-nt-pinzone") || head.dataset.grp === "pinned", after: false };
@@ -35842,7 +34752,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       syncLens();
       const shown3 = shownNotes();
       ntHint.textContent = ntFilter.value.trim() ? `${shown3.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
-      const row2 = (n) => {
+      const row3 = (n) => {
         const c = colorName(n.color);
         return `
           <div class="row fe-bm-item fe-nt-item${n.pinned ? " pinned" : ""}${c ? " coloured" : ""}${(n.tags ?? []).length || n.agent || n.url || n.remindAt ? " two" : ""}" data-rel="${esc(n.rel)}"${c ? ` style="--c:var(--nc-${c})"` : ""}${filtering ? "" : ' draggable="true"'}>
@@ -35862,12 +34772,12 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const agents = shown3.filter((n) => lane(n) === "agents"), expired = shown3.filter((n) => lane(n) === "expired");
       const rest = shown3.filter((n) => !n.pinned && !lane(n));
       const folded = noteFolds();
-      const group2 = (key, label, list3) => {
+      const group = (key, label, list3) => {
         const open2 = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
-        return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list3.map(row2).join("")}</div>`;
+        return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list3.map(row3).join("")}</div>`;
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
-      ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group2("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group2("all", "All notes", rest) : "") + (agents.length ? group2("agents", "Agents", agents) : "") + (expired.length ? group2("expired", "Expired", expired) : "") : shown3.map(row2).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+      ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
     }
@@ -36056,16 +34966,17 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     app2.refreshNotes = refreshNotes;
     function noteRowText(n) {
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
-      const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags">${n.tags.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t) ?? "var(--dm)")}"></i>${esc(t)}</span>`).join("")}</span>` : "";
+      const hued = (n.tags ?? []).filter((t) => colour.has(t));
+      const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags.map((t) => "#" + t).join("  "))}">${hued.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t))}"></i><b>${esc(t)}</b></span>`).join("")}</span>` : "";
       const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : "";
       const rs = reminderState(n);
       const marks = [
-        n.agent ? `<span class="fe-nt-mark agent" title="Made or last edited by ${esc(n.agent)}">${UI_ICON.ai}<span>${esc(n.agent)}</span></span>` : "",
-        rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "This reminder passed and was not dismissed" : "Reminder"}${n.remindOn === "phone" ? " (rings on the phone)" : ""}">${UI_ICON.clock}<span>${rs === "missed" ? "Missed " : ""}${esc(whenShort(n.remindAt))}</span></span>` : "",
+        n.agent ? `<span class="fe-nt-mark agent" title="By ${esc(n.agent)}">${UI_ICON.ai}</span>` : "",
+        rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "Missed" : "Reminder"} ${esc(whenShort(n.remindAt))}${n.remindOn === "phone" ? ", on the phone" : ""}">${UI_ICON.clock}</span>` : "",
         n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
       ].join("");
-      const marked = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
-      return `<span class="fe-nt-main"><span class="fe-sl fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${midHtml(noteName(n))}</span>${tags}${marked}</span>${pin}`;
+      const marked2 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
+      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags}${marked2}</span>${pin}`;
     }
     const noteName = (n) => n.title || noteTitle(n.rel);
     const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
@@ -36091,8 +35002,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       tick2();
     }
     function renameNote(root2, rel, reopen) {
-      const row2 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
-      const label = row2?.querySelector(".fe-nt-label");
+      const row3 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
+      const label = row3?.querySelector(".fe-nt-label");
       if (!label) {
         toast("That note is not in the list. Clear the filter first.");
         return;
@@ -36101,7 +35012,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         clearTimeout(clickTimer);
         clickTimer = null;
       }
-      row2.scrollIntoView({ block: "nearest" });
+      row3.scrollIntoView({ block: "nearest" });
       const meta = allNotes.find((n) => n.rel === rel);
       label.textContent = meta ? noteName(meta) : noteTitle(rel);
       const back = () => {
@@ -36154,9 +35065,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       try {
         const doc = await notes.read(root2, rel);
         const text = duplicateText(doc.text);
-        const base3 = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, "");
+        const base5 = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, "");
         for (let n = 1; n < 100; n++) {
-          const to = `${base3}${n > 1 ? `-${n}` : ""}.md`;
+          const to = `${base5}${n > 1 ? `-${n}` : ""}.md`;
           try {
             await notes.create(root2, to, text);
             refreshNotes();
@@ -36243,7 +35154,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (!item2) return;
       const { rel, root: root2 } = ntMenu.dataset;
       closeNtMenu();
-      const row2 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
+      const row3 = els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel);
       const meta = allNotes.find((n) => n.rel === rel);
       switch (item2.dataset.act) {
         case "open":
@@ -36256,7 +35167,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           renameNote(root2, rel, false);
           break;
         case "props":
-          if (row2) openProps(root2, rel, row2.querySelector(".fe-nt-props"));
+          if (row3) openProps(root2, rel, row3.querySelector(".fe-nt-props"));
           break;
         case "cp-path":
           void copyToClipboard(notePath(root2, rel)).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
@@ -36422,15 +35333,15 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       }
       notes.syncState(root2).then((r) => {
         const v = describeSync(r);
-        const here = allNotes.filter((n) => n.conflicted).length;
-        const extra = here && !v.clashes ? ` ${here} ${here === 1 ? "note holds" : "notes hold"} two versions here.` : "";
+        const torn = allNotes.filter((n) => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? "" : "s"}` : "";
         ntWhere.hidden = false;
-        ntWhere.dataset.state = v.level;
-        ntWhere.textContent = v.text + extra;
+        ntWhere.dataset.state = more ? "trouble" : v.level;
+        ntWhere.innerHTML = torn.length ? `<button type="button" class="btn" data-size="sm" title="Open the note and choose a version">${UI_ICON.versions}<span>${esc([more, v.text].filter(Boolean).join(" \xB7 "))}</span></button>` : `<span title="${esc(v.why)}">${esc(v.text)}</span>`;
+        ntWhere.querySelector("button")?.addEventListener("click", () => openNoteRel(root2, torn[0].rel));
       }, () => {
         ntWhere.hidden = false;
         ntWhere.dataset.state = "off";
-        ntWhere.textContent = "Sync status unavailable: the notes helper did not answer.";
+        ntWhere.innerHTML = '<span title="No answer from the notes helper">Sync unknown</span>';
       });
       syncTimer = setTimeout(paintSync, 6e4);
     };
@@ -36492,13 +35403,13 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
   function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
     const out = [{ ...here, label: "This chat", here: true }];
     const seen2 = /* @__PURE__ */ new Set([here.subject]);
-    const add = (subject, chat, label) => {
+    const add2 = (subject, chat, label) => {
       if (!chat || seen2.has(subject) || out.length >= max) return;
       seen2.add(subject);
       out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
     };
-    for (const p of tabPaths) add(p, chatsFor2(p)[0], `${nameOf3(p)} \xB7 open tab`);
-    for (const r of recent) add(r.subject, r.chat, nameOf3(r.subject));
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf3(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf3(r.subject));
     return out;
   }
   var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
@@ -36554,10 +35465,10 @@ ${answer2}`;
       t.stopped ? "stopped" : ""
     ].filter(Boolean).join(" \xB7 ");
   }
-  function endedTurn(base3, text, end) {
-    if (end.t === "done") return { ...base3, a: text, model: end.model || base3.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || void 0, tokensOut: end.tokens_out || void 0 };
-    if (text.trim()) return { ...base3, a: text, ms: Date.now() - base3.at, stopped: true };
-    return { ...base3, a: "", ms: 0, error: end.code || "unknown" };
+  function endedTurn(base5, text, end) {
+    if (end.t === "done") return { ...base5, a: text, model: end.model || base5.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || void 0, tokensOut: end.tokens_out || void 0 };
+    if (text.trim()) return { ...base5, a: text, ms: Date.now() - base5.at, stopped: true };
+    return { ...base5, a: "", ms: 0, error: end.code || "unknown" };
   }
   var historyPref = jsonPref("bfb-ask-history-v1", {}, (v) => !!v && typeof v === "object");
   var CHATS_PER_SUBJECT = 20;
@@ -37029,9 +35940,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       }
     });
     rows2.addEventListener("click", (e) => {
-      const t = e.target, row2 = t.closest(".fe-ask-h");
-      if (!row2) return;
-      const subject = row2.dataset.subject, id = row2.dataset.chat;
+      const t = e.target, row3 = t.closest(".fe-ask-h");
+      if (!row3) return;
+      const subject = row3.dataset.subject, id = row3.dataset.chat;
       if (t.closest(".fe-ask-h-del")) {
         void askYesNo("Delete this chat? This cannot be undone.", "Delete").then((yes) => {
           if (!yes) return;
@@ -37040,7 +35951,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           paint();
         });
       } else if (t.closest(".fe-ask-h-name")) {
-        const open2 = row2.querySelector(".fe-ask-h-open");
+        const open2 = row3.querySelector(".fe-ask-h-open");
         editTitle(open2, open2.title, (title2) => {
           if (title2 !== null && title2 !== open2.title) {
             renameChat(subject, id, title2);
@@ -37110,17 +36021,17 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         }
       });
       wireSize(p.sizeBtn, panel, "ask");
-      let shown3 = "", inside = null;
+      let shown3 = "", inside2 = null;
       async function paintFile() {
-        const on = p.linked(), path = inside ?? on.path;
-        up.hidden = !inside;
+        const on = p.linked(), path = inside2 ?? on.path;
+        up.hidden = !inside2;
         name2.textContent = path.split("/").filter(Boolean).pop() ?? "/";
         name2.href = fileHref(path);
         name2.title = "Open its page";
         if (shown3 === path) return;
         shown3 = path;
         facts2.textContent = "";
-        if (inside || !on.folder) {
+        if (inside2 || !on.folder) {
           view.show(entryOf(path));
           return;
         }
@@ -37133,25 +36044,25 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         body.innerHTML = !here ? emptyHtml("empty", "Could not list this folder", { inline: true }) : `<div class="fe-ask-files-in">${here.map((f) => `<button type="button" class="row" data-path="${esc(path.replace(/\/?$/, "/") + f.name)}"${f.isDir ? " data-dir" : ""} title="${esc(f.name)}">${f.isDir ? PI.folder : getIcon(f, null)}<span>${esc(f.name)}</span></button>`).join("")}</div>`;
       }
       body.addEventListener("click", (e) => {
-        const row2 = e.target.closest(".fe-ask-files-in .row");
-        if (!row2) return;
-        if ("dir" in row2.dataset) {
+        const row3 = e.target.closest(".fe-ask-files-in .row");
+        if (!row3) return;
+        if ("dir" in row3.dataset) {
           layer2?.close("api");
-          p.goTo(row2.dataset.path + "/");
+          p.goTo(row3.dataset.path + "/");
           return;
         }
-        inside = row2.dataset.path;
+        inside2 = row3.dataset.path;
         void paintFile();
       });
       up.addEventListener("click", () => {
-        inside = null;
+        inside2 = null;
         void paintFile();
       });
       name2.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.button) return;
         e.preventDefault();
         layer2?.close("api");
-        p.goTo(inside ?? p.linked().path);
+        p.goTo(inside2 ?? p.linked().path);
       });
       const at = () => sideTab.get() === "file" ? "file" : "chats";
       const size = () => {
@@ -37200,7 +36111,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         }
       });
       refresh = () => {
-        if (inside && !inside.startsWith(p.linked().path)) inside = null;
+        if (inside2 && !inside2.startsWith(p.linked().path)) inside2 = null;
         paintSide2();
       };
       return w;
@@ -37566,7 +36477,7 @@ ${rows2.join("\n")}`, name: name2 };
       turn.scrollIntoView({ block: "end" });
       const started = Date.now();
       if (!chatId) chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const base3 = {
+      const base5 = {
         q: shown3,
         model: bareModel(useModel) || modelName(),
         at: started,
@@ -37576,7 +36487,7 @@ ${rows2.join("\n")}`, name: name2 };
       };
       const subjectNow = key, chatNow = chatId;
       const earlier = turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
-      const waits = { ...base3, a: "", ms: 0, pending: true };
+      const waits = { ...base5, a: "", ms: 0, pending: true };
       turnData.set(turn, waits);
       turns.push(waits);
       addTurn(key, chatId, waits);
@@ -37586,7 +36497,7 @@ ${rows2.join("\n")}`, name: name2 };
       const mine = { cancel: () => {
         early.how = "stopped";
         free();
-        const t = { ...base3, a: "", ms: Date.now() - started, stopped: true };
+        const t = { ...base5, a: "", ms: Date.now() - started, stopped: true };
         turnData.set(turn, t);
         turns = turns.map((x2) => x2 === waits ? t : x2);
         addTurn(subjectNow, chatNow, t);
@@ -37611,7 +36522,7 @@ ${rows2.join("\n")}`, name: name2 };
       } catch {
         free();
         if (early.how === "stopped") return;
-        const bad = { ...base3, a: "", ms: 0, error: "unreadable" };
+        const bad = { ...base5, a: "", ms: 0, error: "unreadable" };
         addTurn(subjectNow, chatNow, bad);
         if (turn.isConnected) {
           turnData.set(turn, bad);
@@ -37623,7 +36534,7 @@ ${rows2.join("\n")}`, name: name2 };
       free();
       if (early.how === "stopped") return;
       const asked = intent === "folder" ? "What is in this folder? Group the files by purpose in a few short lines." : question;
-      const job = { id: started.toString(36) + Math.random().toString(36).slice(2, 8), subject: subjectNow, chatId: chatNow, turn: base3 };
+      const job = { id: started.toString(36) + Math.random().toString(36).slice(2, 8), subject: subjectNow, chatId: chatNow, turn: base5 };
       const request = {
         ctx: c.ctx,
         ctxName: c.name,
@@ -37643,17 +36554,17 @@ ${rows2.join("\n")}`, name: name2 };
         watchAway();
         return;
       }
-      run(turn, base3, { subject: subjectNow, id: chatNow }, (cb) => llmQuery(request, cb, job));
+      run(turn, base5, { subject: subjectNow, id: chatNow }, (cb) => llmQuery(request, cb, job));
     }
     const showStop = (on) => {
       go2.classList.toggle("stop", on);
       syncUsable();
       go2.setAttribute("aria-label", on ? "Stop" : "Ask");
     };
-    function run(turn, base3, chat, begin) {
+    function run(turn, base5, chat, begin) {
       const out = turn.querySelector(".fe-ask-a");
       const meta = turn.querySelector(".fe-ask-meta");
-      const started = base3.at;
+      const started = base5.at;
       const save = (t) => {
         turnData.set(turn, t);
         if (chat.subject === key && chat.id === chatId) {
@@ -37692,11 +36603,11 @@ ${rows2.join("\n")}`, name: name2 };
         done();
         if (!full.trim()) {
           out.textContent = NOTHING_SAID;
-          save({ ...base3, a: "", ms: Date.now() - started, stopped: true });
+          save({ ...base5, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
         paint(turn, full, true);
-        const t = { ...base3, a: full, ms: Date.now() - started, stopped: true };
+        const t = { ...base5, a: full, ms: Date.now() - started, stopped: true };
         meta.textContent = turnMeta(t);
         save(t);
       };
@@ -37725,7 +36636,7 @@ ${rows2.join("\n")}`, name: name2 };
             const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
             if (read3.length === 1) out.insertAdjacentHTML("afterbegin", `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>`);
             else if (read3.length) out.insertAdjacentHTML("afterbegin", `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>`);
-            const t = { ...base3, a: full, model: info.model || base3.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
+            const t = { ...base5, a: full, model: info.model || base5.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
             meta.textContent = turnMeta(t, info.truncated);
             save(t);
           },
@@ -37739,7 +36650,7 @@ ${rows2.join("\n")}`, name: name2 };
             const kept = !!full.trim();
             if (kept) paint(turn, full, true);
             paintError(turn, code, message, kept);
-            save({ ...base3, a: full, ms: Date.now() - started, error: code });
+            save({ ...base5, a: full, ms: Date.now() - started, error: code });
           }
         },
         {
@@ -37829,11 +36740,11 @@ ${rows2.join("\n")}`, name: name2 };
         turns = [];
         clearThread();
       }
-      const base3 = job.job.turn;
-      const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base3.at);
-      const turn = there ?? turnEl(base3.q, base3.files ?? [], base3.via);
-      asks.set(turn, { intent: base3.intent ?? "qa", question: base3.intent && base3.intent !== "qa" ? void 0 : base3.q });
-      run(turn, base3, { subject: key, id: chatId }, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      const base5 = job.job.turn;
+      const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
+      const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
+      asks.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
+      run(turn, base5, { subject: key, id: chatId }, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     const blkBar = document.createElement("div");
     blkBar.className = "fe-ask-blk";
@@ -37881,9 +36792,9 @@ ${rows2.join("\n")}`, name: name2 };
       menu.className = "fe-ctx fe-ask-qmenu";
       menu.innerHTML = `<div class="fe-ask-qmenu-h">Quote into</div>` + targets.map((t, i3) => `<div class="row fe-ctx-item" data-i="${i3}" title="${esc(t.subject)}">${t.here ? UI_ICON.ai : UI_ICON.file}<span class="fe-ask-qmenu-t"><span>${esc(t.label)}</span><span class="fe-ask-qmenu-s">${esc(t.title)}</span></span></div>`).join("");
       menu.addEventListener("click", (e) => {
-        const row2 = e.target.closest(".fe-ctx-item");
-        if (!row2) return;
-        const t = targets[Number(row2.dataset.i)];
+        const row3 = e.target.closest(".fe-ctx-item");
+        if (!row3) return;
+        const t = targets[Number(row3.dataset.i)];
         quoteLayer?.close("pick");
         if (t.here) {
           q.value = md2 + q.value;
@@ -37933,9 +36844,9 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const slug = title3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
       const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
-      const base3 = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
+      const base5 = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
       const tryAt = (n) => {
-        const rel = `${base3}${n > 1 ? `-${n}` : ""}.md`;
+        const rel = `${base5}${n > 1 ? `-${n}` : ""}.md`;
         return notes.create(root2, rel, md2).then(() => rel, (e) => e?.code === "notes_exists" && n < 20 ? tryAt(n + 1) : Promise.reject(e));
       };
       tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(fileHref(`${root2.replace(/\/$/, "")}/${rel}`)) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
@@ -37997,11 +36908,11 @@ ${rows2.join("\n")}`, name: name2 };
       menu.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
       let layer2 = null;
       menu.addEventListener("click", (e) => {
-        const row2 = e.target.closest(".fe-ctx-item");
-        if (!row2) return;
+        const row3 = e.target.closest(".fe-ctx-item");
+        if (!row3) return;
         if (!keepOpen) layer2?.close("pick");
-        onPick(Number(row2.dataset.i));
-        if (keepOpen) row2.classList.toggle("on");
+        onPick(Number(row3.dataset.i));
+        if (keepOpen) row3.classList.toggle("on");
       });
       layer2 = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", label: head });
       return menu;
@@ -38237,134 +37148,731 @@ ${rows2.join("\n")}`, name: name2 };
     });
   }
 
-  // src/tool-lenses.ts
-  var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
-  var extOf2 = (name2) => name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
-  function initToolLenses(app2) {
-    initSearch(app2);
-    initAsk(app2);
+  // src/search-client.ts
+  function startSearch(q, sink) {
+    let over = false;
+    const done = (f) => {
+      if (!over) {
+        over = true;
+        f();
+      }
+    };
+    if (onPhone()) {
+      notes.find(q).then((r) => done(() => {
+        sink.found(r.files, r.names);
+        sink.end(r.end);
+      }), (e) => done(() => sink.fail(e.code ?? "unavailable", e.message)));
+      return () => {
+        over = true;
+      };
+    }
+    let port;
+    try {
+      port = chrome.runtime.connect({ name: "bfb-find" });
+    } catch (e) {
+      sink.fail("unavailable", String(e));
+      return () => {
+      };
+    }
+    port.onMessage.addListener((m) => {
+      if (over) return;
+      if (m.t === "found") sink.found(m.files ?? [], m.names ?? []);
+      else if (m.t === "end") done(() => sink.end(m));
+      else if (m.t === "error") done(() => sink.fail(m.code ?? "failed", m.message ?? ""));
+      else if (m.t === "gone") done(() => sink.fail("unavailable", m.message ?? ""));
+    });
+    port.onDisconnect.addListener(() => done(() => sink.fail("unavailable", "")));
+    port.postMessage({ op: "find", q });
+    return () => {
+      over = true;
+      try {
+        port.disconnect();
+      } catch {
+      }
+    };
   }
-  var SEARCH_MAX_FILES = 1e5;
-  var SEARCH_DEPTH = 8;
+
+  // src/search-query.ts
+  var EMPTY_QUERY = { words: "", matchCase: false, wholeWord: false, regex: false, scope: "here", folder: "", where: "all", kinds: [], notKinds: [], changed: "", paths: [], notPaths: [], ignored: false };
+  var KINDS2 = {
+    docs: { label: "Documents", ext: ["md", "mdx", "markdown", "txt", "html", "htm", "pdf", "docx", "doc", "rtf", "pages"] },
+    code: { label: "Code", ext: ["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "sh", "zsh", "bash", "css", "scss", "go", "rs", "swift", "kt", "java", "rb", "c", "h", "cpp", "sql", "vue", "svelte", "lua", "php"] },
+    data: { label: "Data", ext: ["json", "jsonl", "yaml", "yml", "toml", "csv", "tsv", "xml", "xlsx", "numbers", "env", "ini", "plist"] },
+    images: { label: "Images", ext: ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif", "ico"] }
+  };
+  var kindLabel = (k) => KINDS2[k]?.label ?? "." + k;
+  var CHANGED = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["1y", "A year"]];
+  var SCOPES = { here: "This folder", project: "Project", notes: "Notes", home: "Everywhere", folder: "Folder" };
+  var FILTER = /(^|\s)(-?)(kind|type|changed|path|in|case|ignored):("[^"]*"|\S+)(?=\s|$)/g;
+  var DATE = /^(?:today|\d+[dwmy]|\d{4}-\d{2}-\d{2})$/;
+  var add = (list3, more) => [.../* @__PURE__ */ new Set([...list3, ...more.filter(Boolean)])];
+  function lift(q) {
+    let out = { ...q };
+    const words5 = q.words.replace(FILTER, (all, lead, not, key, raw) => {
+      const v = raw.replace(/^"|"$/g, "");
+      if (key === "kind" || key === "type") {
+        const ks = v.toLowerCase().split(",").map((k) => k.replace(/^\./, ""));
+        out = not ? { ...out, notKinds: add(out.notKinds, ks) } : { ...out, kinds: add(out.kinds, ks) };
+      } else if (key === "path") out = not ? { ...out, notPaths: add(out.notPaths, [v]) } : { ...out, paths: add(out.paths, [v]) };
+      else if (key === "changed" && !not && DATE.test(v)) out = { ...out, changed: v };
+      else if (key === "in" && !not) {
+        const named = Object.keys(SCOPES).find((s) => s !== "folder" && s === (v === "everywhere" ? "home" : v));
+        if (named) out = { ...out, scope: named, folder: "" };
+        else if (/^[~/]/.test(v)) out = { ...out, scope: "folder", folder: v.replace(/(.)\/+$/, "$1") };
+        else return all;
+      } else if (key === "case" && v === "yes") out = { ...out, matchCase: !not };
+      else if (key === "ignored" && v === "yes") out = { ...out, ignored: !not };
+      else return all;
+      return lead;
+    });
+    return { ...out, words: out === q || words5 === q.words ? q.words : words5.replace(/\s+/g, " ").trim() };
+  }
+  function termsOf(q) {
+    const word2 = q.wholeWord || void 0;
+    if (q.regex) return q.words.trim() ? [{ text: q.words.trim(), regex: true, word: word2 }] : [];
+    const out = [];
+    for (const m of q.words.matchAll(/(-?)(?:"([^"]+)"|\/((?:\\.|[^/\\\s])+)\/(?=\s|$)|(\S+))/g)) {
+      const not = m[1] === "-" || void 0;
+      if (m[2]) out.push({ text: m[2], word: word2, not });
+      else if (m[3]) out.push({ text: m[3], regex: true, word: word2, not });
+      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word2, not });
+    }
+    return out;
+  }
+  function patternFault(q) {
+    for (const t of termsOf(q)) {
+      if (!t.regex) continue;
+      try {
+        new RegExp(t.text.replace(/^\(\?[imsx]+\)/, ""));
+      } catch (e) {
+        return e.message.replace(/^Invalid regular expression: (\/.*\/\w*: )?/, "");
+      }
+    }
+    return null;
+  }
+  var hasFilters = (q) => !!(q.kinds.length || q.notKinds.length || q.changed || q.paths.length || q.notPaths.length);
+  var isIdle = (q) => !termsOf(q).some((t) => !t.not && t.text.length > 1) && !hasFilters(q);
+  function sinceOf(changed, now2 = /* @__PURE__ */ new Date()) {
+    if (changed === "today") {
+      const d = new Date(now2);
+      d.setHours(0, 0, 0, 0);
+      return +d / 1e3;
+    }
+    const m = /^(\d+)([dwmy])$/.exec(changed);
+    if (m) return +now2 / 1e3 - Number(m[1]) * { d: 1, w: 7, m: 30, y: 365 }[m[2]] * 86400;
+    const t = Date.parse(changed + "T00:00:00");
+    return changed && !Number.isNaN(t) ? t / 1e3 : null;
+  }
+  var quoted = (s) => /\s/.test(s) ? `"${s}"` : s;
+  function toText(q) {
+    return [
+      q.regex && q.words ? `/${q.words}/` : q.words,
+      q.scope === "folder" ? `in:${quoted(q.folder)}` : q.scope === "here" ? "" : `in:${q.scope === "home" ? "everywhere" : q.scope}`,
+      q.kinds.length ? "kind:" + q.kinds.join(",") : "",
+      q.notKinds.length ? "-kind:" + q.notKinds.join(",") : "",
+      q.changed ? "changed:" + q.changed : "",
+      ...q.paths.map((p) => "path:" + quoted(p)),
+      ...q.notPaths.map((p) => "-path:" + quoted(p)),
+      q.matchCase ? "case:yes" : "",
+      q.ignored ? "ignored:yes" : ""
+    ].filter(Boolean).join(" ");
+  }
+  var exts = (kinds) => [...new Set(kinds.flatMap((k) => KINDS2[k]?.ext ?? [k]))];
+  var toRequest = (q, roots) => ({
+    terms: termsOf(q),
+    case: q.matchCase,
+    where: q.where,
+    roots,
+    ext: exts(q.kinds),
+    not_ext: exts(q.notKinds),
+    since: sinceOf(q.changed),
+    path: q.paths,
+    not_path: q.notPaths,
+    ignored: q.ignored
+  });
+
+  // src/search-lens.ts
+  var NO_FILTERS = { kinds: [], notKinds: [], changed: "", paths: [], notPaths: [] };
+  var PAGE = 60;
+  var LINES = 3;
+  var NAMES = 5;
+  var KEEP_BYTES = 4e5;
+  var recentPref = jsonPref("bfb-srch-recent-v1", [], Array.isArray);
+  var starPref = jsonPref("bfb-srch-saved-v1", [], Array.isArray);
+  var sortPref = textPref("bfb-srch-sort-v1", "best");
+  var nowPref = textPref("bfb-srch-now-v1", "", "tab");
+  var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
+  var dirOf3 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
+  var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  var marked = (text, at) => {
+    let out = "", i3 = 0;
+    for (const [a, b] of at) {
+      if (a < i3) continue;
+      out += esc(text.slice(i3, a)) + `<mark>${esc(text.slice(a, b))}</mark>`;
+      i3 = b;
+    }
+    return out + esc(text.slice(i3));
+  };
+  var icon2 = (path) => path.endsWith("/") ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "");
+  function rankFiles(files, words5, sort, now2 = Date.now() / 1e3) {
+    const by = [...files];
+    if (sort === "new") return by.sort((a, b) => b.mtime - a.mtime);
+    if (sort === "path") return by.sort((a, b) => a.path.localeCompare(b.path, void 0, { numeric: true }));
+    const score2 = new Map(files.map((f) => {
+      const name2 = base3(f.path).toLowerCase(), days = (now2 - f.mtime) / 86400;
+      return [f, (words5.length && words5.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5];
+    }));
+    return by.sort((a, b) => score2.get(b) - score2.get(a) || b.mtime - a.mtime);
+  }
+  var EXAMPLES = [
+    ['"exact words"', "Together, as typed"],
+    ["-draft", "Leave these files out"],
+    ["/v\\d+/", "A pattern"],
+    ["kind:docs", "Or code, data, md, ts"],
+    ["changed:7d", "Or today, 2w, 2026-12-01"],
+    ["path:src", "Only paths holding this"],
+    ["in:everywhere", "Or project, notes, ~/Code"]
+  ];
   function initSearch(app2) {
     const box = document.getElementById("fe-srch");
     if (!box) return;
+    const here = app2.folderPath.replace(/(.)\/+$/, "$1");
+    const home = () => homeDir(here);
+    const short = (p) => home() && (p === home() || p.startsWith(home() + "/")) ? "~" + p.slice(home().length) : p;
+    let project = null, q = { ...EMPTY_QUERY }, from = here;
+    let files = [], names = [], end = null, fault = null;
+    let running2 = false, stop = () => {
+    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run = 0, layer2 = null;
+    const unfolded = /* @__PURE__ */ new Set();
     box.innerHTML = `
-    <div class="fe-tl-form">
-      <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search" spellcheck="false" autocomplete="off" title="Enter searches the text of every file here">
-      <div class="fe-tl-opts">
-        ${checkHtml("fe-srch-deep", "Subfolders", "Subfolders: search every folder under this one too", true)}
-        ${checkHtml("fe-srch-case", "Match case", "Match upper and lower case exactly")}
+    <div class="fe-sq">
+      <div class="fe-sq-in">
+        <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
+        <span class="fe-sq-modes" role="group" aria-label="How to match">
+          <button type="button" class="btn" data-icon data-size="sm" data-mode="matchCase" aria-pressed="false" title="Match case" aria-label="Match case"><b>Aa</b></button>
+          <button type="button" class="btn" data-icon data-size="sm" data-mode="wholeWord" aria-pressed="false" title="Whole words" aria-label="Whole words"><u>ab</u></button>
+          <button type="button" class="btn" data-icon data-size="sm" data-mode="regex" aria-pressed="false" title="Regular expression" aria-label="Regular expression"><b>.*</b></button>
+        </span>
       </div>
+      <p class="fe-sq-fault" role="alert" hidden></p>
+      <div class="fe-sq-row">
+        <span class="fe-sq-scope"></span>
+        ${ddHtml("fe-srch-where", [{ value: "all", label: "All", hint: "Text and names" }, { value: "text", label: "Text", hint: "What files say" }, { value: "names", label: "Names", hint: "What files are called" }], "What to match")}
+        <button type="button" class="btn" data-icon data-filter aria-haspopup="dialog" title="Filters" aria-label="Filters">${GLYPH.filter}</button>
+        <button type="button" class="btn fe-sq-large" data-icon data-large title="Large window" aria-label="Large window">${UI_ICON.expand}</button>
+        <button type="button" class="btn fe-sq-size" data-icon data-sizes>${UI_ICON.size}</button>
+        <button type="button" class="btn fe-sq-size" data-icon data-shut title="Back to the sidebar" aria-label="Back to the sidebar">${UI_ICON.close}</button>
+      </div>
+      <div class="fe-sq-chips" hidden></div>
     </div>
-    <div id="fe-srch-status" class="fe-hint">Type a word and press Enter.</div>
+    <div class="fe-sq-status"><span id="fe-srch-status" role="status"></span><button type="button" class="btn" data-size="sm" data-stop hidden title="Stop searching">${UI_ICON.close}Stop</button><button type="button" class="btn" data-icon data-size="sm" data-star hidden></button><span class="fe-sq-sort" hidden>${ddHtml("fe-srch-sort", [{ value: "best", label: "Best" }, { value: "new", label: "Newest" }, { value: "path", label: "Path" }], "Order")}</span></div>
     <div id="fe-srch-list"></div>`;
-    const q = el("fe-srch-q");
-    const status = el("fe-srch-status");
-    const list3 = el("fe-srch-list");
-    let run = 0;
-    const lastPref2 = textPref("bfb-srch-last:" + app2.folderPath, "", "tab");
-    const remember = (term, shown3) => {
-      const keep = shown3 && shown3.html.length < 2e5 ? shown3 : void 0;
-      lastPref2.set(term ? JSON.stringify({ term, deep: el("fe-srch-deep").checked, matchCase: el("fe-srch-case").checked, ...keep }) : "");
+    const $ = (s) => box.querySelector(s);
+    const input = $("#fe-srch-q"), status = $("#fe-srch-status"), list3 = $("#fe-srch-list"), chips = $(".fe-sq-chips");
+    upgradeControls(box);
+    const where2 = $("#fe-srch-where"), sort = $("#fe-srch-sort");
+    sort.value = sortPref.get();
+    const rootsOf = () => q.scope === "home" ? [home() || "~"] : q.scope === "project" && project ? [project] : q.scope === "notes" ? [app2.settings.notesRoot ?? ""] : q.scope === "folder" ? [q.folder] : [from];
+    function paintScope() {
+      const opts = [
+        { value: "here", label: SCOPES.here, icon: UI_ICON.folderOpen, hint: short(from) },
+        ...project && project !== from ? [{ value: "project", label: base3(project), icon: PI.folder, hint: "The whole project" }] : [],
+        ...app2.settings.notesRoot ? [{ value: "notes", label: SCOPES.notes, icon: UI_ICON.notes, hint: short(app2.settings.notesRoot) }] : [],
+        { value: "home", label: SCOPES.home, icon: line(LINE_ICON.home, 14), hint: "Your whole home folder" },
+        ...q.scope === "folder" ? [{ value: "folder", label: base3(q.folder), icon: PI.folder, hint: short(q.folder) }] : [],
+        { value: "pick", label: "Choose a folder\u2026", icon: UI_ICON.add, hint: "" }
+      ];
+      $(".fe-sq-scope").innerHTML = ddHtml("fe-srch-scope", opts, "Where to look");
+      upgradeControls($(".fe-sq-scope"));
+      const dd = $("#fe-srch-scope");
+      dd.value = opts.some((o) => o.value === q.scope) ? q.scope : "here";
+      dd.addEventListener("change", async () => {
+        if (dd.value !== "pick") {
+          set2({ scope: dd.value, ...dd.value === "folder" ? {} : { folder: "" } });
+          return;
+        }
+        const picked = await notes.pick(rootsOf()[0]).catch(() => "");
+        if (picked) set2({ scope: "folder", folder: picked.replace(/(.)\/+$/, "$1") });
+        else paintScope();
+      });
+    }
+    const chip = (label, drop, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
+    function paintForm() {
+      if (document.activeElement !== input || input.value.trim() !== q.words) input.value = q.words;
+      box.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(q[b.dataset.mode])));
+      where2.value = q.where;
+      paintScope();
+      const html = [
+        ...q.kinds.map((k) => chip(kindLabel(k), "kinds:" + k, "Any kind")),
+        ...q.notKinds.map((k) => chip("not " + kindLabel(k), "notKinds:" + k, "Allow this kind")),
+        ...q.changed ? [chip(CHANGED.find((c) => c[0] === q.changed)?.[1] ?? "Since " + q.changed, "changed:", "Any time")] : [],
+        ...q.paths.map((p) => chip("in " + p, "paths:" + p, "Any path")),
+        ...q.notPaths.map((p) => chip("not in " + p, "notPaths:" + p, "Allow this path")),
+        ...q.ignored ? [chip("Ignored files too", "ignored:", "Skip ignored files")] : []
+      ].join("");
+      chips.innerHTML = html;
+      chips.hidden = !html;
+      const why = patternFault(q) ?? fault, note2 = $(".fe-sq-fault");
+      note2.hidden = !why;
+      note2.textContent = why ?? "";
+      input.toggleAttribute("aria-invalid", !!why);
+    }
+    function set2(change) {
+      q = lift({ ...q, ...change });
+      fault = null;
+      paintForm();
+      void search();
+    }
+    const sheet = document.createElement("div");
+    sheet.className = "panel fe-sq-sheet";
+    let sheetLayer = null;
+    const toggles = (id, opts, on) => `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
+    function paintSheet() {
+      sheet.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS2).map(([k, v]) => [k, v.label]), (v) => q.kinds.includes(v))}</div>
+      <div class="fe-sq-f"><span>Changed in</span>${toggles("changed", CHANGED, (v) => q.changed === v)}</div>
+      <label class="fe-sq-f"><span>Path has</span><input class="tb" data-size="md" data-path="paths" value="${esc(q.paths.join(", "))}" placeholder="src, docs" spellcheck="false" title="Words the path must hold"></label>
+      <label class="fe-sq-f"><span>Path skips</span><input class="tb" data-size="md" data-path="notPaths" value="${esc(q.notPaths.join(", "))}" placeholder="test, old" spellcheck="false" title="Words that leave a path out"></label>
+      ${checkHtml("fe-srch-ignored", "Ignored files too", "Files git ignores, and packages", q.ignored)}`;
+    }
+    sheet.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-kind],[data-changed]");
+      if (!b) return;
+      if (b.dataset.kind) set2({ kinds: q.kinds.includes(b.dataset.kind) ? q.kinds.filter((k) => k !== b.dataset.kind) : [...q.kinds, b.dataset.kind] });
+      else set2({ changed: q.changed === b.dataset.changed ? "" : b.dataset.changed });
+      const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
+      paintSheet();
+      sheet.querySelector(again)?.focus();
+    });
+    sheet.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.path) set2({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
+      else if (t.id === "fe-srch-ignored") set2({ ignored: t.checked });
+    });
+    let timer3 = 0, painting = 0;
+    const paintSoon = () => {
+      if (!painting) painting = requestAnimationFrame(() => {
+        painting = 0;
+        paint();
+      });
     };
     async function search() {
-      const term = q.value.trim();
-      remember(term);
+      stop();
+      clearTimeout(timer3);
       const mine = ++run;
-      const cancelled = () => mine !== run;
-      list3.innerHTML = "";
-      if (!term) {
-        status.textContent = "Type a word and press Enter.";
+      files = [];
+      names = [];
+      end = null;
+      extra = "";
+      beside = [];
+      shown3 = PAGE;
+      allNames = false;
+      opened3 = "";
+      running2 = false;
+      unfolded.clear();
+      if (isIdle(q) || patternFault(q)) {
+        paint();
+        keep();
         return;
       }
-      const root2 = fileHref(app2.folderPath.replace(/\/?$/, "/"));
-      const deep = el("fe-srch-deep").checked;
-      status.textContent = deep ? "Listing folders\u2026" : "Searching\u2026";
-      let files;
-      let limit = "";
-      try {
-        if (deep) {
-          const r = await crawl(root2, listDir2, { maxEntries: SEARCH_MAX_FILES, maxDepth: SEARCH_DEPTH }, cancelled);
-          files = r.entries;
-          limit = [r.entryCapped ? `stopped listing at ${SEARCH_MAX_FILES.toLocaleString("en-US")} items` : "", r.depthCapped ? `folders deeper than ${SEARCH_DEPTH} levels were not searched` : ""].filter(Boolean).join("; ");
-        } else files = await listDir2(root2);
-      } catch {
-        if (!cancelled()) status.textContent = "Could not list this folder.";
-        return;
-      }
-      if (cancelled()) return;
-      files = files.filter((f) => !f.isDir && !f.isParent && isTextCandidate(f));
-      const query = { ...EMPTY_FIND, text: term, caseSensitive: el("fe-srch-case").checked };
-      const res = await searchContents(
-        files,
-        fetchFileText,
-        query,
-        (done, total2) => {
-          if (!cancelled()) status.textContent = `Searching ${done} of ${total2} files\u2026`;
+      running2 = true;
+      paintStatus();
+      stop = startSearch(toRequest(q, rootsOf()), {
+        found: (f, n) => {
+          files.push(...f);
+          names.push(...n);
+          paintSoon();
         },
-        cancelled
-      );
-      if (cancelled()) return;
-      const hits = [...res.hits].sort((a, b) => b[1].count - a[1].count);
-      const total = hits.reduce((n, [, h]) => n + h.count, 0);
-      const saves = filterSaved(getSaved(), term).slice(0, 30);
-      const threads = await notes.commentsSearch(term).catch(() => []);
-      if (cancelled()) return;
-      const elsewhere = [saves.length ? `${saves.length} saved` : "", threads.length ? `${threads.length} comment${threads.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
-      status.textContent = (hits.length ? `${total} match${total === 1 ? "" : "es"} in ${hits.length} file${hits.length === 1 ? "" : "s"}` : `No file here contains "${term}".`) + (elsewhere ? `; also ${elsewhere}` : "") + (limit ? ` (${limit})` : "");
-      const extra = (saves.length ? `<div class="sect fe-srch-sect" data-level="group">Saved<span class="fe-grp-n">${saves.length}</span></div>` + saves.map((p) => `<a class="row fe-si fe-srch-hit fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" title="${esc(p.path)}">${isWebPath(p.path) ? UI_ICON.link : p.path.endsWith("/") ? PI.folder : PI.docs}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || p.path)}</span><span class="fe-srch-snip">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || p.path)}</span></span></a>`).join("") : "") + (threads.length ? `<div class="sect fe-srch-sect" data-level="group">Comments<span class="fe-grp-n">${threads.length}</span></div>` + threads.map((t) => `<a class="row fe-si fe-srch-hit fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" title="${esc(t.doc)}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(t.doc.split("/").pop() ?? t.doc)}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-snip">${esc(t.line)}</span></span></a>`).join("") : "");
-      list3.innerHTML = hits.map(([href, h]) => {
-        const name2 = relativeName(href, root2);
-        const snip = `${esc(h.line.slice(0, h.start))}<mark>${esc(h.line.slice(h.start, h.end))}</mark>${esc(h.line.slice(h.end))}`;
-        return `<a class="row fe-si fe-srch-hit" href="${esc(pageHref(href))}" title="${esc(name2)}, line ${h.lineNumber}">${icoFile(extOf2(name2))}<span class="fe-srch-tx"><span class="fe-sl">${esc(name2)}</span><span class="fe-srch-snip">${snip}</span></span><span class="fe-rc-ago">${h.count}</span></a>`;
-      }).join("") + extra;
-      remember(term, { status: status.textContent ?? "", html: list3.innerHTML });
-    }
-    q.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") {
-        e.preventDefault();
-        void search();
-      } else if (e.key === "ArrowDown") {
-        const hit = list3.querySelector(".fe-srch-hit");
-        if (hit) {
-          e.preventDefault();
-          hit.focus();
+        end: (e) => {
+          end = e;
+          running2 = false;
+          paint();
+          keep();
+        },
+        fail: (code, message) => {
+          running2 = false;
+          fault = code === "bad_pattern" ? message : code === "no_rg" ? "Needs ripgrep: brew install ripgrep" : code === "no_folder" ? "That folder is not there" : "Search could not start. Reload the extension.";
+          paint();
+          paintForm();
         }
-      } else if (e.key === "Escape") {
-        q.value = "";
-        remember("");
-        run++;
-        list3.innerHTML = "";
-        status.textContent = "Type a word and press Enter.";
+      });
+      const words5 = q.regex ? "" : termsOf(q).filter((t) => !t.not && !t.regex).map((t) => t.text).join(" ");
+      if (!words5 || hasFilters(q) || q.where === "names") return;
+      const saves = filterSaved(getSaved(), words5).slice(0, 10);
+      const threads = await notes.commentsSearch(words5).catch(() => []);
+      if (mine !== run) return;
+      const section2 = (label, n, rows3) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows3}` : "";
+      extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf3(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
+      beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
+      paintSoon();
+    }
+    const keep = () => {
+      const kept = { q, base: from, files, names, end, open: opened3, top: scroller2().scrollTop };
+      let text = JSON.stringify(kept);
+      if (text.length > KEEP_BYTES) text = JSON.stringify({ ...kept, files: [], names: [], end: null });
+      nowPref.set(isIdle(q) ? "" : text);
+    };
+    const remember = () => {
+      if (!isIdle(q)) recentPref.set([toText(q), ...recentPref.get().filter((t) => t !== toText(q))].slice(0, 12));
+    };
+    const scroller2 = () => layer2 ? list3 : document.getElementById("fe-lenses") ?? list3;
+    const onlyNames = () => {
+      const inText = new Set(files.map((f) => f.path));
+      return names.filter((n) => !inText.has(n.path));
+    };
+    function paintStatus() {
+      $(".fe-sq-status").hidden = isIdle(q);
+      const total = files.reduce((n, f) => n + f.count, 0);
+      const found = [files.length ? total ? `${total.toLocaleString("en-US")} in ${plural3(files.length, "file")}` : plural3(files.length, "file") : "", onlyNames().length ? plural3(onlyNames().length, "name") : "", ...beside].filter(Boolean).join(" \xB7 ");
+      status.textContent = isIdle(q) ? "" : patternFault(q) ?? fault ? "No results" : found + (end?.capped ? " \xB7 first 400" : "") || (running2 ? "Searching\u2026" : "No results");
+      status.title = end?.copies ? `${end.copies} more in linked copies of a repo` : "";
+      box.classList.toggle("fe-sq-busy", running2);
+      $("[data-stop]").hidden = !running2;
+      $(".fe-sq-sort").hidden = files.length < 2;
+      const star = $("[data-star]"), on = starPref.get().includes(toText(q));
+      star.hidden = isIdle(q);
+      star.innerHTML = line(LINE_ICON.bm, 14);
+      star.setAttribute("aria-pressed", String(on));
+      star.title = on ? "Forget this search" : "Keep this search";
+      star.setAttribute("aria-label", star.title);
+    }
+    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(pageHref(fileHref(f.path)) + lineHash(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
+    const fileRow = (path, at, n, mtime) => {
+      const root2 = rootsOf()[0].replace(/\/$/, ""), dir = dirOf3(path), rel = dir === root2 ? "" : dir.startsWith(root2 + "/") ? dir.slice(root2.length + 1) : short(dir), name2 = base3(path);
+      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago(mtime))}</span>`}</a>`;
+    };
+    const linesOf = (f) => {
+      const all = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
+      const lines = all ? f.lines : best.sort((a, b) => a.n - b.n), more = f.lines.length - lines.length;
+      return lines.map((l) => lineRow(f, l)).join("") + (more > 0 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-unfold="${esc(f.path)}">${more} more</button>` : "");
+    };
+    function paintIdle() {
+      const past = (label, list4, drop) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
+      return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
+    }
+    function paint() {
+      paintStatus();
+      if (isIdle(q)) {
+        list3.innerHTML = paintIdle();
+        return;
+      }
+      const focus = document.activeElement instanceof HTMLElement && list3.contains(document.activeElement) ? document.activeElement : null;
+      const key = focus?.dataset.path, ln = focus?.dataset.line;
+      const words5 = q.regex ? [] : termsOf(q).filter((t) => !t.not && !t.regex).map((t) => t.text.toLowerCase());
+      const only = onlyNames().sort((a, b) => a.path.split("/").length - b.path.split("/").length || b.mtime - a.mtime);
+      const nameRows = only.slice(0, allNames || !files.length ? 400 : NAMES), ranked = rankFiles(files, words5, sort.value);
+      const at = (p) => names.find((n) => n.path === p)?.at ?? [];
+      list3.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
+      if (end && !list3.innerHTML) list3.innerHTML = `<div class="fe-srch-none">${[
+        q.scope !== "home" ? `<button type="button" class="btn" data-size="sm" data-wider="scope" title="Search the whole home folder">${line(LINE_ICON.home, 14)}Everywhere</button>` : "",
+        hasFilters(q) || q.where !== "all" ? `<button type="button" class="btn" data-size="sm" data-wider="filters" title="Search again without filters">${GLYPH.filter}Clear filters</button>` : "",
+        q.ignored ? "" : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`
+      ].join("")}</div>`;
+      if (key) [...list3.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln)?.focus({ preventScroll: true });
+    }
+    const win = document.createElement("div");
+    win.className = "fe-dlg fe-srch-win";
+    win.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
+    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span class="fe-seg" role="group" aria-label="View" hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
+    const pv = (s) => win.querySelector(s);
+    const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h .fe-seg"), notify: app2.toast, onText: () => {
+    }, onKey: (t) => {
+      if (t === "Esc") layer2?.close("esc");
+    } });
+    wireSize($("[data-sizes]"), pv(".fe-srch-box"), "search");
+    let pvRow = null, pvSeq = 0;
+    async function preview(row3) {
+      if (row3 === pvRow || !row3.dataset.path) return;
+      pvRow = row3;
+      const mine = ++pvSeq, path = row3.dataset.path, body = pv(".fe-srch-pv-b");
+      list3.querySelectorAll(".on").forEach((r2) => r2.classList.remove("on"));
+      row3.classList.add("on");
+      pv(".fe-srch-pv-h").hidden = false;
+      pv(".fe-srch-pv-n").textContent = base3(path);
+      pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf3(path));
+      const f = files.find((x2) => x2.path === path), n = Number(row3.dataset.line ?? f?.lines[0]?.n ?? 0);
+      view.clear();
+      if (path.endsWith("/") || isWebPath(path)) {
+        body.innerHTML = "";
+        return;
+      }
+      if (!n) {
+        view.show({ name: base3(path), href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
+        return;
+      }
+      const r = await notes.around(path, n).catch(() => null);
+      if (mine !== pvSeq) return;
+      if (!r) {
+        body.innerHTML = '<p class="fe-home-none">This file could not be read</p>';
+        return;
+      }
+      const hits = new Map(f?.lines.map((l) => [l.n, l]) ?? []);
+      const spans = (text, l) => {
+        const out = [];
+        for (const [a, b] of l?.at ?? []) {
+          const w = l.text.slice(a, b), i3 = text.indexOf(w, out.length ? out[out.length - 1][1] : 0);
+          if (w && i3 >= 0) out.push([i3, i3 + w.length]);
+        }
+        return out;
+      };
+      body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i3) => {
+        const no = r.from + i3;
+        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || " "}</span></span>`;
+      }).join("")}</pre>`;
+      body.querySelector(".at")?.scrollIntoView({ block: "center" });
+    }
+    function openLarge() {
+      if (layer2) return;
+      const back2 = box.parentElement, next = box.nextSibling;
+      (document.getElementById("fe") ?? document.body).append(win);
+      pv(".fe-srch-left").append(box);
+      layer2 = openLayer(win, {
+        kind: "dialog",
+        place: "none",
+        focus: input,
+        backdrop: pv(".fe-dlg-bg"),
+        keepOnEsc: () => !!sheetLayer?.open,
+        onClose: () => {
+          back2.insertBefore(box, next);
+          win.remove();
+          layer2 = null;
+          pvRow = null;
+          view.clear();
+          pv(".fe-srch-pv-h").hidden = true;
+        }
+      });
+      const first = list3.querySelector(".on[data-path]") ?? list3.querySelector("[data-path]");
+      if (first) void preview(first);
+    }
+    app2.openSearch = (words5) => {
+      if (words5 !== void 0) set2({ words: words5 });
+      openLarge();
+    };
+    function openRow(row3) {
+      const path = row3.dataset.path, ln = Number(row3.dataset.line ?? 0);
+      opened3 = ln ? `${path}:${ln}` : path;
+      remember();
+      keep();
+      if (isWebPath(path)) {
+        go(path, "chrome-tab");
+        return;
+      }
+      layer2?.close("api");
+      app2.strip.go(path, ln ? lineHash(path, ln) : "");
+    }
+    input.addEventListener("input", () => {
+      clearTimeout(timer3);
+      timer3 = window.setTimeout(() => {
+        const next = /\s$/.test(input.value) ? lift({ ...q, words: input.value }) : { ...q, words: input.value.trim() };
+        if (toText(next) === toText(q) && next.regex === q.regex) return;
+        q = next;
+        fault = null;
+        if (/\s$/.test(input.value) && q.words !== input.value.trim()) input.value = q.words ? q.words + " " : "";
+        paintForm();
+        void search();
+      }, 220);
+    });
+    const rows2 = () => [...list3.querySelectorAll("a.row,button.row")];
+    box.addEventListener("keydown", (e) => {
+      if (e.target === input) {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          clearTimeout(timer3);
+          input.value = input.value.trim();
+          set2({ words: input.value });
+          input.value = q.words;
+          remember();
+        } else if (e.key === "ArrowDown") {
+          const r = rows2()[0];
+          if (r) {
+            e.preventDefault();
+            r.focus();
+          }
+        } else if (e.key === "Escape" && (input.value || hasFilters(q))) {
+          e.preventDefault();
+          input.value = "";
+          set2({ words: "", ...NO_FILTERS });
+        } else if (e.key === "Escape") layer2?.close("esc");
+        return;
+      }
+      const all = rows2(), i3 = all.indexOf(document.activeElement);
+      if (i3 < 0 || e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "ArrowUp" && i3 === 0) input.focus();
+      else all[Math.min(all.length - 1, i3 + (e.key === "ArrowDown" ? 1 : -1))].focus();
+    });
+    list3.addEventListener("focusin", (e) => {
+      const r = e.target.closest("a.row");
+      if (layer2 && r) void preview(r);
+    });
+    list3.addEventListener("dblclick", (e) => {
+      const r = e.target.closest("a.row");
+      if (layer2 && r) openRow(r);
+    });
+    box.addEventListener("click", (e) => {
+      const t = e.target;
+      const hit = (s) => {
+        const m = t.closest(s);
+        return m && box.contains(m) ? m : null;
+      };
+      const row3 = hit("#fe-srch-list a.row");
+      if (row3) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.altKey) {
+          app2.strip.open(row3.dataset.path, true);
+          app2.toast("Kept as a tab");
+          return;
+        }
+        if (layer2 && e.detail > 0) {
+          row3.focus();
+          void preview(row3);
+        } else openRow(row3);
+        return;
+      }
+      const mode = hit("[data-mode]")?.dataset.mode;
+      if (mode) {
+        set2({ words: input.value.trim(), [mode]: !q[mode] });
+        return;
+      }
+      if (hit("[data-stop]")) {
+        stop();
+        running2 = false;
+        paint();
+        keep();
+        return;
+      }
+      if (hit("[data-large]")) {
+        openLarge();
+        return;
+      }
+      if (hit("[data-shut]")) {
+        layer2?.close("api");
+        return;
+      }
+      const f = hit("[data-filter]");
+      if (f) {
+        if (sheetLayer?.open) {
+          sheetLayer.close("api");
+          return;
+        }
+        paintSheet();
+        (document.getElementById("fe") ?? document.body).append(sheet);
+        sheetLayer = openLayer(sheet, { kind: "popover", anchor: f, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet.remove() });
+        return;
+      }
+      const drop = hit("[data-drop]")?.dataset.drop;
+      if (drop) {
+        const [key, v] = [drop.slice(0, drop.indexOf(":")), drop.slice(drop.indexOf(":") + 1)];
+        set2(key === "changed" ? { changed: "" } : key === "ignored" ? { ignored: false } : { [key]: q[key].filter((x2) => x2 !== v) });
+        return;
+      }
+      if (hit("[data-star]")) {
+        const s = toText(q), on = starPref.get().includes(s);
+        starPref.set(on ? starPref.get().filter((x2) => x2 !== s) : [s, ...starPref.get()]);
+        paintStatus();
+        return;
+      }
+      const wider = hit("[data-wider]")?.dataset.wider;
+      if (wider) {
+        set2(wider === "scope" ? { scope: "home", folder: "" } : wider === "ignored" ? { ignored: true } : { ...NO_FILTERS, where: "all" });
+        return;
+      }
+      const un = hit("[data-unfold]");
+      if (un) {
+        unfolded.add(un.dataset.unfold);
+        paint();
+        return;
+      }
+      if (hit("[data-names]")) {
+        allNames = true;
+        paint();
+        return;
+      }
+      if (hit("[data-next]")) {
+        shown3 += PAGE;
+        paint();
+        return;
+      }
+      const again = hit("[data-again]");
+      if (again) {
+        input.value = "";
+        q = { ...EMPTY_QUERY };
+        set2({ words: again.dataset.again });
+        input.value = q.words;
+        remember();
+        input.focus();
+        return;
+      }
+      const gone = hit("[data-unstar],[data-unrecent]");
+      if (gone) {
+        const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref2 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
+        pref2.set(pref2.get().filter((x2) => x2 !== s));
+        paint();
+        return;
+      }
+      const add2 = hit("[data-add]");
+      if (add2) {
+        input.value = [input.value.trim(), add2.dataset.add].filter(Boolean).join(" ");
+        input.focus();
+        const i3 = input.value.length - add2.dataset.add.length;
+        input.setSelectionRange(i3 + (add2.dataset.add.indexOf(":") + 1), input.value.length);
       }
     });
-    let restore = null;
+    where2.addEventListener("change", () => set2({ where: where2.value }));
+    sort.addEventListener("change", () => {
+      sortPref.set(sort.value);
+      paint();
+    });
+    pv("[data-open]").addEventListener("click", () => {
+      if (pvRow) openRow(pvRow);
+    });
+    let back = null;
     try {
-      restore = JSON.parse(lastPref2.get() || "null");
+      back = JSON.parse(nowPref.get() || "null");
     } catch {
-      restore = null;
+      back = null;
     }
-    if (restore?.term) {
-      q.value = restore.term;
-      el("fe-srch-deep").checked = restore.deep;
-      el("fe-srch-case").checked = restore.matchCase;
+    if (back?.q) {
+      q = { ...EMPTY_QUERY, ...back.q };
+      if (q.scope === "here" && back.base !== here) q = { ...q, scope: "folder", folder: back.base };
+      else if (q.scope === "project") q = { ...q, scope: "folder", folder: back.base };
+      ({ files, names, end } = back);
+      opened3 = back.open ?? "";
     }
+    paintForm();
+    paint();
+    let asked = false;
     document.addEventListener("bfb-lens", (e) => {
-      if (e.detail !== "search" || !restore) return;
-      const r = restore;
-      restore = null;
-      if (r.html === void 0 || r.status === void 0) {
-        void search();
-        return;
+      if (e.detail !== "search") return;
+      if (!asked) {
+        asked = true;
+        void notes.projectOf(here).then((r) => {
+          project = r;
+          paintScope();
+        }, () => {
+        });
       }
-      status.textContent = `${r.status} \xB7 from earlier, Enter searches again`;
-      list3.innerHTML = r.html;
+      if (back?.top) requestAnimationFrame(() => {
+        scroller2().scrollTop = back?.top ?? 0;
+        back = null;
+      });
+      if (!files.length && !names.length && !end && !running2) void search();
     });
     document.addEventListener("bfb-lens-open", (e) => {
-      if (e.detail === "search") q.focus({ preventScroll: true });
+      if (e.detail === "search") {
+        input.focus({ preventScroll: true });
+        input.select();
+      }
     });
+  }
+
+  // src/tool-lenses.ts
+  function initToolLenses(app2) {
+    initSearch(app2);
+    initAsk(app2);
   }
 
   // src/connection.ts
@@ -38442,18 +37950,18 @@ ${rows2.join("\n")}`, name: name2 };
     </div>`;
     }
     function check(i3) {
-      const row2 = list3.querySelector(`.fe-ow-row[data-idx="${i3}"]`);
+      const row3 = list3.querySelector(`.fe-ow-row[data-idx="${i3}"]`);
       const c = rows2[i3];
-      if (!row2 || !c) return;
-      const st = row2.querySelector(".fe-ow-st");
-      const cmdBox = row2.querySelector(".fe-ow-cmd");
-      const nameBox = row2.querySelector(".fe-ow-name");
+      if (!row3 || !c) return;
+      const st = row3.querySelector(".fe-ow-st");
+      const cmdBox = row3.querySelector(".fe-ow-cmd");
+      const nameBox = row3.querySelector(".fe-ow-name");
       const blank2 = !c.name.trim() && !c.cmd.trim();
       const problem = blank2 ? "" : commandProblem(c, rows2.filter((_, j) => j !== i3));
       const paint = (text, tone) => {
         st.textContent = text;
         st.dataset.tone = tone;
-        row2.classList.toggle("bad", tone === "bad");
+        row3.classList.toggle("bad", tone === "bad");
       };
       nameBox.toggleAttribute("aria-invalid", /name/i.test(problem));
       cmdBox.toggleAttribute("aria-invalid", !!problem && !/name/i.test(problem));
@@ -38477,8 +37985,8 @@ ${rows2.join("\n")}`, name: name2 };
       rows2.forEach((_, i3) => check(i3));
     }
     const rowAt = (e) => {
-      const row2 = e.target.closest(".fe-ow-row");
-      const i3 = row2 ? Number(row2.dataset.idx) : -1;
+      const row3 = e.target.closest(".fe-ow-row");
+      const i3 = row3 ? Number(row3.dataset.idx) : -1;
       return i3 >= 0 && i3 < rows2.length ? i3 : -1;
     };
     list3.addEventListener("input", (e) => {
@@ -38595,13 +38103,13 @@ ${rows2.join("\n")}`, name: name2 };
     list3.addEventListener("change", (e) => {
       const t = e.target;
       if (!t.classList.contains("fe-st-lens-on")) return;
-      const row2 = t.closest(".fe-lens-row");
-      if (!setLensOn(settings, row2.dataset.lens, t.checked)) {
+      const row3 = t.closest(".fe-lens-row");
+      if (!setLensOn(settings, row3.dataset.lens, t.checked)) {
         t.checked = true;
         toast("One section has to stay on");
         return;
       }
-      row2.classList.toggle("off", !t.checked);
+      row3.classList.toggle("off", !t.checked);
       t.title = t.checked ? "On the sidebar" : "Off the sidebar";
       apply2();
     });
@@ -38609,11 +38117,11 @@ ${rows2.join("\n")}`, name: name2 };
       const grip = e.target.closest(".fe-lens-grip");
       if (!grip || !e.altKey || e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       e.preventDefault();
-      const row2 = grip.closest(".fe-lens-row");
-      const other = e.key === "ArrowUp" ? row2.previousElementSibling : row2.nextElementSibling;
+      const row3 = grip.closest(".fe-lens-row");
+      const other = e.key === "ArrowUp" ? row3.previousElementSibling : row3.nextElementSibling;
       if (!other) return;
-      if (e.key === "ArrowUp") other.before(row2);
-      else other.after(row2);
+      if (e.key === "ArrowUp") other.before(row3);
+      else other.after(row3);
       grip.focus();
       moved();
     });
@@ -38684,27 +38192,27 @@ ${rows2.join("\n")}`, name: name2 };
         list3.innerHTML = laid.map((r) => rowHtml2(r.path, viewOf(r.path), r.depth, r.tail, inTree)).join("");
       }
       upgradeControls(list3);
-      list3.querySelectorAll(".fe-fv-row").forEach((row2) => {
-        row2.querySelector(".fe-fv-view").value = viewOf(row2.dataset.path);
+      list3.querySelectorAll(".fe-fv-row").forEach((row3) => {
+        row3.querySelector(".fe-fv-view").value = viewOf(row3.dataset.path);
       });
     }
     list3.addEventListener("change", (e) => {
       const dd = e.target.closest(".fe-fv-view");
-      const row2 = dd?.closest(".fe-fv-row");
-      if (!dd || !row2) return;
+      const row3 = dd?.closest(".fe-fv-row");
+      if (!dd || !row3) return;
       const v = dd.value;
-      keepFolderView(row2.dataset.path, { view: v });
-      if (row2.classList.contains("here")) app2.setView(v);
-      toast(`${short(row2.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
+      keepFolderView(row3.dataset.path, { view: v });
+      if (row3.classList.contains("here")) app2.setView(v);
+      toast(`${short(row3.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
       if (shape.value === "view") render();
     });
     list3.addEventListener("click", (e) => {
       const drop = e.target.closest(".fe-fv-drop");
-      const row2 = drop?.closest(".fe-fv-row");
-      if (!row2) return;
-      const path = row2.dataset.path;
+      const row3 = drop?.closest(".fe-fv-row");
+      if (!row3) return;
+      const path = row3.dataset.path;
       const kept = allFolderViews()[path];
-      const here = row2.classList.contains("here");
+      const here = row3.classList.contains("here");
       dropFolderView(path);
       if (here) app2.syncKept?.();
       render();
@@ -38789,16 +38297,16 @@ ${rows2.join("\n")}`, name: name2 };
       start();
       clearMarks();
       results.replaceChildren();
-      const marked = [];
+      const marked2 = [];
       let total = 0;
       panes.forEach((pane, i3) => {
         const tab = tabs[i3];
         const tabSays = said(tab);
         const hits = [];
-        pane.querySelectorAll(".fe-set-group").forEach((group2) => {
-          const title2 = group2.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
+        pane.querySelectorAll(".fe-set-group").forEach((group) => {
+          const title2 = group.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
           const titleSays = title2.toLowerCase();
-          const units = [...group2.querySelectorAll(".fe-set-card > *")];
+          const units = [...group.querySelectorAll(".fe-set-card > *")];
           const whole = hasAll(tabSays + " " + titleSays, ws);
           let shown3 = 0;
           for (const u of units) {
@@ -38806,12 +38314,12 @@ ${rows2.join("\n")}`, name: name2 };
             u.classList.toggle("fe-sr-miss", !ok);
             if (ok) {
               shown3++;
-              marked.push(u);
+              marked2.push(u);
               if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
             }
           }
-          group2.classList.toggle("fe-sr-miss", !shown3);
-          if (shown3) marked.push(group2.querySelector(".fe-set-h"));
+          group.classList.toggle("fe-sr-miss", !shown3);
+          if (shown3) marked2.push(group.querySelector(".fe-set-h"));
         });
         tab.classList.toggle("fe-sr-none", !hits.length);
         if (!hits.length) return;
@@ -38829,11 +38337,11 @@ ${rows2.join("\n")}`, name: name2 };
           if (b) goTo(named[Number(b.dataset.j)].el);
         });
         tab.after(list3);
-        marked.push(tab, list3);
+        marked2.push(tab, list3);
       });
       if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
       else results.scrollTop = 0;
-      paintMarks(marked, ws);
+      paintMarks(marked2, ws);
     }
     function paintMarks(scopes, ws) {
       if (!CSS.highlights || typeof Highlight === "undefined") return;
@@ -39047,7 +38555,6 @@ ${rows2.join("\n")}`, name: name2 };
   };
   var KEY_NAMES = {
     "bfb-settings-v1": "Settings",
-    "bfb-look-v1": "Trial looks",
     "bfb-saved-v1": "Saved",
     "bfb-recents-v1": "History",
     "bfb-ask-history-v1": "Ask chats",
@@ -39171,10 +38678,10 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const rulesList = el("fe-st-rules-list");
     const ruleAt = (e) => {
-      const row2 = e.target.closest(".fe-rule");
-      if (!row2) return null;
-      const idx = parseInt(row2.dataset.idx);
-      return isNaN(idx) || idx >= app2.iconRules.length ? null : [row2, idx];
+      const row3 = e.target.closest(".fe-rule");
+      if (!row3) return null;
+      const idx = parseInt(row3.dataset.idx);
+      return isNaN(idx) || idx >= app2.iconRules.length ? null : [row3, idx];
     };
     rulesList.addEventListener("change", (e) => {
       const hit = ruleAt(e);
@@ -39263,8 +38770,8 @@ ${rows2.join("\n")}`, name: name2 };
       paint();
       const apply2 = () => {
         saveRules();
-        const ico = rulesList.querySelector(`.fe-rule[data-idx="${idx}"] .fe-rule-ico`);
-        if (ico) ico.innerHTML = icoCustom(rule.label, rule.color, rule.glyph);
+        const ico2 = rulesList.querySelector(`.fe-rule[data-idx="${idx}"] .fe-rule-ico`);
+        if (ico2) ico2.innerHTML = icoCustom(rule.label, rule.color, rule.glyph);
       };
       box.addEventListener("click", (e) => {
         const t = e.target;
@@ -39345,7 +38852,7 @@ ${rows2.join("\n")}`, name: name2 };
           aiModel.setOptions(tiers.map((t) => ({ value: t.model, label: t.model, icon: UI_ICON.bot, hint: t.alias })));
           aiModel.value = def;
         }
-        const rowHtml2 = (icon2, name2, model, remote, badge2 = "", badgeTip = "") => `<div class="fe-ai-m">${icon2}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge2 ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge2}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
+        const rowHtml2 = (icon3, name2, model, remote, badge2 = "", badgeTip = "") => `<div class="fe-ai-m">${icon3}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge2 ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge2}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
         const lead = def && defAt < 0 ? rowHtml2(UI_ICON.bot, def, "", /^gemini/i.test(def) ? "Google" : "", "default", "The model Ask answers with") : "";
         models.innerHTML = tiers.length || gemini.length || gpt.length ? lead + tiers.map((t, i3) => rowHtml2(UI_ICON.bot, t.alias, t.model, "", i3 === defAt ? "default" : "", "The model Ask answers with")).join("") + gemini.map((g) => rowHtml2(UI_ICON.ai, g.name.replace(/^gemini-/, "Gemini "), g.name, "Google", g.default ? "Gemini default" : "", "Used when you ask Gemini without naming a model")).join("") + gpt.map((g) => rowHtml2(UI_ICON.ai, g.label, g.name, "OpenAI", g.default ? "Codex default" : "", "Used when you ask GPT without naming a model; answers through your Codex sign-in")).join("") + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>` : '<p class="fe-set-note">No model list from lm.</p>';
       });
@@ -39402,9 +38909,9 @@ ${rows2.join("\n")}`, name: name2 };
       els('input[name="bfb-palette"]').forEach((r) => {
         r.checked = r.value === (fe.dataset.palette || "slate");
       });
-      const icon2 = appIconPref.get();
+      const icon3 = appIconPref.get();
       els('input[name="bfb-appicon"]').forEach((r) => {
-        r.checked = r.value === icon2;
+        r.checked = r.value === icon3;
         const img = r.nextElementSibling;
         if (!img.getAttribute("src")) img.src = appIconUrl(r.value);
       });
@@ -39483,43 +38990,14 @@ ${rows2.join("\n")}`, name: name2 };
     });
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
-    const showLooks = () => {
-      const mix = lookPref.get();
-      v("fe-st-look-all").value = wholeLook(mix) ?? "mix";
-      for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).value = mix[p] ?? "";
-    };
-    const takePart = (part, id) => {
-      const was = lookPref.get(), next = withLook(was, part, id);
-      if (JSON.stringify(was) === JSON.stringify(next)) return;
-      lookPref.set(next);
-      fe.dataset.palette = palettePref.get();
-      applyLooks(fe);
-      showLooks();
-      if (!needsFreshPage(fe)) return;
-      if (app2.filePage?.unsaved()) toast("New layout after you save and reload");
-      else {
-        toast("New layout, reloading");
-        reloadWhenSaved();
-      }
-    };
-    showLooks();
-    lookPref.onChange(showLooks);
-    v("fe-st-look-all").addEventListener("change", () => {
-      const id = v("fe-st-look-all").value;
-      if (id === "mix") showLooks();
-      else takePart("all", id);
-    });
-    for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).addEventListener("change", () => takePart(p, v(`fe-st-look-${p}`).value));
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => setThemeMode(fe, r.value)));
     els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => {
       fe.dataset.palette = r.value;
       palettePref.set(r.value);
-      takePart("colour", "");
     }));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
       applyFonts(fe);
-      takePart("type", "");
     });
     els('input[name="bfb-appicon"]').forEach((r) => r.addEventListener("change", () => setAppIcon(r.value)));
     v("fe-st-uiscale").addEventListener("change", () => {
@@ -39565,11 +39043,11 @@ ${rows2.join("\n")}`, name: name2 };
     });
     const applyOrder = () => {
       const sort = { col: v("fe-st-sort").value || null, dir: v("fe-st-sort-dir").value };
-      const group2 = v("fe-st-group").value;
+      const group = v("fe-st-group").value;
       if (app2.keptHere?.()) {
         saveSortConfig(sort);
-        saveGroupMode(group2);
-      } else app2.setOrder(sort, group2);
+        saveGroupMode(group);
+      } else app2.setOrder(sort, group);
     };
     el("fe-st-sort-dir").addEventListener("change", () => {
       if (!v("fe-st-sort").value) v("fe-st-sort").value = "name";
@@ -39727,20 +39205,20 @@ ${rows2.join("\n")}`, name: name2 };
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join("");
     }
     editList.addEventListener("change", (e) => {
-      const row2 = e.target.closest(".fe-st-folder");
-      if (!row2) return;
+      const row3 = e.target.closest(".fe-st-folder");
+      if (!row3) return;
       const list3 = [...settings.editableFolders ?? []];
       const val = e.target.value.trim().replace(/\/+$/, "");
-      if (val) list3[Number(row2.dataset.i)] = val;
-      else list3.splice(Number(row2.dataset.i), 1);
+      if (val) list3[Number(row3.dataset.i)] = val;
+      else list3.splice(Number(row3.dataset.i), 1);
       saveEdit(list3);
       renderEditList();
     });
     editList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
-      const row2 = btn?.closest(".fe-st-folder");
-      if (!btn || !row2) return;
-      const i3 = Number(row2.dataset.i), list3 = [...settings.editableFolders ?? []], p = list3[i3];
+      const row3 = btn?.closest(".fe-st-folder");
+      if (!btn || !row3) return;
+      const i3 = Number(row3.dataset.i), list3 = [...settings.editableFolders ?? []], p = list3[i3];
       if (btn.dataset.act === "copy") void copyWithCheck(btn, fullPath2(p));
       else if (btn.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
       else if (btn.dataset.act === "remove") {
@@ -40126,9 +39604,9 @@ ${rows2.join("\n")}`, name: name2 };
     document.querySelectorAll(".fe-md-fm .fe-fm-path").forEach((span) => {
       if (looked3.has(span) || span.tagName === "A") return;
       looked3.add(span);
-      const base3 = span.closest(".fe-md-fm")?.dataset.fmBase || location.href;
+      const base5 = span.closest(".fe-md-fm")?.dataset.fmBase || location.href;
       const rel = span.dataset.fmPath || "";
-      void findPath(rel, base3).then((url) => {
+      void findPath(rel, base5).then((url) => {
         if (!url || !span.isConnected) return;
         const a = document.createElement("a");
         a.className = "fe-fm-path";
@@ -40141,10 +39619,10 @@ ${rows2.join("\n")}`, name: name2 };
       });
     });
   }
-  async function findPath(rel, base3) {
+  async function findPath(rel, base5) {
     let dir;
     try {
-      dir = new URL(".", new URL(base3, location.href));
+      dir = new URL(".", new URL(base5, location.href));
     } catch {
       return null;
     }
@@ -40177,7 +39655,7 @@ ${rows2.join("\n")}`, name: name2 };
     const f = { q: "", me: false, due: false, tag: "", here: true, folder: folder2 };
     box.innerHTML = `<div class="fe-docs-top" hidden>
       <input id="fe-docs-q" class="tb" data-size="lg" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
-      <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
+      <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
     </div><div class="fe-docs-rows"></div>`;
     const top2 = box.querySelector(".fe-docs-top"), rowsBox = box.querySelector(".fe-docs-rows");
     const input = box.querySelector("#fe-docs-q");
@@ -40196,7 +39674,7 @@ ${rows2.join("\n")}`, name: name2 };
       const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([g]) => g);
       if (f.tag && !tags.includes(f.tag)) tags.push(f.tag);
       const tagBox = top2.querySelector(".fe-docs-tags");
-      const tagHtml = tags.map((g) => `<button type="button" class="chip fe-lens-tag${f.tag === g ? " on" : ""}" aria-pressed="${f.tag === g}" data-tag="${esc(g)}" title="Only documents with a thread tagged #${esc(g)}">#${esc(g)}</button>`).join("");
+      const tagHtml = tags.map((g) => `<button type="button" class="chip fe-lens-tag${f.tag === g ? " on" : ""}" data-size="sm" aria-pressed="${f.tag === g}" data-tag="${esc(g)}" title="Only documents with a thread tagged #${esc(g)}">#${esc(g)}</button>`).join("");
       if (tagBox.innerHTML !== tagHtml) tagBox.innerHTML = tagHtml;
       const list3 = docRows(all, f);
       if (!usable.length) {
@@ -40296,21 +39774,21 @@ ${rows2.join("\n")}`, name: name2 };
   function buildWaiting(i3, seen2, now2 = Date.now()) {
     const keep = {};
     const items = [];
-    const add = (kind, key, title2, why, path, never = false) => {
+    const add2 = (kind, key, title2, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
       items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY2 });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
-      if (reminderState(n, now2) === "missed") add("reminder", `reminder:${n.rel}`, noteTitle2(n), `Missed reminder${n.remindOn === "phone" ? " (it rings on the phone)" : ""}`, path, true);
-      else if (n.agent && !n.pinned) add("agent", `agent:${n.rel}`, noteTitle2(n), `New note from ${n.agent}`, path);
-      else if (isUnclaimedCapture(n)) add("capture", `capture:${n.rel}`, noteTitle2(n), `Captured from ${n.source}, not sorted yet`, path);
+      if (reminderState(n, now2) === "missed") add2("reminder", `reminder:${n.rel}`, noteTitle2(n), `Missed reminder${n.remindOn === "phone" ? " (it rings on the phone)" : ""}`, path, true);
+      else if (n.agent && !n.pinned) add2("agent", `agent:${n.rel}`, noteTitle2(n), `New note from ${n.agent}`, path);
+      else if (isUnclaimedCapture(n)) add2("capture", `capture:${n.rel}`, noteTitle2(n), `Captured from ${n.source}, not sorted yet`, path);
     }
     for (const d of i3.docs) {
-      if (d.exists !== false && d.open > 0 && forMe2(d)) add("comment", `comment:${d.doc}`, d.name, `${d.open} open comment${d.open === 1 ? "" : "s"} for you`, d.doc);
+      if (d.exists !== false && d.open > 0 && forMe2(d)) add2("comment", `comment:${d.doc}`, d.name, `${d.open} open comment${d.open === 1 ? "" : "s"} for you`, d.doc);
     }
-    for (const p of i3.pages) if (p.state === "waiting") add("decision", `decision:${p.slug}`, p.title ?? p.slug, "Decision page waiting", p.path);
+    for (const p of i3.pages) if (p.state === "waiting") add2("decision", `decision:${p.slug}`, p.title ?? p.slug, "Decision page waiting", p.path);
     const order = ["reminder", "comment", "decision", "capture", "agent"];
     items.sort((a, b) => Number(a.faded) - Number(b.faded) || order.indexOf(a.kind) - order.indexOf(b.kind) || b.since - a.since);
     return { items, seen: keep };
@@ -40332,7 +39810,7 @@ ${rows2.join("\n")}`, name: name2 };
   }
   function homeStats(o, now2 = Date.now()) {
     const n = (v) => v.toLocaleString("en-US");
-    const plural4 = (v, one, many = one + "s") => `${n(v)} ${v === 1 ? one : many}`;
+    const plural6 = (v, one, many = one + "s") => `${n(v)} ${v === 1 ? one : many}`;
     const asked = lastSevenDays(o.chats.flatMap((c) => c.chat.turns.map((t) => t.at)), now2);
     const opened3 = lastSevenDays(o.recents.map((r) => r.ts), now2);
     const tags = new Set(o.saved.flatMap((s) => s.tags ?? []));
@@ -40341,10 +39819,10 @@ ${rows2.join("\n")}`, name: name2 };
     const sum = (a) => a.reduce((s, v) => s + v, 0);
     return [
       { id: "waiting", label: "waiting on you", value: n(o.waiting), sub: o.waiting ? "pages to answer" : "nothing to answer", hot: o.waiting > 0 },
-      { id: "asks", label: "asks on you", value: n(o.asks), sub: o.asks ? `in ${plural4(o.askRepos, "repo")}` : "no repo needs you", hot: o.asks > 0 },
+      { id: "asks", label: "asks on you", value: n(o.asks), sub: o.asks ? `in ${plural6(o.askRepos, "repo")}` : "no repo needs you", hot: o.asks > 0 },
       { id: "asked", label: "questions", value: n(sum(asked)), sub: "this week", series: asked },
       { id: "opened", label: "places opened", value: n(opened3[6]), sub: "today", series: opened3 },
-      { id: "saved", label: "saved", value: n(o.saved.length), sub: tags.size ? plural4(tags.size, "tag") : "no tags yet" },
+      { id: "saved", label: "saved", value: n(o.saved.length), sub: tags.size ? plural6(tags.size, "tag") : "no tags yet" },
       { id: "notes", label: "notes", value: n(o.notes.length), sub: `${n(changed)} changed this week` }
     ];
   }
@@ -40354,16 +39832,122 @@ ${rows2.join("\n")}`, name: name2 };
   }
   var openPages = (rows2, archived = /* @__PURE__ */ new Set()) => dpBands(rows2, "", archived).filter((b) => b.state !== "archived").flatMap((b) => b.rows);
 
+  // src/home-side.ts
+  var DAY3 = 864e5;
+  var FRESH_DAYS = 14;
+  var FILES = 5;
+  var RECENT = 5;
+  var CHATS = 3;
+  var CHAT_DAYS = 3;
+  var plural4 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  var shortPath = (p, home) => home && (p === home || p.startsWith(home + "/")) ? "~" + p.slice(home.length) : p;
+  var inside = (path, dir) => !!dir && (path === dir || path.startsWith(dir + "/"));
+  var pageProject = (p, home) => (p.origin?.project ?? "").replace(/^~(?=\/|$)/, home).replace(/\/+$/, "");
+  var repoOf = (doc) => doc.replace(/\/(docs\/plan\/)?DIRECTIONS\.md$/, "");
+  function pickNext(pages, project, home, later, now2 = Date.now()) {
+    const rank = (p) => (inside(pageProject(p, home), project) ? 0 : 10) + (p.reach === "hot" ? 0 : p.reach === "absent" ? 2 : 1);
+    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY3 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
+  }
+  function sideModel(i3, allChats2 = false, now2 = Date.now()) {
+    const next = pickNext(i3.pages, i3.project, i3.home, i3.later, now2);
+    const waitingPages = i3.pages.filter((p) => p.state === "waiting" && p !== next);
+    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY3);
+    const groups = /* @__PURE__ */ new Map();
+    const add2 = (project, row3) => {
+      const g = groups.get(project);
+      if (g) g.push(row3);
+      else groups.set(project, [row3]);
+    };
+    for (const p of fresh) add2(pageProject(p, i3.home), {
+      kind: "page",
+      title: p.title ?? p.slug,
+      path: p.path,
+      slug: p.slug,
+      at: p.mtime * 1e3,
+      unseen: !p.seen,
+      why: [p.items ? plural4(p.items, "question") : "", (i3.later[p.slug] ?? 0) > now2 ? "tomorrow" : ""].filter(Boolean).join(" \xB7 ")
+    });
+    for (const r of i3.repos) if (r.onYou && repoOf(r.path) !== i3.project) add2(repoOf(r.path), { kind: "directions", title: "Directions", why: `${r.onYou} on you`, path: r.path, at: r.mtime * 1e3 });
+    const roots = i3.repos.map((r) => repoOf(r.path)).sort((a, b) => b.length - a.length);
+    for (const w of i3.waiting) if (w.kind !== "decision" && !w.faded)
+      add2(roots.find((r) => inside(w.path, r)) ?? w.path.slice(0, w.path.lastIndexOf("/")), { kind: "other", title: w.title, why: w.why, path: w.path, at: w.since });
+    const list3 = [...groups].map(([project, rows2]) => ({ project, rows: rows2.sort((a, b) => b.at - a.at) })).sort((a, b) => Number(b.project === i3.project) - Number(a.project === i3.project) || b.rows[0].at - a.rows[0].at);
+    const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
+    const files = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
+    const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files.map((f) => f.path)]);
+    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY3);
+    const chats = allChats2 ? i3.chats : near.slice(0, CHATS);
+    return {
+      next: next && { page: next, project: pageProject(next, i3.home) },
+      files,
+      directions,
+      groups: list3,
+      waitingCount: list3.reduce((s, g) => s + g.rows.length, 0),
+      older: waitingPages.length - fresh.length + i3.pages.filter((p) => p.state === "never").length,
+      recents: i3.recents.filter((r) => !shown3.has(r.path.replace(/\/$/, ""))).slice(0, RECENT),
+      chats,
+      moreChats: i3.chats.length - chats.length
+    };
+  }
+  var age = (ms) => `<span class="fe-home-age" title="${esc(whenText(ms))}">${esc(ago(ms / 1e3))}</span>`;
+  var row2 = (r) => `<button type="button" class="row fe-home-row${r.unseen ? " unseen" : ""}" ${r.attr}${r.tip ? ` title="${esc(r.tip)}"` : ""}>${r.icon}<span class="fe-home-tx"><span class="fe-home-t">${esc(r.title)}</span>${r.sub ? `<span class="fe-home-s">${esc(r.sub)}</span>` : ""}</span>${r.at ? age(r.at) : ""}</button>`;
+  var ico = (html) => `<span class="fe-row-ico">${html}</span>`;
+  var fileIcon = (path) => ico(path.endsWith("/") ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? ""));
+  var base4 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  var folderOf = (path, root2) => path.slice(root2.length + 1).split("/").slice(0, -1).join("/");
+  var section = (id, head, n, body, folded) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${folded.has(id) ? "" : " open"}><summary class="sect" data-level="group">${DISCLOSE}${head}${n ? `<span class="fe-grp-n">${n}</span>` : ""}</summary><div class="fe-grp-body">${body}</div></details>`;
+  var waitAttr = (r) => r.kind === "page" ? `data-page="${esc(r.path)}"` : `data-doc="${esc(r.path)}"`;
+  var waitIcon = (r) => ico(r.kind === "page" ? UI_ICON.opinion : r.kind === "directions" ? UI_ICON.contents : UI_ICON.notes);
+  function groupHtml2(g, project, folded, opened3) {
+    const name2 = g.project ? projectName(g.project) : "Other", tile3 = projectTile(g.project || "other");
+    if (g.rows.length === 1) {
+      const r = g.rows[0];
+      return row2({ attr: waitAttr(r), icon: tile3, title: r.title, sub: [name2, r.why].filter(Boolean).join(" \xB7 "), at: r.at, unseen: r.unseen });
+    }
+    const id = "wait:" + g.project, open2 = opened3.has(id) || g.project === project && !folded.has(id);
+    return `<details class="fe-hs-proj" data-grp="${esc(id)}"${open2 ? " open" : ""}><summary class="row fe-home-row">${tile3}<span class="fe-home-tx"><span class="fe-home-t">${esc(name2)}</span><span class="fe-home-s fe-hs-peek">${esc(g.rows[0].title)}</span></span><span class="fe-grp-n">${g.rows.length}</span></summary>${g.rows.map((r) => row2({ attr: waitAttr(r), icon: waitIcon(r), title: r.title, sub: r.why, at: r.at, unseen: r.unseen })).join("")}</details>`;
+  }
+  function nextCard(m) {
+    if (!m.next) return m.waitingCount ? "" : `<section class="fe-hs-next" data-tone="calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></section>`;
+    const p = m.next.page, reach = p.reach && REACH2[p.reach];
+    return `<section class="fe-hs-next" data-tone="you">
+    <div class="fe-hs-next-h">${projectTile(m.next.project || "other")}<span class="fe-hs-next-p">${esc(m.next.project ? projectName(m.next.project) : "Next")}</span>${age(p.mtime * 1e3)}</div>
+    <div class="fe-hs-next-t">${esc(p.title ?? p.slug)}</div>
+    <div class="fe-hs-next-s">${[p.items ? plural4(p.items, "question") : "", reach ? `<span title="${esc(reach.tip)}">${esc(reach.label)}</span>` : ""].filter(Boolean).join(" \xB7 ")}</div>
+    <div class="fe-hs-next-b"><button type="button" class="btn" data-variant="solid" data-size="sm" data-page="${esc(p.path)}" title="Open the questions">${UI_ICON.opinion}Answer</button><button type="button" class="btn" data-size="sm" data-later="${esc(p.slug)}" title="Back here tomorrow">${UI_ICON.clock}Later</button></div>
+  </section>`;
+  }
+  function paintSide(m, i3, folded, opened3, pagesFailed) {
+    const late = m.files.map((f) => row2({
+      attr: `data-doc="${esc(f.path)}"`,
+      icon: fileIcon(f.path),
+      title: base4(f.path),
+      tip: shortPath(f.path, i3.home),
+      at: f.mtime * 1e3,
+      sub: i3.project ? folderOf(f.path, f.project) : projectName(f.project)
+    }));
+    const d = m.directions;
+    const dirs = d ? row2({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: "Directions", sub: [d.onYou ? `${d.onYou} on you` : "", d.ready ? `${d.ready} ready for an agent` : ""].filter(Boolean).join(" \xB7 ") || "nothing open" }) : "";
+    const here = late.join("") + dirs;
+    const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
+    const pick2 = [
+      ...m.recents.map((r) => ({ at: r.ts, html: row2({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
+      ...m.chats.map((c) => ({ at: c.chat.at, html: row2({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
+    ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
+    const html = nextCard(m) + (here ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick2 ? section("pick", "Pick up", null, pick2, folded) : "");
+    return html || emptyHtml("empty", "Nothing here yet");
+  }
+
   // src/home-lens.ts
   var archivedPref2 = jsonPref("bfb-dp-archived-v1", [], Array.isArray);
   var foldedPref = jsonPref("bfb-home-folded-v1", [], Array.isArray);
   var waitSeenPref = jsonPref("bfb-waiting-seen-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
-  var SIDE_CHATS = 5;
   var PAGE_CHATS = 8;
   var LINKS = 8;
-  var FRESH_DAYS = 14;
+  var laterPref = jsonPref("bfb-home-later-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  var sideFoldedPref = jsonPref("bfb-home-side-folded-v1", [], Array.isArray);
   var name = (p) => p.split("/").filter(Boolean).pop() || "/";
-  var plural3 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  var plural5 = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
   var today = (month = "short") => (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", { weekday: "long", month, day: "numeric" });
   var greeting = () => {
     const h = (/* @__PURE__ */ new Date()).getHours();
@@ -40377,7 +39961,7 @@ ${rows2.join("\n")}`, name: name2 };
     const ans = lastAnswer(c.chat);
     return `<button type="button" class="row fe-home-row${ans ? " has-p" : ""}" data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}" title="${esc(c.chat.title)} \xB7 ${esc(c.subject)}">
     <span class="fe-row-ico">${UI_ICON.ai}</span>
-    <span class="fe-home-tx"><span class="fe-home-t">${esc(c.chat.title)}</span><span class="fe-home-s">${esc(name(c.subject))} \xB7 ${plural3(c.chat.turns.length, "turn")}</span>${ans ? `<span class="fe-home-p">${esc(ans)}</span>` : ""}</span>
+    <span class="fe-home-tx"><span class="fe-home-t">${esc(c.chat.title)}</span><span class="fe-home-s">${esc(name(c.subject))} \xB7 ${plural5(c.chat.turns.length, "turn")}</span>${ans ? `<span class="fe-home-p">${esc(ans)}</span>` : ""}</span>
     <span class="fe-home-age" title="${esc(whenText(c.chat.at))}">${esc(ago(c.chat.at / 1e3))}</span>
   </button>`;
   };
@@ -40388,7 +39972,7 @@ ${rows2.join("\n")}`, name: name2 };
     return `<button type="button" class="row fe-home-row${unseen ? " unseen" : ""}" data-page="${esc(r.path)}" title="${esc(r.title ?? r.slug)}${unseen ? " \xB7 you have not opened this one yet" : ""}">
     <span class="fe-row-ico">${UI_ICON.opinion}${unseen ? '<i class="fe-dpl-dot" aria-label="Not opened yet"></i>' : ""}</span>
     <span class="fe-home-tx"><span class="fe-home-t">${esc(r.title ?? r.slug)}</span>${sub ? `<span class="fe-home-s">${esc(sub)}</span>` : ""}</span>
-    ${r.items && r.items > 1 ? `<span class="badge" data-tone="quiet" title="${plural3(r.items, "question")}">${r.items}</span>` : ""}
+    ${r.items && r.items > 1 ? `<span class="badge" data-tone="quiet" title="${plural5(r.items, "question")}">${r.items}</span>` : ""}
     <span class="fe-home-age" title="${esc(whenText(r.mtime * 1e3))}">${esc(ago(r.mtime))}</span>
   </button>`;
   };
@@ -40397,23 +39981,11 @@ ${rows2.join("\n")}`, name: name2 };
     return `<button type="button" class="row fe-home-row" data-doc="${esc(r.path)}" title="Open ${esc(r.repo)}'s directions">
     <span class="fe-row-ico">${UI_ICON.contents}</span>
     <span class="fe-home-tx"><span class="fe-home-t">${esc(r.repo)}</span><span class="fe-home-s">${esc(sub)}</span></span>
-    ${r.onYou ? `<span class="fe-home-you" title="${plural3(r.onYou, "item")} in this doc wait on you">${r.onYou} on you</span>` : ""}
+    ${r.onYou ? `<span class="fe-home-you" title="${plural5(r.onYou, "item")} in this doc wait on you">${r.onYou} on you</span>` : ""}
   </button>`;
   };
   var none = (text) => `<p class="fe-home-none">${esc(text)}</p>`;
   var moreBtn = (shown3, all) => shown3 < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : "";
-  var group = (id, label, n, body, open2) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${open2 ? " open" : ""}><summary class="sect" data-level="group">${DISCLOSE}${esc(label)}<span class="fe-grp-n">${n}</span></summary><div class="fe-grp-body">${body}</div></details>`;
-  function paintSide(d, allShown, folded) {
-    const asks = d.repos.filter((r) => r.onYou);
-    const waiting = d.pages.filter((p) => p.state === "waiting");
-    const quiet = [...d.repos.filter((r) => !r.onYou).map(repoRow), ...d.pages.filter((p) => p.state !== "waiting").map((r) => pageRow(r))];
-    const n = waiting.length + asks.length;
-    const card5 = n ? `<section class="fe-home-card" data-tone="you"><div class="sect fe-home-card-h" data-level="group">Needs you<span class="fe-grp-n">${n}</span></div>${waiting.map((r) => pageRow(r)).join("")}${asks.map(repoRow).join("")}</section>` : `<section class="fe-home-card" data-tone="calm"><div class="sect fe-home-card-h" data-level="group">${UI_ICON.circleCheck}<span>Nothing waits on you</span></div></section>`;
-    const failed2 = d.pagesFailed ? none("Decision pages could not be listed") : "";
-    const chats = allShown ? d.chats : d.chats.slice(0, SIDE_CHATS);
-    const chatBody = (chats.map(chatRow).join("") || none("No chats yet. Ask about any file to start one.")) + moreBtn(chats.length, d.chats.length);
-    return `<header class="fe-home-head">${esc(today())}</header>${card5}${failed2}` + group("chats", "Continue", d.chats.length, chatBody, !folded.has("chats")) + (quiet.length ? group("quiet", "Quiet", quiet.length, quiet.join(""), !folded.has("quiet")) : "");
-  }
   var STAT_LOOK = {
     waiting: { icon: UI_ICON.opinion, tone: "var(--nc-blue)", to: "Show the decisions waiting" },
     asks: { icon: UI_ICON.contents, tone: "var(--nc-teal)", to: "Show the directions with asks on you" },
@@ -40422,11 +39994,11 @@ ${rows2.join("\n")}`, name: name2 };
     saved: { icon: line(LINE_ICON.bm, 14), tone: "var(--nc-pink)", to: "Open Saved in the sidebar" },
     notes: { icon: UI_ICON.notes, tone: "var(--nc-green)", to: "Open Notes in the sidebar" }
   };
-  var tile2 = (icon2, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon2}</span>`;
-  var DAY3 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
+  var tile2 = (icon3, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon3}</span>`;
+  var DAY4 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
     const top2 = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY3(i3)}: ${v}"></i>`).join("")}</span>`;
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY4(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
@@ -40437,14 +40009,14 @@ ${rows2.join("\n")}`, name: name2 };
     ["keys", UI_ICON.keyboard, "Keyboard map (?)"],
     ["settings", line(LINE_ICON.gear, 16), "Settings (,)"]
   ];
-  var actionBtn = ([act2, icon2, title2]) => `<button type="button" class="btn" data-icon data-hp-act="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon2}</button>`;
+  var actionBtn = ([act2, icon3, title2]) => `<button type="button" class="btn" data-icon data-hp-act="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
   var linkCard = (l) => {
     const dir = l.path.endsWith("/");
     const ext2 = l.label.includes(".") ? l.label.split(".").pop().toLowerCase() : "";
-    const ico = l.kind === "note" ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoFile(ext2);
+    const ico2 = l.kind === "note" ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoFile(ext2);
     const tags = l.tags?.length ? `<span class="fe-hp-link-tags">${l.tags.map((t) => `<i>${esc(t)}</i>`).join("")}</span>` : "";
     const end = l.kind === "recent" ? `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-forget="${esc(l.path)}" title="Forget ${esc(l.label)}" aria-label="Forget ${esc(l.label)}">${UI_ICON.close}</button>` : `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-menu="${esc(l.path)}" data-kind="${l.kind}" title="Open, edit or show in the sidebar" aria-label="More for ${esc(l.label)}">${UI_ICON.more}</button>`;
-    return `<div class="fe-hp-link" data-kind="${l.kind}"><a class="fe-hp-link-a" href="${esc(isWebPath(l.path) ? l.path : pageHref(fileHref(l.path)))}"${isWebPath(l.path) ? ' target="_blank" rel="noopener noreferrer"' : ""} data-link="${esc(l.path)}" title="${esc(l.path)}">${ico}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(l.label)}</span>${tags}</span></a>${end}</div>`;
+    return `<div class="fe-hp-link" data-kind="${l.kind}"><a class="fe-hp-link-a" href="${esc(isWebPath(l.path) ? l.path : pageHref(fileHref(l.path)))}"${isWebPath(l.path) ? ' target="_blank" rel="noopener noreferrer"' : ""} data-link="${esc(l.path)}" title="${esc(l.path)}">${ico2}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(l.label)}</span>${tags}</span></a>${end}</div>`;
   };
   var toolRow = (s) => {
     const end = s.up ? `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-tool-stop="${esc(s.name)}" title="Stop ${esc(s.label)}" aria-label="Stop ${esc(s.label)}">${UI_ICON.power}</button>` : "";
@@ -40457,7 +40029,7 @@ ${rows2.join("\n")}`, name: name2 };
   function paintPage(d, allShown, folded) {
     const { recent: fresh, older } = splitByAge(d.pages.filter((p) => p.state === "waiting"), FRESH_DAYS);
     const chats = allShown ? d.chats : d.chats.slice(0, PAGE_CHATS);
-    const olderLine = older.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural3(older.length, "older page")} in Decisions</button>` : "";
+    const olderLine = older.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural5(older.length, "older page")} in Decisions</button>` : "";
     const decide = d.pagesFailed ? none("Decision pages could not be listed") : (fresh.map((r) => pageRow(r, true)).join("") || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
     const links = (id, o, list3, empty, total, lens, lensName) => card4(id, { ...o, n: total }, list3.length ? `<div class="fe-hp-links">${list3.map(linkCard).join("")}</div>${total > list3.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list3.length} more in ${lensName}</button>` : ""}` : none(empty), folded);
     const waitRow = (w) => `<div class="fe-hp-link fe-hp-wait${w.faded ? " faded" : ""}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? " (waiting more than a week)" : ""}">${w.kind === "reminder" ? UI_ICON.clock : w.kind === "comment" ? UI_ICON.opinion : w.kind === "agent" ? UI_ICON.ai : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
@@ -40496,9 +40068,9 @@ ${rows2.join("\n")}`, name: name2 };
     </div>
   </div>`;
   }
-  function mountHome(box, go2, layout6, app2) {
+  function mountHome(box, go2, layout2, app2, here = "") {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
-    const folded = new Set(layout6 === "page" ? foldedPref.get() : []);
+    const folded = new Set((layout2 === "page" ? foldedPref : sideFoldedPref).get()), opened3 = /* @__PURE__ */ new Set();
     const notesRoot = () => app2?.settings.notesRoot?.replace(/\/+$/, "") ?? "";
     const noteLinks = (list3) => [...list3].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
     const quick = () => {
@@ -40512,25 +40084,30 @@ ${rows2.join("\n")}`, name: name2 };
       if (!data) return;
       const input = box.querySelector(".fe-hp-go-in");
       const typed = input?.value ?? "", had = !!input && document.activeElement === input;
-      box.innerHTML = layout6 === "page" ? paintPage(data, allShown, folded) : paintSide(data, allShown, folded);
-      if (layout6 === "page") wireGo(typed, had);
+      if (layout2 === "page") box.innerHTML = paintPage(data, allShown, folded);
+      else if (data.side) {
+        const side = { ...data.side, later: laterPref.get() };
+        box.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened3, data.pagesFailed);
+      }
+      if (layout2 === "page") wireGo(typed, had);
     };
     const load = async () => {
       const mine = ++seq2;
       const root2 = notesRoot();
-      const [pages, docs, noteList, tools, sync, docRows2] = await Promise.all([
+      const [pages, docs, noteList, tools, sync, docRows2, late] = await Promise.all([
         notes.dpPages().then((rows2) => ({ rows: rows2, failed: false }), () => ({ rows: [], failed: true })),
         notes.directionsDocs().catch(() => []),
-        layout6 === "page" && root2 ? notes.list(root2).catch(() => keptNotesList(root2) ?? []) : Promise.resolve([]),
-        layout6 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
-        layout6 === "page" && root2 ? notes.syncState(root2).then(describeSync, () => null) : Promise.resolve(null),
-        layout6 === "page" ? notes.docsIndex().catch(() => []) : Promise.resolve([])
+        root2 ? notes.list(root2).catch(() => keptNotesList(root2) ?? []) : Promise.resolve([]),
+        layout2 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
+        layout2 === "page" && root2 ? notes.syncState(root2).then(describeSync, () => null) : Promise.resolve(null),
+        notes.docsIndex().catch(() => []),
+        layout2 === "side" ? notes.lately(here, getRecents().map((r) => r.path).slice(0, 20)).catch(() => ({ project: null, files: [] })) : Promise.resolve(null)
       ]);
       if (mine !== seq2) return;
       const chats = allChats();
       const open2 = openPages(pages.rows, new Set(archivedPref2.get()));
       const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open2 }, waitSeenPref.get());
-      if (layout6 === "page") waitSeenPref.set(wait.seen);
+      waitSeenPref.set(wait.seen);
       const repos = sortRepos(docs.map((doc) => summarizeRepo(doc)));
       data = {
         chats,
@@ -40551,6 +40128,7 @@ ${rows2.join("\n")}`, name: name2 };
         tools,
         sync,
         waiting: wait.items,
+        side: late && { here, project: late.project, home: homeDir(here), files: late.files, pages: open2, repos, waiting: wait.items, chats, recents: getRecents() },
         ...quick()
       };
       render();
@@ -40615,7 +40193,7 @@ ${rows2.join("\n")}`, name: name2 };
     let layer2 = null;
     function openMenu3(btn) {
       const kind = btn.dataset.kind;
-      const item2 = (act2, icon2, text) => `<div class="row fe-ctx-item" data-act="${act2}">${icon2}<span>${text}</span></div>`;
+      const item2 = (act2, icon3, text) => `<div class="row fe-ctx-item" data-act="${act2}">${icon3}<span>${text}</span></div>`;
       menu.innerHTML = [
         item2("open", UI_ICON.files, "Open"),
         item2("chrome", UI_ICON.external, "Open in a new Chrome tab"),
@@ -40650,11 +40228,11 @@ ${rows2.join("\n")}`, name: name2 };
     function showInSidebar(lens, path) {
       app2?.showLens?.(lens);
       requestAnimationFrame(() => {
-        const row2 = lens === "notes" ? document.querySelector(`#fe-side .fe-nt-item[data-rel="${CSS.escape(path.slice(notesRoot().length + 1))}"]`) : document.querySelector(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
-        row2?.scrollIntoView({ block: "nearest" });
-        row2?.classList.add("fe-area-flash");
-        row2?.focus();
-        setTimeout(() => row2?.classList.remove("fe-area-flash"), 1200);
+        const row3 = lens === "notes" ? document.querySelector(`#fe-side .fe-nt-item[data-rel="${CSS.escape(path.slice(notesRoot().length + 1))}"]`) : document.querySelector(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
+        row3?.scrollIntoView({ block: "nearest" });
+        row3?.classList.add("fe-area-flash");
+        row3?.focus();
+        setTimeout(() => row3?.classList.remove("fe-area-flash"), 1200);
       });
     }
     function editSaved(path, anchor) {
@@ -40691,9 +40269,14 @@ ${rows2.join("\n")}`, name: name2 };
       const t = e.target;
       const id = t.dataset?.grp ?? t.dataset?.card;
       if (!id) return;
-      if (t.open) folded.delete(id);
-      else folded.add(id);
-      if (t.dataset.card) foldedPref.set([...folded]);
+      if (t.open) {
+        folded.delete(id);
+        opened3.add(id);
+      } else {
+        folded.add(id);
+        opened3.delete(id);
+      }
+      (layout2 === "page" ? foldedPref : sideFoldedPref).set([...folded]);
     }, true);
     box.addEventListener("click", (e) => {
       const t = e.target;
@@ -40701,6 +40284,20 @@ ${rows2.join("\n")}`, name: name2 };
         const m = t.closest(sel);
         return m && box.contains(m) ? m : null;
       };
+      const later = hit("[data-later]")?.dataset.later;
+      if (later) {
+        const till = /* @__PURE__ */ new Date();
+        till.setDate(till.getDate() + 1);
+        till.setHours(6, 0, 0, 0);
+        const before = laterPref.get();
+        laterPref.set({ ...Object.fromEntries(Object.entries(before).filter(([, t2]) => t2 > Date.now())), [later]: +till });
+        render();
+        app2?.toast("Back tomorrow", 5e3, { label: "Undo", run: () => {
+          laterPref.set(before);
+          render();
+        } });
+        return;
+      }
       if (hit("[data-more]")) {
         allShown = true;
         render();
@@ -40783,13 +40380,13 @@ ${rows2.join("\n")}`, name: name2 };
         go2(link.dataset.link);
         return;
       }
-      const row2 = hit(".fe-home-row");
-      if (!row2) return;
-      if (row2.dataset.chat) go2(row2.dataset.subject, "#ask=" + encodeURIComponent(row2.dataset.chat));
-      else if (row2.dataset.page) go2(row2.dataset.page + "/");
-      else if (row2.dataset.doc) go2(row2.dataset.doc);
+      const row3 = hit("button.fe-home-row") ?? hit(".fe-hs-next [data-page]");
+      if (!row3) return;
+      if (row3.dataset.chat) go2(row3.dataset.subject, "#ask=" + encodeURIComponent(row3.dataset.chat));
+      else if (row3.dataset.page) go2(row3.dataset.page + "/");
+      else if (row3.dataset.doc) go2(row3.dataset.doc);
     });
-    if (layout6 === "page") {
+    if (layout2 === "page") {
       start();
       return;
     }
@@ -40804,7 +40401,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
     });
   }
-  var initHomeLens = (box, go2) => mountHome(box, go2, "side");
+  var initHomeLens = (box, go2, app2, here) => mountHome(box, go2, "side", app2, here);
   var initHomePage = (box, go2, app2) => mountHome(box, go2, "page", app2);
 
   // src/main.ts
@@ -40812,7 +40409,7 @@ ${rows2.join("\n")}`, name: name2 };
   async function showClosedSets(strip, visible2) {
     const box = document.getElementById("fe-rc-sets");
     if (!box) return;
-    const section = box.closest(".fe-sec");
+    const section2 = box.closest(".fe-sec");
     const ago5 = (at) => {
       const m = Math.round((Date.now() - at) / 6e4);
       return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
@@ -40834,7 +40431,7 @@ ${rows2.join("\n")}`, name: name2 };
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
       }).join("");
-      section.hidden = !(visible2 && (sets.length || own2.length));
+      section2.hidden = !(visible2 && (sets.length || own2.length));
     }
     box.addEventListener("click", (e) => {
       const t = e.target.closest(".fe-rc-tab");
@@ -40957,7 +40554,7 @@ ${rows2.join("\n")}`, name: name2 };
     document.head.innerHTML = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${document.title}</title><link rel="icon" type="image/svg+xml" href="${appIconUrl()}">`;
     document.body.innerHTML = html;
     const styleEl = document.createElement("style");
-    styleEl.textContent = CSS2 + UI_CSS + PRINT_CSS;
+    styleEl.textContent = CSS2 + UI_CSS + SHELL_CSS + PRINT_CSS;
     document.head.appendChild(styleEl);
     preload?.remove();
     const fe = el("fe");
@@ -41005,10 +40602,8 @@ ${rows2.join("\n")}`, name: name2 };
       fe.dataset.palette = getPalette();
       fe.dataset.mode = themeMode();
       fe.dataset.theme = resolveTheme(themeMode());
-      applyLooks(fe);
     };
     applyLook();
-    lookPref.onChange(applyLook);
     onKvChange((k) => {
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {
@@ -41090,7 +40685,7 @@ ${rows2.join("\n")}`, name: name2 };
     const goTab = (path, hash = "") => app2.strip.go(path, hash);
     initDocsLens(el("fe-docs-list"), homeDir(rawPath), folderPath, goTab);
     initDpLens(el("fe-dpl-list"), (p) => goTab(p));
-    initHomeLens(el("fe-home"), goTab);
+    initHomeLens(el("fe-home"), goTab, app2, homeMode ? homeDir(rawPath) : rawPath);
     if (homeMode) {
       el("fe-home-page").hidden = false;
       initHomePage(el("fe-home-page"), goTab, app2);
@@ -41176,12 +40771,13 @@ ${rows2.join("\n")}`, name: name2 };
     initDragPan();
     if (fileMode) mountKeep(app2);
     initFocusNav(app2);
+    const placesList = document.querySelector('#fe-lens-places .fe-sec[data-sec="places"]');
+    if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath);
     if (!homeDir(rawPath)) {
       notes.home().then((home) => {
         if (!setHomeDir(home)) return;
         setLinkHome(home);
-        const list3 = document.querySelector('#fe-lens-places .fe-sec[data-sec="places"]');
-        if (list3) list3.innerHTML = placesHTML(home, rawPath);
+        if (placesList) placesList.innerHTML = placesHTML(home, rawPath);
       }).catch(() => {
       });
     }

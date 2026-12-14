@@ -139,11 +139,11 @@ try {
   await w.keyboard.type('needle');
   const t0 = Date.now();
   await w.keyboard.press('Enter');
-  await w.waitForFunction(() => /match/.test(document.getElementById('fe-srch-status').textContent) || /No file/.test(document.getElementById('fe-srch-status').textContent), { timeout: 120000 });
+  await w.waitForFunction(() => / in \d+ file/.test(document.getElementById('fe-srch-status').textContent) && !document.querySelector('.fe-sq-busy'), { timeout: 120000 });
   const ms = Date.now() - t0;
   const found = await w.evaluate(() => ({ status: document.getElementById('fe-srch-status').textContent, hits: [...document.querySelectorAll('#fe-srch-list .fe-sl')].map(n => n.textContent) }));
   check(['w-1067.txt', 'w-1164.txt', 'w-1261.txt', 'w-1299.txt'].every(n => found.hits.includes(n)), `Subfolders search finds the files past the 1,000th in one folder (${ms} ms for 1,310 files): ${found.status}`);
-  check(/deeper than 8 levels/.test(found.status) && !found.hits.includes('bottom.txt'), `a tree deeper than the search says so in the status line: ${found.status}`);
+  check(found.hits.includes('bottom.txt'), `a file far down the tree is found too: ${found.status}`);
   await shot(w, 'listing-search-deep');
 
   // Back keeps the query and the results, shown from before rather than searched again
@@ -152,15 +152,13 @@ try {
   await w.goto(`file://${wide}/w-0001.txt`, { waitUntil: 'load' });
   await w.goBack({ waitUntil: 'load' });
   await w.waitForSelector('#fe-srch-q');
-  await w.waitForFunction(() => /match|No file/.test(document.getElementById('fe-srch-status').textContent) || document.getElementById('fe-srch-q').value === '', { timeout: 120000 }).catch(() => {});
-  const back = await w.evaluate(() => ({ q: document.getElementById('fe-srch-q').value, status: document.getElementById('fe-srch-status').textContent, hits: document.querySelectorAll('#fe-srch-list .fe-srch-hit').length }));
-  check(back.q === 'needle' && back.hits >= 1, `Back to the folder brings the search and its results back: ${JSON.stringify(back)}`);
-  check(back.hits === 4 && /earlier/i.test(back.status), `coming back shows the earlier results without searching the folder again: ${JSON.stringify(back)}`);
+  await w.waitForSelector('.fe-srch-file', { timeout: 10000 }).catch(() => {});
+  const back = await w.evaluate(() => ({ q: document.getElementById('fe-srch-q').value, files: [...document.querySelectorAll('.fe-srch-file .fe-sl')].map(n => n.textContent) }));
+  check(back.q === 'needle' && back.files.includes('w-1067.txt') && !back.files.includes('w-late.txt'), `coming back shows the earlier results without searching again: ${JSON.stringify(back)}`);
   await w.focus('#fe-srch-q');
   await w.keyboard.press('Enter');
-  await w.waitForFunction(() => /match/.test(document.getElementById('fe-srch-status').textContent) && !/earlier/i.test(document.getElementById('fe-srch-status').textContent), { timeout: 120000 }).catch(() => {});
-  const again = await w.evaluate(() => document.querySelectorAll('#fe-srch-list .fe-srch-hit').length);
-  check(again === 5, `Enter searches again and finds the file that changed: ${again}`);
+  await w.waitForFunction(() => [...document.querySelectorAll('.fe-srch-file .fe-sl')].some(n => n.textContent === 'w-late.txt'), { timeout: 20000 }).catch(() => {});
+  check(await w.evaluate(() => [...document.querySelectorAll('.fe-srch-file .fe-sl')].some(n => n.textContent === 'w-late.txt')), 'Enter searches again and finds the file that changed');
   await w.close();
 } finally {
   console.log(`theme: ${THEME}`);

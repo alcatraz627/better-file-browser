@@ -16,7 +16,7 @@ import { mountKeep, askRename } from './doc-keep';
 import { mountFolderView } from './docviews';
 import { CSS } from './styles';
 import { UI_CSS } from './styles-ui';
-import { applyLooks, lookPref } from './looks';
+import { SHELL_CSS } from './styles-shell';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, applyFonts } from './theme';
@@ -29,7 +29,8 @@ import { editableFoldersOf } from './file-editor';
 import { fetchFileText } from './file-fetch';
 import { mountStrip, type Strip } from './strip';
 import { makeToast } from './toast';
-import { renderPage, placesHTML } from './page';
+import { renderPage } from './page';
+import { placesHTML, followFinder } from './finder-places';
 import { el } from './el';
 import type { App } from './app';
 import { initChrome } from './chrome';
@@ -206,7 +207,7 @@ loadKv().catch(() => {}).then(function () {
   document.head.innerHTML = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${document.title}</title><link rel="icon" type="image/svg+xml" href="${appIconUrl()}">`;
   document.body.innerHTML = html;
   const styleEl = document.createElement('style');
-  styleEl.textContent = CSS + UI_CSS + PRINT_CSS;
+  styleEl.textContent = CSS + UI_CSS + SHELL_CSS + PRINT_CSS;
   document.head.appendChild(styleEl);
   preload?.remove();
 
@@ -256,10 +257,8 @@ loadKv().catch(() => {}).then(function () {
     fe.dataset.palette = getPalette();
     fe.dataset.mode = themeMode();
     fe.dataset.theme = resolveTheme(themeMode());
-    applyLooks(fe);
   };
   applyLook();
-  lookPref.onChange(applyLook);
   onKvChange(k => {
     if (k === SETTINGS_KEY) refreshSettings(settings);
     // A folder opened in another tab joins this one's History, unless the keyboard is in the list.
@@ -300,7 +299,7 @@ loadKv().catch(() => {}).then(function () {
   const goTab = (path: string, hash = '') => app.strip.go(path, hash);
   initDocsLens(el('fe-docs-list'), homeDir(rawPath), folderPath, goTab);
   initDpLens(el('fe-dpl-list'), p => goTab(p));
-  initHomeLens(el('fe-home'), goTab);
+  initHomeLens(el('fe-home'), goTab, app, homeMode ? homeDir(rawPath) : rawPath);
   if (homeMode) { el('fe-home-page').hidden = false; initHomePage(el('fe-home-page'), goTab, app); }
   // Beside the strip: open a file or folder from the system chooser, or go to a pasted path.
   mountGoto(el('fe-open-path'), () => homeDir(rawPath), (path, background) => { if (!background) { goTab(path); return; } app.strip.open(path, true); app.toast('Kept as a tab'); });
@@ -368,12 +367,13 @@ loadKv().catch(() => {}).then(function () {
   initFocusNav(app);
   // Before any visit under home, ask the native host where home is, so Places
   // offers Home, Desktop and the rest from the first page.
+  const placesList = document.querySelector<HTMLElement>('#fe-lens-places .fe-sec[data-sec="places"]');
+  if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath);
   if (!homeDir(rawPath)) {
     notes.home().then(home => {
       if (!setHomeDir(home)) return;
       setLinkHome(home);
-      const list = document.querySelector('#fe-lens-places .fe-sec[data-sec="places"]');
-      if (list) list.innerHTML = placesHTML(home, rawPath);
+      if (placesList) placesList.innerHTML = placesHTML(home, rawPath);
     }).catch(() => { /* no host installed: Places waits for a visit under home */ });
   }
 

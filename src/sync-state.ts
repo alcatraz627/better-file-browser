@@ -11,7 +11,7 @@ export interface SyncReply { repo: boolean; state: SyncReport | null; now: numbe
 
 /** How serious the line is: good, something waiting, needs a look, or not syncing at all. */
 export type SyncLevel = 'ok' | 'waiting' | 'trouble' | 'off';
-export interface SyncView { level: SyncLevel; text: string; clashes: number; cameBack: string[] }
+export interface SyncView { level: SyncLevel; text: string; why: string; clashes: number; cameBack: string[] }
 
 export const STALE_SECONDS = 10 * 60;
 
@@ -19,34 +19,30 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 
 function ago(seconds: number): string {
   const m = Math.floor(seconds / 60);
-  if (m < 1) return 'less than a minute ago';
-  if (m < 60) return `${plural(m, 'minute')} ago`;
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
   const h = Math.floor(m / 60);
-  if (h < 48) return `${plural(h, 'hour')} ago`;
-  return `${plural(Math.floor(h / 24), 'day')} ago`;
+  if (h < 48) return `${h} h ago`;
+  return `${Math.floor(h / 24)} d ago`;
 }
 
-/** One plain line for the Notes lens and Home. */
+/** The sync state of the notes folder, as a few words and the reason behind them. */
 export function describeSync(r: SyncReply): SyncView {
   const none = { clashes: 0, cameBack: [] as string[] };
-  if (!r.repo) return { level: 'off', text: 'Stays on this Mac, not synced', ...none };
+  if (!r.repo) return { level: 'off', text: 'This Mac only', why: 'The notes folder is not in a synced repository', ...none };
   const s = r.state;
-  if (!s) return { level: 'off', text: 'Sync is not running: Switchboard has not reported on this folder yet.', ...none };
-  if (s.unreadable) return { level: 'trouble', text: 'Sync status could not be read: the state file is damaged.', ...none };
+  if (!s) return { level: 'off', text: 'Not syncing', why: 'No report from Switchboard for this folder', ...none };
+  if (s.unreadable) return { level: 'trouble', text: 'Sync status damaged', why: 'The state file Switchboard writes is unreadable', ...none };
   const at = s.at ? Date.parse(s.at) / 1000 : NaN;
   const clashes = s.clashes ?? 0, cameBack = s.cameBack ?? [];
   if (!isFinite(at) || r.now - at > STALE_SECONDS) {
-    const when = isFinite(at) ? ` Its last report was ${ago(r.now - at)}.` : '';
-    return { level: 'off', text: `Sync is not running.${when} Notes still save here, but they are not reaching other devices.`, clashes, cameBack };
+    return { level: 'off', text: 'Not syncing', why: `${isFinite(at) ? `Last report ${ago(r.now - at)}. ` : ''}Notes still save on this Mac`, clashes, cameBack };
   }
-  if (s.ok === false) {
-    return { level: 'trouble', text: `Sync has a problem: ${s.problem || 'it did not say what'}.`, clashes, cameBack };
-  }
-  const parts: string[] = [];
-  if (clashes) parts.push(`${plural(clashes, 'note')} hold${clashes === 1 ? 's' : ''} two versions, so settle ${clashes === 1 ? 'it' : 'them'}`);
-  if (s.behind) parts.push(`${plural(s.behind, 'change')} from other devices ${s.behind === 1 ? 'is' : 'are'} waiting here`);
-  if (s.ahead) parts.push(`${plural(s.ahead, 'change')} here ${s.ahead === 1 ? 'has' : 'have'} not been sent yet`);
-  if (cameBack.length) parts.push(`${plural(cameBack.length, 'deleted note')} came back because it was edited elsewhere`);
-  if (!parts.length) return { level: 'ok', text: `Synced ${ago(r.now - at)}.`, clashes, cameBack };
-  return { level: clashes ? 'trouble' : 'waiting', text: parts.join('; ').replace(/^./, c => c.toUpperCase()) + '.', clashes, cameBack };
+  if (s.ok === false) return { level: 'trouble', text: 'Sync failed', why: s.problem || 'No reason given', clashes, cameBack };
+  const parts = [
+    clashes ? plural(clashes, 'conflict') : '', s.behind ? `${s.behind} to receive` : '', s.ahead ? `${s.ahead} to send` : '', cameBack.length ? `${cameBack.length} restored` : '',
+  ].filter(Boolean);
+  const why = [clashes ? 'Same note changed on two devices' : '', cameBack.length ? 'Deleted here, edited on another device' : ''].filter(Boolean).join('. ');
+  if (!parts.length) return { level: 'ok', text: `Synced ${ago(r.now - at)}`, why, clashes, cameBack };
+  return { level: clashes ? 'trouble' : 'waiting', text: parts.join(' · '), why: why || `Synced ${ago(r.now - at)}`, clashes, cameBack };
 }

@@ -5,6 +5,7 @@
 // same-origin URL; no host is written into the page.
 import { CSS } from './styles';
 import { UI_CSS } from './styles-ui';
+import { SHELL_CSS } from './styles-shell';
 import { decisionPageView } from './dp-page';
 import { setDpIo, type DpVerb } from './dp-io';
 import { NotesError } from './notes';
@@ -80,7 +81,7 @@ async function dp(verb: DpVerb, slug: string, payload?: unknown): Promise<unknow
 async function start(): Promise<void> {
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1">');
   const style = document.createElement('style');
-  style.textContent = CSS + UI_CSS + WEB_CSS;
+  style.textContent = CSS + UI_CSS + SHELL_CSS + WEB_CSS;
   document.head.appendChild(style);
   document.body.innerHTML = '<div id="fe" class="fe-dp-page fe-dp-web"><main id="fe-main"><div id="fe-dp"></div></main><div id="fe-toast"></div></div>';
   const fe = document.getElementById('fe')!, box = document.getElementById('fe-dp')!;

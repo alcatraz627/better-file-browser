@@ -28,10 +28,10 @@
   try { mode = localStorage.getItem('bfbPageBg-mode') || ''; } catch (e) { /* storage blocked */ }
   const theme = mode === 'light' || mode === 'dark' ? mode : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   try { kept = localStorage.getItem('bfbPageBg-' + theme) || ''; } catch (e) { /* storage blocked */ }
-  const bg = /^(rgba?\([\d.,\s]+\)|#[0-9a-f]{3,8})$/i.test(kept) ? kept : theme === 'light' ? 'rgb(238, 243, 245)' : 'rgb(15, 19, 22)';
+  const bg = /^((rgba?|oklch|oklab|color)\([a-z\d.,%\s/+-]+\)|#[0-9a-f]{3,8})$/i.test(kept) ? kept : theme === 'light' ? 'rgb(238, 243, 245)' : 'rgb(15, 19, 22)';
   // The shell's cards as the last page drew them, so the one frame Chrome
   // paints between two pages shows the app's outline rather than a blank.
-  const colour = /^(rgba?\([\d.,\s]+\)|#[0-9a-f]{3,8})$/i;
+  const colour = /^((rgba?|oklch|oklab|color)\([a-z\d.,%\s/+-]+\)|#[0-9a-f]{3,8})$/i;
   let cards = '';
   try {
     const shapes = JSON.parse(localStorage.getItem('bfbPageBg-shapes-' + theme) || '[]');

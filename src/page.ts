@@ -1,6 +1,7 @@
 // The page shell: path bar, sidebar, main column and the two dialogs, as one
 // HTML string. main.ts renders it once for a listing or a file page; the
 // modules then wire the elements by id.
+import { placesHTML } from './finder-places';
 import type { Entry, Settings } from './types';
 import { esc, fileHref } from './utils';
 import { PI, CHEVRON_DOWN } from './icons';
@@ -26,31 +27,6 @@ export interface PageParams {
   settings: Settings; curIsBookmarked: boolean;
   dirs: number; files: number; extOpts: string[]; recentsHTML: string;
   entries: Entry[]; ctx: RenderContext;
-}
-
-/** The Places list: Home and the Finder favourites under it, then
- *  Applications and Root. Paths under Home are relative, so nothing names one
- *  account; with no home known yet, only Applications and Root show. */
-export function placesHTML(home: string, rawPath: string): string {
-  const places = [
-    ...(home ? [
-      { label: 'Home',                icon: 'home',   sub: '' },
-      { label: 'Desktop',             icon: 'desk',   sub: 'Desktop/' },
-      { label: 'Documents',           icon: 'docs',   sub: 'Documents/' },
-      { label: 'Downloads',           icon: 'down',   sub: 'Downloads/' },
-      { label: 'Pictures',            icon: 'pics',   sub: 'Pictures/' },
-      { label: 'Screenshots',         icon: 'scrnsh', sub: 'Pictures/Screenshots/' },
-      { label: 'Code',                icon: 'code',   sub: 'Code/' },
-      { label: 'Versable',            icon: 'folder', sub: 'Code/Versable/' },
-      { label: 'enhancement-product', icon: 'folder', sub: 'Code/Versable/enhancement-product/' },
-      { label: 'resumes',             icon: 'docs',   sub: 'Code/Claude/resumes/' },
-    ].map(p => ({ label: p.label, icon: p.icon, href: fileHref(home + '/' + p.sub) })) : []),
-    { label: 'Applications', icon: 'apps', href: fileHref('/Applications/') },
-    { label: 'Root /',       icon: 'root', href: fileHref('/') },
-  ];
-  return places.map(p =>
-    `<a href="${p.href}" class="row fe-si${p.href.replace(/\/$/, '') === fileHref(rawPath).replace(/\/$/, '') ? ' active" aria-current="page' : ''}" title="${esc(p.label)}\n${esc(p.href)}">${(PI[p.icon] ?? PI.folder)}<span class="fe-sl">${esc(p.label)}</span></a>`
-  ).join('');
 }
 
 export function renderPage(p: PageParams): string {

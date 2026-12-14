@@ -97,7 +97,7 @@ try {
   const meta = await page.$eval(last + ' .fe-ask-meta', e => e.textContent);
   check(/gemma4-e4b-warm/.test(meta), `a question gets its answer, with the model's line: "${meta}"`);
   await page.screenshot({ path: join(SHOTS, `phone-ask${LIGHT ? '-light' : ''}.png`) });
-  const paint = await page.evaluate(() => { const lum = c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; }; const bg = el => lum(getComputedStyle(el).backgroundColor); const tx = el => lum(getComputedStyle(el).color); return { page: bg(document.body), thread: tx(document.querySelector('#fe-ask-thread .fe-ask-a')), q: tx(document.querySelector('#fe-ask-thread .fe-ask-q')) }; });
+  const paint = await page.evaluate(() => { const ctx = document.createElement('canvas').getContext('2d'); const lum = c => { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const m = [...ctx.getImageData(0, 0, 1, 1).data]; return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; }; const bg = el => lum(getComputedStyle(el).backgroundColor); const tx = el => lum(getComputedStyle(el).color); return { page: bg(document.body), thread: tx(document.querySelector('#fe-ask-thread .fe-ask-a')), q: tx(document.querySelector('#fe-ask-thread .fe-ask-q')) }; });
   check(LIGHT ? paint.page > 0.8 && paint.thread < 0.4 && paint.q < 0.4 : paint.page < 0.2 && paint.thread > 0.5, `the Ask screen is drawn in the ${LIGHT ? 'light' : 'dark'} theme, text against its background: ${JSON.stringify(paint)}`);
   await sleep(300);
   let turns = await turnsOf(page);

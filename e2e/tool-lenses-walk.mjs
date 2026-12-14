@@ -1,5 +1,4 @@
-// Search and Ask in the sidebar: Search finds text in this folder and its
-// subfolders, with a snippet per file; Ask checks the local model when
+// The lens bar, Search's box and rows, and Ask (Search itself: search-lens-walk.mjs). Ask checks the local model when
 // opened and answers, or says plainly why it cannot.
 import { join } from 'node:path';
 import { launch, SHOTS } from './harness.mjs';
@@ -16,19 +15,12 @@ try {
   await page.waitForFunction(() => document.activeElement?.id === 'fe-srch-q', { timeout: 2000 }).catch(() => null);
   check(await page.evaluate(() => document.activeElement?.id === 'fe-srch-q'), 'opening Search puts the cursor in its box');
   await page.type('#fe-srch-q', 'inner');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => /match/.test(document.getElementById('fe-srch-status').textContent), { timeout: 8000 }).catch(() => null);
-  const deep = await page.evaluate(() => ({ status: document.getElementById('fe-srch-status').textContent, hits: [...document.querySelectorAll('.fe-srch-hit .fe-sl')].map(e => e.textContent), mark: document.querySelector('.fe-srch-snip mark')?.textContent }));
-  check(deep.hits.includes('nested/inner.txt') && deep.mark === 'inner', `Search reaches subfolders and marks the match: ${JSON.stringify(deep)}`);
+  await page.waitForSelector('.fe-srch-hit mark', { timeout: 8000 }).catch(() => null);
+  await page.waitForFunction(() => !document.querySelector('.fe-sq-busy'), { timeout: 8000 }).catch(() => null);
+  await new Promise(r => setTimeout(r, 300));
   const row = await page.$eval('.fe-srch-hit', e => { const s = getComputedStyle(e); return { r: parseFloat(s.borderTopLeftRadius), pad: parseFloat(s.paddingLeft) }; });
   check(row.r === 8 && row.pad === 10, `results use the shared row: ${JSON.stringify(row)}`);
   await page.screenshot({ path: join(SHOTS, 'lens-search.png'), clip: { x: 0, y: 40, width: 520, height: 420 } });
-  await page.click('#fe-srch-deep');
-  await page.focus('#fe-srch-q');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => /No file|match/.test(document.getElementById('fe-srch-status').textContent) && !/Searching/.test(document.getElementById('fe-srch-status').textContent), { timeout: 8000 }).catch(() => null);
-  const shallow = await page.$eval('#fe-srch-status', e => e.textContent);
-  check(/No file here contains "inner"/.test(shallow), `without subfolders it says nothing here matches: ${shallow}`);
 
   await page.click('#fe-rail-ask');
   await page.waitForFunction(() => !/Not checked|Checking/.test(document.getElementById('fe-ask-state').textContent), { timeout: 8000 }).catch(() => null);
