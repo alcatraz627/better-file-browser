@@ -147,6 +147,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'pv-step', group: 'Preview', title: 'Previous or next file', keys: ['↑', '↓', '←', '→', 'k', 'j'], scope: 'preview', own: true, slots: ['Previous', 'Next', 'Previous', 'Next', 'Previous', 'Next'] },
   { id: 'pv-open', group: 'Preview', title: 'Open the page', keys: ['↩'], scope: 'preview', own: true },
   { id: 'pv-tab', group: 'Preview', title: 'Keep as a tab', keys: ['t'], scope: 'preview', own: true },
+  { id: 'pv-list', group: 'Preview', title: 'Files in this folder', keys: ['l'], scope: 'preview', own: true },
   { id: 'pv-dock', group: 'Preview', title: 'Dock or float', keys: ['d'], scope: 'preview', own: true },
   { id: 'pv-copy', group: 'Preview', title: 'Copy contents', keys: ['c'], scope: 'preview', own: true },
   { id: 'pv-ask', group: 'Preview', title: 'Ask about it', keys: ['a'], scope: 'preview', own: true },

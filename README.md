@@ -69,7 +69,7 @@ Switch with the toolbar buttons. Preference persists across sessions.
 - **Theme** — dark / light toggle; persisted in `localStorage`
 
 ### File preview (Quick Look)
-Select a file and press **Space** (or click the eye button on hover, or right-click → Preview) for a centered overlay that renders the file in place — Esc closes, ↑/↓ step between previewable files. Renders by type:
+Select a file and press **Space** (or click the eye button on hover, or right-click → Preview) for a centered overlay that renders the file in place — Esc closes and ↑/↓ step between previewable files wherever you last clicked, inside an HTML page or a PDF too. The folder's other files are listed down its left side (**l** hides them), with Previous, Next and the place in the folder in the header. Renders by type:
 
 | File type | Rendering |
 |-----------|-----------|

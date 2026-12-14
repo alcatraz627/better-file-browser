@@ -26,7 +26,8 @@ import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
 import { getIcon, DISCLOSE } from './icons';
-import { openPreview, canPreview } from './preview';
+import { openPreview, canPreview, previewEntry } from './preview';
+import { stepPreview, type Around } from './preview-files';
 import { upgradeControls, type ValuedEl, type DropdownEl, type Opt } from './controls';
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
@@ -55,6 +56,8 @@ export interface Selection {
   copySelection(): void;
   tryPreview(en: Entry): void;
   previewStep(step: number): void;
+  /** The folder's files that have a preview, in the order on screen, and where this one sits among them. */
+  around(en: Entry): Around;
 }
 
 export interface Listing { ls: ListingState; sel: Selection; applyAll(): void; applyFindFromHash(): void }
@@ -405,12 +408,18 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       if (!paths.length) return;
       copyToClipboard(paths.join('\n')).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? 's' : ''}`));
     },
+    around(en) {
+      const files = ls.visible.filter(x => sel.entryShown(x) && canPreview(x));
+      return { files, at: files.findIndex(x => x === en || x.href === en.href) };
+    },
     tryPreview(en) {
       if (canPreview(en)) { sel.setSel(ls.visible.indexOf(en)); openPreview(en); }
       else if (en.isDir || en.isParent) toast('Folders have no preview. Press Enter to open');
       else toast('No preview for this file type');
     },
     previewStep(step) {
+      const open = previewEntry();
+      if (open && sel.around(open).at >= 0) { stepPreview(open, step < 0 ? -1 : 1); return; }
       let i = ls.selIdx;
       for (let n = 0; n < ls.visible.length; n++) {
         i += step;

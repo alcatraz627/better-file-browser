@@ -38,6 +38,12 @@
       "all_frames": false
     },
     {
+      "matches": ["file://*/*"],
+      "js": ["frame-keys.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
       "matches": [
         "https://*.booking.com/*",
         "https://*.airbnb.com/*", "https://*.airbnb.co.in/*", "https://*.airbnb.co.uk/*",

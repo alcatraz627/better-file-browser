@@ -1245,7 +1245,18 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #fe-ql-name{font-weight:600;font-size:var(--fs-lg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1}
-#fe-ql-body{flex:1;overflow:auto;font-size:var(--fs-md)}
+#fe-ql-main{flex:1;min-height:0;display:flex}
+#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
+/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
+#fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:1px solid var(--bd);background:var(--s2)}
+#fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
+#fe-ql-files .row{width:100%;border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
+#fe-ql-files .row:hover{background:var(--hover)}
+#fe-ql-files .row.active{background:var(--on)}
+#fe-ql-files .row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ql-more{padding:var(--sp-2) var(--sp-4);color:var(--dm);font-size:var(--fs-sm)}
+#fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
+#fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
 #fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
 #fe-ql-app-group{display:inline-flex;align-items:center}

@@ -10,6 +10,8 @@ const browser = { bundle: true, platform: 'browser', logLevel: 'info' } as const
 export const BUNDLES: esbuild.BuildOptions[] = [
   // The explorer and file pages on file://.
   { ...browser, entryPoints: ['src/main.ts'], outfile: 'content.js', format: 'iife', target: 'chrome100', sourcemap: false, minify: false, loader: { '.css': 'text' } },
+  // Keys pressed inside a page shown in a frame, passed on to the explorer.
+  { ...browser, entryPoints: ['src/frame-keys.ts'], outfile: 'frame-keys.js', format: 'iife', target: 'chrome100', minify: true },
   { ...browser, entryPoints: ['src/mermaid-runtime.ts'], outfile: 'vendor-mermaid.js', format: 'esm', target: 'chrome100', minify: true },
   { ...browser, entryPoints: ['src/search-worker.ts'], outfile: 'search-worker.js', format: 'iife', target: 'chrome100', minify: true },
   // The design-system page (design.html), opened from the extension's own URL.

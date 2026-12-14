@@ -45,6 +45,18 @@ rail when it peeks over a narrow page (`#fe-toc-rail`), the narrow sidebar
 overlay (`#fe-side.open #fe-lenses`) and the allow-editing popover
 (`#fe-allow`, a Layer).
 
+## The folder's files in a floating preview
+
+A floating preview covers its folder, so it lists the folder's previewable
+files down its left side (`src/preview-files.ts`), with Previous, Next and
+"7 of 32" in the header. Docked, or in the gallery, the folder is in view and
+both go away. A window under 820px wide keeps only Previous and Next.
+
+An HTML page in the preview passes on the keys it does not use
+(`src/frame-keys.ts`, a script in every frame on `file://`). Chrome's PDF
+reader cannot be listened to, so the preview takes the keyboard straight back
+from it; typing a page number works only with the PDF opened on its own.
+
 ## Docked preview and the sidebar
 
 A docked preview folds the sidebar away while it shows. Closing it, or

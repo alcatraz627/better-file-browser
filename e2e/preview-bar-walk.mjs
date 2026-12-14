@@ -1,9 +1,10 @@
 // The preview's bars: icons with tooltips, dividers between groups, Open in app as a
 // split button listing the other ways to open it, and an HTML page's Page and Source
-// switch in the header, where it stays while the source scrolls.
+// switch in the header, where it stays while the source scrolls. Then the folder's
+// files beside the preview, and Esc and the arrows after a click in an HTML page or PDF.
 //
 //   node e2e/preview-bar-walk.mjs [folder for screenshots]
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, THEME } from './harness.mjs';
 
@@ -75,6 +76,58 @@ try {
   check(!!(await page.$('#fe-ql-body iframe.fe-ql-html')), 'Page shows the page again');
   await peek('readme.md');
   check(await page.$eval('#fe-ql-modes', m => m.hidden), 'the switch leaves with the HTML file');
+
+  // The files around it, and the keys that reach them wherever the keyboard is.
+  const dir = join(h.fixture, 'around'); mkdirSync(dir);
+  for (let i = 1; i <= 30; i++) writeFileSync(join(dir, `n${String(i).padStart(2, '0')}-a-file-with-quite-a-long-name.md`), `# File ${i}\n\nText ${i}\n`);
+  writeFileSync(join(dir, 'a-page.html'), '<h1>Page</h1><p>Some words to click.</p><input id="box">');
+  writeFileSync(join(dir, 'b-doc.pdf'), '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj\ntrailer<</Root 1 0 R>>\n');
+  mkdirSync(join(dir, 'sub'));
+  await page.goto('file://' + dir + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-tbody tr');
+  await wait(300);
+  const name = () => page.$eval('#fe-ql-name', n => n.textContent);
+  const isOpen = () => page.$eval('#fe-qlook', q => q.style.display !== 'none');
+  const at = () => page.$eval('#fe-ql-at', n => n.textContent);
+  const middle = async () => { const b = await page.$eval('#fe-ql-body', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.click(...b); await wait(250); };
+  await peek('n05');
+  check(await page.$$eval('#fe-ql-files .row', r => r.length) === 32 && await at() === '7 of 32', `the folder's 32 files are listed beside the preview, at ${await at()}`);
+  check(await page.$eval('#fe-ql-files .row.active', r => r.title.startsWith('n05')), 'the open file is marked in the list');
+  await snap('preview-files');
+  await page.click('#fe-ql-next'); await wait(250);
+  check((await name()).startsWith('n06') && await at() === '8 of 32', 'Next shows the next file');
+  await page.click('#fe-ql-prev'); await wait(250);
+  check((await name()).startsWith('n05'), 'Previous goes back');
+  await page.evaluate(() => [...document.querySelectorAll('#fe-ql-files .row')].find(r => r.title.startsWith('n30')).click()); await wait(250);
+  check((await name()).startsWith('n30') && await page.$eval('#fe-ql-next', b => b.disabled), 'a row in the list opens its file, and Next stops at the last');
+  await page.keyboard.press('ArrowUp'); await wait(250);
+  check((await name()).startsWith('n29'), 'the arrows carry on from there');
+  await page.keyboard.press('l'); await wait(150);
+  check(!(await page.$eval('#fe-ql-files', f => f.checkVisibility())) && await page.$eval('#fe-ql-step', f => f.checkVisibility()), 'l hides the list and keeps Previous and Next');
+  await page.keyboard.press('l'); await wait(150);
+  await page.keyboard.press('Escape'); await wait(200);
+
+  for (const [file, what] of [['a-page', 'an HTML page'], ['b-doc', 'a PDF']]) {
+    await peek(file); await wait(500); await middle();
+    await page.keyboard.press('ArrowDown'); await wait(350);
+    check(!(await name()).startsWith(file), `after a click in ${what}, Down shows the next file`);
+    await page.keyboard.press('ArrowUp'); await wait(700); await middle();
+    if (file === 'b-doc') await snap('preview-pdf');
+    await page.keyboard.press('Escape'); await wait(250);
+    check(!(await isOpen()), `after a click in ${what}, Esc closes the preview`);
+  }
+  await peek('a-page'); await wait(500);
+  const frame = page.frames().find(f => f.url().endsWith('a-page.html'));
+  await frame.click('#box'); await page.keyboard.type('jl '); await wait(200);
+  check(await frame.$eval('#box', b => b.value) === 'jl ' && (await name()) === 'a-page.html', 'typing in the page stays in the page');
+  await page.keyboard.press('Escape'); await wait(250);
+  check(!(await isOpen()), 'Esc still closes it from a box in the page');
+
+  await peek('n05');
+  await page.keyboard.press('d'); await wait(400);
+  check(!(await page.$eval('#fe-ql-files', f => f.checkVisibility())) && !(await page.$eval('#fe-ql-step', f => f.checkVisibility())), 'docked, the folder itself is in view, so the list goes');
+  await page.keyboard.press('d'); await wait(300);
+  check(await page.$eval('#fe-ql-files', f => f.checkVisibility()), 'floating again, the list is back');
 } finally {
   for (const r of results) console.log(r);
   console.log(`${results.filter(r => r.startsWith('PASS')).length} pass, ${results.filter(r => r.startsWith('FAIL')).length} fail`);

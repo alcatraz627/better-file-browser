@@ -299,6 +299,7 @@ export function initFocusNav(app: App): void {
   // Preview and file page buttons.
   const pv = () => isPreviewOpen();
   bind('pv-dock', click('fe-ql-dock'), pv);
+  bind('pv-list', click('fe-ql-list'), () => pv() && visible(document.getElementById('fe-ql-list')));
   bind('pv-copy', click('fe-ql-copy'), pv);
   bind('pv-ask', () => { askInPreview(); }, () => pv() && visible(document.getElementById('fe-ql-ai-btn')));
   bind('fp-toc', click('fe-fp-toc'), () => app.fileMode && visible(document.getElementById('fe-fp-toc')));

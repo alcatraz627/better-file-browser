@@ -31,7 +31,7 @@ try {
     return Object.fromEntries(['fe-st-pan', 'fe-st-rd-code', 'fe-st-edit-add', 'fe-st-peek-close', 'fe-st-home-url', 'fe-st-terminal', 'fe-st-rules-list', 'fe-st-keys', 'fe-st-saved-where'].map(id => [id, tabOf(id)]));
   });
   check(homes['fe-st-pan'] === 'files' && homes['fe-st-rd-code'] === 'look' && homes['fe-st-edit-add'] === 'files' && homes['fe-st-peek-close'] === 'sidebar' && homes['fe-st-home-url'] === 'sidebar'
-    && homes['fe-st-terminal'] === 'tools' && homes['fe-st-rules-list'] === 'tools' && homes['fe-st-keys'] === 'tools' && homes['fe-st-saved-where'] === 'notes', `rows sit in the tab of their subject: ${JSON.stringify(homes)}`);
+    && homes['fe-st-terminal'] === 'tools' && homes['fe-st-rules-list'] === 'tools' && homes['fe-st-keys'] === 'keys' && homes['fe-st-saved-where'] === 'notes', `rows sit in the tab of their subject: ${JSON.stringify(homes)}`);
   const buttons = await page.$$eval('#fe-st-export, #fe-st-import, #fe-st-reset, #fe-st-keys', bs => bs.map(b => getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(b).borderTopWidth !== '0px'));
   check(buttons.length === 4 && buttons.every(Boolean), `Export, Import, Reset and Keys read as buttons at rest: ${buttons}`);
   check((await page.$eval('#fe-settings-modal', d => d.textContent)).includes('Changes apply at once') && !(await page.$eval('#fe-settings-modal', d => d.textContent)).includes('Kept in this browser'), 'the title no longer claims everything stays in this browser');
@@ -45,7 +45,7 @@ try {
   await page.click('#fe-settings-modal .fe-dlg-place');
   await sleep(500);
   const docked = await page.$eval('#fe-side-pane .fe-dlg-tabs', t => { const r = t.getBoundingClientRect(); return { all: t.children.length, inside: [...t.children].filter(c => { const b = c.getBoundingClientRect(); return b.width > 10 && b.left >= r.left - 1 && b.right <= r.right + 1; }).length, scrolls: t.scrollWidth > t.clientWidth + 1 }; });
-  check(docked.all === 9 && docked.inside === 9 && !docked.scrolls, `every tab shows when docked: ${JSON.stringify(docked)}`);
+  check(docked.all >= 9 && docked.inside === docked.all && !docked.scrolls, `every tab shows when docked: ${JSON.stringify(docked)}`);
   if (shots) await page.screenshot({ path: join(shots, `set-docked-${THEME}.png`), clip: { x: 0, y: 0, width: 560, height: 900 } });
   await page.click('#fe-side-pane .fe-dlg-place');
   await sleep(400);

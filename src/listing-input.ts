@@ -9,6 +9,7 @@ import { esc, fullPath, copyToClipboard } from './utils';
 import { copyPhoneLink } from './phone';
 import { copyWithCheck } from './copy-done';
 import { openPreview, closePreview, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab, hasText, canAsk, copyContents, askAbout } from './preview';
+import { setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { openLayer, raise, topmost, type Layer } from './layer';
 import { getSortConfig, getGroupMode, isSaved, toggleSavedWithUndo, textPref } from './storage';
@@ -258,6 +259,7 @@ export function initListingInput(app: App, listing: Listing): void {
     if (on?.closest('#fe-scroll')) on.blur();
     sel.moveSel(key === '↑' || key === 'k' ? -1 : 1);
   }, onListing);
+  setPreviewFiles({ around: en => sel.around(en), show: en => sel.tryPreview(en) });
   bind('pv-step', key => sel.previewStep(key === '↑' || key === '←' || key === 'k' ? -1 : 1), () => isPreviewOpen());
   bind('open', () => { const en = lead(); if (en) go(en.href); }, () => onListing() && !!lead());
   bind('look', () => { const en = lead(); if (en) sel.tryPreview(en); }, () => onListing() && !!lead());

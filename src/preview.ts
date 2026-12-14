@@ -38,6 +38,11 @@ import { go, reload } from './nav';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
 import { formatFor, renderFile } from './formats';
+import { STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
+import { FRAME_KEY } from './frame-keys';
+import { keyToken, runCommand } from './commands';
+import { ranAs } from './key-overrides';
+import { KEYMAP } from './keymap';
 
 const FETCH_WARN_BYTES = 8 * 1024 * 1024;
 
@@ -147,9 +152,11 @@ export function initPreview(d: PreviewDeps): void {
     <div id="fe-ql-bg" class="scrim"></div>
     <div id="fe-ql-dialog" class="panel">
       <div id="fe-ql-hdr" class="bar">
+        ${LIST_BTN}
         <span id="fe-ql-icon"></span>
         <a id="fe-ql-name" target="_blank" rel="noopener" title="Open in a new tab"></a>
         <span id="fe-ql-meta"></span>
+        ${STEP_HTML}
         <span id="fe-ql-modes" class="fe-seg" role="group" aria-label="View" hidden></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
@@ -173,7 +180,10 @@ export function initPreview(d: PreviewDeps): void {
       </div>
       <div id="fe-ql-rz" title="Drag to resize"></div>
       <div id="fe-ql-rz-side" title="Drag to resize"></div>
-      <div id="fe-ql-body"></div>
+      <div id="fe-ql-main">
+        <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
+        <div id="fe-ql-body"></div>
+      </div>
     </div>`;
   document.getElementById('fe')!.appendChild(overlay);
 
@@ -207,6 +217,8 @@ export function initPreview(d: PreviewDeps): void {
     if (p) deps.openInTerminal?.(p.replace(/\/[^/]*$/, '') || '/');
   });
   const bodyEl = document.getElementById('fe-ql-body')!;
+  initPreviewFiles(() => currentEntry);
+  keepKeys(bodyEl);
   bodyEl.addEventListener('scroll', () => { if (currentEntry) scrollMemo.set(currentEntry.href, bodyEl.scrollTop); });
   document.getElementById('fe-ql-bg')!.addEventListener('click', closePreview);
   document.getElementById('fe-ql-dock')!.addEventListener('click', () => {
@@ -268,6 +280,27 @@ export function initPreview(d: PreviewDeps): void {
   });
 }
 
+// A page or PDF shown in the preview takes the keyboard when it is clicked, and
+// the preview's own keys would go quiet. A PDF gives it straight back, since
+// Chrome's reader cannot be listened to; an HTML page keeps it and passes on
+// what it does not use (frame-keys.ts). That page could send anything, so only
+// keys that close, move or dock the preview count.
+const FRAME_COMMANDS = KEYMAP.filter(d => ['pv-close', 'pv-step', 'pv-dock', 'pv-list'].includes(d.id));
+function keepKeys(body: HTMLElement): void {
+  body.tabIndex = -1;
+  // The reader sends no focus event of its own; the window losing the keyboard to it is the sign.
+  window.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement?.matches('.fe-ql-pdf')) body.focus({ preventScroll: true });
+  }));
+  window.addEventListener('message', e => {
+    const frame = body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
+    if (!frame || e.source !== frame.contentWindow || e.data?.type !== FRAME_KEY) return;
+    const tok = keyToken(e.data as KeyboardEvent);
+    const d = FRAME_COMMANDS.find(x => ranAs(x, tok));
+    if (d) runCommand(d.id, ranAs(d, tok));
+  });
+}
+
 export function isPreviewOpen(): boolean {
   return overlay?.style.display !== 'none';
 }
@@ -303,12 +336,15 @@ function applyLayout(): void {
   });
   const host = galleryHost ?? (side ? document.getElementById('fe-body') : document.getElementById('fe'));
   if (host && overlay.parentElement !== host) host.appendChild(overlay);
+  if (galleryHost) paintPreviewFiles(null, null);
   // Remembered sizes are pixels from a wider window; cap them by the window
   // now, so a narrower window keeps room for the listing and the close button.
   overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : '';
   // Large and extra large take their size from the window, not the grip.
   const own = !side && !dialog.dataset.size;
   dialog.style.width  = own && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : '';
+  // Too narrow for the folder's files and the file itself.
+  overlay.classList.toggle('slim', own && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
   dialog.style.height = own && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : '';
   // Floating, it stacks with the other floating parts; docked, it is part of the page.
   if (side) lower(overlay);
@@ -426,6 +462,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   document.getElementById('fe-ed-conflict')?.remove();
   document.getElementById('fe-ed-diff')?.remove();
   currentEntry = null; reqSeq++;
+  paintPreviewFiles(null, null);
   const { head, body: noteBody } = splitNote(doc.text);
   edit = { root, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
   currentText = doc.text;
@@ -731,6 +768,7 @@ export function openPreview(e: Entry): void {
   document.getElementById('fe-ql-meta')!.textContent =
     [kindName(ext), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ''].filter(Boolean).join(' · ');
   (document.getElementById('fe-ql-open') as HTMLAnchorElement).href = e.href;
+  paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
   const body = document.getElementById('fe-ql-body')!;
   if (overlay.style.display === 'none') rememberFocus();
   overlay.style.display = 'flex';

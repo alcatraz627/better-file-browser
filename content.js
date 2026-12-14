@@ -1910,9 +1910,9 @@ ${text}
   function scan(p) {
     const stack2 = [{ rep: false, firsts: [], atStart: true, overlap: false }];
     let closed = null;
-    const top = () => stack2[stack2.length - 1];
+    const top2 = () => stack2[stack2.length - 1];
     const atom = (token) => {
-      const g = top();
+      const g = top2();
       if (g.atStart) {
         if (g.firsts.includes(token)) g.overlap = true;
         g.firsts.push(token);
@@ -1947,14 +1947,14 @@ ${text}
         if (stack2.length > 1) {
           const g = stack2.pop();
           if (g.atStart && g.firsts.length) g.overlap = true;
-          if (g.rep) top().rep = true;
+          if (g.rep) top2().rep = true;
           closed = g;
         }
         i3++;
         continue;
       }
       if (c === "|") {
-        const g = top();
+        const g = top2();
         if (g.atStart) g.overlap = true;
         g.atStart = true;
         closed = null;
@@ -1970,7 +1970,7 @@ ${text}
         const repeats = !counted || (counted[2] ? counted[3] === "" || Number(counted[3]) > 1 : Number(counted[1]) > 1);
         const g = closed;
         if (repeats && g && (g.rep || g.overlap)) return true;
-        if (repeats) top().rep = true;
+        if (repeats) top2().rep = true;
         i3 += counted ? counted[0].length : 1;
         if (p[i3] === "?") i3++;
         closed = null;
@@ -2208,54 +2208,54 @@ ${text}
   var pressTarget = null;
   var opened = 0;
   var FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
-  function openLayer(el2, opts) {
+  function openLayer(el3, opts) {
     wire();
     if (opts.anchor && anchorClosed === opts.anchor) {
       anchorClosed = null;
-      return { el: el2, kind: opts.kind, open: false, close() {
+      return { el: el3, kind: opts.kind, open: false, close() {
       }, place() {
       } };
     }
-    const existing = stack.find((l) => l.el === el2);
+    const existing = stack.find((l) => l.el === el3);
     existing?.close("replaced");
     if (opts.group) stack.filter((l) => l.opts.group === opts.group).forEach((l) => l.close("replaced"));
     const host = document.getElementById("fe") ?? document.body;
-    const added = !el2.isConnected;
-    if (added) host.appendChild(el2);
-    el2.dataset.layer = opts.kind;
-    if (opts.role) el2.setAttribute("role", opts.role);
-    if (opts.label) el2.setAttribute("aria-label", opts.label);
-    if (MODAL[opts.kind]) el2.setAttribute("aria-modal", "true");
+    const added = !el3.isConnected;
+    if (added) host.appendChild(el3);
+    el3.dataset.layer = opts.kind;
+    if (opts.role) el3.setAttribute("role", opts.role);
+    if (opts.label) el3.setAttribute("aria-label", opts.label);
+    if (MODAL[opts.kind]) el3.setAttribute("aria-modal", "true");
     if (topLayer) {
-      el2.setAttribute("popover", "manual");
-      el2.showPopover();
+      el3.setAttribute("popover", "manual");
+      el3.showPopover();
     }
     const anchor = opts.anchor ?? null;
     anchor?.setAttribute("aria-expanded", "true");
-    if (anchor && el2.id) anchor.setAttribute("aria-controls", el2.id);
-    let open = true;
+    if (anchor && el3.id) anchor.setAttribute("aria-controls", el3.id);
+    let open2 = true;
     const layer2 = {
-      el: el2,
+      el: el3,
       kind: opts.kind,
       opts,
       returnTo: document.activeElement,
       at: null,
       seq: 0,
       get open() {
-        return open;
+        return open2;
       },
-      place: () => position(el2, opts),
+      place: () => position(el3, opts),
       close(why = "api") {
-        if (!open) return;
-        open = false;
+        if (!open2) return;
+        open2 = false;
         const i3 = stack.indexOf(layer2);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
-        const hadFocus = el2.contains(document.activeElement);
-        if (topLayer && el2.matches(":popover-open")) el2.hidePopover();
-        el2.removeAttribute("popover");
-        delete el2.dataset.layer;
-        if (added) el2.remove();
+        const hadFocus = el3.contains(document.activeElement);
+        if (topLayer && el3.matches(":popover-open")) el3.hidePopover();
+        el3.removeAttribute("popover");
+        delete el3.dataset.layer;
+        if (added) el3.remove();
         if ((hadFocus || document.activeElement === document.body) && layer2.returnTo !== document.body) {
           const back = anchor ?? layer2.returnTo;
           if (back?.isConnected) back.focus({ preventScroll: true });
@@ -2265,29 +2265,29 @@ ${text}
     };
     stack.push(layer2);
     layer2.seq = ++opened;
-    position(el2, opts);
+    position(el3, opts);
     layer2.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
     const f = opts.focus ?? (MODAL[opts.kind] ? "first" : "none");
-    if (f === "first") el2.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
+    if (f === "first") el3.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
     return layer2;
   }
-  function raise(el2) {
+  function raise(el3) {
     if (!topLayer) return;
-    if (el2.matches(":popover-open")) {
-      const since = Number(el2.dataset.raised);
-      if (!stack.some((l) => l.seq > since) || el2.contains(document.activeElement)) return;
+    if (el3.matches(":popover-open")) {
+      const since = Number(el3.dataset.raised);
+      if (!stack.some((l) => l.seq > since) || el3.contains(document.activeElement)) return;
     }
-    el2.dataset.raised = String(opened);
-    if (!el2.hasAttribute("popover")) el2.setAttribute("popover", "manual");
-    if (el2.matches(":popover-open")) el2.hidePopover();
-    el2.showPopover();
-    void el2.offsetWidth;
+    el3.dataset.raised = String(opened);
+    if (!el3.hasAttribute("popover")) el3.setAttribute("popover", "manual");
+    if (el3.matches(":popover-open")) el3.hidePopover();
+    el3.showPopover();
+    void el3.offsetWidth;
   }
-  function lower(el2) {
-    if (topLayer && el2.matches(":popover-open")) el2.hidePopover();
-    el2.removeAttribute("popover");
-    delete el2.dataset.raised;
+  function lower(el3) {
+    if (topLayer && el3.matches(":popover-open")) el3.hidePopover();
+    el3.removeAttribute("popover");
+    delete el3.dataset.raised;
   }
   function topmost() {
     return stack[stack.length - 1] ?? null;
@@ -2295,25 +2295,25 @@ ${text}
   function escTaken() {
     return stack.some((l) => CLOSES[l.kind].esc);
   }
-  function position(el2, o) {
+  function position(el3, o) {
     const place = o.place ?? (o.point ? "point" : o.anchor ? "below" : "none");
     if (place === "none" || o.anchor && !o.anchor.isConnected) return;
-    el2.style.position = "fixed";
-    el2.style.margin = "0";
-    el2.style.inset = "auto";
+    el3.style.position = "fixed";
+    el3.style.margin = "0";
+    el3.style.inset = "auto";
     const gap = o.offset ?? 4, pad2 = 8;
-    el2.style.maxHeight = "";
-    if (el2.offsetHeight > innerHeight - pad2 * 2) {
-      el2.style.maxHeight = `${innerHeight - pad2 * 2}px`;
-      el2.style.overflowY = "auto";
+    el3.style.maxHeight = "";
+    if (el3.offsetHeight > innerHeight - pad2 * 2) {
+      el3.style.maxHeight = `${innerHeight - pad2 * 2}px`;
+      el3.style.overflowY = "auto";
     }
-    const w = el2.offsetWidth, h = el2.offsetHeight;
+    const w = el3.offsetWidth, h = el3.offsetHeight;
     let x2, y;
     if (place === "point" && o.point) {
       x2 = o.point.x;
       y = o.point.y;
     } else {
-      const r = (o.anchor ?? el2).getBoundingClientRect();
+      const r = (o.anchor ?? el3).getBoundingClientRect();
       if (place === "right") {
         x2 = r.right + gap;
         y = r.top;
@@ -2323,13 +2323,13 @@ ${text}
         y = place === "above" ? above >= pad2 ? above : below : below + h <= innerHeight - pad2 || above < pad2 ? below : above;
       }
     }
-    el2.style.left = `${Math.max(pad2, Math.min(x2, innerWidth - w - pad2))}px`;
-    el2.style.top = `${Math.max(pad2, Math.min(y, innerHeight - h - pad2))}px`;
+    el3.style.left = `${Math.max(pad2, Math.min(x2, innerWidth - w - pad2))}px`;
+    el3.style.top = `${Math.max(pad2, Math.min(y, innerHeight - h - pad2))}px`;
   }
   var parts = [];
-  function dismissOutside(el2, isOpen, close) {
+  function dismissOutside(el3, isOpen, close) {
     wire();
-    const part = { el: el2, isOpen, close };
+    const part = { el: el3, isOpen, close };
     parts.push(part);
     return () => {
       const i3 = parts.indexOf(part);
@@ -2342,40 +2342,40 @@ ${text}
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       stack.filter((l) => l.kind === "hovercard").forEach((l) => l.close("esc"));
-      const top = [...stack].reverse().find((l) => CLOSES[l.kind].esc && !l.opts.keepOnEsc?.());
-      if (!top) return;
+      const top2 = [...stack].reverse().find((l) => CLOSES[l.kind].esc && !l.opts.keepOnEsc?.());
+      if (!top2) return;
       e.preventDefault();
       e.stopPropagation();
-      top.close("esc");
+      top2.close("esc");
     }, true);
     document.addEventListener("pointerdown", (e) => {
       pressTarget = e.target;
       const t = e.target;
-      const top = stack[stack.length - 1];
-      if (!top) {
+      const top2 = stack[stack.length - 1];
+      if (!top2) {
         parts.forEach((p) => {
           if (p.isOpen() && !p.el.contains(t)) p.close();
         });
         return;
       }
-      if (top.el.contains(t)) return;
-      const anchor = top.opts.anchor;
+      if (top2.el.contains(t)) return;
+      const anchor = top2.opts.anchor;
       if (anchor?.contains(t)) {
-        if (CLOSES[top.kind].anchor) {
-          top.close("anchor");
+        if (CLOSES[top2.kind].anchor) {
+          top2.close("anchor");
           anchorClosed = anchor;
         }
         return;
       }
       anchorClosed = null;
-      if (CLOSES[top.kind].outside) top.close("outside");
+      if (CLOSES[top2.kind].outside) top2.close("outside");
     }, true);
     document.addEventListener("click", (e) => {
       if (anchorClosed) setTimeout(() => {
         anchorClosed = null;
       });
-      const top = stack[stack.length - 1], bd = top?.opts.backdrop;
-      if (bd && e.target === bd && pressTarget === bd) top.close("outside");
+      const top2 = stack[stack.length - 1], bd = top2?.opts.backdrop;
+      if (bd && e.target === bd && pressTarget === bd) top2.close("outside");
     }, true);
     document.addEventListener("keydown", () => {
       anchorClosed = null;
@@ -2401,11 +2401,11 @@ ${text}
     let timer3 = 0, layer2 = null, dragging = false;
     const show = () => {
       if (dragging || layer2?.open) return;
-      const el2 = build();
-      if (!el2) return;
-      layer2 = openLayer(el2, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
-      el2.addEventListener("pointerenter", () => clearTimeout(timer3));
-      el2.addEventListener("pointerleave", hideSoon);
+      const el3 = build();
+      if (!el3) return;
+      layer2 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
+      el3.addEventListener("pointerenter", () => clearTimeout(timer3));
+      el3.addEventListener("pointerleave", hideSoon);
     };
     const hideSoon = () => {
       clearTimeout(timer3);
@@ -2606,7 +2606,7 @@ ${text}
       paint();
     };
     let keys2 = null;
-    function open() {
+    function open2() {
       closeList?.();
       list = document.createElement("div");
       list.className = "fe-dd-list";
@@ -2679,13 +2679,13 @@ ${text}
     }
     btn.addEventListener("click", () => {
       if (btn.getAttribute("aria-expanded") === "true") closeList?.();
-      else open();
+      else open2();
     });
     btn.addEventListener("keydown", (e) => {
       if (keys2) keys2(e);
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        open();
+        open2();
       }
     });
     paint();
@@ -2769,13 +2769,13 @@ ${text}
       <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (\u2318\u21A9)">${UI_ICON.check}Done</button>
     </span>`;
   }
-  function showState(el2, s, why = "") {
-    if (!el2) return;
-    if (el2.className !== s) {
-      el2.className = s;
-      el2.innerHTML = SAID[s];
+  function showState(el3, s, why = "") {
+    if (!el3) return;
+    if (el3.className !== s) {
+      el3.className = s;
+      el3.innerHTML = SAID[s];
     }
-    el2.title = s === "failed" ? why : "";
+    el3.title = s === "failed" ? why : "";
   }
   var MIN = 20;
   var MAX = 80;
@@ -3061,6 +3061,7 @@ ${text}
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
     { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true },
     { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true },
+    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true },
     { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true },
     { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true },
     { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true },
@@ -3281,16 +3282,16 @@ ${text}
     const d = byId.get(id), out = [];
     for (const o of KEYMAP) {
       if (o.id === id) continue;
-      const same = samePlace2(scopeOf(o), scopeOf(d));
+      const same2 = samePlace2(scopeOf(o), scopeOf(d));
       const pair = [scopeOf(o), scopeOf(d)];
-      const near = same || pair.includes("any") && pair.some((s) => MAIN.has(s));
-      if (!near || !same && (typesText(d) || typesText(o))) continue;
+      const near = same2 || pair.includes("any") && pair.some((s) => MAIN.has(s));
+      if (!near || !same2 && (typesText(d) || typesText(o))) continue;
       for (const k of currentKeys(o.id)) {
         if (!k) continue;
         const digits = k.endsWith(DIGITS) && key.endsWith(DIGITS) ? k === key : k.endsWith(DIGITS) && /[1-9]$/.test(key) && key.slice(0, -1) === k.slice(0, -3);
-        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same;
+        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same2;
         if (k === key || digits || starts) {
-          out.push({ id: o.id, title: o.title, key: k, both: !same });
+          out.push({ id: o.id, title: o.title, key: k, both: !same2 });
           break;
         }
       }
@@ -3570,6 +3571,7 @@ ${text}
     "tab-right": UI_ICON.next,
     "tab-list": UI_ICON.list,
     "pv-dock": UI_ICON.preview,
+    "pv-list": UI_ICON.list,
     "pv-copy": UI_ICON.copy,
     "pv-ask": UI_ICON.ai,
     "pv-tab": UI_ICON.tab,
@@ -3827,13 +3829,13 @@ ${text}
     );
     return a.finished.then(() => void 0, () => void 0);
   }
-  function riseIn(el2) {
+  function riseIn(el3) {
     if (reduced()) return;
-    el2.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE });
+    el3.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE });
   }
-  function pulse(el2) {
+  function pulse(el3) {
     if (reduced()) return;
-    el2.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
+    el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
   }
   var FOLD_SIDE_QUERY = "(max-width: 960px) and (min-width: 521px)";
   var wanted = null;
@@ -3858,8 +3860,8 @@ ${text}
     }
     if (show) side.style.display = rz.style.display = "";
     const w = side.offsetWidth;
-    const open = [{ width: "0px", opacity: 0, marginRight: "-10px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
-    running = side.animate(show ? open : [...open].reverse(), { duration: 220, easing: EASE });
+    const open2 = [{ width: "0px", opacity: 0, marginRight: "-10px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
+    running = side.animate(show ? open2 : [...open2].reverse(), { duration: 220, easing: EASE });
     running.onfinish = () => {
       running = null;
       if (!show) side.style.display = rz.style.display = "none";
@@ -3893,8 +3895,8 @@ ${text}
     focusStack.push(document.activeElement);
   }
   function restoreFocus() {
-    const el2 = focusStack.pop() ?? null;
-    if (el2 && document.contains(el2) && typeof el2.focus === "function") el2.focus();
+    const el3 = focusStack.pop() ?? null;
+    if (el3 && document.contains(el3) && typeof el3.focus === "function") el3.focus();
   }
   function sidePane() {
     const side = document.getElementById("fe-side");
@@ -3940,7 +3942,7 @@ ${text}
     };
     paintPlace();
     let layer2 = null;
-    function open(tab) {
+    function open2(tab) {
       hooks2.onOpen?.();
       show(tab ?? lastTab.get());
       const pane = place === "side" ? sidePane() : null;
@@ -3987,7 +3989,7 @@ ${text}
       place = place === "side" ? "window" : "side";
       saveDialogPlace(id, place);
       paintPlace();
-      open(tab);
+      open2(tab);
     });
     tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
     root2.querySelector(".fe-dlg-close").addEventListener("click", close);
@@ -3998,7 +4000,7 @@ ${text}
     };
     const owns = () => !root2.hidden || inSide() && box.contains(document.activeElement);
     mounted.push({ isOpen: owns, step: step2, inSide, close, box });
-    return { open, close, isOpen, show };
+    return { open: open2, close, isOpen, show };
   }
 
   // src/col-resize.ts
@@ -4054,14 +4056,14 @@ ${text}
     if (ths.length < 2) return;
     const rows2 = [...table2.querySelectorAll("tbody tr")].slice(0, 200);
     const ctx = document.createElement("canvas").getContext("2d");
-    const textW = (el2) => {
-      if (!el2) return 0;
-      ctx.font = getComputedStyle(el2).font;
-      return ctx.measureText((el2.textContent ?? "").trim()).width;
+    const textW = (el3) => {
+      if (!el3) return 0;
+      ctx.font = getComputedStyle(el3).font;
+      return ctx.measureText((el3.textContent ?? "").trim()).width;
     };
-    const pad2 = (el2) => {
-      if (!el2) return 0;
-      const cs = getComputedStyle(el2);
+    const pad2 = (el3) => {
+      if (!el3) return 0;
+      const cs = getComputedStyle(el3);
       return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
     };
     const want = ths.map((th, i3) => {
@@ -4623,18 +4625,18 @@ ${text}
   }
   function splitHighlighted(html) {
     const out = [];
-    const open = [];
+    const open2 = [];
     let line2 = "";
     const re = /<span[^>]*>|<\/span>|\n|[^<\n]+|</g;
     for (const m of html.match(re) ?? []) {
       if (m === "\n") {
-        out.push(line2 + "</span>".repeat(open.length));
-        line2 = open.join("");
+        out.push(line2 + "</span>".repeat(open2.length));
+        line2 = open2.join("");
       } else if (m.startsWith("<span")) {
-        open.push(m);
+        open2.push(m);
         line2 += m;
       } else if (m === "</span>") {
-        open.pop();
+        open2.pop();
         line2 += m;
       } else line2 += m;
     }
@@ -4793,12 +4795,12 @@ ${text}
     const walk = (node) => {
       if (node.nodeType === Node.TEXT_NODE) return esc(node.textContent ?? "");
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
-      const el2 = node;
-      const tag = el2.tagName.toLowerCase();
-      const kids = Array.from(el2.childNodes).map(walk).join("");
+      const el3 = node;
+      const tag = el3.tagName.toLowerCase();
+      const kids = Array.from(el3.childNodes).map(walk).join("");
       if (!HTML_TAGS.has(tag)) return kids;
       let attrs = "";
-      for (const a of Array.from(el2.attributes)) {
+      for (const a of Array.from(el3.attributes)) {
         if (HTML_BOOL_ATTRS.has(a.name)) {
           attrs += ` ${a.name}`;
           continue;
@@ -4811,7 +4813,7 @@ ${text}
         }
         attrs += ` ${a.name}="${esc(val)}"`;
       }
-      if (tag === "a" && opensNewTab(resolveMdUrl(baseUrl, el2.getAttribute("href") ?? ""))) {
+      if (tag === "a" && opensNewTab(resolveMdUrl(baseUrl, el3.getAttribute("href") ?? ""))) {
         attrs += ' target="_blank" rel="noopener"';
       }
       return VOID_TAGS.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${kids}</${tag}>`;
@@ -4820,7 +4822,7 @@ ${text}
   }
   function mdInline(s, baseUrl = "", o = {}) {
     const htmlTags = [];
-    let source = "";
+    let source2 = "";
     let codeTicks = 0;
     for (let i3 = 0; i3 < s.length; i3++) {
       if (s[i3] === "`") {
@@ -4829,12 +4831,12 @@ ${text}
         const count2 = end2 - i3;
         if (!codeTicks) codeTicks = count2;
         else if (codeTicks === count2) codeTicks = 0;
-        source += s.slice(i3, end2);
+        source2 += s.slice(i3, end2);
         i3 = end2 - 1;
         continue;
       }
       if (s[i3] !== "<" || codeTicks || o.html === false || !/^<\/?[a-z][\w-]*\b/i.test(s.slice(i3))) {
-        source += s[i3];
+        source2 += s[i3];
         continue;
       }
       let end = i3 + 1, quote = "";
@@ -4845,23 +4847,23 @@ ${text}
         else if (s[end] === ">") break;
       }
       if (end === s.length) {
-        source += s[i3];
+        source2 += s[i3];
         continue;
       }
       const raw = s.slice(i3, end + 1);
       const name2 = raw.match(/^<\/?([a-z][\w-]*)/i)[1].toLowerCase();
       if (!HTML_TAGS.has(name2)) {
-        source += raw;
+        source2 += raw;
         i3 = end;
         continue;
       }
       const safe = sanitizeHtml(raw.startsWith("</") ? `<${name2}></${name2}>` : `${raw}${VOID_TAGS.has(name2) ? "" : `</${name2}>`}`, baseUrl);
       const tag = raw.startsWith("</") ? `</${name2}>` : safe.slice(0, safe.indexOf(">") + 1);
       htmlTags.push(tag);
-      source += `\uE000${htmlTags.length - 1}\uE001`;
+      source2 += `\uE000${htmlTags.length - 1}\uE001`;
       i3 = end;
     }
-    let out = esc(source);
+    let out = esc(source2);
     out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+?)\)/g, (_m, alt, url) => {
       if (badUrl(url)) return alt;
@@ -4882,8 +4884,8 @@ ${text}
   var BARE_URL = /\b(?:https?|file):\/\/[^\s<>"'`]+/gi;
   function trimUrl(url) {
     let u = url.replace(/[.,;:!?*_]+$/, "");
-    for (const [open, close] of [["(", ")"], ["[", "]"]]) {
-      while (u.endsWith(close) && u.split(open).length < u.split(close).length) u = u.slice(0, -1).replace(/[.,;:!?*_]+$/, "");
+    for (const [open2, close] of [["(", ")"], ["[", "]"]]) {
+      while (u.endsWith(close) && u.split(open2).length < u.split(close).length) u = u.slice(0, -1).replace(/[.,;:!?*_]+$/, "");
     }
     return u;
   }
@@ -5256,8 +5258,8 @@ ${text}
       const entries = isArr ? v.map((x2, i3) => [String(i3), x2]) : Object.entries(v);
       const badge = isArr ? `[${entries.length}]` : `{${entries.length}}`;
       if (!entries.length) return `<div class="fe-jt-row">${keyHtml}<span class="fe-jt-badge">${isArr ? "[]" : "{}"}</span></div>`;
-      const open = depth < 2 ? " open" : "";
-      return `<details class="fe-jt"${open}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth + 1, budget)).join("")}</div></details>`;
+      const open2 = depth < 2 ? " open" : "";
+      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth + 1, budget)).join("")}</div></details>`;
     }
     return `<div class="fe-jt-row">${keyHtml}${jsonLeaf(v)}</div>`;
   }
@@ -5432,13 +5434,13 @@ ${text}
     if (pos >= p.at + p.len) return pos + p.ins.length - p.len;
     return p.at + p.ins.length;
   }
-  function insertAtCursor(el2, text) {
-    const a = el2.selectionStart ?? el2.value.length, b = el2.selectionEnd ?? a;
-    el2.value = el2.value.slice(0, a) + text + el2.value.slice(b);
+  function insertAtCursor(el3, text) {
+    const a = el3.selectionStart ?? el3.value.length, b = el3.selectionEnd ?? a;
+    el3.value = el3.value.slice(0, a) + text + el3.value.slice(b);
     const at = a + text.length;
-    el2.setSelectionRange(at, at);
-    el2.dispatchEvent(new Event("input", { bubbles: true }));
-    el2.focus();
+    el3.setSelectionRange(at, at);
+    el3.dispatchEvent(new Event("input", { bubbles: true }));
+    el3.focus();
   }
   function lineSpan(text, sel) {
     const from = text.lastIndexOf("\n", sel.start - 1) + 1;
@@ -5544,17 +5546,17 @@ ${sep}
 ${body}
 `;
   }
-  function attachBuffer(el2, id, io2 = {
-    get: () => el2.value,
+  function attachBuffer(el3, id, io2 = {
+    get: () => el3.value,
     set: (v) => {
-      el2.value = v;
+      el3.value = v;
     },
     // Focusing again is what makes a textarea scroll its caret into view.
     caret: (at) => {
-      el2.setSelectionRange(at, at);
-      if (document.activeElement === el2) {
-        el2.blur();
-        el2.focus();
+      el3.setSelectionRange(at, at);
+      if (document.activeElement === el3) {
+        el3.blur();
+        el3.focus();
       }
     }
   }) {
@@ -5586,7 +5588,7 @@ ${body}
       h.cur = v;
       io2.set(v);
       io2.caret?.(change.at + change.ins.length);
-      el2.dispatchEvent(new Event("input", { bubbles: true }));
+      el3.dispatchEvent(new Event("input", { bubbles: true }));
     };
     const step2 = (from, to) => {
       const prev = applyPatch(h.cur, from.pop());
@@ -5605,8 +5607,8 @@ ${body}
       step2(h.future, h.past);
       return true;
     };
-    el2.addEventListener("input", record);
-    el2.addEventListener("keydown", (e) => {
+    el3.addEventListener("input", record);
+    el3.addEventListener("keydown", (e) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) {
@@ -5621,7 +5623,7 @@ ${body}
         }
       }
     });
-    return { undo, redo, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el2, t) };
+    return { undo, redo, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el3, t) };
   }
 
   // src/note-tools.ts
@@ -5758,7 +5760,7 @@ ${body}
         panel.innerHTML = emptyHtml("failed", "Versions could not be read", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "Read the versions again" }] });
       }
     };
-    const open = async (sha) => {
+    const open2 = async (sha) => {
       panel.querySelectorAll(".fe-hist-row").forEach((b) => b.classList.toggle("active", b.dataset.sha === sha));
       try {
         const v = await notes.version(host.root(), host.rel(), sha);
@@ -5775,7 +5777,7 @@ ${body}
     panel.addEventListener("click", (e) => {
       const t = e.target;
       const row2 = t.closest(".fe-hist-row");
-      if (row2) void open(row2.dataset.sha);
+      if (row2) void open2(row2.dataset.sha);
       else if (t.closest('[data-a="retry"]')) void draw2();
     });
     return () => {
@@ -6569,18 +6571,18 @@ ${body}
     return void 0;
   }
   function replaceNode(key, path, node) {
-    const parent = path[path.length - 1];
-    if (isCollection(parent)) {
-      parent.items[key] = node;
-    } else if (isPair(parent)) {
+    const parent2 = path[path.length - 1];
+    if (isCollection(parent2)) {
+      parent2.items[key] = node;
+    } else if (isPair(parent2)) {
       if (key === "key")
-        parent.key = node;
+        parent2.key = node;
       else
-        parent.value = node;
-    } else if (isDocument(parent)) {
-      parent.contents = node;
+        parent2.value = node;
+    } else if (isDocument(parent2)) {
+      parent2.contents = node;
     } else {
-      const pt = isAlias(parent) ? "alias" : "scalar";
+      const pt = isAlias(parent2) ? "alias" : "scalar";
       throw new Error(`Cannot replace node with ${pt} parent`);
     }
   }
@@ -6678,26 +6680,26 @@ ${body}
      * @returns Resolved tag, which may also be the non-specific tag `'!'` or a
      *   `'!local'` tag, or `null` if unresolvable.
      */
-    tagName(source, onError) {
-      if (source === "!")
+    tagName(source2, onError) {
+      if (source2 === "!")
         return "!";
-      if (source[0] !== "!") {
-        onError(`Not a valid tag: ${source}`);
+      if (source2[0] !== "!") {
+        onError(`Not a valid tag: ${source2}`);
         return null;
       }
-      if (source[1] === "<") {
-        const verbatim = source.slice(2, -1);
+      if (source2[1] === "<") {
+        const verbatim = source2.slice(2, -1);
         if (verbatim === "!" || verbatim === "!!") {
-          onError(`Verbatim tags aren't resolved, so ${source} is invalid.`);
+          onError(`Verbatim tags aren't resolved, so ${source2} is invalid.`);
           return null;
         }
-        if (source[source.length - 1] !== ">")
+        if (source2[source2.length - 1] !== ">")
           onError("Verbatim tags must end with a >");
         return verbatim;
       }
-      const [, handle, suffix] = source.match(/^(.*!)([^!]*)$/s);
+      const [, handle, suffix] = source2.match(/^(.*!)([^!]*)$/s);
       if (!suffix)
-        onError(`The ${source} tag has no suffix`);
+        onError(`The ${source2} tag has no suffix`);
       const prefix = this.tags[handle];
       if (prefix) {
         try {
@@ -6708,8 +6710,8 @@ ${body}
         }
       }
       if (handle === "!")
-        return source;
-      onError(`Could not resolve tag: ${source}`);
+        return source2;
+      onError(`Could not resolve tag: ${source2}`);
       return null;
     }
     /**
@@ -6779,8 +6781,8 @@ ${body}
     const sourceObjects = /* @__PURE__ */ new Map();
     let prevAnchors = null;
     return {
-      onAnchor: (source) => {
-        aliasObjects.push(source);
+      onAnchor: (source2) => {
+        aliasObjects.push(source2);
         if (!prevAnchors)
           prevAnchors = anchorNames(doc);
         const anchor = findNewAnchor(prefix, prevAnchors);
@@ -6793,13 +6795,13 @@ ${body}
        * the nodes have been created.
        */
       setAnchors: () => {
-        for (const source of aliasObjects) {
-          const ref = sourceObjects.get(source);
+        for (const source2 of aliasObjects) {
+          const ref = sourceObjects.get(source2);
           if (typeof ref === "object" && ref.anchor && (isScalar(ref.node) || isCollection(ref.node))) {
             ref.node.anchor = ref.anchor;
           } else {
             const error = new Error("Failed to resolve repeated object (this should not happen)");
-            error.source = source;
+            error.source = source2;
             throw error;
           }
         }
@@ -6909,9 +6911,9 @@ ${body}
 
   // node_modules/yaml/browser/dist/nodes/Alias.js
   var Alias = class extends NodeBase {
-    constructor(source) {
+    constructor(source2) {
       super(ALIAS);
-      this.source = source;
+      this.source = source2;
       Object.defineProperty(this, "tag", {
         set() {
           throw new Error("Alias nodes cannot have tags");
@@ -6938,15 +6940,15 @@ ${body}
       if (!ctx)
         return { source: this.source };
       const { anchors, doc, maxAliasCount } = ctx;
-      const source = this.resolve(doc);
-      if (!source) {
+      const source2 = this.resolve(doc);
+      if (!source2) {
         const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
         throw new ReferenceError(msg);
       }
-      let data = anchors.get(source);
+      let data = anchors.get(source2);
       if (!data) {
-        toJS(source, null, ctx);
-        data = anchors.get(source);
+        toJS(source2, null, ctx);
+        data = anchors.get(source2);
       }
       if (!data || data.res === void 0) {
         const msg = "This should not happen: Alias anchor was not resolved?";
@@ -6955,7 +6957,7 @@ ${body}
       if (maxAliasCount >= 0) {
         data.count += 1;
         if (data.aliasCount === 0)
-          data.aliasCount = getAliasCount(doc, source, anchors);
+          data.aliasCount = getAliasCount(doc, source2, anchors);
         if (data.count * data.aliasCount > maxAliasCount) {
           const msg = "Excessive alias count indicates a resource exhaustion attack";
           throw new ReferenceError(msg);
@@ -6979,8 +6981,8 @@ ${body}
   };
   function getAliasCount(doc, node, anchors) {
     if (isAlias(node)) {
-      const source = node.resolve(doc);
-      const anchor = anchors && source && anchors.get(source);
+      const source2 = node.resolve(doc);
+      const anchor = anchors && source2 && anchors.get(source2);
       return anchor ? anchor.count * anchor.aliasCount : 0;
     } else if (isCollection(node)) {
       let count2 = 0;
@@ -7899,10 +7901,10 @@ ${ctx.indent}`;
       mergeValue(ctx, map2, value);
   }
   function mergeValue(ctx, map2, value) {
-    const source = ctx && isAlias(value) ? value.resolve(ctx.doc) : value;
-    if (!isMap(source))
+    const source2 = ctx && isAlias(value) ? value.resolve(ctx.doc) : value;
+    if (!isMap(source2))
       throw new Error("Merge sources must be maps or map aliases");
-    const srcMap = source.toJSON(null, ctx, Map);
+    const srcMap = source2.toJSON(null, ctx, Map);
     for (const [key, value2] of srcMap) {
       if (map2 instanceof Map) {
         if (!map2.has(key))
@@ -8421,7 +8423,7 @@ ${indent}${end}`;
     tag: "tag:yaml.org,2002:null",
     test: /^(?:~|[Nn]ull|NULL)?$/,
     resolve: () => new Scalar(null),
-    stringify: ({ source }, ctx) => typeof source === "string" && nullTag.test.test(source) ? source : ctx.options.nullStr
+    stringify: ({ source: source2 }, ctx) => typeof source2 === "string" && nullTag.test.test(source2) ? source2 : ctx.options.nullStr
   };
 
   // node_modules/yaml/browser/dist/schema/core/bool.js
@@ -8431,11 +8433,11 @@ ${indent}${end}`;
     tag: "tag:yaml.org,2002:bool",
     test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
     resolve: (str) => new Scalar(str[0] === "t" || str[0] === "T"),
-    stringify({ source, value }, ctx) {
-      if (source && boolTag.test.test(source)) {
-        const sv = source[0] === "t" || source[0] === "T";
+    stringify({ source: source2, value }, ctx) {
+      if (source2 && boolTag.test.test(source2)) {
+        const sv = source2[0] === "t" || source2[0] === "T";
         if (value === sv)
-          return source;
+          return source2;
       }
       return value ? ctx.options.trueStr : ctx.options.falseStr;
     }
@@ -8796,10 +8798,10 @@ ${cn.comment}` : item2.comment;
   };
 
   // node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
-  function boolStringify({ value, source }, ctx) {
+  function boolStringify({ value, source: source2 }, ctx) {
     const boolObj = value ? trueTag : falseTag;
-    if (source && boolObj.test.test(source))
-      return source;
+    if (source2 && boolObj.test.test(source2))
+      return source2;
     return value ? ctx.options.trueStr : ctx.options.falseStr;
   }
   var trueTag = {
@@ -9952,7 +9954,7 @@ ${pointer}
       let hasSpace = false;
       let sep = "";
       for (const token of end) {
-        const { source, type } = token;
+        const { source: source2, type } = token;
         switch (type) {
           case "space":
             hasSpace = true;
@@ -9960,7 +9962,7 @@ ${pointer}
           case "comment": {
             if (reqSpace && !hasSpace)
               onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
-            const cb = source.substring(1) || " ";
+            const cb = source2.substring(1) || " ";
             if (!comment)
               comment = cb;
             else
@@ -9970,13 +9972,13 @@ ${pointer}
           }
           case "newline":
             if (comment)
-              sep += source;
+              sep += source2;
             hasSpace = true;
             break;
           default:
             onError(token, "UNEXPECTED_TOKEN", `Unexpected ${type} at node end`);
         }
-        offset += source.length;
+        offset += source2.length;
       }
     }
     return { comment, offset };
@@ -10324,13 +10326,13 @@ ${pointer}
       onError(props[0], "IMPOSSIBLE", "Block scalar header not found");
       return null;
     }
-    const { source } = props[0];
-    const mode = source[0];
+    const { source: source2 } = props[0];
+    const mode = source2[0];
     let indent = 0;
     let chomp = "";
     let error = -1;
-    for (let i3 = 1; i3 < source.length; ++i3) {
-      const ch = source[i3];
+    for (let i3 = 1; i3 < source2.length; ++i3) {
+      const ch = source2[i3];
       if (!chomp && (ch === "-" || ch === "+"))
         chomp = ch;
       else {
@@ -10342,10 +10344,10 @@ ${pointer}
       }
     }
     if (error !== -1)
-      onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source}`);
+      onError(error, "UNEXPECTED_TOKEN", `Block scalar header includes extra characters: ${source2}`);
     let hasSpace = false;
     let comment = "";
-    let length = source.length;
+    let length = source2.length;
     for (let i3 = 1; i3 < props.length; ++i3) {
       const token = props[i3];
       switch (token.type) {
@@ -10379,8 +10381,8 @@ ${pointer}
     }
     return { mode, indent, chomp, comment, length };
   }
-  function splitLines(source) {
-    const split = source.split(/\n( *)/);
+  function splitLines(source2) {
+    const split = source2.split(/\n( *)/);
     const first = split[0];
     const m = first.match(/^( *)/);
     const line0 = m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first];
@@ -10392,22 +10394,22 @@ ${pointer}
 
   // node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
   function resolveFlowScalar(scalar, strict, onError) {
-    const { offset, type, source, end } = scalar;
+    const { offset, type, source: source2, end } = scalar;
     let _type;
     let value;
     const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
     switch (type) {
       case "scalar":
         _type = Scalar.PLAIN;
-        value = plainValue(source, _onError);
+        value = plainValue(source2, _onError);
         break;
       case "single-quoted-scalar":
         _type = Scalar.QUOTE_SINGLE;
-        value = singleQuotedValue(source, _onError);
+        value = singleQuotedValue(source2, _onError);
         break;
       case "double-quoted-scalar":
         _type = Scalar.QUOTE_DOUBLE;
-        value = doubleQuotedValue(source, _onError);
+        value = doubleQuotedValue(source2, _onError);
         break;
       /* istanbul ignore next should not happen */
       default:
@@ -10416,10 +10418,10 @@ ${pointer}
           value: "",
           type: null,
           comment: "",
-          range: [offset, offset + source.length, offset + source.length]
+          range: [offset, offset + source2.length, offset + source2.length]
         };
     }
-    const valueEnd = offset + source.length;
+    const valueEnd = offset + source2.length;
     const re = resolveEnd(end, valueEnd, strict, onError);
     return {
       value,
@@ -10428,9 +10430,9 @@ ${pointer}
       range: [offset, valueEnd, re.offset]
     };
   }
-  function plainValue(source, onError) {
+  function plainValue(source2, onError) {
     let badChar = "";
-    switch (source[0]) {
+    switch (source2[0]) {
       /* istanbul ignore next should not happen */
       case "	":
         badChar = "a tab character";
@@ -10443,25 +10445,25 @@ ${pointer}
         break;
       case "|":
       case ">": {
-        badChar = `block scalar indicator ${source[0]}`;
+        badChar = `block scalar indicator ${source2[0]}`;
         break;
       }
       case "@":
       case "`": {
-        badChar = `reserved character ${source[0]}`;
+        badChar = `reserved character ${source2[0]}`;
         break;
       }
     }
     if (badChar)
       onError(0, "BAD_SCALAR_START", `Plain value cannot start with ${badChar}`);
-    return foldLines(source);
+    return foldLines(source2);
   }
-  function singleQuotedValue(source, onError) {
-    if (source[source.length - 1] !== "'" || source.length === 1)
-      onError(source.length, "MISSING_CHAR", "Missing closing 'quote");
-    return foldLines(source.slice(1, -1)).replace(/''/g, "'");
+  function singleQuotedValue(source2, onError) {
+    if (source2[source2.length - 1] !== "'" || source2.length === 1)
+      onError(source2.length, "MISSING_CHAR", "Missing closing 'quote");
+    return foldLines(source2.slice(1, -1)).replace(/''/g, "'");
   }
-  function foldLines(source) {
+  function foldLines(source2) {
     let first, line2;
     try {
       first = new RegExp("(.*?)(?<![ 	])[ 	]*\r?\n", "sy");
@@ -10470,14 +10472,14 @@ ${pointer}
       first = /(.*?)[ \t]*\r?\n/sy;
       line2 = /[ \t]*(.*?)[ \t]*\r?\n/sy;
     }
-    let match = first.exec(source);
+    let match = first.exec(source2);
     if (!match)
-      return source;
+      return source2;
     let res = match[1];
     let sep = " ";
     let pos = first.lastIndex;
     line2.lastIndex = pos;
-    while (match = line2.exec(source)) {
+    while (match = line2.exec(source2)) {
       if (match[1] === "") {
         if (sep === "\n")
           res += sep;
@@ -10491,66 +10493,66 @@ ${pointer}
     }
     const last = /[ \t]*(.*)/sy;
     last.lastIndex = pos;
-    match = last.exec(source);
+    match = last.exec(source2);
     return res + sep + (match?.[1] ?? "");
   }
-  function doubleQuotedValue(source, onError) {
+  function doubleQuotedValue(source2, onError) {
     let res = "";
-    for (let i3 = 1; i3 < source.length - 1; ++i3) {
-      const ch = source[i3];
-      if (ch === "\r" && source[i3 + 1] === "\n")
+    for (let i3 = 1; i3 < source2.length - 1; ++i3) {
+      const ch = source2[i3];
+      if (ch === "\r" && source2[i3 + 1] === "\n")
         continue;
       if (ch === "\n") {
-        const { fold, offset } = foldNewline(source, i3);
+        const { fold, offset } = foldNewline(source2, i3);
         res += fold;
         i3 = offset;
       } else if (ch === "\\") {
-        let next = source[++i3];
+        let next = source2[++i3];
         const cc = escapeCodes[next];
         if (cc)
           res += cc;
         else if (next === "\n") {
-          next = source[i3 + 1];
+          next = source2[i3 + 1];
           while (next === " " || next === "	")
-            next = source[++i3 + 1];
-        } else if (next === "\r" && source[i3 + 1] === "\n") {
-          next = source[++i3 + 1];
+            next = source2[++i3 + 1];
+        } else if (next === "\r" && source2[i3 + 1] === "\n") {
+          next = source2[++i3 + 1];
           while (next === " " || next === "	")
-            next = source[++i3 + 1];
+            next = source2[++i3 + 1];
         } else if (next === "x" || next === "u" || next === "U") {
           const length = { x: 2, u: 4, U: 8 }[next];
-          res += parseCharCode(source, i3 + 1, length, onError);
+          res += parseCharCode(source2, i3 + 1, length, onError);
           i3 += length;
         } else {
-          const raw = source.substr(i3 - 1, 2);
+          const raw = source2.substr(i3 - 1, 2);
           onError(i3 - 1, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
           res += raw;
         }
       } else if (ch === " " || ch === "	") {
         const wsStart = i3;
-        let next = source[i3 + 1];
+        let next = source2[i3 + 1];
         while (next === " " || next === "	")
-          next = source[++i3 + 1];
-        if (next !== "\n" && !(next === "\r" && source[i3 + 2] === "\n"))
-          res += i3 > wsStart ? source.slice(wsStart, i3 + 1) : ch;
+          next = source2[++i3 + 1];
+        if (next !== "\n" && !(next === "\r" && source2[i3 + 2] === "\n"))
+          res += i3 > wsStart ? source2.slice(wsStart, i3 + 1) : ch;
       } else {
         res += ch;
       }
     }
-    if (source[source.length - 1] !== '"' || source.length === 1)
-      onError(source.length, "MISSING_CHAR", 'Missing closing "quote');
+    if (source2[source2.length - 1] !== '"' || source2.length === 1)
+      onError(source2.length, "MISSING_CHAR", 'Missing closing "quote');
     return res;
   }
-  function foldNewline(source, offset) {
+  function foldNewline(source2, offset) {
     let fold = "";
-    let ch = source[offset + 1];
+    let ch = source2[offset + 1];
     while (ch === " " || ch === "	" || ch === "\n" || ch === "\r") {
-      if (ch === "\r" && source[offset + 2] !== "\n")
+      if (ch === "\r" && source2[offset + 2] !== "\n")
         break;
       if (ch === "\n")
         fold += "\n";
       offset += 1;
-      ch = source[offset + 1];
+      ch = source2[offset + 1];
     }
     if (!fold)
       fold = " ";
@@ -10589,12 +10591,12 @@ ${pointer}
     "\\": "\\",
     "	": "	"
   };
-  function parseCharCode(source, offset, length, onError) {
-    const cc = source.substr(offset, length);
+  function parseCharCode(source2, offset, length, onError) {
+    const cc = source2.substr(offset, length);
     const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
     const code = ok ? parseInt(cc, 16) : NaN;
     if (isNaN(code)) {
-      const raw = source.substr(offset - 2, length + 2);
+      const raw = source2.substr(offset - 2, length + 2);
       onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
       return raw;
     }
@@ -10771,13 +10773,13 @@ ${pointer}
     }
     return node;
   }
-  function composeAlias({ options }, { offset, source, end }, onError) {
-    const alias = new Alias(source.substring(1));
+  function composeAlias({ options }, { offset, source: source2, end }, onError) {
+    const alias = new Alias(source2.substring(1));
     if (alias.source === "")
       onError(offset, "BAD_ALIAS", "Alias cannot be an empty string");
     if (alias.source.endsWith(":"))
-      onError(offset + source.length - 1, "BAD_ALIAS", "Alias ending in : is ambiguous", true);
-    const valueEnd = offset + source.length;
+      onError(offset + source2.length - 1, "BAD_ALIAS", "Alias ending in : is ambiguous", true);
+    const valueEnd = offset + source2.length;
     const re = resolveEnd(end, valueEnd, options.strict, onError);
     alias.range = [offset, valueEnd, re.offset];
     if (re.comment)
@@ -10824,18 +10826,18 @@ ${pointer}
       return [src, src + 1];
     if (Array.isArray(src))
       return src.length === 2 ? src : [src[0], src[1]];
-    const { offset, source } = src;
-    return [offset, offset + (typeof source === "string" ? source.length : 1)];
+    const { offset, source: source2 } = src;
+    return [offset, offset + (typeof source2 === "string" ? source2.length : 1)];
   }
   function parsePrelude(prelude) {
     let comment = "";
     let atComment = false;
     let afterEmptyLine = false;
     for (let i3 = 0; i3 < prelude.length; ++i3) {
-      const source = prelude[i3];
-      switch (source[0]) {
+      const source2 = prelude[i3];
+      switch (source2[0]) {
         case "#":
-          comment += (comment === "" ? "" : afterEmptyLine ? "\n\n" : "\n") + (source.substring(1) || " ");
+          comment += (comment === "" ? "" : afterEmptyLine ? "\n\n" : "\n") + (source2.substring(1) || " ");
           atComment = true;
           afterEmptyLine = false;
           break;
@@ -10859,8 +10861,8 @@ ${pointer}
       this.prelude = [];
       this.errors = [];
       this.warnings = [];
-      this.onError = (source, code, message, warning) => {
-        const pos = getErrorPos(source);
+      this.onError = (source2, code, message, warning) => {
+        const pos = getErrorPos(source2);
         if (warning)
           this.warnings.push(new YAMLWarning(pos, code, message));
         else
@@ -11033,9 +11035,9 @@ ${end.comment}` : end.comment;
     return item2;
   };
   visit2.parentCollection = (cst, path) => {
-    const parent = visit2.itemAtPath(cst, path.slice(0, -1));
+    const parent2 = visit2.itemAtPath(cst, path.slice(0, -1));
     const field = path[path.length - 1][0];
-    const coll = parent?.[field];
+    const coll = parent2?.[field];
     if (coll && "items" in coll)
       return coll;
     throw new Error("Parent collection not found");
@@ -11070,8 +11072,8 @@ ${end.comment}` : end.comment;
   var DOCUMENT = "";
   var FLOW_END = "";
   var SCALAR2 = "";
-  function tokenType(source) {
-    switch (source) {
+  function tokenType(source2) {
+    switch (source2) {
       case BOM:
         return "byte-order-mark";
       case DOCUMENT:
@@ -11105,7 +11107,7 @@ ${end.comment}` : end.comment;
       case ",":
         return "comma";
     }
-    switch (source[0]) {
+    switch (source2[0]) {
       case " ":
       case "	":
         return "space";
@@ -11168,11 +11170,11 @@ ${end.comment}` : end.comment;
      *
      * @returns A generator of lexical tokens
      */
-    *lex(source, incomplete = false) {
-      if (source) {
-        if (typeof source !== "string")
+    *lex(source2, incomplete = false) {
+      if (source2) {
+        if (typeof source2 !== "string")
           throw TypeError("source is not a string");
-        this.buffer = this.buffer ? this.buffer + source : source;
+        this.buffer = this.buffer ? this.buffer + source2 : source2;
         this.lineEndPos = null;
       }
       this.atEnd = !incomplete;
@@ -11759,16 +11761,16 @@ ${end.comment}` : end.comment;
         return false;
     }
   }
-  function getPrevProps(parent) {
-    switch (parent.type) {
+  function getPrevProps(parent2) {
+    switch (parent2.type) {
       case "document":
-        return parent.start;
+        return parent2.start;
       case "block-map": {
-        const it = parent.items[parent.items.length - 1];
+        const it = parent2.items[parent2.items.length - 1];
         return it.sep ?? it.start;
       }
       case "block-seq":
-        return parent.items[parent.items.length - 1].start;
+        return parent2.items[parent2.items.length - 1].start;
       /* istanbul ignore next should not happen */
       default:
         return [];
@@ -11836,10 +11838,10 @@ ${end.comment}` : end.comment;
      *
      * @returns A generator of tokens representing each directive, document, and other structure.
      */
-    *parse(source, incomplete = false) {
+    *parse(source2, incomplete = false) {
       if (this.onNewLine && this.offset === 0)
         this.onNewLine(0);
-      for (const lexeme of this.lexer.lex(source, incomplete))
+      for (const lexeme of this.lexer.lex(source2, incomplete))
         yield* this.next(lexeme);
       if (!incomplete)
         yield* this.end();
@@ -11847,19 +11849,19 @@ ${end.comment}` : end.comment;
     /**
      * Advance the parser by the `source` of one lexical token.
      */
-    *next(source) {
-      this.source = source;
+    *next(source2) {
+      this.source = source2;
       if (this.atScalar) {
         this.atScalar = false;
         yield* this.step();
-        this.offset += source.length;
+        this.offset += source2.length;
         return;
       }
-      const type = tokenType(source);
+      const type = tokenType(source2);
       if (!type) {
-        const message = `Not a YAML token: ${source}`;
-        yield* this.pop({ type: "error", offset: this.offset, message, source });
-        this.offset += source.length;
+        const message = `Not a YAML token: ${source2}`;
+        yield* this.pop({ type: "error", offset: this.offset, message, source: source2 });
+        this.offset += source2.length;
       } else if (type === "scalar") {
         this.atNewLine = false;
         this.atScalar = true;
@@ -11872,17 +11874,17 @@ ${end.comment}` : end.comment;
             this.atNewLine = true;
             this.indent = 0;
             if (this.onNewLine)
-              this.onNewLine(this.offset + source.length);
+              this.onNewLine(this.offset + source2.length);
             break;
           case "space":
-            if (this.atNewLine && source[0] === " ")
-              this.indent += source.length;
+            if (this.atNewLine && source2[0] === " ")
+              this.indent += source2.length;
             break;
           case "explicit-key-ind":
           case "map-value-ind":
           case "seq-item-ind":
             if (this.atNewLine)
-              this.indent += source.length;
+              this.indent += source2.length;
             break;
           case "doc-mode":
           case "flow-error-end":
@@ -11890,7 +11892,7 @@ ${end.comment}` : end.comment;
           default:
             this.atNewLine = false;
         }
-        this.offset += source.length;
+        this.offset += source2.length;
       }
     }
     /** Call at end of input to push out any remaining constructions */
@@ -11908,8 +11910,8 @@ ${end.comment}` : end.comment;
       return st;
     }
     *step() {
-      const top = this.peek(1);
-      if (this.type === "doc-end" && (!top || top.type !== "doc-end")) {
+      const top2 = this.peek(1);
+      if (this.type === "doc-end" && (!top2 || top2.type !== "doc-end")) {
         while (this.stack.length > 0)
           yield* this.pop();
         this.stack.push({
@@ -11919,26 +11921,26 @@ ${end.comment}` : end.comment;
         });
         return;
       }
-      if (!top)
+      if (!top2)
         return yield* this.stream();
-      switch (top.type) {
+      switch (top2.type) {
         case "document":
-          return yield* this.document(top);
+          return yield* this.document(top2);
         case "alias":
         case "scalar":
         case "single-quoted-scalar":
         case "double-quoted-scalar":
-          return yield* this.scalar(top);
+          return yield* this.scalar(top2);
         case "block-scalar":
-          return yield* this.blockScalar(top);
+          return yield* this.blockScalar(top2);
         case "block-map":
-          return yield* this.blockMap(top);
+          return yield* this.blockMap(top2);
         case "block-seq":
-          return yield* this.blockSequence(top);
+          return yield* this.blockSequence(top2);
         case "flow-collection":
-          return yield* this.flowCollection(top);
+          return yield* this.flowCollection(top2);
         case "doc-end":
-          return yield* this.documentEnd(top);
+          return yield* this.documentEnd(top2);
       }
       yield* this.pop();
     }
@@ -11953,25 +11955,25 @@ ${end.comment}` : end.comment;
       } else if (this.stack.length === 0) {
         yield token;
       } else {
-        const top = this.peek(1);
+        const top2 = this.peek(1);
         if (token.type === "block-scalar") {
-          token.indent = "indent" in top ? top.indent : 0;
-        } else if (token.type === "flow-collection" && top.type === "document") {
+          token.indent = "indent" in top2 ? top2.indent : 0;
+        } else if (token.type === "flow-collection" && top2.type === "document") {
           token.indent = 0;
         }
         if (token.type === "flow-collection")
           fixFlowSeqItems(token);
-        switch (top.type) {
+        switch (top2.type) {
           case "document":
-            top.value = token;
+            top2.value = token;
             break;
           case "block-scalar":
-            top.props.push(token);
+            top2.props.push(token);
             break;
           case "block-map": {
-            const it = top.items[top.items.length - 1];
+            const it = top2.items[top2.items.length - 1];
             if (it.value) {
-              top.items.push({ start: [], key: token, sep: [] });
+              top2.items.push({ start: [], key: token, sep: [] });
               this.onKeyLine = true;
               return;
             } else if (it.sep) {
@@ -11984,17 +11986,17 @@ ${end.comment}` : end.comment;
             break;
           }
           case "block-seq": {
-            const it = top.items[top.items.length - 1];
+            const it = top2.items[top2.items.length - 1];
             if (it.value)
-              top.items.push({ start: [], value: token });
+              top2.items.push({ start: [], value: token });
             else
               it.value = token;
             break;
           }
           case "flow-collection": {
-            const it = top.items[top.items.length - 1];
+            const it = top2.items[top2.items.length - 1];
             if (!it || it.value)
-              top.items.push({ start: [], key: token, sep: [] });
+              top2.items.push({ start: [], key: token, sep: [] });
             else if (it.sep)
               it.value = token;
             else
@@ -12006,13 +12008,13 @@ ${end.comment}` : end.comment;
             yield* this.pop();
             yield* this.pop(token);
         }
-        if ((top.type === "document" || top.type === "block-map" || top.type === "block-seq") && (token.type === "block-map" || token.type === "block-seq")) {
+        if ((top2.type === "document" || top2.type === "block-map" || top2.type === "block-seq") && (token.type === "block-map" || token.type === "block-seq")) {
           const last = token.items[token.items.length - 1];
           if (last && !last.sep && !last.value && last.start.length > 0 && findNonEmptyIndex(last.start) === -1 && (token.indent === 0 || last.start.every((st) => st.type !== "comment" || st.indent < token.indent))) {
-            if (top.type === "document")
-              top.end = last.start;
+            if (top2.type === "document")
+              top2.end = last.start;
             else
-              top.items.push({ start: last.start });
+              top2.items.push({ start: last.start });
             token.items.splice(-1, 1);
           }
         }
@@ -12373,11 +12375,11 @@ ${end.comment}` : end.comment;
     *flowCollection(fc) {
       const it = fc.items[fc.items.length - 1];
       if (this.type === "flow-error-end") {
-        let top;
+        let top2;
         do {
           yield* this.pop();
-          top = this.peek(1);
-        } while (top && top.type === "flow-collection");
+          top2 = this.peek(1);
+        } while (top2 && top2.type === "flow-collection");
       } else if (fc.end.length === 0) {
         switch (this.type) {
           case "comma":
@@ -12433,12 +12435,12 @@ ${end.comment}` : end.comment;
           yield* this.step();
         }
       } else {
-        const parent = this.peek(2);
-        if (parent.type === "block-map" && (this.type === "map-value-ind" && parent.indent === fc.indent || this.type === "newline" && !parent.items[parent.items.length - 1].sep)) {
+        const parent2 = this.peek(2);
+        if (parent2.type === "block-map" && (this.type === "map-value-ind" && parent2.indent === fc.indent || this.type === "newline" && !parent2.items[parent2.items.length - 1].sep)) {
           yield* this.pop();
           yield* this.step();
-        } else if (this.type === "map-value-ind" && parent.type !== "flow-collection") {
-          const prev = getPrevProps(parent);
+        } else if (this.type === "map-value-ind" && parent2.type !== "flow-collection") {
+          const prev = getPrevProps(parent2);
           const start = getFirstKeyStartProps(prev);
           fixFlowSeqItems(fc);
           const sep = fc.end.splice(1, fc.end.length);
@@ -12471,7 +12473,7 @@ ${end.comment}` : end.comment;
         source: this.source
       };
     }
-    startBlockValue(parent) {
+    startBlockValue(parent2) {
       switch (this.type) {
         case "alias":
         case "scalar":
@@ -12505,7 +12507,7 @@ ${end.comment}` : end.comment;
           };
         case "explicit-key-ind": {
           this.onKeyLine = true;
-          const prev = getPrevProps(parent);
+          const prev = getPrevProps(parent2);
           const start = getFirstKeyStartProps(prev);
           start.push(this.sourceToken);
           return {
@@ -12517,7 +12519,7 @@ ${end.comment}` : end.comment;
         }
         case "map-value-ind": {
           this.onKeyLine = true;
-          const prev = getPrevProps(parent);
+          const prev = getPrevProps(parent2);
           const start = getFirstKeyStartProps(prev);
           return {
             type: "block-map",
@@ -12579,15 +12581,15 @@ ${end.comment}` : end.comment;
     const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
     return { lineCounter, prettyErrors };
   }
-  function parseAllDocuments(source, options = {}) {
+  function parseAllDocuments(source2, options = {}) {
     const { lineCounter, prettyErrors } = parseOptions(options);
     const parser = new Parser(lineCounter?.addNewLine);
     const composer = new Composer(options);
-    const docs = Array.from(composer.compose(parser.parse(source)));
+    const docs = Array.from(composer.compose(parser.parse(source2)));
     if (prettyErrors && lineCounter)
       for (const doc of docs) {
-        doc.errors.forEach(prettifyError(source, lineCounter));
-        doc.warnings.forEach(prettifyError(source, lineCounter));
+        doc.errors.forEach(prettifyError(source2, lineCounter));
+        doc.warnings.forEach(prettifyError(source2, lineCounter));
       }
     if (docs.length > 0)
       return docs;
@@ -12640,7 +12642,7 @@ ${end.comment}` : end.comment;
     if (src[src.length - 1] === "") src.pop();
     const files = [], problems = [];
     let file2 = null, lead = [];
-    const open = (from, to) => {
+    const open2 = (from, to) => {
       file2 = { from, to, state: "changed", hunks: [], plus: 0, minus: 0, notes: [], lead: lead.join("\n").trim() };
       lead = [];
       files.push(file2);
@@ -12650,12 +12652,12 @@ ${end.comment}` : end.comment;
       const l = src[i3];
       const git = /^diff --git (.+)$/.exec(l);
       if (git) {
-        open(...gitPaths(git[1]));
+        open2(...gitPaths(git[1]));
         continue;
       }
       if (l.startsWith("--- ") && src[i3 + 1]?.startsWith("+++ ")) {
         const from = headerPath(l.slice(4)), to = headerPath(src[i3 + 1].slice(4));
-        const f = file2 && !file2.hunks.length ? file2 : open(from, to);
+        const f = file2 && !file2.hunks.length ? file2 : open2(from, to);
         if (!from) f.state = "added";
         else if (!to) f.state = "deleted";
         f.from = from || to;
@@ -12826,10 +12828,10 @@ ${end.comment}` : end.comment;
   function markHtml(html, ranges, cls) {
     if (!ranges.length) return html;
     let out = "", pos = 0, k = 0, on = false;
-    const open = `<span class="${cls}">`;
+    const open2 = `<span class="${cls}">`;
     for (const m of html.match(/<[^>]*>|&(?:#\d+|#x[\da-f]+|\w+);|[\s\S]/giu) ?? []) {
       if (m[0] === "<") {
-        out += on ? `</span>${m}${open}` : m;
+        out += on ? `</span>${m}${open2}` : m;
         continue;
       }
       if (on && pos >= ranges[k][1]) {
@@ -12838,13 +12840,13 @@ ${end.comment}` : end.comment;
         k++;
       }
       if (!on && k < ranges.length && pos >= ranges[k][0] && pos < ranges[k][1]) {
-        out += open;
+        out += open2;
         on = true;
       }
       out += m;
       pos += m[0] === "&" && m.length > 1 ? 1 : m.length;
     }
-    return (on ? out + "</span>" : out).split(`${open}</span>`).join("");
+    return (on ? out + "</span>" : out).split(`${open2}</span>`).join("");
   }
 
   // src/diff-view.ts
@@ -12944,8 +12946,8 @@ ${end.comment}` : end.comment;
     return null;
   }
   function initDiffUi(fe, toast) {
-    const of = (el2) => {
-      const root2 = el2.closest(".fe-df");
+    const of = (el3) => {
+      const root2 = el3.closest(".fe-df");
       return root2 ? { root: root2, d: drawn.get(root2.dataset.diff) } : null;
     };
     const fill = (box, files, layout2) => {
@@ -13000,9 +13002,9 @@ ${end.comment}` : end.comment;
         return;
       }
       if (t.dataset.a === "fold") {
-        const open = !all.some((b) => b.open);
+        const open2 = !all.some((b) => b.open);
         all.forEach((b) => {
-          b.open = open;
+          b.open = open2;
         });
         return;
       }
@@ -13296,6 +13298,98 @@ ${end.comment}` : end.comment;
     }
   }
 
+  // src/preview-files.ts
+  var source = null;
+  function setPreviewFiles(s) {
+    source = s;
+  }
+  var open = flagPref("bfb-preview-files-v1", true);
+  var REACH = 100;
+  var STEP_HTML = `
+  <span id="fe-ql-step" role="group" aria-label="Files in this folder" hidden>
+    <button id="fe-ql-prev" class="btn" data-icon title="Previous file (\u2191)" aria-label="Previous file">${UI_ICON.prev}</button>
+    <span id="fe-ql-at"></span>
+    <button id="fe-ql-next" class="btn" data-icon title="Next file (\u2193)" aria-label="Next file">${UI_ICON.next}</button>
+  </span>`;
+  var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
+  var el2 = (id) => document.getElementById(id);
+  var drawn2 = null;
+  var same = (a, b) => a.length === b.length && a.every((x2, i3) => x2 === b[i3]);
+  function stepPreview(e, dir) {
+    const a = source?.around(e);
+    const to = a && a.at >= 0 ? a.files[a.at + dir] : void 0;
+    if (!to) return false;
+    source.show(to);
+    return true;
+  }
+  function toggleFileList() {
+    open.set(!open.get());
+    paintOpen();
+  }
+  function paintOpen() {
+    const on = open.get(), btn = el2("fe-ql-list");
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    el2("fe-ql-files").hidden = btn.hidden || !on;
+    if (!el2("fe-ql-files").hidden) el2("fe-ql-files").querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  }
+  function paintPreviewFiles(e, rules) {
+    const a = e && source ? source.around(e) : null;
+    const some = !!a && a.at >= 0 && a.files.length > 1;
+    el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
+    const list3 = el2("fe-ql-files");
+    if (!some) {
+      list3.replaceChildren();
+      drawn2 = null;
+      paintOpen();
+      return;
+    }
+    const { files, at } = a;
+    el2("fe-ql-at").textContent = `${at + 1} of ${files.length}`;
+    el2("fe-ql-prev").disabled = at === 0;
+    el2("fe-ql-next").disabled = at === files.length - 1;
+    if (!drawn2 || at < drawn2.from || at >= drawn2.to || !same(drawn2.files, files)) {
+      const from = Math.max(0, at - REACH), to = Math.min(files.length, at + REACH + 1);
+      const more = (n) => n ? `<div class="fe-ql-more">${n} more</div>` : "";
+      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<button type="button" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></button>`).join("") + more(files.length - to);
+      drawn2 = { files, from, to };
+    }
+    list3.querySelectorAll(".row").forEach((r) => {
+      const on = Number(r.dataset.at) === at;
+      r.classList.toggle("active", on);
+      if (on) r.setAttribute("aria-current", "true");
+      else r.removeAttribute("aria-current");
+    });
+    paintOpen();
+  }
+  function initPreviewFiles(current3) {
+    el2("fe-ql-list").addEventListener("click", toggleFileList);
+    const step2 = (dir) => {
+      const e = current3();
+      if (e) stepPreview(e, dir);
+    };
+    el2("fe-ql-prev").addEventListener("click", () => step2(-1));
+    el2("fe-ql-next").addEventListener("click", () => step2(1));
+    el2("fe-ql-files").addEventListener("click", (ev) => {
+      const row2 = ev.target.closest(".row");
+      const f = row2 && drawn2?.files[Number(row2.dataset.at)];
+      if (f) source?.show(f);
+    });
+  }
+
+  // src/frame-keys.ts
+  var FRAME_KEY = "bfb-frame-key";
+  if (window !== top && parent === top) {
+    window.addEventListener("keydown", (e) => {
+      const t = e.target;
+      if (e.key !== "Escape" && t?.closest?.("a[href], button, input, select, textarea, summary, video, audio, [contenteditable]")) return;
+      const { key, code, shiftKey, altKey, metaKey, ctrlKey } = e;
+      setTimeout(() => {
+        if (!e.defaultPrevented) parent.postMessage({ type: FRAME_KEY, key, code, shiftKey, altKey, metaKey, ctrlKey }, "*");
+      });
+    });
+  }
+
   // src/preview.ts
   var FETCH_WARN_BYTES = 8 * 1024 * 1024;
   var PDF_EXTS = /* @__PURE__ */ new Set(["pdf"]);
@@ -13372,9 +13466,11 @@ ${end.comment}` : end.comment;
     <div id="fe-ql-bg" class="scrim"></div>
     <div id="fe-ql-dialog" class="panel">
       <div id="fe-ql-hdr" class="bar">
+        ${LIST_BTN}
         <span id="fe-ql-icon"></span>
         <a id="fe-ql-name" target="_blank" rel="noopener" title="Open in a new tab"></a>
         <span id="fe-ql-meta"></span>
+        ${STEP_HTML}
         <span id="fe-ql-modes" class="fe-seg" role="group" aria-label="View" hidden></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
@@ -13398,7 +13494,10 @@ ${end.comment}` : end.comment;
       </div>
       <div id="fe-ql-rz" title="Drag to resize"></div>
       <div id="fe-ql-rz-side" title="Drag to resize"></div>
-      <div id="fe-ql-body"></div>
+      <div id="fe-ql-main">
+        <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
+        <div id="fe-ql-body"></div>
+      </div>
     </div>`;
     document.getElementById("fe").appendChild(overlay);
     document.getElementById("fe-ql-close").addEventListener("click", closePreview);
@@ -13439,6 +13538,8 @@ ${end.comment}` : end.comment;
       if (p) deps.openInTerminal?.(p.replace(/\/[^/]*$/, "") || "/");
     });
     const bodyEl = document.getElementById("fe-ql-body");
+    initPreviewFiles(() => currentEntry);
+    keepKeys(bodyEl);
     bodyEl.addEventListener("scroll", () => {
       if (currentEntry) scrollMemo.set(currentEntry.href, bodyEl.scrollTop);
     });
@@ -13506,6 +13607,20 @@ ${end.comment}` : end.comment;
       document.getElementById("fe-ql-body").innerHTML = renderDSVTable(dsvHeader, sorted, dsvNum, dsvSort);
     });
   }
+  var FRAME_COMMANDS = KEYMAP.filter((d) => ["pv-close", "pv-step", "pv-dock", "pv-list"].includes(d.id));
+  function keepKeys(body) {
+    body.tabIndex = -1;
+    window.addEventListener("blur", () => setTimeout(() => {
+      if (document.activeElement?.matches(".fe-ql-pdf")) body.focus({ preventScroll: true });
+    }));
+    window.addEventListener("message", (e) => {
+      const frame = body.querySelector("iframe.fe-ql-html");
+      if (!frame || e.source !== frame.contentWindow || e.data?.type !== FRAME_KEY) return;
+      const tok = keyToken(e.data);
+      const d = FRAME_COMMANDS.find((x2) => ranAs(x2, tok));
+      if (d) runCommand(d.id, ranAs(d, tok));
+    });
+  }
   function isPreviewOpen() {
     return overlay?.style.display !== "none";
   }
@@ -13535,9 +13650,11 @@ ${end.comment}` : end.comment;
     });
     const host = galleryHost ?? (side ? document.getElementById("fe-body") : document.getElementById("fe"));
     if (host && overlay.parentElement !== host) host.appendChild(overlay);
+    if (galleryHost) paintPreviewFiles(null, null);
     overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : "";
     const own2 = !side && !dialog.dataset.size;
     dialog.style.width = own2 && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : "";
+    overlay.classList.toggle("slim", own2 && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
     dialog.style.height = own2 && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : "";
     if (side) lower(overlay);
     else if (overlay.style.display !== "none") raise(overlay);
@@ -13628,6 +13745,7 @@ ${end.comment}` : end.comment;
     document.getElementById("fe-ed-diff")?.remove();
     currentEntry = null;
     reqSeq++;
+    paintPreviewFiles(null, null);
     const { head, body: noteBody } = splitNote(doc.text);
     edit = { root: root2, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: /* @__PURE__ */ new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
     currentText = doc.text;
@@ -13859,11 +13977,11 @@ ${end.comment}` : end.comment;
           showNoteClash(st, "Changed on disk.");
           return;
         }
-        const parts2 = splitNote(now2.text), was = sel(), change2 = diffText(ta.value, parts2.body), top = ta.scrollTop;
+        const parts2 = splitNote(now2.text), was = sel(), change2 = diffText(ta.value, parts2.body), top2 = ta.scrollTop;
         buf.snap();
         ta.value = parts2.body;
         ta.setSelectionRange(mapCaret(was.start, change2), mapCaret(was.end, change2));
-        ta.scrollTop = top;
+        ta.scrollTop = top2;
         buf.snap();
         st.head = parts2.head;
         st.text = now2.text;
@@ -13918,9 +14036,9 @@ ${end.comment}` : end.comment;
       }).catch((err) => editHeader(errorText(err, "Saving")));
     });
     on("fe-ed-compare", () => {
-      const open = document.getElementById("fe-ed-diff");
-      if (open) {
-        open.remove();
+      const open2 = document.getElementById("fe-ed-diff");
+      if (open2) {
+        open2.remove();
         return;
       }
       void notes.read(st.root, st.rel).then((d) => {
@@ -14026,6 +14144,7 @@ ${end.comment}` : end.comment;
     nameEl.href = e.href;
     document.getElementById("fe-ql-meta").textContent = [kindName(ext2), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
     document.getElementById("fe-ql-open").href = e.href;
+    paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
     const body = document.getElementById("fe-ql-body");
     if (overlay.style.display === "none") rememberFocus();
     overlay.style.display = "flex";
@@ -14139,8 +14258,8 @@ ${end.comment}` : end.comment;
     }));
   }
   function restoreScroll(body) {
-    const top = currentEntry ? scrollMemo.get(currentEntry.href) : void 0;
-    if (top) body.scrollTop = top;
+    const top2 = currentEntry ? scrollMemo.get(currentEntry.href) : void 0;
+    if (top2) body.scrollTop = top2;
   }
 
   // src/side-peek.ts
@@ -14164,7 +14283,7 @@ ${end.comment}` : end.comment;
         timer3 = null;
       }
     };
-    const open = () => {
+    const open2 = () => {
       if (peeking() || sidebarShown()) return;
       side.style.display = "";
       side.classList.add("peek");
@@ -14197,7 +14316,7 @@ ${end.comment}` : end.comment;
         if (!typing()) close();
       }, ms);
     };
-    edge.addEventListener("pointerenter", open);
+    edge.addEventListener("pointerenter", open2);
     side.addEventListener("pointerenter", stay);
     side.addEventListener("pointerleave", () => {
       if (peeking()) later();
@@ -14222,9 +14341,9 @@ ${end.comment}` : end.comment;
   var NOT_HERE = 'input, textarea, select, button, a, label, [contenteditable="true"], [role="toolbar"], #fe-cm, #fe-toc-rail, .fe-md-copy';
   var held2 = (e, k) => k === "Shift" ? e.shiftKey : k === "Alt" ? e.altKey : k === "Meta" ? e.metaKey : false;
   function surfaceAt(t) {
-    const el2 = t instanceof Element ? t : null;
-    if (!el2 || el2.closest(NOT_HERE)) return null;
-    return el2.closest(SURFACES);
+    const el3 = t instanceof Element ? t : null;
+    if (!el3 || el3.closest(NOT_HERE)) return null;
+    return el3.closest(SURFACES);
   }
   function scroller(start, root2, axis) {
     for (let n = start; n; n = n.parentElement) {
@@ -14329,7 +14448,7 @@ ${end.comment}` : end.comment;
     let layer2 = null;
     const paintBtn = () => btn.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
-    const open = async () => {
+    const open2 = async () => {
       const note2 = noteOf(path);
       const doc = note2 ? await notes.read(note2.root, note2.rel).catch(() => null) : null;
       let props = note2 && doc ? readProps(note2.rel, doc.text) : null;
@@ -14479,7 +14598,7 @@ ${t}`)) say("Note title saved");
     };
     btn.addEventListener("click", () => {
       if (layer2) layer2.close("api");
-      else void open();
+      else void open2();
     });
   }
   function askRename(app2, anchor, path, done) {
@@ -14920,13 +15039,13 @@ ${t}`)) say("Note title saved");
       if (!active || !compact) active = me;
       let toastT;
       const toast = (t, busy2 = false) => {
-        const el2 = $(".dl-toast");
-        el2.textContent = t;
-        el2.classList.toggle("dl-busy", busy2);
+        const el3 = $(".dl-toast");
+        el3.textContent = t;
+        el3.classList.toggle("dl-busy", busy2);
         clearTimeout(toastT);
         if (!busy2) toastT = setTimeout(() => {
-          el2.textContent = "";
-          el2.classList.remove("dl-busy");
+          el3.textContent = "";
+          el3.classList.remove("dl-busy");
         }, 2200);
       };
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
@@ -15042,7 +15161,7 @@ ${t}`)) say("Note title saved");
             g.dataset.k = k;
             g.style.setProperty("--k", graph.classes[k].hue);
           }
-          for (const el2 of g.querySelectorAll("[style]")) for (const p2 of ["fill", "stroke", "color"]) el2.style.removeProperty(p2);
+          for (const el3 of g.querySelectorAll("[style]")) for (const p2 of ["fill", "stroke", "color"]) el3.style.removeProperty(p2);
           for (const c of Object.keys(graph.classes)) g.classList.remove(c);
           if (n.type === "stadium" && view.look === "classic") {
             const shape = g.querySelector(":scope > .label-container, :scope > path, :scope > g.basic");
@@ -15314,14 +15433,14 @@ ${t}`)) say("Note title saved");
       });
       let edgeHint = "";
       function hoverEdge(id) {
-        els2.svg?.querySelectorAll(".dl-ehov").forEach((el2) => el2.classList.remove("dl-ehov"));
+        els2.svg?.querySelectorAll(".dl-ehov").forEach((el3) => el3.classList.remove("dl-ehov"));
         els2.svg?.classList.toggle("dl-ehovering", !!id);
         if (hint.textContent === edgeHint) hint.textContent = "";
         edgeHint = "";
         const ge = id && graph.edges.find((x2) => x2.id === id);
         if (!ge) return;
         const e = els2.edges.get(id);
-        for (const el2 of [e?.path, e?.head, e?.label, els2.nodes.get(ge.start), els2.nodes.get(ge.end)]) el2?.classList.add("dl-ehov");
+        for (const el3 of [e?.path, e?.head, e?.label, els2.nodes.get(ge.start), els2.nodes.get(ge.end)]) el3?.classList.add("dl-ehov");
         edgeHint = `${titleOf(ge.start)} \u2192 ${titleOf(ge.end)}${ge.text ? `: ${ge.text}` : ""}`;
         hint.textContent = edgeHint;
       }
@@ -15338,9 +15457,9 @@ ${t}`)) say("Note title saved");
           g.classList.toggle("dl-cur", id === cur);
         }
         for (const [id, e] of els2.edges) {
-          for (const el2 of [e.path, e.head, e.label].filter(Boolean)) {
-            el2.classList.toggle("dl-on", onE.has(id));
-            el2.classList.toggle("dl-trail", tr.has(id));
+          for (const el3 of [e.path, e.head, e.label].filter(Boolean)) {
+            el3.classList.toggle("dl-on", onE.has(id));
+            el3.classList.toggle("dl-trail", tr.has(id));
           }
         }
         mini.dots = [...cur ? [cur] : [], ...sel];
@@ -15365,8 +15484,8 @@ ${t}`)) say("Note title saved");
       function drawMiniView() {
         if (!els2.svg) return;
         const { w, h } = size(), s = mini.s, v = mini.el.querySelector(".dl-mini-view");
-        const left = -cam.x / cam.k, top = -cam.y / cam.k;
-        mini.el.hidden = left <= 1 && top <= 1 && left + w / cam.k >= els2.W - 1 && top + h / cam.k >= els2.H - 1;
+        const left = -cam.x / cam.k, top2 = -cam.y / cam.k;
+        mini.el.hidden = left <= 1 && top2 <= 1 && left + w / cam.k >= els2.W - 1 && top2 + h / cam.k >= els2.H - 1;
         Object.assign(v.style, { left: -cam.x / cam.k * s + "px", top: -cam.y / cam.k * s + "px", width: w / cam.k * s + "px", height: h / cam.k * s + "px" });
         mini.el.querySelectorAll(".dl-mini-dot").forEach((d) => d.remove());
         for (const id of mini.dots) {
@@ -15688,8 +15807,8 @@ ${t}`)) say("Note title saved");
       function snapshot2() {
         const src = els2.svg, c = src.cloneNode(true), a = src.querySelectorAll("*"), b = c.querySelectorAll("*");
         const props = ["fill", "stroke", "stroke-width", "opacity", "color", "font-family", "font-size", "font-weight", "line-height", "background-color", "border-radius", "box-shadow", "rx", "ry", "display", "margin-top"];
-        a.forEach((el2, i3) => {
-          const cs = getComputedStyle(el2);
+        a.forEach((el3, i3) => {
+          const cs = getComputedStyle(el3);
           b[i3].setAttribute("style", props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"));
         });
         c.querySelectorAll(".dl-guides, .dl-ehit").forEach((n) => n.remove());
@@ -16331,10 +16450,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   function style() {
     if (styled) return;
     styled = true;
-    const el2 = document.createElement("style");
-    el2.id = "fe-diagram-lab-css";
-    el2.textContent = diagram_lab_default + TOKENS;
-    document.head.append(el2);
+    const el3 = document.createElement("style");
+    el3.id = "fe-diagram-lab-css";
+    el3.textContent = diagram_lab_default + TOKENS;
+    document.head.append(el3);
   }
   var VIEW_KEY2 = "diagram-view-v1";
   var prefs = null;
@@ -16385,12 +16504,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (let i3 = 0; i3 < s.length; i3++) h = (h << 5) + h + s.charCodeAt(i3) | 0;
     return (h >>> 0).toString(36) + s.length.toString(36);
   };
-  async function mountDiagram(el2, o) {
+  async function mountDiagram(el3, o) {
     style();
     await loadPrefs();
-    if (!el2.isConnected) return;
+    if (!el3.isConnected) return;
     const key = hashOf(o.src);
-    lab().mount(el2, {
+    lab().mount(el3, {
       ...o,
       key,
       store: store2(key),
@@ -16542,24 +16661,24 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
     card5.addEventListener("change", paintPicks);
     paintPicks();
-    const source = card5.querySelector("textarea[data-note]");
-    if (!source) return;
+    const source2 = card5.querySelector("textarea[data-note]");
+    if (!source2) return;
     const box = document.createElement("label");
     box.className = "fe-dv-rail-note";
     box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
     rail.append(box);
     const note2 = box.querySelector("textarea");
-    note2.value = source.value;
+    note2.value = source2.value;
     note2.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") e.stopPropagation();
     });
     note2.addEventListener("input", () => {
-      source.value = note2.value;
+      source2.value = note2.value;
       if (note2.value.trim()) card5.querySelector(".fe-dp-note")?.removeAttribute("hidden");
-      source.dispatchEvent(new Event("input", { bubbles: true }));
+      source2.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    source.addEventListener("input", () => {
-      if (document.activeElement !== note2) note2.value = source.value;
+    source2.addEventListener("input", () => {
+      if (document.activeElement !== note2) note2.value = source2.value;
     });
   }
   function openFocus(set2, at, notify, card5) {
@@ -16590,10 +16709,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const m = set2[i3];
       const place = set2.length > 1 ? `${i3 + 1} of ${set2.length}` : "";
       if (m.cat) {
-        const same = set2.filter((x2) => x2.cat?.code === m.cat.code);
+        const same2 = set2.filter((x2) => x2.cat?.code === m.cat.code);
         titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(m.cat.code)}</span> <span class="fe-dv-view-name">${esc(m.cat.label)}</span>${m.cat.rec ? ' <span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}`;
         titleEl.title = m.cat.label;
-        subEl.textContent = [m.name, same.length > 1 ? `${same.indexOf(m) + 1} of ${same.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
+        subEl.textContent = [m.name, same2.length > 1 ? `${same2.indexOf(m) + 1} of ${same2.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
         subEl.hidden = false;
       } else titleEl.textContent = place ? `${m.name} \xB7 ${place}` : m.name;
       rail.querySelectorAll(".fe-dv-thumb").forEach((t) => {
@@ -16786,9 +16905,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (!more) return;
       e.stopPropagation();
       const c = more.closest(".fe-dv-clamp");
-      const open = c.classList.toggle("open");
-      more.innerHTML = UI_ICON.chevronDown + (open ? "Less" : "More");
-      more.setAttribute("aria-expanded", String(open));
+      const open2 = c.classList.toggle("open");
+      more.innerHTML = UI_ICON.chevronDown + (open2 ? "Less" : "More");
+      more.setAttribute("aria-expanded", String(open2));
     });
   }
 
@@ -16888,13 +17007,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/dp-lens.ts
-  var REACH = {
+  var REACH2 = {
     hot: { label: "agent live", tip: "The agent that asked is running and sees your answer at once", rank: 0 },
     cold: { label: "agent idle", tip: "The agent that asked is idle; it sees your answer when it next runs", rank: 1 },
     unknown: { label: "agent unknown", tip: "Could not tell whether the agent that asked is running", rank: 1 },
     absent: { label: "agent gone", tip: "The session that asked has ended; your answer is kept for whoever picks this up", rank: 2 }
   };
-  var reachRank = (r) => r.reach ? REACH[r.reach].rank : 1;
+  var reachRank = (r) => r.reach ? REACH2[r.reach].rank : 1;
   var BANDS = [
     { state: "waiting", label: "Waiting on you" },
     { state: "never", label: "Never answered" },
@@ -16924,7 +17043,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
       <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-size="lg" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
     </div><div class="fe-dpl-rows"></div>`;
-    const top = box.querySelector(".fe-lens-tools"), rowsBox = box.querySelector(".fe-dpl-rows");
+    const top2 = box.querySelector(".fe-lens-tools"), rowsBox = box.querySelector(".fe-dpl-rows");
     const input = box.querySelector("#fe-dpl-q");
     const rowHtml2 = (r) => {
       const unseen = r.state === "waiting" && !r.seen;
@@ -16932,7 +17051,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const byHand = archived().has(r.slug);
       const arch = r.state === "answered" || r.state === "cleared" ? "" : `<span class="btn fe-dpl-arch" role="button" tabindex="-1" data-icon data-size="xs" data-arch="${esc(r.slug)}" title="${byHand ? "Put back" : "Archive"}" aria-label="${byHand ? "Put back" : "Archive"} ${esc(r.title ?? r.slug)}">${byHand ? UI_ICON.reset : UI_ICON.archive}</span>`;
       const origin = originLine(r.origin);
-      const reach = r.reach && REACH[r.reach];
+      const reach = r.reach && REACH2[r.reach];
       const reachHtml = reach ? `<span class="fe-dpl-reach" data-reach="${r.reach}" title="${esc(reach.tip)}">${esc(reach.label)}</span>` : "";
       const lost = r.state === "answered" && r.told === "undelivered";
       const toldHtml = lost ? `<span class="fe-dpl-told" data-told="undelivered" title="Saved, but the agent was not told">agent not told</span>` : "";
@@ -16945,7 +17064,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </button>`;
     };
     const paint = () => {
-      top.hidden = !all.length;
+      top2.hidden = !all.length;
       if (!all.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No decision pages yet", { icon: UI_ICON.opinion, hintHtml: "Pages an agent asks you<br>to answer show up here" });
         return;
@@ -16970,7 +17089,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         }
       }).catch((err) => {
         if (mine !== seq2) return;
-        top.hidden = true;
+        top2.hidden = true;
         rowsBox.innerHTML = emptyHtml("failed", "Decision pages could not be listed", { hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the decision pages again" }] });
       });
     };
@@ -17733,9 +17852,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (let x2 = s; x2; x2 = x2.parent) if (x2.kind === "waiting" || x2.kind === "direction") return x2;
     if (!s) return null;
     if (m.sections.some((x2) => x2.kind === "direction")) return "other";
-    let top = s;
-    while (top.parent) top = top.parent;
-    return top;
+    let top2 = s;
+    while (top2.parent) top2 = top2.parent;
+    return top2;
   }
   function readDirections(root2) {
     const sections = [];
@@ -17861,17 +17980,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const q = f.q.trim().toLowerCase();
     return !q || (r.el.textContent ?? "").toLowerCase().includes(q);
   }
-  var sectionOf = (el2, model) => {
-    let n = el2;
+  var sectionOf = (el3, model) => {
+    let n = el3;
     while (n && !/^H[23]$/.test(n.tagName)) n = n.previousElementSibling;
     return model.sections.find((s) => s.el === n) ?? null;
   };
-  var within = (s, top) => {
-    for (let x2 = s; x2; x2 = x2.parent) if (x2 === top) return true;
+  var within = (s, top2) => {
+    for (let x2 = s; x2; x2 = x2.parent) if (x2 === top2) return true;
     return false;
   };
   var standing = (s) => !!s && /where things stand|state today|current state/i.test(s.title);
-  var isAccepted = (el2) => /^\s*(✅|accepted when|done when)/i.test(el2.textContent ?? "");
+  var isAccepted = (el3) => /^\s*(✅|accepted when|done when)/i.test(el3.textContent ?? "");
   function applyView(root2, model, f) {
     const narrowed = isFiltered(f);
     const overview = f.depth === "overview" && !narrowed;
@@ -17933,10 +18052,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const s of model.sections) {
       const a = toc.querySelector(`a[data-id="${CSS.escape(s.el.id)}"]`);
       if (!a || a.querySelector(".fe-toc-n")) continue;
-      const open = model.rows.filter((r) => !r.summary && r.state && r.state !== "done" && within(r.section, s));
-      if (!open.length) continue;
-      const worst = rank.find((st) => open.some((r) => r.state === st)) ?? "ready";
-      a.insertAdjacentHTML("beforeend", `<span class="fe-toc-n" data-state="${worst}" title="${open.length} still open">${open.length}</span>`);
+      const open2 = model.rows.filter((r) => !r.summary && r.state && r.state !== "done" && within(r.section, s));
+      if (!open2.length) continue;
+      const worst = rank.find((st) => open2.some((r) => r.state === st)) ?? "ready";
+      a.insertAdjacentHTML("beforeend", `<span class="fe-toc-n" data-state="${worst}" title="${open2.length} still open">${open2.length}</span>`);
     }
   }
 
@@ -18015,10 +18134,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const name2 = path.split("/").pop();
     return name2 ? { kind: "file", label: name2, title: path, href } : null;
   }
-  function rowLinks(el2) {
+  function rowLinks(el3) {
     const seen2 = /* @__PURE__ */ new Set();
     const out = [];
-    [...el2.cells].forEach((c) => c.querySelectorAll("a[href]").forEach((a) => {
+    [...el3.cells].forEach((c) => c.querySelectorAll("a[href]").forEach((a) => {
       const l = linkOf(a.getAttribute("href") ?? "", a.href);
       if (l && !seen2.has(l.href)) {
         seen2.add(l.href);
@@ -18070,7 +18189,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }).join("");
     return cards2 ? `<div class="fe-dc-grid">${cards2}</div>` : "";
   }
-  function listHtml(m, groups, brief, open) {
+  function listHtml(m, groups, brief, open2) {
     const at = (r) => m.rows.indexOf(r);
     const links = new Map(groups.flatMap((g) => g.rows).map((r) => [r, rowLinks(r.el)]));
     const linked = [...links.values()].some((ls) => ls.length);
@@ -18078,7 +18197,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const body = groups.map((g) => {
       const shown3 = brief ? g.rows : g.rows.filter((r) => !r.el.hidden);
       if (!shown3.length) return "";
-      const folded = brief ? !open.has(g.key) : open.has("-" + g.key);
+      const folded = brief ? !open2.has(g.key) : open2.has("-" + g.key);
       const rows2 = folded ? "" : shown3.map((r) => {
         const st = r.el.dataset.state;
         const label = STATES.find((s) => s.id === st)?.label;
@@ -18116,12 +18235,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.hidden = true;
     bar.after(box);
     const groups = groupRows(m);
-    const open = /* @__PURE__ */ new Set();
+    const open2 = /* @__PURE__ */ new Set();
     let last = null;
     const paint = (f) => {
       last = f;
       box.hidden = f.layout !== "list";
-      if (!box.hidden) box.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open);
+      if (!box.hidden) box.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2);
     };
     const brief = (f) => f.depth === "overview" && !isFiltered(f);
     box.addEventListener("click", (e) => {
@@ -18130,8 +18249,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const card5 = t.closest(".fe-dc");
       if (card5 && last) {
         const key = card5.dataset.goto;
-        if (brief(last)) open.add(key);
-        else open.delete("-" + key);
+        if (brief(last)) open2.add(key);
+        else open2.delete("-" + key);
         paint(last);
         box.querySelector(`tbody[data-group="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
@@ -18140,8 +18259,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (fold && last) {
         const key = fold.closest("[data-group]").dataset.group;
         const k = brief(last) ? key : "-" + key;
-        if (open.has(k)) open.delete(k);
-        else open.add(k);
+        if (open2.has(k)) open2.delete(k);
+        else open2.add(k);
         paint(last);
         return;
       }
@@ -20396,7 +20515,18 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-name:hover{color:var(--ac);text-decoration:underline}
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #fe-ql-name{font-weight:600;font-size:var(--fs-lg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1}
-#fe-ql-body{flex:1;overflow:auto;font-size:var(--fs-md)}
+#fe-ql-main{flex:1;min-height:0;display:flex}
+#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
+/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
+#fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:1px solid var(--bd);background:var(--s2)}
+#fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
+#fe-ql-files .row{width:100%;border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
+#fe-ql-files .row:hover{background:var(--hover)}
+#fe-ql-files .row.active{background:var(--on)}
+#fe-ql-files .row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ql-more{padding:var(--sp-2) var(--sp-4);color:var(--dm);font-size:var(--fs-sm)}
+#fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
+#fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
 #fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
 #fe-ql-app-group{display:inline-flex;align-items:center}
@@ -22161,15 +22291,15 @@ button.chip:disabled{opacity:.45;cursor:default}
   async function resolvePath(path) {
     const clean2 = path.replace(/\/+$/, "");
     if (!clean2) return "/";
-    const parent = clean2.slice(0, clean2.lastIndexOf("/") + 1) || "/";
+    const parent2 = clean2.slice(0, clean2.lastIndexOf("/") + 1) || "/";
     const name2 = clean2.slice(clean2.lastIndexOf("/") + 1);
     let listing;
-    const dir = fileHref(parent);
+    const dir = fileHref(parent2);
     try {
       listing = await fetchFileText(dir);
     } catch {
-      if (parent === "/") return path;
-      return await resolvePath(parent) === null ? null : path;
+      if (parent2 === "/") return path;
+      return await resolvePath(parent2) === null ? null : path;
     }
     const hit = parseListing(listing, dir).find((e) => e.name === name2);
     return hit ? clean2 + (hit.isDir ? "/" : "") : null;
@@ -22221,7 +22351,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     let box = null;
     let layer2 = null;
     const close = () => layer2?.close("api");
-    const open = () => {
+    const open2 = () => {
       box = document.createElement("form");
       box.id = "fe-goto";
       const recents = getRecents().slice(0, 30);
@@ -22291,7 +22421,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     btn.addEventListener("click", (e) => {
       e.preventDefault();
       if (box) close();
-      else open();
+      else open2();
     });
   }
 
@@ -22647,10 +22777,10 @@ button.chip:disabled{opacity:.45;cursor:default}
   }
 
   // src/toast.ts
-  function makeToast(el2) {
+  function makeToast(el3) {
     let tid;
     return (msg, ms = 2400, action) => {
-      el2.textContent = msg;
+      el3.textContent = msg;
       if (action) {
         const btn = document.createElement("button");
         btn.className = "fe-toast-act";
@@ -22658,30 +22788,30 @@ button.chip:disabled{opacity:.45;cursor:default}
         btn.title = action.label;
         btn.addEventListener("click", () => {
           action.run();
-          el2.classList.remove("show");
+          el3.classList.remove("show");
         });
-        el2.append(" \xB7 ", btn);
+        el3.append(" \xB7 ", btn);
         ms = Math.max(ms, 6e3);
       }
-      el2.classList.toggle("act", !!action);
-      raise(el2);
-      el2.classList.add("show");
+      el3.classList.toggle("act", !!action);
+      raise(el3);
+      el3.classList.add("show");
       clearTimeout(tid);
-      tid = setTimeout(() => el2.classList.remove("show"), ms);
+      tid = setTimeout(() => el3.classList.remove("show"), ms);
     };
   }
 
   // src/scroll-hold.ts
-  function holdScroll(scroller2, top, save) {
-    let holding = top > 0;
+  function holdScroll(scroller2, top2, save) {
+    let holding = top2 > 0;
     const stop = () => {
       holding = false;
       grow.disconnect();
     };
     const apply2 = () => {
       if (!holding) return;
-      scroller2.scrollTop = top;
-      if (Math.abs(scroller2.scrollTop - top) < 2) stop();
+      scroller2.scrollTop = top2;
+      if (Math.abs(scroller2.scrollTop - top2) < 2) stop();
     };
     const grow = new ResizeObserver(apply2);
     if (holding) {
@@ -22693,7 +22823,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     scroller2.addEventListener("scroll", () => {
       if (!holding) save(scroller2.scrollTop);
     }, { passive: true });
-    return () => holding ? top : scroller2.scrollTop;
+    return () => holding ? top2 : scroller2.scrollTop;
   }
 
   // src/doc-tabs.ts
@@ -22703,21 +22833,21 @@ button.chip:disabled{opacity:.45;cursor:default}
     const first = blocks.findIndex((b) => b.tagName === `H${level2}`);
     const before = blocks.slice(0, first);
     const title2 = before.find((b) => /^H[12]$/.test(b.tagName));
-    const top = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
-    const lead = before.filter((b) => !top.includes(b));
+    const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
+    const lead = before.filter((b) => !top2.includes(b));
     const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
     for (const b of blocks.slice(first)) {
       if (b.tagName === `H${level2}`) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
       else parts2[parts2.length - 1].els.push(b);
     }
-    return { top, parts: parts2 };
+    return { top: top2, parts: parts2 };
   }
   var live2 = null;
   var current2 = () => live2 && live2.md.isConnected ? live2 : null;
-  function revealInTab(el2) {
+  function revealInTab(el3) {
     const t = current2();
-    if (!t || !el2) return false;
-    const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el2 || x2.contains(el2)));
+    if (!t || !el3) return false;
+    const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el3 || x2.contains(el3)));
     if (i3 < 0 || i3 === t.at) return false;
     t.show(i3);
     return true;
@@ -22735,7 +22865,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     if (bfbKey(text, "bfb-tabs") !== "true") return;
     const split = splitParts([...md2.children]);
     if (!split) return;
-    const { top, parts: parts2 } = split;
+    const { top: top2, parts: parts2 } = split;
     const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
     const openPref = textPref(`bfb-doc-tab:${path}`, "", "tab");
     const bar = document.createElement("div");
@@ -22743,7 +22873,7 @@ button.chip:disabled{opacity:.45;cursor:default}
     bar.setAttribute("role", "tablist");
     bar.setAttribute("aria-label", "Parts of this file");
     bar.innerHTML = parts2.map((p, i3) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i3}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join("");
-    const anchor = top[top.length - 1];
+    const anchor = top2[top2.length - 1];
     if (anchor) anchor.after(bar);
     else md2.prepend(bar);
     const foot = document.createElement("div");
@@ -22767,7 +22897,7 @@ button.chip:disabled{opacity:.45;cursor:default}
         const step2 = (k, side) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
         foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
         const heads = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4")]).map((e) => e.id).filter(Boolean));
-        const tabIds = new Set(parts2.map((p) => p.id)), topIds = new Set(top.map((e) => e.id));
+        const tabIds = new Set(parts2.map((p) => p.id)), topIds = new Set(top2.map((e) => e.id));
         toc?.querySelectorAll("a[data-id]").forEach((a) => {
           const id = a.dataset.id;
           a.hidden = !heads.has(id) && !tabIds.has(id) && !topIds.has(id);
@@ -22805,8 +22935,8 @@ button.chip:disabled{opacity:.45;cursor:default}
       if (a) revealInTab(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))));
     }, true);
     addEventListener("hashchange", () => {
-      const el2 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (revealInTab(el2)) el2?.scrollIntoView();
+      const el3 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (revealInTab(el3)) el3?.scrollIntoView();
     });
     const q = document.getElementById("fe-ff-q");
     const follow2 = () => {
@@ -23281,18 +23411,18 @@ button.chip:disabled{opacity:.45;cursor:default}
         }
         const slip = slipIn(key, raw, inNotes);
         if (!slip) return;
-        const el2 = slip.part === "key" ? dt : dd;
-        el2.classList.add("odd");
+        const el3 = slip.part === "key" ? dt : dd;
+        el3.classList.add("odd");
         const fixable = onPage && !!slip.fix && !!pageDoc();
-        el2.title = fixable ? `${slip.say} \xB7 Click to change it to ${slip.fix}` : slip.say;
+        el3.title = fixable ? `${slip.say} \xB7 Click to change it to ${slip.fix}` : slip.say;
         if (!fixable) return;
-        el2.tabIndex = 0;
-        el2.setAttribute("role", "button");
+        el3.tabIndex = 0;
+        el3.setAttribute("role", "button");
         const fix = () => void pageDoc()?.save((t) => fixSlip(t, slip)).then((ok) => {
           if (ok) toast(`Changed to ${slip.fix}`);
         });
-        el2.addEventListener("click", fix);
-        el2.addEventListener("keydown", (e) => {
+        el3.addEventListener("click", fix);
+        el3.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             fix();
@@ -23441,9 +23571,9 @@ button.chip:disabled{opacity:.45;cursor:default}
     const viewport = () => mode === "split" ? src : scroller2;
     const paintWindow = (force = false) => {
       const vp = viewport();
-      const top = vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top;
-      const first = Math.max(0, Math.floor(top / lh) - WIN_PAD);
-      const last = Math.min(lines.length - 1, Math.ceil((top + vp.clientHeight) / lh) + WIN_PAD);
+      const top2 = vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top;
+      const first = Math.max(0, Math.floor(top2 / lh) - WIN_PAD);
+      const last = Math.min(lines.length - 1, Math.ceil((top2 + vp.clientHeight) / lh) + WIN_PAD);
       if (!force && first >= winFirst && last <= winLast && (winFirst === 0 || first - winFirst < WIN_PAD) && (winLast === lines.length - 1 || winLast - last < WIN_PAD)) return;
       let html = "";
       for (let b = Math.floor(first / BLOCK); b <= Math.floor(last / BLOCK); b++) {
@@ -23465,11 +23595,11 @@ button.chip:disabled{opacity:.45;cursor:default}
       ta.style.height = tw.size() * lh + "px";
     };
     const moveWindow = (line2) => {
-      const vp = viewport(), top = vp.scrollTop, from = tw.first();
+      const vp = viewport(), top2 = vp.scrollTop, from = tw.first();
       tw.center(line2);
       if (tw.first() !== from) {
         placeTa();
-        vp.scrollTop = top;
+        vp.scrollTop = top2;
         curRow = -1;
         markLine();
       }
@@ -23495,7 +23625,7 @@ button.chip:disabled{opacity:.45;cursor:default}
       placeTa();
       paintWindow(true);
     };
-    if (big) for (const el2 of [scroller2, src]) el2.addEventListener("scroll", () => {
+    if (big) for (const el3 of [scroller2, src]) el3.addEventListener("scroll", () => {
       paintWindow();
       const vp = viewport();
       moveWindow(Math.floor((vp.getBoundingClientRect().top - paintEl.getBoundingClientRect().top + vp.clientHeight / 2) / lh));
@@ -23618,9 +23748,9 @@ and ${diags.length - 12} more` : "");
     const drawView = () => {
       const t = tw.text();
       if (!view || !fmt || mode === "raw" || shown3 === t || block) return;
-      const top = view.scrollTop;
+      const top2 = view.scrollTop;
       morphView(fmt.rich(t, host.href));
-      view.scrollTop = top;
+      view.scrollTop = top2;
       shown3 = t;
     };
     const setMode = (m) => {
@@ -23640,22 +23770,22 @@ and ${diags.length - 12} more` : "");
     const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.value === mode) + 1) % MODES.length].value);
     const blockAt = (line2, dir) => {
       const all = view ? [...view.querySelectorAll("[data-sl]")] : [];
-      const span = (el2) => el2.dataset.sl.split("-").map(Number);
-      return dir > 0 ? all.find((el2) => span(el2)[1] >= line2) ?? null : [...all].reverse().find((el2) => span(el2)[0] <= line2) ?? null;
+      const span = (el3) => el3.dataset.sl.split("-").map(Number);
+      return dir > 0 ? all.find((el3) => span(el3)[1] >= line2) ?? null : [...all].reverse().find((el3) => span(el3)[0] <= line2) ?? null;
     };
-    const sourceOffset = (el2, srcText, x2, y) => {
+    const sourceOffset = (el3, srcText, x2, y) => {
       const pos = document.caretPositionFromPoint?.(x2, y);
-      if (!pos || !el2.contains(pos.offsetNode)) return srcText.length;
+      if (!pos || !el3.contains(pos.offsetNode)) return srcText.length;
       const r = document.createRange();
-      r.setStart(el2, 0);
+      r.setStart(el3, 0);
       r.setEnd(pos.offsetNode, pos.offset);
       const k = r.toString().replace(/\s+/g, " ").trimStart().length;
       const map2 = visibleMap(srcText);
       return k >= map2.o.length ? srcText.length : map2.o[k];
     };
-    function openBlock(el2, caret) {
+    function openBlock(el3, caret) {
       if (!view) return;
-      const [a, b] = el2.dataset.sl.split("-").map(Number);
+      const [a, b] = el3.dataset.sl.split("-").map(Number);
       const t = tw.text();
       const start = lineStart(t, a - 1);
       const lastNl = t.indexOf("\n", lineStart(t, b - 1));
@@ -23667,9 +23797,9 @@ and ${diags.length - 12} more` : "");
       ed.rows = 1;
       ed.setAttribute("aria-label", "Markdown for this block");
       ed.value = t.slice(start, end);
-      el2.hidden = true;
-      el2.after(ed);
-      block = { el: el2, ed, start, end };
+      el3.hidden = true;
+      el3.after(ed);
+      block = { el: el3, ed, start, end };
       const fit = () => {
         ed.style.height = "auto";
         ed.style.height = ed.scrollHeight + "px";
@@ -23746,10 +23876,10 @@ and ${diags.length - 12} more` : "");
     }
     function closeBlock() {
       if (!block) return;
-      const { el: el2, ed } = block;
+      const { el: el3, ed } = block;
       block = null;
       ed.remove();
-      el2.hidden = false;
+      el3.hidden = false;
       shown3 = "";
       drawView();
     }
@@ -23764,14 +23894,14 @@ and ${diags.length - 12} more` : "");
       const target = me.target;
       if ((me.metaKey || me.ctrlKey) && target.closest("a")) return;
       if (getSelection()?.isCollapsed === false) return;
-      const el2 = target.closest("[data-sl]");
-      if (!el2 || !view.contains(el2)) return;
+      const el3 = target.closest("[data-sl]");
+      if (!el3 || !view.contains(el3)) return;
       me.preventDefault();
-      const [a, b] = el2.dataset.sl.split("-").map(Number);
+      const [a, b] = el3.dataset.sl.split("-").map(Number);
       const t = tw.text();
       const start = lineStart(t, a - 1);
       const nl = t.indexOf("\n", lineStart(t, b - 1));
-      openBlock(el2, sourceOffset(el2, t.slice(start, nl === -1 ? t.length : nl), me.clientX, me.clientY));
+      openBlock(el3, sourceOffset(el3, t.slice(start, nl === -1 ? t.length : nl), me.clientX, me.clientY));
     });
     box.addEventListener("scroll", (e) => {
       if (mode !== "split" || !view || e.target !== src) return;
@@ -23911,13 +24041,13 @@ and ${diags.length - 12} more` : "");
     };
     function takeFromDisk(next) {
       closeBlock();
-      const was = tw.selection(), change = diffText(tw.text(), next), vp = viewport(), top = vp.scrollTop;
+      const was = tw.selection(), change = diffText(tw.text(), next), vp = viewport(), top2 = vp.scrollTop;
       base3 = next;
       buf.snap();
       tw.set(next);
       tw.select(mapCaret(was.start, change), mapCaret(was.end, change));
       paintSource();
-      vp.scrollTop = top;
+      vp.scrollTop = top2;
     }
     const settle2 = async () => {
       clearTimeout(timer3);
@@ -24038,11 +24168,11 @@ and ${diags.length - 12} more` : "");
         if (nl !== -1) pos = nl;
       }
       ta.focus({ preventScroll: true });
-      const top = viewport().scrollTop;
+      const top2 = viewport().scrollTop;
       tw.select(pos, pos);
       if (big) {
         placeTa();
-        viewport().scrollTop = top;
+        viewport().scrollTop = top2;
       }
       markLine();
     });
@@ -24351,12 +24481,12 @@ and ${diags.length - 12} more` : "");
         show();
         return;
       }
-      const drawn2 = /* @__PURE__ */ new Map();
-      const isDrawn = (el2) => {
-        let v = drawn2.get(el2);
+      const drawn3 = /* @__PURE__ */ new Map();
+      const isDrawn = (el3) => {
+        let v = drawn3.get(el3);
         if (v === void 0) {
-          v = el2.getClientRects().length > 0;
-          drawn2.set(el2, v);
+          v = el3.getClientRects().length > 0;
+          drawn3.set(el3, v);
         }
         return v;
       };
@@ -24400,8 +24530,8 @@ and ${diags.length - 12} more` : "");
         m.append(mid);
         hits[hit].unshift(m);
       }
-      const top = page.getBoundingClientRect().top;
-      const first = hits.findIndex((h) => h[0].getBoundingClientRect().top >= top);
+      const top2 = page.getBoundingClientRect().top;
+      const first = hits.findIndex((h) => h[0].getBoundingClientRect().top >= top2);
       go2(first === -1 ? 0 : first);
       if (!hits.length) show();
     };
@@ -24902,8 +25032,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
         o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
-      const el2 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
-      if (el2) pulse(el2);
+      const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
+      if (el3) pulse(el3);
     };
     const focusThread = (id, scroll = true) => {
       const opening = id !== active;
@@ -25070,8 +25200,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const fresh = threads.find((x2) => x2.id === id)?.comments.filter((c) => !seen3.has(c.id)) ?? [];
       for (const c of fresh) {
-        const el2 = o.box.querySelector(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`);
-        if (el2) riseIn(el2);
+        const el3 = o.box.querySelector(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`);
+        if (el3) riseIn(el3);
       }
       if (close && wasOpen && (filter === "open" || filter === "me")) {
         active = "";
@@ -25312,8 +25442,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     });
     o.box.addEventListener("keydown", (e) => {
-      const el2 = e.target;
-      const ta = el2.closest("textarea[data-for]");
+      const el3 = e.target;
+      const ta = el3.closest("textarea[data-for]");
       if (ta) {
         const list3 = acList();
         if (list3 && !list3.hidden && acFor === ta) {
@@ -25356,7 +25486,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         return;
       }
-      if (el2.closest(".fe-cm-new")) {
+      if (el3.closest(".fe-cm-new")) {
         if (e.key === "Escape") {
           e.preventDefault();
           cancelDraft(true);
@@ -25366,9 +25496,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         return;
       }
-      const th = el2.closest(".fe-cm-th[data-id]");
+      const th = el3.closest(".fe-cm-th[data-id]");
       if (!th) return;
-      if (el2 === th && (e.key === "Enter" || e.key === " ") && !e.metaKey) {
+      if (el3 === th && (e.key === "Enter" || e.key === " ") && !e.metaKey) {
         e.preventDefault();
         focusThread(th.dataset.id);
         return;
@@ -25399,15 +25529,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     });
     o.box.addEventListener("click", async (e) => {
-      const el2 = e.target;
-      const f = el2.closest("[data-f]")?.dataset.f;
+      const el3 = e.target;
+      const f = el3.closest("[data-f]")?.dataset.f;
       if (f) {
         filter = f;
         paint();
         redraw();
         return;
       }
-      const act3 = el2.closest("[data-a]");
+      const act3 = el3.closest("[data-a]");
       const a = act3?.dataset.a;
       if (a === "allow") {
         if (await o.allow()) {
@@ -25519,8 +25649,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
       }
-      if (el2.closest("a, textarea, input, .fe-cm-tools, .fe-cm-ac, .fe-cm-new, button")) return;
-      const th = el2.closest(".fe-cm-th[data-id]");
+      if (el3.closest("a, textarea, input, .fe-cm-tools, .fe-cm-ac, .fe-cm-new, button")) return;
+      const th = el3.closest(".fe-cm-th[data-id]");
       if (th && th.dataset.id !== active) focusThread(th.dataset.id);
     });
     const threadAt = (x2, y) => {
@@ -25561,8 +25691,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const at = r.getClientRects()[0] ?? r.getBoundingClientRect();
       const w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
       const left = Math.min(Math.max(8, at.left), innerWidth - w - 8);
-      const top = at.top - hgt - 8 >= 8 ? at.top - hgt - 8 : at.bottom + 8;
-      peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      const top2 = at.top - hgt - 8 >= 8 ? at.top - hgt - 8 : at.bottom + 8;
+      peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
     };
     const leaveSoon = () => {
       clearTimeout(peekGrace);
@@ -25652,8 +25782,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const readingBlock = () => {
       const at = document.activeElement?.closest("[data-sl]");
       if (at && o.page.contains(at)) return at;
-      const top = o.page.getBoundingClientRect().top + 8;
-      return [...o.page.querySelectorAll("[data-sl]")].find((b) => !b.querySelector("[data-sl]") && b.getBoundingClientRect().bottom > top && b.textContent.trim()) ?? null;
+      const top2 = o.page.getBoundingClientRect().top + 8;
+      return [...o.page.querySelectorAll("[data-sl]")].find((b) => !b.querySelector("[data-sl]") && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
     };
     const act2 = (a) => {
       if (a === "panel") {
@@ -25677,26 +25807,26 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         step2(a === "next" ? 1 : -1);
         return placed().length > 0;
       }
-      const open = threads.find((x2) => x2.id === active);
+      const open2 = threads.find((x2) => x2.id === active);
       if (a === "attach" && draft2) {
         changeWords();
         return true;
       }
       if (a === "send" || a === "due" || a === "attach") {
-        if (!open) {
+        if (!open2) {
           o.status("Open a comment first");
           return true;
         }
         o.reveal();
         if (a === "send") {
           const b = o.box.querySelector('.fe-cm-th.on [data-a="send-agent"]');
-          if (b) void openSendMenu(b, open);
+          if (b) void openSendMenu(b, open2);
         } else if (a === "due") openDue();
         else changeWords();
         return true;
       }
-      if (a === "brief" && open) {
-        void copy(agentBrief(o.path, o.href, [open]), "Thread copied as a brief for an agent", o.box.querySelector('.fe-cm-th.on [data-a="brief"]'));
+      if (a === "brief" && open2) {
+        void copy(agentBrief(o.path, o.href, [open2]), "Thread copied as a brief for an agent", o.box.querySelector('.fe-cm-th.on [data-a="brief"]'));
         return true;
       }
       if (a === "brief") {
@@ -25772,9 +25902,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const out = {};
     const w = b.w === void 0 ? card5.w : Math.round(Math.min(Math.max(MIN_W2, b.w), MAX_W, page.w - 2 * EDGE2));
     if (b.w !== void 0) out.w = w;
-    const top = b.top === void 0 ? void 0 : Math.round(Math.min(Math.max(0, b.top), Math.max(0, page.h - MIN_H)));
-    if (top !== void 0) out.top = top;
-    if (b.h !== void 0) out.h = Math.round(Math.min(Math.max(MIN_H, b.h), page.h - (top ?? 12) - EDGE2));
+    const top2 = b.top === void 0 ? void 0 : Math.round(Math.min(Math.max(0, b.top), Math.max(0, page.h - MIN_H)));
+    if (top2 !== void 0) out.top = top2;
+    if (b.h !== void 0) out.h = Math.round(Math.min(Math.max(MIN_H, b.h), page.h - (top2 ?? 12) - EDGE2));
     if (b.right !== void 0) out.right = Math.round(Math.min(Math.max(0, b.right), Math.max(0, page.w - w)));
     return out;
   }
@@ -26209,8 +26339,8 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     try {
       const c = svg2.cloneNode(true);
       const a = svg2.querySelectorAll("*"), b = c.querySelectorAll("*");
-      a.forEach((el2, i3) => {
-        const cs = getComputedStyle(el2);
+      a.forEach((el3, i3) => {
+        const cs = getComputedStyle(el3);
         b[i3].setAttribute("style", SVG_PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"));
       });
       c.querySelectorAll(".dl-guides, .dl-ehit").forEach((n) => n.remove());
@@ -26269,10 +26399,10 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     root2.querySelectorAll(".fe-md-fm, .fe-md-anchor, .fe-md-code-bar, .fe-col-rz, .fe-md-mermaid-source, button").forEach((n) => n.remove());
     const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
     const diagrams = [];
-    root2.querySelectorAll(".fe-md-mermaid").forEach((el2, i3) => {
+    root2.querySelectorAll(".fe-md-mermaid").forEach((el3, i3) => {
       const svg2 = live3[i3]?.querySelector(".dl-world > svg");
-      if (svg2) diagrams.push({ el: el2, ...diagramSvg(svg2) });
-      else el2.remove();
+      if (svg2) diagrams.push({ el: el3, ...diagramSvg(svg2) });
+      else el3.remove();
     });
     const shown3 = new Map([...page.querySelectorAll(".fe-md img")].map((i3) => [i3.src, i3]));
     root2.querySelectorAll("img").forEach((img) => {
@@ -26307,14 +26437,14 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
         w.removeAttribute("data-sl");
       } else w.replaceWith(...w.childNodes);
     });
-    root2.querySelectorAll("*").forEach((el2) => {
-      if (el2.closest("svg")) return;
-      for (const a of [...el2.attributes]) {
+    root2.querySelectorAll("*").forEach((el3) => {
+      if (el3.closest("svg")) return;
+      for (const a of [...el3.attributes]) {
         if (a.name === "class") {
-          const keep = [...el2.classList].filter((c) => c.startsWith("tok-") || c === "fe-task" || c === "table-wrap" || c === "anchor");
-          if (keep.length) el2.setAttribute("class", keep.join(" "));
-          else el2.removeAttribute("class");
-        } else if (a.name.startsWith("data-") || a.name === "style" || a.name === "title" && el2.tagName !== "ABBR") el2.removeAttribute(a.name);
+          const keep = [...el3.classList].filter((c) => c.startsWith("tok-") || c === "fe-task" || c === "table-wrap" || c === "anchor");
+          if (keep.length) el3.setAttribute("class", keep.join(" "));
+          else el3.removeAttribute("class");
+        } else if (a.name.startsWith("data-") || a.name === "style" || a.name === "title" && el3.tagName !== "ABBR") el3.removeAttribute(a.name);
       }
     });
     return root2.innerHTML;
@@ -26515,10 +26645,10 @@ ${body}
     }
     return out;
   }
-  function blockSvg(el2) {
-    const box = el2.getBoundingClientRect();
-    const w = Math.ceil(Math.max(box.width, el2.scrollWidth)), h = Math.ceil(Math.max(box.height, el2.scrollHeight));
-    const dx = box.left - el2.scrollLeft, dy = box.top - el2.scrollTop;
+  function blockSvg(el3) {
+    const box = el3.getBoundingClientRect();
+    const w = Math.ceil(Math.max(box.width, el3.scrollWidth)), h = Math.ceil(Math.max(box.height, el3.scrollHeight));
+    const dx = box.left - el3.scrollLeft, dy = box.top - el3.scrollTop;
     const shapes = [];
     const draw2 = (n) => {
       if (n.nodeType === Node.TEXT_NODE) {
@@ -26558,8 +26688,8 @@ ${body}
       }
       e.childNodes.forEach(draw2);
     };
-    draw2(el2);
-    const back = plainColour(backdrop(el2)) ?? { hex: "#ffffff", alpha: 1 };
+    draw2(el3);
+    const back = plainColour(backdrop(el3)) ?? { hex: "#ffffff", alpha: 1 };
     const svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${back.hex}"/>${shapes.join("")}</svg>`;
     return { svg: svg2, w, h };
   }
@@ -26596,15 +26726,15 @@ ${body}
     const line2 = (cells) => `| ${Array.from({ length: cols }, (_, i3) => cells[i3] ?? "").join(" | ")} |`;
     return [line2(rows2[0]), `|${" --- |".repeat(cols)}`, ...rows2.slice(1).map(line2)].join("\n") + "\n";
   }
-  function backdrop(el2) {
-    for (let n = el2; n; n = n.parentElement) {
+  function backdrop(el3) {
+    for (let n = el3; n; n = n.parentElement) {
       const c = getComputedStyle(n).backgroundColor;
       if (c && !/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(c)) return c;
     }
     return "#fff";
   }
-  async function saveBlock(el2, fmt, base3) {
-    const { svg: svg2, w, h } = blockSvg(el2);
+  async function saveBlock(el3, fmt, base3) {
+    const { svg: svg2, w, h } = blockSvg(el3);
     const name2 = `${base3}.${fmt}`;
     if (fmt === "svg") saveBlob(new Blob([svg2], { type: "image/svg+xml" }), name2);
     else saveBlob(await (await fetch(await svgToPng(svg2, w, h))).blob(), name2);
@@ -26701,10 +26831,10 @@ ${d.message}` : d.message;
   }
   function spy(page, toc) {
     const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")].filter((h) => !h.closest("[data-tab-off]"));
-    const top = page.getBoundingClientRect().top + 40;
+    const top2 = page.getBoundingClientRect().top + 40;
     let current3 = heads[0] ?? null;
     for (const h of heads) {
-      if (h.getBoundingClientRect().top <= top) current3 = h;
+      if (h.getBoundingClientRect().top <= top2) current3 = h;
       else break;
     }
     if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current3 = heads[heads.length - 1];
@@ -26729,9 +26859,9 @@ ${d.message}` : d.message;
   function scrollMemory() {
     return scrollPref.get();
   }
-  function rememberScroll(path, top) {
+  function rememberScroll(path, top2) {
     const m = scrollMemory();
-    m[path] = top;
+    m[path] = top2;
     const keys2 = Object.keys(m);
     if (keys2.length > 200) for (const k of keys2.slice(0, keys2.length - 200)) delete m[k];
     scrollPref.set(m);
@@ -26773,11 +26903,11 @@ ${d.message}` : d.message;
   var RAIL_ROOM = { toc: 240 + 16 + 16, cm: 320 + 16 + 16 };
   function readingOffset(page, text) {
     if (page.scrollTop < 8) return 0;
-    const top = page.getBoundingClientRect().top;
+    const top2 = page.getBoundingClientRect().top;
     const blocks = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
     for (let i3 = 0; i3 < blocks.length && i3 < 2e4; i3++) {
       const r = blocks[i3].getBoundingClientRect();
-      if (r.bottom <= top) continue;
+      if (r.bottom <= top2) continue;
       const words5 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
         const at = text.indexOf(words5.slice(0, n).join(" "));
@@ -26836,8 +26966,8 @@ ${d.message}` : d.message;
       const cmOpen = comments?.open() ?? 0;
       const hasToc = headings >= 2 && !editor;
       const tab = railTab === "toc" && !hasToc ? "cm" : railTab;
-      const open = tight ? peek : tocOpen;
-      rail.hidden = !isMd || raw || !open || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
+      const open2 = tight ? peek : tocOpen;
+      rail.hidden = !isMd || raw || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
       rail.dataset.tab = tab;
       toc.hidden = tab !== "toc";
       cmBox.hidden = tab !== "cm";
@@ -26860,7 +26990,7 @@ ${d.message}` : d.message;
     };
     const render2 = () => {
       paintMeta();
-      const top = page.scrollTop;
+      const top2 = page.scrollTop;
       const diags = diagnose(ext2, text);
       const fmEnd = isMd && !raw && /^---\r?\n/.test(text) ? text.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
@@ -26870,7 +27000,7 @@ ${d.message}` : d.message;
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
       headings = !raw && isMd ? buildToc(page, toc) : 0;
-      page.scrollTop = top;
+      page.scrollTop = top2;
       rawBtn.classList.toggle("on", raw);
       paint();
       spy(page, toc);
@@ -26996,9 +27126,9 @@ ${d.message}` : d.message;
     const remembered = scrollMemory()[rawPath];
     if (!remembered && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
     let scrollTimer = null;
-    const scrolledTo = holdScroll(page, remembered ?? 0, (top) => {
+    const scrolledTo = holdScroll(page, remembered ?? 0, (top2) => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => rememberScroll(rawPath, top), 300);
+      scrollTimer = setTimeout(() => rememberScroll(rawPath, top2), 300);
     });
     addEventListener("pagehide", () => {
       if (scrollTimer) clearTimeout(scrollTimer);
@@ -27015,12 +27145,12 @@ ${d.message}` : d.message;
     const toast = makeToast(document.getElementById("fe-toast"));
     let statusTimer = 0;
     const status = (t) => {
-      const el2 = document.getElementById("fe-status-text");
-      el2.textContent = t;
+      const el3 = document.getElementById("fe-status-text");
+      el3.textContent = t;
       clearTimeout(statusTimer);
       statusTimer = window.setTimeout(() => {
-        if (el2.textContent === t) {
-          el2.textContent = "";
+        if (el3.textContent === t) {
+          el3.textContent = "";
           paintMeta();
         }
       }, 8e3);
@@ -27656,7 +27786,7 @@ ${d.message}` : d.message;
     });
   }
   function mountStrip(host) {
-    const { el: el2, rawPath, toast } = host;
+    const { el: el3, rawPath, toast } = host;
     const homeMode = !!host.homeMode;
     const hereIn = (s) => homeMode ? void 0 : s.list.find((t) => t.path === rawPath);
     const activateHere = (s) => {
@@ -27696,9 +27826,9 @@ ${d.message}` : d.message;
       const last = closed.pop();
       if (!last) return;
       writeSession(sid, state, closed);
-      const open = state.list.find((t) => t.path === last.tab.path);
-      if (open) {
-        goTab(open.id);
+      const open2 = state.list.find((t) => t.path === last.tab.path);
+      if (open2) {
+        goTab(open2.id);
         return;
       }
       commit(insertTab(state, last.tab, last.index));
@@ -27744,7 +27874,7 @@ ${d.message}` : d.message;
     menu.className = "fe-ctx fe-tab-menu";
     let layer2 = null;
     const closeMenu = () => layer2?.close("pick");
-    el2.addEventListener("contextmenu", (e) => {
+    el3.addEventListener("contextmenu", (e) => {
       const a = e.target.closest(".fe-tab[data-id]");
       const t = a && state.list.find((x2) => x2.id === a.dataset.id);
       if (!t) return;
@@ -27787,7 +27917,7 @@ ${d.message}` : d.message;
       else if (act2 === "right") closeMany(closeToRight(state, t.id));
     });
     function fitHeads() {
-      for (const head of el2.querySelectorAll(".fe-tab-head")) {
+      for (const head of el3.querySelectorAll(".fe-tab-head")) {
         const full = head.dataset.full ?? head.textContent ?? "";
         head.dataset.full = full;
         head.textContent = full;
@@ -27818,18 +27948,18 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
     }
     const pinSizes = new ResizeObserver(() => pinLeft());
     function pinLeft() {
-      let x2 = parseFloat(getComputedStyle(el2).paddingLeft) || 0;
-      const pins = [...el2.querySelectorAll(".fe-tab.pinned")];
+      let x2 = parseFloat(getComputedStyle(el3).paddingLeft) || 0;
+      const pins = [...el3.querySelectorAll(".fe-tab.pinned")];
       for (const a of pins) {
         a.classList.toggle("pin-end", a === pins[pins.length - 1]);
         a.style.left = x2 + "px";
-        x2 += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el2).columnGap) || 0);
+        x2 += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el3).columnGap) || 0);
       }
-      el2.style.scrollPaddingLeft = (pins.length ? x2 + 24 : x2) + "px";
+      el3.style.scrollPaddingLeft = (pins.length ? x2 + 24 : x2) + "px";
     }
     function watchPins() {
       pinSizes.disconnect();
-      el2.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
+      el3.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
     }
     function shown3() {
       if (hereIn(state) || !rawPath) return state.list;
@@ -27861,14 +27991,14 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileUrl(rawPath))}" title="${esc(rawPath)}
 Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
       }
-      el2.innerHTML = rows2.join("");
+      el3.innerHTML = rows2.join("");
       pinLeft();
       watchPins();
       fitHeads();
-      el2.classList.toggle("is-empty", state.list.length === 0);
-      const onTab = el2.querySelector(".fe-tab.on");
+      el3.classList.toggle("is-empty", state.list.length === 0);
+      const onTab = el3.querySelector(".fe-tab.on");
       onTab?.scrollIntoView({ inline: "nearest", block: "nearest" });
-      if (onTab && onTab === el2.lastElementChild) el2.scrollLeft = el2.scrollWidth;
+      if (onTab && onTab === el3.lastElementChild) el3.scrollLeft = el3.scrollWidth;
       if (listBtn) {
         const all = shown3();
         listBtn.hidden = all.length < 2;
@@ -27880,7 +28010,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           layer2 = openLayer(menu, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
       }
-      el2.querySelectorAll(".fe-tab").forEach((a) => {
+      el3.querySelectorAll(".fe-tab").forEach((a) => {
         a.addEventListener("click", (e) => {
           if (e.target.closest("button")) return;
           if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -27913,7 +28043,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           drag = null;
         });
       });
-      el2.querySelectorAll(".fe-tab-x").forEach((btn) => {
+      el3.querySelectorAll(".fe-tab-x").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -27921,7 +28051,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
           else closeHere();
         });
       });
-      el2.querySelectorAll(".fe-tab-more").forEach((btn) => {
+      el3.querySelectorAll(".fe-tab-more").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -29017,8 +29147,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     };
     return groupByTag(saved, tags).map((g) => {
       if (!g.tag) return g.items.map(row2).join("");
-      const open = filter.trim() || !folded.has(g.tag.name) ? " open" : "";
-      return `<details class="fe-grp" data-tag="${esc(g.tag.name)}"${open}>
+      const open2 = filter.trim() || !folded.has(g.tag.name) ? " open" : "";
+      return `<details class="fe-grp" data-tag="${esc(g.tag.name)}"${open2}>
       <summary class="sect fe-sv-tag" data-level="group">${DISCLOSE}<i class="fe-sv-dot" data-tag="${esc(g.tag.name)}" style="--dot:${esc(g.tag.color)}" title="Click to change colour"></i>${esc(g.tag.name)}<span class="fe-grp-n">${g.items.length}</span></summary>
       <div class="fe-grp-body">${g.items.map(row2).join("")}</div>
     </details>`;
@@ -29110,8 +29240,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     const stack2 = [];
     for (const p of sorted) {
       while (stack2.length && !(p.startsWith(stack2[stack2.length - 1] + "/") || stack2[stack2.length - 1] === "/")) stack2.pop();
-      const parent = stack2[stack2.length - 1];
-      out.push({ path: p, depth: stack2.length, tail: parent ? p.slice(parent === "/" ? 1 : parent.length + 1) : p });
+      const parent2 = stack2[stack2.length - 1];
+      out.push({ path: p, depth: stack2.length, tail: parent2 ? p.slice(parent2 === "/" ? 1 : parent2.length + 1) : p });
       stack2.push(p);
     }
     return out;
@@ -29800,7 +29930,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       return `${parts2.length ? parts2.join(", ") : "Empty"}${!showHidden && hidden ? `${parts2.length ? " \xB7 " : ": "}${hidden} hidden` : ""}`;
     };
     ls.baseStatus = countText();
-    function renderTree(entries, parent) {
+    function renderTree(entries, parent2) {
       const rows2 = [];
       const add = (en, depth) => {
         const idx = ls.visible.length;
@@ -29828,7 +29958,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add(child, depth + 1);
         }
       };
-      parent.forEach((en) => add(en, 0));
+      parent2.forEach((en) => add(en, 0));
       entries.forEach((en) => add(en, 0));
       el("fe-tree").innerHTML = rows2.join("");
     }
@@ -29847,10 +29977,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (!win) return;
       const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
       const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-      const top = scroller2.scrollTop - offset;
+      const top2 = scroller2.scrollTop - offset;
       const n = win.parts.length;
-      const a = Math.max(0, firstAtOrAfter(win.tops, top) - OVERSCAN);
-      const b = Math.min(n, firstAtOrAfter(win.tops, top + scroller2.clientHeight) + OVERSCAN);
+      const a = Math.max(0, firstAtOrAfter(win.tops, top2) - OVERSCAN);
+      const b = Math.min(n, firstAtOrAfter(win.tops, top2 + scroller2.clientHeight) + OVERSCAN);
       if (!force && a >= win.a && b <= win.b) return;
       win.a = Math.max(0, a - OVERSCAN);
       win.b = Math.min(n, b + OVERSCAN);
@@ -29930,7 +30060,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     let leadRestored = false;
     let lastSetKey = "";
     function applyAll() {
-      const parent = all.filter((e) => e.isParent);
+      const parent2 = all.filter((e) => e.isParent);
       let entries = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
       entries = applyFilter(entries, ls.filter, nameMatches ?? void 0);
       if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
@@ -29956,7 +30086,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         }
         if (wantTiles) tileParts.push(renderTile(e, c, idx, hit));
       };
-      parent.forEach(pushEntry);
+      parent2.forEach(pushEntry);
       if (ls.group !== "none") {
         for (const g of buildGroups(entries, ls.group)) {
           if (wantRows) {
@@ -29978,7 +30108,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
       if (fe.dataset.view === "tree") {
         ls.visible = [];
-        renderTree(entries, parent);
+        renderTree(entries, parent2);
       }
       fe.classList.toggle("fe-no-tags", !entries.some((e) => c.tagsOf(fullPath(rawPath, e)).length));
       const shown3 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
@@ -30112,6 +30242,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         if (!paths.length) return;
         copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
       },
+      around(en) {
+        const files2 = ls.visible.filter((x2) => sel.entryShown(x2) && canPreview(x2));
+        return { files: files2, at: files2.findIndex((x2) => x2 === en || x2.href === en.href) };
+      },
       tryPreview(en) {
         if (canPreview(en)) {
           sel.setSel(ls.visible.indexOf(en));
@@ -30120,6 +30254,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         else toast("No preview for this file type");
       },
       previewStep(step2) {
+        const open2 = previewEntry();
+        if (open2 && sel.around(open2).at >= 0) {
+          stepPreview(open2, step2 < 0 ? -1 : 1);
+          return;
+        }
         let i3 = ls.selIdx;
         for (let n = 0; n < ls.visible.length; n++) {
           i3 += step2;
@@ -30156,9 +30295,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           paintWindow(true);
         }
       }
-      const drawn2 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
-      if (!drawn2.length && el("fe-tiles").hasAttribute("aria-busy")) leadWaits = true;
-      drawn2.forEach((x2) => {
+      const drawn3 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
+      if (!drawn3.length && el("fe-tiles").hasAttribute("aria-busy")) leadWaits = true;
+      drawn3.forEach((x2) => {
         if (x2.offsetParent) x2.scrollIntoView({ block: "nearest" });
       });
     }
@@ -30345,10 +30484,10 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     });
     const sgPanel = el("fe-sg-panel");
     el("fe-sg-btn").addEventListener("click", () => {
-      const open = sgPanel.hidden;
-      sgPanel.hidden = !open;
-      el("fe-sg-btn").classList.toggle("on", open);
-      el("fe-sg-btn").setAttribute("aria-expanded", String(open));
+      const open2 = sgPanel.hidden;
+      sgPanel.hidden = !open2;
+      el("fe-sg-btn").classList.toggle("on", open2);
+      el("fe-sg-btn").setAttribute("aria-expanded", String(open2));
     });
     sortCols.addEventListener("change", () => {
       ls.sort.col = sortCols.value || null;
@@ -30375,11 +30514,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     syncSortUi();
     const filterBar = el("fe-filter-bar");
     el("fe-filter-btn").addEventListener("click", () => {
-      const open = filterBar.hidden;
-      filterBar.hidden = !open;
-      el("fe-filter-btn").classList.toggle("on", open);
-      el("fe-filter-btn").setAttribute("aria-expanded", String(open));
-      if (open) el("fe-filter-q").focus();
+      const open2 = filterBar.hidden;
+      filterBar.hidden = !open2;
+      el("fe-filter-btn").classList.toggle("on", open2);
+      el("fe-filter-btn").setAttribute("aria-expanded", String(open2));
+      if (open2) el("fe-filter-q").focus();
     });
     filterBar.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -30492,8 +30631,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
           return;
         }
       }
-      const source = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
-      const candidates = applyFilter(source, ls.filter, nameMatches ?? void 0).filter(isTextCandidate);
+      const source2 = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
+      const candidates = applyFilter(source2, ls.filter, nameMatches ?? void 0).filter(isTextCandidate);
       findStatus.textContent = `scanning 0/${candidates.length}`;
       findCancel.hidden = false;
       let session;
@@ -31011,6 +31150,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (on?.closest("#fe-scroll")) on.blur();
       sel.moveSel(key === "\u2191" || key === "k" ? -1 : 1);
     }, onListing);
+    setPreviewFiles({ around: (en) => sel.around(en), show: (en) => sel.tryPreview(en) });
     bind("pv-step", (key) => sel.previewStep(key === "\u2191" || key === "\u2190" || key === "k" ? -1 : 1), () => isPreviewOpen());
     bind("open", () => {
       const en = lead();
@@ -31039,9 +31179,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       row2.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + r.height }));
       ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
     }, () => onListing() && !!lead());
-    const treeToggle = (open) => {
+    const treeToggle = (open2) => {
       const t = leadRow()?.querySelector(".fe-tree-toggle");
-      if (t && t.getAttribute("aria-expanded") === "true" !== open) t.click();
+      if (t && t.getAttribute("aria-expanded") === "true" !== open2) t.click();
     };
     bind("tree-open", () => treeToggle(true), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
     bind("tree-close", () => treeToggle(false), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
@@ -31337,29 +31477,29 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (!target) return;
       const r = target.getBoundingClientRect();
       const t = tip.getBoundingClientRect();
-      let top = r.bottom + 6;
-      if (top + t.height > innerHeight - 4) top = r.top - t.height - 6;
+      let top2 = r.bottom + 6;
+      if (top2 + t.height > innerHeight - 4) top2 = r.top - t.height - 6;
       const anchor = target.closest(".fe-tab") || target.dataset.tip === "problem" ? r.left : r.left + r.width / 2 - t.width / 2;
       const left = Math.min(Math.max(4, anchor), innerWidth - t.width - 4);
-      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
     }
     root2.addEventListener("pointerover", (e) => {
-      const el2 = e.target.closest("[title]");
-      if (!el2 || el2 === target || !root2.contains(el2)) return;
+      const el3 = e.target.closest("[title]");
+      if (!el3 || el3 === target || !root2.contains(el3)) return;
       hide();
-      const text = el2.getAttribute("title")?.trim();
+      const text = el3.getAttribute("title")?.trim();
       if (!text) return;
-      if (text === el2.textContent?.trim() && el2.scrollWidth <= el2.clientWidth) return;
-      target = el2;
+      if (text === el3.textContent?.trim() && el3.scrollWidth <= el3.clientWidth) return;
+      target = el3;
       lifted = text;
-      el2.removeAttribute("title");
-      if (!el2.hasAttribute("aria-label")) {
-        el2.setAttribute("aria-label", text);
+      el3.removeAttribute("title");
+      if (!el3.hasAttribute("aria-label")) {
+        el3.setAttribute("aria-label", text);
         labelled = true;
       }
       timer3 = window.setTimeout(() => {
-        if (target !== el2 || !shown2) return;
-        const gone = () => !el2.getClientRects().length;
+        if (target !== el3 || !shown2) return;
+        const gone = () => !el3.getClientRects().length;
         if (gone()) {
           hide();
           return;
@@ -31367,18 +31507,18 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         watch2 = window.setInterval(() => {
           if (gone()) hide();
         }, 200);
-        if (el2.dataset.tip === "problem") {
-          const err = el2.classList.contains("err");
+        if (el3.dataset.tip === "problem") {
+          const err = el3.classList.contains("err");
           const msgs = text.split("\n").map((m) => m.replace(/^Line \d+:\s*/, ""));
           tip.className = `rich problem ${err ? "err" : "warn"}`;
-          tip.innerHTML = `<span class="fe-hint-h"><b>${err ? "Error" : "Warning"}</b>${el2.dataset.line ? `<span class="fe-hint-ln">line ${esc(el2.dataset.line)}</span>` : ""}</span>` + msgs.map((m) => `<span class="fe-hint-s">${esc(m)}</span>`).join("");
+          tip.innerHTML = `<span class="fe-hint-h"><b>${err ? "Error" : "Warning"}</b>${el3.dataset.line ? `<span class="fe-hint-ln">line ${esc(el3.dataset.line)}</span>` : ""}</span>` + msgs.map((m) => `<span class="fe-hint-s">${esc(m)}</span>`).join("");
           raise(tip);
           tip.classList.add("on");
           place();
           return;
         }
-        const keys2 = keysFor(el2);
-        const icon2 = el2.matches('button, a, [role="button"]') ? el2.querySelector("svg") : null;
+        const keys2 = keysFor(el3);
+        const icon2 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
         if (keys2.length || icon2) {
           const p = tipParts(text, keys2);
           if (!keys2.length) p.keys = p.keys.map(nameOf2).filter(Boolean);
@@ -31731,6 +31871,7 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
     }, () => !!document.activeElement?.closest(".fe-bm-item, .fe-pl-item, .fe-nt-item")?.querySelector(".fe-tag-btn, .fe-nt-props"));
     const pv = () => isPreviewOpen();
     bind("pv-dock", click("fe-ql-dock"), pv);
+    bind("pv-list", click("fe-ql-list"), () => pv() && visible(document.getElementById("fe-ql-list")));
     bind("pv-copy", click("fe-ql-copy"), pv);
     bind("pv-ask", () => {
       askInPreview();
@@ -32326,8 +32467,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
         b.hidden = !lensShown(s, l.id);
         rail.append(b);
       }
-      const open = btns.find((b) => b.classList.contains("on"));
-      show(open && !open.hidden ? open.dataset.lens : lensPref.get(), void 0, true);
+      const open2 = btns.find((b) => b.classList.contains("on"));
+      show(open2 && !open2.hidden ? open2.dataset.lens : lensPref.get(), void 0, true);
     };
     const side = el("fe-side");
     const narrow = () => matchMedia("(max-width: 520px)").matches;
@@ -32821,9 +32962,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const folds = noteFolds(), key = g.dataset.grp;
       if (folds.has(key)) folds.delete(key);
       else folds.add(key);
-      const open = LANES_FOLDED.has(key) ? folds.has(key) : !folds.has(key);
-      g.setAttribute("aria-expanded", String(open));
-      g.title = `${open ? "Fold" : "Show"} ${g.dataset.label}`;
+      const open2 = LANES_FOLDED.has(key) ? folds.has(key) : !folds.has(key);
+      g.setAttribute("aria-expanded", String(open2));
+      g.title = `${open2 ? "Fold" : "Show"} ${g.dataset.label}`;
       noteFoldsPref.set(folds);
       foldTo(body, () => {
         body.hidden = !body.hidden;
@@ -32930,8 +33071,8 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       const rest = shown3.filter((n) => !n.pinned && !lane(n));
       const folded = noteFolds();
       const group2 = (key, label, list3) => {
-        const open = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
-        return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open}" title="${open ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open ? "" : " hidden"}>${list3.map(row2).join("")}</div>`;
+        const open2 = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
+        return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list3.map(row2).join("")}</div>`;
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
       ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group2("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group2("all", "All notes", rest) : "") + (agents.length ? group2("agents", "Agents", agents) : "") + (expired.length ? group2("expired", "Expired", expired) : "") : shown3.map(row2).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
@@ -33110,11 +33251,11 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       notes.list(root2).then((unsorted) => {
         if (arranging) return;
         const next = sharedOrder(unsorted);
-        const same = JSON.stringify(next) === JSON.stringify(allNotes);
+        const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
         keepNotes(root2, next);
         paintSync();
-        if (!same || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
+        if (!same2 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
       }).catch((err) => {
         ntHint.textContent = errorText(err, "Listing the notes");
         ntList.innerHTML = err.code === "unavailable" ? emptyHtml("failed", "Notes host not installed", { inline: true, hint: errorText(err) }) : emptyHtml("failed", "Notes could not be listed", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the notes again" }] });
@@ -34263,10 +34404,10 @@ ${rows2.join("\n")}`, name: subject };
     };
     const paint = (turn, text, done) => {
       const out = turn.querySelector(".fe-ask-a");
-      const { thinking, answer: answer2, open } = splitThinking(text);
+      const { thinking, answer: answer2, open: open2 } = splitThinking(text);
       answers.set(turn, answer2);
       const words5 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
-      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
+      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
       const was = out.querySelector(".fe-ask-think")?.open;
       let sc = thread;
       while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
@@ -34308,19 +34449,19 @@ ${rows2.join("\n")}`, name: subject };
       turns = c.turns.slice();
       clearThread();
       for (const t of turns) {
-        const el2 = turnEl(t.q, t.files, t.via);
-        asks.set(el2, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
-        turnData.set(el2, t);
+        const el3 = turnEl(t.q, t.files, t.via);
+        asks.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
+        turnData.set(el3, t);
         if (t.error && !t.a) {
-          paintError(el2, t.error, "");
+          paintError(el3, t.error, "");
           continue;
         }
-        paint(el2, t.a, true);
+        paint(el3, t.a, true);
         if (t.error) {
-          paintError(el2, t.error, "", true);
+          paintError(el3, t.error, "", true);
           continue;
         }
-        el2.querySelector(".fe-ask-meta").textContent = turnMeta(t);
+        el3.querySelector(".fe-ask-meta").textContent = turnMeta(t);
       }
       syncEmpty();
       showHist(false);
@@ -35426,12 +35567,12 @@ ${rows2.join("\n")}`, name: subject };
       }
       CSS.highlights.set(HL, new Highlight(...ranges));
     }
-    function goTo(el2) {
-      el2.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      el2.classList.remove("fe-sr-flash");
-      void el2.offsetWidth;
-      el2.classList.add("fe-sr-flash");
-      el2.querySelector('input, button, [tabindex="0"]')?.focus({ preventScroll: true });
+    function goTo(el3) {
+      el3.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      el3.classList.remove("fe-sr-flash");
+      void el3.offsetWidth;
+      el3.classList.add("fe-sr-flash");
+      el3.querySelector('input, button, [tabindex="0"]')?.focus({ preventScroll: true });
     }
     input.addEventListener("input", run);
     input.addEventListener("keydown", (e) => {
@@ -36556,19 +36697,19 @@ ${rows2.join("\n")}`, name: subject };
     s.replaceChildren(frag);
   }
   function card3(ref, url) {
-    const el2 = document.createElement("div");
-    el2.className = "fe-ctx fe-ref-card";
-    el2.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-path">${esc(ref.rel)}</span></div><p class="fe-ref-about">Reading\u2026</p>`;
+    const el3 = document.createElement("div");
+    el3.className = "fe-ctx fe-ref-card";
+    el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-path">${esc(ref.rel)}</span></div><p class="fe-ref-about">Reading\u2026</p>`;
     const read3 = ref.kind === "script" ? (t) => scriptFacts(t, ref.rel) : cardFacts;
     if (!facts.has(url)) facts.set(url, fetchFileText(url).then(read3).catch(() => null));
     void facts.get(url).then((f) => {
       if (!f) {
-        el2.querySelector(".fe-ref-about").textContent = "Could not read this file.";
+        el3.querySelector(".fe-ref-about").textContent = "Could not read this file.";
         return;
       }
-      el2.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(f.name ?? ref.rel)}</span></div>` + (f.about ? `<p class="fe-ref-about">${esc(f.about)}</p>` : "") + (f.hint ? `<p class="fe-ref-hint">${esc(f.hint)}</p>` : "") + (f.triggers.length ? `<div class="fe-ref-chips">${f.triggers.slice(0, 8).map((t) => `<span class="chip" data-size="sm">${esc(t)}</span>`).join("")}</div>` : "") + `<div class="fe-ref-foot">${esc(ref.rel)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
+      el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(f.name ?? ref.rel)}</span></div>` + (f.about ? `<p class="fe-ref-about">${esc(f.about)}</p>` : "") + (f.hint ? `<p class="fe-ref-hint">${esc(f.hint)}</p>` : "") + (f.triggers.length ? `<div class="fe-ref-chips">${f.triggers.slice(0, 8).map((t) => `<span class="chip" data-size="sm">${esc(t)}</span>`).join("")}</div>` : "") + `<div class="fe-ref-foot">${esc(ref.rel)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
     });
-    return el2;
+    return el3;
   }
 
   // src/md-ui.ts
@@ -36719,14 +36860,14 @@ ${rows2.join("\n")}`, name: subject };
       <input id="fe-docs-q" class="tb" data-size="lg" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
       <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
     </div><div class="fe-docs-rows"></div>`;
-    const top = box.querySelector(".fe-docs-top"), rowsBox = box.querySelector(".fe-docs-rows");
+    const top2 = box.querySelector(".fe-docs-top"), rowsBox = box.querySelector(".fe-docs-rows");
     const input = box.querySelector("#fe-docs-q");
     const short = (p) => (home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p).replace(/\/[^/]+$/, "") || "/";
     const due = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const paint = () => {
       const usable = docRows(all);
-      top.hidden = !usable.length;
-      for (const c of top.querySelectorAll("[data-f]")) {
+      top2.hidden = !usable.length;
+      for (const c of top2.querySelectorAll("[data-f]")) {
         const on = !!f[c.dataset.f];
         c.classList.toggle("on", on);
         c.setAttribute("aria-pressed", String(on));
@@ -36735,7 +36876,7 @@ ${rows2.join("\n")}`, name: subject };
       for (const r of usable) for (const g of r.tags ?? []) counts.set(g, (counts.get(g) ?? 0) + 1);
       const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([g]) => g);
       if (f.tag && !tags.includes(f.tag)) tags.push(f.tag);
-      const tagBox = top.querySelector(".fe-docs-tags");
+      const tagBox = top2.querySelector(".fe-docs-tags");
       const tagHtml = tags.map((g) => `<button type="button" class="chip fe-lens-tag${f.tag === g ? " on" : ""}" aria-pressed="${f.tag === g}" data-tag="${esc(g)}" title="Only documents with a thread tagged #${esc(g)}">#${esc(g)}</button>`).join("");
       if (tagBox.innerHTML !== tagHtml) tagBox.innerHTML = tagHtml;
       const list3 = docRows(all, f);
@@ -36760,7 +36901,7 @@ ${rows2.join("\n")}`, name: subject };
       all = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
       paint();
     }).catch((err) => {
-      top.hidden = true;
+      top2.hidden = true;
       rowsBox.innerHTML = emptyHtml("failed", "Comments could not be listed", { hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the commented documents again" }] });
     });
     input.addEventListener("input", () => {
@@ -36776,7 +36917,7 @@ ${rows2.join("\n")}`, name: subject };
       }
       e.stopPropagation();
     });
-    top.addEventListener("click", (e) => {
+    top2.addEventListener("click", (e) => {
       const tg = e.target.closest("[data-tag]");
       if (tg) {
         f.tag = f.tag === tg.dataset.tag ? "" : tg.dataset.tag;
@@ -36923,7 +37064,7 @@ ${rows2.join("\n")}`, name: subject };
   };
   var pageRow = (r, inWaiting = false) => {
     const unseen = r.state === "waiting" && !r.seen;
-    const reach = r.reach && REACH[r.reach];
+    const reach = r.reach && REACH2[r.reach];
     const sub = [inWaiting ? "" : r.state === "waiting" ? "waiting on you" : "never answered", r.origin?.project, reach?.label].filter(Boolean).join(" \xB7 ");
     return `<button type="button" class="row fe-home-row${unseen ? " unseen" : ""}" data-page="${esc(r.path)}" title="${esc(r.title ?? r.slug)}${unseen ? " \xB7 you have not opened this one yet" : ""}">
     <span class="fe-row-ico">${UI_ICON.opinion}${unseen ? '<i class="fe-dpl-dot" aria-label="Not opened yet"></i>' : ""}</span>
@@ -36942,7 +37083,7 @@ ${rows2.join("\n")}`, name: subject };
   };
   var none = (text) => `<p class="fe-home-none">${esc(text)}</p>`;
   var moreBtn = (shown3, all) => shown3 < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : "";
-  var group = (id, label, n, body, open) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${open ? " open" : ""}><summary class="sect" data-level="group">${DISCLOSE}${esc(label)}<span class="fe-grp-n">${n}</span></summary><div class="fe-grp-body">${body}</div></details>`;
+  var group = (id, label, n, body, open2) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${open2 ? " open" : ""}><summary class="sect" data-level="group">${DISCLOSE}${esc(label)}<span class="fe-grp-n">${n}</span></summary><div class="fe-grp-body">${body}</div></details>`;
   function paintSide(d, allShown, folded) {
     const asks = d.repos.filter((r) => r.onYou);
     const waiting = d.pages.filter((p) => p.state === "waiting");
@@ -36965,8 +37106,8 @@ ${rows2.join("\n")}`, name: subject };
   var tile2 = (icon2, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon2}</span>`;
   var DAY3 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
-    const top = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top * 100))}%"${v ? "" : ' class="nil"'} title="${DAY3(i3)}: ${v}"></i>`).join("")}</span>`;
+    const top2 = Math.max(1, ...series);
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY3(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
@@ -37068,17 +37209,17 @@ ${rows2.join("\n")}`, name: subject };
       ]);
       if (mine !== seq2) return;
       const chats = allChats();
-      const open = openPages(pages.rows, new Set(archivedPref2.get()));
-      const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open }, waitSeenPref.get());
+      const open2 = openPages(pages.rows, new Set(archivedPref2.get()));
+      const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open2 }, waitSeenPref.get());
       if (layout2 === "page") waitSeenPref.set(wait.seen);
       const repos = sortRepos(docs.map((doc) => summarizeRepo(doc)));
       data = {
         chats,
-        pages: open,
+        pages: open2,
         pagesFailed: pages.failed,
         repos,
         stats: homeStats({
-          waiting: splitByAge(open.filter((p) => p.state === "waiting"), FRESH_DAYS).recent.length,
+          waiting: splitByAge(open2.filter((p) => p.state === "waiting"), FRESH_DAYS).recent.length,
           asks: repos.reduce((s, r) => s + r.onYou, 0),
           askRepos: repos.filter((r) => r.onYou).length,
           chats,
