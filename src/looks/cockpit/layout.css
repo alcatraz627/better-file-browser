@@ -1,0 +1,129 @@
+/* Cockpit, layout. Today stacks three bars over the files (path, tabs, tools) and says the count twice and
+   the path twice. Here the rail is a column of the window, the path takes the slack the count was wasting
+   beside the tools, and the bottom line carries every fact. Two bars above the content, one thin line below. */
+html[data-ck]{
+  #fe{display:grid;grid-template:auto minmax(0,1fr) / auto minmax(0,1fr)}
+  #fe-conn{grid-area:1 / 2}
+  #fe-body{grid-area:2 / 2;min-width:0;min-height:0}
+
+  /* The rail: the sidebar switch, every lens with its name, then the tools that belong to bfb itself. */
+  #ck-rail{grid-area:1 / 1 / -1;width:56px;min-height:0;display:flex;flex-direction:column;align-items:stretch;background:var(--side);border-right:1px solid var(--bd);z-index:1}
+  #ck-rail > .btn{width:100%;height:30px;flex:none;border-radius:0}
+  #ck-rail > #fe-settings-btn{margin-bottom:var(--sp-2)}
+  #fe-rail{flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;gap:0;padding:var(--sp-2) 0;border:0;overflow:hidden auto;scrollbar-width:none}
+  #fe-rail .fe-rail-btn,#fe-rail.tight .fe-rail-btn,#fe-rail.tight .fe-rail-btn:not(.on),#fe-rail.tighter .fe-rail-btn{flex:none;width:100%;height:42px;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:0}
+  #fe-rail .fe-rail-btn em,#fe-rail.tighter .fe-rail-btn em{display:block;max-width:100%;opacity:1;font-size:var(--fs-xs);line-height:1.1;font-stretch:76%;letter-spacing:0}
+  #fe-rail .fe-rail-hl{border-radius:0}
+  #fe-rail .fe-rail-btn.on .fe-rail-hl{box-shadow:inset 2px 0 0 var(--ac)}
+
+  /* The main pane: a grid, so the path and the tools share one line and each other part keeps its own. */
+  #fe-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;anchor-name:--ck-main}
+  #fe-main > *,#fe-listing > *{grid-column:1 / -1;min-width:0}
+  #fe-tabbar{grid-row:1}
+  #fe-bar{grid-row:2;grid-column:1;background:var(--side)}
+  #fe-toolbar,#fe-fp-bar{grid-row:2;grid-column:2}
+  #fe-sg-panel{grid-row:4}
+  #fe-filter-bar{grid-row:5}
+  #fe-gal{grid-row:6}
+  #fe-gal-rz{grid-row:7}
+  #fe-scroll,#fe-fp,#fe-dp,#fe-home-page{grid-row:8;min-height:0}
+  #fe-statusbar{grid-row:9}
+  #fe[data-view="gallery"]:not(.fe-file-page,.fe-home-mode) #fe-main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto}
+
+  /* Tabs: full cells that share hairlines, and at the far end what you can do with this page as a whole. */
+  #fe-tabbar{min-height:30px}
+  #fe-tabs,#fe-tabs.is-empty{gap:0;padding:0}
+  #fe-tabs-end{padding:0 var(--sp-2)}
+  #fe-tab-home{width:34px;height:auto;margin:0;border-radius:0}
+  #fe-tab-home::after{top:0;bottom:0;right:0;border-right-color:var(--bd)}
+  .fe-tab,.fe-tab.temp,.fe-tab.temp.on{top:0;min-height:30px;border:0;border-right:1px solid var(--bd);border-radius:0}
+  .fe-tab:not(.pinned){min-width:124px;padding:0 var(--sp-3) 0 var(--sp-4)}
+  .fe-tab.on:not(.pinned){min-width:140px}
+  .fe-tab.pinned,.fe-tab.pinned.on,.fe-tab.pinned:first-child{padding:0 var(--sp-5);box-shadow:none}
+  .fe-tab.pinned.pin-end::after{display:none}
+  #fe-tabbar > .btn{width:30px;height:auto;border-radius:0}
+  #fe-phone-btn{margin-left:auto}
+
+  /* Path and tools. */
+  #fe-bar,#fe-toolbar,#fe-fp-bar{min-height:34px;padding:var(--sp-1) var(--sp-4);border-bottom:1px solid var(--bd)}
+  #fe-toolbar,#fe-fp-bar{padding-right:var(--sp-3);background:var(--side)}
+  #fe-bar:has(#fe-bc-edit){padding-block:0}
+  #fe-count{display:none}
+  #fe-density input{width:60px}
+  #fe-density output{min-width:58px}
+  .fe-tb-box{width:140px}
+  #fe-ff-q{width:104px}
+  #fe-fp-cm-n{top:0;right:0}
+  /* Home and a decision page have no tools, so the path moves up beside the tabs rather than keep a line to itself. */
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-main{grid-template-columns:fit-content(45%) minmax(0,1fr)}
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bar{grid-row:1;min-height:30px;padding-block:0;border-right:1px solid var(--bd)}
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-tabbar{grid-column:2}
+
+  /* The status line: 24px, facts on the left, where you are on the right. */
+  #fe-statusbar{min-height:24px;padding:0 var(--sp-4);gap:var(--sp-5);font-size:var(--fs-sm)}
+  #fe-statusbar .bar-sep{display:none}
+  #fe-statusbar #fe-fp-meta{margin:0;color:inherit;font-weight:600;align-self:stretch;display:flex;align-items:center;padding:0 var(--sp-4);margin-left:calc(-1 * var(--sp-4));background:var(--s3)}
+  #fe-statusbar #fe-fp-meta:empty{display:none}
+  #fe-status-path{max-width:none;flex:0 1 auto;min-width:40px}
+
+  #fe-side{width:264px}
+  #fe-side.peek{left:56px;top:0;bottom:0}
+  #fe-edge{left:56px;top:0;width:var(--sp-4)}
+
+  /* Contents, Symbols and Comments hang from the right edge, full height, until you move the card yourself. */
+  #fe-toc-rail{top:0;right:0;height:calc(100% - var(--ed-bar,0px));max-height:calc(100% - var(--ed-bar,0px))}
+  #fe-toc-rail:not([style*="right"]){border-width:0 0 0 1px;border-color:var(--bd);border-radius:0;box-shadow:none}
+
+  /* The preview lands exactly on the main pane, so the sidebar stays where it was. Its corner still resizes it. */
+  #fe-qlook:not(.side,.gal) #fe-ql-dialog:not([data-size]){position:fixed;left:anchor(--ck-main left);top:anchor(--ck-main top);
+    width:anchor-size(--ck-main width);height:anchor-size(--ck-main height);max-width:none;max-height:none;border:0;border-radius:0}
+  #fe-qlook:not(.side,.gal) #fe-ql-bg{background:rgb(var(--ink) / .3);backdrop-filter:none}
+  #fe-ql-hdr{min-height:30px;padding:0 var(--sp-4)}
+
+  /* The command palette drops from the top edge, where a command line would open. */
+  .fe-pal-wrap{padding-top:0}
+  .fe-pal{width:min(720px,calc(100vw - 32px));border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+
+  /* The home head is one line: the day, the path box, the actions. */
+  @container fe-main (min-width:820px){
+    .fe-hp-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hello go acts";padding-block:var(--sp-4)}
+    .fe-hp-hello{flex-wrap:nowrap;white-space:nowrap}
+  }
+
+  /* Too narrow for both. The folder's tools drop to a line of their own; a file's tools first show their
+     icon alone, as a docked preview's already do, and only drop when even that does not fit. */
+  @container fe-main (max-width:1010px){
+    #fe:not(.fe-file-page) #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
+    #fe-toolbar{grid-row:3;grid-column:1 / -1}
+  }
+  @container fe-main (max-width:1080px){
+    #fe-fp-bar{gap:0 var(--sp-1)}
+    #fe-fp-bar > .btn{font-size:0;gap:0;width:30px;padding:0}
+    #fe-fp-bar > .btn span{display:none}
+  }
+  @container fe-main (max-width:700px){
+    #fe.fe-file-page #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
+    #fe-fp-bar{grid-row:3;grid-column:1 / -1}
+    #fe-ff{margin-left:auto}
+  }
+  @container fe-main (max-width:640px){
+    #fe-tb-right .bar-sep{display:none}
+    #fe-keep-view,.fe-tb-box{order:1}
+    .fe-tb-box{flex:1 1 90px;width:auto}
+    #fe-density-wrap,#fe-view-group{order:2}
+    #fe-view-group{margin-left:auto}
+    #fe-ff{flex:1 1 100%;order:9;margin:0 0 var(--sp-2)}
+    #fe-ff-q{flex:1;min-width:0}
+    .fe-fp-panes{margin-left:auto}
+    #fe-statusbar,#fe-status-meta{gap:var(--sp-3)}
+    #fe-statusbar{padding-inline:var(--sp-3)}
+    #fe-statusbar #fe-fp-meta{padding-inline:var(--sp-3);margin-left:calc(-1 * var(--sp-3))}
+    #fe-status-path{min-width:0}
+    .fe-md [data-cm]::after{right:-12px;min-width:12px;padding:0}
+  }
+  @media (max-width:520px){
+    #fe #fe-side{width:0!important;border:0}
+    #fe-side.open #fe-lenses{left:0;top:0;bottom:0;border-radius:0}
+    #fe-bc{justify-content:flex-start}
+  }
+}

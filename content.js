@@ -6520,7 +6520,7 @@ ${body}
     return { state: () => ({ view: { ...v }, left: stage.scrollLeft, top: stage.scrollTop }) };
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/identity.js
+  // node_modules/yaml/browser/dist/nodes/identity.js
   var ALIAS = Symbol.for("yaml.alias");
   var DOC = Symbol.for("yaml.document");
   var MAP = Symbol.for("yaml.map");
@@ -6556,7 +6556,7 @@ ${body}
   }
   var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/visit.js
+  // node_modules/yaml/browser/dist/visit.js
   var BREAK = Symbol("break visit");
   var SKIP = Symbol("skip children");
   var REMOVE = Symbol("remove node");
@@ -6706,7 +6706,7 @@ ${body}
     }
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/doc/directives.js
+  // node_modules/yaml/browser/dist/doc/directives.js
   var escapeChars = {
     "!": "%21",
     ",": "%2C",
@@ -6869,7 +6869,7 @@ ${body}
   Directives.defaultYaml = { explicit: false, version: "1.2" };
   Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/doc/anchors.js
+  // node_modules/yaml/browser/dist/doc/anchors.js
   function anchorIsValid(anchor) {
     if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
       const sa = JSON.stringify(anchor);
@@ -6929,7 +6929,7 @@ ${body}
     };
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/doc/applyReviver.js
+  // node_modules/yaml/browser/dist/doc/applyReviver.js
   function applyReviver(reviver, obj, key, val) {
     if (val && typeof val === "object") {
       if (Array.isArray(val)) {
@@ -6973,7 +6973,7 @@ ${body}
     return reviver.call(obj, key, val);
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/toJS.js
+  // node_modules/yaml/browser/dist/nodes/toJS.js
   function toJS(value, arg, ctx) {
     if (Array.isArray(value))
       return value.map((v, i3) => toJS(v, String(i3), ctx));
@@ -6996,7 +6996,7 @@ ${body}
     return value;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/Node.js
+  // node_modules/yaml/browser/dist/nodes/Node.js
   var NodeBase = class {
     constructor(type) {
       Object.defineProperty(this, NODE_TYPE, { value: type });
@@ -7028,7 +7028,7 @@ ${body}
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/Alias.js
+  // node_modules/yaml/browser/dist/nodes/Alias.js
   var Alias = class extends NodeBase {
     constructor(source2) {
       super(ALIAS);
@@ -7119,7 +7119,7 @@ ${body}
     return 1;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/Scalar.js
+  // node_modules/yaml/browser/dist/nodes/Scalar.js
   var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
   var Scalar = class extends NodeBase {
     constructor(value) {
@@ -7139,7 +7139,7 @@ ${body}
   Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
   Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/doc/createNode.js
+  // node_modules/yaml/browser/dist/doc/createNode.js
   var defaultTagPrefix = "tag:yaml.org,2002:";
   function findTagObject(value, tagName, tags) {
     if (tagName) {
@@ -7206,7 +7206,7 @@ ${body}
     return node;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/Collection.js
+  // node_modules/yaml/browser/dist/nodes/Collection.js
   function collectionFromPath(schema4, path, value) {
     let v = value;
     for (let i3 = path.length - 1; i3 >= 0; --i3) {
@@ -7338,7 +7338,7 @@ ${body}
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyComment.js
+  // node_modules/yaml/browser/dist/stringify/stringifyComment.js
   var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
   function indentComment(comment, indent) {
     if (/^\n+$/.test(comment))
@@ -7347,7 +7347,7 @@ ${body}
   }
   var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+  // node_modules/yaml/browser/dist/stringify/foldFlowLines.js
   var FOLD_FLOW = "flow";
   var FOLD_BLOCK = "block";
   var FOLD_QUOTED = "quoted";
@@ -7474,7 +7474,7 @@ ${indent}${text.slice(fold + 1, end2)}`;
     return end;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyString.js
+  // node_modules/yaml/browser/dist/stringify/stringifyString.js
   var getFoldOptions = (ctx, isBlock2) => ({
     indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
     lineWidth: ctx.options.lineWidth,
@@ -7749,7 +7749,7 @@ ${indent}`);
     return res;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringify.js
+  // node_modules/yaml/browser/dist/stringify/stringify.js
   function createStringifyContext(doc, options) {
     const opt = Object.assign({
       blockQuote: true,
@@ -7862,7 +7862,7 @@ ${indent}`);
 ${ctx.indent}${str}`;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyPair.js
+  // node_modules/yaml/browser/dist/stringify/stringifyPair.js
   function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
     const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
     let keyComment = isNode(key) && key.comment || null;
@@ -7985,7 +7985,7 @@ ${ctx.indent}`;
     return str;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/log.js
+  // node_modules/yaml/browser/dist/log.js
   function warn(logLevel, warning) {
     if (logLevel === "debug" || logLevel === "warn") {
       if (typeof process !== "undefined" && process.emitWarning)
@@ -7995,7 +7995,7 @@ ${ctx.indent}`;
     }
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
   var MERGE_KEY = "<<";
   var merge = {
     identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
@@ -8042,7 +8042,7 @@ ${ctx.indent}`;
     return map2;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+  // node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
   function addPairToJSMap(ctx, map2, { key, value }) {
     if (isNode(key) && key.addToJSMap)
       key.addToJSMap(ctx, map2, value);
@@ -8095,7 +8095,7 @@ ${ctx.indent}`;
     return JSON.stringify(jsKey);
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/Pair.js
+  // node_modules/yaml/browser/dist/nodes/Pair.js
   function createPair(key, value, ctx) {
     const k = createNode(key, void 0, ctx);
     const v = createNode(value, void 0, ctx);
@@ -8124,7 +8124,7 @@ ${ctx.indent}`;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+  // node_modules/yaml/browser/dist/stringify/stringifyCollection.js
   function stringifyCollection(collection, ctx, options) {
     const flow = ctx.inFlow ?? collection.flow;
     const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
@@ -8259,7 +8259,7 @@ ${indent}${end}`;
     }
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/YAMLMap.js
+  // node_modules/yaml/browser/dist/nodes/YAMLMap.js
   function findPair(items, key) {
     const k = isScalar(key) ? key.value : key;
     for (const it of items) {
@@ -8390,7 +8390,7 @@ ${indent}${end}`;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/common/map.js
+  // node_modules/yaml/browser/dist/schema/common/map.js
   var map = {
     collection: "map",
     default: true,
@@ -8404,7 +8404,7 @@ ${indent}${end}`;
     createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+  // node_modules/yaml/browser/dist/nodes/YAMLSeq.js
   var YAMLSeq = class extends Collection {
     static get tagName() {
       return "tag:yaml.org,2002:seq";
@@ -8508,7 +8508,7 @@ ${indent}${end}`;
     return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/common/seq.js
+  // node_modules/yaml/browser/dist/schema/common/seq.js
   var seq = {
     collection: "seq",
     default: true,
@@ -8522,7 +8522,7 @@ ${indent}${end}`;
     createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/common/string.js
+  // node_modules/yaml/browser/dist/schema/common/string.js
   var string = {
     identify: (value) => typeof value === "string",
     default: true,
@@ -8534,7 +8534,7 @@ ${indent}${end}`;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/common/null.js
+  // node_modules/yaml/browser/dist/schema/common/null.js
   var nullTag = {
     identify: (value) => value == null,
     createNode: () => new Scalar(null),
@@ -8545,7 +8545,7 @@ ${indent}${end}`;
     stringify: ({ source: source2 }, ctx) => typeof source2 === "string" && nullTag.test.test(source2) ? source2 : ctx.options.nullStr
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/core/bool.js
+  // node_modules/yaml/browser/dist/schema/core/bool.js
   var boolTag = {
     identify: (value) => typeof value === "boolean",
     default: true,
@@ -8562,7 +8562,7 @@ ${indent}${end}`;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+  // node_modules/yaml/browser/dist/stringify/stringifyNumber.js
   function stringifyNumber({ format, minFractionDigits, tag, value }) {
     if (typeof value === "bigint")
       return String(value);
@@ -8583,7 +8583,7 @@ ${indent}${end}`;
     return n;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/core/float.js
+  // node_modules/yaml/browser/dist/schema/core/float.js
   var floatNaN = {
     identify: (value) => typeof value === "number",
     default: true,
@@ -8619,7 +8619,7 @@ ${indent}${end}`;
     stringify: stringifyNumber
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/core/int.js
+  // node_modules/yaml/browser/dist/schema/core/int.js
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
   var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
   function intStringify(node, radix, prefix) {
@@ -8655,7 +8655,7 @@ ${indent}${end}`;
     stringify: (node) => intStringify(node, 16, "0x")
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/core/schema.js
+  // node_modules/yaml/browser/dist/schema/core/schema.js
   var schema = [
     map,
     seq,
@@ -8670,7 +8670,7 @@ ${indent}${end}`;
     float
   ];
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/json/schema.js
+  // node_modules/yaml/browser/dist/schema/json/schema.js
   function intIdentify2(value) {
     return typeof value === "bigint" || Number.isInteger(value);
   }
@@ -8728,7 +8728,7 @@ ${indent}${end}`;
   };
   var schema2 = [map, seq].concat(jsonScalars, jsonError);
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
   var binary = {
     identify: (value) => value instanceof Uint8Array,
     // Buffer inherits from Uint8Array
@@ -8784,7 +8784,7 @@ ${indent}${end}`;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
   function resolvePairs(seq2, onError) {
     if (isSeq(seq2)) {
       for (let i3 = 0; i3 < seq2.items.length; ++i3) {
@@ -8850,7 +8850,7 @@ ${cn.comment}` : item2.comment;
     createNode: createPairs
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
   var YAMLOMap = class _YAMLOMap extends YAMLSeq {
     constructor() {
       super();
@@ -8916,7 +8916,7 @@ ${cn.comment}` : item2.comment;
     createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
   function boolStringify({ value, source: source2 }, ctx) {
     const boolObj = value ? trueTag : falseTag;
     if (source2 && boolObj.test.test(source2))
@@ -8940,7 +8940,7 @@ ${cn.comment}` : item2.comment;
     stringify: boolStringify
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
   var floatNaN2 = {
     identify: (value) => typeof value === "number",
     default: true,
@@ -8979,7 +8979,7 @@ ${cn.comment}` : item2.comment;
     stringify: stringifyNumber
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
   var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
   function intResolve2(str, offset, radix, { intAsBigInt }) {
     const sign = str[0];
@@ -9048,7 +9048,7 @@ ${cn.comment}` : item2.comment;
     stringify: (node) => intStringify2(node, 16, "0x")
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
   var YAMLSet = class _YAMLSet extends YAMLMap {
     constructor(schema4) {
       super(schema4);
@@ -9127,7 +9127,7 @@ ${cn.comment}` : item2.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
   function parseSexagesimal(str, asBigInt) {
     const sign = str[0];
     const parts2 = sign === "-" || sign === "+" ? str.substring(1) : str;
@@ -9206,7 +9206,7 @@ ${cn.comment}` : item2.comment;
     stringify: ({ value }) => value.toISOString().replace(/(T00:00:00)?\.000Z$/, "")
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+  // node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
   var schema3 = [
     map,
     seq,
@@ -9231,7 +9231,7 @@ ${cn.comment}` : item2.comment;
     timestamp
   ];
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/tags.js
+  // node_modules/yaml/browser/dist/schema/tags.js
   var schemas = /* @__PURE__ */ new Map([
     ["core", schema],
     ["failsafe", [map, seq, string]],
@@ -9302,7 +9302,7 @@ ${cn.comment}` : item2.comment;
     }, []);
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/schema/Schema.js
+  // node_modules/yaml/browser/dist/schema/Schema.js
   var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
   var Schema = class _Schema {
     constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
@@ -9323,7 +9323,7 @@ ${cn.comment}` : item2.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+  // node_modules/yaml/browser/dist/stringify/stringifyDocument.js
   function stringifyDocument(doc, options) {
     const lines = [];
     let hasDirectives = options.directives === true;
@@ -9394,7 +9394,7 @@ ${cn.comment}` : item2.comment;
     return lines.join("\n") + "\n";
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/doc/Document.js
+  // node_modules/yaml/browser/dist/doc/Document.js
   var Document = class _Document {
     constructor(value, replacer, options) {
       this.commentBefore = null;
@@ -9686,7 +9686,7 @@ ${cn.comment}` : item2.comment;
     throw new Error("Expected a YAML collection as document contents");
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/errors.js
+  // node_modules/yaml/browser/dist/errors.js
   var YAMLError = class extends Error {
     constructor(name2, pos, code, message) {
       super();
@@ -9742,7 +9742,7 @@ ${pointer}
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-props.js
+  // node_modules/yaml/browser/dist/compose/resolve-props.js
   function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
     let spaceBefore = false;
     let atNewline = startOnNewline;
@@ -9872,7 +9872,7 @@ ${pointer}
     };
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/util-contains-newline.js
+  // node_modules/yaml/browser/dist/compose/util-contains-newline.js
   function containsNewline(key) {
     if (!key)
       return null;
@@ -9908,7 +9908,7 @@ ${pointer}
     }
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+  // node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
   function flowIndentCheck(indent, fc, onError) {
     if (fc?.type === "flow-collection") {
       const end = fc.end[0];
@@ -9919,7 +9919,7 @@ ${pointer}
     }
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/util-map-includes.js
+  // node_modules/yaml/browser/dist/compose/util-map-includes.js
   function mapIncludes(ctx, items, search) {
     const { uniqueKeys } = ctx.options;
     if (uniqueKeys === false)
@@ -9928,7 +9928,7 @@ ${pointer}
     return items.some((pair) => isEqual(pair.key, search));
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-map.js
+  // node_modules/yaml/browser/dist/compose/resolve-block-map.js
   var startColMsg = "All mapping items must start at the same column";
   function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLMap;
@@ -10024,7 +10024,7 @@ ${pointer}
     return map2;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+  // node_modules/yaml/browser/dist/compose/resolve-block-seq.js
   function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLSeq;
     const seq2 = new NodeClass(ctx.schema);
@@ -10066,7 +10066,7 @@ ${pointer}
     return seq2;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-end.js
+  // node_modules/yaml/browser/dist/compose/resolve-end.js
   function resolveEnd(end, offset, reqSpace, onError) {
     let comment = "";
     if (end) {
@@ -10103,7 +10103,7 @@ ${pointer}
     return { comment, offset };
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+  // node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
   var blockMsg = "Block collections are not allowed within flow collections";
   var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
   function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
@@ -10283,7 +10283,7 @@ ${pointer}
     return coll;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/compose-collection.js
+  // node_modules/yaml/browser/dist/compose/compose-collection.js
   function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
     const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
     const Coll = coll.constructor;
@@ -10335,7 +10335,7 @@ ${pointer}
     return node;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+  // node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
   function resolveBlockScalar(ctx, scalar, onError) {
     const start = scalar.offset;
     const header2 = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
@@ -10511,7 +10511,7 @@ ${pointer}
     return lines;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+  // node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
   function resolveFlowScalar(scalar, strict, onError) {
     const { offset, type, source: source2, end } = scalar;
     let _type;
@@ -10722,7 +10722,7 @@ ${pointer}
     return String.fromCodePoint(code);
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/compose-scalar.js
+  // node_modules/yaml/browser/dist/compose/compose-scalar.js
   function composeScalar(ctx, token, tagToken, onError) {
     const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
     const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
@@ -10793,7 +10793,7 @@ ${pointer}
     return tag;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+  // node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
   function emptyScalarPosition(offset, before, pos) {
     if (before) {
       if (pos === null)
@@ -10818,7 +10818,7 @@ ${pointer}
     return offset;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/compose-node.js
+  // node_modules/yaml/browser/dist/compose/compose-node.js
   var CN = { composeNode, composeEmptyNode };
   function composeNode(ctx, token, props, onError) {
     const atKey = ctx.atKey;
@@ -10906,7 +10906,7 @@ ${pointer}
     return alias;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/compose-doc.js
+  // node_modules/yaml/browser/dist/compose/compose-doc.js
   function composeDoc(options, directives, { offset, start, value, end }, onError) {
     const opts = Object.assign({ _directives: directives }, options);
     const doc = new Document(void 0, opts);
@@ -10939,7 +10939,7 @@ ${pointer}
     return doc;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/compose/composer.js
+  // node_modules/yaml/browser/dist/compose/composer.js
   function getErrorPos(src) {
     if (typeof src === "number")
       return [src, src + 1];
@@ -11130,7 +11130,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/parse/cst-visit.js
+  // node_modules/yaml/browser/dist/parse/cst-visit.js
   var BREAK2 = Symbol("break visit");
   var SKIP2 = Symbol("skip children");
   var REMOVE2 = Symbol("remove item");
@@ -11186,7 +11186,7 @@ ${end.comment}` : end.comment;
     return typeof ctrl === "function" ? ctrl(item2, path) : ctrl;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/parse/cst.js
+  // node_modules/yaml/browser/dist/parse/cst.js
   var BOM = "\uFEFF";
   var DOCUMENT = "";
   var FLOW_END = "";
@@ -11251,7 +11251,7 @@ ${end.comment}` : end.comment;
     return null;
   }
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/parse/lexer.js
+  // node_modules/yaml/browser/dist/parse/lexer.js
   function isEmpty(ch) {
     switch (ch) {
       case void 0:
@@ -11823,7 +11823,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/parse/line-counter.js
+  // node_modules/yaml/browser/dist/parse/line-counter.js
   var LineCounter = class {
     constructor() {
       this.lineStarts = [];
@@ -11848,7 +11848,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/parse/parser.js
+  // node_modules/yaml/browser/dist/parse/parser.js
   function includesToken(list3, type) {
     for (let i3 = 0; i3 < list3.length; ++i3)
       if (list3[i3].type === type)
@@ -12694,7 +12694,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // ../../../../../../../Users/alcatraz627/Code/better-file-browser/node_modules/yaml/browser/dist/public-api.js
+  // node_modules/yaml/browser/dist/public-api.js
   function parseOptions(options) {
     const prettyErrors = options.prettyErrors !== false;
     const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
@@ -13014,43 +13014,43 @@ ${end.comment}` : end.comment;
   }
   var num = (n) => `<span class="fe-df-ln"${n === void 0 ? "" : ` data-n="${n}"`}></span>`;
   var words = (l, html) => `<span class="fe-df-t">${html || " "}${l.noEol ? '<i class="fe-df-eol" title="No line break at the end">no newline</i>' : ""}</span>`;
-  function hunkHtml(h, ext2, layout2) {
+  function hunkHtml(h, ext2, layout6) {
     const html = coloured(h, ext2);
     const head = `<div class="fe-df-h">${h.head ? `<span>${esc(h.head)}</span>` : ""}${h.context ? `<span class="fe-df-ctx">${esc(h.context)}</span>` : ""}</div>`;
-    if (layout2 === "one") {
+    if (layout6 === "one") {
       return head + h.lines.map((l) => `<div class="fe-df-l" data-k="${l.kind}">${num(l.a)}${num(l.b)}${words(l, html.get(l))}</div>`).join("");
     }
     const side = (l, which) => l ? `<div class="fe-df-c" data-side="${which}" data-k="${l.kind}">${num(which === "old" ? l.a : l.b)}${words(l, html.get(l))}</div>` : `<div class="fe-df-c none" data-side="${which}"></div>`;
     return head + pairLines(h.lines).map((p) => `<div class="fe-df-2">${side(p.old, "old")}${side(p.new, "new")}</div>`).join("");
   }
-  function bodyHtml(f, layout2) {
+  function bodyHtml(f, layout6) {
     const notes2 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
     const ext2 = extOf(f.to);
-    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
+    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout6)).join("");
   }
-  function fileHtml(f, i3, layout2) {
+  function fileHtml(f, i3, layout6) {
     const shut = f.plus + f.minus > FOLD_OVER;
     const act2 = (a, icon2, tip) => `<button type="button" class="btn" data-icon data-size="sm" data-a="${a}" title="${tip}" aria-label="${tip}">${icon2}</button>`;
     return `${f.lead ? `<details class="fe-df-lead"${i3 ? "" : " open"}><summary>${esc(f.lead.split("\n").find((l) => /^Subject:/.test(l))?.slice(9) ?? f.lead.split("\n")[0])}</summary><pre>${esc(f.lead)}</pre></details>` : ""}
   <details class="fe-df-f card" data-i="${i3}"${shut ? "" : " open"}>
     <summary><span class="fe-df-fold">${UI_ICON.chevronDown}</span>${STATE[f.state] ? `<span class="badge" data-state="${f.state}">${STATE[f.state]}</span>` : ""}${title(f)}${count(f)}${squares(f)}<span class="fe-df-acts">${act2("copy", UI_ICON.copy, "Copy the path")}${f.state === "deleted" ? "" : act2("open", UI_ICON.external, "Open the file")}</span></summary>
-    <div class="fe-df-b">${shut ? "" : bodyHtml(f, layout2)}</div>
+    <div class="fe-df-b">${shut ? "" : bodyHtml(f, layout6)}</div>
   </details>`;
   }
   function renderDiff(text, href) {
     const cut = text.length > RENDER_CAPS.codeChars;
     const { files } = parseDiff(cut ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
     if (!files.length) return renderCode(text, "diff");
-    const id = String(++serial), layout2 = layoutPref.get();
+    const id = String(++serial), layout6 = layoutPref.get();
     drawn2.set(id, { files, href });
     for (const k of drawn2.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn2.delete(k);
     const all = files.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
     const list3 = files.length < 2 ? "" : `<details class="fe-df-list"${files.length <= 12 ? " open" : ""}><summary>Files</summary>${files.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
-    return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
+    return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout6}">
     <div class="fe-df-bar"><span class="fe-df-sum"><b>${files.length}</b> file${files.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
       ${files.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
-    ${list3}${files.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
+    ${list3}${files.map((f, i3) => fileHtml(f, i3, layout6)).join("")}
   </div>`;
   }
   async function findFile(path, href) {
@@ -13069,9 +13069,9 @@ ${end.comment}` : end.comment;
       const root2 = el3.closest(".fe-df");
       return root2 ? { root: root2, d: drawn2.get(root2.dataset.diff) } : null;
     };
-    const fill = (box, files, layout2) => {
+    const fill = (box, files, layout6) => {
       const b = box.querySelector(".fe-df-b");
-      if (!b.firstChild) b.innerHTML = bodyHtml(files[Number(box.dataset.i)], layout2);
+      if (!b.firstChild) b.innerHTML = bodyHtml(files[Number(box.dataset.i)], layout6);
     };
     const boxes2 = (root2) => [...root2.querySelectorAll(".fe-df-f")];
     const paintFold = (root2) => {
@@ -13084,13 +13084,13 @@ ${end.comment}` : end.comment;
       const seg = root2.querySelector(".fe-seg");
       seg.value = root2.dataset.layout;
       seg.addEventListener("change", () => {
-        const d = drawn2.get(root2.dataset.diff), layout2 = seg.value;
+        const d = drawn2.get(root2.dataset.diff), layout6 = seg.value;
         if (!d) return;
-        layoutPref.set(layout2);
-        root2.dataset.layout = layout2;
+        layoutPref.set(layout6);
+        root2.dataset.layout = layout6;
         for (const b of boxes2(root2)) {
           b.querySelector(".fe-df-b").innerHTML = "";
-          if (b.open) fill(b, d.files, layout2);
+          if (b.open) fill(b, d.files, layout6);
         }
       });
       paintFold(root2);
@@ -18035,8 +18035,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!hash.startsWith(PREFIX)) return null;
     const p = new URLSearchParams(hash.slice(PREFIX.length));
     const out = {};
-    const layout2 = p.get("layout"), depth = p.get("depth");
-    if (layout2 === "doc" || layout2 === "list") out.layout = layout2;
+    const layout6 = p.get("layout"), depth = p.get("depth");
+    if (layout6 === "doc" || layout6 === "list") out.layout = layout6;
     if (depth === "overview" || depth === "full") out.depth = depth;
     out.states = new Set((p.get("s") ?? "").split(",").filter((s) => STATE_IDS.includes(s)));
     out.q = p.get("q") ?? "";
@@ -19369,15 +19369,15 @@ ${item2.text}`;
     else root2.prepend(box);
     upgradeControls(box);
     const seg = box.querySelector("#fe-rs-layout");
-    const layout2 = (l) => {
+    const layout6 = (l) => {
       root2.dataset.rsLayout = l;
       list3.hidden = l === "doc";
       seg.value = l;
     };
-    layout2(layoutPref3.get());
+    layout6(layoutPref3.get());
     seg.addEventListener("change", () => {
       layoutPref3.set(seg.value);
-      layout2(seg.value);
+      layout6(seg.value);
     });
     const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
     const status = box.querySelector(".fe-dir-status"), q = box.querySelector(".fe-dir-q input");
@@ -22626,6 +22626,1462 @@ button.chip:disabled{opacity:.45;cursor:default}
 }
 #fe-ql-body .fe-df{padding:0 var(--sp-4) var(--sp-5)}
 `;
+
+  // src/looks/cockpit/colour.css
+  var colour_default = '/* Cockpit, colour. One meaning each, taken from a real flight display: magenta is where you are, pale cyan is\n   somewhere you can go, and red, amber and green are left alone for trouble. Everything else is grey. The\n   content is the dark glass and the bars around it are the bezel, one step lighter. */\n#fe[data-theme="dark"][data-palette="slate"],html:has(#fe[data-theme="dark"][data-palette="slate"]){\n  --bg:oklch(.148 .006 230);--card:oklch(.168 .006 230);--s1:oklch(.205 .008 230);--side:oklch(.215 .008 230);--s2:oklch(.245 .009 230);--s3:oklch(.315 .011 230);\n  --bd:oklch(.315 .011 230);--bd2:oklch(.43 .013 230);\n  --tx:oklch(.94 .005 230);--mt:oklch(.79 .011 230);--dm:oklch(.67 .013 230);\n  --ac:oklch(.74 .205 336);--tx-on-ac:oklch(.16 .02 336);--dir:oklch(.84 .075 212);\n  --hover:color-mix(in srgb,var(--tx) 7%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);\n  --gold:oklch(.82 .15 80);--green:oklch(.78 .15 152);--danger:oklch(.7 .19 25);\n  --tone-ok:oklch(.78 .15 152);--tone-warn:oklch(.82 .15 80);--tone-danger:oklch(.7 .19 25);\n  --nc-red:oklch(.72 .15 25);--nc-orange:oklch(.77 .12 58);--nc-yellow:oklch(.84 .11 95);--nc-green:oklch(.77 .11 150);\n  --nc-teal:oklch(.78 .09 185);--nc-blue:oklch(.74 .1 248);--nc-purple:oklch(.74 .1 292);--nc-pink:oklch(.82 .075 8);\n  --syn-kw:oklch(.8 .085 235);--syn-str:oklch(.82 .09 150);--syn-type:oklch(.84 .075 195);--syn-builtin:oklch(.82 .08 60);--syn-lit:oklch(.84 .09 88);--syn-num:oklch(.84 .09 88);\n  --syn-var:oklch(.88 .03 230);--syn-fn:oklch(.87 .06 275);--syn-deco:oklch(.82 .08 60);--syn-regex:oklch(.82 .09 150);--syn-key:oklch(.84 .075 212);--syn-section:oklch(.87 .06 275);\n}\n/* Light is a printed chart, not dark turned over: white paper, lines drawn in real ink, and the rail and the\n   status line kept as the dark bezel that holds it. */\n#fe[data-theme="light"][data-palette="slate"],html:has(#fe[data-theme="light"][data-palette="slate"]){\n  --bg:oklch(.925 .006 225);--card:oklch(.995 .001 225);--s1:oklch(.975 .003 225);--side:oklch(.955 .005 225);--s2:oklch(.935 .006 225);--s3:oklch(.875 .009 225);\n  --bd:oklch(.83 .011 225);--bd2:oklch(.7 .016 225);\n  --tx:oklch(.21 .02 235);--mt:oklch(.4 .02 235);--dm:oklch(.49 .02 235);\n  --ac:oklch(.54 .235 342);--tx-on-ac:oklch(.99 0 0);--dir:oklch(.43 .085 235);\n  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 11%,transparent);\n  --gold:oklch(.56 .12 72);--green:oklch(.5 .13 150);--danger:oklch(.52 .2 27);\n  --tone-ok:oklch(.5 .13 150);--tone-warn:oklch(.56 .12 72);--tone-danger:oklch(.52 .2 27);\n  --nc-red:oklch(.55 .18 27);--nc-orange:oklch(.6 .14 52);--nc-yellow:oklch(.62 .12 90);--nc-green:oklch(.53 .12 150);\n  --nc-teal:oklch(.54 .09 188);--nc-blue:oklch(.5 .12 250);--nc-purple:oklch(.5 .14 292);--nc-pink:oklch(.62 .12 10);\n  --syn-kw:oklch(.43 .12 250);--syn-str:oklch(.44 .1 150);--syn-type:oklch(.45 .08 200);--syn-builtin:oklch(.48 .11 50);--syn-lit:oklch(.47 .1 75);--syn-num:oklch(.47 .1 75);\n  --syn-var:oklch(.3 .03 235);--syn-fn:oklch(.42 .13 285);--syn-deco:oklch(.48 .11 50);--syn-regex:oklch(.44 .1 150);--syn-key:oklch(.43 .085 235);--syn-section:oklch(.42 .13 285);\n}\n#fe[data-theme="light"][data-palette="slate"] :is(#ck-rail,#fe-rail,#fe-statusbar){\n  --side:oklch(.27 .02 235);--card:oklch(.27 .02 235);--bd:oklch(.27 .02 235);--tx:oklch(.98 .003 225);--mt:oklch(.85 .01 225);--dm:oklch(.74 .014 225);\n  --ac:oklch(.76 .19 338);--hover:color-mix(in srgb,var(--tx) 10%,transparent);--s3:oklch(.4 .02 235);background:var(--side);color:var(--mt);border-color:var(--bd)}\n\n/* The bezel: every bar, against the glass of the content. */\n#fe-bar,#fe-toolbar,#fe-fp-bar,thead,#fe-ql-hdr,#fe-ql-files{background:var(--side)}\n#fe-statusbar{background:var(--side)}\n\n/* A switch that is on is lit, not signalled: it is a setting, not a place. */\n.btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]),.btn:has(> input:checked),.btn[data-tone="accent"]{color:var(--tx)}\n.btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]),.btn:has(> input:checked),.fe-seg-b.on,.fe-seg-b.on:hover{background:var(--s3);color:var(--tx)}\n#fe-bm-btn.on,#fe-bm-btn.on:hover{color:var(--tx)}\n.btn[data-variant="solid"]:not([data-tone="danger"]),.btn:not(:disabled):not([aria-disabled="true"])[data-variant="solid"]:not([data-tone="danger"]):hover{background:var(--tx);color:var(--card)}\n.fe-sld input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--mt) var(--pct),var(--bd2) var(--pct))}\n.badge,.badge[data-tone="solid"],#fe-fp-cm-n{background:var(--s3);color:var(--tx)}\n.fe-nt-item .fe-nt-pin,.fe-nt-grp-pin{color:var(--dm)}\n\n.fe-pal{background:var(--s1)}\n.fe-pal-tab.on{background:var(--s3)}\n.fe-pal-tab[data-tab="actions"]{--tab-c:var(--mt)}\n/* The open tab is the same sheet as the bar under it; the strip behind it is darker. */\n#fe-tabbar,#fe-tabs{background:var(--bg)}\n.fe-tab.on,.fe-tab.temp.on{background:var(--side);color:var(--tx)}\n#fe[data-theme="light"] :is(.tb,.fe-dd-btn,.fe-hp-go,#fe-ff){background-color:var(--card)}\n\n/* Somewhere you can go: links, and a folder in its name and its mark alike. */\nsvg path[fill="#4a9eff"]{fill:var(--dir)}\nsvg path[stroke="#2980d9"]{stroke:none}\n.fe-md a,a.fe-fm-path,.fe-dv-more{color:var(--dir)}\n.fe-md-alert,#fe[data-theme="light"] .fe-md-alert:not(.fe-md-alert-tip,.fe-md-alert-important,.fe-md-alert-warning,.fe-md-alert-caution){--al:var(--dir)}\n.fe-md li.fe-task input{accent-color:var(--mt)}\n.fe-fm-ico{color:var(--dm)}\n.fe-lnk:hover .fe-nm,.fe-tree-link:hover .fe-nm,#fe-status-path:hover{color:var(--tx)}\n/* Commented words are a mark on the page; only the thread you have open is where you are. */\n::highlight(bfb-cm){background-color:color-mix(in srgb,var(--dir) 20%,transparent)}\n::highlight(bfb-cm-hover){background-color:color-mix(in srgb,var(--dir) calc(var(--cm-hov) * .3),transparent);text-decoration-color:var(--dir)}\n.fe-cm-q,.fe-md li.fe-fb-reply{border-left-color:color-mix(in srgb,var(--dir) 60%,transparent)}\n.fe-fe-row.cm .fe-fe-ln::before{background:var(--dir)}\n.fe-md [data-cm]::after{background:color-mix(in srgb,var(--dir) 22%,var(--card))}\n\n/* Home: numbers in grey, the one that waits on you in full light; icon tiles give up their five colours. */\n.fe-hp-head{background:var(--s1)}\n.fe-hp-stat b{color:var(--dm)}\n.fe-hp-stat.hot b{color:var(--tx)}\n.fe-hp-bars i{background:var(--dir)}\n#fe .fe-dlg-tile,.fe-dlg-mark{background:var(--s3);color:var(--tx);box-shadow:none}\n#fe #fe-home-page .fe-dlg-tile{background:none;color:var(--mt)}\n';
+
+  // src/looks/cockpit/type.css
+  var type_default = `/* Cockpit, type. Two voices: the system face drawn narrow for every label, and monospace for anything you could
+   paste in a terminal (names, paths, sizes, dates). Reading text goes back to full width. */
+:root,#fe{--mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--font-text:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  --fs-lg:calc(12.5px * var(--ui-text-scale,1))}
+html{font-stretch:88%}
+.fe-md,.fe-ask-a{font-stretch:100%}
+
+/* What a terminal would print. */
+.fe-crumb,.fe-tab-lbl,#fe-status-path,#fe-ql-name,#fe-ql-files .row,.fe-row .fe-nm,.fe-tree-row .fe-nm,td.c-sz,td.c-dt{font-family:var(--mono);font-stretch:100%;letter-spacing:-.02em}
+.fe-crumb,.fe-tab-lbl,#fe-ql-files .row{font-size:calc(11.5px * var(--ui-text-scale,1))}
+#fe:not([data-density="1"]) .fe-row .fe-nm{font-size:calc(12px * var(--ui-text-scale,1))}
+td.c-sz,td.c-dt,#fe-status-path{font-size:calc(11px * var(--ui-text-scale,1))}
+.fe-tab-lbl{padding-top:1px}
+.fe-crumb.cur{font-weight:700}
+#fe-statusbar{font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+
+/* Column heads and section names: narrow capitals, one size for all of them. */
+thead th,.sect[data-level="group"],.fe-group-hdr td,.fe-group-hdr-tile,.fe-grp > summary{font-size:var(--fs-xs);font-stretch:80%;font-weight:600;letter-spacing:.08em}
+
+/* Read-outs on Home. */
+.fe-hp-stat b{font-size:calc(28px * var(--ui-text-scale,1));font-stretch:75%;font-weight:500;letter-spacing:0;line-height:1}
+.fe-hp-hello h1{font-size:var(--fs-xl);letter-spacing:0}
+
+/* A page: the title carries the weight, and each section starts under a rule. */
+.fe-md{text-wrap:pretty}
+.fe-md h1,.fe-md h2,.fe-md h3{font-stretch:88%;letter-spacing:-.005em}
+.fe-md h1{font-size:2em;font-weight:700;line-height:1.1;padding-bottom:0;border-bottom:0;margin-bottom:.55em}
+.fe-md h2{font-size:1.28em;font-weight:650;padding:.7em 0 0;border-bottom:0;border-top:1px solid var(--bd)}
+.fe-md h3{font-size:1.06em;font-weight:650}
+.fe-md-fm{font-family:var(--mono);font-size:var(--fs-sm)}
+.fe-md-fm dt{font-weight:400}
+.fe-md-table th{font-stretch:88%}
+.fe-md-table td{font-variant-numeric:tabular-nums}
+`;
+
+  // src/looks/cockpit/shape.css
+  var shape_default = '/* Cockpit, shape. Panes touch. Two neighbours share one hairline, nothing floats in the page, nothing has a\n   rounded end. Only what truly opens over the page (menus, the palette, a dialog) keeps a shadow. */\n:root,#fe{--r-xs:1px;--r-sm:2px;--r-full:2px;--row-r:2px;--pop-r:3px;--pop-pad:4px;--pop-blur:none;--pop-bg:var(--card);--pop-bd:var(--bd2);\n  --pop-sh:0 8px 24px rgb(var(--ink) / .28)}\n\n#fe-body{padding:0}\n#fe-side,#fe-main,#fe-qlook.side{border:0;border-radius:0}\n#fe-side{border-right:1px solid var(--bd)}\n#fe-qlook.side{margin-left:0;border-left:1px solid var(--bd)}\n#fe-side.peek{border-radius:0}\n/* The gutter is gone; the handle lies over the shared line and still shows on hover. */\n#fe-side-rz{width:9px;margin:0 -5px 0 -4px;z-index:var(--z-sticky)}\n\n/* Tabs stand square on the line. */\n.fe-tab{border-radius:0}\n/* A spinner, a radio dot and the model light stay round; everything else is a small square. */\n.btn[aria-busy="true"]::after{border-radius:50%}\n.fe-sld input::-webkit-slider-runnable-track{height:2px;border-radius:0}\n.fe-sld input::-webkit-slider-thumb{width:6px;height:14px;margin-top:-6px;border-radius:1px;box-shadow:none;background:var(--tx)}\n.fe-nt-item.coloured::before{border-radius:0}\n\n/* The view buttons share their dividers. */\n.fe-seg{gap:0;padding:0;background:none;box-shadow:inset 0 0 0 1px var(--bd)}\n.fe-seg-b{border-radius:0}\n.fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}\n.fe-seg-b.ico{width:var(--seg-h)}\n\n.fe-pal{border-radius:3px;box-shadow:var(--pop-sh)}\n.fe-pal-i,.fe-dd-opt,.fe-set-sw,.fe-km-cap,.fe-hc-ico,.fe-ai-where,.fe-ai-def,.fe-hc-tag{border-radius:var(--row-r)}\n.fe-km-board,.fe-cm-filters,.fe-cm-ac,#fe-sv-card{border-radius:var(--pop-r)}\n.fe-ask-large-box .fe-ask-box,.fe-ask-large-box .fe-ask-q{border-radius:var(--pop-r)}\n#fe-toast{border-radius:var(--pop-r)}\n#fe-toc-rail{box-shadow:none;border-radius:0}\n.fe-dlg-tile,.fe-dlg-tile.lg{border-radius:2px;box-shadow:none}\n.fe-md [data-cm]::after{border-radius:2px}\n.fe-md-alert{border-radius:0;border-left-width:2px}\n.fe-md-l{border-radius:0}\n.fe-md-table{border-radius:0;border-width:1px 0}\n.fe-md-table th + th,.fe-md-table td + td{border-left:1px solid var(--bd)}\n.fe-md-fm{border-radius:0;border-width:1px 0;padding-inline:0;background:none}\n\n/* Home: one panel ruled into cells, edge to edge. */\n#fe-home-page{padding:0}\n.fe-hp{gap:0;max-width:none;min-height:100%}\n.fe-hp-head,.fe-hp-stats,.fe-hp-card{border:0;border-radius:0;border-bottom:1px solid var(--bd)}\n.fe-hp-head{background:var(--s1)}\n.fe-hp-go{border-radius:2px}\n.fe-hp-go:focus-within{box-shadow:none}\n.fe-hp-body{flex:1;gap:0;align-items:stretch}\n.fe-hp-main,.fe-hp-rail{gap:0}\n.fe-hp-rail{border-left:1px solid var(--bd)}\n.fe-hp-pair{gap:0;align-items:stretch}\n.fe-hp-pair > * + *{border-left:1px solid var(--bd)}\n.fe-hp-bars i{border-radius:0}\n@container fe-main (max-width:720px){.fe-hp-rail,.fe-hp-pair > * + *{border-left:0}}\n';
+
+  // src/looks/cockpit/rows.css
+  var rows_default = `/* Cockpit, rows. One 26px line per thing, columns that line up, and one mark for "you are here": a 2px bar on
+   the row's leading edge with a wash behind it. The same bar marks the open tab, the open lens and the cursor. */
+:root,#fe{--row-h:26px;--row-px:8px;--row-gap:6px;--row-ic:14px}
+
+/* Files. The five Detail steps keep their order, each a notch tighter. */
+#fe-scroll{padding:0}
+#fe-table tbody td{height:26px;padding-block:0;border-bottom:1px solid color-mix(in srgb,var(--bd) 45%,transparent)}
+#fe[data-density] #fe-table tbody td{border-radius:0}
+#fe[data-density="1"] #fe-table tbody td{height:46px}
+#fe[data-density="2"] #fe-table tbody td{height:34px}
+#fe[data-density="4"] #fe-table tbody td{height:23px;padding-block:0}
+#fe[data-density="5"] #fe-table tbody td{height:20px;padding-block:0}
+#fe[data-density="1"][data-view="details"] .fe-lnk svg{transform:scale(1.4)}
+#fe:not([data-density="1"],[data-density="2"]) .fe-row .fe-lnk > svg{width:13px;height:15px}
+#fe-table tbody tr.fe-spacer td{border:0}
+thead th{height:24px;padding-block:0;background:var(--side)}
+thead th + th{box-shadow:inset 1px 0 0 var(--bd)}
+.c-nm{width:44%}.c-tp{width:13%}.c-tg{width:15%}.c-sz{width:10%}.c-dt{width:18%}
+
+/* You are here. */
+#fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
+#fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 2px 0 0 var(--ac)}
+#fe-table tbody tr:is(.selected,.kb) .fe-nm{color:var(--tx)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active),.fe-pal-i:is(.on,.kb,[aria-selected="true"]){box-shadow:inset 2px 0 0 var(--ac);border-radius:0}
+.fe-dlg-tab.on{box-shadow:inset 2px 0 0 var(--ac);border-radius:0}
+.fe-tab.on{box-shadow:inset 0 2px 0 var(--ac)}
+.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:var(--on);box-shadow:inset 0 -2px 0 var(--ac);border-radius:0}
+.fe-crumb.cur{color:var(--tx)}
+
+/* File marks step back behind the names. */
+.fe-row:not(.dir) .fe-lnk > svg,#fe-ql-files svg{filter:saturate(.65)}
+
+/* Sidebar: rows run edge to edge, and a note with its tags is one line rather than two. */
+.fe-si,.fe-bm-item,.fe-grp .fe-bm-item{margin-inline:0;border-radius:0}
+.fe-si svg,.fe-si-link svg{width:var(--row-ic);height:var(--row-ic)}
+#fe-side .row{padding-inline:var(--sp-5) var(--sp-4)}
+.fe-nt-item .fe-si-link,.fe-nt-item.two .fe-si-link{align-items:center;min-height:var(--row-h);padding:0}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+.fe-nt-main{flex-direction:row;align-items:center;gap:var(--sp-4)}
+.fe-nt-main > .fe-sl{flex:1 1 auto}
+.fe-nt-tags{flex:0 1 auto;min-width:0}
+.fe-nt-tag{height:15px;padding:0 var(--sp-2);border-color:transparent;background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.fe-nt-tag i,.chip > i{width:5px;height:5px}
+.fe-nt-item.coloured::before{top:3px;bottom:3px;width:3px}
+.fe-nt-grp,.fe-grp > summary{width:100%;height:24px;min-height:24px;margin:0;padding:0 var(--sp-4) 0 var(--sp-4);border-radius:0;border-block:1px solid var(--bd);background:color-mix(in srgb,var(--tx) 3%,transparent)}
+.fe-nt-grp:not(:first-child),.fe-grp + .fe-grp > summary{margin-top:var(--sp-3)}
+#fe-lenses{padding-top:0}
+.fe-lens-tools{padding:var(--sp-2) var(--sp-3);gap:0}
+.fe-lens-tools .btn[data-icon],.fe-lens-tools .tb{--btn-h:26px;--tb-h:26px}
+
+/* Filters: the colours make a grid, two lines rather than three. */
+.fe-lens-tags{padding:0 var(--sp-3) var(--sp-2);gap:var(--sp-1)}
+.fe-lens-tags .chip{--chip-h:20px;padding:0 var(--sp-2);gap:3px;border-color:transparent;font-size:var(--fs-sm)}
+.fe-lens-tags .chip:is(.on,[aria-pressed="true"]){background:var(--s3);color:var(--tx)}
+@container lens (min-width:244px){#fe-lens-colours:not([hidden]){display:grid;grid-template-columns:repeat(5,auto)}}
+.chip[data-size="sm"]{--chip-h:17px}
+
+/* The palette reads like the file list. */
+.fe-pal-list{padding:var(--sp-2) 0}
+.fe-pal-i{min-height:28px;padding:0 var(--sp-6)}
+#fe-ql-files{padding:var(--sp-2) 0}
+#fe-ql-files .row{min-height:26px;padding-inline:var(--sp-5)}
+#fe-ql-files svg{width:13px;height:15px}
+
+/* Home's lists sit on the same line height. */
+.fe-home-row,.fe-hp-card .fe-home-row{width:100%;margin:0;padding:var(--sp-2) var(--sp-5);border-radius:0}
+.fe-hp-links{padding:0}
+.fe-hp-link{border-radius:0}
+.fe-hp-link-a{min-height:26px;padding:0 var(--sp-5)}
+.fe-hp-card-h{padding:var(--sp-3) var(--sp-5)}
+.fe-hp-card-b{padding:var(--sp-1) 0}
+`;
+
+  // src/looks/cockpit/layout.css
+  var layout_default = `/* Cockpit, layout. Today stacks three bars over the files (path, tabs, tools) and says the count twice and
+   the path twice. Here the rail is a column of the window, the path takes the slack the count was wasting
+   beside the tools, and the bottom line carries every fact. Two bars above the content, one thin line below. */
+html[data-ck]{
+  #fe{display:grid;grid-template:auto minmax(0,1fr) / auto minmax(0,1fr)}
+  #fe-conn{grid-area:1 / 2}
+  #fe-body{grid-area:2 / 2;min-width:0;min-height:0}
+
+  /* The rail: the sidebar switch, every lens with its name, then the tools that belong to bfb itself. */
+  #ck-rail{grid-area:1 / 1 / -1;width:56px;min-height:0;display:flex;flex-direction:column;align-items:stretch;background:var(--side);border-right:1px solid var(--bd);z-index:1}
+  #ck-rail > .btn{width:100%;height:30px;flex:none;border-radius:0}
+  #ck-rail > #fe-settings-btn{margin-bottom:var(--sp-2)}
+  #fe-rail{flex:1 1 auto;min-height:0;flex-direction:column;align-items:stretch;gap:0;padding:var(--sp-2) 0;border:0;overflow:hidden auto;scrollbar-width:none}
+  #fe-rail .fe-rail-btn,#fe-rail.tight .fe-rail-btn,#fe-rail.tight .fe-rail-btn:not(.on),#fe-rail.tighter .fe-rail-btn{flex:none;width:100%;height:42px;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:0}
+  #fe-rail .fe-rail-btn em,#fe-rail.tighter .fe-rail-btn em{display:block;max-width:100%;opacity:1;font-size:var(--fs-xs);line-height:1.1;font-stretch:76%;letter-spacing:0}
+  #fe-rail .fe-rail-hl{border-radius:0}
+  #fe-rail .fe-rail-btn.on .fe-rail-hl{box-shadow:inset 2px 0 0 var(--ac)}
+
+  /* The main pane: a grid, so the path and the tools share one line and each other part keeps its own. */
+  #fe-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;anchor-name:--ck-main}
+  #fe-main > *,#fe-listing > *{grid-column:1 / -1;min-width:0}
+  #fe-tabbar{grid-row:1}
+  #fe-bar{grid-row:2;grid-column:1;background:var(--side)}
+  #fe-toolbar,#fe-fp-bar{grid-row:2;grid-column:2}
+  #fe-sg-panel{grid-row:4}
+  #fe-filter-bar{grid-row:5}
+  #fe-gal{grid-row:6}
+  #fe-gal-rz{grid-row:7}
+  #fe-scroll,#fe-fp,#fe-dp,#fe-home-page{grid-row:8;min-height:0}
+  #fe-statusbar{grid-row:9}
+  #fe[data-view="gallery"]:not(.fe-file-page,.fe-home-mode) #fe-main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto}
+
+  /* Tabs: full cells that share hairlines, and at the far end what you can do with this page as a whole. */
+  #fe-tabbar{min-height:30px}
+  #fe-tabs,#fe-tabs.is-empty{gap:0;padding:0}
+  #fe-tabs-end{padding:0 var(--sp-2)}
+  #fe-tab-home{width:34px;height:auto;margin:0;border-radius:0}
+  #fe-tab-home::after{top:0;bottom:0;right:0;border-right-color:var(--bd)}
+  .fe-tab,.fe-tab.temp,.fe-tab.temp.on{top:0;min-height:30px;border:0;border-right:1px solid var(--bd);border-radius:0}
+  .fe-tab:not(.pinned){min-width:124px;padding:0 var(--sp-3) 0 var(--sp-4)}
+  .fe-tab.on:not(.pinned){min-width:140px}
+  .fe-tab.pinned,.fe-tab.pinned.on,.fe-tab.pinned:first-child{padding:0 var(--sp-5);box-shadow:none}
+  .fe-tab.pinned.pin-end::after{display:none}
+  #fe-tabbar > .btn{width:30px;height:auto;border-radius:0}
+  #fe-phone-btn{margin-left:auto}
+
+  /* Path and tools. */
+  #fe-bar,#fe-toolbar,#fe-fp-bar{min-height:34px;padding:var(--sp-1) var(--sp-4);border-bottom:1px solid var(--bd)}
+  #fe-toolbar,#fe-fp-bar{padding-right:var(--sp-3);background:var(--side)}
+  #fe-bar:has(#fe-bc-edit){padding-block:0}
+  #fe-count{display:none}
+  #fe-density input{width:60px}
+  #fe-density output{min-width:58px}
+  .fe-tb-box{width:140px}
+  #fe-ff-q{width:104px}
+  #fe-fp-cm-n{top:0;right:0}
+  /* Home and a decision page have no tools, so the path moves up beside the tabs rather than keep a line to itself. */
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-main{grid-template-columns:fit-content(45%) minmax(0,1fr)}
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bar{grid-row:1;min-height:30px;padding-block:0;border-right:1px solid var(--bd)}
+  #fe:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-tabbar{grid-column:2}
+
+  /* The status line: 24px, facts on the left, where you are on the right. */
+  #fe-statusbar{min-height:24px;padding:0 var(--sp-4);gap:var(--sp-5);font-size:var(--fs-sm)}
+  #fe-statusbar .bar-sep{display:none}
+  #fe-statusbar #fe-fp-meta{margin:0;color:inherit;font-weight:600;align-self:stretch;display:flex;align-items:center;padding:0 var(--sp-4);margin-left:calc(-1 * var(--sp-4));background:var(--s3)}
+  #fe-statusbar #fe-fp-meta:empty{display:none}
+  #fe-status-path{max-width:none;flex:0 1 auto;min-width:40px}
+
+  #fe-side{width:264px}
+  #fe-side.peek{left:56px;top:0;bottom:0}
+  #fe-edge{left:56px;top:0;width:var(--sp-4)}
+
+  /* Contents, Symbols and Comments hang from the right edge, full height, until you move the card yourself. */
+  #fe-toc-rail{top:0;right:0;height:calc(100% - var(--ed-bar,0px));max-height:calc(100% - var(--ed-bar,0px))}
+  #fe-toc-rail:not([style*="right"]){border-width:0 0 0 1px;border-color:var(--bd);border-radius:0;box-shadow:none}
+
+  /* The preview lands exactly on the main pane, so the sidebar stays where it was. Its corner still resizes it. */
+  #fe-qlook:not(.side,.gal) #fe-ql-dialog:not([data-size]){position:fixed;left:anchor(--ck-main left);top:anchor(--ck-main top);
+    width:anchor-size(--ck-main width);height:anchor-size(--ck-main height);max-width:none;max-height:none;border:0;border-radius:0}
+  #fe-qlook:not(.side,.gal) #fe-ql-bg{background:rgb(var(--ink) / .3);backdrop-filter:none}
+  #fe-ql-hdr{min-height:30px;padding:0 var(--sp-4)}
+
+  /* The command palette drops from the top edge, where a command line would open. */
+  .fe-pal-wrap{padding-top:0}
+  .fe-pal{width:min(720px,calc(100vw - 32px));border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+
+  /* The home head is one line: the day, the path box, the actions. */
+  @container fe-main (min-width:820px){
+    .fe-hp-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hello go acts";padding-block:var(--sp-4)}
+    .fe-hp-hello{flex-wrap:nowrap;white-space:nowrap}
+  }
+
+  /* Too narrow for both. The folder's tools drop to a line of their own; a file's tools first show their
+     icon alone, as a docked preview's already do, and only drop when even that does not fit. */
+  @container fe-main (max-width:1010px){
+    #fe:not(.fe-file-page) #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
+    #fe-toolbar{grid-row:3;grid-column:1 / -1}
+  }
+  @container fe-main (max-width:1080px){
+    #fe-fp-bar{gap:0 var(--sp-1)}
+    #fe-fp-bar > .btn{font-size:0;gap:0;width:30px;padding:0}
+    #fe-fp-bar > .btn span{display:none}
+  }
+  @container fe-main (max-width:700px){
+    #fe.fe-file-page #fe-bar{grid-column:1 / -1;min-height:28px;padding-block:0}
+    #fe-fp-bar{grid-row:3;grid-column:1 / -1}
+    #fe-ff{margin-left:auto}
+  }
+  @container fe-main (max-width:640px){
+    #fe-tb-right .bar-sep{display:none}
+    #fe-keep-view,.fe-tb-box{order:1}
+    .fe-tb-box{flex:1 1 90px;width:auto}
+    #fe-density-wrap,#fe-view-group{order:2}
+    #fe-view-group{margin-left:auto}
+    #fe-ff{flex:1 1 100%;order:9;margin:0 0 var(--sp-2)}
+    #fe-ff-q{flex:1;min-width:0}
+    .fe-fp-panes{margin-left:auto}
+    #fe-statusbar,#fe-status-meta{gap:var(--sp-3)}
+    #fe-statusbar{padding-inline:var(--sp-3)}
+    #fe-statusbar #fe-fp-meta{padding-inline:var(--sp-3);margin-left:calc(-1 * var(--sp-3))}
+    #fe-status-path{min-width:0}
+    .fe-md [data-cm]::after{right:-12px;min-width:12px;padding:0}
+  }
+  @media (max-width:520px){
+    #fe #fe-side{width:0!important;border:0}
+    #fe-side.open #fe-lenses{left:0;top:0;bottom:0;border-radius:0}
+    #fe-bc{justify-content:flex-start}
+  }
+}
+`;
+
+  // src/looks/cockpit/motion.css
+  var motion_default = "/* Cockpit, motion. Things light at once and let go slowly, so the pointer leaves a short trail and nothing ever\n   waits for you. Panes wipe open from their own edge; nothing scales or bounces. */\n@media (prefers-reduced-motion:no-preference){\n  #fe:not([data-booting]){--t-fast:90ms;--t-base:130ms;--t-slow:200ms;--ease:cubic-bezier(.2,0,0,1)}\n  #fe-table tbody td{transition:background 160ms ease-out}\n  .row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip{transition-duration:160ms}\n  #fe-table tbody tr:is(:hover,.selected,.kb) td,\n  :is(.row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip):is(:hover,.on,.active,.selected,.kb,:active){transition-duration:0ms}\n\n  @keyframes ck-down{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}\n  @keyframes ck-right{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}\n  @keyframes ck-left{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}\n  .fe-pal,#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:ck-down var(--t-base) var(--ease)}\n  #fe-qlook:not(.side,.gal) #fe-ql-dialog{animation:ck-right var(--t-slow) var(--ease)}\n  #fe-qlook.side{animation:ck-left var(--t-base) var(--ease)}\n  .fe-hc:hover,.fe-sv-dot:hover,.fe-sld input:hover::-webkit-slider-thumb{transform:none}\n}\n";
+
+  // src/looks/cockpit/layout.js
+  function layout2() {
+    const $ = (id) => document.getElementById(id);
+    const fe = $("fe"), side = $("fe-side"), rail = $("fe-rail"), bar = $("fe-bar"), tabs = $("fe-tabbar");
+    if (!fe || !side || !rail || !bar || !tabs || $("ck-rail") || document.documentElement.classList.contains("bfb-web")) return;
+    const col = document.createElement("div");
+    col.id = "ck-rail";
+    fe.prepend(col);
+    col.append($("fe-side-toggle"), rail, $("fe-bug-btn"), $("fe-theme-btn"), $("fe-help-btn"), $("fe-settings-btn"));
+    rail.setAttribute("aria-orientation", "vertical");
+    tabs.after(bar);
+    tabs.append($("fe-phone-btn"), $("fe-term-btn"), $("fe-bm-btn"));
+    if ($("fe-fp-meta")) $("fe-statusbar").prepend($("fe-fp-meta"));
+    document.documentElement.dataset.ck = "";
+    let was = null;
+    addEventListener("pointerdown", (e) => {
+      was = side.classList.contains("open") ? e.target.closest?.(".fe-rail-btn.on") : null;
+    }, true);
+    rail.addEventListener("click", (e) => {
+      const b = e.target.closest(".fe-rail-btn");
+      if (!b) return;
+      if (side.style.display === "none") $("fe-side-toggle").click();
+      else if (b === was) side.classList.remove("open");
+    });
+  }
+
+  // src/looks/reading-room/colour.css
+  var colour_default2 = '/* Reading room, colour. Dark is a lamp on a desk at night, light is paper by a window.\n   The sheet you read or choose from is the one lit surface; the desk and the tools on it sit in shade.\n   One ink (iron-gall blue) marks what is selected or active. Red, amber and green are kept for problems. */\n\n/* Night. Warm near-black desk, the sheet a few steps up. */\n#fe:not([data-theme="light"]),html:has(#fe:not([data-theme="light"])){\n  --bg:#13100e;--side:#13100e;--s1:#1c1815;--s2:#2d2722;--s3:#3b332c;\n  --card:#241f19;--lit:#2d2821;\n  --bd:#383126;--bd2:#54493a;\n  --tx:#f1e9db;--mt:#beb3a0;--dm:#a0957f;\n  --ac:#abc3ec;--tx-on-ac:#14120f;--dir:#d3c19f;\n  --shade:rgb(241 233 219 / .07);--shade2:rgb(241 233 219 / .13);\n  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);\n  --gold:oklch(.80 .085 82);--green:oklch(.76 .11 145);\n  --nc-red:oklch(.73 .10 26);--nc-orange:oklch(.76 .09 56);--nc-yellow:oklch(.81 .085 92);--nc-green:oklch(.77 .08 135);\n  --nc-teal:oklch(.77 .07 180);--nc-blue:oklch(.76 .075 252);--nc-purple:oklch(.76 .075 302);--nc-pink:oklch(.77 .08 355);\n  --pop-bg:color-mix(in srgb,#2d2821 96%,transparent);--pop-bd:#54493a;\n  --pop-sh:0 18px 48px rgb(0 0 0 / .55),0 2px 6px rgb(0 0 0 / .35);\n  --lamp:radial-gradient(70rem 26rem at 62% -6rem,rgb(255 205 140 / .13),rgb(255 205 140 / .04) 45%,transparent 72%);\n  --fall:linear-gradient(180deg,var(--lit),var(--card) 34rem);\n  --veil:rgb(8 6 4 / .72);\n}\n/* Day. Stone-grey desk by a window on the left, the sheet close to white. */\n#fe[data-theme="light"],html:has(#fe[data-theme="light"]){\n  --bg:#dfd8ca;--side:#dfd8ca;--s1:#f6f1e6;--s2:#ece5d7;--s3:#ddd3c1;\n  --card:#fbf8f1;--lit:#fffdf8;\n  --bd:#ddd4c4;--bd2:#b9ad98;\n  --tx:#27221b;--mt:#544b3d;--dm:#655b4b;\n  --ac:#244a88;--tx-on-ac:#fffdf8;--dir:#6f5732;\n  --shade:rgb(60 48 30 / .08);--shade2:rgb(60 48 30 / .15);\n  --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 13%,transparent);\n  --gold:oklch(.55 .10 75);--green:oklch(.50 .11 145);\n  --nc-red:oklch(.50 .13 26);--nc-orange:oklch(.54 .11 52);--nc-yellow:oklch(.56 .10 85);--nc-green:oklch(.50 .09 140);\n  --nc-teal:oklch(.50 .08 185);--nc-blue:oklch(.50 .10 255);--nc-purple:oklch(.50 .10 302);--nc-pink:oklch(.52 .12 357);\n  --pop-bg:color-mix(in srgb,#fffdf8 97%,transparent);--pop-bd:#cdc2ae;\n  --pop-sh:10px 18px 44px rgb(70 55 30 / .20),1px 2px 5px rgb(70 55 30 / .14);\n  --lamp:linear-gradient(112deg,rgb(255 253 246 / .75),rgb(255 253 246 / .22) 26%,transparent 48%);\n  --fall:var(--lit);\n  --veil:rgb(74 64 46 / .46);\n}\n/* Problems stay louder than anything else on the desk. */\n#fe{--tone-ok:oklch(.76 .12 145);--tone-warn:oklch(.79 .13 70);--tone-danger:oklch(.72 .16 27);--danger:oklch(.72 .16 27)}\n#fe[data-theme="light"]{--tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.53 .13 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27)}\n\n/* Code in the same inks: terracotta, moss, slate, ochre, violet. */\n#fe:not([data-theme="light"]){\n  --syn-kw:oklch(.77 .095 38);--syn-str:oklch(.80 .075 128);--syn-type:oklch(.80 .06 200);--syn-builtin:oklch(.80 .08 62);\n  --syn-lit:oklch(.80 .06 250);--syn-num:oklch(.84 .085 88);--syn-var:oklch(.80 .065 295);--syn-deco:oklch(.80 .08 80);\n  --syn-fn:oklch(.82 .065 262);--syn-regex:oklch(.80 .07 150);--syn-key:oklch(.82 .06 250);--syn-section:oklch(.80 .065 295);\n  --syn-add:oklch(.78 .10 142);--syn-del:oklch(.75 .12 27);\n}\n#fe[data-theme="light"]{\n  --syn-kw:oklch(.47 .12 35);--syn-str:oklch(.46 .085 135);--syn-type:oklch(.46 .07 205);--syn-builtin:oklch(.48 .10 55);\n  --syn-lit:oklch(.46 .10 255);--syn-num:oklch(.50 .10 75);--syn-var:oklch(.46 .11 300);--syn-deco:oklch(.50 .10 75);\n  --syn-fn:oklch(.44 .12 264);--syn-regex:oklch(.46 .08 155);--syn-key:oklch(.44 .11 255);--syn-section:oklch(.46 .11 300);\n  --syn-add:oklch(.47 .11 145);--syn-del:oklch(.50 .15 27);\n}\n\n/* The desk, with the light falling on it. */\n#fe{background:var(--lamp),var(--bg)}\n#fe-bar,#fe-body,#fe-tabbar,#fe-tabs{background:transparent}\n#fe #fe-bar{border-color:transparent}\n#fe #fe-side{background:transparent;border-color:transparent}\n/* What lies on the desk is in shade until you reach for it. */\n#fe:not([data-theme="light"]) :is(#fe-side,#fe-tabbar,#fe-statusbar){--tx:#d8cebd;--mt:#aa9f8b}\n#fe:not([data-theme="light"]) #fe-side{--dm:#91866f}\n/* The sheet. Its head and column row take the lit tone, and the light falls off down the page. */\n#fe-main{background:var(--card);border-color:var(--bd)}\n#fe-toolbar,#fe-fp-bar,#fe-sg-panel,#fe-filter-bar,#fe-table thead{background:var(--lit)}\n#fe-scroll,#fe-page,#fe-home-page,#fe-dp{background:var(--fall)}\n#fe-statusbar{background:var(--bg)}\n.fe-tab{background:transparent}\n.fe-tab.on,.fe-tab.temp.on{background:var(--lit);color:var(--tx)}\n#fe-page:has(.fe-code),#fe-page:has(.fe-code) .fe-cl-n{background:var(--lit)}\n.fe-hp-head{background:none}\n.fe-hp-stats,.fe-hp-card{background:transparent}\n.fe-hp-go{background:color-mix(in srgb,var(--bg) 34%,var(--card))}\n.fe-hp-stat.hot b{color:var(--ac)}\n.fe-seg{background:var(--shade);box-shadow:none}\n/* A field is a shallow dip in the paper, never a patch of desk. */\n.tb,.fe-dd-btn,#fe-ff,.fe-cm-filters,.fe-md-code,.fe-dp-note textarea{background-color:color-mix(in srgb,var(--bg) 34%,var(--card))}\n#fe-ff,#fe-toolbar .tb{border-color:var(--bd)}\n.fe-md-l::before{opacity:.85}\n#fe-side .tb{background-color:var(--shade);border-color:transparent}\n:is(#fe-side,#fe-toolbar) .tb:focus{border-color:var(--ac)}\n/* A window that opens is lit on the side you read, dim on the side you pick from. */\n.fe-dlg-pane{background:var(--lit)}\n.fe-dlg-ph{background:linear-gradient(var(--lit) 82%,color-mix(in srgb,var(--lit) 0%,transparent))}\n#fe-ql-files{background:var(--side)}\n#fe-ql-hdr{background:var(--lit)}\n#fe-ql-body{background:var(--fall)}\n.scrim,.fe-pal-wrap{background:var(--veil)}\n.fe-pal{background:var(--lit)}\n\n/* Folders are card, not signal blue. */\n:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}\n\n/* Notes to the reader take the note inks, not browser blue. */\n#fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}\n#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}\n#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}\n#fe[data-theme] .fe-md-alert-warning{--al:var(--tone-warn)}\n#fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}\n';
+
+  // src/looks/reading-room/type.css
+  var type_default2 = `/* Reading room, type. A bookish serif for what you read and choose, a calm sans for the tools around it.
+   Labels are set in italics instead of shouted in capitals. */
+#fe{
+  --serif:'Iowan Old Style',ui-serif,'New York',Charter,Georgia,serif;
+  --sans:'Avenir Next',system-ui,sans-serif;
+  --font-text:var(--sans)!important;--font-head:var(--serif)!important;
+  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));
+  --fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15px * var(--ui-text-scale,1));
+  --type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-md);--row-fs:var(--fs-lg);
+  font-family:var(--sans);font-weight:500;
+}
+:where(#fe) button{font-family:inherit}
+.btn,.fe-seg-b,.fe-crumb,.fe-tab,.fe-si,.fe-sl{font-weight:500}
+
+/* Group labels: quiet italics at reading case. */
+.sect[data-level="group"],.fe-group-hdr td,.fe-group-hdr-tile,.fe-grp > summary,.fe-dv-outline-grp{
+  font-family:var(--serif);font-style:italic;font-weight:400;font-size:calc(14px * var(--ui-text-scale,1));letter-spacing:0;text-transform:none}
+.sect[data-level="group"] .fe-grp-n,.fe-grp-n{font-family:var(--sans);font-style:normal;font-size:var(--fs-sm)}
+
+/* The catalogue: names in serif at reading size, facts small beside them. */
+#fe-table thead th{font-family:var(--serif);font-style:italic;font-weight:400;font-size:calc(13.5px * var(--ui-text-scale,1));letter-spacing:0;text-transform:none}
+:is(.fe-row,.fe-tree-row) .fe-nm{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400;line-height:1.25;letter-spacing:.002em}
+:is(.fe-row,.fe-tree-row).dir .fe-nm{font-weight:700}
+:is(.fe-row,.fe-tree-row).par .fe-nm{font-style:italic;font-weight:400}
+.fe-ql-table th{letter-spacing:0;text-transform:none}
+#fe[data-density="5"] .fe-nm{font-size:calc(13.5px * var(--ui-text-scale,1))}
+#fe[data-density="1"] .fe-row .fe-nm{font-size:calc(19px * var(--ui-text-scale,1))}
+td.c-tp{font-family:var(--serif);font-style:italic;font-size:calc(14px * var(--ui-text-scale,1))}
+td.c-sz,td.c-dt{font-size:var(--fs-md);font-variant-numeric:tabular-nums lining-nums}
+.fe-tile-nm{font-family:var(--serif);font-size:calc(13.5px * var(--ui-text-scale,1))}
+
+/* Where you are, set as a title. */
+.fe-crumb.cur,.fe-crumb-file{font-family:var(--serif);font-weight:700;font-size:calc(17px * var(--ui-text-scale,1));letter-spacing:-.003em}
+
+/* Reading: a 44em measure in the middle of the sheet, open leading, headings that step by size and cut. */
+#fe-page .fe-md,:is(#fe-ql-body,.fe-fv) .fe-md{font-family:var(--serif);font-weight:400;font-size:calc(17px * var(--ui-text-scale,1));font-variant-numeric:lining-nums}
+#fe:not(.fe-column-md,.fe-column-lg,.fe-column-xl) #fe-page > .fe-md{--side-room:max(48px,calc((100% - 44em) / 2));padding:44px var(--side-room) 96px}
+.fe-md > :is(p,ul,ol,blockquote){margin-bottom:1.05em}
+.fe-md h1{font-size:2.5em;font-weight:400;line-height:1.1;letter-spacing:-.018em;margin-bottom:.5em}
+.fe-md h2{font-size:1.5em;font-weight:700;line-height:1.2;letter-spacing:-.008em;margin:1.7em 0 .55em}
+.fe-md h3{font-size:1.16em;font-weight:700;font-style:italic;line-height:1.3}
+.fe-md h4{font-size:1em;font-weight:700}
+.fe-md :is(h5,h6){font-family:var(--sans);font-size:.82em;font-weight:600}
+.fe-md strong{font-weight:700}
+#fe-page .fe-md > h1:first-of-type + p{font-size:1.13em;line-height:1.55}
+.fe-md-table{font-size:.94em;font-variant-numeric:lining-nums tabular-nums}
+.fe-md-table thead th{font-style:italic;font-weight:400}
+.fe-md-fm,.fe-md-alert > .fe-md-alert-title{font-family:var(--sans)}
+.fe-md-fm{font-weight:500}
+.fe-md-alert > .fe-md-alert-title{font-size:.78em;font-weight:600}
+.fe-md-lang{font-family:var(--sans);font-weight:500;letter-spacing:0;text-transform:none}
+.fe-dp-intro .fe-md,.fe-ask-a.fe-md{font-family:var(--serif);font-size:calc(15.5px * var(--ui-text-scale,1))}
+
+/* A narrow page gives the margins back to the words. */
+@container fe-main (max-width:720px){
+  #fe:not(.fe-column-md,.fe-column-lg,.fe-column-xl) #fe-page > .fe-md{padding:24px 36px 60px 20px}
+  #fe-page .fe-md h1{font-size:1.95em}
+  #fe-page .fe-md h2{font-size:1.32em}
+  #fe-page .fe-md > h1:first-of-type + p{font-size:1.05em}
+}
+
+/* Home reads as a front page. */
+.fe-hp-hello h1{font-family:var(--serif);font-size:calc(40px * var(--ui-text-scale,1));font-weight:400;letter-spacing:-.02em;line-height:1.1}
+.fe-hp-date{font-family:var(--serif);font-style:italic;font-size:calc(17px * var(--ui-text-scale,1))}
+.fe-hp-stat b{font-family:var(--serif);font-size:calc(30px * var(--ui-text-scale,1));font-weight:400;font-variant-numeric:lining-nums;letter-spacing:-.01em}
+.fe-hp-card-tx b{font-family:var(--serif);font-size:calc(19px * var(--ui-text-scale,1));font-weight:700;letter-spacing:-.005em}
+.fe-hp-main .fe-home-t{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400}
+.fe-hp-main .unseen .fe-home-t{font-weight:700}
+.fe-hp-link-a{font-size:var(--fs-lg)}
+.fe-hp-card .fe-grp-n{font-size:var(--fs-lg)}
+
+/* Windows that open over the desk. */
+.sect[data-level="page"] .sect-tx > :first-child{font-family:var(--serif);font-size:calc(19px * var(--ui-text-scale,1));font-weight:700}
+#fe-ql-name,.fe-dv-view-title,.fe-ask-title{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:700}
+.fe-pal-q input{font-family:var(--serif);font-size:calc(22px * var(--ui-text-scale,1))}
+.fe-pal-t{font-family:var(--serif);font-size:calc(16px * var(--ui-text-scale,1));font-weight:400}
+.fe-rail-name{font-family:var(--serif);font-size:calc(15px * var(--ui-text-scale,1));font-weight:700}
+`;
+
+  // src/looks/reading-room/shape.css
+  var shape_default2 = '/* Reading room, shape. One sheet of paper on a desk: near-square corners, no boxes round the tools,\n   printed rules instead of borders, and a single long shadow under the sheet. */\n#fe{\n  --pop-r:5px;--row-r:3px;--r-sm:3px;--r-xs:2px;--r-full:4px;\n  --rule:color-mix(in srgb,var(--tx) 58%,transparent);\n  --hair:color-mix(in srgb,var(--tx) 13%,transparent);\n  --sheet-r:3px;--sheet-bd:1px solid color-mix(in srgb,var(--tx) 7%,transparent);\n  --sheet-sh:0 0 70px rgb(255 210 150 / .055),0 22px 50px rgb(0 0 0 / .5),0 2px 5px rgb(0 0 0 / .4);\n}\n#fe[data-theme="light"]{--sheet-sh:14px 26px 54px rgb(70 55 30 / .20),3px 5px 12px rgb(70 55 30 / .13),0 0 0 .5px rgb(70 55 30 / .18)}\n\n/* The sidebar and the bars lie on the desk with no edge of their own. */\n#fe #fe-bar{border-bottom-color:transparent}\n#fe-side{border:0;border-radius:0}\n#fe-main{border:var(--sheet-bd);border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}\n#fe-rail{border-bottom-color:var(--hair)}\n#fe-tabbar{border-bottom-color:transparent}\n#fe-statusbar{border-top-color:var(--hair)}\n\n/* Rules as a printer sets them: a strong one under a head, hairlines inside. */\n#fe-toolbar,#fe-fp-bar{border-bottom:1px solid var(--rule)}\n#fe-table thead th{border-bottom:1px solid var(--hair)}\n.bar-sep{background:var(--hair)}\n#fe-toolbar .bar-sep{background:none;margin:0 var(--sp-1)}\n#fe-sg-panel,#fe-filter-bar{border-bottom-color:var(--hair)}\n#fe-ql-hdr{border-bottom:1px solid var(--rule)}\n#fe-ql-files{border-right:0}\n\n/* A tab is the index tab of the sheet under it. */\n.fe-tab{border-color:transparent;border-radius:3px 3px 0 0}\n.fe-tab.on,.fe-tab.temp.on{border:var(--sheet-bd);border-bottom:0}\n#fe-tab-home::after{border-right-color:var(--hair)}\n\n.btn[data-icon]{border-radius:4px}\n/* A tool that is switched on is underlined in ink, so a row of them never outshouts the page. */\n:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]),#fe-toolbar .fe-seg-b.on{background:none;box-shadow:inset 0 -2px 0 var(--ac);border-radius:2px}\n:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]):hover,#fe-toolbar .fe-seg-b.on:hover{background:var(--hover)}\n.btn[aria-busy="true"]::after{border-radius:50%}\n.badge{border-radius:3px}\n.chip{border-radius:3px}\n.fe-cm-filters{border-radius:4px}\n.chip > i,.fe-dv-outline-row > i{border-radius:50%}\n.tb,#fe-ff,.fe-hp-go,.fe-dd-btn{border-radius:3px}\n.fe-seg{border-radius:4px}\n\n/* The page: headings stand on white space, tables on three rules, the catalogue card on two. */\n.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}\n.fe-md-table{border:0;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule);border-radius:0}\n.fe-md-table thead th{background:none;border-bottom:1px solid var(--rule)}\n.fe-md-table tbody td{border-bottom-color:var(--hair)}\n.fe-md-fm{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:var(--sp-4) 0}\n#fe-ql-body .fe-md-fm{border-top:0;padding-top:0}\n.fe-md-alert{border-left:0;border-radius:3px;padding:.8em 1.1em}\n.fe-md blockquote{border-left:1px solid var(--rule)}\n.fe-md-code,.fe-md-pre,.fe-md-mermaid{border-color:var(--hair);border-radius:3px}\n.fe-md code{border-radius:2px}\n.fe-md hr{border:0;margin:2.2em auto;width:6em;border-top:1px solid var(--rule)}\n.fe-md [data-cm]::after{border-radius:3px}\n\n/* Home: no cards. Each part opens on a strong rule, as a section of a paper does. */\n.fe-hp-head{border:0;border-radius:0;padding:0 0 var(--sp-2)}\n.fe-hp-stats{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0}\n.fe-hp-stat{box-shadow:none;border-left:1px solid var(--hair);padding:var(--sp-4) var(--sp-5)}\n.fe-hp-stat:first-child{border-left:0;padding-left:var(--sp-1)}\n.fe-hp-card{border:0;border-top:1px solid var(--rule);border-radius:0}\n.fe-hp-card[open] > .fe-hp-card-h{border-bottom:0}\n.fe-hp-card-h{padding:var(--sp-4) var(--sp-1) var(--sp-3)}\n.fe-hp-card .fe-home-row{width:100%;margin:0;padding-inline:var(--sp-1)}\n.fe-hp-links{padding:0}\n.fe-hp-link-a{padding-inline:var(--sp-1)}\n.fe-home-none{margin-inline:var(--sp-1)}\n\n.fe-pal{border-radius:5px}\n.fe-pal-q{border-bottom:1px solid var(--rule)}\n.fe-pal-tabs,.fe-pal-foot{border-color:var(--hair)}\n.fe-pal-tab,.fe-pal-i{border-radius:3px}\n.fe-pal kbd,.fe-pal-i kbd{border-radius:3px}\n#fe-toast{border-radius:4px}\n';
+
+  // src/looks/reading-room/rows.css
+  var rows_default2 = `/* Reading room, rows. A folder reads like the contents page of a book: name, a run of dots, then the facts.
+   Icons keep their hue but give up their shout, and the chosen line gets an ink mark in the margin. */
+
+/* Slightly tighter than today, so the longer eye-line still shows more of the folder. */
+#fe-table tbody td{height:34px}
+#fe[data-density="4"] #fe-table tbody td{height:27px}
+#fe-table thead th{padding-block:5px}
+.fe-row .fe-lnk{gap:10px}
+/* The leader carries the eye from a short name to the facts on the far side. */
+#fe[data-view="details"] .fe-row:not(.par) .fe-lnk::after{content:'';flex:1;min-width:12px;height:0;margin:.55em 0 0 2px;border-bottom:1px dotted color-mix(in srgb,var(--mt) 46%,transparent)}
+#fe[data-view="details"] .fe-row:not(.par) td.c-nm{padding-right:0}
+#fe[data-view="details"] .fe-row:not(.par) .fe-lnk:hover::after{border-bottom-color:var(--ac)}
+#fe[data-density="1"] .fe-row .fe-lnk::after{display:none}
+/* Row buttons sit on the end of the leader, on their own ground. */
+.fe-row .fe-acts{right:0;padding-left:6px;background:var(--card)}
+
+/* File marks at one quiet strength; folders are one flat tone. */
+:is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.45) brightness(1.2)}
+#fe[data-theme="light"] :is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.6) brightness(.82)}
+:is(.fe-row.dir,.fe-tree-row.dir,.fe-tile.dir,.fe-tab-ico) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 62%,transparent);stroke:var(--dir)}
+.dir .fe-nm{color:var(--tx)}
+
+/* Hover is a breath of tone; the chosen line is a wash and an ink mark. */
+#fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
+#fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+#fe-table tbody tr:is(.selected,.kb,:hover) :is(.c-tp,.c-sz,.c-dt){color:var(--mt)}
+#fe-table tbody tr:is(.selected,.kb) .fe-acts{background:none}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]){box-shadow:inset 2px 0 0 var(--ac)}
+.row.active .fe-dv-outline-id{color:var(--mt)}
+th .si{opacity:0}
+th:hover .si,th.sorted .si{opacity:1}
+
+/* Tags are written, not badged: a dot in the tag's colour and the word. */
+.chip[data-size="sm"]{border-color:transparent;padding:0 2px;gap:5px;color:var(--mt)}
+.fe-chips .chip::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--chip,var(--bd2))}
+.fe-chips .fe-chip-more::before{display:none}
+.fe-row-cm{background:none;color:var(--ac);font-size:var(--fs-sm);padding:0}
+.fe-row-cm svg{width:12px;height:12px}
+
+/* The sidebar's filters: words in a line, the chosen one underlined in ink. */
+.fe-lens-tags{gap:0 2px;padding-inline:10px}
+.fe-lens-tags .chip{--chip-h:21px;border-color:transparent;padding:0 5px;gap:5px;font-size:var(--fs-sm)}
+.fe-lens-tags .chip:is(.on,[aria-pressed="true"]){background:none;color:var(--tx);border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
+
+/* A note is one line: its title, then its tags where there is room. */
+.fe-nt-main{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.fe-nt-main > .fe-sl{flex:0 1 auto;max-width:100%}
+.fe-nt-tags{margin-left:auto;gap:8px}
+.fe-nt-tag{height:auto;padding:0;border:0;color:var(--dm);font-size:var(--fs-sm)}
+.fe-nt-tag i{width:5px;height:5px}
+.fe-nt-item.two .fe-si-link{align-items:center}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+.fe-nt-item .fe-si-link > svg{width:15px;height:15px}
+.fe-nt-item.coloured::before{left:0;top:6px;bottom:6px;width:2px;border-radius:0}
+
+/* Home: the marks are drawn, not poured into tiles. */
+.fe-hp .fe-dlg-tile{width:20px;background:none;box-shadow:none;color:var(--mt)}
+.fe-hp .fe-dlg-tile svg{width:17px;height:17px}
+.fe-hp-card-h .fe-dlg-tile{display:none}
+.fe-hp-links .fe-hp-link{border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent);border-radius:0}
+.fe-hp-links .fe-hp-link:last-child{border-bottom:0}
+.fe-hp-link-a svg{opacity:.75}
+.fe-hp-link-tx{justify-content:space-between}
+.fe-hp-link-tags i{background:none;padding:0;color:var(--dm);font-size:var(--fs-sm)}
+.fe-hp-main .fe-home-row{border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent)}
+.fe-hp-main .fe-home-row:last-child{border-bottom:0}
+
+/* The palette lists things the same way. */
+.fe-pal-i{min-height:34px}
+.fe-pal-i svg{color:color-mix(in srgb,var(--tab-c,var(--mt)) 55%,var(--mt))}
+.fe-pal-s{text-align:right}
+.fe-pal-tab svg{color:currentColor}
+.fe-pal-tab.on{background:none;border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
+
+/* Ticks on a page, with the words hanging clear of the box: an inked box, not the browser's grey one. */
+.fe-md li.fe-task input{appearance:none;-webkit-appearance:none;width:.92em;height:.92em;margin-right:.6em;border:1.5px solid var(--mt);border-radius:2px;vertical-align:-.1em;opacity:1;text-indent:0}
+.fe-md li.fe-task{margin-left:-1.6em;padding-left:1.6em;text-indent:-1.6em}
+.fe-md li.fe-task > *{text-indent:0}
+.fe-md li.fe-task input:checked{border-color:var(--ac);background:linear-gradient(var(--ac),var(--ac)) center/.46em .46em no-repeat}
+`;
+
+  // src/looks/reading-room/layout.css
+  var layout_default2 = `/* Reading room, layout. Two things on a desk: a shelf on the left and one sheet on the right.
+   The path bar's own row is gone. The path is the sheet's title with the sheet's tools beside it, the seven
+   buttons share the tab row, the lenses stand as book spines, and the status line lies on the desk under the sheet.
+   Needs layout.js, which sets data-room once it has moved the path bar into the sheet. */
+
+/* The desk. */
+#fe[data-room] #fe-body{padding:6px 12px 0 6px}
+
+/* The shelf: lenses stand upright, the open one shows its name down its spine. */
+@media (min-width:521px){
+  #fe[data-room] #fe-side{flex-direction:row;width:300px;margin-bottom:6px}
+  #fe[data-room] #fe-rail{flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:38px;padding:38px 0 8px;border-bottom:0;overflow:visible}
+  #fe[data-room] #fe-rail .fe-rail-btn{flex:none;width:32px;min-width:0;height:32px;padding:0;gap:0;flex-direction:column}
+  #fe[data-room] #fe-rail .fe-rail-btn em{display:block;max-width:none;max-height:0;writing-mode:vertical-rl}
+  #fe[data-room] #fe-rail .fe-rail-btn.on{height:auto;padding:8px 0;gap:8px}
+  #fe[data-room] #fe-rail .fe-rail-btn.on em{max-height:120px}
+  #fe[data-room] #fe-lenses{padding-top:36px;border-left:1px solid color-mix(in srgb,var(--tx) 9%,transparent)}
+}
+
+/* The sheet: a grid, so the path, the tabs, the buttons and the tools can share rows. */
+#fe[data-room] #fe-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;
+  background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+#fe[data-room][data-view="gallery"]:not(.fe-file-page,.fe-home-mode,.fe-dp-page) #fe-main{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto}
+#fe[data-room] :is(#fe-main,#fe-listing) > *{grid-column:1 / -1;min-width:0;position:relative}
+#fe[data-room] #fe-main::before{content:'';grid-area:2 / 1 / 9 / -1;background:var(--lit,var(--card));border:var(--sheet-bd,1px solid var(--bd));border-radius:var(--sheet-r,var(--pop-r));border-top-left-radius:0;box-shadow:var(--sheet-sh,none);pointer-events:none}
+#fe[data-room] #fe-bar{display:contents}
+#fe[data-room] #fe-bar > *{position:relative}
+
+/* Row 1, on the desk: show or hide the shelf, the tabs, the seven buttons. */
+#fe[data-room] #fe-side-toggle{grid-area:1 / 1;align-self:center;margin-right:2px}
+#fe[data-room] #fe-tabbar{grid-area:1 / 2 / auto / 4;border-bottom:0;min-height:36px;background:none}
+#fe[data-room] #fe-tabs{background:none;padding-top:4px}
+#fe[data-room] #fe-tab-home{margin-top:5px}
+#fe[data-room] .fe-tab.on{z-index:1}
+#fe[data-room] #fe-keys{grid-area:1 / 4;display:flex;align-items:center;gap:2px;padding-left:8px}
+
+/* Row 2, the head of the sheet: the folders and the facts on one small line, then the name with its tools beside it. */
+#fe[data-room] :is(#fe-bc,#fe-bc-edit){grid-area:2 / 1 / auto / -1}
+#fe[data-room] #fe-bc{align-self:stretch;align-items:flex-start;height:60px;padding:8px 200px 0 14px}
+#fe[data-room] #fe-bc-edit{align-self:stretch;align-items:flex-start;height:60px;padding:3px 200px 0 10px}
+#fe[data-room] #fe-bc-edit .tb{height:24px}
+#fe[data-room] #fe-bc .fe-crumb:not(.cur){padding:0 2px;font-size:calc(11.5px * var(--ui-text-scale,1));line-height:18px}
+#fe[data-room] #fe-bc .btn{height:18px;min-width:16px;width:auto}
+#fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){position:absolute;left:12px;bottom:4px;max-width:calc(100% - 810px);padding:0 4px}
+#fe[data-room] #fe-bc .cur{padding:0;font-size:calc(19px * var(--ui-text-scale,1));line-height:30px}
+#fe[data-room]:not(.fe-file-page) #fe-bc .cur{font-size:calc(24px * var(--ui-text-scale,1))}
+#fe[data-room] :is(#fe-toolbar,#fe-fp-bar){grid-area:2 / 1 / auto / -1;align-self:end;justify-self:end;width:max-content;max-width:100%;min-height:0;padding:0 12px 5px;flex-wrap:nowrap;background:none;border-bottom:0}
+#fe[data-room] :is(#fe-count,#fe-fp-meta){position:absolute;right:18px;bottom:calc(100% + 1px);line-height:18px}
+#fe[data-room] #fe-ff-q{width:104px}
+/* One rule under the whole head. */
+#fe[data-room] #fe-main::after{content:'';grid-area:2 / 1 / 3 / -1;align-self:end;border-bottom:1px solid var(--rule,var(--bd2));margin:0 1px;pointer-events:none}
+#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-main::after{display:none}
+
+/* The rows under it. */
+#fe[data-room] #fe-conn{grid-row:3}
+#fe[data-room] #fe-sg-panel{grid-row:4}
+#fe[data-room] #fe-filter-bar{grid-row:5}
+#fe[data-room] #fe-gal{grid-row:6}
+#fe[data-room] #fe-gal-rz{grid-row:7}
+#fe[data-room] :is(#fe-scroll,#fe-fp,#fe-home-page,#fe-dp){grid-row:8;margin:0 1px 1px}
+#fe[data-room] #fe-statusbar{grid-row:9;min-height:28px;height:28px;padding:0 4px;background:none;border-top:0}
+
+/* Home and a decision page have no tools of their own, so the path moves up beside the buttons. */
+#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-tabbar{grid-area:1 / 2 / auto / 3}
+#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) :is(#fe-bc,#fe-bc-edit){grid-area:1 / 3;align-self:center;align-items:center;height:30px;min-width:120px;max-width:360px;padding:0 4px;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent 2px,#000 18px)}
+#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bc .fe-cg:has(.cur){position:static;max-width:none}
+#fe[data-room]:is(.fe-home-mode,.fe-dp-page,.fe-dp-pending) #fe-bc .cur{font-size:calc(15px * var(--ui-text-scale,1));line-height:18px}
+#fe[data-room].fe-home-mode #fe-main{margin-bottom:12px}
+
+/* A file's facts stand in the margin beside its title, like a catalogue card clipped to the page. */
+@container fe-main (min-width:1000px){
+  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md:has(> .fe-md-fm){padding-left:max(236px,calc((100% - 44em) / 2));padding-top:40px}
+  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md > .fe-md-fm{float:left;clear:left;width:172px;margin:6px 32px 0 -204px;grid-template-columns:1fr;gap:0}
+  #fe[data-room]:not(.fe-column-md) #fe-page > .fe-md > .fe-md-fm dd{margin-bottom:8px}
+  /* With Contents or Comments laid over the page the words need that margin, so the card goes back above the title. */
+  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md:has(> .fe-md-fm){padding-left:40px;padding-right:40px}
+  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md > .fe-md-fm{float:none;width:auto;margin:0 0 20px;grid-template-columns:max-content 1fr;gap:4px 12px}
+  #fe[data-room] #fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page > .fe-md > .fe-md-fm dd{margin:0}
+}
+/* A docked preview is a second sheet; its buttons close up so the last one stays inside it. */
+#fe[data-room] #fe-qlook.side{margin-bottom:12px}
+#fe[data-room] #fe-qlook.side #fe-ql-hdr{gap:0;padding-inline:8px}
+
+/* Narrow: tabs, then the path with the buttons, then the tools, each on its own row as today. */
+@container fe-main (max-width:980px){
+  #fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){max-width:calc(100% - 24px)}
+  #fe[data-room] :is(#fe-toolbar,#fe-fp-bar){grid-area:3 / 1 / auto / -1;justify-self:stretch;width:auto;flex-wrap:wrap;padding:5px 12px;border-bottom:1px solid var(--rule,var(--bd2))}
+  #fe[data-room] :is(#fe-count,#fe-fp-meta){bottom:calc(100% + 34px)}
+}
+@media (max-width:720px){
+  #fe[data-room] #fe-body{padding:4px 6px 0 2px}
+  #fe[data-room] #fe-tabbar{grid-area:1 / 2 / auto / -1}
+  #fe[data-room] :is(#fe-bc,#fe-bc-edit){grid-area:2 / 1 / auto / 4;height:40px;min-width:0;padding:0 0 0 10px;align-self:center;align-items:center;justify-content:flex-end}
+  #fe[data-room] #fe-bc :is(.fe-cg:has(.cur),.fe-crumb-file){position:static}
+  #fe[data-room] #fe-bc .cur{font-size:calc(15px * var(--ui-text-scale,1))}
+  #fe[data-room] #fe-keys{grid-area:2 / 4;padding:0 4px 0 0;gap:0}
+  #fe[data-room] #fe-keys .btn{width:26px}
+  #fe[data-room] :is(#fe-count,#fe-fp-meta){position:static;line-height:inherit}
+  /* A path too long for the row fades out at its far end; the name you are on stays whole. */
+  #fe[data-room] #fe-bc{mask-image:linear-gradient(90deg,transparent 2px,#000 22px)}
+  #fe[data-room] #fe-status-path{flex:0 1 0}
+}
+`;
+
+  // src/looks/reading-room/motion.css
+  var motion_default2 = "/* Reading room, motion. Light, not travel: things brighten when you reach for them and settle when you leave. */\n#fe{--t-fast:140ms;--t-base:240ms;--ease:cubic-bezier(.25,.7,.25,1)}\n@media (prefers-reduced-motion:no-preference){\n  /* Reaching for the desk is quick, letting it go dim again is slow. */\n  .btn,.fe-rail-btn,.fe-si,.fe-tab,.fe-crumb,.row{transition-duration:320ms}\n  :is(.btn,.fe-rail-btn,.fe-si,.fe-tab,.fe-crumb,.row):hover{transition-duration:90ms}\n  #fe-table tbody td{transition:background 260ms var(--ease)}\n  #fe-table tbody tr:hover td{transition-duration:60ms}\n  /* The keyboard's line never lags behind the key. */\n  #fe-table tbody tr:is(.selected,.kb) td{transition:none}\n  /* The page comes up out of the dark once, when it opens. */\n  #fe-page > .fe-md,.fe-hp{animation:room-light 260ms var(--ease) both}\n  #fe-qlook:not(.side,.gal) #fe-ql-dialog{animation:room-sheet 260ms var(--ease)}\n  .fe-pal{animation:room-sheet 170ms var(--ease)}\n  .scrim{animation-duration:260ms}\n}\n@keyframes room-light{from{opacity:.35}to{opacity:1}}\n@keyframes room-sheet{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}\n@media (prefers-reduced-motion:reduce){\n  #fe{--t-fast:0ms;--t-base:0ms}\n}\n";
+
+  // src/looks/reading-room/layout.js
+  function layout3() {
+    const fe = document.getElementById("fe"), main = document.getElementById("fe-main"), bar = document.getElementById("fe-bar");
+    if (!fe || !main || !bar || document.documentElement.classList.contains("bfb-web")) return;
+    const keys2 = document.createElement("div");
+    keys2.id = "fe-keys";
+    keys2.append(...[...bar.children].filter((b) => b.matches("button") && b.id !== "fe-side-toggle"));
+    bar.append(keys2);
+    main.prepend(bar);
+    fe.dataset.room = "";
+  }
+
+  // src/looks/chart-table/colour.css
+  var colour_default3 = `/* Chart table: colour. Water and land.
+   The page you read is water: deep sea in dark, pale chart blue in light. Everything that frames it
+   (the sidebar, the bars, a preview's file list) is land: warm charcoal in dark, chart buff in light.
+   Magenta is the one loud colour, as it is on a printed sea chart: the route, the selection, the open thing.
+   Kinds of file (--k-*) and note colours (--nc-*) each sit at one lightness and one chroma, only the hue moves. */
+#fe[data-theme="dark"],html:has(#fe[data-theme="dark"]){
+  --bg:#03101a;--s1:#051926;--s2:#0f2735;--s3:#1b3848;
+  --bd:#213a48;--bd2:#3b5a6a;
+  --tx:#f3f0e6;--mt:#aac2cc;--dm:#86a0ac;
+  --ac:#f772c4;--tx-on-ac:#190a12;
+  --dir:#e6cf98;--gold:#e8c773;
+  --card:#071f2d;--side:#26221c;
+  --nc-red:#fc958d;--nc-orange:#f59e68;--nc-yellow:#d2b34e;--nc-green:#77cc8b;--nc-teal:#32cfc5;--nc-blue:#6dbeff;--nc-purple:#bca5fd;--nc-pink:#f793b2;
+  --k-words:#67d2cc;--k-code:#86c5fa;--k-data:#c2b1f8;--k-page:#b5c87d;--k-pict:#f3aa85;--k-other:#aac2cc;
+  --tone-danger:#fa6863;--danger:#fa6863;--syn-del:#fa6863;
+  --syn-str:#89d298;--syn-kw:#f89fbb;--syn-type:#59d4cd;--syn-builtin:#f6a97a;--syn-lit:#80c5ff;--syn-num:#d7bc66;--syn-var:#c3b0fd;--syn-deco:#d7bc66;--syn-fn:#c3b0fd;--syn-regex:#89d298;--syn-key:#80c5ff;--syn-section:#c3b0fd;--syn-add:#89d298;
+  --shade:color-mix(in srgb,var(--tx) 9%,transparent);--shade2:color-mix(in srgb,var(--tx) 15%,transparent);
+  --hover:color-mix(in srgb,var(--tx) 7%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);
+  --pop-bg:var(--s2);--pop-bd:var(--bd2);--ink:0 8 14;
+}
+#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+  --bg:#d7ecf6;--s1:#f9fdff;--s2:#e3f2f9;--s3:#cce4ef;
+  --bd:#c1d7e1;--bd2:#89a6b7;
+  --tx:#132331;--mt:#3b5060;--dm:#4e6576;
+  --ac:#b3167c;--tx-on-ac:#fefbfc;
+  --dir:#705223;--gold:#93640c;
+  --card:#f3fbfe;--side:#f3ead1;
+  --nc-red:#b24743;--nc-orange:#ab5202;--nc-yellow:#866c02;--nc-green:#17843f;--nc-teal:#008079;--nc-blue:#0074b8;--nc-purple:#765bb6;--nc-pink:#ad456b;
+  --k-words:#076f6b;--k-code:#216598;--k-data:#655395;--k-page:#596917;--k-pict:#8f4b25;--k-other:#3b5060;
+  --tone-danger:#ba1e20;--danger:#ba1e20;--syn-del:#ba1e20;
+  --syn-str:#006e30;--syn-kw:#923558;--syn-type:#056965;--syn-builtin:#8d4302;--syn-lit:#015f98;--syn-num:#6e5800;--syn-var:#61489b;--syn-deco:#6e5800;--syn-fn:#61489b;--syn-regex:#006e30;--syn-key:#015f98;--syn-section:#61489b;--syn-add:#006e30;
+  --shade:color-mix(in srgb,var(--tx) 7%,transparent);--shade2:color-mix(in srgb,var(--tx) 13%,transparent);
+  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 11%,transparent);
+  --pop-bg:var(--s1);--pop-bd:var(--bd2);--ink:14 48 70;
+}
+/* Land: the same token names, on warm ground, so a field or a line inside a bar is never sea blue. */
+#fe[data-theme="dark"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
+  --bg:#1a1712;--s1:#201c17;--s2:#363129;--s3:#453f35;--bd:#443d34;--bd2:#716858;--card:#1a1712;
+}
+#fe[data-theme="light"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
+  --bg:#fcf9ef;--s1:#f9f3e1;--s2:#e7dcbb;--s3:#ddd1ab;--bd:#d9cba8;--bd2:#a69771;--card:#fcf9ef;
+}
+#fe-bar,#fe-tabbar,#fe-tabs,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files{background:var(--side)}
+#fe thead{background:var(--card)}
+#fe .fe-tab{background:var(--s2)}
+#fe .fe-tab.on{background:var(--s1);border-color:var(--bd2)}
+#fe .fe-tab:is(.temp:not(.on)){background:none}
+#fe .fe-tab:hover:not(.on){background:var(--s3)}
+/* Sheets laid on the water: a home card, a table, a code block. */
+#fe #fe-home-page :is(.fe-hp-card,.fe-hp-stats,.fe-hp-head){background:var(--s1)}
+#fe .fe-hp-head{background:linear-gradient(100deg,var(--s2),var(--s1) 62%)}
+#fe .fe-hp-go{background:var(--card)}
+#fe .fe-md-table thead th{background:var(--s2)}
+#fe[data-theme] .fe-md-alert{--al:var(--nc-blue)}
+#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}
+#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}
+#fe[data-theme] .fe-md-alert-warning{--al:var(--nc-orange)}
+#fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}
+`;
+
+  // src/looks/chart-table/type.css
+  var type_default3 = `/* Chart table: type. Map lettering.
+   Avenir Next carries everything; its condensed cut names places, labels columns and sets figures, so
+   a long name fits and a label never shouts. Two voices of one family, both shipped with macOS.
+   Important is needed only because the font setting is written on the page itself. */
+#fe{
+  --font-text:'Avenir Next',Avenir,system-ui,sans-serif!important;--font-head:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif!important;
+  --ct-cond:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif;
+  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13.5px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));
+  --row-fs:var(--fs-lg);--type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl);
+  font-weight:500;font-variant-numeric:lining-nums}
+
+/* Names: folders are places and weigh more than the files in them. */
+#fe .fe-nm,#fe .fe-nt-label{font-weight:500}
+#fe .dir .fe-nm,#fe .fe-tree-row.dir .fe-nm{font-weight:700;letter-spacing:.01em}
+#fe .fe-row.selected .fe-nm{font-weight:700}
+#fe .fe-crumb{font-weight:500}
+#fe .fe-crumb.cur{font-family:var(--ct-cond);font-weight:600;letter-spacing:.01em}
+#fe #ct-head .fe-crumb.cur{letter-spacing:.005em}
+
+/* Labels and figures in the condensed cut */
+#fe thead th{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:600;letter-spacing:.1em}
+#fe .sect[data-level="group"],#fe .fe-nt-grp,#fe .fe-group-hdr td{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:700;letter-spacing:.1em}
+#fe td:is(.c-tp,.c-sz,.c-dt){font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:500;letter-spacing:.015em}
+#fe :is(#fe-count,#fe-fp-meta,#fe-statusbar,#fe-status-text,#fe-ql-meta,#fe-ql-at){font-family:var(--ct-cond);letter-spacing:.02em}
+#fe #fe-statusbar{font-size:var(--fs-lg)}
+#fe .chip,#fe .badge,#fe .fe-nt-tag,#fe .fe-hp-link-tags i{font-family:var(--ct-cond);font-weight:600;letter-spacing:.02em}
+#fe .fe-rail-btn em{font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:600;letter-spacing:.01em}
+#fe .fe-rail-btn:not(.on) em{font-weight:500}
+#fe .fe-tab-lbl{font-weight:500}
+#fe .fe-tab.on .fe-tab-lbl{font-weight:600}
+
+#fe .fe-dlg-tab{font-family:inherit}
+
+/* Home */
+#fe .fe-hp-hello h1{font-family:var(--ct-cond);font-size:calc(var(--fs-xl) * 1.9);font-weight:600;letter-spacing:0}
+#fe .fe-hp-stat b{font-family:var(--ct-cond);font-weight:600;letter-spacing:0}
+#fe :is(.fe-hp-stat-l,.fe-hp-stat-s){font-family:var(--ct-cond);font-size:var(--fs-md);letter-spacing:.02em}
+#fe .fe-hp-card-tx b{font-family:var(--ct-cond);font-size:var(--fs-xl);font-weight:600;letter-spacing:.01em}
+#fe .fe-home-t{font-weight:600}
+
+/* The page: a title set like the name on a chart, sections stepping down clearly. */
+#fe :is(#fe-page,#fe-ql-body,.fe-fv) .fe-md{font-weight:400}
+#fe .fe-md :is(h1,h2,h3,h4){font-weight:600;line-height:1.15}
+#fe #fe-page .fe-md h1,#fe #fe-ql-body .fe-md h1{font-size:2.2em;letter-spacing:-.005em}
+#fe .fe-md h2{font-size:1.5em}
+#fe .fe-md h3{font-size:1.2em}
+#fe .fe-md strong{font-weight:600}
+#fe .fe-md-table :is(th,td){font-variant-numeric:tabular-nums}
+#fe .fe-md-table thead th{font-family:var(--ct-cond);font-size:1em;font-weight:600;letter-spacing:.02em}
+#fe .fe-md-fm dt{font-family:var(--ct-cond);font-weight:600;letter-spacing:.03em}
+#fe .fe-ql-table,#fe .fe-code-wrap{font-weight:400}
+`;
+
+  // src/looks/chart-table/shape.css
+  var shape_default3 = `/* Chart table: shape. Printed paper, not glass.
+   Sheets meet edge to edge with no gutters, corners are square, and the water starts at a graduated
+   border, the light and dark scale printed round a sea chart. Floating windows are inset maps: a
+   double frame. Nothing here sets a colour of its own. */
+#fe{--r-xs:1px;--r-sm:2px;--row-r:2px;--pop-r:2px;--pop-blur:none;
+  --pop-sh:0 1px 0 rgb(var(--ink) / .25),0 10px 24px rgb(var(--ink) / .32)}
+#fe[data-theme="light"]{--pop-sh:0 1px 0 rgb(var(--ink) / .12),0 10px 22px rgb(var(--ink) / .18)}
+
+/* One sheet: the index, a fold line, the map. */
+#fe #fe-body{padding:0}
+#fe #fe-side,#fe #fe-main{border:0;border-radius:0}
+#fe #fe-side:not(.peek){border-right:1px solid var(--bd2)}
+#fe #fe-side.peek{border:1px solid var(--bd2)}
+#fe #fe-side-rz{width:9px;margin:0 -4px;position:relative;z-index:6}
+#fe #fe-qlook.side{margin:0;border:0;border-left:1px solid var(--bd2);border-radius:0}
+
+/* The graduated border, between whatever heads the page and the page. */
+#fe :is(#fe-toolbar,#fe-fp-bar),#fe #ct-head{border-bottom:5px solid var(--bd2);
+  border-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--mt) 62%,var(--side)) 0 22px,var(--side) 22px 44px) 5}
+#fe #ct-head :is(#fe-toolbar,#fe-fp-bar){border:0}
+/* Open water: where Home has no sheet laid down, the graticule shows. */
+#fe #fe-home-page{background-image:linear-gradient(color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px);background-size:96px 96px;background-position:-1px -1px}
+
+/* Controls are stamped, not rounded. */
+#fe .btn[data-icon],#fe .btn[data-shape="pill"],#fe .chip,#fe .fe-nt-tag,#fe .fe-hp-link-tags i,#fe .badge,#fe .fe-pal-tab,#fe .fe-rt,#fe .fe-dir-sum .fe-seg,#fe .fe-dir-sum .fe-seg-b{border-radius:2px}
+#fe .fe-seg{padding:0;gap:0;background:none;box-shadow:inset 0 0 0 1px var(--bd2)}
+#fe .fe-seg-b{min-width:var(--seg-h);border-radius:0}
+#fe .fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}
+#fe .fe-pal-i,#fe .fe-dd-opt{border-radius:2px}
+/* A tool left on is underlined in the accent, so two of them do not outweigh the page's name. */
+#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]){background:none;box-shadow:inset 0 -2px 0 var(--ac)}
+#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]):hover{background:var(--hover)}
+#fe .fe-sld input::-webkit-slider-runnable-track{height:3px;border-radius:0}
+#fe .fe-sld input::-webkit-slider-thumb{width:9px;height:16px;margin-top:-6.5px;border-radius:1px}
+#fe #fe-toast{border-radius:2px}
+#fe .fe-md [data-cm]::after{border-radius:2px}
+
+/* Tabs: index tabs standing on the rule below them. */
+#fe .fe-tab{border-radius:2px 2px 0 0}
+#fe .fe-tab.on{box-shadow:inset 0 2px 0 var(--ac)}
+
+/* Inset maps: a window over the page has a double frame. */
+#fe #fe-ql-dialog,#fe .fe-dlg-box:not([data-dock]),#fe .fe-pal{border-radius:0;
+  box-shadow:0 0 0 4px var(--side),0 0 0 5px var(--bd2),0 24px 60px rgb(var(--ink) / .5)}
+#fe #fe-qlook.side #fe-ql-dialog{box-shadow:none}
+#fe .scrim{backdrop-filter:none;background:rgb(var(--ink) / .5)}
+
+/* Home cards are ruled panels: a heavy line over the name, none round the sides. */
+#fe .fe-hp-card{border-width:2px 0 1px;border-top-color:var(--bd2);border-radius:0}
+#fe .fe-hp-head,#fe .fe-hp-stats,#fe .fe-hp-go{border-radius:0}
+#fe .fe-hp-head,#fe .fe-hp-stats{border-color:var(--bd2)}
+
+/* The page itself */
+#fe .fe-md-alert{border:1px solid color-mix(in srgb,var(--al) 45%,transparent);border-left-width:5px;border-radius:0}
+#fe .fe-md-table,#fe .fe-md-fm{border-color:var(--bd2)}
+#fe .fe-md h1{border-bottom:3px double var(--bd2)}
+#fe #fe-toc-rail{border-radius:0}
+`;
+
+  // src/looks/chart-table/rows.css
+  var rows_default3 = `/* Chart table: rows. A legend you read without trying.
+   Every kind of file has one mark, told apart by shape first and colour second: words a disc, code a
+   diamond, data a square, pages a flag, pictures a peak, archives a crate. A folder is the same ring as a
+   stop on the route, because you can travel through it. The type column wears its kind's colour.
+   Icons chosen by an icon rule in Settings keep their own picture. */
+#fe{
+  --m-words:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.6'/%3E%3C/svg%3E");
+  --m-code:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .9 15.1 8 8 15.1.9 8z'/%3E%3C/svg%3E");
+  --m-data:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.6 2.6h10.8v10.8H2.6z'/%3E%3C/svg%3E");
+  --m-page:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 1h1.8v14H3zM4.8 1.8 14.4 5.6 4.8 9.6z'/%3E%3C/svg%3E");
+  --m-pict:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.6 15.2 14H.8z'/%3E%3C/svg%3E");
+  --m-pack:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 2h12v12H2zM3.6 3.6v2.6h8.8V3.6zM3.6 7.8v4.6h8.8V7.8z'/%3E%3C/svg%3E");
+  --m-other:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z'/%3E%3C/svg%3E");
+  --m-place:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 .8a7.2 7.2 0 1 0 0 14.4A7.2 7.2 0 0 0 8 .8zM8 3a5 5 0 1 1 0 10A5 5 0 0 1 8 3z'/%3E%3Ccircle cx='8' cy='8' r='2.9'/%3E%3C/svg%3E");
+  --m-port:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m8 .6 2.2 4.9 5.3.6-3.9 3.6 1 5.3L8 12.4 3.4 15l1-5.3L.5 6.1l5.3-.6z'/%3E%3C/svg%3E");
+}
+/* Which kind: by name in a list, by the drawn icon's colour where a row carries no name. */
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".md"],[data-name$=".mdx"],[data-name$=".txt"],[data-name$=".rst"],[data-name$=".rtf"],[data-name$=".doc"],[data-name$=".docx"],[data-name$=".odt"],[data-name$=".tex"],[data-name$=".org"],[data-name$=".log"]),
+#fe .fe-hp-link-a:is([data-link$=".md"],[data-link$=".mdx"],[data-link$=".txt"],[data-link$=".rst"],[data-link$=".rtf"],[data-link$=".doc"],[data-link$=".docx"],[data-link$=".odt"],[data-link$=".tex"],[data-link$=".org"],[data-link$=".log"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#4a9eff"],[stroke="#a8b4c1"],[stroke="#c0c8d0"])){--k:var(--k-words,var(--nc-teal));--m:var(--m-words)}
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".ts"],[data-name$=".tsx"],[data-name$=".js"],[data-name$=".jsx"],[data-name$=".mjs"],[data-name$=".cjs"],[data-name$=".py"],[data-name$=".rb"],[data-name$=".go"],[data-name$=".rs"],[data-name$=".java"],[data-name$=".kt"],[data-name$=".swift"],[data-name$=".dart"],[data-name$=".c"],[data-name$=".h"],[data-name$=".cpp"],[data-name$=".cs"],[data-name$=".php"],[data-name$=".r"],[data-name$=".sh"],[data-name$=".bash"],[data-name$=".zsh"],[data-name$=".fish"],[data-name$=".css"],[data-name$=".scss"],[data-name$=".less"],[data-name$=".vue"],[data-name$=".svelte"],[data-name$=".sql"],[data-name$=".lua"]),
+#fe .fe-hp-link-a:is([data-link$=".ts"],[data-link$=".tsx"],[data-link$=".js"],[data-link$=".jsx"],[data-link$=".mjs"],[data-link$=".cjs"],[data-link$=".py"],[data-link$=".rb"],[data-link$=".go"],[data-link$=".rs"],[data-link$=".java"],[data-link$=".kt"],[data-link$=".swift"],[data-link$=".dart"],[data-link$=".c"],[data-link$=".h"],[data-link$=".cpp"],[data-link$=".cs"],[data-link$=".php"],[data-link$=".r"],[data-link$=".sh"],[data-link$=".bash"],[data-link$=".zsh"],[data-link$=".fish"],[data-link$=".css"],[data-link$=".scss"],[data-link$=".less"],[data-link$=".vue"],[data-link$=".svelte"],[data-link$=".sql"],[data-link$=".lua"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#00599c"],[stroke="#00add8"],[stroke="#0175c2"],[stroke="#1d365d"],[stroke="#239120"],[stroke="#264de4"],[stroke="#276dc2"],[stroke="#3178c6"],[stroke="#3776ab"],[stroke="#42b883"],[stroke="#4eaa25"],[stroke="#61dafb"],[stroke="#777bb4"],[stroke="#7f52ff"],[stroke="#a8b9cc"],[stroke="#cc342d"],[stroke="#cc6699"],[stroke="#dea584"],[stroke="#e38d13"],[stroke="#ed8b00"],[stroke="#f05138"],[stroke="#f0db4f"],[stroke="#ff3e00"])){--k:var(--k-code,var(--nc-blue));--m:var(--m-code)}
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".json"],[data-name$=".jsonl"],[data-name$=".yaml"],[data-name$=".yml"],[data-name$=".toml"],[data-name$=".csv"],[data-name$=".tsv"],[data-name$=".xml"],[data-name$=".xls"],[data-name$=".xlsx"],[data-name$=".db"],[data-name$=".sqlite"],[data-name$=".env"],[data-name$=".ini"],[data-name$=".lock"],[data-name$=".plist"],[data-name$=".parquet"]),
+#fe .fe-hp-link-a:is([data-link$=".json"],[data-link$=".jsonl"],[data-link$=".yaml"],[data-link$=".yml"],[data-link$=".toml"],[data-link$=".csv"],[data-link$=".tsv"],[data-link$=".xml"],[data-link$=".xls"],[data-link$=".xlsx"],[data-link$=".db"],[data-link$=".sqlite"],[data-link$=".env"],[data-link$=".ini"],[data-link$=".lock"],[data-link$=".plist"],[data-link$=".parquet"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#00b894"],[stroke="#8b949e"],[stroke="#9c4221"],[stroke="#cc2936"],[stroke="#e06c75"],[stroke="#ffd700"])){--k:var(--k-data,var(--nc-purple));--m:var(--m-data)}
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".html"],[data-name$=".htm"],[data-name$=".pdf"],[data-name$=".epub"],[data-name$=".pptx"],[data-name$=".key"]),
+#fe .fe-hp-link-a:is([data-link$=".html"],[data-link$=".htm"],[data-link$=".pdf"],[data-link$=".epub"],[data-link$=".pptx"],[data-link$=".key"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#e34c26"],[stroke="#e44c38"])){--k:var(--k-page,var(--nc-pink));--m:var(--m-page)}
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".png"],[data-name$=".jpg"],[data-name$=".jpeg"],[data-name$=".gif"],[data-name$=".svg"],[data-name$=".webp"],[data-name$=".ico"],[data-name$=".avif"],[data-name$=".bmp"],[data-name$=".heic"],[data-name$=".mp4"],[data-name$=".mov"],[data-name$=".avi"],[data-name$=".mkv"],[data-name$=".webm"],[data-name$=".mp3"],[data-name$=".wav"],[data-name$=".flac"],[data-name$=".ogg"],[data-name$=".m4a"]),
+#fe .fe-hp-link-a:is([data-link$=".png"],[data-link$=".jpg"],[data-link$=".jpeg"],[data-link$=".gif"],[data-link$=".svg"],[data-link$=".webp"],[data-link$=".ico"],[data-link$=".avif"],[data-link$=".bmp"],[data-link$=".heic"],[data-link$=".mp4"],[data-link$=".mov"],[data-link$=".avi"],[data-link$=".mkv"],[data-link$=".webm"],[data-link$=".mp3"],[data-link$=".wav"],[data-link$=".flac"],[data-link$=".ogg"],[data-link$=".m4a"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#9b59b6"],[stroke="#e67e22"],[stroke="#e74c3c"],[stroke="#ff9900"])){--k:var(--k-pict,var(--nc-orange));--m:var(--m-pict)}
+#fe :is(.fe-row,.fe-tile,.fe-dd-item):not(.dir):is([data-name$=".zip"],[data-name$=".tar"],[data-name$=".gz"],[data-name$=".tgz"],[data-name$=".rar"],[data-name$=".7z"],[data-name$=".dmg"]),
+#fe .fe-hp-link-a:is([data-link$=".zip"],[data-link$=".tar"],[data-link$=".gz"],[data-link$=".tgz"],[data-link$=".rar"],[data-link$=".7z"],[data-link$=".dmg"]),
+#fe svg[viewBox="0 0 16 18"]:has(:is([stroke="#795548"])){--k:var(--k-other,var(--mt));--m:var(--m-pack)}
+
+#fe .dir{--k:var(--dir)}
+#fe svg[viewBox="0 0 16 18"]:is(:not(:has([fill-opacity])),:has([stroke="#4a9eff"])),#fe svg[viewBox="0 0 18 15"]{width:16px;height:16px;flex:none;opacity:1;
+  background:var(--k,var(--k-other,var(--mt)));mask:var(--m,var(--m-other)) center/13px 13px no-repeat;transition:scale var(--t-fast) var(--ease)}
+#fe svg[viewBox="0 0 16 18"]:is(:not(:has([fill-opacity])),:has([stroke="#4a9eff"])) > *,#fe svg[viewBox="0 0 18 15"] > *{display:none}
+#fe svg[viewBox="0 0 18 15"]{--k:var(--dir);--m:var(--m-place);mask-size:15px 15px}
+#fe svg[viewBox="0 0 18 15"]:has([fill="#e8a838"]){--m:var(--m-port)}
+
+#fe .fe-tile-img-wrap.err{display:grid;place-items:center;box-shadow:none}
+#fe .fe-tile-img-wrap.err svg{width:34px!important;height:34px;margin:0!important;mask-size:30px 30px!important}
+
+/* Places kept in Saved and on Home are folders too, so they wear the same ring. */
+#fe :is(.fe-hp-link-a[data-link$="/"],.fe-pl-item[data-path$="/"] .fe-si-link) > svg{background:var(--dir);stroke:none;opacity:1;width:16px;height:16px;mask:var(--m-place) center/14px 14px no-repeat}
+#fe :is(.fe-hp-link-a[data-link$="/"],.fe-pl-item[data-path$="/"] .fe-si-link) > svg > *{display:none}
+
+/* The list: one hairline per row like the lines of a graticule, more rows to the screen. */
+#fe-table tbody td{height:32px}
+#fe #fe-table tbody td{border-radius:0;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--bd) 60%,transparent)}
+#fe #fe-scroll{padding:0}
+#fe .fe-lnk{gap:10px}
+#fe td:first-child,#fe th:first-child{padding-left:var(--sp-6)}
+#fe td:last-child,#fe th:last-child{padding-right:var(--sp-6)}
+#fe td.c-tp{color:var(--k,var(--mt))}
+#fe .par td.c-tp{color:var(--dm)}
+#fe td:is(.c-sz,.c-dt){color:var(--mt)}
+#fe thead th{padding:var(--sp-2) var(--sp-5);color:var(--mt);border-bottom:1px solid var(--bd2)}
+#fe .fe-lnk:hover .fe-nm{color:inherit;text-decoration-color:var(--ac);text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* Hover lifts a row's mark; selection is a position fixed on the chart: a wash and a solid edge. */
+#fe .fe-row:hover .fe-lnk > svg,#fe .fe-tile:hover .fe-tile-ic > svg{scale:1.18}
+#fe #fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
+#fe #fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 4px 0 0 var(--ac),inset 0 -1px 0 color-mix(in srgb,var(--bd) 60%,transparent)}
+#fe :is(.row,.fe-pal-i,.fe-dlg-tab):is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]){box-shadow:inset 3px 0 0 var(--ac)}
+
+/* Tags and filters are legend entries: a block of the colour, then the word. */
+#fe .chip{padding:0 7px 0 6px;border:0;border-left:4px solid var(--chip,var(--bd2));border-radius:0 2px 2px 0;background:color-mix(in srgb,var(--chip,var(--mt)) 13%,transparent);color:var(--tx)}
+#fe .chip > i{display:none}
+#fe .chip:has(> .btn:last-child){padding-right:1px}
+#fe .chip[data-add]{border:1px dashed var(--bd2);background:none}
+#fe button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
+#fe .chip:is(.on,[aria-pressed="true"]){background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent);box-shadow:inset 0 0 0 1px var(--chip,var(--ac))}
+#fe .fe-lens-tags{gap:4px}
+#fe .fe-lens-tags .chip{--chip-h:20px;padding:0 6px 0 5px;font-size:var(--fs-sm)}
+
+/* Sidebar rows: a note's tags sit beside its name when there is room and drop below when there is not. */
+#fe .fe-nt-item.coloured::before{display:none}
+#fe .fe-nt-item.coloured .fe-si-link > svg{fill:color-mix(in srgb,var(--c) 38%,transparent)}
+#fe .fe-nt-item .fe-si-link{padding:0;align-items:center}
+#fe .fe-nt-item.two .fe-si-link > svg{margin-top:0}
+#fe .fe-nt-item .fe-nt-main{flex-direction:row;flex-wrap:wrap;align-items:center;gap:1px var(--sp-4);padding:var(--sp-2) 0}
+#fe .fe-nt-item .fe-nt-label{flex:0 1 auto;max-width:100%}
+#fe .fe-nt-tag{height:16px;padding:0 5px 0 0;border:0;border-radius:0;gap:5px}
+#fe .fe-nt-tag i{width:4px;height:12px;border-radius:0}
+#fe :is(.fe-si,.fe-bm-item,.fe-nt-grp,.fe-doc-row,.fe-dpl-row,.fe-home-row){border-radius:0}
+#fe .fe-hp-link-tags i{border-radius:0;background:none;border-left:4px solid var(--bd2);padding:0 0 0 5px}
+
+/* The coloured tiles on Home and in Settings become printed symbols: the line in its colour, no gloss. */
+#fe .fe-dlg-tile{color:var(--tone);background:color-mix(in srgb,var(--tone) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--tone);border-radius:50%}
+#fe .fe-dlg-tile:not(.lg){width:24px;height:24px}
+#fe .fe-hp-link,#fe .fe-hp-link-a{border-radius:0}
+`;
+
+  // src/looks/chart-table/layout.css
+  var layout_default3 = `/* Chart table: layout. A map sheet with its margins.
+   The sidebar runs the full height as the sheet's index. One title block heads the main sheet:
+   tabs and page tools, then the route to where you are with its facts, then the tools for this place.
+   The bottom status line is gone; its facts sit on the route line. layout.js does the moving. */
+
+/* The title block */
+#ct-head{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(7,auto);align-items:center;background:var(--side);border-bottom:1px solid var(--bd2)}
+#fe #ct-head > #fe-bar{display:contents}
+#fe #ct-head > *,#fe #ct-head > #fe-bar > *{border-bottom:0;border-top:0}
+#ct-head #fe-side-toggle{grid-row:1;grid-column:1;margin-left:var(--sp-3)}
+#ct-head #fe-tabbar{grid-row:1;grid-column:2;min-width:0;min-height:36px}
+#ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:1}
+#ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-4)}
+#ct-head #fe-bc,#ct-head #fe-bc-edit{grid-row:2;grid-column:1/-1;height:38px;margin:0 340px 0 var(--sp-6)}
+#ct-head #fe-bc-edit{align-items:center}
+#ct-head #fe-statusbar{grid-row:2;grid-column:1/-1;justify-self:end;max-width:330px;min-height:0;height:38px;padding:0 var(--sp-5) 0 0;gap:var(--sp-5);background:none;font-size:var(--fs-sm)}
+#ct-head :is(#fe-toolbar,#fe-fp-bar){grid-row:3;grid-column:1/-1;min-height:38px;padding:0 var(--sp-5) var(--sp-3);background:none}
+
+/* The listing hides its own toolbar with its wrapper; the toolbar has left the wrapper, so it needs telling. */
+#fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #ct-head > #fe-toolbar{display:none}
+
+/* The route: a line through a stop for every folder. The stop is the button that lists what is there. */
+#ct-head #fe-bc{gap:0;justify-content:flex-start}
+#ct-head .fe-cg{flex-direction:row-reverse;gap:var(--sp-1)}
+#ct-head .fe-cg::after{content:'';flex:none;width:14px;height:2px;margin:0 var(--sp-1) 0 var(--sp-2);background:var(--ac);opacity:.75}
+#ct-head .fe-cg[data-i="0"]::after{display:none}
+#ct-head .fe-crumb{font-size:var(--fs-md);padding:var(--sp-1) var(--sp-1)}
+#ct-head .fe-crumb-dd{width:16px;height:22px;padding:0;border-radius:0}
+#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"]){background:none}
+#ct-head .fe-crumb-dd > svg{display:none}
+#ct-head .fe-crumb-dd::before{content:'';box-sizing:border-box;width:9px;height:9px;border:2px solid var(--ac);border-radius:50%;background:var(--side)}
+#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"])::before{background:var(--ac)}
+/* The end of the route is the name of the sheet. */
+#ct-head .fe-crumb.cur{font-size:calc(var(--fs-xl) * 1.4);font-weight:650;line-height:1.2;letter-spacing:-.01em;color:var(--tx);padding-left:var(--sp-2)}
+#ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:60%}
+#ct-head .fe-cg:has(.cur) .fe-crumb-dd{width:22px}
+#ct-head .fe-cg:has(.cur) .fe-crumb-dd::before{width:16px;height:16px;border-width:3px;background:radial-gradient(circle,var(--ac) 2.6px,transparent 3.2px),var(--side)}
+#ct-head .fe-crumb-file.cur{display:flex;align-items:center;overflow:hidden}
+#ct-head .fe-crumb-file.cur::before{content:'';flex:none;width:38px;height:16px;margin-right:var(--sp-3);
+  background:radial-gradient(circle at 30px 8px,var(--ac) 0 2.6px,transparent 3.2px,transparent 4.6px,var(--ac) 5.2px 7.6px,transparent 8.2px),linear-gradient(color-mix(in srgb,var(--ac) 75%,transparent),color-mix(in srgb,var(--ac) 75%,transparent)) 2px 7px/14px 2px no-repeat}
+
+/* Facts at the right end of the route. The path is the route itself, so its copy button needs only its icon. */
+#ct-head :is(#fe-count,#fe-fp-meta){flex:none;margin:0;font-size:var(--fs-sm);color:var(--mt)}
+#fe.fe-file-page #ct-head #fe-count,#ct-head #fe-fp-meta:empty,#ct-head #fe-statusbar .bar-sep,#ct-head .fe-status-grow{display:none}
+#ct-head #fe-status-meta{gap:var(--sp-4)}
+#ct-head #fe-status-meta svg{display:none}
+#ct-head #fe-status-text{overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+#ct-head #fe-status-text:empty,#fe:not(.fe-file-page):not(:has(#fe-scroll .selected)) #ct-head #fe-status-text{display:none}
+#ct-head #fe-status-path{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:var(--r-xs)}
+#ct-head #fe-status-path bdi{display:none}
+#ct-head #fe-status-path::before{content:'';width:14px;height:14px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
+#ct-head #fe-status-path:hover{background:var(--hover)}
+
+/* Tabs: labels along the top margin, the open one underlined. */
+#ct-head #fe-tabs{padding:var(--sp-2) var(--sp-2) 0;gap:0}
+#ct-head #fe-tabs-end{padding-top:0}
+#ct-head #fe-tab-home{margin:var(--sp-2) var(--sp-3) 0 var(--sp-1)}
+#ct-head .fe-tab{top:0;min-height:30px}
+
+/* This place's tools fill their row: what changes the list on the left, how it looks on the right. */
+#ct-head #fe-tb-right{flex:1;min-width:0}
+#ct-head #fe-tb-right > .btn:first-child{margin-left:calc(var(--sp-4) * -1)}
+#ct-head #fe-tb-right > .fe-tb-box{flex:0 1 240px;min-width:120px;width:auto;order:-1;margin:0 var(--sp-4) 0 0}
+#ct-head #fe-tb-right > #fe-view-group{margin-left:auto}
+#ct-head #fe-tb-right > .bar-sep:has(+ #fe-view-group){display:none}
+#ct-head #fe-fp-bar > #fe-ff{flex:0 1 270px;min-width:150px;order:-1;margin-right:var(--sp-3)}
+#ct-head #fe-fp-bar > #fe-ff > #fe-ff-q{flex:1;min-width:0}
+#ct-head #fe-fp-bar > .fe-fp-panes{margin-left:auto}
+
+/* Home has nowhere to route from: its stop joins the tab row. */
+#fe:is(.fe-home-mode) #ct-head #fe-bc{grid-row:1;grid-column:2;justify-self:end;align-self:center;margin:0 var(--sp-5) 0 0;height:30px}
+#fe:is(.fe-home-mode) #ct-head .fe-crumb.cur{font-size:var(--fs-lg)}
+#fe:is(.fe-home-mode) #ct-head #fe-tabbar{margin-right:110px}
+
+/* The index: every list by name, three to a row, so nothing hides behind an icon. */
+@media (min-width:521px){
+  #fe #fe-rail{flex-wrap:wrap;gap:1px;padding:var(--sp-3);container:ct-rail/inline-size}
+  #fe #fe-rail .fe-rail-btn{flex:1 1 31%;justify-content:flex-start;gap:var(--sp-2);height:27px;min-width:0;padding:0 var(--sp-1) 0 var(--sp-3)}
+  #fe #fe-rail .fe-rail-btn svg{width:14px;height:14px}
+  #fe #fe-rail .fe-rail-btn em{display:block;max-width:none;opacity:1;font-size:var(--fs-sm)}
+}
+@container ct-rail (max-width:235px){
+  #fe #fe-rail .fe-rail-btn{flex-basis:46%}
+}
+
+/* A document's properties sit in the corner like a map's key, so the title starts at the top. */
+@container fe-main (min-width:860px){
+  #fe-page .fe-md > .fe-md-fm{float:right;width:250px;margin:0 0 var(--sp-6) var(--sp-8)}
+  #fe-page .fe-md > :is(h1,h2,h3,.fe-md-alert,.fe-md-code,.fe-md-pre){display:flow-root}
+}
+
+/* Home: the greeting and the numbers are one title block, the numbers its key. */
+@container fe-main (min-width:900px){
+  .fe-hp{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:var(--sp-6)}
+  .fe-hp-head{align-content:space-evenly}
+  .fe-hp .fe-hp-go{padding-block:var(--sp-3)}
+  .fe-hp .fe-hp-stat :is(.fe-hp-stat-l,.fe-hp-stat-s){white-space:normal}
+  .fe-hp .fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fe-hp .fe-hp-stat{align-items:flex-start;padding:var(--sp-3) var(--sp-4)}
+  .fe-hp .fe-hp-stat b{font-size:calc(var(--fs-xl) * 1.15)}
+  .fe-hp .fe-hp-bars{height:16px}
+  .fe-hp .fe-hp-bars i{width:3px}
+  .fe-hp .fe-hp-body{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 24rem}
+}
+#fe #fe-home-page{padding:var(--sp-6)}
+
+/* Narrow: the facts take a thin line of their own and the page tools share the route's row. */
+@container fe-main (max-width:640px){
+  #ct-head #fe-tabbar{grid-column:2/-1}
+  #ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:2}
+  #ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-1)}
+  #ct-head :is(#fe-bc,#fe-bc-edit){grid-column:1/3;margin:0 var(--sp-1) 0 var(--sp-3);height:34px;justify-content:flex-end}
+  #ct-head .fe-cg::after{width:8px}
+  #ct-head #fe-crumb-more{min-width:0;padding:0 var(--sp-1)}
+  #ct-head #fe-crumb-more + .fe-cg::after{margin-left:0}
+  #ct-head .fe-crumb.cur{font-size:var(--fs-xl)}
+  #ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:100%;flex-shrink:0}
+  #fe:not(.fe-file-page) #ct-head #fe-bc{justify-content:safe flex-end}
+  #ct-head .fe-cg:has(.cur){flex-shrink:1;min-width:110px}
+  #ct-head .fe-crumb-file.cur{margin-left:0}
+  #ct-head #fe-statusbar{grid-row:4;justify-self:stretch;max-width:none;height:24px;padding:0 var(--sp-3) var(--sp-1) var(--sp-5)}
+  #ct-head #fe-status-path{margin-left:auto}
+  #ct-head :is(#fe-toolbar,#fe-fp-bar){padding:0 var(--sp-4) var(--sp-2);gap:var(--sp-1)}
+  #ct-head #fe-tb-right{flex-wrap:wrap}
+  #ct-head #fe-fp-bar > #fe-ff{flex:1 1 200px;order:-2}
+  #ct-head #fe-fp-bar > .fe-fp-panes{order:-1}
+  #fe-page .fe-md [data-cm]::after{top:-9px;right:6px}
+  #fe.fe-home-mode #ct-head #fe-bc{grid-row:2;grid-column:1/3;justify-self:stretch}
+  #fe.fe-home-mode #ct-head #fe-tabbar{margin-right:0}
+}
+`;
+
+  // src/looks/chart-table/motion.css
+  var motion_default3 = "/* Chart table: motion. Short, because a folder opens a hundred times a day.\n   The route plots itself to where you are, and the last stop lands. Everything else keeps bfb's timings.\n   With reduced motion every piece is simply there. */\n#fe{--t-fast:100ms;--t-base:170ms;--t-slow:240ms;--ease:cubic-bezier(.2,.9,.25,1)}\n@media (prefers-reduced-motion:no-preference){\n  @keyframes ct-plot{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -4px 0 0)}}\n  @keyframes ct-land{0%{scale:.4;opacity:0}70%{scale:1.14;opacity:1}100%{scale:1}}\n  @keyframes ct-unroll{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}\n  #fe-bar .fe-cg,#fe-bar .fe-crumb-file{animation:ct-plot 150ms linear backwards}\n  #fe-bar .fe-cg:nth-last-of-type(4){animation-delay:20ms}\n  #fe-bar .fe-cg:nth-last-of-type(3){animation-delay:60ms}\n  #fe-bar .fe-cg:nth-last-of-type(2){animation-delay:100ms}\n  #fe-bar .fe-cg:nth-last-of-type(1),#fe-bar .fe-crumb-file{animation-delay:140ms}\n  #fe-bar .fe-cg:has(.cur) .fe-crumb-dd{animation:ct-land 260ms var(--ease) 200ms backwards}\n  /* A menu opens like a folded sheet, from its top edge down. */\n  #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:ct-unroll var(--t-fast) var(--ease)}\n  #fe .btn:not(:disabled):active{translate:0 1px}\n}\n";
+
+  // src/looks/chart-table/layout.js
+  function layout4() {
+    const $ = (id) => document.getElementById(id);
+    const main = $("fe-main"), status = $("fe-statusbar");
+    if (!main || !status || $("ct-head")) return;
+    const head = document.createElement("header");
+    head.id = "ct-head";
+    main.prepend(head);
+    for (const id of ["fe-tabbar", "fe-bar", "fe-toolbar", "fe-fp-bar", "fe-statusbar"]) {
+      const e = $(id);
+      if (e) head.append(e);
+    }
+    for (const id of ["fe-fp-meta", "fe-count"]) {
+      const e = $(id);
+      if (e) status.prepend(e);
+    }
+    $("fe").classList.add("ct-sheet");
+  }
+
+  // src/looks/studio/colour.css
+  var colour_default4 = `/* Studio, colour. Two scenes: a workroom at night (graphite with a breath of violet, surfaces
+   get lighter as they come closer) and the same room by day (a soft grey desk, white paper,
+   violet-grey shadow). One blue says "yours, now". Only the default palette is repainted, so
+   the other palettes in Settings stay as they are. */
+:root{
+  --lens-home:oklch(.79 .105 262);--lens-places:oklch(.79 .105 225);--lens-saved:oklch(.79 .105 355);
+  --lens-notes:oklch(.82 .105 88);--lens-history:oklch(.79 .105 300);--lens-search:oklch(.79 .105 245);
+  --lens-ask:oklch(.79 .105 325);--lens-comments:oklch(.79 .105 165);--lens-decisions:oklch(.79 .105 45);
+}
+html:has(#fe[data-theme="light"]),#fe[data-theme="light"]{
+  --lens-home:oklch(.55 .15 262);--lens-places:oklch(.55 .11 225);--lens-saved:oklch(.55 .15 355);
+  --lens-notes:oklch(.57 .115 78);--lens-history:oklch(.55 .15 300);--lens-search:oklch(.55 .13 245);
+  --lens-ask:oklch(.55 .15 325);--lens-comments:oklch(.55 .1 165);--lens-decisions:oklch(.56 .13 45);
+}
+html:has(#fe[data-palette="slate"]),#fe[data-palette="slate"]{
+  --bg:oklch(.19 .011 285);--side:oklch(.19 .011 285);
+  --card:oklch(.262 .012 285);--s1:oklch(.262 .012 285);--s2:oklch(.312 .013 285);--s3:oklch(.375 .015 285);
+  --bd:oklch(.335 .013 285);--bd2:oklch(.43 .015 285);
+  --tx:oklch(.95 .005 285);--mt:oklch(.80 .010 285);--dm:oklch(.70 .012 285);--dir:oklch(.95 .005 285);
+  --ac:oklch(.76 .115 258);--tx-on-ac:oklch(.19 .03 262);
+  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 19%,transparent);
+  --gold:oklch(.83 .12 85);--green:oklch(.79 .14 155);--ink:6 5 12;
+  --nc-red:oklch(.74 .135 22);--nc-orange:oklch(.79 .12 55);--nc-yellow:oklch(.85 .12 92);--nc-green:oklch(.79 .12 152);
+  --nc-teal:oklch(.79 .1 185);--nc-blue:oklch(.77 .115 255);--nc-purple:oklch(.77 .115 298);--nc-pink:oklch(.78 .12 352);
+  --syn-str:oklch(.82 .1 155);--syn-kw:oklch(.79 .12 352);--syn-type:oklch(.82 .09 205);--syn-builtin:oklch(.83 .1 60);
+  --syn-lit:oklch(.82 .09 245);--syn-num:oklch(.85 .1 88);--syn-var:oklch(.81 .1 300);--syn-deco:oklch(.83 .1 88);
+  --syn-fn:oklch(.81 .105 285);--syn-regex:oklch(.82 .09 160);--syn-key:oklch(.81 .1 250);--syn-section:oklch(.81 .1 300);
+}
+html:has(#fe[data-palette="slate"][data-theme="light"]),#fe[data-palette="slate"][data-theme="light"]{
+  --bg:oklch(.934 .007 280);--side:oklch(.934 .007 280);
+  --card:#fff;--s1:#fff;--s2:oklch(.965 .004 280);--s3:oklch(.925 .008 280);
+  --bd:oklch(.905 .008 280);--bd2:oklch(.83 .012 280);
+  --tx:oklch(.26 .022 280);--mt:oklch(.43 .022 280);--dm:oklch(.505 .020 280);--dir:oklch(.26 .022 280);
+  --ac:oklch(.525 .185 262);--tx-on-ac:#fff;
+  --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 12%,transparent);
+  --gold:oklch(.60 .125 75);--green:oklch(.55 .14 152);--ink:40 38 62;
+  --nc-red:oklch(.55 .18 24);--nc-orange:oklch(.60 .14 52);--nc-yellow:oklch(.61 .12 84);--nc-green:oklch(.55 .13 152);
+  --nc-teal:oklch(.56 .095 188);--nc-blue:oklch(.53 .16 255);--nc-purple:oklch(.55 .17 296);--nc-pink:oklch(.56 .17 354);
+  --syn-str:oklch(.47 .11 152);--syn-kw:oklch(.50 .17 354);--syn-type:oklch(.49 .09 212);--syn-builtin:oklch(.51 .12 52);
+  --syn-lit:oklch(.48 .13 250);--syn-num:oklch(.50 .10 76);--syn-var:oklch(.49 .15 300);--syn-deco:oklch(.50 .10 76);
+  --syn-fn:oklch(.48 .17 285);--syn-regex:oklch(.47 .10 160);--syn-key:oklch(.48 .13 250);--syn-section:oklch(.49 .15 300);
+}
+/* Each section's icon wears its own hue, all at one lightness and one strength. */
+[data-lens="home"]{--lens:var(--lens-home)}[data-lens="places"]{--lens:var(--lens-places)}[data-lens="saved"]{--lens:var(--lens-saved)}
+[data-lens="notes"]{--lens:var(--lens-notes)}[data-lens="history"]{--lens:var(--lens-history)}[data-lens="search"]{--lens:var(--lens-search)}
+[data-lens="ask"]{--lens:var(--lens-ask)}[data-lens="comments"]{--lens:var(--lens-comments)}[data-lens="decisions"]{--lens:var(--lens-decisions)}
+.fe-rail-btn svg{color:var(--lens,var(--mt))}
+/* The coloured tiles: a dark-room version that does not glare, a daylight one that stays clean. */
+.fe-dlg-tile{background:linear-gradient(180deg,color-mix(in oklab,var(--tone) 84%,rgb(var(--ink))),color-mix(in oklab,var(--tone) 68%,rgb(var(--ink))))}
+#fe[data-theme="light"] .fe-dlg-tile{background:linear-gradient(180deg,color-mix(in oklab,var(--tone) 86%,#fff),var(--tone))}
+/* Callouts in a document speak the same colours as everything else. */
+#fe[data-theme] .fe-md-alert{--al:var(--nc-blue)}#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}
+#fe[data-theme] .fe-md-alert-warning{--al:var(--nc-orange)}#fe[data-theme] .fe-md-alert-caution{--al:var(--nc-red)}
+/* Inline file-type icons are drawn in fixed colours; the dark ones are lifted at night, the pale ones deepened by day. */
+#fe:not([data-theme="light"]) :is(.fe-lnk,.fe-tab-ico,#fe-ql-files .row,.fe-pal-i,.fe-tree-link) svg[viewBox="0 0 16 18"]{filter:brightness(1.35) saturate(.9)}
+#fe[data-theme="light"] :is(.fe-lnk,.fe-tab-ico,#fe-ql-files .row,.fe-pal-i,.fe-tree-link) svg[viewBox="0 0 16 18"]{filter:brightness(.84) saturate(1.1)}
+`;
+
+  // src/looks/studio/type.css
+  var type_default4 = `/* Studio, type. Names are rounded and firm, words are plain San Francisco, and no label shouts
+   in capitals. Three weights do the ranking: 650 for where you are, 500 for what you can open,
+   400 for facts about it. Every size still follows the text size in Settings. */
+:root,#fe{
+  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));
+  --fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));
+}
+/* Headings are rounded while Settings says System; a heading font picked there still wins. */
+#fe[style*="--font-head: -apple-system"]{--font-head:ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif !important}
+#fe{-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+
+/* Labels: sentence case, no tracking. */
+thead th,.sect[data-level="group"],.fe-grp > summary,.fe-group-hdr td,.fe-group-hdr-tile,.fe-sh,.fe-md-lang,.fe-rp-l{text-transform:none;letter-spacing:0}
+thead th{font-size:var(--fs-sm);font-weight:500}
+.sect[data-level="group"],.fe-nt-grp{font-family:var(--font-head);font-size:var(--fs-md);font-weight:600;color:var(--mt)}
+.sect[data-level="panel"]{font-family:var(--font-head);font-weight:650}
+
+/* Where you are. */
+.fe-crumb.cur,.fe-crumb-file.cur{font-weight:600}
+@media (max-width:520px){.fe-crumb{font-size:calc(12px * var(--ui-text-scale,1))}.fe-crumb-file.cur{max-width:62%}}
+.fe-tab.on{font-weight:600}
+.fe-rail-btn em{font-family:var(--font-head);font-weight:600}
+
+/* What you can open. Folders carry more weight than files, so they read first without a colour. */
+.fe-nm,.fe-nt-label,.fe-pal-t{font-weight:450}
+.dir .fe-nm{font-weight:600}
+.par .fe-nm{font-weight:450}
+td.c-tp{font-size:var(--fs-md)}
+td.c-sz,td.c-dt,.fe-grp-n,.badge{font-variant-numeric:tabular-nums}
+
+/* Home. */
+.fe-hp-hello h1{font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.8);font-weight:700;letter-spacing:0}
+.fe-hp-stat b{font-family:var(--font-head);font-weight:700}
+.fe-hp-card-tx b{font-family:var(--font-head);font-size:var(--fs-lg);font-weight:650}
+.fe-hp-go-in{font-size:var(--fs-lg)}
+
+/* Reading. Prose keeps a line an eye can follow; tables, code and pictures may use the full page. */
+.fe-md h1{font-size:2.05em;font-weight:700;letter-spacing:-.005em;line-height:1.15}
+.fe-md h2{font-size:1.36em;font-weight:650;letter-spacing:0}
+.fe-md h3{font-size:1.12em;font-weight:650}
+:is(#fe-page,#fe-ql-body) .fe-md > :is(p,ul,ol,blockquote,.fe-md-alert){max-width:46em}
+.fe-md-table thead th{font-weight:600}
+.fe-md-table td{font-variant-numeric:tabular-nums}
+
+/* The palette's question is the loudest thing in it. */
+.fe-pal-q input{font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.25);font-weight:550}
+#fe-ql-name{font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
+`;
+
+  // src/looks/studio/shape.css
+  var shape_default4 = `/* Studio, shape. Three heights and no boxes: the ground, a sheet lying on it, and small controls
+   raised off either. Light does what the borders did. Corners nest: a sheet is 16, what sits 8
+   inside it is 8, a tray is 9 and the thumb 2 inside it is 7, a menu is 14 and its rows 8. */
+:root,#fe{
+  --pop-r:14px;--pop-pad:6px;--r-sm:8px;--r-xs:5px;--row-r:8px;--sheet-r:16px;
+  /* A lit top edge and a short shadow at night; a hairline of shade and a longer one by day. */
+  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--ink) / .55),0 1px 2px rgb(var(--ink) / .5);
+  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .13),0 0 0 .5px rgb(var(--ink) / .6),0 2px 4px rgb(var(--ink) / .28),0 14px 30px -14px rgb(var(--ink) / .7);
+  --well:rgb(var(--ink) / .34);--well-sh:inset 0 1px 2px rgb(var(--ink) / .45),0 .5px 0 rgb(var(--paper) / .07);
+  --raise:var(--s3);--sheet-bd:0;--ground:var(--bg);
+  --pop-bd:transparent;
+  --pop-sh:inset 0 .5px 0 rgb(var(--paper) / .18),0 0 0 .5px rgb(var(--ink) / .8),0 4px 10px rgb(var(--ink) / .3),0 24px 56px -12px rgb(var(--ink) / .8);
+}
+#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+  --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
+  --sheet-sh:0 0 0 .5px rgb(var(--ink) / .10),0 1px 2px rgb(var(--ink) / .07),0 14px 34px -16px rgb(var(--ink) / .32);
+  --well:rgb(var(--ink) / .07);--well-sh:inset 0 1px 2px rgb(var(--ink) / .10);
+  --raise:var(--s1);
+  --pop-bd:transparent;
+  --pop-sh:0 0 0 .5px rgb(var(--ink) / .16),0 3px 8px rgb(var(--ink) / .10),0 28px 60px -14px rgb(var(--ink) / .42);
+}
+
+/* The sidebar is the ground itself; the page is the sheet. */
+#fe-bar{background:var(--bg);border-bottom:0}
+#fe-side{background:var(--bg);border:0;border-radius:0}
+#fe-fe-bar{margin:0 var(--sp-4);border:0;border-radius:10px}
+#fe-side.peek{border:0;border-radius:var(--sheet-r);background:var(--bg);box-shadow:var(--pop-sh)}
+#fe-rail{border-bottom:0}
+#fe-main,#fe-qlook.side{border:0;border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}
+#fe-main{margin:1px}
+#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,.fe-pal-q,.fe-pal-tabs,.fe-pal-foot,.fe-ql-imgbar,#fe-sg-panel,#fe-filter-bar{border:0}
+thead th{border-bottom-color:color-mix(in srgb,var(--bd) 55%,transparent)}
+
+/* Tabs are chips; the one you are on is raised. */
+#fe-tabs{padding-bottom:var(--sp-2);align-items:center}
+.fe-tab,.fe-tab.temp{top:0;border:0;border-radius:8px;background:none}
+.fe-tab:hover{background:var(--hover)}
+.fe-tab.on,.fe-tab.temp.on,.fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+.fe-tab.pinned{background:var(--side)}
+#fe-tab-home{border-radius:8px}
+#fe-tab-home::after{display:none}
+#fe-tabs::-webkit-scrollbar{display:none}
+
+/* Buttons rest flat. On means raised, with the accent only in the icon. */
+.btn[data-icon]{border-radius:8px}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]){background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
+#fe-bar #fe-bm-btn.on svg{color:var(--gold)}
+.btn[data-variant="outline"],.btn[data-variant="surface"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
+.btn[data-variant="solid"]{box-shadow:var(--lift)}
+
+/* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
+.fe-seg{border-radius:9px;background:var(--well);box-shadow:var(--well-sh)}
+.fe-seg-b{border-radius:7px}
+.fe-seg-b:is(.on,[aria-checked="true"]),.fe-seg-b.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+.fe-seg-b:is(.on,[aria-checked="true"]) svg{color:var(--ac)}
+.fe-cm-filters{border:0;background:var(--well);box-shadow:var(--well-sh)}
+.fe-cm-filters button.on{background:var(--raise);box-shadow:var(--lift)}
+
+/* Somewhere to type is sunk too, so a field never looks like a button. */
+.tb,#fe-ff,.fe-dd-btn,.fe-chipin{border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
+.tb:hover,.fe-dd-btn:hover{border-color:transparent}
+.tb:focus,#fe-ff:focus-within,.fe-chipin:focus-within,.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
+.fe-sld input::-webkit-slider-thumb{box-shadow:var(--lift)}
+.fe-sld input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--mt) var(--pct),var(--well) var(--pct))}
+.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:var(--raise);box-shadow:var(--lift)}
+
+/* Floating things: the sheet's corner, a longer shadow, no outline. */
+.panel:not([data-dock]),.fe-pal{border:0;border-radius:18px;box-shadow:var(--pop-sh)}
+.fe-pal-i{border-radius:9px}
+.panel[data-dock]{border-radius:0}
+.fe-pal-foot{border-top:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}
+#fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
+.fe-dd-opt{border-radius:8px}
+#fe-tip,#fe-hint,.fe-cm-peek{border-color:transparent;box-shadow:var(--pop-sh)}
+
+/* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
+.fe-hp-head{border:0;background:none;padding:var(--sp-2) 0 var(--sp-3)}
+.fe-hp-go{border-color:transparent;border-radius:12px;background:var(--raise);box-shadow:var(--lift),0 8px 22px -12px rgb(var(--ink) / .4)}
+.fe-hp-go .btn[data-icon]{border-radius:8px}
+.fe-hp-card,.fe-hp-stats{border:0;border-radius:14px;background:var(--s2);box-shadow:var(--lift)}
+#fe[data-theme="light"] :is(.fe-hp-card,.fe-hp-stats){background:var(--s1)}
+.fe-hp-card[open]>.fe-hp-card-h{border-bottom:0;padding-bottom:var(--sp-2)}
+.fe-hp-stat{box-shadow:none}
+.fe-dlg-tile{width:24px;height:24px;border-radius:7px;box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3)}
+.fe-home-card,.card{border-color:transparent;box-shadow:var(--lift)}
+
+/* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
+.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}
+.fe-md-fm,.fe-md-code,.fe-md-pre{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-code .fe-md-pre{background:none}
+.fe-md-alert{border-left:0;border-radius:10px;padding:.8em 1.1em;background:color-mix(in srgb,var(--al) 11%,transparent)}
+.fe-md-table{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-table thead th{background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
+.fe-md code{border-radius:5px;background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.fe-md-code code,.fe-md-pre code{background:none}
+#fe-ql-files{border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{border-radius:9px;border:2px solid transparent;background-clip:padding-box;background-color:color-mix(in srgb,var(--tx) 20%,transparent)}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--tx) 36%,transparent)}
+`;
+
+  // src/looks/studio/rows.css
+  var rows_default4 = `/* Studio, rows. A row is one line. The row the keyboard is on lifts off the sheet like a card;
+   the rows you selected take the accent wash. Colour belongs to icons, never to rules or bars. */
+
+/* Files. */
+#fe-table tbody td{height:34px}
+#fe-table tbody td:first-child{border-radius:9px 0 0 9px}
+#fe-table tbody td:is(:last-child,.c-dt){border-radius:0 9px 9px 0}
+#fe.fe-has-find-hits #fe-table tbody td.c-dt{border-radius:0}
+#fe-table tbody tr.fe-row:hover td{background:color-mix(in srgb,var(--tx) 5%,transparent)}
+#fe-table tbody tr.fe-row.kb{border-radius:9px;box-shadow:var(--lift,0 0 0 1px var(--bd2),0 1px 3px rgb(var(--ink) / .22))}
+#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise,var(--s3)) 55%,var(--card))}
+#fe-table tbody tr.selected td,#fe-table tbody tr.selected:hover td{background:var(--on)}
+#fe-table tbody tr:hover .fe-lnk .fe-nm{text-decoration:none;color:inherit}
+#fe-table tbody tr .fe-lnk:hover .fe-nm{color:var(--ac)}
+.fe-lnk svg[viewBox="0 0 18 15"],.fe-tile-ic svg[viewBox="0 0 18 15"]{filter:drop-shadow(0 1px 1px rgb(var(--ink) / .35))}
+td.c-tp,td.c-dt,td.c-sz{color:var(--mt)}
+.par td:is(.c-sz,.c-dt){color:var(--dm)}
+thead th{padding-block:var(--sp-3);color:var(--dm)}
+.si{opacity:0}
+thead th[data-sort]:hover .si,th.sorted .si{opacity:1}
+th.sorted{color:var(--tx)}
+.fe-group-hdr td{background:none;border:0;color:var(--mt)}
+
+/* Tags and filters: a soft fill in the tag's own colour. */
+.chip:not([data-add]){border-color:transparent;background:color-mix(in srgb,var(--chip,var(--mt)) 15%,transparent);color:var(--tx)}
+button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
+.chip.on,.chip[aria-pressed="true"],button.chip.on:hover{background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent)}
+.fe-nt-tag{border:0;background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.fe-hp-link-tags i{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+
+/* The note colours are nine dots in one line, the way Finder shows its tags; each still names itself on hover. */
+#fe-lens-colours:not([hidden]){flex-wrap:nowrap;justify-content:space-between;gap:0;padding:0 var(--sp-4) var(--sp-4)}
+#fe-lens-colours .fe-lens-colour{flex:1 1 0;min-width:18px;max-width:28px;justify-content:center;gap:0;padding:0;background:none;font-size:0}
+#fe-lens-colours .fe-lens-colour>i{width:12px;height:12px;box-shadow:inset 0 0 0 .5px rgb(var(--ink) / .25)}
+#fe-lens-colours .fe-lens-colour[data-colour=""]>i{background:conic-gradient(var(--nc-red),var(--nc-yellow),var(--nc-green),var(--nc-blue),var(--nc-purple),var(--nc-red))}
+#fe-lens-colours .fe-lens-colour:hover{background:none}
+#fe-lens-colours .fe-lens-colour:hover>i{transform:scale(1.2)}
+#fe-lens-colours .fe-lens-colour.on{background:none}
+#fe-lens-colours .fe-lens-colour.on>i{box-shadow:0 0 0 2px var(--side),0 0 0 3.5px var(--tx)}
+
+/* The sections: every icon in its own hue, the open one a tile with its name. */
+.fe-rail-btn:not(.on):not(:hover) svg{opacity:.85}
+.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise,var(--s3)));box-shadow:var(--lift,none)}
+.fe-rail-btn.on svg{color:var(--lens,var(--ac))}
+.fe-rail-btn.on{gap:5px;margin:0 3px}
+
+/* Notes: name, tags and pin on one line; a coloured note says so with its icon alone. */
+.fe-nt-item{min-height:32px}
+.fe-nt-item.coloured::before{display:none}
+.fe-nt-item.two .fe-si-link{align-items:center;padding:0}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+.fe-nt-item .fe-nt-main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--sp-3)}
+.fe-nt-item .fe-nt-label{flex:0 1 auto;color:var(--tx)}
+.fe-nt-item .fe-nt-tags{flex:0 1000 auto;min-width:22px;margin-left:auto}
+.fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
+.fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){background:var(--on)}
+
+/* Lists that float. */
+.fe-pal-i{min-height:34px}
+.fe-pal-tab.is-empty{opacity:.65}
+#fe-ql-files .row{border-radius:8px}
+.fe-home-row,.fe-hp-link{border-radius:8px}
+`;
+
+  // src/looks/studio/layout.css
+  var layout_default4 = `/* Studio, layout. The sidebar runs the full height of the window as part of the ground. The tabs
+   are the title bar, with the app's own buttons at their right; the path moves to the foot of the
+   window, where Finder keeps it, and the facts about the file sit at its other end. That is one
+   whole bar gone, and the sheet holds only the work. Below 900 wide the path stays on top. */
+
+/* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
+#fe-main{--head:44px;--foot:34px;position:relative;isolation:isolate;margin:0;border:0;border-radius:0;box-shadow:none;background:none;overflow:visible}
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head) 0 var(--foot);background:var(--card);
+  border:var(--sheet-bd,1px) solid var(--bd);border-radius:var(--sheet-r,var(--pop-r));box-shadow:var(--sheet-sh,none)}
+#fe-tabbar{height:var(--head);min-height:0;border:0;background:none;align-items:center}
+#fe-tabs{align-items:center;padding:var(--sp-1) var(--sp-2);background:none}
+.fe-tab,.fe-tab.temp{top:0;border-bottom:1px solid transparent;border-radius:8px}
+.fe-tab.on,.fe-tab.temp.on{border-color:transparent;background:var(--raise,var(--card));box-shadow:var(--lift,0 0 0 1px var(--bd2))}
+#fe-tabs-end{padding:0 var(--sp-2)}
+#fe-tab-home{margin-top:0}
+#fe-toolbar,#fe-fp-bar,#fe-statusbar{background:none}
+#fe-toolbar,#fe-fp-bar{min-height:44px;padding-inline:var(--sp-4)}
+#fe-statusbar{height:var(--foot);min-height:0;border:0;padding:0 var(--sp-4)}
+:is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--sheet-r,var(--pop-r)) var(--sheet-r,var(--pop-r))}
+#fe-fp{overflow:clip}
+
+/* The path is already on screen, so the button that copies it shows as a copy button. */
+#fe-statusbar .bar-sep{display:none}
+#fe-status-path{flex:none;width:28px;height:28px;border-radius:8px;font-size:0;background:none}
+#fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
+#fe-status-path:hover{background:var(--hover)}
+
+/* Home has no sheet: its groups are the sheets, set out on the ground. */
+#fe.fe-home-mode #fe-main::before{display:none}
+#fe-home-page{padding:var(--sp-5) var(--sp-5) var(--sp-9)}
+@container fe-main (min-width:860px){
+  .fe-hp{gap:var(--sp-5)}
+  .fe-hp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:var(--sp-5)}
+  .fe-hp-main,.fe-hp-pair{gap:var(--sp-5)}
+  .fe-hp-pair{grid-template-columns:minmax(0,1fr)}
+  .fe-hp-rail{display:block;columns:2;column-gap:var(--sp-5)}
+  .fe-hp-rail>*{break-inside:avoid;margin-bottom:var(--sp-5)}
+  /* A document's properties read across, three to a line. */
+  .fe-md-fm{grid-template-columns:repeat(3,max-content fit-content(24em));column-gap:var(--sp-5)}
+  .fe-md-fm dd{padding-right:var(--sp-6)}
+  #fe-page .fe-md{padding-top:var(--sp-5)}
+  #fe-page .fe-md > .fe-md-fm + :is(h1,h2){margin-top:1.1em}
+}
+
+@media (min-width:900px){
+  #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  #fe-body{display:contents}
+  #fe-conn{grid-column:1 / -1;grid-row:1}
+  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:var(--sheet-bd,1px) solid var(--bd);border-radius:0;background:var(--ground,var(--side))}
+  #fe-side-rz{grid-column:2;grid-row:2}
+  #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
+  #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
+  /* With the sidebar away the sheet keeps its margin, so its edge is still seen. */
+  #fe:has(#fe-side:is([style*="display: none"],.peek)) :is(#fe-main,#fe-bar){margin-left:var(--sp-4)}
+  #fe-edge{top:0}
+  #fe-side.peek{top:var(--sp-4)}
+
+  /* The old top bar becomes a frame around the sheet: its buttons in the title row, its path in the foot. */
+  #fe-bar{grid-column:3;grid-row:2;z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
+    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:44px minmax(0,1fr) 34px;gap:0 1px;padding:0 var(--sp-5) 0 0}
+  #fe-bar > *{pointer-events:auto}
+  #fe-bar > .btn{grid-row:1;align-self:center}
+  #fe-side-toggle{grid-column:1}
+  #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
+  #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
+  #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:28px;padding-left:var(--sp-2)}
+  #fe-tabbar{padding-left:30px;padding-right:calc(7 * 29px + var(--sp-6))}
+  #fe-tab-home{margin-left:var(--sp-1)}
+
+  /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
+  #fe-statusbar{padding-left:58%;justify-content:flex-end}
+  .fe-status-grow{display:none}
+  #fe-status-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #fe.fe-home-mode #fe-home-page{margin-bottom:34px}
+
+  /* The sidebar's sections line up with the title row. */
+  #fe-rail{height:44px;padding-block:0}
+}
+
+/* Folder bar, left to right: how it looks, how much, what is here, then what to show of it. */
+@container fe-main (min-width:900px){
+  #fe-tb-right{display:contents}
+  #fe-toolbar .bar-sep{display:none}
+  #fe-view-group{order:1}#fe-keep-view{order:2}
+  #fe-density-wrap{order:3;margin-left:var(--sp-4)}
+  #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #fe-count[data-twice]{visibility:hidden}
+  #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
+  .fe-tb-box{order:9;width:200px;margin-left:var(--sp-4)}
+}
+/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. */
+@container fe-main (min-width:860px){
+  #fe-fp-edit{order:1;background:color-mix(in oklab,var(--ac) 88%,rgb(var(--ink)));color:var(--tx-on-ac)}
+  #fe-fp-edit:not(:disabled):hover{background:var(--ac);color:var(--tx-on-ac)}
+  #fe-fp-column{order:2;margin-left:var(--sp-4)}
+  #fe-fp-wrap{order:3}#fe-fp-raw{order:4}
+  #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
+  #fe-fp-copy{order:6}#fe-fp-export{order:7}
+  #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
+  #fe-ff{order:9}.fe-fp-panes{order:10}
+}
+
+/* A phone-wide page: the file's buttons take one line as icons, Find the next; today they take three. */
+@container fe-main (max-width:480px){
+  #fe-fp-bar{gap:var(--sp-2) 0;justify-content:space-between}
+  #fe-fp-bar > .btn{width:32px;padding:0;gap:0;font-size:0}
+  #fe-fp-bar > .btn > span{display:none}
+  #fe-fp-bar > .btn svg{width:15px;height:15px}
+  #fe-fp-meta{margin-right:0}
+  #fe-ff{order:2;flex:1 1 100%}
+  #fe-ff-q{flex:1}
+  #fe-statusbar{gap:0;justify-content:space-between}
+  #fe-status-meta{gap:var(--sp-4)}
+  .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}
+}
+
+/* Preview: the files lie on the ground, the one you are reading is a sheet on top. */
+#fe-qlook:not(.side,.gal) #fe-ql-dialog{background:color-mix(in oklab,var(--bg) 78%,var(--card))}
+#fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:46px;background:none}
+#fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
+#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 8px 8px;border-radius:calc(var(--pop-r) - 4px);background:var(--card);box-shadow:var(--sheet-sh,0 0 0 1px var(--bd))}
+#fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
+
+/* The palette is wide enough for its kinds to stay on one line. */
+.fe-pal{width:min(760px,calc(100vw - 32px))}
+`;
+
+  // src/looks/studio/motion.css
+  var motion_default4 = "/* Studio, motion. Things have a little weight: a control gives when pressed, and what opens comes up\n   from the surface it belongs to. Nothing loops, nothing runs longer than a fifth of a second, and\n   with reduced motion none of this file applies. */\n@media (prefers-reduced-motion:no-preference){\n  #fe:not([data-booting]){--t-fast:110ms;--t-base:190ms;--ease:cubic-bezier(.22,.9,.3,1)}\n  .btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.chip,.fe-dd-btn{transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}\n  .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}\n  #fe-lens-colours .fe-lens-colour>i{transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}\n  .fe-dlg-tile{transition:transform var(--t-base) var(--ease)}\n  .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}\n\n  @keyframes studio-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}\n  @keyframes studio-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}\n  .panel:not([data-dock]),.fe-pal{animation:studio-up var(--t-base) var(--ease)}\n  #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:studio-drop var(--t-fast) var(--ease)}\n}\n";
+
+  // src/looks/studio/layout.js
+  function layout5() {
+    const count2 = document.getElementById("fe-count"), foot = document.getElementById("fe-status-text");
+    if (count2 && foot) {
+      const once = () => count2.toggleAttribute("data-twice", count2.textContent.trim() === foot.textContent.trim());
+      const watch2 = new MutationObserver(once);
+      for (const n of [count2, foot]) watch2.observe(n, { childList: true, characterData: true, subtree: true });
+      once();
+    }
+  }
+
+  // src/looks.ts
+  var LOOK_PARTS = ["colour", "type", "shape", "rows", "layout", "motion"];
+  var LOOKS = [
+    { id: "cockpit", name: "Cockpit", css: { colour: colour_default, type: type_default, shape: shape_default, rows: rows_default, layout: layout_default, motion: motion_default }, moves: layout2 },
+    { id: "reading-room", name: "Reading room", css: { colour: colour_default2, type: type_default2, shape: shape_default2, rows: rows_default2, layout: layout_default2, motion: motion_default2 }, moves: layout3 },
+    { id: "chart-table", name: "Chart table", css: { colour: colour_default3, type: type_default3, shape: shape_default3, rows: rows_default3, layout: layout_default3, motion: motion_default3 }, moves: layout4 },
+    { id: "studio", name: "Studio", css: { colour: colour_default4, type: type_default4, shape: shape_default4, rows: rows_default4, layout: layout_default4, motion: motion_default4 }, moves: layout5 }
+  ];
+  var lookPref = jsonPref("bfb-look-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  var lookOf = (part, mix) => LOOKS.find((l) => l.id === mix[part]);
+  function withLook(mix, part, id) {
+    const next = { ...mix };
+    for (const p of part === "all" ? LOOK_PARTS : [part]) if (id) next[p] = id;
+    else delete next[p];
+    return next;
+  }
+  function wholeLook(mix) {
+    const ids = new Set(LOOK_PARTS.map((p) => lookOf(p, mix)?.id ?? ""));
+    return ids.size === 1 ? [...ids][0] : null;
+  }
+  function applyLooks(fe) {
+    const mix = lookPref.get();
+    if (fe.dataset.lookLayout === void 0) {
+      const first = lookOf("layout", mix);
+      fe.dataset.lookLayout = first?.id ?? "";
+      first?.moves();
+    }
+    const worn = { ...mix, layout: fe.dataset.lookLayout };
+    const css = LOOK_PARTS.map((p) => lookOf(p, worn)?.css[p] ?? "").join("\n");
+    let style2 = document.getElementById("fe-looks");
+    if (!style2 && css.trim()) {
+      style2 = document.createElement("style");
+      style2.id = "fe-looks";
+      document.head.append(style2);
+    }
+    if (style2 && style2.textContent !== css) style2.textContent = css;
+    if (lookOf("colour", mix)) fe.dataset.palette = "slate";
+  }
+  var needsFreshPage = (fe) => (fe.dataset.lookLayout ?? "") !== (lookOf("layout", lookPref.get())?.id ?? "");
 
   // src/doc-print.ts
   var LIGHT_INK = `--bg:#fff;--s1:#fff;--s2:#f3f5f7;--s3:#e7ebee;--bd:#d6dde2;--bd2:#bcc7ce;--tx:#111;--mt:#4a5a64;--dm:#66757e;
@@ -30094,6 +31550,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
     { value: "kitty", label: "Kitty" },
     { value: "custom", label: "Custom", hint: "your own command" }
   ].map((o) => ({ ...o, icon: UI_ICON.terminal }));
+  var LOOK_OPTS = [{ value: "", label: "Today" }, ...LOOKS.map((l) => ({ value: l.id, label: l.name }))];
+  var LOOK_PART_NAME = { colour: "Colour", type: "Type", shape: "Edges and depth", rows: "Rows and chips", layout: "Layout", motion: "Motion" };
   function settingsDialog() {
     return {
       id: "fe-settings-modal",
@@ -30102,6 +31560,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico}${lblHtml(labelFor(
       subtitle: "Changes apply at once",
       tabs: [
         { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2("Theme", `<div class="fe-set fe-set-theme">${pick("Mode", `<div class="fe-set-sws">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + pick("Palette", `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb("bfb-palette", v, n, "p")).join("")}</div>`)}</div>`) + card2(
+          "Trial looks",
+          `<p class="fe-set-note">Mix parts of four designs on your own files. Today is the look bfb has now.</p>` + row("Whole look", "", ddHtml("fe-st-look-all", [...LOOK_OPTS, { value: "mix", label: "A mix" }], "Take every part from one look", "lg")) + LOOK_PARTS.map((p) => row(LOOK_PART_NAME[p], "", ddHtml(`fe-st-look-${p}`, LOOK_OPTS, `${LOOK_PART_NAME[p]} from`, "lg"))).join("")
+        ) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
         ) + card2(
@@ -37542,6 +39003,7 @@ ${rows2.join("\n")}`, name: name2 };
   };
   var KEY_NAMES = {
     "bfb-settings-v1": "Settings",
+    "bfb-look-v1": "Trial looks",
     "bfb-saved-v1": "Saved",
     "bfb-recents-v1": "History",
     "bfb-ask-history-v1": "Ask chats",
@@ -37977,14 +39439,43 @@ ${rows2.join("\n")}`, name: name2 };
     });
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
+    const showLooks = () => {
+      const mix = lookPref.get();
+      v("fe-st-look-all").value = wholeLook(mix) ?? "mix";
+      for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).value = mix[p] ?? "";
+    };
+    const takePart = (part, id) => {
+      const was = lookPref.get(), next = withLook(was, part, id);
+      if (JSON.stringify(was) === JSON.stringify(next)) return;
+      lookPref.set(next);
+      fe.dataset.palette = palettePref.get();
+      applyLooks(fe);
+      showLooks();
+      if (!needsFreshPage(fe)) return;
+      if (app2.filePage?.unsaved()) toast("New layout after you save and reload");
+      else {
+        toast("New layout, reloading");
+        reloadWhenSaved();
+      }
+    };
+    showLooks();
+    lookPref.onChange(showLooks);
+    v("fe-st-look-all").addEventListener("change", () => {
+      const id = v("fe-st-look-all").value;
+      if (id === "mix") showLooks();
+      else takePart("all", id);
+    });
+    for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).addEventListener("change", () => takePart(p, v(`fe-st-look-${p}`).value));
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => setThemeMode(fe, r.value)));
     els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => {
       fe.dataset.palette = r.value;
       palettePref.set(r.value);
+      takePart("colour", "");
     }));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
       applyFonts(fe);
+      takePart("type", "");
     });
     els('input[name="bfb-appicon"]').forEach((r) => r.addEventListener("change", () => setAppIcon(r.value)));
     v("fe-st-uiscale").addEventListener("change", () => {
@@ -38961,9 +40452,9 @@ ${rows2.join("\n")}`, name: name2 };
     </div>
   </div>`;
   }
-  function mountHome(box, go2, layout2, app2) {
+  function mountHome(box, go2, layout6, app2) {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
-    const folded = new Set(layout2 === "page" ? foldedPref.get() : []);
+    const folded = new Set(layout6 === "page" ? foldedPref.get() : []);
     const notesRoot = () => app2?.settings.notesRoot?.replace(/\/+$/, "") ?? "";
     const noteLinks = (list3) => [...list3].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
     const quick = () => {
@@ -38977,8 +40468,8 @@ ${rows2.join("\n")}`, name: name2 };
       if (!data) return;
       const input = box.querySelector(".fe-hp-go-in");
       const typed = input?.value ?? "", had = !!input && document.activeElement === input;
-      box.innerHTML = layout2 === "page" ? paintPage(data, allShown, folded) : paintSide(data, allShown, folded);
-      if (layout2 === "page") wireGo(typed, had);
+      box.innerHTML = layout6 === "page" ? paintPage(data, allShown, folded) : paintSide(data, allShown, folded);
+      if (layout6 === "page") wireGo(typed, had);
     };
     const load = async () => {
       const mine = ++seq2;
@@ -38986,16 +40477,16 @@ ${rows2.join("\n")}`, name: name2 };
       const [pages, docs, noteList, tools, sync, docRows2] = await Promise.all([
         notes.dpPages().then((rows2) => ({ rows: rows2, failed: false }), () => ({ rows: [], failed: true })),
         notes.directionsDocs().catch(() => []),
-        layout2 === "page" && root2 ? notes.list(root2).catch(() => keptNotesList(root2) ?? []) : Promise.resolve([]),
-        layout2 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
-        layout2 === "page" && root2 ? notes.syncState(root2).then(describeSync, () => null) : Promise.resolve(null),
-        layout2 === "page" ? notes.docsIndex().catch(() => []) : Promise.resolve([])
+        layout6 === "page" && root2 ? notes.list(root2).catch(() => keptNotesList(root2) ?? []) : Promise.resolve([]),
+        layout6 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
+        layout6 === "page" && root2 ? notes.syncState(root2).then(describeSync, () => null) : Promise.resolve(null),
+        layout6 === "page" ? notes.docsIndex().catch(() => []) : Promise.resolve([])
       ]);
       if (mine !== seq2) return;
       const chats = allChats();
       const open2 = openPages(pages.rows, new Set(archivedPref2.get()));
       const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open2 }, waitSeenPref.get());
-      if (layout2 === "page") waitSeenPref.set(wait.seen);
+      if (layout6 === "page") waitSeenPref.set(wait.seen);
       const repos = sortRepos(docs.map((doc) => summarizeRepo(doc)));
       data = {
         chats,
@@ -39254,7 +40745,7 @@ ${rows2.join("\n")}`, name: name2 };
       else if (row2.dataset.page) go2(row2.dataset.page + "/");
       else if (row2.dataset.doc) go2(row2.dataset.doc);
     });
-    if (layout2 === "page") {
+    if (layout6 === "page") {
       start();
       return;
     }
@@ -39470,8 +40961,10 @@ ${rows2.join("\n")}`, name: name2 };
       fe.dataset.palette = getPalette();
       fe.dataset.mode = themeMode();
       fe.dataset.theme = resolveTheme(themeMode());
+      applyLooks(fe);
     };
     applyLook();
+    lookPref.onChange(applyLook);
     onKvChange((k) => {
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {

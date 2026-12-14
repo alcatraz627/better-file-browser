@@ -1,0 +1,55 @@
+/* Cockpit, shape. Panes touch. Two neighbours share one hairline, nothing floats in the page, nothing has a
+   rounded end. Only what truly opens over the page (menus, the palette, a dialog) keeps a shadow. */
+:root,#fe{--r-xs:1px;--r-sm:2px;--r-full:2px;--row-r:2px;--pop-r:3px;--pop-pad:4px;--pop-blur:none;--pop-bg:var(--card);--pop-bd:var(--bd2);
+  --pop-sh:0 8px 24px rgb(var(--ink) / .28)}
+
+#fe-body{padding:0}
+#fe-side,#fe-main,#fe-qlook.side{border:0;border-radius:0}
+#fe-side{border-right:1px solid var(--bd)}
+#fe-qlook.side{margin-left:0;border-left:1px solid var(--bd)}
+#fe-side.peek{border-radius:0}
+/* The gutter is gone; the handle lies over the shared line and still shows on hover. */
+#fe-side-rz{width:9px;margin:0 -5px 0 -4px;z-index:var(--z-sticky)}
+
+/* Tabs stand square on the line. */
+.fe-tab{border-radius:0}
+/* A spinner, a radio dot and the model light stay round; everything else is a small square. */
+.btn[aria-busy="true"]::after{border-radius:50%}
+.fe-sld input::-webkit-slider-runnable-track{height:2px;border-radius:0}
+.fe-sld input::-webkit-slider-thumb{width:6px;height:14px;margin-top:-6px;border-radius:1px;box-shadow:none;background:var(--tx)}
+.fe-nt-item.coloured::before{border-radius:0}
+
+/* The view buttons share their dividers. */
+.fe-seg{gap:0;padding:0;background:none;box-shadow:inset 0 0 0 1px var(--bd)}
+.fe-seg-b{border-radius:0}
+.fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}
+.fe-seg-b.ico{width:var(--seg-h)}
+
+.fe-pal{border-radius:3px;box-shadow:var(--pop-sh)}
+.fe-pal-i,.fe-dd-opt,.fe-set-sw,.fe-km-cap,.fe-hc-ico,.fe-ai-where,.fe-ai-def,.fe-hc-tag{border-radius:var(--row-r)}
+.fe-km-board,.fe-cm-filters,.fe-cm-ac,#fe-sv-card{border-radius:var(--pop-r)}
+.fe-ask-large-box .fe-ask-box,.fe-ask-large-box .fe-ask-q{border-radius:var(--pop-r)}
+#fe-toast{border-radius:var(--pop-r)}
+#fe-toc-rail{box-shadow:none;border-radius:0}
+.fe-dlg-tile,.fe-dlg-tile.lg{border-radius:2px;box-shadow:none}
+.fe-md [data-cm]::after{border-radius:2px}
+.fe-md-alert{border-radius:0;border-left-width:2px}
+.fe-md-l{border-radius:0}
+.fe-md-table{border-radius:0;border-width:1px 0}
+.fe-md-table th + th,.fe-md-table td + td{border-left:1px solid var(--bd)}
+.fe-md-fm{border-radius:0;border-width:1px 0;padding-inline:0;background:none}
+
+/* Home: one panel ruled into cells, edge to edge. */
+#fe-home-page{padding:0}
+.fe-hp{gap:0;max-width:none;min-height:100%}
+.fe-hp-head,.fe-hp-stats,.fe-hp-card{border:0;border-radius:0;border-bottom:1px solid var(--bd)}
+.fe-hp-head{background:var(--s1)}
+.fe-hp-go{border-radius:2px}
+.fe-hp-go:focus-within{box-shadow:none}
+.fe-hp-body{flex:1;gap:0;align-items:stretch}
+.fe-hp-main,.fe-hp-rail{gap:0}
+.fe-hp-rail{border-left:1px solid var(--bd)}
+.fe-hp-pair{gap:0;align-items:stretch}
+.fe-hp-pair > * + *{border-left:1px solid var(--bd)}
+.fe-hp-bars i{border-radius:0}
+@container fe-main (max-width:720px){.fe-hp-rail,.fe-hp-pair > * + *{border-left:0}}

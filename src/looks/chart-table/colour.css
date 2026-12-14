@@ -1,0 +1,58 @@
+/* Chart table: colour. Water and land.
+   The page you read is water: deep sea in dark, pale chart blue in light. Everything that frames it
+   (the sidebar, the bars, a preview's file list) is land: warm charcoal in dark, chart buff in light.
+   Magenta is the one loud colour, as it is on a printed sea chart: the route, the selection, the open thing.
+   Kinds of file (--k-*) and note colours (--nc-*) each sit at one lightness and one chroma, only the hue moves. */
+#fe[data-theme="dark"],html:has(#fe[data-theme="dark"]){
+  --bg:#03101a;--s1:#051926;--s2:#0f2735;--s3:#1b3848;
+  --bd:#213a48;--bd2:#3b5a6a;
+  --tx:#f3f0e6;--mt:#aac2cc;--dm:#86a0ac;
+  --ac:#f772c4;--tx-on-ac:#190a12;
+  --dir:#e6cf98;--gold:#e8c773;
+  --card:#071f2d;--side:#26221c;
+  --nc-red:#fc958d;--nc-orange:#f59e68;--nc-yellow:#d2b34e;--nc-green:#77cc8b;--nc-teal:#32cfc5;--nc-blue:#6dbeff;--nc-purple:#bca5fd;--nc-pink:#f793b2;
+  --k-words:#67d2cc;--k-code:#86c5fa;--k-data:#c2b1f8;--k-page:#b5c87d;--k-pict:#f3aa85;--k-other:#aac2cc;
+  --tone-danger:#fa6863;--danger:#fa6863;--syn-del:#fa6863;
+  --syn-str:#89d298;--syn-kw:#f89fbb;--syn-type:#59d4cd;--syn-builtin:#f6a97a;--syn-lit:#80c5ff;--syn-num:#d7bc66;--syn-var:#c3b0fd;--syn-deco:#d7bc66;--syn-fn:#c3b0fd;--syn-regex:#89d298;--syn-key:#80c5ff;--syn-section:#c3b0fd;--syn-add:#89d298;
+  --shade:color-mix(in srgb,var(--tx) 9%,transparent);--shade2:color-mix(in srgb,var(--tx) 15%,transparent);
+  --hover:color-mix(in srgb,var(--tx) 7%,transparent);--on:color-mix(in srgb,var(--ac) 17%,transparent);
+  --pop-bg:var(--s2);--pop-bd:var(--bd2);--ink:0 8 14;
+}
+#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+  --bg:#d7ecf6;--s1:#f9fdff;--s2:#e3f2f9;--s3:#cce4ef;
+  --bd:#c1d7e1;--bd2:#89a6b7;
+  --tx:#132331;--mt:#3b5060;--dm:#4e6576;
+  --ac:#b3167c;--tx-on-ac:#fefbfc;
+  --dir:#705223;--gold:#93640c;
+  --card:#f3fbfe;--side:#f3ead1;
+  --nc-red:#b24743;--nc-orange:#ab5202;--nc-yellow:#866c02;--nc-green:#17843f;--nc-teal:#008079;--nc-blue:#0074b8;--nc-purple:#765bb6;--nc-pink:#ad456b;
+  --k-words:#076f6b;--k-code:#216598;--k-data:#655395;--k-page:#596917;--k-pict:#8f4b25;--k-other:#3b5060;
+  --tone-danger:#ba1e20;--danger:#ba1e20;--syn-del:#ba1e20;
+  --syn-str:#006e30;--syn-kw:#923558;--syn-type:#056965;--syn-builtin:#8d4302;--syn-lit:#015f98;--syn-num:#6e5800;--syn-var:#61489b;--syn-deco:#6e5800;--syn-fn:#61489b;--syn-regex:#006e30;--syn-key:#015f98;--syn-section:#61489b;--syn-add:#006e30;
+  --shade:color-mix(in srgb,var(--tx) 7%,transparent);--shade2:color-mix(in srgb,var(--tx) 13%,transparent);
+  --hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 11%,transparent);
+  --pop-bg:var(--s1);--pop-bd:var(--bd2);--ink:14 48 70;
+}
+/* Land: the same token names, on warm ground, so a field or a line inside a bar is never sea blue. */
+#fe[data-theme="dark"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
+  --bg:#1a1712;--s1:#201c17;--s2:#363129;--s3:#453f35;--bd:#443d34;--bd2:#716858;--card:#1a1712;
+}
+#fe[data-theme="light"] :is(#fe-side,#fe-bar,#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files,.fe-dlg-title,.fe-dlg-tabs){
+  --bg:#fcf9ef;--s1:#f9f3e1;--s2:#e7dcbb;--s3:#ddd1ab;--bd:#d9cba8;--bd2:#a69771;--card:#fcf9ef;
+}
+#fe-bar,#fe-tabbar,#fe-tabs,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,#fe-ql-files{background:var(--side)}
+#fe thead{background:var(--card)}
+#fe .fe-tab{background:var(--s2)}
+#fe .fe-tab.on{background:var(--s1);border-color:var(--bd2)}
+#fe .fe-tab:is(.temp:not(.on)){background:none}
+#fe .fe-tab:hover:not(.on){background:var(--s3)}
+/* Sheets laid on the water: a home card, a table, a code block. */
+#fe #fe-home-page :is(.fe-hp-card,.fe-hp-stats,.fe-hp-head){background:var(--s1)}
+#fe .fe-hp-head{background:linear-gradient(100deg,var(--s2),var(--s1) 62%)}
+#fe .fe-hp-go{background:var(--card)}
+#fe .fe-md-table thead th{background:var(--s2)}
+#fe[data-theme] .fe-md-alert{--al:var(--nc-blue)}
+#fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}
+#fe[data-theme] .fe-md-alert-important{--al:var(--nc-purple)}
+#fe[data-theme] .fe-md-alert-warning{--al:var(--nc-orange)}
+#fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}

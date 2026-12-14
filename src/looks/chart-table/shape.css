@@ -1,0 +1,57 @@
+/* Chart table: shape. Printed paper, not glass.
+   Sheets meet edge to edge with no gutters, corners are square, and the water starts at a graduated
+   border, the light and dark scale printed round a sea chart. Floating windows are inset maps: a
+   double frame. Nothing here sets a colour of its own. */
+#fe{--r-xs:1px;--r-sm:2px;--row-r:2px;--pop-r:2px;--pop-blur:none;
+  --pop-sh:0 1px 0 rgb(var(--ink) / .25),0 10px 24px rgb(var(--ink) / .32)}
+#fe[data-theme="light"]{--pop-sh:0 1px 0 rgb(var(--ink) / .12),0 10px 22px rgb(var(--ink) / .18)}
+
+/* One sheet: the index, a fold line, the map. */
+#fe #fe-body{padding:0}
+#fe #fe-side,#fe #fe-main{border:0;border-radius:0}
+#fe #fe-side:not(.peek){border-right:1px solid var(--bd2)}
+#fe #fe-side.peek{border:1px solid var(--bd2)}
+#fe #fe-side-rz{width:9px;margin:0 -4px;position:relative;z-index:6}
+#fe #fe-qlook.side{margin:0;border:0;border-left:1px solid var(--bd2);border-radius:0}
+
+/* The graduated border, between whatever heads the page and the page. */
+#fe :is(#fe-toolbar,#fe-fp-bar),#fe #ct-head{border-bottom:5px solid var(--bd2);
+  border-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--mt) 62%,var(--side)) 0 22px,var(--side) 22px 44px) 5}
+#fe #ct-head :is(#fe-toolbar,#fe-fp-bar){border:0}
+/* Open water: where Home has no sheet laid down, the graticule shows. */
+#fe #fe-home-page{background-image:linear-gradient(color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--bd) 45%,transparent) 1px,transparent 1px);background-size:96px 96px;background-position:-1px -1px}
+
+/* Controls are stamped, not rounded. */
+#fe .btn[data-icon],#fe .btn[data-shape="pill"],#fe .chip,#fe .fe-nt-tag,#fe .fe-hp-link-tags i,#fe .badge,#fe .fe-pal-tab,#fe .fe-rt,#fe .fe-dir-sum .fe-seg,#fe .fe-dir-sum .fe-seg-b{border-radius:2px}
+#fe .fe-seg{padding:0;gap:0;background:none;box-shadow:inset 0 0 0 1px var(--bd2)}
+#fe .fe-seg-b{min-width:var(--seg-h);border-radius:0}
+#fe .fe-seg-b + .fe-seg-b{box-shadow:-1px 0 0 var(--bd)}
+#fe .fe-pal-i,#fe .fe-dd-opt{border-radius:2px}
+/* A tool left on is underlined in the accent, so two of them do not outweigh the page's name. */
+#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]){background:none;box-shadow:inset 0 -2px 0 var(--ac)}
+#fe .btn:is(.on,.active,[aria-pressed="true"]):not([data-variant]):hover{background:var(--hover)}
+#fe .fe-sld input::-webkit-slider-runnable-track{height:3px;border-radius:0}
+#fe .fe-sld input::-webkit-slider-thumb{width:9px;height:16px;margin-top:-6.5px;border-radius:1px}
+#fe #fe-toast{border-radius:2px}
+#fe .fe-md [data-cm]::after{border-radius:2px}
+
+/* Tabs: index tabs standing on the rule below them. */
+#fe .fe-tab{border-radius:2px 2px 0 0}
+#fe .fe-tab.on{box-shadow:inset 0 2px 0 var(--ac)}
+
+/* Inset maps: a window over the page has a double frame. */
+#fe #fe-ql-dialog,#fe .fe-dlg-box:not([data-dock]),#fe .fe-pal{border-radius:0;
+  box-shadow:0 0 0 4px var(--side),0 0 0 5px var(--bd2),0 24px 60px rgb(var(--ink) / .5)}
+#fe #fe-qlook.side #fe-ql-dialog{box-shadow:none}
+#fe .scrim{backdrop-filter:none;background:rgb(var(--ink) / .5)}
+
+/* Home cards are ruled panels: a heavy line over the name, none round the sides. */
+#fe .fe-hp-card{border-width:2px 0 1px;border-top-color:var(--bd2);border-radius:0}
+#fe .fe-hp-head,#fe .fe-hp-stats,#fe .fe-hp-go{border-radius:0}
+#fe .fe-hp-head,#fe .fe-hp-stats{border-color:var(--bd2)}
+
+/* The page itself */
+#fe .fe-md-alert{border:1px solid color-mix(in srgb,var(--al) 45%,transparent);border-left-width:5px;border-radius:0}
+#fe .fe-md-table,#fe .fe-md-fm{border-color:var(--bd2)}
+#fe .fe-md h1{border-bottom:3px double var(--bd2)}
+#fe #fe-toc-rail{border-radius:0}

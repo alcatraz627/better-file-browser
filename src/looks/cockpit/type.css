@@ -1,0 +1,33 @@
+/* Cockpit, type. Two voices: the system face drawn narrow for every label, and monospace for anything you could
+   paste in a terminal (names, paths, sizes, dates). Reading text goes back to full width. */
+:root,#fe{--mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--font-text:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  --fs-lg:calc(12.5px * var(--ui-text-scale,1))}
+html{font-stretch:88%}
+.fe-md,.fe-ask-a{font-stretch:100%}
+
+/* What a terminal would print. */
+.fe-crumb,.fe-tab-lbl,#fe-status-path,#fe-ql-name,#fe-ql-files .row,.fe-row .fe-nm,.fe-tree-row .fe-nm,td.c-sz,td.c-dt{font-family:var(--mono);font-stretch:100%;letter-spacing:-.02em}
+.fe-crumb,.fe-tab-lbl,#fe-ql-files .row{font-size:calc(11.5px * var(--ui-text-scale,1))}
+#fe:not([data-density="1"]) .fe-row .fe-nm{font-size:calc(12px * var(--ui-text-scale,1))}
+td.c-sz,td.c-dt,#fe-status-path{font-size:calc(11px * var(--ui-text-scale,1))}
+.fe-tab-lbl{padding-top:1px}
+.fe-crumb.cur{font-weight:700}
+#fe-statusbar{font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+
+/* Column heads and section names: narrow capitals, one size for all of them. */
+thead th,.sect[data-level="group"],.fe-group-hdr td,.fe-group-hdr-tile,.fe-grp > summary{font-size:var(--fs-xs);font-stretch:80%;font-weight:600;letter-spacing:.08em}
+
+/* Read-outs on Home. */
+.fe-hp-stat b{font-size:calc(28px * var(--ui-text-scale,1));font-stretch:75%;font-weight:500;letter-spacing:0;line-height:1}
+.fe-hp-hello h1{font-size:var(--fs-xl);letter-spacing:0}
+
+/* A page: the title carries the weight, and each section starts under a rule. */
+.fe-md{text-wrap:pretty}
+.fe-md h1,.fe-md h2,.fe-md h3{font-stretch:88%;letter-spacing:-.005em}
+.fe-md h1{font-size:2em;font-weight:700;line-height:1.1;padding-bottom:0;border-bottom:0;margin-bottom:.55em}
+.fe-md h2{font-size:1.28em;font-weight:650;padding:.7em 0 0;border-bottom:0;border-top:1px solid var(--bd)}
+.fe-md h3{font-size:1.06em;font-weight:650}
+.fe-md-fm{font-family:var(--mono);font-size:var(--fs-sm)}
+.fe-md-fm dt{font-weight:400}
+.fe-md-table th{font-stretch:88%}
+.fe-md-table td{font-variant-numeric:tabular-nums}

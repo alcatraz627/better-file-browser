@@ -30,6 +30,7 @@ import { setUiScale } from './chrome';
 import { upgradeControls, switchHtml, type ValuedEl, type DropdownEl } from './controls';
 import { setThemeMode, setAppIcon, appIconUrl, appIconPref, fontPrefs, applyFonts, type ThemeMode } from './theme';
 import { emptyHtml } from './empty-state';
+import { LOOK_PARTS, applyLooks, lookPref, needsFreshPage, wholeLook, withLook, type LookPart } from './looks';
 import { reload } from './nav';
 import { kvFlush, kvGet } from './kv';
 
@@ -46,7 +47,7 @@ import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from 
 
 // What a stored key is called on screen, for the import preview.
 const KEY_NAMES: Record<string, string> = {
-  'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
+  'bfb-settings-v1': 'Settings', 'bfb-look-v1': 'Trial looks', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
   'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
   'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-preview-layout-v1': 'Preview',
 };
@@ -407,10 +408,30 @@ export function initSettingsUi(app: App): void {
   app.openHelp = tab => helpDlg.open(tab);
   app.openSettings = openSettings;
 
-  // Look.
+  // Look. A part of a trial look; choosing a palette or a font of one's own sends that part back to today's.
+  const showLooks = () => {
+    const mix = lookPref.get();
+    v('fe-st-look-all').value = wholeLook(mix) ?? 'mix';
+    for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).value = mix[p] ?? '';
+  };
+  const takePart = (part: LookPart | 'all', id: string) => {
+    const was = lookPref.get(), next = withLook(was, part, id);
+    if (JSON.stringify(was) === JSON.stringify(next)) return;
+    lookPref.set(next);
+    fe.dataset.palette = palettePref.get();
+    applyLooks(fe);
+    showLooks();
+    if (!needsFreshPage(fe)) return;
+    if (app.filePage?.unsaved()) toast('New layout after you save and reload');
+    else { toast('New layout, reloading'); reloadWhenSaved(); }
+  };
+  showLooks();
+  lookPref.onChange(showLooks);
+  v('fe-st-look-all').addEventListener('change', () => { const id = v('fe-st-look-all').value; if (id === 'mix') showLooks(); else takePart('all', id); });
+  for (const p of LOOK_PARTS) v(`fe-st-look-${p}`).addEventListener('change', () => takePart(p, v(`fe-st-look-${p}`).value));
   els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => r.addEventListener('change', () => setThemeMode(fe, r.value as ThemeMode)));
-  els<HTMLInputElement>('input[name="bfb-palette"]').forEach(r => r.addEventListener('change', () => { fe.dataset.palette = r.value; palettePref.set(r.value); }));
-  for (const k of ['head', 'text', 'code'] as const) v(`fe-st-font-${k}`).addEventListener('change', () => { fontPrefs[k].set(v(`fe-st-font-${k}`).value); applyFonts(fe); });
+  els<HTMLInputElement>('input[name="bfb-palette"]').forEach(r => r.addEventListener('change', () => { fe.dataset.palette = r.value; palettePref.set(r.value); takePart('colour', ''); }));
+  for (const k of ['head', 'text', 'code'] as const) v(`fe-st-font-${k}`).addEventListener('change', () => { fontPrefs[k].set(v(`fe-st-font-${k}`).value); applyFonts(fe); takePart('type', ''); });
   els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => r.addEventListener('change', () => setAppIcon(r.value)));
   v('fe-st-uiscale').addEventListener('change', () => {
     settings.uiScale = Number(v('fe-st-uiscale').value); saveSettings(settings);

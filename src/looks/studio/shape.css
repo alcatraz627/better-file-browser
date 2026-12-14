@@ -1,0 +1,101 @@
+/* Studio, shape. Three heights and no boxes: the ground, a sheet lying on it, and small controls
+   raised off either. Light does what the borders did. Corners nest: a sheet is 16, what sits 8
+   inside it is 8, a tray is 9 and the thumb 2 inside it is 7, a menu is 14 and its rows 8. */
+:root,#fe{
+  --pop-r:14px;--pop-pad:6px;--r-sm:8px;--r-xs:5px;--row-r:8px;--sheet-r:16px;
+  /* A lit top edge and a short shadow at night; a hairline of shade and a longer one by day. */
+  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--ink) / .55),0 1px 2px rgb(var(--ink) / .5);
+  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .13),0 0 0 .5px rgb(var(--ink) / .6),0 2px 4px rgb(var(--ink) / .28),0 14px 30px -14px rgb(var(--ink) / .7);
+  --well:rgb(var(--ink) / .34);--well-sh:inset 0 1px 2px rgb(var(--ink) / .45),0 .5px 0 rgb(var(--paper) / .07);
+  --raise:var(--s3);--sheet-bd:0;--ground:var(--bg);
+  --pop-bd:transparent;
+  --pop-sh:inset 0 .5px 0 rgb(var(--paper) / .18),0 0 0 .5px rgb(var(--ink) / .8),0 4px 10px rgb(var(--ink) / .3),0 24px 56px -12px rgb(var(--ink) / .8);
+}
+#fe[data-theme="light"],html:has(#fe[data-theme="light"]){
+  --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
+  --sheet-sh:0 0 0 .5px rgb(var(--ink) / .10),0 1px 2px rgb(var(--ink) / .07),0 14px 34px -16px rgb(var(--ink) / .32);
+  --well:rgb(var(--ink) / .07);--well-sh:inset 0 1px 2px rgb(var(--ink) / .10);
+  --raise:var(--s1);
+  --pop-bd:transparent;
+  --pop-sh:0 0 0 .5px rgb(var(--ink) / .16),0 3px 8px rgb(var(--ink) / .10),0 28px 60px -14px rgb(var(--ink) / .42);
+}
+
+/* The sidebar is the ground itself; the page is the sheet. */
+#fe-bar{background:var(--bg);border-bottom:0}
+#fe-side{background:var(--bg);border:0;border-radius:0}
+#fe-fe-bar{margin:0 var(--sp-4);border:0;border-radius:10px}
+#fe-side.peek{border:0;border-radius:var(--sheet-r);background:var(--bg);box-shadow:var(--pop-sh)}
+#fe-rail{border-bottom:0}
+#fe-main,#fe-qlook.side{border:0;border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}
+#fe-main{margin:1px}
+#fe-tabbar,#fe-toolbar,#fe-fp-bar,#fe-statusbar,#fe-ql-hdr,.fe-pal-q,.fe-pal-tabs,.fe-pal-foot,.fe-ql-imgbar,#fe-sg-panel,#fe-filter-bar{border:0}
+thead th{border-bottom-color:color-mix(in srgb,var(--bd) 55%,transparent)}
+
+/* Tabs are chips; the one you are on is raised. */
+#fe-tabs{padding-bottom:var(--sp-2);align-items:center}
+.fe-tab,.fe-tab.temp{top:0;border:0;border-radius:8px;background:none}
+.fe-tab:hover{background:var(--hover)}
+.fe-tab.on,.fe-tab.temp.on,.fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+.fe-tab.pinned{background:var(--side)}
+#fe-tab-home{border-radius:8px}
+#fe-tab-home::after{display:none}
+#fe-tabs::-webkit-scrollbar{display:none}
+
+/* Buttons rest flat. On means raised, with the accent only in the icon. */
+.btn[data-icon]{border-radius:8px}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]){background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
+#fe-bar #fe-bm-btn.on svg{color:var(--gold)}
+.btn[data-variant="outline"],.btn[data-variant="surface"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
+.btn[data-variant="solid"]{box-shadow:var(--lift)}
+
+/* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
+.fe-seg{border-radius:9px;background:var(--well);box-shadow:var(--well-sh)}
+.fe-seg-b{border-radius:7px}
+.fe-seg-b:is(.on,[aria-checked="true"]),.fe-seg-b.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
+.fe-seg-b:is(.on,[aria-checked="true"]) svg{color:var(--ac)}
+.fe-cm-filters{border:0;background:var(--well);box-shadow:var(--well-sh)}
+.fe-cm-filters button.on{background:var(--raise);box-shadow:var(--lift)}
+
+/* Somewhere to type is sunk too, so a field never looks like a button. */
+.tb,#fe-ff,.fe-dd-btn,.fe-chipin{border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
+.tb:hover,.fe-dd-btn:hover{border-color:transparent}
+.tb:focus,#fe-ff:focus-within,.fe-chipin:focus-within,.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
+.fe-sld input::-webkit-slider-thumb{box-shadow:var(--lift)}
+.fe-sld input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--mt) var(--pct),var(--well) var(--pct))}
+.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:var(--raise);box-shadow:var(--lift)}
+
+/* Floating things: the sheet's corner, a longer shadow, no outline. */
+.panel:not([data-dock]),.fe-pal{border:0;border-radius:18px;box-shadow:var(--pop-sh)}
+.fe-pal-i{border-radius:9px}
+.panel[data-dock]{border-radius:0}
+.fe-pal-foot{border-top:1px solid color-mix(in srgb,var(--bd) 55%,transparent)}
+#fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
+.fe-dd-opt{border-radius:8px}
+#fe-tip,#fe-hint,.fe-cm-peek{border-color:transparent;box-shadow:var(--pop-sh)}
+
+/* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
+.fe-hp-head{border:0;background:none;padding:var(--sp-2) 0 var(--sp-3)}
+.fe-hp-go{border-color:transparent;border-radius:12px;background:var(--raise);box-shadow:var(--lift),0 8px 22px -12px rgb(var(--ink) / .4)}
+.fe-hp-go .btn[data-icon]{border-radius:8px}
+.fe-hp-card,.fe-hp-stats{border:0;border-radius:14px;background:var(--s2);box-shadow:var(--lift)}
+#fe[data-theme="light"] :is(.fe-hp-card,.fe-hp-stats){background:var(--s1)}
+.fe-hp-card[open]>.fe-hp-card-h{border-bottom:0;padding-bottom:var(--sp-2)}
+.fe-hp-stat{box-shadow:none}
+.fe-dlg-tile{width:24px;height:24px;border-radius:7px;box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3)}
+.fe-home-card,.card{border-color:transparent;box-shadow:var(--lift)}
+
+/* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
+.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}
+.fe-md-fm,.fe-md-code,.fe-md-pre{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-code .fe-md-pre{background:none}
+.fe-md-alert{border-left:0;border-radius:10px;padding:.8em 1.1em;background:color-mix(in srgb,var(--al) 11%,transparent)}
+.fe-md-table{border:0;border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-table thead th{background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
+.fe-md code{border-radius:5px;background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.fe-md-code code,.fe-md-pre code{background:none}
+#fe-ql-files{border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{border-radius:9px;border:2px solid transparent;background-clip:padding-box;background-color:color-mix(in srgb,var(--tx) 20%,transparent)}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--tx) 36%,transparent)}

@@ -16,6 +16,7 @@ import { mountKeep, askRename } from './doc-keep';
 import { mountFolderView } from './docviews';
 import { CSS } from './styles';
 import { UI_CSS } from './styles-ui';
+import { applyLooks, lookPref } from './looks';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, applyFonts } from './theme';
@@ -255,8 +256,10 @@ loadKv().catch(() => {}).then(function () {
     fe.dataset.palette = getPalette();
     fe.dataset.mode = themeMode();
     fe.dataset.theme = resolveTheme(themeMode());
+    applyLooks(fe);
   };
   applyLook();
+  lookPref.onChange(applyLook);
   onKvChange(k => {
     if (k === SETTINGS_KEY) refreshSettings(settings);
     // A folder opened in another tab joins this one's History, unless the keyboard is in the list.

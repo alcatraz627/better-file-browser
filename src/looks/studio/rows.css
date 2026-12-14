@@ -1,0 +1,63 @@
+/* Studio, rows. A row is one line. The row the keyboard is on lifts off the sheet like a card;
+   the rows you selected take the accent wash. Colour belongs to icons, never to rules or bars. */
+
+/* Files. */
+#fe-table tbody td{height:34px}
+#fe-table tbody td:first-child{border-radius:9px 0 0 9px}
+#fe-table tbody td:is(:last-child,.c-dt){border-radius:0 9px 9px 0}
+#fe.fe-has-find-hits #fe-table tbody td.c-dt{border-radius:0}
+#fe-table tbody tr.fe-row:hover td{background:color-mix(in srgb,var(--tx) 5%,transparent)}
+#fe-table tbody tr.fe-row.kb{border-radius:9px;box-shadow:var(--lift,0 0 0 1px var(--bd2),0 1px 3px rgb(var(--ink) / .22))}
+#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise,var(--s3)) 55%,var(--card))}
+#fe-table tbody tr.selected td,#fe-table tbody tr.selected:hover td{background:var(--on)}
+#fe-table tbody tr:hover .fe-lnk .fe-nm{text-decoration:none;color:inherit}
+#fe-table tbody tr .fe-lnk:hover .fe-nm{color:var(--ac)}
+.fe-lnk svg[viewBox="0 0 18 15"],.fe-tile-ic svg[viewBox="0 0 18 15"]{filter:drop-shadow(0 1px 1px rgb(var(--ink) / .35))}
+td.c-tp,td.c-dt,td.c-sz{color:var(--mt)}
+.par td:is(.c-sz,.c-dt){color:var(--dm)}
+thead th{padding-block:var(--sp-3);color:var(--dm)}
+.si{opacity:0}
+thead th[data-sort]:hover .si,th.sorted .si{opacity:1}
+th.sorted{color:var(--tx)}
+.fe-group-hdr td{background:none;border:0;color:var(--mt)}
+
+/* Tags and filters: a soft fill in the tag's own colour. */
+.chip:not([data-add]){border-color:transparent;background:color-mix(in srgb,var(--chip,var(--mt)) 15%,transparent);color:var(--tx)}
+button.chip:not(:disabled):hover{background:color-mix(in srgb,var(--chip,var(--mt)) 26%,transparent)}
+.chip.on,.chip[aria-pressed="true"],button.chip.on:hover{background:color-mix(in srgb,var(--chip,var(--ac)) 34%,transparent)}
+.fe-nt-tag{border:0;background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.fe-hp-link-tags i{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+
+/* The note colours are nine dots in one line, the way Finder shows its tags; each still names itself on hover. */
+#fe-lens-colours:not([hidden]){flex-wrap:nowrap;justify-content:space-between;gap:0;padding:0 var(--sp-4) var(--sp-4)}
+#fe-lens-colours .fe-lens-colour{flex:1 1 0;min-width:18px;max-width:28px;justify-content:center;gap:0;padding:0;background:none;font-size:0}
+#fe-lens-colours .fe-lens-colour>i{width:12px;height:12px;box-shadow:inset 0 0 0 .5px rgb(var(--ink) / .25)}
+#fe-lens-colours .fe-lens-colour[data-colour=""]>i{background:conic-gradient(var(--nc-red),var(--nc-yellow),var(--nc-green),var(--nc-blue),var(--nc-purple),var(--nc-red))}
+#fe-lens-colours .fe-lens-colour:hover{background:none}
+#fe-lens-colours .fe-lens-colour:hover>i{transform:scale(1.2)}
+#fe-lens-colours .fe-lens-colour.on{background:none}
+#fe-lens-colours .fe-lens-colour.on>i{box-shadow:0 0 0 2px var(--side),0 0 0 3.5px var(--tx)}
+
+/* The sections: every icon in its own hue, the open one a tile with its name. */
+.fe-rail-btn:not(.on):not(:hover) svg{opacity:.85}
+.fe-rail-btn.on .fe-rail-hl,.fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise,var(--s3)));box-shadow:var(--lift,none)}
+.fe-rail-btn.on svg{color:var(--lens,var(--ac))}
+.fe-rail-btn.on{gap:5px;margin:0 3px}
+
+/* Notes: name, tags and pin on one line; a coloured note says so with its icon alone. */
+.fe-nt-item{min-height:32px}
+.fe-nt-item.coloured::before{display:none}
+.fe-nt-item.two .fe-si-link{align-items:center;padding:0}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+.fe-nt-item .fe-nt-main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--sp-3)}
+.fe-nt-item .fe-nt-label{flex:0 1 auto;color:var(--tx)}
+.fe-nt-item .fe-nt-tags{flex:0 1000 auto;min-width:22px;margin-left:auto}
+.fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
+.fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){background:var(--on)}
+
+/* Lists that float. */
+.fe-pal-i{min-height:34px}
+.fe-pal-tab.is-empty{opacity:.65}
+#fe-ql-files .row{border-radius:8px}
+.fe-home-row,.fe-hp-link{border-radius:8px}

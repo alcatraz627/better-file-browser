@@ -1,0 +1,17 @@
+/* Cockpit, motion. Things light at once and let go slowly, so the pointer leaves a short trail and nothing ever
+   waits for you. Panes wipe open from their own edge; nothing scales or bounces. */
+@media (prefers-reduced-motion:no-preference){
+  #fe:not([data-booting]){--t-fast:90ms;--t-base:130ms;--t-slow:200ms;--ease:cubic-bezier(.2,0,0,1)}
+  #fe-table tbody td{transition:background 160ms ease-out}
+  .row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip{transition-duration:160ms}
+  #fe-table tbody tr:is(:hover,.selected,.kb) td,
+  :is(.row,.btn,.fe-seg-b,.fe-tab,.fe-rail-btn,.fe-hp-link,.fe-hp-stat,.chip):is(:hover,.on,.active,.selected,.kb,:active){transition-duration:0ms}
+
+  @keyframes ck-down{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+  @keyframes ck-right{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes ck-left{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+  .fe-pal,#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,.fe-dd-list{animation:ck-down var(--t-base) var(--ease)}
+  #fe-qlook:not(.side,.gal) #fe-ql-dialog{animation:ck-right var(--t-slow) var(--ease)}
+  #fe-qlook.side{animation:ck-left var(--t-base) var(--ease)}
+  .fe-hc:hover,.fe-sv-dot:hover,.fe-sld input:hover::-webkit-slider-thumb{transform:none}
+}

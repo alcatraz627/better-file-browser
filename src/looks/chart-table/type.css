@@ -1,0 +1,51 @@
+/* Chart table: type. Map lettering.
+   Avenir Next carries everything; its condensed cut names places, labels columns and sets figures, so
+   a long name fits and a label never shouts. Two voices of one family, both shipped with macOS.
+   Important is needed only because the font setting is written on the page itself. */
+#fe{
+  --font-text:'Avenir Next',Avenir,system-ui,sans-serif!important;--font-head:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif!important;
+  --ct-cond:'Avenir Next Condensed','Avenir Next',system-ui,sans-serif;
+  --fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13.5px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));
+  --row-fs:var(--fs-lg);--type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl);
+  font-weight:500;font-variant-numeric:lining-nums}
+
+/* Names: folders are places and weigh more than the files in them. */
+#fe .fe-nm,#fe .fe-nt-label{font-weight:500}
+#fe .dir .fe-nm,#fe .fe-tree-row.dir .fe-nm{font-weight:700;letter-spacing:.01em}
+#fe .fe-row.selected .fe-nm{font-weight:700}
+#fe .fe-crumb{font-weight:500}
+#fe .fe-crumb.cur{font-family:var(--ct-cond);font-weight:600;letter-spacing:.01em}
+#fe #ct-head .fe-crumb.cur{letter-spacing:.005em}
+
+/* Labels and figures in the condensed cut */
+#fe thead th{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:600;letter-spacing:.1em}
+#fe .sect[data-level="group"],#fe .fe-nt-grp,#fe .fe-group-hdr td{font-family:var(--ct-cond);font-size:var(--fs-sm);font-weight:700;letter-spacing:.1em}
+#fe td:is(.c-tp,.c-sz,.c-dt){font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:500;letter-spacing:.015em}
+#fe :is(#fe-count,#fe-fp-meta,#fe-statusbar,#fe-status-text,#fe-ql-meta,#fe-ql-at){font-family:var(--ct-cond);letter-spacing:.02em}
+#fe #fe-statusbar{font-size:var(--fs-lg)}
+#fe .chip,#fe .badge,#fe .fe-nt-tag,#fe .fe-hp-link-tags i{font-family:var(--ct-cond);font-weight:600;letter-spacing:.02em}
+#fe .fe-rail-btn em{font-family:var(--ct-cond);font-size:var(--fs-lg);font-weight:600;letter-spacing:.01em}
+#fe .fe-rail-btn:not(.on) em{font-weight:500}
+#fe .fe-tab-lbl{font-weight:500}
+#fe .fe-tab.on .fe-tab-lbl{font-weight:600}
+
+#fe .fe-dlg-tab{font-family:inherit}
+
+/* Home */
+#fe .fe-hp-hello h1{font-family:var(--ct-cond);font-size:calc(var(--fs-xl) * 1.9);font-weight:600;letter-spacing:0}
+#fe .fe-hp-stat b{font-family:var(--ct-cond);font-weight:600;letter-spacing:0}
+#fe :is(.fe-hp-stat-l,.fe-hp-stat-s){font-family:var(--ct-cond);font-size:var(--fs-md);letter-spacing:.02em}
+#fe .fe-hp-card-tx b{font-family:var(--ct-cond);font-size:var(--fs-xl);font-weight:600;letter-spacing:.01em}
+#fe .fe-home-t{font-weight:600}
+
+/* The page: a title set like the name on a chart, sections stepping down clearly. */
+#fe :is(#fe-page,#fe-ql-body,.fe-fv) .fe-md{font-weight:400}
+#fe .fe-md :is(h1,h2,h3,h4){font-weight:600;line-height:1.15}
+#fe #fe-page .fe-md h1,#fe #fe-ql-body .fe-md h1{font-size:2.2em;letter-spacing:-.005em}
+#fe .fe-md h2{font-size:1.5em}
+#fe .fe-md h3{font-size:1.2em}
+#fe .fe-md strong{font-weight:600}
+#fe .fe-md-table :is(th,td){font-variant-numeric:tabular-nums}
+#fe .fe-md-table thead th{font-family:var(--ct-cond);font-size:1em;font-weight:600;letter-spacing:.02em}
+#fe .fe-md-fm dt{font-family:var(--ct-cond);font-weight:600;letter-spacing:.03em}
+#fe .fe-ql-table,#fe .fe-code-wrap{font-weight:400}

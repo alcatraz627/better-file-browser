@@ -1,0 +1,79 @@
+/* Reading room, rows. A folder reads like the contents page of a book: name, a run of dots, then the facts.
+   Icons keep their hue but give up their shout, and the chosen line gets an ink mark in the margin. */
+
+/* Slightly tighter than today, so the longer eye-line still shows more of the folder. */
+#fe-table tbody td{height:34px}
+#fe[data-density="4"] #fe-table tbody td{height:27px}
+#fe-table thead th{padding-block:5px}
+.fe-row .fe-lnk{gap:10px}
+/* The leader carries the eye from a short name to the facts on the far side. */
+#fe[data-view="details"] .fe-row:not(.par) .fe-lnk::after{content:'';flex:1;min-width:12px;height:0;margin:.55em 0 0 2px;border-bottom:1px dotted color-mix(in srgb,var(--mt) 46%,transparent)}
+#fe[data-view="details"] .fe-row:not(.par) td.c-nm{padding-right:0}
+#fe[data-view="details"] .fe-row:not(.par) .fe-lnk:hover::after{border-bottom-color:var(--ac)}
+#fe[data-density="1"] .fe-row .fe-lnk::after{display:none}
+/* Row buttons sit on the end of the leader, on their own ground. */
+.fe-row .fe-acts{right:0;padding-left:6px;background:var(--card)}
+
+/* File marks at one quiet strength; folders are one flat tone. */
+:is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.45) brightness(1.2)}
+#fe[data-theme="light"] :is(.fe-row,.fe-tree-row,.fe-tile,.row,.fe-tab-ico,.fe-hp-link,#fe-ql-icon) svg:has(text){filter:saturate(.6) brightness(.82)}
+:is(.fe-row.dir,.fe-tree-row.dir,.fe-tile.dir,.fe-tab-ico) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 62%,transparent);stroke:var(--dir)}
+.dir .fe-nm{color:var(--tx)}
+
+/* Hover is a breath of tone; the chosen line is a wash and an ink mark. */
+#fe-table tbody tr:is(.selected,.kb) td{background:var(--on)}
+#fe-table tbody tr:is(.selected,.kb) td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+#fe-table tbody tr:is(.selected,.kb,:hover) :is(.c-tp,.c-sz,.c-dt){color:var(--mt)}
+#fe-table tbody tr:is(.selected,.kb) .fe-acts{background:none}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]){box-shadow:inset 2px 0 0 var(--ac)}
+.row.active .fe-dv-outline-id{color:var(--mt)}
+th .si{opacity:0}
+th:hover .si,th.sorted .si{opacity:1}
+
+/* Tags are written, not badged: a dot in the tag's colour and the word. */
+.chip[data-size="sm"]{border-color:transparent;padding:0 2px;gap:5px;color:var(--mt)}
+.fe-chips .chip::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--chip,var(--bd2))}
+.fe-chips .fe-chip-more::before{display:none}
+.fe-row-cm{background:none;color:var(--ac);font-size:var(--fs-sm);padding:0}
+.fe-row-cm svg{width:12px;height:12px}
+
+/* The sidebar's filters: words in a line, the chosen one underlined in ink. */
+.fe-lens-tags{gap:0 2px;padding-inline:10px}
+.fe-lens-tags .chip{--chip-h:21px;border-color:transparent;padding:0 5px;gap:5px;font-size:var(--fs-sm)}
+.fe-lens-tags .chip:is(.on,[aria-pressed="true"]){background:none;color:var(--tx);border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
+
+/* A note is one line: its title, then its tags where there is room. */
+.fe-nt-main{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.fe-nt-main > .fe-sl{flex:0 1 auto;max-width:100%}
+.fe-nt-tags{margin-left:auto;gap:8px}
+.fe-nt-tag{height:auto;padding:0;border:0;color:var(--dm);font-size:var(--fs-sm)}
+.fe-nt-tag i{width:5px;height:5px}
+.fe-nt-item.two .fe-si-link{align-items:center}
+.fe-nt-item.two .fe-si-link > svg{margin-top:0}
+.fe-nt-item .fe-si-link > svg{width:15px;height:15px}
+.fe-nt-item.coloured::before{left:0;top:6px;bottom:6px;width:2px;border-radius:0}
+
+/* Home: the marks are drawn, not poured into tiles. */
+.fe-hp .fe-dlg-tile{width:20px;background:none;box-shadow:none;color:var(--mt)}
+.fe-hp .fe-dlg-tile svg{width:17px;height:17px}
+.fe-hp-card-h .fe-dlg-tile{display:none}
+.fe-hp-links .fe-hp-link{border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent);border-radius:0}
+.fe-hp-links .fe-hp-link:last-child{border-bottom:0}
+.fe-hp-link-a svg{opacity:.75}
+.fe-hp-link-tx{justify-content:space-between}
+.fe-hp-link-tags i{background:none;padding:0;color:var(--dm);font-size:var(--fs-sm)}
+.fe-hp-main .fe-home-row{border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent)}
+.fe-hp-main .fe-home-row:last-child{border-bottom:0}
+
+/* The palette lists things the same way. */
+.fe-pal-i{min-height:34px}
+.fe-pal-i svg{color:color-mix(in srgb,var(--tab-c,var(--mt)) 55%,var(--mt))}
+.fe-pal-s{text-align:right}
+.fe-pal-tab svg{color:currentColor}
+.fe-pal-tab.on{background:none;border-radius:0;box-shadow:inset 0 -2px 0 var(--ac)}
+
+/* Ticks on a page, with the words hanging clear of the box: an inked box, not the browser's grey one. */
+.fe-md li.fe-task input{appearance:none;-webkit-appearance:none;width:.92em;height:.92em;margin-right:.6em;border:1.5px solid var(--mt);border-radius:2px;vertical-align:-.1em;opacity:1;text-indent:0}
+.fe-md li.fe-task{margin-left:-1.6em;padding-left:1.6em;text-indent:-1.6em}
+.fe-md li.fe-task > *{text-indent:0}
+.fe-md li.fe-task input:checked{border-color:var(--ac);background:linear-gradient(var(--ac),var(--ac)) center/.46em .46em no-repeat}

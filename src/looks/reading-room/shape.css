@@ -1,0 +1,78 @@
+/* Reading room, shape. One sheet of paper on a desk: near-square corners, no boxes round the tools,
+   printed rules instead of borders, and a single long shadow under the sheet. */
+#fe{
+  --pop-r:5px;--row-r:3px;--r-sm:3px;--r-xs:2px;--r-full:4px;
+  --rule:color-mix(in srgb,var(--tx) 58%,transparent);
+  --hair:color-mix(in srgb,var(--tx) 13%,transparent);
+  --sheet-r:3px;--sheet-bd:1px solid color-mix(in srgb,var(--tx) 7%,transparent);
+  --sheet-sh:0 0 70px rgb(255 210 150 / .055),0 22px 50px rgb(0 0 0 / .5),0 2px 5px rgb(0 0 0 / .4);
+}
+#fe[data-theme="light"]{--sheet-sh:14px 26px 54px rgb(70 55 30 / .20),3px 5px 12px rgb(70 55 30 / .13),0 0 0 .5px rgb(70 55 30 / .18)}
+
+/* The sidebar and the bars lie on the desk with no edge of their own. */
+#fe #fe-bar{border-bottom-color:transparent}
+#fe-side{border:0;border-radius:0}
+#fe-main{border:var(--sheet-bd);border-radius:var(--sheet-r);box-shadow:var(--sheet-sh)}
+#fe-rail{border-bottom-color:var(--hair)}
+#fe-tabbar{border-bottom-color:transparent}
+#fe-statusbar{border-top-color:var(--hair)}
+
+/* Rules as a printer sets them: a strong one under a head, hairlines inside. */
+#fe-toolbar,#fe-fp-bar{border-bottom:1px solid var(--rule)}
+#fe-table thead th{border-bottom:1px solid var(--hair)}
+.bar-sep{background:var(--hair)}
+#fe-toolbar .bar-sep{background:none;margin:0 var(--sp-1)}
+#fe-sg-panel,#fe-filter-bar{border-bottom-color:var(--hair)}
+#fe-ql-hdr{border-bottom:1px solid var(--rule)}
+#fe-ql-files{border-right:0}
+
+/* A tab is the index tab of the sheet under it. */
+.fe-tab{border-color:transparent;border-radius:3px 3px 0 0}
+.fe-tab.on,.fe-tab.temp.on{border:var(--sheet-bd);border-bottom:0}
+#fe-tab-home::after{border-right-color:var(--hair)}
+
+.btn[data-icon]{border-radius:4px}
+/* A tool that is switched on is underlined in ink, so a row of them never outshouts the page. */
+:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]),#fe-toolbar .fe-seg-b.on{background:none;box-shadow:inset 0 -2px 0 var(--ac);border-radius:2px}
+:is(#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,#fe-bar) .btn:is(.on,[aria-pressed="true"]):hover,#fe-toolbar .fe-seg-b.on:hover{background:var(--hover)}
+.btn[aria-busy="true"]::after{border-radius:50%}
+.badge{border-radius:3px}
+.chip{border-radius:3px}
+.fe-cm-filters{border-radius:4px}
+.chip > i,.fe-dv-outline-row > i{border-radius:50%}
+.tb,#fe-ff,.fe-hp-go,.fe-dd-btn{border-radius:3px}
+.fe-seg{border-radius:4px}
+
+/* The page: headings stand on white space, tables on three rules, the catalogue card on two. */
+.fe-md h1,.fe-md h2{border-bottom:0;padding-bottom:0}
+.fe-md-table{border:0;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule);border-radius:0}
+.fe-md-table thead th{background:none;border-bottom:1px solid var(--rule)}
+.fe-md-table tbody td{border-bottom-color:var(--hair)}
+.fe-md-fm{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:var(--sp-4) 0}
+#fe-ql-body .fe-md-fm{border-top:0;padding-top:0}
+.fe-md-alert{border-left:0;border-radius:3px;padding:.8em 1.1em}
+.fe-md blockquote{border-left:1px solid var(--rule)}
+.fe-md-code,.fe-md-pre,.fe-md-mermaid{border-color:var(--hair);border-radius:3px}
+.fe-md code{border-radius:2px}
+.fe-md hr{border:0;margin:2.2em auto;width:6em;border-top:1px solid var(--rule)}
+.fe-md [data-cm]::after{border-radius:3px}
+
+/* Home: no cards. Each part opens on a strong rule, as a section of a paper does. */
+.fe-hp-head{border:0;border-radius:0;padding:0 0 var(--sp-2)}
+.fe-hp-stats{border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--hair);border-radius:0}
+.fe-hp-stat{box-shadow:none;border-left:1px solid var(--hair);padding:var(--sp-4) var(--sp-5)}
+.fe-hp-stat:first-child{border-left:0;padding-left:var(--sp-1)}
+.fe-hp-card{border:0;border-top:1px solid var(--rule);border-radius:0}
+.fe-hp-card[open] > .fe-hp-card-h{border-bottom:0}
+.fe-hp-card-h{padding:var(--sp-4) var(--sp-1) var(--sp-3)}
+.fe-hp-card .fe-home-row{width:100%;margin:0;padding-inline:var(--sp-1)}
+.fe-hp-links{padding:0}
+.fe-hp-link-a{padding-inline:var(--sp-1)}
+.fe-home-none{margin-inline:var(--sp-1)}
+
+.fe-pal{border-radius:5px}
+.fe-pal-q{border-bottom:1px solid var(--rule)}
+.fe-pal-tabs,.fe-pal-foot{border-color:var(--hair)}
+.fe-pal-tab,.fe-pal-i{border-radius:3px}
+.fe-pal kbd,.fe-pal-i kbd{border-radius:3px}
+#fe-toast{border-radius:4px}

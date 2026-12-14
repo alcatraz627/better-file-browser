@@ -2,6 +2,7 @@
 // keeps its control on the right; a choice between a few values is a row of
 // buttons, a range is a slider, a longer list is a dropdown with icons. Control
 // ids are what settings-ui.ts binds to.
+import { LOOKS, LOOK_PARTS, type LookPart } from './looks';
 import type { DialogSpec } from './dialog';
 import { PI } from './icons';
 import { UI_ICON, VIEW_ICONS, line } from './control-icons';
@@ -85,6 +86,9 @@ const TERM_OPTS: Opt[] = [
   { value: 'wezterm', label: 'WezTerm' }, { value: 'kitty', label: 'Kitty' }, { value: 'custom', label: 'Custom', hint: 'your own command' },
 ].map(o => ({ ...o, icon: UI_ICON.terminal }));
 
+const LOOK_OPTS: Opt[] = [{ value: '', label: 'Today' }, ...LOOKS.map(l => ({ value: l.id, label: l.name }))];
+const LOOK_PART_NAME: Record<LookPart, string> = { colour: 'Colour', type: 'Type', shape: 'Edges and depth', rows: 'Rows and chips', layout: 'Layout', motion: 'Motion' };
+
 export function settingsDialog(): DialogSpec {
   return {
     id: 'fe-settings-modal', mark: PI.gear, title: 'Settings', subtitle: 'Changes apply at once',
@@ -93,6 +97,10 @@ export function settingsDialog(): DialogSpec {
         card('Theme', `<div class="fe-set fe-set-theme">${
           pick('Mode', `<div class="fe-set-sws">${thumb('bfb-theme', 'dark', 'Dark', 'mode') + thumb('bfb-theme', 'light', 'Light', 'mode') + thumb('bfb-theme', 'system', 'System', 'mode')}</div>`) +
           pick('Palette', `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb('bfb-palette', v, n, 'p')).join('')}</div>`)}</div>`) +
+        card('Trial looks',
+          `<p class="fe-set-note">Mix parts of four designs on your own files. Today is the look bfb has now.</p>` +
+          row('Whole look', '', ddHtml('fe-st-look-all', [...LOOK_OPTS, { value: 'mix', label: 'A mix' }], 'Take every part from one look', 'lg')) +
+          LOOK_PARTS.map(p => row(LOOK_PART_NAME[p], '', ddHtml(`fe-st-look-${p}`, LOOK_OPTS, `${LOOK_PART_NAME[p]} from`, 'lg'))).join('')) +
         card('Fonts',
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` +
           row('Headings', '', ddHtml('fe-st-font-head', fontOpts(HEAD_FONTS), 'Font for titles in pages and notes', 'lg')) +

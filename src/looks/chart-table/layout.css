@@ -1,0 +1,131 @@
+/* Chart table: layout. A map sheet with its margins.
+   The sidebar runs the full height as the sheet's index. One title block heads the main sheet:
+   tabs and page tools, then the route to where you are with its facts, then the tools for this place.
+   The bottom status line is gone; its facts sit on the route line. layout.js does the moving. */
+
+/* The title block */
+#ct-head{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(7,auto);align-items:center;background:var(--side);border-bottom:1px solid var(--bd2)}
+#fe #ct-head > #fe-bar{display:contents}
+#fe #ct-head > *,#fe #ct-head > #fe-bar > *{border-bottom:0;border-top:0}
+#ct-head #fe-side-toggle{grid-row:1;grid-column:1;margin-left:var(--sp-3)}
+#ct-head #fe-tabbar{grid-row:1;grid-column:2;min-width:0;min-height:36px}
+#ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:1}
+#ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-4)}
+#ct-head #fe-bc,#ct-head #fe-bc-edit{grid-row:2;grid-column:1/-1;height:38px;margin:0 340px 0 var(--sp-6)}
+#ct-head #fe-bc-edit{align-items:center}
+#ct-head #fe-statusbar{grid-row:2;grid-column:1/-1;justify-self:end;max-width:330px;min-height:0;height:38px;padding:0 var(--sp-5) 0 0;gap:var(--sp-5);background:none;font-size:var(--fs-sm)}
+#ct-head :is(#fe-toolbar,#fe-fp-bar){grid-row:3;grid-column:1/-1;min-height:38px;padding:0 var(--sp-5) var(--sp-3);background:none}
+
+/* The listing hides its own toolbar with its wrapper; the toolbar has left the wrapper, so it needs telling. */
+#fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #ct-head > #fe-toolbar{display:none}
+
+/* The route: a line through a stop for every folder. The stop is the button that lists what is there. */
+#ct-head #fe-bc{gap:0;justify-content:flex-start}
+#ct-head .fe-cg{flex-direction:row-reverse;gap:var(--sp-1)}
+#ct-head .fe-cg::after{content:'';flex:none;width:14px;height:2px;margin:0 var(--sp-1) 0 var(--sp-2);background:var(--ac);opacity:.75}
+#ct-head .fe-cg[data-i="0"]::after{display:none}
+#ct-head .fe-crumb{font-size:var(--fs-md);padding:var(--sp-1) var(--sp-1)}
+#ct-head .fe-crumb-dd{width:16px;height:22px;padding:0;border-radius:0}
+#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"]){background:none}
+#ct-head .fe-crumb-dd > svg{display:none}
+#ct-head .fe-crumb-dd::before{content:'';box-sizing:border-box;width:9px;height:9px;border:2px solid var(--ac);border-radius:50%;background:var(--side)}
+#ct-head .fe-crumb-dd:is(:hover,[aria-expanded="true"])::before{background:var(--ac)}
+/* The end of the route is the name of the sheet. */
+#ct-head .fe-crumb.cur{font-size:calc(var(--fs-xl) * 1.4);font-weight:650;line-height:1.2;letter-spacing:-.01em;color:var(--tx);padding-left:var(--sp-2)}
+#ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:60%}
+#ct-head .fe-cg:has(.cur) .fe-crumb-dd{width:22px}
+#ct-head .fe-cg:has(.cur) .fe-crumb-dd::before{width:16px;height:16px;border-width:3px;background:radial-gradient(circle,var(--ac) 2.6px,transparent 3.2px),var(--side)}
+#ct-head .fe-crumb-file.cur{display:flex;align-items:center;overflow:hidden}
+#ct-head .fe-crumb-file.cur::before{content:'';flex:none;width:38px;height:16px;margin-right:var(--sp-3);
+  background:radial-gradient(circle at 30px 8px,var(--ac) 0 2.6px,transparent 3.2px,transparent 4.6px,var(--ac) 5.2px 7.6px,transparent 8.2px),linear-gradient(color-mix(in srgb,var(--ac) 75%,transparent),color-mix(in srgb,var(--ac) 75%,transparent)) 2px 7px/14px 2px no-repeat}
+
+/* Facts at the right end of the route. The path is the route itself, so its copy button needs only its icon. */
+#ct-head :is(#fe-count,#fe-fp-meta){flex:none;margin:0;font-size:var(--fs-sm);color:var(--mt)}
+#fe.fe-file-page #ct-head #fe-count,#ct-head #fe-fp-meta:empty,#ct-head #fe-statusbar .bar-sep,#ct-head .fe-status-grow{display:none}
+#ct-head #fe-status-meta{gap:var(--sp-4)}
+#ct-head #fe-status-meta svg{display:none}
+#ct-head #fe-status-text{overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+#ct-head #fe-status-text:empty,#fe:not(.fe-file-page):not(:has(#fe-scroll .selected)) #ct-head #fe-status-text{display:none}
+#ct-head #fe-status-path{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:var(--r-xs)}
+#ct-head #fe-status-path bdi{display:none}
+#ct-head #fe-status-path::before{content:'';width:14px;height:14px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
+#ct-head #fe-status-path:hover{background:var(--hover)}
+
+/* Tabs: labels along the top margin, the open one underlined. */
+#ct-head #fe-tabs{padding:var(--sp-2) var(--sp-2) 0;gap:0}
+#ct-head #fe-tabs-end{padding-top:0}
+#ct-head #fe-tab-home{margin:var(--sp-2) var(--sp-3) 0 var(--sp-1)}
+#ct-head .fe-tab{top:0;min-height:30px}
+
+/* This place's tools fill their row: what changes the list on the left, how it looks on the right. */
+#ct-head #fe-tb-right{flex:1;min-width:0}
+#ct-head #fe-tb-right > .btn:first-child{margin-left:calc(var(--sp-4) * -1)}
+#ct-head #fe-tb-right > .fe-tb-box{flex:0 1 240px;min-width:120px;width:auto;order:-1;margin:0 var(--sp-4) 0 0}
+#ct-head #fe-tb-right > #fe-view-group{margin-left:auto}
+#ct-head #fe-tb-right > .bar-sep:has(+ #fe-view-group){display:none}
+#ct-head #fe-fp-bar > #fe-ff{flex:0 1 270px;min-width:150px;order:-1;margin-right:var(--sp-3)}
+#ct-head #fe-fp-bar > #fe-ff > #fe-ff-q{flex:1;min-width:0}
+#ct-head #fe-fp-bar > .fe-fp-panes{margin-left:auto}
+
+/* Home has nowhere to route from: its stop joins the tab row. */
+#fe:is(.fe-home-mode) #ct-head #fe-bc{grid-row:1;grid-column:2;justify-self:end;align-self:center;margin:0 var(--sp-5) 0 0;height:30px}
+#fe:is(.fe-home-mode) #ct-head .fe-crumb.cur{font-size:var(--fs-lg)}
+#fe:is(.fe-home-mode) #ct-head #fe-tabbar{margin-right:110px}
+
+/* The index: every list by name, three to a row, so nothing hides behind an icon. */
+@media (min-width:521px){
+  #fe #fe-rail{flex-wrap:wrap;gap:1px;padding:var(--sp-3);container:ct-rail/inline-size}
+  #fe #fe-rail .fe-rail-btn{flex:1 1 31%;justify-content:flex-start;gap:var(--sp-2);height:27px;min-width:0;padding:0 var(--sp-1) 0 var(--sp-3)}
+  #fe #fe-rail .fe-rail-btn svg{width:14px;height:14px}
+  #fe #fe-rail .fe-rail-btn em{display:block;max-width:none;opacity:1;font-size:var(--fs-sm)}
+}
+@container ct-rail (max-width:235px){
+  #fe #fe-rail .fe-rail-btn{flex-basis:46%}
+}
+
+/* A document's properties sit in the corner like a map's key, so the title starts at the top. */
+@container fe-main (min-width:860px){
+  #fe-page .fe-md > .fe-md-fm{float:right;width:250px;margin:0 0 var(--sp-6) var(--sp-8)}
+  #fe-page .fe-md > :is(h1,h2,h3,.fe-md-alert,.fe-md-code,.fe-md-pre){display:flow-root}
+}
+
+/* Home: the greeting and the numbers are one title block, the numbers its key. */
+@container fe-main (min-width:900px){
+  .fe-hp{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:var(--sp-6)}
+  .fe-hp-head{align-content:space-evenly}
+  .fe-hp .fe-hp-go{padding-block:var(--sp-3)}
+  .fe-hp .fe-hp-stat :is(.fe-hp-stat-l,.fe-hp-stat-s){white-space:normal}
+  .fe-hp .fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fe-hp .fe-hp-stat{align-items:flex-start;padding:var(--sp-3) var(--sp-4)}
+  .fe-hp .fe-hp-stat b{font-size:calc(var(--fs-xl) * 1.15)}
+  .fe-hp .fe-hp-bars{height:16px}
+  .fe-hp .fe-hp-bars i{width:3px}
+  .fe-hp .fe-hp-body{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 24rem}
+}
+#fe #fe-home-page{padding:var(--sp-6)}
+
+/* Narrow: the facts take a thin line of their own and the page tools share the route's row. */
+@container fe-main (max-width:640px){
+  #ct-head #fe-tabbar{grid-column:2/-1}
+  #ct-head #fe-bar > .btn:not(#fe-side-toggle){grid-row:2}
+  #ct-head #fe-bar > .btn:last-of-type{margin-right:var(--sp-1)}
+  #ct-head :is(#fe-bc,#fe-bc-edit){grid-column:1/3;margin:0 var(--sp-1) 0 var(--sp-3);height:34px;justify-content:flex-end}
+  #ct-head .fe-cg::after{width:8px}
+  #ct-head #fe-crumb-more{min-width:0;padding:0 var(--sp-1)}
+  #ct-head #fe-crumb-more + .fe-cg::after{margin-left:0}
+  #ct-head .fe-crumb.cur{font-size:var(--fs-xl)}
+  #ct-head :is(.fe-cg:has(.cur),.fe-crumb-file.cur){max-width:100%;flex-shrink:0}
+  #fe:not(.fe-file-page) #ct-head #fe-bc{justify-content:safe flex-end}
+  #ct-head .fe-cg:has(.cur){flex-shrink:1;min-width:110px}
+  #ct-head .fe-crumb-file.cur{margin-left:0}
+  #ct-head #fe-statusbar{grid-row:4;justify-self:stretch;max-width:none;height:24px;padding:0 var(--sp-3) var(--sp-1) var(--sp-5)}
+  #ct-head #fe-status-path{margin-left:auto}
+  #ct-head :is(#fe-toolbar,#fe-fp-bar){padding:0 var(--sp-4) var(--sp-2);gap:var(--sp-1)}
+  #ct-head #fe-tb-right{flex-wrap:wrap}
+  #ct-head #fe-fp-bar > #fe-ff{flex:1 1 200px;order:-2}
+  #ct-head #fe-fp-bar > .fe-fp-panes{order:-1}
+  #fe-page .fe-md [data-cm]::after{top:-9px;right:6px}
+  #fe.fe-home-mode #ct-head #fe-bc{grid-row:2;grid-column:1/3;justify-self:stretch}
+  #fe.fe-home-mode #ct-head #fe-tabbar{margin-right:0}
+}
