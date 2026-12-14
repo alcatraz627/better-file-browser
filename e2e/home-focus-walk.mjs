@@ -59,8 +59,8 @@ try {
   await tab.setViewport({ width: 1728, height: 1000 });
   await wait(400);
   if (shots) await tab.screenshot({ path: join(shots, `home-after-wide-${THEME}.png`) });
-  const pair = await tab.evaluate(() => { const a = document.querySelector('[data-card="repos"]').getBoundingClientRect(), b = document.querySelector('[data-card="chats"]').getBoundingClientRect(); return { sameTop: Math.abs(a.top - b.top) < 2, sameW: Math.abs(a.width - b.width) < 2 }; });
-  check(pair.sameTop && pair.sameW, `Directions and Continue sit side by side at one width: ${JSON.stringify(pair)}`);
+  const pair = await tab.evaluate(() => { const a = document.querySelector('[data-card="repos"]').getBoundingClientRect(), b = document.querySelector('[data-card="chats"]').getBoundingClientRect(); return { sameLeft: Math.abs(a.left - b.left) < 2, sameW: Math.abs(a.width - b.width) < 2, apart: b.top >= a.bottom || a.top >= b.bottom }; });
+  check(pair.sameLeft && pair.sameW && pair.apart, `Directions and Continue share one column at one width: ${JSON.stringify(pair)}`);
 } finally {
   for (const r of results) console.log(r);
   console.log(`${results.filter(r => r.startsWith('PASS')).length} pass, ${results.filter(r => r.startsWith('FAIL')).length} fail`);

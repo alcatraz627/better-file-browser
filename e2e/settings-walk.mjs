@@ -27,6 +27,22 @@ try {
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]');
   await page.click('input[name="bfb-palette"][value="ocean"] + .fe-set-thumb');
   check(await page.$eval('#fe', e => e.dataset.palette) === 'ocean', 'Ocean palette applies');
+  // The gradient: its shape and its colours are picked like the palette, show at once, and are kept.
+  const sky = () => page.evaluate(() => { const fe = document.getElementById('fe'), cs = getComputedStyle(fe); return { sky: fe.dataset.sky, glow: fe.dataset.glow, at: cs.getPropertyValue('--at1').trim(), paint: cs.backgroundImage }; });
+  const before = await sky();
+  check(before.sky === 'aurora' && before.glow === 'palette', `the gradient starts as Aurora in the palette's colours: ${before.sky}, ${before.glow}`);
+  await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb');
+  const moved = await sky();
+  check(moved.sky === 'horizon' && moved.at !== before.at && moved.paint !== before.paint, `another gradient moves the glows: ${before.at} to ${moved.at}`);
+  await page.click('input[name="bfb-glow"][value="sunset"] + .fe-set-thumb');
+  const warm = await sky();
+  check(warm.glow === 'sunset' && warm.paint !== moved.paint, 'another colour set repaints the glows');
+  const swatches = await page.evaluate(() => ['sky', 'glow'].map(k => { const all = [...document.querySelectorAll(`.fe-set-thumb[data-${k}]`)].map(t => getComputedStyle(t).backgroundImage); return [all.length, new Set(all).size]; }));
+  check(swatches.every(([n, different]) => n === different && n >= 8), `each swatch shows its own gradient: ${JSON.stringify(swatches)}`);
+  check(await h.store.get('bfb-sky') === 'horizon' && await h.store.get('bfb-glow') === 'sunset', 'the gradient and its colours are saved');
+  const other = await h.open();
+  check(await other.$eval('#fe', e => `${e.dataset.sky} ${e.dataset.glow}`) === 'horizon sunset', 'a new tab opens with the same gradient');
+  await other.close(); await page.bringToFront();
   await page.click('input[name="bfb-theme"][value="system"] + .fe-set-thumb');
   const mode = await page.$eval('#fe', e => [e.dataset.mode, e.dataset.theme]);
   check(mode[0] === 'system' && ['dark', 'light'].includes(mode[1]), `System mode resolves: ${mode}`);

@@ -8,7 +8,7 @@ import { el, els } from './el';
 import { esc, fileHref } from './utils';
 import { icoCustom, getIcon, ruleFor, RULE_GLYPHS, SWATCHES } from './icons';
 import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
-import { viewPref, palettePref, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, savePreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths } from './storage';
+import { viewPref, palettePref, skyPref, glowPref, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, savePreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths } from './storage';
 import { runOpenWith } from './open-with';
 import { initOpenWithSettings } from './settings-open-with';
 import { initLensSettings } from './settings-lenses';
@@ -47,7 +47,7 @@ import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from 
 // What a stored key is called on screen, for the import preview.
 const KEY_NAMES: Record<string, string> = {
   'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
-  'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
+  'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-sky': 'Gradient', 'bfb-glow': 'Gradient colours', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
   'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-preview-layout-v1': 'Preview',
 };
 const keyName = (k: string) => KEY_NAMES[k] ?? k.replace(/^bfb-/, '').replace(/-v\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -329,6 +329,8 @@ export function initSettingsUi(app: App): void {
     paintSavedRow();
     els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => { r.checked = r.value === (fe.dataset.mode || 'dark'); });
     els<HTMLInputElement>('input[name="bfb-palette"]').forEach(r => { r.checked = r.value === (fe.dataset.palette || 'slate'); });
+    els<HTMLInputElement>('input[name="bfb-sky"]').forEach(r => { r.checked = r.value === skyPref.get(); });
+    els<HTMLInputElement>('input[name="bfb-glow"]').forEach(r => { r.checked = r.value === glowPref.get(); });
     const icon = appIconPref.get();
     els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => {
       r.checked = r.value === icon;
@@ -410,6 +412,8 @@ export function initSettingsUi(app: App): void {
   // Look.
   els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => r.addEventListener('change', () => setThemeMode(fe, r.value as ThemeMode)));
   els<HTMLInputElement>('input[name="bfb-palette"]').forEach(r => r.addEventListener('change', () => { fe.dataset.palette = r.value; palettePref.set(r.value); }));
+  els<HTMLInputElement>('input[name="bfb-sky"]').forEach(r => r.addEventListener('change', () => { fe.dataset.sky = r.value; skyPref.set(r.value); }));
+  els<HTMLInputElement>('input[name="bfb-glow"]').forEach(r => r.addEventListener('change', () => { fe.dataset.glow = r.value; glowPref.set(r.value); }));
   for (const k of ['head', 'text', 'code'] as const) v(`fe-st-font-${k}`).addEventListener('change', () => { fontPrefs[k].set(v(`fe-st-font-${k}`).value); applyFonts(fe); });
   els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => r.addEventListener('change', () => setAppIcon(r.value)));
   v('fe-st-uiscale').addEventListener('change', () => {

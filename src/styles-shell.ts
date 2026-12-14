@@ -1,22 +1,20 @@
-// The window itself: a desk with one lit sheet on it. The sidebar is the desk,
-// the tabs are the title row, the path and the facts are the foot, and the
-// sheet between them holds only the work. Then the states that set one row,
-// button or chip apart from the rest. Parts' own looks are in styles.ts and
-// styles-ui.ts; this comes after both.
-export const SHELL_CSS = `
-/* The desk, with the light falling on it. */
+// The window itself: a soft sky with one pane of tinted glass on it. The
+// sidebar, the tabs and the foot lie on the sky, and the pane between them
+// holds only the work. Then the states that set one row, button or chip apart
+// from the rest. Parts' own looks are in styles.ts and styles-ui.ts; this comes
+// after both.
+import { SKY_CSS } from './sky';
+
+export const SHELL_CSS = SKY_CSS + `
+/* The sidebar and the path lie straight on the sky. */
 #fe #fe-bar{border-color:transparent}
 #fe #fe-side:not(.peek){background:transparent;border-color:transparent}
-/* What lies on the desk is in shade until you reach for it. */
-:is(#fe-side,#fe-tabbar,#fe-statusbar){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
-/* The sheet. Its head and column row take the lit tone, and the light falls off down the page. */
-#fe-table thead{background:var(--lit)}
-#fe-page:has(.fe-code),#fe-page:has(.fe-code) .fe-cl-n{background:var(--lit)}
-/* A field is a shallow dip in the paper, never a patch of desk. */
-.fe-dp-note textarea{background-color:color-mix(in srgb,var(--bg) 34%,var(--card))}
-#fe-toolbar .tb{border-color:var(--bd)}
-#fe-side .tb{background-color:var(--shade);border-color:transparent}
-:is(#fe-side,#fe-toolbar) .tb:focus{border-color:var(--ac)}
+/* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
+:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+/* The column names and the line numbers stay put while the rest slides under them. */
+#fe-table thead,#fe-page .fe-cl-n,#fe-page .fe-tabs-bar{background:var(--pane)}
+/* A field sits on the glass and catches the light. */
+.fe-dp-note textarea{background-color:var(--field)}
 /* A folder takes its palette's own colour. */
 :is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
 /* Notes to the reader take the note inks, not browser blue. */
@@ -29,7 +27,9 @@ export const SHELL_CSS = `
 #fe-fe-bar{padding-inline:var(--sp-4)}
 /* A tab is a chip; the one you are on is raised. */
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
-.fe-tab.pinned{background:var(--side)}
+/* A pinned tab hides the tabs scrolling under it, open or not. */
+.fe-tab.pinned{background:var(--sky)}
+.fe-tab.pinned:is(.on,.on:hover){background:linear-gradient(var(--raise),var(--raise)),var(--sky)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
@@ -40,7 +40,6 @@ export const SHELL_CSS = `
 #fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
 /* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
 .fe-hp-go .btn[data-icon]{border-radius:var(--r-sm)}
-#fe[data-theme="light"] :is(.fe-hp-card,.fe-hp-stats){background:var(--s1)}
 /* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
 .fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-md-code code,.fe-md-pre code{background:none}
@@ -55,9 +54,8 @@ export const SHELL_CSS = `
 /* Files. */
 #fe-table tbody td:is(:last-child,.c-dt){border-radius:0 var(--r-md) var(--r-md) 0}
 #fe.fe-has-find-hits #fe-table tbody td.c-dt{border-radius:0}
-#fe-table tbody tr.fe-row:hover td{background:color-mix(in srgb,var(--tx) 5%,transparent)}
-#fe-table tbody tr.fe-row.kb{border-radius:var(--r-md);box-shadow:var(--lift)}
-#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise) 55%,var(--card))}
+#fe-table tbody tr.fe-row:hover td{background:color-mix(in oklab,var(--ac) 7%,transparent)}
+#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--ac) 14%,transparent)}
 #fe-table tbody tr.selected:hover td{background:var(--on)}
 #fe-table tbody tr:hover .fe-lnk .fe-nm{text-decoration:none;color:inherit}
 #fe-table tbody tr .fe-lnk:hover .fe-nm{color:var(--ac)}
@@ -86,7 +84,7 @@ th.sorted{color:var(--tx)}
 .fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
 .fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
 /* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
-#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--card);
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--glass);
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 :is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--r-sheet) var(--r-sheet)}
 /* The path is already on screen, so the button that copies it shows as a copy button. */
@@ -113,7 +111,7 @@ th.sorted{color:var(--tx)}
   #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   #fe-body{display:contents}
   #fe-conn{grid-column:1 / -1;grid-row:1}
-  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0;background:var(--side)}
+  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0}
   #fe-side-rz{grid-column:2;grid-row:2}
   #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
   #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
@@ -183,11 +181,15 @@ th.sorted{color:var(--tx)}
   #fe-status-meta{gap:var(--sp-4)}
   .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}
 }
-/* Preview: the files lie on the ground, the one you are reading is a sheet on top. */
-#fe-qlook:not(.side,.gal) #fe-ql-dialog{background:color-mix(in oklab,var(--bg) 78%,var(--card))}
+/* Preview: the files lie on the tinted ground, the one you are reading is a sheet on top. */
+#fe-qlook:not(.side,.gal) #fe-ql-dialog{background:var(--side)}
+/* Docked, it is a second pane of glass beside the first. */
+#fe-qlook.side:not(.gal) #fe-ql-dialog{background:var(--glass)}
+#fe-qlook.side :is(#fe-ql-hdr,.fe-cl-n){background:none}
+#fe-qlook.side:not(.gal) .fe-cl-n{background:var(--pane)}
 #fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:var(--head-h);background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
-#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--card);box-shadow:var(--sheet-sh)}
+#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--lit);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}

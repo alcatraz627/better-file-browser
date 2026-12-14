@@ -5,7 +5,7 @@ import { parseEntries } from './parse';
 import { getExt } from './utils';
 import {
   getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
-  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY,
+  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, skyPref, glowPref,
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
@@ -226,12 +226,13 @@ loadKv().catch(() => {}).then(function () {
     if (c === 'rgba(0, 0, 0, 0)' && e.firstElementChild) c = getComputedStyle(e.firstElementChild).backgroundColor;
     return { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(innerWidth - r.right), b: Math.round(innerHeight - r.bottom), c };
   };
-  const keepBg = () => requestAnimationFrame(() => setTimeout(() => keepPageBg(getComputedStyle(fe).backgroundColor, fe.dataset.theme ?? 'dark', fe.dataset.mode ?? 'system',
+  // The page behind the window takes the sky's ground, so an overscroll or a resize shows no other colour.
+  const keepBg = () => requestAnimationFrame(() => setTimeout(() => keepPageBg(document.documentElement.style.backgroundColor = getComputedStyle(fe).backgroundColor, fe.dataset.theme ?? 'dark', fe.dataset.mode ?? 'system',
     ['fe-side', 'fe-main'].map(cardOf).filter((s): s is CoverShape => !!s)), 0));
   fe.dataset.booting = '';
   requestAnimationFrame(() => requestAnimationFrame(() => { delete fe.dataset.booting; }));
   keepBg();
-  new MutationObserver(keepBg).observe(fe, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'data-palette', 'style'] });
+  new MutationObserver(keepBg).observe(fe, { attributes: true, attributeFilter: ['data-theme', 'data-mode', 'data-palette', 'data-glow', 'style'] });
   // A width saved before the lens rail existed is widened once by the rail's
   // 52px, so the lists keep the room they had.
   if (settings.sidebarWidth && !settings.sidebarRail) { settings.sidebarWidth += 52; settings.sidebarRail = true; saveSettings(settings); }
@@ -255,6 +256,8 @@ loadKv().catch(() => {}).then(function () {
     fe.style.setProperty('--rd-code', `${settings.readerCodeSize || 13}px`);
     applyFonts(fe);
     fe.dataset.palette = getPalette();
+    fe.dataset.sky = skyPref.get();
+    fe.dataset.glow = glowPref.get();
     fe.dataset.mode = themeMode();
     fe.dataset.theme = resolveTheme(themeMode());
   };
@@ -266,7 +269,7 @@ loadKv().catch(() => {}).then(function () {
       const box = document.getElementById(`fe-rc-${kind}`);
       if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
     }
-    if (k === SETTINGS_KEY || k === PALETTE_KEY || k === THEME_KEY || k.startsWith('bfb-font-')) applyLook();
+    if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === THEME_KEY || k.startsWith('bfb-font-')) applyLook();
   });
 
   const app: App = {

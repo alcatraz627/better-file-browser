@@ -10,6 +10,7 @@ import { APP_ICONS, TEXT_FONTS, HEAD_FONTS, CODE_FONTS, type FontChoice } from '
 import { MODE_OPTS } from './settings-web';
 import { EXPORT_PARTS } from './export-parts';
 import { DENSITY_NAMES } from './storage';
+import { SKIES, GLOWS } from './sky';
 import { keysPane } from './settings-keys';
 
 // A view drawn small: bars for rows, boxes for tiles.
@@ -43,8 +44,8 @@ const note = (text: string, id = '') => `<p class="fe-set-note"${id ? ` id="${id
 
 // A small window drawn in the colours it picks, so the choice shows what it
 // will look like.
-const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p') =>
-  `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name}</span></label>`;
+const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p' | 'sky' | 'glow') =>
+  `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb${kind === 'sky' || kind === 'glow' ? ' fe-sky' : ''}" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name}</span></label>`;
 
 export const PALETTE_NAMES: [string, string][] = [
   ['slate', 'Slate'], ['pine', 'Pine'], ['rose', 'Rose'], ['copper', 'Copper'], ['teal', 'Teal'], ['violet', 'Violet'], ['sand', 'Sand'], ['ink', 'Ink'],
@@ -92,7 +93,9 @@ export function settingsDialog(): DialogSpec {
       { key: 'look', label: 'Look', hint: 'Theme, fonts, size', icon: UI_ICON.appearance, tone: 'var(--nc-pink)', desc: 'Theme, fonts, size and icon.', body:
         card('Theme', `<div class="fe-set fe-set-theme">${
           pick('Mode', `<div class="fe-set-sws">${thumb('bfb-theme', 'dark', 'Dark', 'mode') + thumb('bfb-theme', 'light', 'Light', 'mode') + thumb('bfb-theme', 'system', 'System', 'mode')}</div>`) +
-          pick('Palette', `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb('bfb-palette', v, n, 'p')).join('')}</div>`)}</div>`) +
+          pick('Palette', `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb('bfb-palette', v, n, 'p')).join('')}</div>`) +
+          pick('Gradient', `<div class="fe-set-sws grid8">${SKIES.map(([v, n]) => thumb('bfb-sky', v, n, 'sky')).join('')}</div>`) +
+          pick('Gradient colours', `<div class="fe-set-sws grid8">${GLOWS.map(([v, n]) => thumb('bfb-glow', v, n, 'glow')).join('')}</div>`)}</div>`) +
         card('Fonts',
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` +
           row('Headings', '', ddHtml('fe-st-font-head', fontOpts(HEAD_FONTS), 'Font for titles in pages and notes', 'lg')) +

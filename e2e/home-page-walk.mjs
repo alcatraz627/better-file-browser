@@ -65,7 +65,7 @@ try {
       title: document.title, page: shown('fe-home-page'), listing: shown('fe-scroll'), toolbar: shown('fe-toolbar'), status: shown('fe-statusbar'),
       hello: document.querySelector('.fe-hp-hello h1')?.textContent ?? '', acts: [...document.querySelectorAll('.fe-hp-acts [data-hp-act]')].map(b => b.title),
       cards, stats: [...document.querySelectorAll('.fe-hp-stat')].map(s => ({ id: s.dataset.stat, button: s.tagName === 'BUTTON', tile: !!s.querySelector('.fe-dlg-tile'), v: s.querySelector('b').textContent, s: s.querySelector('.fe-hp-stat-s').textContent, hot: s.classList.contains('hot'), bars: s.querySelectorAll('.fe-hp-bars i').length })),
-      cols: ['.fe-hp-main', '.fe-hp-rail'].map(q => Math.round(document.querySelector(q).getBoundingClientRect().width)),
+      cols: ['.fe-hp-main', '.fe-hp-rail'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) }; }),
       goBtns: [...document.querySelectorAll('.fe-hp-go button')].map(b => ({ icon: !!b.querySelector('svg'), text: b.textContent.trim() })),
     };
   });
@@ -87,7 +87,7 @@ try {
   check(JSON.stringify(look.stats.map(s => [s.id, s.v, s.hot])) === JSON.stringify([['waiting', '1', true], ['asks', '3', true], ['asked', '1', false], ['opened', '2', false], ['saved', '1', false], ['notes', '1', false]])
     && look.stats.every(s => s.button && s.tile) && look.stats.filter(s => s.bars === 7).map(s => s.id).join() === 'asked,opened',
     `six numbers are buttons with icons, what needs you in the accent, seven days of bars on questions and places: ${JSON.stringify(look.stats)}`);
-  check(look.cols[1] < look.cols[0] * 0.5, `the quick links sit in a narrow rail beside the main column: ${JSON.stringify(look.cols)}`);
+  check(look.cols[0].top === look.cols[1].top && look.cols[1].left >= look.cols[0].right, `the quick links sit beside the main column, level with it: ${JSON.stringify(look.cols)}`);
 
   // The strip: a bare Home icon that never draws as selected.
   const strip = () => tab.evaluate(() => [...document.querySelectorAll('#fe-tab-home:not([hidden]), #fe-tabs .fe-tab')].map(a => ({

@@ -2,27 +2,29 @@
 
 <!-- sessions: bfb-feed-4c@2026-12-15 -->
 
-In December 2026 four designs were tried on real files: Cockpit, Reading room,
-Chart table and Studio. The owner picked Studio for type, edges, rows, layout
-and motion, and Reading room's calm contrast for colour, without its yellow
-tint. That mix is now bfb's own look. The trial looks and their Settings card
-are gone.
+bfb lies on a soft sky: three wide, dim glows that fade into the ground. What
+you read lies on one pane of tinted glass, and what you can press or type in
+catches light on its top edge. There are no ornaments and nothing moves by
+itself.
 
 ```
  ┌ sidebar ┐ ┌ tabs ─────────────────────── app buttons ┐
  │         │ ╭─────────────────────────────────────────╮
- │ on the  │ │ the sheet: this folder or file's tools, │
- │ ground  │ │ and the folder or file itself           │
+ │ on the  │ │ the glass: this folder or file's tools, │
+ │ sky     │ │ and the folder or file itself           │
  │         │ │                                         │
  │         │ ╰─────────────────────────────────────────╯
  └─────────┘ └ path ──────────────────── size and count ┘
 ```
 
-## The idea
+## How it got here
 
-There are three heights instead of boxes. The window is the ground. The work
-lies on it as one sheet. Small raised controls sit on the sheet, and raised
-always means "this is on". Lines are kept for tables and lists of fields.
+In December 2026 the owner picked the Studio layout out of four trial designs.
+Its grey surfaces then read as dull, and four louder glass designs read as
+childish. The soft sky is the answer to both. The ceiling matters as much as
+the floor: wide fades, low strength, no shapes, no pictures.
+
+## Layout
 
 - The path is at the foot of the window, where Finder keeps it.
 - Tabs share the top line with the app buttons, so about seven fit at 1440 wide.
@@ -32,26 +34,34 @@ always means "this is on". Lines are kept for tables and lists of fields.
 
 ## Colours
 
-Slate is the default: blue-black ink and a clean cool white, with no yellow in
-any surface. Pine, Rose and Copper are the same design in other inks. Teal is
-the colour bfb had before. All 20 palettes work with the new layout, and each
-keeps its own ground, sheet and accent.
+Settings, Look has three choices, and each works with the others.
 
-Headings use SF Rounded by default. Settings, Look changes the palette and fonts.
+| Choice | Picks | Options |
+|---|---|---|
+| Palette | Ground, text and accent | 20, Slate by default |
+| Gradient | Where the glows sit | 8, Aurora by default; Plain has none |
+| Gradient colours | What colour the glows are | 16; Palette takes them from the accent |
+
+A new gradient or colour set is one line in `src/sky.ts`. Settings draws its
+swatch from the same line.
+
+## Surfaces
+
+| Name | For |
+|---|---|
+| `--sky` | The window, and anything that hides part of it, such as a pinned tab |
+| `--glass` | The pane, and the cards on Home |
+| `--pane` | A bar that rows slide under: glass and sky, with nothing showing through |
+| `--lit`, `--pop-bg` | Dialogs and menus, which hide what is under them |
+| `--field`, `--raise`, `--well` | A field, a chosen control, the tray a choice sits in |
+
+The sky is fixed to the window, so a patch of it anywhere lines up with the rest.
 
 ## Where it lives
 
 | File | Holds |
 |---|---|
+| `src/sky.ts` | The gradients and their colours |
 | `src/styles.ts` | Colours, sizes and shadows as named values, then the main parts |
 | `src/styles-ui.ts` | The other palettes, chips, fields, menus and dialogs |
-| `src/styles-shell.ts` | The frame: ground, sheet, top line and foot, and raised states |
-
-They load in that order, and the style checker reads them in the same order.
-
-## Checks
-
-Before the old trial styles were dropped, every element on 108 screens was
-compared with the design: folders, files, menus, dialogs, Home and decision
-pages, dark and light, at three widths. The only difference kept is the green
-edge on a sent decision.
+| `src/styles-shell.ts` | The frame: sidebar, pane, top line and foot, and raised states |

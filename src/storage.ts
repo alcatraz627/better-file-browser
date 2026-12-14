@@ -2,6 +2,7 @@ import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupM
 import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
 import type { Toast } from './toast';
+import { SKY_IDS, GLOW_IDS } from './sky';
 
 export const BM_KEY        = 'bfb-bookmarks-v2';
 export const RECENTS_KEY   = 'bfb-recents-v1';
@@ -14,6 +15,8 @@ export const THEME_KEY     = 'bfb-theme';
 export const PALETTE_KEY   = 'bfb-palette';
 export const PALETTES      = ['slate', 'pine', 'rose', 'copper', 'teal', 'violet', 'sand', 'ink', 'ocean', 'forest', 'ember', 'nord',
   'mocha', 'solar', 'grove', 'velvet', 'coral', 'neon', 'matcha', 'plum'];
+export const SKY_KEY       = 'bfb-sky';
+export const GLOW_KEY      = 'bfb-glow';
 export const DENSITY_KEY   = 'bfb-density';
 export const HIDDEN_KEY    = 'bfb-show-hidden';
 export const ICON_RULES_KEY = 'bfb-icon-rules-v1';
@@ -453,6 +456,9 @@ export const numberPref = (id: string, init: number, ok: (n: number) => boolean 
 
 export const viewPref = textPref(VIEW_KEY, 'details');
 export const palettePref = choicePref(PALETTE_KEY, PALETTES, 'slate');
+/** Where the window's three glows sit, and which colours they take. */
+export const skyPref = choicePref(SKY_KEY, SKY_IDS, 'aurora');
+export const glowPref = choicePref(GLOW_KEY, GLOW_IDS, 'palette');
 export const densityPref = numberPref(DENSITY_KEY, 3, n => n >= 1 && n <= 5);
 
 /** Row spacing and the toolbar's Detail slider are one scale now. A Compact

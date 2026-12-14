@@ -67,7 +67,7 @@ Switch with the toolbar buttons. Preference persists across sessions.
 - **Hidden files** — show/hide dotfiles with one click
 - **Terminal** — open current folder in Ghostty (or copy path to clipboard)
 - **Theme** — dark / light toggle; persisted in `localStorage`
-- **One sheet on a quiet ground**: the work is lit, the rest steps back, and 20 palettes keep the same design ([how it looks and why](docs/plan/looks.md))
+- **Tinted glass on a soft sky**: what you read lies on one pane, over three dim glows. Pick from 20 palettes, 8 gradients and 16 colour sets for them ([how it looks and why](docs/plan/looks.md))
 
 ### Search, Home and Places
 - **Search** (`g 5`, or `g f` for a large window): finds text and names in this folder, the project, your notes or your whole home folder. It takes exact words, words to leave out, patterns, and filters for kind, date and path. It needs `brew install ripgrep fd`. [What you can type](docs/plan/search.md)
@@ -317,7 +317,7 @@ Only a remote model you pick (Gemini) sends your text off the machine, and that 
 
 | Version | Highlights |
 |---------|------------|
-| **Unreleased** | Feedback filed from the top bar; resumes page and `zbfb`; every key can be changed; diffs drawn side by side; typed front matter and tabs in long docs; editor split that drags and scrolls; the chat rebuilt, with its own window; pictures on decision pages shown large, one card at a time, and flipped in place between options; files beside the preview; names in code looked up; a new look, with the path at the foot and four new palettes ([why](docs/plan/looks.md)) |
+| **Unreleased** | Feedback filed from the top bar; resumes page and `zbfb`; every key can be changed; diffs drawn side by side; typed front matter and tabs in long docs; editor split that drags and scrolls; the chat rebuilt, with its own window; pictures on decision pages shown large, one card at a time, and flipped in place between options; files beside the preview; names in code looked up; a new look, with the path at the foot, four new palettes and a gradient you can pick ([why](docs/plan/looks.md)) |
 | **2.12** | Bare URLs link; fence aliases, case-free SQL, YAML values and coloured Raw; YAML/SQL/CSV/XML open in the explorer; edit any text file in folders you allow; HTML page preview; nested lists, alerts, footnotes; contents in the sidebar; no surprise tab restore, files in Recent; Notes text search and toolbar; every listed terminal opens. [Release details](docs/release-2.12.md) |
 | **2.11** | Clickable sidebar titles; Notes reading tabs; Markdown HTML, fences, table and path-link fixes; reading width and text size; interface polish; bounded filename regex matching. [Release details](docs/release-2.11.md) |
 | **2.10** | Lazy Tree view; HTML/PDF native-page exclusions; more syntax highlighting; Find snippets, counts, content regex and depth limit; cancellable, bounded search across tabs; Markdown Mermaid diagrams and reading controls |

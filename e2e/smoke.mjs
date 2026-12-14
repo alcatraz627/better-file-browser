@@ -588,7 +588,7 @@ try {
     return { html: getComputedStyle(document.documentElement).backgroundColor, body: getComputedStyle(document.body).backgroundColor,
       fe: getComputedStyle(document.getElementById('fe')).backgroundColor, covers: r.width === innerWidth && r.height === innerHeight };
   });
-  check(wide.covers && wide.html === wide.fe && wide.body === wide.fe, `at 1800 wide the page background is the theme's and #fe covers the viewport: ${JSON.stringify(wide)}`);
+  check(wide.covers && wide.html === wide.fe && [wide.fe, 'rgba(0, 0, 0, 0)'].includes(wide.body), `at 1800 wide the page background is the theme's and #fe covers the viewport: ${JSON.stringify(wide)}`);
   await shot(fpage, 'file-page-wide');
   await fpage.setViewport({ width: 1400, height: 900 });
   await fpage.click('#fe-fp-raw');

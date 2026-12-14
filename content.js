@@ -485,6 +485,70 @@
     }
   }
 
+  // src/sky.ts
+  var SKIES = [
+    ["aurora", "Aurora", "95% 110% at 4% -12%", "90% 115% at 98% -6%", "120% 90% at 46% 118%"],
+    ["horizon", "Horizon", "95% 80% at 8% 114%", "95% 80% at 94% 114%", "150% 62% at 50% 122%"],
+    ["dawn", "Dawn", "85% 82% at 12% -16%", "85% 82% at 90% -16%", "160% 64% at 50% -22%"],
+    ["corner", "Corner", "78% 96% at 104% -10%", "118% 140% at 104% -10%", "70% 70% at -8% 112%"],
+    ["sweep", "Sweep", "84% 96% at -4% -8%", "74% 74% at 52% 52%", "84% 96% at 104% 108%"],
+    ["halo", "Halo", "46% 56% at 38% 36%", "50% 60% at 74% 48%", "90% 60% at 54% 112%"],
+    ["tide", "Tide", "62% 130% at -10% 46%", "62% 130% at 110% 54%", "90% 46% at 50% 118%"],
+    ["plain", "Plain", "0 0 at 0 0", "0 0 at 0 0", "0 0 at 0 0"]
+  ];
+  var GLOWS = [
+    ["palette", "Palette", 0, 0, 0],
+    ["northern", "Northern", 165, 300, 250],
+    ["lagoon", "Lagoon", 190, 240, 215],
+    ["ice", "Ice", 215, 262, 235],
+    ["dusk", "Dusk", 275, 330, 250],
+    ["iris", "Iris", 255, 300, 280],
+    ["orchid", "Orchid", 335, 290, 310],
+    ["berry", "Berry", 355, 305, 330],
+    ["sunset", "Sunset", 35, 345, 310],
+    ["ember", "Ember", 42, 15, 350],
+    ["peach", "Peach", 20, 45, 330],
+    ["twilight", "Twilight", 268, 20, 300],
+    ["mint", "Mint", 172, 205, 155],
+    ["meadow", "Meadow", 145, 180, 160],
+    ["reef", "Reef", 25, 200, 230],
+    ["opal", "Opal", 180, 345, 265]
+  ];
+  var PALETTE_HUES = {
+    pine: [190, 230, 165],
+    teal: [170, 235, 200],
+    forest: [175, 200, 150],
+    matcha: [155, 185, 145],
+    solar: [205, 240, 190],
+    grove: [30, 165, 45],
+    copper: [345, 20, 40],
+    ember: [350, 25, 40],
+    coral: [340, 25, 10],
+    sand: [300, 15, 340],
+    plum: [325, 285, 310]
+  };
+  var SKY_IDS = SKIES.map((s) => s[0]);
+  var GLOW_IDS = GLOWS.map((g) => g[0]);
+  var FADE = [[1, 0], [0.74, 18], [0.44, 36], [0.18, 54], [0.05, 70]];
+  var glow = (n, strength) => `--glow${n}:radial-gradient(var(--at${n}) in oklab,${FADE.map(([share, at]) => `color-mix(in oklab,var(--g${n}) ${Math.round(strength * share)}%,transparent) ${at}%`).join(",")},transparent 84%)`;
+  var TONE = { dark: [[0.5, 0.08], [0.46, 0.095], [0.42, 0.08]], light: [[0.86, 0.075], [0.85, 0.075], [0.86, 0.065]] };
+  var TURN = [-74, 38, -8];
+  var own = (t) => TONE[t].map(([l, c], n) => `--g${n + 1}:oklch(from var(--ac) ${l} min(${c},c) calc(h + ${TURN[n]}))`).join(";");
+  var set = (t) => TONE[t].map(([l, c], n) => `--g${n + 1}:oklch(${l} ${c} var(--h${n + 1}))`).join(";");
+  var SKY_CSS = `
+:root,#fe{${SKIES[0].slice(2).map((at, n) => `--at${n + 1}:${at}`).join(";")}}
+:root,#fe,#fe .fe-sky[data-glow="palette"]{${own("dark")}}
+#fe[data-theme="light"],#fe[data-theme="light"] .fe-sky[data-glow="palette"]{${own("light")}}
+${SKIES.map(([id, , ...at]) => `:is(#fe,.fe-sky)[data-sky="${id}"]{${at.map((a, n) => `--at${n + 1}:${a}`).join(";")}}`).join("\n")}
+${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")}}`).join("\n")}
+${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
+#fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set("dark")}}
+#fe[data-theme="light"][data-glow]:not([data-glow="palette"]),#fe[data-theme="light"] .fe-sky[data-glow]:not([data-glow="palette"]){${set("light")}}
+:root,#fe,#fe .fe-sky{${glow(1, 62)};${glow(2, 66)};${glow(3, 52)};
+  --ground:color-mix(in oklab,var(--bg) 90%,var(--g3))}
+#fe[data-theme="light"],#fe[data-theme="light"] .fe-sky{--ground:oklch(from var(--bg) max(l,.94) c h)}
+`;
+
   // src/storage.ts
   var BM_KEY = "bfb-bookmarks-v2";
   var RECENTS_KEY = "bfb-recents-v1";
@@ -517,6 +581,8 @@
     "matcha",
     "plum"
   ];
+  var SKY_KEY = "bfb-sky";
+  var GLOW_KEY = "bfb-glow";
   var DENSITY_KEY = "bfb-density";
   var HIDDEN_KEY = "bfb-show-hidden";
   var ICON_RULES_KEY = "bfb-icon-rules-v1";
@@ -956,6 +1022,8 @@
   }, (v) => String(v));
   var viewPref = textPref(VIEW_KEY, "details");
   var palettePref = choicePref(PALETTE_KEY, PALETTES, "slate");
+  var skyPref = choicePref(SKY_KEY, SKY_IDS, "aurora");
+  var glowPref = choicePref(GLOW_KEY, GLOW_IDS, "palette");
   var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
   function takeCompactMode(s) {
     if (!("compactMode" in s)) return false;
@@ -1046,8 +1114,8 @@
     if (!file2 || typeof file2 !== "object" || !here) return val;
     const out = { ...file2 };
     for (const f of FOLDERS_HERE) {
-      const own2 = here[f];
-      if (Array.isArray(own2) ? own2.length : own2) out[f] = own2;
+      const own3 = here[f];
+      if (Array.isArray(own3) ? own3.length : own3) out[f] = own3;
     }
     return out;
   }
@@ -1244,7 +1312,7 @@
     const { header: header2, body } = splitHeader(text);
     note2.body = body;
     let titleSeen = false;
-    const set2 = note2;
+    const set3 = note2;
     for (const line2 of header2 ?? []) {
       if (line2 === "") continue;
       const idx = line2.indexOf(":");
@@ -1260,12 +1328,12 @@
         note2.title = val.trim();
         titleSeen = true;
       } else if (key === "tags") note2.tags = parseTagList(raw);
-      else if (key === "pinned" || key === "remind_persist") set2[field] = val === "true";
-      else if (key === "color") set2[field] = COLORS.includes(val) ? val : null;
-      else if (key === "remind_repeat") set2[field] = REPEATS.includes(val) ? val : null;
-      else if (key === "remind_on") set2[field] = DEVICES.includes(val) ? val : null;
-      else if (key === "pos") set2[field] = validPos(val) ? val : null;
-      else set2[field] = val !== "" ? val : null;
+      else if (key === "pinned" || key === "remind_persist") set3[field] = val === "true";
+      else if (key === "color") set3[field] = COLORS.includes(val) ? val : null;
+      else if (key === "remind_repeat") set3[field] = REPEATS.includes(val) ? val : null;
+      else if (key === "remind_on") set3[field] = DEVICES.includes(val) ? val : null;
+      else if (key === "pos") set3[field] = validPos(val) ? val : null;
+      else set3[field] = val !== "" ? val : null;
     }
     if (!titleSeen) note2.title = deriveTitle(body, name2);
     return note2;
@@ -1653,8 +1721,8 @@ ${body}`;
       break;
     }
     for (let i3 = k; i3 < order.length; i3++) {
-      const own2 = i3 === k ? void 0 : order[i3].pos;
-      if (own2 && (prev === null || own2 > prev)) break;
+      const own3 = i3 === k ? void 0 : order[i3].pos;
+      if (own3 && (prev === null || own3 > prev)) break;
       let upper = null;
       for (let j = i3 + 1; j < order.length; j++) if (order[j].pos) {
         upper = order[j].pos;
@@ -2942,8 +3010,8 @@ ${text}
   }
   function runOpenWith(act2, path, commands, toast) {
     const pick2 = act2.replace(/^ow:/, "");
-    const own2 = pick2.startsWith("#") ? commands[Number(pick2.slice(1))] : null;
-    const payload = own2 ? { action: "run_with", path, cmd: own2.cmd, terminal: own2.terminal } : { action: "open_with", path, target: pick2 };
+    const own3 = pick2.startsWith("#") ? commands[Number(pick2.slice(1))] : null;
+    const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick2 };
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
       if (chrome.runtime.lastError || !res?.ok) toast("Could not open it. Is the launcher installed (native/install.sh)?");
       else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
@@ -3283,11 +3351,11 @@ ${text}
   function ranAs(d, tok) {
     const keys2 = currentKeys(d.id), was = defaultKeys(d.id);
     for (let i3 = 0; i3 < keys2.length; i3++) {
-      const own2 = was[i3] ?? was[0] ?? tok;
+      const own3 = was[i3] ?? was[0] ?? tok;
       if (keys2[i3].endsWith(DIGITS)) {
         const n = tok.slice(-1);
-        if (/[1-9]/.test(n) && tok === keys2[i3].slice(0, -3) + n) return own2.slice(0, -3) + n;
-      } else if (keys2[i3] && keys2[i3] === tok) return own2;
+        if (/[1-9]/.test(n) && tok === keys2[i3].slice(0, -3) + n) return own3.slice(0, -3) + n;
+      } else if (keys2[i3] && keys2[i3] === tok) return own3;
     }
     return "";
   }
@@ -3789,22 +3857,22 @@ ${text}
   }
   var SIZE_BTN = (id) => `<button id="${id}" class="btn" data-icon title="Size">${UI_ICON.size}</button>`;
   function wireSize(btn, panel, key, onChange) {
-    const set2 = (s) => {
+    const set3 = (s) => {
       if (s === "md") delete panel.dataset.size;
       else panel.dataset.size = s;
       const next = ORDER[(ORDER.indexOf(s) + 1) % ORDER.length];
       btn.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
       btn.classList.toggle("on", s !== "md");
     };
-    set2(panelSize(key));
+    set3(panelSize(key));
     btn.addEventListener("click", () => {
       const s = ORDER[(ORDER.indexOf(panelSize(key)) + 1) % ORDER.length];
-      set2(s);
+      set3(s);
       savePanelSize(key, s);
       onChange?.(s);
     });
     return { set: (s) => {
-      set2(s);
+      set3(s);
       savePanelSize(key, s);
     } };
   }
@@ -4194,9 +4262,9 @@ ${text}
   function errorText(err, doing = "") {
     const known = WORDS[codeOf(err)];
     if (known) return known;
-    const own2 = wordsOf(err).trim();
+    const own3 = wordsOf(err).trim();
     const lead = doing ? `${doing} failed` : "That did not work";
-    return own2 ? `${lead}: ${own2}` : `${lead}.`;
+    return own3 ? `${lead}: ${own3}` : `${lead}.`;
   }
 
   // src/renderers.ts
@@ -6108,11 +6176,11 @@ ${body}
     draw2();
     return draw2;
   }
-  function openTagsMenu(anchor, tags, set2) {
+  function openTagsMenu(anchor, tags, set3) {
     let cur = { tags };
     openPropsMenu(anchor, cur, (c) => {
       if (c.tags) {
-        set2(c.tags);
+        set3(c.tags);
         cur = { ...cur, tags: c.tags };
       }
       return cur;
@@ -9117,18 +9185,18 @@ ${cn.comment}` : item2.comment;
     }
     static from(schema4, iterable, ctx) {
       const { replacer } = ctx;
-      const set2 = new this(schema4);
+      const set3 = new this(schema4);
       if (iterable && Symbol.iterator in Object(iterable))
         for (let value of iterable) {
           if (typeof replacer === "function")
             value = replacer.call(iterable, value, value);
-          set2.items.push(createPair(value, null, ctx));
+          set3.items.push(createPair(value, null, ctx));
         }
-      return set2;
+      return set3;
     }
   };
   YAMLSet.tag = "tag:yaml.org,2002:set";
-  var set = {
+  var set2 = {
     collection: "map",
     identify: (value) => value instanceof Set,
     nodeClass: YAMLSet,
@@ -9245,7 +9313,7 @@ ${cn.comment}` : item2.comment;
     merge,
     omap,
     pairs,
-    set,
+    set2,
     intTime,
     floatTime,
     timestamp
@@ -9276,7 +9344,7 @@ ${cn.comment}` : item2.comment;
     omap,
     pairs,
     seq,
-    set,
+    set: set2,
     timestamp
   };
   var coreKnownTags = {
@@ -9284,7 +9352,7 @@ ${cn.comment}` : item2.comment;
     "tag:yaml.org,2002:merge": merge,
     "tag:yaml.org,2002:omap": omap,
     "tag:yaml.org,2002:pairs": pairs,
-    "tag:yaml.org,2002:set": set,
+    "tag:yaml.org,2002:set": set2,
     "tag:yaml.org,2002:timestamp": timestamp
   };
   function getTags2(customTags, schemaName, addMergeTag) {
@@ -13847,10 +13915,10 @@ ${end.comment}` : end.comment;
     if (host && overlay.parentElement !== host) host.appendChild(overlay);
     if (galleryHost) paintPreviewFiles(null, null);
     overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : "";
-    const own2 = !side && !dialog.dataset.size;
-    dialog.style.width = own2 && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : "";
-    overlay.classList.toggle("slim", own2 && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
-    dialog.style.height = own2 && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : "";
+    const own3 = !side && !dialog.dataset.size;
+    dialog.style.width = own3 && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : "";
+    overlay.classList.toggle("slim", own3 && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
+    dialog.style.height = own3 && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : "";
     if (side) lower(overlay);
     else if (overlay.style.display !== "none") raise(overlay);
     if (overlay.style.display !== "none") deps.dockRoom?.(side && !galleryHost);
@@ -16554,12 +16622,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
     return prefsLoad;
   }
-  var own = (k) => k.startsWith("pos-") || k === "dir";
+  var own2 = (k) => k.startsWith("pos-") || k === "dir";
   var store2 = (key) => ({
-    get: (k, d) => (own(k) ? prefs?.[`${key}:${k}`] : prefs?.[k]) ?? d,
+    get: (k, d) => (own2(k) ? prefs?.[`${key}:${k}`] : prefs?.[k]) ?? d,
     set: (k, v) => {
       if (!prefs) return;
-      prefs[own(k) ? `${key}:${k}` : k] = v;
+      prefs[own2(k) ? `${key}:${k}` : k] = v;
       void chrome.storage.local.set({ [VIEW_KEY2]: prefs }).catch(() => {
       });
     }
@@ -16719,15 +16787,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     root2.querySelector('[data-media="close"]').addEventListener("click", () => layer2.close("api"));
     return layer2;
   }
-  function railHtml(set2, pick2 = false) {
+  function railHtml(set3, pick2 = false) {
     const groups = [];
-    set2.forEach((m, i3) => {
+    set3.forEach((m, i3) => {
       const last = groups[groups.length - 1];
       if (last && last.cat?.code === m.cat?.code) last.at.push(i3);
       else groups.push({ cat: m.cat, at: [i3] });
     });
     const thumb2 = (i3) => {
-      const m = set2[i3];
+      const m = set3[i3];
       return `<button type="button" class="fe-dv-thumb" data-at="${i3}" title="${esc(m.name)}" aria-label="${esc(`${m.cat ? `${m.cat.label}: ` : ""}${m.name}`)}">${m.kind === "img" ? `<img src="${esc(m.src)}" alt="" loading="lazy" draggable="false">` : `<span class="fe-dv-thumb-mock">${esc(m.name)}</span>`}</button>`;
     };
     return groups.map((g) => `<section class="fe-dv-rail-grp"${g.cat ? ` data-code="${esc(g.cat.code)}"` : ""}>
@@ -16769,16 +16837,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (document.activeElement !== note2) note2.value = source2.value;
     });
   }
-  function openFocus(set2, at, notify, card5) {
+  function openFocus(set3, at, notify, card5) {
     viewer?.layer.close("replaced");
     const { root: root2, body, head } = shell("", "Large view");
     const rail = document.createElement("nav");
-    if (set2.length > 1) {
+    if (set3.length > 1) {
       const row3 = document.createElement("div");
       row3.className = "fe-dv-view-row";
       rail.className = "fe-dv-rail";
       rail.setAttribute("aria-label", "Everything in this set");
-      rail.innerHTML = railHtml(set2, !!card5?.querySelector('input[type="radio"]'));
+      rail.innerHTML = railHtml(set3, !!card5?.querySelector('input[type="radio"]'));
       body.replaceWith(row3);
       row3.append(rail, body);
       if (card5) linkRailToCard(rail, card5);
@@ -16787,17 +16855,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const subEl = head.querySelector(".fe-dv-view-sub");
     let tools = null;
     let left;
-    const anyMarks = set2.some((m) => m.marks);
-    head.querySelector(".fe-dv-view-tools").innerHTML = (anyMarks ? actBtn("marks", UI_ICON.eye, "Show or hide the marks", ' aria-pressed="true"') : "") + (set2.length > 1 ? actBtn("prev", UI_ICON.prev, "Previous (\u2190)") + actBtn("next", UI_ICON.next, "Next (\u2192)") : "");
+    const anyMarks = set3.some((m) => m.marks);
+    head.querySelector(".fe-dv-view-tools").innerHTML = (anyMarks ? actBtn("marks", UI_ICON.eye, "Show or hide the marks", ' aria-pressed="true"') : "") + (set3.length > 1 ? actBtn("prev", UI_ICON.prev, "Previous (\u2190)") + actBtn("next", UI_ICON.next, "Next (\u2192)") : "");
     const marksBtn = head.querySelector('[data-media="marks"]');
     root2.classList.toggle("marks-off", !marksShown);
     marksBtn?.setAttribute("aria-pressed", String(marksShown));
     let i3 = at;
     const draw2 = () => {
-      const m = set2[i3];
-      const place = set2.length > 1 ? `${i3 + 1} of ${set2.length}` : "";
+      const m = set3[i3];
+      const place = set3.length > 1 ? `${i3 + 1} of ${set3.length}` : "";
       if (m.cat) {
-        const same2 = set2.filter((x2) => x2.cat?.code === m.cat.code);
+        const same2 = set3.filter((x2) => x2.cat?.code === m.cat.code);
         titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(m.cat.code)}</span> <span class="fe-dv-view-name">${esc(m.cat.label)}</span>${m.cat.rec ? ' <span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}`;
         titleEl.title = m.cat.label;
         subEl.textContent = [m.name, same2.length > 1 ? `${same2.indexOf(m) + 1} of ${same2.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
@@ -16835,8 +16903,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
     };
     const step2 = (by) => {
-      if (set2.length > 1) {
-        i3 = (i3 + by + set2.length) % set2.length;
+      if (set3.length > 1) {
+        i3 = (i3 + by + set3.length) % set3.length;
         draw2();
       }
     };
@@ -16942,8 +17010,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (prose) {
         e.preventDefault();
         e.stopPropagation();
-        const set2 = proseImgs(box);
-        openFocus(set2.map((i3) => ({ src: i3.src, name: i3.alt || decodeURIComponent(i3.src.split("/").pop() || ""), kind: "img" })), set2.indexOf(prose), notify);
+        const set3 = proseImgs(box);
+        openFocus(set3.map((i3) => ({ src: i3.src, name: i3.alt || decodeURIComponent(i3.src.split("/").pop() || ""), kind: "img" })), set3.indexOf(prose), notify);
         return;
       }
       const f = t.closest(".fe-dv-media");
@@ -16957,8 +17025,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         f.querySelector('[data-media="marks"]').setAttribute("aria-pressed", String(!off));
       } else if (act2 === "zoom") toggleZoom(f);
       else if (act2 === "focus") {
-        const set2 = mediaIn(f.closest("[data-media-set]") ?? f);
-        openFocus(set2.map(toMedia), set2.indexOf(f), notify, f.closest(".fe-dp-card"));
+        const set3 = mediaIn(f.closest("[data-media-set]") ?? f);
+        openFocus(set3.map(toMedia), set3.indexOf(f), notify, f.closest(".fe-dp-card"));
       } else if (act2 === "compare") {
         const at = comparing.indexOf(f);
         if (at >= 0) {
@@ -17768,14 +17836,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const marksBtn = box.querySelector("#fe-dp-marks");
       if (box.querySelector(".fe-dv-media[data-marks]")) {
         const off = flagPref("bfb-dp-marks-off", false);
-        const set2 = (on) => {
+        const set3 = (on) => {
           showMarks(box, on);
           marksBtn.setAttribute("aria-pressed", String(on));
           off.set(!on);
         };
         marksBtn.hidden = false;
-        marksBtn.addEventListener("click", () => set2(box.classList.contains("marks-off")));
-        set2(!off.get());
+        marksBtn.addEventListener("click", () => set3(box.classList.contains("marks-off")));
+        set3(!off.get());
       }
       return true;
     }
@@ -18209,7 +18277,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const tr of table2.querySelectorAll("tbody tr")) {
       const cells = [...tr.cells].map((td) => clean(td.textContent));
       const all = cells.join(" | ");
-      if (KEY_SETS.some((set2) => set2.filter((m) => all.includes(m)).length >= 3)) continue;
+      if (KEY_SETS.some((set3) => set3.filter((m) => all.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
       const id = first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first.replace(/`/g, "") : "";
       const state = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks ? "needs" : null);
@@ -18686,22 +18754,22 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     let f = startFilter(location.hash, { layout: savedLayout(), depth: savedDepth() });
     const layoutSeg = mountLayoutSeg(bar, (l) => {
       saveLayout(l);
-      set2({ layout: l });
+      set3({ layout: l });
     });
     const depthSeg = mountDepth(bar, (d) => {
       saveDepth(d);
-      set2({ depth: d });
+      set3({ depth: d });
     });
     bar.append(qBox.parentElement, status);
     const jump = (row3) => {
-      if (row3.hidden || f.layout !== "doc") set2({ layout: "doc", ...row3.hidden ? { states: /* @__PURE__ */ new Set(), q: "", depth: "full" } : {} });
+      if (row3.hidden || f.layout !== "doc") set3({ layout: "doc", ...row3.hidden ? { states: /* @__PURE__ */ new Set(), q: "", depth: "full" } : {} });
       row3.scrollIntoView({ block: "center", behavior: "smooth" });
       flashRow(row3);
     };
     const list3 = mountList(bar, model, {
       row: jump,
       section: (id) => {
-        set2({ layout: "doc" });
+        set3({ layout: "doc" });
         document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
       }
     });
@@ -18744,7 +18812,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (want !== cur && (want || cur)) history.replaceState(history.state, "", location.pathname + location.search + (want || ""));
       }
     }
-    function set2(p) {
+    function set3(p) {
       f = { ...f, ...p };
       render();
     }
@@ -18754,38 +18822,38 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const s = new Set(f.states), id = c.dataset.state;
       if (s.has(id)) s.delete(id);
       else s.add(id);
-      set2({ states: s });
+      set3({ states: s });
     });
     let typing = 0;
     qBox.addEventListener("input", () => {
       clearTimeout(typing);
-      typing = window.setTimeout(() => set2({ q: qBox.value }), 120);
+      typing = window.setTimeout(() => set3({ q: qBox.value }), 120);
     });
     qBox.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && qBox.value) {
         e.stopPropagation();
         qBox.value = "";
-        set2({ q: "" });
+        set3({ q: "" });
       }
     });
     status.addEventListener("click", (e) => {
       if (e.target.closest(".fe-dir-clear")) {
         qBox.value = "";
-        set2({ states: /* @__PURE__ */ new Set(), q: "" });
+        set3({ states: /* @__PURE__ */ new Set(), q: "" });
       }
     });
     head.addEventListener("click", (e) => {
       const t = e.target;
       const more = t.closest("[data-more]");
       if (more) {
-        set2({ states: /* @__PURE__ */ new Set([more.dataset.more]) });
+        set3({ states: /* @__PURE__ */ new Set([more.dataset.more]) });
         return;
       }
       const at = Number(t.closest("[data-row]")?.dataset.row);
       const row3 = model.rows[at]?.el;
       if (!row3) return;
       if (f.layout === "list") {
-        if (row3.hidden) set2({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
+        if (row3.hidden) set3({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
         const hit = listRow(root2, at);
         if (hit) {
           hit.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -18796,7 +18864,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       jump(row3);
     });
     document.getElementById("fe-toc")?.addEventListener("click", (e) => {
-      if (f.layout === "list" && e.target.closest("a")) set2({ layout: "doc" });
+      if (f.layout === "list" && e.target.closest("a")) set3({ layout: "doc" });
     }, true);
     addEventListener("hashchange", () => {
       const p = filterFromHash(location.hash);
@@ -19105,7 +19173,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/feedback-view.ts
-  var TONE = { check: "needs", open: "waiting", done: "done" };
+  var TONE2 = { check: "needs", open: "waiting", done: "done" };
   var LABEL = { check: "to check", open: "open", done: "done" };
   var ORDER2 = ["check", "open", "done"];
   var shown = /* @__PURE__ */ new Set();
@@ -19136,7 +19204,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     li.classList.add("fe-fb");
     li.classList.remove("fe-task");
     li.querySelector(':scope > input[type="checkbox"]')?.remove();
-    li.dataset.state = TONE[item2.state];
+    li.dataset.state = TONE2[item2.state];
     li.dataset.turn = item2.state;
     const tick2 = document.createElement("button");
     tick2.type = "button";
@@ -19205,7 +19273,7 @@ ${item2.text}`;
     const count2 = (s) => items.filter((i3) => i3.state === s).length;
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum fe-fb-bar";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE[s], n: count2(s), label: LABEL[s] })))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count2(s), label: LABEL[s] })))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
     const title2 = root2.querySelector(":scope > h1, :scope > h2");
     if (title2 && !root2.querySelector("h3")?.compareDocumentPosition(title2)) title2.after(bar);
     else if (title2) title2.after(bar);
@@ -19223,16 +19291,16 @@ ${item2.text}`;
       for (const h of root2.querySelectorAll(":scope > h3")) {
         const lists = [];
         for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2 instanceof HTMLUListElement) lists.push(x2);
-        const own2 = lists.flatMap((l) => [...l.children]).filter((l) => l.classList.contains("fe-fb"));
-        h.hidden = own2.length > 0 && own2.every((l) => l.hidden);
+        const own3 = lists.flatMap((l) => [...l.children]).filter((l) => l.classList.contains("fe-fb"));
+        h.hidden = own3.length > 0 && own3.every((l) => l.hidden);
       }
-      bar.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown].some((s) => TONE[s] === c.dataset.state))));
+      bar.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown].some((s) => TONE2[s] === c.dataset.state))));
       status.textContent = shown.size || w.length ? `${n} of ${items.length}` : `${count2("done")} of ${items.length} done`;
     };
     bar.addEventListener("click", (e) => {
       const c = e.target.closest(".fe-dv-chip");
       if (c) {
-        const s = ORDER2.find((x2) => TONE[x2] === c.dataset.state);
+        const s = ORDER2.find((x2) => TONE2[x2] === c.dataset.state);
         if (shown.has(s)) shown.delete(s);
         else shown.add(s);
         paint();
@@ -19594,9 +19662,7 @@ ${item2.text}`;
 #fe[data-theme="light"],html:has(#fe[data-theme="light"]){
   --bg:oklch(0.905 0.012 255);--s1:oklch(0.99 0.003 255);--s2:oklch(0.955 0.007 255);--s3:oklch(0.91 0.012 255);--bd:oklch(0.89 0.011 255);--bd2:oklch(0.79 0.015 255);--tx:oklch(0.25 0.020 255);--mt:oklch(0.425 0.022 255);--dm:oklch(0.5 0.022 255);--ac:oklch(.43 .135 262);--tx-on-ac:#ffffff;--dir:oklch(.50 .075 252);
   --hover:color-mix(in srgb,var(--tx) 5%,transparent);--on:color-mix(in srgb,var(--ac) 14%,transparent);
-  --card:var(--s1);--lit:rgb(var(--paper));--fall:var(--lit);--ink:26 30 44;
-  --lamp:linear-gradient(112deg,rgb(var(--paper) / .70),rgb(var(--paper) / .20) 26%,transparent 48%);--veil:rgb(38 44 62 / .36);
-  --desk-tx:var(--tx);--desk-mt:var(--mt);--desk-dm:var(--dm);
+  --card:var(--s1);--lit:rgb(var(--paper));--ink:26 30 44;--veil:rgb(38 44 62 / .36);
   --gold:oklch(.60 .125 75);--green:oklch(.52 .12 152);
   --nc-red:oklch(.53 .16 24);--nc-orange:oklch(.57 .13 50);--nc-yellow:oklch(.59 .115 86);--nc-green:oklch(.52 .11 150);--nc-teal:oklch(.52 .085 190);--nc-blue:oklch(.51 .13 255);--nc-purple:oklch(.52 .13 300);--nc-pink:oklch(.54 .14 354);
 }
@@ -19778,7 +19844,7 @@ table.fe-col-edge,table.fe-col-edge *{cursor:col-resize}
    grows from one control high. Invalid: aria-invalid="true". */
 .tb{--tb-h:var(--ctl-md);display:block;width:100%;height:var(--tb-h);margin:0;padding:0 var(--sp-4);box-sizing:border-box;
   border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--type-ui);outline:0;
-  transition:border-color var(--t-fast) var(--ease);border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
+  transition:border-color var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
 .tb[data-size="sm"]{--tb-h:var(--ctl-sm);padding:0 var(--sp-3);font-size:var(--type-small)}
 .tb[data-size="lg"]{--tb-h:var(--ctl-lg);padding:0 var(--sp-5)}
 textarea.tb{height:auto;min-height:calc(2lh + 2*var(--sp-3) + 2px);max-height:70vh;padding:var(--sp-3) var(--sp-4);line-height:1.45;resize:vertical;field-sizing:content}
@@ -19788,18 +19854,19 @@ textarea:has(+ .fe-grip){resize:none}
 .fe-grip:hover,.fe-grip:active{background-image:linear-gradient(var(--ac),var(--ac));background-color:var(--hover)}
 .tb::placeholder{color:var(--dm)}
 .tb:hover{border-color:transparent}
-.tb:focus{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
+.tb:focus{box-shadow:var(--ring)}
 .tb[aria-invalid="true"]{border-color:var(--tone-danger)}
 .tb:disabled{opacity:.45;cursor:default}
 .tb[data-mono]{font-family:var(--mono)}
 /* A search field shows a magnifier at its start. */
 .tb[data-lead="search"]{padding-left:var(--sp-8);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:var(--sp-4) 50%}
 @keyframes fe-spin{to{transform:rotate(1turn)}}
-html,body{height:100%;background:var(--bg);color:var(--tx);
+html:has(#fe){background:var(--bg)}
+html,body{height:100%;color:var(--tx);
   font:var(--fs-lg)/1.5 var(--font-text);overflow:hidden}
 body{opacity:1!important}
-#fe{display:flex;flex-direction:column;height:100vh;color:var(--tx);font-family:var(--font-text);background:var(--lamp),var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
-#fe-bar{flex-shrink:0;background:var(--bg);border-bottom:0}
+#fe{display:flex;flex-direction:column;height:100vh;color:var(--tx);font-family:var(--font-text);background:var(--sky);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+#fe-bar{flex-shrink:0;background:none;border-bottom:0}
 #fe-bc{display:flex;align-items:center;gap:var(--sp-1);flex:1;overflow:hidden;white-space:nowrap;min-width:0;align-self:stretch;cursor:text}
 #fe-bc[hidden]{display:none}
 #fe-bc > *{cursor:default}
@@ -19900,7 +19967,8 @@ body{opacity:1!important}
 .fe-home-more{margin:var(--sp-1) var(--sp-5) var(--sp-4)}
 .fe-home-row.has-p .fe-home-age{align-self:flex-start;margin-top:var(--sp-1)}
 /* Home in the sidebar: the one thing to do next on a tinted card, then folding sections of rows. */
-.fe-hs-next{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) var(--sp-4) var(--sp-4);padding:var(--sp-5);border-radius:var(--pop-r);background:var(--soft)}
+.fe-hs-next{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) var(--sp-4) var(--sp-4);padding:var(--sp-5);border-radius:var(--pop-r);background:linear-gradient(160deg,color-mix(in oklab,var(--ac) 11%,transparent),color-mix(in oklab,var(--g2) 24%,transparent));box-shadow:var(--sheet-sh);
+  --quiet:color-mix(in oklab,var(--tx) 86%,var(--bg));--mt:var(--quiet);--dm:var(--quiet)}
 .fe-hs-next[data-tone="calm"]{flex-direction:row;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-5);background:none;font-size:var(--fs-md);color:var(--tone-ok)}
 .fe-hs-next-h{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--mt)}
 .fe-hs-next-p{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -19922,7 +19990,7 @@ body{opacity:1!important}
 #fe-listing{display:contents}
 #fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #fe-listing{display:none}
 #fe.fe-home-mode #fe-dp,#fe.fe-home-mode #fe-statusbar{display:none}
-#fe-home-page{flex:1;min-height:0;overflow:auto;background:var(--fall);padding:var(--sp-5) var(--sp-5) var(--sp-9)}
+#fe-home-page{flex:1;min-height:0;overflow:auto;padding:var(--sp-5) var(--sp-5) var(--sp-9)}
 #fe-home-page[hidden]{display:none}
 .fe-hp{max-width:100rem;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-6)}
 /* The head (docs/plan/home-rail.md): the day on the left, actions on the right, the path bar under both. */
@@ -19931,7 +19999,7 @@ body{opacity:1!important}
 .fe-hp-hello h1{margin:0;line-height:1.15;color:var(--tx);font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.8);font-weight:700;letter-spacing:0}
 .fe-hp-date{font-size:var(--fs-md);color:var(--mt)}
 .fe-hp-acts{grid-area:acts;display:flex;gap:var(--sp-1)}
-.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);border:1px solid var(--bd2);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease);border-color:transparent;border-radius:var(--r-lg);background:var(--raise);box-shadow:var(--lift),0 8px 22px -12px rgb(var(--ink) / .4)}
+.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);border:1px solid var(--bd2);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease);border-color:transparent;border-radius:var(--r-lg);background:var(--field);box-shadow:var(--field-sh),0 8px 22px -12px rgb(var(--ink) / .4)}
 .fe-hp-go:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
 .fe-hp-go-ico{display:flex;flex:none;color:var(--dm)}
 .fe-hp-go-in{flex:1;min-width:0;height:var(--ctl-lg);border:0;background:none;color:var(--tx);font:inherit;font-family:var(--mono);outline:none;font-size:var(--fs-lg)}
@@ -19939,7 +20007,7 @@ body{opacity:1!important}
 .fe-hp-go-msg{grid-column:1 / -1;margin:calc(var(--sp-3) * -1) 0 0;font-size:var(--fs-sm);color:var(--tone-warn)}
 .fe-hp-go-msg[hidden]{display:none}
 /* The numbers: one band of buttons, each going where its count lives. */
-.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--s2);box-shadow:var(--lift)}
+.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--sheet-sh)}
 @container fe-main (min-width:1100px){.fe-hp-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @container fe-main (max-width:480px){.fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fe-hp-stat{display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-5);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background var(--t-fast) var(--ease);box-shadow:none}
@@ -19966,7 +20034,7 @@ body{opacity:1!important}
 }
 .fe-hp-rail{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
 /* A card: icon, title and what it holds, a count, and a body that folds away. */
-.fe-hp-card{overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--s2);box-shadow:var(--lift)}
+.fe-hp-card{overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--sheet-sh)}
 .fe-hp-card-h{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);list-style:none;cursor:pointer;user-select:none}
 .fe-hp-card-h::-webkit-details-marker{display:none}
 .fe-hp-card-h:hover{background:var(--hover)}
@@ -20002,7 +20070,7 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);animation:fe-lens-in var(--t-fast) var(--ease);border:0;border-radius:var(--r-sheet);background:var(--bg);box-shadow:var(--pop-sh)}
+#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);animation:fe-lens-in var(--t-fast) var(--ease);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -20453,11 +20521,9 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-tab-menu .fe-ctx-item span:not(.fe-ctx-key){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-tab-menu kbd{font:500 var(--fs-xs) var(--mono);color:var(--dm);padding-left:var(--sp-5)}
 /* A pinned tab is its icon, kept at the left edge while the strip scrolls; strip.ts sets its left. */
-.fe-tab.pinned,.fe-tab.pinned.on{padding:var(--sp-2) var(--sp-3);min-width:0;flex:none;position:sticky;z-index:1;box-shadow:var(--sp-2) 0 0 var(--side)}
-/* The strip's own colour fills the gaps around pinned tabs, so tabs scrolling under them never show in a gap. */
-.fe-tab.pinned:first-child{box-shadow:var(--sp-2) 0 0 var(--side),calc(-1 * var(--sp-3)) 0 0 var(--side)}
+.fe-tab.pinned,.fe-tab.pinned.on{justify-content:center;padding:var(--sp-2) var(--sp-3);min-width:var(--ctl-md);flex:none;position:sticky;z-index:1}
 /* After the last pinned tab, a divider: the tabs scrolling under it read as their own, never as part of the pinned one. */
-.fe-tab.pinned.pin-end::after{content:'';position:absolute;top:-1px;bottom:0;left:calc(100% + var(--sp-2));width:var(--sp-8);border-left:1px solid var(--bd2);background:linear-gradient(90deg,var(--side) 40%,transparent);pointer-events:none}
+.fe-tab.pinned.pin-end::after{content:'';position:absolute;top:-1px;bottom:0;left:calc(100% + var(--sp-2));width:var(--sp-8);background:var(--sky);mask-image:linear-gradient(90deg,black 40%,transparent);pointer-events:none}
 .fe-tab.pinned .fe-tab-lbl,.fe-tab.pinned .fe-tab-more{display:none}
 /* Home sits before the tabs as a bare icon. It never looks selected: being on
    Home is what having no tab open looks like. */
@@ -20538,7 +20604,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-cm-top{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
 .fe-cm-list{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) var(--sp-4) var(--sp-5)}
 #fe-cm[hidden]{display:none}
-.fe-cm-filters{flex:1;display:flex;gap:var(--sp-1);padding:var(--sp-1);border-radius:10px;border:0;background:var(--well);box-shadow:var(--well-sh)}
+.fe-cm-filters{flex:1;display:flex;gap:var(--sp-1);padding:var(--sp-1);border-radius:10px;border:0;background:var(--well)}
 .fe-cm-filters button{flex:1;border:0;background:none;border-radius:var(--row-r);padding:var(--sp-2) var(--sp-2);font-size:var(--fs-sm);color:var(--mt);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);white-space:nowrap}
 .fe-cm-filters button svg{width:11px;height:11px;opacity:.75}
 .fe-cm-fn{color:var(--dm)}
@@ -20655,8 +20721,8 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
   background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--tx);font-size:var(--fs-xs);font-weight:600;line-height:18px;text-align:center;cursor:pointer}
 /* Find in file, at the right end of the file bar. */
 #fe-ff{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);padding:0 var(--sp-2) 0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--row-r);
-  background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
-#fe-ff:focus-within{background:var(--card);border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
+  background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
+#fe-ff:focus-within{box-shadow:var(--ring)}
 #fe-ff[hidden]{display:none}
 #fe-ff-q{width:150px;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
 #fe-ff-n{flex:none;width:7.5ch;text-align:right;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -20664,7 +20730,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 #fe-ff-n.part{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
-#fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease);background:var(--fall)}
+#fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
 #fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:28px 48px 80px;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
@@ -20844,7 +20910,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-meta{font-size:var(--fs-sm);color:var(--dm);flex:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #fe-ql-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1;font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
 #fe-ql-main{flex:1;min-height:0;display:flex}
-#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none;background:var(--fall)}
+#fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
 /* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
@@ -21255,7 +21321,7 @@ thead{background:var(--card)}
 #fe[data-density="5"] #fe-table tbody td{height:23px}
 #fe-table tbody td:first-child{border-radius:var(--r-md) 0 0 var(--r-md)}
 #fe-table tbody td:last-child{border-radius:0 var(--row-r) var(--row-r) 0}
-#fe-scroll{flex:1;overflow-y:auto;transform-origin:top left;padding:0 var(--sp-3);scroll-padding-top:var(--fe-th-h,0px);background:var(--fall)}
+#fe-scroll{flex:1;overflow-y:auto;transform-origin:top left;padding:0 var(--sp-3);scroll-padding-top:var(--fe-th-h,0px)}
 .fe-row.selected .fe-nm{color:var(--tx)}
 .fe-tile.selected{background:var(--on);border-color:transparent}
 
@@ -21265,13 +21331,15 @@ thead{background:var(--card)}
    the card edge, in a menu the menu's own 6px padding gives the same inset.
    Every popover, menu, tip and the Contents card share one surface. Notes
    rows grow to fit a tag line but keep the inset and corners. */
-:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--side:var(--bg);--t-fast:110ms;--t-base:190ms;--t-slow:260ms;--ease:cubic-bezier(.22,.9,.3,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
+:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:110ms;--t-base:190ms;--t-slow:260ms;--ease:cubic-bezier(.22,.9,.3,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
 #fe[data-theme="light"],html:has(#fe[data-theme="light"]){
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
-  --sheet-sh:0 0 0 .5px rgb(var(--ink) / .10),0 1px 2px rgb(var(--ink) / .07),0 14px 34px -16px rgb(var(--ink) / .32);
-  --well:rgb(var(--ink) / .07);--well-sh:inset 0 1px 2px rgb(var(--ink) / .10);--raise:var(--s1);
-  --tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.53 .13 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27);
+  --sheet-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .09),0 20px 50px -24px rgb(var(--ink) / .35);
+  --glass:rgb(var(--paper) / .74);--side:color-mix(in oklab,var(--ground) 88%,var(--g1));
+  --field:rgb(var(--paper) / .82);--field-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .16),0 1px 3px rgb(var(--ink) / .10);
+  --well:rgb(var(--ink) / .06);--raise:rgb(var(--paper) / .95);
+  --tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.47 .12 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27);
   --syn-kw:oklch(.47 .12 35);--syn-str:oklch(.46 .085 135);--syn-type:oklch(.46 .07 205);--syn-builtin:oklch(.48 .10 55);
   --syn-lit:oklch(.46 .10 255);--syn-num:oklch(.50 .10 75);--syn-var:oklch(.46 .11 300);--syn-deco:oklch(.50 .10 75);
   --syn-fn:oklch(.44 .12 264);--syn-regex:oklch(.46 .08 155);--syn-key:oklch(.44 .11 255);--syn-section:oklch(.46 .11 300);
@@ -21303,15 +21371,20 @@ thead{background:var(--card)}
   --tone-ok:oklch(.76 .12 145);--tone-warn:oklch(.79 .13 70);--tone-danger:oklch(.72 .16 27);--tone-info:var(--nc-blue);
   --gold:oklch(.83 .115 80);--green:oklch(.78 .12 152);
   --shade:color-mix(in srgb,var(--tx) 7%,transparent);--shade2:color-mix(in srgb,var(--tx) 13%,transparent);
-  /* The light. The page you read is lit from above and falls off down its length; the desk round it lies in
-     shade, and so do the words on it. Every palette gets this from its own colours. */
-  --lit:color-mix(in oklab,var(--card) 95%,rgb(var(--paper)));--fall:linear-gradient(180deg,var(--lit),var(--card) 34rem);
-  --lamp:radial-gradient(70rem 26rem at 62% -6rem,color-mix(in srgb,var(--tx) 9%,transparent),color-mix(in srgb,var(--tx) 3%,transparent) 45%,transparent 72%);
-  --veil:rgb(var(--ink) / .68);--desk-tx:color-mix(in oklab,var(--tx) 92%,var(--bg));--desk-mt:color-mix(in oklab,var(--mt) 92%,var(--bg));--desk-dm:color-mix(in oklab,var(--dm) 95%,var(--bg));
-  /* Three heights: raised off a surface, the sheet on the desk, and sunk into either. */
-  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--ink) / .55),0 1px 2px rgb(var(--ink) / .5);
-  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .13),0 0 0 .5px rgb(var(--ink) / .6),0 2px 4px rgb(var(--ink) / .28),0 14px 30px -14px rgb(var(--ink) / .7);
-  --well:rgb(var(--ink) / .34);--well-sh:inset 0 1px 2px rgb(var(--ink) / .45),0 .5px 0 rgb(var(--paper) / .07);--raise:var(--s3);
+  /* The sky behind the window. The glows and the ground are in sky.ts; the grain is too faint to notice and keeps a
+     slow fade from showing as bands. */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sky:var(--grain) fixed,var(--glow1) fixed,var(--glow2) fixed,var(--glow3) fixed,var(--ground);
+  /* What you read lies on a pane of tinted glass. A bar that rows slide under paints pane, which is the same glass
+     and the same sky with nothing showing through, so it has no band of its own. */
+  --glass:color-mix(in oklab,color-mix(in oklab,var(--s1) 88%,var(--g2)) 50%,transparent);--pane:linear-gradient(var(--glass),var(--glass)),var(--sky);
+  --side:color-mix(in oklab,var(--ground) 92%,var(--g1));--lit:color-mix(in oklab,var(--card) 84%,var(--g3));
+  --veil:rgb(var(--ink) / .68);--desk-tx:var(--tx);--desk-mt:color-mix(in oklab,var(--mt) 85%,var(--tx));--desk-dm:color-mix(in oklab,var(--dm) 20%,var(--mt));
+  /* What is raised catches light on its top edge: the pane, a chosen control, and a field you type in. A tray is a faint tint. */
+  --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--paper) / .07),0 1px 3px rgb(var(--ink) / .3);
+  --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--paper) / .06),0 18px 50px -20px rgb(var(--ink) / .55);
+  --field:rgb(var(--paper) / .085);--field-sh:var(--lift);--ring:0 0 0 1.5px var(--ac),0 0 0 5px color-mix(in oklab,var(--ac) 20%,transparent);
+  --well:rgb(var(--paper) / .055);--raise:rgb(var(--paper) / .13);
   --pop-bg:color-mix(in srgb,var(--lit) 96%,transparent);
   --pop-sh:inset 0 .5px 0 rgb(var(--paper) / .18),0 0 0 .5px rgb(var(--ink) / .8),0 4px 10px rgb(var(--ink) / .3),0 24px 56px -12px rgb(var(--ink) / .8);
   --type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl)}
@@ -21327,15 +21400,15 @@ button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointe
 .fe-nt-item .fe-si-link{padding-left:var(--sp-5);padding:var(--sp-3) 0}
 .fe-pl-item .fe-drag-h,.fe-nt-item .fe-drag-h{position:absolute;left:-7px;top:0;bottom:0;padding:0;width:8px;justify-content:center}
 
-/* A note row's actions float over the end of the title on a solid fade, so
-   nothing moves under the pointer on hover. In a narrow sidebar only delete
+/* A note row's actions float over the end of the title, which fades out under
+   them, so nothing moves under the pointer on hover. In a narrow sidebar only delete
    shows; colour and open-in-tab stay in the right-click menu. */
-.fe-nt-item .fe-nt-acts{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity var(--t-fast);right:4px;border-radius:0 var(--row-r) var(--row-r) 0;padding-left:var(--sp-5);--fade:var(--hover);background:linear-gradient(to right,transparent,var(--fade) 14px),linear-gradient(to right,transparent,var(--side) 14px)}
-.fe-nt-item:has(> .fe-si-link.active) .fe-nt-acts{--fade:var(--on)}
+.fe-nt-item .fe-nt-acts{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity var(--t-fast);right:4px;border-radius:0 var(--row-r) var(--row-r) 0;padding-left:var(--sp-5)}
+.fe-nt-item:is(:hover,:focus-within):not(:has(.editing)) > .fe-si-link{mask-image:linear-gradient(to left,transparent var(--acts,72px),black calc(var(--acts,72px) + 16px))}
 .fe-nt-item:has(.editing) .fe-nt-acts{display:none}
 
 #fe-lenses{flex:1;min-width:0;overflow-y:auto;padding:var(--sp-3) 0;container:lens/inline-size}
-@container lens (max-width:200px){.fe-nt-props,.fe-nt-tab{display:none}}
+@container lens (max-width:200px){.fe-nt-props,.fe-nt-tab{display:none}.fe-nt-item{--acts:24px}}
 /* A tag group is a plain section: one header row (chevron, colour, name,
    count) at the row inset, and its rows exactly like every other row. */
 .fe-grp{margin:var(--sp-3) 0 0;padding:0;background:none;border-radius:0}
@@ -21362,7 +21435,7 @@ button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointe
 a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-lens-box{position:relative;flex:1;min-width:0;margin-left:var(--sp-2)}
 .fe-lens-box #fe-lens-filter{width:100%;margin:0;padding-right:64px}
-.fe-lens-depth{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
+.fe-lens-depth{color:var(--tx);position:absolute;right:4px;top:50%;transform:translateY(-50%)}
 #fe-lens-tags,#fe-lens-colours{flex-wrap:wrap}
 #fe-lens-tags .fe-lens-tag,#fe-lens-colours .fe-lens-tag{flex:none;white-space:nowrap}
 #fe-lens-colours[hidden]{display:none}/* A saved row is one quiet line: the name, then a tag count that gives way to
@@ -21621,7 +21694,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-pv-h[hidden]{display:none}
 .fe-srch-pv-n{font-weight:600;overflow-wrap:anywhere}
 .fe-srch-pv-h>.fe-srch-dir{flex:1;min-width:0}
-.fe-srch-pv-b{flex:1;min-height:0;overflow:auto}
+.fe-srch-pv-b{flex:1;min-height:0;overflow:auto;--dm:var(--mt)}
 .fe-srch-ctx{margin:0;padding:var(--sp-3) 0 var(--sp-8);background:none;border:0;font:var(--fs-md)/1.65 var(--mono);color:var(--mt)}
 .fe-srch-cl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--sp-5);padding-right:var(--sp-6);white-space:pre-wrap;overflow-wrap:anywhere}
 .fe-srch-cl>i{font-style:normal;text-align:right;color:var(--dm);opacity:.8;user-select:none}
@@ -21673,8 +21746,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--btn-h)}
 .fe-ask-foot2{position:relative}
-.fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);background:linear-gradient(to right,transparent,var(--ask-bg,var(--side)) var(--sp-6));opacity:0;transition:opacity var(--t-fast) var(--ease)}
+.fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-ask-turn:hover .fe-ask-acts,.fe-ask-turn:focus-within .fe-ask-acts{opacity:1}
+.fe-ask-turn:is(:hover,:focus-within) .fe-ask-meta{mask-image:linear-gradient(to left,transparent 84px,black 100px)}
 .fe-ask-blk{position:absolute;right:var(--sp-2);z-index:var(--z-sticky);display:flex;gap:var(--sp-1);padding:var(--sp-1);border:1px solid var(--pop-bd);border-radius:var(--r-sm);background:var(--pop-bg)}
 .fe-ask-blk[hidden]{display:none}
 .fe-ask-err{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:var(--r-sm);color:var(--mt)}
@@ -21716,7 +21790,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
 .fe-ask-mark svg{width:20px;height:20px}
 .fe-ask-quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3)}
-.fe-ask-form{position:sticky;bottom:0;margin-top:auto;padding:var(--sp-4) var(--sp-4) var(--sp-4);background:linear-gradient(to bottom,transparent,var(--side) 14px)}
+.fe-ask-form{position:sticky;bottom:0;margin-top:auto;padding:var(--sp-4) var(--sp-4) var(--sp-4);background:var(--sky)}
 .fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:14px;background:var(--bg);transition:border-color var(--t-fast) var(--ease)}
 .fe-ask-box:focus-within{border-color:var(--ac)}
 #fe-ask-q{width:100%;min-height:var(--ctl-sm);max-height:140px;padding:0;border:0;outline:0;resize:none;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);line-height:1.45}
@@ -21793,6 +21867,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw:has(.fe-set-thumb):hover .fe-set-thumb{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked):hover .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(input:focus-visible) .fe-set-thumb{outline:2px solid var(--ac);outline-offset:3px}
+/* A gradient swatch is the sky itself, with no window drawn on it. */
+.fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
+.fe-set-thumb.fe-sky i{display:none}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
@@ -21827,7 +21904,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-st-ai-head.down .dot,.fe-st-ai-head.off .dot{background:var(--nc-red)}
 /* A decision page takes the listing's place; Files brings the listing back. While the
    config is read, the listing stays out of sight so it never flashes first. */
-#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9);background:var(--fall)}
+#fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9)}
 #fe-dp[hidden]{display:none}
 /* One column of cards; from 720 wide a rail of every item sits beside it and stays in view, wider from 1100. */
 .fe-dp-layout{max-width:920px;margin:0 auto}
@@ -21861,7 +21938,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-intro{color:var(--mt)}
 .fe-dp-intro .fe-md{padding:0;max-width:none;color:inherit}
 #fe-dp-back{margin-left:var(--sp-4)}
-.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
+.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
 .fe-dp-bar-gap{flex:1}
 .fe-dp-bar-end{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto}
@@ -22020,7 +22097,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
-.fe-ask-large-box > #fe-ask{--ask-bg:var(--card);flex:1;min-width:0;min-height:0;overflow:hidden;--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
+.fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
 .fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
 .fe-ask-large-box .fe-ask-top:has(#fe-ask-side-btn:not([hidden])){padding-left:var(--sp-4)}
 .fe-ask-large-box .fe-ask-title{font-size:var(--fs-lg)}
@@ -22299,11 +22376,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set[hidden],#fe-st-saved-move[hidden]{display:none}
 #fe-st-notes-root{width:420px}
 #fe-st-home-url{background:none;border-color:transparent;color:var(--mt);text-align:right;text-overflow:ellipsis}
-.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
 .fe-st-fontsample b{font:600 calc(var(--fs-xl) * 1.1) var(--font-head)}
 .fe-st-fontsample span{font:var(--fs-md) var(--font-text);color:var(--mt)}
 .fe-st-fontsample code{font:var(--fs-md) var(--mono);color:var(--mt)}
-.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
 .fe-st-readsample > div{transition:max-width var(--t-fast) var(--ease)}
 .fe-st-readsample[data-col="xl"] > div{max-width:88%}
 .fe-st-readsample[data-col="lg"] > div{max-width:72%}
@@ -22322,13 +22399,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sws.grid4{display:grid;grid-template-columns:repeat(4,max-content);gap:var(--sp-2) var(--sp-4);justify-content:end}
 /* Theme: mode and palette side by side, each named above its swatches; the
    palettes sit eight to a row in smaller windows. */
-.fe-set-theme{align-items:flex-start;gap:var(--sp-8)}
+.fe-set-theme{flex-direction:column;align-items:stretch;gap:var(--sp-6)}
 .fe-set-pick{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.fe-set-pick:last-child{flex:1}
 .fe-set-pick .fe-set-sws{justify-content:flex-start}
 .fe-set-sws.grid8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sp-1) var(--sp-2)}
 .fe-set-sws.grid8 .fe-set-sw{padding:var(--sp-2) 0;gap:var(--sp-2);font-size:var(--fs-sm)}
-.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:56px;height:var(--ctl-lg)}
+.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:68px;height:var(--bar-h)}
 .fe-set-sws.grid8 .fe-set-thumb .sb{width:13px}
 .fe-set-sws.grid8 .fe-set-thumb .r1{left:19px;top:7px;width:24px}
 .fe-set-sws.grid8 .fe-set-thumb .r2{left:19px;top:13px;width:16px}
@@ -22344,7 +22420,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    group is one control high, md 28 (the default) or lg 32 with data-size;
    its items are 4px shorter, rounded squares inside it. An item with only
    an icon is square. */
-.fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well);box-shadow:var(--well-sh)}
+.fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well)}
 .fe-seg[data-size="lg"]{--seg-h:var(--ctl-lg)}
 .fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
   background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
@@ -22357,7 +22433,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 /* A slider that steps through set values, with the value beside it. */
 .fe-sld{display:inline-flex;align-items:center;gap:var(--sp-5);width:240px;--pct:50%}
 .fe-sld input{flex:1;min-width:0;height:20px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
-.fe-sld input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--mt) var(--pct),var(--well) var(--pct))}
+.fe-sld input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--mt) var(--pct),var(--shade2) var(--pct))}
 .fe-sld input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:rgb(var(--paper));transition:transform var(--t-fast) var(--ease);box-shadow:var(--lift)}
 .fe-sld input:hover::-webkit-slider-thumb{transform:scale(1.12)}
 .fe-sld input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 40%,transparent),0 1px 3px rgb(var(--ink) / .3)}
@@ -22367,10 +22443,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd{--dd-h:var(--ctl-md);display:inline-flex}
 .fe-dd[data-size="lg"]{--dd-h:var(--ctl-lg)}
 .fe-dd-btn{display:inline-flex;align-items:center;gap:var(--sp-4);min-width:160px;height:var(--dd-h);padding:0 var(--sp-4);border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);
-  color:var(--tx);font:inherit;font-size:var(--type-ui);cursor:pointer;border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+  color:var(--tx);font:inherit;font-size:var(--type-ui);cursor:pointer;border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 /* The same surface and hairline as a TextBox: fields and dropdowns read as one family. */
 .fe-dd-btn:hover{border-color:transparent}
-.fe-dd-btn[aria-expanded="true"]{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
+.fe-dd-btn[aria-expanded="true"]{box-shadow:var(--ring)}
 .fe-dd-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-dd-cur{flex:1;display:flex;align-items:center;gap:var(--sp-4);min-width:0;text-align:left}
 .fe-dd-cur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -22436,7 +22512,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-check input:disabled{opacity:.45;cursor:default}
 
 /* A list edited as chips. */
-.fe-chipin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:300px;max-width:100%;min-height:var(--ctl-lg);padding:var(--sp-1) var(--sp-3);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);cursor:text;border-color:transparent;background-color:var(--well);box-shadow:var(--well-sh)}
+.fe-chipin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:300px;max-width:100%;min-height:var(--ctl-lg);padding:var(--sp-1) var(--sp-3);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);cursor:text;border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
 .fe-set.wide .fe-chipin{width:100%}
 .fe-chipin:focus-within{border-color:var(--ac);background-color:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 .fe-chipin-in{flex:1;min-width:70px;height:24px;border:0;outline:0;background:none;color:var(--tx);font:var(--fs-md) var(--mono)}
@@ -22807,20 +22883,16 @@ button.chip:disabled{opacity:.45;cursor:default}
 `;
 
   // src/styles-shell.ts
-  var SHELL_CSS = `
-/* The desk, with the light falling on it. */
+  var SHELL_CSS = SKY_CSS + `
+/* The sidebar and the path lie straight on the sky. */
 #fe #fe-bar{border-color:transparent}
 #fe #fe-side:not(.peek){background:transparent;border-color:transparent}
-/* What lies on the desk is in shade until you reach for it. */
-:is(#fe-side,#fe-tabbar,#fe-statusbar){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
-/* The sheet. Its head and column row take the lit tone, and the light falls off down the page. */
-#fe-table thead{background:var(--lit)}
-#fe-page:has(.fe-code),#fe-page:has(.fe-code) .fe-cl-n{background:var(--lit)}
-/* A field is a shallow dip in the paper, never a patch of desk. */
-.fe-dp-note textarea{background-color:color-mix(in srgb,var(--bg) 34%,var(--card))}
-#fe-toolbar .tb{border-color:var(--bd)}
-#fe-side .tb{background-color:var(--shade);border-color:transparent}
-:is(#fe-side,#fe-toolbar) .tb:focus{border-color:var(--ac)}
+/* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
+:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+/* The column names and the line numbers stay put while the rest slides under them. */
+#fe-table thead,#fe-page .fe-cl-n,#fe-page .fe-tabs-bar{background:var(--pane)}
+/* A field sits on the glass and catches the light. */
+.fe-dp-note textarea{background-color:var(--field)}
 /* A folder takes its palette's own colour. */
 :is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
 /* Notes to the reader take the note inks, not browser blue. */
@@ -22833,7 +22905,9 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe-fe-bar{padding-inline:var(--sp-4)}
 /* A tab is a chip; the one you are on is raised. */
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
-.fe-tab.pinned{background:var(--side)}
+/* A pinned tab hides the tabs scrolling under it, open or not. */
+.fe-tab.pinned{background:var(--sky)}
+.fe-tab.pinned:is(.on,.on:hover){background:linear-gradient(var(--raise),var(--raise)),var(--sky)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
@@ -22844,7 +22918,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
 /* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
 .fe-hp-go .btn[data-icon]{border-radius:var(--r-sm)}
-#fe[data-theme="light"] :is(.fe-hp-card,.fe-hp-stats){background:var(--s1)}
 /* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
 .fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-md-code code,.fe-md-pre code{background:none}
@@ -22859,9 +22932,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 /* Files. */
 #fe-table tbody td:is(:last-child,.c-dt){border-radius:0 var(--r-md) var(--r-md) 0}
 #fe.fe-has-find-hits #fe-table tbody td.c-dt{border-radius:0}
-#fe-table tbody tr.fe-row:hover td{background:color-mix(in srgb,var(--tx) 5%,transparent)}
-#fe-table tbody tr.fe-row.kb{border-radius:var(--r-md);box-shadow:var(--lift)}
-#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--raise) 55%,var(--card))}
+#fe-table tbody tr.fe-row:hover td{background:color-mix(in oklab,var(--ac) 7%,transparent)}
+#fe-table tbody tr.fe-row.kb td{background:color-mix(in oklab,var(--ac) 14%,transparent)}
 #fe-table tbody tr.selected:hover td{background:var(--on)}
 #fe-table tbody tr:hover .fe-lnk .fe-nm{text-decoration:none;color:inherit}
 #fe-table tbody tr .fe-lnk:hover .fe-nm{color:var(--ac)}
@@ -22890,7 +22962,7 @@ th.sorted{color:var(--tx)}
 .fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
 .fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
 /* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
-#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--card);
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--glass);
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 :is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--r-sheet) var(--r-sheet)}
 /* The path is already on screen, so the button that copies it shows as a copy button. */
@@ -22917,7 +22989,7 @@ th.sorted{color:var(--tx)}
   #fe{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   #fe-body{display:contents}
   #fe-conn{grid-column:1 / -1;grid-row:1}
-  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0;background:var(--side)}
+  #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0}
   #fe-side-rz{grid-column:2;grid-row:2}
   #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
   #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
@@ -22987,11 +23059,15 @@ th.sorted{color:var(--tx)}
   #fe-status-meta{gap:var(--sp-4)}
   .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}
 }
-/* Preview: the files lie on the ground, the one you are reading is a sheet on top. */
-#fe-qlook:not(.side,.gal) #fe-ql-dialog{background:color-mix(in oklab,var(--bg) 78%,var(--card))}
+/* Preview: the files lie on the tinted ground, the one you are reading is a sheet on top. */
+#fe-qlook:not(.side,.gal) #fe-ql-dialog{background:var(--side)}
+/* Docked, it is a second pane of glass beside the first. */
+#fe-qlook.side:not(.gal) #fe-ql-dialog{background:var(--glass)}
+#fe-qlook.side :is(#fe-ql-hdr,.fe-cl-n){background:none}
+#fe-qlook.side:not(.gal) .fe-cl-n{background:var(--pane)}
 #fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:var(--head-h);background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
-#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--card);box-shadow:var(--sheet-sh)}
+#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--lit);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
@@ -24132,11 +24208,11 @@ th.sorted{color:var(--tx)}
   function slipIn(key, value, inNotes) {
     const known = frontKey(key, inNotes);
     if (!known) {
-      const own2 = key.toLowerCase().startsWith("bfb");
-      if (!own2 && !inNotes) return null;
-      const to = nearest2(key, FRONT_KEYS.filter((k) => own2 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
+      const own3 = key.toLowerCase().startsWith("bfb");
+      if (!own3 && !inNotes) return null;
+      const to = nearest2(key, FRONT_KEYS.filter((k) => own3 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
       if (to) return { key, part: "key", say: `Did you mean ${to}?`, fix: to };
-      return own2 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
+      return own3 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
     }
     const v = value.trim();
     if (!v || known.kind === "text" || known.kind === "list" || known.kind === "auto") return null;
@@ -26867,8 +26943,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const inside2 = code.slice(b.open + 1, b.close);
       for (const m of inside2.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
         const at = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
-        const own2 = blockOf(at);
-        if (own2?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at && p.close > at && p.open > b.open)) continue;
+        const own3 = blockOf(at);
+        if (own3?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at && p.close > at && p.open > b.open)) continue;
         add2(m[1], m[3] === "(" ? "method" : "field", at, { from: 0, to: src.length, top: false, owner: b.name });
       }
     }
@@ -27033,9 +27109,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const loop = /^(\s*(?:async\s+)?for\s+)([\w\s,()]+?)\s+in\b/.exec(l);
       if (loop) for (const m of loop[2].matchAll(/[A-Za-z_]\w*/g)) once(m[0], starts[i3] + loop[1].length + m.index, "local");
       for (const m of l.matchAll(/\bas\s+([A-Za-z_]\w*)/g)) if (!/^\s*(?:from|import)\b/.test(l)) once(m[1], starts[i3] + m.index + m[0].length - m[1].length, "local");
-      const own2 = /^\s*self\.([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)/.exec(l);
-      const cls = own2 && [...open2].reverse().find((o) => o.kind === "class");
-      if (own2 && cls && !defs.some((x2) => x2.owner === cls.name && x2.name === own2[1])) defs.push({ name: own2[1], kind: "field", at: starts[i3] + l.indexOf(own2[1], l.indexOf("self.") + 5), line: i3 + 1, from: 0, to: src.length, owner: cls.name, top: false });
+      const own3 = /^\s*self\.([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)/.exec(l);
+      const cls = own3 && [...open2].reverse().find((o) => o.kind === "class");
+      if (own3 && cls && !defs.some((x2) => x2.owner === cls.name && x2.name === own3[1])) defs.push({ name: own3[1], kind: "field", at: starts[i3] + l.indexOf(own3[1], l.indexOf("self.") + 5), line: i3 + 1, from: 0, to: src.length, owner: cls.name, top: false });
     });
     const brackets = [], up = [];
     for (let i3 = 0; i3 < code.length; i3++) {
@@ -27158,8 +27234,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     async function aliased(from, spec) {
       for (const d of ups(from)) {
-        const own2 = await names(d);
-        const cfg = ["tsconfig.json", "jsconfig.json"].find((n) => own2?.has(n));
+        const own3 = await names(d);
+        const cfg = ["tsconfig.json", "jsconfig.json"].find((n) => own3?.has(n));
         if (!cfg) continue;
         let path = d + cfg;
         for (let hop = 0; hop < 3 && path; hop++) {
@@ -27267,8 +27343,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
       }
       if (codeLang(path.split(".").pop()) === "py" && /__init__\.pyi?$/.test(path)) {
-        const own2 = await first([`${dirOf2(path)}${orig}.py`, `${dirOf2(path)}${orig}/__init__.py`]);
-        if (own2) return { path: own2, def: null, text: await files.text(own2) ?? "" };
+        const own3 = await first([`${dirOf2(path)}${orig}.py`, `${dirOf2(path)}${orig}/__init__.py`]);
+        if (own3) return { path: own3, def: null, text: await files.text(own3) ?? "" };
       }
       return { path, def: null, text };
     }
@@ -27359,14 +27435,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const r = document.createRange();
       const from = w.at - starts[w.line - 1], to = from + w.name.length;
       const walk = document.createTreeWalker(row3, NodeFilter.SHOW_TEXT);
-      let seen2 = 0, set2 = false;
+      let seen2 = 0, set3 = false;
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const len = n.nodeValue.length;
-        if (!set2 && from < seen2 + len) {
+        if (!set3 && from < seen2 + len) {
           r.setStart(n, from - seen2);
-          set2 = true;
+          set3 = true;
         }
-        if (set2 && to <= seen2 + len) {
+        if (set3 && to <= seen2 + len) {
           r.setEnd(n, to - seen2);
           return r;
         }
@@ -30459,7 +30535,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var pick = (label, body) => `<div class="fe-set-pick"><span class="fe-set-l">${label}</span>${body}</div>`;
   var fontOpts = (list3) => list3.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text}</p>`;
-  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name2}</span></label>`;
+  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb${kind === "sky" || kind === "glow" ? " fe-sky" : ""}" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name2}</span></label>`;
   var PALETTE_NAMES = [
     ["slate", "Slate"],
     ["pine", "Pine"],
@@ -30529,7 +30605,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       title: "Settings",
       subtitle: "Changes apply at once",
       tabs: [
-        { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2("Theme", `<div class="fe-set fe-set-theme">${pick("Mode", `<div class="fe-set-sws">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + pick("Palette", `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb("bfb-palette", v, n, "p")).join("")}</div>`)}</div>`) + card2(
+        { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2("Theme", `<div class="fe-set fe-set-theme">${pick("Mode", `<div class="fe-set-sws">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + pick("Palette", `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb("bfb-palette", v, n, "p")).join("")}</div>`) + pick("Gradient", `<div class="fe-set-sws grid8">${SKIES.map(([v, n]) => thumb("bfb-sky", v, n, "sky")).join("")}</div>`) + pick("Gradient colours", `<div class="fe-set-sws grid8">${GLOWS.map(([v, n]) => thumb("bfb-glow", v, n, "glow")).join("")}</div>`)}</div>`) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
         ) + card2(
@@ -30992,7 +31068,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       tabs: helpTabs()
     };
     const PAGE_HTML = `
-<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
+<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${skyPref.get()}" data-glow="${glowPref.get()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
 
   <div id="fe-bar" class="bar">
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
@@ -36584,14 +36660,14 @@ ${rows2.join("\n")}`, name: name2 };
       const waiting = window.setInterval(() => {
         if (!full) meta.textContent = `Thinking\u2026 ${Math.round((Date.now() - started) / 1e3)}s`;
       }, 1e3);
-      const own2 = { cancel: () => {
+      const own3 = { cancel: () => {
       }, leave: () => {
       } };
       const done = () => {
         clearInterval(waiting);
         if (!full) meta.textContent = "";
         cancelAnimationFrame(frame);
-        if (cancel === own2.cancel) {
+        if (cancel === own3.cancel) {
           cancel = leave = null;
           showStop(false);
         }
@@ -36672,11 +36748,11 @@ ${rows2.join("\n")}`, name: name2 };
         }
       );
       if (over) return;
-      own2.cancel = cancel = () => {
+      own3.cancel = cancel = () => {
         answer2.stop();
         stopped();
       };
-      own2.leave = leave = () => {
+      own3.leave = leave = () => {
         if (over) return;
         over = true;
         done();
@@ -37388,11 +37464,11 @@ ${rows2.join("\n")}`, name: name2 };
       dd.value = opts.some((o) => o.value === q.scope) ? q.scope : "here";
       dd.addEventListener("change", async () => {
         if (dd.value !== "pick") {
-          set2({ scope: dd.value, ...dd.value === "folder" ? {} : { folder: "" } });
+          set3({ scope: dd.value, ...dd.value === "folder" ? {} : { folder: "" } });
           return;
         }
         const picked = await notes.pick(rootsOf()[0]).catch(() => "");
-        if (picked) set2({ scope: "folder", folder: picked.replace(/(.)\/+$/, "$1") });
+        if (picked) set3({ scope: "folder", folder: picked.replace(/(.)\/+$/, "$1") });
         else paintScope();
       });
     }
@@ -37417,7 +37493,7 @@ ${rows2.join("\n")}`, name: name2 };
       note2.textContent = why ?? "";
       input.toggleAttribute("aria-invalid", !!why);
     }
-    function set2(change) {
+    function set3(change) {
       q = lift({ ...q, ...change });
       fault = null;
       paintForm();
@@ -37437,16 +37513,16 @@ ${rows2.join("\n")}`, name: name2 };
     sheet.addEventListener("click", (e) => {
       const b = e.target.closest("[data-kind],[data-changed]");
       if (!b) return;
-      if (b.dataset.kind) set2({ kinds: q.kinds.includes(b.dataset.kind) ? q.kinds.filter((k) => k !== b.dataset.kind) : [...q.kinds, b.dataset.kind] });
-      else set2({ changed: q.changed === b.dataset.changed ? "" : b.dataset.changed });
+      if (b.dataset.kind) set3({ kinds: q.kinds.includes(b.dataset.kind) ? q.kinds.filter((k) => k !== b.dataset.kind) : [...q.kinds, b.dataset.kind] });
+      else set3({ changed: q.changed === b.dataset.changed ? "" : b.dataset.changed });
       const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
       paintSheet();
       sheet.querySelector(again)?.focus();
     });
     sheet.addEventListener("change", (e) => {
       const t = e.target;
-      if (t.dataset.path) set2({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
-      else if (t.id === "fe-srch-ignored") set2({ ignored: t.checked });
+      if (t.dataset.path) set3({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
+      else if (t.id === "fe-srch-ignored") set3({ ignored: t.checked });
     });
     let timer3 = 0, painting = 0;
     const paintSoon = () => {
@@ -37644,7 +37720,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (first) void preview(first);
     }
     app2.openSearch = (words5) => {
-      if (words5 !== void 0) set2({ words: words5 });
+      if (words5 !== void 0) set3({ words: words5 });
       openLarge();
     };
     function openRow(row3) {
@@ -37679,7 +37755,7 @@ ${rows2.join("\n")}`, name: name2 };
           e.preventDefault();
           clearTimeout(timer3);
           input.value = input.value.trim();
-          set2({ words: input.value });
+          set3({ words: input.value });
           input.value = q.words;
           remember();
         } else if (e.key === "ArrowDown") {
@@ -37691,7 +37767,7 @@ ${rows2.join("\n")}`, name: name2 };
         } else if (e.key === "Escape" && (input.value || hasFilters(q))) {
           e.preventDefault();
           input.value = "";
-          set2({ words: "", ...NO_FILTERS });
+          set3({ words: "", ...NO_FILTERS });
         } else if (e.key === "Escape") layer2?.close("esc");
         return;
       }
@@ -37734,7 +37810,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const mode = hit("[data-mode]")?.dataset.mode;
       if (mode) {
-        set2({ words: input.value.trim(), [mode]: !q[mode] });
+        set3({ words: input.value.trim(), [mode]: !q[mode] });
         return;
       }
       if (hit("[data-stop]")) {
@@ -37766,7 +37842,7 @@ ${rows2.join("\n")}`, name: name2 };
       const drop = hit("[data-drop]")?.dataset.drop;
       if (drop) {
         const [key, v] = [drop.slice(0, drop.indexOf(":")), drop.slice(drop.indexOf(":") + 1)];
-        set2(key === "changed" ? { changed: "" } : key === "ignored" ? { ignored: false } : { [key]: q[key].filter((x2) => x2 !== v) });
+        set3(key === "changed" ? { changed: "" } : key === "ignored" ? { ignored: false } : { [key]: q[key].filter((x2) => x2 !== v) });
         return;
       }
       if (hit("[data-star]")) {
@@ -37777,7 +37853,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const wider = hit("[data-wider]")?.dataset.wider;
       if (wider) {
-        set2(wider === "scope" ? { scope: "home", folder: "" } : wider === "ignored" ? { ignored: true } : { ...NO_FILTERS, where: "all" });
+        set3(wider === "scope" ? { scope: "home", folder: "" } : wider === "ignored" ? { ignored: true } : { ...NO_FILTERS, where: "all" });
         return;
       }
       const un = hit("[data-unfold]");
@@ -37800,7 +37876,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (again) {
         input.value = "";
         q = { ...EMPTY_QUERY };
-        set2({ words: again.dataset.again });
+        set3({ words: again.dataset.again });
         input.value = q.words;
         remember();
         input.focus();
@@ -37821,7 +37897,7 @@ ${rows2.join("\n")}`, name: name2 };
         input.setSelectionRange(i3 + (add2.dataset.add.indexOf(":") + 1), input.value.length);
       }
     });
-    where2.addEventListener("change", () => set2({ where: where2.value }));
+    where2.addEventListener("change", () => set3({ where: where2.value }));
     sort.addEventListener("change", () => {
       sortPref.set(sort.value);
       paint();
@@ -38049,7 +38125,7 @@ ${rows2.join("\n")}`, name: name2 };
         ${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
         <input type="color" class="fe-ow-pick" value="${cur && /^#[0-9a-f]{6}$/i.test(cur) ? cur : "#4a9eff"}" title="Any colour" aria-label="Any colour">
       </div></div>`;
-      const set2 = (c) => {
+      const set3 = (c) => {
         rows2[i3].color = c || void 0;
         save();
         anchor.innerHTML = ballHtml(rows2[i3].color);
@@ -38057,11 +38133,11 @@ ${rows2.join("\n")}`, name: name2 };
       };
       box.addEventListener("click", (e) => {
         const b = e.target.closest(".fe-rp-c");
-        if (b) set2(b.dataset.c || void 0);
+        if (b) set3(b.dataset.c || void 0);
       });
       box.addEventListener("input", (e) => {
         const t = e.target;
-        if (t.classList.contains("fe-ow-pick")) set2(t.value);
+        if (t.classList.contains("fe-ow-pick")) set3(t.value);
       });
       pop = openLayer(box, { kind: "popover", anchor, offset: 6, group: "menu", focus: box.querySelector(".fe-rp-c.on") ?? "first" });
     }
@@ -38562,6 +38638,8 @@ ${rows2.join("\n")}`, name: name2 };
     "bfb-tag-colours-v1": "Tag colours",
     "bfb-icon-rules-v1": "Icon rules",
     "bfb-palette": "Palette",
+    "bfb-sky": "Gradient",
+    "bfb-glow": "Gradient colours",
     "bfb-theme": "Mode",
     "bfb-view": "View",
     "bfb-sort-v1": "Sort",
@@ -38909,6 +38987,12 @@ ${rows2.join("\n")}`, name: name2 };
       els('input[name="bfb-palette"]').forEach((r) => {
         r.checked = r.value === (fe.dataset.palette || "slate");
       });
+      els('input[name="bfb-sky"]').forEach((r) => {
+        r.checked = r.value === skyPref.get();
+      });
+      els('input[name="bfb-glow"]').forEach((r) => {
+        r.checked = r.value === glowPref.get();
+      });
       const icon3 = appIconPref.get();
       els('input[name="bfb-appicon"]').forEach((r) => {
         r.checked = r.value === icon3;
@@ -38994,6 +39078,14 @@ ${rows2.join("\n")}`, name: name2 };
     els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => {
       fe.dataset.palette = r.value;
       palettePref.set(r.value);
+    }));
+    els('input[name="bfb-sky"]').forEach((r) => r.addEventListener("change", () => {
+      fe.dataset.sky = r.value;
+      skyPref.set(r.value);
+    }));
+    els('input[name="bfb-glow"]').forEach((r) => r.addEventListener("change", () => {
+      fe.dataset.glow = r.value;
+      glowPref.set(r.value);
     }));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
@@ -39591,8 +39683,8 @@ ${rows2.join("\n")}`, name: name2 };
       const img = t.closest(".fe-md img");
       if (img && !img.closest("a, [data-docview]")) {
         e.preventDefault();
-        const set2 = [...img.closest(".fe-md").querySelectorAll("img")].filter((i3) => !i3.closest("a"));
-        openFocus(set2.map((i3) => ({ src: i3.src, name: i3.alt || decodeURIComponent(i3.src.split("/").pop() || ""), kind: "img" })), set2.indexOf(img), (m) => toast(m));
+        const set3 = [...img.closest(".fe-md").querySelectorAll("img")].filter((i3) => !i3.closest("a"));
+        openFocus(set3.map((i3) => ({ src: i3.src, name: i3.alt || decodeURIComponent(i3.src.split("/").pop() || ""), kind: "img" })), set3.indexOf(img), (m) => toast(m));
       }
     });
   }
@@ -40425,13 +40517,13 @@ ${rows2.join("\n")}`, name: name2 };
       const young = all.filter((s) => Date.now() - s.at < settle2);
       if (young.length) later(settle2 - (Date.now() - Math.min(...young.map((s) => s.at))) + 100);
       const sets = all.filter((s) => !young.includes(s)).slice(0, 3);
-      const own2 = strip.closedTabs().slice(0, 8);
-      const ownRows = own2.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
+      const own3 = strip.closedTabs().slice(0, 8);
+      const ownRows = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
       box.innerHTML = ownRows + sets.map((s) => {
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
       }).join("");
-      section2.hidden = !(visible2 && (sets.length || own2.length));
+      section2.hidden = !(visible2 && (sets.length || own3.length));
     }
     box.addEventListener("click", (e) => {
       const t = e.target.closest(".fe-rc-tab");
@@ -40570,7 +40662,7 @@ ${rows2.join("\n")}`, name: name2 };
       return { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(innerWidth - r.right), b: Math.round(innerHeight - r.bottom), c };
     };
     const keepBg = () => requestAnimationFrame(() => setTimeout(() => keepPageBg(
-      getComputedStyle(fe).backgroundColor,
+      document.documentElement.style.backgroundColor = getComputedStyle(fe).backgroundColor,
       fe.dataset.theme ?? "dark",
       fe.dataset.mode ?? "system",
       ["fe-side", "fe-main"].map(cardOf).filter((s) => !!s)
@@ -40580,7 +40672,7 @@ ${rows2.join("\n")}`, name: name2 };
       delete fe.dataset.booting;
     }));
     keepBg();
-    new MutationObserver(keepBg).observe(fe, { attributes: true, attributeFilter: ["data-theme", "data-mode", "data-palette", "style"] });
+    new MutationObserver(keepBg).observe(fe, { attributes: true, attributeFilter: ["data-theme", "data-mode", "data-palette", "data-glow", "style"] });
     if (settings.sidebarWidth && !settings.sidebarRail) {
       settings.sidebarWidth += 52;
       settings.sidebarRail = true;
@@ -40600,6 +40692,8 @@ ${rows2.join("\n")}`, name: name2 };
       fe.style.setProperty("--rd-code", `${settings.readerCodeSize || 13}px`);
       applyFonts(fe);
       fe.dataset.palette = getPalette();
+      fe.dataset.sky = skyPref.get();
+      fe.dataset.glow = glowPref.get();
       fe.dataset.mode = themeMode();
       fe.dataset.theme = resolveTheme(themeMode());
     };
@@ -40610,7 +40704,7 @@ ${rows2.join("\n")}`, name: name2 };
         const box = document.getElementById(`fe-rc-${kind}`);
         if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
       }
-      if (k === SETTINGS_KEY || k === PALETTE_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
+      if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });
     const app2 = {
       fileMode,

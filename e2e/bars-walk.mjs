@@ -1,7 +1,8 @@
-// Every bar on every surface: the same height, side padding and gap, md
-// controls, and room above and below when a narrow window wraps it. Bars
-// along a page or panel are 40px; toolbars inside content (a code block, a
-// comment, a lens) are inset and only share the gap. Each bar the walk lists
+// Every bar on every surface: the height, side padding and gap its kind has,
+// md controls, and room above and below when a narrow window wraps it. A bar
+// at the top of the pane is 44px, one inside a part 40px and the foot 34px;
+// toolbars inside content (a code block, a comment, a lens) are inset and only
+// share the gap. The path bar is a frame round the pane, so only its controls count. Each bar the walk lists
 // must be opened and measured. One theme per run; BFB_THEME=light for the other.
 //   node e2e/bars-walk.mjs   → e2e/shots/bars-*.png
 import { writeFileSync, mkdtempSync } from 'node:fs';
@@ -17,6 +18,7 @@ const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
 const BARS = ['#fe-bar', '#fe-toolbar', '#fe-statusbar', '#fe-fp-bar', '#fe-ql-hdr', '.fe-ql-imgbar', '#fe-ed-bar'];
+const KIND = { '#fe-toolbar': [44, 8], '#fe-fp-bar': [44, 8], '#fe-ql-hdr': [44, 12], '#fe-statusbar': [34, null] };   // height, sides; the rest are 40 and 12
 const INSET = ['.fe-md-code-bar', '.fe-cm-tools', '.fe-lens-tools'];
 try {
   // A notes folder of its own, never the owner's.
@@ -84,22 +86,22 @@ try {
   for (const r of rows) console.log(`     ${r.where.padEnd(10)} ${r.sel.padEnd(16)} h=${r.h} pad=${r.padL}/${r.padR} gap=${r.gap} ctl=${r.ctl.join(',')} room=${r.room}`);
   const missing = [...BARS, ...INSET].filter(s => !seen.has(s));
   check(missing.length === 0, `every bar the walk lists was opened and measured: missing ${JSON.stringify(missing)}`);
-  const bars = rows.filter(r => !r.inset);
-  const offH = bars.filter(r => r.h !== 40);
-  check(offH.length === 0, `every bar is 40px tall: ${JSON.stringify(offH.map(r => [r.sel, r.h]))}`);
-  const offPad = bars.filter(r => r.padL !== '12px' || r.padR !== '12px');
-  check(offPad.length === 0, `every bar has 12px sides: ${JSON.stringify(offPad.map(r => [r.sel, r.padL, r.padR]))}`);
-  const offGap = rows.filter(r => r.gap !== '4px');
+  const bars = rows.filter(r => !r.inset), framed = bars.filter(r => r.sel !== '#fe-bar'), kind = r => KIND[r.sel] ?? [40, 12];
+  const offH = framed.filter(r => r.h !== kind(r)[0]);
+  check(offH.length === 0, `every bar is as tall as its kind: ${JSON.stringify(offH.map(r => [r.sel, r.h]))}`);
+  const offPad = framed.filter(r => kind(r)[1] !== null && (r.padL !== `${kind(r)[1]}px` || r.padR !== `${kind(r)[1]}px`));
+  check(offPad.length === 0, `every bar has the sides of its kind: ${JSON.stringify(offPad.map(r => [r.sel, r.padL, r.padR]))}`);
+  const offGap = rows.filter(r => r.sel !== '#fe-bar' && r.gap !== '4px');
   check(offGap.length === 0, `every bar and inset toolbar has a 4px gap: ${JSON.stringify(offGap.map(r => [r.sel, r.gap]))}`);
   const offCtl = bars.filter(r => r.ctl.some(c => c !== 28));
   check(offCtl.length === 0, `controls in bars are md, 28px: ${JSON.stringify(offCtl.map(r => [r.sel, r.ctl]))}`);
 
   // Narrow, the toolbar wraps and its rows keep room above and below
-  // (a 40px bar with a 1px border and 28px controls leaves 5px).
+  // Two rows of 28px controls in 68px leave 4px at each edge.
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.setViewport({ width: 700, height: 900 }); await sleep(500);
   const narrow = (await measure()).find(m => m.sel === '#fe-toolbar');
-  check(!!narrow && narrow.h > 40 && narrow.room >= 5, `a wrapped toolbar keeps room above and below its rows: ${JSON.stringify(narrow)}`);
+  check(!!narrow && narrow.h > 44 && narrow.room >= 4, `a wrapped toolbar keeps room above and below its rows: ${JSON.stringify(narrow)}`);
   await page.screenshot({ path: await shot(page, 'bars-narrow'), clip: { x: 0, y: 0, width: 700, height: 200 } });
 } finally { await h.close(); }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
