@@ -1364,6 +1364,29 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md-fm{display:grid;grid-template-columns:max-content 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-sm);font-size:var(--fs-md)}
 .fe-md-fm dt{color:var(--dm);font-weight:600}
 .fe-md-fm dd{margin:0;color:var(--tx)}
+/* A key bfb acts on carries the mark of what it takes; one that looks like a slip gets a light dashed line. */
+.fe-md-fm dt.known{display:inline-flex;align-items:center;gap:var(--sp-2);width:max-content;color:var(--mt);cursor:help}
+.fe-fm-ico{display:inline-flex;color:color-mix(in srgb,var(--ac) 70%,var(--dm))}
+.fe-fm-ico svg{width:12px;height:12px}
+.fe-fm-dot{display:inline-block;width:9px;height:9px;margin-right:var(--sp-3);border-radius:50%}
+.fe-md-fm .odd{width:max-content;max-width:100%;border-radius:var(--r-xs);outline:1px dashed color-mix(in srgb,var(--nc-orange) 75%,transparent);outline-offset:2px;background:color-mix(in srgb,var(--nc-orange) 8%,transparent)}
+.fe-md-fm .odd[role="button"]{cursor:pointer}
+.fe-md-fm .odd[role="button"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--nc-orange) 18%,transparent)}
+/* A doc read in tabs: its parts across the top, staying in view; one part shown at a time. */
+.fe-md:not([data-tabs-all]) [data-tab-off]{display:none!important}
+.fe-tabs-bar{position:sticky;top:0;z-index:3;display:flex;gap:var(--sp-1);margin:var(--sp-5) 0 var(--sp-6);padding:var(--sp-2) 0;overflow-x:auto;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--bd)}
+.fe-tabs-b{flex:none;max-width:260px;height:var(--ctl-md);padding:0 var(--sp-4);border:0;border-radius:var(--r-sm);background:none;color:var(--mt);font:500 var(--fs-md) var(--font-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.fe-tabs-b:hover{color:var(--tx);background:var(--hover)}
+.fe-tabs-b[aria-selected="true"]{color:var(--ac);background:var(--on)}
+.fe-tabs-b:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
+.fe-tabs-foot{display:flex;justify-content:space-between;gap:var(--sp-5);margin-top:var(--sp-8);padding-top:var(--sp-5);border-top:1px solid var(--bd)}
+.fe-tabs-foot .btn{min-width:0;max-width:48%}
+.fe-tabs-foot .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-tabs-all] .fe-tabs-foot{display:none}
+#fe-toc a.tab{font-weight:600;color:var(--tx)}
+#fe-toc a[hidden]{display:none}
 .fe-md-fm-warn{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);margin-top:var(--sp-2);padding:var(--sp-2) 0 0;border-top:1px solid var(--bd)}
 .fe-md-fm-note{font-size:var(--fs-sm);color:var(--dm)}
 .fe-fm-items{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3)}

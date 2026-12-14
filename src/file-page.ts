@@ -15,6 +15,7 @@ import {
   renderCode,
 } from './renderers';
 import { diagnose, renderFile, type Diagnostic } from './formats';
+import { revealInTab } from './doc-tabs';
 import { fetchFileText } from './file-fetch';
 import { fileMeta, metaChips, metaSummary } from './file-meta';
 import { UI_ICON, GLYPH } from './control-icons';
@@ -118,7 +119,8 @@ function buildToc(page: HTMLElement, toc: HTMLElement): number {
 
 // Mark the ToC row of the heading in view, on every scroll of the page.
 function spy(page: HTMLElement, toc: HTMLElement): void {
-  const heads = [...page.querySelectorAll<HTMLElement>('.fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4')];
+  // Headings in a tab that is not open are not on the page to be read.
+  const heads = [...page.querySelectorAll<HTMLElement>('.fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4')].filter(h => !h.closest('[data-tab-off]'));
   const top = page.getBoundingClientRect().top + 40;
   // The section you are reading: the last heading above the line, the first
   // one before any is reached, and the last one once a page that scrolls is
@@ -416,6 +418,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (!target) return;
     e.preventDefault();
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    revealInTab(target);
     toc.dataset.pin = a.dataset.id!;
     target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     markPlace('#' + encodeURIComponent(a.dataset.id!));

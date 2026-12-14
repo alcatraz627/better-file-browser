@@ -3081,6 +3081,7 @@ ${text}
     { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true },
     { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true },
     { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true },
+    { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
     { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "file", slots: ["Post", "Post and close"] },
@@ -3577,6 +3578,7 @@ ${text}
     "fp-edit": UI_ICON.rename,
     "fp-find": PI.search,
     "fp-toc": UI_ICON.contents,
+    "fp-tab": UI_ICON.contents,
     "fp-width": UI_ICON.fit,
     "fp-comments": UI_ICON.comment,
     "fp-comment": UI_ICON.comment,
@@ -3691,9 +3693,9 @@ ${text}
       } else if (e.key === "Tab") {
         e.preventDefault();
         const ids = TABS.map((t) => t.id);
-        const live2 = ids.filter((id) => id === "all" || tabsEl.querySelector(`[data-tab="${id}"]:not(.is-empty)`));
-        const i3 = live2.indexOf(tab);
-        setTab(live2[(i3 + (e.shiftKey ? -1 : 1) + live2.length) % live2.length]);
+        const live3 = ids.filter((id) => id === "all" || tabsEl.querySelector(`[data-tab="${id}"]:not(.is-empty)`));
+        const i3 = live3.indexOf(tab);
+        setTab(live3[(i3 + (e.shiftKey ? -1 : 1) + live3.length) % live3.length]);
       }
       e.stopPropagation();
     });
@@ -17527,13 +17529,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (c && !t.closest("input, textarea, a, button, label")) focusCard(c, false);
       else if (c) setCurrent(c);
     });
-    let current2 = null;
+    let current3 = null;
     let markRail = () => {
     };
     const setCurrent = (c) => {
-      if (current2 === c) return;
-      current2?.classList.remove("current");
-      current2 = c;
+      if (current3 === c) return;
+      current3?.classList.remove("current");
+      current3 = c;
       c.classList.add("current");
       markRail();
     };
@@ -17559,12 +17561,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current2);
+    }, () => current3);
     const reachable = () => cards2().filter((c) => c.offsetParent !== null);
     const step2 = (by) => {
       const list3 = reachable();
       if (!list3.length) return;
-      const at = current2 ? list3.indexOf(current2) : -1;
+      const at = current3 ? list3.indexOf(current3) : -1;
       focusCard(list3[Math.max(0, Math.min(list3.length - 1, at < 0 ? by > 0 ? 0 : list3.length - 1 : at + by))]);
     };
     const flaggedOnly = (on) => {
@@ -17596,51 +17598,51 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       },
       editedAt: () => editedAt.get()
     }, toast);
-    const live2 = () => !box.hidden;
-    bind("dp-next", () => step2(1), live2);
-    bind("dp-prev", () => step2(-1), live2);
+    const live3 = () => !box.hidden;
+    bind("dp-next", () => step2(1), live3);
+    bind("dp-prev", () => step2(-1), live3);
     bind("dp-first", () => {
       const l = reachable();
       if (l[0]) focusCard(l[0]);
-    }, live2);
+    }, live3);
     bind("dp-last", () => {
       const l = reachable();
       if (l.length) focusCard(l[l.length - 1]);
-    }, live2);
+    }, live3);
     bind("dp-pick", (k) => {
       const n = Number(k?.slice(-1));
-      const r = current2?.dataset.kind === "decision" ? current2.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
+      const r = current3?.dataset.kind === "decision" ? current3.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
       if (r && !r.checked) {
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live2() && current2?.dataset.kind === "decision");
+    }, () => live3() && current3?.dataset.kind === "decision");
     bind("dp-agree", () => {
-      const sw2 = current2?.querySelector(".fe-dp-agree-sw");
+      const sw2 = current3?.querySelector(".fe-dp-agree-sw");
       if (sw2) {
         sw2.checked = !sw2.checked;
         sw2.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live2() && current2?.dataset.kind === "section");
-    bind("dp-note", () => current2 && openNote2(current2), () => live2() && notesAllowed && !!current2);
-    bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live2() && notesAllowed);
+    }, () => live3() && current3?.dataset.kind === "section");
+    bind("dp-note", () => current3 && openNote2(current3), () => live3() && notesAllowed && !!current3);
+    bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live3() && notesAllowed);
     bind("dp-end-notes", () => {
       const end = box.querySelector("#fe-dp-endnotes");
       end?.scrollIntoView({ block: "center" });
       end?.focus();
-    }, () => live2() && notesAllowed);
-    bind("dp-flagged", () => flaggedOnly(!box.classList.contains("flagged-only")), live2);
-    bind("dp-theme", () => runCommand("theme"), live2);
-    bind("dp-panel", () => answer2?.togglePanel(), live2);
-    bind("dp-copy", () => void answer2?.copy(), live2);
-    bind("dp-submit", () => void answer2?.submit(), live2);
+    }, () => live3() && notesAllowed);
+    bind("dp-flagged", () => flaggedOnly(!box.classList.contains("flagged-only")), live3);
+    bind("dp-theme", () => runCommand("theme"), live3);
+    bind("dp-panel", () => answer2?.togglePanel(), live3);
+    bind("dp-copy", () => void answer2?.copy(), live3);
+    bind("dp-submit", () => void answer2?.submit(), live3);
     const typingNote = () => !!document.activeElement?.closest("#fe-dp textarea");
     bind("dp-esc", () => {
       if (unzoomAll(box)) return;
       const c = document.activeElement?.closest(".fe-dp-card");
       document.activeElement?.blur();
       if (c) focusCard(c, false);
-    }, () => live2() && (typingNote() || !!box.querySelector(".zoomed")));
+    }, () => live3() && (typingNote() || !!box.querySelector(".zoomed")));
     paint();
   }
 
@@ -19033,10 +19035,10 @@ ${item2.text}`;
       r.querySelector('[data-a="run"]').disabled = true;
     }));
     void notes.people().then((peers) => {
-      const live2 = new Set(peers.map((p) => p.alias));
+      const live3 = new Set(peers.map((p) => p.alias));
       rows2.forEach((r) => {
         const e = all[Number(r.dataset.i)];
-        if (live2.has(e.name)) r.querySelector(".fe-rs-live").hidden = false;
+        if (live3.has(e.name)) r.querySelector(".fe-rs-live").hidden = false;
       });
     }).catch(() => {
     });
@@ -20513,6 +20515,29 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md-fm{display:grid;grid-template-columns:max-content 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-sm);font-size:var(--fs-md)}
 .fe-md-fm dt{color:var(--dm);font-weight:600}
 .fe-md-fm dd{margin:0;color:var(--tx)}
+/* A key bfb acts on carries the mark of what it takes; one that looks like a slip gets a light dashed line. */
+.fe-md-fm dt.known{display:inline-flex;align-items:center;gap:var(--sp-2);width:max-content;color:var(--mt);cursor:help}
+.fe-fm-ico{display:inline-flex;color:color-mix(in srgb,var(--ac) 70%,var(--dm))}
+.fe-fm-ico svg{width:12px;height:12px}
+.fe-fm-dot{display:inline-block;width:9px;height:9px;margin-right:var(--sp-3);border-radius:50%}
+.fe-md-fm .odd{width:max-content;max-width:100%;border-radius:var(--r-xs);outline:1px dashed color-mix(in srgb,var(--nc-orange) 75%,transparent);outline-offset:2px;background:color-mix(in srgb,var(--nc-orange) 8%,transparent)}
+.fe-md-fm .odd[role="button"]{cursor:pointer}
+.fe-md-fm .odd[role="button"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--nc-orange) 18%,transparent)}
+/* A doc read in tabs: its parts across the top, staying in view; one part shown at a time. */
+.fe-md:not([data-tabs-all]) [data-tab-off]{display:none!important}
+.fe-tabs-bar{position:sticky;top:0;z-index:3;display:flex;gap:var(--sp-1);margin:var(--sp-5) 0 var(--sp-6);padding:var(--sp-2) 0;overflow-x:auto;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--bd)}
+.fe-tabs-b{flex:none;max-width:260px;height:var(--ctl-md);padding:0 var(--sp-4);border:0;border-radius:var(--r-sm);background:none;color:var(--mt);font:500 var(--fs-md) var(--font-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.fe-tabs-b:hover{color:var(--tx);background:var(--hover)}
+.fe-tabs-b[aria-selected="true"]{color:var(--ac);background:var(--on)}
+.fe-tabs-b:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
+.fe-tabs-foot{display:flex;justify-content:space-between;gap:var(--sp-5);margin-top:var(--sp-8);padding-top:var(--sp-5);border-top:1px solid var(--bd)}
+.fe-tabs-foot .btn{min-width:0;max-width:48%}
+.fe-tabs-foot .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-tabs-all] .fe-tabs-foot{display:none}
+#fe-toc a.tab{font-weight:600;color:var(--tx)}
+#fe-toc a[hidden]{display:none}
 .fe-md-fm-warn{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);margin-top:var(--sp-2);padding:var(--sp-2) 0 0;border-top:1px solid var(--bd)}
 .fe-md-fm-note{font-size:var(--fs-sm);color:var(--dm)}
 .fe-fm-items{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3)}
@@ -22090,6 +22115,10 @@ button.chip:disabled{opacity:.45;cursor:default}
   #fe-page .fe-md-mermaid :is(.dl,.dl-main,.dl-stage){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;position:static!important;border:0!important;background:none!important;box-shadow:none!important}
   #fe-page .fe-md-mermaid .dl-world{position:static!important;transform:none!important}
   #fe-page .fe-md-mermaid .dl-world > svg{display:block;max-width:100%!important;height:auto!important;margin:0 auto}
+  /* A doc read in tabs prints whole. */
+  #fe-page [data-tab-off]{display:revert!important}
+  #fe-page :is(.fe-tabs-bar,.fe-tabs-foot){display:none!important}
+  #fe-page .fe-md-fm .fe-fm-ico{display:none!important}
   /* Comment marks and hover washes are screen-only. */
   #fe-page [data-cm]::after{display:none!important}
 }`;
@@ -22667,6 +22696,142 @@ button.chip:disabled{opacity:.45;cursor:default}
     return () => holding ? top : scroller2.scrollTop;
   }
 
+  // src/doc-tabs.ts
+  function splitParts(blocks) {
+    const level2 = [1, 2, 3].find((l) => blocks.filter((b) => b.tagName === `H${l}`).length > 1);
+    if (!level2) return null;
+    const first = blocks.findIndex((b) => b.tagName === `H${level2}`);
+    const before = blocks.slice(0, first);
+    const title2 = before.find((b) => /^H[12]$/.test(b.tagName));
+    const top = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
+    const lead = before.filter((b) => !top.includes(b));
+    const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
+    for (const b of blocks.slice(first)) {
+      if (b.tagName === `H${level2}`) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
+      else parts2[parts2.length - 1].els.push(b);
+    }
+    return { top, parts: parts2 };
+  }
+  var live2 = null;
+  var current2 = () => live2 && live2.md.isConnected ? live2 : null;
+  function revealInTab(el2) {
+    const t = current2();
+    if (!t || !el2) return false;
+    const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el2 || x2.contains(el2)));
+    if (i3 < 0 || i3 === t.at) return false;
+    t.show(i3);
+    return true;
+  }
+  function stepTab(by) {
+    const t = current2();
+    if (!t) return false;
+    t.show(Math.min(t.parts.length - 1, Math.max(0, t.at + by)), { place: true });
+    return true;
+  }
+  var hasTabs = () => !!current2();
+  function mountTabs(md2, text, path) {
+    if (md2.dataset.tabbed !== void 0) return;
+    md2.dataset.tabbed = "";
+    if (bfbKey(text, "bfb-tabs") !== "true") return;
+    const split = splitParts([...md2.children]);
+    if (!split) return;
+    const { top, parts: parts2 } = split;
+    const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
+    const openPref = textPref(`bfb-doc-tab:${path}`, "", "tab");
+    const bar = document.createElement("div");
+    bar.className = "fe-tabs-bar";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Parts of this file");
+    bar.innerHTML = parts2.map((p, i3) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i3}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join("");
+    const anchor = top[top.length - 1];
+    if (anchor) anchor.after(bar);
+    else md2.prepend(bar);
+    const foot = document.createElement("div");
+    foot.className = "fe-tabs-foot";
+    md2.append(foot);
+    const btns = [...bar.querySelectorAll(".fe-tabs-b")];
+    const t = {
+      md: md2,
+      parts: parts2,
+      bar,
+      at: -1,
+      show(i3, o = {}) {
+        if (i3 === t.at) return;
+        t.at = i3;
+        parts2.forEach((p, k) => p.els.forEach((e) => e.toggleAttribute("data-tab-off", k !== i3)));
+        btns.forEach((b, k) => {
+          b.setAttribute("aria-selected", String(k === i3));
+          b.tabIndex = k === i3 ? 0 : -1;
+        });
+        btns[i3].scrollIntoView({ block: "nearest", inline: "nearest" });
+        const step2 = (k, side) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
+        foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
+        const heads = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4")]).map((e) => e.id).filter(Boolean));
+        const tabIds = new Set(parts2.map((p) => p.id)), topIds = new Set(top.map((e) => e.id));
+        toc?.querySelectorAll("a[data-id]").forEach((a) => {
+          const id = a.dataset.id;
+          a.hidden = !heads.has(id) && !tabIds.has(id) && !topIds.has(id);
+          a.classList.toggle("tab", tabIds.has(id));
+        });
+        openPref.set(parts2[i3].id);
+        if (o.place) {
+          if (parts2[i3].head) markPlace("#" + encodeURIComponent(parts2[i3].id));
+          const edge = anchor ? anchor.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : 0;
+          page.scrollTop = Math.min(page.scrollTop, edge);
+        }
+        page.dispatchEvent(new Event("scroll"));
+      }
+    };
+    live2 = t;
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest(".fe-tabs-b");
+      if (b) t.show(Number(b.dataset.i), { place: true });
+    });
+    rovingFocus(bar, ".fe-tabs-b", { axis: "horizontal", onMove: (b) => t.show(Number(b.dataset.i), { place: true }) });
+    foot.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-go]");
+      if (!b) return;
+      t.show(Number(b.dataset.go), { place: true });
+      btns[t.at].focus({ preventScroll: true });
+    });
+    const byHash = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const start = byHash && md2.contains(byHash) ? parts2.findIndex((p) => p.els.some((x2) => x2 === byHash || x2.contains(byHash))) : parts2.findIndex((p) => p.id === openPref.get());
+    t.show(Math.max(0, start));
+    if (byHash && start >= 0 && byHash !== parts2[start].head) byHash.scrollIntoView();
+  }
+  function initTabs() {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.('#fe-page a[href^="#"]');
+      if (a) revealInTab(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))));
+    }, true);
+    addEventListener("hashchange", () => {
+      const el2 = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (revealInTab(el2)) el2?.scrollIntoView();
+    });
+    const q = document.getElementById("fe-ff-q");
+    const follow2 = () => {
+      const t = current2();
+      if (!t) return;
+      const on = !!q?.value;
+      if (!on && t.md.hasAttribute("data-tabs-all")) {
+        const hit = lastHit;
+        t.md.removeAttribute("data-tabs-all");
+        revealInTab(hit);
+      } else t.md.toggleAttribute("data-tabs-all", on);
+    };
+    let lastHit = null;
+    q?.addEventListener("input", follow2, true);
+    q?.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
+        setTimeout(follow2);
+      }
+    }, true);
+    document.getElementById("fe-page")?.addEventListener("scroll", () => {
+      lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
+    }, { passive: true });
+  }
+
   // src/text-window.ts
   function wholeText(ta, text) {
     ta.value = text;
@@ -23001,6 +23166,142 @@ button.chip:disabled{opacity:.45;cursor:default}
     return { start: ws, end: we, block: false };
   }
 
+  // src/front-keys.ts
+  var FRONT_KEYS = [
+    { key: "bfb-view", does: "Opens the file in its own layout", kind: "choice", choices: ["feedback", "resumes"], where: "any" },
+    { key: "bfb-tabs", does: "Shows each main heading as a tab", kind: "yesno", where: "any" },
+    { key: "title", does: "The name shown in lists", kind: "text", where: "notes" },
+    { key: "pinned", does: "Keeps the note on top", kind: "yesno", where: "notes" },
+    { key: "color", does: "The note's dot in lists", kind: "choice", choices: COLORS, where: "notes" },
+    { key: "tags", does: "Groups the note with others", kind: "list", where: "notes" },
+    { key: "created", does: "When it was made; newest sort first", kind: "time", where: "notes" },
+    { key: "updated", does: "Moves by itself on every save", kind: "time", where: "notes" },
+    { key: "expires", does: "Moves to Expired after this time", kind: "time", where: "notes" },
+    { key: "remind_at", does: "Rings at this time", kind: "time", where: "notes" },
+    { key: "remind_repeat", does: "How often it rings again", kind: "choice", choices: REPEATS, where: "notes" },
+    { key: "remind_on", does: "The device that rings", kind: "choice", choices: DEVICES, where: "notes" },
+    { key: "remind_persist", does: "Rings until you dismiss it", kind: "yesno", where: "notes" },
+    { key: "reminder_id", does: "Written by the app that rings", kind: "auto", where: "notes" },
+    { key: "agent", does: "The agent that wrote it", kind: "text", where: "notes" },
+    { key: "source", does: "Where it was captured from", kind: "text", where: "notes" },
+    { key: "url", does: "The page it was saved from", kind: "text", where: "notes" },
+    { key: "device", does: "The device it was made on", kind: "text", where: "notes" },
+    { key: "pos", does: "Its place, written when you drag it", kind: "auto", where: "notes" }
+  ];
+  var frontKey = (key, inNotes) => FRONT_KEYS.find((k) => k.key === key && (inNotes || k.where === "any"));
+  function distance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i3) => Array.from({ length: b.length + 1 }, (_v, j) => i3 ? j ? 0 : i3 : j));
+    for (let i3 = 1; i3 <= a.length; i3++) for (let j = 1; j <= b.length; j++) {
+      d[i3][j] = Math.min(d[i3 - 1][j] + 1, d[i3][j - 1] + 1, d[i3 - 1][j - 1] + (a[i3 - 1] === b[j - 1] ? 0 : 1));
+      if (i3 > 1 && j > 1 && a[i3 - 1] === b[j - 2] && a[i3 - 2] === b[j - 1]) d[i3][j] = Math.min(d[i3][j], d[i3 - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  function nearest(word, list3) {
+    const w = word.toLowerCase();
+    const near = (x2) => distance(w, x2);
+    const best = [...list3].sort((a, b) => near(a) - near(b))[0];
+    return best && near(best) <= (Math.min(w.length, best.length) <= 5 ? 1 : 2) ? best : null;
+  }
+  var isTime = (v) => /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
+  function slipIn(key, value, inNotes) {
+    const known = frontKey(key, inNotes);
+    if (!known) {
+      const own2 = key.toLowerCase().startsWith("bfb");
+      if (!own2 && !inNotes) return null;
+      const to = nearest(key, FRONT_KEYS.filter((k) => own2 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
+      if (to) return { key, part: "key", say: `Did you mean ${to}?`, fix: to };
+      return own2 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
+    }
+    const v = value.trim();
+    if (!v || known.kind === "text" || known.kind === "list" || known.kind === "auto") return null;
+    if (known.kind === "yesno") {
+      if (v === "true" || v === "false") return null;
+      const fix = /^(yes|on|y|1|true)$/i.test(v) ? "true" : /^(no|off|n|0|false)$/i.test(v) ? "false" : void 0;
+      return { key, part: "value", say: "Expects true or false", fix };
+    }
+    if (known.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
+    if (known.choices.includes(v)) return null;
+    return { key, part: "value", say: `Expects ${known.choices.join(", ")}`, fix: nearest(v, known.choices) ?? void 0 };
+  }
+  var isNote = (inFolder, keys2) => inFolder || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
+  function frontSlips(text, inFolder) {
+    const lines = text.split(/\r?\n/);
+    if (lines[0] !== "---") return [];
+    const end = lines.findIndex((l, i3) => i3 > 0 && /^---[ \t]*$/.test(l));
+    const rows2 = lines.slice(1, Math.max(end, 1)).map((l, i3) => ({ line: i3 + 2, m: /^([\w.-]+)[ \t]*:[ \t]*(.*)$/.exec(l) })).filter((r) => r.m);
+    const note2 = isNote(inFolder, rows2.map((r) => r.m[1]));
+    return rows2.flatMap((r) => {
+      const s = slipIn(r.m[1], r.m[2].replace(/^(["'])(.*)\1$/, "$2"), note2);
+      return s ? [{ line: r.line, message: s.say }] : [];
+    });
+  }
+  function fixSlip(text, s) {
+    if (!s.fix || !/^---\r?\n/.test(text)) return null;
+    const end = text.search(/\r?\n---[ \t]*(\r?\n|$)/);
+    if (end < 0) return null;
+    const line2 = new RegExp(`^(${s.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(\\s*:[ \\t]*)(.*)$`, "m");
+    const head = text.slice(0, end), next = head.replace(line2, (_, k, colon, v) => s.part === "key" ? s.fix + colon + v : k + colon + s.fix);
+    return next === head ? null : next + text.slice(end);
+  }
+
+  // src/front-keys-ui.ts
+  var MARK = {
+    yesno: UI_ICON.circleCheck,
+    choice: UI_ICON.list,
+    time: UI_ICON.clock,
+    list: UI_ICON.tag,
+    text: UI_ICON.fmtHeading,
+    auto: UI_ICON.refresh
+  };
+  function inNotesFolder(path) {
+    const root2 = (getSettings().notesRoot ?? "").replace(/^~(?=\/|$)/, homeDir(path).replace(/\/$/, ""));
+    return !!root2 && path.startsWith(root2.replace(/\/$/, "") + "/");
+  }
+  function dressFrontMatter(toast) {
+    document.querySelectorAll(".fe-md-fm:not([data-dressed])").forEach((box) => {
+      box.dataset.dressed = "";
+      let path = "";
+      try {
+        path = decodeURIComponent(new URL(box.dataset.fmBase || location.href, location.href).pathname);
+      } catch {
+      }
+      const dts = [...box.querySelectorAll("dt")];
+      const inNotes = isNote(inNotesFolder(path), dts.map((d) => d.textContent.trim()));
+      const onPage = !!box.closest("#fe-page");
+      dts.forEach((dt) => {
+        const key = dt.textContent.trim(), dd = dt.nextElementSibling;
+        const raw = dd?.querySelector("time")?.getAttribute("datetime") ?? dd?.textContent ?? "";
+        const known = frontKey(key, inNotes);
+        if (known) {
+          dt.classList.add("known");
+          dt.title = known.does;
+          dt.insertAdjacentHTML("afterbegin", `<span class="fe-fm-ico" aria-hidden="true">${MARK[known.kind]}</span>`);
+          if (key === "color" && known.choices.includes(raw.trim())) dd?.insertAdjacentHTML("afterbegin", `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
+        }
+        const slip = slipIn(key, raw, inNotes);
+        if (!slip) return;
+        const el2 = slip.part === "key" ? dt : dd;
+        el2.classList.add("odd");
+        const fixable = onPage && !!slip.fix && !!pageDoc();
+        el2.title = fixable ? `${slip.say} \xB7 Click to change it to ${slip.fix}` : slip.say;
+        if (!fixable) return;
+        el2.tabIndex = 0;
+        el2.setAttribute("role", "button");
+        const fix = () => void pageDoc()?.save((t) => fixSlip(t, slip)).then((ok) => {
+          if (ok) toast(`Changed to ${slip.fix}`);
+        });
+        el2.addEventListener("click", fix);
+        el2.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fix();
+          }
+        });
+      });
+    });
+  }
+
   // src/file-editor.ts
   var AUTOSAVE_MS = 800;
   var CHECK_MS = 300;
@@ -23284,9 +23585,10 @@ and ${diags.length - 12} more` : "");
       }
       for (const l of cmRows.keys()) rowEl(l)?.classList.add("cm");
     };
+    const findings = (t) => t.length > CHECK_MAX ? [] : [...diagnose(host.ext, t), ...isMd ? frontSlips(t, inNotesFolder(`${host.root}/${host.rel}`)).map((s) => ({ ...s, severity: "warn" })) : []].sort((a, b) => a.line - b.line);
     const check = () => {
       const t = tw.text();
-      diags = t.length > CHECK_MAX ? [] : diagnose(host.ext, t);
+      diags = findings(t);
       markProblems();
       host.typed?.(t);
     };
@@ -23979,7 +24281,7 @@ and ${diags.length - 12} more` : "");
       ta.focus({ preventScroll: true });
     }
     window.addEventListener("keydown", strayKey, true);
-    diags = doc.text.length > CHECK_MAX ? [] : diagnose(host.ext, doc.text);
+    diags = findings(doc.text);
     paintSource();
     paint();
     if (fmt) setMode(mode);
@@ -24595,6 +24897,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const block = !r && t?.place.near !== void 0 ? rangeOfSpan(t.place.near, 1) : null;
       const to = r ?? block;
       if (!to) return;
+      revealInTab(to.startContainer);
       const box2 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
       if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
         o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -25964,10 +26267,10 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     const root2 = holder.querySelector(".fe-md") ?? holder;
     const meta = [...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim() ?? "", dt.nextElementSibling?.textContent?.trim() ?? ""]);
     root2.querySelectorAll(".fe-md-fm, .fe-md-anchor, .fe-md-code-bar, .fe-col-rz, .fe-md-mermaid-source, button").forEach((n) => n.remove());
-    const live2 = [...page.querySelectorAll(".fe-md-mermaid")];
+    const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
     const diagrams = [];
     root2.querySelectorAll(".fe-md-mermaid").forEach((el2, i3) => {
-      const svg2 = live2[i3]?.querySelector(".dl-world > svg");
+      const svg2 = live3[i3]?.querySelector(".dl-world > svg");
       if (svg2) diagrams.push({ el: el2, ...diagramSvg(svg2) });
       else el2.remove();
     });
@@ -26397,22 +26700,22 @@ ${d.message}` : d.message;
     return heads.length;
   }
   function spy(page, toc) {
-    const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")];
+    const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")].filter((h) => !h.closest("[data-tab-off]"));
     const top = page.getBoundingClientRect().top + 40;
-    let current2 = heads[0] ?? null;
+    let current3 = heads[0] ?? null;
     for (const h of heads) {
-      if (h.getBoundingClientRect().top <= top) current2 = h;
+      if (h.getBoundingClientRect().top <= top) current3 = h;
       else break;
     }
-    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current2 = heads[heads.length - 1];
+    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current3 = heads[heads.length - 1];
     const picked = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
     if (picked) {
       const r = picked.getBoundingClientRect(), p = page.getBoundingClientRect();
-      if (r.top >= p.top - 1 && r.top < p.bottom) current2 = picked;
+      if (r.top >= p.top - 1 && r.top < p.bottom) current3 = picked;
     }
     let on = null;
     toc.querySelectorAll("a").forEach((a) => {
-      const hit = !!current2 && a.dataset.id === current2.id;
+      const hit = !!current3 && a.dataset.id === current3.id;
       a.classList.toggle("on", hit);
       if (hit) on = a;
     });
@@ -26678,6 +26981,7 @@ ${d.message}` : d.message;
       if (!target) return;
       e.preventDefault();
       const smooth2 = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      revealInTab(target);
       toc.dataset.pin = a.dataset.id;
       target.scrollIntoView({ behavior: smooth2 ? "smooth" : "auto", block: "start" });
       markPlace("#" + encodeURIComponent(a.dataset.id));
@@ -26951,7 +27255,7 @@ ${d.message}` : d.message;
     if (isMd) wireDocExport(exportBtn, () => ({ text, href }), page, toast);
     const reloadEl = document.getElementById("fe-fp-reload");
     let liveTimer = 0;
-    const live2 = (ok, label) => {
+    const live3 = (ok, label) => {
       clearTimeout(liveTimer);
       reloadEl.hidden = false;
       reloadEl.classList.toggle("off", !ok);
@@ -26967,7 +27271,7 @@ ${d.message}` : d.message;
       text = fresh;
       paintMeta();
       render2();
-      live2(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
+      live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
     };
     const stopWaiting = () => {
       waiting = null;
@@ -27008,7 +27312,7 @@ ${d.message}` : d.message;
       take(fresh);
     }).catch(() => {
       stopWaiting();
-      live2(false, "not watching");
+      live3(false, "not watching");
     }), { pause: () => !!editor });
     return {
       toggleRaw,
@@ -31352,6 +31656,9 @@ ${esc(p.href)}">${PI[p.icon] ?? PI.folder}<span class="fe-sl">${esc(p.label)}</s
       if (p) p.scrollTop = key === "\u21E7G" ? p.scrollHeight : 0;
     }, reading);
     bind("fp-cm-step", (key) => app2.filePage?.comment(key === "\u2325\u2191" ? "prev" : "next"), commentable);
+    bind("fp-tab", (key) => {
+      stepTab(key === "\u2325\u2190" ? -1 : 1);
+    }, () => reading() && hasTabs());
     bind(
       "fp-cm-clear",
       () => {
@@ -35893,10 +36200,10 @@ ${rows2.join("\n")}`, name: subject };
       paintSamples();
     });
     const readerVar = (id, key, cssVar, unit) => {
-      const live2 = () => fe.style.setProperty(cssVar, v(id).value + unit);
-      v(id).addEventListener("input", live2);
+      const live3 = () => fe.style.setProperty(cssVar, v(id).value + unit);
+      v(id).addEventListener("input", live3);
       v(id).addEventListener("change", () => {
-        live2();
+        live3();
         settings[key] = Number(v(id).value);
         saveSettings(settings);
       });
@@ -36305,12 +36612,16 @@ ${rows2.join("\n")}`, name: subject };
       initGrips(fe);
       const directionsHere = () => {
         const md2 = document.querySelector("#fe-page .fe-md");
-        if (md2 && !md2.dataset.docview) decorateFileView(md2, decodeURIComponent(location.pathname), toast);
+        if (!md2 || md2.dataset.docview) return;
+        const path = decodeURIComponent(location.pathname), text = pageDoc()?.text() ?? "";
+        decorateFileView(md2, path, toast);
+        if (text && !docViewsFor("file", path, [], text).length) mountTabs(md2, text, path);
       };
       directionsHere();
       new MutationObserver(() => {
         renderDiagrams();
         linkFrontMatterPaths();
+        dressFrontMatter(toast);
         linkGccRefs();
         directionsHere();
       }).observe(fe, {
@@ -36319,6 +36630,7 @@ ${rows2.join("\n")}`, name: subject };
       });
       renderDiagrams();
       linkFrontMatterPaths();
+      dressFrontMatter(toast);
       linkGccRefs();
     }
     document.addEventListener("click", (e) => {
@@ -37378,6 +37690,7 @@ ${rows2.join("\n")}`, name: subject };
     });
     initChrome(app2);
     initMarkdownUi(app2.toast);
+    initTabs();
     initPrint();
     installColumnResize();
     const listing = initListing(app2, entries, { view: initView, density: initDensity, hidden: initHidden });

@@ -2,6 +2,7 @@
 // toolbar, listing, preview) that F6 cycles through; arrow keys inside each
 // area; arrow keys in every popup menu; and the key badges that appear while
 // ⌥ is held. It also binds the commands that act on the page's own buttons.
+import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
 import { KEYMAP, type Scope } from './keymap';
 import { bind, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource } from './commands';
@@ -237,6 +238,7 @@ export function initFocusNav(app: App): void {
   const page = () => document.getElementById('fe-page');
   bind('fp-line', key => page()?.scrollBy({ top: key === 'k' ? -60 : 60 }), reading);
   bind('fp-ends', key => { const p = page(); if (p) p.scrollTop = key === '⇧G' ? p.scrollHeight : 0; }, reading);  bind('fp-cm-step', key => app.filePage?.comment(key === '⌥↑' ? 'prev' : 'next'), commentable);
+  bind('fp-tab', key => { stepTab(key === '⌥←' ? -1 : 1); }, () => reading() && hasTabs());
   // Inside the comments box its own Esc runs: it puts a draft away and keeps focus.
   bind('fp-cm-clear', () => { if (app.filePage?.commentHeld()) app.filePage.comment('clear'); else app.filePage?.closePeek(); },
     () => (!!app.filePage?.commentHeld() && !ae()?.closest('#fe-cm')) || !!app.filePage?.peeking());

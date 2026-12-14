@@ -22,6 +22,8 @@ import { errorText } from './errors';
 import { morphInto } from './morph-view';
 import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
+import { frontSlips } from './front-keys';
+import { inNotesFolder } from './front-keys-ui';
 
 const AUTOSAVE_MS = 800;
 const CHECK_MS = 300;
@@ -333,7 +335,9 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     }
     for (const l of cmRows.keys()) rowEl(l)?.classList.add('cm');
   };
-  const check = () => { const t = tw.text(); diags = t.length > CHECK_MAX ? [] : diagnose(host.ext, t); markProblems(); host.typed?.(t); };
+  const findings = (t: string): Diagnostic[] => t.length > CHECK_MAX ? []
+    : [...diagnose(host.ext, t), ...(isMd ? frontSlips(t, inNotesFolder(`${host.root}/${host.rel}`)).map(s => ({ ...s, severity: 'warn' as const })) : [])].sort((a, b) => a.line - b.line);
+  const check = () => { const t = tw.text(); diags = findings(t); markProblems(); host.typed?.(t); };
   const checkLater = () => { clearTimeout(checkTimer); checkTimer = window.setTimeout(check, CHECK_MS); };
   const paint = () => {
     const dirty = isDirty();
@@ -877,7 +881,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   }
   window.addEventListener('keydown', strayKey, true);
 
-  diags = doc.text.length > CHECK_MAX ? [] : diagnose(host.ext, doc.text);
+  diags = findings(doc.text);
   paintSource();
   paint();
   if (fmt) setMode(mode);

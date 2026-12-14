@@ -10,6 +10,7 @@ import { esc, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse } from './motion';
 import { gripHtml } from './grow-box';
+import { revealInTab } from './doc-tabs';
 import { mdInline } from './renderers';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
@@ -499,6 +500,7 @@ export function mountComments(o: {
     const block = !r && t?.place.near !== undefined ? rangeOfSpan(t.place.near, 1) : null;
     const to = r ?? block;
     if (!to) return;
+    revealInTab(to.startContainer);
     const box = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
     // The page glides there, so the reader sees where it went.
     if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {

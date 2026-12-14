@@ -40,6 +40,7 @@ import { initToolLenses } from './tool-lenses';
 import { watchConnection } from './connection';
 import { initSettingsUi } from './settings-ui';
 import { initMarkdownUi } from './md-ui';
+import { initTabs } from './doc-tabs';
 import { loadKv, onKvChange } from './kv';
 import { loadKeys } from './key-overrides';
 import { initTooltips, setTooltips } from './tooltip';
@@ -334,6 +335,7 @@ loadKv().catch(() => {}).then(function () {
 
   initChrome(app);
   initMarkdownUi(app.toast);
+  initTabs();
   initPrint();
   installColumnResize();
   const listing = initListing(app, entries, { view: initView, density: initDensity, hidden: initHidden });

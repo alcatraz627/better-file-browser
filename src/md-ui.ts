@@ -13,6 +13,10 @@ import { openDiagram, openFocus } from './docview-media';
 import { openBlockMenu } from './doc-export';
 import { initDiffUi } from './diff-view';
 import { initGrips } from './grow-box';
+import { dressFrontMatter } from './front-keys-ui';
+import { mountTabs } from './doc-tabs';
+import { docViewsFor } from './docview';
+import { pageDoc } from './page-doc';
 
 export function initMarkdownUi(toast: Toast): void {
   const mounted = new WeakSet<HTMLElement>();
@@ -49,14 +53,19 @@ export function initMarkdownUi(toast: Toast): void {
     // A file page whose doc has a view (a directions doc) is decorated once rendered, and again after a reload from disk.
     const directionsHere = () => {
       const md = document.querySelector<HTMLElement>('#fe-page .fe-md');
-      if (md && !md.dataset.docview) decorateFileView(md, decodeURIComponent(location.pathname), toast);
+      if (!md || md.dataset.docview) return;
+      const path = decodeURIComponent(location.pathname), text = pageDoc()?.text() ?? '';
+      decorateFileView(md, path, toast);
+      // A doc with a layout of its own keeps it; tabs are for plain documents.
+      if (text && !docViewsFor('file', path, [], text).length) mountTabs(md, text, path);
     };
     directionsHere();
-    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); linkGccRefs(); directionsHere(); }).observe(fe, {
+    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); dressFrontMatter(toast); linkGccRefs(); directionsHere(); }).observe(fe, {
       childList: true, subtree: true,
     });
     renderDiagrams();
     linkFrontMatterPaths();
+    dressFrontMatter(toast);
     linkGccRefs();
   }
   document.addEventListener('click', e => {
