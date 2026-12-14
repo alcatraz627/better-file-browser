@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { readFeedback, addFeedback, setDone, asItems } from '../src/feedback-model';
 import { bfbKey } from '../src/page-doc';
 
@@ -47,6 +48,8 @@ describe('reading the feedback doc', () => {
 });
 
 describe('filing feedback', () => {
+  // native/test_zbfb.py runs the same cases, so the page and the terminal agree.
+  for (const c of JSON.parse(readFileSync('tests/fixtures/feedback.json', 'utf8'))) it(c.why, () => expect(addFeedback(c.doc, c.in, new Date(c.now + 'T12:00:00'))).toBe(c.out));
   it('adds to the end of today when the day is there, however it is written', () => {
     const out = addFeedback(DOC, 'New one', DEC8);
     expect(out).toContain('    It spans a line.\n- New one\n\n### Dec 04');

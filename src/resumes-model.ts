@@ -1,7 +1,7 @@
 // The owner's list of Claude sessions to pick up again, kept as a note: one
 // command per line, under dated headings. This reads each line into its parts
 // (project, session, checkpoint) and adds a new one without repeating it. The
-// terminal's `zbfb cl` does the same in native/resumes.py; both are held to
+// terminal's `zbfb cl` does the same in native/note_lists.py; both are held to
 // tests/fixtures/resumes.json.
 import { dayName } from './feedback-model';
 import { projectOf } from './project-id';

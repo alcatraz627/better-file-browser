@@ -58,8 +58,13 @@ chmod +x "$SCRIPT_DIR/bfb_docs.py"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$SCRIPT_DIR/bfb_docs.py" "$HOME/.local/bin/bfb-docs"
 
+# zbfb, the one front door for bfb in a terminal.
+chmod +x "$SCRIPT_DIR/zbfb" "$SCRIPT_DIR/note_lists.py"
+ln -sf "$SCRIPT_DIR/zbfb" "$HOME/.local/bin/zbfb"
+
 echo "✓ Native messaging hosts installed"
 echo "  Command:  $HOME/.local/bin/bfb-docs -> $SCRIPT_DIR/bfb_docs.py"
+echo "  Command:  $HOME/.local/bin/zbfb -> $SCRIPT_DIR/zbfb"
 echo "  Manifest: $MANIFEST_DIR/com.better_file_browser.ghostty.json"
 echo "  Manifest: $MANIFEST_DIR/com.better_file_browser.llm.json"
 echo "  Manifest: $MANIFEST_DIR/com.better_file_browser.notes.json"

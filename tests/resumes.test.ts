@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parseResume, addResume, readResumes, dropResume, resumeCommand } from '../src/resumes-model';
 import { projectHue, projectLetters } from '../src/project-id';
 
-// native/test_resumes.py runs the same cases, so the page and the terminal agree.
+// native/test_zbfb.py runs the same cases, so the page and the terminal agree.
 const fx = JSON.parse(readFileSync('tests/fixtures/resumes.json', 'utf8'));
 
 describe('the resumes list', () => {

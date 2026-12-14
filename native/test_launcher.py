@@ -70,6 +70,18 @@ verdict(r.get('success') and os.path.exists(made), 'a background command runs on
 r = ask({'action': 'run_with', 'cmd': 'cat\nls', 'terminal': False, 'path': target})
 verdict(not r.get('success'), 'a command over two lines is refused')
 
+# Resuming a Claude session: only a checkpoint that exists, in a folder that exists, with plain names.
+ck = os.path.join(work, '_20261214-api.claude.md')
+open(ck, 'w').write('# x')
+good = {'action': 'resume', 'cwd': work, 'run': 'clo', 'name': 'api', 'checkpoint': ck}
+r = ask(good)
+verdict(r.get('success') and launched()[-1] == f"-na Ghostty --args -e /bin/zsh -ic cd {work} && clo -n api '/catchup at {ck}'; exec /bin/zsh -l", f'a session starts in its project: {launched()[-1:]}')
+before = len(launched())
+for label, odd in [('a missing checkpoint', {'checkpoint': ck + '.claude.md'}), ('a file that is no checkpoint', {'checkpoint': target}), ('a command with more in it', {'run': 'clo; ls'}),
+                   ('a name with more in it', {'name': 'a b'}), ('a name that is a flag', {'name': '-x'}), ('a missing folder', {'cwd': work + '/no'})]:
+    r = ask({**good, **odd})
+    verdict(r.get('success') is False and len(launched()) == before, f'{label} is refused: {r.get("error")}')
+
 # Settings checks a command before it is picked: is its program there, and is it one line?
 r = ask({'action': 'check_cmd', 'cmd': 'cat -n'})
 verdict(r.get('success') and r.get('found') and r.get('program') == 'cat' and r.get('where', '').endswith('/cat'), f'a program on PATH is found: {r}')

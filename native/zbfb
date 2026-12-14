@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# zbfb: bfb from the terminal. Keeps the list of Claude sessions to resume, files feedback,
+# and hands the rest to the commands that already do it (bfb-docs, note).
+set -u
+set -o pipefail
+
+VERSION=0.1.0
+PY="${BFB_PY:-python3}"
+case "$0" in
+  */*) SELF="$0" ;;
+  *)   SELF="$(command -v zbfb || printf '%s' "$0")" ;;
+esac
+
+# The folder this file really lives in; it is installed as a link.
+real_dir() {
+  local file="$1" dir target
+  while [ -L "$file" ]; do
+    dir=$(cd -P "$(dirname "$file")" && pwd)
+    target=$(readlink "$file")
+    case "$target" in /*) file="$target" ;; *) file="$dir/$target" ;; esac
+  done
+  (cd -P "$(dirname "$file")" && pwd)
+}
+HERE="$(real_dir "$SELF")"
+TUI="$HOME/.claude/scripts/tui"
+hp() { "$PY" "$HERE/note_lists.py" "$@"; }
+
+T='' D='' R=''
+if [ -r "$TUI/colors.sh" ]; then . "$TUI/colors.sh"; tui_colors_init; fi
+
+row() { printf '  %-34s %s\n' "$1" "$2"; }
+usage() { printf 'zbfb: %s\n%s\n' "$1" "try: zbfb --help" >&2; exit 2; }
+
+help() {
+  printf 'zbfb: bfb from the terminal, its session list, feedback, comments and notes\n\n'
+  printf '%sUsage%s\n' "$T" "$R"
+  row 'zbfb "STRING"' 'put a Claude session on the Resumes list'
+  row 'zbfb VERB [ARGS]' 'the verbs below'
+  printf '\n%sExamples%s\n' "$T" "$R"
+  row 'zbfb "clo -n api \"/catchup at P\""' 'a whole command, as copied'
+  row 'zbfb cl ~/Code/x/_2026-y.claude.md' 'a checkpoint alone is enough'
+  row 'pbpaste | zbfb cl -' 'several lines at once'
+  row 'zbfb cl' 'pick a session to start, edit or take off'
+  row 'zbfb fb "the sidebar jumps"' 'file feedback under today'
+  printf '\n%sVerbs%s\n' "$T" "$R"
+  row 'cl, claude [STRING]' 'sessions: add one, or pick from the list'
+  row 'cl list [--json]' 'sessions as plain rows'
+  row 'fb, feedback [TEXT]' 'file feedback; with no text, your editor opens'
+  row 'docs ...' 'comments on Markdown files (bfb-docs)'
+  row 'note ...' 'your notes (note)'
+  row 'open [PATH]' 'a file or folder in bfb, this folder if none'
+  row 'examples' 'worked commands, one per line'
+  printf '\n%sOptions%s\n' "$T" "$R"
+  row '-y' 'add without asking'
+  row '--dry-run' 'say what would happen, change nothing'
+  row '-h, --help   -V' 'this page; the version'
+  printf '\nNotes folder: BFB_NOTES, else ~/Notes.\n'
+}
+
+help_cl() {
+  printf 'zbfb cl: the Claude sessions to pick up again, kept in your Resumes note\n\n'
+  row 'zbfb cl STRING' 'add one; shows what it read, then enter, e or q'
+  row 'zbfb cl -y STRING' 'add without asking'
+  row 'zbfb cl -' 'add every line from a pipe'
+  row 'zbfb cl' 'the list: enter starts one here'
+  row 'zbfb cl list [--json]' 'plain rows, or JSON'
+  printf '\nThe string is anything with a checkpoint path in it. The session name comes\n'
+  printf 'from -n, else from the file name. The same checkpoint is never listed twice,\n'
+  printf 'and a newer checkpoint of a session takes the older one'"'"'s place.\n'
+}
+
+help_fb() {
+  printf 'zbfb fb: file feedback about bfb under today in your feedback note\n\n'
+  row 'zbfb fb "one line"' 'becomes a bullet'
+  row 'zbfb fb' 'write it in $EDITOR; bullets are kept as typed'
+  row 'pbpaste | zbfb fb -' 'from a pipe'
+  row 'zbfb fb --dry-run "x"' 'show where it would go'
+}
+
+examples() {
+  printf 'zbfb examples: every line can be pasted as it is\n\n'
+  row 'zbfb cl' 'pick a session to start'
+  row 'zbfb cl list' 'the list as plain rows'
+  row 'zbfb cl list --json' 'the same rows for a script'
+  row 'zbfb fb --dry-run "try it"' 'where feedback would go'
+  row 'zbfb open' 'this folder in bfb'
+  row 'zbfb docs index' 'every file with comments'
+}
+
+# Start the picked session in this terminal. `clo` is an alias, so the shell is an interactive one.
+start() {
+  local out dir cmd
+  out=$(hp shell "$1") || exit 1
+  dir=${out%%$'\n'*}; cmd=${out#*$'\n'}
+  cd "$dir" || { printf 'zbfb: the project folder is gone: %s\n' "$dir" >&2; exit 1; }
+  printf '%s%s%s\n' "$D" "$cmd" "$R" >&2
+  exec "${BFB_SHELL:-/bin/zsh}" -ic "$cmd"
+}
+
+# Run the command that fills the screen once before it opens, and say so when it fails.
+screen_ready() {
+  local out
+  if out=$("$@" 2>&1); then
+    [ -n "$out" ] && return 0
+    out='No sessions listed. Add one: zbfb cl "/catchup at PATH"'
+  fi
+  printf '%s\n' "$out" >&2
+  return 1
+}
+
+screen() {
+  local q picked key at
+  screen_ready "$SELF" --__rows || exit 1
+  q=$(printf '%q' "$SELF")
+  # Each turn of the loop is one visit to the list; edit and take off come back to it.
+  while :; do
+    picked=$(hp rows | fzf --ansi --reverse --height=100% --info=inline-right --no-scrollbar \
+      --delimiter=$'\t' --with-nth=2 --nth=1 --prompt 'resume  ' \
+      --header 'Claude sessions to pick up again' \
+      --footer 'enter start   ctrl-y copy   ctrl-e edit'$'\n''ctrl-x take off   ctrl-o open note   esc leave' \
+      --preview "$q --__detail {1}" --preview-window 'right,55%,border-left,wrap' \
+      --bind "ctrl-y:execute-silent($q --__copy {1})+change-header(Copied)" \
+      --expect ctrl-e,ctrl-x,ctrl-o) || return 0
+    key=${picked%%$'\n'*}; at=${picked#*$'\n'}; at=${at%%$'\t'*}
+    [ -n "$at" ] || return 0
+    case "$key" in
+      ctrl-e) hp edit "$at" || { printf 'press enter ' >&2; read -r _ </dev/tty; } ;;
+      ctrl-x) . "$TUI/pick.sh"; if tui_confirm "Take this session off the list?"; then hp drop "$at"; fi ;;
+      ctrl-o) open_in_bfb "$(note_path)"; return 0 ;;
+      *) start "$at" ;;
+    esac
+  done
+}
+
+note_path() { "$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import note_lists as n, os; r = n.notes_root(); print(os.path.join(r, n.resumes_note(r)))' "$HERE"; }
+
+open_in_bfb() {
+  local p="${1:-$PWD}"
+  [ -e "$p" ] || { printf 'zbfb: no such file or folder: %s\n' "$p" >&2; exit 1; }
+  p=$("$PY" -c 'import os, sys, urllib.parse; p = os.path.abspath(sys.argv[1]); print("file://" + urllib.parse.quote(p) + ("/" if os.path.isdir(p) and p != "/" else ""))' "$p")
+  if [ -n "${BFB_OPEN:-}" ]; then "$BFB_OPEN" "$p"; else open -a 'Google Chrome' "$p"; fi
+}
+
+cl() {
+  local yes='' dry='' json='' words=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help|help) help_cl; return 0 ;;
+      -y) yes=--yes ;;
+      --dry-run) dry=--dry-run ;;
+      --json) json=--json ;;
+      -) words+=("-") ;;
+      -n) [ $# -gt 1 ] || usage 'cl: -n needs a name'; words+=("$1" "$2"); shift ;;
+      -*) usage "cl: unknown option: $1" ;;
+      *) words+=("$1") ;;
+    esac
+    shift
+  done
+  if [ "${words[0]:-}" = list ] && [ ${#words[@]} -eq 1 ]; then hp list $json; return; fi
+  [ -z "$json" ] || usage 'cl: --json goes with list'
+  if [ ${#words[@]} -eq 0 ]; then
+    if [ ! -t 0 ] && [ ! -t 1 ]; then hp list; return; fi
+    if [ -t 0 ] && [ -t 1 ] && command -v fzf >/dev/null 2>&1; then screen; else hp list; fi
+    return
+  fi
+  hp add $yes $dry -- "${words[@]}"
+}
+
+fb() {
+  local dry='' words=() file
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help|help) help_fb; return 0 ;;
+      --dry-run) dry=--dry-run ;;
+      -y) : ;;
+      -) words+=("-") ;;
+      -\ *) words+=("$1") ;;
+      -*) usage "fb: unknown option: $1" ;;
+      *) words+=("$1") ;;
+    esac
+    shift
+  done
+  if [ ${#words[@]} -eq 0 ]; then
+    if [ ! -t 0 ]; then hp feedback $dry -- -; return; fi
+    file=$(mktemp -t zbfb) && mv "$file" "$file.md" && file="$file.md"
+    trap 'rm -f "$file"' EXIT
+    ${EDITOR:-vi} "$file" </dev/tty
+    [ -s "$file" ] || { printf 'zbfb: nothing written, nothing filed\n' >&2; return 1; }
+    hp feedback $dry -- - <"$file"
+    return
+  fi
+  hp feedback $dry -- "${words[@]}"
+}
+
+case "${1:-}" in
+  --__rows)   hp rows ;;
+  --__detail) hp detail "$2" ;;
+  --__copy)   hp command "$2" | tr -d '\n' | pbcopy ;;
+  ''|-h|--help|help)
+    case "${2:-}" in cl|claude) help_cl ;; fb|feedback) help_fb ;; docs) "$HERE/bfb_docs.py" --help ;; note) note --help ;; *) help ;; esac ;;
+  -V|--version) printf 'zbfb %s\n' "$VERSION" ;;
+  examples)     examples ;;
+  cl|claude)    shift; cl "$@" ;;
+  fb|feedback)  shift; fb "$@" ;;
+  docs)         shift; exec "$HERE/bfb_docs.py" "$@" ;;
+  note|notes)   shift; command -v note >/dev/null || { printf 'zbfb: the note command is not installed (mnt-sync/tools/note)\n' >&2; exit 1; }; exec note "$@" ;;
+  open)         shift; case "${1:-}" in -h|--help) help ;; -*) usage "open: unknown option: $1" ;; *) open_in_bfb "${1:-}" ;; esac ;;
+  -y|--dry-run) cl "$@" ;;
+  -*)           usage "unknown option: $1" ;;
+  *.claude.md*) cl "$@" ;;
+  *)            usage "no verb \"$1\", and no checkpoint path in it" ;;
+esac
