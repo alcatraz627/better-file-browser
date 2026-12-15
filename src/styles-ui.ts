@@ -99,9 +99,6 @@ export const UI_CSS = `
 #fe[data-theme="light"] .fe-set-thumb[data-p="neon"]{--a:#0b6f8f;--b:#e9ebf3}
 #fe[data-theme="light"] .fe-set-thumb[data-p="matcha"]{--a:#557311;--b:#f4f5ec}
 #fe[data-theme="light"] .fe-set-thumb[data-p="plum"]{--a:#865700;--b:#f8f2f9}
-/* System: half dark, half light. */
-#fe .fe-set-thumb[data-mode="system"]{--a:var(--ac);--b:#1c2328;--t:#fff;--c:#131a1e;background:linear-gradient(135deg,var(--thumb-dark) 50%,var(--thumb-light) 50%)}
-#fe .fe-set-thumb[data-mode="system"] .sb{background:linear-gradient(135deg,var(--thumb-dark-2) 50%,var(--thumb-light-2) 50%)}
 
 
 /* Settings rows: a wide row puts its control under the label. */
@@ -117,11 +114,11 @@ export const UI_CSS = `
 .fe-set[hidden],#fe-st-saved-move[hidden]{display:none}
 #fe-st-notes-root{width:420px}
 #fe-st-home-url{background:none;border-color:transparent;color:var(--mt);text-align:right;text-overflow:ellipsis}
-.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--wash);border-bottom:1px solid var(--shade)}
 .fe-st-fontsample b{font:600 calc(var(--fs-xl) * 1.1) var(--font-head)}
 .fe-st-fontsample span{font:var(--fs-md) var(--font-text);color:var(--mt)}
 .fe-st-fontsample code{font:var(--fs-md) var(--mono);color:var(--mt)}
-.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--wash);border-bottom:1px solid var(--shade)}
 .fe-st-readsample > div{transition:max-width var(--t-fast) var(--ease)}
 .fe-st-readsample[data-col="xl"] > div{max-width:88%}
 .fe-st-readsample[data-col="lg"] > div{max-width:72%}
@@ -138,18 +135,12 @@ export const UI_CSS = `
 .fe-set-c{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-4);flex:none;max-width:70%;flex-wrap:wrap}
 #fe-st-term-hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--fs-sm)}
 .fe-set-sws.grid4{display:grid;grid-template-columns:repeat(4,max-content);gap:var(--sp-2) var(--sp-4);justify-content:end}
-/* Theme: mode and palette side by side, each named above its swatches; the
-   palettes sit eight to a row in smaller windows. */
-.fe-set-theme{flex-direction:column;align-items:stretch;gap:var(--sp-6)}
-.fe-set-pick{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.fe-set-pick .fe-set-sws{justify-content:flex-start}
+/* Palettes and gradients sit eight to a row, at one size, with their names under them. */
 .fe-set-sws.grid8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sp-1) var(--sp-2)}
 .fe-set-sws.grid8 .fe-set-sw{padding:var(--sp-2) 0;gap:var(--sp-2);font-size:var(--fs-sm)}
-.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:68px;height:var(--bar-h)}
-.fe-set-sws.grid8 .fe-set-thumb .sb{width:13px}
-.fe-set-sws.grid8 .fe-set-thumb .r1{left:19px;top:7px;width:24px}
-.fe-set-sws.grid8 .fe-set-thumb .r2{left:19px;top:13px;width:16px}
-.fe-set-sws.grid8 .fe-set-thumb .pill{left:19px;bottom:5px;width:16px;height:var(--sp-3)}
+.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:76px;height:var(--bar-h)}
+.fe-set-modes .fe-set-sw{align-items:stretch;text-align:center;padding:var(--sp-1);font-size:var(--fs-sm)}
+.fe-set-modes .fe-set-thumb{width:76px;height:var(--bar-h)}
 
 /* Icon button: no fill until hovered. */
 .fe-ibtn{flex:none}
@@ -307,7 +298,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-st-part:has(:checked){color:var(--tx)}
 /* Settings, Browse: each view drawn small, so the choice shows what it looks like. */
 #fe-st-defview{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sp-3);width:100%;padding:0;background:none;border:0;box-shadow:none;height:auto}
-#fe-st-defview .fe-seg-b{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);height:auto;padding:var(--sp-4) var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:10px;background:none;color:var(--mt)}
+#fe-st-defview .fe-seg-b{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);height:auto;padding:var(--sp-4) var(--sp-2) var(--sp-3);border:1px solid var(--shade2);border-radius:10px;background:none;color:var(--mt)}
 #fe-st-defview .fe-seg-b:hover{background:var(--hover);color:var(--tx)}
 #fe-st-defview .fe-seg-b[aria-checked="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx)}
 .fe-st-mini{display:flex;flex-direction:column;gap:4px;width:100%;max-width:84px;height:48px;padding:6px;border-radius:6px;background:var(--bg);border:1px solid var(--bd);overflow:hidden}
@@ -347,8 +338,9 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-dlg-results{display:none}
 .fe-dlg-box.searching>.fe-dlg-pane:not(.fe-dlg-results){display:none}
 .fe-dlg-box.searching .fe-dlg-results{display:flex;flex-direction:column;gap:var(--sp-7);padding-top:var(--sp-5)}
-.fe-dlg-results>.fe-dlg-pane{display:flex;flex-direction:column;gap:var(--sp-6);padding:0;overflow:visible;min-height:auto}
-.fe-dlg-results .fe-dlg-ph{position:static}
+.fe-dlg-results>.fe-dlg-pane{display:flex;flex-direction:column;gap:var(--sp-6);margin:0;padding:0;overflow:visible;min-height:auto;background:none;box-shadow:none;animation:none}
+.fe-dlg-results .fe-dlg-ph{position:relative}
+.fe-dlg-results .fe-dlg-ph::before{display:none}
 .fe-sr-miss{display:none!important}
 .fe-dlg-tab.fe-sr-none{opacity:.45}
 .fe-dlg-n{margin-left:auto}
@@ -379,8 +371,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-fv-path em{flex:none;font-style:normal;font-size:var(--fs-xs);color:var(--ac)}
 .fe-fv-path:hover span{text-decoration:underline}
 .fe-fv-view{width:100%}
-.fe-st-lenses{display:flex;flex-direction:column;gap:2px;max-width:420px}
-.fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-1);border-radius:var(--row-r);background:var(--card)}
+.fe-st-lenses{display:flex;flex-direction:column;gap:2px}
+.fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) 0;border-radius:var(--row-r)}
 .fe-lens-row:hover{background:var(--hover)}
 .fe-lens-row.dragging{opacity:.4}
 .fe-lens-row.off .fe-lens-ico,.fe-lens-row.off .fe-lens-nm{opacity:.45}
@@ -414,14 +406,13 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rp-hex{grid-column:span 4}
 
 /* AI: a status line on top, then the model controls and the list. */
-.fe-ai-hero{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-6) 18px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--nc-purple) 18%,var(--card)),var(--card));
-  border:1px solid color-mix(in srgb,var(--nc-purple) 30%,var(--bd))}
+.fe-ai-hero{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-6) 18px;flex:none;background:var(--group)}
 .fe-ai-hero .fe-st-ai-head{margin:0}
 .fe-ai-hero .fe-st-ai-blink,.fe-ai-hero .fe-st-ai-blink .dot{width:12px;height:12px}
 .fe-ai-hero-tx{flex:1;display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
 .fe-ai-hero-tx b{font-size:var(--fs-xl);font-weight:650;color:var(--tx)}
 .fe-ai-hero-tx span{font-size:var(--fs-md);color:var(--mt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#fe-st-ai-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-6) var(--sp-5);border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+#fe-st-ai-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-6) var(--sp-5);border-top:1px solid var(--shade)}
 #fe-st-ai-grid:empty{display:none}
 .fe-st-ai-hint code{background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:0 var(--sp-2);font-size:var(--fs-sm);color:var(--mt);font-family:var(--mono)}
 .fe-dm{color:var(--dm)}

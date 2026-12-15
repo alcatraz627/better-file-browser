@@ -71,6 +71,28 @@ export function pulse(el: HTMLElement): void {
   el.animate([{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: 600, easing: 'ease-out' });
 }
 
+/// Change how the window looks, letting the old sky fade out over the new one, in the window and in an open
+/// dialog. The change itself is on at once. (A view transition would do the whole page, but Chrome drops every
+/// click made while one runs, and someone trying palettes clicks fast.)
+export function softly(fe: HTMLElement, apply: () => void): void {
+  const beds = reduced() ? [] : [fe, ...fe.querySelectorAll<HTMLElement>('.fe-dlg-box')].filter(b => b.checkVisibility());
+  const painted = (b: HTMLElement) => { const c = getComputedStyle(b); return { image: c.backgroundImage, colour: c.backgroundColor }; };
+  const was = beds.map(painted);
+  apply();
+  beds.forEach((bed, n) => {
+    const now = painted(bed), old = was[n];
+    if (old.image === 'none' || (now.image === old.image && now.colour === old.colour)) return;
+    bed.querySelector(':scope > .fe-old-sky')?.remove();
+    const layer = document.createElement('div');
+    layer.className = 'fe-old-sky';
+    layer.style.backgroundImage = old.image;
+    layer.style.backgroundColor = old.colour;
+    bed.append(layer);
+    const gone = () => layer.remove();
+    layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }).finished.then(gone, gone);
+  });
+}
+
 /// Slide the peeking sidebar in from the left edge, or back out. `done` runs
 /// when it has left; cancelling the returned animation skips it.
 export function slidePeek(side: HTMLElement, show: boolean, done?: () => void): Animation | null {

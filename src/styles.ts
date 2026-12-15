@@ -416,7 +416,12 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
+#fe-side{--side-sky:var(--sky)}
+/* Peeking, the sidebar is drawn above the page, where a fixed background is measured against the panel instead of the
+   window. The glows are sized to the window and pulled back by the panel's own place, which leaves the same slice of sky. */
+#fe-side.peek{--peek-top:calc(var(--bar-h) + var(--sp-4));--win-at:calc(-1 * var(--sp-4)) calc(-1 * var(--peek-top)) / 100vw 100vh no-repeat;
+  --side-sky:var(--grain),var(--glow1) var(--win-at),var(--glow2) var(--win-at),var(--glow3) var(--win-at),var(--ground);
+  position:fixed;left:var(--sp-4);top:var(--peek-top);bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--side-sky);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -785,38 +790,41 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
    is here, and in the 700px block at the end (docs/system/dialog.md). */
 .fe-dlg{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center;container:dlg/inline-size}
 /* In the sidebar: the same box fills a pane over the lenses. */
-#fe-side-pane{position:absolute;inset:0;display:flex;container:dlg/inline-size;background:var(--side)}
+#fe-side-pane{position:absolute;inset:0;z-index:var(--z-sticky);display:flex;container:dlg/inline-size;background:var(--side-sky)}
 #fe-side-pane[hidden]{display:none}
-.fe-dlg-box.panel[data-dock]{width:100%;height:100%;max-height:none}
+.fe-dlg-box.panel[data-dock]{width:100%;height:100%;max-height:none;background:none}
 .fe-dlg-box[data-dock] [id$="-size"]{display:none}
 .fe-dlg-box{position:relative;z-index:1;display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
-  width:min(1000px,calc(100vw - 48px));height:min(780px,84vh)}
+  width:min(1000px,calc(100vw - 48px));height:min(780px,84vh);background:var(--sky-own)}
 /* Large and extra large never come out smaller than the panel's own size. */
 .fe-dlg-box[data-size="lg"]{width:max(min(1000px,calc(100vw - 48px)),85vw);height:max(min(780px,84vh),90vh)}
 #fe-ql-dialog[data-size="lg"]{width:max(min(1100px,calc(100vw - 64px)),85vw);height:max(min(84vh,1000px),90vh)}
 .fe-dlg-box[data-size="xl"],#fe-ql-dialog[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - var(--ctl-lg))}
 .fe-dlg-title b{font-family:var(--font-head)}
-.fe-dlg-title{grid-column:1;grid-row:1;padding:18px var(--sp-6) var(--sp-4);align-items:flex-start;background:var(--side);border-right:1px solid var(--bd)}
+.fe-dlg-title{grid-column:1;grid-row:1;padding:18px var(--sp-6) var(--sp-4);align-items:flex-start}
 .fe-dlg-mark{flex:none;width:26px;height:26px;border-radius:var(--row-r);display:grid;place-items:center;background:var(--on);color:var(--ac)}
 .fe-dlg-acts{position:absolute;top:14px;right:14px;z-index:var(--z-sticky);display:flex;gap:var(--sp-2)}
-.fe-dlg-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto;background:var(--side);border-right:1px solid var(--bd)}
+.fe-dlg-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto}
 .fe-dlg-tab{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--mt);
-  cursor:pointer;text-align:left;line-height:1;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+  cursor:pointer;text-align:left;line-height:1;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
 .fe-dlg-tab:hover{background:var(--hover);color:var(--tx)}
-.fe-dlg-tab.on{background:var(--on);color:var(--tx)}
+.fe-dlg-tab.on{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 .fe-dlg-tab-main{display:flex;align-items:center;gap:var(--row-gap);min-width:0}
 .fe-dlg-tab b{font-size:var(--row-fs);font-weight:500;color:inherit}
 .fe-dlg-tab i{padding-left:calc(22px + var(--row-gap));font-size:var(--fs-sm);font-style:normal;line-height:1.3;color:var(--dm);opacity:.85}
 .fe-dlg-tab.on i{opacity:1}
-.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:rgb(var(--paper));
-  background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 88%,rgb(var(--paper))),color-mix(in srgb,var(--tone) 80%,rgb(var(--ink))));width:24px;height:24px;border-radius:var(--r-in);box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3);transition:transform var(--t-base) var(--ease)}
+.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:var(--tone);
+  background:color-mix(in oklab,var(--tone) 18%,transparent);width:24px;height:24px;border-radius:var(--r-in);transition:transform var(--t-base) var(--ease)}
 .fe-dlg-tile svg{width:13px;height:13px}
-.fe-dlg-tile.lg{width:40px;height:var(--bar-h);border-radius:11px;box-shadow:inset 0 0 0 .5px rgb(var(--paper) / .22),0 4px 12px color-mix(in srgb,var(--tone) 30%,transparent)}
+.fe-dlg-tile.lg{width:40px;height:var(--bar-h);border-radius:var(--r-lg)}
 .fe-dlg-tile.lg svg{width:22px;height:var(--ctl-sm)}
-.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);background:var(--lit)}
-.fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-6)}
+.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);margin:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh)}
+.fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-7);animation:fe-fade var(--t-slow) var(--ease)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
-.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8);background:linear-gradient(var(--lit) 82%,color-mix(in srgb,var(--lit) 0%,transparent))}
+.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8)}
+/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
+.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
+  animation:fe-fade linear both;animation-timeline:scroll(nearest);animation-range:0 48px}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
 .fe-dlg-pane .fe-md h2{font-size:1.15em;border:0;padding:0}
 .fe-dlg-pane .fe-md>:first-child{margin-top:0;padding-right:36px}
@@ -1700,7 +1708,7 @@ thead{background:var(--card)}
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
   --sheet-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .09),0 20px 50px -24px rgb(var(--ink) / .35);
-  --glass:rgb(var(--paper) / .74);--side:color-mix(in oklab,var(--ground) 88%,var(--g1));
+  --glass:rgb(var(--paper) / .74);--group:rgb(var(--paper) / .7);--foot-glass:rgb(var(--paper) / .42);--foot-line:rgb(var(--paper) / .8);--side:color-mix(in oklab,var(--ground) 88%,var(--g1));
   --field:rgb(var(--paper) / .82);--field-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .16),0 1px 3px rgb(var(--ink) / .10);
   --well:rgb(var(--ink) / .06);--raise:rgb(var(--paper) / .95);
   --tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.47 .12 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27);
@@ -1738,10 +1746,14 @@ thead{background:var(--card)}
   /* The sky behind the window. The glows and the ground are in sky.ts; the grain is too faint to notice and keeps a
      slow fade from showing as bands. */
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sky-own:var(--grain),var(--glow1),var(--glow2),var(--glow3),var(--ground);
   --sky:var(--grain) fixed,var(--glow1) fixed,var(--glow2) fixed,var(--glow3) fixed,var(--ground);
   /* What you read lies on a pane of tinted glass. A bar that rows slide under paints pane, which is the same glass
      and the same sky with nothing showing through, so it has no band of its own. */
   --glass:color-mix(in oklab,color-mix(in oklab,var(--s1) 88%,var(--g2)) 50%,transparent);--pane:linear-gradient(var(--glass),var(--glass)),var(--sky);
+  /* A group of rows lies on the pane; a switch that is off is a track pressed into whatever it is on. */
+  --group:rgb(var(--paper) / .05);--track:color-mix(in srgb,var(--tx) 20%,transparent);
+  --foot-glass:color-mix(in oklab,var(--glass) 52%,transparent);--foot-line:rgb(var(--paper) / .07);
   --side:color-mix(in oklab,var(--ground) 92%,var(--g1));--lit:color-mix(in oklab,var(--card) 84%,var(--g3));
   --veil:rgb(var(--ink) / .68);--desk-tx:var(--tx);--desk-mt:color-mix(in oklab,var(--mt) 85%,var(--tx));--desk-dm:color-mix(in oklab,var(--dm) 20%,var(--mt));
   /* What is raised catches light on its top edge: the pane, a chosen control, and a field you type in. A tray is a faint tint. */
@@ -1890,7 +1902,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    In Settings each row names the setting, says what it changes and keeps its
    control on the right; rows sit in cards by subject. */
 .fe-set-h{justify-content:space-between;min-height:var(--bar-h);padding:var(--sp-4) var(--sp-6) var(--sp-2)}
-.fe-set{display:flex;align-items:center;gap:var(--sp-6);min-height:52px;padding:var(--sp-4) var(--sp-6);border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-set{display:flex;align-items:center;gap:var(--sp-6);min-height:52px;padding:var(--sp-4) var(--sp-6);border-top:1px solid var(--shade)}
 .fe-set-h + .fe-set{border-top:0}
 .fe-set-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .fe-set-l{font-size:var(--row-fs);color:var(--tx)}
@@ -1902,7 +1914,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-danger{color:var(--nc-red)}
 
 .fe-switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:10px;
-  background:var(--s3);cursor:pointer;transition:background var(--t-fast) var(--ease)}
+  background:var(--track);cursor:pointer;transition:background var(--t-fast) var(--ease)}
 .fe-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:rgb(var(--paper));
   box-shadow:0 1px 2px rgb(var(--ink) / .3);transition:transform var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
 .fe-switch:checked{background:var(--ac)}
@@ -2208,7 +2220,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3)}
-.fe-set-card{overflow:hidden}
+.fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
 .fe-set-card > .fe-set-note:first-child{padding-top:var(--sp-5)}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
@@ -2218,33 +2230,41 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:10px;cursor:pointer;font-size:var(--fs-md);color:var(--mt);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);gap:var(--sp-3);padding:var(--sp-3)}
 .fe-set-thumb{position:relative;display:block;width:68px;height:46px;border-radius:var(--row-r);overflow:hidden;background:var(--b);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 14%,transparent),0 1px 3px rgb(var(--ink) / .18);
-  --t:#fff;--c:color-mix(in srgb,var(--b) 78%,rgb(var(--ink)));transition:box-shadow var(--t-fast) var(--ease)}
+  --t:#fff;--c:color-mix(in oklab,var(--b) 62%,transparent);transition:box-shadow var(--t-fast) var(--ease)}
 .fe-set-thumb i{position:absolute;display:block}
-.fe-set-thumb .sb{left:0;top:0;bottom:0;width:18px;background:var(--c)}
-.fe-set-thumb .r1,.fe-set-thumb .r2{left:25px;height:4px;border-radius:2px;background:var(--t);opacity:.42}
-.fe-set-thumb .r1{top:11px;width:32px}
-.fe-set-thumb .r2{top:20px;width:22px;opacity:.26}
-.fe-set-thumb .pill{left:25px;bottom:9px;width:20px;height:7px;border-radius:var(--r-xs);background:var(--a)}
+.fe-set-thumb .sb{inset:5px 4px 5px 14px;border-radius:var(--sp-2);background:var(--c)}
+.fe-set-thumb .r1,.fe-set-thumb .r2{left:19px;height:3px;border-radius:2px;background:var(--t);opacity:.42}
+.fe-set-thumb .r1{top:10px;width:38%}
+.fe-set-thumb .r2{top:16px;width:26%;opacity:.26}
+.fe-set-thumb .pill{left:19px;bottom:9px;width:24%;height:var(--sp-3);border-radius:var(--r-xs);background:var(--a)}
 .fe-set-sw:has(input:checked) .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked){background:none}
 .fe-set-sw:has(.fe-set-thumb):hover{background:none}
 .fe-set-sw:has(.fe-set-thumb):hover .fe-set-thumb{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked):hover .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(input:focus-visible) .fe-set-thumb{outline:2px solid var(--ac);outline-offset:3px}
-/* A gradient swatch is the sky itself, with no window drawn on it. */
+/* Every swatch is drawn on the sky you would get: a palette with the gradient that is on, a gradient with the palette
+   that is on. A gradient's own swatch is the sky alone, with no window on it. */
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
-.fe-set-thumb.fe-sky i{display:none}
+.fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
+/* With no glows there is nothing to colour. */
+#fe[data-sky="plain"] .fe-set[data-for="glow"]{display:none}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
 .fe-set-thumb[data-p="ink"]{--a:#f2f2f3;--b:#1b1b1d}
-#fe[data-theme="light"] .fe-set-thumb[data-p]{--t:#000;--c:color-mix(in srgb,var(--b) 90%,rgb(var(--ink)))}
+#fe[data-theme="light"] .fe-set-thumb[data-p]{--t:#000;--c:rgb(var(--paper) / .74)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="slate"]{--a:oklch(.43 .135 262);--b:oklch(.95 .008 255)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="violet"]{--a:#6d4aff;--b:#f3f3f8}
 #fe[data-theme="light"] .fe-set-thumb[data-p="sand"]{--a:#c2406b;--b:#f5efe7}
 #fe[data-theme="light"] .fe-set-thumb[data-p="ink"]{--a:#141414;--b:#f4f4f4}
-#fe .fe-set-thumb[data-mode="dark"]{--a:var(--ac);--b:#1c2328;--t:#fff;--c:#131a1e}
-#fe .fe-set-thumb[data-mode="light"]{--a:var(--ac);--b:#f4f6f8;--t:#000;--c:#e2e7eb}
+/* Dark, Light and System wear the palette and the gradient that are on, each in its own light. */
+.fe-set-modes{--m-ac:var(--ac);--m-bg:var(--bg);--m1:var(--g1);--m2:var(--g2);--m3:var(--g3)}
+#fe .fe-set-modes .fe-sky[data-mode]{--a:oklch(from var(--m-ac) .8 min(c,.12) h);--t:#fff;--ground:oklch(from var(--m-bg) .2 min(c,.025) h);--c:rgb(var(--paper) / .09);
+  --g1:oklch(from var(--m1) .5 c h);--g2:oklch(from var(--m2) .46 c h);--g3:oklch(from var(--m3) .42 c h)}
+#fe .fe-set-modes .fe-sky[data-mode="light"]{--a:oklch(from var(--m-ac) .5 c h);--t:#000;--ground:oklch(from var(--m-bg) .95 min(c,.015) h);--c:rgb(var(--paper) / .74);
+  --g1:oklch(from var(--m1) .86 c h);--g2:oklch(from var(--m2) .85 c h);--g3:oklch(from var(--m3) .86 c h)}
+.fe-set-half{position:absolute;inset:0;background:var(--glow1),var(--glow2),var(--glow3),var(--ground);clip-path:polygon(100% 0,100% 100%,0 100%)}
 /* Very narrow: the sidebar shrinks to its rail and a picked lens floats over
    the page; the path bar keeps its last folder in view. */
 @media (max-width:520px){
@@ -2603,17 +2623,18 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-  .fe-dlg-title{border-right:0}
-  .fe-dlg-tabs{grid-row:2;flex-direction:row;border-right:0;border-bottom:1px solid var(--bd)}
+  .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i{display:none}
-  .fe-dlg-pane{grid-column:1;grid-row:3}
+  .fe-dlg-pane{grid-column:1;grid-row:3;margin:0 var(--sp-4) var(--sp-4)}
   /* Settings rows stack: the label, then the control the full width. Written
      one step more specific than the wide rules in styles-ui.ts, which come later. */
   .fe-set-card .fe-set{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
   .fe-set > .fe-set-c{max-width:none;justify-content:flex-start}
   .fe-set-c .fe-set-sws.grid4{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));justify-content:start}
-  .fe-set-sws.grid8{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+  .fe-set-c .fe-set-sws.grid8{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+  .fe-set-c .fe-set-modes{display:grid;grid-template-columns:repeat(3,minmax(0,76px))}
+  .fe-set-c .fe-set-modes .fe-set-thumb{width:100%}
   .fe-set-c .fe-set-sws{width:100%;justify-content:flex-start}
   /* Help: one column of cards; the page header needs no room for the buttons. */
   .fe-dlg-pane .fe-hcs{grid-template-columns:minmax(0,1fr)}

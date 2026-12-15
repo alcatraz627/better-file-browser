@@ -25,25 +25,36 @@ try {
 
   // Look: palette, System mode, app icon, sliders.
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]');
-  await page.click('input[name="bfb-palette"][value="ocean"] + .fe-set-thumb');
+  await page.click('input[name="bfb-palette"][value="ocean"] + .fe-set-thumb'); await sleep(450);
   check(await page.$eval('#fe', e => e.dataset.palette) === 'ocean', 'Ocean palette applies');
   // The gradient: its shape and its colours are picked like the palette, show at once, and are kept.
   const sky = () => page.evaluate(() => { const fe = document.getElementById('fe'), cs = getComputedStyle(fe); return { sky: fe.dataset.sky, glow: fe.dataset.glow, at: cs.getPropertyValue('--at1').trim(), paint: cs.backgroundImage }; });
   const before = await sky();
   check(before.sky === 'aurora' && before.glow === 'palette', `the gradient starts as Aurora in the palette's colours: ${before.sky}, ${before.glow}`);
-  await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb');
+  await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb'); await sleep(450);
   const moved = await sky();
   check(moved.sky === 'horizon' && moved.at !== before.at && moved.paint !== before.paint, `another gradient moves the glows: ${before.at} to ${moved.at}`);
-  await page.click('input[name="bfb-glow"][value="sunset"] + .fe-set-thumb');
+  await page.click('input[name="bfb-glow"][value="sunset"] + .fe-set-thumb'); await sleep(450);
   const warm = await sky();
   check(warm.glow === 'sunset' && warm.paint !== moved.paint, 'another colour set repaints the glows');
   const swatches = await page.evaluate(() => ['sky', 'glow'].map(k => { const all = [...document.querySelectorAll(`.fe-set-thumb[data-${k}]`)].map(t => getComputedStyle(t).backgroundImage); return [all.length, new Set(all).size]; }));
   check(swatches.every(([n, different]) => n === different && n >= 8), `each swatch shows its own gradient: ${JSON.stringify(swatches)}`);
   check(await h.store.get('bfb-sky') === 'horizon' && await h.store.get('bfb-glow') === 'sunset', 'the gradient and its colours are saved');
+  // Every swatch wears the other choices: with another colour set on, the modes and palettes are painted anew too.
+  const worn = () => page.$$eval('.fe-set-thumb[data-p="rose"], .fe-set-thumb[data-mode="dark"]', t => t.map(x => getComputedStyle(x).backgroundImage));
+  const wornWarm = await worn();
+  await page.click('input[name="bfb-glow"][value="mint"] + .fe-set-thumb'); await sleep(450);
+  const wornMint = await worn();
+  check(wornWarm.length === 2 && wornWarm.every((w, n) => w !== wornMint[n]), 'mode and palette swatches are drawn on the gradient that is on');
+  const colours = () => page.$eval('.fe-set[data-for="glow"]', r => r.checkVisibility());
+  await page.click('input[name="bfb-sky"][value="plain"] + .fe-set-thumb'); await sleep(450);
+  check(!(await colours()), 'Plain has no colours to pick');
+  await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb'); await sleep(450);
+  await page.click('input[name="bfb-glow"][value="sunset"] + .fe-set-thumb'); await sleep(450);
   const other = await h.open();
   check(await other.$eval('#fe', e => `${e.dataset.sky} ${e.dataset.glow}`) === 'horizon sunset', 'a new tab opens with the same gradient');
   await other.close(); await page.bringToFront();
-  await page.click('input[name="bfb-theme"][value="system"] + .fe-set-thumb');
+  await page.click('input[name="bfb-theme"][value="system"] + .fe-set-thumb'); await sleep(450);
   const mode = await page.$eval('#fe', e => [e.dataset.mode, e.dataset.theme]);
   check(mode[0] === 'system' && ['dark', 'light'].includes(mode[1]), `System mode resolves: ${mode}`);
   await page.click('input[name="bfb-appicon"][value="sprout"] + img');

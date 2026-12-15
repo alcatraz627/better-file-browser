@@ -9,7 +9,7 @@ import { TERMINAL_CMDS, saveSettings, homeDir, getRecents } from './storage';
 import { absPath, resolvePath, readable } from './goto';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
-import { setSidebarShown, sidebarShown, FOLD_SIDE_QUERY } from './motion';
+import { setSidebarShown, sidebarShown, softly, FOLD_SIDE_QUERY } from './motion';
 import { setThemeMode } from './theme';
 import { openLayer, type Layer } from './layer';
 import { emptyHtml } from './empty-state';
@@ -30,7 +30,7 @@ export function initChrome(app: App): void {
   });
 
   // The toolbar button flips to the other look and leaves System mode.
-  el('fe-theme-btn').addEventListener('click', () => setThemeMode(fe, fe.dataset.theme === 'dark' ? 'light' : 'dark'));
+  el('fe-theme-btn').addEventListener('click', () => softly(fe, () => setThemeMode(fe, fe.dataset.theme === 'dark' ? 'light' : 'dark')));
 
   function getTermCmd(path: string): string {
     const term = settings.terminalApp || 'ghostty';

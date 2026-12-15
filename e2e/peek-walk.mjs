@@ -45,6 +45,10 @@ try {
   await page.mouse.move(4, 400, { steps: 2 });
   await sleep(250);
   check((await state()).peek, 'reaching the edge opens the sidebar over the page');
+  // Its glows are the window's, seen through the panel: as big as the window and starting at the window's corner.
+  const slice = await page.$eval('#fe-side', side => { const c = getComputedStyle(side), r = side.getBoundingClientRect();
+    return { size: c.backgroundSize.split(', ').slice(1, 4), at: c.backgroundPosition.split(', ').slice(1, 4), want: [`${innerWidth}px ${innerHeight}px`, `${-r.left}px ${-r.top}px`] }; });
+  check(slice.size.length === 3 && slice.size.every(x => x === slice.want[0]) && slice.at.every(x => x === slice.want[1]), `the open sidebar shows the same sky as the page behind it: ${JSON.stringify(slice)}`);
   await shot(page, 'peek-open');
   await page.mouse.move(120, 300, { steps: 3 });
   await sleep(900);

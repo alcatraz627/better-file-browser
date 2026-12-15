@@ -12,7 +12,7 @@ the checker's results, a Help card.
 | | |
 |---|---|
 | Class | `card` |
-| Surface | `--card`, a `--bd` hairline |
+| Surface | `--card`, a `--bd` hairline; `--group` in Settings, where it lies on glass |
 | Corner | `--row-r`, 8px: the inner corner, a step inside a panel's 12px |
 | Padding | set by the place |
 | States | the place adds hover, selected and focus looks (a thread's accent ring) |
@@ -22,8 +22,8 @@ the checker's results, a Help card.
 - A popover or a dialog: those are Panels.
 - A row in a list: that is a ListRow (Lists).
 - The AI status block in Settings sits unboxed inside its card.
-- The keyboard drawing in Help (`.fe-km-board`) and the AI hero
-  (`.fe-ai-hero`): pictures with their own tinted surface, not groups.
+- The keyboard drawing in Help (`.fe-km-board`): a picture with its own tinted
+  surface, not a group.
 
 ## What it replaced
 

@@ -34,13 +34,15 @@ the floor: wide fades, low strength, no shapes, no pictures.
 
 ## Colours
 
-Settings, Look has three choices, and each works with the others.
+Settings, Look has four choices, and each works with the others: every swatch is
+drawn with the other choices that are on. When one changes, the old sky fades out over the new.
 
 | Choice | Picks | Options |
 |---|---|---|
+| Mode | Dark, light, or what the Mac says | 3 |
 | Palette | Ground, text and accent | 20, Slate by default |
-| Gradient | Where the glows sit | 8, Aurora by default; Plain has none |
-| Gradient colours | What colour the glows are | 16; Palette takes them from the accent |
+| Gradient, Shape | Where the glows sit | 8, Aurora by default; Plain has none |
+| Gradient, Colours | What colour the glows are | 16; Palette takes them from the accent; not shown with Plain |
 
 A new gradient or colour set is one line in `src/sky.ts`. Settings draws its
 swatch from the same line.
@@ -50,12 +52,18 @@ swatch from the same line.
 | Name | For |
 |---|---|
 | `--sky` | The window, and anything that hides part of it, such as a pinned tab |
+| `--sky-own` | A window over the page, such as Settings: the same sky, drawn to its own size |
+| `--side-sky` | The sidebar's slice of the sky, docked or peeking |
 | `--glass` | The pane, and the cards on Home |
+| `--foot-glass` | The foot of the pane, with more of the sky showing through |
+| `--group` | A group of rows on the pane in Settings |
 | `--pane` | A bar that rows slide under: glass and sky, with nothing showing through |
 | `--lit`, `--pop-bg` | Dialogs and menus, which hide what is under them |
 | `--field`, `--raise`, `--well` | A field, a chosen control, the tray a choice sits in |
 
 The sky is fixed to the window, so a patch of it anywhere lines up with the rest.
+A part in the top layer (the peeking sidebar) is the exception: Chrome measures a
+fixed background there against the part, which is why it has `--side-sky`.
 
 ## Where it lives
 

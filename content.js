@@ -539,9 +539,11 @@
 :root,#fe{${SKIES[0].slice(2).map((at, n) => `--at${n + 1}:${at}`).join(";")}}
 :root,#fe,#fe .fe-sky[data-glow="palette"]{${own("dark")}}
 #fe[data-theme="light"],#fe[data-theme="light"] .fe-sky[data-glow="palette"]{${own("light")}}
+#fe[data-glow="palette"] .fe-sky[data-p]{${own("dark")}}
+#fe[data-theme="light"][data-glow="palette"] .fe-sky[data-p]{${own("light")}}
 ${SKIES.map(([id, , ...at]) => `:is(#fe,.fe-sky)[data-sky="${id}"]{${at.map((a, n) => `--at${n + 1}:${a}`).join(";")}}`).join("\n")}
 ${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")}}`).join("\n")}
-${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
+${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"],#fe${t}[data-glow="palette"] .fe-sky.fe-sky[data-p="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
 #fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set("dark")}}
 #fe[data-theme="light"][data-glow]:not([data-glow="palette"]),#fe[data-theme="light"] .fe-sky[data-glow]:not([data-glow="palette"]){${set("light")}}
 :root,#fe,#fe .fe-sky{${glow(1, 62)};${glow(2, 66)};${glow(3, 52)};
@@ -2735,7 +2737,7 @@ ${text}
         items[at]?.scrollIntoView({ block: "nearest" });
       };
       mark();
-      const pick2 = (v) => {
+      const pick = (v) => {
         const changed = v !== cur;
         cur = v;
         paint();
@@ -2745,7 +2747,7 @@ ${text}
       };
       list.addEventListener("click", (e) => {
         const it = e.target.closest(".fe-dd-opt");
-        if (it) pick2(it.dataset.v);
+        if (it) pick(it.dataset.v);
       });
       list.addEventListener("mousemove", (e) => {
         const it = e.target.closest(".fe-dd-opt");
@@ -2763,7 +2765,7 @@ ${text}
           at = e.key === "Home" ? 0 : items.length - 1;
           mark();
         } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
-          if (items[at]) pick2(items[at].dataset.v);
+          if (items[at]) pick(items[at].dataset.v);
         } else if (e.key === "Tab") {
           layer2.close("blur");
           return;
@@ -3010,9 +3012,9 @@ ${text}
     return APPS.map((a) => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join("") + commands.map((c, i3) => isDir && c.filesOnly ? "" : `<div class="row fe-ctx-item" data-act="ow:#${i3}" title="${esc(c.cmd)} <path>${c.terminal ? ", in Ghostty" : ", in the background"}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join("");
   }
   function runOpenWith(act2, path, commands, toast) {
-    const pick2 = act2.replace(/^ow:/, "");
-    const own3 = pick2.startsWith("#") ? commands[Number(pick2.slice(1))] : null;
-    const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick2 };
+    const pick = act2.replace(/^ow:/, "");
+    const own3 = pick.startsWith("#") ? commands[Number(pick.slice(1))] : null;
+    const payload = own3 ? { action: "run_with", path, cmd: own3.cmd, terminal: own3.terminal } : { action: "open_with", path, target: pick };
     chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload }, (res) => {
       if (chrome.runtime.lastError || !res?.ok) toast("Could not open it. Is the launcher installed (native/install.sh)?");
       else if (res.response?.success === false) toast(`Could not open it: ${res.response.error}`);
@@ -3950,6 +3952,27 @@ ${text}
   function pulse(el3) {
     if (reduced()) return;
     el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
+  }
+  function softly(fe, apply2) {
+    const beds = reduced() ? [] : [fe, ...fe.querySelectorAll(".fe-dlg-box")].filter((b) => b.checkVisibility());
+    const painted = (b) => {
+      const c = getComputedStyle(b);
+      return { image: c.backgroundImage, colour: c.backgroundColor };
+    };
+    const was = beds.map(painted);
+    apply2();
+    beds.forEach((bed, n) => {
+      const now2 = painted(bed), old = was[n];
+      if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
+      bed.querySelector(":scope > .fe-old-sky")?.remove();
+      const layer2 = document.createElement("div");
+      layer2.className = "fe-old-sky";
+      layer2.style.backgroundImage = old.image;
+      layer2.style.backgroundColor = old.colour;
+      bed.append(layer2);
+      const gone = () => layer2.remove();
+      layer2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out" }).finished.then(gone, gone);
+    });
   }
   function slidePeek(side, show, done) {
     if (reduced()) {
@@ -5472,8 +5495,8 @@ ${text}
     return { kind: kindName(e), path, items };
   }
   function metaSummary(m) {
-    const pick2 = (k) => m.items.find((i3) => i3.key === k)?.value;
-    return [m.kind, pick2("size"), pick2("lines")].filter(Boolean).join(" \xB7 ");
+    const pick = (k) => m.items.find((i3) => i3.key === k)?.value;
+    return [m.kind, pick("size"), pick("lines")].filter(Boolean).join(" \xB7 ");
   }
   var ICONS = {
     size: '<path d="M2.5 4.5 7 2l4.5 2.5v5L7 12l-4.5-2.5z"/><path d="M2.5 4.5 7 7l4.5-2.5M7 7v5"/>',
@@ -20347,7 +20370,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     root2.querySelector('[data-media="close"]').addEventListener("click", () => layer2.close("api"));
     return layer2;
   }
-  function railHtml(set3, pick2 = false) {
+  function railHtml(set3, pick = false) {
     const groups = [];
     set3.forEach((m, i3) => {
       const last = groups[groups.length - 1];
@@ -20359,7 +20382,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return `<button type="button" class="fe-dv-thumb" data-at="${i3}" title="${esc(m.name)}" aria-label="${esc(`${m.cat ? `${m.cat.label}: ` : ""}${m.name}`)}">${m.kind === "img" ? `<img src="${esc(m.src)}" alt="" loading="lazy" draggable="false">` : `<span class="fe-dv-thumb-mock">${esc(m.name)}</span>`}</button>`;
     };
     return groups.map((g) => `<section class="fe-dv-rail-grp"${g.cat ? ` data-code="${esc(g.cat.code)}"` : ""}>
-      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick2 ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><i></i><span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span></button>` : `<span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span>`}</header>` : ""}
+      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><i></i><span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span></button>` : `<span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span>`}</header>` : ""}
       <div class="fe-dv-rail-thumbs">${g.at.map(thumb2).join("")}</div>
     </section>`).join("");
   }
@@ -20726,9 +20749,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.addEventListener("click", (e) => {
       const t = e.target, stage2 = t.closest(".fe-dv-stage");
       if (!stage2) return;
-      const by = t.closest("[data-stage]"), pick2 = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
+      const by = t.closest("[data-stage]"), pick = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
       if (by) step2(stage2, Number(by.dataset.stage));
-      else if (pick2) go2(stage2, pick2.dataset.screen);
+      else if (pick) go2(stage2, pick.dataset.screen);
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
         const part = v.parentElement.dataset.var, value = v.dataset.value;
@@ -22618,7 +22641,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       <input type="file" accept="image/*" multiple hidden>
     </div>`;
     const ta = box.querySelector("textarea"), pics = box.querySelector(".fe-bug-pics"), say = box.querySelector(".fe-bug-say");
-    const go2 = box.querySelector('[data-a="file"]'), pick2 = box.querySelector('input[type="file"]');
+    const go2 = box.querySelector('[data-a="file"]'), pick = box.querySelector('input[type="file"]');
     ta.value = draft.get();
     const paint = () => {
       ta.style.height = "auto";
@@ -22644,7 +22667,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         say.textContent = t;
       }
     };
-    wirePictures(ta, pick2, host2);
+    wirePictures(ta, pick, host2);
     box.addEventListener("dragover", (e) => e.preventDefault());
     box.addEventListener("drop", (e) => {
       if (e.defaultPrevented) return;
@@ -22702,7 +22725,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box.addEventListener("click", (e) => {
       const act2 = e.target.closest("[data-a]")?.dataset.a;
       if (act2 === "file") void send();
-      else if (act2 === "pic") pick2.click();
+      else if (act2 === "pic") pick.click();
       else if (act2 === "here") {
         const gap = ta.value && !/\s$/.test(ta.value.slice(0, ta.selectionStart)) ? " " : "";
         insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
@@ -23616,7 +23639,12 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
+#fe-side{--side-sky:var(--sky)}
+/* Peeking, the sidebar is drawn above the page, where a fixed background is measured against the panel instead of the
+   window. The glows are sized to the window and pulled back by the panel's own place, which leaves the same slice of sky. */
+#fe-side.peek{--peek-top:calc(var(--bar-h) + var(--sp-4));--win-at:calc(-1 * var(--sp-4)) calc(-1 * var(--peek-top)) / 100vw 100vh no-repeat;
+  --side-sky:var(--grain),var(--glow1) var(--win-at),var(--glow2) var(--win-at),var(--glow3) var(--win-at),var(--ground);
+  position:fixed;left:var(--sp-4);top:var(--peek-top);bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--side-sky);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -23985,38 +24013,41 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
    is here, and in the 700px block at the end (docs/system/dialog.md). */
 .fe-dlg{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center;container:dlg/inline-size}
 /* In the sidebar: the same box fills a pane over the lenses. */
-#fe-side-pane{position:absolute;inset:0;display:flex;container:dlg/inline-size;background:var(--side)}
+#fe-side-pane{position:absolute;inset:0;z-index:var(--z-sticky);display:flex;container:dlg/inline-size;background:var(--side-sky)}
 #fe-side-pane[hidden]{display:none}
-.fe-dlg-box.panel[data-dock]{width:100%;height:100%;max-height:none}
+.fe-dlg-box.panel[data-dock]{width:100%;height:100%;max-height:none;background:none}
 .fe-dlg-box[data-dock] [id$="-size"]{display:none}
 .fe-dlg-box{position:relative;z-index:1;display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
-  width:min(1000px,calc(100vw - 48px));height:min(780px,84vh)}
+  width:min(1000px,calc(100vw - 48px));height:min(780px,84vh);background:var(--sky-own)}
 /* Large and extra large never come out smaller than the panel's own size. */
 .fe-dlg-box[data-size="lg"]{width:max(min(1000px,calc(100vw - 48px)),85vw);height:max(min(780px,84vh),90vh)}
 #fe-ql-dialog[data-size="lg"]{width:max(min(1100px,calc(100vw - 64px)),85vw);height:max(min(84vh,1000px),90vh)}
 .fe-dlg-box[data-size="xl"],#fe-ql-dialog[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - var(--ctl-lg))}
 .fe-dlg-title b{font-family:var(--font-head)}
-.fe-dlg-title{grid-column:1;grid-row:1;padding:18px var(--sp-6) var(--sp-4);align-items:flex-start;background:var(--side);border-right:1px solid var(--bd)}
+.fe-dlg-title{grid-column:1;grid-row:1;padding:18px var(--sp-6) var(--sp-4);align-items:flex-start}
 .fe-dlg-mark{flex:none;width:26px;height:26px;border-radius:var(--row-r);display:grid;place-items:center;background:var(--on);color:var(--ac)}
 .fe-dlg-acts{position:absolute;top:14px;right:14px;z-index:var(--z-sticky);display:flex;gap:var(--sp-2)}
-.fe-dlg-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto;background:var(--side);border-right:1px solid var(--bd)}
+.fe-dlg-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto}
 .fe-dlg-tab{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--mt);
-  cursor:pointer;text-align:left;line-height:1;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+  cursor:pointer;text-align:left;line-height:1;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
 .fe-dlg-tab:hover{background:var(--hover);color:var(--tx)}
-.fe-dlg-tab.on{background:var(--on);color:var(--tx)}
+.fe-dlg-tab.on{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 .fe-dlg-tab-main{display:flex;align-items:center;gap:var(--row-gap);min-width:0}
 .fe-dlg-tab b{font-size:var(--row-fs);font-weight:500;color:inherit}
 .fe-dlg-tab i{padding-left:calc(22px + var(--row-gap));font-size:var(--fs-sm);font-style:normal;line-height:1.3;color:var(--dm);opacity:.85}
 .fe-dlg-tab.on i{opacity:1}
-.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:rgb(var(--paper));
-  background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 88%,rgb(var(--paper))),color-mix(in srgb,var(--tone) 80%,rgb(var(--ink))));width:24px;height:24px;border-radius:var(--r-in);box-shadow:inset 0 .5px 0 rgb(var(--paper) / .35),0 1px 2px rgb(var(--ink) / .3);transition:transform var(--t-base) var(--ease)}
+.fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:var(--tone);
+  background:color-mix(in oklab,var(--tone) 18%,transparent);width:24px;height:24px;border-radius:var(--r-in);transition:transform var(--t-base) var(--ease)}
 .fe-dlg-tile svg{width:13px;height:13px}
-.fe-dlg-tile.lg{width:40px;height:var(--bar-h);border-radius:11px;box-shadow:inset 0 0 0 .5px rgb(var(--paper) / .22),0 4px 12px color-mix(in srgb,var(--tone) 30%,transparent)}
+.fe-dlg-tile.lg{width:40px;height:var(--bar-h);border-radius:var(--r-lg)}
 .fe-dlg-tile.lg svg{width:22px;height:var(--ctl-sm)}
-.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);background:var(--lit)}
-.fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-6)}
+.fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);margin:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh)}
+.fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-7);animation:fe-fade var(--t-slow) var(--ease)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
-.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8);background:linear-gradient(var(--lit) 82%,color-mix(in srgb,var(--lit) 0%,transparent))}
+.fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8)}
+/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
+.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
+  animation:fe-fade linear both;animation-timeline:scroll(nearest);animation-range:0 48px}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
 .fe-dlg-pane .fe-md h2{font-size:1.15em;border:0;padding:0}
 .fe-dlg-pane .fe-md>:first-child{margin-top:0;padding-right:36px}
@@ -24900,7 +24931,7 @@ thead{background:var(--card)}
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
   --sheet-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .09),0 20px 50px -24px rgb(var(--ink) / .35);
-  --glass:rgb(var(--paper) / .74);--side:color-mix(in oklab,var(--ground) 88%,var(--g1));
+  --glass:rgb(var(--paper) / .74);--group:rgb(var(--paper) / .7);--foot-glass:rgb(var(--paper) / .42);--foot-line:rgb(var(--paper) / .8);--side:color-mix(in oklab,var(--ground) 88%,var(--g1));
   --field:rgb(var(--paper) / .82);--field-sh:inset 0 .5px 0 rgb(var(--paper)),0 0 0 .5px rgb(var(--ink) / .16),0 1px 3px rgb(var(--ink) / .10);
   --well:rgb(var(--ink) / .06);--raise:rgb(var(--paper) / .95);
   --tone-ok:oklch(.48 .12 145);--tone-warn:oklch(.47 .12 60);--tone-danger:oklch(.51 .18 27);--danger:oklch(.51 .18 27);
@@ -24938,10 +24969,14 @@ thead{background:var(--card)}
   /* The sky behind the window. The glows and the ground are in sky.ts; the grain is too faint to notice and keeps a
      slow fade from showing as bands. */
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sky-own:var(--grain),var(--glow1),var(--glow2),var(--glow3),var(--ground);
   --sky:var(--grain) fixed,var(--glow1) fixed,var(--glow2) fixed,var(--glow3) fixed,var(--ground);
   /* What you read lies on a pane of tinted glass. A bar that rows slide under paints pane, which is the same glass
      and the same sky with nothing showing through, so it has no band of its own. */
   --glass:color-mix(in oklab,color-mix(in oklab,var(--s1) 88%,var(--g2)) 50%,transparent);--pane:linear-gradient(var(--glass),var(--glass)),var(--sky);
+  /* A group of rows lies on the pane; a switch that is off is a track pressed into whatever it is on. */
+  --group:rgb(var(--paper) / .05);--track:color-mix(in srgb,var(--tx) 20%,transparent);
+  --foot-glass:color-mix(in oklab,var(--glass) 52%,transparent);--foot-line:rgb(var(--paper) / .07);
   --side:color-mix(in oklab,var(--ground) 92%,var(--g1));--lit:color-mix(in oklab,var(--card) 84%,var(--g3));
   --veil:rgb(var(--ink) / .68);--desk-tx:var(--tx);--desk-mt:color-mix(in oklab,var(--mt) 85%,var(--tx));--desk-dm:color-mix(in oklab,var(--dm) 20%,var(--mt));
   /* What is raised catches light on its top edge: the pane, a chosen control, and a field you type in. A tray is a faint tint. */
@@ -25090,7 +25125,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    In Settings each row names the setting, says what it changes and keeps its
    control on the right; rows sit in cards by subject. */
 .fe-set-h{justify-content:space-between;min-height:var(--bar-h);padding:var(--sp-4) var(--sp-6) var(--sp-2)}
-.fe-set{display:flex;align-items:center;gap:var(--sp-6);min-height:52px;padding:var(--sp-4) var(--sp-6);border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-set{display:flex;align-items:center;gap:var(--sp-6);min-height:52px;padding:var(--sp-4) var(--sp-6);border-top:1px solid var(--shade)}
 .fe-set-h + .fe-set{border-top:0}
 .fe-set-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .fe-set-l{font-size:var(--row-fs);color:var(--tx)}
@@ -25102,7 +25137,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-danger{color:var(--nc-red)}
 
 .fe-switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:10px;
-  background:var(--s3);cursor:pointer;transition:background var(--t-fast) var(--ease)}
+  background:var(--track);cursor:pointer;transition:background var(--t-fast) var(--ease)}
 .fe-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:rgb(var(--paper));
   box-shadow:0 1px 2px rgb(var(--ink) / .3);transition:transform var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
 .fe-switch:checked{background:var(--ac)}
@@ -25408,7 +25443,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3)}
-.fe-set-card{overflow:hidden}
+.fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
 .fe-set-card > .fe-set-note:first-child{padding-top:var(--sp-5)}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
@@ -25418,33 +25453,41 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-sw{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:10px;cursor:pointer;font-size:var(--fs-md);color:var(--mt);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);gap:var(--sp-3);padding:var(--sp-3)}
 .fe-set-thumb{position:relative;display:block;width:68px;height:46px;border-radius:var(--row-r);overflow:hidden;background:var(--b);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 14%,transparent),0 1px 3px rgb(var(--ink) / .18);
-  --t:#fff;--c:color-mix(in srgb,var(--b) 78%,rgb(var(--ink)));transition:box-shadow var(--t-fast) var(--ease)}
+  --t:#fff;--c:color-mix(in oklab,var(--b) 62%,transparent);transition:box-shadow var(--t-fast) var(--ease)}
 .fe-set-thumb i{position:absolute;display:block}
-.fe-set-thumb .sb{left:0;top:0;bottom:0;width:18px;background:var(--c)}
-.fe-set-thumb .r1,.fe-set-thumb .r2{left:25px;height:4px;border-radius:2px;background:var(--t);opacity:.42}
-.fe-set-thumb .r1{top:11px;width:32px}
-.fe-set-thumb .r2{top:20px;width:22px;opacity:.26}
-.fe-set-thumb .pill{left:25px;bottom:9px;width:20px;height:7px;border-radius:var(--r-xs);background:var(--a)}
+.fe-set-thumb .sb{inset:5px 4px 5px 14px;border-radius:var(--sp-2);background:var(--c)}
+.fe-set-thumb .r1,.fe-set-thumb .r2{left:19px;height:3px;border-radius:2px;background:var(--t);opacity:.42}
+.fe-set-thumb .r1{top:10px;width:38%}
+.fe-set-thumb .r2{top:16px;width:26%;opacity:.26}
+.fe-set-thumb .pill{left:19px;bottom:9px;width:24%;height:var(--sp-3);border-radius:var(--r-xs);background:var(--a)}
 .fe-set-sw:has(input:checked) .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked){background:none}
 .fe-set-sw:has(.fe-set-thumb):hover{background:none}
 .fe-set-sw:has(.fe-set-thumb):hover .fe-set-thumb{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(.fe-set-thumb):has(input:checked):hover .fe-set-thumb{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgb(var(--ink) / .18)}
 .fe-set-sw:has(input:focus-visible) .fe-set-thumb{outline:2px solid var(--ac);outline-offset:3px}
-/* A gradient swatch is the sky itself, with no window drawn on it. */
+/* Every swatch is drawn on the sky you would get: a palette with the gradient that is on, a gradient with the palette
+   that is on. A gradient's own swatch is the sky alone, with no window on it. */
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
-.fe-set-thumb.fe-sky i{display:none}
+.fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
+/* With no glows there is nothing to colour. */
+#fe[data-sky="plain"] .fe-set[data-for="glow"]{display:none}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
 .fe-set-thumb[data-p="ink"]{--a:#f2f2f3;--b:#1b1b1d}
-#fe[data-theme="light"] .fe-set-thumb[data-p]{--t:#000;--c:color-mix(in srgb,var(--b) 90%,rgb(var(--ink)))}
+#fe[data-theme="light"] .fe-set-thumb[data-p]{--t:#000;--c:rgb(var(--paper) / .74)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="slate"]{--a:oklch(.43 .135 262);--b:oklch(.95 .008 255)}
 #fe[data-theme="light"] .fe-set-thumb[data-p="violet"]{--a:#6d4aff;--b:#f3f3f8}
 #fe[data-theme="light"] .fe-set-thumb[data-p="sand"]{--a:#c2406b;--b:#f5efe7}
 #fe[data-theme="light"] .fe-set-thumb[data-p="ink"]{--a:#141414;--b:#f4f4f4}
-#fe .fe-set-thumb[data-mode="dark"]{--a:var(--ac);--b:#1c2328;--t:#fff;--c:#131a1e}
-#fe .fe-set-thumb[data-mode="light"]{--a:var(--ac);--b:#f4f6f8;--t:#000;--c:#e2e7eb}
+/* Dark, Light and System wear the palette and the gradient that are on, each in its own light. */
+.fe-set-modes{--m-ac:var(--ac);--m-bg:var(--bg);--m1:var(--g1);--m2:var(--g2);--m3:var(--g3)}
+#fe .fe-set-modes .fe-sky[data-mode]{--a:oklch(from var(--m-ac) .8 min(c,.12) h);--t:#fff;--ground:oklch(from var(--m-bg) .2 min(c,.025) h);--c:rgb(var(--paper) / .09);
+  --g1:oklch(from var(--m1) .5 c h);--g2:oklch(from var(--m2) .46 c h);--g3:oklch(from var(--m3) .42 c h)}
+#fe .fe-set-modes .fe-sky[data-mode="light"]{--a:oklch(from var(--m-ac) .5 c h);--t:#000;--ground:oklch(from var(--m-bg) .95 min(c,.015) h);--c:rgb(var(--paper) / .74);
+  --g1:oklch(from var(--m1) .86 c h);--g2:oklch(from var(--m2) .85 c h);--g3:oklch(from var(--m3) .86 c h)}
+.fe-set-half{position:absolute;inset:0;background:var(--glow1),var(--glow2),var(--glow3),var(--ground);clip-path:polygon(100% 0,100% 100%,0 100%)}
 /* Very narrow: the sidebar shrinks to its rail and a picked lens floats over
    the page; the path bar keeps its last folder in view. */
 @media (max-width:520px){
@@ -25803,17 +25846,18 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-  .fe-dlg-title{border-right:0}
-  .fe-dlg-tabs{grid-row:2;flex-direction:row;border-right:0;border-bottom:1px solid var(--bd)}
+  .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i{display:none}
-  .fe-dlg-pane{grid-column:1;grid-row:3}
+  .fe-dlg-pane{grid-column:1;grid-row:3;margin:0 var(--sp-4) var(--sp-4)}
   /* Settings rows stack: the label, then the control the full width. Written
      one step more specific than the wide rules in styles-ui.ts, which come later. */
   .fe-set-card .fe-set{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
   .fe-set > .fe-set-c{max-width:none;justify-content:flex-start}
   .fe-set-c .fe-set-sws.grid4{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));justify-content:start}
-  .fe-set-sws.grid8{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+  .fe-set-c .fe-set-sws.grid8{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+  .fe-set-c .fe-set-modes{display:grid;grid-template-columns:repeat(3,minmax(0,76px))}
+  .fe-set-c .fe-set-modes .fe-set-thumb{width:100%}
   .fe-set-c .fe-set-sws{width:100%;justify-content:flex-start}
   /* Help: one column of cards; the page header needs no room for the buttons. */
   .fe-dlg-pane .fe-hcs{grid-template-columns:minmax(0,1fr)}
@@ -25922,9 +25966,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe[data-theme="light"] .fe-set-thumb[data-p="neon"]{--a:#0b6f8f;--b:#e9ebf3}
 #fe[data-theme="light"] .fe-set-thumb[data-p="matcha"]{--a:#557311;--b:#f4f5ec}
 #fe[data-theme="light"] .fe-set-thumb[data-p="plum"]{--a:#865700;--b:#f8f2f9}
-/* System: half dark, half light. */
-#fe .fe-set-thumb[data-mode="system"]{--a:var(--ac);--b:#1c2328;--t:#fff;--c:#131a1e;background:linear-gradient(135deg,var(--thumb-dark) 50%,var(--thumb-light) 50%)}
-#fe .fe-set-thumb[data-mode="system"] .sb{background:linear-gradient(135deg,var(--thumb-dark-2) 50%,var(--thumb-light-2) 50%)}
 
 
 /* Settings rows: a wide row puts its control under the label. */
@@ -25940,11 +25981,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set[hidden],#fe-st-saved-move[hidden]{display:none}
 #fe-st-notes-root{width:420px}
 #fe-st-home-url{background:none;border-color:transparent;color:var(--mt);text-align:right;text-overflow:ellipsis}
-.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-fontsample{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5) var(--sp-6);background:var(--wash);border-bottom:1px solid var(--shade)}
 .fe-st-fontsample b{font:600 calc(var(--fs-xl) * 1.1) var(--font-head)}
 .fe-st-fontsample span{font:var(--fs-md) var(--font-text);color:var(--mt)}
 .fe-st-fontsample code{font:var(--fs-md) var(--mono);color:var(--mt)}
-.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--well);border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-st-readsample{padding:var(--sp-5) var(--sp-6);background:var(--wash);border-bottom:1px solid var(--shade)}
 .fe-st-readsample > div{transition:max-width var(--t-fast) var(--ease)}
 .fe-st-readsample[data-col="xl"] > div{max-width:88%}
 .fe-st-readsample[data-col="lg"] > div{max-width:72%}
@@ -25961,18 +26002,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-c{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-4);flex:none;max-width:70%;flex-wrap:wrap}
 #fe-st-term-hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:var(--fs-sm)}
 .fe-set-sws.grid4{display:grid;grid-template-columns:repeat(4,max-content);gap:var(--sp-2) var(--sp-4);justify-content:end}
-/* Theme: mode and palette side by side, each named above its swatches; the
-   palettes sit eight to a row in smaller windows. */
-.fe-set-theme{flex-direction:column;align-items:stretch;gap:var(--sp-6)}
-.fe-set-pick{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.fe-set-pick .fe-set-sws{justify-content:flex-start}
+/* Palettes and gradients sit eight to a row, at one size, with their names under them. */
 .fe-set-sws.grid8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sp-1) var(--sp-2)}
 .fe-set-sws.grid8 .fe-set-sw{padding:var(--sp-2) 0;gap:var(--sp-2);font-size:var(--fs-sm)}
-.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:68px;height:var(--bar-h)}
-.fe-set-sws.grid8 .fe-set-thumb .sb{width:13px}
-.fe-set-sws.grid8 .fe-set-thumb .r1{left:19px;top:7px;width:24px}
-.fe-set-sws.grid8 .fe-set-thumb .r2{left:19px;top:13px;width:16px}
-.fe-set-sws.grid8 .fe-set-thumb .pill{left:19px;bottom:5px;width:16px;height:var(--sp-3)}
+.fe-set-sws.grid8 .fe-set-thumb{width:100%;max-width:76px;height:var(--bar-h)}
+.fe-set-modes .fe-set-sw{align-items:stretch;text-align:center;padding:var(--sp-1);font-size:var(--fs-sm)}
+.fe-set-modes .fe-set-thumb{width:76px;height:var(--bar-h)}
 
 /* Icon button: no fill until hovered. */
 .fe-ibtn{flex:none}
@@ -26130,7 +26165,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-st-part:has(:checked){color:var(--tx)}
 /* Settings, Browse: each view drawn small, so the choice shows what it looks like. */
 #fe-st-defview{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sp-3);width:100%;padding:0;background:none;border:0;box-shadow:none;height:auto}
-#fe-st-defview .fe-seg-b{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);height:auto;padding:var(--sp-4) var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:10px;background:none;color:var(--mt)}
+#fe-st-defview .fe-seg-b{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);height:auto;padding:var(--sp-4) var(--sp-2) var(--sp-3);border:1px solid var(--shade2);border-radius:10px;background:none;color:var(--mt)}
 #fe-st-defview .fe-seg-b:hover{background:var(--hover);color:var(--tx)}
 #fe-st-defview .fe-seg-b[aria-checked="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx)}
 .fe-st-mini{display:flex;flex-direction:column;gap:4px;width:100%;max-width:84px;height:48px;padding:6px;border-radius:6px;background:var(--bg);border:1px solid var(--bd);overflow:hidden}
@@ -26170,8 +26205,9 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-dlg-results{display:none}
 .fe-dlg-box.searching>.fe-dlg-pane:not(.fe-dlg-results){display:none}
 .fe-dlg-box.searching .fe-dlg-results{display:flex;flex-direction:column;gap:var(--sp-7);padding-top:var(--sp-5)}
-.fe-dlg-results>.fe-dlg-pane{display:flex;flex-direction:column;gap:var(--sp-6);padding:0;overflow:visible;min-height:auto}
-.fe-dlg-results .fe-dlg-ph{position:static}
+.fe-dlg-results>.fe-dlg-pane{display:flex;flex-direction:column;gap:var(--sp-6);margin:0;padding:0;overflow:visible;min-height:auto;background:none;box-shadow:none;animation:none}
+.fe-dlg-results .fe-dlg-ph{position:relative}
+.fe-dlg-results .fe-dlg-ph::before{display:none}
 .fe-sr-miss{display:none!important}
 .fe-dlg-tab.fe-sr-none{opacity:.45}
 .fe-dlg-n{margin-left:auto}
@@ -26202,8 +26238,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-fv-path em{flex:none;font-style:normal;font-size:var(--fs-xs);color:var(--ac)}
 .fe-fv-path:hover span{text-decoration:underline}
 .fe-fv-view{width:100%}
-.fe-st-lenses{display:flex;flex-direction:column;gap:2px;max-width:420px}
-.fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-1);border-radius:var(--row-r);background:var(--card)}
+.fe-st-lenses{display:flex;flex-direction:column;gap:2px}
+.fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) 0;border-radius:var(--row-r)}
 .fe-lens-row:hover{background:var(--hover)}
 .fe-lens-row.dragging{opacity:.4}
 .fe-lens-row.off .fe-lens-ico,.fe-lens-row.off .fe-lens-nm{opacity:.45}
@@ -26237,14 +26273,13 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rp-hex{grid-column:span 4}
 
 /* AI: a status line on top, then the model controls and the list. */
-.fe-ai-hero{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-6) 18px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--nc-purple) 18%,var(--card)),var(--card));
-  border:1px solid color-mix(in srgb,var(--nc-purple) 30%,var(--bd))}
+.fe-ai-hero{display:flex;align-items:center;gap:var(--sp-5);padding:var(--sp-6) 18px;flex:none;background:var(--group)}
 .fe-ai-hero .fe-st-ai-head{margin:0}
 .fe-ai-hero .fe-st-ai-blink,.fe-ai-hero .fe-st-ai-blink .dot{width:12px;height:12px}
 .fe-ai-hero-tx{flex:1;display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
 .fe-ai-hero-tx b{font-size:var(--fs-xl);font-weight:650;color:var(--tx)}
 .fe-ai-hero-tx span{font-size:var(--fs-md);color:var(--mt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#fe-st-ai-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-6) var(--sp-5);border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+#fe-st-ai-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-5);padding:var(--sp-4) var(--sp-6) var(--sp-5);border-top:1px solid var(--shade)}
 #fe-st-ai-grid:empty{display:none}
 .fe-st-ai-hint code{background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:0 var(--sp-2);font-size:var(--fs-sm);color:var(--mt);font-family:var(--mono)}
 .fe-dm{color:var(--dm)}
@@ -26529,10 +26564,13 @@ th.sorted{color:var(--tx)}
 .fe-nt-item .fe-nt-tags{flex:none;max-width:45%;gap:var(--sp-1)}
 .fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
 .fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
-/* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
-#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--glass);
+/* Everywhere: the tabs lie on the ground and the sheet is drawn under them. Its foot is the same pane with more of the
+   sky showing through, and one line of light where the two meet. */
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 0;
+  background:linear-gradient(var(--glass),var(--glass)) 0 0 / 100% calc(100% - var(--foot-h)) no-repeat,
+    linear-gradient(var(--foot-line),var(--foot-line)) 0 calc(100% - var(--foot-h) + .5px) / 100% 1px no-repeat,
+    linear-gradient(var(--foot-glass),var(--foot-glass)) 0 100% / 100% var(--foot-h) no-repeat;
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
-:is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--r-sheet) var(--r-sheet)}
 /* The path is already on screen, so the button that copies it shows as a copy button. */
 #fe-statusbar .bar-sep{display:none}
 #fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
@@ -26558,15 +26596,15 @@ th.sorted{color:var(--tx)}
   #fe-conn{grid-column:1 / -1;grid-row:1}
   #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0}
   #fe-side-rz{grid-column:2;grid-row:2}
-  #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
+  #fe-main{grid-column:3;grid-row:2;min-height:0;margin:0 var(--sp-4) var(--sp-4) 0}
   #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
   /* With the sidebar away the sheet keeps its margin, so its edge is still seen. */
   #fe:has(#fe-side:is([style*="display: none"],.peek)) :is(#fe-main,#fe-bar){margin-left:var(--sp-4)}
   #fe-edge{top:0}
-  #fe-side.peek{top:var(--sp-4)}
+  #fe-side.peek{--peek-top:var(--sp-4)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
-  #fe-bar{grid-column:3;grid-row:2;z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
+  #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
     grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 1px;padding:0 var(--sp-5) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > .btn{grid-row:1;align-self:center}
@@ -26639,6 +26677,10 @@ th.sorted{color:var(--tx)}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
 .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}
+/* A change of look: the old sky, over the new one and under everything else, on its way out (motion.ts, softly). */
+:has(> .fe-old-sky){isolation:isolate}
+.fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+#fe > .fe-old-sky{position:fixed}
 @keyframes fe-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes fe-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 `;
@@ -26982,7 +27024,7 @@ th.sorted{color:var(--tx)}
     el("fe-status-path").addEventListener("click", () => {
       void copyToClipboard(app2.rawPath).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
     });
-    el("fe-theme-btn").addEventListener("click", () => setThemeMode(fe, fe.dataset.theme === "dark" ? "light" : "dark"));
+    el("fe-theme-btn").addEventListener("click", () => softly(fe, () => setThemeMode(fe, fe.dataset.theme === "dark" ? "light" : "dark")));
     function getTermCmd(path) {
       const term = settings.terminalApp || "ghostty";
       const tpl = term === "custom" ? settings.terminalCmd || 'cd "${p}"' : TERMINAL_CMDS[term] || TERMINAL_CMDS.ghostty;
@@ -31153,14 +31195,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   };
   var WEB_ICON = line('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>');
   var row = (label, desc, ctl, attrs = "") => `<div class="fe-set"${attrs}><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ""}</div><div class="fe-set-c">${ctl}</div></div>`;
-  var wide = (label, desc, ctl) => `<div class="fe-set wide"><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ""}</div><div class="fe-set-c">${ctl}</div></div>`;
+  var wide = (label, desc, ctl, attrs = "") => `<div class="fe-set wide"${attrs}><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ""}</div><div class="fe-set-c">${ctl}</div></div>`;
   var card2 = (title2, rows2, action = "") => `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${title2}</span>${action}</h3><div class="fe-set-card card">${rows2}</div></section>`;
   var sw = (id, title2) => switchHtml({ id, title: title2 });
   var iconBtn = (id, icon3, title2) => `<button type="button" id="${id}" class="btn fe-ibtn" data-icon data-size="lg" title="${title2}" aria-label="${title2}">${icon3}</button>`;
-  var pick = (label, body) => `<div class="fe-set-pick"><span class="fe-set-l">${label}</span>${body}</div>`;
   var fontOpts = (list3) => list3.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text}</p>`;
-  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb${kind === "sky" || kind === "glow" ? " fe-sky" : ""}" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name2}</span></label>`;
+  var WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
+  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${kind === "mode" || kind === "p" ? WINDOW : ""}${value === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}</span></label>`;
+  var swatches = (group, kind, list3) => `<div class="fe-set-sws grid8">${list3.map(([v, n]) => thumb(group, v, n, kind)).join("")}</div>`;
   var PALETTE_NAMES = [
     ["slate", "Slate"],
     ["pine", "Pine"],
@@ -31231,7 +31274,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       title: "Settings",
       subtitle: "Changes apply at once",
       tabs: [
-        { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2("Theme", `<div class="fe-set fe-set-theme">${pick("Mode", `<div class="fe-set-sws">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + pick("Palette", `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb("bfb-palette", v, n, "p")).join("")}</div>`) + pick("Gradient", `<div class="fe-set-sws grid8">${SKIES.map(([v, n]) => thumb("bfb-sky", v, n, "sky")).join("")}</div>`) + pick("Gradient colours", `<div class="fe-set-sws grid8">${GLOWS.map(([v, n]) => thumb("bfb-glow", v, n, "glow")).join("")}</div>`)}</div>`) + card2(
+        { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2(
+          "Theme",
+          row("Mode", "", `<div class="fe-set-sws fe-set-modes">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + wide("Palette", "", swatches("bfb-palette", "p", PALETTE_NAMES))
+        ) + card2(
+          "Gradient",
+          wide("Shape", "", swatches("bfb-sky", "sky", SKIES)) + wide("Colours", "", swatches("bfb-glow", "glow", GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"')
+        ) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
         ) + card2(
@@ -31326,7 +31375,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           note("", "fe-st-tags-note") + '<div id="fe-st-tags" class="fe-tc"></div>'
         ) },
         { key: "ai", label: "AI", hint: "Models", icon: UI_ICON.ai, tone: "var(--nc-purple)", desc: "Models that answer in Ask and the preview.", body: `
-        <div id="fe-st-ai-card" class="fe-ai-hero">
+        <div id="fe-st-ai-card" class="card fe-ai-hero">
           <span class="fe-st-ai-head"><span class="fe-st-ai-blink"><span class="dot"></span></span></span>
           <div class="fe-ai-hero-tx"><b class="fe-st-ai-state">Checking\u2026</b><span id="fe-st-ai-sub"></span></div>
           ${iconBtn("fe-st-ai-refresh", UI_ICON.refresh, "Check again")}
@@ -34867,24 +34916,24 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const lenses = els("#fe-lenses .fe-lens");
     const show = (lens, paint = (f) => f(), quiet = false, named = false) => {
       const usable = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
-      const pick3 = usable.includes(lens) || named && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
+      const pick2 = usable.includes(lens) || named && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
       for (const b of btns) {
-        const on = b.dataset.lens === pick3;
+        const on = b.dataset.lens === pick2;
         b.setAttribute("aria-selected", String(on));
         b.tabIndex = on ? 0 : -1;
       }
-      for (const l of lenses) l.hidden = l.dataset.lens !== pick3;
+      for (const l of lenses) l.hidden = l.dataset.lens !== pick2;
       paint(() => {
         for (const b of btns) {
-          const on = b.dataset.lens === pick3;
+          const on = b.dataset.lens === pick2;
           b.classList.toggle("on", on);
           b.title = on ? "" : b.dataset.hint ?? "";
           b.setAttribute("aria-label", b.dataset.hint ?? "");
         }
         fitBar();
       });
-      document.dispatchEvent(new CustomEvent("bfb-lens", { detail: pick3 }));
-      if (!quiet) document.dispatchEvent(new CustomEvent("bfb-lens-open", { detail: pick3 }));
+      document.dispatchEvent(new CustomEvent("bfb-lens", { detail: pick2 }));
+      if (!quiet) document.dispatchEvent(new CustomEvent("bfb-lens-open", { detail: pick2 }));
     };
     function fitBar() {
       rail.classList.remove("tight", "tighter");
@@ -34928,7 +34977,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const side = el("fe-side");
     const narrow = () => matchMedia("(max-width: 520px)").matches;
     const closeOverlay = () => side.classList.remove("open");
-    const pick2 = (b) => {
+    const pick = (b) => {
       lensPref.set(b.dataset.lens);
       switchTo(b.dataset.lens);
     };
@@ -34936,7 +34985,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const b = e.target.closest(".fe-rail-btn");
       if (!b) return;
       if (narrow()) side.classList.toggle("open", !(b.classList.contains("on") && side.classList.contains("open")));
-      pick2(b);
+      pick(b);
     });
     dismissOutside(side, () => side.classList.contains("open"), closeOverlay);
     app2.closeSideOverlay = () => {
@@ -34947,9 +34996,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const step2 = (dir) => {
       const usable = btns.filter((b) => !b.hidden);
       const i3 = usable.findIndex((b) => b.classList.contains("on"));
-      pick2(usable[(i3 + dir + usable.length) % usable.length]);
+      pick(usable[(i3 + dir + usable.length) % usable.length]);
     };
-    rovingFocus(rail, ".fe-rail-btn", { axis: "both", onMove: pick2 });
+    rovingFocus(rail, ".fe-rail-btn", { axis: "both", onMove: pick });
     let wheelAt = 0, steppedAt = 0;
     rail.addEventListener("wheel", (e) => {
       const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -36951,7 +37000,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     const statusRow = el("fe-ask-status");
     const state = el("fe-ask-state");
     upgradeControls(box);
-    const pick2 = el("fe-ask-model");
+    const pick = el("fe-ask-model");
     const cloud = el("fe-ask-cloud");
     const cloudTo = cloud.querySelector(".fe-ask-cloud-to");
     const hist = el("fe-ask-hist");
@@ -36982,7 +37031,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     let chatId = "";
     let turns = [];
     let attached = [];
-    const model = () => pick2.value || app2.settings.aiModel || "";
+    const model = () => pick.value || app2.settings.aiModel || "";
     const isCloud = () => isRemote(model());
     let defaultName = "";
     const modelName = () => bareModel(model()) || defaultName || "default";
@@ -37027,13 +37076,13 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
         ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
       ];
-      pick2.setOptions(opts);
+      pick.setOptions(opts);
       defaultName = a.kind === "ready" ? def : "";
-      pick2.value = opts.some((o) => o.value === saved) ? saved : "";
+      pick.value = opts.some((o) => o.value === saved) ? saved : "";
       syncUsable();
     }
-    pick2.addEventListener("change", () => {
-      askModelPref.set(pick2.value);
+    pick.addEventListener("change", () => {
+      askModelPref.set(pick.value);
       syncUsable();
     });
     async function context() {
@@ -37650,7 +37699,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
     const modelOpts = () => {
       try {
-        return JSON.parse(pick2.dataset.opts || "[]");
+        return JSON.parse(pick.dataset.opts || "[]");
       } catch {
         return [];
       }
@@ -39237,9 +39286,9 @@ ${rows2.join("\n")}`, name: name2 };
       box.innerHTML = TAG_COLORS.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
       const pop = openLayer(box, { kind: "popover", anchor: b, offset: 6, group: "menu", focus: "first" });
       box.addEventListener("click", (ev) => {
-        const pick2 = ev.target.closest("[data-c]");
-        if (!pick2) return;
-        setTagColour(tag, pick2.dataset.c || null);
+        const pick = ev.target.closest("[data-c]");
+        if (!pick) return;
+        setTagColour(tag, pick.dataset.c || null);
         pop.close("api");
         o.refresh();
         void draw2();
@@ -39315,7 +39364,7 @@ ${rows2.join("\n")}`, name: name2 };
     "bfb-tag-colours-v1": "Tag colours",
     "bfb-icon-rules-v1": "Icon rules",
     "bfb-palette": "Palette",
-    "bfb-sky": "Gradient",
+    "bfb-sky": "Gradient shape",
     "bfb-glow": "Gradient colours",
     "bfb-theme": "Mode",
     "bfb-view": "View",
@@ -39752,19 +39801,19 @@ ${rows2.join("\n")}`, name: name2 };
     });
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
-    els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => setThemeMode(fe, r.value)));
-    els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => {
+    els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
+    els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
       fe.dataset.palette = r.value;
       palettePref.set(r.value);
-    }));
-    els('input[name="bfb-sky"]').forEach((r) => r.addEventListener("change", () => {
+    })));
+    els('input[name="bfb-sky"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
       fe.dataset.sky = r.value;
       skyPref.set(r.value);
-    }));
-    els('input[name="bfb-glow"]').forEach((r) => r.addEventListener("change", () => {
+    })));
+    els('input[name="bfb-glow"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
       fe.dataset.glow = r.value;
       glowPref.set(r.value);
-    }));
+    })));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
       applyFonts(fe);
@@ -40704,11 +40753,11 @@ ${rows2.join("\n")}`, name: name2 };
     const dirs = d ? row2({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: "Directions", sub: [d.onYou ? `${d.onYou} on you` : "", d.ready ? `${d.ready} ready for an agent` : ""].filter(Boolean).join(" \xB7 ") || "nothing open" }) : "";
     const here = late.join("") + dirs;
     const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
-    const pick2 = [
+    const pick = [
       ...m.recents.map((r) => ({ at: r.ts, html: row2({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
       ...m.chats.map((c) => ({ at: c.chat.at, html: row2({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
     ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
-    const html = nextCard(m) + (here ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick2 ? section("pick", "Pick up", null, pick2, folded) : "");
+    const html = nextCard(m) + (here ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick ? section("pick", "Pick up", null, pick, folded) : "");
     return html || emptyHtml("empty", "Nothing here yet");
   }
 

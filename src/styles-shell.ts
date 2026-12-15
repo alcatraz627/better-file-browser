@@ -83,10 +83,13 @@ th.sorted{color:var(--tx)}
 .fe-nt-item .fe-nt-tags{flex:none;max-width:45%;gap:var(--sp-1)}
 .fe-nt-item .fe-nt-marks{flex:none;flex-wrap:nowrap;margin-top:0}
 .fe-nt-item:not(.coloured) .fe-si-link > svg{color:var(--dm)}
-/* Everywhere: tabs and foot lie on the ground, the sheet is drawn between them. */
-#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 var(--foot-h);background:var(--glass);
+/* Everywhere: the tabs lie on the ground and the sheet is drawn under them. Its foot is the same pane with more of the
+   sky showing through, and one line of light where the two meet. */
+#fe-main::before{content:'';position:absolute;z-index:-1;inset:var(--head-h) 0 0;
+  background:linear-gradient(var(--glass),var(--glass)) 0 0 / 100% calc(100% - var(--foot-h)) no-repeat,
+    linear-gradient(var(--foot-line),var(--foot-line)) 0 calc(100% - var(--foot-h) + .5px) / 100% 1px no-repeat,
+    linear-gradient(var(--foot-glass),var(--foot-glass)) 0 100% / 100% var(--foot-h) no-repeat;
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
-:is(#fe-scroll,#fe-fp,#fe-dp,#fe-page){border-radius:0 0 var(--r-sheet) var(--r-sheet)}
 /* The path is already on screen, so the button that copies it shows as a copy button. */
 #fe-statusbar .bar-sep{display:none}
 #fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
@@ -112,15 +115,15 @@ th.sorted{color:var(--tx)}
   #fe-conn{grid-column:1 / -1;grid-row:1}
   #fe-side:not(.peek){grid-column:1;grid-row:2;padding-left:var(--sp-2);border:0;border-right:0;border-radius:0}
   #fe-side-rz{grid-column:2;grid-row:2}
-  #fe-main{grid-column:3;grid-row:2;min-height:0;margin-right:var(--sp-4)}
+  #fe-main{grid-column:3;grid-row:2;min-height:0;margin:0 var(--sp-4) var(--sp-4) 0}
   #fe-qlook.side{grid-column:4;grid-row:2;margin:var(--sp-4) var(--sp-4) var(--sp-4) 0}
   /* With the sidebar away the sheet keeps its margin, so its edge is still seen. */
   #fe:has(#fe-side:is([style*="display: none"],.peek)) :is(#fe-main,#fe-bar){margin-left:var(--sp-4)}
   #fe-edge{top:0}
-  #fe-side.peek{top:var(--sp-4)}
+  #fe-side.peek{--peek-top:var(--sp-4)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
-  #fe-bar{grid-column:3;grid-row:2;z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
+  #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
     grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 1px;padding:0 var(--sp-5) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > .btn{grid-row:1;align-self:center}
@@ -193,6 +196,10 @@ th.sorted{color:var(--tx)}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
 .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}
+/* A change of look: the old sky, over the new one and under everything else, on its way out (motion.ts, softly). */
+:has(> .fe-old-sky){isolation:isolate}
+.fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+#fe > .fe-old-sky{position:fixed}
 @keyframes fe-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes fe-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 `;

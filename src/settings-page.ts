@@ -30,22 +30,24 @@ const WEB_ICON = line('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 
 const row = (label: string, desc: string, ctl: string, attrs = '') =>
   `<div class="fe-set"${attrs}><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ''}</div><div class="fe-set-c">${ctl}</div></div>`;
 // A row whose control needs the full width sits under its label.
-const wide = (label: string, desc: string, ctl: string) =>
-  `<div class="fe-set wide"><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ''}</div><div class="fe-set-c">${ctl}</div></div>`;
+const wide = (label: string, desc: string, ctl: string, attrs = '') =>
+  `<div class="fe-set wide"${attrs}><div class="fe-set-tx"><span class="fe-set-l">${label}</span>${desc ? `<span class="fe-set-d">${desc}</span>` : ''}</div><div class="fe-set-c">${ctl}</div></div>`;
 const card = (title: string, rows: string, action = '') =>
   `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${title}</span>${action}</h3><div class="fe-set-card card">${rows}</div></section>`;
 const sw = (id: string, title: string) => switchHtml({ id, title });
 const iconBtn = (id: string, icon: string, title: string) => `<button type="button" id="${id}" class="btn fe-ibtn" data-icon data-size="lg" title="${title}" aria-label="${title}">${icon}</button>`;
-// Mode and palette share one row, each named above its swatches.
-const pick = (label: string, body: string) => `<div class="fe-set-pick"><span class="fe-set-l">${label}</span>${body}</div>`;
 // Each font in the list is drawn in itself.
 const fontOpts = (list: FontChoice[]): Opt[] => list.map(f => ({ value: f.id, label: f.name, font: f.stack }));
 const note = (text: string, id = '') => `<p class="fe-set-note"${id ? ` id="${id}"` : ''}>${text}</p>`;
 
-// A small window drawn in the colours it picks, so the choice shows what it
-// will look like.
+// A small window drawn in the colours it picks and the ones already on, which
+// shows what the choice will look like. System is dark with a light half over it.
+const WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
 const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p' | 'sky' | 'glow') =>
-  `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb${kind === 'sky' || kind === 'glow' ? ' fe-sky' : ''}" data-${kind}="${value}"><i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i></span><span>${name}</span></label>`;
+  `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${
+    kind === 'mode' || kind === 'p' ? WINDOW : ''}${value === 'system' ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ''}</span><span>${name}</span></label>`;
+const swatches = (group: string, kind: 'p' | 'sky' | 'glow', list: string[][]) =>
+  `<div class="fe-set-sws grid8">${list.map(([v, n]) => thumb(group, v, n, kind)).join('')}</div>`;
 
 export const PALETTE_NAMES: [string, string][] = [
   ['slate', 'Slate'], ['pine', 'Pine'], ['rose', 'Rose'], ['copper', 'Copper'], ['teal', 'Teal'], ['violet', 'Violet'], ['sand', 'Sand'], ['ink', 'Ink'],
@@ -91,11 +93,12 @@ export function settingsDialog(): DialogSpec {
     id: 'fe-settings-modal', mark: PI.gear, title: 'Settings', subtitle: 'Changes apply at once',
     tabs: [
       { key: 'look', label: 'Look', hint: 'Theme, fonts, size', icon: UI_ICON.appearance, tone: 'var(--nc-pink)', desc: 'Theme, fonts, size and icon.', body:
-        card('Theme', `<div class="fe-set fe-set-theme">${
-          pick('Mode', `<div class="fe-set-sws">${thumb('bfb-theme', 'dark', 'Dark', 'mode') + thumb('bfb-theme', 'light', 'Light', 'mode') + thumb('bfb-theme', 'system', 'System', 'mode')}</div>`) +
-          pick('Palette', `<div class="fe-set-sws grid8">${PALETTE_NAMES.map(([v, n]) => thumb('bfb-palette', v, n, 'p')).join('')}</div>`) +
-          pick('Gradient', `<div class="fe-set-sws grid8">${SKIES.map(([v, n]) => thumb('bfb-sky', v, n, 'sky')).join('')}</div>`) +
-          pick('Gradient colours', `<div class="fe-set-sws grid8">${GLOWS.map(([v, n]) => thumb('bfb-glow', v, n, 'glow')).join('')}</div>`)}</div>`) +
+        card('Theme',
+          row('Mode', '', `<div class="fe-set-sws fe-set-modes">${thumb('bfb-theme', 'dark', 'Dark', 'mode') + thumb('bfb-theme', 'light', 'Light', 'mode') + thumb('bfb-theme', 'system', 'System', 'mode')}</div>`) +
+          wide('Palette', '', swatches('bfb-palette', 'p', PALETTE_NAMES))) +
+        card('Gradient',
+          wide('Shape', '', swatches('bfb-sky', 'sky', SKIES)) +
+          wide('Colours', '', swatches('bfb-glow', 'glow', GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"')) +
         card('Fonts',
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` +
           row('Headings', '', ddHtml('fe-st-font-head', fontOpts(HEAD_FONTS), 'Font for titles in pages and notes', 'lg')) +
@@ -202,7 +205,7 @@ export function settingsDialog(): DialogSpec {
           '<div id="fe-st-tags" class="fe-tc"></div>') },
 
       { key: 'ai', label: 'AI', hint: 'Models', icon: UI_ICON.ai, tone: 'var(--nc-purple)', desc: 'Models that answer in Ask and the preview.', body: `
-        <div id="fe-st-ai-card" class="fe-ai-hero">
+        <div id="fe-st-ai-card" class="card fe-ai-hero">
           <span class="fe-st-ai-head"><span class="fe-st-ai-blink"><span class="dot"></span></span></span>
           <div class="fe-ai-hero-tx"><b class="fe-st-ai-state">Checking…</b><span id="fe-st-ai-sub"></span></div>
           ${iconBtn('fe-st-ai-refresh', UI_ICON.refresh, 'Check again')}

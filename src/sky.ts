@@ -49,9 +49,11 @@ export const SKY_CSS = `
 :root,#fe{${SKIES[0].slice(2).map((at, n) => `--at${n + 1}:${at}`).join(';')}}
 :root,#fe,#fe .fe-sky[data-glow="palette"]{${own('dark')}}
 #fe[data-theme="light"],#fe[data-theme="light"] .fe-sky[data-glow="palette"]{${own('light')}}
+#fe[data-glow="palette"] .fe-sky[data-p]{${own('dark')}}
+#fe[data-theme="light"][data-glow="palette"] .fe-sky[data-p]{${own('light')}}
 ${SKIES.map(([id, , ...at]) => `:is(#fe,.fe-sky)[data-sky="${id}"]{${at.map((a, n) => `--at${n + 1}:${a}`).join(';')}}`).join('\n')}
 ${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.map((x, n) => `--h${n + 1}:${x}`).join(';')}}`).join('\n')}
-${Object.entries(PALETTE_HUES).map(([id, h]) => ['', '[data-theme="light"]'].map(t => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"]{${h.map((x, n) => `--h${n + 1}:${x}`).join(';')};${set(t ? 'light' : 'dark')}}`).join('\n')).join('\n')}
+${Object.entries(PALETTE_HUES).map(([id, h]) => ['', '[data-theme="light"]'].map(t => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"],#fe${t}[data-glow="palette"] .fe-sky.fe-sky[data-p="${id}"]{${h.map((x, n) => `--h${n + 1}:${x}`).join(';')};${set(t ? 'light' : 'dark')}}`).join('\n')).join('\n')}
 #fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set('dark')}}
 #fe[data-theme="light"][data-glow]:not([data-glow="palette"]),#fe[data-theme="light"] .fe-sky[data-glow]:not([data-glow="palette"]){${set('light')}}
 :root,#fe,#fe .fe-sky{${glow(1, 62)};${glow(2, 66)};${glow(3, 52)};
