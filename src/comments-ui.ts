@@ -4,6 +4,7 @@
 // work). Select words and press `c` to start a thread. The native host owns
 // all anchoring; this file only maps spans between source and page.
 // Spec: .claude/specs/bfb-docs.md.
+import { threadShows } from './doc-comments';
 import { askYesNo } from './ask-yes-no';
 import { notes, companionStamp, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
 import { esc, fileHref, spotOf, whenText, withSpot } from './utils';
@@ -258,8 +259,7 @@ export function mountComments(o: {
     const fresh = r.threads.flatMap(t => t.comments.filter(c => !seen.has(c.id) && c.author.kind === 'agent').map(c => c.author));
     if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
     r.threads.forEach(t => t.comments.forEach(c => seen.add(c.id)));
-    // A thread whose every comment was deleted has nothing left to show or count.
-    threads = r.threads.filter(t => t.comments.some(c => !c.deleted)); failed = ''; loaded = true;
+    threads = r.threads.filter(threadShows); failed = ''; loaded = true;
     restoreTyped();
   };
   const load = async () => {
@@ -1075,10 +1075,10 @@ export function mountComments(o: {
 
   // Watch the companion by its file URL (no host process) and ask the host
   // to re-anchor only when it or the document changed; runs while editing too.
-  const unwatch = watch(async () => {
+  const unwatch = watch(async live => {
     if (link && o.reread) { link.keepPlace(); await o.reread(); }
     const comp = await readCompanion();
-    if (comp === lastCompanion && o.text() === lastText) return;
+    if (!live() || comp === lastCompanion && o.text() === lastText) return;
     await load();
   }, { pause: () => !o.root() || lastCompanion === null || busy });
 

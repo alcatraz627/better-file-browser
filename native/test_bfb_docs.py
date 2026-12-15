@@ -90,6 +90,14 @@ b = anchor_for(DOC, 'ship on Friday after the smoke run')
 r = C.locate(dup, b)
 check(r[0] == 'anchored' and r[1] == DOC.index('ship on Friday'), f'(d) with a duplicate sentence, context picks the original: {r}')
 
+# A folder's badge and the index count the threads the panel shows, from the fixture both sides read.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tests', 'fixtures-threads.json')) as fh:
+    shown = json.load(fh)
+os.environ['BFB_DOCS_HOME'] = STATE
+import docs_store as S  # noqa: E402
+got = S.summarize({'doc': {'id': 'x'}, 'comments': {'threads': shown['threads']}}, '/tmp/x.md')
+check(got['open'] == shown['open'], f'a thread with no comment left is not counted open: {got}')
+
 # (e) the quoted sentence is deleted
 gone = DOC.replace('We agreed to ship on Friday after the smoke run, unless the e2e suite is red.\n\n', '')
 r = C.resolve(a, gone, DOC)

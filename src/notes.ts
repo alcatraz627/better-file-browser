@@ -3,6 +3,7 @@
 // Every call names the notes root the owner picked in Settings.
 
 import PROTOCOL from '../native/protocol.json';
+import { crc32 } from './crc32';
 import { parseNote, parseTagList, hasClash, settle, validId, newId, deriveTitle, KNOWN_KEYS, type Keep as FmtKeep } from './notefmt';
 
 export interface NoteMeta { rel: string; size: number; mtime: number; title?: string; color?: string; pinned?: boolean; tags?: string[]; pos?: string; created?: number; conflicted?: boolean;
@@ -41,9 +42,7 @@ export type CommentOp = { op: string; thread?: string; comment?: string; text?: 
 export function companionStamp(text: string): string {
   if (!text) return '';
   const raw = new TextEncoder().encode(text);
-  let crc = ~0;
-  for (const b of raw) { crc ^= b; for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
-  return `${raw.length}:${~crc >>> 0}`;
+  return `${raw.length}:${crc32(raw)}`;
 }
 
 /// Whether bfb is reachable from the phone: the server running, the tailnet route in place, and its address.

@@ -1,0 +1,11 @@
+{
+  "open": 3,
+  "threads": [
+    { "status": "open", "comments": [{ "text": "a" }] },
+    { "status": "done", "comments": [{ "text": "b" }] },
+    { "status": "open", "deleted": true, "comments": [{ "text": "c" }] },
+    { "status": "open", "comments": [{ "text": "", "deleted": true }] },
+    { "status": "open", "comments": [{ "text": "", "deleted": true }, { "text": "still here" }] },
+    {}
+  ]
+}

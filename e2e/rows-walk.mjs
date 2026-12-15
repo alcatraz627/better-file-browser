@@ -60,7 +60,7 @@ try {
   // Item menu: the keyboard cursor.
   // Opened by its key: headless Chrome sends no keys to the page after a right-click.
   await page.click('#fe-tbody tr[data-idx]:has(a[href$="notes.txt"]) td.c-sz'); await page.keyboard.press('x'); await sleep(300);
-  await page.keyboard.press('ArrowDown'); await sleep(150);
+  await page.keyboard.press('ArrowDown'); await sleep(300);
   await selected('menu cursor', '.fe-ctx-item.kb, .fe-ctx-item:focus');
   await page.keyboard.press('Escape'); await sleep(200);
 
@@ -69,7 +69,7 @@ try {
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="tools"]'); await sleep(200);
   await page.click('#fe-st-terminal'); await sleep(300);
   await selected('dropdown chosen', '.fe-dd-opt[aria-selected="true"]');
-  await page.keyboard.press('ArrowDown'); await sleep(150);
+  await page.keyboard.press('ArrowDown'); await sleep(300);
   await selected('dropdown cursor', '.fe-dd-opt.kb');
   await page.screenshot({ path: await shot(page, 'rows-dropdown') });
   await page.keyboard.press('Escape'); await sleep(150);

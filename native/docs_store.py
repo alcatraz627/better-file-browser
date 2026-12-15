@@ -432,8 +432,13 @@ def _fork_of(doc_id, companion):
     return None
 
 
+def thread_shows(t):
+    """Whether a thread still has something to show: one whose every comment was deleted has not (threadShows in doc-comments.ts)."""
+    return not t.get('deleted') and ('comments' not in t or any(not c.get('deleted') for c in t['comments']))
+
+
 def summarize(data, doc):
-    threads = [t for t in data.get('comments', {}).get('threads', []) if not t.get('deleted')]
+    threads = [t for t in data.get('comments', {}).get('threads', []) if thread_shows(t)]
     open_ = [t for t in threads if t.get('status') != 'done']
     return {
         'id': data['doc']['id'], 'doc': os.path.realpath(doc), 'name': os.path.basename(doc),

@@ -274,6 +274,20 @@
     return `<span class="fe-mid"><span class="fe-mid-h">${esc(head)}</span>${tail ? `<span class="fe-mid-t">${esc(tail)}</span>` : ""}</span>`;
   }
 
+  // src/saved-keys.ts
+  var SAVED_KEY = "bfb-saved-v1";
+  var TAGS_KEY = "bfb-tags-v1";
+  var TAG_COLOURS_KEY = "bfb-tag-colours-v1";
+  var SAVED_DIRTY_KEY = "bfb-saved-dirty-v1";
+  var TAG_FORGOT_KEY = "bfb-tag-forgotten-v1";
+  var SAVED_MOVED_KEY = "bfb-saved-moved-v1";
+  var SAVED_KNOWN_KEY = "bfb-saved-known-v1";
+  var SAVED_COLOURS_KEY = "bfb-saved-colours-v1";
+  var SAVED_CREATED_KEY = "bfb-saved-created-v1";
+  var SAVED_OFF_KEY = "bfb-saved-folder-off-v1";
+  var SAVED_BACKUP_KEY = "bfb-saved-premigration-v1";
+  var TAGS_BACKUP_KEY = "bfb-tags-premigration-v1";
+
   // src/places.ts
   var isWebPath = (path) => /^[a-z][a-z0-9+.-]*:\/\//i.test(path) && !/^file:/i.test(path);
   function samePlace(a, b) {
@@ -601,8 +615,6 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var RECENTS_KEY = "bfb-recents-v1";
   var COL_WIDTHS_KEY = "bfb-col-widths-v1";
   var PLACES_KEY = "bfb-places-v1";
-  var SAVED_KEY = "bfb-saved-v1";
-  var TAGS_KEY = "bfb-tags-v1";
   var VIEW_KEY = "bfb-view";
   var THEME_KEY = "bfb-theme";
   var PALETTE_KEY = "bfb-palette";
@@ -812,7 +824,6 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     toast("Saved");
     return true;
   }
-  var SAVED_DIRTY_KEY = "bfb-saved-dirty-v1";
   var savedChanged = null;
   function onSavedChanged(fn) {
     savedChanged = fn;
@@ -824,10 +835,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
-  var TAGX_KEY = "bfb-tag-colours-v1";
   function readExtra() {
     try {
-      const v = JSON.parse(kvGet(TAGX_KEY) ?? "{}");
+      const v = JSON.parse(kvGet(TAG_COLOURS_KEY) ?? "{}");
       return v && typeof v === "object" && !Array.isArray(v) ? v : {};
     } catch {
       return {};
@@ -847,12 +857,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       x2[t.name] = t.color;
       moved = true;
     }
-    if (moved) kvSet(TAGX_KEY, JSON.stringify(x2));
+    if (moved) kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     kvSet(TAGS_KEY, JSON.stringify(tags));
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
-  var TAG_FORGOT_KEY = "bfb-tag-forgotten-v1";
   var forgottenColours = () => readList(TAG_FORGOT_KEY).filter((t) => typeof t === "string");
   function coloursForgotten(names) {
     const left = forgottenColours().filter((n) => !names.includes(n));
@@ -863,7 +872,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     const x2 = readExtra();
     if (color) x2[name2] = color;
     else delete x2[name2];
-    kvSet(TAGX_KEY, JSON.stringify(x2));
+    kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     const reg = readList(TAGS_KEY), at = reg.findIndex((t) => t.name === name2);
     if (at >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i3) => i3 === at ? { ...t, color: color ?? TAG_COLORS[at % TAG_COLORS.length] } : t)));
     const forgot = forgottenColours().filter((n) => n !== name2);
@@ -879,7 +888,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     const colour = x2[old] ?? had?.color;
     delete x2[old];
     if (colour && !x2[next]) x2[next] = colour;
-    kvSet(TAGX_KEY, JSON.stringify(x2));
+    kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
@@ -899,7 +908,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
         delete x2[name2];
         moved = true;
       }
-      if (moved) kvSet(TAGX_KEY, JSON.stringify(x2));
+      if (moved) kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     }
   }
   function setSavedQuiet(list3) {
@@ -1124,9 +1133,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-ask-quote-v1",
     "bfb-feedback-draft-v1",
     "bfb-reset-undo-v1",
-    "bfb-saved-dirty-v1",
-    "bfb-saved-premigration-v1",
-    "bfb-tags-premigration-v1"
+    SAVED_DIRTY_KEY,
+    SAVED_BACKUP_KEY,
+    TAGS_BACKUP_KEY
   ];
   var isPassingState = (k) => PASSING_STATE.some((p) => k === p || (p.endsWith(":") || p.endsWith("-")) && k.startsWith(p));
   var BUILT_UP = [
@@ -1142,13 +1151,13 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-ask-deleted-v1",
     "bfb-home-v1",
     // Where Saved lives and what it last sent are not preferences: clearing them would repeat the move into the notes folder.
-    "bfb-saved-moved-v1",
-    "bfb-saved-known-v1",
-    "bfb-saved-colours-v1",
-    "bfb-saved-folder-off-v1",
-    "bfb-tag-colours-v1",
-    "bfb-tag-forgotten-v1",
-    "bfb-saved-created-v1",
+    SAVED_MOVED_KEY,
+    SAVED_KNOWN_KEY,
+    SAVED_COLOURS_KEY,
+    SAVED_OFF_KEY,
+    TAG_COLOURS_KEY,
+    TAG_FORGOT_KEY,
+    SAVED_CREATED_KEY,
     "bfb-trash-hidden-v1",
     "bfb-waiting-seen-v1",
     // Folders kept with their own view: chosen one folder at a time, like Saved.
@@ -1310,6 +1319,22 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     phoneSeed: { args: { kv: "object" }, reply: "seeded", fields: {}, desk: true },
     svc_seen: { args: { port: "any" }, reply: "svc_seen", fields: {}, desk: true }
   };
+
+  // src/crc32.ts
+  var table = null;
+  function crc32(b) {
+    if (!table) {
+      table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c2 = n;
+        for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+        table[n] = c2 >>> 0;
+      }
+    }
+    let c = 4294967295;
+    for (let i3 = 0; i3 < b.length; i3++) c = table[(c ^ b[i3]) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
 
   // src/notefmt.ts
   var KNOWN_KEYS = [
@@ -1561,12 +1586,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function companionStamp(text) {
     if (!text) return "";
     const raw = new TextEncoder().encode(text);
-    let crc = ~0;
-    for (const b of raw) {
-      crc ^= b;
-      for (let i3 = 0; i3 < 8; i3++) crc = crc >>> 1 ^ (crc & 1 ? 3988292384 : 0);
-    }
-    return `${raw.length}:${~crc >>> 0}`;
+    return `${raw.length}:${crc32(raw)}`;
   }
   var HOST = "com.better_file_browser.notes";
   var kindOf = (v) => Array.isArray(v) ? "array" : typeof v;
@@ -6466,7 +6486,7 @@ ${body}
       }
       const run = s.run = ++runs;
       s.ticks = 1;
-      Promise.resolve().then(s.check).catch(() => {
+      Promise.resolve().then(() => s.check(() => s.run === run && subs.has(s))).catch(() => {
       }).finally(() => {
         if (s.run === run) s.run = 0;
       });
@@ -6563,6 +6583,30 @@ ${body}
   }
   function markPlace(hash) {
     history.replaceState(null, "", hash);
+  }
+
+  // src/doc-comments.ts
+  var SUFFIX = ".bfb.json";
+  var threadShows = (t) => !!t && !t.deleted && (!t.comments || t.comments.some((c) => !c.deleted));
+  function openThreads(text) {
+    try {
+      const threads = JSON.parse(text)?.comments?.threads;
+      return Array.isArray(threads) ? threads.filter((t) => threadShows(t) && t.status !== "done").length : 0;
+    } catch {
+      return 0;
+    }
+  }
+  function commentedDocs(all) {
+    const names = new Set(all.filter((e) => !e.isDir).map((e) => e.name));
+    return all.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
+  }
+  async function loadOpenCounts(all) {
+    const out = /* @__PURE__ */ new Map();
+    await Promise.all(commentedDocs(all).map(async ({ doc, href }) => {
+      const n = openThreads(await fetchFileText(href, 1).catch(() => ""));
+      if (n) out.set(doc, n);
+    }));
+    return out;
   }
 
   // src/ask-yes-no.ts
@@ -7620,7 +7664,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const fresh = r.threads.flatMap((t) => t.comments.filter((c) => !seen2.has(c.id) && c.author.kind === "agent").map((c) => c.author));
       if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
       r.threads.forEach((t) => t.comments.forEach((c) => seen2.add(c.id)));
-      threads = r.threads.filter((t) => t.comments.some((c) => !c.deleted));
+      threads = r.threads.filter(threadShows);
       failed2 = "";
       loaded = true;
       restoreTyped();
@@ -8691,13 +8735,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       paint();
       redraw();
     });
-    const unwatch = watch(async () => {
+    const unwatch = watch(async (live3) => {
       if (link && o.reread) {
         link.keepPlace();
         await o.reread();
       }
       const comp = await readCompanion();
-      if (comp === lastCompanion && o.text() === lastText) return;
+      if (!live3() || comp === lastCompanion && o.text() === lastText) return;
       await load();
     }, { pause: () => !o.root() || lastCompanion === null || busy2 });
     const placed = () => threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
@@ -8940,6 +8984,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     seedT = window.setTimeout(() => {
       if (!phoneIsOn()) return;
       void chrome.storage.local.get(null).then((all) => {
+        if (!phoneIsOn()) return void 0;
         const kv = {};
         for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
         for (const k of kvKeys()) {
@@ -16698,11 +16743,11 @@ and ${diags.length - 12} more` : "");
       diffBox.innerHTML = lineDiffHtml(disk2, tw.text());
       diffBox.hidden = false;
     };
-    const external = async () => {
+    const external = async (live3) => {
       try {
-        if ((await notes.fileStat(host2.root, host2.rel)).mtime === doc.mtime) return;
+        if ((await notes.fileStat(host2.root, host2.rel)).mtime === doc.mtime || !live3()) return;
         const now2 = await notes.fileRead(host2.root, host2.rel);
-        if (now2.mtime === doc.mtime) return;
+        if (!live3() || now2.mtime === doc.mtime) return;
         if (now2.text === doc.text) {
           doc = now2;
           return;
@@ -16715,7 +16760,7 @@ and ${diags.length - 12} more` : "");
           paint();
         } else showConflict();
       } catch (err) {
-        if (err.code === "notes_missing") {
+        if (live3() && err.code === "notes_missing") {
           if (!gone) showGone();
         }
       }
@@ -17789,6 +17834,13 @@ and ${diags.length - 12} more` : "");
   var deps;
   var overlay;
   var layout = { mode: "modal" };
+  function setLayout(next) {
+    layout = next;
+    savePreviewLayout(next);
+    if (overlay) applyLayout();
+  }
+  var setPreviewMode = (mode) => setLayout({ ...getPreviewLayout(), mode });
+  var resetPreviewSizes = () => setLayout({ mode: getPreviewLayout().mode });
   var currentEntry = null;
   var currentText = null;
   var fileView;
@@ -17796,6 +17848,12 @@ and ${diags.length - 12} more` : "");
   function initPreview(d) {
     deps = d;
     layout = getPreviewLayout();
+    onKvChange((k) => {
+      if (k === PREVIEW_LAYOUT_KEY && !isPreviewOpen()) {
+        layout = getPreviewLayout();
+        applyLayout();
+      }
+    });
     overlay = document.createElement("div");
     overlay.id = "fe-qlook";
     overlay.style.display = "none";
@@ -17903,9 +17961,7 @@ and ${diags.length - 12} more` : "");
     });
     document.getElementById("fe-ql-bg").addEventListener("click", closePreview);
     document.getElementById("fe-ql-dock").addEventListener("click", () => {
-      layout = { ...layout, mode: layout.mode === "side" ? "modal" : "side" };
-      savePreviewLayout(layout);
-      applyLayout();
+      setPreviewMode(layout.mode === "side" ? "modal" : "side");
     });
     applyLayout();
     focusTrap(overlay, { when: () => !isPreviewDocked() });
@@ -18318,12 +18374,13 @@ and ${diags.length - 12} more` : "");
     ta.setSelectionRange(0, 0);
     ta.focus();
     ta.scrollTop = 0;
-    st.stopWatch = watch(async () => {
-      if (edit !== st) return;
+    st.stopWatch = watch(async (live3) => {
+      const current3 = () => live3() && edit === st && !st.saving;
+      if (!current3()) return;
       try {
-        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || edit !== st || st.saving) return;
+        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current3()) return;
         const now2 = await notes.read(st.root, st.rel);
-        if (edit !== st || st.saving || now2.mtime === st.mtime) return;
+        if (!current3() || now2.mtime === st.mtime) return;
         if (now2.text === st.base) {
           st.mtime = now2.mtime;
           return;
@@ -18347,7 +18404,7 @@ and ${diags.length - 12} more` : "");
         st.redrawMeta?.();
         editHeader("saved");
       } catch (err) {
-        if (err.code === "notes_missing" && !st.saving) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
+        if (err.code === "notes_missing" && current3()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
       }
     }, { pause: () => st.saving });
   }
@@ -18364,41 +18421,24 @@ and ${diags.length - 12} more` : "");
       document.getElementById("fe-ed-conflict")?.remove();
       document.getElementById("fe-ed-diff")?.remove();
     };
-    on("fe-ed-resave", () => {
-      clear();
-      void putBack();
-    });
-    const putBack = async () => {
-      const version = st.version, text = stampUpdated(st.text);
-      try {
-        const r = await notes.create(st.root, st.rel, text);
-        st.mtime = r.mtime;
-        st.base = text;
-        st.dirty = st.version !== version;
-        if (edit === st) editHeader(st.dirty ? "unsaved" : "saved");
-        st.onSaved?.(st.rel);
-      } catch (err) {
-        if (err.code === "notes_exists") showNoteClash(st, "Another note has this name now.");
-        else showNoteClash(st, errorText(err, "Saving"), true);
-      }
-    };
+    on("fe-ed-resave", () => void settleWith(st, (text) => notes.create(st.root, st.rel, text)).catch((err) => {
+      if (err.code === "notes_exists") showNoteClash(st, "Another note has this name now.");
+      else showNoteClash(st, errorText(err, "Saving"), true);
+    }));
     on("fe-ed-drop", () => {
       clear();
       discardEditor();
     });
-    on("fe-ed-reload", () => {
-      clear();
-      void notes.read(st.root, st.rel).then((d) => openNote(st.root, d, st.onSaved, st.actions));
-    });
-    on("fe-ed-force", () => {
-      void notes.read(st.root, st.rel).then((d) => notes.fileWrite(st.root, st.rel, stampUpdated(st.text), d.mtime)).then((r) => {
-        clear();
-        st.mtime = r.mtime;
-        st.dirty = false;
-        editHeader("saved");
-        st.onSaved?.(st.rel);
-      }).catch((err) => editHeader(errorText(err, "Saving")));
-    });
+    const said2 = (what) => (err) => {
+      if (edit === st) editHeader(errorText(err, what));
+    };
+    on("fe-ed-reload", () => void notes.read(st.root, st.rel).then((d) => {
+      if (edit !== st) return;
+      if (st.timer) clearTimeout(st.timer);
+      st.dirty = false;
+      openNote(st.root, d, st.onSaved, st.actions);
+    }).catch(said2("Reading the file on disk")));
+    on("fe-ed-force", () => void settleWith(st, async (text) => notes.fileWrite(st.root, st.rel, text, (await notes.read(st.root, st.rel)).mtime)).catch(said2("Saving")));
     on("fe-ed-compare", () => {
       const open2 = document.getElementById("fe-ed-diff");
       if (open2) {
@@ -18406,8 +18446,8 @@ and ${diags.length - 12} more` : "");
         return;
       }
       void notes.read(st.root, st.rel).then((d) => {
-        if (document.getElementById("fe-ed-conflict")) document.getElementById("fe-ed-conflict").insertAdjacentHTML("afterend", `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
-      }).catch((err) => editHeader(errorText(err, "Reading the file on disk")));
+        if (edit === st) document.getElementById("fe-ed-conflict")?.insertAdjacentHTML("afterend", `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
+      }).catch(said2("Reading the file on disk"));
     });
   }
   function rescueNote(st, text) {
@@ -18431,6 +18471,36 @@ and ${diags.length - 12} more` : "");
     } catch (err) {
       deps.toast?.(errorText(err, "Adding the image"));
     }
+  }
+  function landed(st, text, version, mtime) {
+    st.mtime = mtime;
+    st.base = text;
+    st.dirty = st.version !== version;
+  }
+  function settleWith(st, write3) {
+    if (st.saving) return (st.inFlight ?? Promise.resolve()).then(() => settleWith(st, write3));
+    return st.inFlight = (async () => {
+      if (st.timer) {
+        clearTimeout(st.timer);
+        st.timer = null;
+      }
+      st.saving = true;
+      const version = st.version, text = stampUpdated(st.text);
+      let wrote = false;
+      try {
+        landed(st, text, version, (await write3(text)).mtime);
+        wrote = true;
+        if (edit === st) {
+          document.getElementById("fe-ed-conflict")?.remove();
+          document.getElementById("fe-ed-diff")?.remove();
+          editHeader(st.dirty ? "unsaved" : "saved");
+        }
+        st.onSaved?.(st.rel);
+      } finally {
+        st.saving = false;
+        if (wrote && st.dirty) void saveNote(st);
+      }
+    })();
   }
   function saveNote(st = edit) {
     if (!st) return Promise.resolve();
@@ -18466,9 +18536,7 @@ and ${diags.length - 12} more` : "");
     try {
       const r = await notes.write(st.root, st.rel, text, st.mtime);
       wrote = true;
-      st.mtime = r.mtime;
-      st.dirty = st.version !== version;
-      st.base = text;
+      landed(st, text, version, r.mtime);
       const want = slugForTitle(noteTitle(st.rel, st.text));
       if ((/^untitled-/.test(st.rel.split("/").pop()) || st.autoName) && !/^untitled/.test(want)) {
         const to = st.rel.replace(/[^/]+$/, want);
@@ -26043,7 +26111,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
 .fe-dp-bar-gap{flex:1}
-.fe-dp-bar-end{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto}
+.fe-dp-bar-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-left:auto}
 .fe-dp-answer{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
 .fe-dp-answer .notice{padding:0 0 var(--sp-3)}
 .fe-dp-answer-text{margin:0;max-height:40vh;overflow:auto;font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}
@@ -28865,20 +28933,6 @@ th.sorted{color:var(--tx)}
   }
 
   // src/zip.ts
-  var table = null;
-  function crc32(b) {
-    if (!table) {
-      table = new Uint32Array(256);
-      for (let n = 0; n < 256; n++) {
-        let c2 = n;
-        for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-        table[n] = c2 >>> 0;
-      }
-    }
-    let c = 4294967295;
-    for (let i3 = 0; i3 < b.length; i3++) c = table[(c ^ b[i3]) & 255] ^ c >>> 8;
-    return (c ^ 4294967295) >>> 0;
-  }
   function zip(entries, type = "application/zip") {
     const enc = new TextEncoder();
     const parts2 = [];
@@ -30347,7 +30401,8 @@ ${d.message}` : d.message;
         take(waiting);
       }
     });
-    watch(() => fetchFileText(href).then((fresh) => {
+    watch((current3) => fetchFileText(href).then((fresh) => {
+      if (!current3()) return;
       if (fresh === text) {
         if (waiting !== null) {
           stopWaiting();
@@ -30370,8 +30425,10 @@ ${d.message}` : d.message;
       }
       take(fresh);
     }).catch(() => {
-      stopWaiting();
-      live3(false, "not watching");
+      if (current3()) {
+        stopWaiting();
+        live3(false, "not watching");
+      }
     }), { pause: () => !!editor });
     return {
       toggleRaw,
@@ -30622,16 +30679,12 @@ ${d.message}` : d.message;
       const back = state.list.find((t) => t.path === last.tab.path);
       if (back) goTab(back.id);
     }
-    const fileUrl = (p) => fileHref(p);
-    function hrefFor(t) {
-      return fileUrl(t.path);
-    }
     function goTab(id) {
       const t = state.list.find((x2) => x2.id === id);
       if (!t) return;
       const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state) ? openTab(state, rawPath, true) : state;
       commit(activate(s, id));
-      if (homeMode || t.path !== rawPath) go(hrefFor(t));
+      if (homeMode || t.path !== rawPath) go(fileHref(t.path));
     }
     function closeHere() {
       if (homeMode) return;
@@ -30640,12 +30693,12 @@ ${d.message}` : d.message;
       if (here) commit(next);
       const to = next.list.find((t) => t.id === next.active) ?? next.list[next.list.length - 1];
       if (to) {
-        if (to.path !== rawPath) go(hrefFor(to));
+        if (to.path !== rawPath) go(fileHref(to.path));
       } else toHome();
     }
     function toHome() {
       const home = host2.homePath?.();
-      if (home) go(fileUrl(home + "/"), "here", { hash: "#home" });
+      if (home) go(fileHref(home + "/"), "here", { hash: "#home" });
     }
     function goHome() {
       if (homeMode || !host2.homePath?.()) return;
@@ -30727,7 +30780,7 @@ ${d.message}` : d.message;
       const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
       const tip = `${t.path}
 ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
-      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="true" data-id="${esc(t.id)}" href="${esc(hrefFor(t))}" title="${esc(tip)}">
+      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico2}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
       ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
@@ -30768,7 +30821,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       if (!homeTab) return;
       homeTab.hidden = !home;
       if (!home) return;
-      homeTab.href = fileUrl(home + "/") + "#home";
+      homeTab.href = fileHref(home + "/") + "#home";
       if (homeMode) homeTab.setAttribute("aria-current", "page");
       else homeTab.removeAttribute("aria-current");
     }
@@ -30785,7 +30838,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       const rows2 = state.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
       if (!here && !homeMode) {
         const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
-        rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileUrl(rawPath))}" title="${esc(rawPath)}
+        rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
 Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
       }
       el3.innerHTML = rows2.join("");
@@ -30960,7 +31013,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         let s = state;
         if (!homeMode && rawPath && !s.list.some((t) => t.path === rawPath)) s = openTab(s, rawPath, true);
         commit(openTab(s, path));
-        if (homeMode || path !== rawPath) go(fileUrl(path), "here", { hash });
+        if (homeMode || path !== rawPath) go(fileHref(path), "here", { hash });
         else if (hash) location.hash = withSpot(location.hash, hash);
       },
       closedTabs: () => closed.map((c) => c.tab).reverse().filter((t) => !state.list.some((x2) => x2.path === t.path)),
@@ -31345,7 +31398,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return false;
   }
   var WEB_UNDO_KEY = "bfb-web-undo-v1";
-  var SAVED = /* @__PURE__ */ new Set([SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, "bfb-tag-colours-v1"]);
+  var SAVED = /* @__PURE__ */ new Set([SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, TAG_COLOURS_KEY]);
   var isSaved2 = (k) => SAVED.has(k) || k.startsWith("bfb-saved-");
   var isHistory = (k) => k === RECENTS_KEY;
   var isChats = (k) => k === "bfb-ask-history-v1";
@@ -32528,29 +32581,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (heldBack.length > room) entryCapped = true;
     }
     return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
-  }
-
-  // src/doc-comments.ts
-  var SUFFIX = ".bfb.json";
-  function openThreads(text) {
-    try {
-      const threads = JSON.parse(text)?.comments?.threads;
-      return Array.isArray(threads) ? threads.filter((t) => !t?.deleted && t?.status !== "done").length : 0;
-    } catch {
-      return 0;
-    }
-  }
-  function commentedDocs(all) {
-    const names = new Set(all.filter((e) => !e.isDir).map((e) => e.name));
-    return all.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
-  }
-  async function loadOpenCounts(all) {
-    const out = /* @__PURE__ */ new Map();
-    await Promise.all(commentedDocs(all).map(async ({ doc, href }) => {
-      const n = openThreads(await fetchFileText(href, 1).catch(() => ""));
-      if (n) out.set(doc, n);
-    }));
-    return out;
   }
 
   // src/name-filter.ts
@@ -35099,17 +35129,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var seenFrom = (list3) => Object.fromEntries(list3.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
 
   // src/saved-sync.ts
-  var BACKUP_SAVED = "bfb-saved-premigration-v1";
-  var BACKUP_TAGS = "bfb-tags-premigration-v1";
-  var OFF_KEY = "bfb-saved-folder-off-v1";
-  var MOVED_KEY = "bfb-saved-moved-v1";
-  var KNOWN_KEY = "bfb-saved-known-v1";
-  var CREATED_KEY = "bfb-saved-created-v1";
-  var COLOURS_KEY = "bfb-saved-colours-v1";
   var where = "unknown";
   var whereWhy = "";
   var watchers3 = [];
-  var savedWhere = () => ({ where, why: whereWhy, clashes: getSaved().filter((p) => p.clash).length, backup: kvGet(BACKUP_SAVED) !== null && kvGet(OFF_KEY) !== "1" });
+  var savedWhere = () => ({ where, why: whereWhy, clashes: getSaved().filter((p) => p.clash).length, backup: kvGet(SAVED_BACKUP_KEY) !== null && kvGet(SAVED_OFF_KEY) !== "1" });
   var onSavedWhere = (fn) => {
     watchers3.push(fn);
   };
@@ -35129,18 +35152,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       return fallback;
     }
   };
-  var isMoved = (r) => json(MOVED_KEY, {}).root === r;
-  var markMoved = (r) => kvSet(MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
+  var isMoved = (r) => json(SAVED_MOVED_KEY, {}).root === r;
+  var markMoved = (r) => kvSet(SAVED_MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
   var known = (r) => {
-    const k = json(KNOWN_KEY, {});
+    const k = json(SAVED_KNOWN_KEY, {});
     return k.root === r ? { keys: new Set(k.keys ?? []), seen: k.seen ?? {} } : { keys: /* @__PURE__ */ new Set(), seen: {} };
   };
-  var setKnown = (r, keys2, seen2) => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys: keys2, seen: seen2 }));
+  var setKnown = (r, keys2, seen2) => kvSet(SAVED_KNOWN_KEY, JSON.stringify({ root: r, keys: keys2, seen: seen2 }));
   var knownColours = (r) => {
-    const k = json(COLOURS_KEY, {});
+    const k = json(SAVED_COLOURS_KEY, {});
     return k.root === r ? k.colours ?? {} : {};
   };
-  var setColours = (r, colours) => kvSet(COLOURS_KEY, JSON.stringify({ root: r, colours }));
+  var setColours = (r, colours) => kvSet(SAVED_COLOURS_KEY, JSON.stringify({ root: r, colours }));
   async function pushSaved(r = root(), createOnly = false, tries = 4) {
     const cur = await notes.savedList(r);
     const list3 = getSaved();
@@ -35185,7 +35208,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       setWhere("browser", "There is no notes folder set in Settings.");
       return "none";
     }
-    if (kvGet(OFF_KEY) === "1") {
+    if (kvGet(SAVED_OFF_KEY) === "1") {
       setWhere("browser", "Saved was moved back to this browser.");
       return "none";
     }
@@ -35224,13 +35247,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       adopt(r, got);
       return "pulled";
     }
-    if (kvGet(BACKUP_SAVED) === null) {
-      kvSet(BACKUP_SAVED, kvGet(SAVED_KEY) ?? "[]");
-      kvSet(BACKUP_TAGS, kvGet(TAGS_KEY) ?? "[]");
+    if (kvGet(SAVED_BACKUP_KEY) === null) {
+      kvSet(SAVED_BACKUP_KEY, kvGet(SAVED_KEY) ?? "[]");
+      kvSet(TAGS_BACKUP_KEY, kvGet(TAGS_KEY) ?? "[]");
     }
     const done = await pushSaved(r, true);
     const n = done.written.length;
-    kvSet(CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map((k) => [k, done.stamps[k] ?? ""])) }));
+    kvSet(SAVED_CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map((k) => [k, done.stamps[k] ?? ""])) }));
     markMoved(r);
     const after = await notes.savedList(r);
     adopt(r, after);
@@ -35240,31 +35263,31 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return "migrated";
   }
   async function undoMigration(r = root()) {
-    const savedBackup = kvGet(BACKUP_SAVED), tagsBackup = kvGet(BACKUP_TAGS);
+    const savedBackup = kvGet(SAVED_BACKUP_KEY), tagsBackup = kvGet(TAGS_BACKUP_KEY);
     if (savedBackup === null || !r) return;
-    const made = json(CREATED_KEY, {});
+    const made = json(SAVED_CREATED_KEY, {});
     const files = made.root === r ? made.files ?? {} : {};
     if (Object.keys(files).length) await notes.savedSync(r, { removes: Object.keys(files), expect: files });
     kvSet(SAVED_KEY, savedBackup);
     if (tagsBackup !== null) kvSet(TAGS_KEY, tagsBackup);
     markSavedSent();
-    kvRemove(BACKUP_SAVED);
-    kvRemove(BACKUP_TAGS);
-    kvRemove(MOVED_KEY);
-    kvRemove(KNOWN_KEY);
-    kvRemove(COLOURS_KEY);
-    kvRemove(CREATED_KEY);
-    kvSet(OFF_KEY, "1");
+    kvRemove(SAVED_BACKUP_KEY);
+    kvRemove(TAGS_BACKUP_KEY);
+    kvRemove(SAVED_MOVED_KEY);
+    kvRemove(SAVED_KNOWN_KEY);
+    kvRemove(SAVED_COLOURS_KEY);
+    kvRemove(SAVED_CREATED_KEY);
+    kvSet(SAVED_OFF_KEY, "1");
     setWhere("browser", "Saved was moved back to this browser.");
     hooks?.refresh();
     hooks?.toast("Saved is back where it was");
   }
   async function restoreBackup() {
-    const savedBackup = kvGet(BACKUP_SAVED);
+    const savedBackup = kvGet(SAVED_BACKUP_KEY);
     if (savedBackup === null) return;
     const old = JSON.parse(savedBackup), now2 = getSaved();
     const back = old.filter((o) => !now2.some((n) => samePlace(n.path, o.path)));
-    const tagsBackup = json(BACKUP_TAGS, []), reg = json(TAGS_KEY, []);
+    const tagsBackup = json(TAGS_BACKUP_KEY, []), reg = json(TAGS_KEY, []);
     kvSet(TAGS_KEY, JSON.stringify([...reg, ...tagsBackup.filter((t) => !reg.some((x2) => x2.name === t.name))]));
     kvSet(SAVED_KEY, JSON.stringify([...now2, ...back]));
     kvSet(SAVED_DIRTY_KEY, "1");
@@ -35287,7 +35310,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var failed = (e) => setWhere("unreachable", e instanceof NotesError ? e.message : String(e));
   function schedulePush() {
     const r = root();
-    if (!r || kvGet(OFF_KEY) === "1") return;
+    if (!r || kvGet(SAVED_OFF_KEY) === "1") return;
     if (timer2) clearTimeout(timer2);
     timer2 = setTimeout(() => {
       timer2 = null;
@@ -35312,7 +35335,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
   var pullSavedNow = () => busy = busy.then(() => pullSaved().catch(() => void 0));
   function enableSavedFolder() {
-    kvRemove(OFF_KEY);
+    kvRemove(SAVED_OFF_KEY);
     return pullSavedNow();
   }
 
@@ -38211,7 +38234,7 @@ ${rows2.join("\n")}`, name: name2 };
         const rel = `${base5}${n > 1 ? `-${n}` : ""}.md`;
         return notes.create(root2, rel, md2).then(() => rel, (e) => e?.code === "notes_exists" && n < 20 ? tryAt(n + 1) : Promise.reject(e));
       };
-      tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(fileHref(`${root2.replace(/\/$/, "")}/${rel}`)) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
+      tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(`${root2.replace(/\/$/, "")}/${rel}`) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
     const title2 = () => chatsFor(key).find((x2) => x2.id === chatId)?.title;
     const rename = () => editTitle(titleBtn, title2() ?? "", (t) => {
@@ -38491,18 +38514,18 @@ ${rows2.join("\n")}`, name: name2 };
       }
     })));
     const askHash = /^#ask=(.+)$/.exec(spotOf(location.hash));
-    const landed = takeQuote(key);
-    if (askHash || landed) setTimeout(() => {
+    const landed2 = takeQuote(key);
+    if (askHash || landed2) setTimeout(() => {
       if (askHash) reopen(decodeURIComponent(askHash[1]));
-      if (!landed) return;
+      if (!landed2) return;
       app2.showLens?.("ask");
-      q.value = landed.text + q.value;
+      q.value = landed2.text + q.value;
       grow();
       q.focus();
       q.setSelectionRange(q.value.length, q.value.length);
     }, 0);
     void settleOrphans().then(pickUp).then(() => {
-      if (chatId || askHash || landed || freshPref.get().includes(key)) return;
+      if (chatId || askHash || landed2 || freshPref.get().includes(key)) return;
       const last = chatsFor(key)[0];
       if (last) openChat(last);
     });
@@ -40468,11 +40491,11 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
     });
     v("fe-st-panel").addEventListener("change", () => {
-      savePreviewLayout({ ...getPreviewLayout(), mode: v("fe-st-panel").value });
+      setPreviewMode(v("fe-st-panel").value);
       toast("The next preview opens there");
     });
     el("fe-st-panel-reset").addEventListener("click", () => {
-      savePreviewLayout({ mode: getPreviewLayout().mode });
+      resetPreviewSizes();
       settings.sidebarWidth = void 0;
       saveSettings(settings);
       el("fe-side").style.width = "";

@@ -687,7 +687,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   };
   reloadEl.addEventListener('click', () => { if (waiting !== null) take(waiting); });
   reloadEl.addEventListener('keydown', e => { if (waiting !== null && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); take(waiting); } });
-  watch(() => fetchFileText(href).then(fresh => {
+  watch(current => fetchFileText(href).then(fresh => {
+      if (!current()) return;
       // Changed back to what is shown: nothing waits any more.
       if (fresh === text) { if (waiting !== null) { stopWaiting(); reloadEl.hidden = true; } return; }
       if (fresh === waiting) return;
@@ -704,7 +705,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
         return;
       }
       take(fresh);
-    }).catch(() => { stopWaiting(); live(false, 'not watching'); }), { pause: () => !!editor });
+    }).catch(() => { if (current()) { stopWaiting(); live(false, 'not watching'); } }), { pause: () => !!editor });
 
   return {
     toggleRaw,

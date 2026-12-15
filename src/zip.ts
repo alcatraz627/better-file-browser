@@ -2,22 +2,9 @@
 // It is enough for formats that are zip folders of small XML parts, such as a
 // Word .docx, and keeps the extension free of a zip library.
 
-export interface ZipEntry { name: string; data: Uint8Array | string }
+import { crc32 } from './crc32';
 
-let table: Uint32Array | null = null;
-function crc32(b: Uint8Array): number {
-  if (!table) {
-    table = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      table[n] = c >>> 0;
-    }
-  }
-  let c = 0xffffffff;
-  for (let i = 0; i < b.length; i++) c = table[(c ^ b[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
+export interface ZipEntry { name: string; data: Uint8Array | string }
 
 /** Pack the entries into one zip file, in the order given. */
 export function zip(entries: ZipEntry[], type = 'application/zip'): Blob {

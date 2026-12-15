@@ -3,7 +3,8 @@
 // kept as objects in chrome.storage rather than in bfb's text store, so they are
 // read and written separately (`webKey`).
 
-import { BM_KEY, PLACES_KEY, RECENTS_KEY, SAVED_KEY, TAGS_KEY } from './storage';
+import { BM_KEY, PLACES_KEY, RECENTS_KEY } from './storage';
+import { SAVED_KEY, TAGS_KEY, TAG_COLOURS_KEY } from './saved-keys';
 import { MARKS_INDEX, MARKS_PREFIX } from './site-marks-store';
 
 export interface ExportPart { id: string; label: string; title: string; on: boolean; has: (key: string) => boolean }
@@ -24,7 +25,7 @@ export function webValueOk(key: string, value: unknown): boolean {
 /** Where the values an import replaced are kept, so its Undo can put them back. */
 export const WEB_UNDO_KEY = 'bfb-web-undo-v1';
 
-const SAVED = new Set([SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, 'bfb-tag-colours-v1']);
+const SAVED = new Set([SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, TAG_COLOURS_KEY]);
 const isSaved = (k: string) => SAVED.has(k) || k.startsWith('bfb-saved-');
 const isHistory = (k: string) => k === RECENTS_KEY;
 const isChats = (k: string) => k === 'bfb-ask-history-v1';

@@ -1,3 +1,5 @@
+import { SAVED_KEY, TAGS_KEY, TAG_COLOURS_KEY, SAVED_DIRTY_KEY, TAG_FORGOT_KEY, SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_CREATED_KEY, SAVED_OFF_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY } from './saved-keys';
+export { SAVED_KEY, TAGS_KEY } from './saved-keys';
 import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupMode, PreviewLayout, Tag } from './types';
 import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
@@ -8,8 +10,6 @@ export const BM_KEY        = 'bfb-bookmarks-v2';
 export const RECENTS_KEY   = 'bfb-recents-v1';
 export const COL_WIDTHS_KEY = 'bfb-col-widths-v1';
 export const PLACES_KEY    = 'bfb-places-v1';
-export const SAVED_KEY     = 'bfb-saved-v1';
-export const TAGS_KEY      = 'bfb-tags-v1';
 export const VIEW_KEY      = 'bfb-view';
 export const THEME_KEY     = 'bfb-theme';
 export const PALETTE_KEY   = 'bfb-palette';
@@ -220,7 +220,6 @@ export function toggleSavedWithUndo(path: string, label: string, toast: Toast, r
 // Saved lives in the notes folder (one file per save) with this store as its cache. A change here
 // marks the cache unsent and tells saved-sync.ts, which writes the folder; a pull from the folder
 // replaces the cache through setSavedFromFolder, which marks nothing.
-export const SAVED_DIRTY_KEY = 'bfb-saved-dirty-v1';
 let savedChanged: (() => void) | null = null;
 export function onSavedChanged(fn: () => void): void { savedChanged = fn; }
 export function saveSaved(list: Place[]): void {
@@ -232,9 +231,8 @@ export function saveSaved(list: Place[]): void {
 }
 // Colours the person chose for tags that no save carries (the tags of notes), which the registry above
 // forgets with the saves. They win over the registry for any tag they name.
-const TAGX_KEY = 'bfb-tag-colours-v1';
 function readExtra(): Record<string, string> {
-  try { const v = JSON.parse(kvGet(TAGX_KEY) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  try { const v = JSON.parse(kvGet(TAG_COLOURS_KEY) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
   catch { return {}; }
 }
 export function getTags(): Tag[] {
@@ -248,13 +246,12 @@ export function saveTags(tags: Tag[]): void {
   const x = readExtra();
   let moved = false;
   for (const t of tags) if (x[t.name] !== undefined && x[t.name] !== t.color) { x[t.name] = t.color; moved = true; }
-  if (moved) kvSet(TAGX_KEY, JSON.stringify(x));
+  if (moved) kvSet(TAG_COLOURS_KEY, JSON.stringify(x));
   kvSet(TAGS_KEY, JSON.stringify(tags));
   kvSet(SAVED_DIRTY_KEY, '1');
   savedChanged?.();
 }
 // Tags whose colour was put back to the default here and that the folder still has to hear about.
-const TAG_FORGOT_KEY = 'bfb-tag-forgotten-v1';
 export const forgottenColours = (): string[] => readList<string>(TAG_FORGOT_KEY).filter(t => typeof t === 'string');
 /** The folder has dropped these colours; forget that it had to. */
 export function coloursForgotten(names: string[]): void {
@@ -266,7 +263,7 @@ export function coloursForgotten(names: string[]): void {
 export function setTagColour(name: string, color: string | null): void {
   const x = readExtra();
   if (color) x[name] = color; else delete x[name];
-  kvSet(TAGX_KEY, JSON.stringify(x));
+  kvSet(TAG_COLOURS_KEY, JSON.stringify(x));
   const reg = readList<Tag>(TAGS_KEY), at = reg.findIndex(t => t.name === name);
   if (at >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i) => i === at ? { ...t, color: color ?? TAG_COLORS[at % TAG_COLORS.length] } : t)));
   const forgot = forgottenColours().filter(n => n !== name);
@@ -282,7 +279,7 @@ export function renameTagColour(old: string, next: string): void {
   const colour = x[old] ?? had?.color;
   delete x[old];
   if (colour && !x[next]) x[next] = colour;
-  kvSet(TAGX_KEY, JSON.stringify(x));
+  kvSet(TAG_COLOURS_KEY, JSON.stringify(x));
   kvSet(SAVED_DIRTY_KEY, '1');
   savedChanged?.();
 }
@@ -299,7 +296,7 @@ export function setSavedFromFolder(list: Place[], colours?: Record<string, strin
     let moved = false;
     for (const [name, c] of Object.entries(colours)) if ((!onSaves.has(name) || x[name] !== undefined) && x[name] !== c) { x[name] = c; moved = true; }
     for (const name of gone) if (x[name] !== undefined) { delete x[name]; moved = true; }
-    if (moved) kvSet(TAGX_KEY, JSON.stringify(x));
+    if (moved) kvSet(TAG_COLOURS_KEY, JSON.stringify(x));
   }
 }
 /** Remember positions and dates the folder assigned, without marking the cache unsent. */
@@ -510,14 +507,14 @@ export const setPref = (id: string): Pref<Set<string>> =>
 // Keys that hold where the person happens to be, not what they chose: scroll places, the last
 // lens, a dialog's open tab, decision-page drafts. They stay out of an export, an import and a reset.
 const PASSING_STATE = ['bfb-dialog-tab:', 'bfb-dp-', 'bfb-lead:', 'bfb-scroll:', 'bfb-page-scroll-v1', 'bfb-goto-last-v1', 'bfb-lens-v1',
-  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-feedback-draft-v1', 'bfb-reset-undo-v1', 'bfb-saved-dirty-v1', 'bfb-saved-premigration-v1', 'bfb-tags-premigration-v1'];
+  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-feedback-draft-v1', 'bfb-reset-undo-v1', SAVED_DIRTY_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY];
 export const isPassingState = (k: string): boolean => PASSING_STATE.some(p => k === p || ((p.endsWith(':') || p.endsWith('-')) && k.startsWith(p)));
 
 // What a person built up (Saved places, tags, history) rather than chose in Settings: exported and
 // imported, but a reset leaves it alone.
 const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RULES_KEY, 'bfb-saved-folded-v1', 'bfb-notes-folded-v1', 'bfb-ask-history-v1', 'bfb-ask-deleted-v1', 'bfb-home-v1',
   // Where Saved lives and what it last sent are not preferences: clearing them would repeat the move into the notes folder.
-  'bfb-saved-moved-v1', 'bfb-saved-known-v1', 'bfb-saved-colours-v1', 'bfb-saved-folder-off-v1', 'bfb-tag-colours-v1', 'bfb-tag-forgotten-v1', 'bfb-saved-created-v1', 'bfb-trash-hidden-v1', 'bfb-waiting-seen-v1',
+  SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_OFF_KEY, TAG_COLOURS_KEY, TAG_FORGOT_KEY, SAVED_CREATED_KEY, 'bfb-trash-hidden-v1', 'bfb-waiting-seen-v1',
   // Folders kept with their own view: chosen one folder at a time, like Saved.
   'bfb-folder-views-v1'];
 // Settings a person wrote out or that name folders on this Mac: commands, exclusions, the notes and edit folders. A reset keeps them.

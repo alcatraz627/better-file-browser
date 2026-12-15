@@ -6,11 +6,15 @@ import { fetchFileText } from './file-fetch';
 
 const SUFFIX = '.bfb.json';
 
-/** Open threads in a companion's text: not deleted and not done; 0 for text that will not parse. */
+interface Thread { deleted?: boolean; status?: string; comments?: { deleted?: boolean }[] }
+/** Whether a thread still has something to show: one whose every comment was deleted has not. */
+export const threadShows = (t: Thread | null | undefined): boolean => !!t && !t.deleted && (!t.comments || t.comments.some(c => !c.deleted));
+
+/** Open threads in a companion's text: showing and not done; 0 for text that will not parse. */
 export function openThreads(text: string): number {
   try {
     const threads = JSON.parse(text)?.comments?.threads;
-    return Array.isArray(threads) ? threads.filter(t => !t?.deleted && t?.status !== 'done').length : 0;
+    return Array.isArray(threads) ? threads.filter((t: Thread) => threadShows(t) && t.status !== 'done').length : 0;
   } catch { return 0; }
 }
 

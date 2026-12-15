@@ -1467,15 +1467,17 @@ def op_sync_state(root):
 SAVED_DIR = '.saved'
 META_TAGS = os.path.join('.meta', 'tags.json')
 
-def text_stamp(text):
-    """A short name for one version of a save, to tell a page's plan was made from the file as it is now."""
-    return hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:16]
+def read_save(full):
+    """A save file whole: its text, and a short name for this version of it, to tell that a page's plan was made from the
+    file as it is now. Every byte counts towards the name, so no change to the file can pass for none."""
+    with open(full, 'rb') as fh:
+        raw = fh.read()
+    return raw.decode('utf-8', 'replace'), hashlib.sha256(raw).hexdigest()[:16]
 
 def saved_stamp(full):
     """The version of a save file now, '' when there is none."""
     try:
-        with open(full, 'r', encoding='utf-8', errors='replace', newline='') as fh:
-            return text_stamp(fh.read(1024 * 1024))
+        return read_save(full)[1]
     except FileNotFoundError:
         return ''
 
@@ -1496,11 +1498,10 @@ def op_saved_list(root):
             if not os.path.isfile(full):
                 continue
             try:
-                with open(full, 'r', encoding='utf-8', errors='replace', newline='') as fh:
-                    text = fh.read(1024 * 1024)
+                text, stamp = read_save(full)
             except OSError:
                 continue
-            items.append({'key': f[:-3], 'text': text, 'mtime': mtime_ms(full), 'stamp': text_stamp(text)})
+            items.append({'key': f[:-3], 'text': text, 'mtime': mtime_ms(full), 'stamp': stamp})
     tags = None
     tp = os.path.join(root, META_TAGS)
     if os.path.isfile(tp):

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { canPreview, initPreview, openNote, settleNote } from '../src/preview';
-import { notes } from '../src/notes';
+import { canPreview, initPreview, isPreviewDocked, openNote, setPreviewMode, settleNote } from '../src/preview';
+import { getPreviewLayout } from '../src/storage';
+import { notes, NotesError } from '../src/notes';
 import type { Entry } from '../src/types';
 
 const file = (name: string): Entry =>
@@ -63,5 +64,48 @@ describe('a note left while its work is still under way', () => {
     type('first and more'); go();
     expect((await settled)?.ok).toBe(true);
     expect(disk['a.md'].text).toBe('first and more');
+  });
+  it('words typed while Keep mine is written are saved after it, and what it wrote is the new ground', async () => {
+    let go = () => {};
+    vi.spyOn(notes, 'fileWrite').mockImplementation((root, rel, text) => new Promise(r => { go = () => { disk[rel] = { text, mtime: 8 }; r({ mtime: 8 }); }; }));
+    openNote('/n', doc('a.md'));
+    vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_conflict', 'x'));
+    type('mine'); await settleNote();
+    disk['a.md'] = { text: 'theirs', mtime: 7 };
+    document.getElementById('fe-ed-force')!.click();
+    await vi.waitFor(() => expect(notes.fileWrite).toHaveBeenCalled());
+    type('mine and more'); go();
+    await vi.waitFor(() => expect(disk['a.md']).toEqual({ text: 'mine and more', mtime: 9 }));
+    expect(document.getElementById('fe-ed-conflict')).toBeNull();
+  });
+  it('Reload drops the words here without saving them, and leaves a note opened meanwhile alone', async () => {
+    openNote('/n', doc('a.md'));
+    const clash = async () => { vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_conflict', 'x')); type('mine'); await settleNote(); disk['a.md'] = { text: 'theirs', mtime: 7 }; };
+    await clash();
+    document.getElementById('fe-ed-reload')!.click();
+    await vi.waitFor(() => expect(ta().value).toBe('theirs'));
+    expect(disk['a.md'].text).toBe('theirs');
+    await clash();
+    let give = () => {};
+    vi.mocked(notes.read).mockImplementationOnce(() => new Promise(r => { give = () => r(doc('a.md')); }));
+    document.getElementById('fe-ed-reload')!.click();
+    vi.mocked(notes.write).mockResolvedValue({ rel: 'a.md', mtime: 9 });
+    openNote('/n', doc('b.md')); give(); await tick(10);
+    expect(ta().value).toBe('B words');
+  });
+});
+
+describe('how the preview opens', () => {
+  it('changes at once from Settings, and a later drag does not bring the old way back', () => {
+    document.body.innerHTML = '<div id="fe"><div id="fe-body"></div></div>';
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {} }));
+    localStorage.clear();
+    initPreview({ fe: document.getElementById('fe')! } as unknown as Parameters<typeof initPreview>[0]);
+    setPreviewMode('side');
+    expect(isPreviewDocked()).toBe(true);
+    document.getElementById('fe-ql-dock')!.click();
+    expect([isPreviewDocked(), getPreviewLayout().mode]).toEqual([false, 'modal']);
+    vi.unstubAllGlobals();
   });
 });

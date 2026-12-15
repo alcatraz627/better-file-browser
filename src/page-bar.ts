@@ -8,6 +8,7 @@ import { startPageMarks, type PageMarks } from './page-marks';
 import { UI_ICON } from './control-icons';
 import { fetchFileText } from './file-fetch';
 import { watch } from './watch';
+import { openThreads } from './doc-comments';
 
 const SETTINGS = 'bfb-settings-v1';
 
@@ -44,10 +45,10 @@ async function standalone(): Promise<void> {
   document.documentElement.append(host);
   const btn = shadow.querySelector('button')!, n = btn.querySelector('span')!;
   let frame: HTMLIFrameElement | null = null;
-  const count = async () => {
+  const count = async (live = () => true) => {
     const text = await fetchFileText(location.href.split(/[?#]/)[0] + '.bfb.json').catch(() => '');
-    let open = 0;
-    try { open = (JSON.parse(text).comments.threads as { status: string; deleted?: boolean }[]).filter(t => t.status !== 'done' && !t.deleted).length; } catch { /* no comments yet */ }
+    if (!live()) return;
+    const open = openThreads(text);
     n.textContent = open ? String(open) : ''; n.hidden = !open;
     btn.classList.toggle('some', !!open);
   };

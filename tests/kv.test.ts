@@ -127,4 +127,19 @@ describe('kv store', () => {
     expect(f.data['bfb-x']).toBe('new');
     expect('bfb-gone' in f.data).toBe(false);
   });
+
+  it('the phone says when its browser refused a write, and stores it on the next try', async () => {
+    const set = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    const kv = await freshKv();
+    await import('../src/web-shim');
+    await kv.loadKv();
+    kv.kvSet('bfb-ask-history-v1', 'an answer');
+    expect(await kv.kvFlush()).toBe(false);
+    let said = '';
+    chrome.storage.local.set({ x: 1 }, () => { said = chrome.runtime.lastError?.message ?? ''; });
+    expect(said).toMatch(/could not store/);
+    set.mockRestore();
+    expect(await kv.kvFlush()).toBe(true);
+    expect(localStorage.getItem('bfbweb:local:bfb-ask-history-v1')).toBe('"an answer"');
+  });
 });

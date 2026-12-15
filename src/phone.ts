@@ -56,6 +56,7 @@ export function pushSeed(): void {
   seedT = window.setTimeout(() => {
     if (!phoneIsOn()) return;   // turned off while this waited
     void chrome.storage.local.get(null).then(all => {
+      if (!phoneIsOn()) return undefined;   // or while they were read
       const kv: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
       for (const k of kvKeys()) { const v = kvGet(k); if (v != null && phoneNeeds(k)) kv[k] = v; }

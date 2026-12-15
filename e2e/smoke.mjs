@@ -239,6 +239,7 @@ try {
   check(tagState.heads.join() === 'work' && tagState.minis === 2 && JSON.stringify(tagState.stored) === '["work","code"]',
     `tags applied and grouped: ${JSON.stringify(tagState)}`);
   const c1 = tagState.dotColor;
+  await new Promise(r => setTimeout(r, 300));   // the rows glide to their new groups first
   await page.click('#fe-sv-list .fe-sv-dot');
   const c2 = await page.$eval('#fe-sv-list .fe-sv-dot', el => getComputedStyle(el).backgroundColor);
   check(c1 && c2 && c1 !== c2, `tag colour cycles ${c1} → ${c2}`);

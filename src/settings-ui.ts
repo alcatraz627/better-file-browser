@@ -8,7 +8,7 @@ import { el, els } from './el';
 import { esc, fileHref } from './utils';
 import { icoCustom, getIcon, ruleFor, RULE_GLYPHS, SWATCHES } from './icons';
 import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
-import { viewPref, palettePref, skyPref, glowPref, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, savePreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths } from './storage';
+import { viewPref, palettePref, skyPref, glowPref, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths } from './storage';
 import { runOpenWith } from './open-with';
 import { initOpenWithSettings } from './settings-open-with';
 import { initLensSettings } from './settings-lenses';
@@ -26,6 +26,7 @@ import { setColumn, parseExcludedExtensions, savedColumnMode, tocPref } from './
 import { modePref } from './file-editor';
 import { UI_ICON } from './control-icons';
 import { setSidebarShown, softly } from './motion';
+import { setPreviewMode, resetPreviewSizes } from './preview';
 import { setUiScale } from './chrome';
 import { upgradeControls, switchHtml, type ValuedEl, type DropdownEl } from './controls';
 import { setThemeMode, setAppIcon, appIconUrl, appIconPref, fontPrefs, applyFonts, type ThemeMode } from './theme';
@@ -477,11 +478,11 @@ export function initSettingsUi(app: App): void {
   v('fe-st-datefmt').addEventListener('change', () => { settings.dateFormat = v('fe-st-datefmt').value as 'short' | 'full'; saveSettings(settings); app.applyAll(); });
   v('fe-st-click').addEventListener('change', () => { settings.clickOpens = v('fe-st-click').value as 'look' | 'go'; saveSettings(settings); });
   v('fe-st-panel').addEventListener('change', () => {
-    savePreviewLayout({ ...getPreviewLayout(), mode: v('fe-st-panel').value as 'modal' | 'side' });
+    setPreviewMode(v('fe-st-panel').value as 'modal' | 'side');
     toast('The next preview opens there');
   });
   el('fe-st-panel-reset').addEventListener('click', () => {
-    savePreviewLayout({ mode: getPreviewLayout().mode });
+    resetPreviewSizes();
     settings.sidebarWidth = undefined; saveSettings(settings);
     el('fe-side').style.width = '';
     saveColWidths({});

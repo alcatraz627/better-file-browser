@@ -7,7 +7,8 @@ import { barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
 import { esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
-import { getPreviewLayout, savePreviewLayout, getSettings, isSaved, toggleSavedWithUndo } from './storage';
+import { onKvChange } from './kv';
+import { PREVIEW_LAYOUT_KEY, getPreviewLayout, savePreviewLayout, getSettings, isSaved, toggleSavedWithUndo } from './storage';
 import { openSplitHtml, openWithMenu, ownCommands } from './open-with';
 import type { Toast } from './toast';
 import { rememberFocus, restoreFocus } from './dialog';
@@ -104,6 +105,15 @@ function syncSaveBtn(): void {
 let deps: PreviewDeps;
 let overlay: HTMLElement;
 let layout: PreviewLayout = { mode: 'modal' };   // read in initPreview, once settings have loaded
+function setLayout(next: PreviewLayout): void {
+  layout = next;
+  savePreviewLayout(next);
+  if (overlay) applyLayout();
+}
+/** Open the preview as a window or docked beside the list, from now on and where it is open. */
+export const setPreviewMode = (mode: PreviewLayout['mode']): void => setLayout({ ...getPreviewLayout(), mode });
+/** Forget the sizes it was dragged to. */
+export const resetPreviewSizes = (): void => setLayout({ mode: getPreviewLayout().mode });
 let currentEntry: Entry | null = null;
 let currentText: string | null = null;   // raw fetched contents, for copy
 let fileView: FileView;
@@ -112,6 +122,8 @@ let pageComments: PreviewComments;
 export function initPreview(d: PreviewDeps): void {
   deps = d;
   layout = getPreviewLayout();
+  // Moved or resized in another tab: this one opens the same way next time.
+  onKvChange(k => { if (k === PREVIEW_LAYOUT_KEY && !isPreviewOpen()) { layout = getPreviewLayout(); applyLayout(); } });
   overlay = document.createElement('div');
   overlay.id = 'fe-qlook';
   overlay.style.display = 'none';
@@ -207,9 +219,7 @@ export function initPreview(d: PreviewDeps): void {
   });
   document.getElementById('fe-ql-bg')!.addEventListener('click', closePreview);
   document.getElementById('fe-ql-dock')!.addEventListener('click', () => {
-    layout = { ...layout, mode: layout.mode === 'side' ? 'modal' : 'side' };
-    savePreviewLayout(layout);
-    applyLayout();
+    setPreviewMode(layout.mode === 'side' ? 'modal' : 'side');
   });
   applyLayout();
 
@@ -605,12 +615,13 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   ta.scrollTop = 0;
   // Another device or program writing the note: a clean editor follows it,
   // keeping the caret on its words; one holding typed text asks at once.
-  st.stopWatch = watch(async () => {
-    if (edit !== st) return;
+  st.stopWatch = watch(async live => {
+    const current = () => live() && edit === st && !st.saving;
+    if (!current()) return;
     try {
-      if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || edit !== st || st.saving) return;
+      if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current()) return;
       const now = await notes.read(st.root, st.rel);
-      if (edit !== st || st.saving || now.mtime === st.mtime) return;
+      if (!current() || now.mtime === st.mtime) return;
       if (now.text === st.base) { st.mtime = now.mtime; return; }
       if (st.dirty) { showNoteClash(st, 'Changed on disk.'); return; }
       const parts = splitNote(now.text), was = sel(), change = diffText(ta.value, parts.body), top = ta.scrollTop;
@@ -624,7 +635,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
       st.redrawMeta?.();
       editHeader('saved');
     } catch (err) {
-      if ((err as NotesError).code === 'notes_missing' && !st.saving) showNoteClash(st, 'Moved or deleted. Your text is only here.', true);
+      if ((err as NotesError).code === 'notes_missing' && current()) showNoteClash(st, 'Moved or deleted. Your text is only here.', true);
     }
   }, { pause: () => st.saving });
 }
@@ -642,32 +653,27 @@ function showNoteClash(st: EditState, why: string, gone = false): void {
     + '</div>');
   const on = (id: string, run: () => void) => document.getElementById(id)?.addEventListener('click', run);
   const clear = () => { document.getElementById('fe-ed-conflict')?.remove(); document.getElementById('fe-ed-diff')?.remove(); };
-  on('fe-ed-resave', () => { clear(); void putBack(); });
   // Only where there is still no file: one made there meanwhile is somebody's, and the two are compared instead.
-  const putBack = async () => {
-    const version = st.version, text = stampUpdated(st.text);
-    try {
-      const r = await notes.create(st.root, st.rel, text);
-      st.mtime = r.mtime; st.base = text; st.dirty = st.version !== version;
-      if (edit === st) editHeader(st.dirty ? 'unsaved' : 'saved');
-      st.onSaved?.(st.rel);
-    } catch (err) {
-      if ((err as NotesError).code === 'notes_exists') showNoteClash(st, 'Another note has this name now.');
-      else showNoteClash(st, errorText(err, 'Saving'), true);
-    }
-  };
+  on('fe-ed-resave', () => void settleWith(st, text => notes.create(st.root, st.rel, text)).catch(err => {
+    if ((err as NotesError).code === 'notes_exists') showNoteClash(st, 'Another note has this name now.');
+    else showNoteClash(st, errorText(err, 'Saving'), true);
+  }));
   on('fe-ed-drop', () => { clear(); discardEditor(); });
-  on('fe-ed-reload', () => { clear(); void notes.read(st.root, st.rel).then(d => openNote(st.root, d, st.onSaved, st.actions)); });
-  on('fe-ed-force', () => {
-    void notes.read(st.root, st.rel).then(d => notes.fileWrite(st.root, st.rel, stampUpdated(st.text), d.mtime)).then(r => { clear(); st.mtime = r.mtime; st.dirty = false; editHeader('saved'); st.onSaved?.(st.rel); })
-      .catch(err => editHeader(errorText(err, 'Saving')));
-  });
+  const said = (what: string) => (err: unknown) => { if (edit === st) editHeader(errorText(err, what)); };
+  on('fe-ed-reload', () => void notes.read(st.root, st.rel).then(d => {
+    if (edit !== st) return;
+    // The reader chose the copy on disk, so the words here are dropped, not saved on the way out.
+    if (st.timer) clearTimeout(st.timer);
+    st.dirty = false;
+    openNote(st.root, d, st.onSaved, st.actions);
+  }).catch(said('Reading the file on disk')));
+  on('fe-ed-force', () => void settleWith(st, async text => notes.fileWrite(st.root, st.rel, text, (await notes.read(st.root, st.rel)).mtime)).catch(said('Saving')));
   on('fe-ed-compare', () => {
     const open = document.getElementById('fe-ed-diff');
     if (open) { open.remove(); return; }
     void notes.read(st.root, st.rel).then(d => {
-      if (document.getElementById('fe-ed-conflict')) document.getElementById('fe-ed-conflict')!.insertAdjacentHTML('afterend', `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
-    }).catch(err => editHeader(errorText(err, 'Reading the file on disk')));
+      if (edit === st) document.getElementById('fe-ed-conflict')?.insertAdjacentHTML('afterend', `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
+    }).catch(said('Reading the file on disk'));
   });
 }
 
@@ -686,6 +692,29 @@ async function linkAtEnd(st: EditState, link: string): Promise<void> {
     await notes.write(st.root, st.rel, stampUpdated(now.text.replace(/\n*$/, '\n\n') + link + '\n'), now.mtime);
     deps.toast?.(`The picture is at the end of ${st.rel}`);
   } catch (err) { deps.toast?.(errorText(err, 'Adding the image')); }
+}
+/** What is true once `text` is this note on disk; words typed while it was written stay unsaved. */
+function landed(st: EditState, text: string, version: number, mtime: number): void {
+  st.mtime = mtime; st.base = text; st.dirty = st.version !== version;
+}
+/** Put the note on disk some other way than the usual guarded write, after the reader settled what stood in its way. */
+function settleWith(st: EditState, write: (text: string) => Promise<{ mtime: number }>): Promise<void> {
+  if (st.saving) return (st.inFlight ?? Promise.resolve()).then(() => settleWith(st, write));
+  return st.inFlight = (async () => {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    st.saving = true;
+    const version = st.version, text = stampUpdated(st.text);
+    let wrote = false;
+    try {
+      landed(st, text, version, (await write(text)).mtime);
+      wrote = true;
+      if (edit === st) { document.getElementById('fe-ed-conflict')?.remove(); document.getElementById('fe-ed-diff')?.remove(); editHeader(st.dirty ? 'unsaved' : 'saved'); }
+      st.onSaved?.(st.rel);
+    } finally {
+      st.saving = false;
+      if (wrote && st.dirty) void saveNote(st);
+    }
+  })();
 }
 function saveNote(st = edit): Promise<void> {
   if (!st) return Promise.resolve();
@@ -722,7 +751,7 @@ async function writeNote(st: EditState): Promise<void> {
   try {
     const r = await notes.write(st.root, st.rel, text, st.mtime);
     wrote = true;
-    st.mtime = r.mtime; st.dirty = st.version !== version; st.base = text;
+    landed(st, text, version, r.mtime);
     // A note created as "untitled-…" takes its title as file name on first save.
     const want = slugForTitle(noteTitle(st.rel, st.text));
     if ((/^untitled-/.test(st.rel.split('/').pop()!) || st.autoName) && !/^untitled/.test(want)) {

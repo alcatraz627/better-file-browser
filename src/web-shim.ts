@@ -6,6 +6,7 @@
 // native hosts are reached through the server's /_bfb/native route.
 import { setFileBase } from './utils';
 import { mergeAskHistory } from './ask-merge';
+import { SAVED_DIRTY_KEY, seedKeepsOwn } from './saved-keys';
 
 const ASK_HISTORY = 'bfb-ask-history-v1';
 
@@ -43,13 +44,20 @@ function area(name: string) {
     },
     set(items: Record<string, unknown>, cb?: Cb) {
       const changes: Changes = {};
+      let refused: unknown = null;
       for (const [k, v] of Object.entries(items)) {
         const old = read(name, k);
-        try { localStorage.setItem(keyOf(name, k), JSON.stringify(v)); } catch { /* storage full: this visit keeps it in memory only */ }
-        changes[k] = { oldValue: old, newValue: v };
+        try { localStorage.setItem(keyOf(name, k), JSON.stringify(v)); changes[k] = { oldValue: old, newValue: v }; }
+        catch (e) { refused = e; }
       }
       fire(changes, name);
-      return done(undefined, cb);
+      if (!refused) return done(undefined, cb);
+      // A full store says so the way Chrome does: lastError to a callback, a rejection to a promise.
+      const err = new Error(`This browser could not store it: ${String(refused)}`);
+      if (!cb) return Promise.reject(err);
+      runtime.lastError = { message: err.message };
+      try { cb(); } finally { runtime.lastError = undefined; }
+      return Promise.resolve();
     },
     remove(keys: string | string[], cb?: Cb) {
       const changes: Changes = {};
@@ -193,15 +201,9 @@ export async function seedFromMac(): Promise<void> {
     const r = await fetch('/_bfb/seed.json', { cache: 'no-store' });
     if (!r.ok) return;
     const { kv } = await r.json() as { kv?: Record<string, unknown> };
-    // Saved and its tag colours live in the notes folder, which the phone reads and writes through the Mac;
-    // the seed is only their first copy, and never replaces a change the phone has not sent yet.
-    const unsent = read('local', 'bfb-saved-dirty-v1') === '1';
-    const MAC_ONLY = (k: string) => k === 'bfb-saved-dirty-v1' || k === 'bfb-saved-created-v1' || k === 'bfb-tag-forgotten-v1' || k === 'bfb-saved-folder-off-v1' || k.endsWith('-premigration-v1') || (unsent && (k === 'bfb-saved-v1' || k === 'bfb-tags-v1'
-      // What the phone last saw in the folder goes with its unsent list: the Mac's newer
-      // record would make the next push remove saves the phone never knew about.
-      || k === 'bfb-saved-known-v1' || k === 'bfb-saved-moved-v1' || k === 'bfb-saved-colours-v1'));
+    const unsent = read('local', SAVED_DIRTY_KEY) === '1';
     for (const [k, v] of Object.entries(kv ?? {})) {
-      if (MAC_ONLY(k)) continue;
+      if (seedKeepsOwn(k, unsent)) continue;
       // Chats asked on the phone are not in the Mac's copy: join the two rather than replace.
       // So are the chats deleted on it, which would otherwise come back from the Mac.
       const value = k === ASK_HISTORY ? mergeAskHistory(v, read('local', k)) : k === 'bfb-ask-deleted-v1' ? joinJson(v, read('local', k)) : v;
@@ -210,21 +212,22 @@ export async function seedFromMac(): Promise<void> {
   } catch { /* no seed yet: the phone starts with defaults */ }
 }
 
+const runtime = {
+  id: 'bfb-web',
+  lastError: undefined as { message: string } | undefined,
+  getURL: (p: string) => `/_bfb/${p.replace(/^\//, '')}`,
+  sendMessage(msg: Parameters<typeof answer>[0], cb?: Cb) {
+    const p = answer(msg);
+    if (cb) void p.then(cb);
+    return p;
+  },
+  connect: (o?: { name?: string }) => port(o?.name ?? ''),
+  onMessage: { addListener() { /* nothing sends to the page */ } },
+};
 const g = globalThis as unknown as { chrome?: Record<string, unknown> };
 g.chrome = {
   ...(g.chrome ?? {}),
-  runtime: {
-    id: 'bfb-web',
-    lastError: undefined,
-    getURL: (p: string) => `/_bfb/${p.replace(/^\//, '')}`,
-    sendMessage(msg: Parameters<typeof answer>[0], cb?: Cb) {
-      const p = answer(msg);
-      if (cb) void p.then(cb);
-      return p;
-    },
-    connect: (o?: { name?: string }) => port(o?.name ?? ''),
-    onMessage: { addListener() { /* nothing sends to the page */ } },
-  },
+  runtime,
   storage: {
     local: area('local'), sync: area('sync'), session: area('session'),
     onChanged: { addListener: (f: Listener) => listeners.add(f), removeListener: (f: Listener) => listeners.delete(f) },

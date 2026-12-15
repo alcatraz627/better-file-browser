@@ -14,25 +14,14 @@
 //  - A save whose file holds a merge clash stays in the list, marked, until it is settled.
 import type { Place } from './types';
 import { notes, NotesError } from './notes';
-import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, getSettings, forgottenColours, coloursForgotten, SAVED_KEY, TAGS_KEY, SAVED_DIRTY_KEY } from './storage';
+import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, getSettings, forgottenColours, coloursForgotten } from './storage';
+import { SAVED_KEY, TAGS_KEY, SAVED_DIRTY_KEY, SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_CREATED_KEY, SAVED_OFF_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY } from './saved-keys';
 import { kvGet, kvSet, kvRemove } from './kv';
 import { planSaved, placesFromFiles, seenFrom, type SeenSave } from './saved-files';
 import { samePlace } from './places';
 import { settle, type Keep } from './notefmt';
 import { onPhone } from './phone';
 
-const BACKUP_SAVED = 'bfb-saved-premigration-v1';
-const BACKUP_TAGS = 'bfb-tags-premigration-v1';
-// Set by Undo: Saved stays in this browser until the person moves it back to the folder.
-const OFF_KEY = 'bfb-saved-folder-off-v1';
-// The notes folder this browser has moved Saved into.
-const MOVED_KEY = 'bfb-saved-moved-v1';
-// The files this browser saw in that folder at its last read or write.
-const KNOWN_KEY = 'bfb-saved-known-v1';
-// The files the first move made, each with the version it wrote, so Undo takes back those and no others.
-const CREATED_KEY = 'bfb-saved-created-v1';
-// The tag colours the folder held at that time, so a push writes only colours changed here.
-const COLOURS_KEY = 'bfb-saved-colours-v1';
 
 /** Where Saved stands, for the Saved lens to say plainly. */
 export type SavedWhere = 'folder' | 'browser' | 'unreachable' | 'unknown';
@@ -40,7 +29,7 @@ let where: SavedWhere = 'unknown';
 let whereWhy = '';
 const watchers: (() => void)[] = [];
 export const savedWhere = (): { where: SavedWhere; why: string; clashes: number; backup: boolean } =>
-  ({ where, why: whereWhy, clashes: getSaved().filter(p => p.clash).length, backup: kvGet(BACKUP_SAVED) !== null && kvGet(OFF_KEY) !== '1' });
+  ({ where, why: whereWhy, clashes: getSaved().filter(p => p.clash).length, backup: kvGet(SAVED_BACKUP_KEY) !== null && kvGet(SAVED_OFF_KEY) !== '1' });
 export const onSavedWhere = (fn: () => void): void => { watchers.push(fn); };
 function setWhere(w: SavedWhere, why = ''): void { if (w !== where || why !== whereWhy) { where = w; whereWhy = why; } watchers.forEach(f => f()); }
 
@@ -50,15 +39,15 @@ let hooks: SavedHooks | null = null;
 const root = (): string => (getSettings().notesRoot || '').replace(/\/$/, '');
 const json = <T,>(key: string, fallback: T): T => { try { return JSON.parse(kvGet(key) ?? 'null') ?? fallback; } catch { return fallback; } };
 
-const isMoved = (r: string): boolean => json<{ root?: string }>(MOVED_KEY, {}).root === r;
-const markMoved = (r: string): void => kvSet(MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
+const isMoved = (r: string): boolean => json<{ root?: string }>(SAVED_MOVED_KEY, {}).root === r;
+const markMoved = (r: string): void => kvSet(SAVED_MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
 const known = (r: string): { keys: Set<string>; seen: Record<string, SeenSave> } => {
-  const k = json<{ root?: string; keys?: string[]; seen?: Record<string, SeenSave> }>(KNOWN_KEY, {});
+  const k = json<{ root?: string; keys?: string[]; seen?: Record<string, SeenSave> }>(SAVED_KNOWN_KEY, {});
   return k.root === r ? { keys: new Set(k.keys ?? []), seen: k.seen ?? {} } : { keys: new Set(), seen: {} };
 };
-const setKnown = (r: string, keys: string[], seen: Record<string, SeenSave>): void => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys, seen }));
-const knownColours = (r: string): Record<string, string> => { const k = json<{ root?: string; colours?: Record<string, string> }>(COLOURS_KEY, {}); return k.root === r ? k.colours ?? {} : {}; };
-const setColours = (r: string, colours: Record<string, string>): void => kvSet(COLOURS_KEY, JSON.stringify({ root: r, colours }));
+const setKnown = (r: string, keys: string[], seen: Record<string, SeenSave>): void => kvSet(SAVED_KNOWN_KEY, JSON.stringify({ root: r, keys, seen }));
+const knownColours = (r: string): Record<string, string> => { const k = json<{ root?: string; colours?: Record<string, string> }>(SAVED_COLOURS_KEY, {}); return k.root === r ? k.colours ?? {} : {}; };
+const setColours = (r: string, colours: Record<string, string>): void => kvSet(SAVED_COLOURS_KEY, JSON.stringify({ root: r, colours }));
 
 /** Write the cache to the folder. Never removes a file this browser had not seen, and writes only the tag
  *  colours changed here. `createOnly` leaves existing files alone and removes nothing. */
@@ -110,7 +99,7 @@ function adopt(r: string, got: { items: { key: string; text: string }[]; tags: R
 export async function pullSaved(): Promise<'migrated' | 'pulled' | 'pushed' | 'none'> {
   const r = root();
   if (!r) { setWhere('browser', 'There is no notes folder set in Settings.'); return 'none'; }
-  if (kvGet(OFF_KEY) === '1') { setWhere('browser', 'Saved was moved back to this browser.'); return 'none'; }
+  if (kvGet(SAVED_OFF_KEY) === '1') { setWhere('browser', 'Saved was moved back to this browser.'); return 'none'; }
   let got;
   try { got = await notes.savedList(r); }
   catch (e) { setWhere('unreachable', e instanceof NotesError ? e.message : String(e)); return 'none'; }
@@ -136,10 +125,10 @@ export async function pullSaved(): Promise<'migrated' | 'pulled' | 'pushed' | 'n
 async function firstMove(r: string, got: { exists: boolean; items: { key: string; text: string }[]; tags: Record<string, string> | null }): Promise<'migrated' | 'pulled' | 'none'> {
   const rows = getSaved();
   if (!rows.length) { markMoved(r); adopt(r, got); return 'pulled'; }
-  if (kvGet(BACKUP_SAVED) === null) { kvSet(BACKUP_SAVED, kvGet(SAVED_KEY) ?? '[]'); kvSet(BACKUP_TAGS, kvGet(TAGS_KEY) ?? '[]'); }
+  if (kvGet(SAVED_BACKUP_KEY) === null) { kvSet(SAVED_BACKUP_KEY, kvGet(SAVED_KEY) ?? '[]'); kvSet(TAGS_BACKUP_KEY, kvGet(TAGS_KEY) ?? '[]'); }
   const done = await pushSaved(r, true);
   const n = done.written.length;
-  kvSet(CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map(k => [k, done.stamps[k] ?? ''])) }));
+  kvSet(SAVED_CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map(k => [k, done.stamps[k] ?? ''])) }));
   markMoved(r);
   const after = await notes.savedList(r);
   adopt(r, after);
@@ -152,16 +141,16 @@ async function firstMove(r: string, got: { exists: boolean; items: { key: string
 /** Take the move back: remove the files it made, but not one that was there before or has changed since, and
  *  restore the rows and colours it kept. */
 export async function undoMigration(r = root()): Promise<void> {
-  const savedBackup = kvGet(BACKUP_SAVED), tagsBackup = kvGet(BACKUP_TAGS);
+  const savedBackup = kvGet(SAVED_BACKUP_KEY), tagsBackup = kvGet(TAGS_BACKUP_KEY);
   if (savedBackup === null || !r) return;
-  const made = json<{ root?: string; files?: Record<string, string> }>(CREATED_KEY, {});
+  const made = json<{ root?: string; files?: Record<string, string> }>(SAVED_CREATED_KEY, {});
   const files = made.root === r ? made.files ?? {} : {};
   if (Object.keys(files).length) await notes.savedSync(r, { removes: Object.keys(files), expect: files });
   kvSet(SAVED_KEY, savedBackup);
   if (tagsBackup !== null) kvSet(TAGS_KEY, tagsBackup);
   markSavedSent();
-  kvRemove(BACKUP_SAVED); kvRemove(BACKUP_TAGS); kvRemove(MOVED_KEY); kvRemove(KNOWN_KEY); kvRemove(COLOURS_KEY); kvRemove(CREATED_KEY);
-  kvSet(OFF_KEY, '1');
+  kvRemove(SAVED_BACKUP_KEY); kvRemove(TAGS_BACKUP_KEY); kvRemove(SAVED_MOVED_KEY); kvRemove(SAVED_KNOWN_KEY); kvRemove(SAVED_COLOURS_KEY); kvRemove(SAVED_CREATED_KEY);
+  kvSet(SAVED_OFF_KEY, '1');
   setWhere('browser', 'Saved was moved back to this browser.');
   hooks?.refresh();
   hooks?.toast('Saved is back where it was');
@@ -169,11 +158,11 @@ export async function undoMigration(r = root()): Promise<void> {
 
 /** A lasting way back to the rows this browser had before the move: they are put back beside what is there now. */
 export async function restoreBackup(): Promise<void> {
-  const savedBackup = kvGet(BACKUP_SAVED);
+  const savedBackup = kvGet(SAVED_BACKUP_KEY);
   if (savedBackup === null) return;
   const old = JSON.parse(savedBackup) as Place[], now = getSaved();
   const back = old.filter(o => !now.some(n => samePlace(n.path, o.path)));
-  const tagsBackup = json<{ name: string; color: string }[]>(BACKUP_TAGS, []), reg = json<{ name: string; color: string }[]>(TAGS_KEY, []);
+  const tagsBackup = json<{ name: string; color: string }[]>(TAGS_BACKUP_KEY, []), reg = json<{ name: string; color: string }[]>(TAGS_KEY, []);
   kvSet(TAGS_KEY, JSON.stringify([...reg, ...tagsBackup.filter(t => !reg.some(x => x.name === t.name))]));
   kvSet(SAVED_KEY, JSON.stringify([...now, ...back]));
   kvSet(SAVED_DIRTY_KEY, '1');
@@ -200,7 +189,7 @@ const failed = (e: unknown) => setWhere('unreachable', e instanceof NotesError ?
 /** After any change to Saved: write the folder soon, one write at a time. A browser that has not moved yet makes its first move instead. */
 function schedulePush(): void {
   const r = root();
-  if (!r || kvGet(OFF_KEY) === '1') return;
+  if (!r || kvGet(SAVED_OFF_KEY) === '1') return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
@@ -224,6 +213,6 @@ export const pullSavedNow = (): Promise<unknown> => (busy = busy.then(() => pull
 
 /** Move Saved into the notes folder again after Undo. */
 export function enableSavedFolder(): Promise<unknown> {
-  kvRemove(OFF_KEY);
+  kvRemove(SAVED_OFF_KEY);
   return pullSavedNow();
 }

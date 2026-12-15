@@ -599,12 +599,12 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     diffBox.hidden = false;
   };
   // Called by the page's autoreload when the file changed underneath us.
-  const external = async () => {
+  const external = async (live: () => boolean) => {
     try {
       // A stat first, so an unchanged large file is not read again every poll.
-      if ((await notes.fileStat(host.root, host.rel)).mtime === doc.mtime) return;
+      if ((await notes.fileStat(host.root, host.rel)).mtime === doc.mtime || !live()) return;
       const now = await notes.fileRead(host.root, host.rel);
-      if (now.mtime === doc.mtime) return;
+      if (!live() || now.mtime === doc.mtime) return;
       // Touched but unchanged (a sync tool, a formatter that wrote the same
       // bytes): take the new time quietly, there is nothing to choose between.
       if (now.text === doc.text) { doc = now; return; }
@@ -612,7 +612,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
       if (!isDirty() && getSettings().followDisk !== false) { doc = now; takeFromDisk(now.text); buf.snap(); check(); paint(); }
       else showConflict();
     } catch (err) {
-      if ((err as NotesError).code === 'notes_missing') { if (!gone) showGone(); }
+      if (live() && (err as NotesError).code === 'notes_missing') { if (!gone) showGone(); }
       /* otherwise the host is gone; the next save reports it */
     }
   };

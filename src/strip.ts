@@ -36,7 +36,7 @@ export interface ClosedSet { id: string; at: number; labels: string[] }
 export interface Strip {
   // True when the key was a strip key and has been handled.
   handleKey(e: KeyboardEvent): boolean;
-  // Keep a path as a tab; in the background it does not become active.
+  // Keep a path as a tab; in the background it does not become active. Paths here are plain ones, never file:// addresses.
   open(path: string, background?: boolean): void;
   // A bookmark's click: switch to the tab that already holds the path, or
   // keep a new one, then navigate there.
@@ -159,10 +159,6 @@ export function mountStrip(host: StripHost): Strip {
     const back = state.list.find(t => t.path === last.tab.path);
     if (back) goTab(back.id);
   }
-  // Encode each segment so a '#' or '?' in a filename is not read as a URL
-  // fragment or query and lost.
-  const fileUrl = (p: string) => fileHref(p);
-  function hrefFor(t: Tab): string { return fileUrl(t.path); }
   // Switching away from a page that was never kept keeps it as a background
   // tab first, the same as a sidebar click, so the doc you were reading is
   // never lost by switching.
@@ -171,7 +167,7 @@ export function mountStrip(host: StripHost): Strip {
     if (!t) return;
     const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state) ? openTab(state, rawPath, true) : state;
     commit(activate(s, id));
-    if (homeMode || t.path !== rawPath) go(hrefFor(t));
+    if (homeMode || t.path !== rawPath) go(fileHref(t.path));
   }
   // Close the page you are on, kept or not, and go to the tab that takes its
   // place; with no tab left, Home is where you land.
@@ -181,12 +177,12 @@ export function mountStrip(host: StripHost): Strip {
     const next = here ? closeTab(state, here.id) : state;
     if (here) commit(next);
     const to = next.list.find(t => t.id === next.active) ?? next.list[next.list.length - 1];
-    if (to) { if (to.path !== rawPath) go(hrefFor(to)); }
+    if (to) { if (to.path !== rawPath) go(fileHref(to.path)); }
     else toHome();
   }
   function toHome(): void {
     const home = host.homePath?.();
-    if (home) go(fileUrl(home + '/'), 'here', { hash: '#home' });
+    if (home) go(fileHref(home + '/'), 'here', { hash: '#home' });
   }
   // To Home, keeping the page you were on as a tab, the same as any switch.
   function goHome(): void {
@@ -275,7 +271,7 @@ export function mountStrip(host: StripHost): Strip {
       ? `<span class="fe-tab-ico">${icoFile(t.label.includes('.') ? t.label.split('.').pop()!.toLowerCase() : '')}</span>`
       : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
     const tip = `${t.path}\n${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
-    return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="true" data-id="${esc(t.id)}" href="${esc(hrefFor(t))}" title="${esc(tip)}">
+    return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
       ${t.pinned ? '' : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
@@ -324,7 +320,7 @@ export function mountStrip(host: StripHost): Strip {
     if (!homeTab) return;
     homeTab.hidden = !home;
     if (!home) return;
-    homeTab.href = fileUrl(home + '/') + '#home';
+    homeTab.href = fileHref(home + '/') + '#home';
     // Home is where you are when no tab is: it never draws as the selected tab.
     if (homeMode) homeTab.setAttribute('aria-current', 'page'); else homeTab.removeAttribute('aria-current');
   }
@@ -341,7 +337,7 @@ export function mountStrip(host: StripHost): Strip {
     const rows = state.list.map((t, i) => tabHtml(t, i, t.id === here?.id, labels[i], keeps[i]));
     if (!here && !homeMode) {
       const ico = kindOf(rawPath) === 'file' ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split('.').pop()!.toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
-      rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileUrl(rawPath))}" title="${esc(rawPath)}\nNot kept yet · t or double-click keeps · p pins">${ico}${lblHtml(labelFor(rawPath))}`
+      rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}\nNot kept yet · t or double-click keeps · p pins">${ico}${lblHtml(labelFor(rawPath))}`
         + `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
     }
     el.innerHTML = rows.join('');
@@ -492,7 +488,7 @@ export function mountStrip(host: StripHost): Strip {
       let s = state;
       if (!homeMode && rawPath && !s.list.some(t => t.path === rawPath)) s = openTab(s, rawPath, true);
       commit(openTab(s, path));
-      if (homeMode || path !== rawPath) go(fileUrl(path), 'here', { hash });
+      if (homeMode || path !== rawPath) go(fileHref(path), 'here', { hash });
       else if (hash) location.hash = withSpot(location.hash, hash);
     },
     closedTabs: () => closed.map(c => c.tab).reverse().filter(t => !state.list.some(x => x.path === t.path)),

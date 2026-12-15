@@ -62,13 +62,20 @@ const RULES = [
   { id: 'js-home-literal', code: /\/Users\/alcatraz627|\\\/Users\\\/alcatraz627/g },
 ];
 
+// The selectors of a rule. A comma inside :is() or :has() does not split one.
+function selectors(head) {
+  const out = []; let depth = 0, cur = '';
+  for (const c of head) { if (c === '(') depth++; if (c === ')') depth--; if (c === ',' && !depth) { out.push(cur); cur = ''; } else cur += c; }
+  return [...out, cur].map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+}
+
 // The same selector written twice at the top level (outside any @media), where
 // the later rule silently overrides the earlier.
 function dupSelectors(css) {
   const flat = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   const seen = new Map();
   for (const m of flat.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
-    for (const sel of m[1].split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean)) seen.set(sel, (seen.get(sel) ?? 0) + 1);
+    for (const sel of selectors(m[1])) seen.set(sel, (seen.get(sel) ?? 0) + 1);
   }
   let dups = 0;
   for (const n of seen.values()) if (n > 1) dups += n - 1;
@@ -77,13 +84,11 @@ function dupSelectors(css) {
 
 // A declaration that can never apply: a later top-level rule sets the same
 // property for every selector in its group, so the earlier value is dead
-// weight that reads as if it mattered. Commas inside :is() or :has() do not
-// split a group.
+// weight that reads as if it mattered.
 function deadDecls(css) {
   const flat = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
-  const split = s => { const out = []; let depth = 0, cur = ''; for (const c of s) { if (c === '(') depth++; if (c === ')') depth--; if (c === ',' && !depth) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out.map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean); };
   const rules = [...flat.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({
-    sels: split(m[1]),
+    sels: selectors(m[1]),
     props: m[2].split(';').filter(d => d.includes(':') && !/!important/.test(d)).map(d => d.slice(0, d.indexOf(':')).trim()),
   }));
   let n = 0;
@@ -108,7 +113,7 @@ const WIDTH = /^\s*(?:min-|max-)?width\s*:/;
 function partPaint(css) {
   let n = 0;
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sels = m[1].split(',').map(s => s.trim()).filter(Boolean);
+    const sels = selectors(m[1]);
     // A .btn inside :has() only says what the element holds; the rule styles the holder.
     const fair = sels.filter(s => !s.includes('::') && !TAB_BACKING.test(s));
     const btn = fair.some(s => OLD_BUTTONS.test(s) || /\.btn(?![\w-])/.test(s.replace(/:has\([^)]*\)/g, '')) && CONTEXT_BTN.test(s.replace(/:has\([^)]*\)/g, '')));
@@ -127,7 +132,7 @@ const ROW_PAINT = /^\s*(?:background(?:-color)?|color)\s*:/;
 function rowPaint(css) {
   let n = 0;
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (m[1].split(',').some(s => ROW_STATE.test(s.trim()))) n += m[2].split(';').filter(d => ROW_PAINT.test(d)).length;
+    if (selectors(m[1]).some(s => ROW_STATE.test(s))) n += m[2].split(';').filter(d => ROW_PAINT.test(d)).length;
   }
   return n;
 }

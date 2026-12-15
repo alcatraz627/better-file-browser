@@ -611,7 +611,7 @@ export function initAsk(app: App): void {
       return notes.create(root, rel, md).then(() => rel, (e: { code?: string }) => (e?.code === 'notes_exists' && n < 20 ? tryAt(n + 1) : Promise.reject(e)));
     };
     tryAt(1)
-      .then(rel => app.toast(`Saved to Notes as ${rel}`, 5000, { label: 'Open', run: () => app.strip.go(fileHref(`${root.replace(/\/$/, '')}/${rel}`)) }))
+      .then(rel => app.toast(`Saved to Notes as ${rel}`, 5000, { label: 'Open', run: () => app.strip.go(`${root.replace(/\/$/, '')}/${rel}`) }))
       .catch((e: unknown) => app.toast(errorText(e, 'Saving to Notes')));
   };
   const title = () => chatsFor(key).find(x => x.id === chatId)?.title;

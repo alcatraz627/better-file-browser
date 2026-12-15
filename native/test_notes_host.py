@@ -758,6 +758,14 @@ check(counted == 0 and len(listed) == len(set(listed)) and listed, f'counting no
 call({'op': 'savedSync', 'root': safe, 'writes': [{'key': 'aaaaaaaaaaaa', 'text': 'one'}]})
 first = call({'op': 'savedList', 'root': safe})['items'][0]['stamp']
 safe_file('.saved/aaaaaaaaaaaa.md', b'<<<<<<< theirs\n')
+long = b'x' * (1024 * 1024)
+safe_file('.saved/cccccccccccc.md', long + b' end one')
+listed = json.loads(b''.join(base64.b64decode(json.loads(f)['data']) for f in raw_call({'op': 'savedList', 'root': safe, 'parts': True})))
+item = [i for i in listed['items'] if i['key'] == 'cccccccccccc'][0]
+safe_file('.saved/cccccccccccc.md', long + b' end two')
+r = call({'op': 'savedSync', 'root': safe, 'writes': [{'key': 'cccccccccccc', 'text': 'mine'}], 'expect': {'cccccccccccc': item['stamp']}})
+check(item['text'].endswith(' end one') and r['changed'] == ['cccccccccccc'], 'a long save is listed whole, and a change at its end counts')
+os.remove(os.path.join(safe, '.saved', 'cccccccccccc.md'))
 r = call({'op': 'savedSync', 'root': safe, 'writes': [{'key': 'aaaaaaaaaaaa', 'text': 'mine'}, {'key': 'bbbbbbbbbbbb', 'text': 'b'}], 'expect': {'aaaaaaaaaaaa': first, 'bbbbbbbbbbbb': ''}})
 check(r['changed'] == ['aaaaaaaaaaaa'] and r['written'] == [] and safe_raw('.saved/aaaaaaaaaaaa.md') == b'<<<<<<< theirs\n', f'a save changed on another device is never written over: {r}')
 
