@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """The lists the owner keeps as notes: Claude sessions to resume, and bfb feedback.
 
 This is the terminal's half. The page's half is src/resumes-model.ts and
@@ -200,6 +200,40 @@ def add_feedback(text, typed, now):
     return '\n'.join(lines).rstrip('\n') + '\n'
 
 
+ITEM = re.compile(r'^[-*+] (?:\[([ xX])\] ?)?(.*)$')
+REPLY = re.compile(r'^\s+[-*+] ([a-z][\w-]*) (\d{4}-\d{2}-\d{2}):')
+
+
+def read_feedback(text):
+    """Every item the owner filed: its words, its day, and whether it is open,
+    answered and waiting for them to look (check), or done."""
+    lines = text.replace('\r\n', '\n').split('\n')
+    depth = lambda l: len(l) - len(l.lstrip())
+    out, day, fence, cur = [], '', False, None
+    for l in lines[body_start(lines):]:
+        if FENCE.match(l):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        head = HEAD.match(l)
+        if head or re.match(r'^(---|\*\*\*|___)\s*$', l):
+            day, cur = head[1].strip() if head else '', None
+            continue
+        m = ITEM.match(l)
+        if m:
+            cur = {'day': day, 'text': m[2].strip(), 'done': (m[1] or '') in ('x', 'X'), 'reply': None, 'more': False}
+            out.append(cur)
+        elif cur and l.strip():
+            cur['more'] = True
+            if REPLY.match(l):
+                cur['reply'] = depth(l)
+            elif re.match(r'^\s+[-*+] ', l) and cur['reply'] is not None and depth(l) <= cur['reply']:
+                cur['reply'] = None
+    return [{'day': i['day'], 'text': i['text'], 'state': 'done' if i['done'] else 'open' if i['reply'] is None else 'check'}
+            for i in out if i['text'] or i['more']]
+
+
 # The notes on disk
 
 def notes_root():
@@ -299,20 +333,35 @@ DIM, BOLD, CYAN, AMBER, OFF = '\033[2m', '\033[1m', '\033[36m', '\033[33m', '\03
 
 
 def v_rows(a):
-    for r in listed():
+    rows = listed()
+    if not rows:
+        print(f'-\t{DIM}No sessions listed. Add one: zbfb session add{OFF}')
+    for r in rows:
         gone = not os.path.isfile(r['path'])
         tone = DIM if gone else BOLD
         print(f"{r['path']}\t{tone}{r['name'][:20]:<20}{OFF} {CYAN}{os.path.basename(r['project'])[:20]:<20}{OFF} {AMBER + 'gone' if gone else DIM + age(r['saved'])}{OFF}")
 
 
-def find(path):
-    r = next((x for x in listed() if x['path'] == path), None)
-    if not r:
-        raise Problem('that session is no longer on the list')
-    return r
+def find(ref, newest=False):
+    """A session by its checkpoint path, its name, project/name, or the start of
+    either. `newest` takes the latest checkpoint when one session is listed twice;
+    an edit or a removal asks for the path instead."""
+    rows, full = listed(), os.path.expanduser(ref)
+    whole = lambda r: f"{os.path.basename(r['project'])}/{r['name']}"
+    for test in (lambda r: r['path'] == full, lambda r: ref in (r['name'], whole(r)), lambda r: r['name'].startswith(ref) or whole(r).startswith(ref)):
+        hits = [r for r in rows if test(r)]
+        if newest and len({(r['project'], r['name']) for r in hits}) == 1:
+            return max(hits, key=lambda r: r['saved'])
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            raise Problem(f'{ref} could be:\n' + '\n'.join(f"  {whole(r):<32} {short(r['path'])}" for r in hits))
+    raise Problem(f'no session called {ref} on the list  try: zbfb session list')
 
 
 def v_detail(a):
+    if a.path == '-':
+        return
     r = find(a.path)
     print(f"{BOLD}{r['name']}{OFF}\n{DIM}{'─' * 56}{OFF}")
     for k, v in (('project', short(r['project'])), ('saved', r['saved'] or 'no date'), ('listed', r['day']), ('note', r['note'])):
@@ -328,7 +377,7 @@ def v_detail(a):
 
 def v_shell(a):
     """What the front door runs for a picked row: the folder, then the command, on two lines."""
-    r = find(a.path)
+    r = find(a.path, newest=True)
     if not os.path.isfile(r['path']):
         raise Problem(f"the checkpoint is gone: {short(r['path'])}")
     print(r['project'])
@@ -336,7 +385,7 @@ def v_shell(a):
 
 
 def v_command(a):
-    print(resume_command(find(a.path)))
+    print(resume_command(find(a.path, newest=True)))
 
 
 def v_list(a):
@@ -438,11 +487,42 @@ def v_edit(a):
     put(p, old=r['path'])
 
 
+def v_name(a):
+    r = find(a.path)
+    print(f"{r['name']}  {short(r['path'])}")
+
+
 def v_drop(a):
-    root, home = notes_root(), os.path.expanduser('~')
-    gone = change(root, resumes_note(root), lambda t: ((drop_resume(t, a.path, home) or t), drop_resume(t, a.path, home) is not None))
-    if not gone:
-        raise Problem('that session is not on the list')
+    r, root, home = find(a.path), notes_root(), os.path.expanduser('~')
+    change(root, resumes_note(root), lambda t: (drop_resume(t, r['path'], home) or t, None))
+    print(f"took {r['name']} off the list")
+
+
+def feedback_note(root):
+    return os.environ.get('BFB_FEEDBACK') or marked_note(root, 'feedback', 'BFB Feedback') or 'feedback.md'
+
+
+def v_note(a):
+    root = notes_root()
+    print(os.path.join(root, resumes_note(root) if a.which == 'resumes' else feedback_note(root)))
+
+
+def v_items(a):
+    file = os.path.join(notes_root(), feedback_note(notes_root()))
+    try:
+        with open(file, encoding='utf-8') as fh:
+            items = read_feedback(fh.read())
+    except FileNotFoundError:
+        raise Problem(f'no feedback note yet at {short(file)}  try: zbfb feedback add "the first thing"')
+    left = items if a.all else [i for i in items if i['state'] != 'done']
+    if a.json:
+        print(json.dumps(left, indent=2, ensure_ascii=False))
+        return
+    words = {'open': 'open', 'check': 'answered', 'done': 'done'}
+    for i in left:
+        print(f"{i['day']:<8} {words[i['state']]:<10} {i['text'] if len(i['text']) <= 100 else i['text'][:99] + '…'}")
+    if not left:
+        print('zbfb: nothing left in your feedback', file=sys.stderr)
 
 
 def v_feedback(a):
@@ -450,7 +530,7 @@ def v_feedback(a):
     if not typed.strip():
         raise Problem('nothing to file')
     root, now = notes_root(), datetime.date.today()
-    rel = os.environ.get('BFB_FEEDBACK') or marked_note(root, 'feedback', 'BFB Feedback') or 'feedback.md'
+    rel = feedback_note(root)
     if a.dry_run:
         print(f'would be: {rel}, under {day_name(now)}\n{as_items(typed)}')
         return
@@ -461,21 +541,27 @@ def v_feedback(a):
 def main():
     ap = argparse.ArgumentParser(prog='zbfb', add_help=False)
     sub = ap.add_subparsers(dest='verb', required=True)
-    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('feedback', v_feedback)):
+    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('name', v_name), ('note', v_note), ('items', v_items), ('feedback', v_feedback)):
         s = sub.add_parser(name, add_help=False)
         s.set_defaults(fn=fn)
-        if name in ('detail', 'shell', 'command', 'edit', 'drop'):
+        if name in ('detail', 'shell', 'command', 'edit', 'drop', 'name'):
             s.add_argument('path')
         if name in ('add', 'feedback'):
             s.add_argument('text', nargs='*')
             s.add_argument('--dry-run', action='store_true')
             s.add_argument('--yes', action='store_true')
-        if name == 'list':
+        if name in ('list', 'items'):
             s.add_argument('--json', action='store_true')
+        if name == 'items':
+            s.add_argument('--all', action='store_true')
+        if name == 'note':
+            s.add_argument('which', choices=('resumes', 'feedback'))
     a = ap.parse_args()
     try:
         a.fn(a)
     except Problem as e:
+        if getattr(a, 'json', False):
+            print(json.dumps({'ok': False, 'error': str(e)}))
         print(f'zbfb: {e}', file=sys.stderr)
         sys.exit(1)
     except (KeyboardInterrupt, EOFError):
