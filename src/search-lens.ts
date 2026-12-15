@@ -72,7 +72,7 @@ export function initSearch(app: App): void {
   box.innerHTML = `
     <div class="fe-sq">
       <div class="fe-sq-in">
-        <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
+        <input id="fe-srch-q" class="tb fe-tl-input" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
         <span class="fe-sq-modes" role="group" aria-label="How to match">
           <button type="button" class="btn" data-icon data-size="sm" data-mode="matchCase" aria-pressed="false" title="Match case" aria-label="Match case"><b>Aa</b></button>
           <button type="button" class="btn" data-icon data-size="sm" data-mode="wholeWord" aria-pressed="false" title="Whole words" aria-label="Whole words"><u>ab</u></button>

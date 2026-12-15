@@ -1936,6 +1936,215 @@ ${text}
     return `attachments/${id}-${now2.toString(36)}.${clean2}`;
   }
 
+  // src/el.ts
+  function el(id) {
+    return document.getElementById(id);
+  }
+  function els(selector, root2 = document) {
+    return [...root2.querySelectorAll(selector)];
+  }
+
+  // src/motion.ts
+  var reduced = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var EASE = "cubic-bezier(.22,1,.36,1)";
+  var FAST = 140;
+  var BASE = 240;
+  var SLOW = 360;
+  var running = null;
+  var folding = /* @__PURE__ */ new WeakMap();
+  function foldTo(box, flip, done) {
+    const prev = folding.get(box);
+    if (prev) {
+      prev.anim.cancel();
+      prev.end();
+    }
+    if (reduced()) {
+      flip();
+      done?.();
+      return;
+    }
+    const from = box.offsetHeight;
+    flip();
+    const to = box.offsetHeight;
+    flip();
+    const closing = to < from;
+    if (!closing) flip();
+    box.style.overflow = "hidden";
+    const anim = box.animate(
+      [{ height: from + "px", opacity: closing ? 1 : 0.4 }, { height: to + "px", opacity: closing ? 0.4 : 1 }],
+      { duration: BASE, easing: EASE }
+    );
+    const end = () => {
+      folding.delete(box);
+      box.style.overflow = "";
+      if (closing) flip();
+      done?.();
+    };
+    folding.set(box, { anim, end });
+    anim.onfinish = () => {
+      if (folding.get(box)?.anim === anim) end();
+    };
+  }
+  function growFrom(box, from) {
+    const to = box.offsetHeight;
+    if (reduced() || !from || Math.abs(to - from) < 2) return;
+    box.style.overflow = "hidden";
+    box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).onfinish = () => {
+      box.style.overflow = "";
+    };
+  }
+  function collapseOut(box) {
+    if (reduced()) return Promise.resolve();
+    box.style.overflow = "hidden";
+    const a = box.animate(
+      [{ height: box.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
+      { duration: BASE, easing: EASE, fill: "forwards" }
+    );
+    return a.finished.then(() => void 0, () => void 0);
+  }
+  function riseIn(el3) {
+    if (reduced()) return;
+    el3.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: BASE, easing: EASE });
+  }
+  function pulse(el3) {
+    if (reduced()) return;
+    el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
+  }
+  function softly(fe, apply2) {
+    const beds = reduced() ? [] : [fe, ...fe.querySelectorAll(".fe-dlg-box")].filter((b) => b.checkVisibility());
+    const painted = (b) => {
+      const c = getComputedStyle(b);
+      return { image: c.backgroundImage, colour: c.backgroundColor };
+    };
+    const was = beds.map(painted);
+    apply2();
+    beds.forEach((bed, n) => {
+      const now2 = painted(bed), old = was[n];
+      if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
+      bed.querySelector(":scope > .fe-old-sky")?.remove();
+      const layer2 = document.createElement("div");
+      layer2.className = "fe-old-sky";
+      layer2.style.backgroundImage = old.image;
+      layer2.style.backgroundColor = old.colour;
+      bed.append(layer2);
+      const gone = () => layer2.remove();
+      layer2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
+    });
+  }
+  var COPY_MAX = 2500;
+  function fadeAway(box) {
+    const fe = document.getElementById("fe");
+    if (!fe || reduced() || !box.showPopover || "booting" in fe.dataset || document.documentElement.classList.contains("bfb-web")) return;
+    const at = box.getBoundingClientRect();
+    if (!at.width || !at.height) return;
+    const pairs2 = [];
+    let whole = true;
+    const still = (from) => {
+      const to = from.cloneNode(false);
+      pairs2.push([from, to]);
+      if (pairs2.length > COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) whole = false;
+      if (whole && from.checkVisibility()) for (const kid of from.childNodes) to.append(kid.nodeType === 1 ? still(kid) : kid.cloneNode());
+      return to;
+    };
+    const copy = still(box);
+    if (!whole) return;
+    copy.removeAttribute("popover");
+    Object.assign(copy.style, { position: "fixed", inset: "auto", left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px", maxWidth: "none", maxHeight: "none", margin: "0" });
+    const host2 = document.createElement("div");
+    host2.className = "fe-leaving";
+    host2.inert = true;
+    host2.setAttribute("aria-hidden", "true");
+    host2.setAttribute("popover", "manual");
+    const root2 = host2.attachShadow({ mode: "open" });
+    for (const s of document.head.querySelectorAll("style")) root2.append(s.cloneNode(true));
+    const calm = document.createElement("style");
+    calm.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}#fe{display:contents!important}";
+    const stage2 = fe.cloneNode(false);
+    stage2.append(copy);
+    root2.append(calm, stage2);
+    fe.append(host2);
+    host2.showPopover();
+    for (const [from, to] of pairs2) {
+      if (from.scrollTop) to.scrollTop = from.scrollTop;
+      if (from instanceof HTMLTextAreaElement || from instanceof HTMLInputElement && from.type !== "file") {
+        to.value = from.value;
+        to.checked = from.checked;
+      }
+    }
+    const gone = () => host2.remove();
+    const panel = copy.querySelector(".fe-dlg-box,.panel,.fe-pal");
+    const rise = getComputedStyle(box).getPropertyValue("--rise").trim() || "0px";
+    (panel ?? copy).animate([{ transform: "none" }, { transform: panel ? "translateY(8px) scale(.985)" : `translateY(${rise}) scale(.97)` }], { duration: FAST, easing: "ease-in", fill: "forwards" });
+    copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FAST, easing: "ease-out", fill: "forwards" }).finished.then(gone, gone);
+  }
+  var FLOW_MAX = 200;
+  function flow(box, rows2, key, draw2) {
+    const before = reduced() || "booting" in (document.getElementById("fe")?.dataset ?? {}) || !box.checkVisibility?.() ? [] : [...box.querySelectorAll(rows2)];
+    if (!before.length || before.length > FLOW_MAX) {
+      draw2();
+      return;
+    }
+    const was = new Map(before.map((r) => [key(r), r.getBoundingClientRect()]));
+    draw2();
+    const now2 = [...box.querySelectorAll(rows2)];
+    if (now2.length > FLOW_MAX) return;
+    const moves = now2.map((r) => ({ r, to: r.getBoundingClientRect(), from: was.get(key(r)) }));
+    const seen2 = (r) => r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+    for (const { r, to, from } of moves) {
+      if (!seen2(to) && !(from && seen2(from))) continue;
+      if (!from?.height) {
+        if (seen2(to)) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: BASE, easing: EASE });
+        continue;
+      }
+      const x2 = from.left - to.left, y = from.top - to.top;
+      if (Math.abs(x2) + Math.abs(y) > 1) r.animate([{ transform: `translate(${x2}px, ${y}px)` }, { transform: "none" }], { duration: BASE, easing: EASE });
+    }
+  }
+  function slidePeek(side, show, done) {
+    if (reduced()) {
+      done?.();
+      return null;
+    }
+    const away = { transform: "translateX(-28px)", opacity: 0 }, here = { transform: "none", opacity: 1 };
+    const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
+    a.onfinish = () => done?.();
+    return a;
+  }
+  var FOLD_SIDE_QUERY = "(max-width: 960px) and (min-width: 521px)";
+  var wanted = null;
+  function sidebarShown() {
+    return wanted ?? el("fe-side").style.display !== "none";
+  }
+  function startSidebarHidden() {
+    wanted = false;
+    el("fe-side").style.display = el("fe-side-rz").style.display = "none";
+  }
+  function setSidebarShown(show) {
+    wanted = show;
+    const side = el("fe-side"), rz = el("fe-side-rz");
+    side.classList.remove("peek");
+    running?.cancel();
+    running = null;
+    side.classList.remove("sliding");
+    const shown3 = side.style.display !== "none";
+    if (show === shown3) return;
+    if (reduced()) {
+      side.style.display = rz.style.display = show ? "" : "none";
+      return;
+    }
+    if (show) side.style.display = rz.style.display = "";
+    const w = side.offsetWidth;
+    side.style.setProperty("--full", w + "px");
+    side.classList.add("sliding");
+    const open2 = [{ width: "0px", opacity: 0, marginRight: "-10px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
+    running = side.animate(show ? open2 : [...open2].reverse(), { duration: BASE, easing: EASE });
+    running.onfinish = () => {
+      running = null;
+      side.classList.remove("sliding");
+      if (!show) side.style.display = rz.style.display = "none";
+    };
+  }
+
   // src/resize.ts
   function startDrag(e, cursor, move, end) {
     e.preventDefault();
@@ -2487,6 +2696,7 @@ ${text}
       close(why = "api") {
         if (!open2) return;
         open2 = false;
+        if (why !== "replaced" && why !== "scroll" && !(opts.kind === "popover" && opts.place === "none")) fadeAway(el3);
         const i3 = stack.indexOf(layer2);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
@@ -2547,12 +2757,13 @@ ${text}
       el3.style.overflowY = "auto";
     }
     const w = el3.offsetWidth, h = el3.offsetHeight;
-    let x2, y;
+    let x2, y, up = false, mid;
     if (place === "point" && o.point) {
-      x2 = o.point.x;
+      x2 = mid = o.point.x;
       y = o.point.y;
     } else {
       const r = (o.anchor ?? el3).getBoundingClientRect();
+      mid = place === "right" ? r.right : (r.left + r.right) / 2;
       if (place === "right") {
         x2 = r.right + gap;
         y = r.top;
@@ -2560,10 +2771,14 @@ ${text}
         x2 = o.align === "end" ? r.right - w : r.left;
         const below = r.bottom + gap, above = r.top - gap - h;
         y = place === "above" ? above >= pad2 ? above : below : below + h <= innerHeight - pad2 || above < pad2 ? below : above;
+        up = y === above;
       }
     }
-    el3.style.left = `${Math.max(pad2, Math.min(x2, innerWidth - w - pad2))}px`;
+    const left = Math.max(pad2, Math.min(x2, innerWidth - w - pad2));
+    el3.style.left = `${left}px`;
     el3.style.top = `${Math.max(pad2, Math.min(y, innerHeight - h - pad2))}px`;
+    el3.style.setProperty("--from", `${Math.round(Math.max(0, Math.min(mid - left, w)))}px ${up ? "100%" : "0"}`);
+    el3.style.setProperty("--rise", up ? "6px" : "-6px");
   }
   var parts = [];
   function dismissOutside(el3, isOpen, close) {
@@ -4015,139 +4230,6 @@ ${text}
     } };
   }
 
-  // src/el.ts
-  function el(id) {
-    return document.getElementById(id);
-  }
-  function els(selector, root2 = document) {
-    return [...root2.querySelectorAll(selector)];
-  }
-
-  // src/motion.ts
-  var reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var EASE = "cubic-bezier(.2,.8,.2,1)";
-  var running = null;
-  var folding = /* @__PURE__ */ new WeakMap();
-  function foldTo(box, flip, done) {
-    const prev = folding.get(box);
-    if (prev) {
-      prev.anim.cancel();
-      prev.end();
-    }
-    if (reduced()) {
-      flip();
-      done?.();
-      return;
-    }
-    const from = box.offsetHeight;
-    flip();
-    const to = box.offsetHeight;
-    flip();
-    const closing = to < from;
-    if (!closing) flip();
-    box.style.overflow = "hidden";
-    const anim = box.animate(
-      [{ height: from + "px", opacity: closing ? 1 : 0.4 }, { height: to + "px", opacity: closing ? 0.4 : 1 }],
-      { duration: 200, easing: EASE }
-    );
-    const end = () => {
-      folding.delete(box);
-      box.style.overflow = "";
-      if (closing) flip();
-      done?.();
-    };
-    folding.set(box, { anim, end });
-    anim.onfinish = () => {
-      if (folding.get(box)?.anim === anim) end();
-    };
-  }
-  function growFrom(box, from) {
-    const to = box.offsetHeight;
-    if (reduced() || !from || Math.abs(to - from) < 2) return;
-    box.style.overflow = "hidden";
-    box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 200, easing: EASE }).onfinish = () => {
-      box.style.overflow = "";
-    };
-  }
-  function collapseOut(box) {
-    if (reduced()) return Promise.resolve();
-    box.style.overflow = "hidden";
-    const a = box.animate(
-      [{ height: box.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
-      { duration: 200, easing: EASE, fill: "forwards" }
-    );
-    return a.finished.then(() => void 0, () => void 0);
-  }
-  function riseIn(el3) {
-    if (reduced()) return;
-    el3.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE });
-  }
-  function pulse(el3) {
-    if (reduced()) return;
-    el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
-  }
-  function softly(fe, apply2) {
-    const beds = reduced() ? [] : [fe, ...fe.querySelectorAll(".fe-dlg-box")].filter((b) => b.checkVisibility());
-    const painted = (b) => {
-      const c = getComputedStyle(b);
-      return { image: c.backgroundImage, colour: c.backgroundColor };
-    };
-    const was = beds.map(painted);
-    apply2();
-    beds.forEach((bed, n) => {
-      const now2 = painted(bed), old = was[n];
-      if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
-      bed.querySelector(":scope > .fe-old-sky")?.remove();
-      const layer2 = document.createElement("div");
-      layer2.className = "fe-old-sky";
-      layer2.style.backgroundImage = old.image;
-      layer2.style.backgroundColor = old.colour;
-      bed.append(layer2);
-      const gone = () => layer2.remove();
-      layer2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out" }).finished.then(gone, gone);
-    });
-  }
-  function slidePeek(side, show, done) {
-    if (reduced()) {
-      done?.();
-      return null;
-    }
-    const away = { transform: "translateX(-28px)", opacity: 0 }, here = { transform: "none", opacity: 1 };
-    const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
-    a.onfinish = () => done?.();
-    return a;
-  }
-  var FOLD_SIDE_QUERY = "(max-width: 960px) and (min-width: 521px)";
-  var wanted = null;
-  function sidebarShown() {
-    return wanted ?? el("fe-side").style.display !== "none";
-  }
-  function startSidebarHidden() {
-    wanted = false;
-    el("fe-side").style.display = el("fe-side-rz").style.display = "none";
-  }
-  function setSidebarShown(show) {
-    wanted = show;
-    const side = el("fe-side"), rz = el("fe-side-rz");
-    side.classList.remove("peek");
-    running?.cancel();
-    running = null;
-    const shown3 = side.style.display !== "none";
-    if (show === shown3) return;
-    if (reduced()) {
-      side.style.display = rz.style.display = show ? "" : "none";
-      return;
-    }
-    if (show) side.style.display = rz.style.display = "";
-    const w = side.offsetWidth;
-    const open2 = [{ width: "0px", opacity: 0, marginRight: "-10px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
-    running = side.animate(show ? open2 : [...open2].reverse(), { duration: 220, easing: EASE });
-    running.onfinish = () => {
-      running = null;
-      if (!show) side.style.display = rz.style.display = "none";
-    };
-  }
-
   // src/dialog.ts
   var mounted = [];
   var openOne = () => mounted.find((d) => d.isOpen());
@@ -5291,8 +5373,8 @@ ${text}
       const last = rows2[rows2.length - 1];
       if (kv) {
         const v = kv[2].trim();
-        const flow = /^\[(.*)\]$/.exec(v);
-        rows2.push(flow ? { key: kv[1], value: "", items: flow[1].split(",").map(unquote3).filter(Boolean) } : { key: kv[1], value: unquote3(v) });
+        const flow2 = /^\[(.*)\]$/.exec(v);
+        rows2.push(flow2 ? { key: kv[1], value: "", items: flow2[1].split(",").map(unquote3).filter(Boolean) } : { key: kv[1], value: unquote3(v) });
       } else if (item2 && last) {
         (last.items ??= []).push(unquote3(item2[1]));
       } else if (/^\s+\S/.test(l) && last && !last.items) {
@@ -10370,8 +10452,8 @@ ${ctx.indent}`;
       const vs0 = valueStr[0];
       const nl0 = valueStr.indexOf("\n");
       const hasNewline = nl0 !== -1;
-      const flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
-      if (hasNewline || !flow) {
+      const flow2 = ctx.inFlow ?? value.flow ?? value.items.length === 0;
+      if (hasNewline || !flow2) {
         let hasPropsLine = false;
         if (hasNewline && (vs0 === "&" || vs0 === "!")) {
           let sp0 = valueStr.indexOf(" ");
@@ -10541,8 +10623,8 @@ ${ctx.indent}`;
 
   // node_modules/yaml/browser/dist/stringify/stringifyCollection.js
   function stringifyCollection(collection, ctx, options) {
-    const flow = ctx.inFlow ?? collection.flow;
-    const stringify4 = flow ? stringifyFlowCollection : stringifyBlockCollection;
+    const flow2 = ctx.inFlow ?? collection.flow;
+    const stringify4 = flow2 ? stringifyFlowCollection : stringifyBlockCollection;
     return stringify4(collection, ctx, options);
   }
   function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
@@ -11909,7 +11991,7 @@ ${cn.comment}` : item2.comment;
         options = replacer;
         replacer = void 0;
       }
-      const { aliasDuplicateObjects, anchorPrefix, flow, keepUndefined, onTagObj, tag } = options ?? {};
+      const { aliasDuplicateObjects, anchorPrefix, flow: flow2, keepUndefined, onTagObj, tag } = options ?? {};
       const { onAnchor, setAnchors, sourceObjects } = createNodeAnchors(
         this,
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
@@ -11925,7 +12007,7 @@ ${cn.comment}` : item2.comment;
         sourceObjects
       };
       const node = createNode(value, tag, ctx);
-      if (flow && isCollection(node))
+      if (flow2 && isCollection(node))
         node.flow = true;
       setAnchors();
       return node;
@@ -12158,7 +12240,7 @@ ${pointer}
   };
 
   // node_modules/yaml/browser/dist/compose/resolve-props.js
-  function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+  function resolveProps(tokens, { flow: flow2, indicator, next, offset, onError, parentIndent, startOnNewline }) {
     let spaceBefore = false;
     let atNewline = startOnNewline;
     let hasSpace = startOnNewline;
@@ -12187,7 +12269,7 @@ ${pointer}
       }
       switch (token.type) {
         case "space":
-          if (!flow && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("	")) {
+          if (!flow2 && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("	")) {
             tab = token;
           }
           hasSpace = true;
@@ -12245,15 +12327,15 @@ ${pointer}
           if (anchor || tag)
             onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
           if (found)
-            onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow ?? "collection"}`);
+            onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow2 ?? "collection"}`);
           found = token;
           atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind";
           hasSpace = false;
           break;
         case "comma":
-          if (flow) {
+          if (flow2) {
             if (comma)
-              onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow}`);
+              onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow2}`);
             comma = token;
             atNewline = false;
             hasSpace = false;
@@ -17933,6 +18015,7 @@ and ${diags.length - 12} more` : "");
       leaveNote(edit);
       edit = null;
     }
+    if (!isPreviewDocked()) fadeAway(overlay);
     overlay.style.display = "none";
     deps.dockRoom?.(false);
     restoreFocus();
@@ -21346,7 +21429,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const folded = /* @__PURE__ */ new Set(["never", "archived"]);
     const archived = () => new Set(archivedPref.get());
     box.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
-      <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-size="lg" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
+      <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
     </div><div class="fe-dpl-rows"></div>`;
     const top2 = box.querySelector(".fe-lens-tools"), rowsBox = box.querySelector(".fe-dpl-rows");
     const input = box.querySelector("#fe-dpl-q");
@@ -23693,11 +23776,11 @@ ${item2.text}`;
   line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;box-sizing:border-box;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .btn[hidden]{display:none}
 .btn[data-size="xs"]{--btn-h:var(--ctl-xs);--btn-ic:10px;padding:0 var(--sp-2);font-size:var(--type-micro)}
-.btn[data-size="sm"]{--btn-h:var(--ctl-sm);--btn-ic:12px;padding:0 var(--sp-3);font-size:var(--type-small)}
-.btn[data-size="lg"]{--btn-h:var(--ctl-lg);--btn-ic:16px;padding:0 var(--sp-5)}
+.btn[data-size="sm"]{--btn-h:var(--ctl-sm);--btn-ic:14px;padding:0 var(--sp-3);font-size:var(--type-small)}
+.btn[data-size="lg"]{--btn-h:var(--ctl-lg);padding:0 var(--sp-5)}
 .btn[data-icon]{width:var(--btn-h);padding:0;border-radius:var(--r-sm)}
 .btn[data-shape="pill"]{padding:0 var(--sp-5);border-radius:var(--r-full)}
-.btn svg{flex:none;width:var(--btn-ic,14px);height:var(--btn-ic,14px)}
+.btn svg{flex:none;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic))}
 .btn[data-variant="shade"],.btn[data-shade]{background:var(--shade)}
 .btn[data-variant="surface"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
 .btn[data-variant="outline"]{border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
@@ -23724,7 +23807,7 @@ ${item2.text}`;
 .btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .btn[aria-busy="true"]{position:relative;cursor:progress;color:transparent}
 .btn[aria-busy="true"] > *{visibility:hidden}
-.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,14px);height:var(--btn-ic,14px);border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin var(--t-slow) linear infinite}
+.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic));border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin var(--t-slow) linear infinite}
 .btn[data-done],.btn[data-done]:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tone-ok)}
 /* Toolbar, the one bar (docs/system/toolbar.md). Class bar. A bar along a
    page or panel is 40px with 12px sides; its controls are md. data-inset: a
@@ -23732,7 +23815,7 @@ ${item2.text}`;
    but takes its size from its place. Controls sit 4px apart; a bar-sep
    between groups makes 12px. */
 .bar{display:flex;align-items:center;gap:var(--sp-2);box-sizing:border-box;flex-shrink:0}
-.bar:not([data-inset]){min-height:var(--bar-h);padding:var(--sp-2) var(--sp-5)}
+.bar:not([data-inset]){min-height:var(--bar-h);padding:var(--sp-2) var(--gut)}
 .bar-sep{flex:none;width:1px;height:16px;margin:0 var(--sp-2);background:var(--bd)}
 /* SectionTitle, the one heading for a part of the page (docs/system/section-title.md).
    Class sect with data-level: group (a small capital label over a list or
@@ -23763,6 +23846,7 @@ ${item2.text}`;
 .empty-ico svg{width:16px;height:16px}
 .empty-a{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3);margin-top:var(--sp-3)}
 .empty[data-inline]{align-items:flex-start;text-align:left;gap:var(--sp-1);padding:var(--sp-3) var(--row-px);font-size:var(--fs-sm)}
+#fe-lenses .empty[data-inline]{padding-inline:calc(var(--gut) + var(--row-px))}
 .empty[data-inline] .empty-a{justify-content:flex-start;margin-top:var(--sp-2)}
 .empty[data-indent]{padding-left:calc(var(--row-px) + var(--sp-8) + var(--depth) * var(--sp-7))}
 .empty:is([data-inline],[data-state="loading"]) .empty-t{color:var(--dm)}
@@ -23887,30 +23971,28 @@ body{opacity:1!important}
 #fe[data-theme="light"] #fe-theme-btn #fe-moon{display:none}
 /* The lens bar sits on top: icons in a row, the open lens grown to show its
    name; the wheel over the bar moves between lenses. The lens fills the rest. */
-#fe-rail{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-3) var(--sp-3);overflow:hidden;border-bottom:0}
-.fe-rail-btn{flex:0 1 auto;min-width:26px;height:var(--ctl-lg);display:flex;align-items:center;justify-content:center;gap:0;padding:0 var(--sp-2);border:0;border-radius:var(--row-r);background:none;color:var(--mt);cursor:pointer;
+#fe-rail{flex:none;display:flex;align-items:center;gap:0;padding:var(--sp-3) var(--gut);overflow:hidden;border-bottom:0}
+.fe-rail-btn{flex:1 1 0;min-width:18px;max-width:calc(var(--ctl-md) + var(--sp-4));height:var(--ctl-md);display:flex;align-items:center;justify-content:center;gap:0;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--mt);cursor:pointer;
   font:inherit;position:relative;z-index:1;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-rail-btn[hidden]{display:none}
-.fe-rail-btn svg{width:16px;height:16px;flex:none}
+.fe-rail-btn svg{width:var(--ic);height:var(--ic);flex:none}
 .fe-rail-btn em{font-style:normal;font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;opacity:0;font-family:var(--font-head);font-weight:600}
-.fe-rail-btn.on{flex:1 0 auto;padding:0 var(--sp-4);gap:5px;margin:0 3px}
+.fe-rail-btn.on{flex:0 0 auto;max-width:none;margin:0 var(--sp-2);padding:0 var(--sp-4);gap:var(--sp-3)}
 .fe-rail-btn.on em{max-width:110px;opacity:1}
 /* The open lens's highlight. It sits inside its button, so it always fits it;
    a lens switch slides it over from the old button. */
-.fe-rail-hl{position:absolute;inset:0;z-index:-1;border-radius:var(--row-r);pointer-events:none;transform-origin:0 0}
+.fe-rail-hl{position:absolute;inset:0;z-index:-1;border-radius:var(--r-sm);pointer-events:none;transform-origin:0 0}
+.fe-rail-btn:is(:nth-child(1 of :not([hidden])),:nth-last-child(1 of :not([hidden]))).on{margin:0}
 .fe-rail-btn.on .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise));box-shadow:var(--lift)}
 .fe-rail-btn.on:hover .fe-rail-hl{background:color-mix(in oklab,var(--lens,var(--ac)) 12%,var(--raise));box-shadow:var(--lift)}
-#fe-rail.tight{gap:0;padding-inline:var(--sp-2)}
-#fe-rail.tight .fe-rail-btn:not(.on){flex:1 1 0;min-width:18px;padding:0}
-#fe-rail.tight .fe-rail-btn.on{flex:0 0 auto;padding:0 var(--sp-2);gap:var(--sp-2)}
-#fe-rail.tighter .fe-rail-btn{flex:1 1 0;min-width:18px;padding:0}
-#fe-rail.tighter .fe-rail-btn.on{gap:0}
+#fe-rail.tight .fe-rail-btn.on{margin:0;padding:0 var(--sp-2);gap:var(--sp-2)}
+#fe-rail.tighter .fe-rail-btn.on{flex:1 1 0;padding:0;gap:0}
 #fe-rail.tighter .fe-rail-btn em{display:none}
 .fe-rail-btn:hover{background:var(--hover);color:var(--tx)}
 .fe-rail-btn.on,.fe-rail-btn.on:hover{background:none;color:var(--tx)}
 .fe-rail-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-lens[hidden]{display:none}
-.fe-doc-row,.fe-dpl-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 12px);margin:var(--sp-1) var(--sp-3);padding:var(--sp-3) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.fe-doc-row,.fe-dpl-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 2 * var(--gut));margin:var(--sp-1) var(--gut);padding:var(--sp-3) var(--row-px);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .fe-doc-tx,.fe-dpl-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .fe-doc-name,.fe-doc-dir{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-doc-name{font-size:var(--row-fs)}
@@ -23932,7 +24014,7 @@ body{opacity:1!important}
 .fe-dpl-row .fe-row-ico{position:relative;display:flex}
 .fe-dpl-dot{position:absolute;top:calc(var(--sp-1) * -1);right:calc(var(--sp-1) * -1);width:var(--sp-3);height:var(--sp-3);border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--side)}
 .fe-row-cm{flex:none}
-.fe-home-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 12px);margin:var(--sp-1) var(--sp-3);padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;border-radius:var(--r-sm)}
+.fe-home-row{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% - 2 * var(--gut));margin:var(--sp-1) var(--gut);padding:var(--sp-3) var(--row-px);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 .fe-home-row.unseen .fe-home-t{font-weight:600}
 .fe-home-row .fe-row-ico{position:relative;display:flex;align-self:flex-start;margin-top:var(--sp-1)}
 .fe-home-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
@@ -23945,7 +24027,7 @@ body{opacity:1!important}
 .fe-home-more{margin:var(--sp-1) var(--sp-5) var(--sp-4)}
 .fe-home-row.has-p .fe-home-age{align-self:flex-start;margin-top:var(--sp-1)}
 /* Home in the sidebar: the one thing to do next on a tinted card, then folding sections of rows. */
-.fe-hs-next{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) var(--sp-4) var(--sp-4);padding:var(--sp-5);border-radius:var(--pop-r);background:linear-gradient(160deg,color-mix(in oklab,var(--ac) 11%,transparent),color-mix(in oklab,var(--g2) 24%,transparent));box-shadow:var(--sheet-sh);
+.fe-hs-next{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 var(--gut) var(--sp-4);padding:var(--sp-5);border-radius:var(--pop-r);background:linear-gradient(160deg,color-mix(in oklab,var(--ac) 11%,transparent),color-mix(in oklab,var(--g2) 24%,transparent));box-shadow:var(--sheet-sh);
   --quiet:color-mix(in oklab,var(--tx) 86%,var(--bg));--mt:var(--quiet);--dm:var(--quiet)}
 .fe-hs-next[data-tone="calm"]{flex-direction:row;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-5);background:none;font-size:var(--fs-md);color:var(--tone-ok)}
 .fe-hs-next-h{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--mt)}
@@ -23954,7 +24036,7 @@ body{opacity:1!important}
 .fe-hs-next-s{font-size:var(--fs-sm);color:var(--mt)}
 .fe-hs-next-b{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
 #fe-home .fe-ptile{width:var(--sp-7);height:var(--sp-7);border-radius:var(--r-xs);font-size:var(--fs-xs)}
-#fe-home .fe-home-row{align-items:flex-start;width:calc(100% - 2 * var(--sp-3));min-height:var(--row-h);height:auto;margin:0 var(--sp-3);padding:var(--sp-3) var(--row-px);gap:var(--row-gap);border-radius:var(--row-r);white-space:normal}
+#fe-home .fe-home-row{align-items:flex-start;width:calc(100% - 2 * var(--gut));min-height:var(--row-h);height:auto;margin:0 var(--gut);padding:var(--sp-3) var(--row-px);gap:var(--row-gap);border-radius:var(--row-r);white-space:normal}
 #fe-home .fe-home-row .fe-row-ico{width:var(--sp-7);justify-content:center;margin-top:0}
 #fe-home .fe-home-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
 #fe-home .fe-grp>summary .fe-ptile+span{color:var(--tx)}
@@ -23968,16 +24050,16 @@ body{opacity:1!important}
 #fe-listing{display:contents}
 #fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #fe-listing{display:none}
 #fe.fe-home-mode #fe-dp,#fe.fe-home-mode #fe-statusbar{display:none}
-#fe-home-page{flex:1;min-height:0;overflow:auto;padding:var(--sp-5) var(--sp-5) var(--sp-9)}
+#fe-home-page{flex:1;min-height:0;overflow:auto;margin:0 calc(-1 * var(--sp-4));padding:var(--sp-4) var(--sp-4) var(--sp-9)}
 #fe-home-page[hidden]{display:none}
 .fe-hp{max-width:100rem;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-6)}
 /* The head (docs/plan/home-rail.md): the day on the left, actions on the right, the path bar under both. */
-.fe-hp-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hello acts" "go go";align-items:center;gap:var(--sp-5) var(--sp-6);border-radius:var(--r-sm);border:0;background:none;padding:var(--sp-2) 0 var(--sp-3)}
-.fe-hp-hello{grid-area:hello;display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-5);min-width:0}
+.fe-hp-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hello acts" "go go";align-items:center;gap:var(--sp-5) var(--sp-6);border-radius:var(--r-sm);border:0;background:none;padding:0 0 var(--sp-3)}
+.fe-hp-hello{grid-area:hello;padding-left:var(--sp-5);display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-5);min-width:0}
 .fe-hp-hello h1{margin:0;line-height:1.15;color:var(--tx);font-family:var(--font-head);font-size:calc(var(--fs-xl) * 1.8);font-weight:700;letter-spacing:0}
 .fe-hp-date{font-size:var(--fs-md);color:var(--mt)}
-.fe-hp-acts{grid-area:acts;display:flex;gap:var(--sp-1)}
-.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);border:1px solid var(--bd2);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease);border-color:transparent;border-radius:var(--r-lg);background:var(--field);box-shadow:var(--field-sh),0 8px 22px -12px rgb(var(--ink) / .4)}
+.fe-hp-acts{grid-area:acts;display:flex;gap:var(--sp-2);padding-right:var(--gut)}
+.fe-hp-go{grid-area:go;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) calc(var(--gut) - 1px) var(--sp-2) var(--sp-5);border:1px solid var(--bd2);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease);border-color:transparent;border-radius:var(--r-lg);background:var(--field);box-shadow:var(--field-sh),0 8px 22px -12px rgb(var(--ink) / .4)}
 .fe-hp-go:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
 .fe-hp-go-ico{display:flex;flex:none;color:var(--dm)}
 .fe-hp-go-in{flex:1;min-width:0;height:var(--ctl-lg);border:0;background:none;color:var(--tx);font:inherit;font-family:var(--mono);outline:none;font-size:var(--fs-lg)}
@@ -23985,7 +24067,7 @@ body{opacity:1!important}
 .fe-hp-go-msg{grid-column:1 / -1;margin:calc(var(--sp-3) * -1) 0 0;font-size:var(--fs-sm);color:var(--tone-warn)}
 .fe-hp-go-msg[hidden]{display:none}
 /* The numbers: one band of buttons, each going where its count lives. */
-.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--sheet-sh)}
+.fe-hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--card-sh)}
 @container fe-main (min-width:1100px){.fe-hp-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @container fe-main (max-width:480px){.fe-hp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fe-hp-stat{display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-5);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background var(--t-fast) var(--ease);box-shadow:none}
@@ -24012,7 +24094,7 @@ body{opacity:1!important}
 }
 .fe-hp-rail{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
 /* A card: icon, title and what it holds, a count, and a body that folds away. */
-.fe-hp-card{overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--sheet-sh)}
+.fe-hp-card{overflow:hidden;border:0;border-radius:var(--pop-r);background:var(--glass);box-shadow:var(--card-sh)}
 .fe-hp-card-h{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5);list-style:none;cursor:pointer;user-select:none}
 .fe-hp-card-h::-webkit-details-marker{display:none}
 .fe-hp-card-h:hover{background:var(--hover)}
@@ -24075,7 +24157,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-rm-btn{opacity:0;flex-shrink:0}
 .fe-bm-item:hover .fe-rm-btn{opacity:1}
 
-#fe-lens-filter,#fe-docs-q{display:block;width:calc(100% - 12px);margin:var(--sp-1) var(--sp-3) var(--sp-4)}
+#fe-lens-filter,#fe-docs-q{display:block;width:calc(100% - 2 * var(--gut));margin:0 var(--gut) var(--sp-4)}
 
 .fe-pl-label.editing,.fe-pl-tags.editing{outline:1px solid var(--ac);border-radius:3px;background:var(--s2);padding:0 var(--sp-2);cursor:text}
 .fe-sv-tag{gap:var(--sp-4);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
@@ -24103,7 +24185,7 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 #fe-sg-cur{font-variant-numeric:tabular-nums}
 /* One "on" look across the toolbar: the accent tint the chosen view wears. */
 /* Detail: a small slider between a big-square and a dense-rows icon, its stop named beside it. */
-#fe-density-wrap{display:flex;align-items:center;gap:var(--sp-3);color:var(--dm)}
+#fe-density-wrap{display:none;align-items:center;gap:var(--sp-3);color:var(--dm)}
 .fe-density-end{display:inline-grid;place-items:center}
 #fe-density{display:contents}
 #fe-density input{order:1;flex:none;width:72px}
@@ -24436,7 +24518,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-dlg-title{grid-column:1;grid-row:1;padding:18px var(--sp-6) var(--sp-4);align-items:flex-start}
 .fe-dlg-mark{flex:none;width:26px;height:26px;border-radius:var(--row-r);display:grid;place-items:center;background:var(--on);color:var(--ac)}
 .fe-dlg-acts{position:absolute;top:14px;right:14px;z-index:var(--z-sticky);display:flex;gap:var(--sp-2)}
-.fe-dlg-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto}
+.fe-dlg-tabs{--thumb-r:var(--row-r);grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto}
 .fe-dlg-tab{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--mt);
   cursor:pointer;text-align:left;line-height:1;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
 .fe-dlg-tab:hover{background:var(--hover);color:var(--tx)}
@@ -24496,7 +24578,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
    right after the last tab; past the bar's width the tabs scroll and the
    buttons stay in view. */
 #fe-tabs{display:flex;gap:var(--sp-2);flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;align-items:center;padding:var(--sp-1) var(--sp-2);background:none}
-#fe-tabs-end{display:flex;align-items:center;gap:var(--sp-1);flex:none;padding:0 var(--sp-2)}
+#fe-tabs-end{display:flex;align-items:center;gap:var(--sp-2);flex:none;padding:0 var(--sp-2)}
 #fe-goto{position:fixed;width:min(460px,calc(100vw - 16px));padding:var(--sp-4);border-radius:var(--pop-r);
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 #fe-goto input{width:100%}
@@ -24508,18 +24590,18 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-tab-menu kbd{font:500 var(--fs-xs) var(--mono);color:var(--dm);padding-left:var(--sp-5)}
 /* A pinned tab is its icon, kept at the left edge while the strip scrolls; strip.ts sets its left. */
 .fe-tab.pinned,.fe-tab.pinned.on{justify-content:center;padding:var(--sp-2) var(--sp-3);min-width:var(--ctl-md);flex:none;position:sticky;z-index:1}
-/* After the last pinned tab, a divider: the tabs scrolling under it read as their own, never as part of the pinned one. */
-.fe-tab.pinned.pin-end::after{content:'';position:absolute;top:-1px;bottom:0;left:calc(100% + var(--sp-2));width:var(--sp-8);background:var(--sky);mask-image:linear-gradient(90deg,black 40%,transparent);pointer-events:none}
+/* A tab sliding under the pinned ones fades out before it reaches them; strip.ts says how much of it is under. */
+.fe-tab.under{mask-image:linear-gradient(90deg,transparent var(--under),black calc(var(--under) + var(--sp-8)))}
 .fe-tab.pinned .fe-tab-lbl,.fe-tab.pinned .fe-tab-more{display:none}
 /* Home sits before the tabs as a bare icon. It never looks selected: being on
    Home is what having no tab open looks like. */
-#fe-tab-home{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--ctl-md) + var(--sp-1));height:var(--ctl-md);margin:var(--sp-3) var(--sp-2) 0 var(--sp-3);position:relative;color:var(--mt);text-decoration:none;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);border-radius:var(--r-sm);margin-top:0}
+#fe-tab-home{flex:none;display:flex;align-items:center;justify-content:center;width:var(--ctl-md);height:var(--ctl-md);margin:0 0 0 var(--sp-2);position:relative;color:var(--mt);text-decoration:none;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);border-radius:var(--r-sm);margin-top:0}
 #fe-tab-home:hover{background:var(--s3);color:var(--tx)}
 #fe-tab-home:focus-visible{outline:2px solid var(--mt);outline-offset:-2px}
 #fe-tab-home[hidden]{display:none}
 #fe-tab-home::after{content:'';position:absolute;top:var(--sp-2);bottom:var(--sp-2);right:calc(var(--sp-2) * -1);border-right:1px solid var(--bd2);display:none}
 #fe-tabs.is-empty{padding-top:var(--sp-2)}
-.fe-tab{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-4);min-height:29px;font-size:var(--fs-md);color:var(--mt);text-decoration:none;white-space:nowrap;max-width:200px;min-width:112px;flex:0 1 auto;position:relative;border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+.fe-tab{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-4);height:var(--ctl-md);box-sizing:border-box;font-size:var(--fs-md);color:var(--mt);text-decoration:none;white-space:nowrap;max-width:200px;min-width:112px;flex:0 1 auto;position:relative;border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-tab:hover{color:var(--tx);background:var(--hover)}
 .fe-tab.temp{border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm)}
 .fe-tab.temp.on{color:var(--tx);border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
@@ -24580,7 +24662,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 /* Comments open beside the editor: the text and rendered sides make room rather than sit under the card. */
 #fe-fp:has(#fe-toc-rail[data-tab="cm"]:not([hidden])) #fe-fe-stage{margin-right:336px}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
-.fe-fp-panes{display:inline-flex;gap:var(--sp-1);flex:none}
+.fe-fp-panes{display:inline-flex;gap:var(--sp-2);flex:none}
 #fe-fp-bar .fe-fp-panes button[hidden]{display:none}
 :is(#fe-fp-cm,#fe-ql-cm){position:relative}
 :is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
@@ -24791,14 +24873,13 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 :is(#fe-fe-state,#fe-ed-state).failed .fe-fe-dot{background:var(--nc-red)}
 :is(#fe-fe-state,#fe-ed-state) svg{width:13px;height:13px}
 .fe-fe-dot{width:6px;height:6px;border-radius:50%;background:var(--ac)}
-#fe-allow{position:fixed;width:340px;padding:var(--sp-5);animation:fe-pop var(--t-base) var(--ease)}
+#fe-allow{position:fixed;width:340px;padding:var(--sp-5)}
 #fe-allow p{color:var(--mt);font-size:var(--fs-md);margin:var(--sp-3) 0 var(--sp-5);line-height:1.5}
 #fe-allow code{font:var(--fs-md) var(--mono);background:var(--s2);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);overflow-wrap:anywhere}
 .fe-allow-title{display:flex;align-items:center;gap:var(--sp-4);font-weight:600}
 .fe-allow-acts{display:flex;gap:var(--sp-3);justify-content:flex-end}
 #fe-allow.fe-allow-note{border-color:color-mix(in srgb,var(--nc-red) 50%,var(--bd2))}
 #fe-fp-edit.busy{opacity:.6;cursor:progress}
-@keyframes fe-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 /* The Keep card: a file's name, its Saved entry and, for a note, its pin and title. */
 #fe-keep{position:fixed;width:min(320px,calc(100vw - 16px));padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-4);border-radius:var(--pop-r);color:var(--tx);
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
@@ -25156,7 +25237,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-sum{position:sticky;top:var(--sp-2);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0 var(--sp-6);padding:var(--sp-3) var(--sp-4);
   background:color-mix(in srgb,var(--ac) 5%,var(--s1));border:1px solid color-mix(in srgb,var(--ac) 12%,var(--bd));border-radius:var(--r-full)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-seg{--seg-h:var(--ctl-sm);padding:1px;gap:1px;border:1px solid var(--bd);border-radius:var(--r-full);background:var(--s1)}
+.fe-dir-sum .fe-seg{--thumb-r:var(--r-full);--seg-h:var(--ctl-sm);padding:1px;gap:1px;border:1px solid var(--bd);border-radius:var(--r-full);background:var(--s1)}
 .fe-dir-sum .fe-seg-b{min-width:30px;padding:0 var(--sp-3);border-radius:var(--r-full);color:var(--mt)}
 .fe-dir-sum .fe-seg-b svg{width:14px;height:14px}
 .fe-dir-sum .fe-seg-b[aria-checked="true"]{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
@@ -25335,7 +25416,7 @@ thead{background:var(--card)}
    the card edge, in a menu the menu's own 6px padding gives the same inset.
    Every popover, menu, tip and the Contents card share one surface. Notes
    rows grow to fit a tag line but keep the inset and corners. */
-:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:110ms;--t-base:190ms;--t-slow:260ms;--ease:cubic-bezier(.22,.9,.3,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
+:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:140ms;--t-base:240ms;--t-slow:360ms;--ease:cubic-bezier(.22,1,.36,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
 #fe[data-theme="light"],html:has(#fe[data-theme="light"]){
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
@@ -25355,6 +25436,8 @@ thead{background:var(--card)}
 :root,#fe{
   --sp-1:2px;--sp-2:4px;--sp-3:6px;--sp-4:8px;--sp-5:12px;--sp-6:16px;--sp-7:20px;--sp-8:24px;--sp-9:32px;
   --ctl-xs:18px;--ctl-sm:22px;--ctl-md:28px;--ctl-lg:32px;--bar-h:40px;
+  /* Every bar: its controls start this far from its edge, sit --sp-2 apart, and carry icons this big. */
+  --gut:var(--sp-4);--ic:16px;
   /* Corners nest: a sheet is 16, what sits 8 inside it is 8, a tray is 10 and the thumb in it 7. */
   --r-xs:5px;--r-in:7px;--r-sm:8px;--r-md:10px;--r-lg:12px;--r-sheet:16px;--r-full:999px;
   /* Tints of the accent: what is on or wants a press, a quiet wash behind quoted parts, and the line round them. */
@@ -25363,7 +25446,7 @@ thead{background:var(--card)}
   /* The title row above the sheet and the foot below it. */
   --head-h:44px;--foot-h:34px;
   --z-sticky:5;--z-panel:30;--z-popover:300;--z-overlay:400;--z-command:500;--z-toast:600;--z-tip:700;--z-step:10;
-  --t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
+  --t-arrive:320ms;--t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
   /* Shadow and scrim ink, plain white, and a few fixed colours: the danger red, text on gold, the theme thumbnails. */
   --ink:4 5 9;--paper:255 255 255;--danger:oklch(.72 .16 27);--tx-on-gold:#0d1117;--thumb-dark:#1c2328;--thumb-dark-2:#131a1e;--thumb-light:#f4f6f8;--thumb-light-2:#e2e7eb;
   /* Syntax colours; the light theme sets its own below. */
@@ -25391,6 +25474,8 @@ thead{background:var(--card)}
   /* What is raised catches light on its top edge: the pane, a chosen control, and a field you type in. A tray is a faint tint. */
   --lift:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--paper) / .07),0 1px 3px rgb(var(--ink) / .3);
   --sheet-sh:inset 0 .5px 0 rgb(var(--paper) / .16),0 0 0 .5px rgb(var(--paper) / .06),0 18px 50px -20px rgb(var(--ink) / .55);
+  /* A small sheet among others: the same edge, a shadow short enough to stay in its gap. */
+  --card-sh:var(--lift),0 10px 20px -14px rgb(var(--ink) / .4);
   --field:rgb(var(--paper) / .085);--field-sh:var(--lift);--ring:0 0 0 1.5px var(--ac),0 0 0 5px color-mix(in oklab,var(--ac) 20%,transparent);
   --well:rgb(var(--paper) / .055);--raise:rgb(var(--paper) / .13);
   --pop-bg:color-mix(in srgb,var(--lit) 96%,transparent);
@@ -25398,7 +25483,7 @@ thead{background:var(--card)}
   --type-micro:var(--fs-sm);--type-small:var(--fs-md);--type-ui:var(--fs-lg);--type-ui-strong:var(--fs-lg);--type-title:var(--fs-xl)}
 /* While a page boots nothing eases in: the first frames show it settled (main.ts drops data-booting two frames in). */
 #fe[data-booting]{--t-fast:0ms;--t-base:0ms;--t-slow:0ms}
-.fe-si,.fe-bm-item,.fe-dd-item,.fe-ctx-item{min-height:var(--row-h);margin:0 var(--sp-3);padding:0 var(--row-px);gap:var(--row-gap);
+.fe-si,.fe-bm-item,.fe-dd-item,.fe-ctx-item{min-height:var(--row-h);margin:0 var(--gut);padding:0 var(--row-px);gap:var(--row-gap);
   border-radius:var(--row-r);font-size:var(--row-fs);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .fe-dd-item,.fe-ctx-item{margin:0}
 button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointer;width:auto;display:flex}
@@ -25415,35 +25500,35 @@ button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointe
 .fe-nt-item:is(:hover,:focus-within):not(:has(.editing)) > .fe-si-link{mask-image:linear-gradient(to left,transparent var(--acts,72px),black calc(var(--acts,72px) + 16px))}
 .fe-nt-item:has(.editing) .fe-nt-acts{display:none}
 
-#fe-lenses{flex:1;min-width:0;overflow-y:auto;padding:var(--sp-3) 0;container:lens/inline-size}
+#fe-lenses{flex:1;min-width:0;overflow-y:auto;padding:var(--sp-4) 0;container:lens/inline-size}
 @container lens (max-width:200px){.fe-nt-props,.fe-nt-tab{display:none}.fe-nt-item{--acts:24px}}
 /* A tag group is a plain section: one header row (chevron, colour, name,
    count) at the row inset, and its rows exactly like every other row. */
 .fe-grp{margin:var(--sp-3) 0 0;padding:0;background:none;border-radius:0}
 .fe-grp:not([open]){padding-bottom:0;padding:0}
-.fe-grp .fe-bm-item{margin:0 var(--sp-3)}
-.fe-grp > summary{list-style:none;cursor:pointer;min-height:var(--ctl-md);margin:0 var(--sp-3);padding:0 var(--row-px);border-radius:var(--row-r);gap:var(--sp-4);font-size:var(--fs-sm);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);text-transform:none;letter-spacing:0}
+.fe-grp .fe-bm-item{margin:0 var(--gut)}
+.fe-grp > summary{list-style:none;cursor:pointer;min-height:var(--ctl-md);margin:0 var(--gut);padding:0 var(--row-px);border-radius:var(--row-r);gap:var(--sp-4);font-size:var(--fs-sm);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);text-transform:none;letter-spacing:0}
 .fe-grp > summary:hover{background:var(--hover);color:var(--tx)}
 .fe-grp > summary svg{width:12px;height:12px;opacity:.8}
-.fe-sh{padding:var(--sp-4) var(--sp-6) var(--sp-2);text-transform:none;letter-spacing:0}
+.fe-sh{padding:var(--sp-4) calc(var(--gut) + var(--row-px)) var(--sp-2);text-transform:none;letter-spacing:0}
 .fe-hint{font-size:var(--fs-md);color:var(--dm);font-style:italic;line-height:1.7;padding:var(--sp-3) var(--sp-6)}
-.fe-lens-tags{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-4)}
+.fe-lens-tags{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--gut) var(--sp-4)}
 .fe-nt-marks{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:2px}.fe-nt-mark{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-xs);color:var(--dm)}.fe-nt-mark svg{width:11px;height:11px;flex:none}.fe-nt-mark.rem.missed{color:var(--gold)}.fe-nt-mark.agent{color:var(--nc-purple)}
 .fe-chip-rem.missed,.fe-chip-exp.expired{color:var(--gold)}.fe-chip-url-t{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-tc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--sp-1) var(--sp-5);padding:var(--sp-2) var(--sp-6) var(--sp-4)}.fe-tc-row{display:flex;align-items:center;gap:var(--sp-3);min-width:0}.fe-tc-row .tb{flex:1;min-width:0}.fe-tc-n{flex:none;width:56px;text-align:right;color:var(--dm);font-size:var(--fs-sm);white-space:nowrap}.fe-tc-sw{display:inline-flex;align-items:center;justify-content:center;width:var(--ctl-md);height:var(--ctl-md);padding:0;border:0;background:none;border-radius:var(--r-sm);cursor:pointer}.fe-tc-sw:hover{background:var(--hover)}.fe-tc-sw i{width:14px;height:14px;border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 25%,transparent)}
 .fe-exp-presets{display:flex;gap:var(--sp-2);flex-wrap:wrap}.fe-rem{min-width:240px}.fe-rem-form{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2)}.fe-rem-acts{display:flex;gap:var(--sp-2);margin-top:var(--sp-2)}
 .fe-hp-wait.faded{opacity:.55}.fe-hp-wait[data-kind="reminder"] .fe-hp-link-tags i{color:var(--gold)}
 .fe-clash-btn{color:var(--gold);flex:none}.fe-pl-item.fe-clash .fe-pl-label{color:var(--gold)}.fe-clash-menu{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2)}
-.fe-where{padding:0 var(--sp-3) var(--sp-3);font-size:var(--fs-sm);color:var(--dm);line-height:1.35}.fe-where[hidden]{display:none}.fe-where[data-state="unreachable"],.fe-where[data-state="trouble"]{color:var(--gold)}.fe-where .btn{margin-left:var(--sp-2)}
+.fe-where{padding:0 var(--gut) var(--sp-3) calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--dm);line-height:1.35}.fe-where[hidden]{display:none}.fe-where[data-state="unreachable"],.fe-where[data-state="trouble"]{color:var(--gold)}.fe-where .btn{margin-left:var(--sp-2)}
 /* Saved and Notes: the lens's own buttons, icon only, left of one search
    box that carries a Names/Deep switch; the tag chips scroll in a row below. */
-.fe-lens-tools{padding:var(--sp-1) var(--sp-3) var(--sp-4)}
+.fe-lens-tools{padding:0 var(--gut) var(--sp-4)}
 .fe-lens-ib{flex:none}
 
 a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
-.fe-lens-box{position:relative;flex:1;min-width:0;margin-left:var(--sp-2)}
+.fe-lens-box{position:relative;flex:1;min-width:0}
 .fe-lens-box #fe-lens-filter{width:100%;margin:0;padding-right:64px}
-.fe-lens-depth{color:var(--tx);position:absolute;right:4px;top:50%;transform:translateY(-50%)}
+.fe-lens-depth{color:var(--tx);position:absolute;right:3px;top:50%;transform:translateY(-50%)}
 #fe-lens-tags,#fe-lens-colours{flex-wrap:wrap}
 #fe-lens-tags .fe-lens-tag,#fe-lens-colours .fe-lens-tag{flex:none;white-space:nowrap}
 #fe-lens-colours[hidden]{display:none}/* A saved row is one quiet line: the name, then a tag count that gives way to
@@ -25457,7 +25542,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-pl-item:has(.fe-pl-hit){flex-wrap:wrap}
 .fe-pl-hit{flex-basis:100%;padding:0 0 var(--sp-2) 29px;margin-top:-4px;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fe-sv-card{position:fixed;z-index:var(--z-popover);pointer-events:none;width:230px;padding:var(--sp-4) var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2);border:1px solid var(--pop-bd);border-radius:10px;
-  background:var(--pop-bg);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);font-size:var(--fs-sm);color:var(--mt);line-height:1.45;animation:fe-rise var(--t-fast) var(--ease)}
+  background:var(--pop-bg);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);font-size:var(--fs-sm);color:var(--mt);line-height:1.45}
 #fe-sv-card[hidden]{display:none}
 #fe-sv-card b{color:var(--tx);font-size:var(--fs-md);font-weight:600;overflow-wrap:anywhere}
 .fe-svc-path{overflow-wrap:anywhere}
@@ -25495,7 +25580,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-nt-item.drop-before{box-shadow:inset 0 2px 0 var(--ac)}
 .fe-nt-item.drop-after{box-shadow:inset 0 -2px 0 var(--ac)}
 .fe-nt-grp.drop-in,.fe-nt-pinzone.drop-in{box-shadow:inset 0 0 0 1px var(--ac);color:var(--tx)}
-.fe-nt-pinzone{display:flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);margin:0 var(--sp-3) var(--sp-2);padding:0 var(--row-px);border:1px dashed var(--bd2);border-radius:var(--row-r);color:var(--dm);font-size:var(--fs-sm);animation:fe-rise var(--t-fast) var(--ease)}
+.fe-nt-pinzone{display:flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);margin:0 var(--gut) var(--sp-2);padding:0 var(--row-px);border:1px dashed var(--bd2);border-radius:var(--row-r);color:var(--dm);font-size:var(--fs-sm);animation:fe-rise var(--t-fast) var(--ease)}
 #fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu,#fe-tip,#fe-hint,#fe-allow,.fe-bug,#fe-toc-rail,#fe-toast{
   background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);
   backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);color:var(--tx)}
@@ -25523,9 +25608,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    (--t-fast, --t-base) and one ease. Reduced motion snaps everything. */
 @keyframes fe-rise{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes fe-fade{from{opacity:0}to{opacity:1}}
-@keyframes fe-lens-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes fe-lens-in{from{opacity:0;transform:translateX(calc(var(--way,-1) * 14px))}to{opacity:1;transform:none}}
 @keyframes fe-dock-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-#fe-crumb-menu,#fe-ctx,.fe-ctx,.fe-pmenu{animation:fe-drop var(--t-fast) var(--ease);transform-origin:top left}
 .fe-lens.entering{animation:fe-lens-in var(--t-base) var(--ease)}
 #fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:420px;max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 .fe-sh-collapse svg{transition:transform var(--t-fast) var(--ease)}
@@ -25633,11 +25717,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-diag-more{display:block;padding:var(--sp-2) var(--sp-5) var(--sp-4);color:var(--dm)}
 #fe-page > .fe-diag{margin:var(--sp-6) 48px 0}
 /* Search and Ask lenses: a form at the row inset, results as ordinary rows. */
-.fe-tl-form{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-1) var(--sp-3) var(--sp-4)}
+.fe-tl-form{display:flex;flex-direction:column;gap:var(--sp-3);margin:0 var(--gut) var(--sp-4)}
 .fe-tl-input{width:100%;resize:vertical}
 
 /* Search: the composer, then results grouped by file. The large window is the same panel beside a preview. */
-.fe-sq{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-1) var(--sp-3) var(--sp-3)}
+.fe-sq{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 var(--gut) var(--sp-3)}
 .fe-sq-in{position:relative}
 .fe-sq-in>input{padding-right:calc(var(--sp-9) * 3 - var(--sp-2))}
 .fe-sq-in>input::-webkit-search-cancel-button{display:none}
@@ -25657,7 +25741,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-win .fe-sq-large{display:none}
 .fe-sq-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-sq-chips[hidden],.fe-sq-sort[hidden],.fe-sq-fault[hidden]{display:none}
-.fe-sq-status{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-sm);margin:0 var(--sp-3) var(--sp-2);padding-left:var(--row-px);font-size:var(--fs-sm);color:var(--dm)}
+.fe-sq-status{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-sm);margin:0 var(--gut) var(--sp-2);padding-left:var(--row-px);font-size:var(--fs-sm);color:var(--dm)}
 .fe-sq-status>#fe-srch-status{flex:1;min-width:0;font-variant-numeric:tabular-nums}
 .fe-sq-busy .fe-sq-in::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:var(--sp-1);background:linear-gradient(90deg,transparent,var(--ac),transparent) 0 0/40% 100% no-repeat;animation:fe-sq-run calc(var(--t-slow) * 4) var(--ease) infinite}
 @keyframes fe-sq-run{from{background-position:-60% 0}to{background-position:160% 0}}
@@ -25666,7 +25750,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-sq-opts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-srch-sect{margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px)}
 .fe-srch-f+.fe-srch-f{margin-top:var(--sp-3)}
-#fe-srch-list .row{width:auto;height:auto;margin:0 var(--sp-3);padding:var(--sp-2) var(--row-px);gap:var(--row-gap);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;font-size:var(--row-fs);text-align:left;text-decoration:none;cursor:pointer}
+#fe-srch-list .row{width:auto;height:auto;margin:0 var(--gut);padding:var(--sp-2) var(--row-px);gap:var(--row-gap);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;font-size:var(--row-fs);text-align:left;text-decoration:none;cursor:pointer}
 #fe-srch-list .row:hover{background:var(--hover)}
 #fe-srch-list .row.on{background:var(--soft)}
 #fe-srch-list .row:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
@@ -25711,40 +25795,42 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.fe-sq-busy .fe-sq-in::after{animation:none;background-size:100% 100%}}
 /* Ask: a top row (model chip, new chat, history), the chat, and a composer
    pinned to the bottom of the lens. */
-#fe-lens-ask:not([hidden]){display:flex;flex-direction:column;min-height:100%}
-#fe-ask{flex:1;display:flex;flex-direction:column}
-.fe-ask-top{position:relative;display:flex;align-items:center;gap:var(--sp-1);margin:0 var(--sp-3) var(--sp-3) var(--sp-5)}
+#fe-lenses:has(> #fe-lens-ask:not([hidden])){overflow:hidden;padding-bottom:0}
+#fe-lens-ask:not([hidden]){display:flex;flex-direction:column;height:100%}
+#fe-ask{flex:1;min-height:0;display:flex;flex-direction:column}
+.fe-ask-top{position:relative;display:flex;align-items:center;gap:var(--sp-2);margin:0 var(--gut) var(--sp-3)}
 .fe-ask-id{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-#fe-side .fe-ask-top{flex-wrap:wrap;row-gap:0}
+#fe-side .fe-ask-top{flex-wrap:wrap;row-gap:var(--sp-1)}
 #fe-side .fe-ask-id{display:contents}
 #fe-side :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
 #fe-side .fe-ask-model{order:9;flex:1 1 100%}
-.fe-ask-title{max-width:100%;padding:0;border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ask-title{max-width:100%;padding:0 var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-title:disabled{cursor:default;color:var(--mt);font-weight:500}
 .fe-ask-title:not(:disabled):hover{color:var(--ac)}
 .fe-ask-title[hidden]{display:none}
 .fe-ask-rename{width:100%;min-width:0;height:var(--ctl-sm)}
 /* The model under the title: a small grey line that is still the picker. */
-.fe-ask-model{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:100%;font-size:var(--fs-xs);color:var(--dm)}
+.fe-ask-model{position:relative;display:flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:100%}
 .fe-ask-model > .fe-dd{min-width:0}
-.fe-ask-model .fe-dd-btn{min-width:0;height:18px;gap:var(--sp-1);padding:0;border:0;background:none;color:inherit;font-size:inherit}
-.fe-ask-model .fe-dd-btn:hover{color:var(--tx)}
-.fe-ask-model .fe-dd-btn > svg{width:10px;height:10px}
-.fe-ask-cloud{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--gold)}
+/* Its light sits in the picker's own padding, so the two are one control. */
+.fe-ask-model > .dot{position:absolute;left:var(--sp-4);pointer-events:none;z-index:1}
+.fe-ask-model .fe-dd[data-quiet]:not([data-value="off"]) .fe-dd-btn{max-width:100%;color:var(--mt);padding-left:calc(var(--sp-4) + 7px + var(--sp-3))}
+.fe-ask-cloud{flex:none;margin-left:auto}
 .fe-ask-cloud[hidden]{display:none}
-.fe-ask-cloud svg{flex:none}
 .fe-ask-model .dot,.fe-ask-status .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dm)}
 .dot.ready{background:var(--green)}
 .dot.cold{background:var(--gold)}
 .dot.down,.dot.unavailable{background:var(--nc-red)}
 .fe-ask-ib{position:relative;flex:none}
 
-.fe-ask-n{position:absolute;top:1px;right:0}
+/* A count stands beside its icon, never on it. */
+.btn[data-icon]:has(> .badge:not(:empty)){width:auto;padding:0 var(--sp-3);gap:var(--sp-2)}
 .fe-ask-status{display:flex;align-items:center;gap:var(--sp-3);margin:0 var(--sp-6) var(--sp-4);font-size:var(--fs-sm);line-height:1.4;color:var(--mt);min-width:0}
 #fe-ask-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fe-ask-status[hidden]{display:none}
-#fe-ask-thread{position:relative;display:flex;flex-direction:column;gap:var(--sp-5);padding:var(--sp-2) var(--sp-5) var(--sp-5) var(--sp-5)}
-.fe-ask-turn{position:relative;display:flex;flex-direction:column;gap:var(--sp-3)}
+#fe-ask-thread{position:relative;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-5);padding:var(--sp-2) calc(var(--gut) + var(--sp-4)) var(--sp-5)}
+#fe-ask-thread:not(:has(.fe-ask-turn)){display:none}
+.fe-ask-turn{position:relative;flex:none;display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-ask-q{align-self:flex-end;max-width:88%;padding:var(--sp-3) var(--sp-4);border-radius:var(--pop-r) var(--pop-r) var(--r-xs) var(--pop-r);background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--tx);font-size:var(--fs-md);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .fe-ask-day{align-self:center;color:var(--dm);font-size:var(--fs-xs)}
 .fe-ask-a.fe-md{padding:0;font-size:var(--fs-md);line-height:1.55;max-width:none}
@@ -25752,7 +25838,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-a .fe-md{padding:0;font-size:inherit;max-width:none}
 .fe-ask-wait{color:var(--dm)}
 .fe-ask-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--dm)}
-.fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--btn-h)}
+.fe-ask-meta:empty{display:none}.fe-ask-foot2{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--btn-h)}
 .fe-ask-foot2{position:relative}
 .fe-ask-acts{position:absolute;right:0;display:flex;gap:var(--sp-1);padding-left:var(--sp-6);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-ask-turn:hover .fe-ask-acts,.fe-ask-turn:focus-within .fe-ask-acts{opacity:1}
@@ -25798,12 +25884,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
 .fe-ask-mark svg{width:20px;height:20px}
 .fe-ask-quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3)}
-.fe-ask-form{position:sticky;bottom:0;margin-top:auto;padding:var(--sp-4) var(--sp-4) var(--sp-4);background:var(--sky)}
-.fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border:1px solid var(--bd2);border-radius:14px;background:var(--bg);transition:border-color var(--t-fast) var(--ease)}
-.fe-ask-box:focus-within{border-color:var(--ac)}
+.fe-ask-form{flex:none;margin-top:auto;padding:var(--sp-4) var(--gut)}
+.fe-ask-box{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);border-radius:var(--pop-r);background:var(--field);box-shadow:var(--field-sh);transition:box-shadow var(--t-fast) var(--ease)}
+.fe-ask-box:focus-within{box-shadow:var(--ring)}
 #fe-ask-q{width:100%;min-height:var(--ctl-sm);max-height:140px;padding:0;border:0;outline:0;resize:none;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);line-height:1.45}
 #fe-ask-q::placeholder{color:var(--dm)}
-.fe-ask-foot{display:flex;align-items:center;gap:var(--sp-4)}
+.fe-ask-foot{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-ask-ctx{flex:1;min-width:0;display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-ctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-ctx svg{width:11px;height:11px;flex:none}
@@ -25811,7 +25897,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 .fe-ask-send.stop svg{display:none}
 .fe-ask-send.stop::before{content:'';width:9px;height:9px;border-radius:2px;background:currentColor}
-.fe-ask-hist{position:absolute;right:0;top:32px;width:min(320px,calc(100vw - 24px));max-height:min(440px,70vh);overflow:hidden;padding:var(--sp-3);border:1px solid var(--pop-bd,var(--bd2));border-radius:10px;background:var(--pop-bg,var(--s2));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
+.fe-ask-hist{position:absolute;z-index:var(--z-popover);right:0;top:32px;width:min(320px,calc(100vw - 24px));max-height:min(440px,70vh);overflow:hidden;padding:var(--sp-3);border:1px solid var(--pop-bd,var(--bd2));border-radius:10px;background:var(--pop-bg,var(--s2));box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 .fe-ask-hist[hidden]{display:none}
 /* The list of chats, in the popover and down the side of the window. */
 .fe-ask-list{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0}
@@ -26096,7 +26182,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box #fe-ask-hist-btn{display:none}
 .fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}
 .fe-ask-side[hidden]{display:none}
-.fe-ask-side-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex:none;padding:var(--sp-4) var(--sp-3) var(--sp-4) var(--sp-4)}
+.fe-ask-side-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex:none;padding:var(--sp-4) var(--gut)}
 .fe-ask-side-chats{flex:1;padding:0 var(--sp-3) var(--sp-3)}
 .fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--bd);background:var(--bg)}
 .fe-ask-side[data-tab="chats"] .fe-ask-side-file,.fe-ask-side[data-tab="file"] .fe-ask-side-chats{display:none}
@@ -26118,15 +26204,14 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box .fe-ask-top:has(#fe-ask-side-btn:not([hidden])){padding-left:var(--sp-4)}
 .fe-ask-large-box .fe-ask-title{font-size:var(--fs-lg)}
 .fe-ask-large-box .fe-ask-rename{max-width:420px}
-.fe-ask-large-box #fe-ask-thread{flex:1;min-height:0;overflow-y:auto;gap:var(--sp-7);padding:var(--sp-6) var(--ask-in) var(--sp-7)}
-.fe-ask-large-box #fe-ask-thread:not(:has(.fe-ask-turn)){display:none}
-.fe-ask-large-box .fe-ask-turn{gap:var(--sp-5);flex:none}
+.fe-ask-large-box #fe-ask-thread{gap:var(--sp-7);padding:var(--sp-6) var(--ask-in) var(--sp-7)}
+.fe-ask-large-box .fe-ask-turn{gap:var(--sp-5)}
 .fe-ask-large-box .fe-ask-q{max-width:80%;padding:var(--sp-4) var(--sp-6);border-radius:18px 18px 5px 18px;font-size:var(--fs-lg);line-height:1.5}
 .fe-ask-large-box .fe-ask-a.fe-md{font-size:var(--fs-lg);line-height:1.65}
 .fe-ask-large-box .fe-ask-empty{font-size:var(--fs-lg)}
 .fe-ask-large-box .fe-ask-mark{width:60px;height:60px}
 .fe-ask-large-box .fe-ask-mark svg{width:26px;height:26px}
-.fe-ask-large-box .fe-ask-form{position:static;flex:none;margin:0;padding:0 var(--ask-in) var(--sp-6);background:none}
+.fe-ask-large-box .fe-ask-form{margin:0;padding:0 var(--ask-in) var(--sp-6)}
 .fe-ask-large-box .fe-ask-box{padding:var(--sp-5) var(--sp-5) var(--sp-4) var(--sp-6);border-radius:18px;box-shadow:var(--pop-sh)}
 .fe-ask-large-box #fe-ask-q{font-size:var(--fs-lg)}
 @media (max-width:760px){
@@ -26217,9 +26302,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-sg-panel[hidden],#fe-filter-bar[hidden],#fe-find-depth-wrap[hidden],#fe-st-term-custom-row[hidden],#fe-ed-file[hidden],#fe-st-import-file[hidden]{display:none}
 /* Reduced motion, in one place: the motion tokens go to zero and anything left still settles at once. */
 @media (prefers-reduced-motion:reduce){
-  :root,#fe{--t-fast:0ms;--t-base:0ms;--t-slow:0ms}
+  :root,#fe{--t-fast:0ms;--t-base:0ms;--t-slow:0ms;--t-arrive:0ms}
   #fe-hint{transition:none}
-  #fe-allow{animation:none}
   #fe *,#fe *::before,#fe *::after{animation-duration:var(--t-off)!important;animation-iteration-count:1!important;transition-duration:var(--t-off)!important}
 }
 
@@ -26433,7 +26517,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
   background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-seg-b.ico{width:calc(var(--seg-h) - 4px);padding:0}
-.fe-seg-b svg{flex:none;width:14px;height:14px}
+.fe-seg-b svg{flex:none;width:var(--ic);height:var(--ic)}
 .fe-seg-b:hover{color:var(--tx);background:var(--hover)}
 .fe-seg-b.on,.fe-seg-b.on:hover{color:var(--ac);background:var(--on)}
 .fe-seg-b:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
@@ -26450,6 +26534,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 /* A dropdown button and its list. */
 .fe-dd{--dd-h:var(--ctl-md);display:inline-flex}
 .fe-dd[data-size="lg"]{--dd-h:var(--ctl-lg)}
+.fe-dd[data-size="sm"]{--dd-h:var(--ctl-sm)}
+.fe-dd[data-size="sm"] .fe-dd-btn{font-size:var(--type-small)}
 .fe-dd-btn{display:inline-flex;align-items:center;gap:var(--sp-4);min-width:160px;height:var(--dd-h);padding:0 var(--sp-4);border:1px solid var(--bd2);border-radius:var(--row-r);background:var(--bg);
   color:var(--tx);font:inherit;font-size:var(--type-ui);cursor:pointer;border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 /* The same surface and hairline as a TextBox: fields and dropdowns read as one family. */
@@ -26466,7 +26552,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd-btn > svg{flex:none;color:var(--dm)}
 .fe-dd-none{color:var(--dm)}
 .fe-dd-list{position:fixed;z-index:var(--z-toast);max-height:min(360px,60vh);overflow-y:auto;padding:var(--sp-2);border-radius:var(--pop-r);
-  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);animation:fe-drop var(--t-fast) var(--ease)}
+  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 .fe-dd-opt{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--ctl-lg);padding:0 var(--sp-4);color:var(--tx);font-size:var(--row-fs);cursor:pointer;white-space:nowrap;border-radius:var(--r-sm)}
 .fe-dd-opt svg{flex:none;width:14px;height:14px;color:var(--mt)}
 .fe-dd-l{flex:1}
@@ -26593,7 +26679,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rule-n{min-width:26px;padding:var(--sp-1) var(--sp-3);border-radius:10px;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--mt);font:500 var(--fs-sm) var(--mono);text-align:center}
 .fe-tc-pop{position:fixed;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);width:220px;padding:var(--sp-4);border-radius:var(--pop-r);background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);z-index:var(--z-pop,60)}
 .fe-rule-pop{position:fixed;width:330px;padding:var(--sp-5);border-radius:var(--pop-r);display:flex;flex-direction:column;gap:var(--sp-5);
-  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur);animation:fe-rise var(--t-fast) var(--ease)}
+  background:var(--pop-bg);border:1px solid var(--pop-bd);box-shadow:var(--pop-sh);backdrop-filter:var(--pop-blur);-webkit-backdrop-filter:var(--pop-blur)}
 .fe-rp-sec{display:flex;flex-direction:column;gap:var(--sp-3)}
 .fe-rp-l{font-size:var(--fs-xs);font-weight:600;color:var(--dm);text-transform:none;letter-spacing:0}
 .fe-rp-glyphs{display:grid;grid-template-columns:repeat(9,1fr);gap:var(--sp-2)}
@@ -26914,14 +27000,11 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe[data-theme] .fe-md-alert-warning{--al:var(--tone-warn)}
 #fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}
 /* Every bar in the sheet is the sheet: one height, one inset, no band of its own. */
-#fe-fe-bar{padding-inline:var(--sp-4)}
+#fe-fe .bar:not([data-inset]){min-height:var(--head-h)}
 /* A tab is a chip; the one you are on is raised. */
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
-/* A pinned tab hides the tabs scrolling under it, open or not. */
-.fe-tab.pinned{background:var(--sky)}
-.fe-tab.pinned:is(.on,.on:hover){background:linear-gradient(var(--raise),var(--raise)),var(--sky)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
-:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-fe-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
 #fe-bar #fe-bm-btn.on svg{color:var(--gold)}
 /* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
@@ -26929,7 +27012,6 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-seg-b:is(.on,[aria-checked="true"]) svg{color:var(--ac)}
 #fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
 /* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
-.fe-hp-go .btn[data-icon]{border-radius:var(--r-sm)}
 /* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
 .fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-md-code code,.fe-md-pre code{background:none}
@@ -27014,15 +27096,14 @@ th.sorted{color:var(--tx)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 1px;padding:0 var(--sp-5) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > .btn{grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
   #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
   #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
   #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
-  #fe-tabbar{padding-left:30px;padding-right:calc(7 * 29px + var(--sp-6))}
-  #fe-tab-home{margin-left:var(--sp-1)}
+  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(7 * (var(--ctl-md) + var(--sp-2)) + var(--gut) + var(--sp-4))}
 
   /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
@@ -27038,20 +27119,21 @@ th.sorted{color:var(--tx)}
 @container fe-main (max-width:720px){#fe-status-meta > :nth-child(n+3){display:none}}
 /* The foot already says how much is here, so the bar gives its place to the controls. */
 #fe-count[data-twice]{display:none}
-@container fe-main (max-width:720px){#fe-toolbar .bar-sep{display:none}}
+#fe-toolbar .bar-sep{display:none}
 /* Folder bar, left to right: how it looks, how much, what is here, then what to show of it. */
-@container fe-main (min-width:900px){
+@container fe-main (min-width:721px){
   #fe-tb-right{display:contents}
-  #fe-toolbar .bar-sep{display:none}
   #fe-view-group{order:1}#fe-keep-view{order:2}
   #fe-density-wrap{order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
-  .fe-tb-box{order:9;width:200px;margin-left:var(--sp-4)}
+  .fe-tb-box{order:9;flex:0 1 200px;min-width:110px;margin-left:var(--sp-4)}
 }
-/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. */
+/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. With this much room
+   the folder bar shows its size slider too. */
 @container fe-main (min-width:860px){
+  #fe-density-wrap{display:flex}
   #fe-fp-edit{order:1}
   #fe-fp-raw{order:2;margin-left:var(--sp-4)}
   #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
@@ -27090,8 +27172,31 @@ th.sorted{color:var(--tx)}
 :has(> .fe-old-sky){isolation:isolate}
 .fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #fe > .fe-old-sky{position:fixed}
-@keyframes fe-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes fe-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* One motion set (docs/system/motion.md). What floats grows out of what opened it and fades when it goes (layer.ts). */
+[data-layer]:is([data-layer="popover"],[data-layer="hovercard"]):where(:not(#fe-side)){animation:fe-drop var(--t-base) var(--ease);transform-origin:var(--from,50% 0)}
+.fe-leaving{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:visible;background:none;pointer-events:none}
+/* The chosen part of a group is one thumb that slides to where it is wanted. */
+@supports (anchor-scope:--thumb){
+  :is(.fe-seg,.fe-dlg-tabs){position:relative;isolation:isolate;anchor-scope:--thumb}
+  :is(.fe-seg .fe-seg-b:is(.on,[aria-checked="true"]),.fe-dlg-tabs .fe-dlg-tab.on):is(*,:hover){anchor-name:--thumb;background:none;box-shadow:none}
+  .fe-seg:has(> :is(.on,[aria-checked="true"]))::before,.fe-dlg-tabs:has(> .on)::before{content:'';position:absolute;z-index:-1;position-anchor:--thumb;pointer-events:none;
+    left:anchor(left);top:anchor(top);width:anchor-size(width);height:anchor-size(height);border-radius:var(--thumb-r,var(--r-in));background:var(--raise);box-shadow:var(--lift);
+    transition:left var(--t-base) var(--ease),top var(--t-base) var(--ease),width var(--t-base) var(--ease),height var(--t-base) var(--ease)}
+  .searching .fe-dlg-tabs::before,#fe-st-defview::before{display:none}
+}
+/* A page arrives: what you came to read comes up a little and settles, once. A view you switch to does the same. */
+:is(#fe-tbody,#fe-tiles,#fe-tree,#fe-page,#fe-dp){animation:fe-arrive var(--t-arrive) var(--ease)}
+#fe-home-page.arriving .fe-hp>*{animation:fe-arrive var(--t-arrive) var(--ease) backwards}
+#fe-home-page.arriving .fe-hp>:nth-child(2){animation-delay:calc(var(--t-arrive) / 8)}
+#fe-home-page.arriving .fe-hp>:nth-child(3){animation-delay:calc(var(--t-arrive) / 4)}
+#fe-home-page.arriving .fe-hp>:nth-child(n+4){animation-delay:calc(var(--t-arrive) / 2.7)}
+:is(#fe-sg-panel,#fe-filter-bar,#fe-fe-banner,.fe-ask-turn:last-child):not([hidden]){animation:fe-arrive var(--t-base) var(--ease)}
+/* The sidebar on its way in or out: its contents hold their width and are uncovered. */
+#fe-side.sliding{overflow:hidden}
+#fe-side.sliding>*{width:calc(var(--full) - var(--sp-2));max-width:none;flex-shrink:0}
+@keyframes fe-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fe-up{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes fe-drop{from{opacity:0;transform:translateY(var(--rise,-6px)) scale(.96)}to{opacity:1;transform:none}}
 `;
 
   // src/doc-print.ts
@@ -30638,7 +30743,17 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
         x2 += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el3).columnGap) || 0);
       }
       el3.style.scrollPaddingLeft = (pins.length ? x2 + 24 : x2) + "px";
+      slideUnder();
     }
+    function slideUnder() {
+      const end = el3.querySelector(".fe-tab.pin-end")?.getBoundingClientRect().right;
+      for (const t of el3.querySelectorAll(".fe-tab:not(.pinned)")) {
+        const under = end === void 0 ? 0 : Math.round(end - t.getBoundingClientRect().left);
+        t.classList.toggle("under", under > 0);
+        if (under > 0) t.style.setProperty("--under", under + "px");
+      }
+    }
+    el3.addEventListener("scroll", slideUnder, { passive: true });
     function watchPins() {
       pinSizes.disconnect();
       el3.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
@@ -31609,7 +31724,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           <div class="fe-rule-sugg" id="fe-st-rule-sugg"></div>
           <div class="fe-rule-try"><input type="text" id="fe-st-rule-try" class="tb" data-size="lg" placeholder="Try a file name, e.g. notes.md" spellcheck="false" title="Which rule wins; end with / for folders"><span id="fe-st-rule-try-out" aria-live="polite"></span></div>
           <div id="fe-st-rules-list"></div>`,
-          `<span class="sect-acts">${iconBtn("fe-st-reset-rules", UI_ICON.reset, "Reset to the built-in rules")}<button id="fe-st-add-rule" class="btn" data-size="sm" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`
+          `<span class="sect-acts">${iconBtn("fe-st-reset-rules", UI_ICON.reset, "Reset to the built-in rules")}<button id="fe-st-add-rule" class="btn" data-size="lg" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`
         ) },
         { key: "keys", label: "Keyboard", hint: "Change any key", icon: UI_ICON.keyboard, tone: "var(--nc-purple)", desc: "Click a key, then press the new one. Press two in a row for a pair.", body: keysPane(switchHtml({ id: "fe-st-keys-changed", title: "Only the keys you changed", small: true })) },
         { key: "web", label: "Web pages", hint: "Dark mode, marks", icon: WEB_ICON, tone: "var(--nc-blue)", desc: "Dark mode on websites, and the comments and pins you leave on them.", body: card2(
@@ -32060,9 +32175,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       </div>
       <div class="fe-lens" id="fe-lens-saved" data-lens="saved" role="tabpanel" aria-labelledby="fe-rail-saved" hidden>
       <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-sv-add" class="btn fe-lens-ib" data-icon data-size="lg" data-tone="accent" title="Save this ${fileMode ? "file" : "folder"} and name it" aria-label="Save this ${fileMode ? "file" : "folder"}">${UI_ICON.add}</button>
+        <button id="fe-sv-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="Save this ${fileMode ? "file" : "folder"} and name it" aria-label="Save this ${fileMode ? "file" : "folder"}">${UI_ICON.add}</button>
         <label class="fe-lens-box">
-          <input id="fe-lens-filter" class="tb" data-size="lg" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Names and tags; #work for tags only">
+          <input id="fe-lens-filter" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Names and tags; #work for tags only">
           <button type="button" id="fe-lens-depth" class="btn fe-lens-depth" data-size="sm" data-variant="outline" aria-pressed="false" title="Names only. Click to search inside too">${UI_ICON.file}Names</button>
         </label>
       </div>
@@ -32076,9 +32191,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       </div>
       <div class="fe-lens" id="fe-lens-notes" data-lens="notes" role="tabpanel" aria-labelledby="fe-rail-notes" hidden>
       <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-size="lg" data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
-        <a id="fe-notes-root" class="btn fe-lens-ib" data-icon data-size="lg" title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
-        <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon data-size="lg" aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
+        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
+        <a id="fe-notes-root" class="btn fe-lens-ib" data-icon title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
+        <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
       </div>
       <div id="fe-nt-where" class="fe-where" hidden></div>
       <div class="fe-sec" id="fe-notes-sec" data-sec="notes">
@@ -32110,9 +32225,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         <a id="fe-tab-home" class="fe-tab-home" hidden title="Home (g h)" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
         <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
         <div id="fe-tabs-end">
-          <button id="fe-tab-list" class="btn" data-icon data-size="sm" hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
-          <button id="fe-open-pick" class="btn" data-icon data-size="sm" title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
-          <button id="fe-open-path" class="btn" data-icon data-size="sm" title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
+          <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
+          <button id="fe-open-pick" class="btn" data-icon title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
+          <button id="fe-open-path" class="btn" data-icon title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
         </div>
       </div>
       ${fileMode ? renderFileContent() : '<div id="fe-dp" hidden></div><div id="fe-home-page" hidden></div>'}
@@ -32825,7 +32940,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const kept = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
       win = rowParts.length > WINDOW_MIN ? { parts: kept.map((i3) => rowParts[i3]), idxOf: kept.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
       if (win) measureWindow();
-      else tbody.innerHTML = rowParts.join("");
+      else flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
+        tbody.innerHTML = rowParts.join("");
+      });
       fillTiles(tileParts, view !== "gallery");
       fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
       if (fe.dataset.view === "tree") {
@@ -35268,19 +35385,21 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     new ResizeObserver(fitBar).observe(rail);
     for (const b of btns) b.prepend(Object.assign(document.createElement("span"), { className: "fe-rail-hl" }));
     const hlRect = () => rail.querySelector(".fe-rail-btn.on .fe-rail-hl")?.getBoundingClientRect();
+    const spot = () => btns.filter((b) => !b.hidden).sort((a, b) => a.offsetLeft - b.offsetLeft).findIndex((b) => b.classList.contains("on"));
     const switchTo = (lens) => show(lens, (f) => {
-      const from = hlRect();
+      const from = hlRect(), was = spot();
       f();
       const now2 = lenses.find((l) => !l.hidden);
       if (now2) {
+        now2.style.setProperty("--way", spot() < was ? "-1" : "1");
         now2.classList.add("entering");
         now2.addEventListener("animationend", () => now2.classList.remove("entering"), { once: true });
       }
       const to = hlRect(), hl = rail.querySelector(".fe-rail-btn.on .fe-rail-hl");
-      if (!from || !to || !hl || !to.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!from || !to || !hl || !to.width || reduced()) return;
       hl.animate(
         [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: "none" }],
-        { duration: 180, easing: "cubic-bezier(.2, .8, .2, 1)" }
+        { duration: BASE, easing: EASE }
       );
     });
     app2.showLens = (lens, hideHistory) => {
@@ -35470,7 +35589,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     function refreshSaved() {
       hideCard();
-      svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits);
+      flow(svList, ".fe-pl-item", (r) => r.dataset.path, () => {
+        svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits);
+      });
       attachSavedEvents();
       syncStar();
       syncLens();
@@ -35902,7 +36023,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list3.map(row3).join("")}</div>`;
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
-      ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+      flow(ntList, ".fe-nt-item", (r) => r.dataset.rel, () => {
+        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+      });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
     }
@@ -37397,9 +37520,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-side-btn" title="Show chats and the file" aria-label="Show chats and the file">${UI_ICON.split}</button>
       <div class="fe-ask-id">
         <button type="button" class="fe-ask-title" id="fe-ask-title" disabled>New chat</button>
-        <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers")}<span class="fe-ask-cloud" id="fe-ask-cloud" hidden>${CLOUD}<span class="fe-ask-cloud-to">Google</span></span></span>
+        <span class="fe-ask-model"><span class="dot"></span>${ddHtml("fe-ask-model", [{ value: "", label: "Default model" }], "Which model answers")}<span class="chip fe-ask-cloud" data-size="sm" id="fe-ask-cloud" hidden>${CLOUD}<span class="fe-ask-cloud-to">Google</span></span></span>
       </div>
-      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Chats" aria-label="Chats" aria-expanded="false">${UI_ICON.clock}<span class="badge fe-ask-n" data-size="sm" data-tone="solid" id="fe-ask-hist-n"></span></button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-hist-btn" title="Chats" aria-label="Chats" aria-expanded="false">${UI_ICON.clock}<span class="badge" data-size="sm" id="fe-ask-hist-n"></span></button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-new" title="New chat" aria-label="New chat">${UI_ICON.add}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-more" title="Copy, save or delete" aria-label="More" disabled>${UI_ICON.more}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-size" title="Size">${UI_ICON.size}</button>
@@ -37425,6 +37548,8 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     const state = el("fe-ask-state");
     upgradeControls(box);
     const pick = el("fe-ask-model");
+    pick.dataset.quiet = "";
+    pick.dataset.size = "sm";
     const cloud = el("fe-ask-cloud");
     const cloudTo = cloud.querySelector(".fe-ask-cloud-to");
     const hist = el("fe-ask-hist");
@@ -38588,7 +38713,7 @@ ${rows2.join("\n")}`, name: name2 };
     box.innerHTML = `
     <div class="fe-sq">
       <div class="fe-sq-in">
-        <input id="fe-srch-q" class="tb fe-tl-input" data-size="lg" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
+        <input id="fe-srch-q" class="tb fe-tl-input" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
         <span class="fe-sq-modes" role="group" aria-label="How to match">
           <button type="button" class="btn" data-icon data-size="sm" data-mode="matchCase" aria-pressed="false" title="Match case" aria-label="Match case"><b>Aa</b></button>
           <button type="button" class="btn" data-icon data-size="sm" data-mode="wholeWord" aria-pressed="false" title="Whole words" aria-label="Whole words"><u>ab</u></button>
@@ -40919,7 +41044,7 @@ ${rows2.join("\n")}`, name: name2 };
     let loaded = false, all = [];
     const f = { q: "", me: false, due: false, tag: "", here: true, folder: folder2 };
     box.innerHTML = `<div class="fe-docs-top" hidden>
-      <input id="fe-docs-q" class="tb" data-size="lg" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
+      <input id="fe-docs-q" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
       <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
     </div><div class="fe-docs-rows"></div>`;
     const top2 = box.querySelector(".fe-docs-top"), rowsBox = box.querySelector(".fe-docs-rows");
@@ -41349,8 +41474,14 @@ ${rows2.join("\n")}`, name: name2 };
       if (!data) return;
       const input = box.querySelector(".fe-hp-go-in");
       const typed = input?.value ?? "", had = !!input && document.activeElement === input;
-      if (layout2 === "page") box.innerHTML = paintPage(data, allShown, folded);
-      else if (data.side) {
+      if (layout2 === "page") {
+        const first = !box.querySelector(".fe-hp");
+        box.innerHTML = paintPage(data, allShown, folded);
+        if (first) {
+          box.classList.add("arriving");
+          setTimeout(() => box.classList.remove("arriving"), 900);
+        }
+      } else if (data.side) {
         const side = { ...data.side, later: laterPref.get() };
         box.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened3, data.pagesFailed);
       }

@@ -24,6 +24,7 @@ import { loadOpenCounts } from './doc-comments';
 import { isTextCandidate, searchContents, findToHash, findFromHash, folderHash, lookFromHash, describeFind, textPatternError } from './find';
 import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
+import { flow } from './motion';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
 import { getIcon, DISCLOSE } from './icons';
 import { openPreview, canPreview, previewEntry, lookedAt, watchPreview } from './preview';
@@ -281,7 +282,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     win = rowParts.length > WINDOW_MIN
       ? { parts: kept.map(i => rowParts[i]), idxOf: kept.map(i => idxOf[i]), tops: [], total: 0, a: 0, b: 0 }
       : null;
-    if (win) measureWindow(); else tbody.innerHTML = rowParts.join('');
+    if (win) measureWindow(); else flow(tbody, '.fe-row', r => r.querySelector<HTMLAnchorElement>('.fe-lnk')?.href, () => { tbody.innerHTML = rowParts.join(''); });
     fillTiles(tileParts, view !== 'gallery');
     fe.classList.toggle('fe-has-find-hits', !!ls.contentHits);
     if (fe.dataset.view === 'tree') {

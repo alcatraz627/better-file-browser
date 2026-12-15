@@ -213,7 +213,12 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
     if (!data) return;
     const input = box.querySelector<HTMLInputElement>('.fe-hp-go-in');
     const typed = input?.value ?? '', had = !!input && document.activeElement === input;
-    if (layout === 'page') box.innerHTML = paintPage(data, allShown, folded);
+    if (layout === 'page') {
+      // The cards come up one after the other the first time, and are simply redrawn after that.
+      const first = !box.querySelector('.fe-hp');
+      box.innerHTML = paintPage(data, allShown, folded);
+      if (first) { box.classList.add('arriving'); setTimeout(() => box.classList.remove('arriving'), 900); }
+    }
     else if (data.side) {
       const side: SideInput = { ...data.side, later: laterPref.get() };
       box.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened, data.pagesFailed);

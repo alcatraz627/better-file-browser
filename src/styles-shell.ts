@@ -24,14 +24,11 @@ export const SHELL_CSS = SKY_CSS + `
 #fe[data-theme] .fe-md-alert-warning{--al:var(--tone-warn)}
 #fe[data-theme] .fe-md-alert-caution{--al:var(--tone-danger)}
 /* Every bar in the sheet is the sheet: one height, one inset, no band of its own. */
-#fe-fe-bar{padding-inline:var(--sp-4)}
+#fe-fe .bar:not([data-inset]){min-height:var(--head-h)}
 /* A tab is a chip; the one you are on is raised. */
 .fe-tab.on:hover{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
-/* A pinned tab hides the tabs scrolling under it, open or not. */
-.fe-tab.pinned{background:var(--sky)}
-.fe-tab.pinned:is(.on,.on:hover){background:linear-gradient(var(--raise),var(--raise)),var(--sky)}
 /* Buttons rest flat. On is accent words on the faintest wash, so it never looks like the main action. */
-:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
+:is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-fe-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]):not(:hover){background:none;color:var(--ac)}
 :is(#fe-bar,#fe-toolbar,#fe-fp-bar,#fe-ql-hdr,.fe-lens-tools) .btn:is(.on,.active,[aria-pressed="true"],[aria-expanded="true"]) svg{color:var(--ac)}
 #fe-bar #fe-bm-btn.on svg{color:var(--gold)}
 /* A group of choices is a tray sunk into its surface, the chosen one a raised thumb. */
@@ -39,7 +36,6 @@ export const SHELL_CSS = SKY_CSS + `
 .fe-seg-b:is(.on,[aria-checked="true"]) svg{color:var(--ac)}
 #fe[data-theme="light"] .scrim{background:rgb(var(--ink) / .3)}
 /* Home: each group is its own small sheet. The head needs no box, because the day is not a control. */
-.fe-hp-go .btn[data-icon]{border-radius:var(--r-sm)}
 /* In a document, what is quoted or tabled is pressed into the page, not fenced off. */
 .fe-md-table :is(th,td){border-bottom-color:color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-md-code code,.fe-md-pre code{background:none}
@@ -124,15 +120,14 @@ th.sorted{color:var(--tx)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 1px;padding:0 var(--sp-5) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > .btn{grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
   #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
   #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
   #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
-  #fe-tabbar{padding-left:30px;padding-right:calc(7 * 29px + var(--sp-6))}
-  #fe-tab-home{margin-left:var(--sp-1)}
+  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(7 * (var(--ctl-md) + var(--sp-2)) + var(--gut) + var(--sp-4))}
 
   /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
@@ -148,20 +143,21 @@ th.sorted{color:var(--tx)}
 @container fe-main (max-width:720px){#fe-status-meta > :nth-child(n+3){display:none}}
 /* The foot already says how much is here, so the bar gives its place to the controls. */
 #fe-count[data-twice]{display:none}
-@container fe-main (max-width:720px){#fe-toolbar .bar-sep{display:none}}
+#fe-toolbar .bar-sep{display:none}
 /* Folder bar, left to right: how it looks, how much, what is here, then what to show of it. */
-@container fe-main (min-width:900px){
+@container fe-main (min-width:721px){
   #fe-tb-right{display:contents}
-  #fe-toolbar .bar-sep{display:none}
   #fe-view-group{order:1}#fe-keep-view{order:2}
   #fe-density-wrap{order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
-  .fe-tb-box{order:9;width:200px;margin-left:var(--sp-4)}
+  .fe-tb-box{order:9;flex:0 1 200px;min-width:110px;margin-left:var(--sp-4)}
 }
-/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. */
+/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. With this much room
+   the folder bar shows its size slider too. */
 @container fe-main (min-width:860px){
+  #fe-density-wrap{display:flex}
   #fe-fp-edit{order:1}
   #fe-fp-raw{order:2;margin-left:var(--sp-4)}
   #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
@@ -200,6 +196,29 @@ th.sorted{color:var(--tx)}
 :has(> .fe-old-sky){isolation:isolate}
 .fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #fe > .fe-old-sky{position:fixed}
-@keyframes fe-up{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes fe-drop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* One motion set (docs/system/motion.md). What floats grows out of what opened it and fades when it goes (layer.ts). */
+[data-layer]:is([data-layer="popover"],[data-layer="hovercard"]):where(:not(#fe-side)){animation:fe-drop var(--t-base) var(--ease);transform-origin:var(--from,50% 0)}
+.fe-leaving{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:visible;background:none;pointer-events:none}
+/* The chosen part of a group is one thumb that slides to where it is wanted. */
+@supports (anchor-scope:--thumb){
+  :is(.fe-seg,.fe-dlg-tabs){position:relative;isolation:isolate;anchor-scope:--thumb}
+  :is(.fe-seg .fe-seg-b:is(.on,[aria-checked="true"]),.fe-dlg-tabs .fe-dlg-tab.on):is(*,:hover){anchor-name:--thumb;background:none;box-shadow:none}
+  .fe-seg:has(> :is(.on,[aria-checked="true"]))::before,.fe-dlg-tabs:has(> .on)::before{content:'';position:absolute;z-index:-1;position-anchor:--thumb;pointer-events:none;
+    left:anchor(left);top:anchor(top);width:anchor-size(width);height:anchor-size(height);border-radius:var(--thumb-r,var(--r-in));background:var(--raise);box-shadow:var(--lift);
+    transition:left var(--t-base) var(--ease),top var(--t-base) var(--ease),width var(--t-base) var(--ease),height var(--t-base) var(--ease)}
+  .searching .fe-dlg-tabs::before,#fe-st-defview::before{display:none}
+}
+/* A page arrives: what you came to read comes up a little and settles, once. A view you switch to does the same. */
+:is(#fe-tbody,#fe-tiles,#fe-tree,#fe-page,#fe-dp){animation:fe-arrive var(--t-arrive) var(--ease)}
+#fe-home-page.arriving .fe-hp>*{animation:fe-arrive var(--t-arrive) var(--ease) backwards}
+#fe-home-page.arriving .fe-hp>:nth-child(2){animation-delay:calc(var(--t-arrive) / 8)}
+#fe-home-page.arriving .fe-hp>:nth-child(3){animation-delay:calc(var(--t-arrive) / 4)}
+#fe-home-page.arriving .fe-hp>:nth-child(n+4){animation-delay:calc(var(--t-arrive) / 2.7)}
+:is(#fe-sg-panel,#fe-filter-bar,#fe-fe-banner,.fe-ask-turn:last-child):not([hidden]){animation:fe-arrive var(--t-base) var(--ease)}
+/* The sidebar on its way in or out: its contents hold their width and are uncovered. */
+#fe-side.sliding{overflow:hidden}
+#fe-side.sliding>*{width:calc(var(--full) - var(--sp-2));max-width:none;flex-shrink:0}
+@keyframes fe-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fe-up{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes fe-drop{from{opacity:0;transform:translateY(var(--rise,-6px)) scale(.96)}to{opacity:1;transform:none}}
 `;

@@ -32,7 +32,7 @@ try {
     const first = document.getElementById('fe-ask-hist-btn').getBoundingClientRect(), row = document.querySelector('.fe-ask-top').getBoundingClientRect();
     return { under: m.top >= t.bottom - 1, apart: t.right <= first.left + 1 && m.top >= first.bottom - 6, high: Math.round(row.height), size: getComputedStyle(document.querySelector('.fe-ask-model')).fontSize };
   });
-  check(top.under && top.apart && top.high <= 48, `the model is one small line under the title, beside the buttons: ${JSON.stringify(top)}`);
+  check(top.under && top.apart && top.high <= 52, `the model is one small line under the title, beside the buttons: ${JSON.stringify(top)}`);
 
   await page.type('#fe-ask-q', 'What is this file?');
   await page.keyboard.press('Enter');

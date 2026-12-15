@@ -16,7 +16,8 @@ image and HTML bars, and the status bar. One class, `bar`.
 | | |
 |---|---|
 | Height | `--bar-h`, 40px, for every bar along an edge (owner, 2026-10-22) |
-| Sides | 12px (`--sp-5`) |
+| Sides | 8px (`--gut`), so the first and last control of every bar stand under the ones above |
+| Icons | 16px (`--ic`); 14px in an sm control |
 | Gap | 4px between controls; `<span class="bar-sep">` between groups makes 12px |
 | Controls | md (28px) Buttons, TextBoxes, Dropdowns and Segmented groups |
 | Inset | `data-inset`: no height or side padding of its own; the place sets them, the gap stays 4px |
@@ -44,6 +45,10 @@ These rows hold controls but are something else, and keep their own layout:
 
 - Banned: height, padding or gap set on a bar by its id or class. The ratchet's
   space rule counts raw pixels; the bars walk checks the measured result.
+- Banned: a bar that paints its own piece of the sky to hide what scrolls under
+  it. Give the part that scrolls its own box, or fade what slides under (the
+  pinned tabs). `e2e/controls-walk.mjs` measures sizes, gaps, edges and patches
+  on every surface.
 - Banned: a hand-made separator (`.fe-tb-sep`, `.fe-ed-sep`). Use `bar-sep`.
 
 ## Snippet

@@ -72,7 +72,7 @@ export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
   const folded = new Set<string>(['never', 'archived']);
   const archived = () => new Set(archivedPref.get());
   box.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
-      <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-size="lg" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
+      <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
     </div><div class="fe-dpl-rows"></div>`;
   const top = box.querySelector<HTMLElement>('.fe-lens-tools')!, rowsBox = box.querySelector<HTMLElement>('.fe-dpl-rows')!;
   const input = box.querySelector<HTMLInputElement>('#fe-dpl-q')!;

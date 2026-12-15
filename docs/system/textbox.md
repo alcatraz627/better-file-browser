@@ -49,7 +49,7 @@ never changes height.
 ## Snippet
 
 ```html
-<input id="fe-lens-filter" class="tb" data-size="lg" type="text" placeholder="Filter">
+<input id="fe-lens-filter" class="tb" type="text" placeholder="Filter">
 <textarea class="tb" rows="2" placeholder="Reply…"></textarea>
 ```
 

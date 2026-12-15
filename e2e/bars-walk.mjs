@@ -18,7 +18,7 @@ const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
 const BARS = ['#fe-bar', '#fe-toolbar', '#fe-statusbar', '#fe-fp-bar', '#fe-ql-hdr', '.fe-ql-imgbar', '#fe-ed-bar'];
-const KIND = { '#fe-toolbar': [44, 8], '#fe-fp-bar': [44, 8], '#fe-ql-hdr': [44, 12], '#fe-statusbar': [34, null] };   // height, sides; the rest are 40 and 12
+const KIND = { '#fe-toolbar': [44, 8], '#fe-fp-bar': [44, 8], '#fe-ql-hdr': [44, 8], '#fe-statusbar': [34, null] };   // height, sides; the rest are 40 and 8
 const INSET = ['.fe-md-code-bar', '.fe-cm-tools', '.fe-lens-tools'];
 try {
   // A notes folder of its own, never the owner's.
@@ -86,7 +86,7 @@ try {
   for (const r of rows) console.log(`     ${r.where.padEnd(10)} ${r.sel.padEnd(16)} h=${r.h} pad=${r.padL}/${r.padR} gap=${r.gap} ctl=${r.ctl.join(',')} room=${r.room}`);
   const missing = [...BARS, ...INSET].filter(s => !seen.has(s));
   check(missing.length === 0, `every bar the walk lists was opened and measured: missing ${JSON.stringify(missing)}`);
-  const bars = rows.filter(r => !r.inset), framed = bars.filter(r => r.sel !== '#fe-bar'), kind = r => KIND[r.sel] ?? [40, 12];
+  const bars = rows.filter(r => !r.inset), framed = bars.filter(r => r.sel !== '#fe-bar'), kind = r => KIND[r.sel] ?? [40, 8];
   const offH = framed.filter(r => r.h !== kind(r)[0]);
   check(offH.length === 0, `every bar is as tall as its kind: ${JSON.stringify(offH.map(r => [r.sel, r.h]))}`);
   const offPad = framed.filter(r => kind(r)[1] !== null && (r.padL !== `${kind(r)[1]}px` || r.padR !== `${kind(r)[1]}px`));
@@ -99,10 +99,10 @@ try {
   // Narrow, the toolbar wraps and its rows keep room above and below
   // Two rows of 28px controls in 68px leave 4px at each edge.
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
-  await page.setViewport({ width: 700, height: 900 }); await sleep(500);
+  await page.setViewport({ width: 460, height: 900 }); await sleep(500);
   const narrow = (await measure()).find(m => m.sel === '#fe-toolbar');
   check(!!narrow && narrow.h > 44 && narrow.room >= 4, `a wrapped toolbar keeps room above and below its rows: ${JSON.stringify(narrow)}`);
-  await page.screenshot({ path: await shot(page, 'bars-narrow'), clip: { x: 0, y: 0, width: 700, height: 200 } });
+  await page.screenshot({ path: await shot(page, 'bars-narrow'), clip: { x: 0, y: 0, width: 460, height: 240 } });
 } finally { await h.close(); }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
 process.exitCode = failed ? 1 : 0;

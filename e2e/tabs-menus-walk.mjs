@@ -58,8 +58,10 @@ try {
   const strip = await page.$eval('#fe-tabs', s => s.getBoundingClientRect().left);
   const pinLeft = (await tabs())[0].left;
   check(Math.abs(pinLeft - strip) < 24, `the pinned tab stays at the left after the strip scrolls: ${pinLeft - strip}px from the edge`);
-  const divider = await page.$eval('#fe-tabs .fe-tab.pinned', a => { const s = getComputedStyle(a, '::after'); return { end: a.classList.contains('pin-end'), content: s.content, w: parseFloat(s.width) }; });
-  check(divider.end && divider.content !== 'none' && divider.w >= 12, `a fading divider follows the last pinned tab, so a tab scrolled under it never reads as part of it: ${JSON.stringify(divider)}`);
+  await page.$eval('#fe-tabs', s => { s.scrollLeft = 60; });
+  await sleep(150);
+  const under = await page.evaluate(() => { const p = document.querySelector('#fe-tabs .fe-tab.pin-end'), t = document.querySelector('#fe-tabs .fe-tab:not(.pinned)'); return { over: Math.round(p.getBoundingClientRect().right - t.getBoundingClientRect().left), cut: parseFloat(t.style.getPropertyValue('--under')), mask: getComputedStyle(t).maskImage.startsWith('linear-gradient'), patch: getComputedStyle(p).backgroundImage }; });
+  check(under.over > 0 && Math.abs(under.cut - under.over) <= 1 && under.mask && under.patch === 'none', `a tab scrolled under the pinned one fades out there, with nothing painted over the sky: ${JSON.stringify(under)}`);
   await shot(page, 'tabs-menus-pinned');
   // Two pinned tabs sit side by side, and stay so when one changes size without the strip redrawing (a font or density change).
   await page.$eval('#fe-tabs', s => { s.scrollLeft = 0; });

@@ -174,7 +174,7 @@ export function settingsDialog(): DialogSpec {
           <div class="fe-rule-sugg" id="fe-st-rule-sugg"></div>
           <div class="fe-rule-try"><input type="text" id="fe-st-rule-try" class="tb" data-size="lg" placeholder="Try a file name, e.g. notes.md" spellcheck="false" title="Which rule wins; end with / for folders"><span id="fe-st-rule-try-out" aria-live="polite"></span></div>
           <div id="fe-st-rules-list"></div>`,
-          `<span class="sect-acts">${iconBtn('fe-st-reset-rules', UI_ICON.reset, 'Reset to the built-in rules')}<button id="fe-st-add-rule" class="btn" data-size="sm" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`) },
+          `<span class="sect-acts">${iconBtn('fe-st-reset-rules', UI_ICON.reset, 'Reset to the built-in rules')}<button id="fe-st-add-rule" class="btn" data-size="lg" data-variant="outline" title="Add a rule">${UI_ICON.add}Rule</button></span>`) },
 
       { key: 'keys', label: 'Keyboard', hint: 'Change any key', icon: UI_ICON.keyboard, tone: 'var(--nc-purple)', desc: 'Click a key, then press the new one. Press two in a row for a pair.', body:
         keysPane(switchHtml({ id: 'fe-st-keys-changed', title: 'Only the keys you changed', small: true })) },

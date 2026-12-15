@@ -1,6 +1,7 @@
 // Quick Look overlay — macOS-style file preview inside the explorer.
 // Fetches file:// content over XHR (the same trick the crumb dropdown uses)
 // and hands it to a renderer picked by extension. No new permissions needed.
+import { fadeAway } from './motion';
 import { resizable } from './resize';
 import { barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
@@ -327,6 +328,7 @@ export function closePreview(): void {
     leaveNote(edit);
     edit = null;
   }
+  if (!isPreviewDocked()) fadeAway(overlay);
   overlay.style.display = 'none';
   deps.dockRoom?.(false);
   restoreFocus();

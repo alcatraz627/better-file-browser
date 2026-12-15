@@ -9,6 +9,8 @@
 // layer. The caller learns why a layer closed, so a pick can be told from a
 // dismissal.
 
+import { fadeAway } from './motion';
+
 export type Archetype = 'popover' | 'hovercard' | 'transient' | 'command' | 'dialog' | 'float';
 export type CloseWhy = 'esc' | 'outside' | 'anchor' | 'pick' | 'blur' | 'scroll' | 'replaced' | 'api';
 
@@ -109,6 +111,8 @@ export function openLayer(el: HTMLElement, opts: LayerOptions): Layer {
     close(why: CloseWhy = 'api') {
       if (!open) return;
       open = false;
+      // One menu taking another's place, or a page sliding under it, has nothing to fade. Neither has a part that moves itself.
+      if (why !== 'replaced' && why !== 'scroll' && !(opts.kind === 'popover' && opts.place === 'none')) fadeAway(el);
       const i = stack.indexOf(layer);
       if (i >= 0) stack.splice(i, 1);
       anchor?.setAttribute('aria-expanded', 'false');
@@ -182,19 +186,25 @@ function position(el: HTMLElement, o: LayerOptions): void {
   el.style.maxHeight = '';
   if (el.offsetHeight > innerHeight - pad * 2) { el.style.maxHeight = `${innerHeight - pad * 2}px`; el.style.overflowY = 'auto'; }
   const w = el.offsetWidth, h = el.offsetHeight;
-  let x: number, y: number;
-  if (place === 'point' && o.point) { x = o.point.x; y = o.point.y; }
+  let x: number, y: number, up = false, mid: number;
+  if (place === 'point' && o.point) { x = mid = o.point.x; y = o.point.y; }
   else {
     const r = (o.anchor ?? el).getBoundingClientRect();
+    mid = place === 'right' ? r.right : (r.left + r.right) / 2;
     if (place === 'right') { x = r.right + gap; y = r.top; }
     else {
       x = o.align === 'end' ? r.right - w : r.left;
       const below = r.bottom + gap, above = r.top - gap - h;
       y = place === 'above' ? (above >= pad ? above : below) : (below + h <= innerHeight - pad || above < pad ? below : above);
+      up = y === above;
     }
   }
-  el.style.left = `${Math.max(pad, Math.min(x, innerWidth - w - pad))}px`;
+  const left = Math.max(pad, Math.min(x, innerWidth - w - pad));
+  el.style.left = `${left}px`;
   el.style.top = `${Math.max(pad, Math.min(y, innerHeight - h - pad))}px`;
+  // It grows out of what opened it, from the side it hangs on.
+  el.style.setProperty('--from', `${Math.round(Math.max(0, Math.min(mid - left, w)))}px ${up ? '100%' : '0'}`);
+  el.style.setProperty('--rise', up ? '6px' : '-6px');
 }
 
 // Parts that stay in the page's own layout (the narrow sidebar laid over the

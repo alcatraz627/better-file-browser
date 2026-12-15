@@ -24,7 +24,7 @@ import { openNote, editingRel, settleNote, type NoteActions } from './preview';
 import { isViewPath } from './find';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
-import { foldTo } from './motion';
+import { foldTo, flow, reduced, BASE, EASE } from './motion';
 import { addPaletteSource } from './commands';
 import { dismissOutside, openLayer, raise, rovingFocus, type Layer } from './layer';
 import { emptyHtml, CLEAR } from './empty-state';
@@ -94,16 +94,18 @@ function initLenses(app: App): void {
   // old highlight was; nothing is measured or kept between switches.
   for (const b of btns) b.prepend(Object.assign(document.createElement('span'), { className: 'fe-rail-hl' }));
   const hlRect = () => rail.querySelector('.fe-rail-btn.on .fe-rail-hl')?.getBoundingClientRect();
+  const spot = () => btns.filter(b => !b.hidden).sort((a, b) => a.offsetLeft - b.offsetLeft).findIndex(b => b.classList.contains('on'));
   const switchTo = (lens: string) => show(lens, f => {
-    const from = hlRect();
+    const from = hlRect(), was = spot();
     f();
     // Only a lens picked by hand slides in; one shown as a page loads is simply there.
     const now = lenses.find(l => !l.hidden);
-    if (now) { now.classList.add('entering'); now.addEventListener('animationend', () => now.classList.remove('entering'), { once: true }); }
+    // It comes from the side its icon lies on.
+    if (now) { now.style.setProperty('--way', spot() < was ? '-1' : '1'); now.classList.add('entering'); now.addEventListener('animationend', () => now.classList.remove('entering'), { once: true }); }
     const to = hlRect(), hl = rail.querySelector<HTMLElement>('.fe-rail-btn.on .fe-rail-hl');
-    if (!from || !to || !hl || !to.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!from || !to || !hl || !to.width || reduced()) return;
     hl.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: 'none' }],
-      { duration: 180, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      { duration: BASE, easing: EASE });
   });
   app.showLens = (lens, hideHistory) => {
     if (hideHistory !== undefined) el('fe-rail-history').hidden = hideHistory;
@@ -287,7 +289,7 @@ export function initSidebar(app: App): void {
   }
   function refreshSaved(): void {
     hideCard();
-    svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits);
+    flow(svList, '.fe-pl-item', r => r.dataset.path, () => { svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits); });
     attachSavedEvents();
     syncStar();
     syncLens();
@@ -697,14 +699,14 @@ export function initSidebar(app: App): void {
     };
     // A redraw while the keyboard is on a row must not drop it.
     const heldRel = (document.activeElement as HTMLElement | null)?.matches('.fe-si-link') ? (document.activeElement as HTMLElement).closest<HTMLElement>('.fe-nt-item')?.dataset.rel : undefined;
-    ntList.innerHTML = shown.length
+    flow(ntList, '.fe-nt-item', r => r.dataset.rel, () => { ntList.innerHTML = shown.length
       ? (pinned.length || agents.length || expired.length
           ? (pinned.length ? group('pinned', 'Pinned', pinned) : '') + (pinned.length || rest.length ? group('all', 'All notes', rest) : '')
             + (agents.length ? group('agents', 'Agents', agents) : '') + (expired.length ? group('expired', 'Expired', expired) : '')
           : shown.map(row).join(''))
       : allNotes.length
         ? emptyHtml('filtered', `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] })
-        : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: 'Press <kbd>n</kbd> or + to write one' });
+        : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: 'Press <kbd>n</kbd> or + to write one' }); });
     attachNoteEvents(root);
     if (heldRel) els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === heldRel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
   }

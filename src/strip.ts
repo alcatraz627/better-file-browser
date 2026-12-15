@@ -295,7 +295,18 @@ export function mountStrip(host: StripHost): Strip {
       x += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el).columnGap) || 0);
     }
     el.style.scrollPaddingLeft = (pins.length ? x + 24 : x) + 'px';
+    slideUnder();
   }
+  // Nothing is painted over the sky to hide a tab that slides under the pinned ones: the tab itself fades there.
+  function slideUnder(): void {
+    const end = el.querySelector<HTMLElement>('.fe-tab.pin-end')?.getBoundingClientRect().right;
+    for (const t of el.querySelectorAll<HTMLElement>('.fe-tab:not(.pinned)')) {
+      const under = end === undefined ? 0 : Math.round(end - t.getBoundingClientRect().left);
+      t.classList.toggle('under', under > 0);
+      if (under > 0) t.style.setProperty('--under', under + 'px');
+    }
+  }
+  el.addEventListener('scroll', slideUnder, { passive: true });
   function watchPins(): void {
     pinSizes.disconnect();
     el.querySelectorAll<HTMLElement>('.fe-tab.pinned').forEach(a => pinSizes.observe(a, { box: 'border-box' }));
