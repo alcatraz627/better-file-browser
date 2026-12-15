@@ -15,7 +15,6 @@ import { revealInTab } from './doc-tabs';
 import { mdInline } from './renderers';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
-import { textPref } from './storage';
 import { fetchFileText } from './file-fetch';
 import { visibleOf, rangeFor, sourceSpan, type SourceSpan } from './comment-anchor';
 import { emptyHtml } from './empty-state';

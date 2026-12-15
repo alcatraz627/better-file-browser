@@ -149,11 +149,13 @@ export const UI_CSS = `
 
 
 /* Segmented: a row of buttons with one on (docs/system/segmented.md). The
-   group is one control high, md 28 (the default) or lg 32 with data-size;
+   group is one control high, md 28 (the default) or lg 32 with data-size, or a
+   pill of 22 with data-round;
    its items are 4px shorter, rounded squares inside it. An item with only
    an icon is square. */
 .fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well)}
 .fe-seg[data-size="lg"]{--seg-h:var(--ctl-lg)}
+.fe-seg[data-round]{--seg-h:var(--ctl-sm);--r-in:var(--r-full);border-radius:var(--r-full)}
 .fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
   background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-seg-b.ico{width:calc(var(--seg-h) - 4px);padding:0}

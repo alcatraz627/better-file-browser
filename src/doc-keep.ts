@@ -6,8 +6,8 @@
 // and tab follow it wherever the rename started.
 import { UI_ICON } from './control-icons';
 import { notes, NotesError, readProps, retitle, applyChange } from './notes';
-import { getSaved, saveSaved, getSettings, removeSavedWithUndo, notesFolder } from './storage';
-import { retargetPlace, upsertPlace, removePlace, samePlace, renamePlace, relIn } from './places';
+import { getSaved, saveSaved, removeSavedWithUndo, notesFolder } from './storage';
+import { retargetPlace, upsertPlace, samePlace, renamePlace, relIn } from './places';
 import { openLayer, type Layer } from './layer';
 import { switchHtml, checkHtml } from './controls';
 import { PI } from './icons';

@@ -12,7 +12,7 @@ import { PI, DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
 import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, homeDir, textPref, setPref, flagPref, keptNotesList, keepNotesList, jsonPref, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
 import { kvGet, onKvChange } from './kv';
-import { samePlace, upsertPlace, removePlace, renamePlace, movePlace, setTags, cycleTagColor, isWebPath } from './places';
+import { samePlace, upsertPlace, renamePlace, movePlace, setTags, cycleTagColor, isWebPath } from './places';
 import { renderSavedList } from './render';
 import { describeSync } from './sync-state';
 import { startSavedSync, savedWhere, onSavedWhere, enableSavedFolder, restoreBackup, settleSave } from './saved-sync';

@@ -15,7 +15,7 @@ import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
 import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
-import { notes, createFree } from './notes';
+import { createFree } from './notes';
 import { errorText } from './errors';
 import { addPaletteSource, bind, runCommand } from './commands';
 import { bareLabel, closeOpenFence, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';

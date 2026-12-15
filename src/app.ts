@@ -3,7 +3,7 @@ import type { Entry } from './types';
 // settings, and the hooks modules hand each other once they are mounted.
 // main.ts creates it; the hooks start as no-ops and are replaced by the
 // module that owns them.
-import type { Settings, IconRule, SortConfig, GroupMode } from './types';
+import type { Settings, IconRule } from './types';
 import type { Toast } from './toast';
 import type { Strip } from './strip';
 import type { CommentAction } from './comments-ui';
@@ -37,11 +37,6 @@ export interface App {
   toast: Toast;
   strip: Strip;
   filePage: FileContent | null;
-  applyAll(): void;
-  // Change the order every folder uses, and re-sort this one.
-  setOrder(sort: SortConfig, group: GroupMode): void;
-  /** Show every folder in this view from now on. */
-  setView(view: string): void;
   refreshSaved(): void;
   refreshNotes(): void;
   newNote(): void;
@@ -58,9 +53,6 @@ export interface App {
   /** Open Search as a large window, with these words when given. */
   openSearch?(words?: string): void;
   arrangeLenses?(s: Settings): void;
-  keptHere?(): boolean;   // this folder keeps its own view, sort and grouping
-  syncKept?(): void;      // show what is stored for this folder after Settings kept or dropped it
-  order?(): { sort: SortConfig; group: GroupMode };   // the order shown now, the folder's own when kept
   /** Open the sidebar's Ask on a file from this folder, without leaving the page. */
   askAbout?(e: Entry): void;
   /** Open a note's colour, pin and tags menu beside `anchor`; `rel` is its path inside the notes folder. */

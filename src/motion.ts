@@ -191,29 +191,10 @@ export function slidePeek(side: HTMLElement, show: boolean, done?: () => void): 
   return a;
 }
 
-// Windows this wide fold the sidebar away to give the page room; narrower
-// ones keep the lens rail, which opens the sidebar over the page.
-export const FOLD_SIDE_QUERY = '(max-width: 960px) and (min-width: 521px)';
-
-// Where the sidebar is headed, set the moment it is asked to move, so a
-// second press during the slide reverses it rather than repeating it.
-let wanted: boolean | null = null;
-
-/** Whether the sidebar is showing, or on its way to showing. */
-export function sidebarShown(): boolean {
-  return wanted ?? el('fe-side').style.display !== 'none';
-}
-
-/// Start with the sidebar hidden, with no slide, for a page that opens that way.
-export function startSidebarHidden(): void {
-  wanted = false;
-  el('fe-side').style.display = el('fe-side-rz').style.display = 'none';
-}
-
 /// Show or hide the sidebar card and its resize gutter. The card's width
-/// animates to and from zero, so the page beside it widens smoothly.
-export function setSidebarShown(show: boolean): void {
-  wanted = show;
+/// animates to and from zero, so the page beside it widens smoothly. `still`
+/// skips that, for a page that opens with it hidden. side-shown.ts decides which.
+export function slideSidebar(show: boolean, still = false): void {
   const side = el('fe-side'), rz = el('fe-side-rz');
   side.classList.remove('peek');   // a peek ends when the sidebar is shown or hidden for good
   running?.cancel();
@@ -221,7 +202,7 @@ export function setSidebarShown(show: boolean): void {
   side.classList.remove('sliding');
   const shown = side.style.display !== 'none';
   if (show === shown) return;
-  if (reduced()) { side.style.display = rz.style.display = show ? '' : 'none'; return; }
+  if (still || reduced()) { side.style.display = rz.style.display = show ? '' : 'none'; return; }
   if (show) side.style.display = rz.style.display = '';
   const w = side.offsetWidth;
   // What is in it keeps its full width and is uncovered, so nothing reflows on the way.

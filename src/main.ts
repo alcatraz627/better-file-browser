@@ -9,7 +9,7 @@ import {
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
-import { setSidebarShown, startSidebarHidden, FOLD_SIDE_QUERY } from './motion';
+import { askSidebar, initSidebarShown } from './side-shown';
 import { initSidePeek } from './side-peek';
 import { initDragPan } from './drag-pan';
 import { mountKeep, askRename } from './doc-keep';
@@ -196,7 +196,7 @@ loadKv().catch(() => {}).then(function () {
   const html = renderPage({
     initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName, segments, settings,
     curIsBookmarked: getSaved().some(p => samePlace(p.path, rawPath)),
-    dirs, files, extOpts, recentsHTML, entries, ctx: { rawPath, iconRules, settings },
+    dirs, files, extOpts, recentsHTML,
   });
 
   const dirName  = fileMode ? fileName : (segments[segments.length - 1] || '/');
@@ -235,15 +235,7 @@ loadKv().catch(() => {}).then(function () {
   // 52px, so the lists keep the room they had.
   if (settings.sidebarWidth && !settings.sidebarRail) { settings.sidebarWidth += 52; settings.sidebarRail = true; saveSettings(settings); }
   if (settings.sidebarWidth) el('fe-side').style.width = settings.sidebarWidth + 'px';
-  // A narrow window folds the sidebar away so the page keeps its room; the
-  // hamburger still opens it, and widening brings it back as it was left.
-  // The saved setting is not touched.
-  const narrow = matchMedia(FOLD_SIDE_QUERY);
-  if (!settings.showSidebar || narrow.matches) startSidebarHidden();
-  narrow.addEventListener('change', () => {
-    const docked = !!document.querySelector<HTMLElement>('#fe-qlook.side')?.checkVisibility() && settings.dockFoldsSidebar !== false;
-    setSidebarShown(!narrow.matches && !docked && settings.showSidebar);
-  });
+  initSidebarShown(settings.showSidebar);
   // Size, fonts and colours: set at load, and again whenever another tab
   // changes one, so every open tab looks the same. Interface size is the
   // tab's zoom, which Chrome keeps per tab, so 100% is set too, not skipped.
@@ -275,7 +267,7 @@ loadKv().catch(() => {}).then(function () {
     toast: makeToast(el('fe-toast')),
     strip: null as unknown as App['strip'],
     filePage: null,
-    applyAll: () => {}, setOrder: () => {}, setView: () => {}, refreshSaved: () => {}, refreshNotes: () => {}, newNote: () => {}, newNoteFromClipboard: () => {}, newNoteCopyPath: () => {}, paintSync: () => {}, pickNotesFolder: () => {},
+    refreshSaved: () => {}, refreshNotes: () => {}, newNote: () => {}, newNoteFromClipboard: () => {}, newNoteCopyPath: () => {}, paintSync: () => {}, pickNotesFolder: () => {},
     openInTerminal: () => {}, openHelp: () => {}, openSettings: () => {},
     goUp: () => {
       if (fileMode) { go(fileHref(folderPath), 'here', { exact: true }); return; }
@@ -290,7 +282,7 @@ loadKv().catch(() => {}).then(function () {
     // The renamed file stays selected when its folder reloads.
     rename: (anchor, p) => askRename(app, anchor, p, to => { closePreview(); textPref('bfb-lead:' + rawPath, '', 'tab').set(to.slice(to.lastIndexOf('/') + 1)); reload(); }),
     // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
-    dockRoom: docked => setSidebarShown(docked && settings.dockFoldsSidebar !== false ? false : settings.showSidebar) });
+    dockRoom: docked => askSidebar('dock', docked && settings.dockFoldsSidebar !== false ? false : null) });
   // The strip: this Chrome tab's working set. Navigation is real, so the
   // address bar is always the active tab's location.
   app.strip = mountStrip({ el: el('fe-tabs'), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app.toast, onSavedChange: () => app.refreshSaved(), openInTerminal: p => app.openInTerminal(p) });
@@ -354,7 +346,7 @@ loadKv().catch(() => {}).then(function () {
   // The folder view goes first: it says at once when it may replace the listing, so Gallery opens nothing for it.
   if (!homeMode) void mountFolderView(app);
   initGallery(app, listing);
-  initSettingsUi(app);
+  initSettingsUi(app, listing);
   initPhoneSeed();
   initFeedback(app);
   initPhoneButtons(rawPath, app.toast);

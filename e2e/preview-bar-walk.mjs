@@ -148,6 +148,9 @@ try {
   await page.$eval('#fe-qlook', q => { q.style.width = ''; });
   await page.click('#fe-ql-dock'); await wait(300);
   check(await page.$eval('#fe-ql-files', f => f.checkVisibility()), 'floating again, the list is back');
+  const listAt = async w => { await page.setViewport({ width: w, height: 900 }); await wait(250); return page.$eval('#fe-ql-files', f => f.checkVisibility()); };
+  const fits = [await listAt(740), await listAt(1400)];
+  check(fits.join() === 'false,true', `the list goes while the window is too narrow for it, and comes back: ${fits}`);
 } finally {
   for (const r of results) console.log(r);
   console.log(`${results.filter(r => r.startsWith('PASS')).length} pass, ${results.filter(r => r.startsWith('FAIL')).length} fail`);

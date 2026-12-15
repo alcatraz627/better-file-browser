@@ -7,7 +7,7 @@
 import { esc, copyToClipboard, fileHref, withSpot } from './utils';
 import { copyPhoneLink } from './phone';
 import { icoFile, icoFolder, PI } from './icons';
-import { isSaved, toggleSavedWithUndo, jsonPref, getSaved, saveSaved } from './storage';
+import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
 import { UI_ICON } from './control-icons';
 import {
   EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs,

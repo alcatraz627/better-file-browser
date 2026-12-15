@@ -21,7 +21,7 @@ try {
     const shown = e => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && box(e).width > 2;
     const name = e => e.id || String(e.className);
     const off = [...document.querySelectorAll('#fe .btn, #fe .fe-seg, #fe .fe-dd-btn, #fe input.tb, #fe .fe-rail-btn, #fe .fe-tab')]
-      .filter(e => shown(e) && !e.closest('.fe-md, .fe-dir-sum, #fe-st-defview, .fe-tb-box') && e.id !== 'fe-st-defview' && !HEIGHTS.includes(Math.round(box(e).height)))
+      .filter(e => shown(e) && !e.closest('.fe-md, #fe-st-defview, .fe-tb-box') && e.id !== 'fe-st-defview' && !HEIGHTS.includes(Math.round(box(e).height)))
       .map(e => `${name(e)} ${Math.round(box(e).height)}`);
     // A bar's neighbours: its own visible controls from left to right.
     const row = sel => {

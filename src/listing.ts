@@ -62,14 +62,35 @@ export interface Selection {
   around(en: Entry): Around;
 }
 
-export interface Listing { ls: ListingState; sel: Selection; applyAll(): void; applyFindFromHash(): void }
+/** The listing as the rest of the page works it. Its toolbar shows what these do; each change by the person is stored
+ *  too, with the folder when it keeps its own view and as the default otherwise. */
+export interface Listing {
+  ls: ListingState; sel: Selection;
+  /** Draw the rows again from what is set now. */
+  applyAll(): void;
+  applyFindFromHash(): void;
+  setView(view: string): void;
+  /** The order shown now. */
+  order(): { sort: SortConfig; group: GroupMode };
+  setOrder(sort: SortConfig, group: GroupMode): void;
+  /** Sort by a column, or turn its direction round when it is the one sorted by. */
+  sortBy(col: SortConfig['col']): void;
+  setDirsFirst(on: boolean): void;
+  setHidden(on: boolean): void;
+  /** How much each item shows, from 1 (few, large) to 5 (small, every fact). */
+  density(): number;
+  setDensity(n: number): void;
+  /** Whether this folder keeps its own view, sort and grouping. */
+  keptHere(): boolean;
+  /** Show what is stored for this folder, after it was kept or dropped. */
+  syncKept(): void;
+}
 
 export function initListing(app: App, all: Entry[], init: { view: string; density: number; hidden: boolean }): Listing {
   const { fe, toast, rawPath } = app;
   // A folder kept with its own view starts from it, and its changes stay with it.
   const here = app.fileMode || location.hash === '#home' ? null : folderView(app.folderPath);
   let keptHere = !!here;
-  app.keptHere = () => keptHere;
   const saveView = (v: string) => { if (keptHere) keepFolderView(app.folderPath, { view: v }); else viewPref.set(v); };
   const ls: ListingState = {
     all, visible: all, baseStatus: '',
@@ -356,10 +377,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       : ls.deepOn ? emptyHtml('empty', 'Nothing in these folders', { hint: showHidden ? '' : 'Hidden files are left out of a subfolder search' })
       : emptyHtml('empty', 'This folder is empty');
   }
-  app.applyAll = applyAll;
   void loadOpenCounts(all).then(m => { if (m.size) { openComments = m; applyAll(); } });
-  app.setView = v => { el<ValuedEl>('fe-view-group').value = v; fe.dataset.view = v; saveView(v); applyAll(); };
-  app.setOrder = (sort, group) => { ls.sort = { ...sort }; ls.group = group; syncSortUi(); applyAll(); };
 
   function refreshNameMatches(): void {
     nameFilterAbort?.abort();
@@ -496,37 +514,33 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   }
 
   // The view switch, hidden files, zoom.
-  el('fe-view-group').addEventListener('change', () => {
-    const v = el<ValuedEl>('fe-view-group').value;
-    fe.dataset.view = v;
-    saveView(v);
-    applyAll();
-  });
+  const viewGroup = el<ValuedEl>('fe-view-group');
+  const showView = (v: string) => { viewGroup.value = v; fe.dataset.view = v; };
+  const setView = (v: string) => { showView(v); saveView(v); applyAll(); };
+  viewGroup.addEventListener('change', () => setView(viewGroup.value));
   // Keep for this folder: on, it saves the view, sort and grouping shown now for
   // this folder alone; off, the folder goes back to the default ones.
   const keepBtn = document.getElementById('fe-keep-view');
   keepBtn?.addEventListener('click', () => {
     if (!keptHere) {
-      keepFolderView(app.folderPath, { view: el<ValuedEl>('fe-view-group').value, sort: { ...ls.sort }, group: ls.group });
+      keepFolderView(app.folderPath, { view: viewGroup.value, sort: { ...ls.sort }, group: ls.group });
       toast('This folder keeps its own view');
     } else {
       dropFolderView(app.folderPath);
       toast('This folder follows the default view');
     }
-    app.syncKept?.();
+    syncKept();
   });
   // Settings can keep or drop this folder too; the page then shows what is stored.
-  app.syncKept = () => {
+  function syncKept(): void {
     const now = app.fileMode || location.hash === '#home' ? null : folderView(app.folderPath);
     keptHere = !!now;
     keepBtn?.setAttribute('aria-pressed', String(keptHere));
     if (keepBtn) keepBtn.title = keptHere ? KEEP_ON : KEEP_OFF;
-    const v = now?.view ?? getView();
-    el<ValuedEl>('fe-view-group').value = v; fe.dataset.view = v;
+    showView(now?.view ?? getView());
     ls.sort = now?.sort ?? getSortConfig(); ls.group = now?.group ?? getGroupMode();
-    syncSortUi(); applyAll();
-  };
-  app.order = () => ({ sort: { ...ls.sort }, group: ls.group });
+    showOrder(); applyAll();
+  }
   el('fe-tree').addEventListener('click', e => {
     const toggle = (e.target as HTMLElement).closest<HTMLButtonElement>('.fe-tree-toggle');
     if (!toggle) return;
@@ -566,8 +580,9 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   });
   const hiddenBtn = el('fe-hidden-btn');
   if (init.hidden) fe.classList.add('show-hidden');
-  hiddenBtn.addEventListener('click', () => {
-    const on = fe.classList.toggle('show-hidden');
+  const setHidden = (on: boolean) => {
+    if (fe.classList.contains('show-hidden') === on) return;
+    fe.classList.toggle('show-hidden', on);
     hiddenBtn.classList.toggle('on', on);
     hiddenBtn.title = `Hidden files: ${on ? 'showing' : 'hiding'} dotfiles and comment files · click to toggle`;
     hiddenPref.set(on);
@@ -575,11 +590,12 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     if (!app.fileMode) { el('fe-count').textContent = ls.baseStatus = countText(); paintSel(); }
     if (win) applyAll();   // a windowed list leaves hidden files' rows out, so it is drawn again
     else paintEmpty();
-  });
+  };
+  hiddenBtn.addEventListener('click', () => setHidden(!fe.classList.contains('show-hidden')));
   upgradeControls(el('fe-toolbar'));
   upgradeControls(el('fe-sg-panel'));
   upgradeControls(el('fe-filter-bar'));
-  el<ValuedEl>('fe-view-group').value = init.view;
+  viewGroup.value = init.view;
   el<ValuedEl>('fe-type-filter').value = ls.filter.type;
   el<ValuedEl>('fe-find-depth').value = '8';
   // Detail: one scale from a few big items with names only to small items
@@ -600,10 +616,10 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   const scrollPref = textPref('bfb-scroll:' + rawPath, '', 'tab');
   holdScroll(scroll, Number(scrollPref.get()) || 0, t => scrollPref.set(String(t)));
 
-  // Sort state: panel controls, the Sort button's label, header arrows, storage.
+  // The order: what the panel's controls, the Sort button and the header arrows show, and where a change is kept.
   const sortCols = el<ValuedEl>('fe-sort-cols'), sortDir = el<ValuedEl>('fe-sort-dir'), groupSeg = el<ValuedEl>('fe-group-btns');
   const SORT_NAMES: Record<string, string> = { name: 'Name', size: 'Size', date: 'Modified', type: 'Type', ext: 'Extension' };
-  function syncSortUi(): void {
+  function showOrder(): void {
     const { col, dir } = ls.sort;
     sortCols.value = col ?? '';
     sortDir.value = dir;
@@ -614,16 +630,16 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       h.querySelector('.si')!.textContent = on ? (dir === 'asc' ? '↑' : '↓') : '↕';
     });
     groupSeg.value = ls.group;
-    if (keptHere) keepFolderView(app.folderPath, { sort: { ...ls.sort }, group: ls.group });
-    else { saveSortConfig(ls.sort); saveGroupMode(ls.group); }
   }
-  function setSortCol(col: SortConfig['col']): void {
-    if (ls.sort.col === col) ls.sort.dir = ls.sort.dir === 'asc' ? 'desc' : 'asc';
-    else { ls.sort.col = col; ls.sort.dir = 'asc'; }
-    syncSortUi();
+  function setOrder(sort: SortConfig, group: GroupMode): void {
+    ls.sort = { ...sort }; ls.group = group;
+    if (keptHere) keepFolderView(app.folderPath, { sort: { ...ls.sort }, group });
+    else { saveSortConfig(ls.sort); saveGroupMode(group); }
+    showOrder();
     applyAll();
   }
-  els('th[data-sort]').forEach(th => th.addEventListener('click', () => setSortCol(th.dataset.sort as SortConfig['col'])));
+  const sortBy = (col: SortConfig['col']) => setOrder({ col, dir: ls.sort.col === col && ls.sort.dir === 'asc' ? 'desc' : 'asc' }, ls.group);
+  els('th[data-sort]').forEach(th => th.addEventListener('click', () => sortBy(th.dataset.sort as SortConfig['col'])));
 
   // Column resize: drag handles on the Details headers. Once any width is set,
   // Modified (which has no handle) takes whatever room is left, so a drag
@@ -662,26 +678,15 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     el('fe-sg-btn').classList.toggle('on', open);
     el('fe-sg-btn').setAttribute('aria-expanded', String(open));
   });
-  sortCols.addEventListener('change', () => {
-    ls.sort.col = (sortCols.value || null) as SortConfig['col'];
-    syncSortUi();
-    applyAll();
-  });
-  sortDir.addEventListener('change', () => {
-    ls.sort.dir = sortDir.value as SortConfig['dir'];
-    if (!ls.sort.col) ls.sort.col = 'name';   // a direction implies a column
-    syncSortUi();
-    applyAll();
-  });
+  sortCols.addEventListener('change', () => setOrder({ ...ls.sort, col: (sortCols.value || null) as SortConfig['col'] }, ls.group));
+  // A direction implies a column.
+  sortDir.addEventListener('change', () => setOrder({ col: ls.sort.col ?? 'name', dir: sortDir.value as SortConfig['dir'] }, ls.group));
   const dirsFirstBox = el<HTMLInputElement>('fe-sort-dirs');
   dirsFirstBox.checked = dirsFirstPref.get();
-  dirsFirstBox.addEventListener('change', () => { dirsFirstPref.set(dirsFirstBox.checked); applyAll(); });
-  groupSeg.addEventListener('change', () => {
-    ls.group = groupSeg.value as GroupMode;
-    syncSortUi();
-    applyAll();
-  });
-  syncSortUi();
+  const setDirsFirst = (on: boolean) => { dirsFirstBox.checked = on; dirsFirstPref.set(on); applyAll(); };
+  dirsFirstBox.addEventListener('change', () => setDirsFirst(dirsFirstBox.checked));
+  groupSeg.addEventListener('change', () => setOrder(ls.sort, groupSeg.value as GroupMode));
+  showOrder();
 
   // Filter bar: name, regex, type, and the text-inside-files pass.
   const filterBar = el('fe-filter-bar');
@@ -959,5 +964,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     treeReaders.clear();
   });
 
-  return { ls, sel, applyAll, applyFindFromHash };
+  return {
+    ls, sel, applyAll, applyFindFromHash, setView, setOrder, sortBy, setDirsFirst, setHidden, setDensity, syncKept,
+    order: () => ({ sort: { ...ls.sort }, group: ls.group }), density: () => Number(density.value), keptHere: () => keptHere,
+  };
 }

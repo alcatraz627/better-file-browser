@@ -10,7 +10,7 @@ import { openLayer, focusTrap, type Layer } from './layer';
 import { bind } from './commands';
 import { SIZE_BTN, wireSize } from './panel-size';
 import { getDialogPlace, saveDialogPlace, textPref } from './storage';
-import { setSidebarShown, sidebarShown } from './motion';
+import { askSidebar } from './side-shown';
 
 // Every mounted dialog; the page keys act on the one that is open.
 const mounted: { isOpen: () => boolean; step: (dir: 1 | -1) => void; inSide: () => boolean; close: () => void; box: HTMLElement }[] = [];
@@ -90,9 +90,6 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
   let place = getDialogPlace(id);
   const inSide = () => box.parentElement?.id === 'fe-side-pane' && !box.parentElement.hidden;
   const isOpen = () => !root.hidden || inSide();
-  // A sidebar folded away (by its setting or a docked preview) comes out for
-  // the pane and goes back when the pane closes.
-  let unfolded = false;
 
   function show(tab: string): void {
     if (!tabs.some(t => t.dataset.tab === tab)) tab = tabs[0]?.dataset.tab ?? '';
@@ -113,7 +110,8 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
     if (pane) {
       // Another dialog in the pane gives way to this one.
       mounted.find(m => m.inSide() && m.box !== box)?.close();
-      if (!sidebarShown()) { setSidebarShown(true); unfolded = true; }
+      // A sidebar folded away comes out for the pane and goes back when the pane closes.
+      askSidebar('pane', true);
       box.dataset.dock = '';
       pane.appendChild(box);
       pane.hidden = false;
@@ -131,7 +129,7 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
       pane.hidden = true;
       delete box.dataset.dock;
       root.appendChild(box);
-      if (unfolded) { unfolded = false; setSidebarShown(false); }
+      askSidebar('pane', null);
       hooks.onClose?.();
       return;
     }

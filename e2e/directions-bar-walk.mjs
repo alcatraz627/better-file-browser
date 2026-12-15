@@ -40,6 +40,8 @@ try {
   check(JSON.stringify(await above()) === JSON.stringify(inDoc), 'and switching back moves nothing either');
 
   // The switches are icon pills; their tooltips name them.
+  const off = await page.$eval('.fe-dir-sum', b => { const r = b.getBoundingClientRect(), mid = r.top + r.height / 2; return [...b.querySelectorAll('.fe-seg, .chip, input')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).map(q => Math.round(Math.abs(q.top + q.height / 2 - mid) * 10) / 10); });
+  check(off.length > 4 && Math.max(...off) <= 0.5, `everything in the bar sits on its middle line: ${off}`);
   const seg = await page.evaluate(() => [...document.querySelectorAll('#fe-dir-layout .fe-seg-b, #fe-dir-view .fe-seg-b')].map(b => ({ text: b.textContent.trim(), svg: !!b.querySelector('svg'), title: b.title, radius: getComputedStyle(b).borderRadius })));
   check(seg.length === 4 && seg.every(b => !b.text && b.svg && /^(Doc|List|Overview|Full):/.test(b.title)), `Doc/List and Overview/Full are icons with named tooltips: ${seg.map(b => b.title.split(':')[0]).join(', ')}`);
   const panel = await page.$eval('.fe-dir-sum', b => ({ bg: getComputedStyle(b).backgroundColor, page: getComputedStyle(document.getElementById('fe-page')).backgroundColor, radius: getComputedStyle(b).borderTopLeftRadius }));

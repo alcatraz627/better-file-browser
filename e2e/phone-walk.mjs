@@ -60,6 +60,28 @@ try {
   await sleep(400);
   check(await sideTop() >= 844, 'a tap on the scrim lowers it');
 
+  // A row's menu rises from the bottom as a sheet, stands by its row when the phone is turned, and goes with a swipe down.
+  const screen = (width, height) => page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const menu = () => page.evaluate(() => { const m = document.getElementById('fe-ctx'); if (!m?.checkVisibility()) return null; const r = m.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), top: Math.round(r.top) }; });
+  await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500);
+  const sheet = await menu();
+  check(sheet && sheet.left === 4 && sheet.right === 386 && sheet.bottom === 840, `a row's menu is a sheet along the bottom: ${JSON.stringify(sheet)}`);
+  await page.screenshot({ path: join(SHOTS, 'phone-menu.png') });
+  await screen(844, 390); await sleep(400);
+  const turned = await menu();
+  check(!turned || (turned.right - turned.left < 500 && turned.top >= 0 && turned.bottom <= 390), `turned on its side, the menu stays on the screen: ${JSON.stringify(turned)}`);
+  await screen(390, 844); await sleep(400);
+  if (!(await menu())) { await page.tap('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) .fe-act-more'); await sleep(500); }
+  const at = await menu();
+  await page.touchscreen.touchStart(195, at.top + 12); await page.touchscreen.touchMove(195, at.top + 60); await page.touchscreen.touchMove(195, at.top + 130); await page.touchscreen.touchEnd(); await sleep(400);
+  check(at.bottom === 840 && !(await menu()), 'upright again it is a sheet, and a swipe down closes it');
+  // The inbox switch moves between its two lists.
+  await page.tap('#fe-rail-decisions'); await sleep(400);
+  await page.tap('#bfb-inbox-switch [data-v="comments"]'); await sleep(400);
+  check(await page.evaluate(() => !document.getElementById('fe-lens-comments')?.hidden && document.querySelector('#bfb-inbox-switch [data-v="comments"]').getAttribute('aria-checked') === 'true'), 'the inbox switch shows the comments list');
+  await page.screenshot({ path: join(SHOTS, 'phone-inbox.png') });
+  await page.touchscreen.tap(195, 40); await sleep(400);
+
   // Saved is real through the Mac: a save made on the phone is a file in the notes folder, and a save the Mac adds shows on the phone.
   const savedDir = join(notesDir, '.saved');
   await page.tap('#fe-bm-btn');

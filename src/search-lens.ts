@@ -270,9 +270,9 @@ export function initSearch(app: App): void {
   const win = document.createElement('div');
   win.className = 'fe-dlg fe-srch-win';
   win.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
-    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span class="fe-seg" role="group" aria-label="View" hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
+    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
   const pv = <T extends HTMLElement = HTMLElement>(s: string) => win.querySelector<T>(s)!;
-  const view = mountFileView({ body: pv('.fe-srch-pv-b'), modes: pv('.fe-srch-pv-h .fe-seg'), notify: app.toast, onText: () => {}, onKey: t => { if (t === 'Esc') layer?.close('esc'); } });
+  const view = mountFileView({ body: pv('.fe-srch-pv-b'), modes: pv('.fe-srch-pv-h [data-modes]'), notify: app.toast, onText: () => {}, onKey: t => { if (t === 'Esc') layer?.close('esc'); } });
   wireSize($('[data-sizes]'), pv('.fe-srch-box'), 'search');
   let pvRow: HTMLElement | null = null, pvSeq = 0;
   async function preview(row: HTMLElement): Promise<void> {

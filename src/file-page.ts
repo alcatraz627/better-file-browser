@@ -24,9 +24,9 @@ import { openLayer } from './layer';
 import { getSettings, saveSettings, textPref, jsonPref, flagPref, choicePref, homeDir } from './storage';
 import { go } from './nav';
 import { editableRoot, editableFoldersOf, openFileEditor, type FileEditor } from './file-editor';
-import { setSidebarShown, sidebarShown } from './motion';
+import { askSidebar } from './side-shown';
 import { attachFind } from './find-in-page';
-import { mountComments, type CommentsPanel, type CommentAction } from './comments-ui';
+import { mountComments, type CommentsPanel } from './comments-ui';
 import { askToAllow } from './allow-folder';
 import { markPlace } from './nav';
 import { mountCodeNav, lineFrom } from './code-nav';
@@ -503,7 +503,6 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const home = homeDir(rawPath);
   // Asked of the settings each time: a folder can be allowed or taken off the list while this page is open.
   const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-  const folder = rawPath.slice(0, rawPath.lastIndexOf('/'));
   editBtn.title = 'Edit this file (e)';
 
   // A folder not allowed yet asks once, next to the button you pressed.
@@ -543,9 +542,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     catch (err) { const why = errorText(err, 'Opening it for editing'); status(why); noteAtButton(why); editBtn.classList.remove('busy'); return; }
     const readingAt = readingOffset(page, doc.text);
     // Editing gets the room: the sidebar folds away (its edge still opens it) and comes back on Done.
-    const sideWas = sidebarShown();
-    if (sideWas) setSidebarShown(false);
-    const sideBack = () => { if (sideWas) setSidebarShown(true); };
+    askSidebar('editor', false);
     // The read view leaves the document while editing: hidden, a large file's
     // highlighted lines still cost every key a style pass over each of them.
     const held = [...page.childNodes];
@@ -571,7 +568,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
       del: opts.del && (() => opts.del!(root, rawPath.slice(root.length + 1))),
       // The file may have changed while editing (a reload from disk), so read it again.
       closed: () => {
-        editor = null; editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); oneBar(false); sideBack();
+        editor = null; editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); oneBar(false); askSidebar('editor', null);
         fetchFileText(href).then(fresh => { text = fresh; paintMeta(); }).catch(() => {}).finally(render);
       },
       comments: comments ? { marks: () => comments!.marks(), open: id => { showComments(); comments!.show(id); }, fromSelection: () => { showComments(); return comments!.fromSelection(); } } : undefined,
@@ -579,7 +576,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     editBtn.classList.remove('busy');
     if (editor) oneBar(true);
     paint();
-    if (!editor) { editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); sideBack(); render(); }
+    if (!editor) { editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); askSidebar('editor', null); render(); }
   };
   editBtn.addEventListener('click', () => void edit());
   // Views over the page (the feedback doc's ticks) change the file through here.

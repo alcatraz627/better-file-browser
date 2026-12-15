@@ -858,7 +858,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-st-ai-grid .v.warm-no{color:var(--gold)}
 .fe-st-ai-hint{font-size:var(--fs-sm);color:var(--dm);margin-top:var(--sp-4);line-height:1.5}
 #fe-qlook{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center}
-#fe-ql-dialog{position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+#fe-ql-dialog{container:ql / inline-size;position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 #fe-ql-rz{position:absolute;right:0;bottom:0;width:16px;height:16px;z-index:2}
 #fe-ql-rz-side{display:none;position:absolute;left:-3px;top:0;width:8px;height:100%;z-index:2}
 #fe-qlook.side #fe-ql-bg,#fe-qlook.side #fe-ql-rz,#fe-qlook.side #fe-ql-size{display:none}
@@ -1285,7 +1285,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
 #fe-cmp-say:empty{display:none}
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-#fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
+#fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-files .row{width:100%;border:0;background:none;color:inherit;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 #fe-ql-files .row:hover{background:var(--hover)}
 #fe-ql-files .row.active{background:var(--on)}
@@ -1528,10 +1528,6 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-sum{position:sticky;top:var(--sp-2);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0 var(--sp-6);padding:var(--sp-3) var(--sp-4);
   background:color-mix(in srgb,var(--ac) 5%,var(--s1));border:1px solid color-mix(in srgb,var(--ac) 12%,var(--bd));border-radius:var(--r-full)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-seg{--thumb-r:var(--r-full);--seg-h:var(--ctl-sm);padding:1px;gap:1px;border:1px solid var(--bd);border-radius:var(--r-full);background:var(--s1)}
-.fe-dir-sum .fe-seg-b{min-width:30px;padding:0 var(--sp-3);border-radius:var(--r-full);color:var(--mt)}
-.fe-dir-sum .fe-seg-b svg{width:14px;height:14px}
-.fe-dir-sum .fe-seg-b[aria-checked="true"]{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
 .fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
 .fe-dir-legend{position:relative;flex:none}
@@ -1543,6 +1539,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-legend-body>*{margin:0 0 var(--sp-4)}
 .fe-dir-legend-h{font-weight:600;color:var(--tx)}
 .fe-dir-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-dir-layout,.fe-dir-views,.fe-dir-q){display:flex}
 .fe-dir-q input{width:170px;height:var(--ctl-md);padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--fs-md)}
 .fe-dir-q input:focus{outline:none;border-color:var(--ac)}
 .fe-dir-status{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
@@ -1820,7 +1817,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-lens-box{position:relative;flex:1;min-width:0}
 .fe-lens-box #fe-lens-filter{width:100%;margin:0;padding-right:64px}
 .fe-lens-depth{color:var(--tx);position:absolute;right:3px;top:50%;transform:translateY(-50%)}
-#fe-lens-tags,#fe-lens-colours{flex-wrap:wrap}
+.fe-docs-tags{display:contents}
 #fe-lens-tags .fe-lens-tag,#fe-lens-colours .fe-lens-tag{flex:none;white-space:nowrap}
 #fe-lens-colours[hidden]{display:none}/* A saved row is one quiet line: the name, then a tag count that gives way to
    the row's icon buttons on hover. Path and tags live in the hover card. */
@@ -2050,7 +2047,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
 .fe-srch-file .fe-sl{white-space:normal;overflow-wrap:anywhere;font-weight:550}
 .fe-srch-dir{font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
-.fe-srch-pv-h>.fe-seg[hidden]{display:none}
 #fe-srch-list .fe-srch-line{display:grid;min-height:0;padding-block:var(--sp-1)}
 .fe-srch-line{grid-template-columns:34px minmax(0,1fr);align-items:baseline}
 .fe-srch-no{font:var(--fs-xs) var(--mono);color:var(--dm);text-align:right;font-variant-numeric:tabular-nums}
@@ -2800,11 +2796,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 
 /* Segmented: a row of buttons with one on (docs/system/segmented.md). The
-   group is one control high, md 28 (the default) or lg 32 with data-size;
+   group is one control high, md 28 (the default) or lg 32 with data-size, or a
+   pill of 22 with data-round;
    its items are 4px shorter, rounded squares inside it. An item with only
    an icon is square. */
 .fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well)}
 .fe-seg[data-size="lg"]{--seg-h:var(--ctl-lg)}
+.fe-seg[data-round]{--seg-h:var(--ctl-sm);--r-in:var(--r-full);border-radius:var(--r-full)}
 .fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
   background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-seg-b.ico{width:calc(var(--seg-h) - 4px);padding:0}
@@ -3522,6 +3520,11 @@ th.sorted{color:var(--tx)}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--lit);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
+/* Too narrow for the folder's files and the file itself. */
+@container ql (max-width:720px){
+  #fe-ql-files,#fe-ql-list{display:none}
+  #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:var(--sp-4)}
+}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
 .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}
@@ -3814,6 +3817,7 @@ th.sorted{color:var(--tx)}
         if (topLayer && el2.matches(":popover-open")) el2.hidePopover();
         el2.removeAttribute("popover");
         delete el2.dataset.layer;
+        delete el2.dataset.sheet;
         if (added) el2.remove();
         if ((hadFocus || document.activeElement === document.body) && layer.returnTo !== document.body) {
           const back = anchor ?? layer.returnTo;
@@ -3831,7 +3835,13 @@ th.sorted{color:var(--tx)}
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
     return layer;
   }
+  var isSheet = () => false;
+  var PLACED = ["position", "margin", "inset", "left", "top", "max-height", "overflow-y", "--from", "--rise"];
   function position(el2, o) {
+    const sheet2 = isSheet(el2);
+    if (sheet2 && !("sheet" in el2.dataset)) PLACED.forEach((p) => el2.style.removeProperty(p));
+    el2.toggleAttribute("data-sheet", sheet2);
+    if (sheet2) return;
     const place = o.place ?? (o.point ? "point" : o.anchor ? "below" : "none");
     if (place === "none" || o.anchor && !o.anchor.isConnected) return;
     el2.style.position = "fixed";
@@ -3961,7 +3971,7 @@ th.sorted{color:var(--tx)}
     e.style.fontFamily = e.dataset.font;
   });
   function segHtml(id, opts, title, size = "md") {
-    return `<div class="fe-seg" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title)}" title="${esc(title)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
+    return `<div class="fe-seg"${id ? ` id="${id}"` : ""}${size === "md" ? "" : size === "round" ? " data-round" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title)}" title="${esc(title)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
   }
   function sliderHtml(id, values, unit, title, names) {
     return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names ? ` data-names="${esc(names.join("|"))}"` : ""} title="${esc(title)}">

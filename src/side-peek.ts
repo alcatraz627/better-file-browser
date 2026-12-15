@@ -7,7 +7,8 @@
 // or typing in one of its fields, keeps it open; Esc there belongs to the field.
 import { el } from './el';
 import { getSettings } from './storage';
-import { sidebarShown, slidePeek } from './motion';
+import { slidePeek } from './motion';
+import { sidebarShown } from './side-shown';
 import { openLayer, type Layer } from './layer';
 
 const NEAR_PX = 48;

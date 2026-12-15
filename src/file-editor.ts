@@ -6,7 +6,6 @@
 // the Raw / Split / Rich switch for formats with a rendered view, and Done.
 // The text saves itself shortly after you stop typing (⌘S saves at once, ⌘↩
 // saves and closes).
-import { esc } from './utils';
 import { highlightCode, splitHighlighted } from './renderers';
 import { formatFor, diagnose, type Diagnostic } from './formats';
 import { textPref, getSettings, notesFolder } from './storage';

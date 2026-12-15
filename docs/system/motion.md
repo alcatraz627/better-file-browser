@@ -17,7 +17,7 @@ made in code.
 | A section in the sidebar | comes in from the side its icon lies on | `fe-lens-in`, `--way` |
 | Rows after a sort, a filter or a drag | glide to their new place; new ones fade in | `flow` |
 | A group folds | its height eases | `foldTo` |
-| The sidebar shows or hides | is uncovered; its rows keep their width | `setSidebarShown` |
+| The sidebar shows or hides | is uncovered; its rows keep their width | `slideSidebar` (`side-shown.ts` decides) |
 | A page, a view, Home's cards | come up 8px and settle | `fe-arrive` |
 
 ## Rules

@@ -6,7 +6,8 @@
 // step aside. Taps stay at least 44px, but padding is kept tight so a screen
 // still shows a useful amount of the folder.
 import { runCommand } from './commands';
-import { openLayer, type Layer } from './layer';
+import { closeLayer, openLayer, sheetsWhile, type Layer } from './layer';
+import { segHtml, upgradeControls, type Opt, type ValuedEl } from './controls';
 import { UI_ICON } from './control-icons';
 import { notes } from './notes';
 import { archivedPref } from './dp-lens';
@@ -54,11 +55,10 @@ const PHONE_CSS = `
   .bfb-web .fe-drawer-scrim.on{opacity:1;pointer-events:auto}
 
   /* Menus rise from the bottom as sheets, over a dimmed page. */
-  html.bfb-web :is(${SHEETS})[data-layer]{left:4px!important;right:4px!important;top:auto!important;
-    bottom:calc(4px + env(safe-area-inset-bottom))!important;width:auto!important;min-width:0;max-width:none;max-height:70vh;overflow-y:auto;
+  html.bfb-web #fe [data-sheet]{position:fixed;inset:auto 4px calc(4px + env(safe-area-inset-bottom));width:auto;margin:0;min-width:0;max-width:none;max-height:70vh;overflow-y:auto;
     border-radius:14px;padding:4px 4px 6px;animation:bfb-sheet-in .2s var(--ease);transform-origin:bottom center}
-  html.bfb-web :is(${SHEETS})[data-layer]::before{content:'';display:block;width:36px;height:4px;margin:2px auto 4px;border-radius:2px;background:var(--bd2)}
-  html.bfb-web :is(${SHEETS}):popover-open::backdrop{background:rgb(0 0 0 / .35)}
+  html.bfb-web #fe [data-sheet]::before{content:'';display:block;width:36px;height:4px;margin:2px auto 4px;border-radius:2px;background:var(--bd2)}
+  html.bfb-web #fe [data-sheet]::backdrop{background:rgb(0 0 0 / .35)}
   .bfb-web .fe-ctx-key,.bfb-web .fe-ctx-item[data-act="term"],.bfb-web .fe-ctx-item[data-act^="ow:"]{display:none}
   .bfb-web .fe-ctx-sep:has(+ .fe-ctx-sep),.bfb-web .fe-ctx-item[data-act="term"] + .fe-ctx-sep{display:none}
 
@@ -174,7 +174,16 @@ const PHONE_CSS = `
 
 const DESKTOP_ONLY = '.bfb-web #bfb-pages-btn,.bfb-web #bfb-select-btn,.bfb-web #bfb-select-bar,.bfb-web #bfb-inbox-switch,.bfb-web #bfb-inbox-n,.bfb-web #bfb-fp-more,.bfb-web .bfb-reorder-btn{display:none}';
 
-const narrow = () => matchMedia('(max-width:760px)').matches;
+const NARROW = '(max-width:760px)';
+const narrow = () => matchMedia(NARROW).matches;
+
+/** A segmented control, ready to put on the page. */
+function segment(id: string, opts: Opt[], title: string): ValuedEl {
+  const box = document.createElement('div');
+  box.innerHTML = segHtml(id, opts, title);
+  upgradeControls(box);
+  return box.firstElementChild as ValuedEl;
+}
 
 // The open pages: a count on the top bar that opens the tab strip as a sheet.
 function pages(open: boolean): void {
@@ -206,7 +215,6 @@ const isOpen = () => !!document.getElementById('fe-side')?.classList.contains('f
 function drawer(open: boolean): void {
   const side = document.getElementById('fe-side');
   if (!side) return;
-  side.style.display = '';
   side.classList.toggle('fe-drawer-open', open);
   document.querySelector('.fe-drawer-scrim')?.classList.toggle('on', open);
   // The bar lights the lens that is showing, and nothing while the sheet is down.
@@ -325,22 +333,14 @@ function inbox(): void {
   badge.dataset.size = 'sm';
   badge.hidden = true;
   dec.append(badge);
-  const sw = document.createElement('div');
-  sw.id = 'bfb-inbox-switch';
-  sw.className = 'fe-seg';
-  sw.setAttribute('role', 'group');
-  sw.setAttribute('aria-label', 'Inbox');
+  const sw = segment('bfb-inbox-switch', [{ value: 'decisions', label: 'Decisions' }, { value: 'comments', label: 'Comments' }], 'Inbox');
   sw.hidden = true;
-  sw.innerHTML = INBOX.map(l => `<button type="button" class="fe-seg-b" data-to="${l}">${l === 'decisions' ? 'Decisions' : 'Comments'}</button>`).join('');
-  sw.addEventListener('click', e => {
-    const to = (e.target as HTMLElement).closest<HTMLElement>('[data-to]')?.dataset.to;
-    if (to) document.getElementById('fe-rail-' + to)?.click();
-  });
+  sw.addEventListener('change', () => document.getElementById('fe-rail-' + sw.value)?.click());
   lenses.before(sw);
   document.addEventListener('bfb-lens', e => {
     const lens = (e as CustomEvent<string>).detail;
     sw.hidden = !INBOX.includes(lens);
-    sw.querySelectorAll<HTMLElement>('[data-to]').forEach(b => { b.classList.toggle('on', b.dataset.to === lens); b.setAttribute('aria-pressed', String(b.dataset.to === lens)); });
+    if (!sw.hidden) sw.value = lens;
   });
   const count = () => Promise.all([notes.dpPages().catch(() => []), notes.docsIndex().catch(() => [])]).then(([pages, docs]) => {
     const n = openPages(pages, new Set(archivedPref.get())).filter(r => r.state === 'waiting').length + docs.filter(d => d.open > 0 && forMe(d)).length;
@@ -394,18 +394,11 @@ function noteEditorSwitch(): void {
   const add = () => {
     const ed = document.querySelector<HTMLElement>('.fe-ed');
     if (!ed || document.getElementById('bfb-ed-switch')) return;
-    const sw = document.createElement('span');
-    sw.id = 'bfb-ed-switch';
-    sw.className = 'fe-seg';
-    sw.setAttribute('role', 'group');
-    sw.setAttribute('aria-label', 'View');
-    sw.innerHTML = '<button type="button" class="fe-seg-b on" data-ed="write" aria-pressed="true">Write</button><button type="button" class="fe-seg-b" data-ed="preview" aria-pressed="false">Preview</button>';
-    sw.addEventListener('click', e => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
-      if (!b) return;
-      const preview = b.dataset.ed === 'preview';
+    const sw = segment('bfb-ed-switch', [{ value: 'write', label: 'Write' }, { value: 'preview', label: 'Preview' }], 'View');
+    sw.value = 'write';
+    sw.addEventListener('change', () => {
+      const preview = sw.value === 'preview';
       ed.classList.toggle('bfb-ed-preview', preview);
-      sw.querySelectorAll<HTMLElement>('[data-ed]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       if (!preview) ed.querySelector<HTMLTextAreaElement>('#fe-ed-src')?.focus({ preventScroll: true });
     });
     ed.before(sw);
@@ -437,7 +430,7 @@ whenBuilt(() => {
   inbox();
   fileTools();
   reorderMode();
-  matchMedia('(max-width:760px)').addEventListener('change', placeRail);
+  matchMedia(NARROW).addEventListener('change', placeRail);
   document.addEventListener('click', e => {
     if (!narrow()) return;
     const t = e.target as HTMLElement;
@@ -456,8 +449,8 @@ whenBuilt(() => {
   }, true);
   swipeToClose('#fe-side', () => drawer(false));
   swipeToClose('#fe-tabbar', () => pages(false));
-  // A menu sheet closes the way Esc closes any menu.
-  swipeToClose(SHEETS, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  sheetsWhile(matchMedia(NARROW), SHEETS);
+  swipeToClose('[data-sheet]', el => closeLayer(el, 'outside'));
 });
 
 export {};

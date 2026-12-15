@@ -9,7 +9,8 @@ import { TERMINAL_CMDS, saveSettings, homeDir, getRecents } from './storage';
 import { absPath, resolvePath, readable } from './goto';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
-import { setSidebarShown, sidebarShown, softly, FOLD_SIDE_QUERY } from './motion';
+import { softly } from './motion';
+import { chooseSidebar, sidebarShown, windowFolds } from './side-shown';
 import { setThemeMode } from './theme';
 import { openLayer, type Layer } from './layer';
 import { emptyHtml } from './empty-state';
@@ -212,10 +213,11 @@ export function initChrome(app: App): void {
   const rz = el('fe-side-rz');
   el('fe-side-toggle').addEventListener('click', () => {
     // While a narrow window has folded it, the sidebar opens and closes for now only.
-    if (matchMedia(FOLD_SIDE_QUERY).matches) { setSidebarShown(!sidebarShown()); return; }
-    settings.showSidebar = !sidebarShown();
+    const show = !sidebarShown(), forNow = windowFolds();
+    chooseSidebar(show, forNow);
+    if (forNow) return;
+    settings.showSidebar = show;
     saveSettings(settings);
-    setSidebarShown(settings.showSidebar);
     const box = document.getElementById('fe-st-sidebar') as HTMLInputElement | null;
     if (box) box.checked = settings.showSidebar;
   });

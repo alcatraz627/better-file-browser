@@ -136,7 +136,7 @@ export function initPreview(d: PreviewDeps): void {
         <a id="fe-ql-name" target="_blank" rel="noopener" title="Open in a new tab"></a>
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
-        <span id="fe-ql-modes" class="fe-seg" role="group" aria-label="View" hidden></span>
+        <span id="fe-ql-modes" hidden></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
         <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
@@ -308,8 +308,6 @@ function applyLayout(): void {
   // Large and extra large take their size from the window, not the grip.
   const own = !side && !dialog.dataset.size;
   dialog.style.width  = own && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : '';
-  // Too narrow for the folder's files and the file itself.
-  overlay.classList.toggle('slim', own && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
   dialog.style.height = own && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : '';
   // Floating, it stacks with the other floating parts; docked, it is part of the page.
   if (side) lower(overlay);

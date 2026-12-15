@@ -851,7 +851,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-st-ai-grid .v.warm-no{color:var(--gold)}
 .fe-st-ai-hint{font-size:var(--fs-sm);color:var(--dm);margin-top:var(--sp-4);line-height:1.5}
 #fe-qlook{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center}
-#fe-ql-dialog{position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+#fe-ql-dialog{container:ql / inline-size;position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 #fe-ql-rz{position:absolute;right:0;bottom:0;width:16px;height:16px;z-index:2}
 #fe-ql-rz-side{display:none;position:absolute;left:-3px;top:0;width:8px;height:100%;z-index:2}
 #fe-qlook.side #fe-ql-bg,#fe-qlook.side #fe-ql-rz,#fe-qlook.side #fe-ql-size{display:none}
@@ -1278,7 +1278,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
 #fe-cmp-say:empty{display:none}
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-#fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
+#fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-files .row{width:100%;border:0;background:none;color:inherit;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 #fe-ql-files .row:hover{background:var(--hover)}
 #fe-ql-files .row.active{background:var(--on)}
@@ -1521,10 +1521,6 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-sum{position:sticky;top:var(--sp-2);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0 var(--sp-6);padding:var(--sp-3) var(--sp-4);
   background:color-mix(in srgb,var(--ac) 5%,var(--s1));border:1px solid color-mix(in srgb,var(--ac) 12%,var(--bd));border-radius:var(--r-full)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-seg{--thumb-r:var(--r-full);--seg-h:var(--ctl-sm);padding:1px;gap:1px;border:1px solid var(--bd);border-radius:var(--r-full);background:var(--s1)}
-.fe-dir-sum .fe-seg-b{min-width:30px;padding:0 var(--sp-3);border-radius:var(--r-full);color:var(--mt)}
-.fe-dir-sum .fe-seg-b svg{width:14px;height:14px}
-.fe-dir-sum .fe-seg-b[aria-checked="true"]{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
 .fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
 .fe-dir-legend{position:relative;flex:none}
@@ -1536,6 +1532,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-legend-body>*{margin:0 0 var(--sp-4)}
 .fe-dir-legend-h{font-weight:600;color:var(--tx)}
 .fe-dir-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-dir-layout,.fe-dir-views,.fe-dir-q){display:flex}
 .fe-dir-q input{width:170px;height:var(--ctl-md);padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--fs-md)}
 .fe-dir-q input:focus{outline:none;border-color:var(--ac)}
 .fe-dir-status{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
@@ -1813,7 +1810,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-lens-box{position:relative;flex:1;min-width:0}
 .fe-lens-box #fe-lens-filter{width:100%;margin:0;padding-right:64px}
 .fe-lens-depth{color:var(--tx);position:absolute;right:3px;top:50%;transform:translateY(-50%)}
-#fe-lens-tags,#fe-lens-colours{flex-wrap:wrap}
+.fe-docs-tags{display:contents}
 #fe-lens-tags .fe-lens-tag,#fe-lens-colours .fe-lens-tag{flex:none;white-space:nowrap}
 #fe-lens-colours[hidden]{display:none}/* A saved row is one quiet line: the name, then a tag count that gives way to
    the row's icon buttons on hover. Path and tags live in the hover card. */
@@ -2043,7 +2040,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
 .fe-srch-file .fe-sl{white-space:normal;overflow-wrap:anywhere;font-weight:550}
 .fe-srch-dir{font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
-.fe-srch-pv-h>.fe-seg[hidden]{display:none}
 #fe-srch-list .fe-srch-line{display:grid;min-height:0;padding-block:var(--sp-1)}
 .fe-srch-line{grid-template-columns:34px minmax(0,1fr);align-items:baseline}
 .fe-srch-no{font:var(--fs-xs) var(--mono);color:var(--dm);text-align:right;font-variant-numeric:tabular-nums}

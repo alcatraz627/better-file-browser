@@ -10,8 +10,8 @@ const browser = { bundle: true, platform: 'browser', logLevel: 'info' } as const
 export const BUNDLES: esbuild.BuildOptions[] = [
   // The explorer and file pages on file://.
   { ...browser, entryPoints: ['src/main.ts'], outfile: 'content.js', format: 'iife', target: 'chrome100', sourcemap: false, minify: false, loader: { '.css': 'text' } },
-  // The service worker.
-  { ...browser, entryPoints: ['src/background.js'], outfile: 'background.js', format: 'iife', target: 'chrome120', minify: false },
+  // The service worker, unwrapped, so its functions can be called from its console.
+  { ...browser, entryPoints: ['src/background.js'], outfile: 'background.js', format: 'esm', target: 'chrome120', minify: false },
   // Keys pressed inside a page shown in a frame, passed on to the explorer.
   { ...browser, entryPoints: ['src/frame-keys.ts'], outfile: 'frame-keys.js', format: 'iife', target: 'chrome100', minify: true },
   // Comments on a web page opened from disk, in bfb's preview or on its own, and the panel that floats over the second.

@@ -778,9 +778,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       return null;
     }
   }
-  function keepNotesList(root2, notes3) {
+  function keepNotesList(root2, notes2) {
     try {
-      localStorage.setItem(NOTES_KEPT, JSON.stringify({ root: root2, notes: notes3 }));
+      localStorage.setItem(NOTES_KEPT, JSON.stringify({ root: root2, notes: notes2 }));
     } catch {
     }
   }
@@ -2173,17 +2173,7 @@ ${text}
     a.onfinish = () => done?.();
     return a;
   }
-  var FOLD_SIDE_QUERY = "(max-width: 960px) and (min-width: 521px)";
-  var wanted = null;
-  function sidebarShown() {
-    return wanted ?? el("fe-side").style.display !== "none";
-  }
-  function startSidebarHidden() {
-    wanted = false;
-    el("fe-side").style.display = el("fe-side-rz").style.display = "none";
-  }
-  function setSidebarShown(show) {
-    wanted = show;
+  function slideSidebar(show, still = false) {
     const side = el("fe-side"), rz = el("fe-side-rz");
     side.classList.remove("peek");
     running?.cancel();
@@ -2191,7 +2181,7 @@ ${text}
     side.classList.remove("sliding");
     const shown3 = side.style.display !== "none";
     if (show === shown3) return;
-    if (reduced()) {
+    if (still || reduced()) {
       side.style.display = rz.style.display = show ? "" : "none";
       return;
     }
@@ -2767,6 +2757,7 @@ ${text}
         if (topLayer && el3.matches(":popover-open")) el3.hidePopover();
         el3.removeAttribute("popover");
         delete el3.dataset.layer;
+        delete el3.dataset.sheet;
         if (added) el3.remove();
         if ((hadFocus || document.activeElement === document.body) && layer2.returnTo !== document.body) {
           const back = anchor ?? layer2.returnTo;
@@ -2801,13 +2792,19 @@ ${text}
     el3.removeAttribute("popover");
     delete el3.dataset.raised;
   }
+  var isSheet = () => false;
   function topmost() {
     return stack[stack.length - 1] ?? null;
   }
   function escTaken() {
     return stack.some((l) => CLOSES[l.kind].esc);
   }
+  var PLACED = ["position", "margin", "inset", "left", "top", "max-height", "overflow-y", "--from", "--rise"];
   function position(el3, o) {
+    const sheet2 = isSheet(el3);
+    if (sheet2 && !("sheet" in el3.dataset)) PLACED.forEach((p) => el3.style.removeProperty(p));
+    el3.toggleAttribute("data-sheet", sheet2);
+    if (sheet2) return;
     const place = o.place ?? (o.point ? "point" : o.anchor ? "below" : "none");
     if (place === "none" || o.anchor && !o.anchor.isConnected) return;
     el3.style.position = "fixed";
@@ -3020,7 +3017,7 @@ ${text}
     e.style.fontFamily = e.dataset.font;
   });
   function segHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-seg" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
+    return `<div class="fe-seg"${id ? ` id="${id}"` : ""}${size === "md" ? "" : size === "round" ? " data-round" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
   }
   function sliderHtml(id, values, unit, title2, names) {
     return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names ? ` data-names="${esc(names.join("|"))}"` : ""} title="${esc(title2)}">
@@ -4293,6 +4290,37 @@ ${text}
     } };
   }
 
+  // src/side-shown.ts
+  var FOLD_QUERY = "(max-width: 960px) and (min-width: 521px)";
+  var folds = null;
+  var setting = true;
+  var asks = [];
+  var sidebarShown = () => asks[asks.length - 1]?.show ?? (setting && !folds?.matches);
+  var windowFolds = () => !!folds?.matches;
+  function initSidebarShown(show) {
+    setting = show;
+    asks = [];
+    folds = matchMedia(FOLD_QUERY);
+    if (!sidebarShown()) slideSidebar(false, true);
+    folds.addEventListener("change", () => {
+      asks = asks.filter((a) => a.who !== "hand");
+      slideSidebar(sidebarShown());
+    });
+  }
+  function askSidebar(who2, show) {
+    if (asks.find((a) => a.who === who2)?.show === (show ?? void 0)) return;
+    put(who2, show);
+  }
+  function chooseSidebar(show, forNow = false) {
+    if (!forNow) setting = show;
+    put("hand", show);
+  }
+  function put(who2, show) {
+    asks = asks.filter((a) => a.who !== who2);
+    if (show !== null) asks.push({ who: who2, show });
+    slideSidebar(sidebarShown());
+  }
+
   // src/dialog.ts
   var mounted = [];
   var openOne = () => mounted.find((d) => d.isOpen());
@@ -4351,7 +4379,6 @@ ${text}
     let place = getDialogPlace(id);
     const inSide = () => box.parentElement?.id === "fe-side-pane" && !box.parentElement.hidden;
     const isOpen = () => !root2.hidden || inSide();
-    let unfolded = false;
     function show(tab) {
       if (!tabs.some((t) => t.dataset.tab === tab)) tab = tabs[0]?.dataset.tab ?? "";
       tabs.forEach((t) => t.classList.toggle("on", t.dataset.tab === tab));
@@ -4373,10 +4400,7 @@ ${text}
       const pane = place === "side" ? sidePane() : null;
       if (pane) {
         mounted.find((m) => m.inSide() && m.box !== box)?.close();
-        if (!sidebarShown()) {
-          setSidebarShown(true);
-          unfolded = true;
-        }
+        askSidebar("pane", true);
         box.dataset.dock = "";
         pane.appendChild(box);
         pane.hidden = false;
@@ -4399,10 +4423,7 @@ ${text}
         pane.hidden = true;
         delete box.dataset.dock;
         root2.appendChild(box);
-        if (unfolded) {
-          unfolded = false;
-          setSidebarShown(false);
-        }
+        askSidebar("pane", null);
         hooks2.onClose?.();
         return;
       }
@@ -5461,7 +5482,7 @@ ${text}
     const out = [];
     let para = [];
     const seenIds = /* @__PURE__ */ new Map();
-    const notes3 = /* @__PURE__ */ new Map();
+    const notes2 = /* @__PURE__ */ new Map();
     let srcLine = lines.map((_, k) => k + 1);
     if (!inner) {
       let inFence = false;
@@ -5470,7 +5491,7 @@ ${text}
         if (/^ {0,3}(`{3,}|~{3,})/.test(l)) inFence = !inFence;
         const m = !inFence && l.match(/^\[\^([^\]\s]+)\]:\s*(.*)$/);
         if (m) {
-          notes3.set(m[1], m[2]);
+          notes2.set(m[1], m[2]);
           return false;
         }
         keep.push(k + 1);
@@ -5670,16 +5691,16 @@ ${text}
     flush();
     if (inner) return out.join("\n");
     let html = out.join("\n");
-    if (notes3.size) {
+    if (notes2.size) {
       const order = [];
       html = html.replace(/\[\^([^\]\s]+)\]/g, (m, id) => {
-        if (!notes3.has(id)) return m;
+        if (!notes2.has(id)) return m;
         if (!order.includes(id)) order.push(id);
         const n = order.indexOf(id) + 1;
         return `<sup class="fe-md-fnref"><a href="#fn-${esc(id)}" id="fnref-${esc(id)}">${n}</a></sup>`;
       });
-      const listed2 = [...order, ...[...notes3.keys()].filter((k) => !order.includes(k))];
-      html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes3.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
+      const listed2 = [...order, ...[...notes2.keys()].filter((k) => !order.includes(k))];
+      html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes2.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
     }
     return linkLocalPaths(`<div class="fe-md">${html}</div>`);
   }
@@ -6031,7 +6052,7 @@ ${body}
       runStart ||= now2;
       h.timer = setTimeout(snap, BUF_COALESCE);
     };
-    const put = (v) => {
+    const put2 = (v) => {
       const change = diffText(h.cur, v);
       h.cur = v;
       io2.set(v);
@@ -6041,7 +6062,7 @@ ${body}
     const step2 = (from, to) => {
       const prev = applyPatch(h.cur, from.pop());
       to.push(diffText(prev, h.cur));
-      put(prev);
+      put2(prev);
     };
     const undo = () => {
       if (h.timer) clearTimeout(h.timer);
@@ -7926,15 +7947,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
-    const wanted2 = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
+    const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
     const paint = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
         const id = ta.dataset.for;
-        if (ta.value && wanted2(id)) typed.set(id, ta.value);
+        if (ta.value && wanted(id)) typed.set(id, ta.value);
         else typed.delete(id);
-        if (ta.style.minHeight && wanted2(id)) roomy.set(id, ta.style.minHeight);
+        if (ta.style.minHeight && wanted(id)) roomy.set(id, ta.style.minHeight);
         else roomy.delete(id);
       });
       const listTop = o.box.querySelector(".fe-cm-list")?.scrollTop ?? 0;
@@ -9951,12 +9972,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
     if (text.length <= endStep)
       return text;
-    const folds = [];
+    const folds2 = [];
     const escapedFolds = {};
     let end = lineWidth - indent.length;
     if (typeof indentAtStart === "number") {
       if (indentAtStart > lineWidth - Math.max(2, minContentWidth))
-        folds.push(0);
+        folds2.push(0);
       else
         end = lineWidth - indentAtStart;
     }
@@ -10002,7 +10023,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         if (i3 >= end) {
           if (split2) {
-            folds.push(split2);
+            folds2.push(split2);
             end = split2 + endStep;
             split2 = void 0;
           } else if (mode === FOLD_QUOTED) {
@@ -10014,7 +10035,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             const j = i3 > escEnd + 1 ? i3 - 2 : escStart - 1;
             if (escapedFolds[j])
               return text;
-            folds.push(j);
+            folds2.push(j);
             escapedFolds[j] = true;
             end = j + endStep;
             split2 = void 0;
@@ -10027,14 +10048,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     if (overflow && onOverflow)
       onOverflow();
-    if (folds.length === 0)
+    if (folds2.length === 0)
       return text;
     if (onFold)
       onFold();
-    let res = text.slice(0, folds[0]);
-    for (let i4 = 0; i4 < folds.length; ++i4) {
-      const fold = folds[i4];
-      const end2 = folds[i4 + 1] || text.length;
+    let res = text.slice(0, folds2[0]);
+    for (let i4 = 0; i4 < folds2.length; ++i4) {
+      const fold = folds2[i4];
+      const end2 = folds2[i4 + 1] || text.length;
       if (fold === 0)
         res = `
 ${indent}${text.slice(0, end2)}`;
@@ -15616,9 +15637,9 @@ ${end.comment}` : end.comment;
     return head + pairLines(h.lines).map((p) => `<div class="fe-df-2">${side(p.old, "old")}${side(p.new, "new")}</div>`).join("");
   }
   function bodyHtml(f, layout2) {
-    const notes3 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
+    const notes2 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
     const ext2 = extOf(f.to);
-    return (notes3.length ? `<div class="notice fe-df-note">${notes3.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
+    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
   }
   function fileHtml(f, i3, layout2) {
     const shut = f.plus + f.minus > FOLD_OVER;
@@ -16570,7 +16591,7 @@ and ${diags.length - 12} more` : "");
         fit();
         ta.dispatchEvent(new Event("input", { bubbles: true }));
       };
-      const put = (r) => {
+      const put2 = (r) => {
         ed.value = r.text;
         ed.setSelectionRange(r.start, r.end);
         sync();
@@ -16593,7 +16614,7 @@ and ${diags.length - 12} more` : "");
         if (fmtName) {
           e.preventDefault();
           const r = formatEdit(fmtName, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
-          if (r) put(r);
+          if (r) put2(r);
         } else if (mod && k === "s") {
           e.preventDefault();
           save();
@@ -16608,7 +16629,7 @@ and ${diags.length - 12} more` : "");
           const r = continueList(ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
           if (r) {
             e.preventDefault();
-            put(r);
+            put2(r);
           }
         } else if (e.key === "ArrowUp" && flat && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
           const above = a - 1;
@@ -17686,6 +17707,16 @@ and ${diags.length - 12} more` : "");
   var htmlSource = false;
   function mountFileView(p) {
     const { body, modes } = p;
+    modes.innerHTML = segHtml("", [{ value: "page", icon: UI_ICON.eye, hint: "Show the rendered page" }, { value: "src", icon: UI_ICON.fmtCode, hint: "Show the HTML source" }], "View");
+    upgradeControls(modes);
+    const modeSeg = modes.firstElementChild;
+    let shownHtml = () => {
+    };
+    modeSeg.addEventListener("change", () => {
+      htmlSource = modeSeg.value === "src";
+      if (!modes.querySelector(":focus-visible")) document.activeElement?.blur();
+      shownHtml();
+    });
     let entry = null;
     let seq2 = 0;
     let table2 = null;
@@ -17809,16 +17840,12 @@ and ${diags.length - 12} more` : "");
       if (top2) body.scrollTop = top2;
     }
     function renderHtml(e, text) {
-      const btn = (v, icon3, title2, on) => `<button type="button" class="fe-seg-b ico${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
       modes.hidden = false;
-      modes.innerHTML = btn("page", UI_ICON.eye, "Show the rendered page", !htmlSource) + btn("src", UI_ICON.fmtCode, "Show the HTML source", htmlSource);
+      modeSeg.value = htmlSource ? "src" : "page";
       body.innerHTML = htmlSource ? renderCode(text, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
       const frame = body.querySelector("iframe.fe-ql-html");
       if (frame) frame.src = e.href;
-      modes.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-        htmlSource = b.dataset.v === "src";
-        renderHtml(e, text);
-      }));
+      shownHtml = () => renderHtml(e, text);
     }
     return { show, clear };
   }
@@ -17905,7 +17932,7 @@ and ${diags.length - 12} more` : "");
         <a id="fe-ql-name" target="_blank" rel="noopener" title="Open in a new tab"></a>
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
-        <span id="fe-ql-modes" class="fe-seg" role="group" aria-label="View" hidden></span>
+        <span id="fe-ql-modes" hidden></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
         <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
@@ -18086,7 +18113,6 @@ and ${diags.length - 12} more` : "");
     overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : "";
     const own3 = !side && !dialog.dataset.size;
     dialog.style.width = own3 && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : "";
-    overlay.classList.toggle("slim", own3 && !!layout.modalW && layout.modalW < 720 || window.innerWidth < 820);
     dialog.style.height = own3 && layout.modalH ? `min(${layout.modalH}px, calc(100vh - 16px))` : "";
     if (side) lower(overlay);
     else if (overlay.style.display !== "none") raise(overlay);
@@ -20197,36 +20223,36 @@ ${t}`)) say("Note title saved");
         const jpg = new Uint8Array(await (await blobOf(cv, "image/jpeg", 0.92)).arrayBuffer());
         const W = +els2.W.toFixed(2), H = +els2.H.toFixed(2), enc = new TextEncoder(), parts2 = [], offs = [];
         let len = 0;
-        const put = (p) => {
+        const put2 = (p) => {
           const b = typeof p === "string" ? enc.encode(p) : p;
           parts2.push(b);
           len += b.length;
         };
         const obj = (n, body) => {
           offs[n] = len;
-          put(`${n} 0 obj
+          put2(`${n} 0 obj
 `);
           body();
-          put("\nendobj\n");
+          put2("\nendobj\n");
         };
         const draw3 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
-        put("%PDF-1.4\n");
-        obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
-        obj(2, () => put("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
-        obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
-        obj(4, () => put(`<< /Length ${draw3.length} >>
+        put2("%PDF-1.4\n");
+        obj(1, () => put2("<< /Type /Catalog /Pages 2 0 R >>"));
+        obj(2, () => put2("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+        obj(3, () => put2(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+        obj(4, () => put2(`<< /Length ${draw3.length} >>
 stream
 ${draw3}
 endstream`));
         obj(5, () => {
-          put(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
+          put2(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
 stream
 `);
-          put(jpg);
-          put("\nendstream");
+          put2(jpg);
+          put2("\nendstream");
         });
         const xref = len;
-        put(`xref
+        put2(`xref
 0 6
 0000000000 65535 f 
 ${[1, 2, 3, 4, 5].map((n) => String(offs[n]).padStart(10, "0") + " 00000 n \n").join("")}trailer
@@ -21425,7 +21451,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   </div>`;
   };
   var mediaList = (images, base5) => (images ?? []).map((p) => mediaOf(base5, p)).filter((m) => !!m);
-  var noteHtml = (id, notes3) => notes3 ? `
+  var noteHtml = (id, notes2) => notes2 ? `
   <div class="fe-dp-note" hidden>
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
@@ -21450,7 +21476,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const color = cfg.groups?.[d.group]?.color;
     return `<span class="badge fe-dp-dgrp" data-size="sm" data-tone="quiet"${color ? ` style="--grp:${esc(color)}"` : ""}>${esc(d.group)}</span>`;
   }
-  function decisionHtml(d, cfg, base5, notes3) {
+  function decisionHtml(d, cfg, base5, notes2) {
     const pics = mediaList(d.images, base5);
     const choices = d.options.map((o) => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base5) }));
     const flip = !pics.length && flips(choices);
@@ -21464,10 +21490,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base5, false, flip)).join("")}
       ${none2 ? optionHtml(d, none2, d.options.length + 1, base5, true) : ""}
     </div>
-    ${noteHtml(d.id, notes3)}
+    ${noteHtml(d.id, notes2)}
   </article>`;
   }
-  function sectionHtml(x2, base5, notes3) {
+  function sectionHtml(x2, base5, notes2) {
     const slots = Object.entries(x2.slots ?? {});
     return `<article class="card fe-dp-card" data-id="${esc(x2.id)}" data-kind="section" tabindex="-1">
     <header class="fe-dp-card-head">
@@ -21480,7 +21506,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ${x2.pre ? preHtml(x2.pre, base5) : ""}
     ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
     ${stageHtml(mediaList(x2.images, base5))}
-    ${noteHtml(x2.id, notes3)}
+    ${noteHtml(x2.id, notes2)}
   </article>`;
   }
   function groupHtml(key, title2, cards2, cfg, base5) {
@@ -21493,18 +21519,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var sectionGroup = (x2) => x2.group || "To review";
   function bodyHtml2(cfg, base5) {
-    const notes3 = cfg.notes !== false;
+    const notes2 = cfg.notes !== false;
     const out = [];
     const ds = cfg.decisions ?? [];
-    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base5, notes3)), cfg, base5));
+    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base5, notes2)), cfg, base5));
     const bands = /* @__PURE__ */ new Map();
     for (const x2 of cfg.sections ?? []) {
       const name2 = sectionGroup(x2);
       if (!bands.has(name2)) bands.set(name2, []);
-      bands.get(name2).push(sectionHtml(x2, base5, notes3));
+      bands.get(name2).push(sectionHtml(x2, base5, notes2));
     }
     for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base5));
-    if (notes3) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
+    if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
   </section>`);
@@ -22454,14 +22480,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const cSilent = col(/say nothing|silent/);
     const cState = col(/^(state|status)\b/);
     const cWhen = col(/^when\b/);
-    const asks = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
+    const asks2 = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
     for (const tr of table2.querySelectorAll("tbody tr")) {
       const cells = [...tr.cells].map((td) => clean(td.textContent));
       const all = cells.join(" | ");
       if (KEY_SETS.some((set3) => set3.filter((m) => all.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
       const id = first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first.replace(/`/g, "") : "";
-      const state = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks ? "needs" : null);
+      const state = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
       const when2 = whenOf(all) ?? (cWhen >= 0 ? /\bnow\b/i.test(cells[cWhen]) ? "now" : /\bnext\b/i.test(cells[cWhen]) ? "next" : /\blater\b/i.test(cells[cWhen]) ? "later" : null : null);
       const longest = cells.reduce((a, b) => b.length > a.length ? b : a, "");
       const textCol = cText >= 0 && id && cells[cText] === first ? cText + 1 : cText;
@@ -22475,7 +22501,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         need: cNeed >= 0 ? cells[cNeed] ?? "" : "",
         silent: cSilent >= 0 ? cells[cSilent] ?? "" : "",
         section: section2,
-        asks,
+        asks: asks2,
         summary: false
       });
     }
@@ -22487,9 +22513,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var WHEN_ORDER = { now: 0, next: 1, later: 3 };
   function nextHead(m, now2 = /* @__PURE__ */ new Date()) {
     const tasks = m.rows.filter((r) => !r.summary);
-    const asks = tasks.filter((r) => r.asks);
-    const ids = new Set(asks.map((r) => r.id).filter(Boolean));
-    const you = [...asks, ...tasks.filter((r) => !r.asks && r.state === "needs" && !(r.id && ids.has(r.id)))];
+    const asks2 = tasks.filter((r) => r.asks);
+    const ids = new Set(asks2.map((r) => r.id).filter(Boolean));
+    const you = [...asks2, ...tasks.filter((r) => !r.asks && r.state === "needs" && !(r.id && ids.has(r.id)))];
     const ready = tasks.map((r, i3) => ({ r, i: i3 })).filter((x2) => x2.r.state === "ready").sort((a, b) => WHEN_ORDER[a.r.when ?? "next"] + (a.r.when ? 0 : 0.5) - (WHEN_ORDER[b.r.when ?? "next"] + (b.r.when ? 0 : 0.5)) || a.i - b.i).map((x2) => x2.r);
     const days = m.lastUpdated ? Math.floor((now2.getTime() - m.lastUpdated.getTime()) / 864e5) : null;
     return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null };
@@ -22582,7 +22608,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   function mountDepth(host2, onChange) {
     const wrap2 = document.createElement("div");
     wrap2.className = "fe-dir-views";
-    wrap2.innerHTML = segHtml("fe-dir-view", DIR_DEPTHS.map((v) => ({ value: v.id, icon: v.icon, hint: v.hint })), "How much of the doc to show");
+    wrap2.innerHTML = segHtml("fe-dir-view", DIR_DEPTHS.map((v) => ({ value: v.id, icon: v.icon, hint: v.hint })), "How much of the doc to show", "round");
     host2.append(wrap2);
     upgradeControls(wrap2);
     const seg = wrap2.querySelector(".fe-seg");
@@ -22766,7 +22792,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     wrap2.innerHTML = segHtml("fe-dir-layout", [
       { value: "doc", icon: UI_ICON.file, hint: "Doc: the doc as written" },
       { value: "list", icon: UI_ICON.list, hint: "List: every row in one list, grouped by direction" }
-    ], "Doc or list");
+    ], "Doc or list", "round");
     host2.prepend(wrap2);
     upgradeControls(wrap2);
     const seg = wrap2.querySelector(".fe-seg");
@@ -23302,7 +23328,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ta.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
       const sel = { start: ta.selectionStart, end: ta.selectionEnd };
-      const put = (r) => {
+      const put2 = (r) => {
         e.preventDefault();
         ta.value = r.text;
         ta.setSelectionRange(r.start, r.end);
@@ -23314,10 +23340,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         void send();
       } else if (name2) {
         const r = formatEdit(name2, ta.value, sel);
-        if (r) put(r);
+        if (r) put2(r);
       } else if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
         const r = continueList(ta.value, sel);
-        if (r) put(r);
+        if (r) put2(r);
       }
     });
     box.addEventListener("click", (e) => {
@@ -24670,7 +24696,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-st-ai-grid .v.warm-no{color:var(--gold)}
 .fe-st-ai-hint{font-size:var(--fs-sm);color:var(--dm);margin-top:var(--sp-4);line-height:1.5}
 #fe-qlook{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center}
-#fe-ql-dialog{position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+#fe-ql-dialog{container:ql / inline-size;position:relative;z-index:1;width:min(1100px,calc(100vw - 64px));height:min(84vh,1000px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 #fe-ql-rz{position:absolute;right:0;bottom:0;width:16px;height:16px;z-index:2}
 #fe-ql-rz-side{display:none;position:absolute;left:-3px;top:0;width:8px;height:100%;z-index:2}
 #fe-qlook.side #fe-ql-bg,#fe-qlook.side #fe-ql-rz,#fe-qlook.side #fe-ql-size{display:none}
@@ -25097,7 +25123,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
 #fe-cmp-say:empty{display:none}
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-#fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
+#fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-files .row{width:100%;border:0;background:none;color:inherit;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 #fe-ql-files .row:hover{background:var(--hover)}
 #fe-ql-files .row.active{background:var(--on)}
@@ -25340,10 +25366,6 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-sum{position:sticky;top:var(--sp-2);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0 var(--sp-6);padding:var(--sp-3) var(--sp-4);
   background:color-mix(in srgb,var(--ac) 5%,var(--s1));border:1px solid color-mix(in srgb,var(--ac) 12%,var(--bd));border-radius:var(--r-full)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-seg{--thumb-r:var(--r-full);--seg-h:var(--ctl-sm);padding:1px;gap:1px;border:1px solid var(--bd);border-radius:var(--r-full);background:var(--s1)}
-.fe-dir-sum .fe-seg-b{min-width:30px;padding:0 var(--sp-3);border-radius:var(--r-full);color:var(--mt)}
-.fe-dir-sum .fe-seg-b svg{width:14px;height:14px}
-.fe-dir-sum .fe-seg-b[aria-checked="true"]{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
 .fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
 .fe-dir-legend{position:relative;flex:none}
@@ -25355,6 +25377,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-legend-body>*{margin:0 0 var(--sp-4)}
 .fe-dir-legend-h{font-weight:600;color:var(--tx)}
 .fe-dir-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+:is(.fe-dir-layout,.fe-dir-views,.fe-dir-q){display:flex}
 .fe-dir-q input{width:170px;height:var(--ctl-md);padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--fs-md)}
 .fe-dir-q input:focus{outline:none;border-color:var(--ac)}
 .fe-dir-status{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
@@ -25632,7 +25655,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-lens-box{position:relative;flex:1;min-width:0}
 .fe-lens-box #fe-lens-filter{width:100%;margin:0;padding-right:64px}
 .fe-lens-depth{color:var(--tx);position:absolute;right:3px;top:50%;transform:translateY(-50%)}
-#fe-lens-tags,#fe-lens-colours{flex-wrap:wrap}
+.fe-docs-tags{display:contents}
 #fe-lens-tags .fe-lens-tag,#fe-lens-colours .fe-lens-tag{flex:none;white-space:nowrap}
 #fe-lens-colours[hidden]{display:none}/* A saved row is one quiet line: the name, then a tag count that gives way to
    the row's icon buttons on hover. Path and tags live in the hover card. */
@@ -25862,7 +25885,6 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
 .fe-srch-file .fe-sl{white-space:normal;overflow-wrap:anywhere;font-weight:550}
 .fe-srch-dir{font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
-.fe-srch-pv-h>.fe-seg[hidden]{display:none}
 #fe-srch-list .fe-srch-line{display:grid;min-height:0;padding-block:var(--sp-1)}
 .fe-srch-line{grid-template-columns:34px minmax(0,1fr);align-items:baseline}
 .fe-srch-no{font:var(--fs-xs) var(--mono);color:var(--dm);text-align:right;font-variant-numeric:tabular-nums}
@@ -26612,11 +26634,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 
 /* Segmented: a row of buttons with one on (docs/system/segmented.md). The
-   group is one control high, md 28 (the default) or lg 32 with data-size;
+   group is one control high, md 28 (the default) or lg 32 with data-size, or a
+   pill of 22 with data-round;
    its items are 4px shorter, rounded squares inside it. An item with only
    an icon is square. */
 .fe-seg{--seg-h:var(--ctl-md);display:inline-flex;align-items:stretch;gap:var(--sp-1);height:var(--seg-h);padding:var(--sp-1);box-sizing:border-box;border-radius:var(--r-md);background:var(--well)}
 .fe-seg[data-size="lg"]{--seg-h:var(--ctl-lg)}
+.fe-seg[data-round]{--seg-h:var(--ctl-sm);--r-in:var(--r-full);border-radius:var(--r-full)}
 .fe-seg-b{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-3);min-width:calc(var(--seg-h) - 4px);padding:0 var(--sp-4);border:0;
   background:none;color:var(--mt);font:inherit;font-size:var(--type-ui);font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box;border-radius:var(--r-in);transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-seg-b.ico{width:calc(var(--seg-h) - 4px);padding:0}
@@ -27268,6 +27292,11 @@ th.sorted{color:var(--tx)}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--lit);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
+/* Too narrow for the folder's files and the file itself. */
+@container ql (max-width:720px){
+  #fe-ql-files,#fe-ql-list{display:none}
+  #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:var(--sp-4)}
+}
 /* A control gives when pressed, and what opens comes up from the surface it belongs to. */
 .btn:not(:disabled):active,.fe-seg-b:active,.fe-rail-btn:active,button.chip:active{transform:scale(.96)}
 .fe-hp-stat:hover .fe-dlg-tile,.fe-hp-card-h:hover .fe-dlg-tile{transform:translateY(-1px)}
@@ -27845,13 +27874,11 @@ th.sorted{color:var(--tx)}
     const side = el("fe-side");
     const rz = el("fe-side-rz");
     el("fe-side-toggle").addEventListener("click", () => {
-      if (matchMedia(FOLD_SIDE_QUERY).matches) {
-        setSidebarShown(!sidebarShown());
-        return;
-      }
-      settings.showSidebar = !sidebarShown();
+      const show = !sidebarShown(), forNow = windowFolds();
+      chooseSidebar(show, forNow);
+      if (forNow) return;
+      settings.showSidebar = show;
       saveSettings(settings);
-      setSidebarShown(settings.showSidebar);
       const box = document.getElementById("fe-st-sidebar");
       if (box) box.checked = settings.showSidebar;
     });
@@ -28296,17 +28323,17 @@ th.sorted{color:var(--tx)}
     each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at) => {
       const module = quoted2(at + m[0].length);
       if (!module) return;
-      const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put("default", m[1], at + m[0].indexOf(m[1], 7));
-      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put);
-      if (m[3]) put("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
+      const put2 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put2("default", m[1], at + m[0].indexOf(m[1], 7));
+      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put2);
+      if (m[3]) put2("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
     });
     each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at) => {
       const module = quoted2(at + m[0].length);
       if (!module) return;
-      const put = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put("*", m[1], at + m[0].indexOf(m[1], 4));
-      else list3(m[2], at + m[0].indexOf("{") + 1, put);
+      const put2 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put2("*", m[1], at + m[0].indexOf(m[1], 4));
+      else list3(m[2], at + m[0].indexOf("{") + 1, put2);
     });
     each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at) => {
       const module = m[3] ? quoted2(at + m[0].length) : void 0;
@@ -30147,13 +30174,13 @@ ${d.message}` : d.message;
     page.addEventListener("wheel", unpin, { passive: true });
     page.addEventListener("pointerdown", unpin);
     page.addEventListener("keydown", unpin);
-    let wanted2 = lineFrom(location.hash);
+    let wanted = lineFrom(location.hash);
     const toLine = () => {
-      if (wanted2 && ((code?.goLine(...wanted2) ?? goLinePlain(page, wanted2)) || !raw && !code && goLineRendered(page, text, wanted2[0]))) wanted2 = null;
+      if (wanted && ((code?.goLine(...wanted) ?? goLinePlain(page, wanted)) || !raw && !code && goLineRendered(page, text, wanted[0]))) wanted = null;
     };
     toLine();
     window.addEventListener("hashchange", () => {
-      wanted2 = lineFrom(location.hash);
+      wanted = lineFrom(location.hash);
       toLine();
     });
     const remembered = lineFrom(location.hash) ? page.scrollTop : scrollMemory()[rawPath];
@@ -30190,7 +30217,6 @@ ${d.message}` : d.message;
     };
     const home = homeDir(rawPath);
     const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    const folder2 = rawPath.slice(0, rawPath.lastIndexOf("/"));
     editBtn.title = "Edit this file (e)";
     const askHere = () => askToAllow(rawPath, home, editBtn).then((r) => !!r);
     const noteAtButton = (msg) => {
@@ -30235,11 +30261,7 @@ ${d.message}` : d.message;
         return;
       }
       const readingAt = readingOffset(page, doc.text);
-      const sideWas = sidebarShown();
-      if (sideWas) setSidebarShown(false);
-      const sideBack = () => {
-        if (sideWas) setSidebarShown(true);
-      };
+      askSidebar("editor", false);
       const held3 = [...page.childNodes];
       page.replaceChildren();
       const restore = () => {
@@ -30289,7 +30311,7 @@ ${d.message}` : d.message;
           page.style.display = "";
           editBtn.classList.remove("on");
           oneBar(false);
-          sideBack();
+          askSidebar("editor", null);
           fetchFileText(href).then((fresh) => {
             text = fresh;
             paintMeta();
@@ -30312,7 +30334,7 @@ ${d.message}` : d.message;
         restore();
         page.style.display = "";
         editBtn.classList.remove("on");
-        sideBack();
+        askSidebar("editor", null);
         render();
       }
     };
@@ -31561,9 +31583,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         host2.querySelector('[data-ask="take"]')?.focus();
         return;
       }
-      put(id, slot, key, []);
+      put2(id, slot, key, []);
     }
-    function put(id, slot, key, from) {
+    function put2(id, slot, key, from) {
       const before = keysSnapshot();
       const d = KEYMAP.find((x2) => x2.id === id);
       const next = [...currentKeys(id)];
@@ -31587,7 +31609,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (t.closest(".fe-key-none")) {
         const slot = rec?.slot ?? 0;
         stop();
-        if (slot < currentKeys(id).length) put(id, slot, "", []);
+        if (slot < currentKeys(id).length) put2(id, slot, "", []);
         else render();
       } else if (k) record(id, Number(k.dataset.slot));
       else if (t.closest(".fe-key-add")) record(id, currentKeys(id).length);
@@ -31600,7 +31622,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (ask === "no") {
           asking = null;
           render();
-        } else put(a.id, a.slot, a.key, ask === "take" ? a.found : []);
+        } else put2(a.id, a.slot, a.key, ask === "take" ? a.found : []);
       }
     });
     search.addEventListener("input", render);
@@ -32188,8 +32210,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
   function renderPage(p) {
     const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
-    const ALL_ENTRIES = p.entries;
-    const ctx0 = p.ctx;
     const VIEW_MODES = VIEW_ICONS;
     const VIEW_LABELS = {
       details: "Full table: name, type, size, modified",
@@ -32751,7 +32771,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const { fe, toast, rawPath } = app2;
     const here = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
     let keptHere = !!here;
-    app2.keptHere = () => keptHere;
     const saveView = (v) => {
       if (keptHere) keepFolderView(app2.folderPath, { view: v });
       else viewPref.set(v);
@@ -33053,25 +33072,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const showThem = "Press <kbd>.</kbd> to show them";
       box.innerHTML = box.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
     }
-    app2.applyAll = applyAll;
     void loadOpenCounts(all).then((m) => {
       if (m.size) {
         openComments = m;
         applyAll();
       }
     });
-    app2.setView = (v) => {
-      el("fe-view-group").value = v;
-      fe.dataset.view = v;
-      saveView(v);
-      applyAll();
-    };
-    app2.setOrder = (sort, group) => {
-      ls.sort = { ...sort };
-      ls.group = group;
-      syncSortUi();
-      applyAll();
-    };
     function refreshNameMatches() {
       nameFilterAbort?.abort();
       nameFilterAbort = null;
@@ -33221,37 +33227,39 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (x2.offsetParent) x2.scrollIntoView({ block: "nearest" });
       });
     }
-    el("fe-view-group").addEventListener("change", () => {
-      const v = el("fe-view-group").value;
+    const viewGroup = el("fe-view-group");
+    const showView = (v) => {
+      viewGroup.value = v;
       fe.dataset.view = v;
+    };
+    const setView = (v) => {
+      showView(v);
       saveView(v);
       applyAll();
-    });
+    };
+    viewGroup.addEventListener("change", () => setView(viewGroup.value));
     const keepBtn = document.getElementById("fe-keep-view");
     keepBtn?.addEventListener("click", () => {
       if (!keptHere) {
-        keepFolderView(app2.folderPath, { view: el("fe-view-group").value, sort: { ...ls.sort }, group: ls.group });
+        keepFolderView(app2.folderPath, { view: viewGroup.value, sort: { ...ls.sort }, group: ls.group });
         toast("This folder keeps its own view");
       } else {
         dropFolderView(app2.folderPath);
         toast("This folder follows the default view");
       }
-      app2.syncKept?.();
+      syncKept();
     });
-    app2.syncKept = () => {
+    function syncKept() {
       const now2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
       keptHere = !!now2;
       keepBtn?.setAttribute("aria-pressed", String(keptHere));
       if (keepBtn) keepBtn.title = keptHere ? KEEP_ON : KEEP_OFF;
-      const v = now2?.view ?? getView();
-      el("fe-view-group").value = v;
-      fe.dataset.view = v;
+      showView(now2?.view ?? getView());
       ls.sort = now2?.sort ?? getSortConfig();
       ls.group = now2?.group ?? getGroupMode();
-      syncSortUi();
+      showOrder();
       applyAll();
-    };
-    app2.order = () => ({ sort: { ...ls.sort }, group: ls.group });
+    }
     el("fe-tree").addEventListener("click", (e) => {
       const toggle = e.target.closest(".fe-tree-toggle");
       if (!toggle) return;
@@ -33296,8 +33304,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     const hiddenBtn = el("fe-hidden-btn");
     if (init.hidden) fe.classList.add("show-hidden");
-    hiddenBtn.addEventListener("click", () => {
-      const on = fe.classList.toggle("show-hidden");
+    const setHidden = (on) => {
+      if (fe.classList.contains("show-hidden") === on) return;
+      fe.classList.toggle("show-hidden", on);
       hiddenBtn.classList.toggle("on", on);
       hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
       hiddenPref.set(on);
@@ -33308,11 +33317,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       if (win) applyAll();
       else paintEmpty();
-    });
+    };
+    hiddenBtn.addEventListener("click", () => setHidden(!fe.classList.contains("show-hidden")));
     upgradeControls(el("fe-toolbar"));
     upgradeControls(el("fe-sg-panel"));
     upgradeControls(el("fe-filter-bar"));
-    el("fe-view-group").value = init.view;
+    viewGroup.value = init.view;
     el("fe-type-filter").value = ls.filter.type;
     el("fe-find-depth").value = "8";
     const density = el("fe-density");
@@ -33333,7 +33343,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     holdScroll(scroll, Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
     const sortCols = el("fe-sort-cols"), sortDir = el("fe-sort-dir"), groupSeg = el("fe-group-btns");
     const SORT_NAMES = { name: "Name", size: "Size", date: "Modified", type: "Type", ext: "Extension" };
-    function syncSortUi() {
+    function showOrder() {
       const { col, dir } = ls.sort;
       sortCols.value = col ?? "";
       sortDir.value = dir;
@@ -33344,22 +33354,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         h.querySelector(".si").textContent = on ? dir === "asc" ? "\u2191" : "\u2193" : "\u2195";
       });
       groupSeg.value = ls.group;
-      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group: ls.group });
+    }
+    function setOrder(sort, group) {
+      ls.sort = { ...sort };
+      ls.group = group;
+      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group });
       else {
         saveSortConfig(ls.sort);
-        saveGroupMode(ls.group);
+        saveGroupMode(group);
       }
-    }
-    function setSortCol(col) {
-      if (ls.sort.col === col) ls.sort.dir = ls.sort.dir === "asc" ? "desc" : "asc";
-      else {
-        ls.sort.col = col;
-        ls.sort.dir = "asc";
-      }
-      syncSortUi();
+      showOrder();
       applyAll();
     }
-    els("th[data-sort]").forEach((th) => th.addEventListener("click", () => setSortCol(th.dataset.sort)));
+    const sortBy = (col) => setOrder({ col, dir: ls.sort.col === col && ls.sort.dir === "asc" ? "desc" : "asc" }, ls.group);
+    els("th[data-sort]").forEach((th) => th.addEventListener("click", () => sortBy(th.dataset.sort)));
     const MIN_W3 = 48, LAST_MIN = 110;
     const lastTh = el("fe-table").querySelector("thead th.c-dt");
     const applyWidths = () => {
@@ -33412,29 +33420,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       el("fe-sg-btn").classList.toggle("on", open2);
       el("fe-sg-btn").setAttribute("aria-expanded", String(open2));
     });
-    sortCols.addEventListener("change", () => {
-      ls.sort.col = sortCols.value || null;
-      syncSortUi();
-      applyAll();
-    });
-    sortDir.addEventListener("change", () => {
-      ls.sort.dir = sortDir.value;
-      if (!ls.sort.col) ls.sort.col = "name";
-      syncSortUi();
-      applyAll();
-    });
+    sortCols.addEventListener("change", () => setOrder({ ...ls.sort, col: sortCols.value || null }, ls.group));
+    sortDir.addEventListener("change", () => setOrder({ col: ls.sort.col ?? "name", dir: sortDir.value }, ls.group));
     const dirsFirstBox = el("fe-sort-dirs");
     dirsFirstBox.checked = dirsFirstPref.get();
-    dirsFirstBox.addEventListener("change", () => {
-      dirsFirstPref.set(dirsFirstBox.checked);
+    const setDirsFirst = (on) => {
+      dirsFirstBox.checked = on;
+      dirsFirstPref.set(on);
       applyAll();
-    });
-    groupSeg.addEventListener("change", () => {
-      ls.group = groupSeg.value;
-      syncSortUi();
-      applyAll();
-    });
-    syncSortUi();
+    };
+    dirsFirstBox.addEventListener("change", () => setDirsFirst(dirsFirstBox.checked));
+    groupSeg.addEventListener("change", () => setOrder(ls.sort, groupSeg.value));
+    showOrder();
     const filterBar = el("fe-filter-bar");
     el("fe-filter-btn").addEventListener("click", () => {
       const open2 = filterBar.hidden;
@@ -33797,7 +33794,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       for (const reader of treeReaders.values()) reader.close();
       treeReaders.clear();
     });
-    return { ls, sel, applyAll, applyFindFromHash };
+    return {
+      ls,
+      sel,
+      applyAll,
+      applyFindFromHash,
+      setView,
+      setOrder,
+      sortBy,
+      setDirsFirst,
+      setHidden,
+      setDensity,
+      syncKept,
+      order: () => ({ sort: { ...ls.sort }, group: ls.group }),
+      density: () => Number(density.value),
+      keptHere: () => keptHere
+    };
   }
 
   // src/listing-input.ts
@@ -34126,38 +34138,26 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       s.select();
     }, onListing);
     bind("filter-panel", () => el("fe-filter-btn").click(), onListing);
-    bind("hidden", () => el("fe-hidden-btn").click(), onListing);
+    bind("hidden", () => listing.setHidden(!fe.classList.contains("show-hidden")), onListing);
     for (const v of ["details", "list", "tree", "tiles", "icons", "gallery"]) {
-      bind("view-" + v, () => document.querySelector(`#fe-view-group [data-v="${v}"]`)?.click(), onListing);
+      bind("view-" + v, () => listing.setView(v), onListing);
     }
-    const cur = () => app2.order?.() ?? { sort: getSortConfig(), group: getGroupMode() };
-    const sortBy = (col) => {
-      const { sort: s, group } = cur();
-      app2.setOrder({ col, dir: s.col === col && s.dir === "asc" ? "desc" : "asc" }, group);
-    };
+    const { sortBy } = listing;
     bind("sort-name", () => sortBy("name"), onListing);
     bind("sort-date", () => sortBy("date"), onListing);
     bind("sort-size", () => sortBy("size"), onListing);
     bind("sort-type", () => sortBy("type"), onListing);
-    bind("sort-rev", () => {
-      const { sort: s, group } = cur();
-      app2.setOrder({ col: s.col ?? "name", dir: s.dir === "asc" ? "desc" : "asc" }, group);
-    }, onListing);
+    bind("sort-rev", () => sortBy(ls.sort.col ?? "name"), onListing);
     const GROUPS3 = ["none", "folders-first", "files-first", "ext", "type"];
     bind("group", () => {
-      const { sort, group } = cur();
+      const { sort, group } = listing.order();
       const next = GROUPS3[(GROUPS3.indexOf(group) + 1) % GROUPS3.length];
-      app2.setOrder(sort, next);
+      listing.setOrder(sort, next);
       toast(`Grouping: ${next.replace("-", " ")}`);
     }, onListing);
-    const detail = (to) => {
-      const d = el("fe-density");
-      d.value = String(Math.max(1, Math.min(5, to(Number(d.value)))));
-      d.dispatchEvent(new Event("change"));
-    };
-    bind("zoom-in", () => detail((d) => d - 1), onListing);
-    bind("zoom-out", () => detail((d) => d + 1), onListing);
-    bind("zoom-reset", () => detail(() => 3), onListing);
+    bind("zoom-in", () => listing.setDensity(listing.density() - 1), onListing);
+    bind("zoom-out", () => listing.setDensity(listing.density() + 1), onListing);
+    bind("zoom-reset", () => listing.setDensity(3), onListing);
     addPaletteSource(() => {
       const path = app2.fileMode ? app2.rawPath : app2.folderPath;
       const cmds = ownCommands(app2.settings);
@@ -35093,25 +35093,25 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const u = parseNote(f.text, f.key).url;
       if (u) keyOfUrl.set(normaliseUrl(u), f.key);
     }
-    const wanted2 = /* @__PURE__ */ new Set(), clashed = /* @__PURE__ */ new Set(), moved = /* @__PURE__ */ new Set();
+    const wanted = /* @__PURE__ */ new Set(), clashed = /* @__PURE__ */ new Set(), moved = /* @__PURE__ */ new Set();
     let rows2 = [];
     let last = "", dragged = false;
     for (const row3 of list3) {
       const key = row3.clash ?? keyOfUrl.get(normaliseUrl(placeUrl(row3.path))) ?? await placeKey(row3.path);
-      if (wanted2.has(key)) continue;
+      if (wanted.has(key)) continue;
       const text = byKey.get(key), was = seen2[key];
       if (row3.pos) {
         if (row3.pos < last) dragged = true;
         last = row3.pos;
       }
       if (text !== void 0 && hasClash(text)) {
-        wanted2.add(key);
+        wanted.add(key);
         clashed.add(key);
         rows2.push({ ...textPlace(text, key) ?? row3, key, clash: key });
         continue;
       }
       if (row3.clash) {
-        wanted2.add(key);
+        wanted.add(key);
         clashed.add(key);
         rows2.push({ ...row3, key });
         continue;
@@ -35119,7 +35119,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const same2 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const mine2 = seenOf(row3);
       if (was && text === void 0 && known2?.has(key) && same2(mine2, was)) continue;
-      wanted2.add(key);
+      wanted.add(key);
       const theirs = was && text !== void 0 ? textPlace(text, key) : null;
       if (!theirs || !was) {
         rows2.push({ ...row3, key });
@@ -35143,8 +35143,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (was === void 0 || !sameSave(was, text, key)) writes.push({ key, text });
       return { ...row3, pos: poss[i3], created: parseNote(text, key).created ?? void 0 };
     });
-    const removes = known2 ? [...known2].filter((k) => !wanted2.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
-    return { writes, removes, placed, keys: [...wanted2], seen: Object.fromEntries(placed.filter((p) => !p.clash).map((p) => [p.key, seenOf(p)])) };
+    const removes = known2 ? [...known2].filter((k) => !wanted.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
+    return { writes, removes, placed, keys: [...wanted], seen: Object.fromEntries(placed.filter((p) => !p.clash).map((p) => [p.key, seenOf(p)])) };
   }
   var seenFrom = (list3) => Object.fromEntries(list3.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
 
@@ -35939,13 +35939,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const g = e.target.closest(".fe-nt-grp");
       if (!g) return;
       const body = g.nextElementSibling;
-      const folds = noteFolds(), key = g.dataset.grp;
-      if (folds.has(key)) folds.delete(key);
-      else folds.add(key);
-      const open2 = LANES_FOLDED.has(key) ? folds.has(key) : !folds.has(key);
+      const folds2 = noteFolds(), key = g.dataset.grp;
+      if (folds2.has(key)) folds2.delete(key);
+      else folds2.add(key);
+      const open2 = LANES_FOLDED.has(key) ? folds2.has(key) : !folds2.has(key);
       g.setAttribute("aria-expanded", String(open2));
       g.title = `${open2 ? "Fold" : "Show"} ${g.dataset.label}`;
-      noteFoldsPref.set(folds);
+      noteFoldsPref.set(folds2);
       foldTo(body, open2, (o) => {
         body.hidden = !o;
       });
@@ -37301,7 +37301,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
               <button type="button" class="btn" data-icon data-up hidden title="Back to the folder" aria-label="Back to the folder">${UI_ICON.prev}</button>
               <a class="fe-ask-file-name"></a>
               <span class="fe-ask-file-facts"></span>
-              <span class="fe-seg" role="group" aria-label="View" data-modes hidden></span>
+              <span data-modes hidden></span>
             </div>
             <div class="fe-ask-file-body"></div>
           </div>
@@ -37703,7 +37703,7 @@ ${rows2.join("\n")}`, name: name2 };
       const sc = scroller2();
       sc.scrollTop = sc.scrollHeight;
     };
-    const asks = /* @__PURE__ */ new WeakMap();
+    const asks2 = /* @__PURE__ */ new WeakMap();
     const paintError = (turn, code, message, keep = false) => {
       const canned = LLM_ERROR_TEXT[code];
       const why = canned && message && message !== canned ? `${canned} (${message})` : canned ?? (message || "The model did not answer.");
@@ -37782,7 +37782,7 @@ ${rows2.join("\n")}`, name: name2 };
           thread.insertAdjacentHTML("beforeend", `<div class="fe-ask-day">${esc(day)}</div>`);
         }
         const el3 = turnEl(t.q, t.files, t.via);
-        asks.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
+        asks2.set(el3, { intent: t.intent ?? "qa", question: t.intent && t.intent !== "qa" ? void 0 : t.q });
         turnData.set(el3, t);
         if (t.pending) continue;
         if (t.error && !t.a) {
@@ -37841,7 +37841,7 @@ ${rows2.join("\n")}`, name: name2 };
       const files = about?.image && !attached.includes(key) ? [key, ...attached] : attached.slice();
       const useModel = o.model ?? model();
       const turn = turnEl(shown3, attached, o.via);
-      asks.set(turn, { intent, question, ...o });
+      asks2.set(turn, { intent, question, ...o });
       turn.scrollIntoView({ block: "end" });
       const started = Date.now();
       if (!chatId) chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -38122,7 +38122,7 @@ ${rows2.join("\n")}`, name: name2 };
       const base5 = job.job.turn;
       const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
       const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
-      asks.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
+      asks2.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
       run(turn, base5, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     const blkBar = document.createElement("div");
@@ -38195,7 +38195,7 @@ ${rows2.join("\n")}`, name: name2 };
       const inBar = blkBar.contains(btn);
       const turn = btn.closest(".fe-ask-turn");
       if (btn.dataset.act === "retry") {
-        const a = turn && asks.get(turn), t = turn && turnData.get(turn);
+        const a = turn && asks2.get(turn), t = turn && turnData.get(turn);
         if (!a) return;
         if (t && !t.a) {
           dropTurn(key, chatId, t.at);
@@ -38294,7 +38294,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const askOther = (turn, anchor) => {
       const answer2 = answers.get(turn) ?? "";
-      const asked = asks.get(turn);
+      const asked = asks2.get(turn);
       if (!answer2 || !asked) return;
       const opts = modelOpts().filter((o) => o.value);
       menuOf(anchor, "Ask another model to check this", opts.map((o) => ({ label: o.label, group: o.group, sub: !isRemote(o.value) ? void 0 : `Sends the answer to ${o.value.startsWith("gpt:") ? "OpenAI" : "Google"}`, icon: isRemote(o.value) ? UI_ICON.info : UI_ICON.ai })), (i3) => {
@@ -38951,9 +38951,9 @@ ${rows2.join("\n")}`, name: name2 };
     const win = document.createElement("div");
     win.className = "fe-dlg fe-srch-win";
     win.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
-    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span class="fe-seg" role="group" aria-label="View" hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
+    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
     const pv = (s) => win.querySelector(s);
-    const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h .fe-seg"), notify: app2.toast, onText: () => {
+    const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
     }, onKey: (t) => {
       if (t === "Esc") layer2?.close("esc");
     } });
@@ -39535,7 +39535,7 @@ ${rows2.join("\n")}`, name: name2 };
   var VIEW_NAME = Object.fromEntries(VIEW_ICONS.map((v) => [v.id, v.label]));
   var shapePref = textPref("bfb-fv-shape", "list");
   var treePref = textPref("bfb-fv-tree", "on");
-  function initFolderViewSettings(app2, toast) {
+  function initFolderViewSettings(app2, listing, toast) {
     const list3 = el("fe-st-fv-list");
     const shape = el("fe-st-fv-shape");
     const tree = el("fe-st-fv-tree");
@@ -39581,7 +39581,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (!dd || !row3) return;
       const v = dd.value;
       keepFolderView(row3.dataset.path, { view: v });
-      if (row3.classList.contains("here")) app2.setView(v);
+      if (row3.classList.contains("here")) listing.setView(v);
       toast(`${short(row3.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
       if (shape.value === "view") render();
     });
@@ -39593,11 +39593,11 @@ ${rows2.join("\n")}`, name: name2 };
       const kept = allFolderViews()[path];
       const here = row3.classList.contains("here");
       dropFolderView(path);
-      if (here) app2.syncKept?.();
+      if (here) listing.syncKept();
       render();
       toast(`${short(path)} follows the default view`, 8e3, { label: "Undo", run: () => {
         keepFolderView(path, kept);
-        if (here) app2.syncKept?.();
+        if (here) listing.syncKept();
         render();
       } });
     });
@@ -39986,14 +39986,14 @@ ${rows2.join("\n")}`, name: name2 };
     { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "#4a9eff" },
     { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "#d97757" }
   ];
-  function initSettingsUi(app2) {
+  function initSettingsUi(app2, listing) {
     const { fe, settings, toast } = app2;
     const v = (id) => el(id);
     upgradeControls(el("fe-settings-modal"));
     const refreshWeb = initWebSettings(toast);
     const refreshOpenWith = initOpenWithSettings(settings, toast);
     const refreshLenses = initLensSettings(app2, settings, toast);
-    const refreshFolderViews = initFolderViewSettings(app2, toast);
+    const refreshFolderViews = initFolderViewSettings(app2, listing, toast);
     const resetKeys = initKeySettings(toast);
     const badRegex = (p) => {
       try {
@@ -40050,7 +40050,7 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-rule-try").addEventListener("input", tryName);
     const saveRules = () => {
       saveIconRules(app2.iconRules);
-      app2.applyAll();
+      listing.applyAll();
     };
     const rulesUndo = () => {
       const before = app2.iconRules.map((r) => ({ ...r }));
@@ -40412,15 +40412,7 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
     });
     v("fe-st-density").addEventListener("change", () => {
-      const n = v("fe-st-density").value;
-      const bar = document.getElementById("fe-density");
-      if (bar) {
-        bar.value = n;
-        bar.dispatchEvent(new Event("change"));
-      } else {
-        densityPref.set(Number(n));
-        fe.dataset.density = n;
-      }
+      listing.setDensity(Number(v("fe-st-density").value));
     });
     el("fe-st-page-comments").addEventListener("change", function() {
       settings.pageComments = this.checked;
@@ -40442,30 +40434,25 @@ ${rows2.join("\n")}`, name: name2 };
     });
     v("fe-st-defview").addEventListener("change", () => {
       viewPref.set(v("fe-st-defview").value);
-      if (!app2.keptHere?.()) app2.setView(v("fe-st-defview").value);
+      if (!listing.keptHere()) listing.setView(v("fe-st-defview").value);
     });
     const applyOrder = () => {
       const sort = { col: v("fe-st-sort").value || null, dir: v("fe-st-sort-dir").value };
       const group = v("fe-st-group").value;
-      if (app2.keptHere?.()) {
+      if (listing.keptHere()) {
         saveSortConfig(sort);
         saveGroupMode(group);
-      } else app2.setOrder(sort, group);
+      } else listing.setOrder(sort, group);
     };
     el("fe-st-sort-dir").addEventListener("change", () => {
       if (!v("fe-st-sort").value) v("fe-st-sort").value = "name";
     });
     ["fe-st-sort", "fe-st-sort-dir", "fe-st-group"].forEach((id) => el(id).addEventListener("change", applyOrder));
     el("fe-st-hidden").addEventListener("change", function() {
-      if (fe.classList.contains("show-hidden") !== this.checked) el("fe-hidden-btn").click();
-      hiddenPref.set(this.checked);
+      listing.setHidden(this.checked);
     });
     el("fe-st-dirs-first").addEventListener("change", function() {
-      const box = document.getElementById("fe-sort-dirs");
-      if (box) {
-        box.checked = this.checked;
-        box.dispatchEvent(new Event("change", { bubbles: true }));
-      } else dirsFirstPref.set(this.checked);
+      listing.setDirsFirst(this.checked);
     });
     el("fe-st-toc").addEventListener("change", function() {
       tocPref.set(this.checked);
@@ -40474,7 +40461,7 @@ ${rows2.join("\n")}`, name: name2 };
     v("fe-st-datefmt").addEventListener("change", () => {
       settings.dateFormat = v("fe-st-datefmt").value;
       saveSettings(settings);
-      app2.applyAll();
+      listing.applyAll();
     });
     v("fe-st-click").addEventListener("change", () => {
       settings.clickOpens = v("fe-st-click").value;
@@ -40495,12 +40482,12 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-sidebar").addEventListener("change", function() {
       settings.showSidebar = this.checked;
       saveSettings(settings);
-      setSidebarShown(this.checked);
+      chooseSidebar(this.checked);
     });
     el("fe-st-dock-fold").addEventListener("change", function() {
       settings.dockFoldsSidebar = this.checked;
       saveSettings(settings);
-      if (document.querySelector("#fe-qlook.side")?.checkVisibility()) setSidebarShown(this.checked ? false : settings.showSidebar);
+      if (document.querySelector("#fe-qlook.side")?.checkVisibility()) askSidebar("dock", this.checked ? false : null);
     });
     el("fe-st-newtab-home").addEventListener("change", function() {
       settings.newTabHome = this.checked;
@@ -41953,9 +41940,7 @@ ${rows2.join("\n")}`, name: name2 };
       dirs,
       files,
       extOpts,
-      recentsHTML,
-      entries,
-      ctx: { rawPath, iconRules, settings }
+      recentsHTML
     });
     const dirName = fileMode ? fileName3 : segments[segments.length - 1] || "/";
     const shortDir = dirName.length > 20 ? dirName.slice(0, 20) + "\u2026" : dirName;
@@ -41996,12 +41981,7 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
     }
     if (settings.sidebarWidth) el("fe-side").style.width = settings.sidebarWidth + "px";
-    const narrow = matchMedia(FOLD_SIDE_QUERY);
-    if (!settings.showSidebar || narrow.matches) startSidebarHidden();
-    narrow.addEventListener("change", () => {
-      const docked = !!document.querySelector("#fe-qlook.side")?.checkVisibility() && settings.dockFoldsSidebar !== false;
-      setSidebarShown(!narrow.matches && !docked && settings.showSidebar);
-    });
+    initSidebarShown(settings.showSidebar);
     const applyLook = () => {
       setUiScale(settings.uiScale || 100);
       document.documentElement.style.setProperty("--ui-text-scale", String((settings.readerSize || 15) / 15));
@@ -42035,12 +42015,6 @@ ${rows2.join("\n")}`, name: name2 };
       toast: makeToast(el("fe-toast")),
       strip: null,
       filePage: null,
-      applyAll: () => {
-      },
-      setOrder: () => {
-      },
-      setView: () => {
-      },
       refreshSaved: () => {
       },
       refreshNotes: () => {
@@ -42089,7 +42063,7 @@ ${rows2.join("\n")}`, name: name2 };
         reload();
       }),
       // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
-      dockRoom: (docked) => setSidebarShown(docked && settings.dockFoldsSidebar !== false ? false : settings.showSidebar)
+      dockRoom: (docked) => askSidebar("dock", docked && settings.dockFoldsSidebar !== false ? false : null)
     });
     app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });
     void showClosedSets(app2.strip, !settings.hideRecent);
@@ -42169,7 +42143,7 @@ ${rows2.join("\n")}`, name: name2 };
     initListingInput(app2, listing);
     if (!homeMode) void mountFolderView(app2);
     initGallery(app2, listing);
-    initSettingsUi(app2);
+    initSettingsUi(app2, listing);
     initPhoneSeed();
     initFeedback(app2);
     initPhoneButtons(rawPath, app2.toast);

@@ -2,8 +2,8 @@
 // HTML string. main.ts renders it once for a listing or a file page; the
 // modules then wire the elements by id.
 import { placesHTML } from './finder-places';
-import type { Entry, Settings } from './types';
-import { esc, fileHref } from './utils';
+import type { Settings } from './types';
+import { esc } from './utils';
 import { PI, CHEVRON_DOWN } from './icons';
 import { UI_ICON, LINE_ICON, line, VIEW_ICONS, withId } from './control-icons';
 import { getSaved, getTags, homeDir, getFoldedGroups, skyPref, glowPref } from './storage';
@@ -11,7 +11,7 @@ import { helpTabs } from './help';
 import { renderDialog, type DialogSpec } from './dialog';
 import { settingsDialog, SORT_OPTS, SORT_DIR_OPTS, GROUP_OPTS } from './settings-page';
 import { renderFileContent } from './file-page';
-import { renderSavedList, renderCrumbs, type RenderContext } from './render';
+import { renderSavedList, renderCrumbs } from './render';
 import { segHtml, ddHtml, sliderHtml, checkHtml } from './controls';
 import { DENSITY_NAMES } from './storage';
 import { lensOrder, lensShown } from './lens-list';
@@ -26,13 +26,10 @@ export interface PageParams {
   fileMode: boolean; rawPath: string; folderPath: string; fileName: string; segments: string[];
   settings: Settings; curIsBookmarked: boolean;
   dirs: number; files: number; extOpts: string[]; recentsHTML: string;
-  entries: Entry[]; ctx: RenderContext;
 }
 
 export function renderPage(p: PageParams): string {
   const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
-  const ALL_ENTRIES = p.entries;
-  const ctx0 = p.ctx;
   const VIEW_MODES = VIEW_ICONS;
 
   const VIEW_LABELS: Record<string, string> = {

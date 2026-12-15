@@ -12,7 +12,7 @@ import { isPreviewOpen, openPreview, noteAction, askInPreview, togglePreviewComm
 import { raise, rovingFocus } from './layer';
 import { declareArea, areaOf, areaNamed, cycleArea, allRoots } from './areas';
 import { setTooltipKeys } from './tooltip';
-import { sidebarShown } from './motion';
+import { sidebarShown } from './side-shown';
 import { closeSideDialog } from './dialog';
 import { gotoBackground } from './goto';
 import { openFeedback } from './feedback-file';

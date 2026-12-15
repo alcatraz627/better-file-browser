@@ -17,7 +17,6 @@ describe('clash', () => {
   });
 });
 
-const T = new Date('2026-09-15T10:00:00.000Z');
 
 describe('slugForTitle', () => {
   it('slugs a heading into a file name', () => {

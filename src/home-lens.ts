@@ -12,7 +12,7 @@ import { UI_ICON, LINE_ICON, line } from './control-icons';
 import { allChats, type AskChat } from './ask-history';
 import { ago, REACH } from './dp-lens';
 import { jsonPref, getSaved, saveSaved, removeSavedWithUndo, getRecents, forgetRecent, keptNotesList, homeDir, notesFolder } from './storage';
-import { renamePlace, setTags, parseTags, removePlace, isWebPath, relIn } from './places';
+import { renamePlace, setTags, parseTags, isWebPath, relIn } from './places';
 import { summarizeRepo, sortRepos, openPages, homeStats, splitByAge, type RepoSummary, type HomeStat } from './home-model';
 import { runCommand } from './commands';
 import { emptyHtml } from './empty-state';

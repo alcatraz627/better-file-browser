@@ -2,6 +2,7 @@
 // settings, saving every change as it happens, the icon-rule editor, and the
 // AI status.
 import type { App } from './app';
+import type { Listing } from './listing';
 import type { LlmAvailability } from './llm';
 import type { Entry, IconRule, SortConfig, GroupMode } from './types';
 import { el, els } from './el';
@@ -25,7 +26,8 @@ import { onKeysChange, shownKey } from './key-overrides';
 import { setColumn, parseExcludedExtensions, savedColumnMode, tocPref } from './file-page';
 import { modePref } from './file-editor';
 import { UI_ICON } from './control-icons';
-import { setSidebarShown, softly } from './motion';
+import { softly } from './motion';
+import { askSidebar, chooseSidebar } from './side-shown';
 import { setPreviewMode, resetPreviewSizes } from './preview';
 import { setUiScale } from './chrome';
 import { upgradeControls, switchHtml, type ValuedEl, type DropdownEl } from './controls';
@@ -80,14 +82,14 @@ export const RULE_SUGGESTIONS: (Omit<IconRule, 'id' | 'enabled'> & { name: strin
   { name: 'Claude', pattern: '(^claude\\.md$|\\.claude$)', label: 'Cld', glyph: 'sparkle', color: '#d97757' },
 ];
 
-export function initSettingsUi(app: App): void {
+export function initSettingsUi(app: App, listing: Listing): void {
   const { fe, settings, toast } = app;
   const v = <T extends HTMLElement = ValuedEl>(id: string) => el(id) as unknown as T;
   upgradeControls(el('fe-settings-modal'));
   const refreshWeb = initWebSettings(toast);
   const refreshOpenWith = initOpenWithSettings(settings, toast);
   const refreshLenses = initLensSettings(app, settings, toast);
-  const refreshFolderViews = initFolderViewSettings(app, toast);
+  const refreshFolderViews = initFolderViewSettings(app, listing, toast);
   const resetKeys = initKeySettings(toast);
 
   // Icon rules.
@@ -127,7 +129,7 @@ export function initSettingsUi(app: App): void {
     out.innerHTML = `${icoCustom(r.label, r.color, r.glyph)}<span><b>${esc(r.name || r.pattern)}</b> wins</span>`;
   }
   el('fe-st-rule-try').addEventListener('input', tryName);
-  const saveRules = () => { saveIconRules(app.iconRules); app.applyAll(); };
+  const saveRules = () => { saveIconRules(app.iconRules); listing.applyAll(); };
   // Taken before a change that cannot be typed back, so its toast can put the list back.
   const rulesUndo = () => {
     const before = app.iconRules.map(r => ({ ...r }));
@@ -431,10 +433,7 @@ export function initSettingsUi(app: App): void {
   v('fe-st-rd-size').addEventListener('change', () => { textScale(); settings.readerSize = Number(v('fe-st-rd-size').value); saveSettings(settings); });
   // The same scale as the toolbar's Detail slider: moving this one moves that one.
   v('fe-st-density').addEventListener('change', () => {
-    const n = v('fe-st-density').value;
-    const bar = document.getElementById('fe-density') as ValuedEl | null;
-    if (bar) { bar.value = n; bar.dispatchEvent(new Event('change')); }
-    else { densityPref.set(Number(n)); fe.dataset.density = n; }
+    listing.setDensity(Number(v('fe-st-density').value));
   });
   el<HTMLInputElement>('fe-st-page-comments').addEventListener('change', function () { settings.pageComments = this.checked; saveSettings(settings); });
   el<HTMLInputElement>('fe-st-tooltips').addEventListener('change', function () {
@@ -454,28 +453,20 @@ export function initSettingsUi(app: App): void {
 
   // Folders.
   // These are the defaults. A folder that keeps its own view is left as it is.
-  v('fe-st-defview').addEventListener('change', () => { viewPref.set(v('fe-st-defview').value); if (!app.keptHere?.()) app.setView(v('fe-st-defview').value); });
+  v('fe-st-defview').addEventListener('change', () => { viewPref.set(v('fe-st-defview').value); if (!listing.keptHere()) listing.setView(v('fe-st-defview').value); });
   const applyOrder = () => {
     const sort = { col: (v('fe-st-sort').value || null) as SortConfig['col'], dir: v('fe-st-sort-dir').value as SortConfig['dir'] };
     const group = v('fe-st-group').value as GroupMode;
-    if (app.keptHere?.()) { saveSortConfig(sort); saveGroupMode(group); } else app.setOrder(sort, group);
+    if (listing.keptHere()) { saveSortConfig(sort); saveGroupMode(group); } else listing.setOrder(sort, group);
   };
   // A direction means nothing on the folder's own order, so choosing one sorts by name, as the toolbar does.
   el('fe-st-sort-dir').addEventListener('change', () => { if (!v('fe-st-sort').value) v('fe-st-sort').value = 'name'; });
   ['fe-st-sort', 'fe-st-sort-dir', 'fe-st-group'].forEach(id => el(id).addEventListener('change', applyOrder));
-  // The toolbar holds the live state of both, so its own controls do the work and stay in step.
-  el<HTMLInputElement>('fe-st-hidden').addEventListener('change', function () {
-    if (fe.classList.contains('show-hidden') !== this.checked) el('fe-hidden-btn').click();
-    hiddenPref.set(this.checked);
-  });
-  el<HTMLInputElement>('fe-st-dirs-first').addEventListener('change', function () {
-    const box = document.getElementById('fe-sort-dirs') as HTMLInputElement | null;
-    if (box) { box.checked = this.checked; box.dispatchEvent(new Event('change', { bubbles: true })); }
-    else dirsFirstPref.set(this.checked);
-  });
+  el<HTMLInputElement>('fe-st-hidden').addEventListener('change', function () { listing.setHidden(this.checked); });
+  el<HTMLInputElement>('fe-st-dirs-first').addEventListener('change', function () { listing.setDirsFirst(this.checked); });
   el<HTMLInputElement>('fe-st-toc').addEventListener('change', function () { tocPref.set(this.checked); });
   v('fe-st-edit-mode').addEventListener('change', () => modePref.set(v('fe-st-edit-mode').value));
-  v('fe-st-datefmt').addEventListener('change', () => { settings.dateFormat = v('fe-st-datefmt').value as 'short' | 'full'; saveSettings(settings); app.applyAll(); });
+  v('fe-st-datefmt').addEventListener('change', () => { settings.dateFormat = v('fe-st-datefmt').value as 'short' | 'full'; saveSettings(settings); listing.applyAll(); });
   v('fe-st-click').addEventListener('change', () => { settings.clickOpens = v('fe-st-click').value as 'look' | 'go'; saveSettings(settings); });
   v('fe-st-panel').addEventListener('change', () => {
     setPreviewMode(v('fe-st-panel').value as 'modal' | 'side');
@@ -490,12 +481,12 @@ export function initSettingsUi(app: App): void {
   });
   el<HTMLInputElement>('fe-st-sidebar').addEventListener('change', function () {
     settings.showSidebar = this.checked; saveSettings(settings);
-    setSidebarShown(this.checked);
+    chooseSidebar(this.checked);
   });
   el<HTMLInputElement>('fe-st-dock-fold').addEventListener('change', function () {
     settings.dockFoldsSidebar = this.checked; saveSettings(settings);
     // A docked preview already open makes or gives back its room now.
-    if (document.querySelector<HTMLElement>('#fe-qlook.side')?.checkVisibility()) setSidebarShown(this.checked ? false : settings.showSidebar);
+    if (document.querySelector<HTMLElement>('#fe-qlook.side')?.checkVisibility()) askSidebar('dock', this.checked ? false : null);
   });
   el<HTMLInputElement>('fe-st-newtab-home').addEventListener('change', function () {
     settings.newTabHome = this.checked; saveSettings(settings);

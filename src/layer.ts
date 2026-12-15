@@ -120,6 +120,7 @@ export function openLayer(el: HTMLElement, opts: LayerOptions): Layer {
       if (topLayer && el.matches(':popover-open')) el.hidePopover();
       el.removeAttribute('popover');
       delete el.dataset.layer;
+      delete el.dataset.sheet;
       if (added) el.remove();
       // Focus goes back to where it came from when it was inside the layer.
       // A layer a key opened from the page itself had no control in focus, so the
@@ -168,14 +169,29 @@ export function lower(el: HTMLElement): void {
   delete el.dataset.raised;
 }
 
+/// On a narrow phone some menus rise from the bottom as sheets, whatever they were opened from. While `when` matches, a
+/// layer that matches `which` is marked data-sheet and the stylesheet places it; an open one follows a turned phone.
+export function sheetsWhile(when: MediaQueryList, which: string): void {
+  isSheet = el => when.matches && el.matches(which);
+  when.addEventListener('change', () => stack.forEach(l => l.place()));
+}
+let isSheet: (el: HTMLElement) => boolean = () => false;
+
 /// The topmost open layer, if any.
 export function topmost(): Layer | null { return stack[stack.length - 1] ?? null; }
 /// Whether an open layer closes on Esc, so Esc is its and no command's.
 export function escTaken(): boolean { return stack.some(l => CLOSES[l.kind].esc); }
+/// Close the layer an element is open as, if it is (a sheet swiped away).
+export function closeLayer(el: HTMLElement, why: CloseWhy = 'api'): void { stack.find(l => l.el === el)?.close(why); }
 /// Close every open layer (for a page change or a reset).
 export function closeAll(why: CloseWhy = 'api'): void { [...stack].reverse().forEach(l => l.close(why)); }
 
+const PLACED = ['position', 'margin', 'inset', 'left', 'top', 'max-height', 'overflow-y', '--from', '--rise'];
 function position(el: HTMLElement, o: LayerOptions): void {
+  const sheet = isSheet(el);
+  if (sheet && !('sheet' in el.dataset)) PLACED.forEach(p => el.style.removeProperty(p));
+  el.toggleAttribute('data-sheet', sheet);
+  if (sheet) return;
   const place = o.place ?? (o.point ? 'point' : o.anchor ? 'below' : 'none');
   // The row it opened from was drawn again: the layer stays where it is.
   if (place === 'none' || (o.anchor && !o.anchor.isConnected)) return;

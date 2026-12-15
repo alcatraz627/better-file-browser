@@ -80,7 +80,7 @@ export function applyView(root: HTMLElement, model: DirModel, f: DirFilter): voi
 export function mountDepth(host: HTMLElement, onChange: (d: DirDepth) => void): { set(d: DirDepth): void } {
   const wrap = document.createElement('div');
   wrap.className = 'fe-dir-views';
-  wrap.innerHTML = segHtml('fe-dir-view', DIR_DEPTHS.map(v => ({ value: v.id, icon: v.icon, hint: v.hint })), 'How much of the doc to show');
+  wrap.innerHTML = segHtml('fe-dir-view', DIR_DEPTHS.map(v => ({ value: v.id, icon: v.icon, hint: v.hint })), 'How much of the doc to show', 'round');
   host.append(wrap);
   upgradeControls(wrap);
   const seg = wrap.querySelector<HTMLElement & { value: string }>('.fe-seg')!;

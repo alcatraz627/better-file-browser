@@ -12,11 +12,11 @@ import { openPreview, closePreview, isPreviewOpen, canPreview, previewEntry, kee
 import { setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { openLayer, raise, topmost, type Layer } from './layer';
-import { getSortConfig, getGroupMode, isSaved, toggleSavedWithUndo, textPref } from './storage';
+import { isSaved, toggleSavedWithUndo, textPref } from './storage';
 import { askRename } from './doc-keep';
 import { getIcon, PI } from './icons';
 import { UI_ICON } from './control-icons';
-import type { SortConfig, GroupMode } from './types';
+import type { GroupMode } from './types';
 import { go, reload } from './nav';
 import { listingShown } from './main-surface';
 
@@ -292,34 +292,27 @@ export function initListingInput(app: App, listing: Listing): void {
     s.focus({ preventScroll: true }); s.select();
   }, onListing);
   bind('filter-panel', () => el('fe-filter-btn').click(), onListing);
-  bind('hidden', () => el('fe-hidden-btn').click(), onListing);
+  bind('hidden', () => listing.setHidden(!fe.classList.contains('show-hidden')), onListing);
   for (const v of ['details', 'list', 'tree', 'tiles', 'icons', 'gallery']) {
-    bind('view-' + v, () => document.querySelector<HTMLElement>(`#fe-view-group [data-v="${v}"]`)?.click(), onListing);
+    bind('view-' + v, () => listing.setView(v), onListing);
   }
-  // The order shown now, which in a kept folder is its own, not the default.
-  const cur = () => app.order?.() ?? { sort: getSortConfig(), group: getGroupMode() };
-  const sortBy = (col: SortConfig['col']) => { const { sort: s, group } = cur(); app.setOrder({ col, dir: s.col === col && s.dir === 'asc' ? 'desc' : 'asc' }, group); };
+  const { sortBy } = listing;
   bind('sort-name', () => sortBy('name'), onListing);
   bind('sort-date', () => sortBy('date'), onListing);
   bind('sort-size', () => sortBy('size'), onListing);
   bind('sort-type', () => sortBy('type'), onListing);
-  bind('sort-rev', () => { const { sort: s, group } = cur(); app.setOrder({ col: s.col ?? 'name', dir: s.dir === 'asc' ? 'desc' : 'asc' }, group); }, onListing);
+  bind('sort-rev', () => sortBy(ls.sort.col ?? 'name'), onListing);
   const GROUPS: GroupMode[] = ['none', 'folders-first', 'files-first', 'ext', 'type'];
   bind('group', () => {
-    const { sort, group } = cur();
+    const { sort, group } = listing.order();
     const next = GROUPS[(GROUPS.indexOf(group) + 1) % GROUPS.length];
-    app.setOrder(sort, next);
+    listing.setOrder(sort, next);
     toast(`Grouping: ${next.replace('-', ' ')}`);
   }, onListing);
   // Bigger means fewer, larger items with less detail on each.
-  const detail = (to: (d: number) => number) => {
-    const d = el<HTMLElement & { value: string }>('fe-density');
-    d.value = String(Math.max(1, Math.min(5, to(Number(d.value)))));
-    d.dispatchEvent(new Event('change'));
-  };
-  bind('zoom-in', () => detail(d => d - 1), onListing);
-  bind('zoom-out', () => detail(d => d + 1), onListing);
-  bind('zoom-reset', () => detail(() => 3), onListing);
+  bind('zoom-in', () => listing.setDensity(listing.density() - 1), onListing);
+  bind('zoom-out', () => listing.setDensity(listing.density() + 1), onListing);
+  bind('zoom-reset', () => listing.setDensity(3), onListing);
 
   // The palette opens this page's file or folder in another app, or runs one of the person's commands on it.
   addPaletteSource(() => {

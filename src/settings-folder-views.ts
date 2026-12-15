@@ -12,6 +12,7 @@ import { emptyHtml } from './empty-state';
 import { homeDir, textPref } from './storage';
 import { allFolderViews, dropFolderView, folderTree, keepFolderView, folderKey, folderView } from './folder-views';
 import type { App } from './app';
+import type { Listing } from './listing';
 
 type Toast = (msg: string, ms?: number, action?: { label: string; run: () => void }) => void;
 
@@ -20,7 +21,7 @@ const VIEW_NAME = Object.fromEntries(VIEW_ICONS.map(v => [v.id, v.label])) as Re
 const shapePref = textPref('bfb-fv-shape', 'list');
 const treePref = textPref('bfb-fv-tree', 'on');
 
-export function initFolderViewSettings(app: App, toast: Toast): () => void {
+export function initFolderViewSettings(app: App, listing: Listing, toast: Toast): () => void {
   const list = el('fe-st-fv-list');
   const shape = el<ValuedEl>('fe-st-fv-shape');
   const tree = el<HTMLInputElement>('fe-st-fv-tree');
@@ -71,7 +72,7 @@ export function initFolderViewSettings(app: App, toast: Toast): () => void {
     const v = (dd as ValuedEl).value;
     keepFolderView(row.dataset.path!, { view: v });
     // The folder on screen follows at once.
-    if (row.classList.contains('here')) app.setView(v);
+    if (row.classList.contains('here')) listing.setView(v);
     toast(`${short(row.dataset.path!)} opens in ${VIEW_NAME[v] ?? v}`);
     if (shape.value === 'view') render();
   });
@@ -83,9 +84,9 @@ export function initFolderViewSettings(app: App, toast: Toast): () => void {
     const kept = allFolderViews()[path];
     const here = row.classList.contains('here');
     dropFolderView(path);
-    if (here) app.syncKept?.();
+    if (here) listing.syncKept();
     render();
-    toast(`${short(path)} follows the default view`, 8000, { label: 'Undo', run: () => { keepFolderView(path, kept); if (here) app.syncKept?.(); render(); } });
+    toast(`${short(path)} follows the default view`, 8000, { label: 'Undo', run: () => { keepFolderView(path, kept); if (here) listing.syncKept(); render(); } });
   });
   shape.addEventListener('change', () => { shapePref.set(shape.value); render(); });
   tree.addEventListener('change', () => { treePref.set(tree.checked ? 'on' : 'off'); render(); });

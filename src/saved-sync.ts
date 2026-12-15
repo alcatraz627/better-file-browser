@@ -14,7 +14,7 @@
 //  - A save whose file holds a merge clash stays in the list, marked, until it is settled.
 import type { Place } from './types';
 import { notes, NotesError } from './notes';
-import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, getSettings, forgottenColours, coloursForgotten, notesFolder } from './storage';
+import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, forgottenColours, coloursForgotten, notesFolder } from './storage';
 import { SAVED_KEY, TAGS_KEY, SAVED_DIRTY_KEY, SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_CREATED_KEY, SAVED_OFF_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY } from './saved-keys';
 import { kvGet, kvSet, kvRemove } from './kv';
 import { planSaved, placesFromFiles, seenFrom, type SeenSave } from './saved-files';

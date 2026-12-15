@@ -6,6 +6,7 @@ import type { Entry } from './types';
 import { esc, fmtSize, getExt } from './utils';
 import { IMG_EXTS } from './icons';
 import { UI_ICON } from './control-icons';
+import { segHtml, upgradeControls, type ValuedEl } from './controls';
 import { TABLE_EXTS, renderCode, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
 import { fetchFileText, FileFetchError } from './file-fetch';
 import { fileMeta, metaSummary } from './file-meta';
@@ -63,6 +64,16 @@ let htmlSource = false;
 
 export function mountFileView(p: FileViewParts): FileView {
   const { body, modes } = p;
+  // An HTML file's Page and Source. A click leaves the keys with the file, so arrows still step through the folder.
+  modes.innerHTML = segHtml('', [{ value: 'page', icon: UI_ICON.eye, hint: 'Show the rendered page' }, { value: 'src', icon: UI_ICON.fmtCode, hint: 'Show the HTML source' }], 'View');
+  upgradeControls(modes);
+  const modeSeg = modes.firstElementChild as ValuedEl;
+  let shownHtml = () => {};
+  modeSeg.addEventListener('change', () => {
+    htmlSource = modeSeg.value === 'src';
+    if (!modes.querySelector(':focus-visible')) (document.activeElement as HTMLElement | null)?.blur();
+    shownHtml();
+  });
   let entry: Entry | null = null;
   let seq = 0;
   // Table-sort state for the .tsv or .csv on screen.
@@ -178,17 +189,12 @@ export function mountFileView(p: FileViewParts): FileView {
   // refused every file:// image. Each file:// file is its own origin in Chrome,
   // so the page still cannot reach the explorer around it.
   function renderHtml(e: Entry, text: string): void {
-    const btn = (v: 'page' | 'src', icon: string, title: string, on: boolean) =>
-      `<button type="button" class="fe-seg-b ico${on ? ' on' : ''}" data-v="${v}" aria-pressed="${on}" title="${title}" aria-label="${title}">${icon}</button>`;
     modes.hidden = false;
-    modes.innerHTML = btn('page', UI_ICON.eye, 'Show the rendered page', !htmlSource) + btn('src', UI_ICON.fmtCode, 'Show the HTML source', htmlSource);
+    modeSeg.value = htmlSource ? 'src' : 'page';
     body.innerHTML = htmlSource ? renderCode(text, 'html') : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
     const frame = body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
     if (frame) frame.src = e.href;
-    modes.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.addEventListener('click', () => {
-      htmlSource = b.dataset.v === 'src';
-      renderHtml(e, text);
-    }));
+    shownHtml = () => renderHtml(e, text);
   }
 
   return { show, clear };

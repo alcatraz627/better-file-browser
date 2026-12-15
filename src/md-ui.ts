@@ -6,7 +6,6 @@ import { linkGccRefs } from './gcc-refs';
 import type { Toast } from './toast';
 import { fileExists, fetchFileText } from './file-fetch';
 import { esc, fileBase } from './utils';
-import { go } from './nav';
 import { decorateFileView } from './docviews';
 import { mountDiagram } from './diagram-lab';
 import { openDiagram, openFocus } from './docview-media';

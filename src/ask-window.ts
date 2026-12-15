@@ -62,7 +62,7 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
               <button type="button" class="btn" data-icon data-up hidden title="Back to the folder" aria-label="Back to the folder">${UI_ICON.prev}</button>
               <a class="fe-ask-file-name"></a>
               <span class="fe-ask-file-facts"></span>
-              <span class="fe-seg" role="group" aria-label="View" data-modes hidden></span>
+              <span data-modes hidden></span>
             </div>
             <div class="fe-ask-file-body"></div>
           </div>

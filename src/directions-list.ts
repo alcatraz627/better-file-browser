@@ -154,7 +154,7 @@ export function mountLayoutSeg(host: HTMLElement, onChange: (l: DirLayout) => vo
   wrap.innerHTML = segHtml('fe-dir-layout', [
     { value: 'doc', icon: UI_ICON.file, hint: 'Doc: the doc as written' },
     { value: 'list', icon: UI_ICON.list, hint: 'List: every row in one list, grouped by direction' },
-  ], 'Doc or list');
+  ], 'Doc or list', 'round');
   host.prepend(wrap);
   upgradeControls(wrap);
   const seg = wrap.querySelector<HTMLElement & { value: string }>('.fe-seg')!;
