@@ -4,8 +4,8 @@ The extension keeps each Ask answer in its background worker so it outlives the
 page that asked. A phone page is suspended or reloaded far more often, so the
 phone server plays that worker: it runs llm_host.py (the same host the
 extension talks to, no second runtime), keeps the answer so far, lets a page
-come back and pick it up, and parks an answer nobody was watching when it
-finished so the next page can file it into the chat history.
+come back and pick it up, and keeps each finished answer until a page says it
+is in the chat history (op filed), since a page can go while it is storing it.
 
 A request is one message in, a stream of frames out, the frames the host sends:
 
@@ -26,7 +26,7 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OPS = {'status', 'warm', 'models', 'query', 'attach', 'cancel', 'running', 'orphans'}
+OPS = {'status', 'warm', 'models', 'query', 'attach', 'cancel', 'running', 'orphans', 'filed'}
 KEEP_FINISHED_S = 15 * 60
 ORPHANS_MAX = 50
 
@@ -71,7 +71,6 @@ class _Job:
         self.steps = []
         self.got_frame = False
         self.over = False
-        self.delivered = False
         self.final = None
         self.clients = set()
 
@@ -104,7 +103,13 @@ class AskJobs:
             yield {'t': 'running', 'jobs': jobs}
             return
         if op == 'orphans':
-            yield {'t': 'orphans', 'list': self.take_orphans()}
+            with self.lock:
+                lst = self._orphans()
+            yield {'t': 'orphans', 'list': lst}
+            return
+        if op == 'filed':
+            self.drop_orphans(msg.get('ids'))
+            yield {'t': 'filed'}
             return
         if op == 'cancel':
             self.cancel(msg.get('id'))
@@ -169,13 +174,10 @@ class AskJobs:
                     continue
                 yield frame
                 if frame.get('t') in ('done', 'error'):
-                    j.delivered = True
                     return
         finally:
             with self.lock:
                 j.clients.discard(q)
-                if j.over and not j.delivered and not j.clients and j.final is not None:
-                    self._park(j)
 
     def _attach(self, job_id):
         with self.lock:
@@ -225,11 +227,9 @@ class AskJobs:
             now = time.time()
             self.finished = {k: v for k, v in self.finished.items() if now - v['at'] < KEEP_FINISHED_S}
             self.finished[j.id] = {'text': j.text, 'steps': list(j.steps), 'frame': frame, 'at': now}
-            watchers = list(j.clients)
-            for q in watchers:
+            self._park(j)
+            for q in j.clients:
                 q.put(frame)
-            if not watchers:
-                self._park(j)
         _stop(j.child)
 
     def cancel(self, job_id):
@@ -238,6 +238,8 @@ class AskJobs:
             if j is None:
                 return
             j.over = True
+            for q in j.clients:   # every page watching it stops waiting, not only the one that stopped it
+                q.put({'t': 'error', 'code': 'cancelled', 'message': ''})
         _stop(j.child)
 
     def _park(self, j):
@@ -264,12 +266,15 @@ class AskJobs:
             json.dump(lst, f)
         os.replace(tmp, self.orphans_path)
 
-    def take_orphans(self):
+    def drop_orphans(self, ids):
+        """Forget answers a page has stored in the chat history."""
+        if not isinstance(ids, list):
+            return
         with self.lock:
             lst = self._orphans()
-            if lst:
-                self._save_orphans([])
-            return lst
+            left = [o for o in lst if o.get('job', {}).get('id') not in ids]
+            if len(left) != len(lst):
+                self._save_orphans(left)
 
 
 ASK = AskJobs()

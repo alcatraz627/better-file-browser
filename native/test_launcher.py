@@ -9,7 +9,7 @@ log = os.path.join(work, 'open.log')
 fake = os.path.join(work, 'bin')
 os.makedirs(fake)
 with open(os.path.join(fake, 'open'), 'w') as fh:
-    fh.write(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\n')
+    fh.write(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\n[ ! -e "{work}/no-app" ] || {{ echo "Unable to find application" >&2; exit 1; }}\n')
 os.chmod(os.path.join(fake, 'open'), os.stat(os.path.join(fake, 'open')).st_mode | stat.S_IXUSR)
 
 def ask(msg):
@@ -93,6 +93,13 @@ before = len(launched())
 for label, odd in [('a thread with more in it', {'thread': 't-a; ls'}), ('a missing document', {'doc': doc + 'x'}), ('a command with more in it', {'run': 'clo; ls'}), ('a missing folder', {'cwd': work + '/no'})]:
     r = ask({**good, **odd})
     verdict(r.get('success') is False and len(launched()) == before, f'{label} is refused: {r.get("error")}')
+
+# macOS saying no is a refusal, never a session that looks started.
+open(os.path.join(work, 'no-app'), 'w').close()
+for label, m in [('a session', good), ('a terminal', {'action': 'open_terminal', 'path': work}), ('an image', {'action': 'open_file', 'path': png}), ('an app', {'action': 'open_with', 'target': 'zed', 'path': target})]:
+    r = ask(m)
+    verdict(r.get('success') is False and r.get('code') == 'launch_failed' and 'Unable to find' in r.get('error', ''), f'{label} macOS cannot open is reported: {r}')
+os.unlink(os.path.join(work, 'no-app'))
 
 # Settings checks a command before it is picked: is its program there, and is it one line?
 r = ask({'action': 'check_cmd', 'cmd': 'cat -n'})

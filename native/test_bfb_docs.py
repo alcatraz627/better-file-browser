@@ -305,6 +305,25 @@ cpath = plan + '.bfb 2.json'
 put(cpath, json.dumps(copy))
 r = jcli('comments', 'list', plan, '--all')
 check(r and any(c['text'] == 'from the other Mac' for t in r for c in t['comments']), 'a conflict copy named plan.md.bfb 2.json is found and merged on read')
+
+# A neighbour is not a conflict copy: plan.md copy.md has comments of its own.
+near = os.path.join(SCRATCH, 'near'); put(os.path.join(near, 'Plan.md'), 'First words here.\n'); put(os.path.join(near, 'Plan.md copy.md'), 'Second words here.\n')
+jcli('comments', 'new', os.path.join(near, 'Plan.md copy.md'), '--quote', 'Second', 'on the copy')
+kept = stamp(os.path.join(near, 'Plan.md copy.md.bfb.json'))
+jcli('comments', 'new', os.path.join(near, 'Plan.md'), '--quote', 'First', 'on the first')
+said = cli('comments', 'list', os.path.join(near, 'Plan.md')).stdout
+check(kept[0] and 'on the first' in said and 'on the copy' not in said and stamp(os.path.join(near, 'Plan.md copy.md.bfb.json')) == kept, 'a document named like a conflict copy keeps its own comments')
+# The same when the copy was made in Finder with its comments, so both carry one id, and when the copy itself is gone.
+twin = os.path.join(SCRATCH, 'twin'); put(os.path.join(twin, 'P.md'), 'First words here.\n')
+jcli('comments', 'new', os.path.join(twin, 'P.md'), '--quote', 'First', 'on both')
+shutil.copy(os.path.join(twin, 'P.md'), os.path.join(twin, 'P.md b.md')); shutil.copy(os.path.join(twin, 'P.md.bfb.json'), os.path.join(twin, 'P.md b.md.bfb.json'))
+put(os.path.join(twin, 'P.md gone.md.bfb.json'), open(os.path.join(near, 'Plan.md copy.md.bfb.json')).read())
+jcli('comments', 'new', os.path.join(twin, 'P.md'), '--quote', 'words', 'one more')
+check(os.path.exists(os.path.join(twin, 'P.md b.md.bfb.json')), 'a copy made with its comments keeps them')
+check(os.path.exists(os.path.join(twin, 'P.md gone.md.bfb.json')) and 'on the copy' not in cli('comments', 'list', os.path.join(twin, 'P.md')).stdout, 'comments of a document that is gone are not taken in by a neighbour')
+bad = put(os.path.join(near, 'Plan.md.bfb 2.json'), '{broken')
+jcli('comments', 'new', os.path.join(near, 'Plan.md'), '--quote', 'words', 'another')
+check(os.path.exists(bad), 'a conflict copy that could not be read stays where it is')
 check('bfb 2.json' not in git(repo, 'status', '--porcelain').stdout, 'and the exclude pattern covers its name')
 jcli('comments', 'reply', plan, tid[:10], 'after the merge')
 check(not os.path.exists(cpath) and any(c['text'] == 'from the other Mac' for t in json.load(open(comp))['comments']['threads'] for c in t['comments']),

@@ -270,9 +270,11 @@ better-file-browser/
     ├── ghostty_launcher.py     Native host: opens Ghostty
     ├── llm_host.py             Native host: bridges the preview AI bar to the lm CLI
     ├── notes_host.py           Native host: reads and writes notes in one folder
+    ├── protocol.json           Every request the notes host answers, checked on both sides
+    ├── web_server.py           bfb on a phone: this Mac's folders over the tailnet
     ├── bfb_docs.py             bfb-docs: comments on files, from a terminal
     ├── zbfb                    one command for everything bfb does in a terminal
-    ├── test_notes_host.py      Protocol test for the notes host
+    ├── test_*.py               One test per host and tool (python3 native/test_notes_host.py)
     ├── install.sh              Registers the three hosts with Chrome
     └── com.better_file_browser.{ghostty,llm,notes}.json  Host manifest templates
 ```

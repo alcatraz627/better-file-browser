@@ -45,7 +45,10 @@ check(len(run) == 1 and run[0]['id'] == 'j2' and run[0]['text'].startswith('one'
 back = list(jobs.stream({'op': 'attach', 'id': 'j2'}))
 check(back[0]['t'] == 'replay' and back[0]['text'].startswith('one') and back[-1]['t'] == 'done', 'coming back replays what was said and finishes')
 check(''.join([back[0]['text']] + [f.get('text', '') for f in back[1:] if f['t'] == 'chunk']) == 'one two three', 'replay plus the rest is the whole answer, none twice or missed')
-check(list(jobs.stream({'op': 'orphans'}))[0]['list'] == [], 'an answer a page watched to its end is not parked')
+kept = lambda: [o['job']['id'] for o in list(jobs.stream({'op': 'orphans'}))[0]['list']]
+check(kept() == ['j1', 'j2'], f'an answer a page watched to its end is kept until the page has stored it: {kept()}')
+list(jobs.stream({'op': 'filed', 'ids': ['j1', 'j2']}))
+check(kept() == [], 'and forgotten once it says so')
 
 # Nobody watching when it ends: it is parked for the next page, once.
 job3 = {'id': 'j3', 'subject': '/b', 'chatId': 'c2', 'turn': {'q': 'hi'}}
@@ -55,7 +58,8 @@ gen.close()
 time.sleep(1.6)
 parked = list(jobs.stream({'op': 'orphans'}))[0]['list']
 check(len(parked) == 1 and parked[0]['job']['id'] == 'j3' and parked[0]['text'] == 'one two three' and parked[0]['frame']['t'] == 'done', 'an answer that ended unwatched is parked whole')
-check(list(jobs.stream({'op': 'orphans'}))[0]['list'] == [], 'taking the parked answers empties the list')
+check(kept() == ['j3'], 'reading the list does not empty it: the page may go before it has stored them')
+list(jobs.stream({'op': 'filed', 'ids': ['j3']}))
 late = list(jobs.stream({'op': 'attach', 'id': 'j3'}))
 check(late[0]['t'] == 'replay' and late[-1]['t'] == 'done', 'a page that returns soon after still gets the finished answer')
 check(list(jobs.stream({'op': 'attach', 'id': 'nope'})) == [{'t': 'gone'}], 'an answer that never existed is gone')
@@ -67,6 +71,18 @@ next(gen)
 jobs.cancel('j4')
 gen.close()
 check(list(jobs.stream({'op': 'running'}))[0]['jobs'] == [], 'cancel removes a running answer')
+check(kept() == [], 'and nothing of it is kept')
+seen = []
+job6 = {'id': 'j6', 'subject': '/c', 'chatId': 'c3', 'turn': {}}
+gen = jobs.stream({'op': 'query', 'ctx': 'x', 'job': job6})
+next(gen)
+other = threading.Thread(target=lambda: seen.extend(jobs.stream({'op': 'attach', 'id': 'j6'})))
+other.start()
+time.sleep(0.1)
+jobs.cancel('j6')
+other.join(3)
+check(not other.is_alive() and seen[-1] == {'t': 'error', 'code': 'cancelled', 'message': ''}, f'another page watching it is told it was stopped: {seen[-1:]}')
+gen.close()
 
 # A request that is not an Ask op is refused.
 check(list(jobs.stream({'op': 'rm'}))[0]['code'] == 'host_bad_op', 'an unknown op is refused')

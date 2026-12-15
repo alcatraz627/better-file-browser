@@ -13,6 +13,9 @@ It listens on 127.0.0.1 only. `tailscale serve` puts it on the tailnet; the
 bfb setting "Open on my phone" runs both (see phone_ctl in notes_host.py).
 Requests must name localhost or a *.ts.net host, and a POST must come from a
 page this server served (Origin matches Host), which also stops DNS rebinding.
+A document from the disk is served with an origin of its own, so it is no such page.
+The notes host is asked only what protocol.json lists, and writes only in folders
+the Mac allows.
 
 Routes:
   GET  /<any absolute path>   the folder listing, the file page, or the raw file
@@ -23,6 +26,7 @@ Routes:
                               (see ask_jobs.py; answers outlive the page)
 """
 import argparse
+import base64
 import html
 import json
 import mimetypes
@@ -44,15 +48,51 @@ ROOT = os.path.dirname(HERE)
 # The extension files a page may load, by the path chrome.runtime.getURL gives.
 ASSETS = {'web.js': 'assets/web/web.js', 'vendor-mermaid.js': 'vendor-mermaid.js', 'search-worker.js': 'search-worker.js'}
 ASSET_DIRS = ('assets/app-icons/',)
-# Native hosts the phone may reach, and ops that only make sense at the Mac's own screen.
+# Native hosts the phone may reach.
 HOSTS = {'com.better_file_browser.notes': os.path.join(HERE, 'notes_host.py')}
-DESK_ONLY_OPS = {'pick', 'phone'}
 HOST_OK = re.compile(r'^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?$', re.I)
 TEXT_LIMIT = 20 * 1024 * 1024
 # The Mac's bfb settings, pushed by the extension while phone access is on (op phoneSeed).
 SEED = os.environ.get('BFB_PHONE_SEED') or os.path.expanduser('~/Library/Application Support/better-file-browser/phone-seed.json')
 # Chrome renders these itself; a phone gets the same.
 RENDERED = {'.html', '.htm', '.pdf'}
+# A file from the disk is never part of the app, so it gets an origin of its own: its scripts run, but the app's storage
+# and the routes to the Mac are another site's to it. A PDF is left out, since Chrome will not show one this way and it
+# runs no page scripts.
+DOCUMENT = {'Content-Security-Policy': 'sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads'}
+# What each request to the notes host is, from the host's own list; one it does not name is refused.
+with open(os.path.join(HERE, 'protocol.json'), encoding='utf-8') as _fh:
+    PROTOCOL = json.load(_fh)
+
+
+def mac_folders():
+    """The folders and single files the Mac allows bfb to write: its notes folder and the list in Settings, Editing."""
+    try:
+        with open(SEED, encoding='utf-8') as f:
+            kept = json.load(f)['kv'].get('bfb-settings-v1') or '{}'
+        s = json.loads(kept) if isinstance(kept, str) else kept
+        said = [s.get('notesRoot'), *(s.get('editableFolders') or [])]
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return []
+    return [os.path.realpath(os.path.expanduser(p.strip())) for p in said if isinstance(p, str) and p.strip()]
+
+
+def refusal(payload):
+    """Why the phone may not ask this of the notes host: an answer to send back, or None when it may."""
+    op = payload.get('op')
+    spec = PROTOCOL.get(op) if isinstance(op, str) else None
+    if not spec or spec.get('desk'):
+        return {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
+    if spec.get('writes'):
+        root = payload.get('root')
+        root = os.path.realpath(os.path.expanduser(root)) if isinstance(root, str) and root.strip() else ''
+        named = [payload[k] for k in ('rel', 'to', 'trashed') if isinstance(payload.get(k), str) and payload[k]]
+        allowed = mac_folders()
+        def inside(path):
+            return any(path == f or path.startswith(f.rstrip('/') + '/') for f in allowed)
+        if not root or not all(inside(os.path.realpath(os.path.join(root, n))) for n in named or ['']):
+            return {'ok': True, 'response': {'t': 'error', 'code': 'phone_folder', 'message': 'the Mac does not allow changes in this folder'}}
+    return None
 
 
 def is_text(path):
@@ -114,14 +154,22 @@ def page(title, body):
 
 def run_host(script, payload):
     """One request to a native host, framed as Chrome frames it: a 4-byte length, then JSON."""
-    data = json.dumps(payload).encode('utf-8')
+    data = json.dumps({**payload, 'parts': True}).encode('utf-8')
     r = subprocess.run([sys.executable, script], input=struct.pack('<I', len(data)) + data,
                        capture_output=True, timeout=60)
     out = r.stdout
     if len(out) < 4:
         raise RuntimeError((r.stderr or b'the host answered nothing').decode('utf-8', 'replace')[-400:])
-    n = struct.unpack('<I', out[:4])[0]
-    return json.loads(out[4:4 + n].decode('utf-8'))
+    frames = []
+    while len(out) >= 4:
+        n = struct.unpack('<I', out[:4])[0]
+        frames.append(json.loads(out[4:4 + n].decode('utf-8')))
+        out = out[4 + n:]
+    if frames[0].get('t') != 'part':
+        return frames[0]
+    if not frames[-1].get('last'):
+        raise RuntimeError('the answer was cut short')
+    return json.loads(b''.join(base64.b64decode(f['data']) for f in frames).decode('utf-8'))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -180,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             ctype = mimetypes.guess_type(path)[0] or ctype
         try:
             with open(path, 'rb') as f:
-                return self.send(200, f.read(), ctype)
+                return self.send(200, f.read(), ctype, None if ext == '.pdf' else DOCUMENT)
         except OSError as e:
             return self.send(403, f'This file cannot be read: {e}\n'.encode())
 
@@ -239,8 +287,8 @@ class Handler(BaseHTTPRequestHandler):
         payload = body.get('payload') or {}
         if not script:
             reply = {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
-        elif payload.get('op') in DESK_ONLY_OPS:
-            reply = {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
+        elif (no := refusal(payload if isinstance(payload, dict) else {})):
+            reply = no
         else:
             try:
                 reply = {'ok': True, 'response': run_host(script, payload)}

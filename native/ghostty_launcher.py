@@ -20,6 +20,34 @@ def write_msg(obj):
     sys.stdout.buffer.write(enc)
     sys.stdout.buffer.flush()
 
+OPEN_WAIT = 15   # seconds; `open` answers once the app has been asked, and a cold start takes a few
+
+
+class LaunchError(Exception):
+    code = 'launch_failed'
+
+
+class LaunchTimeout(LaunchError):
+    code = 'launch_timeout'
+
+
+def mac_open(*args):
+    """Ask macOS to open something, and wait to hear whether it could. It says nothing about what the app does next."""
+    try:
+        r = subprocess.run(['open', *args], capture_output=True, text=True, timeout=OPEN_WAIT)
+    except subprocess.TimeoutExpired:
+        raise LaunchTimeout('macOS did not answer in time')
+    if r.returncode:
+        said = (r.stderr.strip().splitlines() or ['macOS could not open it'])[0]
+        raise LaunchError(said[:300])
+
+
+def refusal(e):
+    """What went wrong, with a code the page can tell apart: bad_request, launch_failed, launch_timeout or launcher_error."""
+    code = getattr(e, 'code', None) or ('bad_request' if isinstance(e, ValueError) else 'launcher_error')
+    return {'success': False, 'code': code, 'error': str(e)}
+
+
 msg = read_msg()
 if msg and msg.get('action') == 'open_terminal':
     path = msg.get('path', '/')
@@ -32,10 +60,10 @@ if msg and msg.get('action') == 'open_terminal':
             raise ValueError('path must be an absolute string')
         if app is None:
             raise ValueError('unknown terminal')
-        subprocess.Popen(['open', '-a', app, path])
+        mac_open('-a', app, path)
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'open_with':
     # A file or folder in an editor by its macOS app name, or shown in Finder. Only these apps.
     path = msg.get('path')
@@ -45,14 +73,14 @@ elif msg and msg.get('action') == 'open_with':
             raise ValueError('path must be an existing absolute path')
         target = msg.get('target')
         if target == 'finder':
-            subprocess.Popen(['open', '-R', path])
+            mac_open('-R', path)
         elif target in apps:
-            subprocess.Popen(['open', '-a', apps[target], path])
+            mac_open('-a', apps[target], path)
         else:
             raise ValueError('unknown app')
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'run_with':
     # One of the person's own commands from Settings, with the path quoted as its
     # last argument: in a new Ghostty window that stays open, or in the background.
@@ -65,12 +93,12 @@ elif msg and msg.get('action') == 'run_with':
             raise ValueError('the command must be one line')
         line = f'{cmd.strip()} {shlex.quote(path)}'
         if msg.get('terminal'):
-            subprocess.Popen(['open', '-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-lc', f'{line}; exec /bin/zsh -l'])
+            mac_open('-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-lc', f'{line}; exec /bin/zsh -l')
         else:
             subprocess.Popen(['/bin/zsh', '-lc', line], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'resume':
     # A Claude session from the owner's resumes note, started again in its project in a new
     # Ghostty window that stays open. Only a checkpoint that exists, in a folder that exists;
@@ -87,10 +115,10 @@ elif msg and msg.get('action') == 'resume':
         if not cwd.startswith('/') or not os.path.isdir(cwd):
             raise ValueError('the project folder is gone')
         line = f'cd {shlex.quote(cwd)} && {run} -n {name} {shlex.quote("/catchup at " + ck)}'
-        subprocess.Popen(['open', '-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l'])
+        mac_open('-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l')
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'answer':
     # A new Claude session in a document's project, asked to answer one comment on it. The
     # comment is named by its id, never quoted: what it says is read from the file later.
@@ -107,10 +135,10 @@ elif msg and msg.get('action') == 'answer':
             raise ValueError('the folder is gone')
         ask = f'Answer comment {thread} on {doc}. Read it with: bfb-docs comments show {shlex.quote(doc)} {thread}'
         line = f'cd {shlex.quote(cwd)} && {run} -n bfb-{thread[2:8]} {shlex.quote(ask)}'
-        subprocess.Popen(['open', '-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l'])
+        mac_open('-na', 'Ghostty', '--args', '-e', '/bin/zsh', '-ic', f'{line}; exec /bin/zsh -l')
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'check_cmd':
     # Whether a command's program can be found by the same login shell that runs it,
     # so Settings can say "not found" before the command is ever picked. The command itself
@@ -146,7 +174,7 @@ elif msg and msg.get('action') == 'check_cmd':
             where = r.stdout.strip().splitlines()[0] if r.returncode == 0 and r.stdout.strip() else ''
         write_msg({'success': True, 'found': bool(where), 'program': prog, 'where': where})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))
 elif msg and msg.get('action') == 'open_file':
     # Only an existing image file: `open` would also launch an app bundle or a script.
     path = msg.get('path')
@@ -156,7 +184,7 @@ elif msg and msg.get('action') == 'open_file':
         real = os.path.realpath(path)
         if not os.path.isfile(real) or os.path.splitext(real)[1].lower() not in IMAGE_EXTS:
             raise ValueError('not an image file')
-        subprocess.Popen(['open', real])
+        mac_open(real)
         write_msg({'success': True})
     except Exception as e:
-        write_msg({'success': False, 'error': str(e)})
+        write_msg(refusal(e))

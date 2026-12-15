@@ -257,6 +257,8 @@ def read_files(lm, files, question, step):
             continue
         text = raw[:TEXT_MAX].decode('utf-8', 'replace')
         parts.append(f"=== {name} ===\n{text}{' …(cut)' if len(raw) > TEXT_MAX else ''}")
+    if len(files) > FILES_MAX:
+        parts.append(f'({len(files) - FILES_MAX} more files were attached and not read: at most {FILES_MAX} go with a question)')
     return '\n\n'.join(parts)
 
 def with_files(lm, msg):
@@ -269,7 +271,7 @@ def with_files(lm, msg):
     if not ctx:     # an image's own page: the image is the whole context
         return {**msg, 'ctx': extra}
     return {**msg, 'ctx': f'{ctx}\n\n{extra}',
-            'ctxName': f"{msg.get('ctxName') or 'this page'} and {len(files)} attached file{'s' if len(files) != 1 else ''}"}
+            'ctxName': f"{msg.get('ctxName') or 'this page'} and {min(len(files), FILES_MAX)} attached file{'s' if len(files) != 1 else ''}"}
 
 def watch(child):
     def watch_disconnect():

@@ -13,7 +13,18 @@ def call(msg):
     out = subprocess.run([sys.executable, HOST], input=struct.pack('=I', len(enc)) + enc,
                          capture_output=True, timeout=10).stdout
     length = struct.unpack('=I', out[:4])[0]
-    return json.loads(out[4:4 + length].decode('utf-8'))
+    r = json.loads(out[4:4 + length].decode('utf-8'))
+    if r.get('t') != 'error' and not (fault := reply_fault(msg['op'], r)) is None:
+        check(False, f'{msg["op"]} answers as protocol.json says, but for {fault}: {str(r)[:200]}')
+    return r
+
+sys.path.insert(0, os.path.dirname(HOST))
+import notes_host as NH   # for protocol.json and its kinds, which src/notes.ts holds every reply to
+
+def reply_fault(op, r):
+    spec = NH.PROTOCOL[op]
+    if r.get('t') != spec['reply']: return 'its kind'
+    return next((k for k, kind in spec['fields'].items() if not NH.is_kind(r.get(k), kind)), None)
 
 fails = 0
 def check(cond, label):
@@ -283,7 +294,7 @@ def read_all(name):
     parts, offset, frames = [], 0, []
     while offset is not None:
         r = nh.handle({'op': 'fileRead', 'root': ed, 'rel': name, 'offset': offset})
-        frames.append(len(json.dumps(r).encode('utf-8')))
+        frames.append(len(json.dumps(r, ensure_ascii=False).encode('utf-8')))   # as write_msg writes it
         parts.append(r['text']); offset = r['next']
     return ''.join(parts), frames
 for name, text in [('big-ascii.txt', 'const value = compute(1, "row");\n' * 100_000),
@@ -598,12 +609,12 @@ os.makedirs(os.path.join(arc, 'attachments'))
 for f in ('only.png', 'shared.png', 'my pic.png'): open(os.path.join(arc, 'attachments', f), 'wb').write(b'png')
 with open(os.path.join(arc, 'a.md'), 'w') as fh: fh.write('---\ntitle: "A"\n---\n![x](attachments/only.png)\n![y](attachments/shared.png)\n![z](attachments/my%20pic.png)\n')
 with open(os.path.join(arc, 'b.md'), 'w') as fh: fh.write('see ![y](attachments/shared.png)\n')
-r = call({'op': 'delete', 'root': arc, 'rel': 'a.md'})
+r = call({'op': 'delete', 'root': arc, 'rel': 'a.md', 'notes': True})
 check(not os.path.exists(os.path.join(arc, 'attachments', 'only.png')) and os.path.exists(os.path.join(arc, '.trash', 'attachments', 'only.png')),
       'deleting a note sets aside a picture only that note linked to')
 check(os.path.exists(os.path.join(arc, 'attachments', 'shared.png')), 'but keeps a picture another note links to')
 check(os.path.exists(os.path.join(arc, '.trash', 'attachments', 'my pic.png')), 'a percent-encoded link finds its file')
-r = call({'op': 'restore', 'root': arc, 'trashed': r['trashed']})
+r = call({'op': 'restore', 'root': arc, 'trashed': r['trashed'], 'notes': True})
 check(os.path.exists(os.path.join(arc, 'attachments', 'only.png')) and os.path.exists(os.path.join(arc, 'attachments', 'my pic.png')) and not os.path.exists(os.path.join(arc, '.trash', 'attachments', 'only.png')),
       'restoring the note brings its pictures back')
 
@@ -613,7 +624,7 @@ os.makedirs(os.path.join(enc, 'attachments'))
 open(os.path.join(enc, 'attachments', 'my,pic.png'), 'wb').write(b'png')
 with open(os.path.join(enc, 'a.md'), 'w') as fh: fh.write('![x](attachments/my%2Cpic.png)\n')
 with open(os.path.join(enc, 'b.md'), 'w') as fh: fh.write('![y](attachments/my%2cpic.png)\n')
-call({'op': 'delete', 'root': enc, 'rel': 'a.md'})
+call({'op': 'delete', 'root': enc, 'rel': 'a.md', 'notes': True})
 check(os.path.exists(os.path.join(enc, 'attachments', 'my,pic.png')), 'a picture stays when another note links to it with a different percent spelling')
 
 # A link that climbs out of attachments/ never moves a file on restore or delete.
@@ -622,8 +633,8 @@ os.makedirs(os.path.join(esc, 'notes', 'attachments'))
 os.makedirs(os.path.join(esc, 'notes', '.trash', 'attachments'))
 with open(os.path.join(esc, 'notes', 'victim.md'), 'w') as fh: fh.write('keep me\n')
 with open(os.path.join(esc, 'notes', 'bad.md'), 'w') as fh: fh.write('![x](attachments/../../victim.md)\n')
-r = call({'op': 'delete', 'root': os.path.join(esc, 'notes'), 'rel': 'bad.md'})
-call({'op': 'restore', 'root': os.path.join(esc, 'notes'), 'trashed': r['trashed']})
+r = call({'op': 'delete', 'root': os.path.join(esc, 'notes'), 'rel': 'bad.md', 'notes': True})
+call({'op': 'restore', 'root': os.path.join(esc, 'notes'), 'trashed': r['trashed'], 'notes': True})
 check(os.path.exists(os.path.join(esc, 'notes', 'victim.md')) and not os.path.exists(os.path.join(esc, 'victim.md')),
       'restoring a note with a climbing link leaves other files where they are')
 
@@ -653,6 +664,128 @@ rr = call({'op': 'restore', 'root': gr, 'trashed': tl[0]['trashed']})
 check(rr['t'] == 'restored' and os.path.isfile(os.path.join(gr, 'elsewhere.md')) and open(os.path.join(gr, 'attachments', 'gone.png'), 'rb').read() == b'PNGDATA',
       f'restoring it writes the note and fetches its picture back: {rr}')
 check(call({'op': 'trashList', 'root': gr})['notes'] == [], 'once restored it is no longer listed')
+
+# Saves that overlap, and requests that are not what they should be.
+def raw_call(msg):
+    """Every message the host sends back, as sent."""
+    enc = json.dumps(msg).encode('utf-8')
+    out = subprocess.run([sys.executable, HOST], input=struct.pack('=I', len(enc)) + enc, capture_output=True, timeout=30).stdout
+    got = []
+    while out:
+        n = struct.unpack('=I', out[:4])[0]
+        got.append(out[4:4 + n]); out = out[4 + n:]
+    return got
+def many(msgs):
+    """The same moment for several requests, each in a host of its own."""
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(len(msgs)) as pool: return list(pool.map(call, msgs))
+safe = os.path.realpath(tempfile.mkdtemp(prefix='bfb-safe-'))
+def safe_file(rel, raw=b'x\n'):
+    full = os.path.join(safe, rel)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'wb') as fh: fh.write(raw)
+    return full
+def safe_raw(rel):
+    with open(os.path.join(safe, rel), 'rb') as fh: return fh.read()
+
+safe_file('in/both.txt')
+mt = call({'op': 'fileStat', 'root': safe, 'rel': 'in/both.txt'})['mtime']
+rs = many([{'op': 'fileWrite', 'root': safe if i % 2 else os.path.join(safe, 'in'), 'rel': 'in/both.txt' if i % 2 else 'both.txt', 'text': f'writer {i}\n', 'expectMtime': mt} for i in range(8)])
+kinds = sorted(r['t'] if r['t'] != 'error' else r['code'] for r in rs)
+check(kinds == ['notes_conflict'] * 7 + ['written'], f'of eight saves from one version, through two folders, one lands and the rest are told: {kinds}')
+os.environ['BFB_LOCK_WAIT'] = '0.3'
+with NH.files_lock(1):
+    r = call({'op': 'fileWrite', 'root': safe, 'rel': 'in/both.txt', 'text': 'meanwhile\n', 'expectMtime': call({'op': 'fileStat', 'root': safe, 'rel': 'in/both.txt'})['mtime']})
+del os.environ['BFB_LOCK_WAIT']
+check(r.get('code') == 'notes_busy' and safe_raw('in/both.txt') != b'meanwhile\n', f'a save outside any repository waits for the one under way: {r}')
+rs = many([{'op': 'fileCreate', 'root': safe, 'rel': 'made.txt', 'text': f'maker {i}\n'} for i in range(6)])
+won = [i for i, r in enumerate(rs) if r['t'] == 'written']
+check(len(won) == 1 and safe_raw('made.txt') == f'maker {won[0]}\n'.encode() and all(r['code'] == 'notes_exists' for r in rs if r['t'] == 'error'), f'putting back a missing file never replaces one that is there: {won}')
+
+safe_file('n.md', b'# n\r\nbody\r\n')
+t = call({'op': 'read', 'root': safe, 'rel': 'n.md'})
+call({'op': 'write', 'root': safe, 'rel': 'n.md', 'text': '---\npos: i\n---\n' + t['text'], 'expectMtime': t['mtime']})
+check(safe_raw('n.md') == b'---\r\npos: i\r\n---\r\n# n\r\nbody\r\n', 'moving a note in the order keeps its line endings')
+safe_file('odd.md', b'caf\xe9\n')
+t = call({'op': 'read', 'root': safe, 'rel': 'odd.md'})
+r = call({'op': 'write', 'root': safe, 'rel': 'odd.md', 'text': t['text'], 'expectMtime': t['mtime']})
+check(r['t'] == 'error' and safe_raw('odd.md') == b'caf\xe9\n', 'a note that is not UTF-8 is never written back changed')
+
+before = safe_raw('n.md'); mt = call({'op': 'fileStat', 'root': safe, 'rel': 'n.md'})['mtime']
+for msg in ({'op': 'write'}, {'op': 'write', 'text': 5}, {'op': 'fileWrite', 'expectMtime': mt}, {'op': 'fileWrite', 'text': 'x', 'expectMtime': 'soon'}, {'op': 'writeBinary'}, {'op': 'create', 'text': ['x']}):
+    r = call({'root': safe, 'rel': 'n.md', **msg})
+    check(r['t'] == 'error' and r['code'] == 'notes_bad_args' and safe_raw('n.md') == before, f'a request with a field missing or mistyped changes nothing: {msg}')
+check(call({'op': 'nothing'})['code'] == 'notes_bad_op' and call({'op': 'around', 'path': safe, 'line': 'x'})['code'] == 'notes_bad_args', 'an unknown request and a mistyped number say which they are')
+
+safe_file('proj/report.html', b'<img src="attachments/chart.png">'); safe_file('proj/attachments/chart.png', b'mine'); safe_file('attachments/chart.png', b'other')
+r = call({'op': 'delete', 'root': safe, 'rel': 'proj/report.html'})
+check(r['t'] == 'deleted' and safe_raw('attachments/chart.png') == b'other' and safe_raw('proj/attachments/chart.png') == b'mine', 'deleting an ordinary file leaves every picture where it is')
+
+# Two files of one name in a repository: a version is of the file asked about.
+vr = tempfile.mkdtemp(prefix='bfb-notes-same-')
+def vgit(*a): subprocess.run(['git', '-C', vr, '-c', 'user.email=t@t', '-c', 'user.name=t', *a], check=True, capture_output=True)
+vgit('init', '-q'); os.makedirs(os.path.join(vr, 'notes'))
+for rel, said in (('plan.md', 'the top one'), ('notes/plan.md', 'the nested one')):
+    with open(os.path.join(vr, rel), 'w') as fh: fh.write(said + '\n')
+vgit('add', '-A'); vgit('commit', '-q', '-m', 'both')
+h = call({'op': 'history', 'root': os.path.join(vr, 'notes'), 'rel': 'plan.md'})['versions']
+r = call({'op': 'version', 'root': os.path.join(vr, 'notes'), 'rel': 'plan.md', 'sha': h[0]['sha']})
+check(r.get('text') == 'the nested one\n', f'a version is of the note, not of a namesake at the top: {r}')
+
+# A reply over Chrome's 1 MB limit goes out in parts for a page that can join them, and is a plain refusal otherwise.
+big = 'long 😀 line\n' * 120_000
+safe_file('big.md', big.encode())
+frames = raw_call({'op': 'read', 'root': safe, 'rel': 'big.md', 'parts': True})
+import base64
+joined = json.loads(b''.join(base64.b64decode(json.loads(f)['data']) for f in frames))
+check(len(frames) > 1 and max(map(len, frames)) < 1024 * 1024 and joined['text'] == big, f'a large note arrives whole in {len(frames)} messages')
+check(json.loads(raw_call({'op': 'read', 'root': safe, 'rel': 'big.md'})[0]).get('code') == 'notes_too_big', 'a caller that cannot join them is told why')
+
+# Listing reads each note once, and counting reads none.
+import builtins
+opened, real_open = [], builtins.open
+def counting(f, *a, **k):
+    if str(f).startswith(safe): opened.append(str(f))
+    return real_open(f, *a, **k)
+builtins.open = counting
+try:
+    NH.op_stat(safe); counted = len(opened); opened.clear()
+    NH.list_notes(safe); listed = [f for f in opened if f.endswith('.md')]
+finally: builtins.open = real_open
+check(counted == 0 and len(listed) == len(set(listed)) and listed, f'counting notes opens none and listing opens each once: {counted}, {len(listed)}')
+
+# Saved: a file that moved on since the batch was planned stops the batch.
+call({'op': 'savedSync', 'root': safe, 'writes': [{'key': 'aaaaaaaaaaaa', 'text': 'one'}]})
+first = call({'op': 'savedList', 'root': safe})['items'][0]['stamp']
+safe_file('.saved/aaaaaaaaaaaa.md', b'<<<<<<< theirs\n')
+r = call({'op': 'savedSync', 'root': safe, 'writes': [{'key': 'aaaaaaaaaaaa', 'text': 'mine'}, {'key': 'bbbbbbbbbbbb', 'text': 'b'}], 'expect': {'aaaaaaaaaaaa': first, 'bbbbbbbbbbbb': ''}})
+check(r['changed'] == ['aaaaaaaaaaaa'] and r['written'] == [] and safe_raw('.saved/aaaaaaaaaaaa.md') == b'<<<<<<< theirs\n', f'a save changed on another device is never written over: {r}')
+
+# A suggestion goes in whole or not at all, at the words shown, after a Windows line ending and an emoji.
+os.environ['BFB_DOCS_HOME'] = tempfile.mkdtemp(prefix='bfb-docs-home-')
+safe_file('s.md', '😀\r\nz and the rest\r\n'.encode())
+r = call({'op': 'commentsWrite', 'root': safe, 'rel': 's.md', 'ops': [{'op': 'new', 'start': 3, 'end': 4, 'text': 'this one', 'cid': 'c-' + 'a' * 32}]})
+place = r['threads'][0]['place']
+check((place['offset'], place['length']) == (3, 1) and r['threads'][0]['anchor']['exact'] == 'z', f'a comment sits on the words it was made on: {place}')
+again = call({'op': 'commentsWrite', 'root': safe, 'rel': 's.md', 'ops': [{'op': 'new', 'start': 3, 'end': 4, 'text': 'this one', 'cid': 'c-' + 'a' * 32}]})
+check(len(again['threads']) == 1 and again['threads'][0]['comments'][0]['id'] == 'c-' + 'a' * 32, 'a comment sent twice, its first reply lost, is there once')
+import zlib
+with open(r['companion'], 'rb') as fh: comp = fh.read()
+check(call({'op': 'commentsRead', 'root': safe, 'rel': 's.md'})['stamp'] == f'{len(comp)}:{zlib.crc32(comp)}', 'the reply names the version of the companion it came from')
+tid = r['threads'][0]['id']
+sg = call({'op': 'commentsWrite', 'root': safe, 'rel': 's.md', 'ops': [{'op': 'suggest', 'thread': tid, 'replace': 'y' * 1001, 'text': 'longer'}]})
+c = next((c for t in sg.get('threads', []) for c in t['comments'] if c.get('suggestion')), None)
+check(c is not None, f'a long suggestion is kept: {str(sg)[:200]}')
+if c:
+    mt = call({'op': 'fileStat', 'root': safe, 'rel': 's.md'})['mtime']
+    ask = {'op': 'suggestAccept', 'root': safe, 'rel': 's.md', 'thread': tid, 'comment': c['id'], 'start': 3, 'end': 4, 'expectMtime': mt}
+    r = call({**ask, 'comment': 'c-missing'})
+    check(r['t'] == 'error' and 'y' not in safe_raw('s.md').decode(), 'accepting a suggestion that is not there leaves the document alone')
+    r = call(ask)
+    state = next(x['suggestion']['state'] for t in r['threads'] for x in t['comments'] if x.get('suggestion'))
+    check(state == 'accepted' and safe_raw('s.md').decode() == '😀\r\n' + 'y' * 1001 + ' and the rest\r\n', 'a replacement longer than a quote goes in and is marked accepted, together')
+    r = call({**ask, 'expectMtime': r['mtime']})
+    check(r['t'] == 'error' and safe_raw('s.md').decode().count('y') == 1001, 'the same suggestion is not taken twice')
 
 # Show on the Pi: a stand-in Pi answers; the token comes from a scratch file; an absent Pi is a sentence, quickly.
 import threading, http.server

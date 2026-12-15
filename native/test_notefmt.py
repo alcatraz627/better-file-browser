@@ -61,7 +61,7 @@ for name in cases:
     # An empty `title:` stays empty in the parse; the list shows the note's first line instead (display only).
     shown = want['title'] or (name if want['conflicted'] else notefmt._derive_title(want['body'], name))
     check(notes_host.note_title(path) == shown, f'host title of {name}: {notes_host.note_title(path)!r}')
-    props = notes_host.note_props(path)
+    props = notes_host.props_of(notes_host.parsed_note(path))
     check(props['pinned'] == want['pinned'] and props['tags'] == want['tags'] and props['color'] == (want['color'] or '')
           and props['pos'] == (want['pos'] or '') and props['conflicted'] == want['conflicted'], f'host props of {name}')
 

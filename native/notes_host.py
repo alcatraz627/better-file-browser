@@ -12,9 +12,9 @@ Ops (request -> reply):
   {op:"write",  root, rel, text, expectMtime?} -> {t:"written", rel, mtime}
   {op:"create", root, rel, text?}            -> {t:"written", rel, mtime}
   {op:"rename", root, rel, to}               -> {t:"renamed", rel, to}
-  {op:"delete", root, rel}                   -> {t:"deleted", rel, trashed}
+  {op:"delete", root, rel, notes?}           -> {t:"deleted", rel, trashed}   (notes: a note, whose own pictures go with it)
   {op:"trashList", root}                     -> {t:"trash", notes:[{trashed, name, title, size, mtime, deleted}]}   (what .trash holds, newest first)
-  {op:"restore", root, trashed, to?}         -> {t:"restored", rel, trashed}   (back to `to`, or the note's own name; never overwrites)
+  {op:"restore", root, trashed, to?, notes?} -> {t:"restored", rel, trashed}   (back to `to`, or the note's own name; never overwrites)
   {op:"purge", root, trashed}                -> {t:"purged", trashed}   (a deleted note leaves .trash for the macOS Trash)
   {op:"piShow", root, rel}                   -> {t:"pi", ok, message}   (the note's words on the Pi screen; the Pi being off is ok false with a sentence)
   {op:"writeBinary", root, rel, base64}      -> {t:"written", rel, mtime}   (attachments, never overwrites)
@@ -22,10 +22,12 @@ Ops (request -> reply):
   {op:"version", root, rel, sha}             -> {t:"version", rel, sha, text}
   {op:"pick", start?}                        -> {t:"picked", root}   (the system folder chooser; root is "" when cancelled)
   {op:"search", root, query}                 -> {t:"search", hits:[{rel, line}]}   (every word, any case; first matching line)
-  {op:"fileRead",  root, rel, offset?}       -> {t:"file", rel, text, mtime, next}   (any text file; root is a folder allowed for editing; read in slices until next is null)
+  {op:"fileRead",  root, rel}                -> {t:"file", rel, text, mtime}   (any text file; root is a folder allowed for editing)
+  {op:"fileCreate", root, rel, text}         -> {t:"written", rel, mtime}   (only where there is no file)
   {op:"fileStat",  root, rel}                -> {t:"fstat", rel, mtime, size}
   {op:"commentsRead",  root, rel}            -> {t:"comments", rel, threads, where, companion, notes, doc}   (bfb-docs comments; spec .claude/specs/bfb-docs.md)
   {op:"commentsWrite", root, rel, ops}       -> the same, plus results   (writes the companion only, as the owner)
+  {op:"suggestAccept", root, rel, thread, comment, start, end, expectMtime} -> the same, plus text and mtime   (a suggested edit: the document and the decision together)
   {op:"find", q, stream}                     -> {t:"found", files, names}… then {t:"end"}; without stream, one {t:"found", files, names, end}
   {op:"around", path, line}                  -> {t:"around", from, total, lines}   (the text about one match)
   {op:"projectOf", path}                     -> {t:"projectOf", project}
@@ -37,8 +39,9 @@ Ops (request -> reply):
   {op:"phone", action:"status"|"on"|"off"}   -> {t:"phone", on, server, served, url, why}   (bfb on the tailnet: web_server.py under pm2, tailscale serve)
   {op:"phoneSeed", kv}                       -> {t:"seeded"}   (the Mac's settings, for the phone to start from)
   {op:"svc_seen", port}                      -> {t:"svc_seen"}   (bfb is running, and this local port's tab is in front; BFB_SVC_TOUCH_DIR overrides where svc reads it)
-Errors: {t:"error", code, message} with code in notes_bad_root, notes_bad_path,
-notes_missing, notes_exists, notes_conflict, notes_io. mtime is epoch ms.
+Errors: {t:"error", code, message} with code in notes_bad_root, notes_bad_path, notes_bad_args,
+notes_missing, notes_exists, notes_conflict, notes_busy, notes_too_big, notes_io, notes_failed. mtime is epoch ms.
+A request with parts: true takes a large reply as {t:"part", data, last} messages (see write_msg).
 Delete moves the file into <root>/.trash/ rather than unlinking it; restore moves it back out. A picture or file
 the note linked to goes to .trash/attachments too, unless another note or save links to it. trashList also lists
 notes deleted in the last 300 git commits (trashed is `git:<sha>:<rel>`, history true), and restore reads those back.
@@ -46,6 +49,7 @@ notes deleted in the last 300 git commits (trashed is `git:<sha>:<rel>`, history
 import bisect
 import contextlib
 import threading
+import base64, hashlib, secrets
 import sys, os, re, json, struct, time, shutil, subprocess
 from datetime import datetime
 
@@ -61,16 +65,44 @@ def read_msg():
     length = struct.unpack('=I', raw)[0]
     return json.loads(sys.stdin.buffer.read(length).decode('utf-8'))
 
-def write_msg(obj):
-    enc = json.dumps(obj).encode('utf-8')
+# Chrome drops the connection on any message from a host over 1 MB.
+FRAME_MAX = 1_000_000
+PART_BYTES = 700_000   # base64 makes this about 930,000 characters
+
+def write_frame(enc):
     sys.stdout.buffer.write(struct.pack('=I', len(enc)))
     sys.stdout.buffer.write(enc)
     sys.stdout.buffer.flush()
+
+def write_msg(obj, parts=False):
+    """One reply to the page. A reply too large for one message goes out as a run of
+    {t:"part", data, last} messages, each a base64 piece of the same JSON, for a caller that said it
+    can join them (parts: true in the request). Anyone else gets an error that says why, not a dropped line."""
+    enc = json.dumps(obj, ensure_ascii=False).encode('utf-8', 'replace')
+    if len(enc) <= FRAME_MAX:
+        return write_frame(enc)
+    if not parts:
+        return write_frame(json.dumps({'t': 'error', 'code': 'notes_too_big', 'message': 'the answer is too large to send in one piece'}).encode('utf-8'))
+    for at in range(0, len(enc), PART_BYTES):
+        piece = {'t': 'part', 'data': base64.b64encode(enc[at:at + PART_BYTES]).decode('ascii'), 'last': at + PART_BYTES >= len(enc)}
+        write_frame(json.dumps(piece).encode('ascii'))
 
 class NotesError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+
+def need_text(v, what='text'):
+    """Words to save. Missing or mistyped ones are refused: an empty file is only ever written on purpose, as ''."""
+    if not isinstance(v, str):
+        raise NotesError('notes_bad_args', f'{what} must be text; nothing was written')
+    return v
+
+def need_number(v, what):
+    """A whole number from a request, or a refusal that names it."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise NotesError('notes_bad_args', f'{what} must be a number')
+    return int(v)
 
 def resolve_root(root):
     """The notes folder as typed in Settings: a path, a file:// address, or ~ for home all mean the folder."""
@@ -98,20 +130,36 @@ def resolve_rel(root, rel):
 def mtime_ms(p):
     return int(os.stat(p).st_mtime * 1000)
 
-def op_stat(root):
-    return {'t': 'stat', 'root': root, 'count': len(list_notes(root))}
+def read_bytes(full):
+    """A file's bytes with the time that belongs to them. The time is taken from the open file before reading:
+    a file swapped in meanwhile is another file, and one written to meanwhile gives a time that no longer matches,
+    so a save made from these bytes is seen as stale either way."""
+    with open(full, 'rb') as fh:
+        mtime = int(os.fstat(fh.fileno()).st_mtime * 1000)
+        return fh.read(), mtime
 
-def list_notes(root):
-    out = []
+def note_files(root):
+    """Every note in the folder as (full path, stat), in no order, without opening any."""
     for dirpath, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if not d.startswith('.'))
         for f in files:
             if not f.lower().endswith('.md') or f.startswith('.'):
                 continue
             full = os.path.join(dirpath, f)
-            st = os.stat(full)
-            out.append({'rel': os.path.relpath(full, root), 'size': st.st_size,
-                        'mtime': int(st.st_mtime * 1000), 'title': note_title(full), **note_props(full)})
+            try:
+                yield full, os.stat(full)
+            except OSError:   # a link to nowhere, or a note removed while the folder was read
+                continue
+
+def op_stat(root):
+    return {'t': 'stat', 'root': root, 'count': sum(1 for _ in note_files(root))}
+
+def list_notes(root):
+    out = []
+    for full, st in note_files(root):
+        n = parsed_note(full)
+        out.append({'rel': os.path.relpath(full, root), 'size': st.st_size,
+                    'mtime': int(st.st_mtime * 1000), 'title': title_of(n, full), **props_of(n)})
     out.sort(key=lambda n: -n['mtime'])
     return out
 
@@ -128,10 +176,9 @@ def parsed_note(full):
         name = name[:-3]
     return notefmt.parse(text, name)
 
-def note_props(full):
-    """The colour, pin, tags and place a note's header holds, read by the spec rules."""
+def props_of(n):
+    """The colour, pin, tags and place a parsed note's header holds, by the spec rules."""
     props = {'color': '', 'pinned': False, 'tags': [], 'pos': '', 'created': None}
-    n = parsed_note(full)
     if n is None:
         return props
     props.update(color=n['color'] or '', pinned=n['pinned'], tags=n['tags'], pos=n['pos'] or '')
@@ -148,7 +195,10 @@ def note_props(full):
 
 def note_title(full):
     """What the sidebar calls a note, by the spec: its title key, else its first body line, else its file name."""
-    n = parsed_note(full)
+    return title_of(parsed_note(full), full)
+
+def title_of(n, full):
+    """The same, from a note already read."""
     if not n:
         return ''
     if n['title'] or n['conflicted']:
@@ -161,9 +211,8 @@ def op_read(root, rel):
     full = resolve_rel(root, rel)
     if not os.path.isfile(full):
         raise NotesError('notes_missing', f'no such note: {rel}')
-    with open(full, 'r', encoding='utf-8', errors='replace') as fh:
-        text = fh.read()
-    return {'t': 'note', 'rel': rel, 'text': text, 'mtime': mtime_ms(full)}
+    raw, mtime = read_bytes(full)
+    return {'t': 'note', 'rel': rel, 'text': raw.decode('utf-8', 'replace').replace('\r\n', '\n'), 'mtime': mtime}
 
 def atomic_write(full, text):
     """Replace a file's text in one step, keeping its permission bits (an
@@ -172,15 +221,26 @@ def atomic_write(full, text):
     one, never half of either."""
     write_bytes_atomic(full, text.encode('utf-8'), newline_ok=True)
 
-def write_bytes_atomic(full, data, newline_ok=False):
+def write_bytes_atomic(full, data, newline_ok=False, new=False):
+    """The same for bytes. With `new` the file must not exist yet: a hard link cannot replace one,
+    so a file that appears at the last moment is kept and this one is refused."""
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    tmp = os.path.join(os.path.dirname(full), '.' + os.path.basename(full) + '.tmp-' + str(os.getpid()))
+    tmp = os.path.join(os.path.dirname(full), '.' + os.path.basename(full) + '.tmp-' + str(os.getpid()) + secrets.token_hex(3))
     try:
         with open(tmp, 'wb') as fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
-        if os.path.exists(full):
+        if new:
+            try:
+                os.link(tmp, full)
+                return
+            except FileExistsError:
+                raise NotesError('notes_exists', f'already exists: {os.path.basename(full)}')
+            except OSError:   # a disk without hard links, such as an exFAT stick
+                if os.path.exists(full):
+                    raise NotesError('notes_exists', f'already exists: {os.path.basename(full)}')
+        elif os.path.exists(full):
             os.chmod(tmp, os.stat(full).st_mode & 0o7777)
         os.replace(tmp, full)
     finally:
@@ -197,18 +257,42 @@ def check_editable(full, raw):
     except UnicodeDecodeError:
         raise NotesError('notes_bad_path', 'this file is not UTF-8 text, so it is not edited here')
 
+def like_before(text, old):
+    """New text with the line endings the file already had. A file that mixes them keeps each unchanged
+    line's own ending, and its new lines take the ending most of the file uses."""
+    text = text.replace('\r\n', '\n')
+    crlf, lf = old.count(b'\r\n'), old.count(b'\n')
+    if not crlf:
+        return text
+    if crlf == lf:
+        return text.replace('\n', '\r\n')
+    import difflib
+    was = old.decode('utf-8').split('\n')
+    ends = [l.endswith('\r') for l in was]
+    bare, lines = [l.rstrip('\r') for l in was], text.split('\n')
+    keep = [crlf * 2 > lf] * len(lines)
+    if len(lines) + len(bare) < 20_000:
+        for a, b, n in difflib.SequenceMatcher(None, bare, lines, autojunk=False).get_matching_blocks():
+            keep[b:b + n] = ends[a:a + n]
+    return '\n'.join(l + ('\r' if keep[i] and i < len(lines) - 1 else '') for i, l in enumerate(lines))
+
 def op_write(root, rel, text, expect_mtime=None):
+    """Save a note. A note that exists keeps its line endings, and one that is not UTF-8 is refused rather than
+    written back with its unreadable bytes replaced."""
+    need_text(text)
     full = resolve_rel(root, rel)
     if not full.lower().endswith('.md'):
         raise NotesError('notes_bad_path', 'notes are .md files')
     if expect_mtime is not None:
         if not os.path.exists(full):
             raise NotesError('notes_missing', 'the note was removed from disk')
-        if mtime_ms(full) != int(expect_mtime):
+        if mtime_ms(full) != need_number(expect_mtime, 'expectMtime'):
             raise NotesError('notes_conflict', 'the note changed on disk since it was read')
-    if os.path.exists(full) and not os.access(full, os.W_OK):
-        raise NotesError('notes_bad_path', 'this file is read-only, so it is not edited here')
-    atomic_write(full, text if isinstance(text, str) else '')
+    if os.path.exists(full):
+        old = read_bytes(full)[0]
+        check_editable(full, old)
+        text = like_before(text, old)
+    atomic_write(full, text)
     return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full)}
 
 FILE_MAX = 20 * 1024 * 1024
@@ -225,22 +309,35 @@ def op_file_write(root, rel, text, expect_mtime):
     The previous text is copied to a dated backup folder first (kept 14 days),
     so an edit outside git can still be undone. Unlike notes, any text file
     type is fine, but the file must already exist and stay under 20 MB."""
+    need_text(text)
     full = resolve_rel(root, rel)
     if not os.path.isfile(full):
         raise NotesError('notes_missing', f'no such file: {rel}')
-    if expect_mtime is None or mtime_ms(full) != int(expect_mtime):
+    if expect_mtime is None or mtime_ms(full) != need_number(expect_mtime, 'expectMtime'):
         raise NotesError('notes_conflict', 'the file changed on disk since it was read')
-    text = text if isinstance(text, str) else ''
     if len(text.encode('utf-8')) > FILE_MAX:
         raise NotesError('notes_bad_path', 'files over 20 MB are not edited here')
-    with open(full, 'rb') as fh:
-        old = fh.read()
+    old = read_bytes(full)[0]
     if b'\0' in old[:8192]:
         raise NotesError('notes_bad_path', 'binary files are not edited here')
     check_editable(full, old)
-    # The editor works in \n; a file that used CRLF is written back with CRLF.
-    if b'\r\n' in old:
-        text = text.replace('\r\n', '\n').replace('\n', '\r\n')
+    dst = back_up(full, old)
+    # The editor works in \n; the file keeps the line endings it had.
+    atomic_write(full, like_before(text, old))
+    return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full), 'backup': dst}
+
+def op_file_create(root, rel, text):
+    """Put back a text file that went missing while it was edited. One that is there, whoever made it, is left
+    alone (notes_exists), and the page then compares the two."""
+    need_text(text)
+    full = resolve_rel(root, rel)
+    if len(text.encode('utf-8')) > FILE_MAX:
+        raise NotesError('notes_bad_path', 'files over 20 MB are not edited here')
+    write_bytes_atomic(full, text.encode('utf-8'), new=True)
+    return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full)}
+
+def back_up(full, old):
+    """Keep a file's bytes as they were before a save; the copy's path."""
     day = time.strftime('%Y%m%d')
     now = time.time()
     dst = os.path.join(BACKUP_DIR, day, full.lstrip('/') + time.strftime('.%H%M%S', time.localtime(now)) + f'.{int(now * 1000) % 1000:03d}')
@@ -248,8 +345,7 @@ def op_file_write(root, rel, text, expect_mtime):
     with open(dst, 'wb') as fh:
         fh.write(old)
     prune_backups()
-    atomic_write(full, text)
-    return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full), 'backup': dst}
+    return dst
 
 def prune_backups():
     """Drop backup days older than the keep window."""
@@ -261,29 +357,24 @@ def prune_backups():
     except OSError:
         pass
 
-def op_file_read(root, rel, offset=0):
-    """One slice of a text file, from character `offset`; `next` is where the
-    following slice starts, or None at the end. The caller checks that every
-    slice carries the same mtime, so a file changed mid-read is read again."""
+def op_file_read(root, rel, offset=None):
+    """A text file and its time, in one reply (write_msg sends a large one in parts).
+
+    A page opened before that asks for slices with an `offset`: it gets one slice, and `next` is what it
+    sends back for the following one, or None at the end. It checks that every slice has the same time."""
     full = resolve_rel(root, rel)
     if not os.path.isfile(full):
         raise NotesError('notes_missing', f'no such file: {rel}')
     if os.path.getsize(full) > FILE_MAX:
         raise NotesError('notes_bad_path', 'files over 20 MB are not edited here')
-    mtime = mtime_ms(full)
-    with open(full, 'rb') as fh:
-        raw = fh.read()
+    raw, mtime = read_bytes(full)
     check_editable(full, raw)
     text = raw.decode('utf-8').replace('\r\n', '\n')
     if offset is None:
-        # A client from before slicing reads the whole file in one reply; a
-        # slice would look like the full text to it and be saved truncated.
         return {'t': 'file', 'rel': rel, 'text': text, 'mtime': mtime}
-    start = max(0, int(offset))
-    # Plain ASCII escapes to one byte a character; anything else to more, so
-    # shrink the slice until its escaped form fits.
+    start = max(0, need_number(offset, 'offset'))
     end = start + READ_BYTES
-    while end > start + 1 and len(json.dumps(text[start:end])) > READ_BYTES:
+    while end > start + 1 and len(json.dumps(text[start:end], ensure_ascii=False).encode('utf-8')) > READ_BYTES:
         end = start + (end - start) * 3 // 4
     return {'t': 'file', 'rel': rel, 'text': text[start:end], 'mtime': mtime,
             'next': end if end < len(text) else None}
@@ -301,38 +392,39 @@ def op_search(root, query):
     hits = []
     if not words:
         return {'t': 'search', 'hits': hits}
-    for n in list_notes(root):
+    for full, _ in sorted(note_files(root), key=lambda n: -n[1].st_mtime):
         try:
-            with open(os.path.join(root, n['rel']), 'r', encoding='utf-8', errors='replace') as fh:
+            with open(full, 'r', encoding='utf-8', errors='replace') as fh:
                 text = fh.read(512 * 1024)
         except OSError:
             continue
         low = text.lower()
         if all(w in low for w in words):
             line = next((l.strip() for l in text.splitlines() if any(w in l.lower() for w in words)), '')
-            hits.append({'rel': n['rel'], 'line': line[:160]})
+            hits.append({'rel': os.path.relpath(full, root), 'line': line[:160]})
         if len(hits) >= 200:
             break
     return {'t': 'search', 'hits': hits}
 
 def op_create(root, rel, text):
     full = resolve_rel(root, rel)
-    if os.path.exists(full):
-        raise NotesError('notes_exists', f'already exists: {rel}')
-    return op_write(root, rel, text)
+    if not full.lower().endswith('.md'):
+        raise NotesError('notes_bad_path', 'notes are .md files')
+    write_bytes_atomic(full, need_text(text).encode('utf-8'), new=True)
+    return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full)}
 
 def op_write_binary(root, rel, b64):
-    import base64
+    need_text(b64, 'base64')
     full = resolve_rel(root, rel)
     if os.path.exists(full):
         raise NotesError('notes_exists', f'already exists: {rel}')
     try:
-        data = base64.b64decode(b64 or '', validate=True)
+        data = base64.b64decode(b64, validate=True)
     except Exception:
         raise NotesError('notes_bad_path', 'attachment payload is not base64')
     if len(data) > 20 * 1024 * 1024:
         raise NotesError('notes_io', 'attachment over 20 MB')
-    write_bytes_atomic(full, data)
+    write_bytes_atomic(full, data, new=True)
     return {'t': 'written', 'rel': rel, 'mtime': mtime_ms(full)}
 
 def op_rename(root, rel, to):
@@ -349,7 +441,9 @@ def op_rename(root, rel, to):
         os.replace(src + COMPANION, dst + COMPANION)
     return {'t': 'renamed', 'rel': rel, 'to': to}
 
-def op_delete(root, rel):
+def op_delete(root, rel, notes=False):
+    """Move a file to .trash with its comments. A note (`notes`) also sets aside the pictures only it uses;
+    an ordinary file owns nothing but itself."""
     full = resolve_rel(root, rel)
     if not os.path.isfile(full):
         raise NotesError('notes_missing', f'no such note: {rel}')
@@ -363,24 +457,30 @@ def op_delete(root, rel):
     while os.path.exists(dst):
         n += 1
         dst = os.path.join(trash, f'{stamp}.{n}-{name}')
-    try:
+    text = ''
+    if notes:
         with open(full, encoding='utf-8', errors='replace') as fh:
             text = fh.read()
-    except OSError:
-        text = ''
     shutil.move(full, dst)
     if os.path.exists(full + COMPANION):
         shutil.move(full + COMPANION, dst + COMPANION)
-    set_aside_attachments(root, text)
+    if notes:
+        set_aside_attachments(root, text, os.path.relpath(full, root))
     return {'t': 'deleted', 'rel': rel, 'trashed': os.path.relpath(dst, root)}
 
-ATTACH_REF = re.compile(r'attachments/([^)\s"\'<>\]]+)')
+ATTACH_REF = re.compile(r'((?:[^()\s"\'<>\[\]]*/)?)attachments/([^)\s"\'<>\]]+)')
 
-def attachment_names(text):
+def attachment_names(text, rel=None):
     """The `attachments/` file names a text links to, in any link form, percent-decoded. The folder is flat,
-    so a name that climbs out of it (`attachments/../../x`) is not an attachment."""
+    so a name that climbs out of it (`attachments/../../x`) is not an attachment. With `rel`, the note's own
+    path, only links that lead from there to the notes folder's attachments count, not a neighbour's
+    `sub/attachments`. A save links from the top of the notes folder."""
     from urllib.parse import unquote
-    names = {unquote(m.group(1)) for m in ATTACH_REF.finditer(text or '')}
+    here = os.path.dirname(rel or '')
+    if here == SAVED_DIR:
+        here = ''
+    names = {unquote(m.group(2)) for m in ATTACH_REF.finditer(text or '')
+             if rel is None or os.path.normpath(os.path.join(here, unquote(m.group(1)))) == '.'}
     return {n for n in names if n not in ('.', '..') and '/' not in n and '\\' not in n}
 
 def other_notes_link(root, name):
@@ -391,7 +491,7 @@ def other_notes_link(root, name):
     for dirpath, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in ('.trash', '.git', 'attachments')]
         for f in files:
-            if not f.lower().endswith('.md'):
+            if not f.lower().endswith(('.md', '.html', '.htm', '.txt')):
                 continue
             try:
                 with open(os.path.join(dirpath, f), encoding='utf-8', errors='replace') as fh:
@@ -402,10 +502,10 @@ def other_notes_link(root, name):
                 return True
     return False
 
-def set_aside_attachments(root, text):
+def set_aside_attachments(root, text, rel):
     """A deleted note owns nothing by file name: each file it linked to goes to .trash/attachments only
     when no other note or save links to it, so a restore can bring it back."""
-    for name in attachment_names(text):
+    for name in attachment_names(text, rel):
         src = os.path.join(root, 'attachments', name)
         if os.path.dirname(os.path.realpath(src)) != os.path.realpath(os.path.join(root, 'attachments')) or not os.path.isfile(src):
             continue
@@ -416,9 +516,9 @@ def set_aside_attachments(root, text):
         if not os.path.exists(os.path.join(keep, name)):
             shutil.move(src, os.path.join(keep, name))
 
-def bring_back_attachments(root, text):
+def bring_back_attachments(root, text, rel):
     """The files a restored note links to that were set aside with it go back to attachments/."""
-    for name in attachment_names(text):
+    for name in attachment_names(text, rel):
         held = os.path.join(root, '.trash', 'attachments', name)
         dst = os.path.join(root, 'attachments', name)
         if os.path.isfile(held) and not os.path.exists(dst):
@@ -456,7 +556,7 @@ def op_trash_list(root):
     out.sort(key=lambda n: -n['deleted'])
     return {'t': 'trash', 'notes': out}
 
-def op_restore(root, trashed, to):
+def op_restore(root, trashed, to, notes=False):
     """Move a deleted note back out of .trash, with its comments. It goes to `to` when that is free,
     otherwise under a numbered name beside it, so a restore never overwrites a note."""
     if isinstance(trashed, str) and trashed.startswith('git:'):
@@ -479,11 +579,9 @@ def op_restore(root, trashed, to):
     os.replace(src, dst)
     if os.path.exists(src + COMPANION) and not os.path.exists(dst + COMPANION):
         os.replace(src + COMPANION, dst + COMPANION)
-    try:
+    if notes:
         with open(dst, encoding='utf-8', errors='replace') as fh:
-            bring_back_attachments(root, fh.read())
-    except OSError:
-        pass
+            bring_back_attachments(root, fh.read(), trash_rel(m.group(2)) if m else os.path.relpath(dst, root))
     return {'t': 'restored', 'rel': os.path.relpath(dst, root), 'trashed': trashed}
 
 def op_purge(root, trashed):
@@ -561,7 +659,7 @@ def restore_from_history(root, trashed, to):
         n += 1
         dst = f'{stem} ({n}){ext}'
     atomic_write(dst, text)
-    for name in attachment_names(text):
+    for name in attachment_names(text, rel):
         out = os.path.join(root, 'attachments', name)
         if os.path.exists(out) or '/' in name:
             continue
@@ -657,7 +755,7 @@ def git_out(root, args):
     if not in_repo(root):
         return None
     try:
-        r = subprocess.run(['git', '-C', root] + args, capture_output=True, text=True, timeout=10,
+        r = subprocess.run(['git', '-C', root, '-c', 'core.quotepath=off'] + args, capture_output=True, text=True, timeout=10,
                            env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'})
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -679,7 +777,7 @@ def renamed_paths(root, rel, sha):
     out = git_out(root, ['log', '--follow', '--format=%x00%h', '--name-only', '--', rel]) or ''
     for block in out.split('\0'):
         lines = [l for l in block.splitlines() if l.strip()]
-        if lines and sha.startswith(lines[0]) or (lines and lines[0].startswith(sha)):
+        if lines and (sha.startswith(lines[0]) or lines[0].startswith(sha)):
             return lines[1:]
     return []
 
@@ -687,14 +785,13 @@ def op_version(root, rel, sha):
     resolve_rel(root, rel)
     if not isinstance(sha, str) or not sha.isalnum():
         raise NotesError('notes_bad_path', 'a version is named by its commit hash')
-    text = git_out(root, ['show', f'{sha}:{rel}'])
-    if text is None:
-        # A version from before a rename lives under the note's older file name, and git
-        # names that from the top of the repository, which also finds a folder inside one.
-        for old in renamed_paths(root, rel, sha):
-            text = git_out(root, ['show', f'{sha}:{old}'])
-            if text is not None:
-                break
+    # git names a file from the top of the repository, so a bare `plan.md` would be the one at the top, not this
+    # folder's. The log's own name for the file at that commit comes first: it is right across a rename too.
+    prefix = (git_out(root, ['rev-parse', '--show-prefix']) or '').strip()
+    for name in [*renamed_paths(root, rel, sha), prefix + os.path.normpath(rel)]:
+        text = git_out(root, ['show', f'{sha}:{name}'])
+        if text is not None:
+            break
     if text is None:
         raise NotesError('notes_missing', f'no version {sha} of {rel}')
     return {'t': 'version', 'rel': rel, 'sha': sha, 'text': text}
@@ -737,7 +834,6 @@ def run_picker(start, kind=None):
     return r.stdout.strip().rstrip('/') or '/'
 
 COMPANION = '.bfb.json'
-REPLY_MAX = 900_000   # Chrome refuses a native reply over 1 MB
 
 def _docs():
     """The bfb-docs store, imported on first use so notes never pay for it."""
@@ -765,9 +861,9 @@ class _Units:
         """A character offset as a page (UTF-16) offset."""
         return i + bisect.bisect_left(self.wide, i)
 
-def _page_ops(full, ops):
-    """Spans in operations from the page, turned into character offsets."""
-    u = _Units(_read_text(full))
+def _page_ops(text, ops):
+    """Spans in operations from the page, turned into character offsets in this text."""
+    u = _Units(text)
     out = []
     for o in ops:
         o = dict(o)
@@ -776,9 +872,9 @@ def _page_ops(full, ops):
         out.append(o)
     return out
 
-def _page_places(full, threads):
-    """Thread positions in a reply, turned into page (UTF-16) offsets."""
-    u = _Units(_read_text(full))
+def _page_places(text, threads):
+    """Thread positions in a reply, turned into page (UTF-16) offsets in the text they were found in."""
+    u = _Units(text)
     if not u.wide:
         return threads
     def fix(d):
@@ -796,17 +892,11 @@ def _page_places(full, threads):
         fix(a.get('lastSeen'))
     return threads
 
-def _read_text(full):
-    with open(full, encoding='utf-8', errors='replace', newline='') as f:
-        return f.read()
-
-def _comments_reply(rel, v, full=None):
-    threads = _page_places(full, v['threads']) if full else v['threads']
-    out = {'t': 'comments', 'rel': rel, 'threads': threads, 'where': v['where'],
-           'companion': v['path'], 'notes': v['notes'], 'doc': v['doc']}
-    if len(json.dumps(out)) > REPLY_MAX:
-        raise NotesError('notes_too_big', 'this file has too many comments to send at once')
-    return out
+def _comments_reply(rel, v):
+    """What the page gets. `stamp` is the version of the companion these threads came from, so the page can tell
+    whether the file it polls has moved on since."""
+    return {'t': 'comments', 'rel': rel, 'threads': _page_places(v['text'], v['threads']), 'where': v['where'],
+            'companion': v['path'], 'stamp': v['stamp'], 'notes': v['notes'], 'doc': v['doc']}
 
 def op_comments_read(root, rel):
     """Every thread on a document, each with where it sits in the text now."""
@@ -815,7 +905,8 @@ def op_comments_read(root, rel):
         raise NotesError('notes_missing', f'no such file: {rel}')
     S = _docs()
     try:
-        return _comments_reply(rel, S.view(full), full)
+        S.finish_accept(full)
+        return _comments_reply(rel, S.view(full))
     except S.DocsError as e:
         raise NotesError(e.code, str(e))
 
@@ -829,14 +920,42 @@ def op_comments_write(root, rel, ops):
         raise NotesError('notes_bad_op', 'ops must be a list of operations')
     S = _docs()
     try:
-        results, _, _, notes = S.write(full, _page_ops(full, ops), S.whoami('user')[0])
-        out = _comments_reply(rel, S.view(full), full)
+        results, _, _, notes = S.write(full, lambda text: _page_ops(text, ops), S.whoami('user')[0])
+        out = _comments_reply(rel, S.view(full))
     except S.DocsError as e:
         raise NotesError(e.code, str(e))
     except ValueError as e:
         raise NotesError('notes_bad_op', str(e))
     out['results'] = results
     out['notes'] = notes + out['notes']
+    return out
+
+def op_suggest_accept(root, rel, thread, comment, start, end, expect_mtime):
+    """Put a suggested edit into the document as the owner: the document, its backup and the decision together,
+    or nothing. `start` and `end` are where the page shows the words it replaces, in the file as of expectMtime."""
+    full = resolve_rel(root, rel)
+    if not os.path.isfile(full):
+        raise NotesError('notes_missing', f'no such file: {rel}')
+    start, end = need_number(start, 'start'), need_number(end, 'end')
+    old, mtime = read_bytes(full)
+    if mtime != need_number(expect_mtime, 'expectMtime'):
+        raise NotesError('notes_conflict', 'the file changed on disk since it was read')
+    check_editable(full, old)
+    def span(text):
+        u = _Units(text)
+        return u.to_py(start), u.to_py(end)
+    def save(text):
+        back_up(full, old)
+        atomic_write(full, like_before(text, old))
+    S = _docs()
+    try:
+        (_, _, _, notes), text = S.accept(full, need_text(thread, 'thread'), need_text(comment, 'comment'), span, S.whoami('user')[0], save)
+        out = _comments_reply(rel, S.view(full))
+    except S.DocsError as e:
+        raise NotesError(e.code, str(e))
+    out['notes'] = notes + out['notes']
+    out['text'] = text
+    out['mtime'] = mtime_ms(full)
     return out
 
 def op_finder_places():
@@ -1210,6 +1329,8 @@ def op_phone(action):
         else:
             _run([pm2, 'stop', PHONE_NAME])
             _run([pm2, 'save'])
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(PHONE_SEED)   # a copy of the settings, made again when access is turned on
         time.sleep(0.6)
     return _phone_status()
 
@@ -1295,7 +1416,7 @@ def op_send_thread(root, rel, thread_id, to):
     said = '\n'.join(f"- {c.get('author', {}).get('alias') or c.get('author', {}).get('name') or 'owner'}: {c.get('text', '').strip()}"
                      for c in t.get('comments', []) if not c.get('deleted'))
     S = _docs()
-    page = S.P.about(full, _read_text(full), t)
+    page = S.P.about(full, S.read_doc(full), t)
     spot = (t.get('anchor') or {}).get('spot') or {}
     msg = (f"A comment thread from bfb.\n"
            f"Doc: {full}{f' (line {line})' if line else ''}\n"
@@ -1346,6 +1467,18 @@ def op_sync_state(root):
 SAVED_DIR = '.saved'
 META_TAGS = os.path.join('.meta', 'tags.json')
 
+def text_stamp(text):
+    """A short name for one version of a save, to tell a page's plan was made from the file as it is now."""
+    return hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:16]
+
+def saved_stamp(full):
+    """The version of a save file now, '' when there is none."""
+    try:
+        with open(full, 'r', encoding='utf-8', errors='replace', newline='') as fh:
+            return text_stamp(fh.read(1024 * 1024))
+    except FileNotFoundError:
+        return ''
+
 def saved_key_ok(key):
     return isinstance(key, str) and notefmt.valid_id(key)
 
@@ -1367,7 +1500,7 @@ def op_saved_list(root):
                     text = fh.read(1024 * 1024)
             except OSError:
                 continue
-            items.append({'key': f[:-3], 'text': text, 'mtime': mtime_ms(full)})
+            items.append({'key': f[:-3], 'text': text, 'mtime': mtime_ms(full), 'stamp': text_stamp(text)})
     tags = None
     tp = os.path.join(root, META_TAGS)
     if os.path.isfile(tp):
@@ -1380,13 +1513,24 @@ def op_saved_list(root):
             tags = None
     return {'t': 'saved', 'exists': exists, 'items': items, 'tags': tags}
 
-def op_saved_sync(root, writes, removes, tags, create_only):
+def op_saved_sync(root, writes, removes, tags, create_only, expect=None):
     """Apply a batch to <root>/.saved: write or replace files, move removed ones into .trash, and merge
     tag colours into .meta/tags.json. With create_only a file that already exists is left alone, which is
-    what makes the one-time migration safe to run twice."""
+    what makes the one-time migration safe to run twice. `expect` gives the version each file was when the
+    batch was planned ('' for none). If any has moved on, nothing at all is done and `changed` names them."""
     d = os.path.join(root, SAVED_DIR)
     os.makedirs(d, exist_ok=True)
-    written, skipped, removed = [], [], []
+    written, skipped, removed, changed = [], [], [], []
+    if isinstance(expect, dict):
+        for key, was in expect.items():
+            if not saved_key_ok(key):
+                raise NotesError('notes_bad_path', f'not a save name: {key!r}')
+            if saved_stamp(os.path.join(d, key + '.md')) != was:
+                changed.append(key)
+        if changed and (writes or not removes):
+            return {'t': 'savedSynced', 'written': [], 'skipped': [], 'removed': [], 'changed': changed, 'stamps': {}}
+        # A batch that only removes (taking back a move) removes the rest and leaves the changed ones be.
+        removes = [k for k in removes or [] if k not in changed]
     for w in (writes or []):
         key, text = w.get('key'), w.get('text')
         if not saved_key_ok(key) or not isinstance(text, str):
@@ -1402,7 +1546,7 @@ def op_saved_sync(root, writes, removes, tags, create_only):
             raise NotesError('notes_bad_path', f'not a save name: {key!r}')
         full = os.path.join(d, key + '.md')
         if os.path.isfile(full):
-            op_delete(root, os.path.join(SAVED_DIR, key + '.md'))
+            op_delete(root, os.path.join(SAVED_DIR, key + '.md'), notes=True)
             removed.append(key)
     if isinstance(tags, dict) and tags:
         tp = os.path.join(root, META_TAGS)
@@ -1421,8 +1565,33 @@ def op_saved_sync(root, writes, removes, tags, create_only):
                 merged.pop(str(k), None)
         if merged != cur:
             atomic_write(tp, json.dumps(merged, indent=2, ensure_ascii=False, sort_keys=True) + '\n')
-    return {'t': 'savedSynced', 'written': written, 'skipped': skipped, 'removed': removed}
-WRITE_OPS = {'savedSync', 'write', 'create', 'rename', 'delete', 'restore', 'purge', 'writeBinary', 'fileWrite', 'commentsWrite'}
+    return {'t': 'savedSynced', 'written': written, 'skipped': skipped, 'removed': removed, 'changed': changed,
+            'stamps': {k: saved_stamp(os.path.join(d, k + '.md')) for k in written}}
+
+# Every request this host answers: the fields it takes, the reply's kind and its fields, which ones write, and which
+# only make sense at the Mac's own screen. The page checks replies against the same file (src/notes.ts).
+with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'protocol.json'), encoding='utf-8') as _fh:
+    PROTOCOL = json.load(_fh)
+WRITE_OPS = {name for name, spec in PROTOCOL.items() if spec.get('writes')}
+
+def is_kind(v, kind):
+    """Whether a value is of a kind protocol.json names; a ? at the end also takes a missing one."""
+    if kind.endswith('?'):
+        return v is None or is_kind(v, kind[:-1])
+    if kind == 'number':
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return {'string': lambda: isinstance(v, str), 'boolean': lambda: isinstance(v, bool), 'array': lambda: isinstance(v, list),
+            'object': lambda: isinstance(v, dict), 'any': lambda: True}[kind]()
+
+def check_request(msg):
+    """Refuse a request with a field missing or of the wrong kind before anything is read or written."""
+    op = msg.get('op')
+    spec = PROTOCOL.get(op) if isinstance(op, str) else None
+    if spec is None:
+        raise NotesError('notes_bad_op', f'unknown op {op!r}')
+    for name, kind in spec['args'].items():
+        if not is_kind(msg.get(name), kind):
+            raise NotesError('notes_bad_args', f'{op} needs {name} to be of kind {kind.rstrip("?")}; nothing was done')
 
 def repo_root_of(root):
     """The git repository (with a .git folder) a notes folder sits in, or None."""
@@ -1435,26 +1604,65 @@ def repo_root_of(root):
             return None
         here = parent
 
+def repo_top_of(folder):
+    """The top of the repository or linked worktree a folder sits in (whose .git is a file), or None."""
+    here = os.path.realpath(folder)
+    while not os.path.exists(os.path.join(here, '.git')):
+        parent = os.path.dirname(here)
+        if parent == here:
+            return None
+        here = parent
+    return here
+
 @contextlib.contextmanager
-def writer_lock(root):
-    """The one-writer-at-a-time lock the notes spec asks every writer on the Mac to hold
-    (<repo>/.git/mnt-sync.lock, waiting up to 5 seconds). A folder outside a repo has none.
-    BFB_LOCK_WAIT shortens the wait for tests."""
-    repo = repo_root_of(root)
-    if repo is None:
+def files_lock(wait):
+    """One bfb save at a time on this Mac, in any folder. The same file can be reached through two editable
+    folders, so the lock is for all of them; a save is over in milliseconds."""
+    import fcntl
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    with open(os.path.join(BACKUP_DIR, '.files.lock'), 'a') as fh:
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise notes_lock.LockTimeout('another bfb save is under way')
+                time.sleep(notes_lock.POLL_SECONDS)
         yield
-        return
+
+@contextlib.contextmanager
+def writer_lock(folder):
+    """Held from a save's first check to its last write. In a repository or a worktree it is also the lock the
+    notes spec asks every writer on the Mac to hold (mnt-sync.lock in its git folder, waiting up to 5 seconds).
+    BFB_LOCK_WAIT shortens the wait for tests."""
+    wait = float(os.environ.get('BFB_LOCK_WAIT') or notes_lock.WAIT_SECONDS)
+    repo = repo_top_of(folder)
     try:
-        wait = float(os.environ.get('BFB_LOCK_WAIT') or notes_lock.WAIT_SECONDS)
-        with notes_lock.repo_lock(repo, wait):
+        with contextlib.ExitStack() as held:
+            if repo is not None:
+                try:
+                    held.enter_context(notes_lock.repo_lock(repo, wait))
+                except (ValueError, PermissionError):   # a .git that leads nowhere, or that this user may not write to
+                    pass
+            held.enter_context(files_lock(wait))
             yield
     except notes_lock.LockTimeout:
         raise NotesError('notes_busy', 'another app is writing the notes folder; try again in a moment')
 
 def handle(msg):
+    check_request(msg)
     op = msg.get('op')
     if op in WRITE_OPS and isinstance(msg.get('root'), str):
-        with writer_lock(resolve_root(msg.get('root'))):
+        folder = resolve_root(msg.get('root'))
+        # A folder of projects is in no repository itself, but the file being saved may be.
+        if isinstance(msg.get('rel'), str) and msg['rel']:
+            near = os.path.dirname(resolve_rel(folder, msg['rel']))
+            while not os.path.isdir(near):
+                near = os.path.dirname(near)
+            folder = near
+        with writer_lock(folder):
             return handle_unlocked(msg)
     return handle_unlocked(msg)
 
@@ -1473,7 +1681,7 @@ def handle_unlocked(msg):
     if op == 'finderPlaces': return op_finder_places()
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
-    if op == 'around': return find_files.around(str(msg.get('path')), int(msg.get('line') or 1))
+    if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))
     if op == 'projectOf': return {'t': 'projectOf', 'project': lately.project_root(str(msg.get('path') or '/'))}
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))
@@ -1483,11 +1691,11 @@ def handle_unlocked(msg):
     if op == 'list':   return {'t': 'list', 'notes': list_notes(root)}
     if op == 'read':   return op_read(root, msg.get('rel'))
     if op == 'write':  return op_write(root, msg.get('rel'), msg.get('text'), msg.get('expectMtime'))
-    if op == 'create': return op_create(root, msg.get('rel'), msg.get('text') or '')
+    if op == 'create': return op_create(root, msg.get('rel'), '' if msg.get('text') is None else msg['text'])
     if op == 'rename': return op_rename(root, msg.get('rel'), msg.get('to'))
-    if op == 'delete': return op_delete(root, msg.get('rel'))
+    if op == 'delete': return op_delete(root, msg.get('rel'), msg.get('notes') is True)
     if op == 'trashList': return op_trash_list(root)
-    if op == 'restore': return op_restore(root, msg.get('trashed'), msg.get('to'))
+    if op == 'restore': return op_restore(root, msg.get('trashed'), msg.get('to'), msg.get('notes') is True)
     if op == 'purge':   return op_purge(root, msg.get('trashed'))
     if op == 'piShow':  return op_pi_show(root, msg.get('rel'))
     if op == 'writeBinary': return op_write_binary(root, msg.get('rel'), msg.get('base64'))
@@ -1495,13 +1703,15 @@ def handle_unlocked(msg):
     if op == 'version': return op_version(root, msg.get('rel'), msg.get('sha'))
     if op == 'syncState': return op_sync_state(root)
     if op == 'savedList': return op_saved_list(root)
-    if op == 'savedSync': return op_saved_sync(root, msg.get('writes'), msg.get('removes'), msg.get('tags'), bool(msg.get('createOnly')))
+    if op == 'savedSync': return op_saved_sync(root, msg.get('writes'), msg.get('removes'), msg.get('tags'), bool(msg.get('createOnly')), msg.get('expect'))
     if op == 'search':    return op_search(root, msg.get('query'))
     if op == 'fileRead':  return op_file_read(root, msg.get('rel'), msg.get('offset'))
     if op == 'fileStat':  return op_file_stat(root, msg.get('rel'))
     if op == 'commentsRead':  return op_comments_read(root, msg.get('rel'))
     if op == 'commentsWrite': return op_comments_write(root, msg.get('rel'), msg.get('ops'))
+    if op == 'suggestAccept': return op_suggest_accept(root, msg.get('rel'), msg.get('thread'), msg.get('comment'), msg.get('start'), msg.get('end'), msg.get('expectMtime'))
     if op == 'sendThread': return op_send_thread(root, msg.get('rel'), msg.get('thread'), msg.get('to'))
+    if op == 'fileCreate': return op_file_create(root, msg.get('rel'), msg.get('text'))
     if op == 'fileWrite': return op_file_write(root, msg.get('rel'), msg.get('text'), msg.get('expectMtime'))
     raise NotesError('notes_bad_op', f'unknown op {op!r}')
 
@@ -1509,18 +1719,23 @@ def main():
     msg = read_msg()
     if msg is None:
         return
-    if msg.get('op') == 'find' and msg.get('stream'):
+    if isinstance(msg, dict) and msg.get('op') == 'find' and msg.get('stream'):
         for m in find_stream(msg):
             write_msg(m)
         return
+    parts = isinstance(msg, dict) and msg.get('parts') is True
     try:
-        write_msg(handle(msg))
-    except find_files.SearchError as e:
-        write_msg({'t': 'error', 'code': e.code, 'message': str(e)})
-    except NotesError as e:
+        if not isinstance(msg, dict):
+            raise NotesError('notes_bad_args', 'a request is an object')
+        write_msg(handle(msg), parts)
+    except (NotesError, find_files.SearchError) as e:
         write_msg({'t': 'error', 'code': e.code, 'message': str(e)})
     except OSError as e:
         write_msg({'t': 'error', 'code': 'notes_io', 'message': str(e)})
+    except Exception as e:   # a mistake in this host still answers the page, instead of looking like a missing one
+        import traceback
+        traceback.print_exc()
+        write_msg({'t': 'error', 'code': 'notes_failed', 'message': f'the notes helper could not do that ({type(e).__name__})'})
 
 if __name__ == '__main__':
     main()

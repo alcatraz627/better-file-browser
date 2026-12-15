@@ -25,6 +25,7 @@ import secrets
 import shutil
 import subprocess
 import urllib.parse
+import zlib
 
 import comments as C
 import page_spots as P
@@ -237,14 +238,16 @@ def set_commit(folder, on):
 # ── Finding the companion ───────────────────────────────────────────────
 
 def conflict_copies(doc):
-    """Sync conflict copies beside the document: plan.md.bfb 2.json, plan.md (conflicted copy).bfb.json and the like."""
+    """Files beside the document named like a sync conflict copy of its companion: plan.md.bfb 2.json,
+    plan.md (conflicted copy).bfb.json and the like. A name alone can mislead: `plan.md copy.md.bfb.json` belongs
+    to `plan.md copy.md` when that document is there, so it is left out; load() checks what the rest say inside."""
     folder, name = os.path.split(os.path.abspath(doc))
     canon = companion_of(os.path.abspath(doc))
     out = []
     for p in glob.glob(os.path.join(glob.escape(folder), glob.escape(name) + '*.json')):
         if p == canon: continue
         rest = os.path.basename(p)[len(name):]
-        if re.fullmatch(r'\.bfb.+\.json', rest) or re.fullmatch(r' .+\.bfb\.json', rest):
+        if re.fullmatch(r'\.bfb.+\.json', rest) or (re.fullmatch(r' .+\.bfb\.json', rest) and not os.path.exists(p[:-len(SUFFIX)])):
             out.append(p)
     return sorted(out)
 
@@ -304,14 +307,22 @@ def _newer_doc(a, b):
     return a if a.get('rev', 0) >= b.get('rev', 0) else b
 
 
-def _read_json(path):
+def stamp(raw):
+    """A short name for one version of a companion, which the page can work out from the same bytes (comments-ui.ts)."""
+    return f'{len(raw)}:{zlib.crc32(raw)}' if raw else ''
+
+
+def _read_json(path, stamps=None):
+    """One companion, checked. `stamps` (a dict) is told which version of the file this was."""
     try:
-        with open(path, encoding='utf-8') as fh:
-            text = fh.read()
+        with open(path, 'rb') as fh:
+            raw = fh.read()
     except FileNotFoundError:
         return None
+    if stamps is not None:
+        stamps[path] = stamp(raw)
     try:
-        data = json.loads(text)
+        data = json.loads(raw.decode('utf-8'))
     except ValueError as e:
         raise DocsError('docs_bad_file', f'{path} is not valid JSON ({e}); it was left as it is')
     if not isinstance(data, dict) or not str(data.get('format', '')).startswith('bfb-doc/'):
@@ -354,19 +365,31 @@ def read_doc(doc):
     return raw.decode('utf-8').replace('\r\n', '\n')
 
 
-def load(doc):
+def _same_document(data, other, doc):
+    """Whether a conflict copy is about this document: the same id, or the same name (two Macs that each began one)."""
+    theirs = other.get('doc') or {}
+    return bool(data and theirs.get('id') == data['doc']['id']) or theirs.get('name') == os.path.basename(doc)
+
+
+def load(doc, stamps=None, merged_in=None):
     """The companion for a document as one merged view, without writing
-    anything: (data or None, companion path, where, notes)."""
+    anything: (data or None, companion path, where, notes). `stamps` is told
+    the version of each file read, and `merged_in` (a list) which conflict copies are in the view."""
     path, where = locate(doc)
     notes = []
-    data = _read_json(path)
+    stamps = {} if stamps is None else stamps
+    data = _read_json(path, stamps)
     for cp in conflict_copies(doc) if where != 'main checkout' else []:
         try:
-            other = _read_json(cp)
+            other = _read_json(cp, stamps)
         except DocsError as e:
             notes.append(str(e)); continue
+        if other and not _same_document(data, other, doc):
+            notes.append(f'{os.path.basename(cp)} looks like a conflict copy but is about another document; it was left alone')
+            continue
         if other:
             data = merge(data, other) if data else other
+            if merged_in is not None: merged_in.append(cp)
             notes.append(f'merged a conflict copy: {os.path.basename(cp)}')
     if data:
         k = _known(data['doc']['id'], path)
@@ -470,11 +493,11 @@ def _apply_text(t, text, today=None):
     return p
 
 
-def _comment(author, text):
+def _comment(author, text, cid=None):
     if len(text) > TEXT_MAX:
         raise DocsError('docs_too_long', f'a comment is at most {TEXT_MAX} characters')
     ts = now()
-    return {'id': new_id('c-'), 'author': author, 'created': ts, 'updated': ts, 'text': text}
+    return {'id': cid or new_id('c-'), 'author': author, 'created': ts, 'updated': ts, 'text': text}
 
 
 def apply_adopt(data, op, text, author, base_text):
@@ -504,10 +527,16 @@ def apply(data, op, text, author, base_text):
     kind = op['op']
     ts = now()
     threads = data['comments']['threads']
+    # A page that never heard back sends the same comment again under the id it gave it; it is already here.
+    cid = op.get('cid') if isinstance(op.get('cid'), str) and re.fullmatch(r'c-[0-9a-f]{32}', op.get('cid')) else None
+    if cid:
+        for t in threads:
+            if any(c.get('id') == cid for c in t.get('comments', [])):
+                return {'thread': t['id'], 'comment': cid}
     if kind == 'new':
         t = {'id': new_id('t-'), 'anchor': _anchor(op, text, ts),
              'status': 'open', 'tags': [], 'mentions': [], 'created': ts, 'updated': ts,
-             'comments': [_comment(author, op['text'])]}
+             'comments': [_comment(author, op['text'], cid)]}
         p = _apply_text(t, op['text'])
         if p['done']: t.update(status='done', doneBy=author, doneAt=ts)
         threads.append(t)
@@ -521,7 +550,7 @@ def apply(data, op, text, author, base_text):
         t['updated'] = ts
         return {'thread': t['id']}
     if kind == 'reply':
-        c = _comment(author, op['text'])
+        c = _comment(author, op['text'], cid)
         t['comments'].append(c)
         p = _apply_text(t, op['text'])
         if p['done']: t.update(status='done', doneBy=author, doneAt=ts)
@@ -617,41 +646,117 @@ def apply(data, op, text, author, base_text):
 
 def write(doc, ops, author):
     """Apply operations to a document's companion under a lock and save it.
-    Returns (results, data, companion path, notes)."""
+    Returns (results, data, companion path, notes). `ops` may be a function of
+    the document's text, for a caller that places its spans in that text."""
     doc = os.path.abspath(doc)
-    text = read_doc(doc)
-    path, where = locate(doc)
+    path, _ = locate(doc)
     with _lock(os.path.realpath(path)):
-        data, path, where, notes = load(doc)
-        fresh = data is None
-        if fresh:
-            data = {'format': FORMAT, 'doc': {'id': new_id('d-'), 'name': os.path.basename(doc), 'fingerprint': ''},
-                    'rev': 0, 'comments': {'v': COMMENTS_V, 'threads': []}}
-        elif _fork_of(data['doc']['id'], path):
-            data['doc']['id'] = new_id('d-')
-            notes.append('given its own id as a copy of another document')
-        base = _base(data['doc']['id'])
-        confirm(data, text, base)
-        results = []
-        for op in ops:
-            if op.get('thread') == '$new':   # the thread an earlier op in this write made
-                op = {**op, 'thread': next(r['thread'] for r in reversed(results) if 'thread' in r)}
-            results.append(apply(data, op, text, author, base))
-        data['doc']['name'] = os.path.basename(doc)
-        data['doc']['fingerprint'] = C.fingerprint(text)
-        data['rev'] = data.get('rev', 0) + 1
-        if fresh:
-            notes.append('git: ' + keep_out_of_git(path))
-        _atomic_write(path, canonical(data))
-        for cp in conflict_copies(doc) if where == 'beside' else []:
-            dst = _state('backups', 'companions', datetime.date.today().strftime('%Y%m%d'), os.path.basename(cp) + '.' + secrets.token_hex(3))
-            shutil.move(cp, dst)
-            notes.append(f'moved the merged conflict copy to {dst}')
-        with open(_known_path(data['doc']['id']), 'w', encoding='utf-8') as fh:
-            json.dump({'path': os.path.realpath(path), 'data': data}, fh, ensure_ascii=False)
-        _atomic_write(_base_path(data['doc']['id']), text)
+        text = read_doc(doc)
+        return _write_locked(doc, text, ops(text) if callable(ops) else ops, author)
+
+
+def _write_locked(doc, text, ops, author):
+    """The body of write(), for a caller that already holds the companion's lock."""
+    stamps, merged_in = {}, []
+    data, path, where, notes = load(doc, stamps, merged_in)
+    fresh = data is None
+    if fresh:
+        data = {'format': FORMAT, 'doc': {'id': new_id('d-'), 'name': os.path.basename(doc), 'fingerprint': ''},
+                'rev': 0, 'comments': {'v': COMMENTS_V, 'threads': []}}
+    elif _fork_of(data['doc']['id'], path):
+        data['doc']['id'] = new_id('d-')
+        notes.append('given its own id as a copy of another document')
+    base = _base(data['doc']['id'])
+    confirm(data, text, base)
+    results = []
+    for op in ops:
+        if op.get('thread') == '$new':   # the thread an earlier op in this write made
+            op = {**op, 'thread': next(r['thread'] for r in reversed(results) if 'thread' in r)}
+        results.append(apply(data, op, text, author, base))
+    data['doc']['name'] = os.path.basename(doc)
+    data['doc']['fingerprint'] = C.fingerprint(text)
+    data['rev'] = data.get('rev', 0) + 1
+    if fresh:
+        notes.append('git: ' + keep_out_of_git(path))
+    _atomic_write(path, canonical(data))
+    for cp in merged_in:
+        with open(cp, 'rb') as fh:
+            if stamp(fh.read()) != stamps[cp]:   # changed since it was merged: the next write takes the rest in
+                continue
+        dst = _state('backups', 'companions', datetime.date.today().strftime('%Y%m%d'), os.path.basename(cp) + '.' + secrets.token_hex(3))
+        shutil.move(cp, dst)
+        notes.append(f'moved the merged conflict copy to {dst}')
+    with open(_known_path(data['doc']['id']), 'w', encoding='utf-8') as fh:
+        json.dump({'path': os.path.realpath(path), 'data': data}, fh, ensure_ascii=False)
+    _atomic_write(_base_path(data['doc']['id']), text)
     index_put(path, summarize(data, doc))
     return results, data, path, notes
+
+
+def _journal(doc):
+    return _state('accepting', hashlib.sha256(os.path.realpath(doc).encode()).hexdigest()[:24] + '.json')
+
+
+def accept(doc, thread, comment, span, author, save):
+    """Take a suggested edit into the document and mark it accepted, as one step.
+
+    Everything that could refuse is checked before the document is touched:
+    the suggestion is still pending, and the span is inside this text. `span`
+    maps the text to (start, end); `save` writes the document's new text. What
+    is about to happen is noted on disk first, so if this stops half way the
+    next read finishes the job (finish_accept)."""
+    doc = os.path.abspath(doc)
+    path, _ = locate(doc)
+    with _lock(os.path.realpath(path)):
+        _finish_locked(doc)
+        text = read_doc(doc)
+        data = load(doc)[0]
+        if not data:
+            raise DocsError('docs_missing_thread', f'no thread {thread}')
+        t = _thread(data, thread)
+        c = next((c for c in t['comments'] if c['id'] == comment), None)
+        if not c or not c.get('suggestion'):
+            raise DocsError('docs_missing_comment', f'no suggestion {comment}')
+        if c['suggestion'].get('state') != 'pending':
+            raise DocsError('docs_bad_args', f'that suggestion was already {c["suggestion"].get("state")}')
+        start, end = span(text)
+        if not 0 <= start <= end <= len(text):
+            raise DocsError('docs_bad_args', 'those words are not in the file')
+        new = c['suggestion']['replace']
+        after = text[:start] + new + text[end:]
+        # A comment holds at most QUOTE_MAX characters, so a longer replacement is marked by its first ones.
+        op = {'op': 'decide', 'thread': t['id'], 'comment': c['id'], 'state': 'accepted', 'was': text[start:end],
+              'start': start, 'end': start + min(len(new), C.QUOTE_MAX)}
+        _atomic_write(_journal(doc), json.dumps({'doc': os.path.realpath(doc), 'after': C.fingerprint(after), 'op': op, 'author': author}))
+        try:
+            save(after)
+        except BaseException:
+            os.unlink(_journal(doc))
+            raise
+        out = _write_locked(doc, after, [op], author)
+        os.unlink(_journal(doc))
+        return out, after
+
+
+def _finish_locked(doc):
+    try:
+        with open(_journal(doc), encoding='utf-8') as fh:
+            j = json.load(fh)
+    except (OSError, ValueError):
+        return
+    text = read_doc(doc)
+    if C.fingerprint(text) == j.get('after'):
+        try: _write_locked(doc, text, [j['op']], j['author'])
+        except DocsError: pass   # it was recorded after all
+    os.unlink(_journal(doc))
+
+
+def finish_accept(doc):
+    """Record a suggestion whose words reached the document just before its acceptance could be written down."""
+    doc = os.path.abspath(doc)
+    if os.path.exists(_journal(doc)):
+        with _lock(os.path.realpath(locate(doc)[0])):
+            _finish_locked(doc)
 
 
 def confirm(data, text, base):
@@ -676,10 +781,11 @@ def confirm(data, text, base):
 
 def view(doc):
     """Threads with where each one is now, for listing. Writes nothing."""
-    data, path, where, notes = load(doc)
+    stamps = {}
+    data, path, where, notes = load(doc, stamps)
     text = read_doc(doc)
     if not data:
-        return {'path': path, 'where': where, 'threads': [], 'notes': notes, 'doc': None}
+        return {'path': path, 'where': where, 'threads': [], 'notes': notes, 'doc': None, 'stamp': '', 'text': text}
     base = _base(data['doc']['id'])
     if base is None and data['doc'].get('fingerprint') == C.fingerprint(text):
         base = text
@@ -696,7 +802,7 @@ def view(doc):
     if len(out) >= 2 and lost * 2 > len(out) and data['doc'].get('fingerprint') != C.fingerprint(text):
         notes.append(f'{lost} of {len(out)} threads no longer match this file; it may be a different document '
                      f'than the comments were made on (bfb-docs comments doctor looks for the original)')
-    return {'path': path, 'where': where, 'threads': out, 'notes': notes, 'doc': data['doc']}
+    return {'path': path, 'where': where, 'threads': out, 'notes': notes, 'doc': data['doc'], 'stamp': stamps.get(path, ''), 'text': text}
 
 
 # ── Relocation ──────────────────────────────────────────────────────────
