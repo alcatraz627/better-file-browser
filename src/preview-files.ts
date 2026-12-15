@@ -71,7 +71,7 @@ export function paintPreviewFiles(e: Entry | null, rules: IconRule[] | null): vo
     const more = (n: number) => n ? `<div class="fe-ql-more">${n} more</div>` : '';
     // Arrows walk the list from anywhere in the preview, so its rows stay out of the Tab order.
     list.innerHTML = more(from)
-      + files.slice(from, to).map((f, i) => `<button type="button" class="row" tabindex="-1" data-at="${from + i}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></button>`).join('')
+      + files.slice(from, to).map((f, i) => `<a href="${esc(f.href)}" class="row" tabindex="-1" data-at="${from + i}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></a>`).join('')
       + more(files.length - to);
     drawn = { files, from, to };
   }
@@ -88,9 +88,11 @@ export function initPreviewFiles(current: () => Entry | null): void {
   const step = (dir: 1 | -1) => { const e = current(); if (e) stepPreview(e, dir); };
   el('fe-ql-prev').addEventListener('click', () => step(-1));
   el('fe-ql-next').addEventListener('click', () => step(1));
+  // Each row is a link, so a middle click, a ⌘ click and the browser's own menu open the file in a new tab.
   el('fe-ql-files').addEventListener('click', ev => {
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
     const row = (ev.target as HTMLElement).closest<HTMLElement>('.row');
     const f = row && drawn?.files[Number(row.dataset.at)];
-    if (f) source?.show(f);
+    if (f) { ev.preventDefault(); source?.show(f); }
   });
 }

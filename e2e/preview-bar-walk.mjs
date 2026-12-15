@@ -102,6 +102,13 @@ try {
   check((await name()).startsWith('n30') && await page.$eval('#fe-ql-next', b => b.disabled), 'a row in the list opens its file, and Next stops at the last');
   await page.keyboard.press('ArrowUp'); await wait(250);
   check((await name()).startsWith('n29'), 'the arrows carry on from there');
+  const others = () => h.browser.pages().then(p => p.filter(x => /n28-a-file/.test(x.url())));
+  const n28 = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-ql-files .row')].find(r => r.title.startsWith('n28')));
+  await n28.click({ button: 'middle' }); await wait(900);
+  const opened = await others();
+  check(opened.length === 1 && (await name()).startsWith('n29') && await isOpen(), 'a middle click on a row opens its file in a new tab and leaves the preview as it was');
+  for (const p of opened) await p.close();
+  await page.bringToFront();
   await page.keyboard.press('l'); await wait(150);
   check(!(await page.$eval('#fe-ql-files', f => f.checkVisibility())) && await page.$eval('#fe-ql-step', f => f.checkVisibility()), 'l hides the list and keeps Previous and Next');
   await page.keyboard.press('l'); await wait(150);

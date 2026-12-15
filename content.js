@@ -16876,7 +16876,7 @@ and ${diags.length - 12} more` : "");
     if (!drawn2 || at < drawn2.from || at >= drawn2.to || !same(drawn2.files, files)) {
       const from = Math.max(0, at - REACH), to = Math.min(files.length, at + REACH + 1);
       const more = (n) => n ? `<div class="fe-ql-more">${n} more</div>` : "";
-      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<button type="button" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></button>`).join("") + more(files.length - to);
+      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<a href="${esc(f.href)}" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></a>`).join("") + more(files.length - to);
       drawn2 = { files, from, to };
     }
     list3.querySelectorAll(".row").forEach((r) => {
@@ -16896,9 +16896,13 @@ and ${diags.length - 12} more` : "");
     el2("fe-ql-prev").addEventListener("click", () => step2(-1));
     el2("fe-ql-next").addEventListener("click", () => step2(1));
     el2("fe-ql-files").addEventListener("click", (ev) => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
       const row3 = ev.target.closest(".row");
       const f = row3 && drawn2?.files[Number(row3.dataset.at)];
-      if (f) source?.show(f);
+      if (f) {
+        ev.preventDefault();
+        source?.show(f);
+      }
     });
   }
 
@@ -24470,7 +24474,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-cmp-say:empty{display:none}
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
-#fe-ql-files .row{width:100%;border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
+#fe-ql-files .row{width:100%;border:0;background:none;color:inherit;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
 #fe-ql-files .row:hover{background:var(--hover)}
 #fe-ql-files .row.active{background:var(--on)}
 #fe-ql-files .row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
