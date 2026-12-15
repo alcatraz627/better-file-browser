@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   unavailable:      'The notes host did not answer. If it is new, run native/install.sh, then reload.',
   notes_missing:    'That file is not there any more; it may have been moved or deleted.',
   notes_conflict:   'The file changed on disk since it was opened. Reload it, then try again.',
+  notes_bad_reply:  'The notes host and this page are different versions. Reload the extension and this page.',
+  'phone_folder':   'Allow this folder on the Mac first: Settings, Editing.',
   'read-failed':    'The file could not be read.',
   'write-failed':   'The change could not be saved.',
   'match-timeout':  'The search took too long. Narrow it and try again.',

@@ -4,13 +4,13 @@
 // Chrome tab bring back a strip whose tab was closed in the last day.
 // Mounted by the explorer and by the file page; the pure list operations
 // are in tabs.ts.
-import { esc, copyToClipboard, fileHref } from './utils';
+import { esc, copyToClipboard, fileHref, withSpot } from './utils';
 import { copyPhoneLink } from './phone';
 import { icoFile, icoFolder, PI } from './icons';
 import { isSaved, toggleSavedWithUndo, jsonPref, getSaved, saveSaved } from './storage';
 import { UI_ICON } from './control-icons';
 import {
-  EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, restoreClosed, displayLabels, splitLabel, retargetTabs,
+  EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs,
   isTabState, normalize, isStale, type TabState, type Tab, type RecoveryEntry,
 } from './tabs';
 import type { Toast } from './toast';
@@ -435,17 +435,16 @@ export function mountStrip(host: StripHost): Strip {
     const area = storageArea();
     try { area?.remove(RECOVERY_PREFIX + id, () => void chrome.runtime.lastError); } catch { /* gone */ }
     // Merge, never replace: a tab kept while the re-read waited stays.
-    let merged = old.state;
-    for (const t of state.list) merged = insertTab(merged, t, merged.list.length);
+    const { state: merged, added } = joinStrips(state, old.state);
     commit(activateHere(merged));
-    const n = old.state.list.length;
+    const n = added.length;
     toast(`Restored ${n} tab${n === 1 ? '' : 's'}`, 6000, {
       label: 'undo',
       run: () => {
         // Remove only the restored tabs, so anything opened during the 6s
         // toast window survives; wiping to EMPTY dropped those too.
         let back = state;
-        for (const t of old.state.list) back = closeTab(back, t.id);
+        for (const id of added) back = closeTab(back, id);
         commit(back);
         try { area?.set({ [RECOVERY_PREFIX + id]: old }, () => void chrome.runtime.lastError); } catch { /* gone */ }
       },
@@ -483,7 +482,7 @@ export function mountStrip(host: StripHost): Strip {
       if (!homeMode && rawPath && !s.list.some(t => t.path === rawPath)) s = openTab(s, rawPath, true);
       commit(openTab(s, path));
       if (homeMode || path !== rawPath) go(fileUrl(path), 'here', { hash });
-      else if (hash) location.hash = hash;
+      else if (hash) location.hash = withSpot(location.hash, hash);
     },
     closedTabs: () => closed.map(c => c.tab).reverse().filter(t => !state.list.some(x => x.path === t.path)),
     reopen(id) {

@@ -20,7 +20,7 @@ import type { Keep } from './notefmt';
 import { whenShort, openTagsMenu } from './note-meta-ui';
 import { notes, NOTE_COLORS, duplicateText, clipboardNote, splitNote, reminderState, isExpired, noteTitle, slugForTitle, retitle, nameIsId, sharedOrder, filterNotes, colorName, readProps, applyChange, changedKeys, frontmatterDrift, arrangeWrites, setPos, setPinned, type NoteMeta, type TrashedNote } from './notes';
 import { openPropsMenu } from './note-meta-ui';
-import { openNote, discardEditor, editingRel, saveEditor, type NoteActions } from './preview';
+import { openNote, editingRel, settleNote, type NoteActions } from './preview';
 import { isViewPath } from './find';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
@@ -943,7 +943,11 @@ export function initSidebar(app: App): void {
   }
   async function deleteNote(root: string, rel: string): Promise<void> {
     // Words typed in the last moment go with the note, so Undo brings them back too.
-    if (editingRel() === rel) { await saveEditor().catch(() => {}); rel = editingRel() ?? rel; discardEditor(); }
+    if (editingRel() === rel) {
+      const open = await settleNote();
+      if (open && !open.ok) { toast('Not moved: its last words are not saved yet'); return; }
+      if (open) { rel = open.rel; open.close(); }
+    }
     notes.delete(root, rel).then(r => {
       refreshNotes();
       toast('Moved to .trash', 6000, { label: 'Undo', run: () => {
@@ -970,7 +974,11 @@ export function initSidebar(app: App): void {
     const actions: NoteActions = {
       step: (r, dir) => stepNote(root, r, dir),
       // The editor's scrim covers the sidebar, so close the editor, rename in the list, then reopen the note.
-      rename: r => { void saveEditor().then(() => { discardEditor(); renameNote(root, r, true); }); },
+      rename: r => { void settleNote().then(open => {
+        if (open && !open.ok) { toast('Not renamed: its last words are not saved yet'); return; }
+        open?.close();
+        renameNote(root, open?.rel ?? r, true);
+      }); },
       del: r => void deleteNote(root, r),
     };
     notes.read(root, rel).then(doc => openNote(root, doc, refreshNotes, actions))

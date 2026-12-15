@@ -20,12 +20,10 @@ import { SHELL_CSS } from './styles-shell';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, applyFonts } from './theme';
-import { esc, pageHref, fileHref, fileBase, isFileUrl } from './utils';
+import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
 import { PI, icoFile } from './icons';
 import { filePageExt, mountFileContent } from './file-page';
-import { lineHash } from './code-nav';
-import { editableFoldersOf } from './file-editor';
 import { fetchFileText } from './file-fetch';
 import { mountStrip, type Strip } from './strip';
 import { makeToast } from './toast';
@@ -111,7 +109,7 @@ loadKv().catch(() => {}).then(function () {
   loadKeys();
   syncHtmlGuard(settings);   // a change made in another browser window reaches the loader too
   // folder/#view=name shows a file Chrome would otherwise download (see pageHref).
-  const viewName = location.hash.startsWith('#view=') ? location.hash.slice(6).replace(/&L=[\d-]+$/, '') : '';
+  const viewName = viewOf(location.hash);
   const viewHref = viewName ? location.href.split('#')[0] + viewName : '';
   const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
@@ -315,18 +313,18 @@ loadKv().catch(() => {}).then(function () {
   if (left) {
     afterGo.set(null);
     app.toast(left.text, 8000, { label: 'Undo', run: () => {
-      notes.restore(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path)))
+      notes.restoreFile(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path)))
         .catch(err => app.toast(errorText(err, 'Putting the file back')));
     } });
   }
   if (fileMode) {
     const href = viewHref || location.href;
-    app.filePage = mountFileContent({ ext: fileExt!, text: fileText, rawPath, href, column: settings.readerColumn, editableFolders: editableFoldersOf(settings),
-      openAt: (path, line) => goTab(path, lineHash(path, line)),
+    app.filePage = mountFileContent({ ext: fileExt!, text: fileText, rawPath, href, column: settings.readerColumn,
+      openAt: (path, line) => goTab(path, `#L${line}`),
       rename: (anchor, done) => askRename(app, anchor, rawPath, done),
       del: async (root, rel) => {
         try {
-          const { trashed } = await notes.delete(root, rel);
+          const { trashed } = await notes.deleteFile(root, rel);
           afterGo.set({ text: 'Moved to .trash', root, trashed, rel, path: rawPath });
           app.refreshNotes();
           app.strip.closeHere();
@@ -344,7 +342,7 @@ loadKv().catch(() => {}).then(function () {
     if (a && isFileUrl(a.href)) { const v = pageHref(a.href); if (v !== a.href) a.href = v; }
   }, true);
   // On the folder's own page a #view link only changes the hash; load it properly.
-  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#view=') || viewName || homeMode !== (location.hash === '#home')) reload(); });
+  window.addEventListener('hashchange', () => { if (viewOf(location.hash) !== viewName || homeMode !== (location.hash === '#home')) reload(); });
 
   initChrome(app);
   initMarkdownUi(app.toast);

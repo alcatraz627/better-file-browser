@@ -177,6 +177,7 @@ export function mountVersions(panel: HTMLElement, host: VersionsHost): () => voi
     panel.innerHTML = emptyHtml('loading', 'Reading versions…', { inline: true });
     try {
       const { versions, repo } = await notes.history(host.root(), host.rel());
+      if (!panel.isConnected) return;   // the editor was closed, and another may be in its place
       if (!versions.length) {
         panel.innerHTML = emptyHtml('empty', 'No versions yet', { inline: true, hint: host.emptyHint(repo === false) });
         return;
@@ -192,6 +193,7 @@ export function mountVersions(panel: HTMLElement, host: VersionsHost): () => voi
     panel.querySelectorAll<HTMLElement>('.fe-hist-row').forEach(b => b.classList.toggle('active', b.dataset.sha === sha));
     try {
       const v = await notes.version(host.root(), host.rel(), sha);
+      if (!panel.isConnected) return;
       host.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span>`
         + `<button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button>`
         + `<button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);

@@ -3,18 +3,20 @@
 // Reads stay synchronous: chrome.storage holds a cache (getSaved), the folder overrides it
 // once this browser has moved, and with no host or no notes folder Saved works from the cache alone.
 //
-// Three rules keep a person's list safe:
+// Four rules keep a person's list safe:
 //  - "Moved" is a mark this browser keeps for a folder, not a fact about the folder. Until it is set the
 //    cache is never replaced: the first move only creates files, then sets the mark, so a folder that
 //    already holds saves, an empty one, or a move cut short all end with nothing lost.
 //  - A push removes only files this browser had seen and the person has since taken out. Anything that
 //    arrived from another device since the last read stays.
+//  - A push writes only what changed here since that read, and only over the very version it was planned
+//    from: the host refuses a file that has moved on, and the plan is made again from the new one.
 //  - A save whose file holds a merge clash stays in the list, marked, until it is settled.
 import type { Place } from './types';
 import { notes, NotesError } from './notes';
-import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, getSettings, SAVED_KEY, TAGS_KEY, SAVED_DIRTY_KEY } from './storage';
+import { getSaved, getTags, setSavedFromFolder, setSavedQuiet, onSavedChanged, savedUnsent, markSavedSent, getSettings, forgottenColours, coloursForgotten, SAVED_KEY, TAGS_KEY, SAVED_DIRTY_KEY } from './storage';
 import { kvGet, kvSet, kvRemove } from './kv';
-import { planSaved, placesFromFiles } from './saved-files';
+import { planSaved, placesFromFiles, seenFrom, type SeenSave } from './saved-files';
 import { samePlace } from './places';
 import { settle, type Keep } from './notefmt';
 import { onPhone } from './phone';
@@ -27,6 +29,8 @@ const OFF_KEY = 'bfb-saved-folder-off-v1';
 const MOVED_KEY = 'bfb-saved-moved-v1';
 // The files this browser saw in that folder at its last read or write.
 const KNOWN_KEY = 'bfb-saved-known-v1';
+// The files the first move made, each with the version it wrote, so Undo takes back those and no others.
+const CREATED_KEY = 'bfb-saved-created-v1';
 // The tag colours the folder held at that time, so a push writes only colours changed here.
 const COLOURS_KEY = 'bfb-saved-colours-v1';
 
@@ -48,28 +52,42 @@ const json = <T,>(key: string, fallback: T): T => { try { return JSON.parse(kvGe
 
 const isMoved = (r: string): boolean => json<{ root?: string }>(MOVED_KEY, {}).root === r;
 const markMoved = (r: string): void => kvSet(MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
-const knownKeys = (r: string): Set<string> => { const k = json<{ root?: string; keys?: string[] }>(KNOWN_KEY, {}); return new Set(k.root === r ? k.keys ?? [] : []); };
-const setKnown = (r: string, keys: string[]): void => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys }));
+const known = (r: string): { keys: Set<string>; seen: Record<string, SeenSave> } => {
+  const k = json<{ root?: string; keys?: string[]; seen?: Record<string, SeenSave> }>(KNOWN_KEY, {});
+  return k.root === r ? { keys: new Set(k.keys ?? []), seen: k.seen ?? {} } : { keys: new Set(), seen: {} };
+};
+const setKnown = (r: string, keys: string[], seen: Record<string, SeenSave>): void => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys, seen }));
 const knownColours = (r: string): Record<string, string> => { const k = json<{ root?: string; colours?: Record<string, string> }>(COLOURS_KEY, {}); return k.root === r ? k.colours ?? {} : {}; };
 const setColours = (r: string, colours: Record<string, string>): void => kvSet(COLOURS_KEY, JSON.stringify({ root: r, colours }));
 
 /** Write the cache to the folder. Never removes a file this browser had not seen, and writes only the tag
  *  colours changed here. `createOnly` leaves existing files alone and removes nothing. */
-export async function pushSaved(r = root(), createOnly = false): Promise<{ written: number; removed: number }> {
+export async function pushSaved(r = root(), createOnly = false, tries = 4): Promise<{ written: string[]; stamps: Record<string, string>; removed: number }> {
   const cur = await notes.savedList(r);
   const list = getSaved();
   const snapshot = JSON.stringify(list);
-  const plan = await planSaved(list, cur.items, createOnly ? null : knownKeys(r));
+  const last = known(r);
+  const plan = await planSaved(list, cur.items, createOnly ? null : last.keys, undefined, createOnly ? {} : last.seen);
   const was = knownColours(r), folderTags = cur.tags ?? {};
-  const tags = Object.fromEntries(getTags().filter(t => was[t.name] === undefined ? folderTags[t.name] === undefined : t.color !== was[t.name]).map(t => [t.name, t.color]));
-  const batch = await notes.savedSync(r, { writes: plan.writes, removes: plan.removes, tags, createOnly });
-  setKnown(r, plan.keys);
-  setColours(r, { ...folderTags, ...tags });
+  const gone = forgottenColours();
+  const tags: Record<string, string | null> = Object.fromEntries(getTags().filter(t => was[t.name] === undefined ? folderTags[t.name] === undefined : t.color !== was[t.name]).map(t => [t.name, t.color]));
+  for (const name of gone) if (!(name in tags)) tags[name] = null;
+  // The version each file was planned from; '' for one that was not there.
+  const at = new Map(cur.items.map(i => [i.key, i.stamp ?? '']));
+  const expect = createOnly ? undefined : Object.fromEntries([...plan.writes.map(w => w.key), ...plan.removes].map(k => [k, at.get(k) ?? '']));
+  const batch = await notes.savedSync(r, { writes: plan.writes, removes: plan.removes, tags, createOnly, expect });
+  if (batch.changed?.length) {
+    if (tries <= 1) throw new NotesError('notes_busy', 'Saved keeps changing in the notes folder');
+    return pushSaved(r, createOnly, tries - 1);
+  }
+  setKnown(r, plan.keys, plan.seen);
+  setColours(r, Object.fromEntries(Object.entries({ ...folderTags, ...tags }).filter((e): e is [string, string] => e[1] !== null)));
+  coloursForgotten(gone);
   // The folder assigned positions and dates; keep them in the cache so the next push rewrites nothing.
   // Only if nothing changed while the write ran; otherwise the change's own push follows.
   if (JSON.stringify(getSaved()) === snapshot) { setSavedQuiet(plan.placed); markSavedSent(); }
   setWhere('folder');
-  return { written: batch.written.length, removed: batch.removed.length };
+  return { written: batch.written, stamps: batch.stamps ?? {}, removed: batch.removed.length };
 }
 
 /** Make the cache what the folder says, and remember what the folder held. */
@@ -80,8 +98,9 @@ function adopt(r: string, got: { items: { key: string; text: string }[]; tags: R
   if (savedUnsent()) return;
   const next = placesFromFiles(got.items);
   const before = JSON.stringify(getSaved()), regBefore = kvGet(TAGS_KEY);
-  setSavedFromFolder(next, got.tags ?? undefined);
-  setKnown(r, next.map(p => p.key!));
+  const colours = got.tags ?? {};
+  setSavedFromFolder(next, colours, Object.keys(knownColours(r)).filter(name => !(name in colours)));
+  setKnown(r, next.map(p => p.key!), seenFrom(next));
   setColours(r, got.tags ?? {});
   setWhere('folder');
   if (JSON.stringify(getSaved()) !== before || kvGet(TAGS_KEY) !== regBefore) hooks?.refresh();
@@ -119,26 +138,29 @@ async function firstMove(r: string, got: { exists: boolean; items: { key: string
   if (!rows.length) { markMoved(r); adopt(r, got); return 'pulled'; }
   if (kvGet(BACKUP_SAVED) === null) { kvSet(BACKUP_SAVED, kvGet(SAVED_KEY) ?? '[]'); kvSet(BACKUP_TAGS, kvGet(TAGS_KEY) ?? '[]'); }
   const done = await pushSaved(r, true);
+  const n = done.written.length;
+  kvSet(CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map(k => [k, done.stamps[k] ?? ''])) }));
   markMoved(r);
   const after = await notes.savedList(r);
   adopt(r, after);
   hooks?.refresh();
-  const joined = after.items.length - done.written > 0 ? `, beside ${after.items.length - done.written} already there` : '';
-  hooks?.toast(`Saved now lives in your notes folder: ${done.written} ${done.written === 1 ? 'save' : 'saves'} written to .saved/${joined}`, 12000, { label: 'undo', run: () => void undoMigration(r) });
+  const joined = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : '';
+  hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? 'save' : 'saves'} written to .saved/${joined}`, 12000, { label: 'undo', run: () => void undoMigration(r) });
   return 'migrated';
 }
 
-/** Take the move back: remove the files it made and restore the rows and colours it kept. */
+/** Take the move back: remove the files it made, but not one that was there before or has changed since, and
+ *  restore the rows and colours it kept. */
 export async function undoMigration(r = root()): Promise<void> {
   const savedBackup = kvGet(BACKUP_SAVED), tagsBackup = kvGet(BACKUP_TAGS);
   if (savedBackup === null || !r) return;
-  const cur = await notes.savedList(r);
-  const mine = (await planSaved(JSON.parse(savedBackup) as Place[], cur.items)).keys;
-  await notes.savedSync(r, { removes: cur.items.map(i => i.key).filter(k => mine.includes(k)) });
+  const made = json<{ root?: string; files?: Record<string, string> }>(CREATED_KEY, {});
+  const files = made.root === r ? made.files ?? {} : {};
+  if (Object.keys(files).length) await notes.savedSync(r, { removes: Object.keys(files), expect: files });
   kvSet(SAVED_KEY, savedBackup);
   if (tagsBackup !== null) kvSet(TAGS_KEY, tagsBackup);
   markSavedSent();
-  kvRemove(BACKUP_SAVED); kvRemove(BACKUP_TAGS); kvRemove(MOVED_KEY); kvRemove(KNOWN_KEY); kvRemove(COLOURS_KEY);
+  kvRemove(BACKUP_SAVED); kvRemove(BACKUP_TAGS); kvRemove(MOVED_KEY); kvRemove(KNOWN_KEY); kvRemove(COLOURS_KEY); kvRemove(CREATED_KEY);
   kvSet(OFF_KEY, '1');
   setWhere('browser', 'Saved was moved back to this browser.');
   hooks?.refresh();
@@ -166,7 +188,8 @@ export async function settleSave(key: string, keep: Keep): Promise<void> {
   const cur = await notes.savedList(r);
   const item = cur.items.find(i => i.key === key);
   if (!item) return;
-  await notes.savedSync(r, { writes: [{ key, text: settle(item.text, keep) }] });
+  const done = await notes.savedSync(r, { writes: [{ key, text: settle(item.text, keep) }], expect: { [key]: item.stamp ?? '' } });
+  if (done.changed?.length) hooks?.toast('That save changed again meanwhile. Choose once more.');
   await pullSavedNow();
   hooks?.refresh();
 }

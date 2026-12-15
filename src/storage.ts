@@ -1,5 +1,5 @@
 import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupMode, PreviewLayout, Tag } from './types';
-import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace } from './places';
+import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
 import type { Toast } from './toast';
 import { SKY_IDS, GLOW_IDS } from './sky';
@@ -190,11 +190,24 @@ export function toggleSaved(path: string, label: string): boolean {
   return !was;
 }
 /// Takes a place out of Saved and offers Undo, which brings back its name and tags. Every way of removing one comes here.
+/// Undo puts back that one row, beside the neighbour it had, in the list as it is by then.
 export function removeSavedWithUndo(path: string, toast: Toast, refresh: () => void): void {
   const before = getSaved();
+  const i = before.findIndex(p => samePlace(p.path, path));
+  if (i < 0) return;
   saveSaved(removePlace(before, path));
   refresh();
-  toast('Removed from Saved', 6000, { label: 'Undo', run: () => { saveSaved(before); refresh(); } });
+  const putBack = () => {
+    const now = getSaved();
+    const find = (p?: Place) => (p ? now.findIndex(q => samePlace(q.path, p.path)) : -1);
+    if (find(before[i]) < 0) {
+      const prev = find(before[i - 1]), next = find(before[i + 1]);
+      now.splice(prev >= 0 ? prev + 1 : next >= 0 ? next : Math.min(i, now.length), 0, before[i]);
+      saveSaved(now);
+    }
+    refresh();
+  };
+  toast('Removed from Saved', 6000, { label: 'Undo', run: putBack });
 }
 /// Saves a place, or takes it out with Undo when it is already there; true when it is now saved.
 export function toggleSavedWithUndo(path: string, label: string, toast: Toast, refresh: () => void): boolean {
@@ -240,13 +253,25 @@ export function saveTags(tags: Tag[]): void {
   kvSet(SAVED_DIRTY_KEY, '1');
   savedChanged?.();
 }
-/** Set (or with null, forget) the colour of a tag, wherever it is carried: a save, a note, or both. */
+// Tags whose colour was put back to the default here and that the folder still has to hear about.
+const TAG_FORGOT_KEY = 'bfb-tag-forgotten-v1';
+export const forgottenColours = (): string[] => readList<string>(TAG_FORGOT_KEY).filter(t => typeof t === 'string');
+/** The folder has dropped these colours; forget that it had to. */
+export function coloursForgotten(names: string[]): void {
+  const left = forgottenColours().filter(n => !names.includes(n));
+  if (left.length) kvSet(TAG_FORGOT_KEY, JSON.stringify(left)); else kvRemove(TAG_FORGOT_KEY);
+}
+/** Set the colour of a tag, wherever it is carried: a save, a note, or both. Null puts back the default: the
+ *  colour its turn in the list gives a tag on a save, and none for a tag only notes carry. */
 export function setTagColour(name: string, color: string | null): void {
   const x = readExtra();
   if (color) x[name] = color; else delete x[name];
   kvSet(TAGX_KEY, JSON.stringify(x));
-  const reg = readList<Tag>(TAGS_KEY);
-  if (color && reg.some(t => t.name === name)) kvSet(TAGS_KEY, JSON.stringify(reg.map(t => t.name === name ? { ...t, color } : t)));
+  const reg = readList<Tag>(TAGS_KEY), at = reg.findIndex(t => t.name === name);
+  if (at >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i) => i === at ? { ...t, color: color ?? TAG_COLORS[at % TAG_COLORS.length] } : t)));
+  const forgot = forgottenColours().filter(n => n !== name);
+  if (!color && at < 0) forgot.push(name);
+  if (forgot.length) kvSet(TAG_FORGOT_KEY, JSON.stringify(forgot)); else kvRemove(TAG_FORGOT_KEY);
   kvSet(SAVED_DIRTY_KEY, '1');
   savedChanged?.();
 }
@@ -261,8 +286,9 @@ export function renameTagColour(old: string, next: string): void {
   kvSet(SAVED_DIRTY_KEY, '1');
   savedChanged?.();
 }
-/** Replace the cache with what the notes folder holds. Marks nothing unsent. */
-export function setSavedFromFolder(list: Place[], colours?: Record<string, string>): void {
+/** Replace the cache with what the notes folder holds. Marks nothing unsent. `gone` names the colours another
+ *  device has put back to the default. */
+export function setSavedFromFolder(list: Place[], colours?: Record<string, string>, gone: string[] = []): void {
   list = dedupePlaces(list);
   kvSet(SAVED_KEY, JSON.stringify(list));
   const reg = reconcileTags(list, readList<Tag>(TAGS_KEY)).map(t => colours?.[t.name] ? { ...t, color: colours[t.name] } : t);
@@ -271,7 +297,8 @@ export function setSavedFromFolder(list: Place[], colours?: Record<string, strin
   if (colours) {
     const x = readExtra(), onSaves = new Set(reg.map(t => t.name));
     let moved = false;
-    for (const [name, c] of Object.entries(colours)) if (!onSaves.has(name) && x[name] !== c) { x[name] = c; moved = true; }
+    for (const [name, c] of Object.entries(colours)) if ((!onSaves.has(name) || x[name] !== undefined) && x[name] !== c) { x[name] = c; moved = true; }
+    for (const name of gone) if (x[name] !== undefined) { delete x[name]; moved = true; }
     if (moved) kvSet(TAGX_KEY, JSON.stringify(x));
   }
 }
@@ -488,9 +515,9 @@ export const isPassingState = (k: string): boolean => PASSING_STATE.some(p => k 
 
 // What a person built up (Saved places, tags, history) rather than chose in Settings: exported and
 // imported, but a reset leaves it alone.
-const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RULES_KEY, 'bfb-saved-folded-v1', 'bfb-notes-folded-v1', 'bfb-ask-history-v1', 'bfb-home-v1',
+const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RULES_KEY, 'bfb-saved-folded-v1', 'bfb-notes-folded-v1', 'bfb-ask-history-v1', 'bfb-ask-deleted-v1', 'bfb-home-v1',
   // Where Saved lives and what it last sent are not preferences: clearing them would repeat the move into the notes folder.
-  'bfb-saved-moved-v1', 'bfb-saved-known-v1', 'bfb-saved-colours-v1', 'bfb-saved-folder-off-v1', 'bfb-tag-colours-v1', 'bfb-trash-hidden-v1', 'bfb-waiting-seen-v1',
+  'bfb-saved-moved-v1', 'bfb-saved-known-v1', 'bfb-saved-colours-v1', 'bfb-saved-folder-off-v1', 'bfb-tag-colours-v1', 'bfb-tag-forgotten-v1', 'bfb-saved-created-v1', 'bfb-trash-hidden-v1', 'bfb-waiting-seen-v1',
   // Folders kept with their own view: chosen one folder at a time, like Saved.
   'bfb-folder-views-v1'];
 // Settings a person wrote out or that name folders on this Mac: commands, exclusions, the notes and edit folders. A reset keeps them.
@@ -545,10 +572,15 @@ function applyWrites(label: string, writes: Record<string, string | null>): numb
   for (const k of Object.keys(writes)) before[k] = kvGet(k);
   const count = Object.keys(writes).length;
   kvSet(UNDO_KEY, JSON.stringify({ at: Date.now(), label, count, before } satisfies UndoRecord));
-  for (const [k, text] of Object.entries(writes)) { if (text === null) kvRemove(k); else kvSet(k, text); }
-  // An import or its undo changes Saved behind saveSaved's back: this browser's list is then the one to send to the folder.
-  if (SAVED_KEY in writes || TAGS_KEY in writes) { kvSet(SAVED_DIRTY_KEY, '1'); savedChanged?.(); }
+  putKeys(writes);
   return count;
+}
+
+/** Every batch of keys goes in here: an import, a reset, and the undo of either. One that changes Saved behind
+ *  saveSaved's back makes this browser's list the one to send to the folder. */
+function putKeys(writes: Record<string, string | null>): void {
+  for (const [k, text] of Object.entries(writes)) { if (text === null) kvRemove(k); else kvSet(k, text); }
+  if (SAVED_KEY in writes || TAGS_KEY in writes) { kvSet(SAVED_DIRTY_KEY, '1'); savedChanged?.(); }
 }
 
 /** Apply an import plan. Returns how many keys were written. */
@@ -577,6 +609,4 @@ export function takeUndo(maxAgeMs = 120_000): UndoRecord | null {
 }
 
 /** Put back what an import or reset changed. */
-export function undoWrites(r: UndoRecord): void {
-  for (const [k, text] of Object.entries(r.before)) { if (text === null) kvRemove(k); else kvSet(k, text); }
-}
+export function undoWrites(r: UndoRecord): void { putKeys(r.before); }

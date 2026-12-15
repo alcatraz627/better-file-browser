@@ -5,8 +5,8 @@
 // all anchoring; this file only maps spans between source and page.
 // Spec: .claude/specs/bfb-docs.md.
 import { askYesNo } from './ask-yes-no';
-import { notes, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
-import { esc, whenText } from './utils';
+import { notes, companionStamp, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
+import { esc, fileHref, spotOf, whenText, withSpot } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse } from './motion';
 import { gripHtml } from './grow-box';
@@ -168,7 +168,7 @@ export function mountComments(o: {
   signal?: AbortSignal;
 }): CommentsPanel {
   const { signal } = o;
-  const hash = () => signal ? '' : location.hash;
+  const hash = () => signal ? '' : spotOf(location.hash);
   let threads: DocThread[] = [];
   let notesLine: string[] = [];
   let filter: Filter = 'open';
@@ -247,8 +247,14 @@ export function mountComments(o: {
     });
   };
 
-  const readCompanion = () => fetchFileText(o.href + '.bfb.json').catch(() => '');
+  // Where the host keeps the comments: beside the file, or in the main checkout for a file in a worktree.
+  let companion = o.href + '.bfb.json';
+  const readCompanion = () => fetchFileText(companion).then(companionStamp, () => '');
+  let turn = 0;   // counts replies taken, so a slow read cannot put back threads a later change replaced
   const take = (r: CommentsReply) => {
+    turn++;
+    if (r.companion) companion = fileHref(r.companion);
+    if (r.stamp !== undefined) lastCompanion = r.stamp;
     const fresh = r.threads.flatMap(t => t.comments.filter(c => !seen.has(c.id) && c.author.kind === 'agent').map(c => c.author));
     if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
     r.threads.forEach(t => t.comments.forEach(c => seen.add(c.id)));
@@ -259,14 +265,13 @@ export function mountComments(o: {
   const load = async () => {
     const root = o.root();
     if (!root) { loaded = true; paint(); return; }
-    // What the poll compares against, read just before asking the host, so a
-    // change landing between the two is seen on the next tick.
-    lastCompanion = await readCompanion();
     lastText = o.text();
+    const asked = turn;
     try {
       const r = await notes.commentsRead(root, o.rel());
+      if (asked !== turn) return;
       take(r); notesLine = r.notes;
-    } catch (e) { failed = errorText(e, 'Reading the comments'); loaded = true; }
+    } catch (e) { lastCompanion = await readCompanion(); failed = errorText(e, 'Reading the comments'); loaded = true; }
     paint(); redraw(); o.changed();
     // A #c= link opens its thread once the threads are in.
     const hit = linked && threads.find(t => t.id.startsWith(linked));
@@ -276,16 +281,25 @@ export function mountComments(o: {
   };
 
   // Every change goes through the host as the owner; the reply carries the threads after it.
+  // A comment keeps the id it was first sent under until a reply comes, so sending it again after a lost reply leaves one.
+  const unsent = new Map<string, string>();
+  const named = (op: CommentOp): CommentOp => {
+    if (op.op !== 'new' && op.op !== 'reply') return op;
+    const key = JSON.stringify(op);
+    if (!unsent.has(key)) unsent.set(key, 'c-' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
+    return { ...op, cid: unsent.get(key) };
+  };
   const write = async (ops: CommentOp[], what: string): Promise<CommentsReply | null> => {
     const root = o.root();
     if (!root || busy) return null;
     busy = true;
     try {
-      const r = await notes.commentsWrite(root, o.rel(), ops);
+      const r = await notes.commentsWrite(root, o.rel(), ops.map(named));
+      ops.forEach(op => unsent.delete(JSON.stringify(op)));
       take(r);
       const said = r.notes.filter(n => !notesLine.includes(n));
       if (said.length) o.status(said.join('; '));
-      lastCompanion = await readCompanion(); lastText = o.text();
+      lastText = o.text();
       return r;
     } catch (e) {
       o.status(errorText(e, `Saving the ${what.toLowerCase()}`));
@@ -297,8 +311,8 @@ export function mountComments(o: {
   };
 
   // Accepting a suggestion is the one comment action that writes the
-  // document: it replaces only the anchored words, against the file as the
-  // page last read it, so a file changed meanwhile is refused, not merged.
+  // document. The host replaces the anchored words and records the decision as
+  // one step, and refuses when the file is no longer the one shown here.
   // Why an Accept did not apply, shown under that suggestion's own buttons.
   const sugSay = (commentId: string, text: string) => { sugMsg = { id: commentId, text }; o.status(text); paint(); };
   const accept = async (t: DocThread, commentId: string) => {
@@ -312,11 +326,17 @@ export function mountComments(o: {
     try { cur = await notes.fileRead(root, o.rel()); } catch (e) { sugSay(commentId, errorText(e, 'Applying the suggestion')); return; }
     if (cur.text !== shown) { sugSay(commentId, 'The file changed on disk since this page loaded it. Reload, then accept again.'); return; }
     const start = t.place.offset, end = start + t.place.length;
-    const next = cur.text.slice(0, start) + c.suggestion.replace + cur.text.slice(end);
-    try { await notes.fileWrite(root, o.rel(), next, cur.mtime); } catch (e) { sugSay(commentId, errorText(e, 'Applying the suggestion')); return; }
-    o.edited?.(next);
-    const r = await write([{ op: 'decide', thread: t.id, comment: commentId, state: 'accepted', start, end: start + c.suggestion.replace.length, was: cur.text.slice(start, end) }], 'Accept');
-    if (r) o.status('Suggestion applied; the old text is in the backups');
+    if (busy) return;
+    busy = true;
+    try {
+      const r = await notes.suggestAccept(root, o.rel(), { thread: t.id, comment: commentId, start, end, expectMtime: cur.mtime });
+      o.edited?.(r.text);
+      take(r);
+      lastText = o.text();
+      o.status('Suggestion applied; the old text is in the backups');
+    } catch (e) { sugSay(commentId, errorText(e, 'Applying the suggestion')); return; }
+    finally { busy = false; }
+    paint(); redraw(); o.changed();
   };
 
   // Who can be mentioned: the owner, any agent (`claude`), each live agent by
@@ -718,7 +738,7 @@ export function mountComments(o: {
     if (await write([{ op: 'edit', thread: active, comment: cid, text }], 'Edit')) { typed.delete('edit:' + cid); editing = ''; paint(); }
   };
   const copy = (text: string, said: string, btn?: HTMLElement | null) => copyWithCheck(btn, text).then(ok => o.status(ok ? said : 'copy failed'));
-  const threadLink = (id: string) => (o.remote ? o.href : location.href).split('#')[0] + '#c=' + encodeURIComponent(id);
+  const threadLink = (id: string) => withSpot(o.remote ? o.href : location.href, '#c=' + encodeURIComponent(id));
   const copyBrief = (btn?: HTMLElement | null) => { const ts = visible(); return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? '' : 's'} copied as a brief for an agent`, btn); };
   const openDue = () => {
     dueOpen = active; paint();
@@ -1059,7 +1079,7 @@ export function mountComments(o: {
     if (link && o.reread) { link.keepPlace(); await o.reread(); }
     const comp = await readCompanion();
     if (comp === lastCompanion && o.text() === lastText) return;
-    void load();
+    await load();
   }, { pause: () => !o.root() || lastCompanion === null || busy });
 
   // Open threads with a place, in document order (the host sorts them so).

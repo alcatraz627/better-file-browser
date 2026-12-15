@@ -67,3 +67,65 @@ describe('who may ask the worker for files and helpers', () => {
     }
   });
 });
+
+// A worker with a model host the test plays, and storage it can read.
+function askWorker() {
+  let onConnect: (port: unknown) => void = () => {};
+  const store: Record<string, unknown> = {};
+  const hosts: { say: (m: unknown) => void }[] = [];
+  let onMessage: (msg: unknown, sender: { url?: string }, reply: (r: unknown) => void) => unknown = () => {};
+  const chrome = {
+    runtime: {
+      getURL: (p: string) => EXT + p,
+      onMessage: { addListener: (fn: typeof onMessage) => { onMessage = fn; } }, onConnect: { addListener: (fn: typeof onConnect) => { onConnect = fn; } },
+      connectNative: () => {
+        let say: (m: unknown) => void = () => {};
+        hosts.push({ say: m => say(m) });
+        return { onMessage: { addListener: (fn: typeof say) => { say = fn; } }, onDisconnect: { addListener: () => {} }, postMessage: () => {}, disconnect: () => {} };
+      },
+    },
+    storage: { local: { get: async (k: string) => ({ [k]: store[k] }), set: async (o: object) => { Object.assign(store, o); }, remove: async (k: string) => { delete store[k]; } } },
+  };
+  runInNewContext(readFileSync('background.js', 'utf8'), { chrome, AbortController, TextDecoder, Uint8Array, atob, setTimeout });
+  const page = () => {
+    let post: (m: unknown) => void = () => {};
+    const got: { t: string; [k: string]: unknown }[] = [];
+    onConnect({ name: 'bfb-llm', sender: { url: 'file:///a' }, disconnect: () => {}, onMessage: { addListener: (fn: typeof post) => { post = fn; } }, onDisconnect: { addListener: () => {} }, postMessage: (m: { t: string }) => { got.push(m); } });
+    return { post: (m: unknown) => post(m), got };
+  };
+  const native = (payload: object) => new Promise<{ response: unknown }>(r => { onMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.notes', payload }, { url: 'file:///a' }, r as (x: unknown) => void); });
+  return { page, hosts, native };
+}
+const settled = () => new Promise(r => setTimeout(r, 5));
+
+describe('an Ask answer held by the worker', () => {
+  it('is kept after a page was told it ended, until a page says it is stored', async () => {
+    const w = askWorker(), a = w.page();
+    a.post({ op: 'query', job: { id: 'j1' } });
+    w.hosts[0].say({ t: 'chunk', text: 'hi' }); w.hosts[0].say({ t: 'done' });
+    expect(a.got[a.got.length - 1].t).toBe('done');
+    const list = async () => { const p = w.page(); await settled(); p.post({ op: 'orphans' }); await settled(); return (p.got[0].list as { job: { id: string }; text: string }[]).map(o => o.job.id + o.text); };
+    expect(await list()).toEqual(['j1hi']);
+    expect(await list()).toEqual(['j1hi']);
+    a.post({ op: 'filed', ids: ['j1'] });
+    expect(await list()).toEqual([]);
+  });
+  it('that is stopped ends for the other pages watching it', () => {
+    const w = askWorker(), a = w.page(), b = w.page();
+    a.post({ op: 'query', job: { id: 'j1' } });
+    b.post({ op: 'attach', id: 'j1' });
+    a.post({ op: 'cancel', id: 'j1' });
+    expect(b.got[b.got.length - 1]).toMatchObject({ t: 'error', code: 'cancelled' });
+  });
+});
+
+describe('a reply over Chrome\'s message limit', () => {
+  it('is joined from its parts, a character split between two included', async () => {
+    const w = askWorker(), reply = { t: 'note', text: 'x 😀 é' }, bytes = new TextEncoder().encode(JSON.stringify(reply));
+    const got = w.native({ op: 'read' });
+    const cut = bytes.indexOf(0xF0) + 2, b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+    w.hosts[0].say({ t: 'part', data: b64(bytes.slice(0, cut)), last: false });
+    w.hosts[0].say({ t: 'part', data: b64(bytes.slice(cut)), last: true });
+    expect(JSON.parse(JSON.stringify((await got).response))).toEqual(reply);
+  });
+});

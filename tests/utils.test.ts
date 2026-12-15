@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, whenText, isIsoStamp } from '../src/utils';
+import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, spotOf, viewOf, withSpot, whenText, isIsoStamp } from '../src/utils';
 import type { Entry } from '../src/types';
 
 const file = (name: string, rawBytes = 0, dateStr = ''): Entry =>
@@ -153,5 +153,22 @@ describe('pageHref', () => {
     expect(pageHref('file:///a/b/readme.md')).toBe('file:///a/b/readme.md');
     expect(pageHref('file:///a/b/')).toBe('file:///a/b/');
     expect(pageHref('https://x.com/a.yaml')).toBe('https://x.com/a.yaml');
+  });
+});
+
+describe('the spot in an address', () => {
+  it('keeps the file a folder shows when a chat, a comment or a line is named', () => {
+    const csv = pageHref('file:///a/b/rows.csv');
+    for (const spot of ['#ask=x1', '#c=t-1', '#comments', '#L42', '#L4-9']) {
+      const hash = withSpot(csv, spot).slice('file:///a/b/'.length);
+      expect([viewOf(hash), spotOf(hash)]).toEqual(['rows.csv', spot]);
+      expect(withSpot(hash, '#L7')).toBe('#view=rows.csv&L=7');
+      expect(withSpot('file:///a/r.md#old', spot)).toBe('file:///a/r.md' + spot);
+    }
+    expect(withSpot(csv, '')).toBe(csv);
+  });
+  it('reads a name that looks like a spot as the name', () => {
+    const hash = pageHref('file:///a/x&ask=y.csv').slice('file:///a/'.length);
+    expect([decodeURIComponent(viewOf(hash)), spotOf(hash)]).toEqual(['x&ask=y.csv', '']);
   });
 });

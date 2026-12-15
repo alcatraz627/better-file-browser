@@ -126,6 +126,15 @@ export function restoreClosed(s: TabState, gone: { t: Tab; index: number }[], ac
   return back.list.some(t => t.id === active) ? { ...back, active } : back;
 }
 
+/** The open strip with a closed one's tabs added. Open tabs keep their place, id and pin; a tab already open is not
+ *  added again. `added` names the new ones, which is what an undo closes. */
+export function joinStrips(open: TabState, old: TabState): { state: TabState; added: string[] } {
+  const extra = old.list.filter((t, i) => !open.list.some(o => o.path === t.path) && old.list.findIndex(o => o.path === t.path) === i)
+    .map(t => (open.list.some(o => o.id === t.id) ? { ...t, id: newId() } : t));
+  const both = [...open.list, ...extra];
+  return { state: { list: [...both.filter(t => t.pinned), ...both.filter(t => !t.pinned)], active: open.active ?? old.active }, added: extra.map(t => t.id) };
+}
+
 export function insertTab(s: TabState, tab: Tab, index: number): TabState {
   if (s.list.some(t => t.path === tab.path)) return s;
   const list = [...s.list];

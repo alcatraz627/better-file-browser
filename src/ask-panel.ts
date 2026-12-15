@@ -7,12 +7,13 @@ import { chatWindow } from './ask-window';
 import type { App } from './app';
 import type { Entry } from './types';
 import { el } from './el';
-import { esc, fileHref, getExt, whenText, isFileUrl, copyToClipboard } from './utils';
+import { esc, fileHref, getExt, whenText, isFileUrl, copyToClipboard, viewOf, spotOf } from './utils';
 import { copyWithCheck } from './copy-done';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
-import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
+import { kvFlush } from './kv';
+import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn } from './ask-history';
 import { notes } from './notes';
 import { errorText } from './errors';
@@ -181,7 +182,7 @@ export function initAsk(app: App): void {
     if (about?.folder) return folderList(about.path, about.name);
     if (about) return { ctx: about.image ? '' : await fetchFileText(about.href), name: about.name };
     // A data file opens as a view of its folder, so the address alone names the folder's page.
-    const viewed = new URLSearchParams(location.hash.slice(1)).get('view');
+    const viewed = decodeURIComponent(viewOf(location.hash));
     if (viewed) return { ctx: await fetchFileText(fileHref(app.folderPath.replace(/\/?$/, '/') + viewed)), name: viewed };
     if (app.fileMode) return { ctx: await fetchFileText(location.href.split('#')[0]), name: app.fileName };
     return folderList(app.folderPath, subject);
@@ -379,7 +380,7 @@ export function initAsk(app: App): void {
     };
     // Another chat was opened while the file was being read: the answer still comes, to its own chat.
     if (early.how === 'left' || !turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }
-    run(turn, base, { subject: subjectNow, id: chatNow }, cb => llmQuery(request, cb, job));
+    run(turn, base, { subject: subjectNow, id: chatNow }, job.id, cb => llmQuery(request, cb, job));
   }
   const showStop = (on: boolean) => {
     go.classList.toggle('stop', on);
@@ -389,7 +390,7 @@ export function initAsk(app: App): void {
 
   // One answer as it streams into its turn, whether it was just asked or is a
   // background answer this page picked up again (`resume` replays what it had).
-  function run(turn: HTMLElement, base: Omit<AskTurn, 'a' | 'ms'>, chat: { subject: string; id: string }, begin: (cb: LlmCallbacks, resume: { replay: (text: string, steps: string[]) => void; gone: () => void }) => Answer): void {
+  function run(turn: HTMLElement, base: Omit<AskTurn, 'a' | 'ms'>, chat: { subject: string; id: string }, jobId: string, begin: (cb: LlmCallbacks, resume: { replay: (text: string, steps: string[]) => void; gone: () => void }) => Answer): void {
     const out = turn.querySelector<HTMLElement>('.fe-ask-a')!;
     const meta = turn.querySelector<HTMLElement>('.fe-ask-meta')!;
     const started = base.at;
@@ -401,6 +402,7 @@ export function initAsk(app: App): void {
         if (at < 0) turns.push(t); else turns[at] = t;
       }
       addTurn(chat.subject, chat.id, t);
+      filed([jobId]);
       chatChanged();
     };
     const steps: string[] = [];
@@ -472,13 +474,16 @@ export function initAsk(app: App): void {
   // Answers that finished after their page had gone are filed into their chats.
   async function settleOrphans(): Promise<void> {
     const list = await llmOrphans();
-    // The worker has already let go of these, so one answer that cannot be filed must not cost the rest.
+    const done: string[] = [];
+    // One answer that cannot be filed must not cost the rest.
     for (const o of list) {
-      try { addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn as Omit<AskTurn, 'a' | 'ms'>, o.text, o.frame as { t: string })); }
+      try { addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn as Omit<AskTurn, 'a' | 'ms'>, o.text, o.frame as { t: string })); done.push(o.job.id); }
       catch (e) { console.warn('[BFB] a finished answer could not be filed', e); }
     }
-    if (list.length) chatChanged();
+    if (list.length) { filed(done); chatChanged(); }
   }
+  // The worker keeps a finished answer until the chat history that holds it is in storage.
+  function filed(ids: string[]): void { void kvFlush().then(ok => { if (ok) llmFiled(ids); }); }
   // While answers finish in the background, look in now and then so their chats fill in.
   let awayTimer = 0;
   function watchAway(): void {
@@ -516,7 +521,7 @@ export function initAsk(app: App): void {
     const there = [...thread.querySelectorAll<HTMLElement>('.fe-ask-turn')].find(t => turnData.get(t)?.at === base.at);
     const turn = there ?? turnEl(base.q, base.files ?? [], base.via);
     asks.set(turn, { intent: base.intent ?? 'qa', question: base.intent && base.intent !== 'qa' ? undefined : base.q });
-    run(turn, base, { subject: key, id: chatId }, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+    run(turn, base, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
   }
 
   // Copy and Quote act on a selection in the chat first, then on the part
@@ -681,10 +686,16 @@ export function initAsk(app: App): void {
   };
   try {
     const was = JSON.parse(sessionStorage.getItem(filesKey) ?? '[]');
-    if (Array.isArray(was) && was.length) { attached = was.filter(p => typeof p === 'string'); paintFiles(); }
+    if (Array.isArray(was) && was.length) { attached = was.filter(p => typeof p === 'string').slice(0, ASK_FILES_MAX); paintFiles(); }
   } catch { /* storage blocked or an old value: start empty */ }
   function clearAttached(): void { if (attached.length) { attached = []; paintFiles(); } }
-  const attach = (p: string) => { if (!attached.includes(p)) { attached.push(p); paintFiles(); } };
+  // An image being asked about is read with the files, so it takes one of their places.
+  const room = () => ASK_FILES_MAX - attached.length - (about?.image && !attached.includes(key) ? 1 : 0);
+  const attach = (p: string) => {
+    if (attached.includes(p)) return;
+    if (room() < 1) { app.toast(`Up to ${ASK_FILES_MAX} files with a question`); return; }
+    attached.push(p); paintFiles();
+  };
   filesBox.addEventListener('click', e => {
     const b = (e.target as Element).closest<HTMLElement>('[data-unattach]');
     if (b) { attached = attached.filter(p => p !== b.dataset.unattach); paintFiles(); q.focus(); }
@@ -786,7 +797,7 @@ export function initAsk(app: App): void {
     title: chat.title, sub: `${subject.split('/').filter(Boolean).pop() || '/'} · ${when(chat.at)}`, group: 'Chats', tab: 'chats' as const, icon: UI_ICON.ai,
     run: () => { if (subject === key) reopen(chat.id); else app.strip.go(subject, '#ask=' + encodeURIComponent(chat.id)); },
   })));
-  const askHash = /^#ask=(.+)$/.exec(location.hash);
+  const askHash = /^#ask=(.+)$/.exec(spotOf(location.hash));
   // A quote sent here from another page's chat lands in the box.
   const landed = takeQuote(key);
   if (askHash || landed) setTimeout(() => {

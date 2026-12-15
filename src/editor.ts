@@ -223,6 +223,9 @@ export function attachBuffer(el: HTMLTextAreaElement, id: string,
     return true;
   };
   const redo = () => {
+    // Words typed since the undo fork the history, even before the pause that records them.
+    if (h.timer) clearTimeout(h.timer);
+    snap();
     if (!h.future.length) return false;
     step(h.future, h.past);
     return true;

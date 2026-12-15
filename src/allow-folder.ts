@@ -3,6 +3,7 @@
 import { openLayer } from './layer';
 import { UI_ICON } from './control-icons';
 import { esc } from './utils';
+import { onPhone } from './phone';
 import { getSettings, saveSettings } from './storage';
 import { editableFoldersOf, editableRoot } from './file-editor';
 
@@ -12,17 +13,20 @@ export function askToAllow(path: string, home: string, anchor: HTMLElement, o: {
   return new Promise(resolve => {
     const folder = path.slice(0, path.lastIndexOf('/'));
     const short = home && folder.startsWith(home + '/') ? '~' + folder.slice(home.length) : folder;
-    const title = o.title ?? 'Allow editing here?';
+    const title = onPhone() ? 'Not allowed on the Mac' : o.title ?? 'Allow editing here?';
+    // The phone server goes by the Mac's own list, so there the folder is named and nothing is offered.
+    const far = onPhone();
     const pop = document.createElement('div');
     pop.id = 'fe-allow';
     pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}${esc(title)}</div>
-      <p>Saves write to <code>${esc(short)}</code>. ${esc(o.note ?? 'Each save keeps the old text for 14 days.')}</p>
+      ${far ? `<p>Add <code>${esc(short)}</code> on the Mac: Settings, Editing.</p>
+      <div class="fe-allow-acts"><button type="button" class="btn" data-variant="solid" data-a="cancel">${UI_ICON.close}Close</button></div>` : `<p>Saves write to <code>${esc(short)}</code>. ${esc(o.note ?? 'Each save keeps the old text for 14 days.')}</p>
       <div class="fe-allow-acts"><button type="button" class="btn" data-a="cancel">${UI_ICON.close}Cancel</button>
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
-      <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`;
+      <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`}`;
     let got: string | null = null;
     const layer = openLayer(pop, { kind: 'popover', anchor, align: o.align ?? 'end', offset: 8, role: 'dialog', label: title.replace(/\?$/, ''), group: 'allow',
-      focus: pop.querySelector<HTMLElement>('[data-a="folder"]')!, onClose: () => resolve(got) });
+      focus: pop.querySelector<HTMLElement>('[data-variant="solid"]')!, onClose: () => resolve(got) });
     if (!layer.open) { resolve(null); return; }
     pop.addEventListener('click', e => {
       const a = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;

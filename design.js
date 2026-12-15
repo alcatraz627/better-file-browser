@@ -4114,6 +4114,7 @@ th.sorted{color:var(--tx)}
   var NOT_KV = "bfb-strip-v2:";
   var cache = /* @__PURE__ */ new Map();
   var pending = /* @__PURE__ */ new Map();
+  var refused = /* @__PURE__ */ new Map();
   var area = null;
   var watchers = [];
   function onKvChange(fn) {
@@ -4141,15 +4142,39 @@ th.sorted{color:var(--tx)}
       }
       return;
     }
-    if (cache.get(key) === value) return;
+    if (cache.get(key) === value && !refused.has(key)) return;
     cache.set(key, value);
+    refused.delete(key);
+    retry();
+    store(key, value);
+  }
+  function store(key, value) {
     pending.set(key, [...pending.get(key) ?? [], value]);
-    const lost = () => pending.delete(key);
+    const lost = () => {
+      pending.delete(key);
+      if (cache.get(key) === value || key === MIGRATED) refused.set(key, value);
+    };
     try {
       track(area.set({ [key]: value }).catch(lost));
     } catch {
       lost();
     }
+  }
+  function drop(key) {
+    const lost = () => {
+      if (!cache.has(key)) refused.set(key, null);
+    };
+    try {
+      track(area.remove(key).catch(lost));
+    } catch {
+      lost();
+    }
+  }
+  function retry() {
+    const again = [...refused];
+    refused.clear();
+    for (const [k, v] of again) if (v === null) drop(k);
+    else store(k, v);
   }
   var inFlight = /* @__PURE__ */ new Set();
   function track(p) {

@@ -120,4 +120,13 @@ describe('one answer watched from two tabs', () => {
     addTurn('/f', 'c1', { ...t });
     expect(chatsFor('/f')[0].turns.length).toBe(1);
   });
+  it('a deleted chat stays deleted when its answer finishes later', async () => {
+    const h = await fresh();
+    h.addTurn('/a.md', 'c1', { ...turn('Why?', 1, ''), pending: true });
+    h.deleteChat('/a.md', 'c1');
+    h.addTurn('/a.md', 'c1', turn('Why?', 1, 'Because'));
+    expect(h.chatsFor('/a.md')).toEqual([]);
+    h.addTurn('/a.md', 'c2', turn('Other', 2));
+    expect(h.chatsFor('/a.md').map(c => c.id)).toEqual(['c2']);
+  });
 });

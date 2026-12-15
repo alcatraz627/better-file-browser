@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { KEYMAP, capsFor } from '../src/keymap';
-import { keyToken, score } from '../src/commands';
+import { keyToken, listenForKeys, score, setContext } from '../src/commands';
 import { setKeys, restoreKeys, currentKeys, ranAs, refuse, clashes, asWritten, shownKey } from '../src/key-overrides';
 
 const ev = (key: string, mods: Partial<Record<'metaKey' | 'shiftKey' | 'altKey' | 'ctrlKey', boolean>> = {}, code = '') =>
@@ -114,5 +114,29 @@ describe('the owner\'s own keys', () => {
     localStorage.setItem('bfb-keys-v1', '{"sidebar":"m"}');
     restoreKeys(JSON.parse('{}'));
     expect(currentKeys('sidebar')).toEqual(['\\']);
+  });
+});
+
+describe('keys two surfaces share', () => {
+  afterEach(() => { restoreKeys({}); document.body.innerHTML = ''; });
+  it('a moved Post leaves Save and close alone in the editor, and a moved Bold never lands in a comment box', () => {
+    document.body.innerHTML = '<textarea id="ed"></textarea><textarea id="cm"></textarea>';
+    const heard: string[] = [];
+    for (const t of document.querySelectorAll('textarea')) t.addEventListener('keydown', e => heard.push(`${t.id} ${keyToken(e)}`));
+    setContext(() => ({ scopes: new Set(['any', 'file', document.activeElement!.id === 'cm' ? 'comment' : 'editor']), typing: true, blocked: false }));
+    listenForKeys();
+    const press = (id: string, key: string, shiftKey = false) => {
+      const t = document.getElementById(id)!;
+      t.focus();
+      t.dispatchEvent(new KeyboardEvent('keydown', { key, code: key.length === 1 ? 'Key' + key.toUpperCase() : key, metaKey: true, shiftKey, bubbles: true, cancelable: true }));
+      return heard.splice(0);
+    };
+    setKeys({ 'fp-cm-post': ['⌘J', '⌘⇧↩'], 'ed-bold': ['⌘G', '⌘I', '⌘E'] });
+    expect(press('ed', 'Enter')).toEqual(['ed ⌘↩']);
+    expect(press('cm', 'j')).toEqual(['cm ⌘↩']);
+    expect(press('cm', 'Enter')).toEqual([]);
+    expect(press('ed', 'g')).toEqual(['ed ⌘B']);
+    expect(press('cm', 'g')).toEqual(['cm ⌘G']);
+    expect(clashes('fp-cm-post', '⌘B')).toEqual([]);
   });
 });

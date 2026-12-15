@@ -46,12 +46,12 @@ async function start(): Promise<void> {
   const status = (t: string) => { said.textContent = t; clearTimeout(timer); timer = window.setTimeout(() => { said.textContent = ''; }, 8000); };
 
   let text = await fetchFileText(href).catch(() => '');
-  let root = editableRoot(path, editableFoldersOf(getSettings()), home);
+  const root = () => editableRoot(path, editableFoldersOf(getSettings()), home);
   const close = () => parent.postMessage(wrap({ k: 'bye' }), '*');
   const comments = mountComments({
     page: document.createElement('div'), box, href, path,
-    root: () => root, rel: () => path.slice((root ?? '').length + 1), text: () => text,
-    allow: async () => { root = await askToAllow(path, home, box.querySelector<HTMLElement>('[data-a="allow"]') ?? document.getElementById('fe-cmp-add')!, { title: 'Allow comments here?', note: 'The page itself is never changed.' }); return !!root; },
+    root, rel: () => path.slice((root() ?? '').length + 1), text: () => text,
+    allow: async () => !!(await askToAllow(path, home, box.querySelector<HTMLElement>('[data-a="allow"]') ?? document.getElementById('fe-cmp-add')!, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
     status, toast, changed: () => {}, reveal: () => {}, toggle: close,
     remote: () => parent,
     reread: async () => {

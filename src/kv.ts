@@ -18,6 +18,9 @@ const cache = new Map<string, string>();
 // with the cache would mistake the first for another tab's write and roll the
 // value back until the second arrives.
 const pending = new Map<string, string[]>();
+// Values (or with null, removals) that storage refused. The page still shows them, so they are tried again: with
+// the next change of any kind, and when a page about to reload asks for everything to be stored.
+const refused = new Map<string, string | null>();
 let area: chrome.storage.StorageArea | null = null;
 const watchers: ((key: string) => void)[] = [];
 
@@ -59,12 +62,13 @@ export async function loadKv(): Promise<void> {
       const v = localStorage.getItem(k);
       if (v !== null) { cache.set(k, v); moved[k] = v; }
     }
-    try { await a.set(moved); } catch { /* context gone; the cache still serves this page */ }
+    try { await a.set(moved); } catch { for (const [k, v] of Object.entries(moved)) refused.set(k, v); }
   }
   chrome.storage.onChanged.addListener((changes, name) => {
     if (name !== 'local') return;
     for (const [k, c] of Object.entries(changes)) {
       if (!isKvKey(k)) continue;
+      refused.delete(k);
       const mine = pending.get(k);
       const at = mine?.indexOf(c.newValue as string) ?? -1;
       if (mine && at >= 0) {   // this tab's own write
@@ -92,11 +96,28 @@ export function kvGet(key: string): string | null {
 export function kvSet(key: string, value: string): void {
   if (!area) { try { localStorage.setItem(key, value); } catch { /* storage full or disabled */ } return; }
   // Writing what is already stored raises no change event, so nothing waits for one.
-  if (cache.get(key) === value) return;
+  if (cache.get(key) === value && !refused.has(key)) return;
   cache.set(key, value);
+  refused.delete(key);
+  retry();
+  store(key, value);
+}
+
+function store(key: string, value: string): void {
   pending.set(key, [...(pending.get(key) ?? []), value]);
-  const lost = () => pending.delete(key);
-  try { track(area.set({ [key]: value }).catch(lost)); } catch { lost(); /* extension reloaded under the page */ }
+  const lost = () => { pending.delete(key); if (cache.get(key) === value || key === MIGRATED) refused.set(key, value); };
+  try { track(area!.set({ [key]: value }).catch(lost)); } catch { lost(); /* extension reloaded under the page */ }
+}
+
+function drop(key: string): void {
+  const lost = () => { if (!cache.has(key)) refused.set(key, null); };
+  try { track(area!.remove(key).catch(lost)); } catch { lost(); /* extension reloaded under the page */ }
+}
+
+function retry(): void {
+  const again = [...refused];
+  refused.clear();
+  for (const [k, v] of again) if (v === null) drop(k); else store(k, v);
 }
 
 // Writes on their way to storage, so a page about to reload can wait for them.
@@ -106,9 +127,15 @@ function track(p: Promise<unknown>): void {
   void p.finally(() => inFlight.delete(p));
 }
 
-/** Resolves once every write and removal this page started has reached storage. Call it before reloading. */
-export async function kvFlush(): Promise<void> {
+/** Resolves once every write and removal this page started has been answered, after one more try for any storage
+ *  refused. False means some are still not stored, and a reload would lose them. Call it before reloading. */
+export async function kvFlush(): Promise<boolean> {
   while (inFlight.size) await Promise.allSettled([...inFlight]);
+  if (refused.size) {
+    retry();
+    while (inFlight.size) await Promise.allSettled([...inFlight]);
+  }
+  return !refused.size;
 }
 
 // Every settings key currently held, for export.
@@ -119,7 +146,9 @@ export function kvKeys(): string[] {
 // Forget a key everywhere, so it reads as never set.
 export function kvRemove(key: string): void {
   if (!area) { try { localStorage.removeItem(key); } catch { /* storage disabled */ } return; }
-  if (!cache.has(key)) return;
+  if (!cache.has(key) && !refused.has(key)) return;
   cache.delete(key);
-  try { track(area.remove(key).catch(() => { /* extension reloaded under the page */ })); } catch { /* extension reloaded under the page */ }
+  refused.delete(key);
+  retry();
+  drop(key);
 }

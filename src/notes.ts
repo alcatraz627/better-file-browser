@@ -2,6 +2,7 @@
 // background worker's one-shot relay (content scripts cannot connectNative).
 // Every call names the notes root the owner picked in Settings.
 
+import PROTOCOL from '../native/protocol.json';
 import { parseNote, parseTagList, hasClash, settle, validId, newId, deriveTitle, KNOWN_KEYS, type Keep as FmtKeep } from './notefmt';
 
 export interface NoteMeta { rel: string; size: number; mtime: number; title?: string; color?: string; pinned?: boolean; tags?: string[]; pos?: string; created?: number; conflicted?: boolean;
@@ -16,24 +17,6 @@ export class NotesError extends Error {
   constructor(public code: string, message: string) { super(message); this.name = 'NotesError'; }
 }
 
-type Frame =
-  | { t: 'stat'; root: string; count: number }
-  | { t: 'list'; notes: NoteMeta[] }
-  | { t: 'note'; rel: string; text: string; mtime: number }
-  | { t: 'written'; rel: string; mtime: number; backup?: string }
-  | { t: 'renamed'; rel: string; to: string }
-  | { t: 'deleted'; rel: string; trashed: string }
-  | { t: 'trash'; notes: TrashedNote[] }
-  | { t: 'restored'; rel: string; trashed: string }
-  | { t: 'history'; rel: string; versions: NoteVersion[]; repo?: boolean }
-  | { t: 'version'; rel: string; sha: string; text: string }
-  | { t: 'picked'; root: string }
-  | { t: 'home'; home: string }
-  | { t: 'file'; rel: string; text: string; mtime: number; next?: number | null }
-  | { t: 'fstat'; rel: string; mtime: number; size: number }
-  | { t: 'search'; hits: { rel: string; line: string }[] }
-  | { t: 'error'; code: string; message: string };
-
 /// Who wrote a comment: the owner, or an agent by its claude-ipc alias.
 export interface CommentAuthor { kind: 'human' | 'agent'; name?: string; ipc?: string; alias?: string; session?: string; role?: string }
 export interface DocComment { id: string; author: CommentAuthor; created: string; updated?: string; text: string; edited?: string; deleted?: boolean; suggestion?: { replace: string; state: string; decidedAt?: string; was?: string } }
@@ -47,8 +30,21 @@ export interface DocThread {
   /// The agent it was last handed to, and when.
   sent?: { to: string; at: string };
 }
-export interface CommentsReply { rel: string; threads: DocThread[]; where: string; companion: string; notes: string[]; doc: { id: string } | null; results?: { thread?: string; comment?: string }[] }
-export type CommentOp = { op: string; thread?: string; comment?: string; text?: string; start?: number; end?: number; tags?: string[]; replace?: string; due?: string; state?: 'accepted' | 'rejected'; was?: string; spot?: import('./page-anchor').PageSpot; to?: string };
+export interface CommentsReply { rel: string; threads: DocThread[]; where: string; companion: string; notes: string[]; doc: { id: string } | null; results?: { thread?: string; comment?: string }[];
+  /// Which version of the companion this came from, as companionStamp names it; '' when there is none yet.
+  stamp?: string }
+export type CommentOp = { op: string; thread?: string; comment?: string; text?: string; start?: number; end?: number; tags?: string[]; replace?: string; due?: string; state?: 'accepted' | 'rejected'; was?: string; spot?: import('./page-anchor').PageSpot; to?: string;
+  /// The id a new comment will have, chosen here, so sending it twice leaves one.
+  cid?: string };
+
+/// The short name of one version of a companion file, the same one docs_store.stamp gives it.
+export function companionStamp(text: string): string {
+  if (!text) return '';
+  const raw = new TextEncoder().encode(text);
+  let crc = ~0;
+  for (const b of raw) { crc ^= b; for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+  return `${raw.length}:${~crc >>> 0}`;
+}
 
 /// Whether bfb is reachable from the phone: the server running, the tailnet route in place, and its address.
 export interface PhoneState { on: boolean; server: boolean; served: boolean; url: string; why: string }
@@ -62,114 +58,129 @@ export interface LateFile { path: string; mtime: number; project: string }
 
 const HOST = 'com.better_file_browser.notes';
 
-function call(payload: Record<string, unknown>): Promise<Frame> {
+type Spec = { reply: string; fields: Record<string, string> };
+const kindOf = (v: unknown): string => Array.isArray(v) ? 'array' : typeof v;
+
+/// What is wrong with a reply, as the field at fault, or '' when it is the one this request should get.
+/// Both sides read native/protocol.json; the host checks requests against it.
+export function replyFault(op: string, reply: unknown): string {
+  const spec = (PROTOCOL as Record<string, Spec | undefined>)[op], f = reply as Record<string, unknown> | null | undefined;
+  if (!spec || !f || typeof f !== 'object' || f.t !== spec.reply) return 'kind';
+  return Object.entries(spec.fields).find(([name, kind]) => {
+    const v = f[name];
+    if (v === null || v === undefined) return !kind.endsWith('?') && (kind !== 'any' || v === undefined);
+    const want = kind.replace('?', '');
+    return want !== 'any' && kindOf(v) !== want;
+  })?.[0] ?? '';
+}
+
+function call<T = unknown>(payload: { op: string } & Record<string, unknown>): Promise<T> {
   return new Promise((resolve, reject) => {
     try {
-      chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: HOST, payload }, res => {
-        if (chrome.runtime.lastError || !res) return reject(new NotesError('unavailable', chrome.runtime.lastError?.message || 'no reply'));
+      chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: HOST, payload }, (res?: { ok: boolean; response?: unknown; error?: string }) => {
+        const err = chrome.runtime.lastError;
+        if (err || !res) return reject(new NotesError('unavailable', err?.message || 'no answer from the extension worker'));
         if (!res.ok) return reject(new NotesError('unavailable', res.error || 'notes host not installed'));
-        const f = res.response as Frame;
-        if (f.t === 'error') return reject(new NotesError(f.code, f.message));
-        resolve(f);
+        const f = res.response as { t?: string; code?: string; message?: string } | null | undefined;
+        if (f?.t === 'error') return reject(new NotesError(String(f.code), String(f.message)));
+        const fault = replyFault(payload.op, f);
+        if (fault) return reject(new NotesError('notes_bad_reply', `the answer to ${payload.op} came without its ${fault}`));
+        resolve(f as T);
       });
     } catch (e) { reject(new NotesError('unavailable', String(e))); }
   });
 }
 
-// The host replies in slices under Chrome's 1 MB limit; join them, and start
-// over if the file changed between slices so the text is never a mix.
-async function fileRead(root: string, rel: string): Promise<{ text: string; mtime: number }> {
-  for (let attempt = 0; ; attempt++) {
-    const parts: string[] = [];
-    let mtime = -1, offset: number | null | undefined = 0, torn = false;
-    while (offset != null) {
-      const f = await call({ op: 'fileRead', root, rel, offset }) as { text: string; mtime: number; next?: number | null };
-      if (mtime !== -1 && f.mtime !== mtime) { torn = true; break; }
-      mtime = f.mtime; parts.push(f.text); offset = f.next;
-    }
-    if (!torn) return { text: parts.join(''), mtime };
-    if (attempt >= 3) throw new NotesError('notes_io', 'the file kept changing while it was read');
-  }
-}
+const fileRead = (root: string, rel: string) => call<{ text: string; mtime: number }>({ op: 'fileRead', root, rel });
 
 export const notes = {
-  stat:   (root: string) => call({ op: 'stat', root }) as Promise<{ t: 'stat'; root: string; count: number }>,
-  list:   (root: string) => call({ op: 'list', root }).then(f => (f as { notes: NoteMeta[] }).notes),
-  read:   (root: string, rel: string) => call({ op: 'read', root, rel }) as Promise<NoteDoc>,
+  stat:   (root: string) => call<{ t: 'stat'; root: string; count: number }>({ op: 'stat', root }),
+  list:   (root: string) => call<{ notes: NoteMeta[] }>({ op: 'list', root }).then(f => f.notes),
+  read:   (root: string, rel: string) => call<NoteDoc>({ op: 'read', root, rel }),
   write:  (root: string, rel: string, text: string, expectMtime?: number) =>
-            call({ op: 'write', root, rel, text, expectMtime }) as Promise<{ rel: string; mtime: number }>,
-  create: (root: string, rel: string, text = '') => call({ op: 'create', root, rel, text }) as Promise<{ rel: string; mtime: number }>,
+            call<{ rel: string; mtime: number }>({ op: 'write', root, rel, text, expectMtime }),
+  create: (root: string, rel: string, text = '') => call<{ rel: string; mtime: number }>({ op: 'create', root, rel, text }),
   rename: (root: string, rel: string, to: string) => call({ op: 'rename', root, rel, to }),
   writeBinary: (root: string, rel: string, base64: string) =>
-            call({ op: 'writeBinary', root, rel, base64 }) as Promise<{ rel: string; mtime: number }>,
-  delete: (root: string, rel: string) => call({ op: 'delete', root, rel }) as Promise<{ rel: string; trashed: string }>,
+            call<{ rel: string; mtime: number }>({ op: 'writeBinary', root, rel, base64 }),
+  /// Move a note to .trash, with its comments and the pictures only it uses.
+  delete: (root: string, rel: string) => call<{ rel: string; trashed: string }>({ op: 'delete', root, rel, notes: true }),
+  /// The same for any other file, which owns nothing but itself and its comments.
+  deleteFile: (root: string, rel: string) => call<{ rel: string; trashed: string }>({ op: 'delete', root, rel }),
   /// What .trash holds, newest first.
-  trashList: (root: string) => call({ op: 'trashList', root }).then(f => (f as { notes: TrashedNote[] }).notes),
+  trashList: (root: string) => call<{ notes: TrashedNote[] }>({ op: 'trashList', root }).then(f => f.notes),
   /// Put a deleted note back, at `to` when that name is free (otherwise a numbered name beside it).
-  restore: (root: string, trashed: string, to?: string) => call({ op: 'restore', root, trashed, to }) as Promise<{ rel: string; trashed: string }>,
+  restore: (root: string, trashed: string, to?: string) => call<{ rel: string; trashed: string }>({ op: 'restore', root, trashed, to, notes: true }),
+  restoreFile: (root: string, trashed: string, to?: string) => call<{ rel: string; trashed: string }>({ op: 'restore', root, trashed, to }),
   /// Remove a deleted note for good: it leaves .trash for the macOS Trash, so even that can be undone.
   purge: (root: string, trashed: string) => call({ op: 'purge', root, trashed }),
   /// A note's words on the Pi screen. The Pi being off is `ok: false` with a sentence to show, never an error.
-  piShow: (root: string, rel: string) => call({ op: 'piShow', root, rel }) as unknown as Promise<{ ok: boolean; message: string }>,
+  piShow: (root: string, rel: string) => call<{ ok: boolean; message: string }>({ op: 'piShow', root, rel }),
   /// The system chooser: a folder, or with kind 'any' a file or a folder (a folder ends in /). Empty when cancelled.
-  pick: (start?: string, kind?: 'any') => call({ op: 'pick', start, kind }).then(f => (f as { root: string }).root),
+  pick: (start?: string, kind?: 'any') => call<{ root: string }>({ op: 'pick', start, kind }).then(f => f.root),
   /// The account's home folder, so Places can offer Home before any visit under it.
-  home: () => call({ op: 'home' }).then(f => (f as { home: string }).home),
-  history: (root: string, rel: string) => call({ op: 'history', root, rel }).then(f => f as { versions: NoteVersion[]; repo?: boolean }),
-  version: (root: string, rel: string, sha: string) => call({ op: 'version', root, rel, sha }) as Promise<{ rel: string; sha: string; text: string }>,
+  home: () => call<{ home: string }>({ op: 'home' }).then(f => f.home),
+  history: (root: string, rel: string) => call<{ versions: NoteVersion[]; repo?: boolean }>({ op: 'history', root, rel }),
+  version: (root: string, rel: string, sha: string) => call<{ rel: string; sha: string; text: string }>({ op: 'version', root, rel, sha }),
   /// Notes whose text holds every word of the query, each with its first matching line.
-  search: (root: string, query: string) => call({ op: 'search', root, query }).then(f => (f as { hits: { rel: string; line: string }[] }).hits),
+  search: (root: string, query: string) => call<{ hits: { rel: string; line: string }[] }>({ op: 'search', root, query }).then(f => f.hits),
   /// Any text file inside a folder allowed for editing; root is that folder.
   fileRead,
   /// A file's modified time and size, without reading it.
-  fileStat: (root: string, rel: string) => call({ op: 'fileStat', root, rel }) as Promise<{ mtime: number; size: number }>,
+  fileStat: (root: string, rel: string) => call<{ mtime: number; size: number }>({ op: 'fileStat', root, rel }),
   /// Every comment thread on a document, each with where it sits in the text now (bfb-docs).
-  commentsRead: (root: string, rel: string) => call({ op: 'commentsRead', root, rel }) as unknown as Promise<CommentsReply>,
+  commentsRead: (root: string, rel: string) => call<CommentsReply>({ op: 'commentsRead', root, rel }),
   /// Apply comment operations as the owner; the document itself is never written.
-  commentsWrite: (root: string, rel: string, ops: CommentOp[]) => call({ op: 'commentsWrite', root, rel, ops }) as unknown as Promise<CommentsReply>,
+  commentsWrite: (root: string, rel: string, ops: CommentOp[]) => call<CommentsReply>({ op: 'commentsWrite', root, rel, ops }),
+  /// Put a suggested edit into the document and mark it accepted, both or neither; the spans are in the text as of `expectMtime`.
+  suggestAccept: (root: string, rel: string, at: { thread: string; comment: string; start: number; end: number; expectMtime: number }) =>
+            call<CommentsReply & { text: string; mtime: number }>({ op: 'suggestAccept', root, rel, ...at }),
   /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
-  finderPlaces: () => call({ op: 'finderPlaces' }).then(f => { const { favourites, disks } = f as unknown as { favourites: { path: string; label: string }[]; disks: { path: string; label: string }[] }; return { favourites, disks }; }),
+  finderPlaces: () => call<{ favourites: { path: string; label: string }[]; disks: { path: string; label: string }[] }>({ op: 'finderPlaces' }).then(({ favourites, disks }) => ({ favourites, disks })),
   /// Every document with comments, from the bfb-docs index.
   /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
-  dpPages: () => call({ op: 'dpPages' }).then(f => (f as unknown as { pages: import('./dp-lens').DpRow[] }).pages ?? []),
+  dpPages: () => call<{ pages: import('./dp-lens').DpRow[] }>({ op: 'dpPages' }).then(f => f.pages ?? []),
   /** Each repo's directions doc with its text, newest first. */
-  directionsDocs: () => call({ op: 'directionsDocs' }).then(f => (f as unknown as { docs: { path: string; repo: string; mtime: number; text: string }[] }).docs ?? []),
+  directionsDocs: () => call<{ docs: { path: string; repo: string; mtime: number; text: string }[] }>({ op: 'directionsDocs' }).then(f => f.docs ?? []),
   /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
   dp: (verb: 'compose' | 'submit' | 'seen' | 'parse', slug: string, payload?: unknown) =>
-            call({ op: 'dp', verb, slug, payload }).then(f => (f as unknown as { result: unknown }).result),
+            call<{ result: unknown }>({ op: 'dp', verb, slug, payload }).then(f => f.result),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
-  find: (q: unknown) => call({ op: 'find', q }) as unknown as Promise<{ files: import('./search-client').FoundFile[]; names: import('./search-client').FoundName[]; end: import('./search-client').SearchEnd }>,
+  find: (q: unknown) => call<{ files: import('./search-client').FoundFile[]; names: import('./search-client').FoundName[]; end: import('./search-client').SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.
-  around: (path: string, line: number) => call({ op: 'around', path, line }) as unknown as Promise<{ from: number; total: number; lines: string[] }>,
+  around: (path: string, line: number) => call<{ from: number; total: number; lines: string[] }>({ op: 'around', path, line }),
   /// The repo a folder is in, or null.
-  projectOf: (path: string) => call({ op: 'projectOf', path }).then(f => (f as unknown as { project: string | null }).project),
+  projectOf: (path: string) => call<{ project: string | null }>({ op: 'projectOf', path }).then(f => f.project),
   /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
-  lately: (path: string, recent: string[]) => call({ op: 'lately', path, recent }) as unknown as Promise<{ project: string | null; files: LateFile[] }>,
+  lately: (path: string, recent: string[]) => call<{ project: string | null; files: LateFile[] }>({ op: 'lately', path, recent }),
   /// Every document with comments, for the Docs lens.
-  docsIndex: () => call({ op: 'docsIndex' }).then(f => (f as unknown as { docs: import('./docs-lens').DocRow[] }).docs ?? []),
+  docsIndex: () => call<{ docs: import('./docs-lens').DocRow[] }>({ op: 'docsIndex' }).then(f => f.docs ?? []),
   /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
-  people: () => call({ op: 'people' }).then(f => (f as unknown as { peers: { alias: string; cwd: string; status: string; seen?: number }[] }).peers ?? []),
+  people: () => call<{ peers: { alias: string; cwd: string; status: string; seen?: number }[] }>({ op: 'people' }).then(f => f.peers ?? []),
   /// Hand one comment thread to an agent through claude-ipc.
   sendThread: (root: string, rel: string, thread: string, to: string) => call({ op: 'sendThread', root, rel, thread, to }),
   /// Phone access: whether bfb is on the tailnet and where, or turn it on or off.
-  phone: (action: 'status' | 'on' | 'off' = 'status') => call({ op: 'phone', action }) as unknown as Promise<PhoneState>,
+  phone: (action: 'status' | 'on' | 'off' = 'status') => call<PhoneState>({ op: 'phone', action }),
   /// Comment threads, across every document in the comment index, whose text holds every word typed.
-  commentsSearch: (query: string) => call({ op: 'commentsSearch', query }).then(f => (f as unknown as { hits: { doc: string; thread: string; anchor: string; line: string; status: string }[] }).hits ?? []),
+  commentsSearch: (query: string) => call<{ hits: { doc: string; thread: string; anchor: string; line: string; status: string }[] }>({ op: 'commentsSearch', query }).then(f => f.hits ?? []),
   /// What Switchboard last reported about syncing this folder (read from the repo's state file); see sync-state.ts.
-  syncState: (root: string) => call({ op: 'syncState', root }) as unknown as Promise<import('./sync-state').SyncReply>,
+  syncState: (root: string) => call<import('./sync-state').SyncReply>({ op: 'syncState', root }),
   /// Every save in .saved of the notes folder, with its tag colours; `exists` is false before the folder is first made.
-  savedList: (root: string) => call({ op: 'savedList', root }) as unknown as Promise<{ exists: boolean; items: { key: string; text: string; mtime: number }[]; tags: Record<string, string> | null }>,
+  savedList: (root: string) => call<{ exists: boolean; items: { key: string; text: string; mtime: number; stamp?: string }[]; tags: Record<string, string> | null }>({ op: 'savedList', root }),
   /// Write and remove save files and merge tag colours in one locked batch; createOnly leaves existing files alone.
-  savedSync: (root: string, batch: { writes?: { key: string; text: string }[]; removes?: string[]; tags?: Record<string, string | null>; createOnly?: boolean }) =>
-            call({ op: 'savedSync', root, ...batch }) as unknown as Promise<{ written: string[]; skipped: string[]; removed: string[] }>,
+  /// `expect` names the version (stamp) each file must still be, '' for not there; those that are not come back in `changed`, untouched.
+  savedSync: (root: string, batch: { writes?: { key: string; text: string }[]; removes?: string[]; tags?: Record<string, string | null>; createOnly?: boolean; expect?: Record<string, string> }) =>
+            call<{ written: string[]; skipped: string[]; removed: string[]; changed?: string[]; stamps?: Record<string, string> }>({ op: 'savedSync', root, ...batch }),
   /// Local tools (small local web apps that stop when idle): each one and whether it is up.
-  services: () => call({ op: 'services' }).then(f => (f as unknown as { services: ServiceState[] }).services ?? []),
+  services: () => call<{ services: ServiceState[] }>({ op: 'services' }).then(f => f.services ?? []),
   /// Start or stop one local tool; answers once its port is up or gone.
-  service: (name: string, action: 'start' | 'stop') => call({ op: 'service', name, action }) as unknown as Promise<ServiceState>,
+  service: (name: string, action: 'start' | 'stop') => call<ServiceState>({ op: 'service', name, action }),
   /// The Mac's settings, for the phone to start from.
   phoneSeed: (kv: Record<string, unknown>) => call({ op: 'phoneSeed', kv }),
+  /// Put back a file that went missing while it was edited; refused (notes_exists) when there is one there again.
+  fileCreate: (root: string, rel: string, text: string) => call<{ mtime: number }>({ op: 'fileCreate', root, rel, text }),
   fileWrite: (root: string, rel: string, text: string, expectMtime: number) =>
-            call({ op: 'fileWrite', root, rel, text, expectMtime }) as Promise<{ mtime: number; backup?: string }>,
+            call<{ mtime: number; backup?: string }>({ op: 'fileWrite', root, rel, text, expectMtime }),
 };
 
 // A note's file name from its first heading or first line, as the spec's id pattern allows

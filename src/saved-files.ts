@@ -103,41 +103,91 @@ function sameSave(a: string, b: string, key: string): boolean {
     && x.tags.join('\n') === y.tags.join('\n') && x.body === y.body;
 }
 
+/** What a save said when this browser last read or wrote its file. A field that still says this was not changed here. */
+export interface SeenSave { label: string; tags?: string[]; pos?: string }
+const seenOf = (p: Place): SeenSave => ({ label: p.label, ...(p.tags?.length ? { tags: p.tags } : {}), ...(p.pos ? { pos: p.pos } : {}) });
+
 export interface SavedPlan {
   writes: { key: string; text: string }[];
   /** Files to remove: only keys this browser knew and the person has since taken out. */
   removes: string[];
-  /** The list with positions and dates filled in. */
+  /** The list as it will stand: positions and dates filled in, with what other devices changed taken in. */
   placed: Place[];
   /** The keys the list stands for: what this browser now knows to be in the folder. */
   keys: string[];
+  /** What each of those saves says now, to tell later who changed what. */
+  seen: Record<string, SeenSave>;
+}
+
+/** Put rows whose place another device changed where that place says, unless rows were dragged here since. */
+function takeMoves(rows: Place[], moved: Set<Place>, dragged: boolean): Place[] {
+  if (!moved.size || dragged) return rows;
+  const out = rows.filter(r => !moved.has(r));
+  for (const m of rows.filter(r => moved.has(r))) {
+    const at = out.findIndex(r => r.pos !== undefined && r.pos > m.pos!);
+    out.splice(at < 0 ? out.length : at, 0, m);
+  }
+  return out;
 }
 
 /**
  * What to write so the folder holds what `list` says. `known` is the set of files this browser had seen when
  * it last read or wrote the folder; only a known file that has left the list is removed, so a save another
- * device added since is never taken for a removal. Pass null to remove nothing. A row holding a clash is
- * never rewritten or removed.
+ * device added since is never taken for a removal. Pass null to remove nothing. A file holding a clash is
+ * never rewritten or removed, whether or not this browser had noticed the clash.
+ *
+ * `seen` is what each file said at that time. With it, only what changed here is written: a name, tags or place
+ * another device changed meanwhile is kept, and a save it removed is not made again. A field changed on both
+ * sides goes with this browser.
  */
-export async function planSaved(list: Place[], files: { key: string; text: string }[], known: Set<string> | null = null, now = isoNow()): Promise<SavedPlan> {
+export async function planSaved(list: Place[], files: { key: string; text: string }[], known: Set<string> | null = null, now = isoNow(), seen: Record<string, SeenSave> = {}): Promise<SavedPlan> {
   const byKey = new Map(files.map(f => [f.key, f.text]));
   // A file that holds a link under another name (an older app) is kept under that name, not rewritten.
   const keyOfUrl = new Map<string, string>();
   for (const f of files) { const u = parseNote(f.text, f.key).url; if (u) keyOfUrl.set(normaliseUrl(u), f.key); }
-  const poss = assignPositions(list);
-  const writes: { key: string; text: string }[] = [];
-  const wanted = new Set<string>();
-  const placed: Place[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const key = list[i].clash ?? keyOfUrl.get(normaliseUrl(placeUrl(list[i].path))) ?? await placeKey(list[i].path);
+
+  const wanted = new Set<string>(), clashed = new Set<string>(), moved = new Set<Place>();
+  let rows: Place[] = [];
+  let last = '', dragged = false;
+  for (const row of list) {
+    const key = row.clash ?? keyOfUrl.get(normaliseUrl(placeUrl(row.path))) ?? await placeKey(row.path);
     if (wanted.has(key)) continue;
+    const text = byKey.get(key), was = seen[key];
+    if (row.pos) { if (row.pos < last) dragged = true; last = row.pos; }
+    if (text !== undefined && hasClash(text)) {
+      wanted.add(key); clashed.add(key);
+      rows.push({ ...(textPlace(text, key) ?? row), key, clash: key });
+      continue;
+    }
+    if (row.clash) { wanted.add(key); clashed.add(key); rows.push({ ...row, key }); continue; }
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const mine = seenOf(row);
+    if (was && text === undefined && known?.has(key) && same(mine, was)) continue;   // removed on another device, untouched here
     wanted.add(key);
-    if (list[i].clash) { placed.push({ ...list[i], key }); continue; }
-    const text = placeText(list[i], poss[i], byKey.get(key) ?? null, now);
-    const was = byKey.get(key);
-    if (was === undefined || !sameSave(was, text, key)) writes.push({ key, text });
-    placed.push({ ...list[i], key, pos: poss[i], created: parseNote(text, key).created ?? undefined });
+    const theirs = was && text !== undefined ? textPlace(text, key) : null;
+    if (!theirs || !was) { rows.push({ ...row, key }); continue; }
+    const now3 = seenOf(theirs);
+    const take = <K extends keyof SeenSave>(k: K) => (same(mine[k], was[k]) ? now3[k] : mine[k]);
+    const merged: Place = { ...row, key, label: take('label') ?? row.label, tags: take('tags'), pos: take('pos') };
+    if (!merged.tags) delete merged.tags;
+    if (merged.pos && merged.pos !== row.pos) moved.add(merged);
+    rows.push(merged);
   }
-  const removes = known ? [...known].filter(k => !wanted.has(k) && byKey.has(k)) : [];
-  return { writes, removes, placed, keys: [...wanted] };
+  rows = takeMoves(rows, moved, dragged);
+
+  const poss = assignPositions(rows);
+  const writes: { key: string; text: string }[] = [];
+  const placed = rows.map((row, i): Place => {
+    const key = row.key!;
+    if (clashed.has(key)) return row;
+    const was = byKey.get(key);
+    const text = placeText(row, poss[i], was ?? null, now);
+    if (was === undefined || !sameSave(was, text, key)) writes.push({ key, text });
+    return { ...row, pos: poss[i], created: parseNote(text, key).created ?? undefined };
+  });
+  const removes = known ? [...known].filter(k => !wanted.has(k) && byKey.has(k) && !hasClash(byKey.get(k)!)) : [];
+  return { writes, removes, placed, keys: [...wanted], seen: Object.fromEntries(placed.filter(p => !p.clash).map(p => [p.key!, seenOf(p)])) };
 }
+
+/** What each save in a list read from the folder says. */
+export const seenFrom = (list: Place[]): Record<string, SeenSave> => Object.fromEntries(list.filter(p => p.key && !p.clash).map(p => [p.key!, seenOf(p)]));

@@ -3,7 +3,8 @@
 // A key is written as it is pressed: modifiers then the key ("⌘K", "⇧T"), a
 // sequence with a space ("g h"). `own` marks the keys the command layer
 // binds itself; the rest are answered by the surface that owns them.
-export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision';
+export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'comment' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision';
+/// `comment` is the box a comment or reply is typed in, wherever the panel is.
 /// `field`: the key is a chord no text box types (such as ⌥↩), so it runs while typing too.
 /// `over`: an anywhere key that also works over the open preview; true for all its keys, or the ones listed.
 /// `fixed`: a standard key (Esc, Tab, arrows in a menu) that Settings shows but does not change.
@@ -174,7 +175,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'fp-tab', group: 'File page', title: 'Previous or next part of a file in tabs', keys: ['⌥←', '⌥→'], scope: 'file', own: true, slots: ['Previous', 'Next'] },
   { id: 'fp-cm-step', group: 'File page', title: 'Previous or next comment', keys: ['⌥↑', '⌥↓'], scope: 'file', own: true, slots: ['Previous', 'Next'] },
   { id: 'fp-cm-clear', group: 'File page', title: 'Let go of the comment being looked at or written, or close a floating Contents', keys: ['Esc'], scope: 'file', own: true, fixed: true },
-  { id: 'fp-cm-post', group: 'File page', title: 'Post or reply; with ⇧, also mark the thread done or reopen it', keys: ['⌘↩', '⌘⇧↩'], scope: 'file', slots: ['Post', 'Post and close'] },
+  { id: 'fp-cm-post', group: 'File page', title: 'Post or reply; with ⇧, also mark the thread done or reopen it', keys: ['⌘↩', '⌘⇧↩'], scope: 'comment', slots: ['Post', 'Post and close'] },
 
   // Editor
   { id: 'ed-save', group: 'Editor', title: 'Save', keys: ['⌘S'], scope: 'editor' },

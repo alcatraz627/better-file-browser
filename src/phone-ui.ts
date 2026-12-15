@@ -22,6 +22,9 @@ const PHONE_CSS = `
   .bfb-web #fe-body{padding:2px 2px calc(${BAR} + env(safe-area-inset-bottom))}
   .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web #fe-status-path,.bfb-web #fe-side-toggle{display:none!important}
   .bfb-web #fe-main{border-radius:10px}
+  /* No tabs lie above the page here, so the pane starts at its top; a file page's own bar is its foot. */
+  .bfb-web #fe-main::before{inset:0}
+  .bfb-web #fe.fe-file-page{--foot-h:0px}
   .bfb-web #fe-bar{gap:2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
 
   /* The lens rail, moved out of the sidebar, is the bottom bar. */

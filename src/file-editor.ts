@@ -80,6 +80,10 @@ export interface FileEditorHost {
   doc?: { text: string; mtime: number };
   /** Where in the text the caret starts: the spot being read when Edit was pressed. Top when absent. */
   startAt?(text: string): number;
+  /** Whether this folder may still be written: it can leave the allowed list while the file is open. Yes when absent. */
+  allowed?(): boolean;
+  /** Ask to allow it again. */
+  allow?(): Promise<boolean>;
   /** Ask a yes or no question in the page's own style. */
   confirm?(message: string, yes: string): Promise<boolean>;
   /** Whether this text is too large to wrap while it is edited. */
@@ -105,6 +109,8 @@ export interface FileEditor {
   marks(): void;
 }
 
+const NOT_ALLOWED = 'Not saved: editing here was turned off. Press ⌘S to allow it again.';
+
 export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Promise<FileEditor | null> {
   let doc: { text: string; mtime: number };
   try { doc = host.doc ?? await notes.fileRead(host.root, host.rel); }
@@ -113,6 +119,8 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   for (let p = doc.text.indexOf('\n'); p !== -1 && lineCount <= BIG_LINES; p = doc.text.indexOf('\n', p + 1)) lineCount++;
   const big = lineCount > BIG_LINES || doc.text.length > BIG_CHARS;
 
+  // The box outlives the editor, so everything listening on it, the page and the window ends with the editor.
+  const ends = new AbortController(), { signal } = ends;
   const fmt = formatFor(host.ext);
   const isMd = fmt?.id === 'markdown';
   box.innerHTML = `
@@ -499,7 +507,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     const sc = src;
     const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
     view.scrollTop = ratio * (view.scrollHeight - view.clientHeight);
-  }, true);
+  }, { capture: true, signal });
 
   let inflight: Promise<void> | null = null;
   let saveAgain = false;   // ⌘S pressed during a save
@@ -507,8 +515,10 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   let gone = false;        // the file was moved or deleted while open
   const write = (expect: number): Promise<void> => { const p = writeNow(expect); inflight = p; return p; };
   const writeNow = async (expect: number): Promise<void> => {
-    saving = true; paint();
+    if (signal.aborted) return;
     clearTimeout(retryTimer);
+    if (host.allowed?.() === false) { failed = NOT_ALLOWED; host.status(failed); paint(); return; }
+    saving = true; paint();
     let retryAt = 0;
     try {
       const text = tw.text();
@@ -546,6 +556,12 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     if (!isDirty()) return;
     if (gone) { if (asked) askToChoose(); return; }
     if (!banner.hidden) { if (asked) askToChoose(); return; }
+    // Taken off the allowed list since: the words stay here, unsaved, and ⌘S asks for the folder again.
+    if (host.allowed?.() === false) {
+      failed = NOT_ALLOWED; host.status(failed); paint();
+      if (asked) void host.allow?.().then(ok => { if (ok) save(); });
+      return;
+    }
     void write(doc.mtime);
   };
   const askToChoose = () => {
@@ -565,6 +581,8 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
       <button class="btn" data-size="sm" data-variant="outline" data-act="recheck" title="Look for the file again">${UI_ICON.rotate}<span>Try again</span></button>`;
   }
   function showConflict(): void {
+    // Every look at the disk lands here while the two differ; redrawing would take the buttons from under a click.
+    if (!banner.hidden && banner.querySelector('[data-act="overwrite"]')) return;
     banner.hidden = false;
     banner.innerHTML = `<span>Changed on disk.</span>
       <button class="btn" data-size="sm" data-variant="outline" data-act="reload" title="Drop your changes, load the file">${UI_ICON.rotate}<span>Reload</span></button>
@@ -623,13 +641,10 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     if (!(await settle()) && !(await (host.confirm ?? (m => Promise.resolve(confirm(m))))('Your last changes are not saved. Leave anyway?', 'Leave without saving'))) return;
     clearTimeout(timer);
     clearTimeout(retryTimer);
-    window.removeEventListener('beforeunload', onUnload);
-    window.removeEventListener('keydown', strayKey, true);
-    window.removeEventListener('keydown', richUndo, true);
+    ends.abort();
     stopWatch();
     clearTimeout(checkTimer);
     clearTimeout(renderTimer);
-    document.removeEventListener('selectionchange', onSelection);
     sizeTa.disconnect();
     barSize.disconnect();
     pane?.style.removeProperty('--ed-bar');
@@ -671,14 +686,41 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     else if (act === 'done') void close();
     else if (act === 'diag' && diags.length) goToLine(diags[0].line);
     else if (act === 'compare') void showDiff();
-    else if (act === 'reload') { const now = await notes.fileRead(host.root, host.rel); doc = now; takeFromDisk(now.text); banner.hidden = true; diffBox.hidden = true; paint(); host.typed?.(now.text); }
-    else if (act === 'copy-all') { await navigator.clipboard.writeText(tw.text()); host.status('Copied all of the text'); }
-    else if (act === 'recheck') {
-      try { const now = await notes.fileStat(host.root, host.rel); doc = { ...doc, mtime: now.mtime }; gone = false; failed = ''; banner.hidden = true; save(false); }
-      catch { host.status('Still not there'); }
+    else if (act === 'reload') {
+      let now: { text: string; mtime: number };
+      try { now = await notes.fileRead(host.root, host.rel); } catch (err) { host.status(errorText(err, 'Reading the file on disk')); return; }
+      if (signal.aborted) return;
+      doc = now; takeFromDisk(now.text); banner.hidden = true; diffBox.hidden = true; paint(); host.typed?.(now.text);
     }
-    else if (act === 'overwrite') { const now = await notes.fileRead(host.root, host.rel); void write(now.mtime); }
-  });
+    else if (act === 'copy-all') { await navigator.clipboard.writeText(tw.text()); host.status('Copied all of the text'); }
+    else if (act === 'recheck') void lookAgain();
+    else if (act === 'overwrite') {
+      try { const now = await notes.fileRead(host.root, host.rel); void write(now.mtime); }
+      catch (err) { if ((err as NotesError).code === 'notes_missing') showGone(); else host.status(errorText(err, 'Reading the file on disk')); }
+    }
+  }, { signal });
+  // Try again after the file went: put it back as it is here, or, when a file stands there again, see whose words it holds.
+  const lookAgain = async () => {
+    if (saving) return;
+    if (host.allowed?.() === false && !(await host.allow?.())) return;
+    const text = tw.text();
+    saving = true; paint();
+    try {
+      const r = await notes.fileCreate(host.root, host.rel, text);
+      doc = { text, mtime: r.mtime }; base = text; host.saved(text);
+    } catch (err) {
+      const e = err as NotesError;
+      const now = e.code === 'notes_exists' ? await notes.fileRead(host.root, host.rel).catch(() => null) : null;
+      if (signal.aborted) return;
+      if (!now) { host.status(errorText(e, 'Putting the file back')); return; }
+      gone = false; failed = '';
+      if (now.text !== doc.text) { showConflict(); return; }
+      doc = now;
+    } finally { saving = false; paint(); }
+    gone = false; failed = ''; banner.hidden = true;
+    paint();
+    save(false);
+  };
   // Typing at the very bottom keeps a little room under the caret's line.
   const keepCaretClear = () => {
     const row = rowEl(curRow), vp = viewport();
@@ -688,7 +730,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   };
   ta.addEventListener('input', () => { paintSource(); paint(); later(); checkLater(); if (!big) keepCaretClear(); markLine(); });
   const onSelection = () => { if (document.activeElement === ta) markLine(); };
-  document.addEventListener('selectionchange', onSelection);
+  document.addEventListener('selectionchange', onSelection, { signal });
   for (const ev of ['selectionchange', 'mouseup', 'keyup', 'focus']) ta.addEventListener(ev, markLine);
   // The textarea only covers the text itself, so a click on the blank space
   // below a short file or beside the column would otherwise do nothing. Put
@@ -712,7 +754,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void close(); }
     else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p' && fmt) { e.preventDefault(); nextMode(); }
     else if (e.key === 'Escape' && mode === 'rich') { e.preventDefault(); setMode('raw'); }
-  });
+  }, { signal });
   // In Rich with no block open nothing in the editor has focus, so undo, redo
   // and save-and-close are taken from the window, unless another field is being typed in.
   function richUndo(e: KeyboardEvent): void {
@@ -724,7 +766,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     e.stopPropagation();
     if (k === 'enter') void close(); else if (k === 'y' || e.shiftKey) buf.redo(); else buf.undo();
   }
-  window.addEventListener('keydown', richUndo, true);
+  window.addEventListener('keydown', richUndo, { capture: true, signal });
   // Large mode: keys that move the caret far bring the window along first.
   if (big) ta.addEventListener('keydown', e => {
     const mod = e.metaKey || e.ctrlKey;
@@ -804,7 +846,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     root: () => host.root,
     rel: () => host.rel,
     notesRoot: () => getSettings().notesRoot ?? '',
-    insert: t => buf.insert(t),
+    insert: t => { if (!signal.aborted) buf.insert(t); },
     failed: t => (host.notify ?? host.status)(t),
     warn: t => (host.notify ?? host.status)(t),
   });
@@ -869,7 +911,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   });
   const stopWatch = watch(external, { pause: () => saving });
   const onUnload = (e: BeforeUnloadEvent) => { if (box.isConnected && isDirty()) e.preventDefault(); };
-  window.addEventListener('beforeunload', onUnload);
+  window.addEventListener('beforeunload', onUnload, { signal });
   // Focus can fall out of the text (a closed field, a click on the status bar).
   // A plain key then belongs in the text, never to the page commands behind it.
   function strayKey(e: KeyboardEvent): void {
@@ -879,7 +921,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
     e.stopPropagation();
     ta.focus({ preventScroll: true });
   }
-  window.addEventListener('keydown', strayKey, true);
+  window.addEventListener('keydown', strayKey, { capture: true, signal });
 
   diags = findings(doc.text);
   paintSource();

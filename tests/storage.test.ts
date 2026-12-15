@@ -4,6 +4,7 @@ import {
   getSortConfig, saveSortConfig, getGroupMode, saveGroupMode,
   getPreviewLayout, savePreviewLayout,
   getSaved, saveSaved, getTags, saveTags, getRecents, pushRecent, HTML_GUARD_KEY,
+  removeSavedWithUndo, setTagColour, forgottenColours, coloursForgotten,
 } from '../src/storage';
 
 describe('html script guard copy', () => {
@@ -60,6 +61,29 @@ describe('saved folders storage', () => {
     expect(getTags()[0].color).toBe('#abcdef');
     saveSaved([{ path: '/x', label: 'X' }]);
     expect(getTags()).toEqual([]);
+  });
+
+  it('undoing a removal puts back that row alone, beside its neighbour, in the list as it is by then', () => {
+    saveSaved([{ path: '/1', label: '1' }, { path: '/a', label: 'A', tags: ['t'] }, { path: '/2', label: '2' }]);
+    let undo = () => {};
+    removeSavedWithUndo('/a', (_m, _ms, act) => { undo = act!.run; }, () => {});
+    expect(getSaved().map(p => p.path)).toEqual(['/1', '/2']);
+    saveSaved([...getSaved().map(p => p.path === '/1' ? { ...p, label: 'One' } : p), { path: '/b', label: 'B' }]);
+    undo();
+    expect(getSaved().map(p => p.label)).toEqual(['One', 'A', '2', 'B']);
+    expect(getSaved()[1].tags).toEqual(['t']);
+  });
+
+  it('Default takes a chosen colour off a tag on a save and on a note, and lists the note tag for the folder', () => {
+    saveSaved([{ path: '/x', label: 'X', tags: ['work'] }]);
+    const own = getTags()[0].color;
+    setTagColour('work', '#123456'); setTagColour('idea', '#654321');
+    expect(getTags().map(t => t.color)).toEqual(['#123456', '#654321']);
+    setTagColour('work', null); setTagColour('idea', null);
+    expect(getTags()).toEqual([{ name: 'work', color: own }]);
+    expect(forgottenColours()).toEqual(['idea']);
+    coloursForgotten(['idea']);
+    expect(forgottenColours()).toEqual([]);
   });
 
   it('tolerates corrupt JSON in any key', () => {

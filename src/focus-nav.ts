@@ -67,7 +67,10 @@ export function initFocusNav(app: App): void {
     const docked = preview && !!document.getElementById('fe-qlook')?.classList.contains('side');
     if (app.fileMode && !preview) scopes.add('file');
     if (document.getElementById('fe-goto')) scopes.add('goto');
-    if ([...document.querySelectorAll('#fe-ed-bar, #fe-fe-bar')].some(visible)) scopes.add('editor');
+    // One surface takes the keys that are typed into it: a comment box its own, the editor its own, and the
+    // editor again while nothing is being typed in. Any other box keeps what is typed there.
+    if (ae?.matches('.fe-cm-box textarea')) scopes.add('comment');
+    else if ((!isTyping(ae) || ae!.closest('#fe-fe, #fe-ql-body')) && [...document.querySelectorAll('#fe-ed-bar, #fe-fe-bar')].some(visible)) scopes.add('editor');
     const area = areaOf(ae);
     if (area?.scope) scopes.add(area.scope);
     // A folder shown as its decision page answers the page's keys instead of the listing's.

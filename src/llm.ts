@@ -137,6 +137,9 @@ export interface LlmCallbacks {
   onStep?: (text: string) => void;
 }
 
+/** How many files the host reads with one question (FILES_MAX in native/llm_host.py). */
+export const ASK_FILES_MAX = 8;
+
 /** What the background worker needs to file an answer that finishes after its
  *  page has gone: which chat it belongs to and the turn as it was asked. */
 export interface AskJob { id: string; subject: string; chatId: string; turn: Record<string, unknown> }
@@ -176,9 +179,17 @@ export function llmRunning(): Promise<{ id: string; job: AskJob; text: string; s
   return oneFrame({ op: 'running' }, 'running', m => (m as { jobs?: [] }).jobs ?? [], []);
 }
 
-/** Answers that finished while no page watched them; taking them removes them. */
+/** Finished answers no page has said it stored. Each stays until `llmFiled` names it. */
 export function llmOrphans(): Promise<{ job: AskJob; text: string; steps: string[]; frame: NativeFrame }[]> {
   return oneFrame({ op: 'orphans' }, 'orphans', m => (m as { list?: [] }).list ?? [], []);
+}
+
+/** These answers are in the chat history now, so the worker need not keep them. */
+export function llmFiled(ids: string[]): void {
+  const port = ids.length ? openProxyPort() : null;
+  if (!port) return;
+  port.postMessage({ op: 'filed', ids });
+  setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } }, 1000);
 }
 
 function oneFrame<T>(msg: object, t: string, read: (m: unknown) => T, empty: T): Promise<T> {

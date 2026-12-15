@@ -107,4 +107,24 @@ describe('kv store', () => {
     expect(f.data['bfb-new']).toBe('y');
     expect('bfb-old' in f.data).toBe(false);
   });
+  it('a value storage refused is tried again, and kvFlush says when one is still missing', async () => {
+    const f = fakeChrome({ 'bfb-kv-migrated': '1', 'bfb-gone': 'x' });
+    const local = f.chrome.storage.local as Record<string, unknown>;
+    const set = local.set as (i: Record<string, unknown>) => Promise<void>;
+    let full = true;
+    local.set = (items: Record<string, unknown>) => full ? Promise.reject(new Error('full')) : set(items);
+    local.remove = async (k: string) => { if (full) throw new Error('full'); delete f.data[k]; };
+    (globalThis as { chrome?: unknown }).chrome = f.chrome;
+    const kv = await freshKv();
+    await kv.loadKv();
+    kv.kvSet('bfb-x', 'new');
+    kv.kvRemove('bfb-gone');
+    expect(await kv.kvFlush()).toBe(false);
+    expect(kv.kvGet('bfb-x')).toBe('new');
+    full = false;
+    kv.kvSet('bfb-x', 'new');   // the same value again, which is not yet in storage
+    expect(await kv.kvFlush()).toBe(true);
+    expect(f.data['bfb-x']).toBe('new');
+    expect('bfb-gone' in f.data).toBe(false);
+  });
 });

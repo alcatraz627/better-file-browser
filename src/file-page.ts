@@ -281,7 +281,7 @@ function readingOffset(page: HTMLElement, text: string): number {
   return 0;
 }
 
-export function mountFileContent(opts: { ext: string; text: string; rawPath: string; href: string; column?: boolean | ColumnMode; editableFolders?: string[];
+export function mountFileContent(opts: { ext: string; text: string; rawPath: string; href: string; column?: boolean | ColumnMode;
   /** Open another file at a line, for a name defined there. */
   openAt?(path: string, line: number): void;
   /** Rename this file on disk, asking beside `anchor`; `done` hears the new path. */
@@ -516,12 +516,13 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     statusTimer = window.setTimeout(() => { if (el.textContent === t) { el.textContent = ''; paintMeta(); } }, 8000);
   };
   const home = homeDir(rawPath);
-  let root = editableRoot(rawPath, opts.editableFolders, home);
+  // Asked of the settings each time: a folder can be allowed or taken off the list while this page is open.
+  const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
   const folder = rawPath.slice(0, rawPath.lastIndexOf('/'));
   editBtn.title = 'Edit this file (e)';
 
   // A folder not allowed yet asks once, next to the button you pressed.
-  const askHere = (): Promise<boolean> => askToAllow(rawPath, home, editBtn).then(r => { if (r) root = r; return !!r; });
+  const askHere = (): Promise<boolean> => askToAllow(rawPath, home, editBtn).then(r => !!r);
 
   // A failure to open says so next to the button, where the eye already is.
   const noteAtButton = (msg: string) => {
@@ -547,9 +548,8 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   };
   const edit = async () => {
     if (editor || editBtn.classList.contains('busy')) return;
-    // Allowed since this page loaded, perhaps in another tab: ask the stored settings, not the copy from load.
-    if (!root) root = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    if (!root && !(await askHere())) return;
+    if (!rootNow() && !(await askHere())) return;
+    const root = rootNow();
     if (!root) return;
     editBtn.classList.add('busy');
     // The page stays until the text is here, so pressing Edit never shows a blank frame.
@@ -575,13 +575,15 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
       confirm: askYesNo,
       status,
       notify: msg => toast(msg, 5000),
+      allowed: () => !!rootNow(),
+      allow: askHere,
       noWrap: fixed => { wrapFixed = fixed; syncWrap(); },
       typed: t => paintMeta(t),
       cannotEdit: why => { status(why); noteAtButton(why); },
       saved: fresh => { text = fresh; paintMeta(); },   // the pill shows Saved
       // The renamed file opens on its own page, still being edited.
       rename: opts.rename && (anchor => opts.rename!(anchor, to => { editAgain.set(to); go(fileHref(to)); })),
-      del: opts.del && (() => opts.del!(root!, rawPath.slice(root!.length + 1))),
+      del: opts.del && (() => opts.del!(root, rawPath.slice(root.length + 1))),
       // The file may have changed while editing (a reload from disk), so read it again.
       closed: () => {
         editor = null; editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); oneBar(false); sideBack();
@@ -598,15 +600,16 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   // Views over the page (the feedback doc's ticks) change the file through here.
   const saveChange = async (change: (t: string) => string | null): Promise<boolean> => {
     if (editor) return false;
-    if (!root) root = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    if (!root && !(await askHere())) return false;
-    const rel = rawPath.slice(root!.length + 1);
+    if (!rootNow() && !(await askHere())) return false;
+    const root = rootNow();
+    if (!root) return false;
+    const rel = rawPath.slice(root.length + 1);
     try {
-      const now = await notes.fileRead(root!, rel);
+      const now = await notes.fileRead(root, rel);
       const next = change(now.text);
       if (next === null) { toast('The file changed. Try again.'); text = now.text; render(); return false; }
       const out = stampIfKept(next);
-      await notes.fileWrite(root!, rel, out, now.mtime);
+      await notes.fileWrite(root, rel, out, now.mtime);
       text = out;
       render();
       return true;
@@ -617,7 +620,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const toggleComments = () => togglePane('cm');
   if (isMd) comments = mountComments({
     page, box: cmBox, href, path: rawPath,
-    root: () => root, rel: () => rawPath.slice((root ?? '').length + 1), text: () => text,
+    root: rootNow, rel: () => rawPath.slice((rootNow() ?? '').length + 1), text: () => text,
     allow: askHere, status, toast, changed: () => { paint(); editor?.marks(); },
     reveal: showComments, toggle: toggleComments,
     picked: span => editor?.select(span.offset, span.offset + span.length),

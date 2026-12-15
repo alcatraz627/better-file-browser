@@ -6,7 +6,7 @@
 import type { App } from './app';
 import { GLYPH, UI_ICON, LINE_ICON, line } from './control-icons';
 import { checkHtml, ddHtml, upgradeControls, type ValuedEl } from './controls';
-import { lineHash } from './code-nav';
+import { lineHref } from './code-nav';
 import { ago } from './dp-lens';
 import { mountFileView } from './file-view';
 import { icoFile, PI } from './icons';
@@ -230,7 +230,7 @@ export function initSearch(app: App): void {
     star.setAttribute('aria-label', star.title);
   }
   const lineRow = (f: FoundFile, l: FoundFile['lines'][number]) =>
-    `<a class="row fe-srch-hit fe-srch-line${opened === `${f.path}:${l.n}` ? ' on' : ''}" href="${esc(pageHref(fileHref(f.path)) + lineHash(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
+    `<a class="row fe-srch-hit fe-srch-line${opened === `${f.path}:${l.n}` ? ' on' : ''}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
   const fileRow = (path: string, at: [number, number][], n: number, mtime: number) => {
     const root = rootsOf()[0].replace(/\/$/, ''), dir = dirOf(path), rel = dir === root ? '' : dir.startsWith(root + '/') ? dir.slice(root.length + 1) : short(dir), name = base(path);
     return `<a class="row fe-srch-hit fe-srch-file${opened === path ? ' on' : ''}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ''}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1000))}">${esc(ago(mtime))}</span>`}</a>`;
@@ -322,7 +322,7 @@ export function initSearch(app: App): void {
     keep();
     if (isWebPath(path)) { openIn(path, 'chrome-tab'); return; }
     layer?.close('api');
-    app.strip.go(path, ln ? lineHash(path, ln) : '');
+    app.strip.go(path, ln ? `#L${ln}` : '');
   }
   input.addEventListener('input', () => {
     clearTimeout(timer);

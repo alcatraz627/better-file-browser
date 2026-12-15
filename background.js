@@ -114,20 +114,37 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     try {
       const native = chrome.runtime.connectNative(msg.host);
       let settled = false;
+      const parts = [];
       native.onMessage.addListener(r => {
-        if (!settled) { settled = true; sendResponse({ ok: true, response: r }); }
+        if (settled) return;
+        // A reply over Chrome's 1 MB limit comes as base64 pieces of its JSON.
+        if (r?.t === 'part') {
+          parts.push(r.data);
+          if (!r.last) return;
+          try { r = JSON.parse(joinParts(parts)); } catch (e) { r = { t: 'error', code: 'notes_io', message: `the answer arrived damaged (${e})` }; }
+        }
+        settled = true;
+        sendResponse({ ok: true, response: r });
         native.disconnect();
       });
       native.onDisconnect.addListener(() => {
         if (!settled) { settled = true; sendResponse({ ok: false, error: chrome.runtime.lastError?.message || 'disconnected' }); }
       });
-      native.postMessage(msg.payload);
+      native.postMessage({ ...msg.payload, parts: true });
     } catch (e) {
       sendResponse({ ok: false, error: String(e) });
     }
     return true;
   }
 });
+
+function joinParts(parts) {
+  const pieces = parts.map(p => Uint8Array.from(atob(p), c => c.charCodeAt(0)));
+  const all = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of pieces) { all.set(p, at); at += p.length; }
+  return new TextDecoder().decode(all);
+}
 
 // Long-lived LLM port proxy: content script <-> here <-> native host.
 // The native port closing (host exit or host-not-found) surfaces to the
@@ -215,9 +232,10 @@ chrome.runtime.onConnect.addListener(port => {
   port.onMessage.addListener(msg => {
     if (msg?.op === 'query' && msg.job?.id) { startAskJob(port, msg); return; }
     if (msg?.op === 'attach') { attachAskJob(port, msg.id); return; }
-    if (msg?.op === 'cancel') { cancelAskJob(msg.id); return; }
+    if (msg?.op === 'cancel') { cancelAskJob(msg.id, port); return; }
+    if (msg?.op === 'filed') { void dropAskOrphans(msg.ids); return; }
     if (msg?.op === 'running') { try { port.postMessage({ t: 'running', jobs: [...askJobs.values()].map(j => ({ id: j.id, job: j.job, text: j.text, steps: j.steps })) }); } catch { /* client gone */ } return; }
-    if (msg?.op === 'orphans') { void takeAskOrphans().then(list => { try { port.postMessage({ t: 'orphans', list }); } catch { /* client gone */ } }); return; }
+    if (msg?.op === 'orphans') { void askOrphans().then(list => { try { port.postMessage({ t: 'orphans', list }); } catch { /* client gone */ } }); return; }
     if (!native) {
       try {
         native = chrome.runtime.connectNative('com.better_file_browser.llm');
@@ -245,8 +263,9 @@ chrome.runtime.onConnect.addListener(port => {
 // Ask answers outlive the page that asked. The worker holds each answer's
 // native stream and the text so far, so moving to another page does not stop
 // it. A page that comes back to the same chat attaches and sees it continue.
-// An answer that finishes with no page watching is parked under
-// ORPHANS_KEY, and the next bfb page files it into the chat history.
+// Every finished answer is kept under ORPHANS_KEY until a page says it is in
+// the chat history (op filed), since a page can go while it is being stored.
+// The next bfb page files whatever is still there.
 // An open native port keeps the worker alive, so a running answer is not lost.
 const askJobs = new Map();
 const ORPHANS_KEY = 'ask-orphans-v1';   // outside the bfb- prefix, so it stays out of settings exports
@@ -266,10 +285,8 @@ function startAskJob(port, msg) {
     j.over = true;
     askJobs.delete(j.id);
     try { native.disconnect(); } catch { /* closed */ }
-    let told = false;
-    for (const c of j.clients) if (sendTo(c, frame)) told = true;
-    if (told) return;
     void parkAskOrphan({ job: j.job, text: j.text, steps: j.steps, frame });
+    for (const c of j.clients) sendTo(c, frame);
   };
   native.onMessage.addListener(m => {
     if (j.over || !m) return;
@@ -289,31 +306,39 @@ function attachAskJob(port, id) {
   j.clients.add(port);
   sendTo(port, { t: 'replay', text: j.text, steps: j.steps });
 }
-function cancelAskJob(id) {
+// Stopping ends the answer for every page watching it. The one that pressed Stop files what had arrived.
+function cancelAskJob(id, by) {
   const j = askJobs.get(id);
   if (!j) return;
   j.over = true;
   askJobs.delete(id);
+  for (const c of j.clients) if (c !== by) sendTo(c, { t: 'error', code: 'cancelled', message: '' });
   try { j.native.disconnect(); } catch { /* closed */ }
 }
-// Parking and taking run one at a time, so two pages never file the same answer.
+// Parking and dropping run one at a time, so neither undoes the other.
 let orphanChain = Promise.resolve();
 function parkAskOrphan(o) {
   orphanChain = orphanChain.then(async () => {
     const list = (await chrome.storage.local.get(ORPHANS_KEY))[ORPHANS_KEY] ?? [];
+    if (list.some(x => x.job?.id === o.job?.id)) return;
     list.push(o);
     await chrome.storage.local.set({ [ORPHANS_KEY]: list.slice(-50) });
   }).catch(() => {});
   return orphanChain;
 }
-function takeAskOrphans() {
-  const taken = orphanChain.then(async () => {
+async function askOrphans() {
+  await orphanChain;
+  try { return (await chrome.storage.local.get(ORPHANS_KEY))[ORPHANS_KEY] ?? []; } catch { return []; }
+}
+function dropAskOrphans(ids) {
+  if (!Array.isArray(ids)) return orphanChain;
+  orphanChain = orphanChain.then(async () => {
     const list = (await chrome.storage.local.get(ORPHANS_KEY))[ORPHANS_KEY] ?? [];
-    if (list.length) await chrome.storage.local.remove(ORPHANS_KEY);
-    return list;
-  });
-  orphanChain = taken.then(() => {}, () => {});
-  return taken.catch(() => []);
+    const left = list.filter(o => !ids.includes(o.job?.id));
+    if (!left.length) await chrome.storage.local.remove(ORPHANS_KEY);
+    else if (left.length !== list.length) await chrome.storage.local.set({ [ORPHANS_KEY]: left });
+  }).catch(() => {});
+  return orphanChain;
 }
 
 // Home's address, at the home folder bfb learned from a visit (kept as

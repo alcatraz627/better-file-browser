@@ -122,6 +122,8 @@ try {
   }
   check(race.length === 1 && !!race[0].id && race[0].turns.map(t => t.q).join() === 'Race one,Race two' && !!race[0].turns[0].stopped && !!race[0].turns[1].a, `two questions sent at once stay in their own chat, the first stopped: ${JSON.stringify(race.map(c => ({ id: !!c.id, turns: c.turns.map(t => [t.q, !!t.stopped, !!t.pending, t.a.slice(0, 20)]) })))}`);
   check(await title() === 'New chat', 'and the new chat is empty');
+  // Deleted the way a page deletes one: a history that only lacks it reads as an older copy, and the tab puts it back.
+  await h.store.set('bfb-ask-deleted-v1', { [race[0].id]: Date.now() });
   await h.store.edit('bfb-ask-history-v1', all => { for (const k of Object.keys(all)) all[k] = all[k].filter(c => !c.turns.some(t => /^Race/.test(t.q))); });
   await sleep(200);
 

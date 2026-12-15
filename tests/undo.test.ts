@@ -62,4 +62,13 @@ describe('attachBuffer', () => {
     for (let i = 0; i < 50; i++) buf.undo();
     expect(ta.value).toBe(big);
   });
+  it('words typed after an undo are not replaced by a redo', () => {
+    const { ta, buf } = setup('A');
+    type(ta, buf, 'B');
+    buf.undo();
+    ta.value = 'C';
+    ta.dispatchEvent(new Event('input'));
+    expect(buf.redo()).toBe(false);
+    expect(ta.value).toBe('C');
+  });
 });

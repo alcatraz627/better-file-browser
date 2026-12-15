@@ -32,7 +32,28 @@ export function pageHref(href: string): string {
   if (!isFileUrl(href)) return href;
   const m = href.match(/^([^?#]*\/)([^/?#]+)$/);
   if (!m || !m[2].includes('.')) return href;
-  return DOWNLOAD_EXTS.has(m[2].split('.').pop()!.toLowerCase()) ? `${m[1]}#view=${m[2]}` : href;
+  return DOWNLOAD_EXTS.has(m[2].split('.').pop()!.toLowerCase()) ? `${m[1]}#view=${m[2].replace(/&/g, '%26')}` : href;
+}
+
+// What follows the # of an address: a spot in the file (#L42, #c=<comment>, #comments, #ask=<chat>), and for a file
+// shown through its folder the view route first, with the spot after it (#view=a.csv&L=42, #view=a.csv&ask=<chat>).
+const SPOT = /&(?=L=\d|c=|ask=|comments$)/;
+const cut = (hash: string): [string, string] => {
+  if (!hash.startsWith('#view=')) return ['', hash];
+  const at = hash.search(SPOT);
+  return at < 0 ? [hash, ''] : [hash.slice(0, at), hash.slice(at + 1)];
+};
+/** The file a folder's address shows through the view route, encoded as it stands there; '' when there is none. */
+export const viewOf = (hash: string): string => cut(hash)[0].slice(6);
+/** The spot an address names, written the plain way whichever route it came by: '#L42', '#ask=<chat>', or ''. */
+export function spotOf(hash: string): string {
+  const [view, spot] = cut(hash);
+  return view ? spot && '#' + spot.replace(/^L=/, 'L') : spot;
+}
+/** An address with its spot replaced by this one; the view route stays. */
+export function withSpot(address: string, spot: string): string {
+  const at = address.indexOf('#'), [view] = cut(at < 0 ? '' : address.slice(at)), base = at < 0 ? address : address.slice(0, at);
+  return base + (view ? view + (spot && '&' + spot.slice(1).replace(/^L(?=\d)/, 'L=')) : spot);
 }
 
 export function fmtSize(b: number): string {

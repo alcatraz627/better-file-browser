@@ -11,13 +11,13 @@ import { modulePaths, type Files } from './module-paths';
 import { markPlace } from './nav';
 import { highlightCode } from './renderers';
 import { scan, codeLang, defsFor, docFor, isReserved, type Def, type Import, type Scan, type SymbolKind } from './symbols';
-import { esc, fileHref, pageHref } from './utils';
+import { esc, fileHref, pageHref, spotOf, withSpot } from './utils';
 
-/** The end of an address that lands on a line: `#L42`, or `&L=42` where the address already names the file after its `#`. */
-export const lineHash = (path: string, line: number) => (pageHref(fileHref(path)).includes('#view=') ? `&L=${line}` : `#L${line}`);
+/** The address that opens a file at a line. */
+export const lineHref = (path: string, line: number) => withSpot(pageHref(fileHref(path)), `#L${line}`);
 /** The line, or the first and last line, an address asks for. */
 export function lineFrom(hash: string): [number, number] | null {
-  const m = /(?:^#L|&L=)(\d+)(?:-L?(\d+))?$/.exec(hash);
+  const m = /^#L(\d+)(?:-L?(\d+))?$/.exec(spotOf(hash));
   return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null;
 }
 
@@ -206,10 +206,7 @@ export function mountCodeNav(p: CodeNavParts): CodeNav | null {
     const r = el.getBoundingClientRect(), b = page.getBoundingClientRect();
     // A line already comfortably in view stays where it is.
     if (r.top < b.top + 40 || r.bottom > b.bottom - 60) el.scrollIntoView({ block: 'center' });
-    if (mark) {
-      const now = location.hash.startsWith('#view=') ? location.hash.replace(/&L=[\d-]+$/, '') + `&L=${line}` : `#L${line}`;
-      markPlace(now);
-    }
+    if (mark) markPlace(withSpot(location.hash, `#L${line}`));
     return true;
   }
 
@@ -229,7 +226,7 @@ export function mountCodeNav(p: CodeNavParts): CodeNav | null {
       hover = null; page.classList.remove('fe-sym-on');
       s = scan(src, p.ext);
       const list = listed();
-      toc.innerHTML = list.slice(0, MAX_LISTED).map(d => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? ' in' : ''}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ''}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join('') + (list.length > MAX_LISTED ? `<div class="fe-hint">${(list.length - MAX_LISTED).toLocaleString()} more</div>` : '');
+      toc.innerHTML = list.slice(0, MAX_LISTED).map(d => `<a href="${esc(lineHref(p.path, d.line))}" class="row fe-sym${d.owner ? ' in' : ''}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ''}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join('') + (list.length > MAX_LISTED ? `<div class="fe-hint">${(list.length - MAX_LISTED).toLocaleString()} more</div>` : '');
       return list.length;
     },
     spy(toc) {

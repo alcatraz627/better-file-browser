@@ -245,18 +245,24 @@ try {
   const savedPlace = { path: h.fixture + '/', label: 'My name', tags: ['work'] };
   const savedNow = async () => (await h.store.json('bfb-saved-v1', [])).filter(p => p.label === 'My name' && p.tags?.includes('work'));
   const undoToast = () => page.evaluate(() => { const t = document.getElementById('fe-toast'); return t?.classList.contains('show') ? t.textContent : ''; });
-  await h.store.set('bfb-saved-v1', [savedPlace]);
+  const other = { path: join(h.fixture, 'other') + '/', label: 'Other', tags: ['home'] };
+  const savedRows = () => h.store.json('bfb-saved-v1', []);
+  const same = (a, b) => JSON.stringify(a.map(p => [p.path, p.label, p.tags])) === JSON.stringify(b.map(p => [p.path, p.label, p.tags]));
+  let savedBefore = [savedPlace, other];
+  await h.store.set('bfb-saved-v1', savedBefore);
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe-tbody tr');
   await wait(400);
   await page.keyboard.press('b');
   await wait(250);
-  const offered = await undoToast();
-  await page.click('#fe-toast .fe-toast-act').catch(() => null);
+  const offered = await undoToast(), goneByKey = (await savedRows()).length === 1 && !(await savedNow()).length;
+  const undoneByKey = await page.click('#fe-toast .fe-toast-act').then(() => true, () => false);
   await wait(250);
-  check(/Undo/.test(offered) && (await savedNow()).length === 1, `b on a saved folder offers Undo, which keeps its name and tags: ${JSON.stringify(offered)}`);
+  check(goneByKey, 'b takes the folder out of Saved and leaves the save beside it');
+  check(/Undo/.test(offered) && undoneByKey && same(await savedRows(), savedBefore), `b on a saved folder offers Undo, which keeps its name and tags: ${JSON.stringify(offered)}`);
   const previewDoc = join(h.fixture, 'notes.txt');
-  await h.store.set('bfb-saved-v1', [{ path: previewDoc, label: 'My name', tags: ['work'] }]);
+  savedBefore = [{ path: previewDoc, label: 'My name', tags: ['work'] }, other];
+  await h.store.set('bfb-saved-v1', savedBefore);
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe-tbody tr');
   await wait(400);
@@ -265,10 +271,11 @@ try {
   await wait(400);
   await page.click('#fe-ql-save');
   await wait(250);
-  const offered2 = await undoToast();
-  await page.click('#fe-toast .fe-toast-act').catch(() => null);
+  const offered2 = await undoToast(), goneByButton = (await savedRows()).length === 1 && !(await savedNow()).length;
+  const undone2 = await page.click('#fe-toast .fe-toast-act').then(() => true, () => false);
   await wait(250);
-  check(/Undo/.test(offered2) && (await savedNow()).length === 1, `the preview's save button offers Undo too: ${JSON.stringify(offered2)}`);
+  check(goneByButton, 'the save button takes the file out of Saved and leaves the save beside it');
+  check(/Undo/.test(offered2) && undone2 && same(await savedRows(), savedBefore), `the preview's save button offers Undo too: ${JSON.stringify(offered2)}`);
   await page.keyboard.press('Escape');
 
   // Home hides a listing of its folder, and no key may act on what cannot be seen.

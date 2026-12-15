@@ -10,12 +10,13 @@ import { routeLink, copyTarget } from './address';
 
 const URL_KEY = 'bfb-phone-url';
 const ON_KEY = 'bfb-phone-on';
+const phoneIsOn = () => kvGet(ON_KEY) === '1';
 /** Whether this page is the phone build rather than the extension. */
 export const onPhone = (): boolean => /^https?:$/.test(location.protocol);
 
 /** A file's or folder's address on the phone, or '' while phone access is off. */
 export function phoneLink(path: string): string {
-  const base = onPhone() ? location.origin : (kvGet(ON_KEY) === '1' ? kvGet(URL_KEY) || '' : '');
+  const base = onPhone() ? location.origin : (phoneIsOn() ? kvGet(URL_KEY) || '' : '');
   return base ? base + path.split('/').map(encodeURIComponent).join('/') : '';
 }
 
@@ -32,7 +33,7 @@ export function initAddressRouting(): void {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
     const href = a?.getAttribute('href') ?? '';
     if (!a || !/^(file|https?):\/\//i.test(href)) return;
-    const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? '' : (kvGet(ON_KEY) === '1' ? kvGet(URL_KEY) || '' : '') });
+    const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? '' : (phoneIsOn() ? kvGet(URL_KEY) || '' : '') });
     if (!r.to || r.to === href) return;
     e.preventDefault();
     if (a.target === '\x5fblank' || e.metaKey || e.ctrlKey) window.open(r.to, '\x5fblank', 'noopener'); else location.assign(r.to);
@@ -44,18 +45,20 @@ export const copyPhoneLink = copyLink;
 
 // The Mac is the phone's source of settings: send them when access turns on,
 // on each page while it is on, and a moment after any setting changes.
-// Everything bfb keeps goes (Saved, Notes, settings, Ask chats); caches and this
-// Mac's own tab strips stay behind.
-const NOT_SENT = (k: string) => k.startsWith('bfb-strip-v2:') || k.startsWith('diagram-cache') || k === 'bfb-kv-migrated';
+// While it is off nothing is written, and turning it off deletes the copy.
+// What bfb itself keeps goes (Saved, Notes, settings, Ask chats); this Mac's own
+// tab strips, and dark mode and marks for web pages, which a phone has no use for, stay behind.
+export const phoneNeeds = (k: string): boolean => k.startsWith('bfb-') && !/^bfb-(strip-v2:|lights|marks)/.test(k) && k !== 'bfb-kv-migrated';
 let seedT = 0;
-function pushSeed(): void {
-  if (onPhone()) return;
+export function pushSeed(): void {
+  if (onPhone() || !phoneIsOn()) return;
   clearTimeout(seedT);
   seedT = window.setTimeout(() => {
+    if (!phoneIsOn()) return;   // turned off while this waited
     void chrome.storage.local.get(null).then(all => {
       const kv: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(all)) if (!NOT_SENT(k)) kv[k] = v;
-      for (const k of kvKeys()) { const v = kvGet(k); if (v != null && !NOT_SENT(k)) kv[k] = v; }
+      for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
+      for (const k of kvKeys()) { const v = kvGet(k); if (v != null && phoneNeeds(k)) kv[k] = v; }
       return notes.phoneSeed(kv);
     }).catch(() => { /* the host is missing: the phone keeps its last copy */ });
   }, 1500);

@@ -170,13 +170,18 @@ function port(name: string) {
         raw(m.url).then(r => r.text()).then(text => emit({ id: m.id, ok: true, text }), e => emit({ id: m.id, ok: false, error: String(e) }));
       } else if (name === 'bfb-llm') {
         // Stopping an answer is its own request: the page disconnects right after, which only ends the stream.
-        if (m?.op === 'cancel') void fetch('/_bfb/llm', { method: 'POST', headers: ASK_HEADERS, body: JSON.stringify(m), keepalive: true }).catch(() => undefined);
+        if (m?.op === 'cancel' || m?.op === 'filed') void fetch('/_bfb/llm', { method: 'POST', headers: ASK_HEADERS, body: JSON.stringify(m), keepalive: true }).catch(() => undefined);
         else askStream(m, emit, () => closed, c => { ctl = c; });
       }
     },
   };
   return p;
 }
+
+const joinJson = (a: unknown, b: unknown): string => {
+  const obj = (x: unknown) => { try { const v = typeof x === 'string' ? JSON.parse(x) : x; return v && typeof v === 'object' ? v as object : {}; } catch { return {}; } };
+  return JSON.stringify({ ...obj(a), ...obj(b) });
+};
 
 /**
  * Copy the Mac's settings into this browser before the app reads them. The
@@ -191,14 +196,15 @@ export async function seedFromMac(): Promise<void> {
     // Saved and its tag colours live in the notes folder, which the phone reads and writes through the Mac;
     // the seed is only their first copy, and never replaces a change the phone has not sent yet.
     const unsent = read('local', 'bfb-saved-dirty-v1') === '1';
-    const MAC_ONLY = (k: string) => k === 'bfb-saved-dirty-v1' || k === 'bfb-saved-folder-off-v1' || k.endsWith('-premigration-v1') || (unsent && (k === 'bfb-saved-v1' || k === 'bfb-tags-v1'
+    const MAC_ONLY = (k: string) => k === 'bfb-saved-dirty-v1' || k === 'bfb-saved-created-v1' || k === 'bfb-tag-forgotten-v1' || k === 'bfb-saved-folder-off-v1' || k.endsWith('-premigration-v1') || (unsent && (k === 'bfb-saved-v1' || k === 'bfb-tags-v1'
       // What the phone last saw in the folder goes with its unsent list: the Mac's newer
       // record would make the next push remove saves the phone never knew about.
       || k === 'bfb-saved-known-v1' || k === 'bfb-saved-moved-v1' || k === 'bfb-saved-colours-v1'));
     for (const [k, v] of Object.entries(kv ?? {})) {
       if (MAC_ONLY(k)) continue;
       // Chats asked on the phone are not in the Mac's copy: join the two rather than replace.
-      const value = k === ASK_HISTORY ? mergeAskHistory(v, read('local', k)) : v;
+      // So are the chats deleted on it, which would otherwise come back from the Mac.
+      const value = k === ASK_HISTORY ? mergeAskHistory(v, read('local', k)) : k === 'bfb-ask-deleted-v1' ? joinJson(v, read('local', k)) : v;
       try { localStorage.setItem(keyOf('local', k), JSON.stringify(value)); } catch { /* this browser's storage is full: skip the rest of the big ones */ }
     }
   } catch { /* no seed yet: the phone starts with defaults */ }

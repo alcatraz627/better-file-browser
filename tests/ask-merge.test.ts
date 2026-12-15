@@ -12,11 +12,11 @@ describe('mergeAskStores', () => {
     expect(out['/b'].map(c => c.id)).toEqual(['p2']);
   });
   it('the same chat keeps the copy with more turns', () => {
-    const out = mergeAskStores({ '/a': [chat('c', 100, 1)] }, { '/a': [chat('c', 90, 3)] });
+    const out = mergeAskStores({ '/a': [chat('c', 100, 1)] }, { '/a': [chat('c', 100, 3)] });
     expect(out['/a']).toHaveLength(1);
     expect(out['/a'][0].turns).toHaveLength(3);
   });
-  it('same turns: the later one wins', () => {
+  it('the chat keeps the later time of the two', () => {
     const out = mergeAskStores({ '/a': [chat('c', 100)] }, { '/a': [chat('c', 300)] });
     expect(out['/a'][0].at).toBe(300);
   });
@@ -44,5 +44,13 @@ describe('mergeAskStores', () => {
     const out = mergeAskStores({ '/a': many }, {});
     expect(out['/a']).toHaveLength(20);
     expect(out['/a'][0].id).toBe('c24');
+  });
+  it('a follow-up asked on each device stays, and a waiting question asked again does not come back', () => {
+    const t = (at: number, q: string, more = {}) => ({ at, q, a: 'yes', ...more });
+    const c = (at: number, ...turns: object[]) => ({ '/a': [{ id: 'c', at, title: 'c', turns }] });
+    const out = mergeAskStores(c(2, t(0, 'start'), t(2, 'Mac')), c(1, t(0, 'start'), t(1, 'Phone')));
+    expect(out['/a'][0].turns.map(x => x.q)).toEqual(['start', 'Phone', 'Mac']);
+    const again = mergeAskStores(c(1, t(1, 'why', { a: '', pending: true })), c(5, t(5, 'why')));
+    expect(again['/a'][0].turns.map(x => x.at)).toEqual([5]);
   });
 });

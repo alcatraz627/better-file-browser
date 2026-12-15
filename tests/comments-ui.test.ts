@@ -1,9 +1,9 @@
 import { commentHtml } from '../src/comments-ui';
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
-import { forOwner } from '../src/comments-ui';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { forOwner, mountComments } from '../src/comments-ui';
 import { visibleOf } from '../src/comment-anchor';
-import type { DocThread } from '../src/notes';
+import { notes, type CommentsReply, type DocThread } from '../src/notes';
 
 describe('visibleOf', () => {
   it.each([
@@ -40,5 +40,55 @@ describe('a comment that holds a tag', () => {
     const html = commentHtml('- <script>x</script> **bold**');
     expect(html).not.toContain('<script');
     expect(html).toContain('<strong>bold</strong>');
+  });
+});
+
+describe('comments sent to the Mac', () => {
+  const settle = () => new Promise(r => setTimeout(r, 0));
+  const reply = (threads: DocThread[] = [], stamp = '1:1'): CommentsReply => ({ rel: 'a.md', threads, where: 'main checkout', companion: '/main/a.md.bfb.json', notes: [], doc: { id: 'd' }, stamp });
+  const mount = (text = 'say it here') => {
+    document.body.innerHTML = '<div id="fe"><div id="page"></div><div id="cm"></div><div id="fe-cm-add"></div></div>';
+    const edited = vi.fn((t: string) => { text = t; });
+    mountComments({ page: document.getElementById('page')!, box: document.getElementById('cm')!, href: 'file:///wt/a.md', path: '/wt/a.md', root: () => '/wt', rel: () => 'a.md', text: () => text,
+      allow: async () => true, status: () => {}, toast: () => {}, changed: () => {}, reveal: () => {}, toggle: () => {}, edited, signal: new AbortController().signal });
+    return { edited };
+  };
+  beforeEach(() => { vi.stubGlobal('CSS', { escape: (x: string) => x }); vi.stubGlobal('matchMedia', () => ({ matches: true })); Element.prototype.scrollIntoView = () => {}; });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('a reply sent again after a lost answer carries the same id, and a later one its own', async () => {
+    const t = thread(['agent'], ['hi']);
+    vi.spyOn(notes, 'commentsRead').mockResolvedValue(reply([t]));
+    const write = vi.spyOn(notes, 'commentsWrite').mockRejectedValueOnce(new Error('no answer')).mockResolvedValue(reply([t]));
+    mount(); await settle(); await settle();
+    const send = async () => {
+      if (!document.querySelector('textarea[data-for="t"]')) document.querySelector<HTMLElement>('.fe-cm-th[data-id="t"]')!.click();
+      await settle();
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea[data-for="t"]')!;
+      ta.value = 'yes'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+      await settle(); await settle();
+    };
+    await send(); await send(); await send();
+    const ids = write.mock.calls.map(c => c[2][0].cid);
+    expect(ids[0]).toMatch(/^c-[0-9a-f]{32}$/);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+  it('accepting a suggestion is one request, and the page never writes the file itself', async () => {
+    const t = thread(['agent'], ['better']);
+    t.place = { state: 'anchored', offset: 4, length: 2, line: 1 };
+    t.comments[0].suggestion = { replace: 'them', state: 'pending' };
+    vi.spyOn(notes, 'commentsRead').mockResolvedValue(reply([t]));
+    vi.spyOn(notes, 'fileRead').mockResolvedValue({ text: 'say it here', mtime: 7 });
+    const file = vi.spyOn(notes, 'fileWrite'), accept = vi.spyOn(notes, 'suggestAccept').mockResolvedValue({ ...reply(), text: 'say them here', mtime: 8 });
+    const { edited } = mount(); await settle(); await settle();
+    if (!document.querySelector('[data-a="accept"]')) document.querySelector<HTMLElement>('.fe-cm-th[data-id="t"]')!.click();
+    await settle();
+    document.querySelector<HTMLElement>('[data-a="accept"]')!.click();
+    await settle(); await settle();
+    expect(accept).toHaveBeenCalledWith('/wt', 'a.md', { thread: 't', comment: 'c0', start: 4, end: 6, expectMtime: 7 });
+    expect(file).not.toHaveBeenCalled();
+    expect(edited).toHaveBeenCalledWith('say them here');
   });
 });

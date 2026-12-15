@@ -45,13 +45,13 @@ export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast 
     end();
     if (!e || !PAGES.has(getExt(e))) return;
     const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
-    let root = editableRoot(path, editableFoldersOf(getSettings()), home);
+    const root = () => editableRoot(path, editableFoldersOf(getSettings()), home);
     const ends = new AbortController();
     const showAgain = (fresh: string) => { text = fresh; const f = frame(); if (f) f.src = href; };
     const panel = mountComments({
       page: document.createElement('div'), box: host, href, path, signal: ends.signal,
-      root: () => root, rel: () => path.slice((root ?? '').length + 1), text: () => text,
-      allow: async () => { root = await askToAllow(path, home, btn, { title: 'Allow comments here?', note: 'The page itself is never changed.' }); return !!root; },
+      root, rel: () => path.slice((root() ?? '').length + 1), text: () => text,
+      allow: async () => !!(await askToAllow(path, home, btn, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
       status: say, toast: (m, ms, a) => o.toast()?.(m, ms, a),
       changed: () => { if (on?.ends === ends) { const open = panel.open(); n.textContent = open ? String(open) : ''; } },
       reveal: () => setShown(true), toggle: () => setShown(!shownPref.get()),

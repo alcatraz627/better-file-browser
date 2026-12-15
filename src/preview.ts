@@ -351,7 +351,7 @@ interface EditState {
   root: string; rel: string; mtime: number; text: string;
   // text is always head + the editor's text: the properties block is never in the textarea
   head: string; base: string; touched: Set<string>; ta?: HTMLTextAreaElement; redrawMeta?: () => void;
-  dirty: boolean; saving: boolean; version: number; timer: ReturnType<typeof setTimeout> | null;
+  dirty: boolean; saving: boolean; inFlight?: Promise<void>; version: number; timer: ReturnType<typeof setTimeout> | null;
   onSaved?: (rel: string) => void; actions?: NoteActions;
   stopWatch?: () => void;
   // A note made in this editor keeps following its title until the editor closes,
@@ -378,8 +378,20 @@ window.addEventListener('beforeunload', e => {
 
 /// The note the editor holds right now, or null; it follows the first-save rename.
 export function editingRel(): string | null { return edit ? edit.rel : null; }
-/// Write the editor's pending text to disk and wait for it.
-export function saveEditor(): Promise<void> { return saveNote(); }
+/// Save the open note and wait until it is on disk, whatever was already under way. `ok` is false when its words are
+/// still only in the editor, and `rel` is the name it ended up with. `close` shuts that note's editor, and leaves
+/// another one opened meanwhile alone. Null when no note is open.
+export async function settleNote(): Promise<{ ok: boolean; rel: string; close(): void } | null> {
+  const st = edit;
+  if (!st) return null;
+  for (let i = 0; i < 10; i++) {
+    if (st.saving) { await st.inFlight; continue; }
+    if (!st.dirty) break;
+    await saveNote(st);
+    if (!st.saving && st.dirty) break;   // refused: the banner or the header says why
+  }
+  return { ok: !st.dirty && !st.saving, rel: st.rel, close: () => { if (edit === st) discardEditor(); } };
+}
 
 function editHeader(status: string): void {
   if (!edit) return;
@@ -449,11 +461,14 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
   const ta = document.getElementById('fe-ed-src') as HTMLTextAreaElement;
   const view = document.getElementById('fe-ed-view')!;
+  // This note's own state. What is wired below answers to it, not to whichever note is open by the time it runs.
+  const st = edit;
+  const here = () => edit === st;
   ta.value = noteBody;
-  edit.ta = ta;
+  st.ta = ta;
   wireSplit(body.querySelector<HTMLElement>('.fe-ed')!, ta, document.getElementById('fe-ed-rz')!);
   const buf = attachBuffer(ta, `note:${root}/${doc.rel}`);
-  edit.autoName = doc.text === '' && /^untitled-/.test(doc.rel.split('/').pop()!);
+  st.autoName = doc.text === '' && /^untitled-/.test(doc.rel.split('/').pop()!);
   const apply = (r: TextEdit) => {
     buf.snap();
     ta.value = r.text;
@@ -468,16 +483,16 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     if (name === 'table')  buf.insert(tableAt(ta.value, ta.selectionStart));
     if (name === 'image')  body.querySelector<HTMLInputElement>('.fe-ed-file')!.click();
     if (name === 'versions') toggleVersions();
-    if (name === 'prev')   actions?.step(edit!.rel, -1);
-    if (name === 'next')   actions?.step(edit!.rel, 1);
-    if (name === 'rename') actions?.rename(edit!.rel);
-    if (name === 'delete') actions?.del(edit!.rel);
+    if (name === 'prev')   actions?.step(st.rel, -1);
+    if (name === 'next')   actions?.step(st.rel, 1);
+    if (name === 'rename') actions?.rename(st.rel);
+    if (name === 'delete') actions?.del(st.rel);
     if (name === 'done') closePreview();
   };
   const toggleVersions = mountVersions(document.getElementById('fe-ed-hist')!, {
     root: () => root,
     // The note may have been renamed since it opened (a first save names it), so ask under its current name.
-    rel: () => edit?.rel ?? doc.rel,
+    rel: () => st.rel,
     show: (head, text) => { view.innerHTML = head + renderMarkdown(stripFrontMatter(text), nameEl.href); },
     use: text => { buf.snap(); ta.value = splitNote(text).body; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); },
     back: () => renderView(),
@@ -488,10 +503,10 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   wireBar(document.getElementById('fe-ed-bar')!, act);
   wirePictures(ta, body.querySelector<HTMLInputElement>('.fe-ed-file'), {
     root: () => root,
-    rel: () => edit?.rel ?? doc.rel,
+    rel: () => st.rel,
     notesRoot: () => root,
-    insert: t => { if (edit?.root === root) buf.insert(t); },
-    failed: t => editHeader(t),
+    insert: t => { if (here()) buf.insert(t); else void linkAtEnd(st, t); },
+    failed: t => { if (here()) editHeader(t); else deps.toast?.(t); },
     warn: t => deps.toast?.(t),
   });
   const drawInto = morphInto(view);
@@ -518,7 +533,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   // The marker Enter just put on a new list line; a person typing the same marker over it is folded into it.
   let autoMarker: AutoMarker | null = null;
   ta.addEventListener('input', () => {
-    if (!edit) return;
+    if (!here()) return;
     if (autoMarker) {
       const fix = absorbTypedMarker(ta.value, sel(), autoMarker);
       if (fix) { autoMarker = null; apply(fix); return; }
@@ -526,12 +541,12 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
       if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed)) autoMarker = null;
     }
     if (!!document.getElementById('fe-ed-clash') !== !!clashSides(ta.value)) showClash();
-    edit.text = edit.head + ta.value; edit.dirty = true; edit.version++; currentText = edit.text;
+    st.text = st.head + ta.value; st.dirty = true; st.version++; currentText = st.text;
     editHeader('unsaved');
     if (viewTimer) clearTimeout(viewTimer);
     viewTimer = setTimeout(renderView, 120);
-    if (edit.timer) clearTimeout(edit.timer);
-    edit.timer = setTimeout(() => void saveNote(), 1500);
+    if (st.timer) clearTimeout(st.timer);
+    st.timer = setTimeout(() => void saveNote(st), 1500);
   });
   ta.addEventListener('keydown', e => {
     if (e.isComposing) { e.stopPropagation(); return; }   // these keys belong to the input method
@@ -544,7 +559,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     else if (mod && !e.shiftKey && k === 'k') { stop(); act('link'); }
     else if (formatKey(e)) { stop(); act(formatKey(e)!); }
     else if (mod && e.altKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && actions) {
-      stop(); actions.step(edit!.rel, e.key === 'ArrowDown' ? 1 : -1);
+      stop(); actions.step(st.rel, e.key === 'ArrowDown' ? 1 : -1);
     }
     else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       stop();
@@ -557,7 +572,6 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     }
   });
   // The chip row above the text: title, pin, colour, tags. Each change edits only its own line of the properties block.
-  const st = edit;
   const change = (fn: (head: string) => string, keys: string[]): boolean => {
     if (hasClash(st.text)) { editHeader('settle the two versions before changing properties'); return false; }
     st.head = fn(st.head);
@@ -565,7 +579,7 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
     st.text = st.head + ta.value; st.dirty = true; st.version++; currentText = st.text;
     editHeader('unsaved');
     if (st.timer) clearTimeout(st.timer);
-    st.timer = setTimeout(() => void saveNote(), 1500);
+    st.timer = setTimeout(() => void saveNote(st), 1500);
     return true;
   };
   st.redrawMeta = mountMetaBar(document.getElementById('fe-ed-meta')!, {
@@ -626,7 +640,20 @@ function showNoteClash(st: EditState, why: string, gone = false): void {
     + '</div>');
   const on = (id: string, run: () => void) => document.getElementById(id)?.addEventListener('click', run);
   const clear = () => { document.getElementById('fe-ed-conflict')?.remove(); document.getElementById('fe-ed-diff')?.remove(); };
-  on('fe-ed-resave', () => { clear(); void notes.write(st.root, st.rel, stampUpdated(st.text)).then(r => { st.mtime = r.mtime; st.dirty = false; editHeader('saved'); st.onSaved?.(st.rel); }).catch(err => showNoteClash(st, errorText(err, 'Saving'), true)); });
+  on('fe-ed-resave', () => { clear(); void putBack(); });
+  // Only where there is still no file: one made there meanwhile is somebody's, and the two are compared instead.
+  const putBack = async () => {
+    const version = st.version, text = stampUpdated(st.text);
+    try {
+      const r = await notes.create(st.root, st.rel, text);
+      st.mtime = r.mtime; st.base = text; st.dirty = st.version !== version;
+      if (edit === st) editHeader(st.dirty ? 'unsaved' : 'saved');
+      st.onSaved?.(st.rel);
+    } catch (err) {
+      if ((err as NotesError).code === 'notes_exists') showNoteClash(st, 'Another note has this name now.');
+      else showNoteClash(st, errorText(err, 'Saving'), true);
+    }
+  };
   on('fe-ed-drop', () => { clear(); discardEditor(); });
   on('fe-ed-reload', () => { clear(); void notes.read(st.root, st.rel).then(d => openNote(st.root, d, st.onSaved, st.actions)); });
   on('fe-ed-force', () => {
@@ -649,8 +676,21 @@ function rescueNote(st: EditState, text: string): void {
   notes.create(st.root, rel, text).then(() => { deps.toast?.(`Could not save it, so your text is in ${rel}`); st.onSaved?.(rel); })
     .catch(() => { void navigator.clipboard.writeText(text).catch(() => {}); deps.toast?.('Could not save the note. Your text is on the clipboard.'); });
 }
-async function saveNote(st = edit): Promise<void> {
-  if (!st || st.saving) return;
+/// A picture that was stored after its note was closed: its link goes at the end of that note.
+async function linkAtEnd(st: EditState, link: string): Promise<void> {
+  try {
+    if (st.saving) await st.inFlight;
+    const now = await notes.read(st.root, st.rel);
+    await notes.write(st.root, st.rel, stampUpdated(now.text.replace(/\n*$/, '\n\n') + link + '\n'), now.mtime);
+    deps.toast?.(`The picture is at the end of ${st.rel}`);
+  } catch (err) { deps.toast?.(errorText(err, 'Adding the image')); }
+}
+function saveNote(st = edit): Promise<void> {
+  if (!st) return Promise.resolve();
+  if (st.saving) return st.inFlight ?? Promise.resolve();
+  return st.inFlight = writeNote(st);
+}
+async function writeNote(st: EditState): Promise<void> {
   if (st.timer) { clearTimeout(st.timer); st.timer = null; }
   st.saving = true;
   const version = st.version;

@@ -3,6 +3,8 @@
 // storage, never beside the file. Capped so a long-lived history cannot grow
 // without bound.
 import { jsonPref } from './storage';
+import { onKvChange } from './kv';
+import { mergeAskStores, type AskStore } from './ask-merge';
 import { isWithin } from './places';
 import { splitThinking } from './ask-quote';
 import { whenText } from './utils';
@@ -43,12 +45,45 @@ export function endedTurn(base: Omit<AskTurn, 'a' | 'ms'>, text: string,
 export interface AskChat { id: string; at: number; title: string; turns: AskTurn[]; namedAt?: number }
 type Store = Record<string, AskChat[]>;
 
-const historyPref = jsonPref<Store>('bfb-ask-history-v1', {}, v => !!v && typeof v === 'object');
+const HISTORY_KEY = 'bfb-ask-history-v1';
+const historyPref = jsonPref<Store>(HISTORY_KEY, {}, v => !!v && typeof v === 'object');
+// Chats the person deleted, by id, with when. An answer still on its way for one is not filed, and a copy of one
+// coming back from another tab or the Mac stays out of sight.
+const deletedPref = jsonPref<Record<string, number>>('bfb-ask-deleted-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
+const DELETED_KEPT = 300;
 const CHATS_PER_SUBJECT = 20, SUBJECTS = 100, ANSWER_MAX = 20_000;
 
 function read(): Store {
-  return historyPref.get();
+  const gone = deletedPref.get(), store = historyPref.get();
+  for (const [subject, list] of Object.entries(store)) {
+    const left = list.filter(c => !gone[c.id]);
+    if (left.length !== list.length) { if (left.length) store[subject] = left; else delete store[subject]; }
+  }
+  return store;
 }
+
+// Two tabs that each change the history write the whole of it, and the later write would drop the earlier one's turn.
+// For a few seconds after its own change, a tab that hears a history without it joins the two.
+const GUARD_MS = 5000;
+let mine: { store: Store; at: number } | null = null;
+let guarding = false;
+function write(store: Store, subject: string, chatId: string): void {
+  const chat = store[subject]?.find(c => c.id === chatId);
+  mine = chat ? { store: { [subject]: [structuredClone(chat)] }, at: Date.now() } : null;
+  if (!guarding) {
+    guarding = true;
+    onKvChange(key => {
+      if (key !== HISTORY_KEY || !mine || Date.now() - mine.at > GUARD_MS) return;
+      const now = read();
+      const both = mergeAskStores(now as unknown as AskStore, mine.store as unknown as AskStore) as unknown as Store;
+      const turns = (s: Store) => Object.values(s).flat().reduce((n, c) => n + c.turns.filter(t => !t.pending).length * 2 + c.turns.length, 0);
+      if (turns(both) > turns(now)) historyPref.set(both);
+    });
+  }
+  historyPref.set(store);
+}
+/** Whether the person deleted this chat. */
+export const chatDeleted = (chatId: string): boolean => !!deletedPref.get()[chatId];
 
 /** Every chat about every file or folder, newest first, with what it is about. */
 export function allChats(): { subject: string; chat: AskChat }[] {
@@ -71,6 +106,7 @@ export function chatsFor(subject: string): AskChat[] {
  *  question is filed the moment it is sent, marked pending, and filing it again
  *  with its answer takes that one's place. */
 export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat {
+  if (chatDeleted(chatId)) return { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [turn] };
   const store = read();
   const list = store[subject] ?? [];
   let chat = list.find(c => c.id === chatId);
@@ -88,7 +124,7 @@ export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat
     const last = (k: string) => Math.max(...store[k].map(c => c.at));
     subjects.sort((a, b) => last(a) - last(b)).slice(0, subjects.length - SUBJECTS).forEach(k => { delete store[k]; });
   }
-  historyPref.set(store);
+  write(store, subject, chatId);
   return chat;
 }
 
@@ -98,7 +134,7 @@ export function dropTurn(subject: string, chatId: string, at: number): void {
   const chat = store[subject]?.find(c => c.id === chatId);
   if (!chat) return;
   chat.turns = chat.turns.filter(t => t.at !== at || !!t.a);
-  historyPref.set(store);
+  write(store, subject, chatId);
 }
 
 /** Give a chat a title of the person's own; an empty one goes back to its first question. */
@@ -108,7 +144,7 @@ export function renameChat(subject: string, chatId: string, title: string): void
   if (!chat) return;
   chat.title = title.replace(/\s+/g, ' ').trim().slice(0, 120) || (chat.turns[0]?.q.slice(0, 80) ?? 'Chat');
   chat.namedAt = Date.now();
-  historyPref.set(store);
+  write(store, subject, chatId);
 }
 
 /** The model that gave a chat's latest answer, for the grey line under its title. */
@@ -116,11 +152,12 @@ export function chatModel(c: AskChat): string {
   return [...c.turns].reverse().find(t => t.model && t.model !== 'stopped')?.model ?? '';
 }
 
+/** Delete a chat for good: an answer it is still waiting for is not kept either. */
 export function deleteChat(subject: string, chatId: string): void {
-  const store = read();
-  store[subject] = (store[subject] ?? []).filter(c => c.id !== chatId);
-  if (!store[subject].length) delete store[subject];
-  historyPref.set(store);
+  const gone = Object.entries({ ...deletedPref.get(), [chatId]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, DELETED_KEPT);
+  deletedPref.set(Object.fromEntries(gone));
+  mine = null;
+  historyPref.set(read());
 }
 
 /** A follow-up question carrying the chat so far, last few turns only, so the

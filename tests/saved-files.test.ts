@@ -96,6 +96,48 @@ describe('planning the folder', () => {
   });
 });
 
+describe('planning over a folder another device changed', () => {
+  const list: Place[] = [{ path: '/x/a/', label: 'A' }, { path: '/x/b/', label: 'B', tags: ['t'] }, { path: '/x/c/', label: 'C' }];
+  const start = async () => {
+    const first = await planSaved(list, [], null, '2026-11-01T10:00:00Z');
+    return { rows: first.placed, seen: first.seen, known: new Set(first.keys), files: new Map(first.writes.map(w => [w.key, w.text])) };
+  };
+  const as = (m: Map<string, string>) => [...m].map(([key, text]) => ({ key, text }));
+
+  it('a clash this browser has not seen is neither written over nor removed', async () => {
+    const s = await start(), [a, b, c] = s.rows;
+    const clash = '---\ntitle: "T"\n<<<<<<< HEAD\nurl: "file:///x/a/"\n=======\nurl: "file:///x/a/"\ntags: "x"\n>>>>>>> o\n---\nbody\n';
+    s.files.set(a.key!, clash); s.files.set(c.key!, clash.replace(/\/x\/a\//g, '/x/c/'));
+    const plan = await planSaved([{ ...a, label: 'A again' }, { ...b, label: 'Bee' }], as(s.files), s.known, undefined, s.seen);
+    expect(plan.writes.map(w => w.key)).toEqual([b.key]);
+    expect(plan.removes).toEqual([]);
+    expect(plan.placed[0]).toMatchObject({ clash: a.key });
+  });
+  it('a change made there is kept, beside one made here to the same save', async () => {
+    const s = await start(), [a, b, c] = s.rows;
+    s.files.set(a.key!, placeText({ ...a, label: 'Renamed there' }, a.pos!, s.files.get(a.key!)!));
+    s.files.set(b.key!, placeText({ ...b, label: 'Bee' }, b.pos!, s.files.get(b.key!)!));
+    const plan = await planSaved([a, { ...b, tags: ['mine'] }, c], as(s.files), s.known, undefined, s.seen);
+    expect(plan.writes).toHaveLength(1);
+    expect(parseNote(plan.writes[0].text, 'k')).toMatchObject({ title: 'Bee', tags: ['mine'] });
+    expect(plan.placed.map(p => p.label)).toEqual(['Renamed there', 'Bee', 'C']);
+  });
+  it('a save removed there is not made again, unless it was changed here', async () => {
+    const s = await start(), [a, b, c] = s.rows;
+    s.files.delete(a.key!); s.files.delete(b.key!);
+    const plan = await planSaved([a, { ...b, label: 'Kept' }, c], as(s.files), s.known, undefined, s.seen);
+    expect(plan.placed.map(p => p.label)).toEqual(['Kept', 'C']);
+    expect(plan.writes.map(w => w.key)).toEqual([b.key]);
+  });
+  it('a row moved there goes where it was moved', async () => {
+    const s = await start(), [a, b, c] = s.rows;
+    s.files.set(a.key!, placeText(a, c.pos! + 'm', s.files.get(a.key!)!));
+    const plan = await planSaved([a, { ...b, label: 'Bee' }, c], as(s.files), s.known, undefined, s.seen);
+    expect(plan.placed.map(p => p.label)).toEqual(['Bee', 'C', 'A']);
+    expect(plan.writes.map(w => w.key)).toEqual([b.key]);
+  });
+});
+
 describe('what the folder shows', () => {
   it('shows a web save as a row, and not a save made for the phone', () => {
     expect(textPlace('---\ntitle: "Web"\nurl: "https://example.com/a"\n---\n', 'k')).toMatchObject({ path: 'https://example.com/a', label: 'Web' });

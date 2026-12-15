@@ -34,7 +34,11 @@ import { reload } from './nav';
 import { kvFlush, kvGet } from './kv';
 
 // Reload once the writes have reached storage, and not before the toast has been seen.
-const reloadWhenSaved = (): void => { void Promise.all([kvFlush(), new Promise(r => setTimeout(r, 600))]).then(reload); };
+const reloadWhenSaved = (say: (msg: string) => void): void => {
+  void Promise.all([kvFlush(), new Promise(r => setTimeout(r, 600))]).then(([stored]) => {
+    if (stored) reload(); else say('Chrome did not store every change. Nothing was reloaded, and this page still has them.');
+  });
+};
 import { errorText } from './errors';
 import { initPhoneSettings } from './phone';
 import { mountTagColours } from './tag-colours';
@@ -678,18 +682,18 @@ export function initSettingsUi(app: App): void {
     const webKeys = Object.keys(web);
     hidePlan();
     toast(`Imported ${n} setting${n !== 1 ? 's' : ''}${webKeys.length ? ' and dark mode and marks' : ''}, reloading`);
-    if (!webKeys.length || typeof chrome === 'undefined' || !chrome.storage?.local) { reloadWhenSaved(); return; }
+    if (!webKeys.length || typeof chrome === 'undefined' || !chrome.storage?.local) { reloadWhenSaved(toast); return; }
     // What the import replaces is kept first, so the Undo after the reload can put it back.
     void chrome.storage.local.get(webKeys).then(async was => {
       const old: Record<string, unknown> = {};
       for (const k of webKeys) old[k] = k in was ? was[k] : null;
       await chrome.storage.local.set({ [WEB_UNDO_KEY]: { at: Date.now(), old }, ...web });
-    }).finally(reloadWhenSaved);
+    }).finally(() => reloadWhenSaved(toast));
   });
   el('fe-st-reset').addEventListener('click', () => {
     const n = resetPreferences();
     toast(`Reset ${n} setting${n !== 1 ? 's' : ''}, reloading`);
-    reloadWhenSaved();
+    reloadWhenSaved(toast);
   });
   // After a reset or an import, the reloaded page offers to take it back, once.
   const undo = takeUndo();
@@ -705,7 +709,7 @@ export function initSettingsUi(app: App): void {
     await chrome.storage.local.remove(WEB_UNDO_KEY);
     return true;
   };
-  if (undo) toast(`${undo.label}: ${undo.count} setting${undo.count !== 1 ? 's' : ''}`, 12_000, { label: 'Undo', run: () => { undoWrites(undo); void putWebBack().finally(() => { toast('Put back, reloading'); reloadWhenSaved(); }); } });
+  if (undo) toast(`${undo.label}: ${undo.count} setting${undo.count !== 1 ? 's' : ''}`, 12_000, { label: 'Undo', run: () => { undoWrites(undo); void putWebBack().finally(() => { toast('Put back, reloading'); reloadWhenSaved(toast); }); } });
   else if (typeof chrome !== 'undefined') void chrome.storage?.local?.get(WEB_UNDO_KEY).then(r => {
     const rec = r[WEB_UNDO_KEY] as { at: number } | undefined;
     if (rec && Date.now() - rec.at < 120_000) toast('Imported dark mode and marks', 12_000, { label: 'Undo', run: () => { void putWebBack().then(() => toast('Put back')); } });

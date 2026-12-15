@@ -6,6 +6,7 @@
 //   node e2e/keys-edit-walk.mjs [folder for screenshots]   (BFB_THEME=light for the light theme)
 import { join } from 'node:path';
 import { launch, THEME } from './harness.mjs';
+import { KEYMAP } from '../src/keymap.ts';
 
 const h = await launch();
 const shots = process.argv[2];
@@ -31,7 +32,11 @@ try {
   page.on('pageerror', e => check(false, `no page error (${e.message})`));
   await openKeys(page);
   await shot('keys-pane');
-  check(await page.$$eval('.fe-key', r => r.length) > 100, 'every action has a row');
+  const keyRows = await page.$$eval('.fe-key', r => r.map(x => [x.dataset.id, x.querySelectorAll('.fe-key-k').length]));
+  const shown = keyRows.map(r => r[0]), absent = KEYMAP.filter(d => !shown.includes(d.id)).map(d => d.id);
+  check(!absent.length && shown.length === new Set(shown).size && shown.length === KEYMAP.length, 'every action has one row, and no row is extra', { missing: absent, twice: shown.filter((x, i) => shown.indexOf(x) !== i) });
+  const slotless = KEYMAP.filter(d => !d.fixed && keyRows.find(r => r[0] === d.id)?.[1] < d.keys.length).map(d => d.id);
+  check(!slotless.length, 'every key of an action has its own place', slotless);
 
   // A plain key moves, after the pause that a pair would need.
   await page.click(`${row('sidebar')} .fe-key-k`);

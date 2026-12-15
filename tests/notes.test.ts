@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slugForTitle, noteTitle, stampUpdated, setTitle, setFirstLine, retitle, settleClash, clashSides, splitNote, readProps, setField, setColor, setPinned, setTags, frontmatterDrift, sharedOrder, filterNotes, keyBetween, arrangeWrites, setPos, attachmentRel, setReminder, dismissReminder, nextRing, reminderState, isExpired, applyChange, changedKeys } from '../src/notes';
+import { slugForTitle, noteTitle, stampUpdated, setTitle, setFirstLine, retitle, settleClash, clashSides, splitNote, readProps, setField, setColor, setPinned, setTags, frontmatterDrift, sharedOrder, filterNotes, keyBetween, arrangeWrites, setPos, attachmentRel, setReminder, dismissReminder, nextRing, reminderState, isExpired, applyChange, changedKeys, replyFault, companionStamp } from '../src/notes';
 import { validId } from '../src/notefmt';
 
 describe('clash', () => {
@@ -308,5 +308,21 @@ describe('what the list shows for odd notes', () => {
     expect(clashSides('<<<<<<<\nA\n=======\nB\n>>>>>>>\n')).toEqual(['the first version', 'the second version']);
     expect(clashSides('text\n<<<<<<< HEAD\nA\n=======\nB\n')).toEqual(["this Mac's", 'the second version']);
     expect(clashSides('no markers here')).toBeNull();
+  });
+});
+
+describe('replies from the Mac', () => {
+  it('names the field a reply came without, and takes one that is whole', () => {
+    expect(replyFault('fileRead', { t: 'file', rel: 'a', text: '', mtime: 1 })).toBe('');
+    expect(replyFault('fileRead', { t: 'file', rel: 'a', text: '' })).toBe('mtime');
+    expect(replyFault('savedList', { t: 'saved', exists: true, items: {}, tags: null })).toBe('items');
+    expect(replyFault('projectOf', { t: 'projectOf', project: null })).toBe('');
+    expect(replyFault('list', { t: 'stat', count: 1 })).toBe('kind');
+    expect(replyFault('list', undefined)).toBe('kind');
+  });
+  it('names a version of a companion as the host does', () => {
+    expect(companionStamp('')).toBe('');
+    expect(companionStamp('123456789')).toBe('9:3421780262');   // the check value every CRC-32 gives
+    expect(companionStamp('é😀')).toMatch(/^6:/);
   });
 });

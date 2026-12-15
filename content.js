@@ -104,7 +104,22 @@
     if (!isFileUrl(href)) return href;
     const m = href.match(/^([^?#]*\/)([^/?#]+)$/);
     if (!m || !m[2].includes(".")) return href;
-    return DOWNLOAD_EXTS.has(m[2].split(".").pop().toLowerCase()) ? `${m[1]}#view=${m[2]}` : href;
+    return DOWNLOAD_EXTS.has(m[2].split(".").pop().toLowerCase()) ? `${m[1]}#view=${m[2].replace(/&/g, "%26")}` : href;
+  }
+  var SPOT = /&(?=L=\d|c=|ask=|comments$)/;
+  var cut = (hash) => {
+    if (!hash.startsWith("#view=")) return ["", hash];
+    const at = hash.search(SPOT);
+    return at < 0 ? [hash, ""] : [hash.slice(0, at), hash.slice(at + 1)];
+  };
+  var viewOf = (hash) => cut(hash)[0].slice(6);
+  function spotOf(hash) {
+    const [view, spot] = cut(hash);
+    return view ? spot && "#" + spot.replace(/^L=/, "L") : spot;
+  }
+  function withSpot(address, spot) {
+    const at = address.indexOf("#"), [view] = cut(at < 0 ? "" : address.slice(at)), base5 = at < 0 ? address : address.slice(0, at);
+    return base5 + (view ? view + (spot && "&" + spot.slice(1).replace(/^L(?=\d)/, "L=")) : spot);
   }
   function fmtSize(b) {
     if (b < 0 || b === 0) return "\u2014";
@@ -352,6 +367,7 @@
   var NOT_KV = "bfb-strip-v2:";
   var cache = /* @__PURE__ */ new Map();
   var pending = /* @__PURE__ */ new Map();
+  var refused = /* @__PURE__ */ new Map();
   var area = null;
   var watchers = [];
   function onKvChange(fn) {
@@ -404,17 +420,19 @@
       try {
         await a.set(moved);
       } catch {
+        for (const [k, v] of Object.entries(moved)) refused.set(k, v);
       }
     }
     chrome.storage.onChanged.addListener((changes, name2) => {
       if (name2 !== "local") return;
       for (const [k, c] of Object.entries(changes)) {
         if (!isKvKey(k)) continue;
-        const mine = pending.get(k);
-        const at = mine?.indexOf(c.newValue) ?? -1;
-        if (mine && at >= 0) {
-          mine.splice(0, at + 1);
-          if (!mine.length) {
+        refused.delete(k);
+        const mine2 = pending.get(k);
+        const at = mine2?.indexOf(c.newValue) ?? -1;
+        if (mine2 && at >= 0) {
+          mine2.splice(0, at + 1);
+          if (!mine2.length) {
             pending.delete(k);
             if (cache.get(k) !== c.newValue) {
               cache.set(k, c.newValue);
@@ -447,15 +465,39 @@
       }
       return;
     }
-    if (cache.get(key) === value) return;
+    if (cache.get(key) === value && !refused.has(key)) return;
     cache.set(key, value);
+    refused.delete(key);
+    retry();
+    store(key, value);
+  }
+  function store(key, value) {
     pending.set(key, [...pending.get(key) ?? [], value]);
-    const lost = () => pending.delete(key);
+    const lost = () => {
+      pending.delete(key);
+      if (cache.get(key) === value || key === MIGRATED) refused.set(key, value);
+    };
     try {
       track(area.set({ [key]: value }).catch(lost));
     } catch {
       lost();
     }
+  }
+  function drop(key) {
+    const lost = () => {
+      if (!cache.has(key)) refused.set(key, null);
+    };
+    try {
+      track(area.remove(key).catch(lost));
+    } catch {
+      lost();
+    }
+  }
+  function retry() {
+    const again = [...refused];
+    refused.clear();
+    for (const [k, v] of again) if (v === null) drop(k);
+    else store(k, v);
   }
   var inFlight = /* @__PURE__ */ new Set();
   function track(p) {
@@ -464,6 +506,11 @@
   }
   async function kvFlush() {
     while (inFlight.size) await Promise.allSettled([...inFlight]);
+    if (refused.size) {
+      retry();
+      while (inFlight.size) await Promise.allSettled([...inFlight]);
+    }
+    return !refused.size;
   }
   function kvKeys() {
     return area ? [...cache.keys()] : localKeys();
@@ -476,13 +523,11 @@
       }
       return;
     }
-    if (!cache.has(key)) return;
+    if (!cache.has(key) && !refused.has(key)) return;
     cache.delete(key);
-    try {
-      track(area.remove(key).catch(() => {
-      }));
-    } catch {
-    }
+    refused.delete(key);
+    retry();
+    drop(key);
   }
 
   // src/sky.ts
@@ -642,14 +687,14 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function refreshSettings(s) {
     const was = readAs.get(s);
     if (!was) return;
-    const now2 = storedSettings(), mine = s;
-    for (const k of /* @__PURE__ */ new Set([...Object.keys(was), ...Object.keys(now2), ...Object.keys(mine)])) {
-      if (JSON.stringify(mine[k]) !== was[k]) continue;
+    const now2 = storedSettings(), mine2 = s;
+    for (const k of /* @__PURE__ */ new Set([...Object.keys(was), ...Object.keys(now2), ...Object.keys(mine2)])) {
+      if (JSON.stringify(mine2[k]) !== was[k]) continue;
       if (now2[k] === void 0) {
-        delete mine[k];
+        delete mine2[k];
         delete was[k];
       } else {
-        mine[k] = now2[k];
+        mine2[k] = now2[k];
         was[k] = JSON.stringify(now2[k]);
       }
     }
@@ -666,11 +711,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     let out = s;
     if (was) {
       out = storedSettings();
-      const o = out, mine = s;
+      const o = out, mine2 = s;
       for (const k of /* @__PURE__ */ new Set([...Object.keys(was), ...Object.keys(s)])) {
-        if (JSON.stringify(mine[k]) === was[k]) continue;
-        if (mine[k] === void 0) delete o[k];
-        else o[k] = mine[k];
+        if (JSON.stringify(mine2[k]) === was[k]) continue;
+        if (mine2[k] === void 0) delete o[k];
+        else o[k] = mine2[k];
       }
       Object.assign(s, out);
     }
@@ -741,12 +786,21 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   }
   function removeSavedWithUndo(path, toast, refresh) {
     const before = getSaved();
+    const i3 = before.findIndex((p) => samePlace(p.path, path));
+    if (i3 < 0) return;
     saveSaved(removePlace(before, path));
     refresh();
-    toast("Removed from Saved", 6e3, { label: "Undo", run: () => {
-      saveSaved(before);
+    const putBack = () => {
+      const now2 = getSaved();
+      const find = (p) => p ? now2.findIndex((q) => samePlace(q.path, p.path)) : -1;
+      if (find(before[i3]) < 0) {
+        const prev = find(before[i3 - 1]), next = find(before[i3 + 1]);
+        now2.splice(prev >= 0 ? prev + 1 : next >= 0 ? next : Math.min(i3, now2.length), 0, before[i3]);
+        saveSaved(now2);
+      }
       refresh();
-    } });
+    };
+    toast("Removed from Saved", 6e3, { label: "Undo", run: putBack });
   }
   function toggleSavedWithUndo(path, label, toast, refresh) {
     if (isSaved(path)) {
@@ -798,13 +852,24 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
+  var TAG_FORGOT_KEY = "bfb-tag-forgotten-v1";
+  var forgottenColours = () => readList(TAG_FORGOT_KEY).filter((t) => typeof t === "string");
+  function coloursForgotten(names) {
+    const left = forgottenColours().filter((n) => !names.includes(n));
+    if (left.length) kvSet(TAG_FORGOT_KEY, JSON.stringify(left));
+    else kvRemove(TAG_FORGOT_KEY);
+  }
   function setTagColour(name2, color) {
     const x2 = readExtra();
     if (color) x2[name2] = color;
     else delete x2[name2];
     kvSet(TAGX_KEY, JSON.stringify(x2));
-    const reg = readList(TAGS_KEY);
-    if (color && reg.some((t) => t.name === name2)) kvSet(TAGS_KEY, JSON.stringify(reg.map((t) => t.name === name2 ? { ...t, color } : t)));
+    const reg = readList(TAGS_KEY), at = reg.findIndex((t) => t.name === name2);
+    if (at >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i3) => i3 === at ? { ...t, color: color ?? TAG_COLORS[at % TAG_COLORS.length] } : t)));
+    const forgot = forgottenColours().filter((n) => n !== name2);
+    if (!color && at < 0) forgot.push(name2);
+    if (forgot.length) kvSet(TAG_FORGOT_KEY, JSON.stringify(forgot));
+    else kvRemove(TAG_FORGOT_KEY);
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
@@ -818,7 +883,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
-  function setSavedFromFolder(list3, colours) {
+  function setSavedFromFolder(list3, colours, gone = []) {
     list3 = dedupePlaces(list3);
     kvSet(SAVED_KEY, JSON.stringify(list3));
     const reg = reconcileTags(list3, readList(TAGS_KEY)).map((t) => colours?.[t.name] ? { ...t, color: colours[t.name] } : t);
@@ -826,8 +891,12 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     if (colours) {
       const x2 = readExtra(), onSaves = new Set(reg.map((t) => t.name));
       let moved = false;
-      for (const [name2, c] of Object.entries(colours)) if (!onSaves.has(name2) && x2[name2] !== c) {
+      for (const [name2, c] of Object.entries(colours)) if ((!onSaves.has(name2) || x2[name2] !== void 0) && x2[name2] !== c) {
         x2[name2] = c;
+        moved = true;
+      }
+      for (const name2 of gone) if (x2[name2] !== void 0) {
+        delete x2[name2];
         moved = true;
       }
       if (moved) kvSet(TAGX_KEY, JSON.stringify(x2));
@@ -857,11 +926,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     if (visitGuard) return;
     visitGuard = true;
     onKvChange((k) => {
-      const mine = myVisit;
-      if (k !== RECENTS_KEY || !mine || Date.now() - mine.ts > VISIT_GUARD_MS) return;
+      const mine2 = myVisit;
+      if (k !== RECENTS_KEY || !mine2 || Date.now() - mine2.ts > VISIT_GUARD_MS) return;
       const now2 = getRecents();
-      if (now2.some((r) => r.path === mine.path)) return;
-      kvSet(RECENTS_KEY, JSON.stringify([...now2, mine].sort((a, b) => b.ts - a.ts).slice(0, 40)));
+      if (now2.some((r) => r.path === mine2.path)) return;
+      kvSet(RECENTS_KEY, JSON.stringify([...now2, mine2].sort((a, b) => b.ts - a.ts).slice(0, 40)));
     });
   }
   function forgetRecent(path) {
@@ -987,12 +1056,12 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     } catch {
     }
   }
-  function makePref(id, read3, write2, where2 = "profile") {
+  function makePref(id, read3, write3, where2 = "profile") {
     const tab = where2 === "tab";
     return {
       get: () => read3(tab ? sessionGet(id) : kvGet(id)),
       set: (v) => {
-        const s = write2(v);
+        const s = write3(v);
         if (tab) sessionSet(id, s);
         else kvSet(id, s);
       },
@@ -1070,6 +1139,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-saved-folded-v1",
     "bfb-notes-folded-v1",
     "bfb-ask-history-v1",
+    "bfb-ask-deleted-v1",
     "bfb-home-v1",
     // Where Saved lives and what it last sent are not preferences: clearing them would repeat the move into the notes folder.
     "bfb-saved-moved-v1",
@@ -1077,6 +1147,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-saved-colours-v1",
     "bfb-saved-folder-off-v1",
     "bfb-tag-colours-v1",
+    "bfb-tag-forgotten-v1",
+    "bfb-saved-created-v1",
     "bfb-trash-hidden-v1",
     "bfb-waiting-seen-v1",
     // Folders kept with their own view: chosen one folder at a time, like Saved.
@@ -1144,6 +1216,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     for (const k of Object.keys(writes)) before[k] = kvGet(k);
     const count2 = Object.keys(writes).length;
     kvSet(UNDO_KEY, JSON.stringify({ at: Date.now(), label, count: count2, before }));
+    putKeys(writes);
+    return count2;
+  }
+  function putKeys(writes) {
     for (const [k, text] of Object.entries(writes)) {
       if (text === null) kvRemove(k);
       else kvSet(k, text);
@@ -1152,7 +1228,6 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       kvSet(SAVED_DIRTY_KEY, "1");
       savedChanged?.();
     }
-    return count2;
   }
   function importPlan(plan) {
     return applyWrites("Imported", plan.writes);
@@ -1185,11 +1260,56 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     }
   }
   function undoWrites(r) {
-    for (const [k, text] of Object.entries(r.before)) {
-      if (text === null) kvRemove(k);
-      else kvSet(k, text);
-    }
+    putKeys(r.before);
   }
+
+  // native/protocol.json
+  var protocol_default = {
+    stat: { args: {}, reply: "stat", fields: { root: "string", count: "number" } },
+    list: { args: {}, reply: "list", fields: { notes: "array" } },
+    read: { args: {}, reply: "note", fields: { rel: "string", text: "string", mtime: "number" } },
+    write: { args: { text: "string", expectMtime: "number?" }, reply: "written", fields: { rel: "string", mtime: "number" }, writes: true },
+    create: { args: { text: "string?" }, reply: "written", fields: { rel: "string", mtime: "number" }, writes: true },
+    writeBinary: { args: { base64: "string" }, reply: "written", fields: { rel: "string", mtime: "number" }, writes: true },
+    rename: { args: { to: "string" }, reply: "renamed", fields: { rel: "string", to: "string" }, writes: true },
+    delete: { args: { notes: "boolean?" }, reply: "deleted", fields: { rel: "string", trashed: "string" }, writes: true },
+    trashList: { args: {}, reply: "trash", fields: { notes: "array" } },
+    restore: { args: { trashed: "string", to: "string?", notes: "boolean?" }, reply: "restored", fields: { rel: "string", trashed: "string" }, writes: true },
+    purge: { args: { trashed: "string" }, reply: "purged", fields: { trashed: "string" }, writes: true },
+    piShow: { args: {}, reply: "pi", fields: { ok: "boolean", message: "string" } },
+    history: { args: {}, reply: "history", fields: { versions: "array", repo: "boolean" } },
+    version: { args: { sha: "string" }, reply: "version", fields: { sha: "string", text: "string" } },
+    search: { args: { query: "string?" }, reply: "search", fields: { hits: "array" } },
+    fileRead: { args: { offset: "number?" }, reply: "file", fields: { text: "string", mtime: "number" } },
+    fileStat: { args: {}, reply: "fstat", fields: { mtime: "number", size: "number" } },
+    fileWrite: { args: { text: "string", expectMtime: "number" }, reply: "written", fields: { mtime: "number", backup: "string" }, writes: true },
+    fileCreate: { args: { text: "string" }, reply: "written", fields: { mtime: "number" }, writes: true },
+    commentsRead: { args: {}, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" } },
+    commentsWrite: { args: { ops: "array" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" }, writes: true },
+    suggestAccept: { args: { thread: "string", comment: "string", start: "number", end: "number", expectMtime: "number" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?", text: "string", mtime: "number" }, writes: true },
+    commentsSearch: { args: { query: "string?" }, reply: "commentsSearch", fields: { hits: "array" } },
+    docsIndex: { args: {}, reply: "docsIndex", fields: { docs: "array" } },
+    people: { args: {}, reply: "people", fields: { peers: "array" } },
+    sendThread: { args: { thread: "string", to: "string" }, reply: "sent", fields: { to: "string", thread: "string" } },
+    find: { args: { q: "object" }, reply: "found", fields: { files: "array", names: "array", end: "object" } },
+    around: { args: { path: "string", line: "number?" }, reply: "around", fields: { from: "number", total: "number", lines: "array" } },
+    projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
+    lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
+    home: { args: {}, reply: "home", fields: { home: "string" } },
+    finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
+    dpPages: { args: {}, reply: "dpPages", fields: { pages: "array" } },
+    directionsDocs: { args: {}, reply: "directionsDocs", fields: { docs: "array" } },
+    dp: { args: { verb: "string", slug: "string" }, reply: "dp", fields: { result: "any" } },
+    syncState: { args: {}, reply: "syncState", fields: { repo: "boolean", state: "object?" } },
+    savedList: { args: {}, reply: "saved", fields: { exists: "boolean", items: "array", tags: "object?" } },
+    savedSync: { args: { writes: "array?", removes: "array?", tags: "object?", createOnly: "boolean?", expect: "object?" }, reply: "savedSynced", fields: { written: "array", skipped: "array", removed: "array", changed: "array", stamps: "object" }, writes: true },
+    services: { args: {}, reply: "services", fields: { services: "array" } },
+    service: { args: { name: "string", action: "string?" }, reply: "service", fields: { name: "string", up: "boolean", url: "string" } },
+    pick: { args: { start: "string?", kind: "string?" }, reply: "picked", fields: { root: "string" }, desk: true },
+    phone: { args: { action: "string?" }, reply: "phone", fields: { on: "boolean", server: "boolean", served: "boolean", url: "string", why: "string" }, desk: true },
+    phoneSeed: { args: { kv: "object" }, reply: "seeded", fields: {}, desk: true },
+    svc_seen: { args: { port: "any" }, reply: "svc_seen", fields: {}, desk: true }
+  };
 
   // src/notefmt.ts
   var KNOWN_KEYS = [
@@ -1438,15 +1558,39 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       this.name = "NotesError";
     }
   };
+  function companionStamp(text) {
+    if (!text) return "";
+    const raw = new TextEncoder().encode(text);
+    let crc = ~0;
+    for (const b of raw) {
+      crc ^= b;
+      for (let i3 = 0; i3 < 8; i3++) crc = crc >>> 1 ^ (crc & 1 ? 3988292384 : 0);
+    }
+    return `${raw.length}:${~crc >>> 0}`;
+  }
   var HOST = "com.better_file_browser.notes";
+  var kindOf = (v) => Array.isArray(v) ? "array" : typeof v;
+  function replyFault(op, reply) {
+    const spec = protocol_default[op], f = reply;
+    if (!spec || !f || typeof f !== "object" || f.t !== spec.reply) return "kind";
+    return Object.entries(spec.fields).find(([name2, kind]) => {
+      const v = f[name2];
+      if (v === null || v === void 0) return !kind.endsWith("?") && (kind !== "any" || v === void 0);
+      const want = kind.replace("?", "");
+      return want !== "any" && kindOf(v) !== want;
+    })?.[0] ?? "";
+  }
   function call(payload) {
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: HOST, payload }, (res) => {
-          if (chrome.runtime.lastError || !res) return reject(new NotesError("unavailable", chrome.runtime.lastError?.message || "no reply"));
+          const err = chrome.runtime.lastError;
+          if (err || !res) return reject(new NotesError("unavailable", err?.message || "no answer from the extension worker"));
           if (!res.ok) return reject(new NotesError("unavailable", res.error || "notes host not installed"));
           const f = res.response;
-          if (f.t === "error") return reject(new NotesError(f.code, f.message));
+          if (f?.t === "error") return reject(new NotesError(String(f.code), String(f.message)));
+          const fault = replyFault(payload.op, f);
+          if (fault) return reject(new NotesError("notes_bad_reply", `the answer to ${payload.op} came without its ${fault}`));
           resolve(f);
         });
       } catch (e) {
@@ -1454,24 +1598,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       }
     });
   }
-  async function fileRead(root2, rel) {
-    for (let attempt = 0; ; attempt++) {
-      const parts2 = [];
-      let mtime = -1, offset = 0, torn = false;
-      while (offset != null) {
-        const f = await call({ op: "fileRead", root: root2, rel, offset });
-        if (mtime !== -1 && f.mtime !== mtime) {
-          torn = true;
-          break;
-        }
-        mtime = f.mtime;
-        parts2.push(f.text);
-        offset = f.next;
-      }
-      if (!torn) return { text: parts2.join(""), mtime };
-      if (attempt >= 3) throw new NotesError("notes_io", "the file kept changing while it was read");
-    }
-  }
+  var fileRead = (root2, rel) => call({ op: "fileRead", root: root2, rel });
   var notes = {
     stat: (root2) => call({ op: "stat", root: root2 }),
     list: (root2) => call({ op: "list", root: root2 }).then((f) => f.notes),
@@ -1480,11 +1607,15 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     create: (root2, rel, text = "") => call({ op: "create", root: root2, rel, text }),
     rename: (root2, rel, to) => call({ op: "rename", root: root2, rel, to }),
     writeBinary: (root2, rel, base64) => call({ op: "writeBinary", root: root2, rel, base64 }),
-    delete: (root2, rel) => call({ op: "delete", root: root2, rel }),
+    /// Move a note to .trash, with its comments and the pictures only it uses.
+    delete: (root2, rel) => call({ op: "delete", root: root2, rel, notes: true }),
+    /// The same for any other file, which owns nothing but itself and its comments.
+    deleteFile: (root2, rel) => call({ op: "delete", root: root2, rel }),
     /// What .trash holds, newest first.
     trashList: (root2) => call({ op: "trashList", root: root2 }).then((f) => f.notes),
     /// Put a deleted note back, at `to` when that name is free (otherwise a numbered name beside it).
-    restore: (root2, trashed, to) => call({ op: "restore", root: root2, trashed, to }),
+    restore: (root2, trashed, to) => call({ op: "restore", root: root2, trashed, to, notes: true }),
+    restoreFile: (root2, trashed, to) => call({ op: "restore", root: root2, trashed, to }),
     /// Remove a deleted note for good: it leaves .trash for the macOS Trash, so even that can be undone.
     purge: (root2, trashed) => call({ op: "purge", root: root2, trashed }),
     /// A note's words on the Pi screen. The Pi being off is `ok: false` with a sentence to show, never an error.
@@ -1493,7 +1624,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     pick: (start, kind) => call({ op: "pick", start, kind }).then((f) => f.root),
     /// The account's home folder, so Places can offer Home before any visit under it.
     home: () => call({ op: "home" }).then((f) => f.home),
-    history: (root2, rel) => call({ op: "history", root: root2, rel }).then((f) => f),
+    history: (root2, rel) => call({ op: "history", root: root2, rel }),
     version: (root2, rel, sha) => call({ op: "version", root: root2, rel, sha }),
     /// Notes whose text holds every word of the query, each with its first matching line.
     search: (root2, query) => call({ op: "search", root: root2, query }).then((f) => f.hits),
@@ -1505,11 +1636,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     commentsRead: (root2, rel) => call({ op: "commentsRead", root: root2, rel }),
     /// Apply comment operations as the owner; the document itself is never written.
     commentsWrite: (root2, rel, ops) => call({ op: "commentsWrite", root: root2, rel, ops }),
+    /// Put a suggested edit into the document and mark it accepted, both or neither; the spans are in the text as of `expectMtime`.
+    suggestAccept: (root2, rel, at) => call({ op: "suggestAccept", root: root2, rel, ...at }),
     /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
-    finderPlaces: () => call({ op: "finderPlaces" }).then((f) => {
-      const { favourites, disks } = f;
-      return { favourites, disks };
-    }),
+    finderPlaces: () => call({ op: "finderPlaces" }).then(({ favourites, disks }) => ({ favourites, disks })),
     /// Every document with comments, from the bfb-docs index.
     /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
     dpPages: () => call({ op: "dpPages" }).then((f) => f.pages ?? []),
@@ -1540,6 +1670,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// Every save in .saved of the notes folder, with its tag colours; `exists` is false before the folder is first made.
     savedList: (root2) => call({ op: "savedList", root: root2 }),
     /// Write and remove save files and merge tag colours in one locked batch; createOnly leaves existing files alone.
+    /// `expect` names the version (stamp) each file must still be, '' for not there; those that are not come back in `changed`, untouched.
     savedSync: (root2, batch) => call({ op: "savedSync", root: root2, ...batch }),
     /// Local tools (small local web apps that stop when idle): each one and whether it is up.
     services: () => call({ op: "services" }).then((f) => f.services ?? []),
@@ -1547,6 +1678,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     service: (name2, action) => call({ op: "service", name: name2, action }),
     /// The Mac's settings, for the phone to start from.
     phoneSeed: (kv) => call({ op: "phoneSeed", kv }),
+    /// Put back a file that went missing while it was edited; refused (notes_exists) when there is one there again.
+    fileCreate: (root2, rel, text) => call({ op: "fileCreate", root: root2, rel, text }),
     fileWrite: (root2, rel, text, expectMtime) => call({ op: "fileWrite", root: root2, rel, text, expectMtime })
   };
   function slugForTitle(title2, now2 = /* @__PURE__ */ new Date()) {
@@ -2004,13 +2137,13 @@ ${text}
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
   function slowRegex(pattern) {
-    let known = seen.get(pattern);
-    if (known === void 0) {
-      known = scan(pattern);
+    let known2 = seen.get(pattern);
+    if (known2 === void 0) {
+      known2 = scan(pattern);
       if (seen.size > 500) seen.clear();
-      seen.set(pattern, known);
+      seen.set(pattern, known2);
     }
-    return known;
+    return known2;
   }
   var SLOW_REGEX_WHY = "This pattern can freeze the page: a repeat inside a repeat";
   function scan(p) {
@@ -3193,7 +3326,7 @@ ${text}
     { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
-    { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "file", slots: ["Post", "Post and close"] },
+    { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "comment", slots: ["Post", "Post and close"] },
     // Editor
     { id: "ed-save", group: "Editor", title: "Save", keys: ["\u2318S"], scope: "editor" },
     { id: "ed-done", group: "Editor", title: "Save and close", keys: ["\u2318\u21A9"], scope: "editor" },
@@ -3306,7 +3439,7 @@ ${text}
   // src/key-overrides.ts
   var KEYS_KEY = "bfb-keys-v1";
   var isStored = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((l) => Array.isArray(l) && l.every((k) => typeof k === "string"));
-  var store = jsonPref(KEYS_KEY, {}, isStored);
+  var store2 = jsonPref(KEYS_KEY, {}, isStored);
   var DEFAULTS = new Map(KEYMAP.map((d) => [d.id, [...d.keys]]));
   var now = new Map(KEYMAP.map((d) => [d.id, [...d.keys]]));
   var byId = new Map(KEYMAP.map((d) => [d.id, d]));
@@ -3320,9 +3453,9 @@ ${text}
     watchers2.push(fn);
   }
   function apply() {
-    const mine = store.get();
+    const mine2 = store2.get();
     for (const d of KEYMAP) {
-      const keys2 = d.fixed ? defaultKeys(d.id) : mine[d.id] ?? defaultKeys(d.id);
+      const keys2 = d.fixed ? defaultKeys(d.id) : mine2[d.id] ?? defaultKeys(d.id);
       now.set(d.id, [...keys2]);
       d.keys = keys2.filter(Boolean);
     }
@@ -3337,18 +3470,18 @@ ${text}
     });
   }
   function setKeys(changes) {
-    const mine = store.get();
+    const mine2 = store2.get();
     for (const [id, keys2] of Object.entries(changes)) {
-      if (!keys2 || keys2.join("\n") === defaultKeys(id).join("\n")) delete mine[id];
-      else mine[id] = keys2;
+      if (!keys2 || keys2.join("\n") === defaultKeys(id).join("\n")) delete mine2[id];
+      else mine2[id] = keys2;
     }
-    store.set(mine);
+    store2.set(mine2);
     apply();
     watchers2.forEach((f) => f());
   }
-  var keysSnapshot = () => store.get();
+  var keysSnapshot = () => store2.get();
   function restoreKeys(s) {
-    store.set(s);
+    store2.set(s);
     apply();
     watchers2.forEach((f) => f());
   }
@@ -3366,7 +3499,7 @@ ${text}
   function shownKey(written) {
     const key = written.replace("\u21B5", "\u21A9");
     for (const d of KEYMAP) {
-      if (d.scope !== "editor" && d.scope !== "file") continue;
+      if (d.scope !== "editor" && d.scope !== "file" && d.scope !== "comment") continue;
       const at = defaultKeys(d.id).indexOf(key);
       if (at >= 0 && isChanged(d.id)) return currentKeys(d.id)[at] || "";
     }
@@ -3375,7 +3508,7 @@ ${text}
   var base2 = (k) => k.replace(/^[⌘⌃⌥⇧]+(?=.)/, "");
   var isChord = (k) => /^[⌘⌃⌥]/.test(k) || /^⇧?F\d+$/.test(k);
   var TAKEN = /* @__PURE__ */ new Set(["\u2318T", "\u2318W", "\u2318N", "\u2318Q", "\u2318M", "\u2318H", "\u2318\u21E7T", "\u2318\u21E7W", "\u2318\u21E7N", "\u2318\u2325I", "\u2318L", "\u2318\u21E7Q", "\u2318`", "\u2318Space", "\u2303Space", "\u2318\u21E73", "\u2318\u21E74", "\u2318\u21E75"]);
-  var typesText = (d) => !!d.field || d.scope === "editor" || d.id === "fp-cm-post";
+  var typesText = (d) => !!d.field || d.scope === "editor" || d.scope === "comment";
   function refuse(id, key) {
     const d = byId.get(id);
     if (TAKEN.has(key)) return "Chrome or macOS uses this key";
@@ -4288,6 +4421,8 @@ ${text}
     unavailable: "The notes host did not answer. If it is new, run native/install.sh, then reload.",
     notes_missing: "That file is not there any more; it may have been moved or deleted.",
     notes_conflict: "The file changed on disk since it was opened. Reload it, then try again.",
+    notes_bad_reply: "The notes host and this page are different versions. Reload the extension and this page.",
+    "phone_folder": "Allow this folder on the Mac first: Settings, Editing.",
     "read-failed": "The file could not be read.",
     "write-failed": "The change could not be saved.",
     "match-timeout": "The search took too long. Narrow it and try again."
@@ -4296,8 +4431,8 @@ ${text}
   var wordsOf = (err) => err instanceof Error ? err.message : typeof err === "string" ? err : err?.message ?? "";
   var detailOf = (err) => wordsOf(err);
   function errorText(err, doing = "") {
-    const known = WORDS[codeOf(err)];
-    if (known) return known;
+    const known2 = WORDS[codeOf(err)];
+    if (known2) return known2;
     const own3 = wordsOf(err).trim();
     const lead = doing ? `${doing} failed` : "That did not work";
     return own3 ? `${lead}: ${own3}` : `${lead}.`;
@@ -5767,6 +5902,8 @@ ${body}
       return true;
     };
     const redo = () => {
+      if (h.timer) clearTimeout(h.timer);
+      snap();
       if (!h.future.length) return false;
       step2(h.future, h.past);
       return true;
@@ -5915,6 +6052,7 @@ ${body}
       panel.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
       try {
         const { versions, repo } = await notes.history(host2.root(), host2.rel());
+        if (!panel.isConnected) return;
         if (!versions.length) {
           panel.innerHTML = emptyHtml("empty", "No versions yet", { inline: true, hint: host2.emptyHint(repo === false) });
           return;
@@ -5928,6 +6066,7 @@ ${body}
       panel.querySelectorAll(".fe-hist-row").forEach((b) => b.classList.toggle("active", b.dataset.sha === sha));
       try {
         const v = await notes.version(host2.root(), host2.rel(), sha);
+        if (!panel.isConnected) return;
         host2.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span><button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button><button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);
         document.getElementById("fe-hist-use")?.addEventListener("click", () => {
           panel.hidden = true;
@@ -6226,12 +6365,13 @@ ${body}
   // src/watch.ts
   var EVERY_MS = 2e3;
   var STALE_TICKS = 3;
+  var runs = 0;
   var subs = /* @__PURE__ */ new Set();
   var timer = 0;
   function tick() {
     if (document.visibilityState !== "visible") return;
     for (const s of subs) {
-      if (s.running && ++s.running <= STALE_TICKS) continue;
+      if (s.run && ++s.ticks <= STALE_TICKS) continue;
       let paused;
       try {
         paused = !!s.pause?.();
@@ -6239,18 +6379,19 @@ ${body}
         paused = true;
       }
       if (paused) {
-        s.running = 0;
+        s.run = 0;
         continue;
       }
-      const run = s.running = 1;
+      const run = s.run = ++runs;
+      s.ticks = 1;
       Promise.resolve().then(s.check).catch(() => {
       }).finally(() => {
-        if (s.running === run) s.running = 0;
+        if (s.run === run) s.run = 0;
       });
     }
   }
   function watch(check, o = {}) {
-    const s = { check, pause: o.pause, running: 0 };
+    const s = { check, pause: o.pause, run: 0, ticks: 0 };
     subs.add(s);
     if (!timer) timer = window.setInterval(tick, EVERY_MS);
     return () => {
@@ -6263,8 +6404,8 @@ ${body}
   }
 
   // src/line-diff.ts
-  function lineDiffHtml(disk2, mine) {
-    const rows2 = lineDiff(disk2, mine);
+  function lineDiffHtml(disk2, mine2) {
+    const rows2 = lineDiff(disk2, mine2);
     const keep = /* @__PURE__ */ new Set();
     let changed = 0;
     rows2.forEach((r, i3) => {
@@ -6287,8 +6428,8 @@ ${body}
     return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">\u2212 on disk</span><span data-k="new">+ yours</span>' : "The two copies have the same lines."}</div>${html}`;
   }
   var MAX_CELLS = 4e6;
-  function lineDiff(disk2, mine) {
-    const a = disk2.split("\n"), b = mine.split("\n");
+  function lineDiff(disk2, mine2) {
+    const a = disk2.split("\n"), b = mine2.split("\n");
     let head = 0;
     while (head < a.length && head < b.length && a[head] === b[head]) head++;
     let tail = 0;
@@ -6332,7 +6473,8 @@ ${body}
       window.open(href, "_blank");
       return;
     }
-    location.href = (o.exact ? href : pageHref(href)) + (o.hash ?? "");
+    const to = o.exact ? href : pageHref(href);
+    location.href = o.hash ? withSpot(to, o.hash) : to;
   }
   function reload() {
     location.reload();
@@ -6674,11 +6816,11 @@ ${body}
     ta.addEventListener("mousedown", () => {
       selectAll = false;
     });
-    const copyAll = (e, cut) => {
+    const copyAll = (e, cut2) => {
       if (!selectAll || !allSelected()) return;
       e.preventDefault();
       e.clipboardData?.setData("text/plain", text_());
-      if (cut) {
+      if (cut2) {
         pre = post = "";
         first = 0;
         after = 0;
@@ -6858,7 +7000,7 @@ ${body}
     return (o) => o < p ? o : o >= tail ? o + shift : p;
   }
   var MARKS = "*_~`";
-  var runs = (s, c) => s.match(new RegExp(`\\${c}+`, "g"))?.length ?? 0;
+  var runs2 = (s, c) => s.match(new RegExp(`\\${c}+`, "g"))?.length ?? 0;
   function widen(text, start, end) {
     for (let guard = 0; guard < 50; guard++) {
       const span2 = text.slice(start, end);
@@ -6869,19 +7011,19 @@ ${body}
           continue;
         }
       }
-      const cut = span2.indexOf("](");
+      const cut2 = span2.indexOf("](");
       const lb = text.lastIndexOf("[", start - 1), nl = text.lastIndexOf("\n", start - 1);
-      if (cut !== -1 && !span2.slice(0, cut).includes("[") && lb > nl) {
+      if (cut2 !== -1 && !span2.slice(0, cut2).includes("[") && lb > nl) {
         start = lb;
         continue;
       }
       const mark = (i3) => MARKS.includes(text[i3] ?? "\0") && !(text[i3] === "_" && /\w/.test(text[i3 - 1] ?? "") && /\w/.test(text[i3 + 1] ?? ""));
       const after = text[end], before = text[start - 1];
-      if (mark(end) && runs(span2, after) % 2) {
+      if (mark(end) && runs2(span2, after) % 2) {
         while (text[end] === after) end++;
         continue;
       }
-      if (mark(start - 1) && runs(span2, before) % 2) {
+      if (mark(start - 1) && runs2(span2, before) % 2) {
         while (text[start - 1] === before) start--;
         continue;
       }
@@ -7152,7 +7294,7 @@ ${body}
       }
       return map2;
     };
-    let marks = [], known = false;
+    let marks = [], known2 = false;
     let found = /* @__PURE__ */ new Set(), hidden = /* @__PURE__ */ new Set();
     let at = null, back = null;
     const say = (m) => o.target()?.postMessage(wrap(m), "*");
@@ -7161,7 +7303,7 @@ ${body}
       const m = e.data;
       if (m?.type !== PAGE_MSG || !e.source || e.source !== o.target()) return;
       if (m.k === "ready") {
-        known = false;
+        known2 = false;
         say({ k: "hello" });
         say({ k: "draw", marks });
         if (back) {
@@ -7175,7 +7317,7 @@ ${body}
       else if (m.k === "seen" && Array.isArray(m.found) && Array.isArray(m.hidden)) {
         found = new Set(m.found);
         hidden = new Set(m.hidden);
-        known = true;
+        known2 = true;
         o.seen();
       }
     }, { signal: ends.signal });
@@ -7189,7 +7331,7 @@ ${body}
       reveal: (id) => say({ k: "reveal", id }),
       take: () => say({ k: "take" }),
       stop: () => say({ k: "stop" }),
-      state: (id) => !known ? "unknown" : hidden.has(id) ? "hidden" : found.has(id) ? "shown" : "gone",
+      state: (id) => !known2 ? "unknown" : hidden.has(id) ? "hidden" : found.has(id) ? "shown" : "gone",
       markFor: ({ spot }) => ({ id: "draft", look: "on", ...spot.kind === "words" && spot.quote ? { quote: spot.quote } : { el: spot } }),
       keepPlace: () => {
         back = at;
@@ -7228,11 +7370,11 @@ ${body}
     if (t.status === "done" || !t.comments.length) return false;
     const last = t.comments[t.comments.length - 1].author;
     if (last.kind === "agent") return true;
-    let mine = -1;
+    let mine2 = -1;
     t.comments.forEach((c, i3) => {
-      if (c.author.kind === "human") mine = i3;
+      if (c.author.kind === "human") mine2 = i3;
     });
-    return t.comments.slice(mine + 1).some((c) => /(^|\s)@(user|owner)\b/i.test(c.text || ""));
+    return t.comments.slice(mine2 + 1).some((c) => /(^|\s)@(user|owner)\b/i.test(c.text || ""));
   }
   function commentHtml(text) {
     const out = [];
@@ -7303,7 +7445,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
   function mountComments(o) {
     const { signal } = o;
-    const hash = () => signal ? "" : location.hash;
+    const hash = () => signal ? "" : spotOf(location.hash);
     let threads = [];
     let notesLine = [];
     let filter = "open";
@@ -7352,11 +7494,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const openSendMenu = async (btn, t) => {
       if (!peers?.length) peers = await notes.people().catch(() => []);
-      const named = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
-      const all = [.../* @__PURE__ */ new Set([...named, ...(peers ?? []).map((p) => p.alias)])];
+      const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
+      const all = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
       const menu = document.createElement("div");
       menu.className = "fe-ctx fe-cm-send";
-      menu.innerHTML = (all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
+      menu.innerHTML = (all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu);
       const r = btn.getBoundingClientRect();
       const layer2 = openLayer(menu, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu.remove() });
@@ -7383,11 +7525,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         o.status(`Session started in ${cwd.split("/").pop()}`);
-        void write2([{ op: "sent", thread: t.id, to: "a new session" }], "Send");
+        void write3([{ op: "sent", thread: t.id, to: "a new session" }], "Send");
       });
     };
-    const readCompanion = () => fetchFileText(o.href + ".bfb.json").catch(() => "");
+    let companion = o.href + ".bfb.json";
+    const readCompanion = () => fetchFileText(companion).then(companionStamp, () => "");
+    let turn = 0;
     const take = (r) => {
+      turn++;
+      if (r.companion) companion = fileHref(r.companion);
+      if (r.stamp !== void 0) lastCompanion = r.stamp;
       const fresh = r.threads.flatMap((t) => t.comments.filter((c) => !seen2.has(c.id) && c.author.kind === "agent").map((c) => c.author));
       if (loaded && fresh.length) o.status(`New reply from ${fresh[fresh.length - 1].alias}`);
       r.threads.forEach((t) => t.comments.forEach((c) => seen2.add(c.id)));
@@ -7403,13 +7550,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint();
         return;
       }
-      lastCompanion = await readCompanion();
       lastText = o.text();
+      const asked = turn;
       try {
         const r = await notes.commentsRead(root2, o.rel());
+        if (asked !== turn) return;
         take(r);
         notesLine = r.notes;
       } catch (e) {
+        lastCompanion = await readCompanion();
         failed2 = errorText(e, "Reading the comments");
         loaded = true;
       }
@@ -7428,16 +7577,23 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         focusThread(first.id);
       }
     };
-    const write2 = async (ops, what) => {
+    const unsent = /* @__PURE__ */ new Map();
+    const named = (op) => {
+      if (op.op !== "new" && op.op !== "reply") return op;
+      const key = JSON.stringify(op);
+      if (!unsent.has(key)) unsent.set(key, "c-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""));
+      return { ...op, cid: unsent.get(key) };
+    };
+    const write3 = async (ops, what) => {
       const root2 = o.root();
       if (!root2 || busy2) return null;
       busy2 = true;
       try {
-        const r = await notes.commentsWrite(root2, o.rel(), ops);
+        const r = await notes.commentsWrite(root2, o.rel(), ops.map(named));
+        ops.forEach((op) => unsent.delete(JSON.stringify(op)));
         take(r);
         const said3 = r.notes.filter((n) => !notesLine.includes(n));
         if (said3.length) o.status(said3.join("; "));
-        lastCompanion = await readCompanion();
         lastText = o.text();
         return r;
       } catch (e) {
@@ -7477,16 +7633,23 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return;
       }
       const start = t.place.offset, end = start + t.place.length;
-      const next = cur.text.slice(0, start) + c.suggestion.replace + cur.text.slice(end);
+      if (busy2) return;
+      busy2 = true;
       try {
-        await notes.fileWrite(root2, o.rel(), next, cur.mtime);
+        const r = await notes.suggestAccept(root2, o.rel(), { thread: t.id, comment: commentId, start, end, expectMtime: cur.mtime });
+        o.edited?.(r.text);
+        take(r);
+        lastText = o.text();
+        o.status("Suggestion applied; the old text is in the backups");
       } catch (e) {
         sugSay(commentId, errorText(e, "Applying the suggestion"));
         return;
+      } finally {
+        busy2 = false;
       }
-      o.edited?.(next);
-      const r = await write2([{ op: "decide", thread: t.id, comment: commentId, state: "accepted", start, end: start + c.suggestion.replace.length, was: cur.text.slice(start, end) }], "Accept");
-      if (r) o.status("Suggestion applied; the old text is in the backups");
+      paint();
+      redraw();
+      o.changed();
     };
     const people = () => [
       "user",
@@ -7519,8 +7682,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const s = c.suggestion;
       const placed2 = t.place.offset !== null;
       const now2 = s.state === "accepted" ? s.was ?? "" : placed2 ? o.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact;
-      const cut = (x2) => x2.length > 200 ? x2.slice(0, 199) + "\u2026" : x2;
-      const diff = `<div class="fe-cm-diff">${now2 ? `<del>${esc(cut(now2))}</del>` : ""}${s.replace ? `<ins>${esc(cut(s.replace))}</ins>` : `<i>${s.state === "accepted" ? "removed" : "remove these words"}</i>`}</div>`;
+      const cut2 = (x2) => x2.length > 200 ? x2.slice(0, 199) + "\u2026" : x2;
+      const diff = `<div class="fe-cm-diff">${now2 ? `<del>${esc(cut2(now2))}</del>` : ""}${s.replace ? `<ins>${esc(cut2(s.replace))}</ins>` : `<i>${s.state === "accepted" ? "removed" : "remove these words"}</i>`}</div>`;
       if (s.state !== "pending") return `<div class="fe-cm-sug ${esc(s.state)}">${diff}<span class="fe-cm-sug-state">${s.state === "accepted" ? UI_ICON.check + "Accepted" : UI_ICON.close + "Rejected"}</span></div>`;
       const can = placed2 && t.place.state !== "ambiguous";
       const tools = on ? `<div data-inset class="bar fe-cm-tools">
@@ -7543,14 +7706,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         t.due ? `<span class="chip fe-cm-chip" data-fill data-tone="due">${UI_ICON.clock}${esc(dueLabel(t.due))}${x2("undue", "", "Clear the due date")}</span>` : ""
       ].join("");
       const cs = t.comments.map((c) => {
-        const mine = on && c.author.kind === "human" && !c.deleted;
+        const mine2 = on && c.author.kind === "human" && !c.deleted;
         const body = editing === c.id ? `${box("edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
             <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
             <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (\u2318\u21B5)">${UI_ICON.check}Save</button></div>` : `<div class="fe-cm-tx">${c.deleted ? "<i>Deleted</i>" : commentHtml(c.text || "")}</div>`;
         return `
       <div class="fe-cm-c${c.deleted ? " gone" : ""}" data-c="${esc(c.id)}">
         <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? " \xB7 edited" : ""}</time>
-          ${mine && editing !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.rename, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
+          ${mine2 && editing !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.rename, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
         ${body}
         ${c.suggestion ? sugHtml(t, c, on) : ""}
       </div>`;
@@ -7835,7 +7998,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ta?.focus();
         return;
       }
-      const r = await write2([{ op: "new", ...placeOp(d), text }], "Comment");
+      const r = await write3([{ op: "new", ...placeOp(d), text }], "Comment");
       if (!r) return;
       draft2 = null;
       typed.delete("new");
@@ -7863,7 +8026,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const seen3 = new Set(t.comments.map((c) => c.id));
       const leaving = close && wasOpen && (filter === "open" || filter === "me") ? o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
       if (leaving) await collapseOut(leaving);
-      if (!await write2(ops, "Reply")) {
+      if (!await write3(ops, "Reply")) {
         typed.set(id, text);
         paint();
         return;
@@ -7910,14 +8073,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ta?.focus();
         return;
       }
-      if (await write2([{ op: "edit", thread: active, comment: cid, text }], "Edit")) {
+      if (await write3([{ op: "edit", thread: active, comment: cid, text }], "Edit")) {
         typed.delete("edit:" + cid);
         editing = "";
         paint();
       }
     };
     const copy = (text, said3, btn) => copyWithCheck(btn, text).then((ok) => o.status(ok ? said3 : "copy failed"));
-    const threadLink = (id) => (o.remote ? o.href : location.href).split("#")[0] + "#c=" + encodeURIComponent(id);
+    const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
     const copyBrief = (btn) => {
       const ts = visible2();
       return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn);
@@ -7983,7 +8146,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const had = threads.find((x2) => x2.id === what), was = had?.place, spotWas = had?.anchor.spot;
       spot.delete(what);
-      if (!await write2([{ op: "attach", thread: what, ...placeOp(span2) }], "place")) return;
+      if (!await write3([{ op: "attach", thread: what, ...placeOp(span2) }], "place")) return;
       focusThread(what);
       const back = was && was.offset !== null && was.state !== "ambiguous" ? placeOp({ start: was.offset, end: was.offset + was.length, spot: spotWas }) : spotWas ? placeOp({ start: -1, end: -1, spot: spotWas }) : null;
       const before = o.text();
@@ -7992,7 +8155,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           o.status("The file changed since, so the old place is gone");
           return;
         }
-        void write2([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
+        void write3([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
       } } : void 0);
     };
     const changeWords = () => {
@@ -8200,7 +8363,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const inp = e.target;
       if (inp.dataset.a === "due-in" && active) {
         dueOpen = "";
-        void write2([{ op: "due", thread: active, due: inp.value || void 0 }], "Due date");
+        void write3([{ op: "due", thread: active, due: inp.value || void 0 }], "Due date");
       }
     });
     o.box.addEventListener("click", async (e) => {
@@ -8268,17 +8431,17 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "untag") {
-          void write2([{ op: "untag", thread: active, tags: [v] }], "Tag");
+          void write3([{ op: "untag", thread: active, tags: [v] }], "Tag");
           return;
         }
         if (a === "undue") {
-          void write2([{ op: "due", thread: active }], "Due date");
+          void write3([{ op: "due", thread: active }], "Due date");
           return;
         }
         if (a === "del") {
           const thread = active;
           void askYesNo("Delete this comment? This cannot be undone.", "Delete").then((yes) => {
-            if (yes) void write2([{ op: "delete", thread, comment: v }], "Delete");
+            if (yes) void write3([{ op: "delete", thread, comment: v }], "Delete");
           });
           return;
         }
@@ -8299,7 +8462,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "reject") {
-          void write2([{ op: "decide", thread: active, comment: v, state: "rejected" }], "Reject");
+          void write3([{ op: "decide", thread: active, comment: v, state: "rejected" }], "Reject");
           return;
         }
         if (a === "accept" && t) {
@@ -8453,7 +8616,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const comp = await readCompanion();
       if (comp === lastCompanion && o.text() === lastText) return;
-      void load();
+      await load();
     }, { pause: () => !o.root() || lastCompanion === null || busy2 });
     const placed = () => threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
     const step2 = (dir) => {
@@ -8620,6 +8783,156 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
       held: () => !!active || !!draft2 || !!picking
     };
+  }
+
+  // src/address.ts
+  function filePathOf(href) {
+    const m = /^file:\/\/(\/[^?#]*)(.*)$/i.exec(href.trim());
+    if (!m) return null;
+    try {
+      return decodeURI(m[1]) + m[2];
+    } catch {
+      return m[1] + m[2];
+    }
+  }
+  function fileHrefOf(path) {
+    const at = path.indexOf("#");
+    const base5 = at < 0 ? path : path.slice(0, at);
+    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at < 0 ? "" : path.slice(at));
+  }
+  function pathOnPhoneBase(href, phoneBase) {
+    if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
+    try {
+      return decodeURI(href.slice(phoneBase.replace(/\/$/, "").length));
+    } catch {
+      return null;
+    }
+  }
+  function routeLink(href, ctx) {
+    if (ctx.onPhone) {
+      const p2 = filePathOf(href);
+      if (p2 === null) return { to: null };
+      const at = p2.indexOf("#");
+      return { to: ctx.origin + (at < 0 ? p2 : p2.slice(0, at)).split("/").map(encodeURIComponent).join("/") + (at < 0 ? "" : p2.slice(at)) };
+    }
+    const p = pathOnPhoneBase(href, ctx.phoneBase);
+    return p === null ? { to: null } : { to: fileHrefOf(p) };
+  }
+  function copyTarget(path, ctx) {
+    if (ctx.phoneLink) return { text: ctx.phoneLink, say: ctx.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
+    return { text: "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent), say: "Link copied. Phone access is off, so it opens only on this Mac. Turn it on in Settings, Data." };
+  }
+
+  // src/phone.ts
+  var URL_KEY = "bfb-phone-url";
+  var ON_KEY = "bfb-phone-on";
+  var phoneIsOn = () => kvGet(ON_KEY) === "1";
+  var onPhone = () => /^https?:$/.test(location.protocol);
+  function phoneLink(path) {
+    const base5 = onPhone() ? location.origin : phoneIsOn() ? kvGet(URL_KEY) || "" : "";
+    return base5 ? base5 + path.split("/").map(encodeURIComponent).join("/") : "";
+  }
+  async function copyLink(path, toast) {
+    const { text, say } = copyTarget(path, { onPhone: onPhone(), phoneLink: phoneLink(path) });
+    toast(await copyToClipboard(text) ? say : "Copy failed");
+  }
+  function initAddressRouting() {
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      const a = e.target.closest("a[href]");
+      const href = a?.getAttribute("href") ?? "";
+      if (!a || !/^(file|https?):\/\//i.test(href)) return;
+      const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? "" : phoneIsOn() ? kvGet(URL_KEY) || "" : "" });
+      if (!r.to || r.to === href) return;
+      e.preventDefault();
+      if (a.target === "_blank" || e.metaKey || e.ctrlKey) window.open(r.to, "_blank", "noopener");
+      else location.assign(r.to);
+    }, true);
+  }
+  var copyPhoneLink = copyLink;
+  var phoneNeeds = (k) => k.startsWith("bfb-") && !/^bfb-(strip-v2:|lights|marks)/.test(k) && k !== "bfb-kv-migrated";
+  var seedT = 0;
+  function pushSeed() {
+    if (onPhone() || !phoneIsOn()) return;
+    clearTimeout(seedT);
+    seedT = window.setTimeout(() => {
+      if (!phoneIsOn()) return;
+      void chrome.storage.local.get(null).then((all) => {
+        const kv = {};
+        for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
+        for (const k of kvKeys()) {
+          const v = kvGet(k);
+          if (v != null && phoneNeeds(k)) kv[k] = v;
+        }
+        return notes.phoneSeed(kv);
+      }).catch(() => {
+      });
+    }, 1500);
+  }
+  function initPhoneSeed() {
+    if (onPhone()) return;
+    pushSeed();
+    onKvChange(pushSeed);
+  }
+  function initPhoneButtons(currentPath, toast) {
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.closest("#fe-phone-btn")) {
+        e.preventDefault();
+        void copyPhoneLink(currentPath, toast);
+        return;
+      }
+      const row3 = t.closest(".fe-phone-row-btn");
+      if (row3?.dataset.path) {
+        e.preventDefault();
+        e.stopPropagation();
+        void copyPhoneLink(row3.dataset.path.split("#")[0], toast);
+      }
+    }, true);
+  }
+  function initPhoneSettings(toast) {
+    const sw2 = document.getElementById("fe-st-phone");
+    const out = document.getElementById("fe-st-phone-url");
+    const hint = document.getElementById("fe-st-phone-hint");
+    const copy = document.getElementById("fe-st-phone-copy");
+    if (!sw2 || !out || !hint) return () => {
+    };
+    if (onPhone()) {
+      sw2.closest(".fe-set-group")?.setAttribute("hidden", "");
+      return () => {
+      };
+    }
+    const show = (s, err) => {
+      sw2.disabled = false;
+      sw2.checked = !!s?.on;
+      kvSet(ON_KEY, s?.on ? "1" : "0");
+      if (s?.url) kvSet(URL_KEY, s.url);
+      out.innerHTML = s?.on && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="Open bfb as the phone sees it">${esc(s.url.replace(/^https?:\/\//, ""))}</a>` : "<span>Off</span>";
+      if (copy) copy.disabled = !(s?.on && s.url);
+      out.closest(".fe-set")?.toggleAttribute("hidden", !(s?.on && s.url));
+      hint.textContent = err ? errorText(err, "Phone access") : s?.why ? s.why : s?.on ? "Open the link on any device signed in to your tailnet. Nobody else can reach it." : s?.server && !s.served ? "The server is running but not on the tailnet yet; switch on again." : "Shows this Mac\u2019s folders, files and comments to your own devices on the tailnet.";
+      if (s?.on) pushSeed();
+    };
+    const refresh = () => {
+      void notes.phone("status").then((s) => show(s), (e) => show(null, e));
+    };
+    sw2.addEventListener("change", () => {
+      const want = sw2.checked;
+      sw2.disabled = true;
+      hint.textContent = want ? "Starting the phone server\u2026" : "Turning it off\u2026";
+      void notes.phone(want ? "on" : "off").then((s) => {
+        show(s);
+        toast(s.on ? "bfb is on your tailnet" : "Phone access is off");
+      }, (e) => {
+        show(null, e);
+        toast(errorText(e, "Phone access"));
+      });
+    });
+    copy?.addEventListener("click", () => {
+      const u = kvGet(URL_KEY);
+      if (u) void copyToClipboard(u).then((ok) => toast(ok ? "Link copied" : "Copy failed"));
+    });
+    return refresh;
   }
 
   // node_modules/yaml/browser/dist/nodes/identity.js
@@ -15019,8 +15332,8 @@ ${end.comment}` : end.comment;
   var WORD_MAX = 4e3;
   function wordChanges(a, b) {
     if (!a.trim() || !b.trim() || a.length > WORD_MAX || b.length > WORD_MAX) return null;
-    const cut = (s) => s.match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu) ?? [];
-    const rows2 = lineDiff(cut(a).join("\n"), cut(b).join("\n"));
+    const cut2 = (s) => s.match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu) ?? [];
+    const rows2 = lineDiff(cut2(a).join("\n"), cut2(b).join("\n"));
     const ra = [], rb = [];
     let x2 = 0, y = 0, shared = 0;
     const add2 = (list3, s, from, to) => {
@@ -15140,15 +15453,15 @@ ${end.comment}` : end.comment;
   </details>`;
   }
   function renderDiff(text, href) {
-    const cut = text.length > RENDER_CAPS.codeChars;
-    const { files } = parseDiff(cut ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
+    const cut2 = text.length > RENDER_CAPS.codeChars;
+    const { files } = parseDiff(cut2 ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
     if (!files.length) return renderCode(text, "diff");
     const id = String(++serial), layout2 = layoutPref.get();
     drawn.set(id, { files, href });
     for (const k of drawn.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn.delete(k);
     const all = files.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
     const list3 = files.length < 2 ? "" : `<details class="fe-df-list"${files.length <= 12 ? " open" : ""}><summary>Files</summary>${files.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
-    return `${cut ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
+    return `${cut2 ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
     <div class="fe-df-bar"><span class="fe-df-sum"><b>${files.length}</b> file${files.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
       ${files.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
@@ -15602,8 +15915,8 @@ ${end.comment}` : end.comment;
   }
   var isTime = (v) => /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
   function slipIn(key, value, inNotes) {
-    const known = frontKey(key, inNotes);
-    if (!known) {
+    const known2 = frontKey(key, inNotes);
+    if (!known2) {
       const own3 = key.toLowerCase().startsWith("bfb");
       if (!own3 && !inNotes) return null;
       const to = nearest(key, FRONT_KEYS.filter((k) => own3 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
@@ -15611,15 +15924,15 @@ ${end.comment}` : end.comment;
       return own3 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
     }
     const v = value.trim();
-    if (!v || known.kind === "text" || known.kind === "list" || known.kind === "auto") return null;
-    if (known.kind === "yesno") {
+    if (!v || known2.kind === "text" || known2.kind === "list" || known2.kind === "auto") return null;
+    if (known2.kind === "yesno") {
       if (v === "true" || v === "false") return null;
       const fix = /^(yes|on|y|1|true)$/i.test(v) ? "true" : /^(no|off|n|0|false)$/i.test(v) ? "false" : void 0;
       return { key, part: "value", say: "Expects true or false", fix };
     }
-    if (known.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
-    if (known.choices.includes(v)) return null;
-    return { key, part: "value", say: `Expects ${known.choices.join(", ")}`, fix: nearest(v, known.choices) ?? void 0 };
+    if (known2.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
+    if (known2.choices.includes(v)) return null;
+    return { key, part: "value", say: `Expects ${known2.choices.join(", ")}`, fix: nearest(v, known2.choices) ?? void 0 };
   }
   var isNote = (inFolder, keys2) => inFolder || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
   function frontSlips(text, inFolder) {
@@ -15669,12 +15982,12 @@ ${end.comment}` : end.comment;
       dts.forEach((dt) => {
         const key = dt.textContent.trim(), dd = dt.nextElementSibling;
         const raw = dd?.querySelector("time")?.getAttribute("datetime") ?? dd?.textContent ?? "";
-        const known = frontKey(key, inNotes);
-        if (known) {
+        const known2 = frontKey(key, inNotes);
+        if (known2) {
           dt.classList.add("known");
-          dt.title = known.does;
-          dt.insertAdjacentHTML("afterbegin", `<span class="fe-fm-ico" aria-hidden="true">${MARK[known.kind]}</span>`);
-          if (key === "color" && known.choices.includes(raw.trim())) dd?.insertAdjacentHTML("afterbegin", `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
+          dt.title = known2.does;
+          dt.insertAdjacentHTML("afterbegin", `<span class="fe-fm-ico" aria-hidden="true">${MARK[known2.kind]}</span>`);
+          if (key === "color" && known2.choices.includes(raw.trim())) dd?.insertAdjacentHTML("afterbegin", `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
         }
         const slip = slipIn(key, raw, inNotes);
         if (!slip) return;
@@ -15733,6 +16046,7 @@ ${end.comment}` : end.comment;
     }
     return null;
   }
+  var NOT_ALLOWED = "Not saved: editing here was turned off. Press \u2318S to allow it again.";
   async function openFileEditor(box, host2) {
     let doc;
     try {
@@ -15746,6 +16060,7 @@ ${end.comment}` : end.comment;
     let lineCount = 1;
     for (let p = doc.text.indexOf("\n"); p !== -1 && lineCount <= BIG_LINES; p = doc.text.indexOf("\n", p + 1)) lineCount++;
     const big = lineCount > BIG_LINES || doc.text.length > BIG_CHARS;
+    const ends = new AbortController(), { signal } = ends;
     const fmt = formatFor(host2.ext);
     const isMd = fmt?.id === "markdown";
     box.innerHTML = `
@@ -16175,20 +16490,27 @@ and ${diags.length - 12} more` : "");
       const sc = src;
       const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
       view.scrollTop = ratio * (view.scrollHeight - view.clientHeight);
-    }, true);
+    }, { capture: true, signal });
     let inflight = null;
     let saveAgain = false;
     let retryTimer = 0;
     let gone = false;
-    const write2 = (expect) => {
+    const write3 = (expect) => {
       const p = writeNow(expect);
       inflight = p;
       return p;
     };
     const writeNow = async (expect) => {
+      if (signal.aborted) return;
+      clearTimeout(retryTimer);
+      if (host2.allowed?.() === false) {
+        failed2 = NOT_ALLOWED;
+        host2.status(failed2);
+        paint();
+        return;
+      }
       saving = true;
       paint();
-      clearTimeout(retryTimer);
       let retryAt = 0;
       try {
         const text = tw.text();
@@ -16222,7 +16544,7 @@ and ${diags.length - 12} more` : "");
         saving = false;
         paint();
       }
-      if (retryAt) return write2(retryAt);
+      if (retryAt) return write3(retryAt);
       if (saveAgain) {
         saveAgain = false;
         save();
@@ -16243,7 +16565,16 @@ and ${diags.length - 12} more` : "");
         if (asked) askToChoose();
         return;
       }
-      void write2(doc.mtime);
+      if (host2.allowed?.() === false) {
+        failed2 = NOT_ALLOWED;
+        host2.status(failed2);
+        paint();
+        if (asked) void host2.allow?.().then((ok) => {
+          if (ok) save();
+        });
+        return;
+      }
+      void write3(doc.mtime);
     };
     const askToChoose = () => {
       const msg = "Not saved: choose Reload, Compare or Keep mine.";
@@ -16263,6 +16594,7 @@ and ${diags.length - 12} more` : "");
       <button class="btn" data-size="sm" data-variant="outline" data-act="recheck" title="Look for the file again">${UI_ICON.rotate}<span>Try again</span></button>`;
     }
     function showConflict() {
+      if (!banner.hidden && banner.querySelector('[data-act="overwrite"]')) return;
       banner.hidden = false;
       banner.innerHTML = `<span>Changed on disk.</span>
       <button class="btn" data-size="sm" data-variant="outline" data-act="reload" title="Drop your changes, load the file">${UI_ICON.rotate}<span>Reload</span></button>
@@ -16320,20 +16652,17 @@ and ${diags.length - 12} more` : "");
       clearTimeout(timer3);
       clearTimeout(retryTimer);
       if (saving && inflight) await inflight;
-      if (isDirty() && banner.hidden) await write2(doc.mtime);
+      if (isDirty() && banner.hidden) await write3(doc.mtime);
       return !isDirty();
     };
     const close = async () => {
       if (!await settle2() && !await (host2.confirm ?? ((m) => Promise.resolve(confirm(m))))("Your last changes are not saved. Leave anyway?", "Leave without saving")) return;
       clearTimeout(timer3);
       clearTimeout(retryTimer);
-      window.removeEventListener("beforeunload", onUnload);
-      window.removeEventListener("keydown", strayKey, true);
-      window.removeEventListener("keydown", richUndo, true);
+      ends.abort();
       stopWatch();
       clearTimeout(checkTimer);
       clearTimeout(renderTimer);
-      document.removeEventListener("selectionchange", onSelection);
       sizeTa.disconnect();
       barSize.disconnect();
       pane?.style.removeProperty("--ed-bar");
@@ -16378,7 +16707,14 @@ and ${diags.length - 12} more` : "");
       else if (act2 === "diag" && diags.length) goToLine(diags[0].line);
       else if (act2 === "compare") void showDiff();
       else if (act2 === "reload") {
-        const now2 = await notes.fileRead(host2.root, host2.rel);
+        let now2;
+        try {
+          now2 = await notes.fileRead(host2.root, host2.rel);
+        } catch (err) {
+          host2.status(errorText(err, "Reading the file on disk"));
+          return;
+        }
+        if (signal.aborted) return;
         doc = now2;
         takeFromDisk(now2.text);
         banner.hidden = true;
@@ -16388,22 +16724,53 @@ and ${diags.length - 12} more` : "");
       } else if (act2 === "copy-all") {
         await navigator.clipboard.writeText(tw.text());
         host2.status("Copied all of the text");
-      } else if (act2 === "recheck") {
+      } else if (act2 === "recheck") void lookAgain();
+      else if (act2 === "overwrite") {
         try {
-          const now2 = await notes.fileStat(host2.root, host2.rel);
-          doc = { ...doc, mtime: now2.mtime };
-          gone = false;
-          failed2 = "";
-          banner.hidden = true;
-          save(false);
-        } catch {
-          host2.status("Still not there");
+          const now2 = await notes.fileRead(host2.root, host2.rel);
+          void write3(now2.mtime);
+        } catch (err) {
+          if (err.code === "notes_missing") showGone();
+          else host2.status(errorText(err, "Reading the file on disk"));
         }
-      } else if (act2 === "overwrite") {
-        const now2 = await notes.fileRead(host2.root, host2.rel);
-        void write2(now2.mtime);
       }
-    });
+    }, { signal });
+    const lookAgain = async () => {
+      if (saving) return;
+      if (host2.allowed?.() === false && !await host2.allow?.()) return;
+      const text = tw.text();
+      saving = true;
+      paint();
+      try {
+        const r = await notes.fileCreate(host2.root, host2.rel, text);
+        doc = { text, mtime: r.mtime };
+        base5 = text;
+        host2.saved(text);
+      } catch (err) {
+        const e = err;
+        const now2 = e.code === "notes_exists" ? await notes.fileRead(host2.root, host2.rel).catch(() => null) : null;
+        if (signal.aborted) return;
+        if (!now2) {
+          host2.status(errorText(e, "Putting the file back"));
+          return;
+        }
+        gone = false;
+        failed2 = "";
+        if (now2.text !== doc.text) {
+          showConflict();
+          return;
+        }
+        doc = now2;
+      } finally {
+        saving = false;
+        paint();
+      }
+      gone = false;
+      failed2 = "";
+      banner.hidden = true;
+      paint();
+      save(false);
+    };
     const keepCaretClear = () => {
       const row3 = rowEl(curRow), vp = viewport();
       if (!row3) return;
@@ -16421,7 +16788,7 @@ and ${diags.length - 12} more` : "");
     const onSelection = () => {
       if (document.activeElement === ta) markLine();
     };
-    document.addEventListener("selectionchange", onSelection);
+    document.addEventListener("selectionchange", onSelection, { signal });
     for (const ev of ["selectionchange", "mouseup", "keyup", "focus"]) ta.addEventListener(ev, markLine);
     box.querySelector("#fe-fe-scroll").addEventListener("mousedown", (e) => {
       const me = e;
@@ -16459,7 +16826,7 @@ and ${diags.length - 12} more` : "");
         e.preventDefault();
         setMode("raw");
       }
-    });
+    }, { signal });
     function richUndo(e) {
       const k = e.key.toLowerCase();
       if (mode !== "rich" || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
@@ -16471,7 +16838,7 @@ and ${diags.length - 12} more` : "");
       else if (k === "y" || e.shiftKey) buf.redo();
       else buf.undo();
     }
-    window.addEventListener("keydown", richUndo, true);
+    window.addEventListener("keydown", richUndo, { capture: true, signal });
     if (big) ta.addEventListener("keydown", (e) => {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Home" || e.key === "End")) {
@@ -16582,7 +16949,9 @@ and ${diags.length - 12} more` : "");
       root: () => host2.root,
       rel: () => host2.rel,
       notesRoot: () => getSettings().notesRoot ?? "",
-      insert: (t) => buf.insert(t),
+      insert: (t) => {
+        if (!signal.aborted) buf.insert(t);
+      },
       failed: (t) => (host2.notify ?? host2.status)(t),
       warn: (t) => (host2.notify ?? host2.status)(t)
     });
@@ -16669,7 +17038,7 @@ and ${diags.length - 12} more` : "");
     const onUnload = (e) => {
       if (box.isConnected && isDirty()) e.preventDefault();
     };
-    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("beforeunload", onUnload, { signal });
     function strayKey(e) {
       const on = document.activeElement;
       const lost = !on || on === document.body || on === document.documentElement || !!on.closest?.("#fe-fe-bar, #fe-ed-hist, #fe-status, #fe-ed-meta");
@@ -16677,7 +17046,7 @@ and ${diags.length - 12} more` : "");
       e.stopPropagation();
       ta.focus({ preventScroll: true });
     }
-    window.addEventListener("keydown", strayKey, true);
+    window.addEventListener("keydown", strayKey, { capture: true, signal });
     diags = findings(doc.text);
     paintSource();
     paint();
@@ -16715,14 +17084,16 @@ and ${diags.length - 12} more` : "");
     return new Promise((resolve) => {
       const folder2 = path.slice(0, path.lastIndexOf("/"));
       const short = home && folder2.startsWith(home + "/") ? "~" + folder2.slice(home.length) : folder2;
-      const title2 = o.title ?? "Allow editing here?";
+      const title2 = onPhone() ? "Not allowed on the Mac" : o.title ?? "Allow editing here?";
+      const far = onPhone();
       const pop = document.createElement("div");
       pop.id = "fe-allow";
       pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}${esc(title2)}</div>
-      <p>Saves write to <code>${esc(short)}</code>. ${esc(o.note ?? "Each save keeps the old text for 14 days.")}</p>
+      ${far ? `<p>Add <code>${esc(short)}</code> on the Mac: Settings, Editing.</p>
+      <div class="fe-allow-acts"><button type="button" class="btn" data-variant="solid" data-a="cancel">${UI_ICON.close}Close</button></div>` : `<p>Saves write to <code>${esc(short)}</code>. ${esc(o.note ?? "Each save keeps the old text for 14 days.")}</p>
       <div class="fe-allow-acts"><button type="button" class="btn" data-a="cancel">${UI_ICON.close}Cancel</button>
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
-      <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`;
+      <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`}`;
       let got = null;
       const layer2 = openLayer(pop, {
         kind: "popover",
@@ -16732,7 +17103,7 @@ and ${diags.length - 12} more` : "");
         role: "dialog",
         label: title2.replace(/\?$/, ""),
         group: "allow",
-        focus: pop.querySelector('[data-a="folder"]'),
+        focus: pop.querySelector('[data-variant="solid"]'),
         onClose: () => resolve(got)
       });
       if (!layer2.open) {
@@ -16792,7 +17163,7 @@ and ${diags.length - 12} more` : "");
       end();
       if (!e || !PAGES.has(getExt(e))) return;
       const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
-      let root2 = editableRoot(path, editableFoldersOf(getSettings()), home);
+      const root2 = () => editableRoot(path, editableFoldersOf(getSettings()), home);
       const ends = new AbortController();
       const showAgain = (fresh) => {
         text = fresh;
@@ -16805,13 +17176,10 @@ and ${diags.length - 12} more` : "");
         href,
         path,
         signal: ends.signal,
-        root: () => root2,
-        rel: () => path.slice((root2 ?? "").length + 1),
+        root: root2,
+        rel: () => path.slice((root2() ?? "").length + 1),
         text: () => text,
-        allow: async () => {
-          root2 = await askToAllow(path, home, btn, { title: "Allow comments here?", note: "The page itself is never changed." });
-          return !!root2;
-        },
+        allow: async () => !!await askToAllow(path, home, btn, { title: "Allow comments here?", note: "The page itself is never changed." }),
         status: say,
         toast: (m, ms, a) => o.toast()?.(m, ms, a),
         changed: () => {
@@ -17189,7 +17557,7 @@ and ${diags.length - 12} more` : "");
     function show(e) {
       clear();
       entry = e;
-      const mine = seq2, ext2 = getExt(e);
+      const mine2 = seq2, ext2 = getExt(e);
       if (IMG_EXTS.has(ext2)) {
         const path = decodeURIComponent(new URL(e.href, location.href).pathname);
         body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
@@ -17220,26 +17588,26 @@ and ${diags.length - 12} more` : "");
         return;
       }
       if (e.rawBytes > FETCH_WARN_BYTES) {
-        note2(`This file is ${fmtSize(e.rawBytes)}, so it may render slowly.`, { act: "force", title: "Render despite the size", icon: UI_ICON.eye, label: "Load anyway" }).addEventListener("click", () => void read3(e, ext2, mine));
+        note2(`This file is ${fmtSize(e.rawBytes)}, so it may render slowly.`, { act: "force", title: "Render despite the size", icon: UI_ICON.eye, label: "Load anyway" }).addEventListener("click", () => void read3(e, ext2, mine2));
         return;
       }
-      void read3(e, ext2, mine);
+      void read3(e, ext2, mine2);
     }
-    async function read3(e, ext2, mine) {
+    async function read3(e, ext2, mine2) {
       note2("Loading\u2026");
       try {
         const text = await fetchFileText(e.href);
-        if (mine !== seq2) return;
+        if (mine2 !== seq2) return;
         p.onText?.(text, metaSummary(fileMeta(text, ext2, e.href, e.rawBytes >= 0 ? e.rawBytes : void 0)));
         render(e, text, ext2);
       } catch (err) {
-        if (mine !== seq2) return;
+        if (mine2 !== seq2) return;
         console.error("[BFB] preview failed:", e.href, err);
         const stale = err instanceof FileFetchError && err.code === "context-invalidated";
         const again = stale ? note2("The extension was reloaded; this page needs a refresh.", { tone: "danger", act: "retry", title: "Reload this page", icon: UI_ICON.refresh, label: "Refresh page" }) : note2("Could not read file.", { tone: "danger", act: "retry", title: "Try reading the file again", icon: UI_ICON.refresh, label: "Retry" });
         again.addEventListener("click", () => {
           if (stale) reload();
-          else void read3(e, ext2, mine);
+          else void read3(e, ext2, mine2);
         });
       }
     }
@@ -17598,8 +17966,21 @@ and ${diags.length - 12} more` : "");
   function editingRel() {
     return edit ? edit.rel : null;
   }
-  function saveEditor() {
-    return saveNote();
+  async function settleNote() {
+    const st = edit;
+    if (!st) return null;
+    for (let i3 = 0; i3 < 10; i3++) {
+      if (st.saving) {
+        await st.inFlight;
+        continue;
+      }
+      if (!st.dirty) break;
+      await saveNote(st);
+      if (!st.saving && st.dirty) break;
+    }
+    return { ok: !st.dirty && !st.saving, rel: st.rel, close: () => {
+      if (edit === st) discardEditor();
+    } };
   }
   function editHeader(status) {
     if (!edit) return;
@@ -17662,11 +18043,13 @@ and ${diags.length - 12} more` : "");
     <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
     const ta = document.getElementById("fe-ed-src");
     const view = document.getElementById("fe-ed-view");
+    const st = edit;
+    const here = () => edit === st;
     ta.value = noteBody;
-    edit.ta = ta;
+    st.ta = ta;
     wireSplit(body.querySelector(".fe-ed"), ta, document.getElementById("fe-ed-rz"));
     const buf = attachBuffer(ta, `note:${root2}/${doc.rel}`);
-    edit.autoName = doc.text === "" && /^untitled-/.test(doc.rel.split("/").pop());
+    st.autoName = doc.text === "" && /^untitled-/.test(doc.rel.split("/").pop());
     const apply2 = (r) => {
       buf.snap();
       ta.value = r.text;
@@ -17684,16 +18067,16 @@ and ${diags.length - 12} more` : "");
       if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
       if (name2 === "image") body.querySelector(".fe-ed-file").click();
       if (name2 === "versions") toggleVersions();
-      if (name2 === "prev") actions?.step(edit.rel, -1);
-      if (name2 === "next") actions?.step(edit.rel, 1);
-      if (name2 === "rename") actions?.rename(edit.rel);
-      if (name2 === "delete") actions?.del(edit.rel);
+      if (name2 === "prev") actions?.step(st.rel, -1);
+      if (name2 === "next") actions?.step(st.rel, 1);
+      if (name2 === "rename") actions?.rename(st.rel);
+      if (name2 === "delete") actions?.del(st.rel);
       if (name2 === "done") closePreview();
     };
     const toggleVersions = mountVersions(document.getElementById("fe-ed-hist"), {
       root: () => root2,
       // The note may have been renamed since it opened (a first save names it), so ask under its current name.
-      rel: () => edit?.rel ?? doc.rel,
+      rel: () => st.rel,
       show: (head2, text) => {
         view.innerHTML = head2 + renderMarkdown(stripFrontMatter(text), nameEl.href);
       },
@@ -17709,12 +18092,16 @@ and ${diags.length - 12} more` : "");
     wireBar(document.getElementById("fe-ed-bar"), act2);
     wirePictures(ta, body.querySelector(".fe-ed-file"), {
       root: () => root2,
-      rel: () => edit?.rel ?? doc.rel,
+      rel: () => st.rel,
       notesRoot: () => root2,
       insert: (t) => {
-        if (edit?.root === root2) buf.insert(t);
+        if (here()) buf.insert(t);
+        else void linkAtEnd(st, t);
       },
-      failed: (t) => editHeader(t),
+      failed: (t) => {
+        if (here()) editHeader(t);
+        else deps.toast?.(t);
+      },
       warn: (t) => deps.toast?.(t)
     });
     const drawInto = morphInto(view);
@@ -17740,7 +18127,7 @@ and ${diags.length - 12} more` : "");
     let viewTimer = null;
     let autoMarker = null;
     ta.addEventListener("input", () => {
-      if (!edit) return;
+      if (!here()) return;
       if (autoMarker) {
         const fix = absorbTypedMarker(ta.value, sel(), autoMarker);
         if (fix) {
@@ -17752,15 +18139,15 @@ and ${diags.length - 12} more` : "");
         if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed)) autoMarker = null;
       }
       if (!!document.getElementById("fe-ed-clash") !== !!clashSides(ta.value)) showClash();
-      edit.text = edit.head + ta.value;
-      edit.dirty = true;
-      edit.version++;
-      currentText = edit.text;
+      st.text = st.head + ta.value;
+      st.dirty = true;
+      st.version++;
+      currentText = st.text;
       editHeader("unsaved");
       if (viewTimer) clearTimeout(viewTimer);
       viewTimer = setTimeout(renderView, 120);
-      if (edit.timer) clearTimeout(edit.timer);
-      edit.timer = setTimeout(() => void saveNote(), 1500);
+      if (st.timer) clearTimeout(st.timer);
+      st.timer = setTimeout(() => void saveNote(st), 1500);
     });
     ta.addEventListener("keydown", (e) => {
       if (e.isComposing) {
@@ -17790,7 +18177,7 @@ and ${diags.length - 12} more` : "");
         act2(formatKey(e));
       } else if (mod && e.altKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && actions) {
         stop();
-        actions.step(edit.rel, e.key === "ArrowDown" ? 1 : -1);
+        actions.step(st.rel, e.key === "ArrowDown" ? 1 : -1);
       } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         stop();
         apply2(e.shiftKey ? duplicateLines(ta.value, sel()) : moveLines(ta.value, sel(), e.key === "ArrowDown" ? 1 : -1));
@@ -17806,7 +18193,6 @@ and ${diags.length - 12} more` : "");
         }
       }
     });
-    const st = edit;
     const change = (fn, keys2) => {
       if (hasClash(st.text)) {
         editHeader("settle the two versions before changing properties");
@@ -17820,7 +18206,7 @@ and ${diags.length - 12} more` : "");
       currentText = st.text;
       editHeader("unsaved");
       if (st.timer) clearTimeout(st.timer);
-      st.timer = setTimeout(() => void saveNote(), 1500);
+      st.timer = setTimeout(() => void saveNote(st), 1500);
       return true;
     };
     st.redrawMeta = mountMetaBar(document.getElementById("fe-ed-meta"), {
@@ -17897,13 +18283,22 @@ and ${diags.length - 12} more` : "");
     };
     on("fe-ed-resave", () => {
       clear();
-      void notes.write(st.root, st.rel, stampUpdated(st.text)).then((r) => {
-        st.mtime = r.mtime;
-        st.dirty = false;
-        editHeader("saved");
-        st.onSaved?.(st.rel);
-      }).catch((err) => showNoteClash(st, errorText(err, "Saving"), true));
+      void putBack();
     });
+    const putBack = async () => {
+      const version = st.version, text = stampUpdated(st.text);
+      try {
+        const r = await notes.create(st.root, st.rel, text);
+        st.mtime = r.mtime;
+        st.base = text;
+        st.dirty = st.version !== version;
+        if (edit === st) editHeader(st.dirty ? "unsaved" : "saved");
+        st.onSaved?.(st.rel);
+      } catch (err) {
+        if (err.code === "notes_exists") showNoteClash(st, "Another note has this name now.");
+        else showNoteClash(st, errorText(err, "Saving"), true);
+      }
+    };
     on("fe-ed-drop", () => {
       clear();
       discardEditor();
@@ -17944,8 +18339,22 @@ and ${diags.length - 12} more` : "");
       deps.toast?.("Could not save the note. Your text is on the clipboard.");
     });
   }
-  async function saveNote(st = edit) {
-    if (!st || st.saving) return;
+  async function linkAtEnd(st, link) {
+    try {
+      if (st.saving) await st.inFlight;
+      const now2 = await notes.read(st.root, st.rel);
+      await notes.write(st.root, st.rel, stampUpdated(now2.text.replace(/\n*$/, "\n\n") + link + "\n"), now2.mtime);
+      deps.toast?.(`The picture is at the end of ${st.rel}`);
+    } catch (err) {
+      deps.toast?.(errorText(err, "Adding the image"));
+    }
+  }
+  function saveNote(st = edit) {
+    if (!st) return Promise.resolve();
+    if (st.saving) return st.inFlight ?? Promise.resolve();
+    return st.inFlight = writeNote(st);
+  }
+  async function writeNote(st) {
     if (st.timer) {
       clearTimeout(st.timer);
       st.timer = null;
@@ -18283,7 +18692,7 @@ and ${diags.length - 12} more` : "");
       };
       const isLinked = () => !!box.querySelector("#fe-keep-link")?.checked;
       const busyEditing = () => !!app2.filePage?.unsaved();
-      const writeNote = async (change) => {
+      const writeNote2 = async (change) => {
         if (!note2) return false;
         try {
           const now2 = await notes.read(note2.root, note2.rel);
@@ -18308,7 +18717,7 @@ and ${diags.length - 12} more` : "");
       };
       const setTitle2 = async (title2) => {
         if (!title2 || !props || title2 === props.title) return;
-        if (await writeNote((t) => retitle(t, title2) ?? `# ${title2}
+        if (await writeNote2((t) => retitle(t, title2) ?? `# ${title2}
 
 ${t}`)) say("Note title saved");
       };
@@ -18336,7 +18745,7 @@ ${t}`)) say("Note title saved");
           }
         } else if (k === "pinned") {
           const on = e.target.checked;
-          if (await writeNote((t2) => applyChange(t2, { pinned: on }))) say(on ? "Pinned in Notes" : "Unpinned");
+          if (await writeNote2((t2) => applyChange(t2, { pinned: on }))) say(on ? "Pinned in Notes" : "Unpinned");
         } else if (k === "label") {
           const v = field("label").value.trim();
           setLabel(v);
@@ -18667,7 +19076,7 @@ ${t}`)) say("Note title saved");
     };
     function mount(root2, opts) {
       const me = ++instances, KEY = "dl-" + (opts.key ?? "lab") + "-", compact = !!opts.compact;
-      const store4 = opts.store ?? {
+      const store5 = opts.store ?? {
         get(k, d) {
           try {
             const v = localStorage.getItem(KEY + k);
@@ -18699,7 +19108,7 @@ ${t}`)) say("Note title saved");
       };
       const srcHash = hashOf2(opts.src);
       const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
-      const view = { layout: store4.get("layout", "elk"), dir: store4.get("dir", ownDir), look: store4.get("look", "classic"), style: store4.get("style", "soft"), edges: store4.get("edges", "curved"), mode: compact ? "navigate" : store4.get("mode", "navigate") };
+      const view = { layout: store5.get("layout", "elk"), dir: store5.get("dir", ownDir), look: store5.get("look", "classic"), style: store5.get("style", "soft"), edges: store5.get("edges", "curved"), mode: compact ? "navigate" : store5.get("mode", "navigate") };
       const doc = readDoc(opts.md);
       const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
       const actBtn2 = (a, icon3, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text}</button>`;
@@ -18790,7 +19199,7 @@ ${t}`)) say("Note title saved");
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
       const titleOf = (id) => bare(lines(graph.nodes.get(id)?.text)[0] ?? id);
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
-      const kindOf2 = (n) => n.classes.find((c) => graph.classes[c]);
+      const kindOf3 = (n) => n.classes.find((c) => graph.classes[c]);
       function keyOf(id, depth = 0) {
         const m = plain4(graph.nodes.get(id)?.text).match(/\b([A-Z]\d{1,2})\b/);
         if (m) return { key: m[1], via: null };
@@ -18894,7 +19303,7 @@ ${t}`)) say("Note title saved");
         for (const g of s.querySelectorAll("g.node")) {
           const m = g.id.match(/-flowchart-(.+)-\d+$/);
           if (!m || !graph.nodes.has(m[1])) continue;
-          const id = m[1], n = graph.nodes.get(id), k = kindOf2(n);
+          const id = m[1], n = graph.nodes.get(id), k = kindOf3(n);
           g.dataset.node = id;
           if (k) {
             g.dataset.k = k;
@@ -18956,7 +19365,7 @@ ${t}`)) say("Note title saved");
           const r = g.getBoundingClientRect();
           els2.boxes0.set(id, { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
         }
-        offsets = store4.get(posKey(), {});
+        offsets = store5.get(posKey(), {});
         placeAll();
         buildLegend();
         return true;
@@ -19000,8 +19409,8 @@ ${t}`)) say("Note title saved");
         }
         const z = pts.at(-1), y = pts.findLast?.((q, i3) => i3 < pts.length - 1 && (q.x !== z.x || q.y !== z.y)) ?? pts.at(-2);
         const ang = Math.atan2(z.y - y.y, z.x - y.x);
-        const cut = [...pts.slice(0, -1), { x: z.x - Math.cos(ang) * 6, y: z.y - Math.sin(ang) * 6 }];
-        const d = view.edges === "curved" ? basis(cut) : rounded(cut);
+        const cut2 = [...pts.slice(0, -1), { x: z.x - Math.cos(ang) * 6, y: z.y - Math.sin(ang) * 6 }];
+        const d = view.edges === "curved" ? basis(cut2) : rounded(cut2);
         e.path.setAttribute("d", d);
         e.hit?.setAttribute("d", d);
         e.head.setAttribute("transform", `translate(${z.x}, ${z.y}) rotate(${ang * 180 / Math.PI})`);
@@ -19144,7 +19553,7 @@ ${t}`)) say("Note title saved");
         stage2.classList.remove("dl-panning", "dl-dragging");
         if (d.moved && d.node) {
           guide([]);
-          store4.set(posKey(), offsets);
+          store5.set(posKey(), offsets);
           placeAll();
           modes[view.mode].refresh();
           return;
@@ -19260,7 +19669,7 @@ ${t}`)) say("Note title saved");
       function buildLegend() {
         const box = $(".dl-legend"), counts = {};
         for (const n of graph.nodes.values()) {
-          const k = kindOf2(n);
+          const k = kindOf3(n);
           if (k) counts[k] = (counts[k] ?? 0) + 1;
         }
         const ks = Object.values(graph.classes);
@@ -19276,7 +19685,7 @@ ${t}`)) say("Note title saved");
           modes[view.mode].refresh();
           return;
         }
-        highlight({ nodes: [...graph.nodes.values()].filter((n) => kindOf2(n) === name2).map((n) => n.id) });
+        highlight({ nodes: [...graph.nodes.values()].filter((n) => kindOf3(n) === name2).map((n) => n.id) });
       }
       $(".dl-legend").addEventListener("click", (e) => {
         const c = e.target.closest(".dl-chip");
@@ -19323,7 +19732,7 @@ ${t}`)) say("Note title saved");
         }
       });
       function card5(id) {
-        const n = graph.nodes.get(id), k = kindOf2(n), sub = subOf(id), mean = k && doc.legend.get(k)?.meaning;
+        const n = graph.nodes.get(id), k = kindOf3(n), sub = subOf(id), mean = k && doc.legend.get(k)?.meaning;
         return `<div class="dl-card" ${k ? `style="--k:${esc2(graph.classes[k].hue)}"` : ""}><div class="dl-card-top">${k ? `<i></i>${esc2(kindName2(k))}` : "Step"}<span class="dl-id">${esc2(label(id))}</span></div><h2>${esc2(titleOf(id))}</h2>${sub ? `<div class="dl-sub">${esc2(sub)}</div>` : ""}${mean ? `<div class="dl-mean">${esc2(mean)}</div>` : ""}</div>`;
       }
       function linkList(edges, dir) {
@@ -19389,7 +19798,7 @@ ${t}`)) say("Note title saved");
           this.panel();
         }
       };
-      const foc = { sel: null, scope: store4.get("scope", "after") };
+      const foc = { sel: null, scope: store5.get("scope", "after") };
       const SCOPES2 = [["near", "Next to it"], ["after", "After"], ["before", "Before"], ["both", "Both ways"]];
       function focusSet() {
         const id = foc.sel;
@@ -19455,7 +19864,7 @@ ${t}`)) say("Note title saved");
         const s = e.target.closest("[data-scope]");
         if (!s) return;
         foc.scope = s.dataset.scope;
-        store4.set("scope", foc.scope);
+        store5.set("scope", foc.scope);
         modes.focus.go(foc.sel);
       });
       const walk = { at: null, hist: [] };
@@ -19661,7 +20070,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         }
         if (kind === "reset") {
           offsets = {};
-          store4.set(posKey(), offsets);
+          store5.set(posKey(), offsets);
           placeAll();
           modes[view.mode].refresh();
           toast("Boxes back where the layout put them");
@@ -19715,13 +20124,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       function showPanel(on) {
         root2.classList.toggle("dl-panel-off", !on);
         $('[data-act="panel"]')?.setAttribute("aria-pressed", String(on));
-        store4.set("panel", on);
+        store5.set("panel", on);
       }
       const panelW = (w) => {
         root2.style.setProperty("--dl-panel", Math.round(w) + "px");
       };
-      if (store4.get("panelW", 0)) panelW(store4.get("panelW", 320));
-      if (!compact && store4.get("panel", true) === false) showPanel(false);
+      if (store5.get("panelW", 0)) panelW(store5.get("panelW", 320));
+      if (!compact && store5.get("panel", true) === false) showPanel(false);
       $(".dl-resize").addEventListener("pointerdown", (e) => {
         e.preventDefault();
         const r = $(".dl-main").getBoundingClientRect(), bar = e.currentTarget;
@@ -19732,7 +20141,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           bar.removeEventListener("pointermove", move);
           bar.removeEventListener("pointerup", up);
           root2.classList.remove("dl-resizing");
-          store4.set("panelW", parseInt(root2.style.getPropertyValue("--dl-panel"), 10));
+          store5.set("panelW", parseInt(root2.style.getPropertyValue("--dl-panel"), 10));
         };
         bar.addEventListener("pointermove", move);
         bar.addEventListener("pointerup", up);
@@ -19771,7 +20180,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       function setMode(m) {
         if (!modes[m]) m = "navigate";
         view.mode = m;
-        store4.set("mode", m);
+        store5.set("mode", m);
         root2.querySelectorAll(".dl-modes [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
         legendPick = null;
         buildLegend();
@@ -19784,7 +20193,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       async function setOpt(opt, v) {
         view[opt] = v;
-        store4.set(opt, v);
+        store5.set(opt, v);
         paintOpts();
         if (opt === "style") return;
         if (opt === "edges") {
@@ -20206,7 +20615,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return prefsLoad;
   }
   var own2 = (k) => k.startsWith("pos-") || k === "dir";
-  var store2 = (key) => ({
+  var store3 = (key) => ({
     get: (k, d) => (own2(k) ? prefs?.[`${key}:${k}`] : prefs?.[k]) ?? d,
     set: (k, v) => {
       if (!prefs) return;
@@ -20251,7 +20660,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     lab().mount(el3, {
       ...o,
       key,
-      store: store2(key),
+      store: store3(key),
       cache: cache2,
       mermaid: loadMermaid,
       themeHost: document.getElementById("fe") ?? document.documentElement
@@ -20652,8 +21061,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return new Set(short.map((s) => JSON.stringify(s))).size === names.length ? short : named(true);
   }
   function nearest2(shots, want) {
-    const mine = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
-    const same2 = mine.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine;
+    const mine2 = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
+    const same2 = mine2.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine2;
     const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
     return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
   }
@@ -20702,7 +21111,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       now2.set(stage2, at);
       const figs = [...stage2.querySelectorAll(".fe-dv-stage-view .fe-dv-media")];
       figs.forEach((f, i3) => f.classList.toggle("on", i3 === at));
-      const mine = shots.filter((s) => s.of === on.of), screens = [...new Set(mine.map((s) => s.screen))];
+      const mine2 = shots.filter((s) => s.of === on.of), screens = [...new Set(mine2.map((s) => s.screen))];
       const choice = stage2.querySelector(".fe-dv-stage-choice");
       if (choice) choice.textContent = choice.title = figs[at].closest("[data-media-name]").dataset.mediaName;
       for (const of of new Set(shots.map((s) => s.of))) if (of !== on.of) {
@@ -20714,10 +21123,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       for (const part of ["theme", "size"]) {
         const host2 = stage2.querySelector(`[data-var="${part}"]`);
         const other = part === "theme" ? "size" : "theme";
-        const values = [...new Set(mine.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
+        const values = [...new Set(mine2.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
         host2.hidden = values.length < 2;
         host2.innerHTML = values.length < 2 ? "" : values.map((v) => {
-          const there = mine.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
+          const there = mine2.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
           return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
         }).join("");
       }
@@ -20977,14 +21386,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     let seq2 = 0;
     const load = () => {
-      const mine = ++seq2;
+      const mine2 = ++seq2;
       return notes.dpPages().then((rows2) => {
-        if (mine === seq2) {
+        if (mine2 === seq2) {
           all = rows2;
           paint();
         }
       }).catch((err) => {
-        if (mine !== seq2) return;
+        if (mine2 !== seq2) return;
         top2.hidden = true;
         rowsBox.innerHTML = emptyHtml("failed", "Decision pages could not be listed", { hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the decision pages again" }] });
       });
@@ -21168,7 +21577,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       submitBtn.title = mode === "outside" ? "This page is not in gcc's registry, so it cannot be sent; Copy gives the picks line" : mode === "down" ? "gcc cannot be reached, so nothing can be sent; Copy gives the picks line" : sent2 ? "Send a new answer in place of the one already sent (s or \u2318\u21A9)" : "Send the answer to the agent that asked (s or \u2318\u21A9)";
     };
     const compose = () => {
-      const mine = ++seq2;
+      const mine2 = ++seq2;
       const s = host2.state();
       const local = () => {
         text = fallbackAnswer(cfg, s);
@@ -21181,14 +21590,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         return Promise.resolve();
       }
       return dpIo().dp("compose", slug, toGcc(cfg, s)).then((r) => {
-        if (mine !== seq2) return;
+        if (mine2 !== seq2) return;
         mode = "gcc";
         text = r.answer;
         pre.textContent = text;
         setNote("");
         paintButtons();
       }).catch((err) => {
-        if (mine !== seq2) return;
+        if (mine2 !== seq2) return;
         mode = "down";
         local();
         setNote("Answer path down: gcc could not compose the answer, so nothing can be sent. Copy the picks line and paste it to the agent.", "danger", errorText(err));
@@ -21952,9 +22361,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const r of model.rows) r.el.hidden = !rowShown(r, f);
     const kids = [...root2.children];
     const filtered = overview || narrowed;
-    const known = new Set(model.rows.map((r) => r.el));
+    const known2 = new Set(model.rows.map((r) => r.el));
     root2.querySelectorAll("tbody tr").forEach((tr) => {
-      if (!known.has(tr) && !tr.closest(".fe-dir-list")) tr.toggleAttribute("data-view-hide", filtered);
+      if (!known2.has(tr) && !tr.closest(".fe-dir-list")) tr.toggleAttribute("data-view-hide", filtered);
     });
     for (const k of kids) {
       k.toggleAttribute("data-view-hide", false);
@@ -22300,12 +22709,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const heads = [...root2.querySelectorAll("h2, h3")];
     for (const h of heads) {
       const level2 = Number(h.tagName[1]);
-      const mine = [];
+      const mine2 = [];
       for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
         if (/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level2) break;
-        n.querySelectorAll("tbody tr").forEach((r) => mine.push(r.dataset.state || null));
+        n.querySelectorAll("tbody tr").forEach((r) => mine2.push(r.dataset.state || null));
       }
-      const t = tally(mine);
+      const t = tally(mine2);
       const m = meter(t);
       if (!m) continue;
       const name2 = (h.firstChild?.textContent ?? "").trim();
@@ -22678,7 +23087,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       draft.set(ta.value);
       paint();
     });
-    let busy2 = false, mine = null;
+    let busy2 = false, mine2 = null;
     const send = async () => {
       const typed = ta.value;
       if (busy2 || !typed.trim()) return;
@@ -22691,7 +23100,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const rest = ta.value === typed ? "" : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
         if (rest) ta.value = rest;
         draft.set(rest);
-        if (!rest) mine?.close("pick");
+        if (!rest) mine2?.close("pick");
         const path = `${folder()}/${fileName()}`;
         a.toast(`Filed under ${dayName(/* @__PURE__ */ new Date())}`, 5e3, a.rawPath === path ? void 0 : { label: "Open", run: () => a.strip.go(path) });
       } catch (err) {
@@ -22731,7 +23140,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
       }
     });
-    mine = layer = openLayer(box, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
+    mine2 = layer = openLayer(box, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
     paint();
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
@@ -22752,9 +23161,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const out = /* @__PURE__ */ new Map();
     for (const ul of root2.querySelectorAll(":scope > ul[data-sl]")) {
       const [a, b] = ul.dataset.sl.split("-").map((n) => Number(n) - 1);
-      const mine = items.filter((i3) => i3.from >= a && i3.from <= b);
+      const mine2 = items.filter((i3) => i3.from >= a && i3.from <= b);
       const lis = [...ul.children].filter((li) => li instanceof HTMLLIElement && !/^(\[ ?\])?$/.test(li.textContent.trim()));
-      if (mine.length === lis.length) mine.forEach((it, i3) => out.set(it, lis[i3]));
+      if (mine2.length === lis.length) mine2.forEach((it, i3) => out.set(it, lis[i3]));
     }
     return out;
   }
@@ -26813,9 +27222,9 @@ th.sorted{color:var(--tx)}
   function suggestPaths(input, list3, home) {
     let seq2 = 0;
     const fill = async () => {
-      const mine = ++seq2;
+      const mine2 = ++seq2;
       const opts = await pathSuggestions(input.value, home());
-      if (mine !== seq2) return;
+      if (mine2 !== seq2) return;
       list3.innerHTML = opts.map((p) => `<option value="${esc(p)}"></option>`).join("");
     };
     input.addEventListener("input", () => void fill());
@@ -27728,7 +28137,7 @@ th.sorted{color:var(--tx)}
       for (let k = i3 + 1; k < lines.length; k++) if (lines[k].trim() && indent(lines[k]) <= ind && !/^\s*[)\]}]/.test(lines[k])) return starts[k];
       return src.length;
     };
-    const known = /* @__PURE__ */ new Map();
+    const known2 = /* @__PURE__ */ new Map();
     const add2 = (name2, kind, at, o = {}) => {
       if (PY_WORDS.has(name2)) return;
       const b = open2[open2.length - 1];
@@ -27763,10 +28172,10 @@ th.sorted{color:var(--tx)}
       }
       const scope = b?.kind === "def" ? `${b.at}` : b?.name ?? "";
       const once = (name2, at, kind2) => {
-        const had = known.get(scope) ?? /* @__PURE__ */ new Set();
+        const had = known2.get(scope) ?? /* @__PURE__ */ new Set();
         if (had.has(name2)) return;
         had.add(name2);
-        known.set(scope, had);
+        known2.set(scope, had);
         add2(name2, kind2, at);
       };
       const kind = b?.kind === "class" ? "field" : b ? "local" : "const";
@@ -28018,9 +28427,9 @@ th.sorted{color:var(--tx)}
   }
 
   // src/code-nav.ts
-  var lineHash = (path, line2) => pageHref(fileHref(path)).includes("#view=") ? `&L=${line2}` : `#L${line2}`;
+  var lineHref = (path, line2) => withSpot(pageHref(fileHref(path)), `#L${line2}`);
   function lineFrom(hash) {
-    const m = /(?:^#L|&L=)(\d+)(?:-L?(\d+))?$/.exec(hash);
+    const m = /^#L(\d+)(?:-L?(\d+))?$/.exec(spotOf(hash));
     return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null;
   }
   var KIND = {
@@ -28180,7 +28589,7 @@ th.sorted{color:var(--tx)}
       });
       const r = rangeOf(w)?.getBoundingClientRect();
       if (highlights) CSS.highlights.set(USES, new Highlight(...uses.slice(0, 500).map(rangeOf).filter((x2) => !!x2)));
-      const mine = card5 = openLayer(el3, {
+      const mine2 = card5 = openLayer(el3, {
         kind: "popover",
         place: "point",
         point: { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 },
@@ -28196,7 +28605,7 @@ th.sorted{color:var(--tx)}
       if (!m.from) return;
       modules ??= modulePaths(disk);
       void modules.find(p.path, m.from.module, m.orig).catch(() => null).then((hit) => {
-        if (card5 !== mine) return;
+        if (card5 !== mine2) return;
         const box = el3.querySelector(".fe-sym-defs");
         if (!hit) box.innerHTML = '<div class="fe-hint">Not found in this project</div>';
         else {
@@ -28207,7 +28616,7 @@ th.sorted{color:var(--tx)}
             box.querySelector(".fe-ctx-item")?.classList.add("kb");
           }
         }
-        mine.place();
+        mine2.place();
       });
     }
     function goLine(line2, last = line2, mark = false) {
@@ -28217,10 +28626,7 @@ th.sorted{color:var(--tx)}
       for (let n = line2; n <= Math.min(last, line2 + 2e3); n++) lineEl(n)?.classList.add("at");
       const r = el3.getBoundingClientRect(), b = page.getBoundingClientRect();
       if (r.top < b.top + 40 || r.bottom > b.bottom - 60) el3.scrollIntoView({ block: "center" });
-      if (mark) {
-        const now2 = location.hash.startsWith("#view=") ? location.hash.replace(/&L=[\d-]+$/, "") + `&L=${line2}` : `#L${line2}`;
-        markPlace(now2);
-      }
+      if (mark) markPlace(withSpot(location.hash, `#L${line2}`));
       return true;
     }
     const listed2 = () => (s?.defs ?? []).filter((d) => d.top || d.owner && d.kind === "method");
@@ -28249,7 +28655,7 @@ th.sorted{color:var(--tx)}
         page.classList.remove("fe-sym-on");
         s = scan2(src, p.ext);
         const list3 = listed2();
-        toc.innerHTML = list3.slice(0, MAX_LISTED).map((d) => `<a href="${esc(pageHref(fileHref(p.path)) + lineHash(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("") + (list3.length > MAX_LISTED ? `<div class="fe-hint">${(list3.length - MAX_LISTED).toLocaleString()} more</div>` : "");
+        toc.innerHTML = list3.slice(0, MAX_LISTED).map((d) => `<a href="${esc(lineHref(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("") + (list3.length > MAX_LISTED ? `<div class="fe-hint">${(list3.length - MAX_LISTED).toLocaleString()} more</div>` : "");
         return list3.length;
       },
       spy(toc) {
@@ -28500,8 +28906,8 @@ th.sorted{color:var(--tx)}
       ].filter(Boolean).join("");
       return text.split("\n").map((line2, k) => (k ? "<w:r><w:br/></w:r>" : "") + `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ""}<w:t xml:space="preserve">${x(line2)}</w:t></w:r>`).join("");
     }
-    para(runs2, pPr = "") {
-      this.body.push(`<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs2}</w:p>`);
+    para(runs3, pPr = "") {
+      this.body.push(`<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${runs3}</w:p>`);
     }
     /** A picture from a data URL, scaled to fit the text width. */
     picture(img) {
@@ -29589,13 +29995,10 @@ ${d.message}` : d.message;
       }, 8e3);
     };
     const home = homeDir(rawPath);
-    let root2 = editableRoot(rawPath, opts.editableFolders, home);
+    const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
     const folder2 = rawPath.slice(0, rawPath.lastIndexOf("/"));
     editBtn.title = "Edit this file (e)";
-    const askHere = () => askToAllow(rawPath, home, editBtn).then((r) => {
-      if (r) root2 = r;
-      return !!r;
-    });
+    const askHere = () => askToAllow(rawPath, home, editBtn).then((r) => !!r);
     const noteAtButton = (msg) => {
       const pop = document.createElement("div");
       pop.id = "fe-allow";
@@ -29623,8 +30026,8 @@ ${d.message}` : d.message;
     };
     const edit2 = async () => {
       if (editor || editBtn.classList.contains("busy")) return;
-      if (!root2) root2 = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-      if (!root2 && !await askHere()) return;
+      if (!rootNow() && !await askHere()) return;
+      const root2 = rootNow();
       if (!root2) return;
       editBtn.classList.add("busy");
       let doc;
@@ -29662,6 +30065,8 @@ ${d.message}` : d.message;
         confirm: askYesNo,
         status,
         notify: (msg) => toast(msg, 5e3),
+        allowed: () => !!rootNow(),
+        allow: askHere,
         noWrap: (fixed) => {
           wrapFixed = fixed;
           syncWrap();
@@ -29720,8 +30125,9 @@ ${d.message}` : d.message;
     editBtn.addEventListener("click", () => void edit2());
     const saveChange = async (change) => {
       if (editor) return false;
-      if (!root2) root2 = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-      if (!root2 && !await askHere()) return false;
+      if (!rootNow() && !await askHere()) return false;
+      const root2 = rootNow();
+      if (!root2) return false;
       const rel = rawPath.slice(root2.length + 1);
       try {
         const now2 = await notes.fileRead(root2, rel);
@@ -29753,8 +30159,8 @@ ${d.message}` : d.message;
       box: cmBox,
       href,
       path: rawPath,
-      root: () => root2,
-      rel: () => rawPath.slice((root2 ?? "").length + 1),
+      root: rootNow,
+      rel: () => rawPath.slice((rootNow() ?? "").length + 1),
       text: () => text,
       allow: askHere,
       status,
@@ -29891,160 +30297,12 @@ ${d.message}` : d.message;
     };
   }
 
-  // src/address.ts
-  function filePathOf(href) {
-    const m = /^file:\/\/(\/[^?#]*)(.*)$/i.exec(href.trim());
-    if (!m) return null;
-    try {
-      return decodeURI(m[1]) + m[2];
-    } catch {
-      return m[1] + m[2];
-    }
-  }
-  function fileHrefOf(path) {
-    const at = path.indexOf("#");
-    const base5 = at < 0 ? path : path.slice(0, at);
-    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at < 0 ? "" : path.slice(at));
-  }
-  function pathOnPhoneBase(href, phoneBase) {
-    if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
-    try {
-      return decodeURI(href.slice(phoneBase.replace(/\/$/, "").length));
-    } catch {
-      return null;
-    }
-  }
-  function routeLink(href, ctx) {
-    if (ctx.onPhone) {
-      const p2 = filePathOf(href);
-      if (p2 === null) return { to: null };
-      const at = p2.indexOf("#");
-      return { to: ctx.origin + (at < 0 ? p2 : p2.slice(0, at)).split("/").map(encodeURIComponent).join("/") + (at < 0 ? "" : p2.slice(at)) };
-    }
-    const p = pathOnPhoneBase(href, ctx.phoneBase);
-    return p === null ? { to: null } : { to: fileHrefOf(p) };
-  }
-  function copyTarget(path, ctx) {
-    if (ctx.phoneLink) return { text: ctx.phoneLink, say: ctx.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
-    return { text: "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent), say: "Link copied. Phone access is off, so it opens only on this Mac. Turn it on in Settings, Data." };
-  }
-
-  // src/phone.ts
-  var URL_KEY = "bfb-phone-url";
-  var ON_KEY = "bfb-phone-on";
-  var onPhone = () => /^https?:$/.test(location.protocol);
-  function phoneLink(path) {
-    const base5 = onPhone() ? location.origin : kvGet(ON_KEY) === "1" ? kvGet(URL_KEY) || "" : "";
-    return base5 ? base5 + path.split("/").map(encodeURIComponent).join("/") : "";
-  }
-  async function copyLink(path, toast) {
-    const { text, say } = copyTarget(path, { onPhone: onPhone(), phoneLink: phoneLink(path) });
-    toast(await copyToClipboard(text) ? say : "Copy failed");
-  }
-  function initAddressRouting() {
-    document.addEventListener("click", (e) => {
-      if (e.defaultPrevented || e.button !== 0) return;
-      const a = e.target.closest("a[href]");
-      const href = a?.getAttribute("href") ?? "";
-      if (!a || !/^(file|https?):\/\//i.test(href)) return;
-      const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? "" : kvGet(ON_KEY) === "1" ? kvGet(URL_KEY) || "" : "" });
-      if (!r.to || r.to === href) return;
-      e.preventDefault();
-      if (a.target === "_blank" || e.metaKey || e.ctrlKey) window.open(r.to, "_blank", "noopener");
-      else location.assign(r.to);
-    }, true);
-  }
-  var copyPhoneLink = copyLink;
-  var NOT_SENT2 = (k) => k.startsWith("bfb-strip-v2:") || k.startsWith("diagram-cache") || k === "bfb-kv-migrated";
-  var seedT = 0;
-  function pushSeed() {
-    if (onPhone()) return;
-    clearTimeout(seedT);
-    seedT = window.setTimeout(() => {
-      void chrome.storage.local.get(null).then((all) => {
-        const kv = {};
-        for (const [k, v] of Object.entries(all)) if (!NOT_SENT2(k)) kv[k] = v;
-        for (const k of kvKeys()) {
-          const v = kvGet(k);
-          if (v != null && !NOT_SENT2(k)) kv[k] = v;
-        }
-        return notes.phoneSeed(kv);
-      }).catch(() => {
-      });
-    }, 1500);
-  }
-  function initPhoneSeed() {
-    if (onPhone()) return;
-    pushSeed();
-    onKvChange(pushSeed);
-  }
-  function initPhoneButtons(currentPath, toast) {
-    document.addEventListener("click", (e) => {
-      const t = e.target;
-      if (t.closest("#fe-phone-btn")) {
-        e.preventDefault();
-        void copyPhoneLink(currentPath, toast);
-        return;
-      }
-      const row3 = t.closest(".fe-phone-row-btn");
-      if (row3?.dataset.path) {
-        e.preventDefault();
-        e.stopPropagation();
-        void copyPhoneLink(row3.dataset.path.split("#")[0], toast);
-      }
-    }, true);
-  }
-  function initPhoneSettings(toast) {
-    const sw2 = document.getElementById("fe-st-phone");
-    const out = document.getElementById("fe-st-phone-url");
-    const hint = document.getElementById("fe-st-phone-hint");
-    const copy = document.getElementById("fe-st-phone-copy");
-    if (!sw2 || !out || !hint) return () => {
-    };
-    if (onPhone()) {
-      sw2.closest(".fe-set-group")?.setAttribute("hidden", "");
-      return () => {
-      };
-    }
-    const show = (s, err) => {
-      sw2.disabled = false;
-      sw2.checked = !!s?.on;
-      kvSet(ON_KEY, s?.on ? "1" : "0");
-      if (s?.url) kvSet(URL_KEY, s.url);
-      out.innerHTML = s?.on && s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="Open bfb as the phone sees it">${esc(s.url.replace(/^https?:\/\//, ""))}</a>` : "<span>Off</span>";
-      if (copy) copy.disabled = !(s?.on && s.url);
-      out.closest(".fe-set")?.toggleAttribute("hidden", !(s?.on && s.url));
-      hint.textContent = err ? errorText(err, "Phone access") : s?.why ? s.why : s?.on ? "Open the link on any device signed in to your tailnet. Nobody else can reach it." : s?.server && !s.served ? "The server is running but not on the tailnet yet; switch on again." : "Shows this Mac\u2019s folders, files and comments to your own devices on the tailnet.";
-      if (s?.on) pushSeed();
-    };
-    const refresh = () => {
-      void notes.phone("status").then((s) => show(s), (e) => show(null, e));
-    };
-    sw2.addEventListener("change", () => {
-      const want = sw2.checked;
-      sw2.disabled = true;
-      hint.textContent = want ? "Starting the phone server\u2026" : "Turning it off\u2026";
-      void notes.phone(want ? "on" : "off").then((s) => {
-        show(s);
-        toast(s.on ? "bfb is on your tailnet" : "Phone access is off");
-      }, (e) => {
-        show(null, e);
-        toast(errorText(e, "Phone access"));
-      });
-    });
-    copy?.addEventListener("click", () => {
-      const u = kvGet(URL_KEY);
-      if (u) void copyToClipboard(u).then((ok) => toast(ok ? "Link copied" : "Copy failed"));
-    });
-    return refresh;
-  }
-
   // src/tabs.ts
   var EMPTY = { list: [], active: null };
   function labelFor(path) {
     return path.split("/").filter(Boolean).pop() || "/";
   }
-  function kindOf(path) {
+  function kindOf2(path) {
     return path.endsWith("/") ? "folder" : "file";
   }
   var newId2 = () => Math.random().toString(36).slice(2, 10);
@@ -30052,7 +30310,7 @@ ${d.message}` : d.message;
   function openTab(s, path, background = false) {
     const found = s.list.find((t) => t.path === path);
     if (found) return background ? s : { ...s, active: found.id };
-    const tab = { id: newId2(), path, kind: kindOf(path), label: labelFor(path), pinned: false };
+    const tab = { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false };
     const i3 = s.list.findIndex((t) => t.id === s.active);
     const list3 = [...s.list];
     list3.splice(Math.max(i3 < 0 ? list3.length : i3 + 1, pinnedCount(s)), 0, tab);
@@ -30111,7 +30369,7 @@ ${d.message}` : d.message;
     return !!s && Array.isArray(s.list) && s.list.every((t) => t && typeof t.id === "string" && typeof t.path === "string") && (s.active === null || typeof s.active === "string");
   }
   function normalize(s) {
-    return { active: s.active, list: s.list.map((t) => ({ ...t, kind: t.kind ?? kindOf(t.path), label: t.label ?? labelFor(t.path), pinned: !!t.pinned })) };
+    return { active: s.active, list: s.list.map((t) => ({ ...t, kind: t.kind ?? kindOf2(t.path), label: t.label ?? labelFor(t.path), pinned: !!t.pinned })) };
   }
   var RECOVERY_MAX_AGE = 24 * 60 * 60 * 1e3;
   function isStale(e, now2, maxAge = RECOVERY_MAX_AGE) {
@@ -30121,6 +30379,11 @@ ${d.message}` : d.message;
     let back = s;
     for (const x2 of [...gone].sort((a, b) => a.index - b.index)) back = insertTab(back, x2.t, x2.index);
     return back.list.some((t) => t.id === active) ? { ...back, active } : back;
+  }
+  function joinStrips(open2, old) {
+    const extra = old.list.filter((t, i3) => !open2.list.some((o) => o.path === t.path) && old.list.findIndex((o) => o.path === t.path) === i3).map((t) => open2.list.some((o) => o.id === t.id) ? { ...t, id: newId2() } : t);
+    const both = [...open2.list, ...extra];
+    return { state: { list: [...both.filter((t) => t.pinned), ...both.filter((t) => !t.pinned)], active: open2.active ?? old.active }, added: extra.map((t) => t.id) };
   }
   function insertTab(s, tab, index) {
     if (s.list.some((t) => t.path === tab.path)) return s;
@@ -30133,9 +30396,9 @@ ${d.message}` : d.message;
     if (label.length <= 12) return { head: label, tail: "" };
     const ext2 = label.match(/\.[A-Za-z0-9]{1,6}$/)?.[0] ?? "";
     const base5 = label.length - ext2.length;
-    const cut = Math.max(0, base5 - keep);
-    if (keep > KEEP_WHOLE) return { head: label.slice(0, cut), tail: label.slice(cut, cut + Math.max(3, 13 - ext2.length)) + "\u2026" + ext2 };
-    return { head: label.slice(0, cut), tail: label.slice(cut) };
+    const cut2 = Math.max(0, base5 - keep);
+    if (keep > KEEP_WHOLE) return { head: label.slice(0, cut2), tail: label.slice(cut2, cut2 + Math.max(3, 13 - ext2.length)) + "\u2026" + ext2 };
+    return { head: label.slice(0, cut2), tail: label.slice(cut2) };
   }
   var HEAD_SEEN = 6;
   var KEEP_WHOLE = 8;
@@ -30382,7 +30645,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
     }
     function shown3() {
       if (hereIn(state) || !rawPath) return state.list;
-      return [...state.list, { id: "", path: rawPath, kind: kindOf(rawPath), label: labelFor(rawPath), pinned: false }];
+      return [...state.list, { id: "", path: rawPath, kind: kindOf2(rawPath), label: labelFor(rawPath), pinned: false }];
     }
     const homeTab = document.getElementById("fe-tab-home");
     function paintHome() {
@@ -30406,7 +30669,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       paintHome();
       const rows2 = state.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
       if (!here && !homeMode) {
-        const ico2 = kindOf(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
+        const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileUrl(rawPath))}" title="${esc(rawPath)}
 Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
       }
@@ -30538,15 +30801,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         area2?.remove(RECOVERY_PREFIX + id, () => void chrome.runtime.lastError);
       } catch {
       }
-      let merged = old.state;
-      for (const t of state.list) merged = insertTab(merged, t, merged.list.length);
+      const { state: merged, added } = joinStrips(state, old.state);
       commit(activateHere(merged));
-      const n = old.state.list.length;
+      const n = added.length;
       toast(`Restored ${n} tab${n === 1 ? "" : "s"}`, 6e3, {
         label: "undo",
         run: () => {
           let back = state;
-          for (const t of old.state.list) back = closeTab(back, t.id);
+          for (const id2 of added) back = closeTab(back, id2);
           commit(back);
           try {
             area2?.set({ [RECOVERY_PREFIX + id]: old }, () => void chrome.runtime.lastError);
@@ -30584,7 +30846,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (!homeMode && rawPath && !s.list.some((t) => t.path === rawPath)) s = openTab(s, rawPath, true);
         commit(openTab(s, path));
         if (homeMode || path !== rawPath) go(fileUrl(path), "here", { hash });
-        else if (hash) location.hash = hash;
+        else if (hash) location.hash = withSpot(location.hash, hash);
       },
       closedTabs: () => closed.map((c) => c.tab).reverse().filter((t) => !state.list.some((x2) => x2.path === t.path)),
       reopen(id) {
@@ -30997,7 +31259,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const count2 = el("fe-st-keys-n");
     let rec = null;
     let asking = null;
-    let refused = null;
+    let refused2 = null;
     function slotHtml(d, slot, key) {
       const place = d.slots?.[slot] ?? "";
       const on = rec?.id === d.id && rec.slot === slot;
@@ -31014,7 +31276,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       return `<div class="fe-set fe-key${changed ? " changed" : ""}" data-id="${d.id}"><div class="fe-set-tx"><span class="fe-set-l">${esc(d.title)}</span></div><div class="fe-set-c fe-key-c">${ctl}</div>${noticeHtml(d)}</div>`;
     }
     function noticeHtml(d) {
-      if (refused?.id === d.id) return `<div class="notice fe-key-ask" data-tone="warn" role="status"><span>${esc(refused.text)}</span></div>`;
+      if (refused2?.id === d.id) return `<div class="notice fe-key-ask" data-tone="warn" role="status"><span>${esc(refused2.text)}</span></div>`;
       if (asking?.id !== d.id) return "";
       const { key, found } = asking;
       const both = found.every((c) => c.both);
@@ -31083,7 +31345,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function record(id, slot) {
       stop();
       asking = null;
-      refused = null;
+      refused2 = null;
       rec = { id, slot, first: "", timer: 0 };
       window.addEventListener("keydown", onPress, true);
       document.addEventListener("pointerdown", onAway, true);
@@ -31096,7 +31358,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const key = asWritten(id, slot, pressed);
       const why = refuse(id, key);
       if (why) {
-        refused = { id, text: why };
+        refused2 = { id, text: why };
         render();
         return;
       }
@@ -31162,14 +31424,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     onKeysChange(() => {
       asking = null;
-      refused = null;
+      refused2 = null;
       render();
     });
     render();
     return () => {
       stop();
       asking = null;
-      refused = null;
+      refused2 = null;
       render();
     };
   }
@@ -31666,8 +31928,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { id: "decisions", label: "Decisions", icon: UI_ICON.opinion, hint: "Decisions: pages an agent asked you to answer" }
   ];
   function lensOrder(s) {
-    const known = new Map(LENSES.map((l) => [l.id, l]));
-    const out = [...new Set(Array.isArray(s.lensOrder) ? s.lensOrder : [])].filter((id) => known.has(id)).map((id) => known.get(id));
+    const known2 = new Map(LENSES.map((l) => [l.id, l]));
+    const out = [...new Set(Array.isArray(s.lensOrder) ? s.lensOrder : [])].filter((id) => known2.has(id)).map((id) => known2.get(id));
     LENSES.forEach((l, i3) => {
       if (out.includes(l)) return;
       const before = LENSES.slice(0, i3).reverse().find((p) => out.includes(p));
@@ -31692,8 +31954,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var KEEP_ON = "Kept for this folder; click for the default";
   var KEEP_OFF = "Keep this view and sort for this folder";
   var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  var store3 = jsonPref("bfb-folder-views-v1", {}, isObject2);
-  var rows = () => Object.fromEntries(Object.entries(store3.get()).filter(([, v]) => isObject2(v)));
+  var store4 = jsonPref("bfb-folder-views-v1", {}, isObject2);
+  var rows = () => Object.fromEntries(Object.entries(store4.get()).filter(([, v]) => isObject2(v)));
   var folderKey = (path) => path.replace(/\/+$/, "") || "/";
   var allFolderViews = () => rows();
   function folderView(path) {
@@ -31709,12 +31971,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const all = rows();
     const key = folderKey(path);
     all[key] = { ...all[key], ...patch };
-    store3.set(all);
+    store4.set(all);
   }
   function dropFolderView(path) {
     const all = rows();
     delete all[folderKey(path)];
-    store3.set(all);
+    store4.set(all);
   }
   function folderTree(paths) {
     const sorted = [...paths].sort((a, b) => a.localeCompare(b));
@@ -34084,7 +34346,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const docked = preview && !!document.getElementById("fe-qlook")?.classList.contains("side");
       if (app2.fileMode && !preview) scopes.add("file");
       if (document.getElementById("fe-goto")) scopes.add("goto");
-      if ([...document.querySelectorAll("#fe-ed-bar, #fe-fe-bar")].some(visible)) scopes.add("editor");
+      if (ae2?.matches(".fe-cm-box textarea")) scopes.add("comment");
+      else if ((!isTyping(ae2) || ae2.closest("#fe-fe, #fe-ql-body")) && [...document.querySelectorAll("#fe-ed-bar, #fe-fe-bar")].some(visible)) scopes.add("editor");
       const area2 = areaOf(ae2);
       if (area2?.scope) scopes.add(area2.scope);
       if (!app2.fileMode && !preview && !area2?.widget && fe.classList.contains("fe-dp-page")) scopes.add("decision");
@@ -34646,33 +34909,77 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const x2 = parseNote(a, key), y = parseNote(b, key);
     return !x2.conflicted && x2.title === y.title && x2.url === y.url && x2.device === y.device && x2.pos === y.pos && x2.tags.join("\n") === y.tags.join("\n") && x2.body === y.body;
   }
-  async function planSaved(list3, files, known = null, now2 = isoNow()) {
+  var seenOf = (p) => ({ label: p.label, ...p.tags?.length ? { tags: p.tags } : {}, ...p.pos ? { pos: p.pos } : {} });
+  function takeMoves(rows2, moved, dragged) {
+    if (!moved.size || dragged) return rows2;
+    const out = rows2.filter((r) => !moved.has(r));
+    for (const m of rows2.filter((r) => moved.has(r))) {
+      const at = out.findIndex((r) => r.pos !== void 0 && r.pos > m.pos);
+      out.splice(at < 0 ? out.length : at, 0, m);
+    }
+    return out;
+  }
+  async function planSaved(list3, files, known2 = null, now2 = isoNow(), seen2 = {}) {
     const byKey = new Map(files.map((f) => [f.key, f.text]));
     const keyOfUrl = /* @__PURE__ */ new Map();
     for (const f of files) {
       const u = parseNote(f.text, f.key).url;
       if (u) keyOfUrl.set(normaliseUrl(u), f.key);
     }
-    const poss = assignPositions(list3);
-    const writes = [];
-    const wanted2 = /* @__PURE__ */ new Set();
-    const placed = [];
-    for (let i3 = 0; i3 < list3.length; i3++) {
-      const key = list3[i3].clash ?? keyOfUrl.get(normaliseUrl(placeUrl(list3[i3].path))) ?? await placeKey(list3[i3].path);
+    const wanted2 = /* @__PURE__ */ new Set(), clashed = /* @__PURE__ */ new Set(), moved = /* @__PURE__ */ new Set();
+    let rows2 = [];
+    let last = "", dragged = false;
+    for (const row3 of list3) {
+      const key = row3.clash ?? keyOfUrl.get(normaliseUrl(placeUrl(row3.path))) ?? await placeKey(row3.path);
       if (wanted2.has(key)) continue;
-      wanted2.add(key);
-      if (list3[i3].clash) {
-        placed.push({ ...list3[i3], key });
+      const text = byKey.get(key), was = seen2[key];
+      if (row3.pos) {
+        if (row3.pos < last) dragged = true;
+        last = row3.pos;
+      }
+      if (text !== void 0 && hasClash(text)) {
+        wanted2.add(key);
+        clashed.add(key);
+        rows2.push({ ...textPlace(text, key) ?? row3, key, clash: key });
         continue;
       }
-      const text = placeText(list3[i3], poss[i3], byKey.get(key) ?? null, now2);
-      const was = byKey.get(key);
-      if (was === void 0 || !sameSave(was, text, key)) writes.push({ key, text });
-      placed.push({ ...list3[i3], key, pos: poss[i3], created: parseNote(text, key).created ?? void 0 });
+      if (row3.clash) {
+        wanted2.add(key);
+        clashed.add(key);
+        rows2.push({ ...row3, key });
+        continue;
+      }
+      const same2 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const mine2 = seenOf(row3);
+      if (was && text === void 0 && known2?.has(key) && same2(mine2, was)) continue;
+      wanted2.add(key);
+      const theirs = was && text !== void 0 ? textPlace(text, key) : null;
+      if (!theirs || !was) {
+        rows2.push({ ...row3, key });
+        continue;
+      }
+      const now3 = seenOf(theirs);
+      const take = (k) => same2(mine2[k], was[k]) ? now3[k] : mine2[k];
+      const merged = { ...row3, key, label: take("label") ?? row3.label, tags: take("tags"), pos: take("pos") };
+      if (!merged.tags) delete merged.tags;
+      if (merged.pos && merged.pos !== row3.pos) moved.add(merged);
+      rows2.push(merged);
     }
-    const removes = known ? [...known].filter((k) => !wanted2.has(k) && byKey.has(k)) : [];
-    return { writes, removes, placed, keys: [...wanted2] };
+    rows2 = takeMoves(rows2, moved, dragged);
+    const poss = assignPositions(rows2);
+    const writes = [];
+    const placed = rows2.map((row3, i3) => {
+      const key = row3.key;
+      if (clashed.has(key)) return row3;
+      const was = byKey.get(key);
+      const text = placeText(row3, poss[i3], was ?? null, now2);
+      if (was === void 0 || !sameSave(was, text, key)) writes.push({ key, text });
+      return { ...row3, pos: poss[i3], created: parseNote(text, key).created ?? void 0 };
+    });
+    const removes = known2 ? [...known2].filter((k) => !wanted2.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
+    return { writes, removes, placed, keys: [...wanted2], seen: Object.fromEntries(placed.filter((p) => !p.clash).map((p) => [p.key, seenOf(p)])) };
   }
+  var seenFrom = (list3) => Object.fromEntries(list3.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
 
   // src/saved-sync.ts
   var BACKUP_SAVED = "bfb-saved-premigration-v1";
@@ -34680,6 +34987,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var OFF_KEY = "bfb-saved-folder-off-v1";
   var MOVED_KEY = "bfb-saved-moved-v1";
   var KNOWN_KEY = "bfb-saved-known-v1";
+  var CREATED_KEY = "bfb-saved-created-v1";
   var COLOURS_KEY = "bfb-saved-colours-v1";
   var where = "unknown";
   var whereWhy = "";
@@ -34706,39 +35014,50 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   };
   var isMoved = (r) => json(MOVED_KEY, {}).root === r;
   var markMoved = (r) => kvSet(MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
-  var knownKeys = (r) => {
+  var known = (r) => {
     const k = json(KNOWN_KEY, {});
-    return new Set(k.root === r ? k.keys ?? [] : []);
+    return k.root === r ? { keys: new Set(k.keys ?? []), seen: k.seen ?? {} } : { keys: /* @__PURE__ */ new Set(), seen: {} };
   };
-  var setKnown = (r, keys2) => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys: keys2 }));
+  var setKnown = (r, keys2, seen2) => kvSet(KNOWN_KEY, JSON.stringify({ root: r, keys: keys2, seen: seen2 }));
   var knownColours = (r) => {
     const k = json(COLOURS_KEY, {});
     return k.root === r ? k.colours ?? {} : {};
   };
   var setColours = (r, colours) => kvSet(COLOURS_KEY, JSON.stringify({ root: r, colours }));
-  async function pushSaved(r = root(), createOnly = false) {
+  async function pushSaved(r = root(), createOnly = false, tries = 4) {
     const cur = await notes.savedList(r);
     const list3 = getSaved();
     const snapshot2 = JSON.stringify(list3);
-    const plan = await planSaved(list3, cur.items, createOnly ? null : knownKeys(r));
+    const last = known(r);
+    const plan = await planSaved(list3, cur.items, createOnly ? null : last.keys, void 0, createOnly ? {} : last.seen);
     const was = knownColours(r), folderTags = cur.tags ?? {};
+    const gone = forgottenColours();
     const tags = Object.fromEntries(getTags().filter((t) => was[t.name] === void 0 ? folderTags[t.name] === void 0 : t.color !== was[t.name]).map((t) => [t.name, t.color]));
-    const batch = await notes.savedSync(r, { writes: plan.writes, removes: plan.removes, tags, createOnly });
-    setKnown(r, plan.keys);
-    setColours(r, { ...folderTags, ...tags });
+    for (const name2 of gone) if (!(name2 in tags)) tags[name2] = null;
+    const at = new Map(cur.items.map((i3) => [i3.key, i3.stamp ?? ""]));
+    const expect = createOnly ? void 0 : Object.fromEntries([...plan.writes.map((w) => w.key), ...plan.removes].map((k) => [k, at.get(k) ?? ""]));
+    const batch = await notes.savedSync(r, { writes: plan.writes, removes: plan.removes, tags, createOnly, expect });
+    if (batch.changed?.length) {
+      if (tries <= 1) throw new NotesError("notes_busy", "Saved keeps changing in the notes folder");
+      return pushSaved(r, createOnly, tries - 1);
+    }
+    setKnown(r, plan.keys, plan.seen);
+    setColours(r, Object.fromEntries(Object.entries({ ...folderTags, ...tags }).filter((e) => e[1] !== null)));
+    coloursForgotten(gone);
     if (JSON.stringify(getSaved()) === snapshot2) {
       setSavedQuiet(plan.placed);
       markSavedSent();
     }
     setWhere("folder");
-    return { written: batch.written.length, removed: batch.removed.length };
+    return { written: batch.written, stamps: batch.stamps ?? {}, removed: batch.removed.length };
   }
   function adopt(r, got) {
     if (savedUnsent()) return;
     const next = placesFromFiles(got.items);
     const before = JSON.stringify(getSaved()), regBefore = kvGet(TAGS_KEY);
-    setSavedFromFolder(next, got.tags ?? void 0);
-    setKnown(r, next.map((p) => p.key));
+    const colours = got.tags ?? {};
+    setSavedFromFolder(next, colours, Object.keys(knownColours(r)).filter((name2) => !(name2 in colours)));
+    setKnown(r, next.map((p) => p.key), seenFrom(next));
     setColours(r, got.tags ?? {});
     setWhere("folder");
     if (JSON.stringify(getSaved()) !== before || kvGet(TAGS_KEY) !== regBefore) hooks?.refresh();
@@ -34793,20 +35112,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       kvSet(BACKUP_TAGS, kvGet(TAGS_KEY) ?? "[]");
     }
     const done = await pushSaved(r, true);
+    const n = done.written.length;
+    kvSet(CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map((k) => [k, done.stamps[k] ?? ""])) }));
     markMoved(r);
     const after = await notes.savedList(r);
     adopt(r, after);
     hooks?.refresh();
-    const joined = after.items.length - done.written > 0 ? `, beside ${after.items.length - done.written} already there` : "";
-    hooks?.toast(`Saved now lives in your notes folder: ${done.written} ${done.written === 1 ? "save" : "saves"} written to .saved/${joined}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
+    const joined = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
+    hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
     return "migrated";
   }
   async function undoMigration(r = root()) {
     const savedBackup = kvGet(BACKUP_SAVED), tagsBackup = kvGet(BACKUP_TAGS);
     if (savedBackup === null || !r) return;
-    const cur = await notes.savedList(r);
-    const mine = (await planSaved(JSON.parse(savedBackup), cur.items)).keys;
-    await notes.savedSync(r, { removes: cur.items.map((i3) => i3.key).filter((k) => mine.includes(k)) });
+    const made = json(CREATED_KEY, {});
+    const files = made.root === r ? made.files ?? {} : {};
+    if (Object.keys(files).length) await notes.savedSync(r, { removes: Object.keys(files), expect: files });
     kvSet(SAVED_KEY, savedBackup);
     if (tagsBackup !== null) kvSet(TAGS_KEY, tagsBackup);
     markSavedSent();
@@ -34815,6 +35136,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     kvRemove(MOVED_KEY);
     kvRemove(KNOWN_KEY);
     kvRemove(COLOURS_KEY);
+    kvRemove(CREATED_KEY);
     kvSet(OFF_KEY, "1");
     setWhere("browser", "Saved was moved back to this browser.");
     hooks?.refresh();
@@ -34838,7 +35160,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const cur = await notes.savedList(r);
     const item2 = cur.items.find((i3) => i3.key === key);
     if (!item2) return;
-    await notes.savedSync(r, { writes: [{ key, text: settle(item2.text, keep) }] });
+    const done = await notes.savedSync(r, { writes: [{ key, text: settle(item2.text, keep) }], expect: { [key]: item2.stamp ?? "" } });
+    if (done.changed?.length) hooks?.toast("That save changed again meanwhile. Choose once more.");
     await pullSavedNow();
     hooks?.refresh();
   }
@@ -35848,10 +36171,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     async function deleteNote(root2, rel) {
       if (editingRel() === rel) {
-        await saveEditor().catch(() => {
-        });
-        rel = editingRel() ?? rel;
-        discardEditor();
+        const open2 = await settleNote();
+        if (open2 && !open2.ok) {
+          toast("Not moved: its last words are not saved yet");
+          return;
+        }
+        if (open2) {
+          rel = open2.rel;
+          open2.close();
+        }
       }
       notes.delete(root2, rel).then((r) => {
         refreshNotes();
@@ -35890,9 +36218,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         step: (r, dir) => stepNote(root2, r, dir),
         // The editor's scrim covers the sidebar, so close the editor, rename in the list, then reopen the note.
         rename: (r) => {
-          void saveEditor().then(() => {
-            discardEditor();
-            renameNote(root2, r, true);
+          void settleNote().then((open2) => {
+            if (open2 && !open2.ok) {
+              toast("Not renamed: its last words are not saved yet");
+              return;
+            }
+            open2?.close();
+            renameNote(root2, open2?.rel ?? r, true);
           });
         },
         del: (r) => void deleteNote(root2, r)
@@ -36192,13 +36524,62 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
   }
 
+  // src/ask-merge.ts
+  var CHATS_PER_SUBJECT = 20;
+  var SUBJECTS = 100;
+  var better = (a, b) => a.pending !== b.pending ? a.pending ? b : a : (b.a?.length ?? 0) > (a.a?.length ?? 0) ? b : a;
+  function joinTurns(a, b) {
+    const out = /* @__PURE__ */ new Map();
+    for (const t of [...a, ...b]) {
+      if (!t) continue;
+      const k = `${t.at} ${t.q}`, had = out.get(k);
+      out.set(k, had ? better(had, t) : t);
+    }
+    const all = [...out.values()].sort((x2, y) => x2.at - y.at);
+    return all.filter((t, i3) => !t.pending || !all.some((u, j) => j > i3 && u.q === t.q));
+  }
+  var isStore = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  function mergeAskStores(a, b) {
+    const out = {};
+    for (const store5 of [a, b]) {
+      if (!isStore(store5)) continue;
+      for (const [subject, list3] of Object.entries(store5)) {
+        if (!Array.isArray(list3)) continue;
+        const mine2 = out[subject] ?? [];
+        for (const chat of list3) {
+          if (!chat || typeof chat.id !== "string" || !Array.isArray(chat.turns)) continue;
+          const at = mine2.findIndex((c) => c.id === chat.id);
+          if (at < 0) mine2.push(chat);
+          else {
+            const was = mine2[at];
+            const named = (chat.namedAt ?? 0) > (was.namedAt ?? 0) ? chat : was;
+            mine2[at] = { ...was, ...chat, at: Math.max(was.at, chat.at), title: named.title, turns: joinTurns(was.turns, chat.turns), ...named.namedAt ? { namedAt: named.namedAt } : {} };
+          }
+        }
+        out[subject] = mine2;
+      }
+    }
+    for (const [subject, list3] of Object.entries(out)) {
+      out[subject] = list3.sort((x2, y) => y.at - x2.at).slice(0, CHATS_PER_SUBJECT);
+      if (!out[subject].length) delete out[subject];
+    }
+    const subjects = Object.keys(out);
+    if (subjects.length > SUBJECTS) {
+      const last = (k) => Math.max(...out[k].map((c) => c.at));
+      subjects.sort((x2, y) => last(x2) - last(y)).slice(0, subjects.length - SUBJECTS).forEach((k) => {
+        delete out[k];
+      });
+    }
+    return out;
+  }
+
   // src/ask-quote.ts
   var QUOTE_MAX = 4e3;
   function quoteMarkdown(text, from) {
     let body = text.trim();
-    const cut = body.length > QUOTE_MAX;
-    if (cut) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
-    const lines = [`From ${from}${cut ? " (shortened)" : ""}:`, "", ...body.split("\n")];
+    const cut2 = body.length > QUOTE_MAX;
+    if (cut2) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
+    const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
     return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
   }
   var nameOf3 = (path) => path.split("/").filter(Boolean).pop() || "/";
@@ -36272,13 +36653,43 @@ ${answer2}`;
     if (text.trim()) return { ...base5, a: text, ms: Date.now() - base5.at, stopped: true };
     return { ...base5, a: "", ms: 0, error: end.code || "unknown" };
   }
-  var historyPref = jsonPref("bfb-ask-history-v1", {}, (v) => !!v && typeof v === "object");
-  var CHATS_PER_SUBJECT = 20;
-  var SUBJECTS = 100;
+  var HISTORY_KEY = "bfb-ask-history-v1";
+  var historyPref = jsonPref(HISTORY_KEY, {}, (v) => !!v && typeof v === "object");
+  var deletedPref = jsonPref("bfb-ask-deleted-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  var DELETED_KEPT = 300;
+  var CHATS_PER_SUBJECT2 = 20;
+  var SUBJECTS2 = 100;
   var ANSWER_MAX = 2e4;
   function read2() {
-    return historyPref.get();
+    const gone = deletedPref.get(), store5 = historyPref.get();
+    for (const [subject, list3] of Object.entries(store5)) {
+      const left = list3.filter((c) => !gone[c.id]);
+      if (left.length !== list3.length) {
+        if (left.length) store5[subject] = left;
+        else delete store5[subject];
+      }
+    }
+    return store5;
   }
+  var GUARD_MS = 5e3;
+  var mine = null;
+  var guarding = false;
+  function write2(store5, subject, chatId) {
+    const chat = store5[subject]?.find((c) => c.id === chatId);
+    mine = chat ? { store: { [subject]: [structuredClone(chat)] }, at: Date.now() } : null;
+    if (!guarding) {
+      guarding = true;
+      onKvChange((key) => {
+        if (key !== HISTORY_KEY || !mine || Date.now() - mine.at > GUARD_MS) return;
+        const now2 = read2();
+        const both = mergeAskStores(now2, mine.store);
+        const turns = (s) => Object.values(s).flat().reduce((n, c) => n + c.turns.filter((t) => !t.pending).length * 2 + c.turns.length, 0);
+        if (turns(both) > turns(now2)) historyPref.set(both);
+      });
+    }
+    historyPref.set(store5);
+  }
+  var chatDeleted = (chatId) => !!deletedPref.get()[chatId];
   function allChats() {
     return Object.entries(read2()).flatMap(([subject, list3]) => list3.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
   }
@@ -36289,8 +36700,9 @@ ${answer2}`;
     return (read2()[subject] ?? []).slice().sort((a, b) => b.at - a.at);
   }
   function addTurn(subject, chatId, turn) {
-    const store4 = read2();
-    const list3 = store4[subject] ?? [];
+    if (chatDeleted(chatId)) return { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [turn] };
+    const store5 = read2();
+    const list3 = store5[subject] ?? [];
     let chat = list3.find((c) => c.id === chatId);
     if (!chat) {
       chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] };
@@ -36302,40 +36714,40 @@ ${answer2}`;
     if (had >= 0) chat.turns[had] = kept;
     else chat.turns.push(kept);
     chat.at = Math.max(chat.at, turn.at);
-    store4[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT);
-    const subjects = Object.keys(store4);
-    if (subjects.length > SUBJECTS) {
-      const last = (k) => Math.max(...store4[k].map((c) => c.at));
-      subjects.sort((a, b) => last(a) - last(b)).slice(0, subjects.length - SUBJECTS).forEach((k) => {
-        delete store4[k];
+    store5[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
+    const subjects = Object.keys(store5);
+    if (subjects.length > SUBJECTS2) {
+      const last = (k) => Math.max(...store5[k].map((c) => c.at));
+      subjects.sort((a, b) => last(a) - last(b)).slice(0, subjects.length - SUBJECTS2).forEach((k) => {
+        delete store5[k];
       });
     }
-    historyPref.set(store4);
+    write2(store5, subject, chatId);
     return chat;
   }
   function dropTurn(subject, chatId, at) {
-    const store4 = read2();
-    const chat = store4[subject]?.find((c) => c.id === chatId);
+    const store5 = read2();
+    const chat = store5[subject]?.find((c) => c.id === chatId);
     if (!chat) return;
     chat.turns = chat.turns.filter((t) => t.at !== at || !!t.a);
-    historyPref.set(store4);
+    write2(store5, subject, chatId);
   }
   function renameChat(subject, chatId, title2) {
-    const store4 = read2();
-    const chat = store4[subject]?.find((c) => c.id === chatId);
+    const store5 = read2();
+    const chat = store5[subject]?.find((c) => c.id === chatId);
     if (!chat) return;
     chat.title = title2.replace(/\s+/g, " ").trim().slice(0, 120) || (chat.turns[0]?.q.slice(0, 80) ?? "Chat");
     chat.namedAt = Date.now();
-    historyPref.set(store4);
+    write2(store5, subject, chatId);
   }
   function chatModel(c) {
     return [...c.turns].reverse().find((t) => t.model && t.model !== "stopped")?.model ?? "";
   }
   function deleteChat(subject, chatId) {
-    const store4 = read2();
-    store4[subject] = (store4[subject] ?? []).filter((c) => c.id !== chatId);
-    if (!store4[subject].length) delete store4[subject];
-    historyPref.set(store4);
+    const gone = Object.entries({ ...deletedPref.get(), [chatId]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, DELETED_KEPT);
+    deletedPref.set(Object.fromEntries(gone));
+    mine = null;
+    historyPref.set(read2());
   }
   function withHistory(turns, question, maxChars = 4e3) {
     if (!turns.length) return question;
@@ -36470,6 +36882,7 @@ ${body}
       port.postMessage({ op: "models" });
     });
   }
+  var ASK_FILES_MAX = 8;
   var NO_ANSWER = { stop() {
   }, leave() {
   } };
@@ -36512,6 +36925,17 @@ ${body}
   }
   function llmOrphans() {
     return oneFrame({ op: "orphans" }, "orphans", (m) => m.list ?? [], []);
+  }
+  function llmFiled(ids) {
+    const port = ids.length ? openProxyPort() : null;
+    if (!port) return;
+    port.postMessage({ op: "filed", ids });
+    setTimeout(() => {
+      try {
+        port.disconnect();
+      } catch {
+      }
+    }, 1e3);
   }
   function oneFrame(msg, t, read3, empty) {
     return new Promise((resolve) => {
@@ -37088,7 +37512,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     async function context() {
       if (about?.folder) return folderList(about.path, about.name);
       if (about) return { ctx: about.image ? "" : await fetchFileText(about.href), name: about.name };
-      const viewed = new URLSearchParams(location.hash.slice(1)).get("view");
+      const viewed = decodeURIComponent(viewOf(location.hash));
       if (viewed) return { ctx: await fetchFileText(fileHref(app2.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
       if (app2.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app2.fileName };
       return folderList(app2.folderPath, subject);
@@ -37296,7 +37720,7 @@ ${rows2.join("\n")}`, name: name2 };
       markFresh(key, false);
       chatChanged();
       const early = { how: "" };
-      const mine = { cancel: () => {
+      const mine2 = { cancel: () => {
         early.how = "stopped";
         free();
         const t = { ...base5, a: "", ms: Date.now() - started, stopped: true };
@@ -37310,13 +37734,13 @@ ${rows2.join("\n")}`, name: name2 };
         free();
       } };
       const free = () => {
-        if (cancel === mine.cancel) {
+        if (cancel === mine2.cancel) {
           cancel = leave = null;
           showStop(false);
         }
       };
-      cancel = mine.cancel;
-      leave = mine.leave;
+      cancel = mine2.cancel;
+      leave = mine2.leave;
       showStop(true);
       let c;
       try {
@@ -37356,14 +37780,14 @@ ${rows2.join("\n")}`, name: name2 };
         watchAway();
         return;
       }
-      run(turn, base5, { subject: subjectNow, id: chatNow }, (cb) => llmQuery(request, cb, job));
+      run(turn, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
     }
     const showStop = (on) => {
       go2.classList.toggle("stop", on);
       syncUsable();
       go2.setAttribute("aria-label", on ? "Stop" : "Ask");
     };
-    function run(turn, base5, chat, begin) {
+    function run(turn, base5, chat, jobId, begin) {
       const out = turn.querySelector(".fe-ask-a");
       const meta = turn.querySelector(".fe-ask-meta");
       const started = base5.at;
@@ -37375,6 +37799,7 @@ ${rows2.join("\n")}`, name: name2 };
           else turns[at] = t;
         }
         addTurn(chat.subject, chat.id, t);
+        filed([jobId]);
         chatChanged();
       };
       const steps = [];
@@ -37489,14 +37914,24 @@ ${rows2.join("\n")}`, name: name2 };
     }
     async function settleOrphans() {
       const list3 = await llmOrphans();
+      const done = [];
       for (const o of list3) {
         try {
           addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn, o.text, o.frame));
+          done.push(o.job.id);
         } catch (e) {
           console.warn("[BFB] a finished answer could not be filed", e);
         }
       }
-      if (list3.length) chatChanged();
+      if (list3.length) {
+        filed(done);
+        chatChanged();
+      }
+    }
+    function filed(ids) {
+      void kvFlush().then((ok) => {
+        if (ok) llmFiled(ids);
+      });
     }
     let awayTimer = 0;
     function watchAway() {
@@ -37546,7 +37981,7 @@ ${rows2.join("\n")}`, name: name2 };
       const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
       const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
       asks.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
-      run(turn, base5, { subject: key, id: chatId }, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      run(turn, base5, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     const blkBar = document.createElement("div");
     blkBar.className = "fe-ask-blk";
@@ -37746,7 +38181,7 @@ ${rows2.join("\n")}`, name: name2 };
     try {
       const was = JSON.parse(sessionStorage.getItem(filesKey) ?? "[]");
       if (Array.isArray(was) && was.length) {
-        attached = was.filter((p) => typeof p === "string");
+        attached = was.filter((p) => typeof p === "string").slice(0, ASK_FILES_MAX);
         paintFiles();
       }
     } catch {
@@ -37757,11 +38192,15 @@ ${rows2.join("\n")}`, name: name2 };
         paintFiles();
       }
     }
+    const room = () => ASK_FILES_MAX - attached.length - (about?.image && !attached.includes(key) ? 1 : 0);
     const attach = (p) => {
-      if (!attached.includes(p)) {
-        attached.push(p);
-        paintFiles();
+      if (attached.includes(p)) return;
+      if (room() < 1) {
+        app2.toast(`Up to ${ASK_FILES_MAX} files with a question`);
+        return;
       }
+      attached.push(p);
+      paintFiles();
     };
     filesBox.addEventListener("click", (e) => {
       const b = e.target.closest("[data-unattach]");
@@ -37926,7 +38365,7 @@ ${rows2.join("\n")}`, name: name2 };
         else app2.strip.go(subject2, "#ask=" + encodeURIComponent(chat.id));
       }
     })));
-    const askHash = /^#ask=(.+)$/.exec(location.hash);
+    const askHash = /^#ask=(.+)$/.exec(spotOf(location.hash));
     const landed = takeQuote(key);
     if (askHash || landed) setTimeout(() => {
       if (askHash) reopen(decodeURIComponent(askHash[1]));
@@ -38198,7 +38637,7 @@ ${rows2.join("\n")}`, name: name2 };
         else paintScope();
       });
     }
-    const chip = (label, drop, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
+    const chip = (label, drop2, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop2)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
     function paintForm() {
       if (document.activeElement !== input || input.value.trim() !== q.words) input.value = q.words;
       box.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(q[b.dataset.mode])));
@@ -38260,7 +38699,7 @@ ${rows2.join("\n")}`, name: name2 };
     async function search() {
       stop();
       clearTimeout(timer3);
-      const mine = ++run;
+      const mine2 = ++run;
       files = [];
       names = [];
       end = null;
@@ -38301,7 +38740,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (!words5 || hasFilters(q) || q.where === "names") return;
       const saves = filterSaved(getSaved(), words5).slice(0, 10);
       const threads = await notes.commentsSearch(words5).catch(() => []);
-      if (mine !== run) return;
+      if (mine2 !== run) return;
       const section2 = (label, n, rows3) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows3}` : "";
       extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf3(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
       beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
@@ -38337,7 +38776,7 @@ ${rows2.join("\n")}`, name: name2 };
       star.title = on ? "Forget this search" : "Keep this search";
       star.setAttribute("aria-label", star.title);
     }
-    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(pageHref(fileHref(f.path)) + lineHash(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
+    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
     const fileRow = (path, at, n, mtime) => {
       const root2 = rootsOf()[0].replace(/\/$/, ""), dir = dirOf3(path), rel = dir === root2 ? "" : dir.startsWith(root2 + "/") ? dir.slice(root2.length + 1) : short(dir), name2 = base3(path);
       return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
@@ -38348,7 +38787,7 @@ ${rows2.join("\n")}`, name: name2 };
       return lines.map((l) => lineRow(f, l)).join("") + (more > 0 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-unfold="${esc(f.path)}">${more} more</button>` : "");
     };
     function paintIdle() {
-      const past = (label, list4, drop) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
+      const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
       return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
     }
     function paint() {
@@ -38385,7 +38824,7 @@ ${rows2.join("\n")}`, name: name2 };
     async function preview(row3) {
       if (row3 === pvRow || !row3.dataset.path) return;
       pvRow = row3;
-      const mine = ++pvSeq, path = row3.dataset.path, body = pv(".fe-srch-pv-b");
+      const mine2 = ++pvSeq, path = row3.dataset.path, body = pv(".fe-srch-pv-b");
       list3.querySelectorAll(".on").forEach((r2) => r2.classList.remove("on"));
       row3.classList.add("on");
       pv(".fe-srch-pv-h").hidden = false;
@@ -38402,7 +38841,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const r = await notes.around(path, n).catch(() => null);
-      if (mine !== pvSeq) return;
+      if (mine2 !== pvSeq) return;
       if (!r) {
         body.innerHTML = '<p class="fe-home-none">This file could not be read</p>';
         return;
@@ -38459,7 +38898,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       layer2?.close("api");
-      app2.strip.go(path, ln ? lineHash(path, ln) : "");
+      app2.strip.go(path, ln ? `#L${ln}` : "");
     }
     input.addEventListener("input", () => {
       clearTimeout(timer3);
@@ -38565,9 +39004,9 @@ ${rows2.join("\n")}`, name: name2 };
         sheetLayer = openLayer(sheet, { kind: "popover", anchor: f, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet.remove() });
         return;
       }
-      const drop = hit("[data-drop]")?.dataset.drop;
-      if (drop) {
-        const [key, v] = [drop.slice(0, drop.indexOf(":")), drop.slice(drop.indexOf(":") + 1)];
+      const drop2 = hit("[data-drop]")?.dataset.drop;
+      if (drop2) {
+        const [key, v] = [drop2.slice(0, drop2.indexOf(":")), drop2.slice(drop2.indexOf(":") + 1)];
         set3(key === "changed" ? { changed: "" } : key === "ignored" ? { ignored: false } : { [key]: q[key].filter((x2) => x2 !== v) });
         return;
       }
@@ -38984,18 +39423,18 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const inTree = tree.checked;
       const laid = inTree ? folderTree(paths) : [...paths].sort((a, b) => a.localeCompare(b)).map((p) => ({ path: p, depth: 0, tail: p }));
-      const viewOf = (p) => folderView(p)?.view ?? "details";
+      const viewOf2 = (p) => folderView(p)?.view ?? "details";
       if (shape.value === "view") {
         list3.innerHTML = VIEW_ICONS.map((v) => {
-          const rows2 = laid.filter((r) => viewOf(r.path) === v.id);
+          const rows2 = laid.filter((r) => viewOf2(r.path) === v.id);
           return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml2(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
         }).join("");
       } else {
-        list3.innerHTML = laid.map((r) => rowHtml2(r.path, viewOf(r.path), r.depth, r.tail, inTree)).join("");
+        list3.innerHTML = laid.map((r) => rowHtml2(r.path, viewOf2(r.path), r.depth, r.tail, inTree)).join("");
       }
       upgradeControls(list3);
       list3.querySelectorAll(".fe-fv-row").forEach((row3) => {
-        row3.querySelector(".fe-fv-view").value = viewOf(row3.dataset.path);
+        row3.querySelector(".fe-fv-view").value = viewOf2(row3.dataset.path);
       });
     }
     list3.addEventListener("change", (e) => {
@@ -39009,8 +39448,8 @@ ${rows2.join("\n")}`, name: name2 };
       if (shape.value === "view") render();
     });
     list3.addEventListener("click", (e) => {
-      const drop = e.target.closest(".fe-fv-drop");
-      const row3 = drop?.closest(".fe-fv-row");
+      const drop2 = e.target.closest(".fe-fv-drop");
+      const row3 = drop2?.closest(".fe-fv-row");
       if (!row3) return;
       const path = row3.dataset.path;
       const kept = allFolderViews()[path];
@@ -39352,8 +39791,11 @@ ${rows2.join("\n")}`, name: name2 };
   }
 
   // src/settings-ui.ts
-  var reloadWhenSaved = () => {
-    void Promise.all([kvFlush(), new Promise((r) => setTimeout(r, 600))]).then(reload);
+  var reloadWhenSaved = (say) => {
+    void Promise.all([kvFlush(), new Promise((r) => setTimeout(r, 600))]).then(([stored]) => {
+      if (stored) reload();
+      else say("Chrome did not store every change. Nothing was reloaded, and this page still has them.");
+    });
   };
   var KEY_NAMES = {
     "bfb-settings-v1": "Settings",
@@ -40163,19 +40605,19 @@ ${rows2.join("\n")}`, name: name2 };
       hidePlan();
       toast(`Imported ${n} setting${n !== 1 ? "s" : ""}${webKeys.length ? " and dark mode and marks" : ""}, reloading`);
       if (!webKeys.length || typeof chrome === "undefined" || !chrome.storage?.local) {
-        reloadWhenSaved();
+        reloadWhenSaved(toast);
         return;
       }
       void chrome.storage.local.get(webKeys).then(async (was) => {
         const old = {};
         for (const k of webKeys) old[k] = k in was ? was[k] : null;
         await chrome.storage.local.set({ [WEB_UNDO_KEY]: { at: Date.now(), old }, ...web });
-      }).finally(reloadWhenSaved);
+      }).finally(() => reloadWhenSaved(toast));
     });
     el("fe-st-reset").addEventListener("click", () => {
       const n = resetPreferences();
       toast(`Reset ${n} setting${n !== 1 ? "s" : ""}, reloading`);
-      reloadWhenSaved();
+      reloadWhenSaved(toast);
     });
     const undo = takeUndo();
     const putWebBack = async () => {
@@ -40193,7 +40635,7 @@ ${rows2.join("\n")}`, name: name2 };
       undoWrites(undo);
       void putWebBack().finally(() => {
         toast("Put back, reloading");
-        reloadWhenSaved();
+        reloadWhenSaved(toast);
       });
     } });
     else if (typeof chrome !== "undefined") void chrome.storage?.local?.get(WEB_UNDO_KEY).then((r) => {
@@ -40650,8 +41092,8 @@ ${rows2.join("\n")}`, name: name2 };
     ];
   }
   function splitByAge(rows2, days = 14, now2 = Date.now()) {
-    const cut = now2 / 1e3 - days * 86400;
-    return { recent: rows2.filter((r) => r.mtime >= cut), older: rows2.filter((r) => r.mtime < cut) };
+    const cut2 = now2 / 1e3 - days * 86400;
+    return { recent: rows2.filter((r) => r.mtime >= cut2), older: rows2.filter((r) => r.mtime < cut2) };
   }
   var openPages = (rows2, archived = /* @__PURE__ */ new Set()) => dpBands(rows2, "", archived).filter((b) => b.state !== "archived").flatMap((b) => b.rows);
 
@@ -40915,7 +41357,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (layout2 === "page") wireGo(typed, had);
     };
     const load = async () => {
-      const mine = ++seq2;
+      const mine2 = ++seq2;
       const root2 = notesRoot();
       const [pages, docs, noteList, tools, sync, docRows2, late] = await Promise.all([
         notes.dpPages().then((rows2) => ({ rows: rows2, failed: false }), () => ({ rows: [], failed: true })),
@@ -40926,7 +41368,7 @@ ${rows2.join("\n")}`, name: name2 };
         notes.docsIndex().catch(() => []),
         layout2 === "side" ? notes.lately(here, getRecents().map((r) => r.path).slice(0, 20)).catch(() => ({ project: null, files: [] })) : Promise.resolve(null)
       ]);
-      if (mine !== seq2) return;
+      if (mine2 !== seq2) return;
       const chats = allChats();
       const open2 = openPages(pages.rows, new Set(archivedPref2.get()));
       const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open2 }, waitSeenPref.get());
@@ -41280,7 +41722,7 @@ ${rows2.join("\n")}`, name: name2 };
     const settings = getSettings();
     loadKeys();
     syncHtmlGuard(settings);
-    const viewName = location.hash.startsWith("#view=") ? location.hash.slice(6).replace(/&L=[\d-]+$/, "") : "";
+    const viewName = viewOf(location.hash);
     const viewHref = viewName ? location.href.split("#")[0] + viewName : "";
     const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
@@ -41534,7 +41976,7 @@ ${rows2.join("\n")}`, name: name2 };
     if (left) {
       afterGo.set(null);
       app2.toast(left.text, 8e3, { label: "Undo", run: () => {
-        notes.restore(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path))).catch((err) => app2.toast(errorText(err, "Putting the file back")));
+        notes.restoreFile(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path))).catch((err) => app2.toast(errorText(err, "Putting the file back")));
       } });
     }
     if (fileMode) {
@@ -41545,12 +41987,11 @@ ${rows2.join("\n")}`, name: name2 };
         rawPath,
         href,
         column: settings.readerColumn,
-        editableFolders: editableFoldersOf(settings),
-        openAt: (path, line2) => goTab(path, lineHash(path, line2)),
+        openAt: (path, line2) => goTab(path, `#L${line2}`),
         rename: (anchor, done) => askRename(app2, anchor, rawPath, done),
         del: async (root2, rel) => {
           try {
-            const { trashed } = await notes.delete(root2, rel);
+            const { trashed } = await notes.deleteFile(root2, rel);
             afterGo.set({ text: "Moved to .trash", root: root2, trashed, rel, path: rawPath });
             app2.refreshNotes();
             app2.strip.closeHere();
@@ -41573,7 +42014,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
     }, true);
     window.addEventListener("hashchange", () => {
-      if (location.hash.startsWith("#view=") || viewName || homeMode !== (location.hash === "#home")) reload();
+      if (viewOf(location.hash) !== viewName || homeMode !== (location.hash === "#home")) reload();
     });
     initChrome(app2);
     initMarkdownUi(app2.toast);

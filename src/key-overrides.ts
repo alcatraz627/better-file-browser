@@ -77,7 +77,7 @@ export function ranAs(d: KeyDef, tok: string): string {
 export function shownKey(written: string): string {
   const key = written.replace('↵', '↩');
   for (const d of KEYMAP) {
-    if (d.scope !== 'editor' && d.scope !== 'file') continue;
+    if (d.scope !== 'editor' && d.scope !== 'file' && d.scope !== 'comment') continue;
     const at = defaultKeys(d.id).indexOf(key);
     if (at >= 0 && isChanged(d.id)) return currentKeys(d.id)[at] || '';
   }
@@ -90,7 +90,7 @@ const base = (k: string) => k.replace(/^[⌘⌃⌥⇧]+(?=.)/, '');
 const isChord = (k: string) => /^[⌘⌃⌥]/.test(k) || /^⇧?F\d+$/.test(k);
 // Chrome and macOS take these before the page hears them.
 const TAKEN = new Set(['⌘T', '⌘W', '⌘N', '⌘Q', '⌘M', '⌘H', '⌘⇧T', '⌘⇧W', '⌘⇧N', '⌘⌥I', '⌘L', '⌘⇧Q', '⌘`', '⌘Space', '⌃Space', '⌘⇧3', '⌘⇧4', '⌘⇧5']);
-const typesText = (d: KeyDef) => !!d.field || d.scope === 'editor' || d.id === 'fp-cm-post';
+const typesText = (d: KeyDef) => !!d.field || d.scope === 'editor' || d.scope === 'comment';
 
 /** Why this command cannot have this key, in a few words; '' when it can. */
 export function refuse(id: string, key: string): string {

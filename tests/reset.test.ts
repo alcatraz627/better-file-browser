@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { resetPreferences, planImport, importPlan, ICON_RULES_KEY, SETTINGS_KEY } from '../src/storage';
+import { resetPreferences, planImport, importPlan, ICON_RULES_KEY, SETTINGS_KEY, saveSaved, getSaved, takeUndo, undoWrites, markSavedSent, savedUnsent } from '../src/storage';
 
 describe('resetPreferences', () => {
   beforeEach(() => localStorage.clear());
@@ -27,6 +27,16 @@ describe('resetPreferences', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ notesRoot: '', editableFolders: [] }));
     importPlan(planImport(file));
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toMatchObject({ notesRoot: '/other/notes', editableFolders: ['/other'] });
+  });
+
+  it('taking an import of Saved back sends the old list to the folder, as the import did', () => {
+    saveSaved([{ path: '/mine', label: 'Mine' }]);
+    importPlan(planImport({ 'bfb-saved-v1': [{ path: '/theirs', label: 'Theirs' }] }));
+    const undo = takeUndo()!;
+    markSavedSent();   // the folder has the imported list by now
+    undoWrites(undo);
+    expect(getSaved().map(p => p.path)).toEqual(['/mine']);
+    expect(savedUnsent()).toBe(true);
   });
 
   it('still resets a plain preference', () => {

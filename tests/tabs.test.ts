@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EMPTY, openTab, closeTab, closeOthers, activate, togglePin, step, moveTab, labelFor, kindOf, isTabState, normalize,
-  isStale, insertTab, displayLabels, splitLabel, closeToRight, distinctKeeps, restoreClosed, type RecoveryEntry,
-} from '../src/tabs';
+  isStale, insertTab, displayLabels, splitLabel, closeToRight, distinctKeeps, restoreClosed, type RecoveryEntry, joinStrips } from '../src/tabs';
 
 describe('tabs', () => {
   it('opens a tab after the active one and activates it; reopening focuses instead of duplicating', () => {
@@ -172,5 +171,16 @@ describe('crowded strips', () => {
     const b = s.list.find(t => t.path === '/b')!;
     const out = closeToRight(s, b.id);
     expect(out.list.map(t => t.path).sort()).toEqual(['/a', '/b', '/d']);
+  });
+  it('restoring a closed strip leaves open tabs as they are, and names only the tabs it added', () => {
+    const t = (id: string, path: string, pinned = false) => ({ id, path, kind: 'file' as const, label: path, pinned });
+    const open = { list: [t('pin', '/b', true), t('live', '/a', true)], active: 'live' };
+    const { state, added } = joinStrips(open, { list: [t('old', '/a'), t('old2', '/c'), t('pin', '/d')], active: 'old' });
+    expect(state.list.slice(0, 2)).toEqual(open.list);
+    expect(state.list.map(x => x.path)).toEqual(['/b', '/a', '/c', '/d']);
+    expect(new Set(state.list.map(x => x.id)).size).toBe(4);
+    let back = state;
+    for (const id of added) back = closeTab(back, id);
+    expect(back.list).toEqual(open.list);
   });
 });
