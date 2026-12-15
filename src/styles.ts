@@ -944,7 +944,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-fp-bar .fe-fp-panes button[hidden]{display:none}
 :is(#fe-fp-cm,#fe-ql-cm){position:relative}
 :is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
-:is(#fe-fp-cm-n,.fe-cm-btn-n){position:absolute;top:-3px;right:-4px;min-width:14px;padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--ac);color:var(--tx-on-ac);font-size:var(--fs-xs);line-height:14px;text-align:center}
+:is(.fe-cm-btn-n,#fe-fp-cm-n){position:absolute;top:-3px;right:-4px;min-width:14px;padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--ac);color:var(--tx-on-ac);font-size:var(--fs-xs);line-height:14px;text-align:center}
 /* Comment threads: a quote, then each comment with who and when, then chips. */
 :is(#fe-cm,.fe-cm-host){flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .fe-cm-top{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}

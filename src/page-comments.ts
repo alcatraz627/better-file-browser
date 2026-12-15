@@ -7,7 +7,7 @@ import { UI_CSS } from './styles-ui';
 import { SHELL_CSS } from './styles-shell';
 import { loadKv, onKvChange } from './kv';
 import { loadKeys } from './key-overrides';
-import { getPalette, getSettings, homeDir, setHomeDir } from './storage';
+import { getPalette, getSettings, glowPref, homeDir, setHomeDir, skyPref } from './storage';
 import { applyFonts, followSystem, resolveTheme, themeMode } from './theme';
 import { initTooltips } from './tooltip';
 import { UI_ICON } from './control-icons';
@@ -35,7 +35,7 @@ async function start(): Promise<void> {
       <button type="button" class="btn" data-icon id="fe-cmp-close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header>
     <div id="fe-cm"></div><p id="fe-cmp-say" role="status"></p><div id="fe-toast"></div></div>`;
   const fe = document.getElementById('fe')!, box = document.getElementById('fe-cm')!;
-  const dress = () => { fe.dataset.mode = themeMode(); fe.dataset.theme = resolveTheme(themeMode()); fe.dataset.palette = getPalette(); applyFonts(fe); };
+  const dress = () => { fe.dataset.mode = themeMode(); fe.dataset.theme = resolveTheme(themeMode()); fe.dataset.palette = getPalette(); fe.dataset.sky = skyPref.get(); fe.dataset.glow = glowPref.get(); applyFonts(fe); };
   dress();
   followSystem(fe);
   onKvChange(dress);

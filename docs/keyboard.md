@@ -142,6 +142,7 @@ This file is generated from `src/keymap.ts`, the same list the app reads.
 | Keep as a tab | <kbd>t</kbd> |
 | Dock or float | <kbd>d</kbd> |
 | Copy contents | <kbd>c</kbd> |
+| Comments on a web page | <kbd>⇧C</kbd> |
 | Ask about it | <kbd>a</kbd> |
 
 ## File page

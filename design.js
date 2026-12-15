@@ -944,11 +944,11 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
 .fe-fp-panes{display:inline-flex;gap:var(--sp-1);flex:none}
 #fe-fp-bar .fe-fp-panes button[hidden]{display:none}
-#fe-fp-cm{position:relative}
-#fe-fp-cm-n:empty{display:none}
-#fe-fp-cm-n{position:absolute;top:-3px;right:-4px;min-width:14px;padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--ac);color:var(--tx-on-ac);font-size:var(--fs-xs);line-height:14px;text-align:center}
+:is(#fe-fp-cm,#fe-ql-cm){position:relative}
+:is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
+:is(.fe-cm-btn-n,#fe-fp-cm-n){position:absolute;top:-3px;right:-4px;min-width:14px;padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--ac);color:var(--tx-on-ac);font-size:var(--fs-xs);line-height:14px;text-align:center}
 /* Comment threads: a quote, then each comment with who and when, then chips. */
-#fe-cm{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+:is(#fe-cm,.fe-cm-host){flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .fe-cm-top{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
 .fe-cm-list{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) var(--sp-4) var(--sp-5)}
 #fe-cm[hidden]{display:none}
@@ -1260,6 +1260,16 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-main{flex:1;min-height:0;display:flex}
 #fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
 /* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
+/* Comments on a web page stand beside it; in a docked preview, under it. */
+#fe-ql-cm-pane{flex:none;display:flex;flex-direction:column;width:clamp(260px,32%,340px);min-height:0}
+#fe-ql-cm-pane[hidden]{display:none}
+#fe-ql-cm-pane>header,.fe-cm-page>header{flex:none;padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
+#fe-qlook.side #fe-ql-main:has(#fe-ql-cm-pane:not([hidden])){flex-direction:column}
+#fe-qlook.side #fe-ql-cm-pane{width:auto;height:46%}
+/* The same panel over a web page opened on its own (page-comments.html). */
+#fe.fe-cm-page{height:100vh}
+#fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
+#fe-cmp-say:empty{display:none}
 #fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal,.slim) #fe-ql-files,#fe-qlook:is(.side,.gal,.slim) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-files .row{width:100%;border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
