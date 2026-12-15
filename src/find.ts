@@ -2,6 +2,7 @@
 // what the name must match, which extensions, and text inside the files.
 // A Saved row can carry a Find, which makes a saved view: a folder plus a
 // query, reopened by URL hash. The contents pass is async and cancellable.
+import { FILE_MAX } from './bounded-read';
 import type { Entry } from './types';
 import { CODE_EXTS, TABLE_EXTS, JSONL_EXTS } from './renderers';
 import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
@@ -27,12 +28,11 @@ export function isEmptyFind(q: FindQuery): boolean {
 const ext = (e: Entry) => (e.isDir ? '' : (e.name.includes('.') ? e.name.split('.').pop()!.toLowerCase() : ''));
 
 // Files worth reading for a contents pass: text types, not too big.
-export const TEXT_MAX_BYTES = 2 * 1024 * 1024;
 export function isTextCandidate(e: Entry): boolean {
   if (e.isDir || e.isParent) return false;
   const x = ext(e);
   if (!(CODE_EXTS.has(x) || TABLE_EXTS.has(x) || JSONL_EXTS.has(x) || x === 'json')) return false;
-  return e.rawBytes < 0 || e.rawBytes <= TEXT_MAX_BYTES;
+  return e.rawBytes < 0 || e.rawBytes <= FILE_MAX;
 }
 
 export interface ContentHit { count: number; line: string; start: number; end: number; lineNumber: number }

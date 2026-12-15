@@ -2,6 +2,19 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { SearchFileReader } from '../src/search-session';
+import { readForSearch } from '../src/bounded-read';
+
+describe('what a search reads', () => {
+  it('stops at the limit, counted in bytes, and lets a listing be longer than a file', async () => {
+    const part = new TextEncoder().encode('é'.repeat(256 * 1024));   // half a megabyte
+    let sent = 0;
+    const body = (n: number) => new Response(new ReadableStream({ pull(c) { if (sent < n) { sent++; c.enqueue(part); } else c.close(); } }));
+    await expect(readForSearch(body(40), 'file:///a.txt')).rejects.toThrow('file exceeds 2 MB');
+    expect(sent).toBeLessThan(8);
+    sent = 0;
+    await expect(readForSearch(body(6), 'file:///a/')).resolves.toHaveLength(6 * 256 * 1024);
+  });
+});
 
 describe('search cancellation across tabs', () => {
   it('rejects every pending read and disconnects the tab port when a query ends', async () => {

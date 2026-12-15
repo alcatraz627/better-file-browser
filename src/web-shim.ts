@@ -7,6 +7,7 @@
 import { setFileBase } from './utils';
 import { mergeAskHistory } from './ask-merge';
 import { SAVED_DIRTY_KEY, seedKeepsOwn } from './saved-keys';
+import { readForSearch, imageReply, searchLimit, IMAGE_MAX } from './bounded-read';
 
 const ASK_HISTORY = 'bfb-ask-history-v1';
 
@@ -76,8 +77,8 @@ addEventListener('storage', e => {
   fire({ [m[2]]: { oldValue: parse(e.oldValue), newValue: parse(e.newValue) } }, m[1]);
 });
 
-// A file's text or bytes: the server answers a request with the file itself.
-const raw = (url: string) => fetch(url, { headers: { 'X-Bfb-Raw': '1' }, credentials: 'same-origin' }).then(r => {
+// A file's text or bytes: the server answers a request with the file itself, or refuses one longer than `max` unread.
+const raw = (url: string, o: { max?: number; signal?: AbortSignal } = {}) => fetch(url, { headers: { 'X-Bfb-Raw': '1', ...(o.max ? { 'X-Bfb-Max': String(o.max) } : {}) }, credentials: 'same-origin', signal: o.signal }).then(r => {
   if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
   return r;
 });
@@ -86,16 +87,10 @@ async function native(host: string, payload: unknown) {
   const j = await r.json().catch(() => ({ ok: false, error: `the phone server answered ${r.status}` }));
   return j as { ok: boolean; response?: unknown; error?: string };
 }
-const b64 = (buf: ArrayBuffer) => {
-  const bytes = new Uint8Array(buf);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-};
 async function answer(msg: { type?: string; url?: string; host?: string; payload?: unknown }): Promise<unknown> {
   switch (msg?.type) {
     case 'bfb-fetch': return raw(msg.url!).then(r => r.text()).then(text => ({ ok: true, text }), e => ({ ok: false, error: String(e) }));
-    case 'bfb-fetch-image': return raw(msg.url!).then(async r => ({ ok: true, base64: b64(await r.arrayBuffer()), type: r.headers.get('content-type') || '' }), e => ({ ok: false, error: String(e) }));
+    case 'bfb-fetch-image': return raw(msg.url!, { max: IMAGE_MAX }).then(imageReply).catch(e => ({ ok: false, error: String(e) }));
     case 'bfb-native-oneshot': return native(msg.host!, msg.payload).catch(e => ({ ok: false, error: String(e) }));
     case 'bfb-app-icon': return { ok: true };
     default: return { ok: false, error: 'not available on the phone' };
@@ -168,14 +163,16 @@ function port(name: string) {
   const msgL = new Set<(m: unknown) => void>(), discL = new Set<() => void>();
   const emit = (m: unknown) => setTimeout(() => msgL.forEach(f => f(m)));
   let closed = false, ctl: AbortController | null = null;
+  const reads = new AbortController();   // a search that stops takes its reads with it
   const p = {
     name,
     onMessage: { addListener: (f: (m: unknown) => void) => msgL.add(f), removeListener: (f: (m: unknown) => void) => msgL.delete(f) },
     onDisconnect: { addListener: (f: () => void) => discL.add(f), removeListener: (f: () => void) => discL.delete(f) },
-    disconnect() { closed = true; ctl?.abort(); discL.clear(); msgL.clear(); },
+    disconnect() { closed = true; ctl?.abort(); reads.abort(); discL.clear(); msgL.clear(); },
     postMessage(m: { type?: string; id?: unknown; url?: string } & AskMsg) {
       if (name === 'bfb-search-fetch' && m?.type === 'read' && m.url) {
-        raw(m.url).then(r => r.text()).then(text => emit({ id: m.id, ok: true, text }), e => emit({ id: m.id, ok: false, error: String(e) }));
+        const url = m.url;
+        raw(url, { max: searchLimit(url).max, signal: reads.signal }).then(r => readForSearch(r, url)).then(text => emit({ id: m.id, ok: true, text }), e => emit({ id: m.id, ok: false, error: String(e) }));
       } else if (name === 'bfb-llm') {
         // Stopping an answer is its own request: the page disconnects right after, which only ends the stream.
         if (m?.op === 'cancel' || m?.op === 'filed') void fetch('/_bfb/llm', { method: 'POST', headers: ASK_HEADERS, body: JSON.stringify(m), keepalive: true }).catch(() => undefined);

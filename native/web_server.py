@@ -5,7 +5,8 @@ The server answers the same pages Chrome shows for file:// addresses, at the
 same paths, so the bfb web build (assets/web/web.js) runs on them as the
 extension runs on Chrome's own: a folder is an "Index of" page with a table, a
 text file is its text in a <pre>, and anything else is the file itself. A
-request from the app (it sends X-Bfb-Raw) always gets the file's bytes.
+request from the app (it sends X-Bfb-Raw) always gets the file's bytes, unless
+there are more of them than its X-Bfb-Max.
 
     python3 web_server.py --port 5123
 
@@ -225,6 +226,10 @@ class Handler(BaseHTTPRequestHandler):
         ctype = 'text/plain; charset=utf-8' if text and (raw or ext not in RENDERED) else (mimetypes.guess_type(path)[0] or 'application/octet-stream')
         if ext in RENDERED and not raw:
             ctype = mimetypes.guess_type(path)[0] or ctype
+        # What a search or a copy reads in passing names the most it will take.
+        most = self.headers.get('X-Bfb-Max', '')
+        if most.isdigit() and os.path.getsize(path) > int(most):
+            return self.send(413, b'This file is longer than was asked for.\n')
         try:
             with open(path, 'rb') as f:
                 return self.send(200, f.read(), ctype, None if ext == '.pdf' else DOCUMENT)

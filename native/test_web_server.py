@@ -45,6 +45,8 @@ try:
           'the app keeps its own origin on a folder and a text file')
     check(native(origin='null', op='home')[0] == 403, 'a page kept apart cannot reach the Mac')
 
+    note = urllib.parse.quote(ok_dir) + '/a.md'
+    check(ask('GET', note, X_Bfb_Raw='1', X_Bfb_Max='3')[0] == 413 and ask('GET', note, X_Bfb_Raw='1', X_Bfb_Max='4')[2] == b'# a\n', 'a read that names a limit is refused past it')
     check(native(op='read', root=ok_dir, rel='a.md')[1]['response']['t'] == 'note', 'a note is read')
     for op in ('pick', 'phone', 'phoneSeed', 'svc_seen', 'madeUp', None):
         check(native(op=op, kv={}, port=1)[1]['ok'] is False, f'{op} is not for the phone')

@@ -221,7 +221,7 @@ better-file-browser/
 ├── manifest.json               MV3 extension manifest
 ├── loader.js                   document_start: hides Chrome listing before render
 ├── content.js                  document_end: bundled output (esbuild) — DO NOT edit by hand
-├── background.js               service worker: file:// fetch relay + native-host proxy
+├── background.js               service worker: file:// fetch relay + native-host proxy (built from src/background.js)
 ├── build.ts                    esbuild bundler (src/ → content.js)
 ├── src/                        TypeScript sources (entry: main.ts)
 │   ├── main.ts                 entry: decide listing vs file, build the shell once, hand each part to its module

@@ -31844,18 +31844,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
+  // src/bounded-read.ts
+  var FILE_MAX = 2 * 1024 * 1024;
+  var LISTING_MAX = 5 * 1024 * 1024;
+  var IMAGE_MAX = 40 * 1024 * 1024;
+
   // src/find.ts
   var EMPTY_FIND = { scope: "here", name: "", regex: false, exts: [], text: "", caseSensitive: false, textRegex: false, maxDepth: 8 };
   function isEmptyFind(q) {
     return q.scope === "here" && !q.name && !q.exts.length && !q.kind && !q.text;
   }
   var ext = (e) => e.isDir ? "" : e.name.includes(".") ? e.name.split(".").pop().toLowerCase() : "";
-  var TEXT_MAX_BYTES = 2 * 1024 * 1024;
   function isTextCandidate(e) {
     if (e.isDir || e.isParent) return false;
     const x2 = ext(e);
     if (!(CODE_EXTS.has(x2) || TABLE_EXTS.has(x2) || JSONL_EXTS.has(x2) || x2 === "json")) return false;
-    return e.rawBytes < 0 || e.rawBytes <= TEXT_MAX_BYTES;
+    return e.rawBytes < 0 || e.rawBytes <= FILE_MAX;
   }
   function textPatternError(q) {
     if (!q.textRegex || !q.text) return null;
