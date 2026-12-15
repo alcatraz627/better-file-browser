@@ -44,6 +44,11 @@ describe('readable', () => {
     read.fn = () => Promise.resolve('');
     expect(await readable('/tmp/')).toBe(true);
   });
+  it('does not take one empty answer for a folder it may not read as an empty folder', async () => {
+    let asked = 0;
+    read.fn = () => asked++ ? new Promise(() => {}) : Promise.resolve('');
+    expect(await readable('/var/root/', 20)).toBe(false);
+  });
 });
 
 it('keys typed while a big folder is being read share that one read', async () => {

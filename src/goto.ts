@@ -32,12 +32,19 @@ export function absPath(input: string, home: string): string | null {
  *  Chrome's error page, so it is refused before going there. */
 export async function readable(path: string, waitMs = 9000): Promise<boolean> {
   if (!path.endsWith('/')) return true;
-  // Reading a folder the browser has no permission for never answers, so
+  // Reading a folder the browser has no permission for mostly never answers, so
   // silence counts as unreadable; the wait is long enough for a folder with
   // a hundred thousand files to list.
-  const timeout = new Promise<boolean>(r => setTimeout(() => r(false), waitMs));
-  const read = fetchFileText(fileHref(path)).then(() => true, () => false);
-  return Promise.race([read, timeout]);
+  const dir = fileHref(path);
+  const read = (ms: number) => Promise.race([
+    fetchFileText(dir).then(html => parseListing(html, dir).filter(e => !e.isParent).length, () => null),
+    new Promise<null>(r => setTimeout(() => r(null), ms)),
+  ]);
+  const items = await read(waitMs);
+  if (items !== 0) return items !== null;
+  // Now and then it answers for such a folder as if it were empty. One that is empty says so every time, at once.
+  for (let i = 0; i < 5; i++) if (await read(Math.min(waitMs, 1000)) === null) return false;
+  return true;
 }
 
 /** The path as the strip names it (a folder ends in /), or null when nothing

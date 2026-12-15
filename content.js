@@ -27409,9 +27409,15 @@ th.sorted{color:var(--tx)}
   }
   async function readable2(path, waitMs = 9e3) {
     if (!path.endsWith("/")) return true;
-    const timeout = new Promise((r) => setTimeout(() => r(false), waitMs));
-    const read3 = fetchFileText(fileHref(path)).then(() => true, () => false);
-    return Promise.race([read3, timeout]);
+    const dir = fileHref(path);
+    const read3 = (ms) => Promise.race([
+      fetchFileText(dir).then((html) => parseListing(html, dir).filter((e) => !e.isParent).length, () => null),
+      new Promise((r) => setTimeout(() => r(null), ms))
+    ]);
+    const items = await read3(waitMs);
+    if (items !== 0) return items !== null;
+    for (let i3 = 0; i3 < 5; i3++) if (await read3(Math.min(waitMs, 1e3)) === null) return false;
+    return true;
   }
   async function resolvePath(path) {
     const clean2 = path.replace(/\/+$/, "");
