@@ -1,14 +1,9 @@
+import { openSearchWorker } from './open-worker';
+
 export interface NameEntry { href: string; name: string }
 
 export async function filterNames(entries: NameEntry[], pattern: string, signal: AbortSignal): Promise<Set<string>> {
-  const response = await fetch(chrome.runtime.getURL('search-worker.js'), { signal });
-  if (!response.ok) throw new Error(`Name matching worker HTTP ${response.status}`);
-  const script = await response.text();
-  if (signal.aborted) throw new Error('Name matching stopped');
-  const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
-  let worker: Worker;
-  try { worker = new Worker(url); }
-  finally { URL.revokeObjectURL(url); }
+  const worker = await openSearchWorker(signal);
   return new Promise((resolve, reject) => {
     let settled = false;
     const finish = (result?: string[], error?: Error) => {

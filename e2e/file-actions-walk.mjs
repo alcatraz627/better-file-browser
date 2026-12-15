@@ -40,7 +40,14 @@ try {
   await rightClick('readme.md');
   const fileItems = await menuItems('#fe-ctx');
   check(fileItems.includes('Save') && fileItems.includes('Open in terminal'), `the item menu on a file offers Save and Open in terminal: ${fileItems.join(', ')}`);
-  await page.keyboard.press('Escape');
+  // The rows change order under the open menu; it still acts on the file it was opened for.
+  const before = await savedLabels();
+  const flip = () => page.$eval('#fe-sort-dir .fe-seg-b:not(.on)', b => b.click());
+  await flip(); await sleep(400);
+  await page.$eval('#fe-ctx [data-act="save"]', b => b.click()); await sleep(200);
+  const added = (await savedLabels()).filter(l => !before.includes(l));
+  check(added.join() === 'readme.md', `a menu acts on the file it was opened for after the rows are sorted: ${added}`);
+  await flip(); await sleep(400);
 
   // Tab menu.
   await page.keyboard.press('t');

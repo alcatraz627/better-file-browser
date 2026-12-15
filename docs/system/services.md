@@ -36,9 +36,11 @@ storage.ts (`js-storage`, 0).
 
 `go(href, how, { hash, exact })` opens a folder or file here or in a new
 Chrome tab, and adds the file viewer's address for a type Chrome would
-download. `reload()` and `markPlace(hash)` cover the other two moves.
+download. `openSite(url)` opens a web page in a new Chrome tab, at exactly that
+address. `goSpot(hash)` moves within the page and gives Back a step;
+`markPlace(hash)` only writes the address. `reload()` is the last one.
 
-Banned: writing `location.href`, `location.reload`, `history.*State` or
+Banned: writing `location.href` or `location.hash`, `location.reload`, `history.*State` or
 `window.open` outside nav.ts (`js-navigation`, 0).
 
 The home folder comes from the path model (`homeDir` in storage.ts: a visit

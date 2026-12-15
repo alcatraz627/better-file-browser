@@ -19,6 +19,7 @@ import { markDone } from './directions-done';
 import { UI_ICON } from './control-icons';
 import { mountList, mountLayoutSeg, listRow, savedLayout, saveLayout } from './directions-list';
 import { startFilter, hashFor, filterFromHash, isFiltered, ownsHash, DIR_STATES, rowState, type DirFilter, type DirState } from './directions-state';
+import { markPlace } from './nav';
 
 /** Light a row up for a moment, so the eye finds it after a jump. */
 function flashRow(row: HTMLTableRowElement): void {
@@ -206,7 +207,7 @@ export function enhanceDirections(root: HTMLElement): void {
     if (ownsHash(location.hash)) {
       const want = hashFor(f);
       const cur = location.hash.startsWith('#dir?') ? location.hash : '';
-      if (want !== cur && (want || cur)) history.replaceState(history.state, '', location.pathname + location.search + (want || ''));
+      if (want !== cur && (want || cur)) markPlace(want || '');
     }
   }
   function set(p: Partial<DirFilter>): void { f = { ...f, ...p }; render(); }

@@ -4,7 +4,7 @@
 // where it came from and how old it is; a click opens the page. The list
 // refreshes every 10 seconds while the lens is open, so a new ask shows up
 // without a reload. Read only: gcc writes the registry.
-import { notes } from './notes';
+import { notes, type DpRow } from './notes';
 import { esc, whenText } from './utils';
 import { UI_ICON } from './control-icons';
 import { addPaletteSource } from './commands';
@@ -12,16 +12,6 @@ import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
 import { DISCLOSE } from './icons';
 import { jsonPref } from './storage';
-
-export interface DpRow {
-  slug: string; path: string; title?: string; items?: number; mtime: number; answered?: number | null;
-  state: 'waiting' | 'answered' | 'cleared' | 'never' | 'broken'; seen?: boolean; broken?: boolean;
-  origin?: { project?: string; topic?: string; session?: string; goal?: string; milestone?: string; card?: string; board?: string };
-  /** For a waiting page gcc lists as pending: whether the agent that asked can be woken. */
-  reach?: 'hot' | 'cold' | 'absent' | 'unknown';
-  /** For an answered page: whether the agent that asked was told. */
-  told?: 'requested' | 'queued' | 'undelivered' | 'no-origin' | null;
-}
 
 /** How each reach reads on a row, and where it sorts: a live agent first, a gone one last. */
 export const REACH: Record<NonNullable<DpRow['reach']>, { label: string; tip: string; rank: number }> = {

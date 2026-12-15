@@ -21,7 +21,7 @@ import { CODE_EXTS, TABLE_EXTS, JSONL_EXTS, renderMarkdown, sniffBinary } from '
 import { fetchFileText } from './file-fetch';
 import { hasClash, isoNow } from './notefmt';
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
-import { notes, NotesError, noteTitle, stampUpdated, slugForTitle, settleClash, clashSides, splitNote, readProps, setField, setFirstLine, applyChange, changedKeys, frontmatterDrift, type Keep, type NoteDoc } from './notes';
+import { notes, NotesError, noteTitle, stampUpdated, slugForTitle, settleClash, clashSides, splitNote, readProps, setField, setFirstLine, applyChange, changedKeys, frontmatterDrift, type Keep, type NoteDoc, createFree } from './notes';
 import { mountMetaBar, closePropsMenu } from './note-meta-ui';
 import {
   attachBuffer, moveLines, duplicateLines, indentLines, continueList, absorbTypedMarker, autoMarkerAfter, type AutoMarker, type TextEdit,
@@ -680,8 +680,7 @@ function showNoteClash(st: EditState, why: string, gone = false): void {
 /// A note that could not be saved after its editor closed: its words go to a new note beside it, never nowhere.
 function rescueNote(st: EditState, text: string): void {
   const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
-  const rel = st.rel.replace(/\.md$/, '') + `-rescued-${stamp}.md`;
-  notes.create(st.root, rel, text).then(() => { deps.toast?.(`Could not save it, so your text is in ${rel}`); st.onSaved?.(rel); })
+  createFree(st.root, st.rel.replace(/\.md$/, '') + `-rescued-${stamp}`, text).then(rel => { deps.toast?.(`Could not save it, so your text is in ${rel}`); st.onSaved?.(rel); })
     .catch(() => { void navigator.clipboard.writeText(text).catch(() => {}); deps.toast?.('Could not save the note. Your text is on the clipboard.'); });
 }
 /// A picture that was stored after its note was closed: its link goes at the end of that note.

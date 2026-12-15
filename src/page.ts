@@ -108,7 +108,6 @@ export function renderPage(p: PageParams): string {
       <div id="fe-lens-colours" class="fe-lens-tags" role="group" aria-label="Colour" hidden></div>
       <div id="fe-sv-where" class="fe-where" hidden></div>
       <div class="fe-sec" data-sec="saved">
-        <input id="fe-sv-filter" class="fe-proxy-filter" type="text" tabindex="-1" aria-hidden="true">
         <div id="fe-sv-list">${renderSavedList(getSaved(), getTags(), rawPath, '', getFoldedGroups())}</div>
       </div>
       </div>
@@ -120,7 +119,6 @@ export function renderPage(p: PageParams): string {
       </div>
       <div id="fe-nt-where" class="fe-where" hidden></div>
       <div class="fe-sec" id="fe-notes-sec" data-sec="notes">
-        <input id="fe-nt-filter" class="fe-proxy-filter" type="text" tabindex="-1" aria-hidden="true">
         <div id="fe-nt-list"></div>
       </div>
       </div>

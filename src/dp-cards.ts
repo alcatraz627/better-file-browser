@@ -3,8 +3,7 @@
 // Each card leads with its question; long context folds to a few lines, and
 // the note field opens from a button in the card's head. Markup only;
 // dp-page.ts wires it to the answers.
-import type { DpConfig, DpDecision, DpSection, DpOption } from './dp-page';
-import { noneCode } from './dp-form';
+import { noneCode, type DpConfig, type DpDecision, type DpSection, type DpOption } from './dp-form';
 import { esc } from './utils';
 import { renderMarkdown } from './renderers';
 import { switchHtml } from './controls';

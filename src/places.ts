@@ -122,6 +122,20 @@ export function mergeLegacy(bookmarks: Bookmark[], places: Place[]): Place[] {
   return out;
 }
 
+/** The folder a person means by what they typed in Settings: a path, a file:// address, or ~ for home, with no slash at
+ *  the end. The Mac reads the same three. ~ stays as typed while the home folder is not known. */
+export function folderPath(said: string | undefined, home: string): string {
+  let f = (said ?? '').trim();
+  if (f.startsWith('file://')) { try { f = decodeURIComponent(new URL(f).pathname); } catch { return ''; } }
+  if (home && (f === '~' || f.startsWith('~/'))) f = home.replace(/\/+$/, '') + f.slice(1);
+  return f.replace(/\/+$/, '');
+}
+
+/** A file's place inside a folder, or null when it is not in it. */
+export function relIn(folder: string, path: string): string | null {
+  return folder && path.startsWith(folder + '/') && path.length > folder.length + 1 ? path.slice(folder.length + 1) : null;
+}
+
 /** Whether a path is a folder itself or sits inside it, at most `depth`
  *  levels down: what the folder lists is level 1, what its folders list is
  *  level 2. A name that only starts the same ("/a/bc" for "/a/b") is not inside. */

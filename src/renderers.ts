@@ -446,6 +446,13 @@ export function numericCols(rows: string[][]): Set<number> {
   return out;
 }
 
+export interface DSVTable { head: string[]; rows: string[][]; num: Set<number> }
+/** A .tsv or .csv ready to draw and sort: its header, its rows and which columns hold numbers. Null when it has no row. */
+export function readTable(text: string, ext: string): DSVTable | null {
+  const all = parseDSV(text, ext === 'tsv' ? '\t' : ',');
+  return all.length ? { head: all[0], rows: all.slice(1), num: numericCols(all) } : null;
+}
+
 /** Sort data rows (header excluded by caller) on one column. */
 export function sortDSVRows(rows: string[][], col: number, dir: 'asc' | 'desc', numeric: boolean): string[][] {
   const sorted = [...rows].sort((a, b) => {

@@ -14,13 +14,13 @@ import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
 import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
-import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn } from './ask-history';
-import { notes } from './notes';
+import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
+import { notes, createFree } from './notes';
 import { errorText } from './errors';
 import { addPaletteSource, bind, runCommand } from './commands';
-import { bareLabel, closeOpenFence, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, splitThinking, takeQuote, type ModelOpt } from './ask-quote';
+import { bareLabel, closeOpenFence, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';
 import { openLayer, type Layer } from './layer';
-import { jsonPref, textPref } from './storage';
+import { jsonPref, textPref, notesFolder } from './storage';
 import { UI_ICON, line } from './control-icons';
 import { ddHtml, upgradeControls, type DropdownEl, type Opt } from './controls';
 import { renderMarkdown } from './renderers';
@@ -600,18 +600,13 @@ export function initAsk(app: App): void {
   const chatSubject = () => key;
   const turnOf = (turn: HTMLElement) => turnData.get(turn);
   const saveToNotes = (md: string, title: string) => {
-    const root = app.settings.notesRoot;
+    const root = notesFolder(app.settings);
     if (!root) { app.toast('Choose a Notes folder in Settings first'); return; }
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'chat';
     const d = new Date(), two = (n: number) => String(n).padStart(2, '0');
     const base = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
-    // A second save in the same minute takes the next free number instead of being refused.
-    const tryAt = (n: number): Promise<string> => {
-      const rel = `${base}${n > 1 ? `-${n}` : ''}.md`;
-      return notes.create(root, rel, md).then(() => rel, (e: { code?: string }) => (e?.code === 'notes_exists' && n < 20 ? tryAt(n + 1) : Promise.reject(e)));
-    };
-    tryAt(1)
-      .then(rel => app.toast(`Saved to Notes as ${rel}`, 5000, { label: 'Open', run: () => app.strip.go(`${root.replace(/\/$/, '')}/${rel}`) }))
+    createFree(root, base, md)
+      .then(rel => app.toast(`Saved to Notes as ${rel}`, 5000, { label: 'Open', run: () => app.strip.go(`${root}/${rel}`) }))
       .catch((e: unknown) => app.toast(errorText(e, 'Saving to Notes')));
   };
   const title = () => chatsFor(key).find(x => x.id === chatId)?.title;

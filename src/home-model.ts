@@ -7,7 +7,8 @@
 import { renderMarkdown } from './renderers';
 import { readDirections } from './directions-model';
 import { nextHead } from './directions-head';
-import { dpBands, type DpRow } from './dp-lens';
+import type { DpRow } from './notes';
+import { dpBands } from './dp-lens';
 
 export interface RepoDoc { path: string; repo: string; mtime: number; text: string }
 export interface RepoSummary {

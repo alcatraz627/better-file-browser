@@ -37,9 +37,6 @@ try {
   check(sh.length > 0 && sh.every(v => v === 'flex-start'), `section headings start-aligned: ${[...new Set(sh)]}`);
   await page.evaluate(() => document.querySelectorAll('.fe-sec').forEach(s => s.classList.remove('fe-collapsed')));
 
-  const proxy = await all('.fe-proxy-filter', 'display');
-  check(proxy.length > 0 && proxy.every(d => d === 'none'), `proxy filters hidden: ${proxy}`);
-
   await page.evaluate(() => { const p = document.getElementById('fe-filter-bar'); if (p) p.hidden = false; });
   const nm = await all('.fe-in-name input[type="text"]', 'paddingRight');
   const tx = await all('.fe-in-text input[type="text"]', 'paddingRight');

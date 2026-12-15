@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { slowRegex } from '../src/slow-regex';
 import { ruleFor } from '../src/icons';
-import { matchesFind, textPatternError, EMPTY_FIND } from '../src/find';
+import { textPatternError, EMPTY_FIND } from '../src/find';
 import { RULE_SUGGESTIONS } from '../src/settings-ui';
 import { DEFAULT_ICON_RULES } from '../src/storage';
-import type { Entry, IconRule } from '../src/types';
+import type { IconRule } from '../src/types';
 
 describe('slowRegex', () => {
   it('flags a repeat inside a repeated group', () => {
@@ -30,10 +30,6 @@ describe('the guard is wired where a typed pattern runs', () => {
   it('an icon rule with a freezing pattern gives no icon, and the next rule still wins', () => {
     expect(ruleFor('aaa', false, [rule('^(a+)+$')])).toBe(-1);
     expect(ruleFor('aaa', false, [rule('^(a+)+$'), rule('^a')])).toBe(1);
-  });
-  it('Find by name matches nothing with a freezing pattern', () => {
-    expect(matchesFind({ name: 'aaa' } as Entry, { ...EMPTY_FIND, name: '^(a+)+$', regex: true })).toBe(false);
-    expect(matchesFind({ name: 'aaa' } as Entry, { ...EMPTY_FIND, name: '^a+$', regex: true })).toBe(true);
   });
   it('Find in text refuses a freezing pattern with a reason', () => {
     expect(textPatternError({ ...EMPTY_FIND, text: '(a+)+$', textRegex: true })).toMatch(/freeze/);

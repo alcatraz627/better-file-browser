@@ -8,7 +8,7 @@
 // can be read, and only falls back to plain source when nothing can.
 import { parseAllDocuments, LineCounter } from 'yaml';
 import { esc } from './utils';
-import { renderMarkdown, renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, parseDSV, numericCols, renderDSVTable, TABLE_EXTS } from './renderers';
+import { renderMarkdown, renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, renderDSVTable, TABLE_EXTS, readTable } from './renderers';
 import { detailOf } from './errors';
 import { parseDiff } from './diff-model';
 import { renderDiff } from './diff-view';
@@ -243,8 +243,8 @@ export function renderFile(text: string, ext: string, href: string, host: Host):
   const note = unrenderableNote(text);
   if (note) return note;
   if (TABLE_EXTS.has(ext)) {
-    const rows = parseDSV(text, ext === 'tsv' ? '\t' : ',');
-    return rows.length ? renderDSVTable(rows[0], rows.slice(1), numericCols(rows)) : unrenderableNote('');
+    const t = readTable(text, ext);
+    return t ? renderDSVTable(t.head, t.rows, t.num) : unrenderableNote('');
   }
   const fmt = formatFor(ext);
   if (fmt?.id === 'html' && host === 'page') return renderCode(text, ext);

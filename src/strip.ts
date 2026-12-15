@@ -15,7 +15,7 @@ import {
 } from './tabs';
 import type { Toast } from './toast';
 import { openLayer, type Layer } from './layer';
-import { go } from './nav';
+import { go, goSpot } from './nav';
 
 const SESSION_KEY = 'bfb-strip-v2';
 const RECOVERY_PREFIX = 'bfb-strip-v2:';
@@ -34,8 +34,16 @@ export interface StripHost {
 // The tabs of a Chrome tab that was closed, offered in Recent.
 export interface ClosedSet { id: string; at: number; labels: string[] }
 export interface Strip {
-  // True when the key was a strip key and has been handled.
-  handleKey(e: KeyboardEvent): boolean;
+  // The tab of this page: keep it, pin or unpin it (keeping it first). Home is not a place to keep or pin.
+  keepHere(): void;
+  pinHere(): void;
+  // Bring back the tab closed last, and go to it.
+  reopenLast(): void;
+  // To the tab beside this page's, or to the nth.
+  step(dir: 1 | -1): void;
+  jump(n: number): void;
+  // Open a tab's menu under it.
+  openMenu(id: string, anchor: HTMLElement): void;
   // Keep a path as a tab; in the background it does not become active. Paths here are plain ones, never file:// addresses.
   open(path: string, background?: boolean): void;
   // A bookmark's click: switch to the tab that already holds the path, or
@@ -61,7 +69,7 @@ export interface Strip {
   // A file was renamed on disk: its tab follows it.
   retarget(from: string, to: string): void;
   // Close the page you are on and go to the tab that takes its place, or Home.
-  closeHere(): void;
+  closeHere(pinnedToo?: boolean): void;
 }
 
 const storageArea = () => (typeof chrome !== 'undefined' && chrome.storage?.local) || null;
@@ -171,9 +179,9 @@ export function mountStrip(host: StripHost): Strip {
   }
   // Close the page you are on, kept or not, and go to the tab that takes its
   // place; with no tab left, Home is where you land.
-  function closeHere(): void {
-    if (homeMode) return;
+  function closeHere(pinnedToo = false): void {
     const here = hereIn(state);
+    if (homeMode || (here?.pinned && !pinnedToo)) return;
     const next = here ? closeTab(state, here.id) : state;
     if (here) commit(next);
     const to = next.list.find(t => t.id === next.active) ?? next.list[next.list.length - 1];
@@ -191,7 +199,7 @@ export function mountStrip(host: StripHost): Strip {
     toHome();
   }
   function closeById(id: string): void {
-    if (hereIn(state)?.id === id) closeHere();
+    if (hereIn(state)?.id === id) closeHere(true);
     else commit(closeTab(state, id));
   }
 
@@ -396,32 +404,6 @@ export function mountStrip(host: StripHost): Strip {
     });
   }
 
-  // ── Keys ──────────────────────────────────────────────────────────
-  function handleKey(e: KeyboardEvent): boolean {
-    if (e.metaKey || e.ctrlKey || e.altKey) return false;
-    const here = hereIn(state);
-    // Home is not a place to keep or pin.
-    if (homeMode && (e.key === 't' || e.key === 'p')) return true;
-    if (e.key === 't') { commit(openTab(state, rawPath)); return true; }
-    if (e.key === 'w') { if (!here?.pinned) closeHere(); return true; }
-    if (e.key === 'T') { reopenClosed(); return true; }
-    if (e.key === 'p') {
-      const s = here ? state : openTab(state, rawPath);
-      commit(togglePin(s, here?.id ?? s.active!));
-      return true;
-    }
-    if (e.key === '[' || e.key === ']') {
-      const t = step({ ...state, active: here?.id ?? null }, e.key === ']' ? 1 : -1);
-      if (t) goTab(t.id);
-      return true;
-    }
-    if (/^[1-9]$/.test(e.key)) {
-      const t = state.list[parseInt(e.key) - 1];
-      if (t) { goTab(t.id); return true; }
-    }
-    return false;
-  }
-
   // ── Closed tab sets, restored only on request ─────────────────────
   // Tab sets of Chrome tabs closed in the last day, newest first. A set seen
   // closed for under 2.5s may be a live tab mid-navigation; the caller waits
@@ -472,7 +454,19 @@ export function mountStrip(host: StripHost): Strip {
   window.addEventListener('pagehide', () => writeRecovery(sid, state, true));
 
   return {
-    handleKey,
+    keepHere() { if (!homeMode) commit(openTab(state, rawPath)); },
+    pinHere() {
+      if (homeMode) return;
+      const here = hereIn(state), s = here ? state : openTab(state, rawPath);
+      commit(togglePin(s, here?.id ?? s.active!));
+    },
+    reopenLast: reopenClosed,
+    step(dir) {
+      const t = step({ ...state, active: hereIn(state)?.id ?? null }, dir);
+      if (t) goTab(t.id);
+    },
+    jump(n) { const t = state.list[n - 1]; if (t) goTab(t.id); },
+    openMenu(id, anchor) { const t = state.list.find(x => x.id === id); if (t) openMenu(t, anchor); },
     retarget(from, to) { commit(retargetTabs(state, from, to)); },
     closeHere,
     move(id, dir) {
@@ -489,7 +483,7 @@ export function mountStrip(host: StripHost): Strip {
       if (!homeMode && rawPath && !s.list.some(t => t.path === rawPath)) s = openTab(s, rawPath, true);
       commit(openTab(s, path));
       if (homeMode || path !== rawPath) go(fileHref(path), 'here', { hash });
-      else if (hash) location.hash = withSpot(location.hash, hash);
+      else if (hash) goSpot(withSpot(location.hash, hash));
     },
     closedTabs: () => closed.map(c => c.tab).reverse().filter(t => !state.list.some(x => x.path === t.path)),
     reopen(id) {

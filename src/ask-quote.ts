@@ -98,11 +98,3 @@ export function closeOpenFence(text: string): string {
   return fences % 2 ? text + '\n```' : text;
 }
 
-/** An answer split into the model's thinking and what it said. Some local
- *  models write their reasoning inside <think> tags before the answer;
- *  `open` means the thinking has not ended yet, as while it streams. */
-export function splitThinking(text: string): { thinking: string; answer: string; open: boolean } {
-  const m = /^\s*<think>([\s\S]*?)(<\/think>|$)/.exec(text);
-  if (!m) return { thinking: '', answer: text, open: false };
-  return { thinking: m[1].trim(), answer: text.slice(m[0].length).replace(/^\s+/, ''), open: !m[2] };
-}

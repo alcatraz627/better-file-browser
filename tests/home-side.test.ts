@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { pickNext, sideModel, type SideInput } from '../src/home-side';
-import type { DpRow } from '../src/dp-lens';
+import type { DpRow } from '../src/notes';
 
 const NOW = 1_800_000_000_000, DAY = 86400_000;
 const page = (slug: string, days: number, project: string, more: Partial<DpRow> = {}): DpRow =>

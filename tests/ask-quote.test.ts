@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { quoteMarkdown, quoteTargets, sendQuote, takeQuote, splitThinking, closeOpenFence, resolveMention, isImageName, bareLabel, QUOTE_MAX } from '../src/ask-quote';
+import { quoteMarkdown, quoteTargets, sendQuote, takeQuote, closeOpenFence, resolveMention, isImageName, bareLabel, QUOTE_MAX } from '../src/ask-quote';
+import { splitThinking } from '../src/ask-history';
 import type { AskChat } from '../src/ask-history';
 
 const chat = (id: string, title = id): AskChat => ({ id, at: 1, title, turns: [] });

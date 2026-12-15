@@ -24,26 +24,7 @@ export function isEmptyFind(q: FindQuery): boolean {
   return q.scope === 'here' && !q.name && !q.exts.length && !q.kind && !q.text;
 }
 
-export function parseExts(s: string): string[] {
-  const out: string[] = [];
-  for (const raw of s.split(/[,\s]+/)) {
-    const e = raw.trim().replace(/^\*?\./, '').toLowerCase();
-    if (e && !out.includes(e)) out.push(e);
-  }
-  return out;
-}
-
 const ext = (e: Entry) => (e.isDir ? '' : (e.name.includes('.') ? e.name.split('.').pop()!.toLowerCase() : ''));
-
-export function matchesFind(e: Entry, q: FindQuery): boolean {
-  if (q.kind && (q.kind === 'folders') !== e.isDir) return false;
-  if (q.exts.length && !q.exts.includes(ext(e))) return false;
-  if (q.name) {
-    if (q.regex) { try { if (slowRegex(q.name) || !new RegExp(q.name, q.caseSensitive ? '' : 'i').test(e.name)) return false; } catch { return false; } }
-    else if (q.caseSensitive ? !e.name.includes(q.name) : !e.name.toLowerCase().includes(q.name.toLowerCase())) return false;
-  }
-  return true;
-}
 
 // Files worth reading for a contents pass: text types, not too big.
 export const TEXT_MAX_BYTES = 2 * 1024 * 1024;

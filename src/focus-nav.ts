@@ -19,6 +19,7 @@ import { openFeedback } from './feedback-file';
 import { homeDir, getSaved, getRecents } from './storage';
 import { PI } from './icons';
 import { fileHref, esc } from './utils';
+import { openSite } from './nav';
 
 // offsetParent alone calls every fixed-position element hidden, menus included.
 const visible = (x: Element | null): x is HTMLElement => !!x && (x as HTMLElement).checkVisibility();
@@ -192,8 +193,8 @@ export function initFocusNav(app: App): void {
     setTimeout(() => document.querySelector<HTMLElement>(`#fe-tabs .fe-tab[data-id="${nextId}"]`)?.focus(), 30);
   }, () => !!focusedTab()?.querySelector('.fe-tab-x'));
   bind('tab-focus-menu', () => {
-    const t = focusedTab()!, r = t.getBoundingClientRect();
-    t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 8, clientY: r.bottom }));
+    const t = focusedTab()!;
+    app.strip.openMenu(t.dataset.id!, t);
   }, () => !!focusedTab()?.dataset.id);   // a temporary tab has no menu
 
   // A path crumb: ↓ opens its folder menu.
@@ -208,17 +209,16 @@ export function initFocusNav(app: App): void {
   const click = (id: string, init: MouseEventInit = {}) => () => { const b = document.getElementById(id); if (b && !b.hidden) b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init })); };
   bind('palette', () => togglePalette());
   // Actions whose keys their own surfaces answer, bound here so the palette can run them too.
-  const stripKey = (key: string) => () => { app.strip.handleKey(new KeyboardEvent('keydown', { key })); };
   bind('settings', () => app.openSettings());
   bind('feedback', () => openFeedback());
   bind('search-large', () => app.openSearch?.());
   bind('keys', () => app.openHelp('keys'));
-  bind('tab-keep', stripKey('t'));
-  bind('tab-close', stripKey('w'));
-  bind('tab-pin', stripKey('p'));
-  bind('tab-step', key => stripKey(key === '[' ? '[' : ']')());
-  bind('tab-jump', key => stripKey(key?.slice(-1) ?? '1')());
-  bind('tab-reopen', stripKey('T'));
+  bind('tab-keep', () => app.strip.keepHere());
+  bind('tab-close', () => app.strip.closeHere());
+  bind('tab-pin', () => app.strip.pinHere());
+  bind('tab-step', key => app.strip.step(key === '[' ? -1 : 1));
+  bind('tab-jump', key => app.strip.jump(Number(key?.slice(-1) ?? 1)));
+  bind('tab-reopen', () => app.strip.reopenLast());
   bind('new-note', () => app.newNote(), () => !!app.settings.notesRoot);
   bind('new-note-path', () => app.newNoteCopyPath(), () => !!app.settings.notesRoot);
   bind('new-note-clip', () => app.newNoteFromClipboard(), () => !!app.settings.notesRoot);
@@ -317,7 +317,7 @@ export function initFocusNav(app: App): void {
   })));
   addPaletteSource(() => getSaved().map(p => ({
     title: p.label || p.path, sub: (p.tags ?? []).map(t => '#' + t).join(' ') || 'saved', group: 'Saved', icon: PI.bm,
-    run: () => isWebPath(p.path) ? void window.open(p.path, '\x5fblank', 'noopener') : app.strip.go(p.path), runAlt: () => isWebPath(p.path) ? void window.open(p.path, '\x5fblank', 'noopener') : app.strip.open(p.path, true),
+    run: () => isWebPath(p.path) ? openSite(p.path) : app.strip.go(p.path), runAlt: () => isWebPath(p.path) ? openSite(p.path) : app.strip.open(p.path, true),
   })));
   addPaletteSource(() => getRecents().slice(0, 30).map(r => ({
     title: r.path.split('/').filter(Boolean).pop() || '/', sub: r.path, group: 'Recent', icon: PI.recent,

@@ -9,7 +9,7 @@
 import { esc } from './utils';
 import { highlightCode, splitHighlighted } from './renderers';
 import { formatFor, diagnose, type Diagnostic } from './formats';
-import { textPref, getSettings } from './storage';
+import { textPref, getSettings, notesFolder } from './storage';
 import { notes, NotesError, stampIfKept } from './notes';
 import { attachBuffer, diffText, mapCaret, indentLines, continueList, absorbTypedMarker, autoMarkerAfter, moveLines, duplicateLines, type AutoMarker, type TextEdit } from './editor';
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
@@ -24,6 +24,7 @@ import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
 import { frontSlips } from './front-keys';
 import { inNotesFolder } from './front-keys-ui';
+import { folderPath } from './places';
 
 const AUTOSAVE_MS = 800;
 const CHECK_MS = 300;
@@ -60,9 +61,8 @@ export function editableFoldersOf(s: { editableFolders?: string[]; notesRoot?: s
  *  An entry naming the file itself allows that file alone, with its folder as root. */
 export function editableRoot(path: string, folders: string[] | undefined, home = ''): string | null {
   for (const raw of folders ?? []) {
-    let f = raw.trim().replace(/\/+$/, '');
+    const f = folderPath(raw, home);
     if (!f) continue;
-    if (f === '~' || f.startsWith('~/')) { if (!home) continue; f = home + f.slice(1); }
     if (path.startsWith(f + '/')) return f;
     if (path === f) return f.slice(0, f.lastIndexOf('/'));
   }
@@ -845,7 +845,7 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   if (isMd) wirePictures(ta, box.querySelector<HTMLInputElement>('.fe-ed-file'), {
     root: () => host.root,
     rel: () => host.rel,
-    notesRoot: () => getSettings().notesRoot ?? '',
+    notesRoot: () => notesFolder(),
     insert: t => { if (!signal.aborted) buf.insert(t); },
     failed: t => (host.notify ?? host.status)(t),
     warn: t => (host.notify ?? host.status)(t),

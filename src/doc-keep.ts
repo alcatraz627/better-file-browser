@@ -6,8 +6,8 @@
 // and tab follow it wherever the rename started.
 import { UI_ICON } from './control-icons';
 import { notes, NotesError, readProps, retitle, applyChange } from './notes';
-import { getSaved, saveSaved, getSettings, removeSavedWithUndo } from './storage';
-import { retargetPlace, upsertPlace, removePlace, samePlace, renamePlace } from './places';
+import { getSaved, saveSaved, getSettings, removeSavedWithUndo, notesFolder } from './storage';
+import { retargetPlace, upsertPlace, removePlace, samePlace, renamePlace, relIn } from './places';
 import { openLayer, type Layer } from './layer';
 import { switchHtml, checkHtml } from './controls';
 import { PI } from './icons';
@@ -55,8 +55,8 @@ export async function renameOnDisk(app: Pick<App, 'toast' | 'refreshSaved' | 're
 
 /** The notes folder and this file's place in it, when the file is a note. */
 function noteOf(path: string): { root: string; rel: string } | null {
-  const root = (getSettings().notesRoot || '').replace(/\/$/, '');
-  return root && path.startsWith(root + '/') && /\.md$/i.test(path) ? { root, rel: path.slice(root.length + 1) } : null;
+  const root = notesFolder(), rel = relIn(root, path);
+  return rel && /\.md$/i.test(path) ? { root, rel } : null;
 }
 
 /// The file bar's Keep button.

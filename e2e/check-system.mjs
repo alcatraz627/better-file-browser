@@ -49,7 +49,7 @@ const RULES = [
   // guards, so they are not counted. Left today: the column drag, the Alt-hint
   // hider, the copy-button delegate and the download-link rewrite.
   { id: 'js-outside-click', code: /document\.addEventListener\(\s*['"](mousedown|pointerdown|click)['"]/g, skip: ['layer.ts'] },
-  { id: 'js-navigation', code: /location\.(href\s*=|assign|replace|reload)|history\.(push|replace)State|window\.open\(/g, skip: ['nav.ts'] },
+  { id: 'js-navigation', code: /location\.(href\s*=|hash\s*=(?!=)|assign|replace|reload)|history\.(push|replace)State|window\.open\(/g, skip: ['nav.ts'] },
   { id: 'js-storage', code: /\bkv(Get|Set)\(|\b(local|session)Storage\./g, skip: ['kv.ts', 'storage.ts'] },
   { id: 'js-native-control', code: /<select\b|type="checkbox"/g, skip: ['renderers.ts', 'controls.ts'] },
   // The design-system page draws each token by setting it inline; that is its job.

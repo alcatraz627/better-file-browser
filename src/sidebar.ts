@@ -10,7 +10,7 @@ import { copyLink, onPhone } from './phone';
 import { runOpenWith } from './open-with';
 import { PI, DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
-import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, homeDir, textPref, setPref, flagPref, keptNotesList, keepNotesList, jsonPref, SAVED_KEY, TAGS_KEY } from './storage';
+import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, homeDir, textPref, setPref, flagPref, keptNotesList, keepNotesList, jsonPref, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
 import { kvGet, onKvChange } from './kv';
 import { samePlace, upsertPlace, removePlace, renamePlace, movePlace, setTags, cycleTagColor, isWebPath } from './places';
 import { renderSavedList } from './render';
@@ -18,13 +18,13 @@ import { describeSync } from './sync-state';
 import { startSavedSync, savedWhere, onSavedWhere, enableSavedFolder, restoreBackup, settleSave } from './saved-sync';
 import type { Keep } from './notefmt';
 import { whenShort, openTagsMenu } from './note-meta-ui';
-import { notes, NOTE_COLORS, duplicateText, clipboardNote, splitNote, reminderState, isExpired, noteTitle, slugForTitle, retitle, nameIsId, sharedOrder, filterNotes, colorName, readProps, applyChange, changedKeys, frontmatterDrift, arrangeWrites, setPos, setPinned, type NoteMeta, type TrashedNote } from './notes';
+import { notes, NOTE_COLORS, duplicateText, clipboardNote, splitNote, reminderState, isExpired, noteTitle, slugForTitle, retitle, nameIsId, sharedOrder, filterNotes, colorName, readProps, applyChange, changedKeys, frontmatterDrift, arrangeWrites, setPos, setPinned, type NoteMeta, createFree, type TrashedNote } from './notes';
 import { openPropsMenu } from './note-meta-ui';
 import { openNote, editingRel, settleNote, type NoteActions } from './preview';
 import { isViewPath } from './find';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
-import { foldTo, flow, reduced, BASE, EASE } from './motion';
+import { foldTo, foldingTo, flow, reduced, BASE, EASE } from './motion';
 import { addPaletteSource } from './commands';
 import { dismissOutside, openLayer, raise, rovingFocus, type Layer } from './layer';
 import { emptyHtml, CLEAR } from './empty-state';
@@ -210,19 +210,22 @@ export function initSidebar(app: App): void {
     toggle.innerHTML = DISCLOSE;
     toggle.append(labelNode);
     toggle.addEventListener('click', () => {
-      const keys = collapsed();
-      if (section.classList.contains('fe-collapsed')) keys.delete(key); else keys.add(key);
+      const keys = collapsed(), open = keys.delete(key);
+      if (!open) keys.add(key);
       // The choice is saved at once; only the look waits for the fold to finish.
       collapsedPref.set(keys);
-      toggle.setAttribute('aria-expanded', String(!keys.has(key)));   // the chevron turns as the fold starts
-      foldTo(section, () => { section.classList.toggle('fe-collapsed'); }, () => applyCollapsed(keys));
+      toggle.setAttribute('aria-expanded', String(open));   // the chevron turns as the fold starts
+      foldTo(section, open, o => { section.classList.toggle('fe-collapsed', !o); }, () => applyCollapsed(collapsed()));
     });
     header.prepend(toggle);
   }
   applyCollapsed(collapsed());
   collapsedPref.onChange(() => applyCollapsed(collapsed()));
   const svList = el('fe-sv-list');
-  const svFilter = el<HTMLInputElement>('fe-sv-filter');
+  // One box searches whichever of Saved and Notes is open; the other list is whole meanwhile.
+  const lensFilter = el<HTMLInputElement>('fe-lens-filter');
+  const openLens = () => document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens;
+  const queryIn = (lens: 'saved' | 'notes') => openLens() === lens ? lensFilter.value.trim() : '';
   // Saved places found by looking inside them, with the name that matched.
   let svHits = new Map<string, string>();
   // Resting on a saved row shows a card with its path and tags. It sits over
@@ -275,9 +278,7 @@ export function initSidebar(app: App): void {
   svList.addEventListener('dragstart', hideCard);
 
   let dragSrc: HTMLElement | null = null;
-  // What the lens filter and tag row need from the notes list, filled when
-  // notes load; declared here because the saved list renders first.
-  const lensNotes = { count: 0, tags: [] as string[] };
+  let noteTags: string[] = [];   // filled when notes load; the saved list renders first
 
   function syncStar(): void {
     const on = getSaved().some(p => samePlace(p.path, rawPath));
@@ -289,25 +290,20 @@ export function initSidebar(app: App): void {
   }
   function refreshSaved(): void {
     hideCard();
-    flow(svList, '.fe-pl-item', r => r.dataset.path, () => { svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits); });
+    flow(svList, '.fe-pl-item', r => r.dataset.path, () => { svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn('saved'), foldedGroups(), svHits); });
     attachSavedEvents();
     syncStar();
     syncLens();
   }
 
-  // One filter and one tag row, in whichever of Saved and Notes is open. The
-  // box writes into each list's own filter, so Saved keeps its label, path and
-  // tag match and Notes keeps its tag and full-text search. It shows only once
-  // the open lens holds more than eight rows, or while it has text, and the
-  // tag row offers only that lens's tags.
-  const openLens = () => document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens;
+  // The tag row under the box offers only the open lens's tags.
   function syncLens(): void {
     const box = document.getElementById('fe-lens-filter') as HTMLInputElement | null;
     const row = document.getElementById('fe-lens-tags');
     if (!box || !row) return;
     const inNotes = openLens() === 'notes';
     const colour = new Map(getTags().map(t => [t.name, t.color]));
-    const names = [...new Set(inNotes ? lensNotes.tags : getSaved().flatMap(p => p.tags ?? []))].sort();
+    const names = [...new Set(inNotes ? noteTags : getSaved().flatMap(p => p.tags ?? []))].sort();
     const on = box.value.trim().toLowerCase();
     row.hidden = !names.length;
     // Notes also get a colour row: All, then the eight colours. A chip filters on `colour:<name>`.
@@ -322,10 +318,6 @@ export function initSidebar(app: App): void {
   }
   const foldedGroups = getFoldedGroups;
   app.refreshSaved = refreshSaved;
-  svFilter.addEventListener('input', refreshSaved);
-  svFilter.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); svFilter.value = ''; refreshSaved(); svFilter.blur(); }
-  });
 
   // Inline edit of a label or a tag list: contentEditable on the span,
   // Enter saves, Esc restores, blur saves.
@@ -367,12 +359,13 @@ export function initSidebar(app: App): void {
     els<HTMLDetailsElement>('details.fe-grp', svList).forEach(d => d.querySelector('summary')!.addEventListener('click', e => {
       if ((e.target as Element).closest('.fe-sv-dot')) return;
       e.preventDefault();
-      if (!svFilter.value.trim()) {
+      const open = !(foldingTo(d) ?? d.open);
+      if (!queryIn('saved')) {
         const folded = foldedGroups();
-        if (d.open) folded.add(d.dataset.tag!); else folded.delete(d.dataset.tag!);
+        if (open) folded.delete(d.dataset.tag!); else folded.add(d.dataset.tag!);
         saveFoldedGroups(folded);
       }
-      foldTo(d, () => { d.open = !d.open; });
+      foldTo(d, open, o => { d.open = o; });
     }));
     els('.fe-rm-btn', svList).forEach(btn => {
       btn.addEventListener('click', e => {
@@ -445,7 +438,7 @@ export function initSidebar(app: App): void {
   }
   // The keyboard's answer to dragging a row: one place up or down within its list or group.
   const savedSiblings = (row: HTMLElement) => els<HTMLElement>('.fe-pl-item', row.parentElement!).filter(x => x.parentElement === row.parentElement);
-  app.canMoveRow = row => row.classList.contains('fe-pl-item') ? !svFilter.value.trim() : row.classList.contains('fe-nt-item') ? row.draggable : false;
+  app.canMoveRow = row => row.classList.contains('fe-pl-item') ? !queryIn('saved') : row.classList.contains('fe-nt-item') ? row.draggable : false;
   app.moveRow = (row, dir) => {
     if (row.classList.contains('fe-nt-item')) {
       const root = notesRoot(), rel = row.dataset.rel!, pinned = row.classList.contains('pinned');
@@ -460,12 +453,9 @@ export function initSidebar(app: App): void {
     const sibs = savedSiblings(row), at = sibs.indexOf(row), next = sibs[at + dir];
     if (!next) { toast(dir > 0 ? 'Already last' : 'Already first'); return; }
     const path = row.dataset.path!;
-    // A place with several tags shows once per tag group; the redraw replaces
-    // every row, so the moved one is found again by which of its copies it was.
-    const copy = els<HTMLElement>('.fe-pl-item', svList).filter(i => i.dataset.path === path).indexOf(row);
     saveSaved(movePlace(getSaved(), path, next.dataset.path!));
     refreshSaved();
-    els<HTMLElement>('.fe-pl-item', svList).filter(i => i.dataset.path === path)[Math.max(0, copy)]?.querySelector<HTMLElement>('.fe-si-link, .fe-si')?.focus();
+    els<HTMLElement>('.fe-pl-item', svList).find(i => i.dataset.path === path)?.querySelector<HTMLElement>('.fe-si-link, .fe-si')?.focus();
   };
   function addCurrentFolder(rename: boolean): void {
     const label = rawPath.split('/').filter(Boolean).pop() || '/';
@@ -489,9 +479,11 @@ export function initSidebar(app: App): void {
   // preview panel.
   const ntList = el('fe-nt-list');
   const ntHint = el('fe-st-notes-hint');
-  function notesRoot(): string { return (settings.notesRoot || '').replace(/\/$/, ''); }
-  const ntFilter = el<HTMLInputElement>('fe-nt-filter');
-  let allNotes: NoteMeta[] = [];
+  const notesRoot = (): string => notesFolder(settings);
+  // The list, what was found inside the notes and the trash all belong to one folder. Once another is chosen, an answer
+  // about the old one is nobody's, and the newest of several lists is the one that counts.
+  let allNotes: NoteMeta[] = [], notesOf = '', listing = 0;
+  const still = (root: string) => root === notesRoot();
   // Dragging a note places it in its group, and dropping it in the other group
   // (or on the pin zone that shows while nothing is pinned) pins or unpins it.
   // The list moves at once; the order keys reach the files after.
@@ -591,13 +583,13 @@ export function initSidebar(app: App): void {
     g.setAttribute('aria-expanded', String(open));
     g.title = `${open ? 'Fold' : 'Show'} ${g.dataset.label}`;
     noteFoldsPref.set(folds);
-    foldTo(body, () => { body.hidden = !body.hidden; });
+    foldTo(body, open, o => { body.hidden = !o; });
   });
   // Notes whose text (not just title or tags) holds every word typed, with the
   // first matching line; filled a moment after typing stops.
   let bodyHits = new Map<string, string>();
   const shownNotes = () => {
-    const byMeta = filterNotes(allNotes, ntFilter.value);
+    const byMeta = filterNotes(allNotes, queryIn('notes'));
     return [...byMeta, ...allNotes.filter(n => bodyHits.has(n.rel) && !byMeta.includes(n))];
   };
   // The Trash view takes the list's place: what .trash holds, each note with a Restore button.
@@ -622,7 +614,7 @@ export function initSidebar(app: App): void {
     trashBtn.setAttribute('aria-pressed', String(on));
     trashBtn.title = on ? 'Back to the notes' : 'Trash: notes you deleted';
     if (!on) { refreshNotes(); return; }
-    notes.trashList(root).then(list => { const hide = hiddenHistory.get(); trashed = list.filter(t => !(t.history && hide.includes(t.trashed))); if (trashOpen) renderTrash(root); })
+    notes.trashList(root).then(list => { if (!still(root)) return; const hide = hiddenHistory.get(); trashed = list.filter(t => !(t.history && hide.includes(t.trashed))); if (trashOpen) renderTrash(root); })
       .catch((err: NotesError) => toast(errorText(err, 'Listing the trash')));
   }
   trashBtn.addEventListener('click', () => { const root = notesRoot(); if (root) showTrash(root, !trashOpen); });
@@ -631,7 +623,7 @@ export function initSidebar(app: App): void {
     if (p) {
       const root = notesRoot(), item = trashed.find(t => t.trashed === p.dataset.trashed);
       if (!root || !item) return;
-      const gone = () => { trashed = trashed.filter(t => t !== item); if (trashOpen) renderTrash(root); };
+      const gone = () => { trashed = trashed.filter(t => t !== item); if (trashOpen && still(root)) renderTrash(root); };
       if (item.history) {
         // A note deleted on another device lives in the folder's git history: removing it only hides it here.
         hiddenHistory.set([...hiddenHistory.get(), item.trashed]); gone(); toast('Hidden from the list');
@@ -647,7 +639,7 @@ export function initSidebar(app: App): void {
     if (!root || !item) return;
     notes.restore(root, item.trashed).then(r => {
       trashed = trashed.filter(t => t !== item);
-      if (trashOpen) renderTrash(root);
+      if (trashOpen && still(root)) renderTrash(root);
       refreshNotes();
       toast(`Restored ${item.title || noteTitle(r.rel)}`);
     }).catch((err: NotesError) => toast(errorText(err, 'Restoring the note')));
@@ -659,12 +651,11 @@ export function initSidebar(app: App): void {
     if (ntList.querySelector('.fe-nt-label.editing') || ntDrag) return;
     keepNotes(root, allNotes);   // the next page starts from the list as drawn here, drags and pins included
     // A filtered list shows only some of a group, so a drop there has no clear place; drag only unfiltered.
-    const filtering = !!ntFilter.value.trim();
-    lensNotes.count = allNotes.length;
-    lensNotes.tags = [...new Set(allNotes.flatMap(n => n.tags ?? []))];
+    const filtering = !!queryIn('notes');
+    noteTags = [...new Set(allNotes.flatMap(n => n.tags ?? []))];
     syncLens();
     const shown = shownNotes();
-    ntHint.textContent = ntFilter.value.trim()
+    ntHint.textContent = filtering
       ? `${shown.length} of ${allNotes.length} notes in ${root}`
       : `${allNotes.length} note${allNotes.length !== 1 ? 's' : ''} in ${root}`;
     const row = (n: NoteMeta) => {
@@ -692,7 +683,7 @@ export function initSidebar(app: App): void {
     const folded = noteFolds();
     const group = (key: string, label: string, list: NoteMeta[]) => {
       // The folds set holds the groups the person flipped from their start: lanes start folded, the rest start open.
-      const open = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
+      const open = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || filtering;
       return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open}" title="${open ? 'Fold' : 'Show'} ${esc(label.toLowerCase())}">`
         + `${DISCLOSE}${key === 'pinned' ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ''}${label}<span class="fe-grp-n">${list.length}</span></button>`
         + `<div class="fe-nt-gbody"${open ? '' : ' hidden'}>${list.map(row).join('')}</div>`;
@@ -705,7 +696,7 @@ export function initSidebar(app: App): void {
             + (agents.length ? group('agents', 'Agents', agents) : '') + (expired.length ? group('expired', 'Expired', expired) : '')
           : shown.map(row).join(''))
       : allNotes.length
-        ? emptyHtml('filtered', `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] })
+        ? emptyHtml('filtered', `No note matches "${queryIn('notes')}"`, { inline: true, actions: [CLEAR] })
         : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: 'Press <kbd>n</kbd> or + to write one' }); });
     attachNoteEvents(root);
     if (heldRel) els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === heldRel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
@@ -715,28 +706,6 @@ export function initSidebar(app: App): void {
     return root ? allNotes.map(n => ({ title: n.title || noteTitle(n.rel), sub: (n.tags ?? []).map(t => '#' + t).join(' ') || 'note', group: 'Notes', icon: PI.docs,
       run: () => app.strip.go(root + '/' + n.rel), runAlt: () => app.strip.open(root + '/' + n.rel, true) })) : [];
   });
-  let searchTimer: ReturnType<typeof setTimeout> | null = null;
-  ntFilter.addEventListener('input', () => {
-    const root = notesRoot();
-    if (!root) return;
-    const q = ntFilter.value.trim();
-    bodyHits = new Map();
-    renderNotes(root);
-    if (searchTimer) clearTimeout(searchTimer);
-    if (!q || q.startsWith('#') || !deep()) return;
-    searchTimer = setTimeout(() => {
-      notes.search(root, q).then(hits => {
-        if (ntFilter.value.trim() !== q) return;
-        bodyHits = new Map(hits.map(h => [h.rel, h.line]));
-        renderNotes(root);
-      }).catch(() => { /* host without search: titles and tags still filter */ });
-    }, 250);
-  });
-  ntFilter.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); ntFilter.value = ''; ntFilter.dispatchEvent(new Event('input')); ntFilter.blur(); }
-  });
-
-  const lensFilter = el<HTMLInputElement>('fe-lens-filter');
   function toggleTagFilter(tag: string): void {
     const q = '#' + tag;
     lensFilter.value = lensFilter.value.trim().toLowerCase() === q.toLowerCase() ? '' : q;
@@ -763,11 +732,10 @@ export function initSidebar(app: App): void {
     lensFilter.focus();
   });
   const applyLensFilter = () => {
-    svFilter.value = ntFilter.value = lensFilter.value;
-    svHits = new Map();
+    svHits = new Map(); bodyHits = new Map();
     refreshSaved();
-    searchInsideSaved();
-    ntFilter.dispatchEvent(new Event('input'));
+    if (notesRoot()) renderNotes(notesRoot());
+    searchInside();
   };
   // Deep search in Saved reads each saved folder's listing (one level, kept for
   // a minute) and shows the folders holding a name with every typed word.
@@ -780,21 +748,31 @@ export function initSidebar(app: App): void {
     listings.set(path, { at: Date.now(), names });
     return names;
   };
+  const insideSaved = async (q: string): Promise<Map<string, string>> => {
+    const words = q.toLowerCase().split(/\s+/), found = new Map<string, string>();
+    await Promise.all(getSaved().filter(p => p.path.endsWith('/') && !isViewPath(p.path) && !isWebPath(p.path)).map(async p => {
+      const name = (await namesIn(p.path)).find(n => words.every(w => n.toLowerCase().includes(w)));
+      if (name) found.set(p.path, name);
+    }));
+    return found;
+  };
+  // The deep half of the search, a moment after typing stops and only in the lens that is open.
   let insideTimer: ReturnType<typeof setTimeout> | null = null;
-  function searchInsideSaved(): void {
+  function searchInside(): void {
     if (insideTimer) clearTimeout(insideTimer);
-    const q = svFilter.value.trim().toLowerCase();
-    if (!q || q.startsWith('#') || !deep()) return;
-    const words = q.split(/\s+/);
+    const lens = openLens(), root = notesRoot();
+    if (lens !== 'saved' && lens !== 'notes') return;
+    const q = queryIn(lens);
+    if (!q || q.startsWith('#') || !deep() || (lens === 'notes' && !root)) return;
     insideTimer = setTimeout(async () => {
-      const found = new Map<string, string>();
-      await Promise.all(getSaved().filter(p => p.path.endsWith('/') && !isViewPath(p.path) && !isWebPath(p.path)).map(async p => {
-        const name = (await namesIn(p.path)).find(n => words.every(w => n.toLowerCase().includes(w)));
-        if (name) found.set(p.path, name);
-      }));
-      if (svFilter.value.trim().toLowerCase() !== q || !deep()) return;
-      svHits = found;
-      refreshSaved();
+      const current = () => queryIn(lens) === q && deep() && still(root);
+      if (lens === 'saved') {
+        const found = await insideSaved(q);
+        if (current()) { svHits = found; refreshSaved(); }
+        return;
+      }
+      const hits = await notes.search(root, q).catch(() => []);   // a host without search: titles and tags still filter
+      if (current()) { bodyHits = new Map(hits.map(h => [h.rel, h.line])); renderNotes(root); }
     }, 250);
   }
   lensFilter.addEventListener('input', applyLensFilter);
@@ -832,9 +810,14 @@ export function initSidebar(app: App): void {
   const keptNotes = (root: string) => keptNotesList<NoteMeta>(root);
   const keepNotes = (root: string, list: NoteMeta[]) => keepNotesList(root, list);
   function refreshNotes(): void {
-    const root = notesRoot();
+    const root = notesRoot(), asked = ++listing;
+    if (root !== notesOf) {
+      notesOf = root;
+      allNotes = []; bodyHits = new Map(); trashed = [];
+      if (trashOpen) { showTrash(root, false); return; }
+    }
     if (!root) {
-      lensNotes.count = 0; lensNotes.tags = []; syncLens();
+      noteTags = []; syncLens();
       ntHint.textContent = '';
       el<HTMLAnchorElement>('fe-notes-root').removeAttribute('href');
       ntList.innerHTML = emptyHtml('empty', 'Choose a folder to store your notes', { inline: true, actions: [
@@ -856,7 +839,7 @@ export function initSidebar(app: App): void {
       if (kept) { try { allNotes = kept; renderNotes(root); } catch { allNotes = []; } }
     }
     notes.list(root).then(unsorted => {
-      if (arranging) return;
+      if (arranging || asked !== listing || !still(root)) return;
       const next = sharedOrder(unsorted);
       const same = JSON.stringify(next) === JSON.stringify(allNotes);
       allNotes = next;
@@ -864,6 +847,7 @@ export function initSidebar(app: App): void {
       paintSync();
       if (!same || !ntList.querySelector('.fe-nt-item, .fe-empty')) renderNotes(root);
     }).catch((err: NotesError) => {
+      if (asked !== listing || !still(root)) return;
       ntHint.textContent = errorText(err, 'Listing the notes');
       ntList.innerHTML = err.code === 'unavailable'
         ? emptyHtml('failed', 'Notes host not installed', { inline: true, hint: errorText(err) })
@@ -964,12 +948,8 @@ export function initSidebar(app: App): void {
       const doc = await notes.read(root, rel);
       const text = duplicateText(doc.text);
       const base = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, '');
-      for (let n = 1; n < 100; n++) {
-        const to = `${base}${n > 1 ? `-${n}` : ''}.md`;
-        try { await notes.create(root, to, text); refreshNotes(); toast('Duplicated'); openNoteRel(root, to); return; }
-        catch (err) { if ((err as NotesError).code !== 'notes_exists') throw err; }
-      }
-      toast('Too many copies of this note already');
+      const to = await createFree(root, base, text);
+      refreshNotes(); toast('Duplicated'); openNoteRel(root, to);
     } catch (err) { toast(errorText(err as NotesError, 'Duplicating the note')); }
   }
   function openNoteRel(root: string, rel: string): void {
@@ -1113,9 +1093,8 @@ export function initSidebar(app: App): void {
     if (!root) { app.openSettings('notes'); el<HTMLInputElement>('fe-st-notes-root').focus(); return; }
     const d = new Date(), two = (n: number) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-    const rel = `untitled-${stamp}.md`;
-    notes.create(root, rel, '')
-      .then(async () => {
+    createFree(root, `untitled-${stamp}`, '')
+      .then(async rel => {
         if (copyPath) toast(await copyToClipboard(notePath(root, rel)) ? 'Made a new note and copied its path' : 'Made a new note; copying its path failed');
         openNoteRel(root, rel);
       })
@@ -1132,11 +1111,10 @@ export function initSidebar(app: App): void {
       try { raw = await navigator.clipboard.readText(); } catch { /* blocked: say so below */ }
       const made = clipboardNote(raw);
       if (!made) { toast('The clipboard has no text to save'); return; }
-      for (let n = 1; n < 100; n++) {
-        const to = `${made.base}${n > 1 ? `-${n}` : ''}.md`;
-        try { await notes.create(root, to, made.text); refreshNotes(); toast('Saved the clipboard as a note'); openNoteRel(root, to); return; }
-        catch (err) { if ((err as NotesError).code !== 'notes_exists') { toast(errorText(err as NotesError, 'Making the note')); return; } }
-      }
+      try {
+        const to = await createFree(root, made.base, made.text);
+        refreshNotes(); toast('Saved the clipboard as a note'); openNoteRel(root, to);
+      } catch (err) { toast(errorText(err as NotesError, 'Making the note')); }
     })();
   };
   app.pickNotesFolder = () => {
@@ -1150,6 +1128,8 @@ export function initSidebar(app: App): void {
   };
   el('fe-nt-add').addEventListener('click', () => app.newNote());
   refreshNotes();
+  // Another folder chosen in another tab: main.ts has taken the setting, and the list follows it.
+  onKvChange(k => { if (k === SETTINGS_KEY && !still(notesOf)) refreshNotes(); });
   // The sync state above the notes, in a word or a count. A conflict is a way to the note that has it.
   const ntWhere = el('fe-nt-where');
   let syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1158,6 +1138,7 @@ export function initSidebar(app: App): void {
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     if (!root) { ntWhere.hidden = true; return; }
     notes.syncState(root).then(r => {
+      if (!still(root)) return;
       const v = describeSync(r);
       const torn = allNotes.filter(n => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? '' : 's'}` : '';
       ntWhere.hidden = false; ntWhere.dataset.state = more ? 'trouble' : v.level;

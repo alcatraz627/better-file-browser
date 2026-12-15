@@ -55,6 +55,7 @@ export interface Selection {
   selectAll(): void;
   moveSel(step: number): void;
   copySelection(): void;
+  copyPaths(list: Entry[]): void;
   tryPreview(en: Entry): void;
   previewStep(step: number): void;
   /** The folder's files that have a preview, in the order on screen, and where this one sits among them. */
@@ -429,8 +430,9 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
         if (sel.entryShown(ls.visible[i])) { sel.setSel(i); return; }
       }
     },
-    copySelection() {
-      const paths = [...ls.selSet].sort((a, b) => a - b).map(i => fullPath(rawPath, ls.visible[i]));
+    copySelection() { sel.copyPaths([...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i])); },
+    copyPaths(list) {
+      const paths = list.map(en => fullPath(rawPath, en));
       if (!paths.length) return;
       copyToClipboard(paths.join('\n')).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? 's' : ''}`));
     },

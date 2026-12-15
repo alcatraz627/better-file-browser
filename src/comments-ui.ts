@@ -9,7 +9,7 @@ import { askYesNo } from './ask-yes-no';
 import { notes, companionStamp, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
 import { esc, fileHref, spotOf, whenText, withSpot } from './utils';
 import { copyWithCheck } from './copy-done';
-import { growFrom, collapseOut, riseIn, pulse } from './motion';
+import { growFrom, collapseOut, riseIn, pulse, reduced } from './motion';
 import { gripHtml } from './grow-box';
 import { revealInTab } from './doc-tabs';
 import { mdInline } from './renderers';
@@ -564,12 +564,13 @@ export function mountComments(o: {
     const box = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
     // The page glides there, so the reader sees where it went.
     if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {
-      o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: glide() });
     }
     const el = block && (block.startContainer.nodeType === 1 ? block.startContainer as Element : block.startContainer.parentElement)?.closest<HTMLElement>('[data-sl]');
     if (el) pulse(el);
   };
 
+  const glide = (): ScrollBehavior => reduced() ? 'auto' : 'smooth';
   // `scroll` false: the reader picked the words on the page, so the page stays
   // put and the card in the panel glides into view and pulses once.
   const focusThread = (id: string, scroll = true) => {
@@ -585,13 +586,14 @@ export function mountComments(o: {
       filter = 'all'; paint(); redraw();
     }
     const th = o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
-    const behavior: ScrollBehavior = opening ? 'smooth' : 'auto';
-    if (th && opening) { growFrom(th, was); if (!scroll) pulse(th); }
+    const behavior: ScrollBehavior = opening ? glide() : 'auto';
+    const grown = th && opening ? growFrom(th, was) : Promise.resolve();
+    if (th && opening && !scroll) pulse(th);
     th?.scrollIntoView({ block: 'nearest', behavior });
     // A long thread can run past the card: keep its reply box in sight, again once the card has finished growing.
     const replyInView = (how: ScrollBehavior) => o.box.querySelector<HTMLElement>(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: how });
     replyInView(behavior);
-    if (opening) setTimeout(() => { if (active === id) replyInView('smooth'); }, 400);
+    if (opening) void grown.then(() => { if (active === id) replyInView(glide()); });
     const t = threads.find(x => x.id === id);
     if (scroll) showPlace(t);
     if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });

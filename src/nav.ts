@@ -17,12 +17,22 @@ export function go(href: string, how: How = 'here', o: { hash?: string; exact?: 
   location.href = o.hash ? withSpot(to, o.hash) : to;
 }
 
+/** Open a web page in a new Chrome tab, at exactly this address and with no way back to this one. */
+export function openSite(url: string): void {
+  window.open(url, '_blank', 'noopener');
+}
+
+/** Move to a spot in this page, so Back returns to where the reader was. */
+export function goSpot(hash: string): void {
+  location.hash = hash;
+}
+
 /** Load this page again, for a change only a fresh page can show. */
 export function reload(): void {
   location.reload();
 }
 
-/** Put a heading's id in the address so the link can be shared, without moving. */
+/** Put a spot in the address so the link can be shared, without moving and without a step in Back. Empty clears it. */
 export function markPlace(hash: string): void {
-  history.replaceState(null, '', hash);
+  history.replaceState(history.state, '', hash || location.pathname + location.search);
 }

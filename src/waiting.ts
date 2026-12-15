@@ -1,9 +1,7 @@
 // The waiting list on Home: everything that is waiting on the owner, from every place it can come from.
 // Pure functions; home-lens.ts draws the result. Nothing here reads a file or the page.
-import type { NoteMeta } from './notes';
+import type { NoteMeta, DpRow, DocRow } from './notes';
 import { reminderState } from './notes';
-import type { DocRow } from './docs-lens';
-import type { DpRow } from './dp-lens';
 
 export type WaitKind = 'reminder' | 'comment' | 'decision' | 'capture' | 'agent';
 

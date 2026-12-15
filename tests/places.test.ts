@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   upsertPlace, dedupePlaces, removePlace, renamePlace, movePlace, togglePlace,
-  parseTags, setTags, reconcileTags, cycleTagColor, groupByTag, filterSaved, mergeLegacy, isWithin, TAG_COLORS,
+  parseTags, setTags, reconcileTags, cycleTagColor, groupByTag, filterSaved, mergeLegacy, isWithin, folderPath, relIn, TAG_COLORS,
 } from '../src/places';
 import type { Place } from '../src/types';
 
@@ -115,6 +115,22 @@ describe('mergeLegacy', () => {
       [{ path: '/a', label: 'Alpha' }, { path: '/b', label: 'Bee' }],
     );
     expect(out).toEqual([{ path: '/a', label: 'Alpha' }, { path: '/b', label: 'Bee' }, { path: '/c', label: 'c' }]);
+  });
+});
+
+describe('folderPath', () => {
+  it('reads a path, a file address and ~ as the same folder', () => {
+    for (const said of ['/Users/a/My Notes', ' /Users/a/My Notes// ', 'file:///Users/a/My%20Notes/', '~/My Notes'])
+      expect(folderPath(said, '/Users/a'), said).toBe('/Users/a/My Notes');
+    expect(folderPath('~', '/Users/a/')).toBe('/Users/a');
+    expect(folderPath('~/Notes', '')).toBe('~/Notes');
+    expect(folderPath(undefined, '/Users/a')).toBe('');
+  });
+  it('a folder beside it with a longer name is not inside it', () => {
+    expect(relIn('/n/Notes', '/n/Notes/a/b.md')).toBe('a/b.md');
+    expect(relIn('/n/Notes', '/n/Notes old/b.md')).toBe(null);
+    expect(relIn('/n/Notes', '/n/Notes/')).toBe(null);
+    expect(relIn('', '/b.md')).toBe(null);
   });
 });
 

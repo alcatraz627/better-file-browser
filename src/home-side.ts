@@ -4,13 +4,13 @@
 // and is plain data; `paintSide` draws it; home-lens.ts loads it and answers clicks.
 import { esc, whenText } from './utils';
 import { UI_ICON } from './control-icons';
-import { ago, REACH, type DpRow } from './dp-lens';
+import { ago, REACH } from './dp-lens';
 import { projectName, projectTile } from './project-id';
 import { DISCLOSE, PI, icoFile } from './icons';
 import { emptyHtml } from './empty-state';
 import type { AskChat } from './ask-history';
 import type { RepoSummary } from './home-model';
-import type { LateFile } from './notes';
+import type { LateFile, DpRow } from './notes';
 import type { WaitItem } from './waiting';
 
 const DAY = 86400_000;

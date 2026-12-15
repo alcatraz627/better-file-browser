@@ -42,6 +42,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ask_jobs import ASK
+from phone_places import PORT, SEED, folder_path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -52,8 +53,6 @@ ASSET_DIRS = ('assets/app-icons/',)
 HOSTS = {'com.better_file_browser.notes': os.path.join(HERE, 'notes_host.py')}
 HOST_OK = re.compile(r'^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?$', re.I)
 TEXT_LIMIT = 20 * 1024 * 1024
-# The Mac's bfb settings, pushed by the extension while phone access is on (op phoneSeed).
-SEED = os.environ.get('BFB_PHONE_SEED') or os.path.expanduser('~/Library/Application Support/better-file-browser/phone-seed.json')
 # Chrome renders these itself; a phone gets the same.
 RENDERED = {'.html', '.htm', '.pdf'}
 # A file from the disk is never part of the app, so it gets an origin of its own: its scripts run, but the app's storage
@@ -74,7 +73,7 @@ def mac_folders():
         said = [s.get('notesRoot'), *(s.get('editableFolders') or [])]
     except (OSError, ValueError, KeyError, AttributeError, TypeError):
         return []
-    return [os.path.realpath(os.path.expanduser(p.strip())) for p in said if isinstance(p, str) and p.strip()]
+    return [os.path.realpath(f) for f in map(folder_path, said) if f]
 
 
 def refusal(payload):
@@ -84,8 +83,8 @@ def refusal(payload):
     if not spec or spec.get('desk'):
         return {'ok': False, 'error': 'This needs the Mac itself; it is not available on the phone.'}
     if spec.get('writes'):
-        root = payload.get('root')
-        root = os.path.realpath(os.path.expanduser(root)) if isinstance(root, str) and root.strip() else ''
+        root = folder_path(payload.get('root'))
+        root = os.path.realpath(root) if root else ''
         named = [payload[k] for k in ('rel', 'to', 'trashed') if isinstance(payload.get(k), str) and payload[k]]
         allowed = mac_folders()
         def inside(path):
@@ -299,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--port', type=int, default=5123)
+    ap.add_argument('--port', type=int, default=PORT)
     ap.add_argument('--also', action='append', default=[], metavar='HOST:PORT',
                     help="another address to answer on, such as this Mac's tailnet IP")
     a = ap.parse_args()

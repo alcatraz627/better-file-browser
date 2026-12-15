@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_FIND, isEmptyFind, parseExts, matchesFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
+import { EMPTY_FIND, isEmptyFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
 import { renderHitSnippet } from '../src/render';
 import type { Entry } from '../src/types';
 
@@ -7,18 +7,9 @@ const f = (name: string, bytes = 10, isDir = false): Entry =>
   ({ name, href: 'file:///r/' + name, isDir, isParent: false, isHidden: false, rawBytes: bytes, dateMs: NaN, dateStr: '' });
 
 describe('find query', () => {
-  it('parses extensions and detects an empty query', () => {
-    expect(parseExts(' .md, *.TS ts ')).toEqual(['md', 'ts']);
+  it('detects an empty query', () => {
     expect(isEmptyFind(EMPTY_FIND)).toBe(true);
     expect(isEmptyFind({ ...EMPTY_FIND, scope: 'deep' })).toBe(false);
-  });
-  it('matches by name (substring or regex) and extension', () => {
-    expect(matchesFind(f('Main.ts'), { ...EMPTY_FIND, name: 'main' })).toBe(true);
-    expect(matchesFind(f('Main.ts'), { ...EMPTY_FIND, name: 'main', caseSensitive: true })).toBe(false);
-    expect(matchesFind(f('Main.ts'), { ...EMPTY_FIND, name: '^ma.*ts$', regex: true })).toBe(true);
-    expect(matchesFind(f('Main.ts'), { ...EMPTY_FIND, name: '(', regex: true })).toBe(false);
-    expect(matchesFind(f('a.md'), { ...EMPTY_FIND, exts: ['ts'] })).toBe(false);
-    expect(matchesFind(f('a.md'), { ...EMPTY_FIND, exts: ['md'] })).toBe(true);
   });
   it('picks text candidates by type and size', () => {
     expect(isTextCandidate(f('a.md'))).toBe(true);
@@ -115,9 +106,6 @@ describe('saved view hash', () => {
     expect(findToHash(q)).not.toBe('');
     expect(findFromHash(findToHash(q))).toEqual(q);
     expect(describeFind(q)).toBe('folders');
-    const dir = { name: 'src', isDir: true } as never, file = { name: 'a.md', isDir: false } as never;
-    expect([matchesFind(dir, q), matchesFind(file, q)]).toEqual([true, false]);
-    expect(matchesFind(file, { ...EMPTY_FIND, kind: 'files' })).toBe(true);
     expect(findFromHash('#find=' + encodeURIComponent(JSON.stringify({ kind: 'bogus', name: 'x' })))!.kind).toBeUndefined();
   });
 });

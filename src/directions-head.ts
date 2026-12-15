@@ -15,7 +15,6 @@ export interface NextHead {
   ready: DirRow[];
   /** Whole days since the doc's last update, when that is more than a few. */
   staleDays: number | null;
-  waiting: number;
 }
 
 /** Sort the doc's rows into the three lists. */
@@ -30,7 +29,7 @@ export function nextHead(m: DirModel, now = new Date()): NextHead {
     .sort((a, b) => (WHEN_ORDER[a.r.when ?? 'next'] + (a.r.when ? 0 : 0.5)) - (WHEN_ORDER[b.r.when ?? 'next'] + (b.r.when ? 0 : 0.5)) || a.i - b.i)
     .map(x => x.r);
   const days = m.lastUpdated ? Math.floor((now.getTime() - m.lastUpdated.getTime()) / 86400000) : null;
-  return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null, waiting: tasks.filter(r => r.state === 'waiting').length };
+  return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null };
 }
 
 // The doc's marks are already said by the group and its words; shown text drops them.
@@ -55,10 +54,4 @@ export function nextHeadHtml(m: DirModel, h: NextHead): string {
   const youTip = (r: DirRow) => [r.need, r.silent && `If you say nothing: ${r.silent}`].filter(Boolean).join('\n');
   const readySub = (r: DirRow) => [r.when, r.section && plain(r.section.title)].filter(Boolean).map(s => esc(s!)).join(' · ');
   return `${group('you', 'On you', h.you, youSub, youTip, 'Nothing waits on you.', 'needs')}${group('ready', 'Ready for an agent', h.ready, readySub, () => '', 'Nothing is ready to pick up.', 'ready')}`;
-}
-
-/** How fresh the doc is, for the state bar: days since its update when stale, and what waits on others. */
-export function staleHtml(h: NextHead): string {
-  const parts = [h.staleDays !== null ? `updated ${h.staleDays} days ago` : '', h.waiting ? `${h.waiting} waiting on others` : ''].filter(Boolean);
-  return parts.length ? `<span class="fe-dir-next-stale">${parts.join(' · ')}</span>` : '';
 }

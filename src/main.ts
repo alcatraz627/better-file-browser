@@ -327,7 +327,7 @@ loadKv().catch(() => {}).then(function () {
           const { trashed } = await notes.deleteFile(root, rel);
           afterGo.set({ text: 'Moved to .trash', root, trashed, rel, path: rawPath });
           app.refreshNotes();
-          app.strip.closeHere();
+          app.strip.closeHere(true);
           return true;
         } catch (err) { app.toast(errorText(err, 'Moving the file to .trash')); return false; }
       } });

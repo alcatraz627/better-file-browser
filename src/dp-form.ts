@@ -2,7 +2,26 @@
 // agree and note, the drafted answers they started from, and which items
 // they changed. The page draws from this and saves it; gcc turns it into the
 // answer string. No DOM here, so it is unit-tested on its own.
-import type { DpConfig, DpDecision } from './dp-page';
+import type { ImageEntry } from './docview-media';
+
+export interface DpOption { code: string; label: string; rec?: boolean; why?: string; images?: ImageEntry[] }
+export interface DpDecision { id: string; question: string; context?: string; note?: string; group?: string; images?: ImageEntry[]; none?: boolean; noneLabel?: string; noneCode?: string; options: DpOption[] }
+export interface DpSection { id: string; group?: string; title?: string; prio?: string; read?: string; pre?: string; images?: ImageEntry[]; note?: string; slots?: Record<string, string> }
+export interface DpOrigin { session?: string; project?: string; topic?: string; created?: string; board?: string; card?: string; goal?: string; row?: string; milestone?: string }
+export interface DpConfig {
+  title?: string; storageKey?: string; copyHeader?: string; intro?: string; notes?: boolean; accent?: string;
+  origin?: DpOrigin; groups?: Record<string, { context?: string; color?: string }>;
+  decisions?: DpDecision[]; sections?: DpSection[];
+}
+
+/** The config when the text is a decision page's, or null for any other config.json. */
+export function parseDpConfig(text: string): DpConfig | null {
+  let c: unknown;
+  try { c = JSON.parse(text); } catch { return null; }
+  if (!c || typeof c !== 'object') return null;
+  const cfg = c as DpConfig;
+  return Array.isArray(cfg.decisions) || Array.isArray(cfg.sections) ? cfg : null;
+}
 
 export interface DpState {
   picks: Record<string, string>;     // decision id → option code

@@ -31,6 +31,7 @@ import { askToAllow } from './allow-folder';
 import { markPlace } from './nav';
 import { mountCodeNav, lineFrom } from './code-nav';
 import { watch } from './watch';
+import type { FileContent } from './app';
 import { KEEP_BTN } from './doc-keep';
 import { wireRailBox } from './rail-box';
 import { copyWithCheck } from './copy-done';
@@ -213,22 +214,6 @@ export function renderFileContent(): string {
           <div id="fe-cm" role="tabpanel" aria-label="Comments" hidden></div>
         </aside>
       </div>`;
-}
-
-export interface FileContent {
-  toggleRaw(): void; setText(text: string): void; edit(): void;
-  /** A comments action by name; false when the page has no comments or nothing to act on. */
-  comment(a: CommentAction): boolean;
-  /** Whether comments can be made here now (a rendered Markdown page, not editing). */
-  commentable(): boolean;
-  /** Whether a comment is being looked at or written, which Esc lets go of. */
-  commentHeld(): boolean;
-  /** True while the side rail floats over a narrow page, opened on request. */
-  peeking(): boolean; closePeek(): void;
-  /** Whether the file is open in the editor. */
-  editing(): boolean;
-  /** Whether the editor holds changes not saved yet. */
-  unsaved(): boolean;
 }
 
 /// Below this pane width the card never docks beside the text.

@@ -12,11 +12,11 @@ import { mountFileView } from './file-view';
 import { icoFile, PI } from './icons';
 import { openLayer, type Layer } from './layer';
 import { go as openIn } from './nav';
-import { notes } from './notes';
+import { notes, type FoundFile, type FoundName, type SearchEnd } from './notes';
 import { wireSize } from './panel-size';
 import { filterSaved, isWebPath } from './places';
-import { getSaved, homeDir, jsonPref, textPref } from './storage';
-import { startSearch, type FoundFile, type FoundName, type SearchEnd } from './search-client';
+import { getSaved, homeDir, jsonPref, textPref, notesFolder } from './storage';
+import { startSearch } from './search-client';
 import { CHANGED, EMPTY_QUERY, KINDS, SCOPES, hasFilters, isIdle, kindLabel, lift, patternFault, termsOf, toRequest, toText, type Scope, type SearchQuery, type Where } from './search-query';
 import { esc, fileHref, pageHref, whenText } from './utils';
 
@@ -99,12 +99,12 @@ export function initSearch(app: App): void {
   sort.value = sortPref.get();
 
   const rootsOf = (): string[] => q.scope === 'home' ? [home() || '~'] : q.scope === 'project' && project ? [project]
-    : q.scope === 'notes' ? [app.settings.notesRoot ?? ''] : q.scope === 'folder' ? [q.folder] : [from];
+    : q.scope === 'notes' ? [notesFolder(app.settings)] : q.scope === 'folder' ? [q.folder] : [from];
   function paintScope(): void {
     const opts = [
       { value: 'here', label: SCOPES.here, icon: UI_ICON.folderOpen, hint: short(from) },
       ...(project && project !== from ? [{ value: 'project', label: base(project), icon: PI.folder, hint: 'The whole project' }] : []),
-      ...(app.settings.notesRoot ? [{ value: 'notes', label: SCOPES.notes, icon: UI_ICON.notes, hint: short(app.settings.notesRoot) }] : []),
+      ...(app.settings.notesRoot ? [{ value: 'notes', label: SCOPES.notes, icon: UI_ICON.notes, hint: short(notesFolder(app.settings)) }] : []),
       { value: 'home', label: SCOPES.home, icon: line(LINE_ICON.home, 14), hint: 'Your whole home folder' },
       ...(q.scope === 'folder' ? [{ value: 'folder', label: base(q.folder), icon: PI.folder, hint: short(q.folder) }] : []),
       { value: 'pick', label: 'Choose a folder…', icon: UI_ICON.add, hint: '' },

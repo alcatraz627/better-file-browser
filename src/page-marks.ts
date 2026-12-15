@@ -8,6 +8,7 @@ import { squeezeText, type PageSpot } from './page-anchor';
 import { cssPath } from './css-path';
 import type { FromPage, PageMark, ToPage } from './page-wire';
 import { UI_ICON } from './control-icons';
+import { goSpot } from './nav';
 
 const SKIP = 'script,style,template,noscript,title,textarea,bfb-page-marks';
 const TEXT_MAX = 300;
@@ -158,7 +159,7 @@ export function startPageMarks(say: (m: FromPage) => void): PageMarks {
   const uncover = async (el: Element, hash?: string): Promise<boolean> => {
     const settle = () => new Promise(r => setTimeout(r, 260));
     if (shows(el)) return true;
-    if (hash && location.hash !== hash) { location.hash = hash; await settle(); }
+    if (hash && location.hash !== hash) { goSpot(hash); await settle(); }
     for (const h of holders(el)) {
       if (h instanceof HTMLDetailsElement) h.open = true;
       else if (!shows(h)) { openerOf(h)?.click(); await settle(); }

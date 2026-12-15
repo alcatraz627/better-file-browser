@@ -43,6 +43,15 @@ try {
   check(opening > shut + 4 && opening < reopened - 4 && Math.abs(reopened - full) < 2,
     `a group eases open: ${Math.round(shut)} → ${Math.round(opening)} → ${Math.round(reopened)}px`);
 
+  // A second press while it still moves turns it back, and what is remembered is what is shown.
+  const pressTwice = () => page.$eval(`${grp} > summary`, async s => { s.click(); await new Promise(r => setTimeout(r, 60)); s.click(); });
+  await pressTwice(); await sleep(400);
+  const twice = await page.$eval(grp, d => ({ open: d.open, h: d.getBoundingClientRect().height }));
+  check(twice.open && Math.abs(twice.h - full) < 2, `a group pressed twice quickly ends open, as it began: ${JSON.stringify(twice)}`);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector(grp, { timeout: 10_000 });
+  check(await page.$eval(grp, d => d.open), 'and it is open after a reload too');
+
   // Pinned in Notes folds the same way, and so does All notes.
   await h.store.set('bfb-settings-v1', { showSidebar: true, tooltips: true, notesRoot: store });
   await page.reload({ waitUntil: 'load' });

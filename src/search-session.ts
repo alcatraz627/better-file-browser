@@ -1,4 +1,5 @@
 import type { ContentHit, FindQuery } from './find';
+import { openSearchWorker } from './open-worker';
 
 interface Pending<T> { resolve(value: T): void; reject(error: Error): void }
 
@@ -45,12 +46,7 @@ export class SearchSession extends SearchFileReader {
   failureError: Error | null = null;
 
   static async open(): Promise<SearchSession> {
-    const response = await fetch(chrome.runtime.getURL('search-worker.js'));
-    if (!response.ok) throw new Error(`Search worker HTTP ${response.status}`);
-    const script = await response.text();
-    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
-    try { return new SearchSession(new Worker(url)); }
-    finally { URL.revokeObjectURL(url); }
+    return new SearchSession(await openSearchWorker());
   }
 
   private constructor(worker: Worker) {

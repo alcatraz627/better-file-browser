@@ -2,11 +2,11 @@
 """What the phone server lets a page do: a document from the disk is kept apart from
 the app, and the Mac is asked only for what the phone needs, in the folders the Mac
 allows. Run: python3 native/test_web_server.py"""
-import http.client, json, os, re, subprocess, sys, tempfile
+import http.client, json, os, re, subprocess, sys, tempfile, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 work = os.path.realpath(tempfile.mkdtemp(prefix='bfb-phone-test-'))
-ok_dir, other = os.path.join(work, 'allowed'), os.path.join(work, 'elsewhere')
+ok_dir, other = os.path.join(work, 'allowed here'), os.path.join(work, 'elsewhere')
 for d in (ok_dir, other): os.makedirs(d)
 for d in (ok_dir, other):
     with open(os.path.join(d, 'a.md'), 'w') as fh: fh.write('# a\n')
@@ -15,7 +15,7 @@ with open(os.path.join(ok_dir, 'pic.svg'), 'wb') as fh: fh.write(b'<svg xmlns="h
 with open(os.path.join(other, 'one.txt'), 'w') as fh: fh.write('one\n')
 seed = os.path.join(work, 'seed.json')
 with open(seed, 'w') as fh:
-    json.dump({'kv': {'bfb-settings-v1': json.dumps({'notesRoot': ok_dir, 'editableFolders': [os.path.join(other, 'one.txt')]})}}, fh)
+    json.dump({'kv': {'bfb-settings-v1': json.dumps({'notesRoot': f' file://{urllib.parse.quote(ok_dir)}/', 'editableFolders': [os.path.join(other, 'one.txt')]})}}, fh)
 env = {**os.environ, 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs')}
 server = subprocess.Popen([sys.executable, os.path.join(HERE, 'web_server.py'), '--port', '0'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
 port = int(re.search(r'127\.0\.0\.1:(\d+)', server.stdout.readline()).group(1))
@@ -39,9 +39,9 @@ def native(origin=None, **payload):
 
 try:
     for name in ('p.html', 'pic.svg'):
-        rule = ask('GET', f'{ok_dir}/{name}')[1].get('Content-Security-Policy', '')
+        rule = ask('GET', urllib.parse.quote(f'{ok_dir}/{name}'))[1].get('Content-Security-Policy', '')
         check(rule.startswith('sandbox') and 'allow-same-origin' not in rule, f'{name} opens with an origin of its own: {rule}')
-    check('Content-Security-Policy' not in ask('GET', ok_dir + '/')[1] and 'Content-Security-Policy' not in ask('GET', ok_dir + '/a.md')[1],
+    check('Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/')[1] and 'Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/a.md')[1],
           'the app keeps its own origin on a folder and a text file')
     check(native(origin='null', op='home')[0] == 403, 'a page kept apart cannot reach the Mac')
 
@@ -53,7 +53,7 @@ try:
     check(made['t'] == 'written', f'the phone writes where the Mac allows it: {made}')
     for label, msg in (('another folder', {'op': 'create', 'root': other, 'rel': 'new.md', 'text': 'x'}),
                        ('a way out of an allowed one', {'op': 'create', 'root': ok_dir, 'rel': '../elsewhere/new.md', 'text': 'x'}),
-                       ('a rename out of it', {'op': 'rename', 'root': work, 'rel': 'allowed/a.md', 'to': 'elsewhere/b.md'}),
+                       ('a rename out of it', {'op': 'rename', 'root': work, 'rel': 'allowed here/a.md', 'to': 'elsewhere/b.md'}),
                        ('a whole disk as the folder', {'op': 'delete', 'root': '/', 'rel': other[1:] + '/a.md'})):
         r = native(**msg)[1]
         check(r.get('response', {}).get('code') == 'phone_folder', f'{label} is refused: {r}')

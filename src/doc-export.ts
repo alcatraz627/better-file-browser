@@ -13,6 +13,7 @@ import { esc } from './utils';
 import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
 import type { Toast } from './toast';
+import { openSite } from './nav';
 
 type Format = 'html' | 'docx' | 'gdoc' | 'pdf';
 const FORMATS: { id: Format; label: string; hint: string; icon: string }[] = [
@@ -297,7 +298,7 @@ export async function exportDoc(fmt: Format, text: string, href: string, page: H
     'text/html': new Blob([pasteHtml(doc)], { type: 'text/html' }),
     'text/plain': new Blob([text], { type: 'text/plain' }),
   })]);
-  window.open('https://docs.new', '_blank', 'noopener');
+  openSite('https://docs.new');
   return 'Copied. Paste it into the new Google Doc with ⌘V';
 }
 

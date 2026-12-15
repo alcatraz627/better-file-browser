@@ -45,6 +45,24 @@ export function companionStamp(text: string): string {
   return `${raw.length}:${crc32(raw)}`;
 }
 
+/** A decision page in gcc's registry. */
+export interface DpRow {
+  slug: string; path: string; title?: string; items?: number; mtime: number; answered?: number | null;
+  state: 'waiting' | 'answered' | 'cleared' | 'never' | 'broken'; seen?: boolean; broken?: boolean;
+  origin?: { project?: string; topic?: string; session?: string; goal?: string; milestone?: string; card?: string; board?: string };
+  /** For a waiting page gcc lists as pending: whether the agent that asked can be woken. */
+  reach?: 'hot' | 'cold' | 'absent' | 'unknown';
+  /** For an answered page: whether the agent that asked was told. */
+  told?: 'requested' | 'queued' | 'undelivered' | 'no-origin' | null;
+}
+/** A document with comments, from the bfb-docs index. */
+export interface DocRow { doc: string; name: string; open: number; done: number; due?: string[]; mentions?: string[]; tags?: string[]; exists?: boolean; updated?: string }
+/** What a search finds: matching lines in a file, a matching name, and how it ended. */
+export interface FoundLine { n: number; text: string; at: [number, number][]; best?: boolean }
+export interface FoundFile { path: string; mtime: number; size: number; count: number; lines: FoundLine[] }
+export interface FoundName { path: string; mtime: number; size: number; at: [number, number][] }
+export interface SearchEnd { ms: number; capped: boolean; copies: number }
+
 /// Whether bfb is reachable from the phone: the server running, the tailnet route in place, and its address.
 export interface PhoneState { on: boolean; server: boolean; served: boolean; url: string; why: string }
 export interface ServiceState { name: string; label: string; about: string; up: boolean; url: string }
@@ -138,14 +156,14 @@ export const notes = {
   finderPlaces: () => call<{ favourites: { path: string; label: string }[]; disks: { path: string; label: string }[] }>({ op: 'finderPlaces' }).then(({ favourites, disks }) => ({ favourites, disks })),
   /// Every document with comments, from the bfb-docs index.
   /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
-  dpPages: () => call<{ pages: import('./dp-lens').DpRow[] }>({ op: 'dpPages' }).then(f => f.pages ?? []),
+  dpPages: () => call<{ pages: DpRow[] }>({ op: 'dpPages' }).then(f => f.pages ?? []),
   /** Each repo's directions doc with its text, newest first. */
   directionsDocs: () => call<{ docs: { path: string; repo: string; mtime: number; text: string }[] }>({ op: 'directionsDocs' }).then(f => f.docs ?? []),
   /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
   dp: (verb: 'compose' | 'submit' | 'seen' | 'parse', slug: string, payload?: unknown) =>
             call<{ result: unknown }>({ op: 'dp', verb, slug, payload }).then(f => f.result),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
-  find: (q: unknown) => call<{ files: import('./search-client').FoundFile[]; names: import('./search-client').FoundName[]; end: import('./search-client').SearchEnd }>({ op: 'find', q }),
+  find: (q: unknown) => call<{ files: FoundFile[]; names: FoundName[]; end: SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.
   around: (path: string, line: number) => call<{ from: number; total: number; lines: string[] }>({ op: 'around', path, line }),
   /// The repo a folder is in, or null.
@@ -153,7 +171,7 @@ export const notes = {
   /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
   lately: (path: string, recent: string[]) => call<{ project: string | null; files: LateFile[] }>({ op: 'lately', path, recent }),
   /// Every document with comments, for the Docs lens.
-  docsIndex: () => call<{ docs: import('./docs-lens').DocRow[] }>({ op: 'docsIndex' }).then(f => f.docs ?? []),
+  docsIndex: () => call<{ docs: DocRow[] }>({ op: 'docsIndex' }).then(f => f.docs ?? []),
   /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
   people: () => call<{ peers: { alias: string; cwd: string; status: string; seen?: number }[] }>({ op: 'people' }).then(f => f.peers ?? []),
   /// Hand one comment thread to an agent through claude-ipc.
@@ -181,6 +199,16 @@ export const notes = {
   fileWrite: (root: string, rel: string, text: string, expectMtime: number) =>
             call<{ mtime: number; backup?: string }>({ op: 'fileWrite', root, rel, text, expectMtime }),
 };
+
+/** Make a note named `base`, or `base-2`, `base-3` and on when the name is taken; resolves to the name it got. */
+export async function createFree(root: string, base: string, text: string): Promise<string> {
+  for (let n = 1; n < 100; n++) {
+    const rel = `${base}${n > 1 ? `-${n}` : ''}.md`;
+    try { await notes.create(root, rel, text); return rel; }
+    catch (err) { if ((err as NotesError).code !== 'notes_exists') throw err; }
+  }
+  throw new NotesError('notes_exists', `too many notes named ${base}`);
+}
 
 // A note's file name from its first heading or first line, as the spec's id pattern allows
 // ([A-Za-z0-9][A-Za-z0-9_-]{0,63}): ASCII letters and digits joined by hyphens. A title with none

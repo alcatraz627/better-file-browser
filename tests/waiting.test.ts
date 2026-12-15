@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildWaiting, isUnclaimedCapture, FADE_DAYS } from '../src/waiting';
-import type { NoteMeta } from '../src/notes';
-import type { DocRow } from '../src/docs-lens';
-import type { DpRow } from '../src/dp-lens';
+import type { NoteMeta, DpRow, DocRow } from '../src/notes';
 
 const NOW = Date.parse('2026-11-10T12:00:00Z');
 const DAY = 86400_000;

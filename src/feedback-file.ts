@@ -8,7 +8,7 @@ import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { notes, NotesError, stampUpdated } from './notes';
 import { errorText } from './errors';
-import { textPref, getSettings } from './storage';
+import { textPref, getSettings, notesFolder } from './storage';
 import { addPicture, formatEdit, formatKey, wirePictures, type PictureHost } from './note-tools';
 import { insertAtCursor, continueList } from './editor';
 import { addFeedback, NEW_FEEDBACK_DOC, dayName } from './feedback-model';
@@ -18,7 +18,7 @@ const draft = textPref('bfb-feedback-draft-v1');
 const TRIES = 4;
 
 let app: App | null = null;
-const folder = (): string => (getSettings().notesRoot ?? '').replace(/\/+$/, '');
+const folder = (): string => notesFolder();
 const fileName = (): string => (getSettings().feedbackFile ?? '').trim().replace(/^\/+/, '') || 'feedback.md';
 
 /** Whether a page is the feedback doc named in Settings. */

@@ -540,6 +540,20 @@ for bad in ['../../evil', '70000', '0', 'x']:
     r = call({'op': 'svc_seen', 'port': bad})
     check(r['t'] == 'error' and sorted(os.listdir(touch_dir)) == ['.browser', '5124'], f'a bad port writes nothing: {bad}')
 
+# The Mac's settings are kept for the phone only while its server runs, so a late write cannot outlive phone access.
+import socket
+os.environ['BFB_PHONE_SEED'] = os.path.join(tempfile.mkdtemp(prefix='bfb-seed-'), 'phone-seed.json')
+with socket.socket() as srv:
+    srv.bind(('127.0.0.1', 0))
+    os.environ['BFB_PHONE_PORT'] = str(srv.getsockname()[1])
+    call({'op': 'phoneSeed', 'kv': {'a': '1'}})
+    check(not os.path.exists(os.environ['BFB_PHONE_SEED']), 'with phone access off, the settings are not written for it')
+    srv.listen()
+    call({'op': 'phoneSeed', 'kv': {'a': '1'}})
+    with open(os.environ['BFB_PHONE_SEED']) as fh:
+        check(json.load(fh)['kv'] == {'a': '1'}, 'with it on, they are')
+del os.environ['BFB_PHONE_SEED'], os.environ['BFB_PHONE_PORT']
+
 # The one-writer lock: a note folder inside a repo takes <repo>/.git/mnt-sync.lock for every write.
 lockrepo = tempfile.mkdtemp(prefix='bfb-lock-')
 subprocess.run(['git', 'init', '-q', lockrepo], check=True)

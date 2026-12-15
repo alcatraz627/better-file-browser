@@ -10,8 +10,7 @@ import { UI_ICON } from './control-icons';
 import { dpIo } from './dp-io';
 import { errorText } from './errors';
 import { ago } from './dp-lens';
-import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState } from './dp-form';
-import type { DpConfig } from './dp-page';
+import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig } from './dp-form';
 
 /** What the page around the panel lends it: the current answers, a way to replace them, and when they were last edited. */
 export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number }

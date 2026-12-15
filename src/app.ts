@@ -6,7 +6,24 @@ import type { Entry } from './types';
 import type { Settings, IconRule, SortConfig, GroupMode } from './types';
 import type { Toast } from './toast';
 import type { Strip } from './strip';
-import type { FileContent } from './file-page';
+import type { CommentAction } from './comments-ui';
+
+/** The file on a file page, as the rest of the page works it. */
+export interface FileContent {
+  toggleRaw(): void; setText(text: string): void; edit(): void;
+  /** A comments action by name; false when the page has no comments or nothing to act on. */
+  comment(a: CommentAction): boolean;
+  /** Whether comments can be made here now (a rendered Markdown page, not editing). */
+  commentable(): boolean;
+  /** Whether a comment is being looked at or written, which Esc lets go of. */
+  commentHeld(): boolean;
+  /** True while the side rail floats over a narrow page, opened on request. */
+  peeking(): boolean; closePeek(): void;
+  /** Whether the file is open in the editor. */
+  editing(): boolean;
+  /** Whether the editor holds changes not saved yet. */
+  unsaved(): boolean;
+}
 
 export interface App {
   fileMode: boolean;

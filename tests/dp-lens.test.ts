@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dpBands, ago, type DpRow } from '../src/dp-lens';
+import type { DpRow } from '../src/notes';
+import { dpBands, ago } from '../src/dp-lens';
 
 const row = (slug: string, state: DpRow['state'], mtime: number, extra: Partial<DpRow> = {}): DpRow => ({ slug, path: '/r/' + slug, state, mtime, title: slug, ...extra });
 

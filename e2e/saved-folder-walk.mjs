@@ -37,7 +37,7 @@ check(rows.length === 17 && rows.filter(r => r.path.endsWith('/')).length === 5 
 const files = () => (existsSync(savedDir) ? readdirSync(savedDir).filter(f => f.endsWith('.md')) : []);
 const text = f => readFileSync(join(savedDir, f), 'utf8');
 const ledger = page => page.$$eval('#fe-sv-list .fe-pl-item', els => els.map(e => ({
-  label: e.querySelector('.fe-pl-label')?.textContent, tags: e.querySelector('.fe-pl-tags')?.textContent || '', group: e.closest('details')?.dataset.tag ?? '' })));
+  label: e.querySelector('.fe-pl-label')?.textContent, group: e.closest('details')?.dataset.tag ?? '' })));
 const reopen = async page => { await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#fe-sv-list'); };
 
 const h = await launch({ savedFolder: true });

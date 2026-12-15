@@ -9,8 +9,7 @@ import { segHtml, upgradeControls } from './controls';
 import { UI_ICON } from './control-icons';
 import { pillHtml, meterHtml } from './docview-status';
 import { directionOf, type DirModel, type DirRow, type DirSection } from './directions-model';
-import type { DirState } from './directions';
-import { isFiltered, type DirFilter, type DirLayout } from './directions-state';
+import { isFiltered, type DirFilter, type DirLayout, type DirState } from './directions-state';
 
 const layoutPref = jsonPref<Record<string, DirLayout>>('bfb-dir-layout-v1', {}, v => !!v && typeof v === 'object' && !Array.isArray(v));
 const docKey = () => decodeURIComponent(location.pathname);

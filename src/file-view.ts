@@ -6,7 +6,7 @@ import type { Entry } from './types';
 import { esc, fmtSize, getExt } from './utils';
 import { IMG_EXTS } from './icons';
 import { UI_ICON } from './control-icons';
-import { TABLE_EXTS, renderCode, parseDSV, numericCols, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote } from './renderers';
+import { TABLE_EXTS, renderCode, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
 import { fetchFileText, FileFetchError } from './file-fetch';
 import { fileMeta, metaSummary } from './file-meta';
 import { mountImageTools } from './image-tools';
@@ -66,17 +66,17 @@ export function mountFileView(p: FileViewParts): FileView {
   let entry: Entry | null = null;
   let seq = 0;
   // Table-sort state for the .tsv or .csv on screen.
-  let head: string[] = [], rows: string[][] = [], num = new Set<number>();
+  let table: DSVTable | null = null;
   let sort: { col: number; dir: 'asc' | 'desc' } | null = null;
   body.classList.add('fe-fv');
   body.addEventListener('scroll', () => { if (entry) scrollMemo.set(entry.href, body.scrollTop); });
   // Table headers sort; the body is drawn again per click, so it listens here.
   body.addEventListener('click', e => {
     const th = (e.target as HTMLElement).closest<HTMLElement>('.fe-ql-table th');
-    if (!th || !head.length) return;
+    if (!th || !table) return;
     const col = parseInt(th.dataset.col!);
     sort = sort?.col === col ? { col, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' };
-    body.innerHTML = renderDSVTable(head, sortDSVRows(rows, col, sort.dir, num.has(col)), num, sort);
+    body.innerHTML = renderDSVTable(table.head, sortDSVRows(table.rows, col, sort.dir, table.num.has(col)), table.num, sort);
   });
   keepKeys();
 
@@ -104,7 +104,7 @@ export function mountFileView(p: FileViewParts): FileView {
 
   function clear(): void {
     seq++; entry = null;
-    head = []; rows = []; sort = null;
+    table = null; sort = null;
     modes.hidden = true;
     body.innerHTML = '';
   }
@@ -160,15 +160,12 @@ export function mountFileView(p: FileViewParts): FileView {
       return;
     }
     if (TABLE_EXTS.has(ext)) {
-      const all = parseDSV(text, ext === 'tsv' ? '\t' : ',');
-      if (!all.length) { body.innerHTML = `<div class="fe-ql-center">${unrenderableNote('')}</div>`; return; }
-      head = all[0]; rows = all.slice(1); num = numericCols(all);
-      body.innerHTML = renderDSVTable(head, rows, num);
-      return;
+      table = readTable(text, ext);
+      if (!table) { body.innerHTML = `<div class="fe-ql-center">${unrenderableNote('')}</div>`; return; }
     }
     // HTML runs live here, with a Source toggle; everything else is the file page's renderer.
     if (formatFor(ext)?.id === 'html') { renderHtml(e, text); return; }
-    body.innerHTML = renderFile(text, ext, e.href, 'preview');
+    body.innerHTML = table ? renderDSVTable(table.head, table.rows, table.num) : renderFile(text, ext, e.href, 'preview');
     // Links leave the explorer in place: every one opens a new tab.
     body.querySelectorAll<HTMLAnchorElement>('.fe-md a[href]:not(.fe-md-anchor)').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
     const top = scrollMemo.get(e.href);

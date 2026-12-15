@@ -1,7 +1,7 @@
 import { SAVED_KEY, TAGS_KEY, TAG_COLOURS_KEY, SAVED_DIRTY_KEY, TAG_FORGOT_KEY, SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_CREATED_KEY, SAVED_OFF_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY } from './saved-keys';
 export { SAVED_KEY, TAGS_KEY } from './saved-keys';
 import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupMode, PreviewLayout, Tag } from './types';
-import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS } from './places';
+import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS, folderPath } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
 import type { Toast } from './toast';
 import { SKY_IDS, GLOW_IDS } from './sky';
@@ -348,6 +348,8 @@ export function homeDir(path: string): string {
   }
   return kvGet(HOME_KEY) ?? '';
 }
+/** The Notes folder as a plain path, or '' when none is chosen. */
+export const notesFolder = (s: Pick<Settings, 'notesRoot'> = getSettings()): string => folderPath(s.notesRoot, homeDir(''));
 // Saved tag groups the person folded, by tag name.
 const FOLDED_KEY = 'bfb-saved-folded-v1';
 export function getFoldedGroups(): Set<string> {

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { slugForTitle, noteTitle, stampUpdated, setTitle, setFirstLine, retitle, settleClash, clashSides, splitNote, readProps, setField, setColor, setPinned, setTags, frontmatterDrift, sharedOrder, filterNotes, keyBetween, arrangeWrites, setPos, attachmentRel, setReminder, dismissReminder, nextRing, reminderState, isExpired, applyChange, changedKeys, replyFault, companionStamp } from '../src/notes';
+import { describe, it, expect, vi } from 'vitest';
+import { slugForTitle, noteTitle, stampUpdated, setTitle, setFirstLine, retitle, settleClash, clashSides, splitNote, readProps, setField, setColor, setPinned, setTags, frontmatterDrift, sharedOrder, filterNotes, keyBetween, arrangeWrites, setPos, attachmentRel, setReminder, dismissReminder, nextRing, reminderState, isExpired, applyChange, changedKeys, replyFault, companionStamp, createFree, notes, NotesError } from '../src/notes';
 import { validId } from '../src/notefmt';
 
 describe('clash', () => {
@@ -308,6 +308,18 @@ describe('what the list shows for odd notes', () => {
     expect(clashSides('<<<<<<<\nA\n=======\nB\n>>>>>>>\n')).toEqual(['the first version', 'the second version']);
     expect(clashSides('text\n<<<<<<< HEAD\nA\n=======\nB\n')).toEqual(["this Mac's", 'the second version']);
     expect(clashSides('no markers here')).toBeNull();
+  });
+});
+
+describe('createFree', () => {
+  it('takes the next free number, and passes on any other refusal', async () => {
+    const taken = ['a.md', 'a-2.md'];
+    const create = vi.spyOn(notes, 'create').mockImplementation((_root, rel) =>
+      taken.includes(rel) ? Promise.reject(new NotesError('notes_exists', 'taken')) : Promise.resolve({} as never));
+    expect(await createFree('/n', 'a', 'x')).toBe('a-3.md');
+    create.mockRejectedValue(new NotesError('unavailable', 'no host'));
+    await expect(createFree('/n', 'b', 'x')).rejects.toMatchObject({ code: 'unavailable' });
+    create.mockRestore();
   });
 });
 

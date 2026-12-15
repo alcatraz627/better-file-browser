@@ -72,8 +72,8 @@ export function initListingInput(app: App, listing: Listing): void {
     const more = (e.target as HTMLElement).closest<HTMLElement>('.fe-act-more');
     if (more) {
       e.preventDefault(); e.stopPropagation();
-      const r = more.getBoundingClientRect();
-      more.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom }));
+      const r = more.getBoundingClientRect(), en = entryAt(e);
+      if (en) openEntryMenu(en, { x: r.left, y: r.bottom }, more.closest<HTMLElement>('[data-idx]')!);
       return;
     }
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.fe-act-btn');
@@ -163,19 +163,24 @@ export function initListingInput(app: App, listing: Listing): void {
   const ctxMenu = document.createElement('div');
   ctxMenu.id = 'fe-ctx';
   let ctx: Layer | null = null;
-  const closeCtx = () => ctx?.close('pick');
+  // The files the open menu is about, kept for as long as it is open: the rows can be sorted, filtered or added to under it.
+  let about: Entry[] = [];
   scroll.addEventListener('contextmenu', e => {
+    const en = entryAt(e);
     hideTip();
-    const holder = (e.target as HTMLElement).closest<HTMLElement>('[data-idx]');
-    if (!holder) return;
-    const idx = parseInt(holder.dataset.idx!);
-    const en = ls.visible[idx];
     if (!en || en.isParent) return;
     e.preventDefault();
+    openEntryMenu(en, { x: e.clientX, y: e.clientY }, (e.target as HTMLElement).closest<HTMLElement>('[data-idx]')!);
+  });
+  function openEntryMenu(en: Entry, point: { x: number; y: number }, origin: HTMLElement): void {
+    const idx = ls.visible.indexOf(en);
+    if (idx < 0 || en.isParent) return;
+    hideTip();
     // Right-clicking inside an existing multi-selection keeps it (bulk menu);
     // otherwise the click single-selects the row under the cursor.
     const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
     if (!multi) sel.setSel(idx);
+    about = multi ? [...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i]) : [en];
     ctxMenu.innerHTML = multi
       ? [
           `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
@@ -196,14 +201,13 @@ export function initListingInput(app: App, listing: Listing): void {
           `<div class="fe-ctx-sep"></div>`,
           openWithItems(ownCommands(app.settings), en.isDir),
         ].join('');
-    ctxMenu.dataset.idx = String(idx);
-    ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point: { x: e.clientX, y: e.clientY }, origin: holder, role: 'menu', group: 'menu' });
-  });
+    ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
+  }
   ctxMenu.addEventListener('click', e => {
     const item = (e.target as HTMLElement).closest<HTMLElement>('.fe-ctx-item');
     if (!item) return;
-    const en = ls.visible[parseInt(ctxMenu.dataset.idx!)];
-    closeCtx();
+    const en = about[0];
+    ctx?.close('pick');
     if (!en) return;
     const fp = fullPath(rawPath, en);
     if      (item.dataset.act === 'pv')      openPreview(en);
@@ -217,10 +221,10 @@ export function initListingInput(app: App, listing: Listing): void {
     else if (item.dataset.act === 'rename')  renameRow(en);
     else if (item.dataset.act?.startsWith('ow:')) runOpenWith(item.dataset.act, fp, ownCommands(app.settings), toast);
     else if (item.dataset.act === 'save') toggleSavedWithUndo(fp, en.name, toast, () => app.refreshSaved());
-    else if (item.dataset.act === 'cp-paths') sel.copySelection();
+    else if (item.dataset.act === 'cp-paths') sel.copyPaths(about);
     else if (item.dataset.act === 'cp-names') {
-      const names = [...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i].name).join('\n');
-      copyToClipboard(names).then(() => toast(`Copied ${ls.selSet.size} names`));
+      const n = about.length;
+      copyToClipboard(about.map(x => x.name).join('\n')).then(() => toast(`Copied ${n} names`));
     }
   });
 
@@ -273,7 +277,7 @@ export function initListingInput(app: App, listing: Listing): void {
     const row = leadRow();
     if (!row) return;
     const r = row.getBoundingClientRect();
-    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + r.height }));
+    openEntryMenu(lead()!, { x: r.left + 40, y: r.bottom }, row);
     ctxMenu.querySelector('.fe-ctx-item')?.classList.add('kb');
   }, () => onListing() && !!lead());
   const treeToggle = (open: boolean) => {

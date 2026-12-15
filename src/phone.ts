@@ -7,6 +7,7 @@ import { kvGet, kvSet, kvKeys, onKvChange } from './kv';
 import { copyToClipboard, esc } from './utils';
 import { errorText } from './errors';
 import { routeLink, copyTarget } from './address';
+import { go, openSite } from './nav';
 
 const URL_KEY = 'bfb-phone-url';
 const ON_KEY = 'bfb-phone-on';
@@ -36,7 +37,7 @@ export function initAddressRouting(): void {
     const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? '' : (phoneIsOn() ? kvGet(URL_KEY) || '' : '') });
     if (!r.to || r.to === href) return;
     e.preventDefault();
-    if (a.target === '\x5fblank' || e.metaKey || e.ctrlKey) window.open(r.to, '\x5fblank', 'noopener'); else location.assign(r.to);
+    if (a.target === '\x5fblank' || e.metaKey || e.ctrlKey) openSite(r.to); else go(r.to, 'here', { exact: true });
   }, true);
 }
 

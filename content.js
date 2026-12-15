@@ -370,6 +370,21 @@
     for (const b of bookmarks) out = upsertPlace(out, { path: b.path, label: b.label });
     return out;
   }
+  function folderPath(said2, home) {
+    let f = (said2 ?? "").trim();
+    if (f.startsWith("file://")) {
+      try {
+        f = decodeURIComponent(new URL(f).pathname);
+      } catch {
+        return "";
+      }
+    }
+    if (home && (f === "~" || f.startsWith("~/"))) f = home.replace(/\/+$/, "") + f.slice(1);
+    return f.replace(/\/+$/, "");
+  }
+  function relIn(folder2, path) {
+    return folder2 && path.startsWith(folder2 + "/") && path.length > folder2.length + 1 ? path.slice(folder2.length + 1) : null;
+  }
   function isWithin(path, folder2, depth = 4) {
     const base5 = folder2.endsWith("/") ? folder2 : folder2 + "/";
     if (path === folder2 || path === base5 || path + "/" === base5) return true;
@@ -763,9 +778,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       return null;
     }
   }
-  function keepNotesList(root2, notes2) {
+  function keepNotesList(root2, notes3) {
     try {
-      localStorage.setItem(NOTES_KEPT, JSON.stringify({ root: root2, notes: notes2 }));
+      localStorage.setItem(NOTES_KEPT, JSON.stringify({ root: root2, notes: notes3 }));
     } catch {
     }
   }
@@ -954,6 +969,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     }
     return kvGet(HOME_KEY) ?? "";
   }
+  var notesFolder = (s = getSettings()) => folderPath(s.notesRoot, homeDir(""));
   var FOLDED_KEY = "bfb-saved-folded-v1";
   function getFoldedGroups() {
     try {
@@ -1702,6 +1718,18 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     fileCreate: (root2, rel, text) => call({ op: "fileCreate", root: root2, rel, text }),
     fileWrite: (root2, rel, text, expectMtime) => call({ op: "fileWrite", root: root2, rel, text, expectMtime })
   };
+  async function createFree(root2, base5, text) {
+    for (let n = 1; n < 100; n++) {
+      const rel = `${base5}${n > 1 ? `-${n}` : ""}.md`;
+      try {
+        await notes.create(root2, rel, text);
+        return rel;
+      } catch (err) {
+        if (err.code !== "notes_exists") throw err;
+      }
+    }
+    throw new NotesError("notes_exists", `too many notes named ${base5}`);
+  }
   function slugForTitle(title2, now2 = /* @__PURE__ */ new Date()) {
     const bare = title2.replace(/^#+\s*/, "").trim();
     const s = bare.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
@@ -1964,54 +1992,53 @@ ${text}
     return [...root2.querySelectorAll(selector)];
   }
 
-  // src/motion.ts
-  var reduced = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // src/motion-scale.ts
   var EASE = "cubic-bezier(.22,1,.36,1)";
   var FAST = 140;
   var BASE = 240;
   var SLOW = 360;
+  var ARRIVE = 320;
+  var RING = 600;
+
+  // src/motion.ts
+  var reduced = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
   var running = null;
   var folding = /* @__PURE__ */ new WeakMap();
-  function foldTo(box, flip, done) {
-    const prev = folding.get(box);
-    if (prev) {
-      prev.anim.cancel();
-      prev.end();
-    }
+  var foldingTo = (box) => folding.get(box)?.open;
+  function foldTo(box, open2, set3, done) {
+    const from = box.offsetHeight;
+    folding.get(box)?.anim.cancel();
+    folding.delete(box);
+    box.style.overflow = "";
+    set3(open2);
     if (reduced()) {
-      flip();
       done?.();
       return;
     }
-    const from = box.offsetHeight;
-    flip();
     const to = box.offsetHeight;
-    flip();
-    const closing = to < from;
-    if (!closing) flip();
+    if (!open2) set3(true);
     box.style.overflow = "hidden";
     const anim = box.animate(
-      [{ height: from + "px", opacity: closing ? 1 : 0.4 }, { height: to + "px", opacity: closing ? 0.4 : 1 }],
+      [{ height: from + "px", opacity: open2 ? 0.4 : 1 }, { height: to + "px", opacity: open2 ? 1 : 0.4 }],
       { duration: BASE, easing: EASE }
     );
-    const end = () => {
+    folding.set(box, { anim, open: open2 });
+    anim.onfinish = () => {
+      if (folding.get(box)?.anim !== anim) return;
       folding.delete(box);
       box.style.overflow = "";
-      if (closing) flip();
+      set3(open2);
       done?.();
-    };
-    folding.set(box, { anim, end });
-    anim.onfinish = () => {
-      if (folding.get(box)?.anim === anim) end();
     };
   }
   function growFrom(box, from) {
     const to = box.offsetHeight;
-    if (reduced() || !from || Math.abs(to - from) < 2) return;
+    if (reduced() || !from || Math.abs(to - from) < 2) return Promise.resolve();
     box.style.overflow = "hidden";
-    box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).onfinish = () => {
+    const settled = () => {
       box.style.overflow = "";
     };
+    return box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).finished.then(settled, settled);
   }
   function collapseOut(box) {
     if (reduced()) return Promise.resolve();
@@ -2028,7 +2055,7 @@ ${text}
   }
   function pulse(el3) {
     if (reduced()) return;
-    el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
+    el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: RING, easing: "ease-out" });
   }
   function softly(fe, apply2) {
     const beds = reduced() ? [] : [fe, ...fe.querySelectorAll(".fe-dlg-box")].filter((b) => b.checkVisibility());
@@ -2055,19 +2082,37 @@ ${text}
   function fadeAway(box) {
     const fe = document.getElementById("fe");
     if (!fe || reduced() || !box.showPopover || "booting" in fe.dataset || document.documentElement.classList.contains("bfb-web")) return;
+    try {
+      fadeCopy(box, fe);
+    } catch {
+      document.querySelectorAll(".fe-leaving").forEach((h) => h.remove());
+    }
+  }
+  var sheet = null;
+  function pageSheet() {
+    if (!sheet) {
+      sheet = new CSSStyleSheet();
+      sheet.replaceSync([...document.head.querySelectorAll("style")].map((s) => s.textContent ?? "").join("\n") + "*,*::before,*::after{animation:none!important;transition:none!important}#fe{display:contents!important}");
+    }
+    return sheet;
+  }
+  function fadeCopy(box, fe) {
     const at = box.getBoundingClientRect();
     if (!at.width || !at.height) return;
     const pairs2 = [];
-    let whole = true;
     const still = (from) => {
+      if (pairs2.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) return null;
       const to = from.cloneNode(false);
       pairs2.push([from, to]);
-      if (pairs2.length > COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) whole = false;
-      if (whole && from.checkVisibility()) for (const kid of from.childNodes) to.append(kid.nodeType === 1 ? still(kid) : kid.cloneNode());
+      if (from.checkVisibility()) for (const kid of from.childNodes) {
+        const twin = kid.nodeType === 1 ? still(kid) : kid.cloneNode();
+        if (!twin) return null;
+        to.append(twin);
+      }
       return to;
     };
     const copy = still(box);
-    if (!whole) return;
+    if (!copy) return;
     copy.removeAttribute("popover");
     Object.assign(copy.style, { position: "fixed", inset: "auto", left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px", maxWidth: "none", maxHeight: "none", margin: "0" });
     const host2 = document.createElement("div");
@@ -2076,12 +2121,10 @@ ${text}
     host2.setAttribute("aria-hidden", "true");
     host2.setAttribute("popover", "manual");
     const root2 = host2.attachShadow({ mode: "open" });
-    for (const s of document.head.querySelectorAll("style")) root2.append(s.cloneNode(true));
-    const calm = document.createElement("style");
-    calm.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}#fe{display:contents!important}";
+    root2.adoptedStyleSheets = [pageSheet()];
     const stage2 = fe.cloneNode(false);
     stage2.append(copy);
-    root2.append(calm, stage2);
+    root2.append(stage2);
     fe.append(host2);
     host2.showPopover();
     for (const [from, to] of pairs2) {
@@ -2126,7 +2169,7 @@ ${text}
       return null;
     }
     const away = { transform: "translateX(-28px)", opacity: 0 }, here = { transform: "none", opacity: 1 };
-    const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
+    const a = side.animate(show ? [away, here] : [here, away], { duration: FAST, easing: EASE });
     a.onfinish = () => done?.();
     return a;
   }
@@ -2156,7 +2199,7 @@ ${text}
     const w = side.offsetWidth;
     side.style.setProperty("--full", w + "px");
     side.classList.add("sliding");
-    const open2 = [{ width: "0px", opacity: 0, marginRight: "-10px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
+    const open2 = [{ width: "0px", opacity: 0, marginRight: -rz.offsetWidth + "px" }, { width: w + "px", opacity: 1, marginRight: "0px" }];
     running = side.animate(show ? open2 : [...open2].reverse(), { duration: BASE, easing: EASE });
     running.onfinish = () => {
       running = null;
@@ -2618,15 +2661,15 @@ ${text}
   ];
   function icoCustom(label, color, glyph) {
     const c = safeColor(color);
-    const sheet = `<path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${c}" fill-opacity="0.12" stroke="${c}" stroke-width="1.1"/>
+    const sheet2 = `<path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${c}" fill-opacity="0.12" stroke="${c}" stroke-width="1.1"/>
     <path d="M10 0.5L15.5 6H10z" fill="${c}" fill-opacity="0.75"/>`;
     if (glyph && RULE_GLYPHS[glyph]) {
-      return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">${sheet}
+      return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">${sheet2}
     <svg x="3" y="7" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${RULE_GLYPHS[glyph]}</svg></svg>`;
     }
     const lbl = String(label || "?").slice(0, 4);
     const safe = lbl.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">${sheet}
+    return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">${sheet2}
     <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${c}">${safe}</text>
   </svg>`;
   }
@@ -5098,6 +5141,10 @@ ${text}
     }
     return out;
   }
+  function readTable(text, ext2) {
+    const all = parseDSV(text, ext2 === "tsv" ? "	" : ",");
+    return all.length ? { head: all[0], rows: all.slice(1), num: numericCols(all) } : null;
+  }
   function sortDSVRows(rows2, col, dir, numeric) {
     const sorted = [...rows2].sort((a, b) => {
       const va = (a[col] ?? "").trim(), vb = (b[col] ?? "").trim();
@@ -5414,7 +5461,7 @@ ${text}
     const out = [];
     let para = [];
     const seenIds = /* @__PURE__ */ new Map();
-    const notes2 = /* @__PURE__ */ new Map();
+    const notes3 = /* @__PURE__ */ new Map();
     let srcLine = lines.map((_, k) => k + 1);
     if (!inner) {
       let inFence = false;
@@ -5423,7 +5470,7 @@ ${text}
         if (/^ {0,3}(`{3,}|~{3,})/.test(l)) inFence = !inFence;
         const m = !inFence && l.match(/^\[\^([^\]\s]+)\]:\s*(.*)$/);
         if (m) {
-          notes2.set(m[1], m[2]);
+          notes3.set(m[1], m[2]);
           return false;
         }
         keep.push(k + 1);
@@ -5623,16 +5670,16 @@ ${text}
     flush();
     if (inner) return out.join("\n");
     let html = out.join("\n");
-    if (notes2.size) {
+    if (notes3.size) {
       const order = [];
       html = html.replace(/\[\^([^\]\s]+)\]/g, (m, id) => {
-        if (!notes2.has(id)) return m;
+        if (!notes3.has(id)) return m;
         if (!order.includes(id)) order.push(id);
         const n = order.indexOf(id) + 1;
         return `<sup class="fe-md-fnref"><a href="#fn-${esc(id)}" id="fnref-${esc(id)}">${n}</a></sup>`;
       });
-      const listed2 = [...order, ...[...notes2.keys()].filter((k) => !order.includes(k))];
-      html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes2.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
+      const listed2 = [...order, ...[...notes3.keys()].filter((k) => !order.includes(k))];
+      html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes3.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
     }
     return linkLocalPaths(`<div class="fe-md">${html}</div>`);
   }
@@ -6100,12 +6147,10 @@ ${body}
     return k === "x" ? "strike" : k === "h" ? "heading" : k === "." || k === ">" ? "quote" : k === "7" || k === "&" ? "olist" : null;
   }
   function picturePlace(root2, rel, notesRoot, ext2, now2 = Date.now()) {
-    const full = root2.replace(/\/$/, "") + "/" + rel;
-    const home = notesRoot.replace(/\/$/, "");
-    if (home && full.startsWith(home + "/")) {
-      const inNotes = full.slice(home.length + 1);
+    const inNotes = relIn(notesRoot, root2 + "/" + rel);
+    if (inNotes) {
       const file3 = attachmentRel(inNotes, ext2, now2);
-      return { root: home, rel: file3, ref: "../".repeat(inNotes.split("/").length - 1) + file3 };
+      return { root: notesRoot, rel: file3, ref: "../".repeat(inNotes.split("/").length - 1) + file3 };
     }
     const file2 = attachmentRel(rel, ext2, now2);
     const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/") + 1) : "";
@@ -6194,6 +6239,28 @@ ${body}
         host2.back();
       }
     };
+  }
+
+  // src/nav.ts
+  function go(href, how = "here", o = {}) {
+    if (how === "chrome-tab") {
+      window.open(href, "_blank");
+      return;
+    }
+    const to = o.exact ? href : pageHref(href);
+    location.href = o.hash ? withSpot(to, o.hash) : to;
+  }
+  function openSite(url) {
+    window.open(url, "_blank", "noopener");
+  }
+  function goSpot(hash) {
+    location.hash = hash;
+  }
+  function reload() {
+    location.reload();
+  }
+  function markPlace(hash) {
+    history.replaceState(history.state, "", hash || location.pathname + location.search);
   }
 
   // src/note-meta-ui.ts
@@ -6435,7 +6502,7 @@ ${body}
       else if (b.dataset.m === "expires-clear") {
         await o.apply({ expires: null });
         draw2();
-      } else if (b.dataset.m === "url-open") window.open(p.url, "_blank", "noopener");
+      } else if (b.dataset.m === "url-open") openSite(p.url);
       else if (b.dataset.m === "url-copy") {
         void navigator.clipboard?.writeText(p.url).catch(() => void 0);
         b.title = "Copied";
@@ -6567,22 +6634,6 @@ ${body}
     }
     for (let k = 0; k < tail; k++) out.push({ kind: "same", text: a[a.length - tail + k] });
     return out;
-  }
-
-  // src/nav.ts
-  function go(href, how = "here", o = {}) {
-    if (how === "chrome-tab") {
-      window.open(href, "_blank");
-      return;
-    }
-    const to = o.exact ? href : pageHref(href);
-    location.href = o.hash ? withSpot(to, o.hash) : to;
-  }
-  function reload() {
-    location.reload();
-  }
-  function markPlace(hash) {
-    history.replaceState(null, "", hash);
   }
 
   // src/doc-comments.ts
@@ -7988,11 +8039,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       revealInTab(to.startContainer);
       const box2 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
       if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
-        o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: glide() });
       }
       const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
       if (el3) pulse(el3);
     };
+    const glide = () => reduced() ? "auto" : "smooth";
     const focusThread = (id, scroll = true) => {
       const opening = id !== active;
       if (opening) stopPick();
@@ -8011,17 +8063,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         redraw();
       }
       const th = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
-      const behavior = opening ? "smooth" : "auto";
-      if (th && opening) {
-        growFrom(th, was);
-        if (!scroll) pulse(th);
-      }
+      const behavior = opening ? glide() : "auto";
+      const grown = th && opening ? growFrom(th, was) : Promise.resolve();
+      if (th && opening && !scroll) pulse(th);
       th?.scrollIntoView({ block: "nearest", behavior });
       const replyInView = (how) => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: how });
       replyInView(behavior);
-      if (opening) setTimeout(() => {
-        if (active === id) replyInView("smooth");
-      }, 400);
+      if (opening) void grown.then(() => {
+        if (active === id) replyInView(glide());
+      });
       const t = threads.find((x2) => x2.id === id);
       if (scroll) showPlace(t);
       if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
@@ -8971,8 +9021,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const r = routeLink(href, { onPhone: onPhone(), origin: location.origin, phoneBase: onPhone() ? "" : phoneIsOn() ? kvGet(URL_KEY) || "" : "" });
       if (!r.to || r.to === href) return;
       e.preventDefault();
-      if (a.target === "_blank" || e.metaKey || e.ctrlKey) window.open(r.to, "_blank", "noopener");
-      else location.assign(r.to);
+      if (a.target === "_blank" || e.metaKey || e.ctrlKey) openSite(r.to);
+      else go(r.to, "here", { exact: true });
     }, true);
   }
   var copyPhoneLink = copyLink;
@@ -15566,9 +15616,9 @@ ${end.comment}` : end.comment;
     return head + pairLines(h.lines).map((p) => `<div class="fe-df-2">${side(p.old, "old")}${side(p.new, "new")}</div>`).join("");
   }
   function bodyHtml(f, layout2) {
-    const notes2 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
+    const notes3 = [...f.notes, ...!f.hunks.length && !f.notes.length ? [f.state === "renamed" ? "Moved, nothing else changed" : "No lines changed"] : []];
     const ext2 = extOf(f.to);
-    return (notes2.length ? `<div class="notice fe-df-note">${notes2.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
+    return (notes3.length ? `<div class="notice fe-df-note">${notes3.map(esc).join(" \xB7 ")}</div>` : "") + f.hunks.map((h) => hunkHtml(h, ext2, layout2)).join("");
   }
   function fileHtml(f, i3, layout2) {
     const shut = f.plus + f.minus > FOLD_OVER;
@@ -15937,8 +15987,8 @@ ${end.comment}` : end.comment;
     const note2 = unrenderableNote(text);
     if (note2) return note2;
     if (TABLE_EXTS.has(ext2)) {
-      const rows2 = parseDSV(text, ext2 === "tsv" ? "	" : ",");
-      return rows2.length ? renderDSVTable(rows2[0], rows2.slice(1), numericCols(rows2)) : unrenderableNote("");
+      const t = readTable(text, ext2);
+      return t ? renderDSVTable(t.head, t.rows, t.num) : unrenderableNote("");
     }
     const fmt = formatFor(ext2);
     if (fmt?.id === "html" && host2 === "page") return renderCode(text, ext2);
@@ -16092,8 +16142,7 @@ ${end.comment}` : end.comment;
     auto: UI_ICON.refresh
   };
   function inNotesFolder(path) {
-    const root2 = (getSettings().notesRoot ?? "").replace(/^~(?=\/|$)/, homeDir(path).replace(/\/$/, ""));
-    return !!root2 && path.startsWith(root2.replace(/\/$/, "") + "/");
+    return relIn(notesFolder(), path) !== null;
   }
   function dressFrontMatter(toast) {
     document.querySelectorAll(".fe-md-fm:not([data-dressed])").forEach((box) => {
@@ -16162,12 +16211,8 @@ ${end.comment}` : end.comment;
   }
   function editableRoot(path, folders, home = "") {
     for (const raw of folders ?? []) {
-      let f = raw.trim().replace(/\/+$/, "");
+      const f = folderPath(raw, home);
       if (!f) continue;
-      if (f === "~" || f.startsWith("~/")) {
-        if (!home) continue;
-        f = home + f.slice(1);
-      }
       if (path.startsWith(f + "/")) return f;
       if (path === f) return f.slice(0, f.lastIndexOf("/"));
     }
@@ -17075,7 +17120,7 @@ and ${diags.length - 12} more` : "");
     if (isMd) wirePictures(ta, box.querySelector(".fe-ed-file"), {
       root: () => host2.root,
       rel: () => host2.rel,
-      notesRoot: () => getSettings().notesRoot ?? "",
+      notesRoot: () => notesFolder(),
       insert: (t) => {
         if (!signal.aborted) buf.insert(t);
       },
@@ -17643,7 +17688,7 @@ and ${diags.length - 12} more` : "");
     const { body, modes } = p;
     let entry = null;
     let seq2 = 0;
-    let head = [], rows2 = [], num3 = /* @__PURE__ */ new Set();
+    let table2 = null;
     let sort = null;
     body.classList.add("fe-fv");
     body.addEventListener("scroll", () => {
@@ -17651,10 +17696,10 @@ and ${diags.length - 12} more` : "");
     });
     body.addEventListener("click", (e) => {
       const th = e.target.closest(".fe-ql-table th");
-      if (!th || !head.length) return;
+      if (!th || !table2) return;
       const col = parseInt(th.dataset.col);
       sort = sort?.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" };
-      body.innerHTML = renderDSVTable(head, sortDSVRows(rows2, col, sort.dir, num3.has(col)), num3, sort);
+      body.innerHTML = renderDSVTable(table2.head, sortDSVRows(table2.rows, col, sort.dir, table2.num.has(col)), table2.num, sort);
     });
     keepKeys();
     function keepKeys() {
@@ -17675,8 +17720,7 @@ and ${diags.length - 12} more` : "");
     function clear() {
       seq2++;
       entry = null;
-      head = [];
-      rows2 = [];
+      table2 = null;
       sort = null;
       modes.hidden = true;
       body.innerHTML = "";
@@ -17746,22 +17790,17 @@ and ${diags.length - 12} more` : "");
         return;
       }
       if (TABLE_EXTS.has(ext2)) {
-        const all = parseDSV(text, ext2 === "tsv" ? "	" : ",");
-        if (!all.length) {
+        table2 = readTable(text, ext2);
+        if (!table2) {
           body.innerHTML = `<div class="fe-ql-center">${unrenderableNote("")}</div>`;
           return;
         }
-        head = all[0];
-        rows2 = all.slice(1);
-        num3 = numericCols(all);
-        body.innerHTML = renderDSVTable(head, rows2, num3);
-        return;
       }
       if (formatFor(ext2)?.id === "html") {
         renderHtml(e, text);
         return;
       }
-      body.innerHTML = renderFile(text, ext2, e.href, "preview");
+      body.innerHTML = table2 ? renderDSVTable(table2.head, table2.rows, table2.num) : renderFile(text, ext2, e.href, "preview");
       body.querySelectorAll(".fe-md a[href]:not(.fe-md-anchor)").forEach((a) => {
         a.target = "_blank";
         a.rel = "noopener";
@@ -18452,8 +18491,7 @@ and ${diags.length - 12} more` : "");
   }
   function rescueNote(st, text) {
     const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/\D/g, "").slice(0, 14);
-    const rel = st.rel.replace(/\.md$/, "") + `-rescued-${stamp}.md`;
-    notes.create(st.root, rel, text).then(() => {
+    createFree(st.root, st.rel.replace(/\.md$/, "") + `-rescued-${stamp}`, text).then((rel) => {
       deps.toast?.(`Could not save it, so your text is in ${rel}`);
       st.onSaved?.(rel);
     }).catch(() => {
@@ -18802,8 +18840,8 @@ and ${diags.length - 12} more` : "");
     return to;
   }
   function noteOf(path) {
-    const root2 = (getSettings().notesRoot || "").replace(/\/$/, "");
-    return root2 && path.startsWith(root2 + "/") && /\.md$/i.test(path) ? { root: root2, rel: path.slice(root2.length + 1) } : null;
+    const root2 = notesFolder(), rel = relIn(root2, path);
+    return rel && /\.md$/i.test(path) ? { root: root2, rel } : null;
   }
   var KEEP_BTN = `<button id="fe-fp-keep" class="btn" title="Name, Saved and Notes for this file">${PI.bm}<span>Keep</span></button>`;
   function mountKeep(app2) {
@@ -19002,6 +19040,17 @@ ${t}`)) say("Note title saved");
   var dpIo = () => io;
 
   // src/dp-form.ts
+  function parseDpConfig(text) {
+    let c;
+    try {
+      c = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    if (!c || typeof c !== "object") return null;
+    const cfg = c;
+    return Array.isArray(cfg.decisions) || Array.isArray(cfg.sections) ? cfg : null;
+  }
   var noneCode = (d) => d.noneCode || "z";
   function draftedState(cfg) {
     const s = { picks: {}, agree: {}, notes: {}, endNotes: "" };
@@ -21376,7 +21425,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   </div>`;
   };
   var mediaList = (images, base5) => (images ?? []).map((p) => mediaOf(base5, p)).filter((m) => !!m);
-  var noteHtml = (id, notes2) => notes2 ? `
+  var noteHtml = (id, notes3) => notes3 ? `
   <div class="fe-dp-note" hidden>
     <textarea class="tb" data-note="${esc(id)}" rows="2" placeholder="A note for Claude about ${esc(id)}" aria-label="Note on ${esc(id)}"></textarea>${gripHtml}
   </div>
@@ -21401,7 +21450,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const color = cfg.groups?.[d.group]?.color;
     return `<span class="badge fe-dp-dgrp" data-size="sm" data-tone="quiet"${color ? ` style="--grp:${esc(color)}"` : ""}>${esc(d.group)}</span>`;
   }
-  function decisionHtml(d, cfg, base5, notes2) {
+  function decisionHtml(d, cfg, base5, notes3) {
     const pics = mediaList(d.images, base5);
     const choices = d.options.map((o) => ({ code: o.code, label: o.label, rec: !!o.rec, media: mediaList(o.images, base5) }));
     const flip = !pics.length && flips(choices);
@@ -21415,10 +21464,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ${d.options.map((o, i3) => optionHtml(d, o, i3 + 1, base5, false, flip)).join("")}
       ${none2 ? optionHtml(d, none2, d.options.length + 1, base5, true) : ""}
     </div>
-    ${noteHtml(d.id, notes2)}
+    ${noteHtml(d.id, notes3)}
   </article>`;
   }
-  function sectionHtml(x2, base5, notes2) {
+  function sectionHtml(x2, base5, notes3) {
     const slots = Object.entries(x2.slots ?? {});
     return `<article class="card fe-dp-card" data-id="${esc(x2.id)}" data-kind="section" tabindex="-1">
     <header class="fe-dp-card-head">
@@ -21431,7 +21480,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ${x2.pre ? preHtml(x2.pre, base5) : ""}
     ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
     ${stageHtml(mediaList(x2.images, base5))}
-    ${noteHtml(x2.id, notes2)}
+    ${noteHtml(x2.id, notes3)}
   </article>`;
   }
   function groupHtml(key, title2, cards2, cfg, base5) {
@@ -21444,18 +21493,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var sectionGroup = (x2) => x2.group || "To review";
   function bodyHtml2(cfg, base5) {
-    const notes2 = cfg.notes !== false;
+    const notes3 = cfg.notes !== false;
     const out = [];
     const ds = cfg.decisions ?? [];
-    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base5, notes2)), cfg, base5));
+    if (ds.length) out.push(groupHtml("Decisions", "Decisions", ds.map((d) => decisionHtml(d, cfg, base5, notes3)), cfg, base5));
     const bands = /* @__PURE__ */ new Map();
     for (const x2 of cfg.sections ?? []) {
       const name2 = sectionGroup(x2);
       if (!bands.has(name2)) bands.set(name2, []);
-      bands.get(name2).push(sectionHtml(x2, base5, notes2));
+      bands.get(name2).push(sectionHtml(x2, base5, notes3));
     }
     for (const [name2, cards2] of bands) out.push(groupHtml("s:" + name2, name2, cards2, cfg, base5));
-    if (notes2) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
+    if (notes3) out.push(`<section class="card fe-dp-end" id="fe-dp-end">
     <h3 class="fe-dp-q">Notes for Claude</h3>
     <textarea class="tb" id="fe-dp-endnotes" rows="3" placeholder="Anything else Claude should know" aria-label="Notes for Claude"></textarea>${gripHtml}
   </section>`);
@@ -21881,17 +21930,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
 
   // src/dp-page.ts
   var itemsWord = (n) => `${n} ${n === 1 ? "item" : "items"}`;
-  function parseDpConfig(text) {
-    let c;
-    try {
-      c = JSON.parse(text);
-    } catch {
-      return null;
-    }
-    if (!c || typeof c !== "object") return null;
-    const cfg = c;
-    return Array.isArray(cfg.decisions) || Array.isArray(cfg.sections) ? cfg : null;
-  }
   function originFacts(o, now2 = Date.now()) {
     if (!o) return [];
     const rows2 = [["Project", o.project, ""], ["Session", o.session, ""], ["Goal", o.goal, "goal "], ["Row", o.goal && o.row ? String(o.row).replace(/^#/, "") : void 0, "#"], ["Milestone", o.milestone, ""], ["Card", o.board ? void 0 : o.card, "card "]];
@@ -22398,7 +22436,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (section2 && !section2.accepted && /^(✅|accepted when|done when)/i.test(t)) section2.accepted = t.replace(/^✅\s*/, "").replace(/^(accepted|done) when\s*:?\s*/i, "");
         continue;
       }
-      readTable(n, section2, rows2);
+      readTable2(n, section2, rows2);
     }
     const bare = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
     const titles = new Set(sections.map((s) => bare(s.title)).filter(Boolean));
@@ -22408,7 +22446,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     return { sections, rows: rows2, lastUpdated };
   }
-  function readTable(table2, section2, out) {
+  function readTable2(table2, section2, out) {
     const heads = [...table2.querySelectorAll("thead th")].map((th) => clean(th.textContent).toLowerCase());
     const col = (re) => heads.findIndex((h) => re.test(h));
     const cText = col(/^(ask|task|item|what|finding|bucket|direction|goal)\b/);
@@ -22454,7 +22492,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const you = [...asks, ...tasks.filter((r) => !r.asks && r.state === "needs" && !(r.id && ids.has(r.id)))];
     const ready = tasks.map((r, i3) => ({ r, i: i3 })).filter((x2) => x2.r.state === "ready").sort((a, b) => WHEN_ORDER[a.r.when ?? "next"] + (a.r.when ? 0 : 0.5) - (WHEN_ORDER[b.r.when ?? "next"] + (b.r.when ? 0 : 0.5)) || a.i - b.i).map((x2) => x2.r);
     const days = m.lastUpdated ? Math.floor((now2.getTime() - m.lastUpdated.getTime()) / 864e5) : null;
-    return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null, waiting: tasks.filter((r) => r.state === "waiting").length };
+    return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null };
   }
   var plain2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/\s{2,}/g, " ").trim();
   var item = (r, i3, sub, tip) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"${tip ? ` title="${esc(tip)}"` : ""}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ""}</button></li>`;
@@ -22952,7 +22990,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (ownsHash(location.hash)) {
         const want = hashFor(f);
         const cur = location.hash.startsWith("#dir?") ? location.hash : "";
-        if (want !== cur && (want || cur)) history.replaceState(history.state, "", location.pathname + location.search + (want || ""));
+        if (want !== cur && (want || cur)) markPlace(want || "");
       }
     }
     function set3(p) {
@@ -23147,7 +23185,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var draft = textPref("bfb-feedback-draft-v1");
   var TRIES = 4;
   var app = null;
-  var folder = () => (getSettings().notesRoot ?? "").replace(/\/+$/, "");
+  var folder = () => notesFolder();
   var fileName = () => (getSettings().feedbackFile ?? "").trim().replace(/^\/+/, "") || "feedback.md";
   var isFeedbackFile = (path) => !!folder() && path === `${folder()}/${fileName()}`;
   async function file(typed) {
@@ -24227,19 +24265,16 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 
 #fe-lens-filter,#fe-docs-q{display:block;width:calc(100% - 2 * var(--gut));margin:0 var(--gut) var(--sp-4)}
 
-.fe-pl-label.editing,.fe-pl-tags.editing{outline:1px solid var(--ac);border-radius:3px;background:var(--s2);padding:0 var(--sp-2);cursor:text}
+.fe-pl-label.editing{outline:1px solid var(--ac);border-radius:3px;background:var(--s2);padding:0 var(--sp-2);cursor:text}
 .fe-sv-tag{gap:var(--sp-4);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
 .fe-sv-dot{width:9px;height:9px;border-radius:50%;cursor:pointer;flex-shrink:0;box-shadow:0 0 0 1px rgb(var(--ink) / calc(4 / 15));background:var(--dot)}
 #fe-lens-filter[hidden],.fe-lens-tags[hidden]{display:none}
-.fe-proxy-filter{display:none}
 .fe-grp > summary::-webkit-details-marker{display:none}
 .fe-grp-n{margin-left:auto;font-weight:500;color:var(--dm);font-variant-numeric:tabular-nums}
 .fe-sv-dot:hover{transform:scale(1.25)}
 .fe-pl-dots{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;padding-right:var(--sp-1);flex:none}
 .fe-sv-mini{width:6px;height:6px;border-radius:50%;display:inline-block}
 .fe-sv-more{font-size:var(--fs-xs);color:var(--dm);line-height:6px}
-.fe-pl-tags{display:none;font-size:var(--fs-sm);color:var(--mt);min-width:60px;max-width:110px;white-space:nowrap;overflow:hidden}
-.fe-pl-tags.show{display:inline-block}
 .fe-tag-btn{opacity:0;flex-shrink:0}
 .fe-bm-item:hover .fe-tag-btn{opacity:1}
 
@@ -25484,7 +25519,7 @@ thead{background:var(--card)}
    the card edge, in a menu the menu's own 6px padding gives the same inset.
    Every popover, menu, tip and the Contents card share one surface. Notes
    rows grow to fit a tag line but keep the inset and corners. */
-:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:140ms;--t-base:240ms;--t-slow:360ms;--ease:cubic-bezier(.22,1,.36,1);--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
+:root{--bg:oklch(0.172 0.016 255);--s1:oklch(0.2 0.016 255);--s2:oklch(0.268 0.016 255);--s3:oklch(0.34 0.016 255);--bd:oklch(0.325 0.016 255);--bd2:oklch(0.42 0.016 255);--tx:oklch(0.945 0.008 255);--mt:oklch(0.785 0.014 255);--dm:oklch(0.69 0.014 255);--ac:oklch(.80 .095 262);--tx-on-ac:oklch(0.19 0.016 255);--dir:oklch(.80 .060 250);--hover:color-mix(in srgb,var(--tx) 6%,transparent);--on:color-mix(in srgb,var(--ac) 18%,transparent);--card:color-mix(in srgb,var(--s1),var(--s2) 62%);--t-fast:${FAST}ms;--t-base:${BASE}ms;--t-slow:${SLOW}ms;--ease:${EASE};--mono:'SF Mono',Menlo,Consolas,monospace;--font-text:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--font-head:var(--font-text);--nc-red:oklch(.74 .12 22);--nc-orange:oklch(.78 .105 52);--nc-yellow:oklch(.84 .105 95);--nc-green:oklch(.78 .10 150);--nc-teal:oklch(.78 .085 188);--nc-blue:oklch(.77 .095 252);--nc-purple:oklch(.77 .095 300);--nc-pink:oklch(.78 .10 352);--fs-xs:calc(10.5px * var(--ui-text-scale,1));--fs-sm:calc(11.5px * var(--ui-text-scale,1));--fs-md:calc(12.5px * var(--ui-text-scale,1));--fs-lg:calc(13px * var(--ui-text-scale,1));--fs-xl:calc(15.5px * var(--ui-text-scale,1));--row-h:32px;--row-r:8px;--row-px:10px;--row-gap:var(--sp-4);--row-ic:16px;--row-fs:var(--fs-lg);--pop-r:14px;--pop-pad:6px;--pop-bd:transparent;--pop-blur:blur(16px) saturate(1.2)}
 #fe[data-theme="light"],html:has(#fe[data-theme="light"]){
   /* Daylight: a hairline of shade and a longer shadow. */
   --lift:0 0 0 .5px rgb(var(--ink) / .16),0 1px 2px rgb(var(--ink) / .16),0 2px 5px -1px rgb(var(--ink) / .10);
@@ -25514,7 +25549,7 @@ thead{background:var(--card)}
   /* The title row above the sheet and the foot below it. */
   --head-h:44px;--foot-h:34px;
   --z-sticky:5;--z-panel:30;--z-popover:300;--z-overlay:400;--z-command:500;--z-toast:600;--z-tip:700;--z-step:10;
-  --t-arrive:320ms;--t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
+  --t-arrive:${ARRIVE}ms;--t-flash:1s;--t-pulse:1.6s;--t-off:1ms;
   /* Shadow and scrim ink, plain white, and a few fixed colours: the danger red, text on gold, the theme thumbnails. */
   --ink:4 5 9;--paper:255 255 255;--danger:oklch(.72 .16 27);--tx-on-gold:#0d1117;--thumb-dark:#1c2328;--thumb-dark-2:#131a1e;--thumb-light:#f4f6f8;--thumb-light-2:#e2e7eb;
   /* Syntax colours; the light theme sets its own below. */
@@ -29535,7 +29570,7 @@ ${body}
       "text/html": new Blob([pasteHtml(doc)], { type: "text/html" }),
       "text/plain": new Blob([text], { type: "text/plain" })
     })]);
-    window.open("https://docs.new", "_blank", "noopener");
+    openSite("https://docs.new");
     return "Copied. Paste it into the new Google Doc with \u2318V";
   }
   function wireDocExport(btn, doc, page, toast) {
@@ -30686,9 +30721,9 @@ ${d.message}` : d.message;
       commit(activate(s, id));
       if (homeMode || t.path !== rawPath) go(fileHref(t.path));
     }
-    function closeHere() {
-      if (homeMode) return;
+    function closeHere(pinnedToo = false) {
       const here = hereIn(state);
+      if (homeMode || here?.pinned && !pinnedToo) return;
       const next = here ? closeTab(state, here.id) : state;
       if (here) commit(next);
       const to = next.list.find((t) => t.id === next.active) ?? next.list[next.list.length - 1];
@@ -30706,7 +30741,7 @@ ${d.message}` : d.message;
       toHome();
     }
     function closeById(id) {
-      if (hereIn(state)?.id === id) closeHere();
+      if (hereIn(state)?.id === id) closeHere(true);
       else commit(closeTab(state, id));
     }
     const listBtn = document.getElementById("fe-tab-list");
@@ -30910,41 +30945,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         });
       });
     }
-    function handleKey(e) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return false;
-      const here = hereIn(state);
-      if (homeMode && (e.key === "t" || e.key === "p")) return true;
-      if (e.key === "t") {
-        commit(openTab(state, rawPath));
-        return true;
-      }
-      if (e.key === "w") {
-        if (!here?.pinned) closeHere();
-        return true;
-      }
-      if (e.key === "T") {
-        reopenClosed();
-        return true;
-      }
-      if (e.key === "p") {
-        const s = here ? state : openTab(state, rawPath);
-        commit(togglePin(s, here?.id ?? s.active));
-        return true;
-      }
-      if (e.key === "[" || e.key === "]") {
-        const t = step({ ...state, active: here?.id ?? null }, e.key === "]" ? 1 : -1);
-        if (t) goTab(t.id);
-        return true;
-      }
-      if (/^[1-9]$/.test(e.key)) {
-        const t = state.list[parseInt(e.key) - 1];
-        if (t) {
-          goTab(t.id);
-          return true;
-        }
-      }
-      return false;
-    }
     async function closedSets() {
       const all = await readRecoveries();
       const now2 = Date.now();
@@ -30998,7 +30998,27 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     window.addEventListener("pagehide", () => writeRecovery(sid, state, true));
     return {
-      handleKey,
+      keepHere() {
+        if (!homeMode) commit(openTab(state, rawPath));
+      },
+      pinHere() {
+        if (homeMode) return;
+        const here = hereIn(state), s = here ? state : openTab(state, rawPath);
+        commit(togglePin(s, here?.id ?? s.active));
+      },
+      reopenLast: reopenClosed,
+      step(dir) {
+        const t = step({ ...state, active: hereIn(state)?.id ?? null }, dir);
+        if (t) goTab(t.id);
+      },
+      jump(n) {
+        const t = state.list[n - 1];
+        if (t) goTab(t.id);
+      },
+      openMenu(id, anchor) {
+        const t = state.list.find((x2) => x2.id === id);
+        if (t) openMenu3(t, anchor);
+      },
       retarget(from, to) {
         commit(retargetTabs(state, from, to));
       },
@@ -31014,7 +31034,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (!homeMode && rawPath && !s.list.some((t) => t.path === rawPath)) s = openTab(s, rawPath, true);
         commit(openTab(s, path));
         if (homeMode || path !== rawPath) go(fileHref(path), "here", { hash });
-        else if (hash) location.hash = withSpot(location.hash, hash);
+        else if (hash) goSpot(withSpot(location.hash, hash));
       },
       closedTabs: () => closed.map((c) => c.tab).reverse().filter((t) => !state.list.some((x2) => x2.path === t.path)),
       reopen(id) {
@@ -32051,7 +32071,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         ${n ? `<span class="fe-pl-meta">${UI_ICON.tag}${n}</span>` : ""}
       </a>${hit ? `<span class="fe-pl-hit">${esc(hit)}</span>` : ""}
       ${p.clash ? `<button class="btn fe-clash-btn" data-size="sm" data-key="${esc(p.clash)}" title="Two versions after a merge. Choose one.">${UI_ICON.versions}Two versions</button>` : ""}
-      <span class="fe-pl-tags" title="Tags, comma separated"></span>
       ${web ? "" : `<button class="btn fe-phone-row-btn" data-icon data-size="sm" data-path="${esc(p.path)}" title="Copy link" aria-label="Copy link">${UI_ICON.phone}</button>`}
       <button class="btn fe-tag-btn" data-icon data-size="sm" data-path="${esc(p.path)}" title="Edit tags" aria-label="Edit tags">${UI_ICON.tag}</button>
       <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-path="${esc(p.path)}" title="Remove from Saved" aria-label="Remove from Saved">${UI_ICON.close}</button>
@@ -32164,7 +32183,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
   var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
   function renderPage(p) {
-    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
+    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
     const ALL_ENTRIES = p.entries;
     const ctx0 = p.ctx;
     const VIEW_MODES = VIEW_ICONS;
@@ -32176,7 +32195,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       icons: "Large icon grid",
       gallery: "A large preview above a strip of thumbnails"
     };
-    const kept = !fileMode && location.hash !== "#home" && !!folderView(folderPath);
+    const kept = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
     const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept}" title="${kept ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
     const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
     const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
@@ -32193,7 +32212,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
 
   <div id="fe-bar" class="bar">
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
-    <div id="fe-bc">${renderCrumbs(folderPath, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
+    <div id="fe-bc">${renderCrumbs(folderPath2, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
     <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
     <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
@@ -32238,7 +32257,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       <div id="fe-lens-colours" class="fe-lens-tags" role="group" aria-label="Colour" hidden></div>
       <div id="fe-sv-where" class="fe-where" hidden></div>
       <div class="fe-sec" data-sec="saved">
-        <input id="fe-sv-filter" class="fe-proxy-filter" type="text" tabindex="-1" aria-hidden="true">
         <div id="fe-sv-list">${renderSavedList(getSaved(), getTags(), rawPath, "", getFoldedGroups())}</div>
       </div>
       </div>
@@ -32250,7 +32268,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       </div>
       <div id="fe-nt-where" class="fe-where" hidden></div>
       <div class="fe-sec" id="fe-notes-sec" data-sec="notes">
-        <input id="fe-nt-filter" class="fe-proxy-filter" type="text" tabindex="-1" aria-hidden="true">
         <div id="fe-nt-list"></div>
       </div>
       </div>
@@ -32583,19 +32600,23 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
   }
 
-  // src/name-filter.ts
-  async function filterNames(entries, pattern, signal) {
+  // src/open-worker.ts
+  async function openSearchWorker(signal) {
     const response = await fetch(chrome.runtime.getURL("search-worker.js"), { signal });
-    if (!response.ok) throw new Error(`Name matching worker HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Search worker HTTP ${response.status}`);
     const script = await response.text();
-    if (signal.aborted) throw new Error("Name matching stopped");
+    if (signal?.aborted) throw new Error("search stopped");
     const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
-    let worker;
     try {
-      worker = new Worker(url);
+      return new Worker(url);
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  // src/name-filter.ts
+  async function filterNames(entries, pattern, signal) {
+    const worker = await openSearchWorker(signal);
     return new Promise((resolve, reject) => {
       let settled = false;
       const finish = (result, error) => {
@@ -32701,15 +32722,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       this.worker.onerror = () => this.failMatches(new Error("Text matching worker failed"));
     }
     static async open() {
-      const response = await fetch(chrome.runtime.getURL("search-worker.js"));
-      if (!response.ok) throw new Error(`Search worker HTTP ${response.status}`);
-      const script = await response.text();
-      const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
-      try {
-        return new _SearchSession(new Worker(url));
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      return new _SearchSession(await openSearchWorker());
     }
     failMatches(error) {
       if (this.dead) return;
@@ -33133,7 +33146,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       },
       copySelection() {
-        const paths = [...ls.selSet].sort((a, b) => a - b).map((i3) => fullPath(rawPath, ls.visible[i3]));
+        sel.copyPaths([...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]));
+      },
+      copyPaths(list3) {
+        const paths = list3.map((en) => fullPath(rawPath, en));
         if (!paths.length) return;
         copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
       },
@@ -33832,8 +33848,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (more) {
         e.preventDefault();
         e.stopPropagation();
-        const r = more.getBoundingClientRect();
-        more.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom }));
+        const r = more.getBoundingClientRect(), en2 = entryAt(e);
+        if (en2) openEntryMenu(en2, { x: r.left, y: r.bottom }, more.closest("[data-idx]"));
         return;
       }
       const btn = e.target.closest(".fe-act-btn");
@@ -33950,17 +33966,21 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const ctxMenu = document.createElement("div");
     ctxMenu.id = "fe-ctx";
     let ctx = null;
-    const closeCtx = () => ctx?.close("pick");
+    let about = [];
     scroll.addEventListener("contextmenu", (e) => {
+      const en = entryAt(e);
       hideTip();
-      const holder = e.target.closest("[data-idx]");
-      if (!holder) return;
-      const idx = parseInt(holder.dataset.idx);
-      const en = ls.visible[idx];
       if (!en || en.isParent) return;
       e.preventDefault();
+      openEntryMenu(en, { x: e.clientX, y: e.clientY }, e.target.closest("[data-idx]"));
+    });
+    function openEntryMenu(en, point, origin) {
+      const idx = ls.visible.indexOf(en);
+      if (idx < 0 || en.isParent) return;
+      hideTip();
       const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
       if (!multi) sel.setSel(idx);
+      about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
       ctxMenu.innerHTML = multi ? [
         `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
@@ -33979,14 +33999,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         `<div class="fe-ctx-sep"></div>`,
         openWithItems(ownCommands(app2.settings), en.isDir)
       ].join("");
-      ctxMenu.dataset.idx = String(idx);
-      ctx = openLayer(ctxMenu, { kind: "popover", place: "point", point: { x: e.clientX, y: e.clientY }, origin: holder, role: "menu", group: "menu" });
-    });
+      ctx = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
+    }
     ctxMenu.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
       if (!item2) return;
-      const en = ls.visible[parseInt(ctxMenu.dataset.idx)];
-      closeCtx();
+      const en = about[0];
+      ctx?.close("pick");
       if (!en) return;
       const fp = fullPath(rawPath, en);
       if (item2.dataset.act === "pv") openPreview(en);
@@ -34002,10 +34021,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       else if (item2.dataset.act === "rename") renameRow(en);
       else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
       else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
-      else if (item2.dataset.act === "cp-paths") sel.copySelection();
+      else if (item2.dataset.act === "cp-paths") sel.copyPaths(about);
       else if (item2.dataset.act === "cp-names") {
-        const names = [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3].name).join("\n");
-        copyToClipboard(names).then(() => toast(`Copied ${ls.selSet.size} names`));
+        const n = about.length;
+        copyToClipboard(about.map((x2) => x2.name).join("\n")).then(() => toast(`Copied ${n} names`));
       }
     });
     const lead = () => ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
@@ -34087,7 +34106,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const row3 = leadRow();
       if (!row3) return;
       const r = row3.getBoundingClientRect();
-      row3.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + r.height }));
+      openEntryMenu(lead(), { x: r.left + 40, y: r.bottom }, row3);
       ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
     }, () => onListing() && !!lead());
     const treeToggle = (open2) => {
@@ -34655,8 +34674,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       setTimeout(() => document.querySelector(`#fe-tabs .fe-tab[data-id="${nextId}"]`)?.focus(), 30);
     }, () => !!focusedTab()?.querySelector(".fe-tab-x"));
     bind("tab-focus-menu", () => {
-      const t = focusedTab(), r = t.getBoundingClientRect();
-      t.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 8, clientY: r.bottom }));
+      const t = focusedTab();
+      app2.strip.openMenu(t.dataset.id, t);
     }, () => !!focusedTab()?.dataset.id);
     const crumbDd = () => {
       const t = ae();
@@ -34669,19 +34688,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (b && !b.hidden) b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...init }));
     };
     bind("palette", () => togglePalette());
-    const stripKey = (key) => () => {
-      app2.strip.handleKey(new KeyboardEvent("keydown", { key }));
-    };
     bind("settings", () => app2.openSettings());
     bind("feedback", () => openFeedback());
     bind("search-large", () => app2.openSearch?.());
     bind("keys", () => app2.openHelp("keys"));
-    bind("tab-keep", stripKey("t"));
-    bind("tab-close", stripKey("w"));
-    bind("tab-pin", stripKey("p"));
-    bind("tab-step", (key) => stripKey(key === "[" ? "[" : "]")());
-    bind("tab-jump", (key) => stripKey(key?.slice(-1) ?? "1")());
-    bind("tab-reopen", stripKey("T"));
+    bind("tab-keep", () => app2.strip.keepHere());
+    bind("tab-close", () => app2.strip.closeHere());
+    bind("tab-pin", () => app2.strip.pinHere());
+    bind("tab-step", (key) => app2.strip.step(key === "[" ? -1 : 1));
+    bind("tab-jump", (key) => app2.strip.jump(Number(key?.slice(-1) ?? 1)));
+    bind("tab-reopen", () => app2.strip.reopenLast());
     bind("new-note", () => app2.newNote(), () => !!app2.settings.notesRoot);
     bind("new-note-path", () => app2.newNoteCopyPath(), () => !!app2.settings.notesRoot);
     bind("new-note-clip", () => app2.newNoteFromClipboard(), () => !!app2.settings.notesRoot);
@@ -34805,8 +34821,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       sub: (p.tags ?? []).map((t) => "#" + t).join(" ") || "saved",
       group: "Saved",
       icon: PI.bm,
-      run: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app2.strip.go(p.path),
-      runAlt: () => isWebPath(p.path) ? void window.open(p.path, "_blank", "noopener") : app2.strip.open(p.path, true)
+      run: () => isWebPath(p.path) ? openSite(p.path) : app2.strip.go(p.path),
+      runAlt: () => isWebPath(p.path) ? openSite(p.path) : app2.strip.open(p.path, true)
     })));
     addPaletteSource(() => getRecents().slice(0, 30).map((r) => ({
       title: r.path.split("/").filter(Boolean).pop() || "/",
@@ -35144,7 +35160,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     watchers3.forEach((f) => f());
   }
   var hooks = null;
-  var root = () => (getSettings().notesRoot || "").replace(/\/$/, "");
+  var root = () => notesFolder();
   var json = (key, fallback) => {
     try {
       return JSON.parse(kvGet(key) ?? "null") ?? fallback;
@@ -35523,21 +35539,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       toggle.innerHTML = DISCLOSE;
       toggle.append(labelNode);
       toggle.addEventListener("click", () => {
-        const keys2 = collapsed();
-        if (section2.classList.contains("fe-collapsed")) keys2.delete(key);
-        else keys2.add(key);
+        const keys2 = collapsed(), open2 = keys2.delete(key);
+        if (!open2) keys2.add(key);
         collapsedPref.set(keys2);
-        toggle.setAttribute("aria-expanded", String(!keys2.has(key)));
-        foldTo(section2, () => {
-          section2.classList.toggle("fe-collapsed");
-        }, () => applyCollapsed(keys2));
+        toggle.setAttribute("aria-expanded", String(open2));
+        foldTo(section2, open2, (o) => {
+          section2.classList.toggle("fe-collapsed", !o);
+        }, () => applyCollapsed(collapsed()));
       });
       header2.prepend(toggle);
     }
     applyCollapsed(collapsed());
     collapsedPref.onChange(() => applyCollapsed(collapsed()));
     const svList = el("fe-sv-list");
-    const svFilter = el("fe-sv-filter");
+    const lensFilter = el("fe-lens-filter");
+    const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
+    const queryIn = (lens) => openLens() === lens ? lensFilter.value.trim() : "";
     let svHits = /* @__PURE__ */ new Map();
     const card5 = document.createElement("div");
     card5.id = "fe-sv-card";
@@ -35601,7 +35618,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     svList.addEventListener("pointerdown", hideCard);
     svList.addEventListener("dragstart", hideCard);
     let dragSrc = null;
-    const lensNotes = { count: 0, tags: [] };
+    let noteTags = [];
     function syncStar() {
       const on = getSaved().some((p) => samePlace(p.path, rawPath));
       const btn = el("fe-bm-btn");
@@ -35613,20 +35630,19 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function refreshSaved() {
       hideCard();
       flow(svList, ".fe-pl-item", (r) => r.dataset.path, () => {
-        svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, svFilter.value, foldedGroups(), svHits);
+        svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn("saved"), foldedGroups(), svHits);
       });
       attachSavedEvents();
       syncStar();
       syncLens();
     }
-    const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
     function syncLens() {
       const box = document.getElementById("fe-lens-filter");
       const row3 = document.getElementById("fe-lens-tags");
       if (!box || !row3) return;
       const inNotes = openLens() === "notes";
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
-      const names = [...new Set(inNotes ? lensNotes.tags : getSaved().flatMap((p) => p.tags ?? []))].sort();
+      const names = [...new Set(inNotes ? noteTags : getSaved().flatMap((p) => p.tags ?? []))].sort();
       const on = box.value.trim().toLowerCase();
       row3.hidden = !names.length;
       const cr = document.getElementById("fe-lens-colours");
@@ -35639,15 +35655,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const foldedGroups = getFoldedGroups;
     app2.refreshSaved = refreshSaved;
-    svFilter.addEventListener("input", refreshSaved);
-    svFilter.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        svFilter.value = "";
-        refreshSaved();
-        svFilter.blur();
-      }
-    });
     function inlineEdit(target, onSave, onCancel) {
       const orig = target.textContent || "";
       target.contentEditable = "true";
@@ -35695,14 +35702,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       els("details.fe-grp", svList).forEach((d) => d.querySelector("summary").addEventListener("click", (e) => {
         if (e.target.closest(".fe-sv-dot")) return;
         e.preventDefault();
-        if (!svFilter.value.trim()) {
+        const open2 = !(foldingTo(d) ?? d.open);
+        if (!queryIn("saved")) {
           const folded = foldedGroups();
-          if (d.open) folded.add(d.dataset.tag);
-          else folded.delete(d.dataset.tag);
+          if (open2) folded.delete(d.dataset.tag);
+          else folded.add(d.dataset.tag);
           saveFoldedGroups(folded);
         }
-        foldTo(d, () => {
-          d.open = !d.open;
+        foldTo(d, open2, (o) => {
+          d.open = o;
         });
       }));
       els(".fe-rm-btn", svList).forEach((btn) => {
@@ -35790,7 +35798,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       });
     }
     const savedSiblings = (row3) => els(".fe-pl-item", row3.parentElement).filter((x2) => x2.parentElement === row3.parentElement);
-    app2.canMoveRow = (row3) => row3.classList.contains("fe-pl-item") ? !svFilter.value.trim() : row3.classList.contains("fe-nt-item") ? row3.draggable : false;
+    app2.canMoveRow = (row3) => row3.classList.contains("fe-pl-item") ? !queryIn("saved") : row3.classList.contains("fe-nt-item") ? row3.draggable : false;
     app2.moveRow = (row3, dir) => {
       if (row3.classList.contains("fe-nt-item")) {
         const root2 = notesRoot(), rel = row3.dataset.rel, pinned = row3.classList.contains("pinned");
@@ -35811,10 +35819,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       const path = row3.dataset.path;
-      const copy = els(".fe-pl-item", svList).filter((i3) => i3.dataset.path === path).indexOf(row3);
       saveSaved(movePlace(getSaved(), path, next.dataset.path));
       refreshSaved();
-      els(".fe-pl-item", svList).filter((i3) => i3.dataset.path === path)[Math.max(0, copy)]?.querySelector(".fe-si-link, .fe-si")?.focus();
+      els(".fe-pl-item", svList).find((i3) => i3.dataset.path === path)?.querySelector(".fe-si-link, .fe-si")?.focus();
     };
     function addCurrentFolder(rename) {
       const label = rawPath.split("/").filter(Boolean).pop() || "/";
@@ -35835,11 +35842,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     syncStar();
     const ntList = el("fe-nt-list");
     const ntHint = el("fe-st-notes-hint");
-    function notesRoot() {
-      return (settings.notesRoot || "").replace(/\/$/, "");
-    }
-    const ntFilter = el("fe-nt-filter");
-    let allNotes = [];
+    const notesRoot = () => notesFolder(settings);
+    let allNotes = [], notesOf = "", listing = 0;
+    const still = (root2) => root2 === notesRoot();
     let ntDrag = null;
     const clearDropMarks = () => els(".drop-before, .drop-after, .drop-in", ntList).forEach((x2) => x2.classList.remove("drop-before", "drop-after", "drop-in"));
     function dropNote(root2, rel, toPinned, beforeRel, after) {
@@ -35937,13 +35942,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       g.setAttribute("aria-expanded", String(open2));
       g.title = `${open2 ? "Fold" : "Show"} ${g.dataset.label}`;
       noteFoldsPref.set(folds);
-      foldTo(body, () => {
-        body.hidden = !body.hidden;
+      foldTo(body, open2, (o) => {
+        body.hidden = !o;
       });
     });
     let bodyHits = /* @__PURE__ */ new Map();
     const shownNotes = () => {
-      const byMeta = filterNotes(allNotes, ntFilter.value);
+      const byMeta = filterNotes(allNotes, queryIn("notes"));
       return [...byMeta, ...allNotes.filter((n) => bodyHits.has(n.rel) && !byMeta.includes(n))];
     };
     let trashOpen = false;
@@ -35970,6 +35975,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       notes.trashList(root2).then((list3) => {
+        if (!still(root2)) return;
         const hide = hiddenHistory.get();
         trashed = list3.filter((t) => !(t.history && hide.includes(t.trashed)));
         if (trashOpen) renderTrash(root2);
@@ -35986,7 +35992,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (!root3 || !item3) return;
         const gone = () => {
           trashed = trashed.filter((t) => t !== item3);
-          if (trashOpen) renderTrash(root3);
+          if (trashOpen && still(root3)) renderTrash(root3);
         };
         if (item3.history) {
           hiddenHistory.set([...hiddenHistory.get(), item3.trashed]);
@@ -36006,7 +36012,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (!root2 || !item2) return;
       notes.restore(root2, item2.trashed).then((r) => {
         trashed = trashed.filter((t) => t !== item2);
-        if (trashOpen) renderTrash(root2);
+        if (trashOpen && still(root2)) renderTrash(root2);
         refreshNotes();
         toast(`Restored ${item2.title || noteTitle(r.rel)}`);
       }).catch((err) => toast(errorText(err, "Restoring the note")));
@@ -36015,12 +36021,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (trashOpen) return;
       if (ntList.querySelector(".fe-nt-label.editing") || ntDrag) return;
       keepNotes(root2, allNotes);
-      const filtering = !!ntFilter.value.trim();
-      lensNotes.count = allNotes.length;
-      lensNotes.tags = [...new Set(allNotes.flatMap((n) => n.tags ?? []))];
+      const filtering = !!queryIn("notes");
+      noteTags = [...new Set(allNotes.flatMap((n) => n.tags ?? []))];
       syncLens();
       const shown3 = shownNotes();
-      ntHint.textContent = ntFilter.value.trim() ? `${shown3.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
+      ntHint.textContent = filtering ? `${shown3.length} of ${allNotes.length} notes in ${root2}` : `${allNotes.length} note${allNotes.length !== 1 ? "s" : ""} in ${root2}`;
       const row3 = (n) => {
         const c = colorName(n.color);
         return `
@@ -36042,12 +36047,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const rest = shown3.filter((n) => !n.pinned && !lane(n));
       const folded = noteFolds();
       const group = (key, label, list3) => {
-        const open2 = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || !!ntFilter.value.trim();
+        const open2 = (LANES_FOLDED.has(key) ? folded.has(key) : !folded.has(key)) || filtering;
         return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list3.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list3.map(row3).join("")}</div>`;
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
       flow(ntList, ".fe-nt-item", (r) => r.dataset.rel, () => {
-        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${ntFilter.value.trim()}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
       });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
@@ -36063,33 +36068,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         runAlt: () => app2.strip.open(root2 + "/" + n.rel, true)
       })) : [];
     });
-    let searchTimer = null;
-    ntFilter.addEventListener("input", () => {
-      const root2 = notesRoot();
-      if (!root2) return;
-      const q = ntFilter.value.trim();
-      bodyHits = /* @__PURE__ */ new Map();
-      renderNotes(root2);
-      if (searchTimer) clearTimeout(searchTimer);
-      if (!q || q.startsWith("#") || !deep()) return;
-      searchTimer = setTimeout(() => {
-        notes.search(root2, q).then((hits) => {
-          if (ntFilter.value.trim() !== q) return;
-          bodyHits = new Map(hits.map((h) => [h.rel, h.line]));
-          renderNotes(root2);
-        }).catch(() => {
-        });
-      }, 250);
-    });
-    ntFilter.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        ntFilter.value = "";
-        ntFilter.dispatchEvent(new Event("input"));
-        ntFilter.blur();
-      }
-    });
-    const lensFilter = el("fe-lens-filter");
     function toggleTagFilter(tag) {
       const q = "#" + tag;
       lensFilter.value = lensFilter.value.trim().toLowerCase() === q.toLowerCase() ? "" : q;
@@ -36114,11 +36092,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       lensFilter.focus();
     });
     const applyLensFilter = () => {
-      svFilter.value = ntFilter.value = lensFilter.value;
       svHits = /* @__PURE__ */ new Map();
+      bodyHits = /* @__PURE__ */ new Map();
       refreshSaved();
-      searchInsideSaved();
-      ntFilter.dispatchEvent(new Event("input"));
+      if (notesRoot()) renderNotes(notesRoot());
+      searchInside();
     };
     const listings = /* @__PURE__ */ new Map();
     const namesIn2 = (path) => {
@@ -36129,21 +36107,36 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       listings.set(path, { at: Date.now(), names });
       return names;
     };
+    const insideSaved = async (q) => {
+      const words5 = q.toLowerCase().split(/\s+/), found = /* @__PURE__ */ new Map();
+      await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
+        const name2 = (await namesIn2(p.path)).find((n) => words5.every((w) => n.toLowerCase().includes(w)));
+        if (name2) found.set(p.path, name2);
+      }));
+      return found;
+    };
     let insideTimer = null;
-    function searchInsideSaved() {
+    function searchInside() {
       if (insideTimer) clearTimeout(insideTimer);
-      const q = svFilter.value.trim().toLowerCase();
-      if (!q || q.startsWith("#") || !deep()) return;
-      const words5 = q.split(/\s+/);
+      const lens = openLens(), root2 = notesRoot();
+      if (lens !== "saved" && lens !== "notes") return;
+      const q = queryIn(lens);
+      if (!q || q.startsWith("#") || !deep() || lens === "notes" && !root2) return;
       insideTimer = setTimeout(async () => {
-        const found = /* @__PURE__ */ new Map();
-        await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
-          const name2 = (await namesIn2(p.path)).find((n) => words5.every((w) => n.toLowerCase().includes(w)));
-          if (name2) found.set(p.path, name2);
-        }));
-        if (svFilter.value.trim().toLowerCase() !== q || !deep()) return;
-        svHits = found;
-        refreshSaved();
+        const current3 = () => queryIn(lens) === q && deep() && still(root2);
+        if (lens === "saved") {
+          const found = await insideSaved(q);
+          if (current3()) {
+            svHits = found;
+            refreshSaved();
+          }
+          return;
+        }
+        const hits = await notes.search(root2, q).catch(() => []);
+        if (current3()) {
+          bodyHits = new Map(hits.map((h) => [h.rel, h.line]));
+          renderNotes(root2);
+        }
       }, 250);
     }
     lensFilter.addEventListener("input", applyLensFilter);
@@ -36191,10 +36184,19 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const keptNotes = (root2) => keptNotesList(root2);
     const keepNotes = (root2, list3) => keepNotesList(root2, list3);
     function refreshNotes() {
-      const root2 = notesRoot();
+      const root2 = notesRoot(), asked = ++listing;
+      if (root2 !== notesOf) {
+        notesOf = root2;
+        allNotes = [];
+        bodyHits = /* @__PURE__ */ new Map();
+        trashed = [];
+        if (trashOpen) {
+          showTrash(root2, false);
+          return;
+        }
+      }
       if (!root2) {
-        lensNotes.count = 0;
-        lensNotes.tags = [];
+        noteTags = [];
         syncLens();
         ntHint.textContent = "";
         el("fe-notes-root").removeAttribute("href");
@@ -36222,7 +36224,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       }
       notes.list(root2).then((unsorted) => {
-        if (arranging) return;
+        if (arranging || asked !== listing || !still(root2)) return;
         const next = sharedOrder(unsorted);
         const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
@@ -36230,6 +36232,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         paintSync();
         if (!same2 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
       }).catch((err) => {
+        if (asked !== listing || !still(root2)) return;
         ntHint.textContent = errorText(err, "Listing the notes");
         ntList.innerHTML = err.code === "unavailable" ? emptyHtml("failed", "Notes host not installed", { inline: true, hint: errorText(err) }) : emptyHtml("failed", "Notes could not be listed", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the notes again" }] });
       });
@@ -36342,19 +36345,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const doc = await notes.read(root2, rel);
         const text = duplicateText(doc.text);
         const base5 = slugForTitle(noteTitle(rel, doc.text)).replace(/\.md$/, "");
-        for (let n = 1; n < 100; n++) {
-          const to = `${base5}${n > 1 ? `-${n}` : ""}.md`;
-          try {
-            await notes.create(root2, to, text);
-            refreshNotes();
-            toast("Duplicated");
-            openNoteRel(root2, to);
-            return;
-          } catch (err) {
-            if (err.code !== "notes_exists") throw err;
-          }
-        }
-        toast("Too many copies of this note already");
+        const to = await createFree(root2, base5, text);
+        refreshNotes();
+        toast("Duplicated");
+        openNoteRel(root2, to);
       } catch (err) {
         toast(errorText(err, "Duplicating the note"));
       }
@@ -36545,8 +36539,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
       const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-      const rel = `untitled-${stamp}.md`;
-      notes.create(root2, rel, "").then(async () => {
+      createFree(root2, `untitled-${stamp}`, "").then(async (rel) => {
         if (copyPath) toast(await copyToClipboard(notePath(root2, rel)) ? "Made a new note and copied its path" : "Made a new note; copying its path failed");
         openNoteRel(root2, rel);
       }).catch((err) => toast(errorText(err, "Making the note")));
@@ -36570,20 +36563,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           toast("The clipboard has no text to save");
           return;
         }
-        for (let n = 1; n < 100; n++) {
-          const to = `${made.base}${n > 1 ? `-${n}` : ""}.md`;
-          try {
-            await notes.create(root2, to, made.text);
-            refreshNotes();
-            toast("Saved the clipboard as a note");
-            openNoteRel(root2, to);
-            return;
-          } catch (err) {
-            if (err.code !== "notes_exists") {
-              toast(errorText(err, "Making the note"));
-              return;
-            }
-          }
+        try {
+          const to = await createFree(root2, made.base, made.text);
+          refreshNotes();
+          toast("Saved the clipboard as a note");
+          openNoteRel(root2, to);
+        } catch (err) {
+          toast(errorText(err, "Making the note"));
         }
       })();
     };
@@ -36599,6 +36585,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     el("fe-nt-add").addEventListener("click", () => app2.newNote());
     refreshNotes();
+    onKvChange((k) => {
+      if (k === SETTINGS_KEY && !still(notesOf)) refreshNotes();
+    });
     const ntWhere = el("fe-nt-where");
     let syncTimer = null;
     const paintSync = () => {
@@ -36612,6 +36601,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       notes.syncState(root2).then((r) => {
+        if (!still(root2)) return;
         const v = describeSync(r);
         const torn = allNotes.filter((n) => n.conflicted), more = torn.length && !v.clashes ? `${torn.length} conflict${torn.length === 1 ? "" : "s"}` : "";
         ntWhere.hidden = false;
@@ -36719,69 +36709,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return out;
   }
 
-  // src/ask-quote.ts
-  var QUOTE_MAX = 4e3;
-  function quoteMarkdown(text, from) {
-    let body = text.trim();
-    const cut2 = body.length > QUOTE_MAX;
-    if (cut2) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
-    const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
-    return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
-  }
-  var nameOf3 = (path) => path.split("/").filter(Boolean).pop() || "/";
-  function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
-    const out = [{ ...here, label: "This chat", here: true }];
-    const seen2 = /* @__PURE__ */ new Set([here.subject]);
-    const add2 = (subject, chat, label) => {
-      if (!chat || seen2.has(subject) || out.length >= max) return;
-      seen2.add(subject);
-      out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
-    };
-    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf3(p)} \xB7 open tab`);
-    for (const r of recent) add2(r.subject, r.chat, nameOf3(r.subject));
-    return out;
-  }
-  var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
-  var HANDOFF_TTL = 2 * 6e4;
-  function sendQuote(h) {
-    handoffPref.set(h);
-  }
-  function takeQuote(subject, now2 = Date.now()) {
-    const h = handoffPref.get();
-    if (!h || h.subject !== subject) return null;
-    handoffPref.set(null);
-    return now2 - h.at <= HANDOFF_TTL ? h : null;
-  }
-  var LANE_DEFAULT = /\(((Gemini|Codex) )?default\)$/;
-  var bareLabel = (label) => label.replace(/ \(((Gemini|Codex) )?default\)$/, "");
-  function resolveMention(text, opts) {
-    const m = /^@(\S+)\s+([\s\S]*\S)/.exec(text.trim());
-    if (!m) return null;
-    const want = m[1].toLowerCase();
-    const lane = (name2) => opts.filter((o) => o.value.startsWith(name2 + ":"));
-    const remote = [...lane("gemini"), ...lane("gpt")];
-    const laneDefault = (name2) => lane(name2).find((o) => LANE_DEFAULT.test(o.label)) ?? lane(name2)[0];
-    const hit = opts.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
-    return hit ? { model: hit.value, label: bareLabel(hit.label), question: m[2] } : null;
-  }
-  function secondOpinion(question, answer2) {
-    return `Another model answered the question "${question}" as below. Check that answer against the context: say plainly what is wrong or missing, then give a better answer.
-
-Their answer:
-${answer2}`;
-  }
-  var isImageName = (name2) => /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(name2);
-  function closeOpenFence(text) {
-    const fences = text.match(/^\s*```/gm)?.length ?? 0;
-    return fences % 2 ? text + "\n```" : text;
-  }
+  // src/ask-history.ts
   function splitThinking(text) {
     const m = /^\s*<think>([\s\S]*?)(<\/think>|$)/.exec(text);
     if (!m) return { thinking: "", answer: text, open: false };
     return { thinking: m[1].trim(), answer: text.slice(m[0].length).replace(/^\s+/, ""), open: !m[2] };
   }
-
-  // src/ask-history.ts
   function turnMeta(t, truncated = false) {
     if (t.model === "stopped") return "Stopped";
     const n = (v) => v.toLocaleString("en-US");
@@ -37516,6 +37449,63 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     } };
   }
 
+  // src/ask-quote.ts
+  var QUOTE_MAX = 4e3;
+  function quoteMarkdown(text, from) {
+    let body = text.trim();
+    const cut2 = body.length > QUOTE_MAX;
+    if (cut2) body = body.slice(0, QUOTE_MAX).trimEnd() + " \u2026";
+    const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
+    return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
+  }
+  var nameOf3 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
+    const out = [{ ...here, label: "This chat", here: true }];
+    const seen2 = /* @__PURE__ */ new Set([here.subject]);
+    const add2 = (subject, chat, label) => {
+      if (!chat || seen2.has(subject) || out.length >= max) return;
+      seen2.add(subject);
+      out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
+    };
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf3(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf3(r.subject));
+    return out;
+  }
+  var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
+  var HANDOFF_TTL = 2 * 6e4;
+  function sendQuote(h) {
+    handoffPref.set(h);
+  }
+  function takeQuote(subject, now2 = Date.now()) {
+    const h = handoffPref.get();
+    if (!h || h.subject !== subject) return null;
+    handoffPref.set(null);
+    return now2 - h.at <= HANDOFF_TTL ? h : null;
+  }
+  var LANE_DEFAULT = /\(((Gemini|Codex) )?default\)$/;
+  var bareLabel = (label) => label.replace(/ \(((Gemini|Codex) )?default\)$/, "");
+  function resolveMention(text, opts) {
+    const m = /^@(\S+)\s+([\s\S]*\S)/.exec(text.trim());
+    if (!m) return null;
+    const want = m[1].toLowerCase();
+    const lane = (name2) => opts.filter((o) => o.value.startsWith(name2 + ":"));
+    const remote = [...lane("gemini"), ...lane("gpt")];
+    const laneDefault = (name2) => lane(name2).find((o) => LANE_DEFAULT.test(o.label)) ?? lane(name2)[0];
+    const hit = opts.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
+    return hit ? { model: hit.value, label: bareLabel(hit.label), question: m[2] } : null;
+  }
+  function secondOpinion(question, answer2) {
+    return `Another model answered the question "${question}" as below. Check that answer against the context: say plainly what is wrong or missing, then give a better answer.
+
+Their answer:
+${answer2}`;
+  }
+  var isImageName = (name2) => /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i.test(name2);
+  function closeOpenFence(text) {
+    const fences = text.match(/^\s*```/gm)?.length ?? 0;
+    return fences % 2 ? text + "\n```" : text;
+  }
+
   // src/ask-panel.ts
   var listDir = async (url) => parseListing(await fetchFileText(url), url);
   var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
@@ -38222,7 +38212,7 @@ ${rows2.join("\n")}`, name: name2 };
     const chatSubject = () => key;
     const turnOf = (turn) => turnData.get(turn);
     const saveToNotes = (md2, title3) => {
-      const root2 = app2.settings.notesRoot;
+      const root2 = notesFolder(app2.settings);
       if (!root2) {
         app2.toast("Choose a Notes folder in Settings first");
         return;
@@ -38230,11 +38220,7 @@ ${rows2.join("\n")}`, name: name2 };
       const slug = title3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
       const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
       const base5 = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
-      const tryAt = (n) => {
-        const rel = `${base5}${n > 1 ? `-${n}` : ""}.md`;
-        return notes.create(root2, rel, md2).then(() => rel, (e) => e?.code === "notes_exists" && n < 20 ? tryAt(n + 1) : Promise.reject(e));
-      };
-      tryAt(1).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(`${root2.replace(/\/$/, "")}/${rel}`) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
+      createFree(root2, base5, md2).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(`${root2}/${rel}`) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
     const title2 = () => chatsFor(key).find((x2) => x2.id === chatId)?.title;
     const rename = () => editTitle(titleBtn, title2() ?? "", (t) => {
@@ -38761,12 +38747,12 @@ ${rows2.join("\n")}`, name: name2 };
     upgradeControls(box);
     const where2 = $("#fe-srch-where"), sort = $("#fe-srch-sort");
     sort.value = sortPref.get();
-    const rootsOf = () => q.scope === "home" ? [home() || "~"] : q.scope === "project" && project ? [project] : q.scope === "notes" ? [app2.settings.notesRoot ?? ""] : q.scope === "folder" ? [q.folder] : [from];
+    const rootsOf = () => q.scope === "home" ? [home() || "~"] : q.scope === "project" && project ? [project] : q.scope === "notes" ? [notesFolder(app2.settings)] : q.scope === "folder" ? [q.folder] : [from];
     function paintScope() {
       const opts = [
         { value: "here", label: SCOPES.here, icon: UI_ICON.folderOpen, hint: short(from) },
         ...project && project !== from ? [{ value: "project", label: base3(project), icon: PI.folder, hint: "The whole project" }] : [],
-        ...app2.settings.notesRoot ? [{ value: "notes", label: SCOPES.notes, icon: UI_ICON.notes, hint: short(app2.settings.notesRoot) }] : [],
+        ...app2.settings.notesRoot ? [{ value: "notes", label: SCOPES.notes, icon: UI_ICON.notes, hint: short(notesFolder(app2.settings)) }] : [],
         { value: "home", label: SCOPES.home, icon: line(LINE_ICON.home, 14), hint: "Your whole home folder" },
         ...q.scope === "folder" ? [{ value: "folder", label: base3(q.folder), icon: PI.folder, hint: short(q.folder) }] : [],
         { value: "pick", label: "Choose a folder\u2026", icon: UI_ICON.add, hint: "" }
@@ -38812,27 +38798,27 @@ ${rows2.join("\n")}`, name: name2 };
       paintForm();
       void search();
     }
-    const sheet = document.createElement("div");
-    sheet.className = "panel fe-sq-sheet";
+    const sheet2 = document.createElement("div");
+    sheet2.className = "panel fe-sq-sheet";
     let sheetLayer = null;
     const toggles = (id, opts, on) => `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
     function paintSheet() {
-      sheet.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS2).map(([k, v]) => [k, v.label]), (v) => q.kinds.includes(v))}</div>
+      sheet2.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS2).map(([k, v]) => [k, v.label]), (v) => q.kinds.includes(v))}</div>
       <div class="fe-sq-f"><span>Changed in</span>${toggles("changed", CHANGED, (v) => q.changed === v)}</div>
       <label class="fe-sq-f"><span>Path has</span><input class="tb" data-size="md" data-path="paths" value="${esc(q.paths.join(", "))}" placeholder="src, docs" spellcheck="false" title="Words the path must hold"></label>
       <label class="fe-sq-f"><span>Path skips</span><input class="tb" data-size="md" data-path="notPaths" value="${esc(q.notPaths.join(", "))}" placeholder="test, old" spellcheck="false" title="Words that leave a path out"></label>
       ${checkHtml("fe-srch-ignored", "Ignored files too", "Files git ignores, and packages", q.ignored)}`;
     }
-    sheet.addEventListener("click", (e) => {
+    sheet2.addEventListener("click", (e) => {
       const b = e.target.closest("[data-kind],[data-changed]");
       if (!b) return;
       if (b.dataset.kind) set3({ kinds: q.kinds.includes(b.dataset.kind) ? q.kinds.filter((k) => k !== b.dataset.kind) : [...q.kinds, b.dataset.kind] });
       else set3({ changed: q.changed === b.dataset.changed ? "" : b.dataset.changed });
       const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
       paintSheet();
-      sheet.querySelector(again)?.focus();
+      sheet2.querySelector(again)?.focus();
     });
-    sheet.addEventListener("change", (e) => {
+    sheet2.addEventListener("change", (e) => {
       const t = e.target;
       if (t.dataset.path) set3({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
       else if (t.id === "fe-srch-ignored") set3({ ignored: t.checked });
@@ -39148,8 +39134,8 @@ ${rows2.join("\n")}`, name: name2 };
           return;
         }
         paintSheet();
-        (document.getElementById("fe") ?? document.body).append(sheet);
-        sheetLayer = openLayer(sheet, { kind: "popover", anchor: f, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet.remove() });
+        (document.getElementById("fe") ?? document.body).append(sheet2);
+        sheetLayer = openLayer(sheet2, { kind: "popover", anchor: f, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet2.remove() });
         return;
       }
       const drop2 = hit("[data-drop]")?.dataset.drop;
@@ -40271,7 +40257,7 @@ ${rows2.join("\n")}`, name: name2 };
       el("fe-st-term-hint").textContent = cmd ? cmd.replace(/\$\{p\}/g, app2.folderPath) : "";
     }
     const refreshPhone = initPhoneSettings(toast);
-    const refreshTagColours = mountTagColours(el("fe-st-tags"), { root: () => (settings.notesRoot || "").replace(/\/$/, ""), toast, refresh: () => {
+    const refreshTagColours = mountTagColours(el("fe-st-tags"), { root: () => notesFolder(settings), toast, refresh: () => {
       app2.refreshSaved();
       app2.refreshNotes();
     } });
@@ -41484,7 +41470,7 @@ ${rows2.join("\n")}`, name: name2 };
   function mountHome(box, go2, layout2, app2, here = "") {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
     const folded = new Set((layout2 === "page" ? foldedPref : sideFoldedPref).get()), opened3 = /* @__PURE__ */ new Set();
-    const notesRoot = () => app2?.settings.notesRoot?.replace(/\/+$/, "") ?? "";
+    const notesRoot = () => app2 ? notesFolder(app2.settings) : "";
     const noteLinks = (list3) => [...list3].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
     const quick = () => {
       const saved = getSaved(), savedPaths = new Set(saved.map((p) => p.path));
@@ -41635,7 +41621,7 @@ ${rows2.join("\n")}`, name: name2 };
       else if (act2 === "chrome") go(pageHref(fileHref(path)), "chrome-tab");
       else if (act2 === "side") showInSidebar(kind === "note" ? "notes" : "saved", path);
       else if (act2 === "edit" && anchor) editSaved(path, anchor);
-      else if (act2 === "props" && anchor) app2?.editNoteProps?.(path.slice(notesRoot().length + 1), anchor);
+      else if (act2 === "props" && anchor) app2?.editNoteProps?.(relIn(notesRoot(), path) ?? "", anchor);
       else if (act2 === "unsave") {
         removeSavedWithUndo(path, app2?.toast ?? (() => {
         }), () => {
@@ -41647,7 +41633,7 @@ ${rows2.join("\n")}`, name: name2 };
     function showInSidebar(lens, path) {
       app2?.showLens?.(lens);
       requestAnimationFrame(() => {
-        const row3 = lens === "notes" ? document.querySelector(`#fe-side .fe-nt-item[data-rel="${CSS.escape(path.slice(notesRoot().length + 1))}"]`) : document.querySelector(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
+        const row3 = lens === "notes" ? document.querySelector(`#fe-side .fe-nt-item[data-rel="${CSS.escape(relIn(notesRoot(), path) ?? "")}"]`) : document.querySelector(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
         row3?.scrollIntoView({ block: "nearest" });
         row3?.classList.add("fe-area-flash");
         row3?.focus();
@@ -41892,7 +41878,7 @@ ${rows2.join("\n")}`, name: name2 };
     setLinkHome(homeDir(rawPath));
     const segments = rawPath.split("/").filter(Boolean);
     const fileName3 = fileMode ? segments.pop() || "" : "";
-    const folderPath = fileMode ? "/" + segments.join("/") + (segments.length ? "/" : "") : rawPath;
+    const folderPath2 = fileMode ? "/" + segments.join("/") + (segments.length ? "/" : "") : rawPath;
     const entries = fileMode ? [] : parseEntries();
     if (!fileMode && segments.length && !entries.some((e) => e.isParent)) {
       const parentSegs = segments.slice(0, -1);
@@ -41915,7 +41901,7 @@ ${rows2.join("\n")}`, name: name2 };
     const iconRules = getIconRules();
     if (takeCompactMode(settings)) saveSettings(settings);
     const initDensity = getDensity();
-    const initView = !fileMode && !homeMode && folderView(folderPath)?.view || getView();
+    const initView = !fileMode && !homeMode && folderView(folderPath2)?.view || getView();
     const initTheme = resolveTheme(themeMode());
     const initPalette = getPalette();
     const initHidden = getShowHidden();
@@ -41955,7 +41941,7 @@ ${rows2.join("\n")}`, name: name2 };
       initHidden,
       fileMode,
       rawPath,
-      folderPath,
+      folderPath: folderPath2,
       fileName: fileName3,
       segments,
       settings,
@@ -42036,7 +42022,7 @@ ${rows2.join("\n")}`, name: name2 };
     const app2 = {
       fileMode,
       rawPath,
-      folderPath,
+      folderPath: folderPath2,
       fileName: fileName3,
       fe,
       settings,
@@ -42073,7 +42059,7 @@ ${rows2.join("\n")}`, name: name2 };
       },
       goUp: () => {
         if (fileMode) {
-          go(fileHref(folderPath), "here", { exact: true });
+          go(fileHref(folderPath2), "here", { exact: true });
           return;
         }
         const up = entries.find((x2) => x2.isParent);
@@ -42104,7 +42090,7 @@ ${rows2.join("\n")}`, name: name2 };
     app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });
     void showClosedSets(app2.strip, !settings.hideRecent);
     const goTab = (path, hash = "") => app2.strip.go(path, hash);
-    initDocsLens(el("fe-docs-list"), homeDir(rawPath), folderPath, goTab);
+    initDocsLens(el("fe-docs-list"), homeDir(rawPath), folderPath2, goTab);
     initDpLens(el("fe-dpl-list"), (p) => goTab(p));
     initHomeLens(el("fe-home"), goTab, app2, homeMode ? homeDir(rawPath) : rawPath);
     if (homeMode) {
@@ -42148,7 +42134,7 @@ ${rows2.join("\n")}`, name: name2 };
             const { trashed } = await notes.deleteFile(root2, rel);
             afterGo.set({ text: "Moved to .trash", root: root2, trashed, rel, path: rawPath });
             app2.refreshNotes();
-            app2.strip.closeHere();
+            app2.strip.closeHere(true);
             return true;
           } catch (err) {
             app2.toast(errorText(err, "Moving the file to .trash"));

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { summarizeRepo, sortRepos, openPages, homeStats, lastSevenDays, splitByAge, type RepoSummary } from '../src/home-model';
-import type { DpRow } from '../src/dp-lens';
+import type { DpRow } from '../src/notes';
 
 const doc = (name: string, mtime = 1) => ({ path: `/r/${name}`, repo: name.replace('.md', ''), mtime, text: readFileSync(join(__dirname, 'fixtures/directions', name), 'utf8') });
 

@@ -2,55 +2,52 @@
 // with one curve and three lengths, and anyone who asks the system for less
 // motion gets the snap (docs/system/motion.md).
 import { el } from './el';
+import { EASE, FAST, BASE, SLOW, RING } from './motion-scale';
+export { EASE, FAST, BASE, SLOW } from './motion-scale';
 
 /// Whether the reader asked the system for less motion.
 export const reduced = () => typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-/// The curve and the lengths every move shares, the same as --ease and --t-* in styles.ts.
-export const EASE = 'cubic-bezier(.22,1,.36,1)';
-export const FAST = 140, BASE = 240, SLOW = 360;
 let running: Animation | null = null;
 
-// A fold still running, and the step that ends it, so a second click can
-// land the first one before it measures.
-const folding = new WeakMap<HTMLElement, { anim: Animation; end: () => void }>();
-/// Fold or unfold a block (a sidebar section, a tag group, Pinned) with its
-/// height easing between the two states. `flip` toggles the state and must
-/// undo itself when called twice; it runs twice up front to measure the
-/// target height, then once more for real: at the start when opening, at the
-/// end when closing, so the contents stay visible while the block shrinks.
-/// `done` runs once the new state is in place.
-export function foldTo(box: HTMLElement, flip: () => void, done?: () => void): void {
-  const prev = folding.get(box);
-  if (prev) { prev.anim.cancel(); prev.end(); }
-  if (reduced()) { flip(); done?.(); return; }
+// Where a fold still running is headed.
+const folding = new WeakMap<HTMLElement, { anim: Animation; open: boolean }>();
+/// Whether a block is open, or on its way there: while it closes its contents are still drawn, so what the page shows
+/// would say otherwise. Undefined when nothing is moving.
+export const foldingTo = (box: HTMLElement): boolean | undefined => folding.get(box)?.open;
+/// Open or shut a block (a sidebar section, a tag group, Pinned) with its height easing between the two. `set` draws
+/// the state it is given, and may be called more than once with the same one. A press while it moves turns it round
+/// from where it stands. `done` runs once the block has settled.
+export function foldTo(box: HTMLElement, open: boolean, set: (open: boolean) => void, done?: () => void): void {
   const from = box.offsetHeight;
-  flip();
+  folding.get(box)?.anim.cancel();
+  folding.delete(box);
+  box.style.overflow = '';
+  set(open);
+  if (reduced()) { done?.(); return; }
   const to = box.offsetHeight;
-  flip();
-  const closing = to < from;
-  if (!closing) flip();
+  if (!open) set(true);   // what is in it stays in sight while the block shrinks
   box.style.overflow = 'hidden';
   const anim = box.animate(
-    [{ height: from + 'px', opacity: closing ? 1 : 0.4 }, { height: to + 'px', opacity: closing ? 0.4 : 1 }],
+    [{ height: from + 'px', opacity: open ? 0.4 : 1 }, { height: to + 'px', opacity: open ? 1 : 0.4 }],
     { duration: BASE, easing: EASE });
-  const end = () => {
+  folding.set(box, { anim, open });
+  anim.onfinish = () => {
+    if (folding.get(box)?.anim !== anim) return;
     folding.delete(box);
     box.style.overflow = '';
-    if (closing) flip();
+    set(open);
     done?.();
   };
-  folding.set(box, { anim, end });
-  anim.onfinish = () => { if (folding.get(box)?.anim === anim) end(); };
 }
 
 /// A block that just changed size eases from its old height to its new one,
-/// as a comment thread does when it opens to show its reply box.
-export function growFrom(box: HTMLElement, from: number): void {
+/// as a comment thread does when it opens to show its reply box. Resolves once it has.
+export function growFrom(box: HTMLElement, from: number): Promise<void> {
   const to = box.offsetHeight;
-  if (reduced() || !from || Math.abs(to - from) < 2) return;
+  if (reduced() || !from || Math.abs(to - from) < 2) return Promise.resolve();
   box.style.overflow = 'hidden';
-  box.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: BASE, easing: EASE })
-    .onfinish = () => { box.style.overflow = ''; };
+  const settled = () => { box.style.overflow = ''; };
+  return box.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: BASE, easing: EASE }).finished.then(settled, settled);
 }
 
 /// Shrink a block to nothing and fade it, for something leaving its list.
@@ -72,7 +69,7 @@ export function riseIn(el: HTMLElement): void {
 /// Draw the eye to something the reader just jumped to.
 export function pulse(el: HTMLElement): void {
   if (reduced()) return;
-  el.animate([{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: 600, easing: 'ease-out' });
+  el.animate([{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: RING, easing: 'ease-out' });
 }
 
 /// Change how the window looks, letting the old sky fade out over the new one, in the window and in an open
@@ -104,21 +101,38 @@ const COPY_MAX = 2500;
 export function fadeAway(box: HTMLElement): void {
   const fe = document.getElementById('fe');
   if (!fe || reduced() || !box.showPopover || 'booting' in fe.dataset || document.documentElement.classList.contains('bfb-web')) return;
+  // Closing never depends on it: what cannot be copied goes without a fade.
+  try { fadeCopy(box, fe); } catch { document.querySelectorAll('.fe-leaving').forEach(h => h.remove()); }
+}
+// The page's styles for such copies, read once: a page's sheets do not change after it has loaded.
+let sheet: CSSStyleSheet | null = null;
+function pageSheet(): CSSStyleSheet {
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync([...document.head.querySelectorAll('style')].map(s => s.textContent ?? '').join('\n')
+      + '*,*::before,*::after{animation:none!important;transition:none!important}#fe{display:contents!important}');
+  }
+  return sheet;
+}
+function fadeCopy(box: HTMLElement, fe: HTMLElement): void {
   const at = box.getBoundingClientRect();
   if (!at.width || !at.height) return;
   // What is out of sight (a dialog's other pages) is copied as an empty shell.
   const pairs: [HTMLElement, HTMLElement][] = [];
-  let whole = true;
-  const still = (from: HTMLElement): HTMLElement => {
+  // Null as soon as it turns out there is too much, or a frame that would load again or a canvas or film that would go blank.
+  const still = (from: HTMLElement): HTMLElement | null => {
+    if (pairs.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) return null;
     const to = from.cloneNode(false) as HTMLElement;
     pairs.push([from, to]);
-    // A frame would load again in the copy, and a canvas or a film would go blank.
-    if (pairs.length > COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) whole = false;
-    if (whole && from.checkVisibility()) for (const kid of from.childNodes) to.append(kid.nodeType === 1 ? still(kid as HTMLElement) : kid.cloneNode());
+    if (from.checkVisibility()) for (const kid of from.childNodes) {
+      const twin = kid.nodeType === 1 ? still(kid as HTMLElement) : kid.cloneNode();
+      if (!twin) return null;
+      to.append(twin);
+    }
     return to;
   };
   const copy = still(box);
-  if (!whole) return;
+  if (!copy) return;
   copy.removeAttribute('popover');
   Object.assign(copy.style, { position: 'fixed', inset: 'auto', left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px', maxWidth: 'none', maxHeight: 'none', margin: '0' });
   const host = document.createElement('div');
@@ -128,12 +142,10 @@ export function fadeAway(box: HTMLElement): void {
   host.setAttribute('popover', 'manual');
   // Its own tree: the copy keeps its ids and classes for the styles, and the page's own lookups never meet them.
   const root = host.attachShadow({ mode: 'open' });
-  for (const s of document.head.querySelectorAll('style')) root.append(s.cloneNode(true));
-  const calm = document.createElement('style');
-  calm.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}#fe{display:contents!important}';
+  root.adoptedStyleSheets = [pageSheet()];
   const stage = fe.cloneNode(false) as HTMLElement;
   stage.append(copy);
-  root.append(calm, stage);
+  root.append(stage);
   fe.append(host);
   host.showPopover();
   // What was scrolled or typed is not part of a copy.
@@ -174,7 +186,7 @@ export function flow(box: HTMLElement, rows: string, key: (row: HTMLElement) => 
 export function slidePeek(side: HTMLElement, show: boolean, done?: () => void): Animation | null {
   if (reduced()) { done?.(); return null; }
   const away = { transform: 'translateX(-28px)', opacity: 0 }, here = { transform: 'none', opacity: 1 };
-  const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
+  const a = side.animate(show ? [away, here] : [here, away], { duration: FAST, easing: EASE });
   a.onfinish = () => done?.();
   return a;
 }
@@ -215,7 +227,8 @@ export function setSidebarShown(show: boolean): void {
   // What is in it keeps its full width and is uncovered, so nothing reflows on the way.
   side.style.setProperty('--full', w + 'px');
   side.classList.add('sliding');
-  const open = [{ width: '0px', opacity: 0, marginRight: '-10px' }, { width: w + 'px', opacity: 1, marginRight: '0px' }];
+  // Closed, the gap the resize grip holds goes with the card.
+  const open = [{ width: '0px', opacity: 0, marginRight: -rz.offsetWidth + 'px' }, { width: w + 'px', opacity: 1, marginRight: '0px' }];
   running = side.animate(show ? open : [...open].reverse(), { duration: BASE, easing: EASE });
   running.onfinish = () => {
     running = null;

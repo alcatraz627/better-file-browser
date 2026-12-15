@@ -5,7 +5,7 @@
 // you or has a due date. This folder, on by default, keeps the documents in
 // the folder being browsed, up to four levels down. A click opens the
 // document with its comments showing.
-import { notes } from './notes';
+import { notes, type DocRow } from './notes';
 import { esc, midHtml } from './utils';
 import { icoFile } from './icons';
 import { UI_ICON } from './control-icons';
@@ -14,7 +14,6 @@ import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
 import { isWithin } from './places';
 
-export interface DocRow { doc: string; name: string; open: number; done: number; due?: string[]; mentions?: string[]; tags?: string[]; exists?: boolean; updated?: string }
 export interface DocFilter { q: string; me: boolean; due: boolean; tag?: string; here?: boolean; folder?: string }
 
 // The index stores resolved paths, and macOS resolves /var, /tmp and /etc to

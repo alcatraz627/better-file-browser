@@ -6,13 +6,13 @@
 // every 15 seconds while in view.
 import { describeSync, type SyncView } from './sync-state';
 import { buildWaiting, type WaitItem } from './waiting';
-import { notes, type NoteMeta, type ServiceState } from './notes';
+import { notes, type NoteMeta, type ServiceState, type DpRow } from './notes';
 import { esc, whenText, fileHref, pageHref } from './utils';
 import { UI_ICON, LINE_ICON, line } from './control-icons';
 import { allChats, type AskChat } from './ask-history';
-import { ago, REACH, type DpRow } from './dp-lens';
-import { jsonPref, getSaved, saveSaved, removeSavedWithUndo, getRecents, forgetRecent, keptNotesList, homeDir } from './storage';
-import { renamePlace, setTags, parseTags, removePlace, isWebPath } from './places';
+import { ago, REACH } from './dp-lens';
+import { jsonPref, getSaved, saveSaved, removeSavedWithUndo, getRecents, forgetRecent, keptNotesList, homeDir, notesFolder } from './storage';
+import { renamePlace, setTags, parseTags, removePlace, isWebPath, relIn } from './places';
 import { summarizeRepo, sortRepos, openPages, homeStats, splitByAge, type RepoSummary, type HomeStat } from './home-model';
 import { runCommand } from './commands';
 import { emptyHtml } from './empty-state';
@@ -198,7 +198,7 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
 function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App, here = ''): void {
   let data: HomeData | null = null, timer: ReturnType<typeof setInterval> | null = null, seq = 0, allShown = false;
   const folded = new Set<string>((layout === 'page' ? foldedPref : sideFoldedPref).get()), opened = new Set<string>();
-  const notesRoot = () => app?.settings.notesRoot?.replace(/\/+$/, '') ?? '';
+  const notesRoot = () => app ? notesFolder(app.settings) : '';
   const noteLinks = (list: NoteMeta[]): QuickLink[] => [...list].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS)
     .map(n => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ''), kind: 'note', tags: n.tags }));
   const quick = (): Pick<HomeData, 'saved' | 'recent'> => {
@@ -325,7 +325,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
     else if (act === 'chrome') navigate(pageHref(fileHref(path)), 'chrome-tab');
     else if (act === 'side') showInSidebar(kind === 'note' ? 'notes' : 'saved', path);
     else if (act === 'edit' && anchor) editSaved(path, anchor);
-    else if (act === 'props' && anchor) app?.editNoteProps?.(path.slice(notesRoot().length + 1), anchor);
+    else if (act === 'props' && anchor) app?.editNoteProps?.(relIn(notesRoot(), path) ?? '', anchor);
     else if (act === 'unsave') {
       removeSavedWithUndo(path, app?.toast ?? (() => {}), () => { app?.refreshSaved(); refreshQuick(); });
     }
@@ -334,7 +334,7 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
     app?.showLens?.(lens);
     requestAnimationFrame(() => {
       const row = lens === 'notes'
-        ? document.querySelector<HTMLElement>(`#fe-side .fe-nt-item[data-rel="${CSS.escape(path.slice(notesRoot().length + 1))}"]`)
+        ? document.querySelector<HTMLElement>(`#fe-side .fe-nt-item[data-rel="${CSS.escape(relIn(notesRoot(), path) ?? '')}"]`)
         : document.querySelector<HTMLElement>(`#fe-side .fe-pl-item[data-path="${CSS.escape(path)}"]`);
       row?.scrollIntoView({ block: 'nearest' });
       row?.classList.add('fe-area-flash');

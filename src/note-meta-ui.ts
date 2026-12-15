@@ -5,6 +5,7 @@ import { UI_ICON, dotIcon } from './control-icons';
 import { esc, midHtml } from './utils';
 import { openLayer, type Layer } from './layer';
 import { checkHtml, segHtml, upgradeControls, type ValuedEl } from './controls';
+import { openSite } from './nav';
 
 export const colorDot = (c: NoteColor | null): string => dotIcon(c ? `var(--nc-${c})` : null);
 
@@ -231,7 +232,7 @@ export function mountMetaBar(host: HTMLElement, o: {
     else if (b.dataset.m === 'remind') openReminderMenu(b, p, async c => { const r = await o.apply(c); draw(); return r; });
     else if (b.dataset.m === 'expires') openExpiryMenu(b, p, async c => { const r = await o.apply(c); draw(); return r; });
     else if (b.dataset.m === 'expires-clear') { await o.apply({ expires: null }); draw(); }
-    else if (b.dataset.m === 'url-open') window.open(p.url!, '_blank', 'noopener');
+    else if (b.dataset.m === 'url-open') openSite(p.url!);
     else if (b.dataset.m === 'url-copy') { void navigator.clipboard?.writeText(p.url!).catch(() => undefined); b.title = 'Copied'; }
     else if (b.dataset.m === 'untag') { await o.apply({ tags: p.tags.filter(t => t !== b.dataset.tag) }); draw(); }
     else {

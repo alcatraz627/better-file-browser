@@ -4,9 +4,10 @@
 // what was meant, a click puts it right in the file.
 import { frontKey, slipIn, fixSlip, isNote, type KeyKind } from './front-keys';
 import { UI_ICON } from './control-icons';
-import { getSettings, homeDir } from './storage';
+import { notesFolder } from './storage';
 import { pageDoc } from './page-doc';
 import type { Toast } from './toast';
+import { relIn } from './places';
 
 const MARK: Record<KeyKind, string> = {
   yesno: UI_ICON.circleCheck, choice: UI_ICON.list, time: UI_ICON.clock, list: UI_ICON.tag, text: UI_ICON.fmtHeading, auto: UI_ICON.refresh,
@@ -14,8 +15,7 @@ const MARK: Record<KeyKind, string> = {
 
 /** Whether a file sits in the notes folder, where the notes keys mean something. */
 export function inNotesFolder(path: string): boolean {
-  const root = (getSettings().notesRoot ?? '').replace(/^~(?=\/|$)/, homeDir(path).replace(/\/$/, ''));
-  return !!root && path.startsWith(root.replace(/\/$/, '') + '/');
+  return relIn(notesFolder(), path) !== null;
 }
 
 /** Mark up every front matter box not marked yet. */

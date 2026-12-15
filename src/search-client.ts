@@ -1,13 +1,9 @@
 // Runs one search through the native helper and hands back what it finds in
 // batches. On the phone, where nothing streams, the whole answer comes at once.
-import { notes } from './notes';
+import { notes, type FoundFile, type FoundName, type SearchEnd } from './notes';
 import { onPhone } from './phone';
 import type { toRequest } from './search-query';
 
-export interface FoundLine { n: number; text: string; at: [number, number][]; best?: boolean }
-export interface FoundFile { path: string; mtime: number; size: number; count: number; lines: FoundLine[] }
-export interface FoundName { path: string; mtime: number; size: number; at: [number, number][] }
-export interface SearchEnd { ms: number; capped: boolean; copies: number }
 export interface SearchSink {
   found(files: FoundFile[], names: FoundName[]): void;
   end(e: SearchEnd): void;

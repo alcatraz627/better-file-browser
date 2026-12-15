@@ -9,13 +9,13 @@
 // would see go wrong, so a FAIL line reads as the defect.
 import { notesSource, scratchStore } from './make-notes-store.mjs';
 import { launch, shot } from './harness.mjs';
-import { cpSync, rmSync, readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 
 const SRC = notesSource();
-const store = join(tmpdir(), `bfb-store-walk-${process.pid}`);
+const store = join(tmpdir(), `bfb-store-walk-${process.pid}`), other = `${store}-other`;
 rmSync(store, { recursive: true, force: true });
 cpSync(SRC, store, { recursive: true });
 
@@ -184,9 +184,18 @@ try {
     if (existsSync(join(store, '.gitignore'))) check(ignored, `the store's git ignores .trash, so a deleted note is not synced to the Pi as a file`);
   }
   await shot(page, 'store-walk-end');
+
+  // 9. Another notes folder chosen in another tab: this tab's list is that folder's, without a reload.
+  mkdirSync(other, { recursive: true });
+  writeFileSync(join(other, 'elsewhere.md'), '# Kept elsewhere\n');
+  await h.store.set('bfb-settings-v1', { showSidebar: true, tooltips: true, notesRoot: other });
+  await new Promise(r => setTimeout(r, 1500));
+  const moved = await page.$$eval('#fe-nt-list .fe-nt-label', els => els.map(e => e.textContent));
+  check(moved.join() === 'Kept elsewhere', `the list follows the folder chosen in another tab: ${JSON.stringify(moved.slice(0, 4))}`);
 } finally {
   await h.close();
   rmSync(store, { recursive: true, force: true });
+  rmSync(other, { recursive: true, force: true });
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall checks passed');
 process.exit(fails.length ? 1 : 0);

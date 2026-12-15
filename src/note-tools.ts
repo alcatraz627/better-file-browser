@@ -7,6 +7,7 @@ import { errorText } from './errors';
 import { attachmentRel, notes } from './notes';
 import { whenText, esc } from './utils';
 import { tableSnippet, wrapSelection, type TextEdit } from './editor';
+import { relIn } from './places';
 
 export type Sel = { start: number; end: number };
 
@@ -101,12 +102,10 @@ export function formatKey(e: KeyboardEvent): string | null {
  * sits beside the file, so editing one file does not scatter folders higher up.
  */
 export function picturePlace(root: string, rel: string, notesRoot: string, ext: string, now = Date.now()): { root: string; rel: string; ref: string } {
-  const full = root.replace(/\/$/, '') + '/' + rel;
-  const home = notesRoot.replace(/\/$/, '');
-  if (home && full.startsWith(home + '/')) {
-    const inNotes = full.slice(home.length + 1);
+  const inNotes = relIn(notesRoot, root + '/' + rel);
+  if (inNotes) {
     const file = attachmentRel(inNotes, ext, now);
-    return { root: home, rel: file, ref: '../'.repeat(inNotes.split('/').length - 1) + file };
+    return { root: notesRoot, rel: file, ref: '../'.repeat(inNotes.split('/').length - 1) + file };
   }
   const file = attachmentRel(rel, ext, now);
   const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/') + 1) : '';

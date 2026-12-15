@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { draftedState, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary } from '../src/dp-form';
-import { parseDpConfig, originFacts } from '../src/dp-page';
-import type { DpConfig } from '../src/dp-page';
+import { draftedState, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary, parseDpConfig, type DpConfig } from '../src/dp-form';
+import { originFacts } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
 import { mediaOf, marksOf } from '../src/docview-media';
 import { shotsOf, nearest, flips } from '../src/docview-stage';

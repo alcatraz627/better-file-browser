@@ -58,6 +58,7 @@ import notefmt
 import notes_lock
 import lately
 import find_files
+import phone_places
 
 def read_msg():
     raw = sys.stdin.buffer.read(4)
@@ -106,17 +107,12 @@ def need_number(v, what):
 
 def resolve_root(root):
     """The notes folder as typed in Settings: a path, a file:// address, or ~ for home all mean the folder."""
-    if isinstance(root, str):
-        root = root.strip()
-        if root.startswith('file://'):
-            from urllib.parse import unquote, urlparse
-            root = unquote(urlparse(root).path)
-        root = os.path.expanduser(root)
-    if not isinstance(root, str) or not root.startswith('/'):
+    folder = phone_places.folder_path(root)
+    if not folder:
         raise NotesError('notes_bad_root', 'root must be an absolute folder path, like /Users/you/Notes')
-    real = os.path.realpath(root)
+    real = os.path.realpath(folder)
     if not os.path.isdir(real):
-        raise NotesError('notes_bad_root', f'not a folder: {root}')
+        raise NotesError('notes_bad_root', f'not a folder: {folder}')
     return real
 
 def resolve_rel(root, rel):
@@ -1254,10 +1250,10 @@ def op_directions_docs():
 # opens it by that IP over plain http, so it needs no Tailscale DNS and no
 # certificate. The bfb setting "Open on my phone" turns it on or off;
 # phoneSeed hands the phone the Mac's settings.
-PHONE_PORT = 5123
+PHONE_PORT = phone_places.PORT
 PHONE_TS_PORT = 8446
 PHONE_NAME = 'bfb-phone'
-PHONE_SEED = os.environ.get('BFB_PHONE_SEED') or os.path.expanduser('~/Library/Application Support/better-file-browser/phone-seed.json')
+PHONE_SEED = phone_places.SEED
 
 
 def _exe(name, extra=()):
@@ -1298,6 +1294,23 @@ def _listening(host, port):
         return bool(host) and s.connect_ex((host, port)) == 0
 
 
+def _wait_for(ready, seconds=10):
+    """Wait until something is so, such as a port answering. pm2 says "online" as soon as it starts a process, well before that."""
+    until = time.monotonic() + seconds
+    while not ready() and time.monotonic() < until:
+        time.sleep(0.25)
+
+
+@contextlib.contextmanager
+def _seed_lock():
+    """Keeps a settings write that is already under way from landing after phone access was turned off."""
+    import fcntl
+    os.makedirs(os.path.dirname(PHONE_SEED), exist_ok=True)
+    with open(PHONE_SEED + '.lock', 'a') as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
 def _phone_status():
     ip, why = _tailnet_ip(_tailscale())
     up, served = _listening('127.0.0.1', PHONE_PORT), _listening(ip, PHONE_TS_PORT)
@@ -1326,12 +1339,13 @@ def op_phone(action):
             _run([pm2, 'start', server, '--name', PHONE_NAME, '--interpreter', sys.executable, '--',
                   '--port', str(PHONE_PORT), '--also', f'{ip}:{PHONE_TS_PORT}'])
             _run([pm2, 'save'])
+            _wait_for(lambda: _listening('127.0.0.1', PHONE_PORT) and _listening(ip, PHONE_TS_PORT))
         else:
             _run([pm2, 'stop', PHONE_NAME])
             _run([pm2, 'save'])
-            with contextlib.suppress(FileNotFoundError):
+            _wait_for(lambda: not _listening('127.0.0.1', PHONE_PORT))
+            with _seed_lock(), contextlib.suppress(FileNotFoundError):
                 os.unlink(PHONE_SEED)   # a copy of the settings, made again when access is turned on
-        time.sleep(0.6)
     return _phone_status()
 
 
@@ -1366,12 +1380,7 @@ def op_service(name, action):
         r = _run([pm2, action, name])
         if r.returncode:
             raise NotesError('notes_io', (r.stderr or r.stdout).strip()[-300:] or f'pm2 could not {action} {name}')
-        # pm2 says "online" as soon as it spawns the process; wait for the port.
-        want_up = action == 'start'
-        for _ in range(40):
-            if _listening('127.0.0.1', SERVICES[name]['port']) == want_up:
-                break
-            time.sleep(0.25)
+        _wait_for(lambda: _listening('127.0.0.1', SERVICES[name]['port']) == (action == 'start'))
     return {'t': 'service', **_service_state(name)}
 
 
@@ -1394,11 +1403,12 @@ def op_svc_seen(port):
 
 
 def op_phone_seed(kv):
-    """Keep the Mac's bfb settings where the phone server hands them to the phone."""
+    """Keep the Mac's bfb settings where the phone server hands them to the phone, while that server runs."""
     if not isinstance(kv, dict):
         raise NotesError('notes_bad_path', 'phoneSeed needs the settings as an object')
-    os.makedirs(os.path.dirname(PHONE_SEED), exist_ok=True)
-    atomic_write(PHONE_SEED, json.dumps({'at': int(time.time() * 1000), 'kv': kv}))
+    with _seed_lock():
+        if _listening('127.0.0.1', PHONE_PORT):
+            atomic_write(PHONE_SEED, json.dumps({'at': int(time.time() * 1000), 'kv': kv}))
     return {'t': 'seeded'}
 
 
