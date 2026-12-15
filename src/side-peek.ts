@@ -1,15 +1,19 @@
 // While the sidebar is hidden, the left edge of the page brings it back for a
 // moment. A thin zone along the edge brightens as the pointer comes near and
-// opens the sidebar over the page when the pointer reaches it. The sidebar
-// stays while the pointer is on it, and closes a set time after the pointer
-// leaves (Settings, Sidebar, Peek closes), on Esc, or on a click elsewhere.
-// Typing in one of its fields keeps it open, and Esc there belongs to the field.
+// slides the sidebar over the page when the pointer reaches it. The sidebar
+// stays while the pointer is on it, or left of it at the screen's edge, and
+// slides away as soon as the pointer leaves (Settings, Sidebar, Peek closes
+// can make it wait), on Esc, or on a click elsewhere. A menu opened from it,
+// or typing in one of its fields, keeps it open; Esc there belongs to the field.
 import { el } from './el';
 import { getSettings } from './storage';
-import { sidebarShown } from './motion';
+import { sidebarShown, slidePeek } from './motion';
 import { openLayer, type Layer } from './layer';
 
 const NEAR_PX = 48;
+/// How far past its own edge the pointer still counts as on the sidebar.
+const SLACK_PX = 10;
+const AT_ONCE = 1;
 
 export function initSidePeek(): void {
   const fe = el('fe'), side = el('fe-side');
@@ -26,8 +30,11 @@ export function initSidePeek(): void {
 
   // As a layer it sits above the page, takes Esc before the editor under it,
   // and closes on a press elsewhere.
+  let leaving: Animation | null = null;
   const open = () => {
     if (peeking() || sidebarShown()) return;
+    leaving?.cancel();
+    leaving = null;
     side.style.display = '';
     side.classList.add('peek');
     edge.classList.remove('near');
@@ -35,22 +42,37 @@ export function initSidePeek(): void {
       onClose: () => {
         stay();
         layer = null;
-        side.classList.remove('peek');
-        if (!sidebarShown()) side.style.display = 'none';
+        const away = () => {
+          leaving = null;
+          side.classList.remove('peek');
+          if (!sidebarShown()) side.style.display = 'none';
+          syncEdge();
+        };
+        // Shown for good mid-peek: it is part of the page now, so nothing slides away.
+        if (sidebarShown() || !side.classList.contains('peek')) away(); else leaving = slidePeek(side, false, away);
         syncEdge();
       } });
+    slidePeek(side, true);
     syncEdge();
   };
   const close = () => { stay(); layer?.close('api'); };
   const later = () => {
-    stay();
-    const ms = getSettings().peekCloseMs ?? 500;
+    if (timer) return;
+    const ms = getSettings().peekCloseMs ?? AT_ONCE;
     if (ms) timer = setTimeout(() => { timer = null; if (!typing()) close(); }, ms);
+  };
+  const follow = (e: PointerEvent) => {
+    if (!peeking() || e.buttons) return;
+    const r = side.getBoundingClientRect();
+    const on = e.clientX <= r.right + SLACK_PX && e.clientY >= r.top - SLACK_PX && e.clientY <= r.bottom + SLACK_PX;
+    const over = e.target instanceof Element ? e.target.closest('[data-layer]') : null;
+    if (on || (over && over !== side)) stay(); else later();
   };
 
   edge.addEventListener('pointerenter', open);
-  side.addEventListener('pointerenter', stay);
-  side.addEventListener('pointerleave', () => { if (peeking()) later(); });
+  side.addEventListener('pointerenter', () => { if (leaving) open(); });
+  document.addEventListener('pointermove', follow, { passive: true });
+  document.documentElement.addEventListener('pointerleave', follow);
   side.addEventListener('focusout', () => { if (peeking() && !side.matches(':hover')) later(); });
   // The zone shows itself only as the pointer nears the edge.
   document.addEventListener('pointermove', e => {

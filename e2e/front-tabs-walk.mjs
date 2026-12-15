@@ -21,8 +21,9 @@ try {
   const note = join(h.notesDir, 'plan.md');
   writeFileSync(note, '---\ntitle: "Plan"\npinned: true\ncolor: ornage\ntgas: "work"\nstatus: draft\nexpires: next week\ncreated: 2026-12-01T10:00:00Z\n---\n# Plan\n\nWords.\n');
   const doc = join(h.notesDir, 'guide.md');
+  writeFileSync(join(h.notesDir, 'chart.gif'), Buffer.from('R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=', 'base64'));
   const para = (w, n) => Array.from({ length: n }, (_, i) => `${w} paragraph ${i} says a little more about it.`).join('\n\n');
-  writeFileSync(doc, `---\nbfb-tabs: true\n---\n# The guide\n\nRead this first. See [the costs](#costs) or [the fine print](#fine-print).\n\n## Setup\n\n${para('Setup', 30)}\n\n### Deep in setup\n\nmarmalade\n\n## Costs\n\n${para('Costs', 3)}\n\n### Fine print\n\nmarmalade again\n\n## Last words\n\n${para('Last', 2)}\n`);
+  writeFileSync(doc, `---\nbfb-tabs: true\n---\n# The guide\n\nRead this first. See [the costs](#costs) or [the fine print](#fine-print).\n\n## Setup\n\n${para('Setup', 30)}\n\n### Deep in setup\n\nmarmalade\n\n## Costs\n\n${para('Costs', 3)}\n\n### Fine print\n\nmarmalade again\n\n| Part | Price |\n|---|---|\n| bolt | 2 |\n\n![Cost chart](chart.gif)\n\n## Last words\n\n${para('Last', 2)}\n`);
   await h.store.edit('bfb-settings-v1', s => { s.notesRoot = h.notesDir; });
   if (THEME === 'light') await h.store.set('bfb-theme', 'light');
   page = await h.open();
@@ -55,11 +56,11 @@ try {
   await page.click('.fe-tabs-b[data-i="1"]');
   t = await tabs();
   check(t.on === 'Setup' && t.shown.join() === 'The guide,Setup', 'a tab shows its part alone', t);
-  check(t.rail.join('|') === 'The guide|Setup|Deep in setup|Costs|Last words', 'the rail lists every tab, with the open one\'s headings under it', t.rail);
+  check(t.rail.join('|') === 'Setup|Deep in setup', 'the contents list the open tab alone', t.rail);
   await shot('doc-tabs');
   await page.evaluate(() => { document.querySelector('#fe-page').scrollTop = 900; });
   await sleep(150);
-  check(await page.evaluate(() => Math.abs(document.querySelector('.fe-tabs-bar').getBoundingClientRect().top - document.querySelector('#fe-page').getBoundingClientRect().top) < 3), 'the tabs stay in view while the part scrolls');
+  check(await page.evaluate(() => { const b = document.querySelector('.fe-tabs-bar').getBoundingClientRect(), bar = document.querySelector('#fe-fp-bar').getBoundingClientRect(), pg = document.querySelector('#fe-page').getBoundingClientRect(); return b.height > 20 && b.top >= bar.bottom - 1 && b.bottom <= pg.top + 1; }), 'the tabs sit under the toolbar and stay there while the part scrolls');
   await page.evaluate(() => document.querySelector('.fe-tabs-foot [data-go="2"]').click());
   await sleep(100);
   check((await tabs()).on === 'Costs' && await page.evaluate(() => (r => r.top > document.querySelector('.fe-tabs-bar').getBoundingClientRect().bottom && r.bottom < innerHeight / 2)(document.querySelector('#fe-page h2#costs').getBoundingClientRect())), 'the end of a part leads to the top of the next');
@@ -81,6 +82,25 @@ try {
   await page.keyboard.press('Escape');
   await sleep(150);
   check((await tabs()).shown.length === 2 && (await tabs()).on === 'Costs', 'and leaves the part with the match showing after', await tabs());
+
+  // The contents name the part's tables and pictures, and the level is picked in the toolbar.
+  t = await tabs();
+  check(t.rail.join('|') === 'Costs|Fine print|Part, Price|Cost chart', 'tables and pictures stand in the contents under their heading', t.rail);
+  await page.evaluate(() => [...document.querySelectorAll('#fe-toc a')].find(a => a.textContent === 'Part, Price').click());
+  await sleep(500);
+  check(await page.evaluate(() => { const r = document.querySelector('#fe-page table[data-figure]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'and a click goes to the table');
+  const level = async v => { await page.click('#fe-fp-tabs-level .fe-dd-btn'); await page.click(`.fe-dd-list [data-v="${v}"]`); await sleep(150); };
+  await level('h3');
+  t = await tabs();
+  check(t.names.join('|') === 'Start|Setup|Deep in setup|Costs|Fine print|Last words', 'H3 tabs split at every heading down to H3', t.names);
+  await shot('doc-tabs-h3');
+  await level('off');
+  t = await tabs();
+  check(!t.names.length && t.shown.length === 4 && t.rail.length === 8, 'No tabs shows the whole doc and all its contents', t);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-fp-tabs:not([hidden])');
+  check(!(await tabs()).names.length, 'the choice is remembered over the front matter');
+  await level('h2');
 
   // A comment in another part opens it.
   await page.click('.fe-tabs-b[data-i="1"]');

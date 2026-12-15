@@ -34,10 +34,16 @@ describe('front matter keys', () => {
 });
 
 describe('a doc in parts', () => {
-  const parts = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; const s = splitParts([...d.children] as HTMLElement[]); return s && [s.top.map(t => t.tagName), s.parts.map(p => [p.name, p.els.length])]; };
+  const parts = (html: string, level?: 1 | 2 | 3) => { const d = document.createElement('div'); d.innerHTML = html; const s = splitParts([...d.children] as HTMLElement[], level); return s && [s.top.map(t => t.tagName), s.parts.map(p => [p.name, p.els.length])]; };
   it('splits at the highest heading there is more than one of, with the text before it as its own part', () => {
     expect(parts('<h1 id="t">Title</h1><p>Hello</p><h2 id="a">A</h2><p>x</p><h3>deep</h3><h2 id="b">B</h2>')).toEqual([['H1'], [['Start', 1], ['A', 3], ['B', 1]]]);
     expect(parts('<h1 id="a">A</h1><h2>x</h2><h1 id="b">B</h1>')).toEqual([[], [['A', 2], ['B', 1]]]);
     expect(parts('<h1>Only</h1><h2>One</h2>')).toBeNull();
+  });
+  it('splits at the level asked for, where a higher heading starts a part too', () => {
+    const doc = '<h1>A</h1><p>x</p><h2>a1</h2><h2>a2</h2><h1>B</h1><h2>b1</h2>';
+    expect(parts(doc, 1)![1]).toEqual([['A', 4], ['B', 2]]);
+    expect(parts(doc, 2)![1]).toEqual([['A', 2], ['a1', 1], ['a2', 1], ['B', 1], ['b1', 1]]);
+    expect(parts('<h1>Title</h1><h2>One</h2><p>x</p>', 2)).toBeNull();
   });
 });

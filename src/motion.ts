@@ -71,6 +71,16 @@ export function pulse(el: HTMLElement): void {
   el.animate([{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: 600, easing: 'ease-out' });
 }
 
+/// Slide the peeking sidebar in from the left edge, or back out. `done` runs
+/// when it has left; cancelling the returned animation skips it.
+export function slidePeek(side: HTMLElement, show: boolean, done?: () => void): Animation | null {
+  if (reduced()) { done?.(); return null; }
+  const away = { transform: 'translateX(-28px)', opacity: 0 }, here = { transform: 'none', opacity: 1 };
+  const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
+  a.onfinish = () => done?.();
+  return a;
+}
+
 // Windows this wide fold the sidebar away to give the page room; narrower
 // ones keep the lens rail, which opens the sidebar over the page.
 export const FOLD_SIDE_QUERY = '(max-width: 960px) and (min-width: 521px)';

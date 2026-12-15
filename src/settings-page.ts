@@ -75,7 +75,7 @@ export const GROUP_OPTS: Opt[] = [
   { value: 'type', label: 'By type', icon: i('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/>') },
 ];
 const PEEK_OPTS: Opt[] = [
-  { value: '250', label: '¼ second' }, { value: '500', label: '½ second' },
+  { value: '1', label: 'At once' }, { value: '250', label: '¼ second' }, { value: '500', label: '½ second' },
   { value: '1000', label: '1 second' }, { value: '0', label: 'Never', hint: 'Esc or a click away' },
 ];
 const PAN_OPTS: Opt[] = [

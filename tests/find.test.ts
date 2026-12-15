@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_FIND, isEmptyFind, parseExts, matchesFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, describeFind, isViewPath } from '../src/find';
+import { EMPTY_FIND, isEmptyFind, parseExts, matchesFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
 import { renderHitSnippet } from '../src/render';
 import type { Entry } from '../src/types';
 
@@ -98,6 +98,16 @@ describe('saved view hash', () => {
     expect(findFromHash('#other')).toBeNull();
     expect(describeFind(q)).toBe('plan .md "todo" in subfolders');
     expect(describeFind(EMPTY_FIND)).toBe('everything');
+  });
+
+  it('carries the filter and the open preview together in a folder address', () => {
+    const q = { ...EMPTY_FIND, name: 'a&look=b', regex: true };
+    for (const look of ['', 'sub/R&D plan #2.md']) {
+      const h = folderHash(q, look);
+      expect([findFromHash(h), lookFromHash(h)]).toEqual([q, look]);
+    }
+    expect([folderHash(EMPTY_FIND), lookFromHash(folderHash(EMPTY_FIND, 'x.md')), findFromHash(folderHash(EMPTY_FIND, 'x.md'))]).toEqual(['', 'x.md', null]);
+    expect(lookFromHash('#look=%E0%A4')).toBe('');
   });
 
   it('keeps a folders-only or files-only view, which has no extension', () => {

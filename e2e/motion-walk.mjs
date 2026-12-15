@@ -67,13 +67,13 @@ try {
   await page.click('.fe-crumb-dd');
   await page.waitForSelector('#fe-crumb-menu .fe-dd-item');
   const menuAnim = await page.$eval('#fe-crumb-menu', e => getComputedStyle(e).animationName);
-  check(menuAnim === 'fe-rise', `the path menu rises in: ${menuAnim}`);
+  check(menuAnim === 'fe-drop', `the path menu eases in: ${menuAnim}`);
   await page.keyboard.press('Escape');
 
   await page.keyboard.press(',');
   await page.waitForSelector('#fe-settings-modal .fe-dlg-box');
   const dlgAnim = await page.$eval('#fe-settings-modal .fe-dlg-box', e => getComputedStyle(e).animationName);
-  check(dlgAnim === 'fe-rise', `Settings rises in: ${dlgAnim}`);
+  check(dlgAnim === 'fe-up', `Settings rises in: ${dlgAnim}`);
   await page.keyboard.press('Escape');
   await sleep(200);
 

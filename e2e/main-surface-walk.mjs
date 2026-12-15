@@ -43,7 +43,8 @@ try {
         const el = document.querySelector(body).getBoundingClientRect();
         const main = document.getElementById('fe-main').getBoundingClientRect();
         const bar = document.getElementById('fe-statusbar');
-        const end = bar?.checkVisibility() ? bar.getBoundingClientRect().top : main.bottom;
+        const foot = document.getElementById('fe-bc')?.getBoundingClientRect();
+        const end = bar?.checkVisibility() ? bar.getBoundingClientRect().top : main.bottom - (foot && foot.top > main.bottom - 60 ? parseFloat(getComputedStyle(document.getElementById('fe')).getPropertyValue('--foot-h')) : 0);
         return {
           leaked: ['fe-gal', 'fe-gal-rz', 'fe-scroll', 'fe-toolbar', 'fe-sg-panel', 'fe-filter-bar', 'fe-empty'].filter(seen),
           words: /Nothing to show/.test(document.body.innerText),

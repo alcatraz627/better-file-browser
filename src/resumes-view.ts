@@ -1,7 +1,7 @@
 // The note of Claude sessions to pick up again, as a list: one row per session
 // with its project, its checkpoint and when that was saved. A row copies the
 // command or runs it in a terminal. Pasting a line adds one, the same way
-// `zbfb cl` does. The note itself stays plain Markdown, one switch away.
+// `zbfb session add` does. The note itself stays plain Markdown, one switch away.
 import type { DocView } from './docview';
 import { markDocView } from './docview';
 import { UI_ICON } from './control-icons';
@@ -57,7 +57,7 @@ function draw(root: HTMLElement, toast: (m: string, ms?: number, a?: { label: st
   const days: { day: string; rows: number[] }[] = [];
   all.forEach((r, i) => { const last = days[days.length - 1]; if (last?.day === r.day) last.rows.push(i); else days.push({ day: r.day, rows: [i] }); });
   list.innerHTML = days.map(d => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || 'Undated')}</div><ul class="card">${d.rows.map(i => rowHtml(all[i], i)).join('')}</ul></div>`).join('')
-    || emptyHtml('empty', 'No sessions listed', { hint: 'Paste a /catchup line above, or run zbfb cl in a terminal' });
+    || emptyHtml('empty', 'No sessions listed', { hint: 'Paste a /catchup line above, or run zbfb session add in a terminal' });
   const title = root.querySelector(':scope > h1, :scope > h2, :scope > h3');
   if (title) title.after(box); else root.prepend(box);
   upgradeControls(box);

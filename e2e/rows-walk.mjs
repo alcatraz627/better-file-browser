@@ -52,7 +52,8 @@ try {
   await page.mouse.move(5, 880); await sleep(150);
   await selected('tree selected', '.fe-tree-row.selected');
   const treeName = await page.$eval('.fe-tree-row.selected .fe-nm', e => getComputedStyle(e).color).catch(() => null);
-  // Back to the table, from a fresh page so nothing open swallows the click.
+  // Back to the table, from a fresh page so nothing open swallows the click. A reload keeps an open preview, so it closes first.
+  await page.keyboard.press('Escape'); await sleep(200);
   await page.reload({ waitUntil: 'load' }); await sleep(400);
   await page.click('#fe-view-group [data-v="details"]'); await page.waitForSelector('#fe-tbody tr[data-idx]'); await sleep(200);
 

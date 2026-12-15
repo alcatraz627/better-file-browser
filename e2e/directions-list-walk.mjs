@@ -163,6 +163,7 @@ try {
     }
     if (links.chips) {
       const before = (await h.browser.pages()).length;
+      await page.$eval('.fe-dir-list .fe-dl-link', a => a.scrollIntoView({ block: 'center' })); await sleep(200);
       await page.click('.fe-dir-list .fe-dl-link'); await sleep(800);
       const after = (await h.browser.pages()).length;
       check(after === before + 1 && await layoutOf(page) === 'list', `${name}: a link chip opens its link in a new tab and the list stays put: tabs ${before} → ${after}`);

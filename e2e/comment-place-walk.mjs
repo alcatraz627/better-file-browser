@@ -77,7 +77,7 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('#fe-toast button')].find(b => b.textContent.includes('Undo'))?.click());
   check(await until(() => get(A).anchor.exact === 'first words'), 'Undo puts it back', get(A).anchor.exact);
   await sleep(300);
-  await page.click('#fe-page');
+  await page.focus('#fe-page');
   await select('second words');
   await page.keyboard.down('Shift'); await page.keyboard.press('A'); await page.keyboard.up('Shift');
   check(await until(() => get(A).anchor.exact === 'second words'), '⇧A uses words already selected at once', get(A).anchor.exact);

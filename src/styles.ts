@@ -416,7 +416,7 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);animation:fe-lens-in var(--t-fast) var(--ease);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
+#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -1077,7 +1077,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
-#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:28px 48px 80px;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
 #fe.fe-column-md #fe-page .fe-md{max-width:80ch;margin:0 auto}
@@ -1175,6 +1175,10 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-keep-msg:empty{display:none}
 #fe-fp-reload{animation:fe-fade-in var(--t-base) var(--ease);font-size:var(--fs-sm);color:var(--dm)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
+/* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
+#fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
+.fe-ed-page{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:var(--sp-2);padding-left:var(--sp-4);border-left:1px solid var(--bd)}
+.fe-ed-page>.btn>span{display:none}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -1405,18 +1409,22 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md-fm .odd[role="button"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--nc-orange) 18%,transparent)}
 /* A doc read in tabs: its parts across the top, staying in view; one part shown at a time. */
 .fe-md:not([data-tabs-all]) [data-tab-off]{display:none!important}
-.fe-tabs-bar{position:sticky;top:0;z-index:3;display:flex;gap:var(--sp-1);margin:var(--sp-5) 0 var(--sp-6);padding:var(--sp-2) 0;overflow-x:auto;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--bd)}
+#fe-fp-tabs[hidden],#fe-doc-tabs[hidden]{display:none}
+#fe-doc-tabs{flex:none;min-width:0;padding:0 var(--sp-4)}
+.fe-tabs-bar{display:flex;gap:var(--sp-1);padding:var(--sp-1) 0 var(--sp-2);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-tabs-b{flex:none;max-width:260px;height:var(--ctl-md);padding:0 var(--sp-4);border:0;border-radius:var(--r-sm);background:none;color:var(--mt);font:500 var(--fs-md) var(--font-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
   transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .fe-tabs-b:hover{color:var(--tx);background:var(--hover)}
 .fe-tabs-b[aria-selected="true"]{color:var(--ac);background:var(--on)}
 .fe-tabs-b:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
+.fe-tabs-bar[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
 .fe-tabs-foot{display:flex;justify-content:space-between;gap:var(--sp-5);margin-top:var(--sp-8);padding-top:var(--sp-5);border-top:1px solid var(--bd)}
 .fe-tabs-foot .btn{min-width:0;max-width:48%}
 .fe-tabs-foot .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-tabs-all] .fe-tabs-foot{display:none}
-#fe-toc a.tab{font-weight:600;color:var(--tx)}
+#fe-toc a.fe-toc-fig{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--dm)}
+#fe-toc a.fe-toc-fig>svg{flex:none;width:1em;height:1em;opacity:.75}
+#fe-toc a.fe-toc-fig>span{overflow:hidden;text-overflow:ellipsis}
 #fe-toc a[hidden]{display:none}
 .fe-md-fm-warn{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);margin-top:var(--sp-2);padding:var(--sp-2) 0 0;border-top:1px solid var(--bd)}
 .fe-md-fm-note{font-size:var(--fs-sm);color:var(--dm)}
@@ -1648,7 +1656,7 @@ a.fe-fm-path:hover{text-decoration:underline}
   #fe-side{width:clamp(200px,26vw,240px)}
   #fe-toc-rail{width:clamp(150px,22vw,190px)}
   #fe-ff-q{width:110px}
-  #fe-page .fe-md{padding:var(--sp-7) 18px 60px}
+  #fe-page .fe-md{padding:28px 18px max(72px,16vh)}
 }
 @container fe-main (max-width:720px){
   #fe-toolbar{flex-wrap:wrap}

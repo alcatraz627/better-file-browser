@@ -1,7 +1,7 @@
 // The owner's feedback doc, read and added to as plain Markdown. Items are the
 // top-level bullets under dated headings ("### Dec 08"); an agent answers with
 // an indented bullet that starts "bfb 2026-12-14:". Nothing here draws. The
-// terminal's `zbfb fb` files the same way (native/note_lists.py); both are
+// terminal's `zbfb feedback add` files the same way (native/note_lists.py); both are
 // held to tests/fixtures/feedback.json.
 
 export interface Reply { who: string; date: string; from: number; to: number }

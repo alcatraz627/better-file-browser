@@ -1,33 +1,54 @@
-// A long doc read one part at a time: with `bfb-tabs: true` in its front
-// matter, each main heading becomes a tab and only that part shows. The title
-// and front matter stay above; text before the first heading is its own tab.
-// The contents rail lists the tabs, with the headings of the open one under
-// it. Anything that points into a part (a heading link, a comment) opens it
-// first, and Find looks through the whole doc.
+// A long doc read one part at a time: each heading of the chosen level becomes
+// a tab under the toolbar, and only that part shows. The level is picked in the
+// toolbar and remembered per file; `bfb-tabs` in the front matter sets it for a
+// file nobody has picked one for. The title and front matter stay above; text
+// before the first heading is its own tab. The contents card lists the open
+// tab alone. Anything that points into a part (a heading link, a comment)
+// opens it first, and Find looks through the whole doc.
 import { bfbKey } from './page-doc';
 import { UI_ICON } from './control-icons';
 import { rovingFocus } from './layer';
-import { textPref } from './storage';
+import { textPref, jsonPref } from './storage';
+import { upgradeControls, type Opt, type ValuedEl } from './controls';
 import { markPlace } from './nav';
 import { esc } from './utils';
 
 interface Part { id: string; name: string; head: HTMLElement | null; els: HTMLElement[] }
 
-/** How a doc splits: the highest heading level that appears more than once, so a lone title is not a tab. */
-export function splitParts(blocks: HTMLElement[]): { top: HTMLElement[]; parts: Part[] } | null {
-  const level = [1, 2, 3].find(l => blocks.filter(b => b.tagName === `H${l}`).length > 1);
-  if (!level) return null;
-  const first = blocks.findIndex(b => b.tagName === `H${level}`);
+type Level = 1 | 2 | 3;
+const levelOf = (b: Element): number => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
+
+/** How a doc splits at a heading level: every heading of that level or above starts a part, and a
+ *  lone title does not. With no level given, the highest one that appears more than once. */
+export function splitParts(blocks: HTMLElement[], level?: Level): { top: HTMLElement[]; parts: Part[] } | null {
+  const count = (l: number) => blocks.filter(b => levelOf(b) === l).length;
+  const at = level ?? ([1, 2, 3] as const).find(l => count(l) > 1);
+  if (!at) return null;
+  const lead1 = blocks.find(levelOf);
+  const title = lead1 && levelOf(lead1) < at && count(levelOf(lead1)) === 1 ? lead1 : undefined;
+  const starts = (b: HTMLElement) => b !== title && levelOf(b) > 0 && levelOf(b) <= at;
+  const first = blocks.findIndex(starts);
+  if (first < 0 || blocks.filter(starts).length < 2) return null;
   const before = blocks.slice(0, first);
-  const title = before.find(b => /^H[12]$/.test(b.tagName));
   const top = before.filter(b => b === title || b.matches('.fe-md-fm, .fe-diag'));
   const lead = before.filter(b => !top.includes(b));
   const parts: Part[] = lead.some(b => b.textContent?.trim()) ? [{ id: 'start', name: 'Start', head: null, els: lead }] : [];
   for (const b of blocks.slice(first)) {
-    if (b.tagName === `H${level}`) parts.push({ id: b.id, name: (b.textContent ?? '').replace(/#$/, '').trim(), head: b, els: [b] });
+    if (starts(b)) parts.push({ id: b.id, name: (b.textContent ?? '').replace(/#$/, '').trim(), head: b, els: [b] });
     else parts[parts.length - 1].els.push(b);
   }
   return { top, parts };
+}
+
+// The level picked for each file, the newest 200.
+const levelPref = jsonPref<Record<string, string>>('bfb-doc-tab-level-v1', {}, v => !!v && typeof v === 'object');
+function keepLevel(path: string, v: string): void {
+  const m = { ...levelPref.get() };
+  delete m[path];
+  m[path] = v;
+  const keys = Object.keys(m);
+  keys.slice(0, Math.max(0, keys.length - 200)).forEach(k => delete m[k]);
+  levelPref.set(m);
 }
 
 interface Live { md: HTMLElement; parts: Part[]; bar: HTMLElement; show(i: number, o?: { place?: boolean }): void; at: number }
@@ -53,14 +74,52 @@ export function stepTab(by: 1 | -1): boolean {
 }
 export const hasTabs = (): boolean => !!current();
 
-/** Put a rendered doc in tabs when its front matter asks for it. Safe to call again. */
+const host = () => document.getElementById('fe-doc-tabs');
+const picker = () => document.getElementById('fe-fp-tabs');
+
+/** The page is being drawn again, or shows something with no headings: no tabs until mountTabs says so. */
+export function clearTabs(): void {
+  live = null;
+  for (const e of [host(), picker()]) if (e) e.hidden = true;
+  host()?.replaceChildren();
+}
+
+/** Offer a rendered doc's heading levels in the toolbar, and show it in tabs when one is picked. Safe to call again. */
 export function mountTabs(md: HTMLElement, text: string, path: string): void {
   if (md.dataset.tabbed !== undefined) return;
   md.dataset.tabbed = '';
-  if (bfbKey(text, 'bfb-tabs') !== 'true') return;
-  const split = splitParts([...md.children] as HTMLElement[]);
-  if (!split) return;
-  const { top, parts } = split;
+  const box = picker(), dd = document.getElementById('fe-fp-tabs-level') as (ValuedEl & { setOptions?(o: Opt[]): void }) | null;
+  if (!box || !dd || !host()) return;
+  const blocks = [...md.children] as HTMLElement[];
+  const levels = ([1, 2, 3] as const).map(l => ({ l, n: blocks.some(b => levelOf(b) === l) ? splitParts(blocks, l)?.parts.length ?? 0 : 0 })).filter(x => x.n > 1);
+  if (!levels.length) return;
+  if (!dd.setOptions) upgradeControls(box);
+  dd.setOptions!([{ value: 'off', label: 'No tabs', icon: UI_ICON.docTabs }, ...levels.map(x => ({ value: `h${x.l}`, label: `H${x.l} tabs`, icon: UI_ICON.docTabs, hint: String(x.n) }))]);
+  const asked = bfbKey(text, 'bfb-tabs').toLowerCase();
+  const auto = levels.find(x => blocks.filter(b => levelOf(b) === x.l).length > 1) ?? levels[0];
+  const had = levelPref.get()[path] ?? (asked === 'true' ? `h${auto.l}` : asked);
+  dd.value = levels.some(x => `h${x.l}` === had) ? had : 'off';
+  box.hidden = false;
+  box.onchange = () => { keepLevel(path, dd.value); unsplit(md); split(md, blocks, dd.value, path); };
+  split(md, blocks, dd.value, path);
+}
+
+/** Back to one long page: every part and every contents row shows. */
+function unsplit(md: HTMLElement): void {
+  live = null;
+  md.removeAttribute('data-tabs-all');
+  md.querySelector(':scope > .fe-tabs-foot')?.remove();
+  md.querySelectorAll('[data-tab-off]').forEach(e => e.removeAttribute('data-tab-off'));
+  document.querySelectorAll<HTMLElement>('#fe-toc a[data-id]').forEach(a => { a.hidden = false; });
+  const h = host();
+  if (h) { h.hidden = true; h.replaceChildren(); }
+  md.closest('#fe-page')?.dispatchEvent(new Event('scroll'));
+}
+
+function split(md: HTMLElement, blocks: HTMLElement[], picked: string, path: string): void {
+  const made = picked === 'off' ? null : splitParts(blocks, Number(picked[1]) as Level);
+  if (!made) return;
+  const { top, parts } = made;
   const page = md.closest<HTMLElement>('#fe-page')!, toc = document.getElementById('fe-toc');
   const openPref = textPref(`bfb-doc-tab:${path}`, '', 'tab');
 
@@ -70,7 +129,8 @@ export function mountTabs(md: HTMLElement, text: string, path: string): void {
   bar.setAttribute('aria-label', 'Parts of this file');
   bar.innerHTML = parts.map((p, i) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join('');
   const anchor = top[top.length - 1];
-  if (anchor) anchor.after(bar); else md.prepend(bar);
+  host()!.replaceChildren(bar);
+  host()!.hidden = false;
   // Read to the end of a part, and the next one is one click away.
   const foot = document.createElement('div');
   foot.className = 'fe-tabs-foot';
@@ -87,18 +147,13 @@ export function mountTabs(md: HTMLElement, text: string, path: string): void {
       btns[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const step = (k: number, side: 'prev' | 'next') => parts[k] ? `<button type="button" class="btn" data-go="${k}" title="${side === 'prev' ? 'Previous part (⌥←)' : 'Next part (⌥→)'}">${side === 'prev' ? UI_ICON.prev : ''}<span>${esc(parts[k].name)}</span>${side === 'next' ? UI_ICON.next : ''}</button>` : '<span></span>';
       foot.innerHTML = step(i - 1, 'prev') + step(i + 1, 'next');
-      // The rail keeps every tab's own row and only the open tab's headings under it.
-      const heads = new Set(parts[i].els.flatMap(e => [e, ...e.querySelectorAll<HTMLElement>('h1,h2,h3,h4')]).map(e => e.id).filter(Boolean));
-      const tabIds = new Set(parts.map(p => p.id)), topIds = new Set(top.map(e => e.id));
-      toc?.querySelectorAll<HTMLElement>('a[data-id]').forEach(a => {
-        const id = a.dataset.id!;
-        a.hidden = !heads.has(id) && !tabIds.has(id) && !topIds.has(id);
-        a.classList.toggle('tab', tabIds.has(id));
-      });
+      // The contents card is the open tab's own: its headings, pictures and tables.
+      const here = new Set(parts[i].els.flatMap(e => [e, ...e.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[data-figure]')]).map(e => e.id).filter(Boolean));
+      toc?.querySelectorAll<HTMLElement>('a[data-id]').forEach(a => { a.hidden = !here.has(a.dataset.id!); });
       openPref.set(parts[i].id);
       if (o.place) {
         if (parts[i].head) markPlace('#' + encodeURIComponent(parts[i].id));
-        // The bar sticks, so its own place says nothing; what stands above it does.
+        // Back to where the part starts, under the title, unless the title is still showing.
         const edge = anchor ? anchor.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : 0;
         page.scrollTop = Math.min(page.scrollTop, edge);
       }
@@ -140,9 +195,9 @@ export function initTabs(): void {
     const on = !!q?.value;
     if (!on && t.md.hasAttribute('data-tabs-all')) {
       const hit = lastHit;
-      t.md.removeAttribute('data-tabs-all');
+      [t.md, t.bar].forEach(e => e.removeAttribute('data-tabs-all'));
       revealInTab(hit);
-    } else t.md.toggleAttribute('data-tabs-all', on);
+    } else [t.md, t.bar].forEach(e => e.toggleAttribute('data-tabs-all', on));
   };
   let lastHit: Node | null = null;
   q?.addEventListener('input', follow, true);

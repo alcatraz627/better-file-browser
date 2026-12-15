@@ -76,6 +76,21 @@ try {
   }));
   check(opened.rail && opened.on && opened.peek, `a click on the preview opens the thread in the panel and the preview goes: ${JSON.stringify(opened)}`);
 
+  // The open comment's words are lit like a selection, and a click away puts them out like one.
+  const lit = () => page.evaluate(() => [...(CSS.highlights.get('bfb-cm-on') ?? [])].map(r => r.toString()).join());
+  const before = await lit();
+  const plain = await page.evaluate(() => { const m = document.querySelector('#fe-page .fe-md').getBoundingClientRect(); return { x: m.left + 20, y: innerHeight - 60 }; });
+  await page.mouse.click(plain.x, plain.y);
+  await sleep(200);
+  check(/date moved/.test(before) && !(await lit()), `a click elsewhere on the page puts the lit words out: "${before}" then "${await lit()}"`);
+  await page.click('#fe-cm .fe-cm-th[data-id]');
+  await page.click('#fe-cm textarea[data-for]');
+  await page.keyboard.type('half a reply');
+  await page.mouse.click(plain.x, plain.y);
+  await sleep(200);
+  check(/date moved/.test(await lit()), 'but not while a reply is being written');
+  await page.$eval('#fe-cm textarea[data-for]', t => { t.value = ''; });
+
   // Leaving the words before 3 s shows nothing.
   await page.click('#fe-cm .fe-cm-th.on .fe-cm-q');   // keep it open; move to plain text and back
   await page.keyboard.press('Escape');

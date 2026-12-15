@@ -58,6 +58,11 @@ interface PreviewDeps {
   rename?: (anchor: HTMLElement, path: string) => void;   // rename the previewed file on disk
 }
 export function previewEntry(): Entry | null { return currentEntry; }
+/** The file the preview shows beside or over the listing; null when closed, in the Gallery's stage, or editing a note. */
+export function lookedAt(): Entry | null { return overlay && overlay.style.display !== 'none' && !galleryHost && !edit ? currentEntry : null; }
+let onLook: () => void = () => {};
+/** Hear when the preview opens on a file, moves to another, or closes. */
+export function watchPreview(fn: () => void): void { onLook = fn; }
 /** Show or hide the comments on the web page in the preview. */
 export function togglePreviewComments(): void { pageComments.toggle(); }
 // The file in the panel: a previewed file comes from currentEntry; a note
@@ -330,6 +335,7 @@ export function closePreview(): void {
   currentText  = null;
   pageComments.show(null);
   fileView.clear();
+  onLook();
 }
 
 // Hands the file in the panel to the sidebar's Ask. A floating panel would cover the sidebar, so it docks first.
@@ -732,4 +738,5 @@ export function openPreview(e: Entry): void {
   document.getElementById('fe-ql-app-group')!.hidden = IMG_EXTS.has(ext);
   copyBtn.style.display = isMedia(ext) ? 'none' : '';
   fileView.show(e);
+  onLook();
 }

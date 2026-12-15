@@ -140,12 +140,23 @@ export function findToHash(q: FindQuery): string {
   return isEmptyFind(q) ? '' : '#find=' + encodeURIComponent(JSON.stringify(q));
 }
 export function findFromHash(hash: string): FindQuery | null {
-  const m = hash.match(/^#find=(.+)$/);
+  const m = hash.match(/^#find=([^&]+)/);
   if (!m) return null;
   try {
     const q = JSON.parse(decodeURIComponent(m[1]));
     return { ...EMPTY_FIND, ...q, exts: Array.isArray(q.exts) ? q.exts : [], kind: q.kind === 'folders' || q.kind === 'files' ? q.kind : undefined, maxDepth: [1, 2, 4, 8].includes(q.maxDepth) ? q.maxDepth : 8 };
   } catch { return null; }
+}
+/** A folder's state as its address carries it: the filter, only what differs from none, and the file open in the preview. */
+export function folderHash(q: FindQuery, look = ''): string {
+  const set = Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify(EMPTY_FIND[k as keyof FindQuery])));
+  const parts = [isEmptyFind(q) ? '' : 'find=' + encodeURIComponent(JSON.stringify(set)), look && 'look=' + encodeURIComponent(look)].filter(Boolean);
+  return parts.length ? '#' + parts.join('&') : '';
+}
+/** The file an address says was open in the preview, as its path inside the folder. */
+export function lookFromHash(hash: string): string {
+  const m = /^#(?:find=[^&]+&)?look=([^&]+)$/.exec(hash);
+  try { return m ? decodeURIComponent(m[1]) : ''; } catch { return ''; }
 }
 export function isViewPath(path: string): boolean { return path.includes('#find='); }
 

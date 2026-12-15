@@ -34,9 +34,9 @@ export function sliderHtml(id: string, values: number[], unit: string, title: st
 
 /// A dropdown button whose list shows each option's icon and a short hint.
 /// Options that share a `group` sit under that group's name in the list.
-/// Size lg is for dialogs, where every control is 32px.
-export function ddHtml(id: string, opts: Opt[], title: string, size: 'md' | 'lg' = 'md'): string {
-  return `<div class="fe-dd" id="${id}"${size === 'md' ? '' : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
+/// Size lg is for dialogs, where every control is 32px; quiet is for a bar of plain buttons.
+export function ddHtml(id: string, opts: Opt[], title: string, size: 'md' | 'lg' | 'quiet' = 'md'): string {
+  return `<div class="fe-dd" id="${id}"${size === 'md' ? '' : size === 'quiet' ? ' data-quiet' : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
     <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
   </div>`;
 }

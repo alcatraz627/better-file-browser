@@ -44,7 +44,9 @@ try {
   const mdActs = await acts();
   check(['bold', 'italic', 'code', 'strike', 'heading', 'link', 'quote', 'olist', 'list', 'task', 'table', 'image'].every(a => mdActs.includes(a)), 'a Markdown file gets every format button');
   check(['versions', 'rename', 'delete'].every(a => mdActs.includes(a)), 'a Markdown file gets Versions, Rename and Delete');
+  await page.mouse.move(700, 600); await wait(200);   // a hovered button lends its title to the tooltip
   check(await page.$$eval('#fe-fe-bar > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.textContent.trim())), 'every bar button is an icon with a tooltip');
+  check(await page.$$eval('#fe-fe-bar input[type="file"]', i => i.every(x => !x.checkVisibility())) && await page.$$eval('#fe-fe-bar .fe-ed-page > .btn', b => b.length) === 5, 'the file bar lends its five buttons, and no file input shows');
   const tail = await page.evaluate(() => {
     const bar = document.querySelector('#fe-fe-bar').getBoundingClientRect(), e = document.querySelector('#fe-fe-bar .fe-ed-end').getBoundingClientRect();
     return { right: Math.round(bar.right - e.right), inside: e.top >= bar.top && e.bottom <= bar.bottom, icons: [...document.querySelectorAll('.fe-ed-end button:not([hidden])')].every(b => b.querySelector('svg')) };

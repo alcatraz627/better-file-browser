@@ -188,6 +188,10 @@ export const UI_CSS = `
 /* The same surface and hairline as a TextBox: fields and dropdowns read as one family. */
 .fe-dd-btn:hover{border-color:transparent}
 .fe-dd-btn[aria-expanded="true"]{box-shadow:var(--ring)}
+/* Quiet: in a bar of buttons it reads as one more of them, and is lit while it is set to something. */
+.fe-dd[data-quiet] .fe-dd-btn{min-width:0;gap:var(--sp-2);padding:0 var(--sp-3);background:none;box-shadow:none;color:var(--mt)}
+.fe-dd[data-quiet] .fe-dd-btn:hover{background:var(--hover);color:var(--tx)}
+.fe-dd[data-quiet]:not([data-value="off"]) .fe-dd-btn{color:var(--ac)}
 .fe-dd-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-dd-cur{flex:1;display:flex;align-items:center;gap:var(--sp-4);min-width:0;text-align:left}
 .fe-dd-cur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

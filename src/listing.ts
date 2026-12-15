@@ -21,17 +21,17 @@ import { applyFilter, applySort, buildGroups, rowSetKey } from './sort-filter';
 import { crawl } from './deep-search';
 import { parseListing } from './parse';
 import { loadOpenCounts } from './doc-comments';
-import { isTextCandidate, searchContents, findToHash, findFromHash, describeFind, textPatternError } from './find';
+import { isTextCandidate, searchContents, findToHash, findFromHash, folderHash, lookFromHash, describeFind, textPatternError } from './find';
 import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
 import { getIcon, DISCLOSE } from './icons';
-import { openPreview, canPreview, previewEntry } from './preview';
+import { openPreview, canPreview, previewEntry, lookedAt, watchPreview } from './preview';
 import { stepPreview, type Around } from './preview-files';
 import { upgradeControls, type ValuedEl, type DropdownEl, type Opt } from './controls';
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
-import { go } from './nav';
+import { go, markPlace } from './nav';
 
 export interface ListingState {
   all: Entry[];
@@ -311,7 +311,31 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     let lead = -1;
     if (!leadRestored) { leadRestored = true; const name = leadPref.get(); lead = name ? ls.visible.findIndex(e => e.name === name) : -1; }
     sel.setSel(lead);
+    syncAddress();
+    if (wantLook) showLooked();
   }
+  // The address carries the filter and the open preview, so a reload, a shared
+  // link, or Back from a file comes to the folder as it was left. It is read
+  // when the page loads and only written after that. Each change replaces the
+  // address rather than adding to it, so Back still leaves the folder in one step.
+  let addressRead = false, wantLook = '';
+  const inFolder = (e: Entry | null) => { const p = e ? decodeURIComponent(new URL(e.href, treeRootUrl).pathname) : ''; return p.startsWith(rawPath) ? p.slice(rawPath.length) : ''; };
+  function syncAddress(): void {
+    const now = location.hash;
+    if (!addressRead || app.fileMode || (now && !/^#(find|look)=/.test(now))) return;
+    const text = ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? '';
+    const want = folderHash({ ...currentFind(), text }, inFolder(lookedAt()) || wantLook);
+    if (want !== now) markPlace(want || location.pathname + location.search);
+  }
+  // A file in a subfolder is listed only once the scan has found it.
+  function showLooked(): void {
+    const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find(x => inFolder(x) === wantLook);
+    if (!e) { if (!ls.deepOn || ls.deepEntries) wantLook = ''; return; }
+    wantLook = '';
+    sel.setSel(ls.visible.indexOf(e));
+    openPreview(e);
+  }
+  watchPreview(syncAddress);
   // With no row to show, the listing says why: an empty folder, only hidden
   // files, or a filter that hides everything. Quiet while a search is running.
   let lastEntries: Entry[] = [];
@@ -801,6 +825,9 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   // when only the hash changes on an already open page.
   function applyFindFromHash(): void {
     const q = findFromHash(location.hash);
+    if (!app.fileMode) wantLook = lookFromHash(location.hash);
+    addressRead = true;
+    if (!q && wantLook) { showLooked(); return; }
     if (!q) { if (location.hash.startsWith('#find=')) toast('This saved view link is damaged, so the folder shows unfiltered'); return; }
     ls.filter.q = q.name; ls.filter.regex = q.regex;
     ls.filter.type = q.kind ?? (q.exts.length === 1 ? q.exts[0] : 'all');
@@ -816,7 +843,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     findText.value = q.text; findCase.checked = q.caseSensitive;
     findRegex.checked = q.textRegex;
     findDepth.value = String(q.maxDepth);
-    filterBar.hidden = false; el('fe-filter-btn').classList.add('on');
+    // The box in the toolbar already shows a plain name, so the filter bar opens only for more than that.
+    if (q.kind || q.exts.length || q.text) { filterBar.hidden = false; el('fe-filter-btn').classList.add('on'); }
     if ((q.scope === 'deep') !== ls.deepOn) deepBtn.click();
     ls.contentHits = null;
     refreshNameMatches();

@@ -47,7 +47,7 @@ export const PRINT_CSS = `
   #fe-page .fe-md-mermaid .dl-world > svg{display:block;max-width:100%!important;height:auto!important;margin:0 auto}
   /* A doc read in tabs prints whole. */
   #fe-page [data-tab-off]{display:revert!important}
-  #fe-page :is(.fe-tabs-bar,.fe-tabs-foot){display:none!important}
+  #fe-page .fe-tabs-foot{display:none!important}
   #fe-page .fe-md-fm .fe-fm-ico{display:none!important}
   /* Comment marks and hover washes are screen-only. */
   #fe-page [data-cm]::after{display:none!important}

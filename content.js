@@ -1408,8 +1408,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     const a = /^\/\/([^/?#]*)([\s\S]*)$/.exec(rest);
     if (a) {
       const auth = a[1], at = auth.lastIndexOf("@");
-      const user = at >= 0 ? auth.slice(0, at + 1) : "", host = at >= 0 ? auth.slice(at + 1) : auth;
-      rest = "//" + user + host.toLowerCase() + a[2];
+      const user = at >= 0 ? auth.slice(0, at + 1) : "", host2 = at >= 0 ? auth.slice(at + 1) : auth;
+      rest = "//" + user + host2.toLowerCase() + a[2];
     }
     return scheme + ":" + rest;
   }
@@ -1903,6 +1903,7 @@ ${text}
     fmtOlist: svg('<path d="M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'),
     list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
     task: svg('<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>'),
+    docTabs: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 3v6M15 3v6"/>'),
     table: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>'),
     image: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>'),
     refresh: svg('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>'),
@@ -2322,9 +2323,9 @@ ${text}
     const existing = stack.find((l) => l.el === el3);
     existing?.close("replaced");
     if (opts.group) stack.filter((l) => l.opts.group === opts.group).forEach((l) => l.close("replaced"));
-    const host = document.getElementById("fe") ?? document.body;
+    const host2 = document.getElementById("fe") ?? document.body;
     const added = !el3.isConnected;
-    if (added) host.appendChild(el3);
+    if (added) host2.appendChild(el3);
     el3.dataset.layer = opts.kind;
     if (opts.role) el3.setAttribute("role", opts.role);
     if (opts.label) el3.setAttribute("aria-label", opts.label);
@@ -2615,7 +2616,7 @@ ${text}
   </div>`;
   }
   function ddHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
+    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : size === "quiet" ? " data-quiet" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
     <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title2)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
   </div>`;
   }
@@ -2628,9 +2629,9 @@ ${text}
   function chipsHtml(id, placeholder, title2, spaces = false) {
     return `<div class="fe-chipin"${spaces ? " data-spaces" : ""} id="${id}" title="${esc(title2)}"><input class="fe-chipin-in" placeholder="${esc(placeholder)}" spellcheck="false" aria-label="${esc(title2)}"></div>`;
   }
-  var fire = (host) => host.dispatchEvent(new Event("change", { bubbles: true }));
-  function upgradeSeg(host) {
-    const btns = [...host.querySelectorAll(".fe-seg-b")];
+  var fire = (host2) => host2.dispatchEvent(new Event("change", { bubbles: true }));
+  function upgradeSeg(host2) {
+    const btns = [...host2.querySelectorAll(".fe-seg-b")];
     let cur = "";
     const paint = () => btns.forEach((b) => {
       const on = b.dataset.v === cur;
@@ -2638,7 +2639,7 @@ ${text}
       b.setAttribute("aria-checked", String(on));
       b.tabIndex = on || !cur && b === btns[0] ? 0 : -1;
     });
-    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
+    Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
       paint();
     } });
@@ -2646,25 +2647,25 @@ ${text}
       if (cur !== b.dataset.v) {
         cur = b.dataset.v;
         paint();
-        fire(host);
+        fire(host2);
       }
     }));
-    rovingFocus(host, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
+    rovingFocus(host2, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
     paint();
   }
-  function upgradeSlider(host) {
-    const values = host.dataset.values.split(",").map(Number);
-    const unit = host.dataset.unit ?? "";
-    const names = host.dataset.names?.split("|");
-    const range = host.querySelector("input");
-    const out = host.querySelector("output");
+  function upgradeSlider(host2) {
+    const values = host2.dataset.values.split(",").map(Number);
+    const unit = host2.dataset.unit ?? "";
+    const names = host2.dataset.names?.split("|");
+    const range = host2.querySelector("input");
+    const out = host2.querySelector("output");
     const show = () => {
       const v = values[Number(range.value)];
       out.textContent = names?.[Number(range.value)] ?? `${v}${unit}`;
       if (names) range.setAttribute("aria-valuetext", out.textContent);
-      host.style.setProperty("--pct", `${Number(range.value) / (values.length - 1) * 100}%`);
+      host2.style.setProperty("--pct", `${Number(range.value) / (values.length - 1) * 100}%`);
     };
-    Object.defineProperty(host, "value", {
+    Object.defineProperty(host2, "value", {
       get: () => String(values[Number(range.value)]),
       set: (v) => {
         const n = Number(v);
@@ -2678,34 +2679,34 @@ ${text}
     });
     range.addEventListener("input", () => {
       show();
-      host.dispatchEvent(new Event("input", { bubbles: true }));
+      host2.dispatchEvent(new Event("input", { bubbles: true }));
     });
     range.addEventListener("change", (e) => {
       e.stopPropagation();
-      fire(host);
+      fire(host2);
     });
     show();
   }
   var list = null;
   var closeList = null;
-  function upgradeDd(host) {
-    const btn = host.querySelector(".fe-dd-btn");
-    const curEl = host.querySelector(".fe-dd-cur");
-    let opts = JSON.parse(host.dataset.opts || "[]");
+  function upgradeDd(host2) {
+    const btn = host2.querySelector(".fe-dd-btn");
+    const curEl = host2.querySelector(".fe-dd-cur");
+    let opts = JSON.parse(host2.dataset.opts || "[]");
     let cur = "";
     const paint = () => {
-      host.dataset.value = cur;
+      host2.dataset.value = cur;
       const o = opts.find((x2) => x2.value === cur);
       curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
       drawFonts(curEl);
     };
-    Object.defineProperty(host, "value", { get: () => cur, set: (v) => {
+    Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
       paint();
     } });
-    host.setOptions = (o) => {
+    host2.setOptions = (o) => {
       opts = o;
-      host.dataset.opts = JSON.stringify(o);
+      host2.dataset.opts = JSON.stringify(o);
       paint();
     };
     let keys2 = null;
@@ -2740,7 +2741,7 @@ ${text}
         paint();
         layer2.close("pick");
         btn.focus();
-        if (changed) fire(host);
+        if (changed) fire(host2);
       };
       list.addEventListener("click", (e) => {
         const it = e.target.closest(".fe-dd-opt");
@@ -2793,23 +2794,23 @@ ${text}
     });
     paint();
   }
-  function upgradeChips(host) {
-    const input = host.querySelector(".fe-chipin-in");
+  function upgradeChips(host2) {
+    const input = host2.querySelector(".fe-chipin-in");
     let items = [];
     const paint = () => {
-      host.dataset.value = items.join(", ");
-      host.querySelectorAll(".chip").forEach((c) => c.remove());
+      host2.dataset.value = items.join(", ");
+      host2.querySelectorAll(".chip").forEach((c) => c.remove());
       input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
     };
     const commit = () => {
-      const add2 = input.value.split(host.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
+      const add2 = input.value.split(host2.hasAttribute("data-spaces") ? /,/ : /[,\s]+/).map((x2) => x2.trim()).filter(Boolean);
       input.value = "";
       if (!add2.length) return;
       items = [...items, ...add2.filter((a) => !items.includes(a))];
       paint();
-      fire(host);
+      fire(host2);
     };
-    Object.defineProperty(host, "value", {
+    Object.defineProperty(host2, "value", {
       get: () => items.join(", "),
       set: (v) => {
         items = String(v).split(",").map((x2) => x2.trim()).filter(Boolean);
@@ -2823,19 +2824,19 @@ ${text}
       } else if (e.key === "Backspace" && !input.value && items.length) {
         items.pop();
         paint();
-        fire(host);
+        fire(host2);
       }
     });
     input.addEventListener("blur", commit);
     input.addEventListener("change", (e) => e.stopPropagation());
-    host.addEventListener("click", (e) => {
+    host2.addEventListener("click", (e) => {
       const b = e.target.closest(".chip button");
       if (b) {
         items.splice(Number(b.dataset.i), 1);
         paint();
-        fire(host);
+        fire(host2);
         input.focus();
-      } else if (e.target === host) input.focus();
+      } else if (e.target === host2) input.focus();
     });
   }
   function upgradeControls(root2 = document) {
@@ -3949,6 +3950,16 @@ ${text}
   function pulse(el3) {
     if (reduced()) return;
     el3.animate([{ boxShadow: "0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)" }, { boxShadow: "0 0 0 8px transparent" }], { duration: 600, easing: "ease-out" });
+  }
+  function slidePeek(side, show, done) {
+    if (reduced()) {
+      done?.();
+      return null;
+    }
+    const away = { transform: "translateX(-28px)", opacity: 0 }, here = { transform: "none", opacity: 1 };
+    const a = side.animate(show ? [away, here] : [here, away], { duration: show ? 130 : 100, easing: EASE });
+    a.onfinish = () => done?.();
+    return a;
   }
   var FOLD_SIDE_QUERY = "(max-width: 960px) and (min-width: 521px)";
   var wanted = null;
@@ -5840,14 +5851,14 @@ ${body}
   }
   var MAX_PICTURE = 20 * 1024 * 1024;
   var BIG_PICTURE = 5 * 1024 * 1024;
-  async function addPicture(file2, host) {
+  async function addPicture(file2, host2) {
     if (file2.size > MAX_PICTURE) {
-      host.failed("Adding the image: over 20 MB, so it is not added");
+      host2.failed("Adding the image: over 20 MB, so it is not added");
       return;
     }
-    if (file2.size > BIG_PICTURE) host.warn("That picture is over 5 MB and stays in the notes history for good");
+    if (file2.size > BIG_PICTURE) host2.warn("That picture is over 5 MB and stays in the notes history for good");
     const ext2 = (file2.type.split("/")[1] || "png").replace("jpeg", "jpg");
-    const place = picturePlace(host.root(), host.rel(), host.notesRoot(), ext2);
+    const place = picturePlace(host2.root(), host2.rel(), host2.notesRoot(), ext2);
     const b64 = await new Promise((res) => {
       const r = new FileReader();
       r.onload = () => res(String(r.result).split(",")[1] || "");
@@ -5855,34 +5866,34 @@ ${body}
     });
     try {
       await notes.writeBinary(place.root, place.rel, b64);
-      host.insert(`![${file2.name.replace(/\.[^.]+$/, "")}](${place.ref})`);
+      host2.insert(`![${file2.name.replace(/\.[^.]+$/, "")}](${place.ref})`);
     } catch (err) {
-      host.failed(errorText(err, "Adding the image"));
+      host2.failed(errorText(err, "Adding the image"));
     }
   }
-  function wirePictures(ta, input, host) {
+  function wirePictures(ta, input, host2) {
     const images = (dt) => [...dt?.files ?? []].filter((f) => f.type.startsWith("image/"));
     const take = (e, dt) => {
       const fs = images(dt);
       if (!fs.length) return;
       e.preventDefault();
-      fs.forEach((f) => void addPicture(f, host));
+      fs.forEach((f) => void addPicture(f, host2));
     };
     ta.addEventListener("paste", (e) => take(e, e.clipboardData));
     ta.addEventListener("drop", (e) => take(e, e.dataTransfer));
     ta.addEventListener("dragover", (e) => e.preventDefault());
     input?.addEventListener("change", () => {
-      [...input.files ?? []].forEach((f) => void addPicture(f, host));
+      [...input.files ?? []].forEach((f) => void addPicture(f, host2));
       input.value = "";
     });
   }
-  function mountVersions(panel, host) {
+  function mountVersions(panel, host2) {
     const draw2 = async () => {
       panel.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
       try {
-        const { versions, repo } = await notes.history(host.root(), host.rel());
+        const { versions, repo } = await notes.history(host2.root(), host2.rel());
         if (!versions.length) {
-          panel.innerHTML = emptyHtml("empty", "No versions yet", { inline: true, hint: host.emptyHint(repo === false) });
+          panel.innerHTML = emptyHtml("empty", "No versions yet", { inline: true, hint: host2.emptyHint(repo === false) });
           return;
         }
         panel.innerHTML = versions.slice(0, 30).map((v) => `<button class="row fe-hist-row" data-sha="${esc(v.sha)}"><span>${whenText(v.when)}</span><span>${esc(v.reason)}</span><code>${esc(v.sha)}</code></button>`).join("") + (versions.length > 30 ? `<span class="fe-ed-hint">and ${versions.length - 30} older</span>` : "");
@@ -5893,13 +5904,13 @@ ${body}
     const open2 = async (sha) => {
       panel.querySelectorAll(".fe-hist-row").forEach((b) => b.classList.toggle("active", b.dataset.sha === sha));
       try {
-        const v = await notes.version(host.root(), host.rel(), sha);
-        host.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span><button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button><button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);
+        const v = await notes.version(host2.root(), host2.rel(), sha);
+        host2.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span><button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button><button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);
         document.getElementById("fe-hist-use")?.addEventListener("click", () => {
           panel.hidden = true;
-          host.use(v.text);
+          host2.use(v.text);
         });
-        document.getElementById("fe-hist-back")?.addEventListener("click", () => host.back());
+        document.getElementById("fe-hist-back")?.addEventListener("click", () => host2.back());
       } catch (err) {
         panel.textContent = errorText(err, "Reading that version");
       }
@@ -5916,7 +5927,7 @@ ${body}
         void draw2();
       } else {
         panel.hidden = true;
-        host.back();
+        host2.back();
       }
     };
   }
@@ -6083,11 +6094,11 @@ ${body}
     });
     openMenu = openLayer(menu, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu.querySelector("#fe-exp-at") });
   }
-  function mountMetaBar(host, o) {
+  function mountMetaBar(host2, o) {
     const draw2 = () => {
       const p = o.props();
       const none2 = o.untitled();
-      host.innerHTML = `
+      host2.innerHTML = `
       <button id="fe-meta-title" class="fe-chip-title${none2 ? " untitled" : ""}" data-title="${esc(none2 ? "" : p.title)}" title="Rename this note" aria-label="${none2 ? "Name this note" : `Note title: ${esc(p.title)}. Click to rename.`}">${none2 ? "Untitled, click to name it" : midHtml(p.title)}${UI_ICON.rename}</button>
       <button data-size="sm" class="btn fe-chip-btn${p.pinned ? " active" : ""}" data-m="pin" title="${p.pinned ? "Unpin this note" : "Pin this note to the top of the list"}">${UI_ICON.pin}<span>${p.pinned ? "Pinned" : "Pin"}</span></button>
       <button data-size="sm" class="btn fe-chip-btn${p.color ? " active" : ""}" data-m="color" title="Set this note's colour">${colorDot(p.color)}<span>${p.color ? p.color[0].toUpperCase() + p.color.slice(1) : "Colour"}</span></button>
@@ -6098,7 +6109,7 @@ ${body}
       <button class="btn fe-chip-btn fe-chip-exp${p.expires ? " active" : ""}${p.expires && Date.parse(p.expires) <= Date.now() ? " expired" : ""}" data-size="sm" data-m="expires" title="${p.expires ? "After this time the note is listed under Expired. It is never deleted. Click to change." : "Set a time after which the note is listed under Expired"}">${UI_ICON.clock}<span>${p.expires ? `${Date.parse(p.expires) <= Date.now() ? "Expired" : "Expires"} ${esc(whenShort(p.expires))}` : "Expiry"}</span></button>
       ${p.expires ? `<button class="btn" data-icon data-size="xs" data-tone="danger" data-m="expires-clear" title="Remove the expiry" aria-label="Remove the expiry">${UI_ICON.close}</button>` : ""}
       ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}`;
-      const btn = host.querySelector("#fe-meta-title");
+      const btn = host2.querySelector("#fe-meta-title");
       btn?.addEventListener("click", () => {
         const box = document.createElement("textarea");
         box.id = "fe-meta-title-edit";
@@ -6140,7 +6151,7 @@ ${body}
         });
       });
     };
-    host.addEventListener("click", async (e) => {
+    host2.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-m]");
       if (!b) return;
       const p = o.props();
@@ -6388,20 +6399,34 @@ ${body}
   }
 
   // src/doc-tabs.ts
-  function splitParts(blocks) {
-    const level2 = [1, 2, 3].find((l) => blocks.filter((b) => b.tagName === `H${l}`).length > 1);
-    if (!level2) return null;
-    const first = blocks.findIndex((b) => b.tagName === `H${level2}`);
+  var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
+  function splitParts(blocks, level2) {
+    const count2 = (l) => blocks.filter((b) => levelOf(b) === l).length;
+    const at = level2 ?? [1, 2, 3].find((l) => count2(l) > 1);
+    if (!at) return null;
+    const lead1 = blocks.find(levelOf);
+    const title2 = lead1 && levelOf(lead1) < at && count2(levelOf(lead1)) === 1 ? lead1 : void 0;
+    const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at;
+    const first = blocks.findIndex(starts);
+    if (first < 0 || blocks.filter(starts).length < 2) return null;
     const before = blocks.slice(0, first);
-    const title2 = before.find((b) => /^H[12]$/.test(b.tagName));
     const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
     const lead = before.filter((b) => !top2.includes(b));
     const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
     for (const b of blocks.slice(first)) {
-      if (b.tagName === `H${level2}`) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
+      if (starts(b)) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
       else parts2[parts2.length - 1].els.push(b);
     }
     return { top: top2, parts: parts2 };
+  }
+  var levelPref = jsonPref("bfb-doc-tab-level-v1", {}, (v) => !!v && typeof v === "object");
+  function keepLevel(path, v) {
+    const m = { ...levelPref.get() };
+    delete m[path];
+    m[path] = v;
+    const keys2 = Object.keys(m);
+    keys2.slice(0, Math.max(0, keys2.length - 200)).forEach((k) => delete m[k]);
+    levelPref.set(m);
   }
   var live2 = null;
   var current2 = () => live2 && live2.md.isConnected ? live2 : null;
@@ -6420,13 +6445,54 @@ ${body}
     return true;
   }
   var hasTabs = () => !!current2();
+  var host = () => document.getElementById("fe-doc-tabs");
+  var picker = () => document.getElementById("fe-fp-tabs");
+  function clearTabs() {
+    live2 = null;
+    for (const e of [host(), picker()]) if (e) e.hidden = true;
+    host()?.replaceChildren();
+  }
   function mountTabs(md2, text, path) {
     if (md2.dataset.tabbed !== void 0) return;
     md2.dataset.tabbed = "";
-    if (bfbKey(text, "bfb-tabs") !== "true") return;
-    const split = splitParts([...md2.children]);
-    if (!split) return;
-    const { top: top2, parts: parts2 } = split;
+    const box = picker(), dd = document.getElementById("fe-fp-tabs-level");
+    if (!box || !dd || !host()) return;
+    const blocks = [...md2.children];
+    const levels = [1, 2, 3].map((l) => ({ l, n: blocks.some((b) => levelOf(b) === l) ? splitParts(blocks, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
+    if (!levels.length) return;
+    if (!dd.setOptions) upgradeControls(box);
+    dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
+    const asked = bfbKey(text, "bfb-tabs").toLowerCase();
+    const auto = levels.find((x2) => blocks.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
+    const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
+    dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
+    box.hidden = false;
+    box.onchange = () => {
+      keepLevel(path, dd.value);
+      unsplit(md2);
+      split(md2, blocks, dd.value, path);
+    };
+    split(md2, blocks, dd.value, path);
+  }
+  function unsplit(md2) {
+    live2 = null;
+    md2.removeAttribute("data-tabs-all");
+    md2.querySelector(":scope > .fe-tabs-foot")?.remove();
+    md2.querySelectorAll("[data-tab-off]").forEach((e) => e.removeAttribute("data-tab-off"));
+    document.querySelectorAll("#fe-toc a[data-id]").forEach((a) => {
+      a.hidden = false;
+    });
+    const h = host();
+    if (h) {
+      h.hidden = true;
+      h.replaceChildren();
+    }
+    md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
+  }
+  function split(md2, blocks, picked, path) {
+    const made = picked === "off" ? null : splitParts(blocks, Number(picked[1]));
+    if (!made) return;
+    const { top: top2, parts: parts2 } = made;
     const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
     const openPref = textPref(`bfb-doc-tab:${path}`, "", "tab");
     const bar = document.createElement("div");
@@ -6435,8 +6501,8 @@ ${body}
     bar.setAttribute("aria-label", "Parts of this file");
     bar.innerHTML = parts2.map((p, i3) => `<button type="button" role="tab" class="fe-tabs-b" data-i="${i3}" aria-selected="false" tabindex="-1" title="${esc(p.name)}">${esc(p.name)}</button>`).join("");
     const anchor = top2[top2.length - 1];
-    if (anchor) anchor.after(bar);
-    else md2.prepend(bar);
+    host().replaceChildren(bar);
+    host().hidden = false;
     const foot = document.createElement("div");
     foot.className = "fe-tabs-foot";
     md2.append(foot);
@@ -6457,12 +6523,9 @@ ${body}
         btns[i3].scrollIntoView({ block: "nearest", inline: "nearest" });
         const step2 = (k, side) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
         foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
-        const heads = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4")]).map((e) => e.id).filter(Boolean));
-        const tabIds = new Set(parts2.map((p) => p.id)), topIds = new Set(top2.map((e) => e.id));
+        const here = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4,[data-figure]")]).map((e) => e.id).filter(Boolean));
         toc?.querySelectorAll("a[data-id]").forEach((a) => {
-          const id = a.dataset.id;
-          a.hidden = !heads.has(id) && !tabIds.has(id) && !topIds.has(id);
-          a.classList.toggle("tab", tabIds.has(id));
+          a.hidden = !here.has(a.dataset.id);
         });
         openPref.set(parts2[i3].id);
         if (o.place) {
@@ -6506,9 +6569,9 @@ ${body}
       const on = !!q?.value;
       if (!on && t.md.hasAttribute("data-tabs-all")) {
         const hit = lastHit;
-        t.md.removeAttribute("data-tabs-all");
+        [t.md, t.bar].forEach((e) => e.removeAttribute("data-tabs-all"));
         revealInTab(hit);
-      } else t.md.toggleAttribute("data-tabs-all", on);
+      } else [t.md, t.bar].forEach((e) => e.toggleAttribute("data-tabs-all", on));
     };
     let lastHit = null;
     q?.addEventListener("input", follow2, true);
@@ -8351,7 +8414,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         o.reveal();
         focusThread(id, false);
         o.changed();
+        return;
       }
+      if (!active && !draft2 || me.target.closest("a, button, summary, input")) return;
+      if ([...o.box.querySelectorAll("textarea[data-for]")].some((ta) => ta.value.trim())) return;
+      if (draft2) cancelDraft();
+      active = "";
+      paint();
+      redraw();
     });
     const unwatch = watch(async () => {
       if (link && o.reread) {
@@ -9377,7 +9447,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       else
         end = lineWidth - indentAtStart;
     }
-    let split = void 0;
+    let split2 = void 0;
     let prev = void 0;
     let overflow = false;
     let i3 = -1;
@@ -9410,18 +9480,18 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (mode === FOLD_BLOCK)
           i3 = consumeMoreIndentedLines(text, i3, indent.length);
         end = i3 + indent.length + endStep;
-        split = void 0;
+        split2 = void 0;
       } else {
         if (ch === " " && prev && prev !== " " && prev !== "\n" && prev !== "	") {
           const next = text[i3 + 1];
           if (next && next !== " " && next !== "\n" && next !== "	")
-            split = i3;
+            split2 = i3;
         }
         if (i3 >= end) {
-          if (split) {
-            folds.push(split);
-            end = split + endStep;
-            split = void 0;
+          if (split2) {
+            folds.push(split2);
+            end = split2 + endStep;
+            split2 = void 0;
           } else if (mode === FOLD_QUOTED) {
             while (prev === " " || prev === "	") {
               prev = ch;
@@ -9434,7 +9504,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             folds.push(j);
             escapedFolds[j] = true;
             end = j + endStep;
-            split = void 0;
+            split2 = void 0;
           } else {
             overflow = true;
           }
@@ -12510,13 +12580,13 @@ ${pointer}
     return { mode, indent, chomp, comment, length };
   }
   function splitLines(source2) {
-    const split = source2.split(/\n( *)/);
-    const first = split[0];
+    const split2 = source2.split(/\n( *)/);
+    const first = split2[0];
     const m = first.match(/^( *)/);
     const line0 = m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first];
     const lines = [line0];
-    for (let i3 = 1; i3 < split.length; i3 += 2)
-      lines.push([split[i3], split[i3 + 1]]);
+    for (let i3 = 1; i3 < split2.length; i3 += 2)
+      lines.push([split2[i3], split2[i3 + 1]]);
     return lines;
   }
 
@@ -15400,7 +15470,7 @@ ${end.comment}` : end.comment;
     { id: "html", label: "HTML", exts: ["html", "htm", "xhtml"], rich: safely(richHtml, "html"), check: checkHtml2 },
     { id: "diff", label: "Diff", exts: ["diff", "patch"], rich: safely(renderDiff, "diff"), check: (t) => parseDiff(t).problems.map((p) => ({ ...p, severity: "warn" })) }
   ];
-  function renderFile(text, ext2, href, host) {
+  function renderFile(text, ext2, href, host2) {
     const note2 = unrenderableNote(text);
     if (note2) return note2;
     if (TABLE_EXTS.has(ext2)) {
@@ -15408,8 +15478,8 @@ ${end.comment}` : end.comment;
       return rows2.length ? renderDSVTable(rows2[0], rows2.slice(1), numericCols(rows2)) : unrenderableNote("");
     }
     const fmt = formatFor(ext2);
-    if (fmt?.id === "html" && host === "page") return renderCode(text, ext2);
-    if (fmt?.id === "json" && host === "preview") return ext2 === "json" ? renderJsonTree(text) : renderCode(text, ext2);
+    if (fmt?.id === "html" && host2 === "page") return renderCode(text, ext2);
+    if (fmt?.id === "json" && host2 === "preview") return ext2 === "json" ? renderJsonTree(text) : renderCode(text, ext2);
     return fmt ? fmt.rich(text, href) : renderCode(text, ext2);
   }
   function formatFor(ext2) {
@@ -15473,7 +15543,7 @@ ${end.comment}` : end.comment;
   // src/front-keys.ts
   var FRONT_KEYS = [
     { key: "bfb-view", does: "Opens the file in its own layout", kind: "choice", choices: ["feedback", "resumes"], where: "any" },
-    { key: "bfb-tabs", does: "Shows each main heading as a tab", kind: "yesno", where: "any" },
+    { key: "bfb-tabs", does: "Shows headings as tabs: true, or the level", kind: "choice", choices: ["true", "false", "h1", "h2", "h3"], where: "any" },
     { key: "title", does: "The name shown in lists", kind: "text", where: "notes" },
     { key: "pinned", does: "Keeps the note on top", kind: "yesno", where: "notes" },
     { key: "color", does: "The note's dot in lists", kind: "choice", choices: COLORS, where: "notes" },
@@ -15640,26 +15710,26 @@ ${end.comment}` : end.comment;
     }
     return null;
   }
-  async function openFileEditor(box, host) {
+  async function openFileEditor(box, host2) {
     let doc;
     try {
-      doc = host.doc ?? await notes.fileRead(host.root, host.rel);
+      doc = host2.doc ?? await notes.fileRead(host2.root, host2.rel);
     } catch (err) {
       const why = errorText(err, "Opening it for editing");
-      if (host.cannotEdit) host.cannotEdit(why);
-      else host.status(why);
+      if (host2.cannotEdit) host2.cannotEdit(why);
+      else host2.status(why);
       return null;
     }
     let lineCount = 1;
     for (let p = doc.text.indexOf("\n"); p !== -1 && lineCount <= BIG_LINES; p = doc.text.indexOf("\n", p + 1)) lineCount++;
     const big = lineCount > BIG_LINES || doc.text.length > BIG_CHARS;
-    const fmt = formatFor(host.ext);
+    const fmt = formatFor(host2.ext);
     const isMd = fmt?.id === "markdown";
     box.innerHTML = `
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ""}
-      ${fileButtons({ steps: false, manage: !!host.rename })}
+      ${fileButtons({ steps: false, manage: !!host2.rename })}
       ${barEnd("fe-fe", fmt ? MODES : null)}
     </div>
     <div id="fe-ed-hist" hidden></div>
@@ -15692,7 +15762,7 @@ ${end.comment}` : end.comment;
     const diagBtn = box.querySelector("#fe-fe-diag");
     const scroller2 = box.querySelector("#fe-fe-scroll");
     box.classList.toggle("fe-fe-big", big);
-    host.noWrap?.(big);
+    host2.noWrap?.(big);
     const lhPx = Math.round(parseFloat(getComputedStyle(ta).fontSize) * 1.7);
     paintEl.style.lineHeight = ta.style.lineHeight = lhPx + "px";
     const tw = big ? windowedText(ta, doc.text, TA_LINES) : wholeText(ta, doc.text);
@@ -15700,7 +15770,7 @@ ${end.comment}` : end.comment;
       markLine();
       rowEl(curRow)?.scrollIntoView({ block: "nearest" });
     });
-    const buf = attachBuffer(ta, `file:${host.root}/${host.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at) => {
+    const buf = attachBuffer(ta, `file:${host2.root}/${host2.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at) => {
       tw.select(at, at);
       revealCaret();
     } });
@@ -15734,7 +15804,7 @@ ${end.comment}` : end.comment;
       const text = lines.slice(b * BLOCK, (b + 1) * BLOCK).join("\n");
       let rows2 = blockCache.get(text);
       if (!rows2) {
-        rows2 = splitHighlighted(highlightCode(text, host.ext));
+        rows2 = splitHighlighted(highlightCode(text, host2.ext));
         if (blockCache.size > 64) blockCache.delete(blockCache.keys().next().value);
         blockCache.set(text, rows2);
       }
@@ -15822,7 +15892,7 @@ ${end.comment}` : end.comment;
         markLine();
         return;
       }
-      const rows2 = splitHighlighted(highlightCode(tw.text(), host.ext));
+      const rows2 = splitHighlighted(highlightCode(tw.text(), host2.ext));
       let a = 0;
       while (a < rows2.length && a < painted.length && rows2[a] === painted[a]) a++;
       let b = painted.length, c = rows2.length;
@@ -15875,7 +15945,7 @@ and ${diags.length - 12} more` : "");
         r.removeAttribute("data-cm");
       }
       cmRows = /* @__PURE__ */ new Map();
-      const ms = host.comments?.marks() ?? [];
+      const ms = host2.comments?.marks() ?? [];
       if (!ms.length) return;
       const t = tw.text();
       const at = carrier(base5, t);
@@ -15889,12 +15959,12 @@ and ${diags.length - 12} more` : "");
       }
       for (const l of cmRows.keys()) rowEl(l)?.classList.add("cm");
     };
-    const findings = (t) => t.length > CHECK_MAX ? [] : [...diagnose(host.ext, t), ...isMd ? frontSlips(t, inNotesFolder(`${host.root}/${host.rel}`)).map((s) => ({ ...s, severity: "warn" })) : []].sort((a, b) => a.line - b.line);
+    const findings = (t) => t.length > CHECK_MAX ? [] : [...diagnose(host2.ext, t), ...isMd ? frontSlips(t, inNotesFolder(`${host2.root}/${host2.rel}`)).map((s) => ({ ...s, severity: "warn" })) : []].sort((a, b) => a.line - b.line);
     const check = () => {
       const t = tw.text();
       diags = findings(t);
       markProblems();
-      host.typed?.(t);
+      host2.typed?.(t);
     };
     const checkLater = () => {
       clearTimeout(checkTimer);
@@ -15923,7 +15993,7 @@ and ${diags.length - 12} more` : "");
       const t = tw.text();
       if (!view || !fmt || mode === "raw" || shown3 === t || block) return;
       const top2 = view.scrollTop;
-      morphView(fmt.rich(t, host.href));
+      morphView(fmt.rich(t, host2.href));
       view.scrollTop = top2;
       shown3 = t;
     };
@@ -16100,17 +16170,17 @@ and ${diags.length - 12} more` : "");
       try {
         const text = tw.text();
         const out = stampIfKept(text);
-        const r = await notes.fileWrite(host.root, host.rel, out, expect);
+        const r = await notes.fileWrite(host2.root, host2.rel, out, expect);
         doc = { text: out, mtime: r.mtime };
         base5 = text;
         failed2 = "";
         banner.hidden = true;
         diffBox.hidden = true;
-        host.saved(out);
+        host2.saved(out);
       } catch (err) {
         const e = err;
         if (e.code === "notes_conflict") {
-          const now2 = await notes.fileRead(host.root, host.rel).catch(() => null);
+          const now2 = await notes.fileRead(host2.root, host2.rel).catch(() => null);
           if (now2 && now2.text === doc.text && expect !== now2.mtime) {
             doc = now2;
             retryAt = now2.mtime;
@@ -16120,7 +16190,7 @@ and ${diags.length - 12} more` : "");
           showGone();
         } else {
           failed2 = errorText(e, "Saving");
-          host.status(failed2);
+          host2.status(failed2);
           retryTimer = window.setTimeout(() => {
             if (isDirty()) save(false);
           }, RETRY_MS);
@@ -16154,7 +16224,7 @@ and ${diags.length - 12} more` : "");
     };
     const askToChoose = () => {
       const msg = "Not saved: choose Reload, Compare or Keep mine.";
-      (host.notify ?? host.status)(msg);
+      (host2.notify ?? host2.status)(msg);
       banner.classList.add("flash");
       setTimeout(() => banner.classList.remove("flash"), 700);
     };
@@ -16183,9 +16253,9 @@ and ${diags.length - 12} more` : "");
       }
       let disk2;
       try {
-        disk2 = (await notes.fileRead(host.root, host.rel)).text;
+        disk2 = (await notes.fileRead(host2.root, host2.rel)).text;
       } catch (err) {
-        host.status(errorText(err, "Reading the file on disk"));
+        host2.status(errorText(err, "Reading the file on disk"));
         return;
       }
       diffBox.innerHTML = lineDiffHtml(disk2, tw.text());
@@ -16193,8 +16263,8 @@ and ${diags.length - 12} more` : "");
     };
     const external = async () => {
       try {
-        if ((await notes.fileStat(host.root, host.rel)).mtime === doc.mtime) return;
-        const now2 = await notes.fileRead(host.root, host.rel);
+        if ((await notes.fileStat(host2.root, host2.rel)).mtime === doc.mtime) return;
+        const now2 = await notes.fileRead(host2.root, host2.rel);
         if (now2.mtime === doc.mtime) return;
         if (now2.text === doc.text) {
           doc = now2;
@@ -16231,7 +16301,7 @@ and ${diags.length - 12} more` : "");
       return !isDirty();
     };
     const close = async () => {
-      if (!await settle2() && !await (host.confirm ?? ((m) => Promise.resolve(confirm(m))))("Your last changes are not saved. Leave anyway?", "Leave without saving")) return;
+      if (!await settle2() && !await (host2.confirm ?? ((m) => Promise.resolve(confirm(m))))("Your last changes are not saved. Leave anyway?", "Leave without saving")) return;
       clearTimeout(timer3);
       clearTimeout(retryTimer);
       window.removeEventListener("beforeunload", onUnload);
@@ -16244,9 +16314,9 @@ and ${diags.length - 12} more` : "");
       sizeTa.disconnect();
       barSize.disconnect();
       pane?.style.removeProperty("--ed-bar");
-      host.noWrap?.(false);
+      host2.noWrap?.(false);
       box.innerHTML = "";
-      host.closed();
+      host2.closed();
     };
     const selectSpan = (pos, end) => {
       if (mode === "rich") setMode("split");
@@ -16275,7 +16345,7 @@ and ${diags.length - 12} more` : "");
       const id = cmRows.get(line2);
       if (!id) return;
       e.preventDefault();
-      host.comments?.open(id);
+      host2.comments?.open(id);
     });
     modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
     box.addEventListener("click", async (e) => {
@@ -16285,29 +16355,29 @@ and ${diags.length - 12} more` : "");
       else if (act2 === "diag" && diags.length) goToLine(diags[0].line);
       else if (act2 === "compare") void showDiff();
       else if (act2 === "reload") {
-        const now2 = await notes.fileRead(host.root, host.rel);
+        const now2 = await notes.fileRead(host2.root, host2.rel);
         doc = now2;
         takeFromDisk(now2.text);
         banner.hidden = true;
         diffBox.hidden = true;
         paint();
-        host.typed?.(now2.text);
+        host2.typed?.(now2.text);
       } else if (act2 === "copy-all") {
         await navigator.clipboard.writeText(tw.text());
-        host.status("Copied all of the text");
+        host2.status("Copied all of the text");
       } else if (act2 === "recheck") {
         try {
-          const now2 = await notes.fileStat(host.root, host.rel);
+          const now2 = await notes.fileStat(host2.root, host2.rel);
           doc = { ...doc, mtime: now2.mtime };
           gone = false;
           failed2 = "";
           banner.hidden = true;
           save(false);
         } catch {
-          host.status("Still not there");
+          host2.status("Still not there");
         }
       } else if (act2 === "overwrite") {
-        const now2 = await notes.fileRead(host.root, host.rel);
+        const now2 = await notes.fileRead(host2.root, host2.rel);
         void write2(now2.mtime);
       }
     });
@@ -16398,7 +16468,7 @@ and ${diags.length - 12} more` : "");
         moveWindow(curRow);
       }
     });
-    const listy = /^(md|markdown|mdx)$/i.test(host.ext);
+    const listy = /^(md|markdown|mdx)$/i.test(host2.ext);
     let autoMarker = null;
     const applyEdit = (r) => {
       buf.snap();
@@ -16411,16 +16481,16 @@ and ${diags.length - 12} more` : "");
     };
     const whenSaved = async (then) => {
       if (await settle2()) then();
-      else (host.notify ?? host.status)("Not saved yet, so the file stays where it is.");
+      else (host2.notify ?? host2.status)("Not saved yet, so the file stays where it is.");
     };
     const rename = () => {
       const b = box.querySelector('#fe-fe-bar [data-act="rename"]');
-      if (b) void whenSaved(() => host.rename?.(b));
+      if (b) void whenSaved(() => host2.rename?.(b));
     };
     const del = () => {
-      void whenSaved(() => void host.del?.());
+      void whenSaved(() => void host2.del?.());
     };
-    const fileName3 = () => host.rel.split("/").pop() ?? host.rel;
+    const fileName3 = () => host2.rel.split("/").pop() ?? host2.rel;
     let modeWas = null;
     const leaveVersion = () => {
       diffBox.hidden = true;
@@ -16433,15 +16503,15 @@ and ${diags.length - 12} more` : "");
       modeWas = null;
     };
     const toggleVersions = mountVersions(box.querySelector("#fe-ed-hist"), {
-      root: () => host.root,
-      rel: () => host.rel,
+      root: () => host2.root,
+      rel: () => host2.rel,
       show: (head, text) => {
         if (view && fmt) {
           modeWas ??= mode;
           if (mode === "raw") setMode("split");
           clearTimeout(renderTimer);
           shown3 = tw.text();
-          view.innerHTML = head + fmt.rich(text, host.href);
+          view.innerHTML = head + fmt.rich(text, host2.href);
         } else {
           diffBox.innerHTML = head + lineDiffHtml(text, tw.text());
           diffBox.hidden = false;
@@ -16456,7 +16526,7 @@ and ${diags.length - 12} more` : "");
         paint();
         later();
         checkLater();
-        host.typed?.(text);
+        host2.typed?.(text);
         ta.focus({ preventScroll: true });
       },
       back: leaveVersion,
@@ -16486,12 +16556,12 @@ and ${diags.length - 12} more` : "");
       if (name2 === "delete") del();
     });
     if (isMd) wirePictures(ta, box.querySelector(".fe-ed-file"), {
-      root: () => host.root,
-      rel: () => host.rel,
+      root: () => host2.root,
+      rel: () => host2.rel,
       notesRoot: () => getSettings().notesRoot ?? "",
       insert: (t) => buf.insert(t),
-      failed: (t) => (host.notify ?? host.status)(t),
-      warn: (t) => (host.notify ?? host.status)(t)
+      failed: (t) => (host2.notify ?? host2.status)(t),
+      warn: (t) => (host2.notify ?? host2.status)(t)
     });
     if (listy) ta.addEventListener("input", () => {
       if (!autoMarker) return;
@@ -16513,7 +16583,7 @@ and ${diags.length - 12} more` : "");
       const k = e.key.toLowerCase();
       if (mod && e.shiftKey && k === "p") return;
       if (mod && !e.shiftKey && k === "k") return;
-      if (k === "c" && !mod && !e.altKey && !e.shiftKey && view?.contains(getSelection()?.anchorNode ?? null) && !getSelection()?.isCollapsed && host.comments?.fromSelection()) {
+      if (k === "c" && !mod && !e.altKey && !e.shiftKey && view?.contains(getSelection()?.anchorNode ?? null) && !getSelection()?.isCollapsed && host2.comments?.fromSelection()) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -16522,10 +16592,10 @@ and ${diags.length - 12} more` : "");
       if (fmtName) {
         e.preventDefault();
         applyEdit(formatEdit(fmtName, ta.value, { start: ta.selectionStart, end: ta.selectionEnd }));
-      } else if (e.key === "F2" && host.rename) {
+      } else if (e.key === "F2" && host2.rename) {
         e.preventDefault();
         rename();
-      } else if (mod && e.shiftKey && e.key === "Backspace" && host.del) {
+      } else if (mod && e.shiftKey && e.key === "Backspace" && host2.del) {
         e.preventDefault();
         del();
       } else if (e.altKey && !mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -16590,7 +16660,7 @@ and ${diags.length - 12} more` : "");
     paint();
     if (fmt) setMode(mode);
     ta.focus({ preventScroll: true });
-    const startAt = Math.min(host.startAt?.(doc.text) ?? 0, tw.text().length);
+    const startAt = Math.min(host2.startAt?.(doc.text) ?? 0, tw.text().length);
     tw.select(startAt, startAt);
     if (big) {
       if (startAt) selectSpan(startAt, startAt);
@@ -16671,7 +16741,7 @@ and ${diags.length - 12} more` : "");
   <div class="fe-cm-host"></div></aside>`;
   function mountPreviewComments(o) {
     const btn = document.getElementById("fe-ql-cm"), n = btn.querySelector(".fe-cm-btn-n");
-    const pane = document.getElementById("fe-ql-cm-pane"), host = pane.querySelector(".fe-cm-host");
+    const pane = document.getElementById("fe-ql-cm-pane"), host2 = pane.querySelector(".fe-cm-host");
     let on = null;
     const frame = () => o.body.querySelector("iframe.fe-ql-html");
     const say = (t) => {
@@ -16690,7 +16760,7 @@ and ${diags.length - 12} more` : "");
     const end = () => {
       on?.ends.abort();
       on = null;
-      host.innerHTML = "";
+      host2.innerHTML = "";
       btn.hidden = true;
       n.textContent = "";
       paintShown();
@@ -16708,7 +16778,7 @@ and ${diags.length - 12} more` : "");
       };
       const panel = mountComments({
         page: document.createElement("div"),
-        box: host,
+        box: host2,
         href,
         path,
         signal: ends.signal,
@@ -17201,6 +17271,14 @@ and ${diags.length - 12} more` : "");
   function previewEntry() {
     return currentEntry;
   }
+  function lookedAt() {
+    return overlay && overlay.style.display !== "none" && !galleryHost && !edit ? currentEntry : null;
+  }
+  var onLook = () => {
+  };
+  function watchPreview(fn) {
+    onLook = fn;
+  }
   function togglePreviewComments() {
     pageComments.toggle();
   }
@@ -17410,8 +17488,8 @@ and ${diags.length - 12} more` : "");
     return layout.mode === "side" || !!galleryHost;
   }
   var galleryHost = null;
-  function setPreviewHost(host) {
-    galleryHost = host;
+  function setPreviewHost(host2) {
+    galleryHost = host2;
     if (overlay) applyLayout();
   }
   function applyLayout() {
@@ -17430,8 +17508,8 @@ and ${diags.length - 12} more` : "");
         delete b.dataset.dockIcon;
       }
     });
-    const host = galleryHost ?? (side ? document.getElementById("fe-body") : document.getElementById("fe"));
-    if (host && overlay.parentElement !== host) host.appendChild(overlay);
+    const host2 = galleryHost ?? (side ? document.getElementById("fe-body") : document.getElementById("fe"));
+    if (host2 && overlay.parentElement !== host2) host2.appendChild(overlay);
     if (galleryHost) paintPreviewFiles(null, null);
     overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : "";
     const own3 = !side && !dialog.dataset.size;
@@ -17468,6 +17546,7 @@ and ${diags.length - 12} more` : "");
     currentText = null;
     pageComments.show(null);
     fileView.clear();
+    onLook();
   }
   function askInPreview() {
     if (!currentEntry || !canAsk(currentEntry)) return false;
@@ -17937,10 +18016,13 @@ and ${diags.length - 12} more` : "");
     document.getElementById("fe-ql-app-group").hidden = IMG_EXTS.has(ext2);
     copyBtn.style.display = isMedia(ext2) ? "none" : "";
     fileView.show(e);
+    onLook();
   }
 
   // src/side-peek.ts
   var NEAR_PX = 48;
+  var SLACK_PX = 10;
+  var AT_ONCE = 1;
   function initSidePeek() {
     const fe = el("fe"), side = el("fe-side");
     const edge = document.createElement("div");
@@ -17960,8 +18042,11 @@ and ${diags.length - 12} more` : "");
         timer3 = null;
       }
     };
+    let leaving = null;
     const open2 = () => {
       if (peeking() || sidebarShown()) return;
+      leaving?.cancel();
+      leaving = null;
       side.style.display = "";
       side.classList.add("peek");
       edge.classList.remove("near");
@@ -17974,11 +18059,18 @@ and ${diags.length - 12} more` : "");
         onClose: () => {
           stay();
           layer2 = null;
-          side.classList.remove("peek");
-          if (!sidebarShown()) side.style.display = "none";
+          const away = () => {
+            leaving = null;
+            side.classList.remove("peek");
+            if (!sidebarShown()) side.style.display = "none";
+            syncEdge();
+          };
+          if (sidebarShown() || !side.classList.contains("peek")) away();
+          else leaving = slidePeek(side, false, away);
           syncEdge();
         }
       });
+      slidePeek(side, true);
       syncEdge();
     };
     const close = () => {
@@ -17986,18 +18078,27 @@ and ${diags.length - 12} more` : "");
       layer2?.close("api");
     };
     const later = () => {
-      stay();
-      const ms = getSettings().peekCloseMs ?? 500;
+      if (timer3) return;
+      const ms = getSettings().peekCloseMs ?? AT_ONCE;
       if (ms) timer3 = setTimeout(() => {
         timer3 = null;
         if (!typing()) close();
       }, ms);
     };
+    const follow2 = (e) => {
+      if (!peeking() || e.buttons) return;
+      const r = side.getBoundingClientRect();
+      const on = e.clientX <= r.right + SLACK_PX && e.clientY >= r.top - SLACK_PX && e.clientY <= r.bottom + SLACK_PX;
+      const over = e.target instanceof Element ? e.target.closest("[data-layer]") : null;
+      if (on || over && over !== side) stay();
+      else later();
+    };
     edge.addEventListener("pointerenter", open2);
-    side.addEventListener("pointerenter", stay);
-    side.addEventListener("pointerleave", () => {
-      if (peeking()) later();
+    side.addEventListener("pointerenter", () => {
+      if (leaving) open2();
     });
+    document.addEventListener("pointermove", follow2, { passive: true });
+    document.documentElement.addEventListener("pointerleave", follow2);
     side.addEventListener("focusout", () => {
       if (peeking() && !side.matches(":hover")) later();
     });
@@ -18579,9 +18680,9 @@ ${t}`)) say("Note title saved");
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt, label2, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc2(note2)}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
       const EXPORTS = [["svg", ICON.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON.fpdf, "PDF", "One page holding the picture"], ["md", ICON.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON.ftxt, "Text", "The mermaid source alone"]];
-      const host = opts.themeHost ?? document.documentElement;
+      const host2 = opts.themeHost ?? document.documentElement;
       const tone = () => {
-        root2.dataset.tone = host.dataset.theme === "light" ? "light" : "dark";
+        root2.dataset.tone = host2.dataset.theme === "light" ? "light" : "dark";
       };
       tone();
       root2.classList.add("dl");
@@ -19745,7 +19846,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (!graph.flow && was !== root2.dataset.tone) draw2().then((ok) => ok && fitDefault(false));
         else buildMini();
       });
-      themed.observe(host, { attributes: true, attributeFilter: ["data-theme"] });
+      themed.observe(host2, { attributes: true, attributeFilter: ["data-theme"] });
       new ResizeObserver(() => {
         if (els2.svg) drawMiniView();
       }).observe(stage2);
@@ -20152,13 +20253,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var marksHtml = (marks) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i3) => `<span class="fe-dv-mark" style="--x:${m.x};--y:${m.y};--w:${m.w};--h:${m.h}"${m.label ? ` title="${esc(m.label)}"` : ""}><b>${i3 + 1}</b></span>`).join("")}</span>`;
   var markKeyHtml = (marks) => marks.some((m) => m.label) ? `<figcaption class="fe-dv-mark-key">${marks.map((m, i3) => `<span><b>${i3 + 1}</b>${esc(m.label ?? "")}</span>`).join("")}</figcaption>` : "";
   function placeMarks(img, layer2) {
-    const host = layer2.offsetParent;
-    if (!host || !img.naturalWidth) return;
-    const r = img.getBoundingClientRect(), h = host.getBoundingClientRect();
+    const host2 = layer2.offsetParent;
+    if (!host2 || !img.naturalWidth) return;
+    const r = img.getBoundingClientRect(), h = host2.getBoundingClientRect();
     const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
     const w = img.naturalWidth * s, ht = img.naturalHeight * s;
-    layer2.style.left = `${r.left - h.left + host.scrollLeft + (r.width - w) / 2}px`;
-    layer2.style.top = `${r.top - h.top + host.scrollTop + (r.height - ht) / 2}px`;
+    layer2.style.left = `${r.left - h.left + host2.scrollLeft + (r.width - w) / 2}px`;
+    layer2.style.top = `${r.top - h.top + host2.scrollTop + (r.height - ht) / 2}px`;
     layer2.style.width = `${w}px`;
     layer2.style.height = `${ht}px`;
   }
@@ -20584,11 +20685,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       stage2.querySelector(".fe-dv-stage-name").textContent = on.screen;
       stage2.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
       for (const part of ["theme", "size"]) {
-        const host = stage2.querySelector(`[data-var="${part}"]`);
+        const host2 = stage2.querySelector(`[data-var="${part}"]`);
         const other = part === "theme" ? "size" : "theme";
         const values = [...new Set(mine.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
-        host.hidden = values.length < 2;
-        host.innerHTML = values.length < 2 ? "" : values.map((v) => {
+        host2.hidden = values.length < 2;
+        host2.innerHTML = values.length < 2 ? "" : values.map((v) => {
           const there = mine.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
           return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
         }).join("");
@@ -21017,7 +21118,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <pre class="fe-dp-answer-text" id="fe-dp-answer-text"></pre>
   </section>`;
   var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
-  function wireAnswer(cfg, box, slug, base5, host, toast) {
+  function wireAnswer(cfg, box, slug, base5, host2, toast) {
     const q = (sel) => box.querySelector(sel);
     const panel = q("#fe-dp-answer"), pre = q("#fe-dp-answer-text"), note2 = q("#fe-dp-answer-note");
     const panelBtn = q("#fe-dp-panel"), copyBtn = q("#fe-dp-copy"), submitBtn = q("#fe-dp-submit");
@@ -21033,7 +21134,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else delete note2.dataset.tone;
     };
     const paintButtons = () => {
-      const p = progress(cfg, host.state());
+      const p = progress(cfg, host2.state());
       copyBtn.querySelector("span").textContent = p.flagged ? `Copy (${p.flagged})` : "Copy";
       submitBtn.innerHTML = UI_ICON.send + (sent2 ? "Replace answer" : "Submit");
       submitBtn.disabled = mode !== "gcc" || busy2;
@@ -21041,7 +21142,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     const compose = () => {
       const mine = ++seq2;
-      const s = host.state();
+      const s = host2.state();
       const local = () => {
         text = fallbackAnswer(cfg, s);
         pre.textContent = text;
@@ -21139,7 +21240,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           parsed = null;
         }
       }
-      if (parsed && (fromSubmit || host.editedAt() < sent2.submitted_at * 1e3)) host.replace(parsed);
+      if (parsed && (fromSubmit || host2.editedAt() < sent2.submitted_at * 1e3)) host2.replace(parsed);
       paintSent(notify, parsed);
       changed();
     };
@@ -21853,11 +21954,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       k.toggleAttribute("data-view-hide", !keep);
     }
   }
-  function mountDepth(host, onChange) {
+  function mountDepth(host2, onChange) {
     const wrap2 = document.createElement("div");
     wrap2.className = "fe-dir-views";
     wrap2.innerHTML = segHtml("fe-dir-view", DIR_DEPTHS.map((v) => ({ value: v.id, icon: v.icon, hint: v.hint })), "How much of the doc to show");
-    host.append(wrap2);
+    host2.append(wrap2);
     upgradeControls(wrap2);
     const seg = wrap2.querySelector(".fe-seg");
     let quiet = false;
@@ -22034,14 +22135,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }).join("");
     return body ? `<table class="fe-dl">${body}</table>` : '<p class="fe-dl-empty">No row matches the filter.</p>';
   }
-  function mountLayoutSeg(host, onChange) {
+  function mountLayoutSeg(host2, onChange) {
     const wrap2 = document.createElement("div");
     wrap2.className = "fe-dir-layout";
     wrap2.innerHTML = segHtml("fe-dir-layout", [
       { value: "doc", icon: UI_ICON.file, hint: "Doc: the doc as written" },
       { value: "list", icon: UI_ICON.list, hint: "List: every row in one list, grouped by direction" }
     ], "Doc or list");
-    host.prepend(wrap2);
+    host2.prepend(wrap2);
     upgradeControls(wrap2);
     const seg = wrap2.querySelector(".fe-seg");
     let quiet = false;
@@ -22527,7 +22628,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         pics.innerHTML = refs.map((r) => `<img src="${esc(fileHref(`${folder()}/${dir}${r}`))}" alt="">`).join("");
       }
     };
-    const host = {
+    const host2 = {
       root: folder,
       rel: fileName,
       notesRoot: folder,
@@ -22539,12 +22640,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         say.textContent = t;
       }
     };
-    wirePictures(ta, pick2, host);
+    wirePictures(ta, pick2, host2);
     box.addEventListener("dragover", (e) => e.preventDefault());
     box.addEventListener("drop", (e) => {
       if (e.defaultPrevented) return;
       e.preventDefault();
-      [...e.dataTransfer?.files ?? []].filter((f) => f.type.startsWith("image/")).forEach((f) => void addPicture(f, host));
+      [...e.dataTransfer?.files ?? []].filter((f) => f.type.startsWith("image/")).forEach((f) => void addPicture(f, host2));
     });
     ta.addEventListener("input", () => {
       draft.set(ta.value);
@@ -22929,7 +23030,7 @@ ${item2.text}`;
       if (last?.day === r.day) last.rows.push(i3);
       else days.push({ day: r.day, rows: [i3] });
     });
-    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb cl in a terminal" });
+    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
     const title2 = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
     if (title2) title2.after(box);
     else root2.prepend(box);
@@ -23511,7 +23612,7 @@ body{opacity:1!important}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
 /* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
-#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);animation:fe-lens-in var(--t-fast) var(--ease);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
+#fe-side.peek{position:fixed;left:var(--sp-4);top:calc(var(--bar-h) + var(--sp-4));bottom:var(--sp-4);z-index:var(--z-popover);border:0;border-radius:var(--r-sheet);background:var(--sky);box-shadow:var(--pop-sh)}
 #fe-edge{position:fixed;left:0;top:var(--bar-h);bottom:0;width:var(--sp-5);z-index:var(--z-popover);cursor:e-resize}
 #fe-edge::after{content:'';position:absolute;left:var(--sp-1);top:30%;bottom:30%;width:var(--sp-1);border-radius:var(--r-full);background:var(--ac);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
@@ -24172,7 +24273,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
-#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:28px 48px 80px;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
 #fe.fe-column-md #fe-page .fe-md{max-width:80ch;margin:0 auto}
@@ -24270,6 +24371,10 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-keep-msg:empty{display:none}
 #fe-fp-reload{animation:fe-fade-in var(--t-base) var(--ease);font-size:var(--fs-sm);color:var(--dm)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
+/* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
+#fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
+.fe-ed-page{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:var(--sp-2);padding-left:var(--sp-4);border-left:1px solid var(--bd)}
+.fe-ed-page>.btn>span{display:none}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -24500,18 +24605,22 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md-fm .odd[role="button"]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--nc-orange) 18%,transparent)}
 /* A doc read in tabs: its parts across the top, staying in view; one part shown at a time. */
 .fe-md:not([data-tabs-all]) [data-tab-off]{display:none!important}
-.fe-tabs-bar{position:sticky;top:0;z-index:3;display:flex;gap:var(--sp-1);margin:var(--sp-5) 0 var(--sp-6);padding:var(--sp-2) 0;overflow-x:auto;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--bd)}
+#fe-fp-tabs[hidden],#fe-doc-tabs[hidden]{display:none}
+#fe-doc-tabs{flex:none;min-width:0;padding:0 var(--sp-4)}
+.fe-tabs-bar{display:flex;gap:var(--sp-1);padding:var(--sp-1) 0 var(--sp-2);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}
 .fe-tabs-b{flex:none;max-width:260px;height:var(--ctl-md);padding:0 var(--sp-4);border:0;border-radius:var(--r-sm);background:none;color:var(--mt);font:500 var(--fs-md) var(--font-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
   transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .fe-tabs-b:hover{color:var(--tx);background:var(--hover)}
 .fe-tabs-b[aria-selected="true"]{color:var(--ac);background:var(--on)}
 .fe-tabs-b:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
+.fe-tabs-bar[data-tabs-all] .fe-tabs-b[aria-selected="true"]{color:var(--mt);background:none}
 .fe-tabs-foot{display:flex;justify-content:space-between;gap:var(--sp-5);margin-top:var(--sp-8);padding-top:var(--sp-5);border-top:1px solid var(--bd)}
 .fe-tabs-foot .btn{min-width:0;max-width:48%}
 .fe-tabs-foot .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-tabs-all] .fe-tabs-foot{display:none}
-#fe-toc a.tab{font-weight:600;color:var(--tx)}
+#fe-toc a.fe-toc-fig{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--dm)}
+#fe-toc a.fe-toc-fig>svg{flex:none;width:1em;height:1em;opacity:.75}
+#fe-toc a.fe-toc-fig>span{overflow:hidden;text-overflow:ellipsis}
 #fe-toc a[hidden]{display:none}
 .fe-md-fm-warn{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);margin-top:var(--sp-2);padding:var(--sp-2) 0 0;border-top:1px solid var(--bd)}
 .fe-md-fm-note{font-size:var(--fs-sm);color:var(--dm)}
@@ -24743,7 +24852,7 @@ a.fe-fm-path:hover{text-decoration:underline}
   #fe-side{width:clamp(200px,26vw,240px)}
   #fe-toc-rail{width:clamp(150px,22vw,190px)}
   #fe-ff-q{width:110px}
-  #fe-page .fe-md{padding:var(--sp-7) 18px 60px}
+  #fe-page .fe-md{padding:28px 18px max(72px,16vh)}
 }
 @container fe-main (max-width:720px){
   #fe-toolbar{flex-wrap:wrap}
@@ -25898,6 +26007,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 /* The same surface and hairline as a TextBox: fields and dropdowns read as one family. */
 .fe-dd-btn:hover{border-color:transparent}
 .fe-dd-btn[aria-expanded="true"]{box-shadow:var(--ring)}
+/* Quiet: in a bar of buttons it reads as one more of them, and is lit while it is set to something. */
+.fe-dd[data-quiet] .fe-dd-btn{min-width:0;gap:var(--sp-2);padding:0 var(--sp-3);background:none;box-shadow:none;color:var(--mt)}
+.fe-dd[data-quiet] .fe-dd-btn:hover{background:var(--hover);color:var(--tx)}
+.fe-dd[data-quiet]:not([data-value="off"]) .fe-dd-btn{color:var(--ac)}
 .fe-dd-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .fe-dd-cur{flex:1;display:flex;align-items:center;gap:var(--sp-4);min-width:0;text-align:left}
 .fe-dd-cur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -26341,7 +26454,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 /* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
 :is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
 /* The column names and the line numbers stay put while the rest slides under them. */
-#fe-table thead,#fe-page .fe-cl-n,#fe-page .fe-tabs-bar{background:var(--pane)}
+#fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
 .fe-dp-note textarea{background-color:var(--field)}
 /* A folder takes its palette's own colour. */
@@ -26433,7 +26546,6 @@ th.sorted{color:var(--tx)}
   /* A document's properties read across, three to a line. */
   .fe-md-fm{grid-template-columns:repeat(3,max-content fit-content(24em));column-gap:var(--sp-5)}
   .fe-md-fm dd{padding-right:var(--sp-6)}
-  #fe-page .fe-md{padding-top:var(--sp-5)}
   #fe-page .fe-md > .fe-md-fm + :is(h1,h2){margin-top:1.1em}
 }
 @media (min-width:900px){
@@ -26491,11 +26603,11 @@ th.sorted{color:var(--tx)}
 @container fe-main (min-width:860px){
   #fe-fp-edit{order:1}
   #fe-fp-raw{order:2;margin-left:var(--sp-4)}
-  #fe-fp-column{order:3}#fe-fp-wrap{order:4}
+  #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
   #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
   #fe-fp-copy{order:6}#fe-fp-export{order:7}
   #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
-  #fe-ff{order:9}.fe-fp-panes{order:10}
+  #fe-ff{order:9}#fe-fp-bar .fe-fp-panes{order:10}
 }
 /* A phone-wide page: the file's buttons take one line as icons, Find the next. */
 @container fe-main (max-width:480px){
@@ -26568,7 +26680,7 @@ th.sorted{color:var(--tx)}
   #fe-page .fe-md-mermaid .dl-world > svg{display:block;max-width:100%!important;height:auto!important;margin:0 auto}
   /* A doc read in tabs prints whole. */
   #fe-page [data-tab-off]{display:revert!important}
-  #fe-page :is(.fe-tabs-bar,.fe-tabs-foot){display:none!important}
+  #fe-page .fe-tabs-foot{display:none!important}
   #fe-page .fe-md-fm .fe-fm-ico{display:none!important}
   /* Comment marks and hover washes are screen-only. */
   #fe-page [data-cm]::after{display:none!important}
@@ -28139,9 +28251,9 @@ th.sorted{color:var(--tx)}
     grip.className = "fe-rail-rz";
     rail.appendChild(grip);
     const tab = () => rail.dataset.tab === "cm" ? "cm" : "toc";
-    const host = () => rail.offsetParent;
+    const host2 = () => rail.offsetParent;
     const pageSize = () => {
-      const p = host();
+      const p = host2();
       return { w: p?.clientWidth ?? innerWidth, h: p?.clientHeight ?? innerHeight };
     };
     const cardSize = () => ({ w: rail.offsetWidth, h: rail.offsetHeight });
@@ -28168,7 +28280,7 @@ th.sorted{color:var(--tx)}
     };
     head.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || e.target.closest('button, a, input, [role="tab"]')) return;
-      const p = host()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
+      const p = host2()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
       if (!p) return;
       const start = { right: p.right - r.right, top: r.top - p.top - parseFloat(getComputedStyle(rail).marginTop) };
       rail.dataset.moving = "";
@@ -28551,8 +28663,8 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
   }
   var SVG_PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "line-height", "background-color", "border-radius", "text-anchor", "dominant-baseline", "display", "marker-end", "marker-start"];
   function diagramSvg(svg2) {
-    const host = svg2.closest(".dl") ?? svg2.parentElement;
-    host.classList.add("fe-ink-light");
+    const host2 = svg2.closest(".dl") ?? svg2.parentElement;
+    host2.classList.add("fe-ink-light");
     try {
       const c = svg2.cloneNode(true);
       const a = svg2.querySelectorAll("*"), b = c.querySelectorAll("*");
@@ -28573,7 +28685,7 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       c.prepend(bg);
       return { svg: new XMLSerializer().serializeToString(c), w, h };
     } finally {
-      host.classList.remove("fe-ink-light");
+      host2.classList.remove("fe-ink-light");
     }
   }
   function svgToPng(svg2, w, h, scale = 2) {
@@ -29038,13 +29150,26 @@ ${d.message}` : d.message;
       row3.dataset.line = String(d.line);
     }
   }
+  function figureName(f) {
+    if (f instanceof HTMLImageElement) return f.closest("a") ? "" : f.alt.trim() || decodeURIComponent(f.src.startsWith("data:") ? "Picture" : f.src.split(/[?#]/)[0].split("/").pop() || "Picture");
+    return [...f.querySelector("tr")?.children ?? []].map((c) => c.textContent.trim()).filter(Boolean).join(", ") || "Table";
+  }
   function buildToc(page, toc) {
-    const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")];
+    const heads = [...page.querySelectorAll(".fe-md :is(h1,h2,h3,h4,img,table)")];
+    let under = 1, n = 0;
     toc.innerHTML = heads.map((h) => {
+      if (/^(IMG|TABLE)$/.test(h.tagName)) {
+        const name2 = figureName(h);
+        if (!name2) return "";
+        h.id ||= `bfb-figure-${++n}`;
+        h.dataset.figure = "";
+        return `<a href="#${esc(h.id)}" class="row fe-toc-fig fe-toc-h${Math.min(4, under + 1)}" data-id="${esc(h.id)}" title="${esc(name2)}">${h.tagName === "IMG" ? UI_ICON.image : UI_ICON.table}<span>${esc(name2)}</span></a>`;
+      }
+      under = Number(h.tagName[1]);
       const text = (h.textContent || "").replace(/#$/, "").trim();
       return `<a href="#${esc(h.id)}" class="row fe-toc-${h.tagName.toLowerCase()}" data-id="${esc(h.id)}" title="${esc(text)}">${esc(text)}</a>`;
     }).join("");
-    return heads.length;
+    return toc.childElementCount;
   }
   function spy(page, toc) {
     const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")].filter((h) => !h.closest("[data-tab-off]"));
@@ -29089,11 +29214,12 @@ ${d.message}` : d.message;
         <span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <span id="fe-fp-tabs" hidden>${ddHtml("fe-fp-tabs-level", [], "Show the headings of one level as tabs", "quiet")}</span>
         ${KEEP_BTN}
-        <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}Wrap</button>
+        <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
         <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
-        <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}Copy</button>
-        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}Export</button>
+        <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
+        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span id="fe-ff" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
           ${GLYPH.find}
           <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
@@ -29106,6 +29232,7 @@ ${d.message}` : d.message;
           <button id="fe-fp-cm" class="btn" data-icon title="Comments (\u21E7C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
         </span>
       </div>
+      <div id="fe-doc-tabs" hidden></div>
       <div id="fe-fp">
         <div id="fe-page" tabindex="-1"></div>
         <div id="fe-fe" hidden></div>
@@ -29239,6 +29366,7 @@ ${d.message}` : d.message;
       if (box) box.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
+      clearTabs();
       headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
       page.scrollTop = top2;
       rawBtn.classList.toggle("on", raw);
@@ -29430,6 +29558,23 @@ ${d.message}` : d.message;
       const layer2 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
       setTimeout(() => layer2.close("api"), 8e3);
     };
+    const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
+    const lent = [...fileBar.querySelectorAll("#fe-fp-column, #fe-fp-wrap, #fe-fp-keep, #fe-fp-copy, #fe-fp-export")];
+    const group = document.createElement("span");
+    group.className = "fe-ed-page";
+    const oneBar = (on) => {
+      fe.classList.toggle("fe-file-editing", on);
+      const end = editBox.querySelector("#fe-fe-bar .fe-ed-end");
+      lent.forEach((b) => b.toggleAttribute("data-icon", on));
+      if (on && end) {
+        group.append(...lent);
+        end.before(group);
+        end.querySelector('[data-act="done"]').before(panes);
+      } else {
+        rawBtn.after(...lent);
+        fileBar.append(panes);
+      }
+    };
     const edit2 = async () => {
       if (editor || editBtn.classList.contains("busy")) return;
       if (!root2) root2 = editableRoot(rawPath, editableFoldersOf(getSettings()), home);
@@ -29498,6 +29643,7 @@ ${d.message}` : d.message;
           restore();
           page.style.display = "";
           editBtn.classList.remove("on");
+          oneBar(false);
           sideBack();
           fetchFileText(href).then((fresh) => {
             text = fresh;
@@ -29514,6 +29660,7 @@ ${d.message}` : d.message;
         } } : void 0
       });
       editBtn.classList.remove("busy");
+      if (editor) oneBar(true);
       paint();
       if (!editor) {
         editBox.hidden = true;
@@ -30011,9 +30158,9 @@ ${d.message}` : d.message;
       }
     });
   }
-  function mountStrip(host) {
-    const { el: el3, rawPath, toast } = host;
-    const homeMode = !!host.homeMode;
+  function mountStrip(host2) {
+    const { el: el3, rawPath, toast } = host2;
+    const homeMode = !!host2.homeMode;
     const hereIn = (s) => homeMode ? void 0 : s.list.find((t) => t.path === rawPath);
     const activateHere = (s) => {
       const h = hereIn(s);
@@ -30083,11 +30230,11 @@ ${d.message}` : d.message;
       } else toHome();
     }
     function toHome() {
-      const home = host.homePath?.();
+      const home = host2.homePath?.();
       if (home) go(fileUrl(home + "/"), "here", { hash: "#home" });
     }
     function goHome() {
-      if (homeMode || !host.homePath?.()) return;
+      if (homeMode || !host2.homePath?.()) return;
       if (rawPath && !hereIn(state)) commit(openTab(state, rawPath, true));
       toHome();
     }
@@ -30113,7 +30260,7 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
         `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
         `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
-        host.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
+        host2.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
         `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? "Unpin" : "Pin"}</span><span class="fe-ctx-key">p</span></div>`,
         `<div class="fe-ctx-sep"></div>`,
         `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span><span class="fe-ctx-key">w</span></div>`,
@@ -30135,8 +30282,8 @@ ${d.message}` : d.message;
       const act2 = item2.dataset.act;
       if (act2 === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
       else if (act2 === "phone") void copyPhoneLink(t.path, toast);
-      else if (act2 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host.onSavedChange?.());
-      else if (act2 === "term") host.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
+      else if (act2 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host2.onSavedChange?.());
+      else if (act2 === "term") host2.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
       else if (act2 === "pin") commit(togglePin(state, t.id));
       else if (act2 === "close") closeById(t.id);
       else if (act2 === "others") closeMany(closeOthers(state, t.id));
@@ -30193,7 +30340,7 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
     }
     const homeTab = document.getElementById("fe-tab-home");
     function paintHome() {
-      const home = host.homePath?.() ?? "";
+      const home = host2.homePath?.() ?? "";
       if (!homeTab) return;
       homeTab.hidden = !home;
       if (!home) return;
@@ -30627,8 +30774,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const t = typed.trim().toLowerCase();
     if (!t) return null;
     try {
-      const host = new URL(/^[a-z]+:\/\//.test(t) ? t : `https://${t}`).hostname;
-      return /^[a-z0-9.-]{1,253}$/.test(host) && host.includes(".") || host === "localhost" ? host : null;
+      const host2 = new URL(/^[a-z]+:\/\//.test(t) ? t : `https://${t}`).hostname;
+      return /^[a-z0-9.-]{1,253}$/.test(host2) && host2.includes(".") || host2 === "localhost" ? host2 : null;
     } catch {
       return null;
     }
@@ -30674,14 +30821,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const total = pages.reduce((n, p) => n + p.count, 0);
       el("fe-st-web-marks-count").textContent = pages.length ? `${total} mark${total === 1 ? "" : "s"} on ${pages.length} page${pages.length === 1 ? "" : "s"}` : "";
       marksBox.innerHTML = pages.length ? pages.map((p) => {
-        let host = p.key;
+        let host2 = p.key;
         try {
-          host = new URL(p.key).hostname;
+          host2 = new URL(p.key).hostname;
         } catch {
         }
         return `<div class="fe-rule fe-web-page" data-key="${esc(p.key)}">
           <a class="fe-web-title" href="${esc(p.key)}" target="_blank" rel="noopener" title="Open ${esc(p.key)}">${esc(p.title)}</a>
-          <span class="fe-web-meta">${p.count} mark${p.count === 1 ? "" : "s"} \xB7 ${esc(host)} \xB7 ${ago3(p.updated)}</span>
+          <span class="fe-web-meta">${p.count} mark${p.count === 1 ? "" : "s"} \xB7 ${esc(host2)} \xB7 ${ago3(p.updated)}</span>
           <button type="button" class="btn fe-ibtn fe-web-forget" data-icon data-size="sm" data-tone="danger" title="Delete this page's marks" aria-label="Delete this page's marks">${UI_ICON.trash}</button>
         </div>`;
       }).join("") : emptyHtml("empty", "No marks yet", { inline: true, hint: "On any page, select words and press Alt+Shift+M" });
@@ -30703,20 +30850,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     sitesBox.addEventListener("click", async (e) => {
       const row3 = e.target.closest(".fe-web-site");
       if (!row3 || !e.target.closest(".fe-web-del")) return;
-      const host = row3.dataset.host;
+      const host2 = row3.dataset.host;
       const s = await read();
-      const was = s.sites[host];
-      delete s.sites[host];
+      const was = s.sites[host2];
+      delete s.sites[host2];
       await write(s);
-      toast(`${host} follows the default again`, 8e3, { label: "Undo", run: async () => {
+      toast(`${host2} follows the default again`, 8e3, { label: "Undo", run: async () => {
         const now2 = await read();
-        now2.sites[host] = was;
+        now2.sites[host2] = was;
         await write(now2);
       } });
     });
     const add2 = async () => {
-      const host = hostFrom(addInput.value);
-      if (!host) {
+      const host2 = hostFrom(addInput.value);
+      if (!host2) {
         addInput.setAttribute("aria-invalid", "true");
         addInput.title = "Type a site such as github.com";
         addInput.focus();
@@ -30724,10 +30871,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       addInput.removeAttribute("aria-invalid");
       const s = await read();
-      s.sites[host] = addMode.value;
+      s.sites[host2] = addMode.value;
       await write(s);
       addInput.value = "";
-      toast(`${host}: ${MODE_LABEL[addMode.value]}`);
+      toast(`${host2}: ${MODE_LABEL[addMode.value]}`);
     };
     el("fe-st-web-add").addEventListener("click", () => void add2());
     addInput.addEventListener("keydown", (e) => {
@@ -30797,7 +30944,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var caps = (k) => k.split(" ").map((p) => `<kbd>${esc(p)}</kbd>`).join("");
   var matches = (d, q) => !q || `${d.title} ${d.group} ${currentKeys(d.id).join(" ")}`.toLowerCase().includes(q);
   function initKeySettings(toast) {
-    const host = el("fe-st-keys-list");
+    const host2 = el("fe-st-keys-list");
     const search = el("fe-st-keys-q");
     const only = el("fe-st-keys-changed");
     const resetAll = el("fe-st-keys-reset");
@@ -30835,14 +30982,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const at = document.activeElement?.closest(".fe-key")?.dataset.id;
       const q = search.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
-      host.innerHTML = GROUPS.map((g) => {
+      host2.innerHTML = GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
         return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml2).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q ? "No keys changed" : "No action matches"}</p>`;
       const n = changedIds().length;
       count2.textContent = n ? String(n) : "";
       resetAll.disabled = !n;
-      if (at && !host.contains(document.activeElement)) host.querySelector(`.fe-key[data-id="${at}"] button:not(:disabled)`)?.focus({ preventScroll: true });
+      if (at && !host2.contains(document.activeElement)) host2.querySelector(`.fe-key[data-id="${at}"] button:not(:disabled)`)?.focus({ preventScroll: true });
     }
     function onPress(e) {
       if (!rec) return;
@@ -30895,7 +31042,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       window.addEventListener("keydown", onPress, true);
       document.addEventListener("pointerdown", onAway, true);
       render();
-      host.querySelector(".fe-key-k.on")?.focus({ preventScroll: true });
+      host2.querySelector(".fe-key-k.on")?.focus({ preventScroll: true });
     }
     function take(pressed) {
       const { id, slot } = rec;
@@ -30915,7 +31062,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (found.length) {
         asking = { id, slot, key, found };
         render();
-        host.querySelector('[data-ask="take"]')?.focus();
+        host2.querySelector('[data-ask="take"]')?.focus();
         return;
       }
       put(id, slot, key, []);
@@ -30935,7 +31082,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       setKeys(changes);
       toast(key ? `${d.title}: ${key}` : `${d.title}: key removed`, 6e3, { label: "Undo", run: () => restoreKeys(before) });
     }
-    host.addEventListener("click", (e) => {
+    host2.addEventListener("click", (e) => {
       const t = e.target, row3 = t.closest(".fe-key");
       if (!row3) return;
       const id = row3.dataset.id;
@@ -31053,6 +31200,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { value: "type", label: "By type", icon: i2('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/>') }
   ];
   var PEEK_OPTS = [
+    { value: "1", label: "At once" },
     { value: "250", label: "\xBC second" },
     { value: "500", label: "\xBD second" },
     { value: "1000", label: "1 second" },
@@ -31283,13 +31431,26 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return isEmptyFind(q) ? "" : "#find=" + encodeURIComponent(JSON.stringify(q));
   }
   function findFromHash(hash) {
-    const m = hash.match(/^#find=(.+)$/);
+    const m = hash.match(/^#find=([^&]+)/);
     if (!m) return null;
     try {
       const q = JSON.parse(decodeURIComponent(m[1]));
       return { ...EMPTY_FIND, ...q, exts: Array.isArray(q.exts) ? q.exts : [], kind: q.kind === "folders" || q.kind === "files" ? q.kind : void 0, maxDepth: [1, 2, 4, 8].includes(q.maxDepth) ? q.maxDepth : 8 };
     } catch {
       return null;
+    }
+  }
+  function folderHash(q, look = "") {
+    const set3 = Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== void 0 && JSON.stringify(v) !== JSON.stringify(EMPTY_FIND[k])));
+    const parts2 = [isEmptyFind(q) ? "" : "find=" + encodeURIComponent(JSON.stringify(set3)), look && "look=" + encodeURIComponent(look)].filter(Boolean);
+    return parts2.length ? "#" + parts2.join("&") : "";
+  }
+  function lookFromHash(hash) {
+    const m = /^#(?:find=[^&]+&)?look=([^&]+)$/.exec(hash);
+    try {
+      return m ? decodeURIComponent(m[1]) : "";
+    } catch {
+      return "";
     }
   }
   function isViewPath(path) {
@@ -32376,7 +32537,32 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         lead = name2 ? ls.visible.findIndex((e) => e.name === name2) : -1;
       }
       sel.setSel(lead);
+      syncAddress();
+      if (wantLook) showLooked();
     }
+    let addressRead = false, wantLook = "";
+    const inFolder = (e) => {
+      const p = e ? decodeURIComponent(new URL(e.href, treeRootUrl).pathname) : "";
+      return p.startsWith(rawPath) ? p.slice(rawPath.length) : "";
+    };
+    function syncAddress() {
+      const now2 = location.hash;
+      if (!addressRead || app2.fileMode || now2 && !/^#(find|look)=/.test(now2)) return;
+      const text = ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? "";
+      const want = folderHash({ ...currentFind(), text }, inFolder(lookedAt()) || wantLook);
+      if (want !== now2) markPlace(want || location.pathname + location.search);
+    }
+    function showLooked() {
+      const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find((x2) => inFolder(x2) === wantLook);
+      if (!e) {
+        if (!ls.deepOn || ls.deepEntries) wantLook = "";
+        return;
+      }
+      wantLook = "";
+      sel.setSel(ls.visible.indexOf(e));
+      openPreview(e);
+    }
+    watchPreview(syncAddress);
     let lastEntries = [];
     function paintEmpty() {
       const box = el("fe-empty");
@@ -32970,6 +33156,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     function applyFindFromHash() {
       const q = findFromHash(location.hash);
+      if (!app2.fileMode) wantLook = lookFromHash(location.hash);
+      addressRead = true;
+      if (!q && wantLook) {
+        showLooked();
+        return;
+      }
       if (!q) {
         if (location.hash.startsWith("#find=")) toast("This saved view link is damaged, so the folder shows unfiltered");
         return;
@@ -32989,8 +33181,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       findCase.checked = q.caseSensitive;
       findRegex.checked = q.textRegex;
       findDepth.value = String(q.maxDepth);
-      filterBar.hidden = false;
-      el("fe-filter-btn").classList.add("on");
+      if (q.kind || q.exts.length || q.text) {
+        filterBar.hidden = false;
+        el("fe-filter-btn").classList.add("on");
+      }
       if (q.scope === "deep" !== ls.deepOn) deepBtn.click();
       ls.contentHits = null;
       refreshNameMatches();
@@ -35919,8 +36113,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     onSavedWhere(paintWhere);
     paintWhere();
     const anchorPath = (a) => decodeURIComponent(a.href.slice(fileBase().length));
-    for (const host of [el("fe-side"), el("fe-bc"), el("fe-crumb-menu")]) {
-      host.addEventListener("click", (e) => {
+    for (const host2 of [el("fe-side"), el("fe-bc"), el("fe-crumb-menu")]) {
+      host2.addEventListener("click", (e) => {
         const a = e.target.closest("a[href]");
         if (!a || !isFileUrl(a.href) || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         const path = anchorPath(a);
@@ -35929,7 +36123,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           app2.strip.open(isViewPath(path) ? path.split("#")[0] : path, true);
           return;
         }
-        if (host.id !== "fe-side" || a.closest("#fe-nt-list") || isViewPath(path)) return;
+        if (host2.id !== "fe-side" || a.closest("#fe-nt-list") || isViewPath(path)) return;
         e.preventDefault();
         if (e.detail > 1) return;
         if (a.closest(".fe-pl-item")) {
@@ -36437,23 +36631,23 @@ ${body}
     box.focus();
     box.select();
   }
-  function mountChatList(host, p) {
-    host.classList.add("fe-ask-list");
-    host.innerHTML = `
+  function mountChatList(host2, p) {
+    host2.classList.add("fe-ask-list");
+    host2.innerHTML = `
     <div class="fe-ask-list-top">
       ${segHtml("", [{ value: "here", label: "" }, { value: "all", label: "Everywhere" }], "Which chats to list")}
       <input type="search" class="tb fe-ask-find" data-lead="search" placeholder="Find a chat" spellcheck="false" title="Find by title, question or file" aria-label="Find a chat">
     </div>
     <div class="fe-ask-rows"></div>`;
-    const seg = host.querySelector(".fe-seg");
+    const seg = host2.querySelector(".fe-seg");
     seg.removeAttribute("id");
     const hereBtn = seg.querySelector('[data-v="here"]');
     hereBtn.classList.remove("ico");
     hereBtn.innerHTML = "<span></span>";
-    upgradeControls(host);
+    upgradeControls(host2);
     const which = seg;
-    const find = host.querySelector(".fe-ask-find");
-    const rows2 = host.querySelector(".fe-ask-rows");
+    const find = host2.querySelector(".fe-ask-find");
+    const rows2 = host2.querySelector(".fe-ask-rows");
     function paint() {
       which.value = everywhere.get() ? "all" : "here";
       const name2 = p.hereName();
@@ -39009,7 +39203,7 @@ ${rows2.join("\n")}`, name: name2 };
     if (root2) await notes.savedSync(root2, { tags: { [old]: null } }).catch(() => void 0);
     return changed;
   }
-  function mountTagColours(host, o) {
+  function mountTagColours(host2, o) {
     const draw2 = async () => {
       const root2 = o.root();
       let list3 = [];
@@ -39020,14 +39214,14 @@ ${rows2.join("\n")}`, name: name2 };
         }
       }
       const rows2 = tagRows(list3.map((n) => n.tags ?? []), getSaved(), getTags());
-      host.innerHTML = rows2.length ? rows2.map((r) => `
+      host2.innerHTML = rows2.length ? rows2.map((r) => `
       <div class="fe-tc-row" data-tag="${esc(r.tag)}">
         <button class="fe-tc-sw" data-tc="colour" title="Choose this tag's colour" aria-label="Colour of ${esc(r.tag)}"><i style="--dot:${esc(r.color ?? "var(--dm)")}"></i></button>
         <input class="tb" data-size="sm" data-tc="name" data-own-esc value="${esc(r.tag)}" maxlength="32" spellcheck="false" aria-label="Name of ${esc(r.tag)}">
         <span class="fe-tc-n">${r.count} ${r.count === 1 ? "item" : "items"}</span>
       </div>`).join("") : '<p class="fe-set-note">No tags yet. Tag a note or a save and it shows up here.</p>';
     };
-    host.addEventListener("click", (e) => {
+    host2.addEventListener("click", (e) => {
       const b = e.target.closest('[data-tc="colour"]');
       if (!b) return;
       const tag = b.closest(".fe-tc-row").dataset.tag;
@@ -39047,13 +39241,13 @@ ${rows2.join("\n")}`, name: name2 };
         void draw2();
       });
     });
-    host.addEventListener("change", (e) => {
+    host2.addEventListener("change", (e) => {
       const inp = e.target.closest('[data-tc="name"]');
       if (!inp) return;
       const tag = inp.closest(".fe-tc-row").dataset.tag;
       void rename(tag, inp.value);
     });
-    host.addEventListener("keydown", (e) => {
+    host2.addEventListener("keydown", (e) => {
       const inp = e.target.closest('[data-tc="name"]');
       if (!inp) return;
       if (e.key === "Escape") {
@@ -39501,7 +39695,7 @@ ${rows2.join("\n")}`, name: name2 };
       v("fe-st-panel").value = getPreviewLayout().mode;
       el("fe-st-sidebar").checked = settings.showSidebar !== false;
       el("fe-st-dock-fold").checked = settings.dockFoldsSidebar !== false;
-      v("fe-st-peek-close").value = String(settings.peekCloseMs ?? 500);
+      v("fe-st-peek-close").value = String(settings.peekCloseMs ?? 1);
       v("fe-st-pan").value = settings.panKey ?? "Shift";
       refreshOpenWith();
       refreshLenses();

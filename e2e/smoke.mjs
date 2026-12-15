@@ -159,7 +159,7 @@ try {
   await (await page.$('#fe-tbody a[href$="readme.md"]')).click();
   await page.waitForFunction(() => document.getElementById('fe-qlook').style.display !== 'none' && document.getElementById('fe-ql-name').textContent === 'readme.md', { timeout: 3_000 }).catch(() => null);
   const looked = { name: await page.$eval('#fe-ql-name', el => el.textContent), url: page.url() };
-  check(looked.name === 'readme.md' && looked.url === urlHere, `plain click on a file name looks in the panel, URL unchanged: ${JSON.stringify(looked)}`);
+  check(looked.name === 'readme.md' && looked.url === urlHere + '#look=readme.md', `plain click on a file name looks in the panel, and the address says so: ${JSON.stringify(looked)}`);
   await page.keyboard.press('Escape');
   await page.keyboard.down('Shift');
   await (await page.$('#fe-tbody tr[data-idx]:has(a[href$="notes.txt"]) td.c-nm')).click();
@@ -452,6 +452,7 @@ try {
   check(listAfter[0] === 'Grocery list' && listAfter.length === 2, `sidebar lists the new note first: ${JSON.stringify(listAfter)}`);
   const notePage = await h.open();
   await notePage.waitForSelector('#fe-nt-list .fe-nt-tab', { timeout: 8_000 }).catch(() => null);
+  await new Promise(r => setTimeout(r, 500));   // the list draws again once the folder is read
   await notePage.click('#fe-nt-list .fe-nt-item[data-rel="grocery-list.md"] .fe-nt-tab');
   await notePage.waitForSelector('#fe-page .fe-md h1', { timeout: 8_000 }).catch(() => null);
   await notePage.waitForSelector('#fe-nt-list .fe-nt-item[data-rel="grocery-list.md"]', { timeout: 8_000 }).catch(() => null);

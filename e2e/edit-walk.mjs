@@ -193,6 +193,8 @@ try {
   await page.click('#fe-fe-bar [data-act="done"]');
   await page.waitForFunction(() => document.getElementById('fe-page').style.display !== 'none', { timeout: 3000 }).catch(() => null);
   const back = await page.$eval('#fe-page', el => el.style.display !== 'none' && el.textContent.includes('changed elsewhere'));
+  // Full width folds the card to its button, the same as a fresh load.
+  await page.click('#fe-fp-toc');
   const tocBack = await page.$eval('#fe-toc-rail', el => !el.hidden && el.querySelectorAll('#fe-toc a').length === 2);
   check(back && tocBack && dialogs === 0, `Done returns to reading with Contents back, no prompt (${dialogs})`);
 

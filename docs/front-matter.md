@@ -9,7 +9,7 @@ On the page, a key bfb acts on has a small mark, and its tooltip says what it do
 | Key | Takes | What it does |
 | --- | --- | --- |
 | `bfb-view` | `feedback`, `resumes` | Opens the file in its own layout |
-| `bfb-tabs` | `true`, `false` | Shows each main heading as a tab |
+| `bfb-tabs` | `true`, `false`, `h1`, `h2`, `h3` | Shows headings as tabs; `true` picks the level |
 
 ## In notes
 
@@ -36,9 +36,11 @@ The prefix is for keys that only bfb understands. Keys that Switchboard and the 
 
 ## A file in tabs
 
-With `bfb-tabs: true`, bfb takes the highest heading level used more than once. Each of those headings is a tab. The title stays on top, and text before the first tab is a tab called Start.
+Any document can be read in tabs: pick **H1**, **H2** or **H3 tabs** in its toolbar. bfb remembers the choice for that file, and it wins over the front matter.
 
-- The contents rail lists every tab, with the headings of the open one under it.
+With `bfb-tabs: true`, bfb takes the highest heading level used more than once. With `h2`, every H1 and H2 is a tab. The title stays on top, and text before the first tab is a tab called Start.
+
+- The contents card lists only the open tab: its headings, pictures and tables.
 - <kbd>⌥←</kbd> and <kbd>⌥→</kbd> go to the previous and next part. The end of each part links to the next.
 - A heading link, a comment or a reload opens the part it belongs to.
 - Find looks through the whole file. A print has every part.

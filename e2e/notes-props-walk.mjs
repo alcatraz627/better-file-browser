@@ -33,7 +33,7 @@ const save = async page => {
 
 // A pinned, coloured, tagged note to open; a plain note without frontmatter for the guard.
 // The source store may have none, so the scratch copy gets one of its own.
-const hasProps = f => /^tags:/m.test(read(f)) && /^pinned: true/m.test(read(f)) && /^color:/m.test(read(f));
+const hasProps = f => /^tags: *["'[]*[\w#]/m.test(read(f)) && /^pinned: true/m.test(read(f)) && /^color:/m.test(read(f));
 if (!readdirSync(store).some(f => f.endsWith('.md') && hasProps(f))) {
   writeFileSync(join(store, 'props-sample.md'), '---\ntitle: Props sample\ntags: "sample"\npinned: true\ncolor: blue\n---\n# Props sample\n\nA note with every property.\n');
 }
@@ -52,7 +52,7 @@ try {
   // 1. Sidebar: pinned notes first, then newest; colour dot, pin and tags on the rows.
   const rows = await page.$$eval('#fe-nt-list .fe-nt-item', els => els.map(e => ({
     rel: e.getAttribute('data-rel'), pinned: e.classList.contains('pinned'),
-    dot: e.classList.contains('coloured'), tags: [...e.querySelectorAll('.fe-nt-tags span')].map(s => s.textContent) })));
+    dot: e.classList.contains('coloured'), tags: (e.querySelector('.fe-nt-tags')?.title ?? '').split('  ').filter(Boolean) })));
   const onDisk = rel => ({ pinned: /^pinned: true$/m.test(read(rel)), mtime: statSync(join(store, rel)).mtimeMs });
   const expect = rows.map(r => ({ ...r, ...onDisk(r.rel) }));
   const firstUnpinned = expect.findIndex(r => !r.pinned);

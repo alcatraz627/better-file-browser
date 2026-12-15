@@ -360,7 +360,7 @@ export function initSettingsUi(app: App): void {
     v('fe-st-panel').value = getPreviewLayout().mode;
     el<HTMLInputElement>('fe-st-sidebar').checked = settings.showSidebar !== false;
     el<HTMLInputElement>('fe-st-dock-fold').checked = settings.dockFoldsSidebar !== false;
-    v('fe-st-peek-close').value = String(settings.peekCloseMs ?? 500);
+    v('fe-st-peek-close').value = String(settings.peekCloseMs ?? 1);
     v('fe-st-pan').value = settings.panKey ?? 'Shift';
     refreshOpenWith();
     refreshLenses();

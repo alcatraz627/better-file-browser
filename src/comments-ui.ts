@@ -1045,7 +1045,12 @@ export function mountComments(o: {
     }
     if (picking || window.getSelection()?.toString()) return;
     const id = threadAt(me.clientX, me.clientY);
-    if (id) { o.reveal(); focusThread(id, false); o.changed(); }
+    if (id) { o.reveal(); focusThread(id, false); o.changed(); return; }
+    // A click away lets go of the lit words, as it does for a selection. Words being written keep them.
+    if ((!active && !draft) || (me.target as Element).closest('a, button, summary, input')) return;
+    if ([...o.box.querySelectorAll<HTMLTextAreaElement>('textarea[data-for]')].some(ta => ta.value.trim())) return;
+    if (draft) cancelDraft();
+    active = ''; paint(); redraw();
   });
 
   // Watch the companion by its file URL (no host process) and ask the host

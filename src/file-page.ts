@@ -15,7 +15,8 @@ import {
   renderCode,
 } from './renderers';
 import { diagnose, renderFile, type Diagnostic } from './formats';
-import { revealInTab } from './doc-tabs';
+import { revealInTab, clearTabs } from './doc-tabs';
+import { ddHtml } from './controls';
 import { fetchFileText } from './file-fetch';
 import { fileMeta, metaChips, metaSummary } from './file-meta';
 import { UI_ICON, GLYPH } from './control-icons';
@@ -109,14 +110,31 @@ export function markRows(rows: ArrayLike<Element>, diags: Diagnostic[]): void {
   }
 }
 
-// List the headings (the renderer gave them ids) in the rail; returns how many.
+// What a picture or table is called in the contents: the picture's own words or
+// file name, the table's first row. A picture inside a link is a badge or a button, and is left out.
+function figureName(f: HTMLElement): string {
+  if (f instanceof HTMLImageElement) return f.closest('a') ? '' : f.alt.trim() || decodeURIComponent(f.src.startsWith('data:') ? 'Picture' : f.src.split(/[?#]/)[0].split('/').pop() || 'Picture');
+  return [...f.querySelector('tr')?.children ?? []].map(c => c.textContent!.trim()).filter(Boolean).join(', ') || 'Table';
+}
+
+// List the headings (the renderer gave them ids) in the rail, with the pictures
+// and tables under the heading they follow; returns how many rows.
 function buildToc(page: HTMLElement, toc: HTMLElement): number {
-  const heads = [...page.querySelectorAll<HTMLElement>('.fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4')];
+  const heads = [...page.querySelectorAll<HTMLElement>('.fe-md :is(h1,h2,h3,h4,img,table)')];
+  let under = 1, n = 0;
   toc.innerHTML = heads.map(h => {
+    if (/^(IMG|TABLE)$/.test(h.tagName)) {
+      const name = figureName(h);
+      if (!name) return '';
+      h.id ||= `bfb-figure-${++n}`;
+      h.dataset.figure = '';
+      return `<a href="#${esc(h.id)}" class="row fe-toc-fig fe-toc-h${Math.min(4, under + 1)}" data-id="${esc(h.id)}" title="${esc(name)}">${h.tagName === 'IMG' ? UI_ICON.image : UI_ICON.table}<span>${esc(name)}</span></a>`;
+    }
+    under = Number(h.tagName[1]);
     const text = (h.textContent || '').replace(/#$/, '').trim();
     return `<a href="#${esc(h.id)}" class="row fe-toc-${h.tagName.toLowerCase()}" data-id="${esc(h.id)}" title="${esc(text)}">${esc(text)}</a>`;
   }).join('');
-  return heads.length;
+  return toc.childElementCount;
 }
 
 // Mark the ToC row of the heading in view, on every scroll of the page.
@@ -167,11 +185,12 @@ export function renderFileContent(): string {
         <span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <span id="fe-fp-tabs" hidden>${ddHtml('fe-fp-tabs-level', [], 'Show the headings of one level as tabs', 'quiet')}</span>
         ${KEEP_BTN}
-        <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}Wrap</button>
+        <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
         <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
-        <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}Copy</button>
-        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}Export</button>
+        <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
+        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span id="fe-ff" title="Find (/) · Enter next · ⇧Enter previous">
           ${GLYPH.find}
           <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) · Enter next · ⇧Enter previous">
@@ -184,6 +203,7 @@ export function renderFileContent(): string {
           <button id="fe-fp-cm" class="btn" data-icon title="Comments (⇧C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
         </span>
       </div>
+      <div id="fe-doc-tabs" hidden></div>
       <div id="fe-fp">
         <div id="fe-page" tabindex="-1"></div>
         <div id="fe-fe" hidden></div>
@@ -362,6 +382,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (box) box.insertAdjacentHTML('beforeend', `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join('')}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
     else if (inBox.length) page.insertAdjacentHTML('afterbegin', diagStrip(inBox));
     markRows(page.querySelectorAll('.fe-cl'), diags);
+    clearTabs();
     headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
     page.scrollTop = top;
     rawBtn.classList.toggle('on', raw);
@@ -512,6 +533,18 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     setTimeout(() => layer.close('api'), 8000);
   };
 
+  // While editing there is one bar: the editor's takes the file bar's buttons, as icons, and gives them back on Done.
+  const fileBar = document.getElementById('fe-fp-bar')!, panes = fileBar.querySelector<HTMLElement>('.fe-fp-panes')!;
+  const lent = [...fileBar.querySelectorAll<HTMLElement>('#fe-fp-column, #fe-fp-wrap, #fe-fp-keep, #fe-fp-copy, #fe-fp-export')];
+  const group = document.createElement('span');
+  group.className = 'fe-ed-page';
+  const oneBar = (on: boolean) => {
+    fe.classList.toggle('fe-file-editing', on);
+    const end = editBox.querySelector<HTMLElement>('#fe-fe-bar .fe-ed-end');
+    lent.forEach(b => b.toggleAttribute('data-icon', on));
+    if (on && end) { group.append(...lent); end.before(group); end.querySelector('[data-act="done"]')!.before(panes); }
+    else { rawBtn.after(...lent); fileBar.append(panes); }
+  };
   const edit = async () => {
     if (editor || editBtn.classList.contains('busy')) return;
     // Allowed since this page loaded, perhaps in another tab: ask the stored settings, not the copy from load.
@@ -551,12 +584,13 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
       del: opts.del && (() => opts.del!(root!, rawPath.slice(root!.length + 1))),
       // The file may have changed while editing (a reload from disk), so read it again.
       closed: () => {
-        editor = null; editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); sideBack();
+        editor = null; editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); oneBar(false); sideBack();
         fetchFileText(href).then(fresh => { text = fresh; paintMeta(); }).catch(() => {}).finally(render);
       },
       comments: comments ? { marks: () => comments!.marks(), open: id => { showComments(); comments!.show(id); }, fromSelection: () => { showComments(); return comments!.fromSelection(); } } : undefined,
     });
     editBtn.classList.remove('busy');
+    if (editor) oneBar(true);
     paint();
     if (!editor) { editBox.hidden = true; restore(); page.style.display = ''; editBtn.classList.remove('on'); sideBack(); render(); }
   };

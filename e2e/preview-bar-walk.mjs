@@ -117,7 +117,7 @@ try {
     check(!(await isOpen()), `after a click in ${what}, Esc closes the preview`);
   }
   await peek('a-page'); await wait(500);
-  const frame = page.frames().find(f => f.url().endsWith('a-page.html'));
+  const frame = page.frames().find(f => f !== page.mainFrame() && f.url().endsWith('a-page.html'));
   await frame.click('#box'); await page.keyboard.type('jl '); await wait(200);
   check(await frame.$eval('#box', b => b.value) === 'jl ' && (await name()) === 'a-page.html', 'typing in the page stays in the page');
   await page.keyboard.press('Escape'); await wait(250);

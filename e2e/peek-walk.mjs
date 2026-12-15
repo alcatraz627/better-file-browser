@@ -1,7 +1,7 @@
 // Editing gets the room: the sidebar folds away while the tab editor is open
 // and comes back on Done, and Split gives the rendered side 40%. While the
 // sidebar is hidden, the left edge glows as the pointer nears and opens the
-// sidebar over the page; it stays while hovered, closes half a second after the
+// sidebar over the page; it stays while hovered, slides away as soon as the
 // pointer leaves, closes on Esc and on a click away, and stays while you type in it.
 //
 //   node e2e/peek-walk.mjs      (BFB_THEME=light for the light theme)
@@ -49,11 +49,13 @@ try {
   await page.mouse.move(120, 300, { steps: 3 });
   await sleep(900);
   check((await state()).peek, 'it stays while the pointer is on it');
+  await page.mouse.move(1, 300, { steps: 3 });
+  await sleep(300);
+  check((await state()).peek, 'and while it rests against the screen edge beside it');
+  const leaving = page.evaluate(() => new Promise(done => { const s = document.getElementById('fe-side'), seen = []; let t0 = 0; document.addEventListener('pointermove', e => { if (e.clientX > 600) t0 ||= performance.now(); }); const tick = () => { const gone = s.style.display === 'none'; if (t0 && !gone) seen.push(Number(getComputedStyle(s).opacity)); if (gone || (t0 && performance.now() - t0 > 1500)) done({ ms: Math.round(performance.now() - t0), mid: seen.some(o => o > 0 && o < 1), gone }); else requestAnimationFrame(tick); }; tick(); }));
   await page.mouse.move(800, 400, { steps: 3 });
-  await sleep(250);
-  const soon = (await state()).peek;
-  await sleep(500);
-  check(soon && !(await state()).peek, `it closes half a second after the pointer leaves (open at 250 ms: ${soon})`);
+  const left = await leaving;
+  check(left.gone && left.ms < 250 && left.mid, `it slides away at once when the pointer leaves: ${JSON.stringify(left)}`);
 
   await page.mouse.move(4, 400, { steps: 3 });
   await sleep(200);

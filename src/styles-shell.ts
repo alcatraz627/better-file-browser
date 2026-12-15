@@ -12,7 +12,7 @@ export const SHELL_CSS = SKY_CSS + `
 /* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
 :is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
 /* The column names and the line numbers stay put while the rest slides under them. */
-#fe-table thead,#fe-page .fe-cl-n,#fe-page .fe-tabs-bar{background:var(--pane)}
+#fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
 .fe-dp-note textarea{background-color:var(--field)}
 /* A folder takes its palette's own colour. */
@@ -104,7 +104,6 @@ th.sorted{color:var(--tx)}
   /* A document's properties read across, three to a line. */
   .fe-md-fm{grid-template-columns:repeat(3,max-content fit-content(24em));column-gap:var(--sp-5)}
   .fe-md-fm dd{padding-right:var(--sp-6)}
-  #fe-page .fe-md{padding-top:var(--sp-5)}
   #fe-page .fe-md > .fe-md-fm + :is(h1,h2){margin-top:1.1em}
 }
 @media (min-width:900px){
@@ -162,11 +161,11 @@ th.sorted{color:var(--tx)}
 @container fe-main (min-width:860px){
   #fe-fp-edit{order:1}
   #fe-fp-raw{order:2;margin-left:var(--sp-4)}
-  #fe-fp-column{order:3}#fe-fp-wrap{order:4}
+  #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
   #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
   #fe-fp-copy{order:6}#fe-fp-export{order:7}
   #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
-  #fe-ff{order:9}.fe-fp-panes{order:10}
+  #fe-ff{order:9}#fe-fp-bar .fe-fp-panes{order:10}
 }
 /* A phone-wide page: the file's buttons take one line as icons, Find the next. */
 @container fe-main (max-width:480px){

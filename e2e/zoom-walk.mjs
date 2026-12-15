@@ -1,4 +1,4 @@
-// Interface size above 100%: the page zooms, and menus still open under the
+// Interface size above 100%: the page zooms, and menus still open against the
 // control that opened them (the crumb chevron and the tab list).
 import { launch } from './harness.mjs';
 
@@ -19,9 +19,9 @@ try {
   const r = await page.evaluate(() => {
     const a = document.querySelector('.fe-crumb-dd').getBoundingClientRect();
     const m = document.getElementById('fe-crumb-menu').getBoundingClientRect();
-    return { a: a.left, ab: a.bottom, m: m.left, mt: m.top };
+    return { a: a.left, at: a.top, m: m.left, mb: m.bottom };
   });
-  check(Math.abs(r.m - r.a) < 12 && r.mt >= r.ab - 2 && r.mt - r.ab < 16, `the crumb menu opens under its chevron: ${JSON.stringify(r)}`);
+  check(Math.abs(r.m - r.a) < 12 && r.mb <= r.at + 2 && r.at - r.mb < 16, `the crumb menu, at the foot of the window, opens just above its chevron: ${JSON.stringify(r)}`);
 } finally {
   await h.close();
   process.exitCode = fails.length ? 1 : 0;

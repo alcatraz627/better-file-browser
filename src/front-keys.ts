@@ -17,7 +17,7 @@ export interface FrontKey {
 
 export const FRONT_KEYS: FrontKey[] = [
   { key: 'bfb-view', does: 'Opens the file in its own layout', kind: 'choice', choices: ['feedback', 'resumes'], where: 'any' },
-  { key: 'bfb-tabs', does: 'Shows each main heading as a tab', kind: 'yesno', where: 'any' },
+  { key: 'bfb-tabs', does: 'Shows headings as tabs: true, or the level', kind: 'choice', choices: ['true', 'false', 'h1', 'h2', 'h3'], where: 'any' },
   { key: 'title', does: 'The name shown in lists', kind: 'text', where: 'notes' },
   { key: 'pinned', does: 'Keeps the note on top', kind: 'yesno', where: 'notes' },
   { key: 'color', does: 'The note\'s dot in lists', kind: 'choice', choices: COLORS, where: 'notes' },

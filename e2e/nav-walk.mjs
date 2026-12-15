@@ -59,6 +59,44 @@ try {
   await page.waitForFunction(() => document.querySelector('.fe-md-mermaid-view .dl-world svg'), { timeout: 10000 });
   const again = await page.evaluate(() => window.__nav);
   check(!again.diagramWait, `a diagram seen before draws without "Rendering diagram": ${JSON.stringify({ wait: again.diagramWait })}`);
+
+  // A folder's filter and open preview live in its address: each change replaces it, Back from a
+  // file comes to the folder as it was left, and one more Back leaves the folder.
+  await page.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
+  await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-tbody tr[data-idx]');
+  const steps = await page.evaluate(() => history.length);
+  await page.click('#fe-search');
+  await page.keyboard.type('notes');
+  await page.keyboard.press('Escape');
+  await page.click('#fe-search', { clickCount: 3 });
+  await page.keyboard.type('no');
+  await sleep(300);
+  const folder = () => page.evaluate(() => ({ hash: decodeURIComponent(location.hash), q: document.getElementById('fe-search').value, rows: [...document.querySelectorAll('#fe-tbody tr[data-idx] .fe-nm')].map(n => n.textContent).filter(n => n !== 'Parent Directory'), look: document.getElementById('fe-qlook').checkVisibility() ? document.getElementById('fe-ql-name').textContent : '', bar: !document.getElementById('fe-filter-bar').hidden }));
+  const typed = await folder();
+  check(typed.hash === '#find={"name":"no"}' && await page.evaluate(() => history.length) === steps, `the filter is in the address, with no step added to Back: ${JSON.stringify(typed)}`);
+  await page.evaluate(() => { document.getElementById('fe-search').blur(); [...document.querySelectorAll('#fe-tbody tr[data-idx]')].find(r => r.querySelector('.fe-nm')?.textContent === 'notes.txt').click(); });
+  await page.waitForFunction(() => location.hash.includes('look='), { timeout: 4000 }).catch(() => {});
+  check((await folder()).hash === '#find={"name":"no"}&look=notes.txt', `so is the file in the preview: ${(await folder()).hash}`);
+  await page.goto('file://' + h.fixture + '/notes.txt', { waitUntil: 'load' });
+  await page.goBack({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-tbody tr[data-idx]');
+  await sleep(500);
+  const back = await folder();
+  check(back.q === 'no' && back.rows.join() === typed.rows.join() && back.look === 'notes.txt' && !back.bar, `Back from a file brings back the filter and the preview: ${JSON.stringify(back)}`);
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  check((await folder()).hash === '#find={"name":"no"}', `closing the preview leaves the filter: ${(await folder()).hash}`);
+  await page.click('#fe-search');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  check(!(await folder()).hash && !page.url().includes('#'), `and clearing the filter leaves a plain address: ${page.url().split('/').pop() || '/'}`);
+  await page.goBack({ waitUntil: 'load' });
+  check(page.url().endsWith('/nested/'), 'one Back then leaves the folder');
+  await page.goto('file://' + h.fixture + '/#look=no-such-file.md', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-tbody tr[data-idx]');
+  await sleep(300);
+  check(!(await folder()).look, 'an address naming a file that is gone just shows the folder');
 } finally {
   console.log(results.join('\n'));
   await h.close();
