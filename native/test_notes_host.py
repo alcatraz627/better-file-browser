@@ -446,7 +446,7 @@ check(told['done'] == 'undelivered' and told['fresh'] is None, f'an answered pag
 # What agents left for the owner on live goals travels with the pages.
 goals = tempfile.mkdtemp(prefix='bfb-goals-')
 def goal(gid, status, *tasks):
-    with open(os.path.join(goals, gid + '.json'), 'w') as fh: fh.write(json.dumps({'id': gid, 'status': status, 'outcome': 'Ship ' + gid, 'tasks': list(tasks)}))
+    with open(os.path.join(goals, gid + '.json'), 'w') as fh: fh.write(json.dumps({'id': gid, 'status': status, 'cwd': '/x/shop', 'outcome': 'Ship ' + gid, 'tasks': list(tasks)}))
 gate = lambda i, at, **kw: {'id': i, 'state': 'owner-gate', 'subject': 's', 'updated': at, 'gate': {'text': 'ask ' + i, 'do': 'steps'}, **kw}
 goal('live', 'live', gate('1', '2026-12-01T00:00:00Z'), gate('2', '2026-12-03T00:00:00Z'), gate('3', '2026-12-04T00:00:00Z', closed='2026-12-05'), {'id': '4', 'state': 'ready', 'subject': 'not yours'})
 goal('over', 'met', gate('1', '2026-12-06T00:00:00Z'))

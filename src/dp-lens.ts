@@ -48,14 +48,14 @@ export const archivedPref = jsonPref<string[]>('bfb-dp-archived-v1', [], Array.i
 /** The goal asks a filter keeps. */
 export function goalAsks(goals: GoalAsk[], q = ''): GoalAsk[] {
   const n = q.trim().toLowerCase();
-  return goals.filter(g => !n || [g.ask, g.outcome, g.about, g.do].some(v => v?.toLowerCase().includes(n)));
+  return goals.filter(g => !n || [g.ask, g.project, g.outcome, g.about, g.do].some(v => v?.toLowerCase().includes(n)));
 }
 
 // One ask: what to do, the goal it belongs to, and the steps folded under it.
 const askHtml = (g: GoalAsk) => {
   const at = Date.parse(g.at);
   const head = `<span class="fe-row-ico">${UI_ICON.circleCheck}</span>
-        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, '').replace(/^./, c => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc(g.outcome)}</span></span>
+        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, '').replace(/^./, c => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc([g.project, g.outcome].filter(Boolean).join(' · '))}</span></span>
         ${at ? `<span class="fe-dpl-age" title="${esc(whenText(at))}">${esc(ago(at / 1000))}</span>` : ''}`;
   return g.do
     ? `<details class="fe-dpl-goal" data-ask="${esc(`${g.goal}/${g.row}`)}"><summary class="row fe-dpl-row" title="Show the steps">${head}</summary><p class="fe-dpl-do">${esc(g.do)}</p></details>`

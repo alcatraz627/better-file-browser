@@ -56,7 +56,7 @@ export interface DpRow {
   told?: 'requested' | 'queued' | 'undelivered' | 'no-origin' | null;
 }
 /** Something an agent left for the owner to do on a live goal. */
-export interface GoalAsk { goal: string; outcome: string; row: string; ask: string; do?: string | null; about?: string | null; at: string }
+export interface GoalAsk { goal: string; project?: string; outcome: string; row: string; ask: string; do?: string | null; about?: string | null; at: string }
 /** A document with comments, from the bfb-docs index. */
 export interface DocRow { doc: string; name: string; open: number; done: number; due?: string[]; mentions?: string[]; tags?: string[]; exists?: boolean; updated?: string }
 /** What a search finds: matching lines in a file, a matching name, and how it ended. */

@@ -68,12 +68,12 @@ try {
 
   // What agents left for the owner on a goal sits under the waiting pages, its steps folded.
   mkdirSync(h.goalsDir, { recursive: true });
-  const goal = (id, status, text) => writeFileSync(join(h.goalsDir, `${id}.json`), JSON.stringify({ id, status, outcome: `Outcome of ${id}`, tasks: [{ id: '1', state: 'owner-gate', subject: 'row', updated: new Date(Date.now() - 2 * 86400e3).toISOString(), gate: { text, do: 'Open the app, then press Allow.' } }] }));
+  const goal = (id, status, text) => writeFileSync(join(h.goalsDir, `${id}.json`), JSON.stringify({ id, status, cwd: '/x/shop', outcome: `Outcome of ${id}`, tasks: [{ id: '1', state: 'owner-gate', subject: 'row', updated: new Date(Date.now() - 2 * 86400e3).toISOString(), gate: { text, do: 'Open the app, then press Allow.' } }] }));
   goal('g-live', 'live', 'USER: Allow the microphone'); goal('g-met', 'met', 'Never shown');
   await tab.waitForSelector('.fe-dpl-goal', { timeout: 14000 });
-  const askNow = () => tab.evaluate(() => ({ order: [...document.querySelectorAll('.fe-dpl-band')].map(b => b.dataset.band), asks: [...document.querySelectorAll('.fe-dpl-ask')].map(a => a.textContent), open: document.querySelector('.fe-dpl-goal').open, steps: document.querySelector('.fe-dpl-do').checkVisibility() }));
+  const askNow = () => tab.evaluate(() => ({ order: [...document.querySelectorAll('.fe-dpl-band')].map(b => b.dataset.band), asks: [...document.querySelectorAll('.fe-dpl-ask')].map(a => a.textContent), from: document.querySelector('.fe-dpl-goal .fe-dpl-origin').textContent, open: document.querySelector('.fe-dpl-goal').open, steps: document.querySelector('.fe-dpl-do').checkVisibility() }));
   const folded = await askNow();
-  check(folded.order.join() === 'waiting,goals,never,archived' && folded.asks.join() === 'Allow the microphone' && !folded.open && !folded.steps, `a live goal's ask is listed after the waiting pages, steps folded: ${JSON.stringify(folded)}`);
+  check(folded.order.join() === 'waiting,goals,never,archived' && folded.asks.join() === 'Allow the microphone' && folded.from === 'shop · Outcome of g-live' && !folded.open && !folded.steps, `a live goal's ask is listed after the waiting pages, steps folded: ${JSON.stringify(folded)}`);
   await tab.click('.fe-dpl-goal summary');
   const url = tab.url();
   await wait(10500);      // past one refresh, which redraws the list

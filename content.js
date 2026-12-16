@@ -21562,12 +21562,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var archivedPref = jsonPref("bfb-dp-archived-v1", [], Array.isArray);
   function goalAsks(goals, q = "") {
     const n = q.trim().toLowerCase();
-    return goals.filter((g) => !n || [g.ask, g.outcome, g.about, g.do].some((v) => v?.toLowerCase().includes(n)));
+    return goals.filter((g) => !n || [g.ask, g.project, g.outcome, g.about, g.do].some((v) => v?.toLowerCase().includes(n)));
   }
   var askHtml = (g) => {
     const at = Date.parse(g.at);
     const head = `<span class="fe-row-ico">${UI_ICON.circleCheck}</span>
-        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, "").replace(/^./, (c) => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc(g.outcome)}</span></span>
+        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, "").replace(/^./, (c) => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc([g.project, g.outcome].filter(Boolean).join(" \xB7 "))}</span></span>
         ${at ? `<span class="fe-dpl-age" title="${esc(whenText(at))}">${esc(ago2(at / 1e3))}</span>` : ""}`;
     return g.do ? `<details class="fe-dpl-goal" data-ask="${esc(`${g.goal}/${g.row}`)}"><summary class="row fe-dpl-row" title="Show the steps">${head}</summary><p class="fe-dpl-do">${esc(g.do)}</p></details>` : `<div class="row fe-dpl-row fe-dpl-still">${head}</div>`;
   };

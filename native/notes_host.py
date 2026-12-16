@@ -1159,7 +1159,7 @@ def _goal_asks():
             gate = t.get('gate') or {}
             if t.get('state') != 'owner-gate' or t.get('closed') or not gate.get('text'):
                 continue
-            out.append({'goal': g.get('id'), 'outcome': g.get('outcome') or '', 'row': str(t.get('id')),
+            out.append({'goal': g.get('id'), 'project': os.path.basename((g.get('cwd') or '').rstrip('/')), 'outcome': g.get('outcome') or '', 'row': str(t.get('id')),
                         'ask': gate['text'], 'do': gate.get('do'), 'about': t.get('subject'),
                         'at': t.get('updated') or t.get('created') or ''})
     out.sort(key=lambda r: r['at'], reverse=True)
