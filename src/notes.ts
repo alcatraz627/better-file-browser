@@ -55,6 +55,8 @@ export interface DpRow {
   /** For an answered page: whether the agent that asked was told. */
   told?: 'requested' | 'queued' | 'undelivered' | 'no-origin' | null;
 }
+/** Something an agent left for the owner to do on a live goal. */
+export interface GoalAsk { goal: string; outcome: string; row: string; ask: string; do?: string | null; about?: string | null; at: string }
 /** A document with comments, from the bfb-docs index. */
 export interface DocRow { doc: string; name: string; open: number; done: number; due?: string[]; mentions?: string[]; tags?: string[]; exists?: boolean; updated?: string }
 /** What a search finds: matching lines in a file, a matching name, and how it ended. */
@@ -157,6 +159,8 @@ export const notes = {
   /// Every document with comments, from the bfb-docs index.
   /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
   dpPages: () => call<{ pages: DpRow[] }>({ op: 'dpPages' }).then(f => f.pages ?? []),
+  /** The same read with the goal asks beside the pages. A helper from before they existed sends none. */
+  dpWaiting: () => call<{ pages: DpRow[]; goals?: GoalAsk[] }>({ op: 'dpPages' }).then(f => ({ pages: f.pages ?? [], goals: f.goals ?? [] })),
   /** Each repo's directions doc with its text, newest first. */
   directionsDocs: () => call<{ docs: { path: string; repo: string; mtime: number; text: string }[] }>({ op: 'directionsDocs' }).then(f => f.docs ?? []),
   /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.

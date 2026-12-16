@@ -1137,6 +1137,34 @@ def _dp_told(d):
         return None
     return st if st in DP_TOLD else None
 
+GOALS_DIR = os.environ.get('BFB_GOALS_DIR') or os.path.expanduser('~/.claude/goals/by-id')
+
+def _goal_asks():
+    """What agents left for the owner to do on each live goal, newest first.
+    Read only: gcc's own command writes the goal records."""
+    out = []
+    try:
+        names = [n for n in os.listdir(GOALS_DIR) if n.endswith('.json')]
+    except OSError:
+        return out
+    for n in names:
+        try:
+            with open(os.path.join(GOALS_DIR, n), encoding='utf-8') as f:
+                g = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(g, dict) or g.get('status') != 'live':
+            continue
+        for t in g.get('tasks') or []:
+            gate = t.get('gate') or {}
+            if t.get('state') != 'owner-gate' or t.get('closed') or not gate.get('text'):
+                continue
+            out.append({'goal': g.get('id'), 'outcome': g.get('outcome') or '', 'row': str(t.get('id')),
+                        'ask': gate['text'], 'do': gate.get('do'), 'about': t.get('subject'),
+                        'at': t.get('updated') or t.get('created') or ''})
+    out.sort(key=lambda r: r['at'], reverse=True)
+    return out
+
 def op_dp_pages():
     """Every decision page in gcc's registry with whether it waits on the owner,
     for the Decisions lens. Read only: the lens never writes the registry.
@@ -1195,7 +1223,7 @@ def op_dp_pages():
         elif r['slug'] in reach:
             r['reach'] = reach[r['slug']] if reach[r['slug']] in DP_REACH else 'unknown'
     rows.sort(key=lambda r: -r['mtime'])
-    return {'t': 'dpPages', 'registry': DP_REGISTRY, 'pages': rows}
+    return {'t': 'dpPages', 'registry': DP_REGISTRY, 'pages': rows, 'goals': _goal_asks()}
 
 # BFB_DIRECTIONS_ROOTS overrides where repos are looked for (colon-separated;
 # the walks point it at a copy). Each root holds repos, or folders of repos.

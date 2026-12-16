@@ -8,6 +8,7 @@
 //   node e2e/dp-lens-walk.mjs      (BFB_THEME=light for the light theme)
 import { mkdirSync, writeFileSync, utimesSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { launch, shot, applyTheme } from './harness.mjs';
 
 const results = [];
@@ -37,7 +38,7 @@ try {
   await tab.waitForSelector('.fe-dpl-row', { timeout: 8000 });
   const read = () => tab.evaluate(() => [...document.querySelectorAll('.fe-dpl-band')].map(b => ({
     band: b.dataset.band, open: b.open, label: b.querySelector('summary').textContent.trim(),
-    rows: [...b.querySelectorAll('.fe-dpl-row')].map(r => ({
+    rows: [...b.querySelectorAll('.fe-dpl-row[data-slug]')].map(r => ({
       slug: r.dataset.slug, title: r.querySelector('.fe-dpl-title').textContent, origin: r.querySelector('.fe-dpl-origin')?.textContent ?? '',
       age: r.querySelector('.fe-dpl-age').textContent, ageTip: r.querySelector('.fe-dpl-age').title, n: r.querySelector('.fe-dpl-n')?.textContent ?? '',
       unseen: r.classList.contains('unseen'), dot: !!r.querySelector('.fe-dpl-dot'), bg: getComputedStyle(r).backgroundColor,
@@ -65,11 +66,37 @@ try {
   const cleared = await tab.evaluate(() => ({ q: document.getElementById('fe-dpl-q').value, rows: document.querySelectorAll('.fe-dpl-row').length }));
   check(filtered.join() === 'fresh-ask' && cleared.q === '' && cleared.rows === 4, `the filter matches a page's topic, and Esc clears it: ${JSON.stringify({ filtered, cleared })}`);
 
+  // What agents left for the owner on a goal sits under the waiting pages, its steps folded.
+  mkdirSync(h.goalsDir, { recursive: true });
+  const goal = (id, status, text) => writeFileSync(join(h.goalsDir, `${id}.json`), JSON.stringify({ id, status, outcome: `Outcome of ${id}`, tasks: [{ id: '1', state: 'owner-gate', subject: 'row', updated: new Date(Date.now() - 2 * 86400e3).toISOString(), gate: { text, do: 'Open the app, then press Allow.' } }] }));
+  goal('g-live', 'live', 'USER: Allow the microphone'); goal('g-met', 'met', 'Never shown');
+  await tab.waitForSelector('.fe-dpl-goal', { timeout: 14000 });
+  const askNow = () => tab.evaluate(() => ({ order: [...document.querySelectorAll('.fe-dpl-band')].map(b => b.dataset.band), asks: [...document.querySelectorAll('.fe-dpl-ask')].map(a => a.textContent), open: document.querySelector('.fe-dpl-goal').open, steps: document.querySelector('.fe-dpl-do').checkVisibility() }));
+  const folded = await askNow();
+  check(folded.order.join() === 'waiting,goals,never,archived' && folded.asks.join() === 'Allow the microphone' && !folded.open && !folded.steps, `a live goal's ask is listed after the waiting pages, steps folded: ${JSON.stringify(folded)}`);
+  await tab.click('.fe-dpl-goal summary');
+  const url = tab.url();
+  await wait(10500);      // past one refresh, which redraws the list
+  const opened = await askNow();
+  check(opened.open && opened.steps && tab.url() === url, `a click opens the steps, goes nowhere, and they stay open through a refresh: ${JSON.stringify(opened)}`);
+  await shot(tab, 'dp-lens-goals');
+
   // A new ask appears on the next poll, no reload.
   page('brand-new', 0, { title: 'Brand new ask' });
   let appeared = false;
   for (let i = 0; i < 14 && !appeared; i++) { await wait(1000); appeared = await tab.$('.fe-dpl-row[data-slug="brand-new"]') !== null; }
   check(appeared, 'E2 a new page shows up without a reload');
+
+  // The address other tools link to: Home with this tab open, whatever tab was used last.
+  await tab.click('#fe-rail-notes');
+  const linked = await h.browser.newPage();
+  await linked.setViewport({ width: 1400, height: 900 });
+  await linked.goto(`file://${homedir()}/#decisions`);
+  await linked.waitForSelector('.fe-dpl-ask', { timeout: 8000 });
+  const at = await linked.evaluate(() => ({ on: document.querySelector('#fe-rail .fe-rail-btn.on')?.dataset.lens, seen: document.querySelector('.fe-dpl-ask').checkVisibility(), home: !document.getElementById('fe-home-page').hidden, hash: location.hash }));
+  check(at.on === 'decisions' && at.seen && at.home && at.hash === '#home', `~/#decisions opens Home with the Decisions tab: ${JSON.stringify(at)}`);
+  await linked.close();
+  await tab.click('#fe-rail-decisions');
 
   // E7: gcc says which agents can still be woken; a live one sorts first, a gone one last.
   const waitingNow = () => tab.evaluate(() => [...document.querySelectorAll('.fe-dpl-band[data-band="waiting"] .fe-dpl-row')].map(r => ({

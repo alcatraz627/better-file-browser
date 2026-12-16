@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DpRow } from '../src/notes';
-import { dpBands, ago } from '../src/dp-lens';
+import { dpBands, goalAsks, ago } from '../src/dp-lens';
 
 const row = (slug: string, state: DpRow['state'], mtime: number, extra: Partial<DpRow> = {}): DpRow => ({ slug, path: '/r/' + slug, state, mtime, title: slug, ...extra });
 
@@ -25,6 +25,11 @@ describe('Decisions lens', () => {
     const tagged = [...rows, row('p', 'answered', 1, { title: 'Other', origin: { project: 'bfb' } })];
     expect(dpBands(tagged, 'BFB').map(b => b.rows.map(r => r.slug))).toEqual([['p']]);
     expect(dpBands(rows, 'nothing')).toEqual([]);
+  });
+  it('filters goal asks by what to do, the goal, or the steps', () => {
+    const asks = [{ goal: 'g', outcome: 'Ship the phone app', row: '1', ask: 'Pick a key', do: 'Run lm hear', at: '' }, { goal: 'h', outcome: 'Auth', row: '1', ask: 'Approve', at: '' }];
+    expect(goalAsks(asks)).toHaveLength(2);
+    expect(['PHONE', 'lm hear', 'approve', 'nothing'].map(q => goalAsks(asks, q).map(a => a.goal))).toEqual([['g'], ['g'], ['h'], []]);
   });
   it('says how long ago in plain words', () => {
     const now = 1_000_000;

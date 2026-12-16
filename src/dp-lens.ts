@@ -4,7 +4,7 @@
 // where it came from and how old it is; a click opens the page. The list
 // refreshes every 10 seconds while the lens is open, so a new ask shows up
 // without a reload. Read only: gcc writes the registry.
-import { notes, type DpRow } from './notes';
+import { notes, type DpRow, type GoalAsk } from './notes';
 import { esc, whenText } from './utils';
 import { UI_ICON } from './control-icons';
 import { addPaletteSource } from './commands';
@@ -45,6 +45,23 @@ export function dpBands(rows: DpRow[], q = '', archived: ReadonlySet<string> = n
 // Pages archived by hand, by slug, in this browser.
 export const archivedPref = jsonPref<string[]>('bfb-dp-archived-v1', [], Array.isArray);
 
+/** The goal asks a filter keeps. */
+export function goalAsks(goals: GoalAsk[], q = ''): GoalAsk[] {
+  const n = q.trim().toLowerCase();
+  return goals.filter(g => !n || [g.ask, g.outcome, g.about, g.do].some(v => v?.toLowerCase().includes(n)));
+}
+
+// One ask: what to do, the goal it belongs to, and the steps folded under it.
+const askHtml = (g: GoalAsk) => {
+  const at = Date.parse(g.at);
+  const head = `<span class="fe-row-ico">${UI_ICON.circleCheck}</span>
+        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, '').replace(/^./, c => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc(g.outcome)}</span></span>
+        ${at ? `<span class="fe-dpl-age" title="${esc(whenText(at))}">${esc(ago(at / 1000))}</span>` : ''}`;
+  return g.do
+    ? `<details class="fe-dpl-goal" data-ask="${esc(`${g.goal}/${g.row}`)}"><summary class="row fe-dpl-row" title="Show the steps">${head}</summary><p class="fe-dpl-do">${esc(g.do)}</p></details>`
+    : `<div class="row fe-dpl-row fe-dpl-still">${head}</div>`;
+};
+
 /** How long ago, in the words a person would use: "just now", "5 min", "3 h", "2 d", "6 w". */
 export function ago(sec: number, now = Date.now() / 1000): string {
   const s = Math.max(0, now - sec);
@@ -58,6 +75,8 @@ export function ago(sec: number, now = Date.now() / 1000): string {
 const originLine = (o: DpRow['origin']) => [o?.project, o?.topic, o?.goal && `goal ${o.goal}`, o?.milestone, o?.card && `card ${o.card}`].filter(Boolean).join(' · ');
 
 export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
+  let goals: GoalAsk[] = [];
+  const openAsks = new Set<string>();
   let all: DpRow[] = [], q = '', loaded = false, timer: ReturnType<typeof setInterval> | null = null;
   const folded = new Set<string>(['never', 'archived']);
   const archived = () => new Set(archivedPref.get());
@@ -88,20 +107,29 @@ export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
       </button>`;
   };
   const paint = () => {
-    top.hidden = !all.length;
-    if (!all.length) { rowsBox.innerHTML = emptyHtml('empty', 'No decision pages yet', { icon: UI_ICON.opinion, hintHtml: 'Pages an agent asks you<br>to answer show up here' }); return; }
-    const bands = dpBands(all, q, archived());
-    if (!bands.length) { rowsBox.innerHTML = emptyHtml('filtered', 'No page matches', { actions: [CLEAR] }); return; }
+    top.hidden = !all.length && !goals.length;
+    if (!all.length && !goals.length) { rowsBox.innerHTML = emptyHtml('empty', 'No decision pages yet', { icon: UI_ICON.opinion, hintHtml: 'Pages an agent asks you<br>to answer show up here' }); return; }
+    const bands = dpBands(all, q, archived()), asks = goalAsks(goals, q);
+    if (!bands.length && !asks.length) { rowsBox.innerHTML = emptyHtml('filtered', 'No page matches', { actions: [CLEAR] }); return; }
     // A filter opens every band so no match hides inside a folded one.
-    rowsBox.innerHTML = bands.map(b => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? ' open' : ''}>
+    const asksHtml = asks.length ? `<details class="fe-grp fe-dpl-band" data-band="goals"${q || !folded.has('goals') ? ' open' : ''}>
+        <summary class="sect" data-level="group">${DISCLOSE}Goals waiting on you<span class="fe-grp-n">${asks.length}</span></summary>
+        <div class="fe-grp-body">${asks.map(askHtml).join('')}</div>
+      </details>` : '';
+    const html = bands.map(b => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? ' open' : ''}>
         <summary class="sect" data-level="group">${DISCLOSE}${esc(b.label)}<span class="fe-grp-n">${b.rows.length}</span></summary>
         <div class="fe-grp-body">${b.rows.map(rowHtml).join('')}</div>
-      </details>`).join('');
+      </details>`);
+    // Goals follow the pages that wait, ahead of everything settled.
+    html.splice(bands[0]?.state === 'waiting' ? 1 : 0, 0, asksHtml);
+    rowsBox.innerHTML = html.join('');
+    // A refresh redraws the list, so steps the owner opened stay open.
+    rowsBox.querySelectorAll<HTMLDetailsElement>('.fe-dpl-goal').forEach(d => { d.open = openAsks.has(d.dataset.ask!); });
   };
   // Only the newest read counts: one begun before an answer was sent must not
   // put the page back under Waiting when it lands.
   let seq = 0;
-  const load = () => { const mine = ++seq; return notes.dpPages().then(rows => { if (mine === seq) { all = rows; paint(); } }).catch(err => {
+  const load = () => { const mine = ++seq; return notes.dpWaiting().then(r => { if (mine === seq) { all = r.pages; goals = r.goals; paint(); } }).catch(err => {
     if (mine !== seq) return;
     top.hidden = true;
     rowsBox.innerHTML = emptyHtml('failed', 'Decision pages could not be listed', { hint: errorText(err), actions: [{ a: 'retry', label: 'Try again', title: 'List the decision pages again' }] });
@@ -109,6 +137,7 @@ export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
   input.addEventListener('input', () => { q = input.value; paint(); });
   rowsBox.addEventListener('toggle', e => {
     const d = e.target as HTMLDetailsElement;
+    if (d.dataset?.ask) { if (d.open) openAsks.add(d.dataset.ask); else openAsks.delete(d.dataset.ask); return; }
     if (!d.dataset?.band || q) return;
     if (d.open) folded.delete(d.dataset.band); else folded.add(d.dataset.band);
   }, true);
@@ -121,7 +150,7 @@ export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
       paint();
       return;
     }
-    const b = (e.target as Element).closest<HTMLElement>('.fe-dpl-row');
+    const b = (e.target as Element).closest<HTMLElement>('.fe-dpl-row[data-path]');
     if (b) { go(b.dataset.path! + '/'); return; }
     const a = (e.target as Element).closest<HTMLElement>('.empty [data-a]')?.dataset.a;
     if (a === 'clear') { input.value = ''; q = ''; paint(); input.focus(); }

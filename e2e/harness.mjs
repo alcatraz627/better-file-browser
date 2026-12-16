@@ -89,6 +89,7 @@ else console.log(JSON.stringify(parse(input, cfg)));
 import importlib.util, os
 os.environ['BFB_DP_REGISTRY'] = ${JSON.stringify(dpRegistry(profile))}
 os.environ['BFB_DP_BIN'] = ${JSON.stringify(dpStub)}
+os.environ['BFB_GOALS_DIR'] = ${JSON.stringify(join(profile, 'goals'))}
 os.environ['BFB_DOCS_HOME'] = ${JSON.stringify(docsHome(profile))}
 os.environ['BFB_BACKUP_DIR'] = ${JSON.stringify(join(profile, 'backups'))}
 os.environ['BFB_TRASH_DIR'] = ${JSON.stringify(join(profile, 'macos-trash'))}
@@ -386,7 +387,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     rmSync(notesDir, { recursive: true, force: true });
   }
 
-  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

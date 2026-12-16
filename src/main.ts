@@ -9,7 +9,7 @@ import {
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
-import { askSidebar, initSidebarShown } from './side-shown';
+import { askSidebar, chooseSidebar, initSidebarShown } from './side-shown';
 import { initSidePeek } from './side-peek';
 import { initDragPan } from './drag-pan';
 import { mountKeep, askRename } from './doc-keep';
@@ -113,6 +113,9 @@ loadKv().catch(() => {}).then(function () {
   const viewHref = viewName ? location.href.split('#')[0] + viewName : '';
   const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
+  // ~/#decisions is Home with the Decisions tab open, the address other tools link to.
+  const toDecisions = !fileMode && location.hash === '#decisions';
+  if (toDecisions) history.replaceState(history.state, '', '#home');
   // ~/#home is Home: the shell as usual, with Home in the main pane instead of the listing.
   const homeMode = !fileMode && location.hash === '#home';
   if (!fileMode && !document.title.startsWith('Index of')) {
@@ -334,7 +337,7 @@ loadKv().catch(() => {}).then(function () {
     if (a && isFileUrl(a.href)) { const v = pageHref(a.href); if (v !== a.href) a.href = v; }
   }, true);
   // On the folder's own page a #view link only changes the hash; load it properly.
-  window.addEventListener('hashchange', () => { if (viewOf(location.hash) !== viewName || homeMode !== (location.hash === '#home')) reload(); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#decisions' || viewOf(location.hash) !== viewName || homeMode !== (location.hash === '#home')) reload(); });
 
   initChrome(app);
   initMarkdownUi(app.toast);
@@ -354,6 +357,7 @@ loadKv().catch(() => {}).then(function () {
   initToolLenses(app);
   watchConnection();
   initSidebar(app);
+  if (toDecisions) { chooseSidebar(true, true); app.showLens?.('decisions'); }
   initSidePeek();
   initDragPan();
   if (fileMode) mountKeep(app);

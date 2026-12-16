@@ -31,7 +31,7 @@
   "lately": {"args": {"path": "string?", "recent": "array?"}, "reply": "lately", "fields": {"project": "string?", "files": "array"}},
   "home": {"args": {}, "reply": "home", "fields": {"home": "string"}},
   "finderPlaces": {"args": {}, "reply": "finderPlaces", "fields": {"favourites": "array", "disks": "array"}},
-  "dpPages": {"args": {}, "reply": "dpPages", "fields": {"pages": "array"}},
+  "dpPages": {"args": {}, "reply": "dpPages", "fields": {"pages": "array", "goals": "array?"}},
   "directionsDocs": {"args": {}, "reply": "directionsDocs", "fields": {"docs": "array"}},
   "dp": {"args": {"verb": "string", "slug": "string"}, "reply": "dp", "fields": {"result": "any"}},
   "syncState": {"args": {}, "reply": "syncState", "fields": {"repo": "boolean", "state": "object?"}},

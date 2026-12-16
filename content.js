@@ -1322,7 +1322,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
-    dpPages: { args: {}, reply: "dpPages", fields: { pages: "array" } },
+    dpPages: { args: {}, reply: "dpPages", fields: { pages: "array", goals: "array?" } },
     directionsDocs: { args: {}, reply: "directionsDocs", fields: { docs: "array" } },
     dp: { args: { verb: "string", slug: "string" }, reply: "dp", fields: { result: "any" } },
     syncState: { args: {}, reply: "syncState", fields: { repo: "boolean", state: "object?" } },
@@ -1679,6 +1679,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// Every document with comments, from the bfb-docs index.
     /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
     dpPages: () => call({ op: "dpPages" }).then((f) => f.pages ?? []),
+    /** The same read with the goal asks beside the pages. A helper from before they existed sends none. */
+    dpWaiting: () => call({ op: "dpPages" }).then((f) => ({ pages: f.pages ?? [], goals: f.goals ?? [] })),
     /** Each repo's directions doc with its text, newest first. */
     directionsDocs: () => call({ op: "directionsDocs" }).then((f) => f.docs ?? []),
     /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
@@ -9133,7 +9135,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     return refresh;
   }
 
-  // node_modules/yaml/browser/dist/nodes/identity.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/identity.js
   var ALIAS = Symbol.for("yaml.alias");
   var DOC = Symbol.for("yaml.document");
   var MAP = Symbol.for("yaml.map");
@@ -9169,7 +9171,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
   var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
-  // node_modules/yaml/browser/dist/visit.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/visit.js
   var BREAK = Symbol("break visit");
   var SKIP2 = Symbol("skip children");
   var REMOVE = Symbol("remove node");
@@ -9319,7 +9321,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
   }
 
-  // node_modules/yaml/browser/dist/doc/directives.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/doc/directives.js
   var escapeChars = {
     "!": "%21",
     ",": "%2C",
@@ -9482,7 +9484,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   Directives.defaultYaml = { explicit: false, version: "1.2" };
   Directives.defaultTags = { "!!": "tag:yaml.org,2002:" };
 
-  // node_modules/yaml/browser/dist/doc/anchors.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/doc/anchors.js
   function anchorIsValid(anchor) {
     if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
       const sa = JSON.stringify(anchor);
@@ -9542,7 +9544,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
   }
 
-  // node_modules/yaml/browser/dist/doc/applyReviver.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/doc/applyReviver.js
   function applyReviver(reviver, obj, key, val) {
     if (val && typeof val === "object") {
       if (Array.isArray(val)) {
@@ -9586,7 +9588,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     return reviver.call(obj, key, val);
   }
 
-  // node_modules/yaml/browser/dist/nodes/toJS.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/toJS.js
   function toJS(value, arg, ctx) {
     if (Array.isArray(value))
       return value.map((v, i3) => toJS(v, String(i3), ctx));
@@ -9609,7 +9611,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     return value;
   }
 
-  // node_modules/yaml/browser/dist/nodes/Node.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/Node.js
   var NodeBase = class {
     constructor(type) {
       Object.defineProperty(this, NODE_TYPE, { value: type });
@@ -9641,7 +9643,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
   };
 
-  // node_modules/yaml/browser/dist/nodes/Alias.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/Alias.js
   var Alias = class extends NodeBase {
     constructor(source2) {
       super(ALIAS);
@@ -9732,7 +9734,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     return 1;
   }
 
-  // node_modules/yaml/browser/dist/nodes/Scalar.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/Scalar.js
   var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
   var Scalar = class extends NodeBase {
     constructor(value) {
@@ -9752,7 +9754,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   Scalar.QUOTE_DOUBLE = "QUOTE_DOUBLE";
   Scalar.QUOTE_SINGLE = "QUOTE_SINGLE";
 
-  // node_modules/yaml/browser/dist/doc/createNode.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/doc/createNode.js
   var defaultTagPrefix = "tag:yaml.org,2002:";
   function findTagObject(value, tagName, tags) {
     if (tagName) {
@@ -9819,7 +9821,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     return node;
   }
 
-  // node_modules/yaml/browser/dist/nodes/Collection.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/Collection.js
   function collectionFromPath(schema4, path, value) {
     let v = value;
     for (let i3 = path.length - 1; i3 >= 0; --i3) {
@@ -9951,7 +9953,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
   };
 
-  // node_modules/yaml/browser/dist/stringify/stringifyComment.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyComment.js
   var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
   function indentComment(comment, indent) {
     if (/^\n+$/.test(comment))
@@ -9960,7 +9962,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
   var lineComment = (str, indent, comment) => str.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str.endsWith(" ") ? "" : " ") + comment;
 
-  // node_modules/yaml/browser/dist/stringify/foldFlowLines.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/foldFlowLines.js
   var FOLD_FLOW = "flow";
   var FOLD_BLOCK = "block";
   var FOLD_QUOTED = "quoted";
@@ -10087,7 +10089,7 @@ ${indent}${text.slice(fold + 1, end2)}`;
     return end;
   }
 
-  // node_modules/yaml/browser/dist/stringify/stringifyString.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyString.js
   var getFoldOptions = (ctx, isBlock2) => ({
     indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
     lineWidth: ctx.options.lineWidth,
@@ -10362,7 +10364,7 @@ ${indent}`);
     return res;
   }
 
-  // node_modules/yaml/browser/dist/stringify/stringify.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringify.js
   function createStringifyContext(doc, options) {
     const opt = Object.assign({
       blockQuote: true,
@@ -10475,7 +10477,7 @@ ${indent}`);
 ${ctx.indent}${str}`;
   }
 
-  // node_modules/yaml/browser/dist/stringify/stringifyPair.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyPair.js
   function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
     const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
     let keyComment = isNode(key) && key.comment || null;
@@ -10598,7 +10600,7 @@ ${ctx.indent}`;
     return str;
   }
 
-  // node_modules/yaml/browser/dist/log.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/log.js
   function warn(logLevel, warning) {
     if (logLevel === "debug" || logLevel === "warn") {
       if (typeof process !== "undefined" && process.emitWarning)
@@ -10608,7 +10610,7 @@ ${ctx.indent}`;
     }
   }
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/merge.js
   var MERGE_KEY = "<<";
   var merge = {
     identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
@@ -10655,7 +10657,7 @@ ${ctx.indent}`;
     return map2;
   }
 
-  // node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
   function addPairToJSMap(ctx, map2, { key, value }) {
     if (isNode(key) && key.addToJSMap)
       key.addToJSMap(ctx, map2, value);
@@ -10708,7 +10710,7 @@ ${ctx.indent}`;
     return JSON.stringify(jsKey);
   }
 
-  // node_modules/yaml/browser/dist/nodes/Pair.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/Pair.js
   function createPair(key, value, ctx) {
     const k = createNode(key, void 0, ctx);
     const v = createNode(value, void 0, ctx);
@@ -10737,7 +10739,7 @@ ${ctx.indent}`;
     }
   };
 
-  // node_modules/yaml/browser/dist/stringify/stringifyCollection.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyCollection.js
   function stringifyCollection(collection, ctx, options) {
     const flow2 = ctx.inFlow ?? collection.flow;
     const stringify4 = flow2 ? stringifyFlowCollection : stringifyBlockCollection;
@@ -10872,7 +10874,7 @@ ${indent}${end}`;
     }
   }
 
-  // node_modules/yaml/browser/dist/nodes/YAMLMap.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/YAMLMap.js
   function findPair(items, key) {
     const k = isScalar(key) ? key.value : key;
     for (const it of items) {
@@ -11003,7 +11005,7 @@ ${indent}${end}`;
     }
   };
 
-  // node_modules/yaml/browser/dist/schema/common/map.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/common/map.js
   var map = {
     collection: "map",
     default: true,
@@ -11017,7 +11019,7 @@ ${indent}${end}`;
     createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
   };
 
-  // node_modules/yaml/browser/dist/nodes/YAMLSeq.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/nodes/YAMLSeq.js
   var YAMLSeq = class extends Collection {
     static get tagName() {
       return "tag:yaml.org,2002:seq";
@@ -11121,7 +11123,7 @@ ${indent}${end}`;
     return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
   }
 
-  // node_modules/yaml/browser/dist/schema/common/seq.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/common/seq.js
   var seq = {
     collection: "seq",
     default: true,
@@ -11135,7 +11137,7 @@ ${indent}${end}`;
     createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
   };
 
-  // node_modules/yaml/browser/dist/schema/common/string.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/common/string.js
   var string = {
     identify: (value) => typeof value === "string",
     default: true,
@@ -11147,7 +11149,7 @@ ${indent}${end}`;
     }
   };
 
-  // node_modules/yaml/browser/dist/schema/common/null.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/common/null.js
   var nullTag = {
     identify: (value) => value == null,
     createNode: () => new Scalar(null),
@@ -11158,7 +11160,7 @@ ${indent}${end}`;
     stringify: ({ source: source2 }, ctx) => typeof source2 === "string" && nullTag.test.test(source2) ? source2 : ctx.options.nullStr
   };
 
-  // node_modules/yaml/browser/dist/schema/core/bool.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/core/bool.js
   var boolTag = {
     identify: (value) => typeof value === "boolean",
     default: true,
@@ -11175,7 +11177,7 @@ ${indent}${end}`;
     }
   };
 
-  // node_modules/yaml/browser/dist/stringify/stringifyNumber.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyNumber.js
   function stringifyNumber({ format, minFractionDigits, tag, value }) {
     if (typeof value === "bigint")
       return String(value);
@@ -11196,7 +11198,7 @@ ${indent}${end}`;
     return n;
   }
 
-  // node_modules/yaml/browser/dist/schema/core/float.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/core/float.js
   var floatNaN = {
     identify: (value) => typeof value === "number",
     default: true,
@@ -11232,7 +11234,7 @@ ${indent}${end}`;
     stringify: stringifyNumber
   };
 
-  // node_modules/yaml/browser/dist/schema/core/int.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/core/int.js
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
   var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
   function intStringify(node, radix, prefix) {
@@ -11268,7 +11270,7 @@ ${indent}${end}`;
     stringify: (node) => intStringify(node, 16, "0x")
   };
 
-  // node_modules/yaml/browser/dist/schema/core/schema.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/core/schema.js
   var schema = [
     map,
     seq,
@@ -11283,7 +11285,7 @@ ${indent}${end}`;
     float
   ];
 
-  // node_modules/yaml/browser/dist/schema/json/schema.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/json/schema.js
   function intIdentify2(value) {
     return typeof value === "bigint" || Number.isInteger(value);
   }
@@ -11341,7 +11343,7 @@ ${indent}${end}`;
   };
   var schema2 = [map, seq].concat(jsonScalars, jsonError);
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/binary.js
   var binary = {
     identify: (value) => value instanceof Uint8Array,
     // Buffer inherits from Uint8Array
@@ -11397,7 +11399,7 @@ ${indent}${end}`;
     }
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/pairs.js
   function resolvePairs(seq2, onError) {
     if (isSeq(seq2)) {
       for (let i3 = 0; i3 < seq2.items.length; ++i3) {
@@ -11463,7 +11465,7 @@ ${cn.comment}` : item2.comment;
     createNode: createPairs
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/omap.js
   var YAMLOMap = class _YAMLOMap extends YAMLSeq {
     constructor() {
       super();
@@ -11529,7 +11531,7 @@ ${cn.comment}` : item2.comment;
     createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
   function boolStringify({ value, source: source2 }, ctx) {
     const boolObj = value ? trueTag : falseTag;
     if (source2 && boolObj.test.test(source2))
@@ -11553,7 +11555,7 @@ ${cn.comment}` : item2.comment;
     stringify: boolStringify
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/float.js
   var floatNaN2 = {
     identify: (value) => typeof value === "number",
     default: true,
@@ -11592,7 +11594,7 @@ ${cn.comment}` : item2.comment;
     stringify: stringifyNumber
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/int.js
   var intIdentify3 = (value) => typeof value === "bigint" || Number.isInteger(value);
   function intResolve2(str, offset, radix, { intAsBigInt }) {
     const sign = str[0];
@@ -11661,7 +11663,7 @@ ${cn.comment}` : item2.comment;
     stringify: (node) => intStringify2(node, 16, "0x")
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/set.js
   var YAMLSet = class _YAMLSet extends YAMLMap {
     constructor(schema4) {
       super(schema4);
@@ -11740,7 +11742,7 @@ ${cn.comment}` : item2.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/timestamp.js
   function parseSexagesimal(str, asBigInt) {
     const sign = str[0];
     const parts2 = sign === "-" || sign === "+" ? str.substring(1) : str;
@@ -11819,7 +11821,7 @@ ${cn.comment}` : item2.comment;
     stringify: ({ value }) => value.toISOString().replace(/(T00:00:00)?\.000Z$/, "")
   };
 
-  // node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/yaml-1.1/schema.js
   var schema3 = [
     map,
     seq,
@@ -11844,7 +11846,7 @@ ${cn.comment}` : item2.comment;
     timestamp
   ];
 
-  // node_modules/yaml/browser/dist/schema/tags.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/tags.js
   var schemas = /* @__PURE__ */ new Map([
     ["core", schema],
     ["failsafe", [map, seq, string]],
@@ -11915,7 +11917,7 @@ ${cn.comment}` : item2.comment;
     }, []);
   }
 
-  // node_modules/yaml/browser/dist/schema/Schema.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/schema/Schema.js
   var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
   var Schema = class _Schema {
     constructor({ compat, customTags, merge: merge2, resolveKnownTags, schema: schema4, sortMapEntries, toStringDefaults }) {
@@ -11936,7 +11938,7 @@ ${cn.comment}` : item2.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/stringify/stringifyDocument.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/stringify/stringifyDocument.js
   function stringifyDocument(doc, options) {
     const lines = [];
     let hasDirectives = options.directives === true;
@@ -12007,7 +12009,7 @@ ${cn.comment}` : item2.comment;
     return lines.join("\n") + "\n";
   }
 
-  // node_modules/yaml/browser/dist/doc/Document.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/doc/Document.js
   var Document = class _Document {
     constructor(value, replacer, options) {
       this.commentBefore = null;
@@ -12299,7 +12301,7 @@ ${cn.comment}` : item2.comment;
     throw new Error("Expected a YAML collection as document contents");
   }
 
-  // node_modules/yaml/browser/dist/errors.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/errors.js
   var YAMLError = class extends Error {
     constructor(name2, pos, code, message) {
       super();
@@ -12355,7 +12357,7 @@ ${pointer}
     }
   };
 
-  // node_modules/yaml/browser/dist/compose/resolve-props.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-props.js
   function resolveProps(tokens, { flow: flow2, indicator, next, offset, onError, parentIndent, startOnNewline }) {
     let spaceBefore = false;
     let atNewline = startOnNewline;
@@ -12485,7 +12487,7 @@ ${pointer}
     };
   }
 
-  // node_modules/yaml/browser/dist/compose/util-contains-newline.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/util-contains-newline.js
   function containsNewline(key) {
     if (!key)
       return null;
@@ -12521,7 +12523,7 @@ ${pointer}
     }
   }
 
-  // node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/util-flow-indent-check.js
   function flowIndentCheck(indent, fc, onError) {
     if (fc?.type === "flow-collection") {
       const end = fc.end[0];
@@ -12532,7 +12534,7 @@ ${pointer}
     }
   }
 
-  // node_modules/yaml/browser/dist/compose/util-map-includes.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/util-map-includes.js
   function mapIncludes(ctx, items, search) {
     const { uniqueKeys } = ctx.options;
     if (uniqueKeys === false)
@@ -12541,7 +12543,7 @@ ${pointer}
     return items.some((pair) => isEqual(pair.key, search));
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-block-map.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-map.js
   var startColMsg = "All mapping items must start at the same column";
   function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLMap;
@@ -12637,7 +12639,7 @@ ${pointer}
     return map2;
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-block-seq.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-seq.js
   function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLSeq;
     const seq2 = new NodeClass(ctx.schema);
@@ -12679,7 +12681,7 @@ ${pointer}
     return seq2;
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-end.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-end.js
   function resolveEnd(end, offset, reqSpace, onError) {
     let comment = "";
     if (end) {
@@ -12716,7 +12718,7 @@ ${pointer}
     return { comment, offset };
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
   var blockMsg = "Block collections are not allowed within flow collections";
   var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
   function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
@@ -12896,7 +12898,7 @@ ${pointer}
     return coll;
   }
 
-  // node_modules/yaml/browser/dist/compose/compose-collection.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/compose-collection.js
   function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
     const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
     const Coll = coll.constructor;
@@ -12948,7 +12950,7 @@ ${pointer}
     return node;
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
   function resolveBlockScalar(ctx, scalar, onError) {
     const start = scalar.offset;
     const header2 = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
@@ -13124,7 +13126,7 @@ ${pointer}
     return lines;
   }
 
-  // node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/resolve-flow-scalar.js
   function resolveFlowScalar(scalar, strict, onError) {
     const { offset, type, source: source2, end } = scalar;
     let _type;
@@ -13335,7 +13337,7 @@ ${pointer}
     return String.fromCodePoint(code);
   }
 
-  // node_modules/yaml/browser/dist/compose/compose-scalar.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/compose-scalar.js
   function composeScalar(ctx, token, tagToken, onError) {
     const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
     const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
@@ -13406,7 +13408,7 @@ ${pointer}
     return tag;
   }
 
-  // node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/util-empty-scalar-position.js
   function emptyScalarPosition(offset, before, pos) {
     if (before) {
       if (pos === null)
@@ -13431,7 +13433,7 @@ ${pointer}
     return offset;
   }
 
-  // node_modules/yaml/browser/dist/compose/compose-node.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/compose-node.js
   var CN = { composeNode, composeEmptyNode };
   function composeNode(ctx, token, props, onError) {
     const atKey = ctx.atKey;
@@ -13519,7 +13521,7 @@ ${pointer}
     return alias;
   }
 
-  // node_modules/yaml/browser/dist/compose/compose-doc.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/compose-doc.js
   function composeDoc(options, directives, { offset, start, value, end }, onError) {
     const opts = Object.assign({ _directives: directives }, options);
     const doc = new Document(void 0, opts);
@@ -13552,7 +13554,7 @@ ${pointer}
     return doc;
   }
 
-  // node_modules/yaml/browser/dist/compose/composer.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/compose/composer.js
   function getErrorPos(src) {
     if (typeof src === "number")
       return [src, src + 1];
@@ -13743,7 +13745,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/parse/cst-visit.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/parse/cst-visit.js
   var BREAK2 = Symbol("break visit");
   var SKIP3 = Symbol("skip children");
   var REMOVE2 = Symbol("remove item");
@@ -13799,7 +13801,7 @@ ${end.comment}` : end.comment;
     return typeof ctrl === "function" ? ctrl(item2, path) : ctrl;
   }
 
-  // node_modules/yaml/browser/dist/parse/cst.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/parse/cst.js
   var BOM = "\uFEFF";
   var DOCUMENT = "";
   var FLOW_END = "";
@@ -13864,7 +13866,7 @@ ${end.comment}` : end.comment;
     return null;
   }
 
-  // node_modules/yaml/browser/dist/parse/lexer.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/parse/lexer.js
   function isEmpty(ch) {
     switch (ch) {
       case void 0:
@@ -14436,7 +14438,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/parse/line-counter.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/parse/line-counter.js
   var LineCounter = class {
     constructor() {
       this.lineStarts = [];
@@ -14461,7 +14463,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/parse/parser.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/parse/parser.js
   function includesToken(list3, type) {
     for (let i3 = 0; i3 < list3.length; ++i3)
       if (list3[i3].type === type)
@@ -15307,7 +15309,7 @@ ${end.comment}` : end.comment;
     }
   };
 
-  // node_modules/yaml/browser/dist/public-api.js
+  // ../../better-file-browser/node_modules/yaml/browser/dist/public-api.js
   function parseOptions(options) {
     const prettyErrors = options.prettyErrors !== false;
     const lineCounter = options.lineCounter || prettyErrors && new LineCounter() || null;
@@ -21558,6 +21560,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return BANDS.map((b) => ({ ...b, rows: rows2.filter((r) => bandOf(r, archived) === b.state && hit(r)).sort((a, z) => reachRank(a) - reachRank(z) || z.mtime - a.mtime) })).filter((b) => b.rows.length);
   }
   var archivedPref = jsonPref("bfb-dp-archived-v1", [], Array.isArray);
+  function goalAsks(goals, q = "") {
+    const n = q.trim().toLowerCase();
+    return goals.filter((g) => !n || [g.ask, g.outcome, g.about, g.do].some((v) => v?.toLowerCase().includes(n)));
+  }
+  var askHtml = (g) => {
+    const at = Date.parse(g.at);
+    const head = `<span class="fe-row-ico">${UI_ICON.circleCheck}</span>
+        <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, "").replace(/^./, (c) => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc(g.outcome)}</span></span>
+        ${at ? `<span class="fe-dpl-age" title="${esc(whenText(at))}">${esc(ago2(at / 1e3))}</span>` : ""}`;
+    return g.do ? `<details class="fe-dpl-goal" data-ask="${esc(`${g.goal}/${g.row}`)}"><summary class="row fe-dpl-row" title="Show the steps">${head}</summary><p class="fe-dpl-do">${esc(g.do)}</p></details>` : `<div class="row fe-dpl-row fe-dpl-still">${head}</div>`;
+  };
   function ago2(sec, now2 = Date.now() / 1e3) {
     const s = Math.max(0, now2 - sec);
     if (s < 60) return "just now";
@@ -21568,6 +21581,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var originLine = (o) => [o?.project, o?.topic, o?.goal && `goal ${o.goal}`, o?.milestone, o?.card && `card ${o.card}`].filter(Boolean).join(" \xB7 ");
   function initDpLens(box, go2) {
+    let goals = [];
+    const openAsks = /* @__PURE__ */ new Set();
     let all = [], q = "", loaded = false, timer3 = null;
     const folded = /* @__PURE__ */ new Set(["never", "archived"]);
     const archived = () => new Set(archivedPref.get());
@@ -21595,27 +21610,37 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </button>`;
     };
     const paint = () => {
-      top2.hidden = !all.length;
-      if (!all.length) {
+      top2.hidden = !all.length && !goals.length;
+      if (!all.length && !goals.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No decision pages yet", { icon: UI_ICON.opinion, hintHtml: "Pages an agent asks you<br>to answer show up here" });
         return;
       }
-      const bands = dpBands(all, q, archived());
-      if (!bands.length) {
+      const bands = dpBands(all, q, archived()), asks2 = goalAsks(goals, q);
+      if (!bands.length && !asks2.length) {
         rowsBox.innerHTML = emptyHtml("filtered", "No page matches", { actions: [CLEAR] });
         return;
       }
-      rowsBox.innerHTML = bands.map((b) => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? " open" : ""}>
+      const asksHtml = asks2.length ? `<details class="fe-grp fe-dpl-band" data-band="goals"${q || !folded.has("goals") ? " open" : ""}>
+        <summary class="sect" data-level="group">${DISCLOSE}Goals waiting on you<span class="fe-grp-n">${asks2.length}</span></summary>
+        <div class="fe-grp-body">${asks2.map(askHtml).join("")}</div>
+      </details>` : "";
+      const html = bands.map((b) => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? " open" : ""}>
         <summary class="sect" data-level="group">${DISCLOSE}${esc(b.label)}<span class="fe-grp-n">${b.rows.length}</span></summary>
         <div class="fe-grp-body">${b.rows.map(rowHtml2).join("")}</div>
-      </details>`).join("");
+      </details>`);
+      html.splice(bands[0]?.state === "waiting" ? 1 : 0, 0, asksHtml);
+      rowsBox.innerHTML = html.join("");
+      rowsBox.querySelectorAll(".fe-dpl-goal").forEach((d) => {
+        d.open = openAsks.has(d.dataset.ask);
+      });
     };
     let seq2 = 0;
     const load = () => {
       const mine2 = ++seq2;
-      return notes.dpPages().then((rows2) => {
+      return notes.dpWaiting().then((r) => {
         if (mine2 === seq2) {
-          all = rows2;
+          all = r.pages;
+          goals = r.goals;
           paint();
         }
       }).catch((err) => {
@@ -21630,6 +21655,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
     rowsBox.addEventListener("toggle", (e) => {
       const d = e.target;
+      if (d.dataset?.ask) {
+        if (d.open) openAsks.add(d.dataset.ask);
+        else openAsks.delete(d.dataset.ask);
+        return;
+      }
       if (!d.dataset?.band || q) return;
       if (d.open) folded.delete(d.dataset.band);
       else folded.add(d.dataset.band);
@@ -21643,7 +21673,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         paint();
         return;
       }
-      const b = e.target.closest(".fe-dpl-row");
+      const b = e.target.closest(".fe-dpl-row[data-path]");
       if (b) {
         go2(b.dataset.path + "/");
         return;
@@ -24139,6 +24169,12 @@ body{opacity:1!important}
 .fe-dpl-age{flex:none;font-size:var(--fs-sm);color:var(--dm)}
 .fe-dpl-reach[data-reach="hot"]{color:var(--green)}
 .fe-dpl-told{color:var(--tone-warn);font-weight:500}
+.fe-dpl-ask{font-size:var(--row-fs);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fe-dpl-goal>summary{list-style:none}
+.fe-dpl-goal>summary::-webkit-details-marker{display:none}
+.fe-dpl-goal[open] .fe-dpl-ask{-webkit-line-clamp:unset}
+.fe-dpl-still{cursor:default}
+.fe-dpl-do{margin:0 calc(var(--gut) + var(--row-px)) var(--sp-4);padding-left:calc(16px + var(--sp-4));font-size:var(--fs-sm);line-height:1.5;color:var(--mt);overflow-wrap:anywhere;user-select:text}
 .fe-dpl-arch{flex:none;opacity:0}
 .fe-dpl-row:hover .fe-dpl-arch,.fe-dpl-row:focus-visible .fe-dpl-arch{opacity:1}
 .fe-dpl-row.unseen{background:color-mix(in srgb,var(--gold) 9%,transparent)}
@@ -41863,6 +41899,8 @@ ${rows2.join("\n")}`, name: name2 };
     const viewHref = viewName ? location.href.split("#")[0] + viewName : "";
     const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
+    const toDecisions = !fileMode && location.hash === "#decisions";
+    if (toDecisions) history.replaceState(history.state, "", "#home");
     const homeMode = !fileMode && location.hash === "#home";
     if (!fileMode && !document.title.startsWith("Index of")) {
       preload?.remove();
@@ -42138,7 +42176,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
     }, true);
     window.addEventListener("hashchange", () => {
-      if (viewOf(location.hash) !== viewName || homeMode !== (location.hash === "#home")) reload();
+      if (location.hash === "#decisions" || viewOf(location.hash) !== viewName || homeMode !== (location.hash === "#home")) reload();
     });
     initChrome(app2);
     initMarkdownUi(app2.toast);
@@ -42157,6 +42195,10 @@ ${rows2.join("\n")}`, name: name2 };
     initToolLenses(app2);
     watchConnection();
     initSidebar(app2);
+    if (toDecisions) {
+      chooseSidebar(true, true);
+      app2.showLens?.("decisions");
+    }
     initSidePeek();
     initDragPan();
     if (fileMode) mountKeep(app2);
