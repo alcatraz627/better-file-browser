@@ -57,7 +57,8 @@ export function ago(sec: number, now = Date.now() / 1000): string {
 
 const originLine = (o: DpRow['origin']) => [o?.project, o?.topic, o?.goal && `goal ${o.goal}`, o?.milestone, o?.card && `card ${o.card}`].filter(Boolean).join(' · ');
 
-export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
+/** `pages` reads the registry: bfb's helper inside the extension, gcc's page server on the web. */
+export function initDpLens(box: HTMLElement, go: (path: string) => void, pages: () => Promise<DpRow[]> = notes.dpPages): void {
   let all: DpRow[] = [], q = '', loaded = false, timer: ReturnType<typeof setInterval> | null = null;
   const folded = new Set<string>(['never', 'archived']);
   const archived = () => new Set(archivedPref.get());
@@ -101,7 +102,7 @@ export function initDpLens(box: HTMLElement, go: (path: string) => void): void {
   // Only the newest read counts: one begun before an answer was sent must not
   // put the page back under Waiting when it lands.
   let seq = 0;
-  const load = () => { const mine = ++seq; return notes.dpPages().then(rows => { if (mine === seq) { all = rows; paint(); } }).catch(err => {
+  const load = () => { const mine = ++seq; return pages().then(rows => { if (mine === seq) { all = rows; paint(); } }).catch(err => {
     if (mine !== seq) return;
     top.hidden = true;
     rowsBox.innerHTML = emptyHtml('failed', 'Decision pages could not be listed', { hint: errorText(err), actions: [{ a: 'retry', label: 'Try again', title: 'List the decision pages again' }] });

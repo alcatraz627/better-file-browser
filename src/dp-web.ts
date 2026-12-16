@@ -18,6 +18,7 @@ import { esc } from './utils';
 import { UI_ICON, line } from './control-icons';
 import { KEYMAP } from './keymap';
 import { openLayer } from './layer';
+import { LIST_CSS, mountDecisionList } from './dp-web-list';
 
 // The same moon the bfb toolbar draws for "switch to dark".
 const MOON = line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>');
@@ -27,7 +28,9 @@ export const pageKeys = () => KEYMAP.filter(d => d.group === 'Decision page' || 
 
 // Only what this page needs beyond the shared styles: a full-window page with
 // no shell around it, and no buttons for things only the extension can do.
-const WEB_CSS = `html,body{margin:0;height:100%;background:var(--bg)}#fe.fe-dp-web{position:fixed;inset:0;display:flex}
+const WEB_CSS = `html,body{margin:0;height:100%;background:var(--bg)}/* No toolbar and no foot out here, so the sheet takes the whole window. */
+#fe.fe-dp-web{position:fixed;inset:0;display:flex;--head-h:0px;--foot-h:0px}
+#fe.fe-dp-web #fe-main{margin:0}#fe.fe-dp-web #fe-main::before{border-radius:0}
 .fe-dp-web #fe-main{flex:1;min-width:0}
 .fe-dp-web [data-docview-files],.fe-dp-web [data-img="open"],.fe-dp-web [data-img="copy"]{display:none}
 .fe-dp-web .fe-dp-titlebar .fe-dp-title{flex:1}
@@ -36,6 +39,22 @@ const WEB_CSS = `html,body{margin:0;height:100%;background:var(--bg)}#fe.fe-dp-w
 .fe-dp-web-key{display:flex;justify-content:space-between;gap:var(--sp-6);padding:var(--sp-1) 0;color:var(--mt)}
 .fe-dp-web-key kbd{font-family:var(--mono);font-size:var(--fs-xs);padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-xs);color:var(--tx)}
 .fe-dp-web-fail{max-width:640px;margin:15vh auto;padding:0 var(--sp-6);color:var(--mt)}`;
+
+/** The dark and light switch, for a page with no bfb toolbar around it. */
+function themeSwitch(fe: HTMLElement): HTMLButtonElement {
+  const sw = document.createElement('button');
+  sw.type = 'button'; sw.id = 'fe-dp-web-theme'; sw.className = 'btn';
+  Object.assign(sw.dataset, { size: 'sm', icon: '' });
+  const paint = () => {
+    const dark = fe.dataset.theme === 'dark';
+    sw.innerHTML = dark ? UI_ICON.appearance : MOON;
+    sw.title = sw.ariaLabel = `Switch to ${dark ? 'light' : 'dark'} (t)`;
+  };
+  sw.addEventListener('click', () => { runCommand('theme'); paint(); });
+  new MutationObserver(paint).observe(fe, { attributes: true, attributeFilter: ['data-theme'] });
+  paint();
+  return sw;
+}
 
 /** The page's name from its address, /dp/<slug>/. */
 export const slugFromPath = (p: string): string | null => /^\/dp\/([a-z0-9][a-z0-9._-]{0,80})\/?$/.exec(p)?.[1] ?? null;
@@ -81,7 +100,7 @@ async function dp(verb: DpVerb, slug: string, payload?: unknown): Promise<unknow
 async function start(): Promise<void> {
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1">');
   const style = document.createElement('style');
-  style.textContent = CSS + UI_CSS + SHELL_CSS + WEB_CSS;
+  style.textContent = CSS + UI_CSS + SHELL_CSS + WEB_CSS + LIST_CSS;
   document.head.appendChild(style);
   document.body.innerHTML = '<div id="fe" class="fe-dp-page fe-dp-web"><main id="fe-main"><div id="fe-dp"></div></main><div id="fe-toast"></div></div>';
   const fe = document.getElementById('fe')!, box = document.getElementById('fe-dp')!;
@@ -94,6 +113,12 @@ async function start(): Promise<void> {
   const toast = makeToast(document.getElementById('fe-toast')!);
   const fail = (msg: string) => { box.innerHTML = `<p class="fe-dp-web-fail">${esc(msg)}</p>`; };
 
+  if (/^\/dp\/?$/.test(location.pathname)) {
+    listenForKeys();
+    bind('theme', () => { const next = fe.dataset.theme === 'dark' ? 'light' : 'dark'; setThemeMode(fe, next); kanbanPref.set(next); });
+    mountDecisionList(box, themeSwitch(fe));
+    return;
+  }
   const slug = slugFromPath(location.pathname);
   if (!slug) { fail('This address is not a decision page. Pages live at /dp/<name>/.'); return; }
   setDpIo({
@@ -121,17 +146,7 @@ async function start(): Promise<void> {
   markDocView(box, decisionPageView.id);
   document.title = box.querySelector('.fe-dp-title')?.textContent || 'Decision page';
   // There is no bfb toolbar here, so the dark and light switch sits by the title.
-  const sw = document.createElement('button');
-  sw.type = 'button'; sw.id = 'fe-dp-web-theme'; sw.className = 'btn';
-  Object.assign(sw.dataset, { size: 'sm', icon: '' });
-  const paintSw = () => {
-    const dark = fe.dataset.theme === 'dark';
-    sw.innerHTML = dark ? UI_ICON.appearance : MOON;
-    sw.title = sw.ariaLabel = `Switch to ${dark ? 'light' : 'dark'} (t)`;
-  };
-  sw.addEventListener('click', () => { runCommand('theme'); paintSw(); });
-  new MutationObserver(paintSw).observe(fe, { attributes: true, attributeFilter: ['data-theme'] });
-  paintSw();
+  const sw = themeSwitch(fe);
   // Back to every page: /dp/ answers on both of gcc's listeners, where / does not.
   const all = document.createElement('a');
   all.id = 'fe-dp-web-all'; all.className = 'btn'; all.href = '/dp/';
