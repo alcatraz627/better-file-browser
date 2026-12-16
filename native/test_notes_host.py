@@ -448,12 +448,13 @@ goals = tempfile.mkdtemp(prefix='bfb-goals-')
 def goal(gid, status, *tasks):
     with open(os.path.join(goals, gid + '.json'), 'w') as fh: fh.write(json.dumps({'id': gid, 'status': status, 'cwd': '/x/shop', 'outcome': 'Ship ' + gid, 'tasks': list(tasks)}))
 gate = lambda i, at, **kw: {'id': i, 'state': 'owner-gate', 'subject': 's', 'updated': at, 'gate': {'text': 'ask ' + i, 'do': 'steps'}, **kw}
-goal('live', 'live', gate('1', '2026-12-01T00:00:00Z'), gate('2', '2026-12-03T00:00:00Z'), gate('3', '2026-12-04T00:00:00Z', closed='2026-12-05'), {'id': '4', 'state': 'ready', 'subject': 'not yours'})
-goal('over', 'met', gate('1', '2026-12-06T00:00:00Z'))
+ago = lambda d: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - d * 86400))
+goal('live', 'live', gate('1', ago(4)), gate('2', ago(2)), gate('3', ago(1), closed='x'), gate('5', ago(6)), {'id': '4', 'state': 'ready', 'subject': 'not yours'})
+goal('over', 'met', gate('1', ago(1)))
 with open(os.path.join(goals, 'bad.json'), 'w') as fh: fh.write('{not json')
 os.environ['BFB_GOALS_DIR'] = goals
 asks = call({'op': 'dpPages'}).get('goals')
-check([(a['goal'], a['row'], a['ask']) for a in asks] == [('live', '2', 'ask 2'), ('live', '1', 'ask 1')], f'open owner asks on live goals only, newest first: {asks}')
+check([(a['goal'], a['row'], a['ask']) for a in asks] == [('live', '2', 'ask 2'), ('live', '1', 'ask 1')], f'open owner asks on live goals from the last five days, newest first: {asks}')
 os.environ['BFB_GOALS_DIR'] = os.path.join(goals, 'nowhere')
 check(call({'op': 'dpPages'}).get('goals') == [], 'no goals folder means no asks, and the pages still list')
 del os.environ['BFB_GOALS_DIR']

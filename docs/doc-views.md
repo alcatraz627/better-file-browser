@@ -139,7 +139,7 @@ comes back.
 The sidebar's Decisions lens lists every page in gcc's registry in bands:
 waiting on you, never answered, archived. Under the waiting pages, **Goals
 waiting on you** lists what agents left for the owner on each live goal in
-`~/.claude/goals/by-id/`, newest first. A click on one opens its steps. These
+`~/.claude/goals/by-id/` in the last five days, newest first. A click on one opens its steps. These
 rows are read only. `~/#decisions` opens Home with this lens showing, so other
 tools can link to it. A waiting page you have not opened
 has a dot. Each waiting page says whether the agent that asked is live, idle or

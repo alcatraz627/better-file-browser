@@ -1139,6 +1139,9 @@ def _dp_told(d):
 
 GOALS_DIR = os.environ.get('BFB_GOALS_DIR') or os.path.expanduser('~/.claude/goals/by-id')
 
+# An ask nobody has touched for this long leaves the list, as an unanswered decision page does.
+GOAL_ASK_DAYS = 5
+
 def _goal_asks():
     """What agents left for the owner to do on each live goal, newest first.
     Read only: gcc's own command writes the goal records."""
@@ -1162,6 +1165,8 @@ def _goal_asks():
             out.append({'goal': g.get('id'), 'project': os.path.basename((g.get('cwd') or '').rstrip('/')), 'outcome': g.get('outcome') or '', 'row': str(t.get('id')),
                         'ask': gate['text'], 'do': gate.get('do'), 'about': t.get('subject'),
                         'at': t.get('updated') or t.get('created') or ''})
+    since = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - GOAL_ASK_DAYS * 86400))
+    out = [r for r in out if r['at'] >= since]
     out.sort(key=lambda r: r['at'], reverse=True)
     return out
 
