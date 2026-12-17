@@ -8,7 +8,7 @@ import type { App } from './app';
 import type { Entry, SortConfig, FilterConfig, GroupMode } from './types';
 import type { FindQuery, ContentHit } from './find';
 import { el, els } from './el';
-import { esc, fmtSize, fullPath, copyToClipboard } from './utils';
+import { fileHref, esc, fmtSize, fullPath, copyToClipboard } from './utils';
 import { holdScroll } from './scroll-hold';
 import {
   viewPref, densityPref, hiddenPref, textPref, getColWidths, saveColWidths, getSaved, getTags, saveSaved,
@@ -353,7 +353,14 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   // A file in a subfolder is listed only once the scan has found it.
   function showLooked(): void {
     const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find(x => inFolder(x) === wantLook);
-    if (!e) { if (!ls.deepOn || ls.deepEntries) wantLook = ''; return; }
+    if (!e) {
+      if (ls.deepOn && !ls.deepEntries) return;
+      const path = wantLook;
+      wantLook = '';
+      // Opened from a subfolder through the preview's own list, so no row here stands for it.
+      if (path.includes('/')) openPreview({ name: path.split('/').pop()!, href: fileHref(rawPath + path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: '' });
+      return;
+    }
     wantLook = '';
     sel.setSel(ls.visible.indexOf(e));
     openPreview(e);
@@ -465,7 +472,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     },
     previewStep(step) {
       const open = previewEntry();
-      if (open && sel.around(open).at >= 0) { stepPreview(open, step < 0 ? -1 : 1); return; }
+      if (open && stepPreview(open, step < 0 ? -1 : 1)) return;
       let i = ls.selIdx;
       for (let n = 0; n < ls.visible.length; n++) {
         i += step;

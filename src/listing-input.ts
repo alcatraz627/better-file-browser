@@ -10,7 +10,7 @@ import { esc, fullPath, copyToClipboard } from './utils';
 import { copyPhoneLink } from './phone';
 import { copyWithCheck } from './copy-done';
 import { openPreview, closePreview, closePreviewAsk, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab, hasText, canAsk, copyContents, askAbout } from './preview';
-import { setPreviewFiles } from './preview-files';
+import { canFindInPreviewFiles, findInPreviewFiles, findingInPreviewFiles, keyInPreviewFind, setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { openLayer, raise, topmost, type Layer } from './layer';
 import { isSaved, toggleSavedWithUndo, textPref } from './storage';
@@ -261,7 +261,16 @@ export function initListingInput(app: App, listing: Listing): void {
     if (on?.closest('#fe-scroll')) on.blur();
     sel.moveSel(key === '↑' || key === 'k' ? -1 : 1);
   }, onListing);
-  setPreviewFiles({ around: en => sel.around(en), show: en => sel.tryPreview(en) });
+  setPreviewFiles({
+    root: new URL('.', location.href.split('#')[0]).href,
+    entries: () => ls.visible.filter(en => !en.isParent && sel.entryShown(en)),
+    shows: canPreview,
+    around: en => sel.around(en),
+    // A file from a subfolder has no row here to select.
+    show: en => { if (ls.visible.includes(en)) sel.tryPreview(en); else openPreview(en); },
+  });
+  bind('pv-find', findInPreviewFiles, canFindInPreviewFiles);
+  bind('pv-find-keys', keyInPreviewFind, findingInPreviewFiles);
   bind('pv-step', key => sel.previewStep(key === '↑' || key === '←' || key === 'k' ? -1 : 1), () => isPreviewOpen());
   bind('open', () => { const en = lead(); if (en) go(en.href); }, () => onListing() && !!lead());
   bind('look', () => { const en = lead(); if (en) sel.tryPreview(en); }, () => onListing() && !!lead());

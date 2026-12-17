@@ -52,6 +52,12 @@ files down its left side (`src/preview-files.ts`), with Previous, Next and
 "7 of 32" in the header. Docked, or in the gallery, the folder is in view and
 both go away. A window under 820px wide keeps only Previous and Next.
 
+The list has a Find box (`/`), Sort and Kind of file, and opens subfolders in
+place. Find looks at names through six levels of folders below this one.
+Previous, Next and the arrows follow whatever the list shows. The sort and the
+width are remembered; the words and the kind are cleared when the preview
+closes.
+
 An HTML page in the preview passes on the keys it does not use
 (`src/frame-keys.ts`, a script in every frame on `file://`). Chrome's PDF
 reader cannot be listened to, so the preview takes the keyboard straight back

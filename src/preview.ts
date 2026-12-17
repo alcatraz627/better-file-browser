@@ -34,7 +34,7 @@ import { mountPreviewComments, COMMENTS_BTN, COMMENTS_PANE, type PreviewComments
 import { mountPreviewAsk, ASK_PANE, type AskBeside, type PreviewAsk } from './preview-ask';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
-import { STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
+import { FILES_NAV, STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
 import { mountFileView, openNative, isMedia, PDF_EXTS, VIDEO_EXTS, AUDIO_EXTS, FONT_EXTS, type FileView } from './file-view';
 import { runCommand } from './commands';
 import { ranAs } from './key-overrides';
@@ -164,8 +164,8 @@ export function initPreview(d: PreviewDeps): void {
       <div id="fe-ql-rz" title="Drag to resize"></div>
       <div id="fe-ql-rz-side" title="Drag to resize"></div>
       <div id="fe-ql-main">
-        <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
-        <div id="fe-ql-body"></div>
+        ${FILES_NAV}
+        <div id="fe-ql-body" tabindex="-1"></div>
         ${COMMENTS_PANE}
         ${ASK_PANE}
       </div>
@@ -307,7 +307,7 @@ function applyLayout(): void {
   });
   const host = galleryHost ?? (side ? document.getElementById('fe-body') : document.getElementById('fe'));
   if (host && overlay.parentElement !== host) host.appendChild(overlay);
-  if (galleryHost) paintPreviewFiles(null, null);
+  if (galleryHost) paintPreviewFiles(null, null); else if (currentEntry) paintPreviewFiles(currentEntry, deps.iconRules(), side);
   // Remembered sizes are pixels from a wider window; cap them by the window
   // now, so a narrower window keeps room for the listing and the close button.
   overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : '';
@@ -350,6 +350,7 @@ export function closePreview(): void {
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   currentEntry = null;
   currentText  = null;
+  paintPreviewFiles(null, null);
   pageComments.show(null);
   fileView.clear();
   onLook();
@@ -804,7 +805,7 @@ export function openPreview(e: Entry): void {
   document.getElementById('fe-ql-meta')!.textContent =
     [kindName(ext), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ''].filter(Boolean).join(' · ');
   (document.getElementById('fe-ql-open') as HTMLAnchorElement).href = e.href;
-  paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
+  paintPreviewFiles(galleryHost ? null : e, deps.iconRules(), layout.mode === 'side');
   if (overlay.style.display === 'none') rememberFocus();
   overlay.style.display = 'flex';
   deps.dockRoom?.(layout.mode === 'side' && !galleryHost);

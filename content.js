@@ -2006,47 +2006,47 @@ ${text}
   var reduced = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
   var running = null;
   var folding = /* @__PURE__ */ new WeakMap();
-  var foldingTo = (box) => folding.get(box)?.open;
-  function foldTo(box, open2, set3, done) {
-    const from = box.offsetHeight;
-    folding.get(box)?.anim.cancel();
-    folding.delete(box);
-    box.style.overflow = "";
+  var foldingTo = (box2) => folding.get(box2)?.open;
+  function foldTo(box2, open2, set3, done) {
+    const from = box2.offsetHeight;
+    folding.get(box2)?.anim.cancel();
+    folding.delete(box2);
+    box2.style.overflow = "";
     set3(open2);
     if (reduced()) {
       done?.();
       return;
     }
-    const to = box.offsetHeight;
+    const to = box2.offsetHeight;
     if (!open2) set3(true);
-    box.style.overflow = "hidden";
-    const anim = box.animate(
+    box2.style.overflow = "hidden";
+    const anim = box2.animate(
       [{ height: from + "px", opacity: open2 ? 0.4 : 1 }, { height: to + "px", opacity: open2 ? 1 : 0.4 }],
       { duration: BASE, easing: EASE }
     );
-    folding.set(box, { anim, open: open2 });
+    folding.set(box2, { anim, open: open2 });
     anim.onfinish = () => {
-      if (folding.get(box)?.anim !== anim) return;
-      folding.delete(box);
-      box.style.overflow = "";
+      if (folding.get(box2)?.anim !== anim) return;
+      folding.delete(box2);
+      box2.style.overflow = "";
       set3(open2);
       done?.();
     };
   }
-  function growFrom(box, from) {
-    const to = box.offsetHeight;
+  function growFrom(box2, from) {
+    const to = box2.offsetHeight;
     if (reduced() || !from || Math.abs(to - from) < 2) return Promise.resolve();
-    box.style.overflow = "hidden";
+    box2.style.overflow = "hidden";
     const settled = () => {
-      box.style.overflow = "";
+      box2.style.overflow = "";
     };
-    return box.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).finished.then(settled, settled);
+    return box2.animate([{ height: from + "px" }, { height: to + "px" }], { duration: BASE, easing: EASE }).finished.then(settled, settled);
   }
-  function collapseOut(box) {
+  function collapseOut(box2) {
     if (reduced()) return Promise.resolve();
-    box.style.overflow = "hidden";
-    const a = box.animate(
-      [{ height: box.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
+    box2.style.overflow = "hidden";
+    const a = box2.animate(
+      [{ height: box2.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0, marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }],
       { duration: BASE, easing: EASE, fill: "forwards" }
     );
     return a.finished.then(() => void 0, () => void 0);
@@ -2081,11 +2081,11 @@ ${text}
     });
   }
   var COPY_MAX = 2500;
-  function fadeAway(box) {
+  function fadeAway(box2) {
     const fe = document.getElementById("fe");
-    if (!fe || reduced() || !box.showPopover || "booting" in fe.dataset || document.documentElement.classList.contains("bfb-web")) return;
+    if (!fe || reduced() || !box2.showPopover || "booting" in fe.dataset || document.documentElement.classList.contains("bfb-web")) return;
     try {
-      fadeCopy(box, fe);
+      fadeCopy(box2, fe);
     } catch {
       document.querySelectorAll(".fe-leaving").forEach((h) => h.remove());
     }
@@ -2098,8 +2098,8 @@ ${text}
     }
     return sheet;
   }
-  function fadeCopy(box, fe) {
-    const at = box.getBoundingClientRect();
+  function fadeCopy(box2, fe) {
+    const at = box2.getBoundingClientRect();
     if (!at.width || !at.height) return;
     const pairs2 = [];
     const still = (from) => {
@@ -2113,7 +2113,7 @@ ${text}
       }
       return to;
     };
-    const copy = still(box);
+    const copy = still(box2);
     if (!copy) return;
     copy.removeAttribute("popover");
     Object.assign(copy.style, { position: "fixed", inset: "auto", left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px", maxWidth: "none", maxHeight: "none", margin: "0" });
@@ -2138,20 +2138,20 @@ ${text}
     }
     const gone = () => host2.remove();
     const panel = copy.querySelector(".fe-dlg-box,.panel,.fe-pal");
-    const rise = getComputedStyle(box).getPropertyValue("--rise").trim() || "0px";
+    const rise = getComputedStyle(box2).getPropertyValue("--rise").trim() || "0px";
     (panel ?? copy).animate([{ transform: "none" }, { transform: panel ? "translateY(8px) scale(.985)" : `translateY(${rise}) scale(.97)` }], { duration: FAST, easing: "ease-in", fill: "forwards" });
     copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FAST, easing: "ease-out", fill: "forwards" }).finished.then(gone, gone);
   }
   var FLOW_MAX = 200;
-  function flow(box, rows2, key, draw2) {
-    const before = reduced() || "booting" in (document.getElementById("fe")?.dataset ?? {}) || !box.checkVisibility?.() ? [] : [...box.querySelectorAll(rows2)];
+  function flow(box2, rows2, key, draw2) {
+    const before = reduced() || "booting" in (document.getElementById("fe")?.dataset ?? {}) || !box2.checkVisibility?.() ? [] : [...box2.querySelectorAll(rows2)];
     if (!before.length || before.length > FLOW_MAX) {
       draw2();
       return;
     }
     const was = new Map(before.map((r) => [key(r), r.getBoundingClientRect()]));
     draw2();
-    const now2 = [...box.querySelectorAll(rows2)];
+    const now2 = [...box2.querySelectorAll(rows2)];
     if (now2.length > FLOW_MAX) return;
     const moves = now2.map((r) => ({ r, to: r.getBoundingClientRect(), from: was.get(key(r)) }));
     const seen2 = (r) => r.height > 0 && r.bottom > 0 && r.top < innerHeight;
@@ -2397,6 +2397,8 @@ ${text}
     dock: '<svg width="13" height="13" viewBox="0 0 13 13"><rect x="1" y="1.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v10" stroke="currentColor" stroke-width="1.3"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
   };
+  var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
+  var FILTER_ICON = line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14);
 
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
@@ -3015,7 +3017,7 @@ ${text}
 
   // src/controls.ts
   var fontAttr = (o) => o.font ? ` data-font="${esc(o.font)}"` : "";
-  var drawFonts = (box) => box.querySelectorAll("[data-font]").forEach((e) => {
+  var drawFonts = (box2) => box2.querySelectorAll("[data-font]").forEach((e) => {
     e.style.fontFamily = e.dataset.font;
   });
   function segHtml(id, opts, title2, size = "md") {
@@ -3045,7 +3047,7 @@ ${text}
   function upgradeSeg(host2) {
     const btns = [...host2.querySelectorAll(".fe-seg-b")];
     let cur = "";
-    const paint = () => btns.forEach((b) => {
+    const paint2 = () => btns.forEach((b) => {
       const on = b.dataset.v === cur;
       b.classList.toggle("on", on);
       b.setAttribute("aria-checked", String(on));
@@ -3053,17 +3055,17 @@ ${text}
     });
     Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
-      paint();
+      paint2();
     } });
     btns.forEach((b) => b.addEventListener("click", () => {
       if (cur !== b.dataset.v) {
         cur = b.dataset.v;
-        paint();
+        paint2();
         fire(host2);
       }
     }));
     rovingFocus(host2, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
-    paint();
+    paint2();
   }
   function upgradeSlider(host2) {
     const values = host2.dataset.values.split(",").map(Number);
@@ -3106,7 +3108,7 @@ ${text}
     const curEl = host2.querySelector(".fe-dd-cur");
     let opts = JSON.parse(host2.dataset.opts || "[]");
     let cur = "";
-    const paint = () => {
+    const paint2 = () => {
       host2.dataset.value = cur;
       const o = opts.find((x2) => x2.value === cur);
       curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
@@ -3114,12 +3116,12 @@ ${text}
     };
     Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
-      paint();
+      paint2();
     } });
     host2.setOptions = (o) => {
       opts = o;
       host2.dataset.opts = JSON.stringify(o);
-      paint();
+      paint2();
     };
     let keys2 = null;
     function open2() {
@@ -3150,7 +3152,7 @@ ${text}
       const pick = (v) => {
         const changed = v !== cur;
         cur = v;
-        paint();
+        paint2();
         layer2.close("pick");
         btn.focus();
         if (changed) fire(host2);
@@ -3204,12 +3206,12 @@ ${text}
         open2();
       }
     });
-    paint();
+    paint2();
   }
   function upgradeChips(host2) {
     const input = host2.querySelector(".fe-chipin-in");
     let items = [];
-    const paint = () => {
+    const paint2 = () => {
       host2.dataset.value = items.join(", ");
       host2.querySelectorAll(".chip").forEach((c) => c.remove());
       input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
@@ -3219,14 +3221,14 @@ ${text}
       input.value = "";
       if (!add2.length) return;
       items = [...items, ...add2.filter((a) => !items.includes(a))];
-      paint();
+      paint2();
       fire(host2);
     };
     Object.defineProperty(host2, "value", {
       get: () => items.join(", "),
       set: (v) => {
         items = String(v).split(",").map((x2) => x2.trim()).filter(Boolean);
-        paint();
+        paint2();
       }
     });
     input.addEventListener("keydown", (e) => {
@@ -3235,7 +3237,7 @@ ${text}
         commit();
       } else if (e.key === "Backspace" && !input.value && items.length) {
         items.pop();
-        paint();
+        paint2();
         fire(host2);
       }
     });
@@ -3245,7 +3247,7 @@ ${text}
       const b = e.target.closest(".chip button");
       if (b) {
         items.splice(Number(b.dataset.i), 1);
-        paint();
+        paint2();
         fire(host2);
         input.focus();
       } else if (e.target === host2) input.focus();
@@ -3436,11 +3438,11 @@ ${text}
     return `<span class="fe-split"><button type="button" class="btn" data-icon ${main} title="Open in the default app">${UI_ICON.external}</button><button type="button" class="btn fe-split-more" data-icon ${more} title="Other ways to open it" aria-label="Other ways to open it" aria-haspopup="menu">${UI_ICON.chevronDown}</button></span>`;
   }
   function openWithMenu(anchor, path, isDir, commands, toast) {
-    const menu = document.createElement("div");
-    menu.className = "fe-ctx fe-export-menu";
-    menu.innerHTML = openWithItems(commands, isDir);
-    const layer2 = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
-    menu.addEventListener("click", (e) => {
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-export-menu";
+    menu2.innerHTML = openWithItems(commands, isDir);
+    const layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
+    menu2.addEventListener("click", (e) => {
       const act2 = e.target.closest("[data-act]")?.dataset.act;
       if (!act2) return;
       layer2.close("pick");
@@ -3581,6 +3583,8 @@ ${text}
     { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true },
     { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true },
     { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true },
+    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
+    { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
     { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true },
     { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true },
     { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true },
@@ -3806,16 +3810,16 @@ ${text}
     const d = byId.get(id), out = [];
     for (const o of KEYMAP) {
       if (o.id === id) continue;
-      const same2 = samePlace2(scopeOf(o), scopeOf(d));
+      const same = samePlace2(scopeOf(o), scopeOf(d));
       const pair = [scopeOf(o), scopeOf(d)];
-      const near = same2 || pair.includes("any") && pair.some((s) => MAIN.has(s));
-      if (!near || !same2 && (typesText(d) || typesText(o))) continue;
+      const near = same || pair.includes("any") && pair.some((s) => MAIN.has(s));
+      if (!near || !same && (typesText(d) || typesText(o))) continue;
       for (const k of currentKeys(o.id)) {
         if (!k) continue;
         const digits = k.endsWith(DIGITS) && key.endsWith(DIGITS) ? k === key : k.endsWith(DIGITS) && /[1-9]$/.test(key) && key.slice(0, -1) === k.slice(0, -3);
-        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same2;
+        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same;
         if (k === key || digits || starts) {
-          out.push({ id: o.id, title: o.title, key: k, both: !same2 });
+          out.push({ id: o.id, title: o.title, key: k, both: !same });
           break;
         }
       }
@@ -3851,10 +3855,10 @@ ${text}
   }
 
   // src/empty-state.ts
-  function emptyHtml(state, text, o = {}) {
+  function emptyHtml(state2, text, o = {}) {
     const hint = o.hintHtml ?? (o.hint ? esc(o.hint) : "");
     const acts = (o.actions ?? []).map((a) => `<button type="button" class="btn" data-size="sm" data-variant="outline"${a.id ? ` id="${a.id}"` : ""}${a.a ? ` data-a="${a.a}"` : ""} title="${esc(a.title)}">${a.icon ?? ""}<span>${esc(a.label)}</span></button>`).join("");
-    return `<div class="empty" data-state="${state}"${o.inline ? " data-inline" : ' role="status"'}${o.indent !== void 0 ? ` data-indent style="--depth:${o.indent}"` : ""}>` + (o.icon ? `<span class="empty-ico">${o.icon}</span>` : "") + `<p class="empty-t">${esc(text)}</p>` + (hint ? `<p class="empty-h">${hint}</p>` : "") + (acts ? `<div class="empty-a">${acts}</div>` : "") + `</div>`;
+    return `<div class="empty" data-state="${state2}"${o.inline ? " data-inline" : ' role="status"'}${o.indent !== void 0 ? ` data-indent style="--depth:${o.indent}"` : ""}>` + (o.icon ? `<span class="empty-ico">${o.icon}</span>` : "") + `<p class="empty-t">${esc(text)}</p>` + (hint ? `<p class="empty-h">${hint}</p>` : "") + (acts ? `<div class="empty-a">${acts}</div>` : "") + `</div>`;
   }
   var CLEAR = { a: "clear", label: "Clear filter", title: "Show everything again" };
 
@@ -4159,24 +4163,24 @@ ${text}
       } catch {
       }
     }
-    const box = document.createElement("div");
-    box.className = "fe-pal-wrap";
-    box.innerHTML = `<div class="fe-pal" role="dialog" aria-label="Command palette">
+    const box2 = document.createElement("div");
+    box2.className = "fe-pal-wrap";
+    box2.innerHTML = `<div class="fe-pal" role="dialog" aria-label="Command palette">
     <div class="fe-pal-q">${GLYPH.search}
       <input type="text" placeholder="Type a command or a place" spellcheck="false" autocomplete="off" aria-label="Command or place"><kbd>esc</kbd></div>
     <div class="fe-pal-tabs" role="tablist"></div>
     <div class="fe-pal-list" role="listbox"></div>
     <div class="fe-pal-foot"><span><kbd>\u2191</kbd><kbd>\u2193</kbd> move</span><span><kbd>\u21A9</kbd> run</span><span><kbd>\u2325\u21A9</kbd> background tab</span><span><kbd>\u21E5</kbd><kbd>\u21E7\u21E5</kbd> tabs</span></div>
   </div>`;
-    paletteEl = box;
-    const input = box.querySelector("input");
-    const tabsEl = box.querySelector(".fe-pal-tabs");
-    const list3 = box.querySelector(".fe-pal-list");
+    paletteEl = box2;
+    const input = box2.querySelector("input");
+    const tabsEl = box2.querySelector(".fe-pal-tabs");
+    const list3 = box2.querySelector(".fe-pal-list");
     let shown3 = [];
     let at = 0;
     let tab = "all";
     const matches2 = (it, q) => Math.max(score(it.title, q), score(it.sub ?? "", q) * 0.6, q ? score((it.keys ?? []).join(" "), q) * 0.9 : 0);
-    const paint = () => {
+    const paint2 = () => {
       const q = input.value.trim();
       const counts = /* @__PURE__ */ new Map();
       for (const it of items) if (matches2(it, q) > 0) {
@@ -4199,7 +4203,7 @@ ${text}
     const setTab = (t) => {
       tab = t;
       at = 0;
-      paint();
+      paint2();
     };
     const fire2 = (i3, alt = false) => {
       const it = shown3[i3];
@@ -4210,13 +4214,13 @@ ${text}
     };
     input.addEventListener("input", () => {
       at = 0;
-      paint();
+      paint2();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         at = (at + (e.key === "ArrowDown" ? 1 : -1) + shown3.length) % Math.max(1, shown3.length);
-        paint();
+        paint2();
       } else if (e.key === "Enter") {
         e.preventDefault();
         fire2(at, e.altKey);
@@ -4251,14 +4255,14 @@ ${text}
       if (row3) fire2(Number(row3.dataset.i), e.altKey);
     });
     input.value = prefill;
-    paint();
+    paint2();
     for (const p of late) p.then((r) => {
-      if (paletteEl !== box) return;
+      if (paletteEl !== box2) return;
       items.push(...r);
-      paint();
+      paint2();
     }).catch(() => {
     });
-    const layer2 = openLayer(box, { kind: "command", place: "none", focus: input, backdrop: box, onClose: () => {
+    const layer2 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
       paletteEl = null;
       closePalette = null;
     } });
@@ -4362,14 +4366,14 @@ ${text}
   }
   function mountDialog(id, hooks2 = {}) {
     const root2 = document.getElementById(id);
-    const box = root2.querySelector(".fe-dlg-box");
+    const box2 = root2.querySelector(".fe-dlg-box");
     const tabs = [...root2.querySelectorAll(".fe-dlg-tab")];
     const panes = [...root2.querySelectorAll(".fe-dlg-pane")];
     const lastTab = textPref(`bfb-dialog-tab:${id}`);
     const placeBtn = root2.querySelector(".fe-dlg-place");
-    wireSize(root2.querySelector(`#${id}-size`), box, id);
+    wireSize(root2.querySelector(`#${id}-size`), box2, id);
     let place = getDialogPlace(id);
-    const inSide = () => box.parentElement?.id === "fe-side-pane" && !box.parentElement.hidden;
+    const inSide = () => box2.parentElement?.id === "fe-side-pane" && !box2.parentElement.hidden;
     const isOpen = () => !root2.hidden || inSide();
     function show(tab) {
       if (!tabs.some((t) => t.dataset.tab === tab)) tab = tabs[0]?.dataset.tab ?? "";
@@ -4391,29 +4395,29 @@ ${text}
       show(tab ?? lastTab.get());
       const pane = place === "side" ? sidePane() : null;
       if (pane) {
-        mounted.find((m) => m.inSide() && m.box !== box)?.close();
-        box.dataset.dock = "";
-        pane.appendChild(box);
+        mounted.find((m) => m.inSide() && m.box !== box2)?.close();
+        box2.dataset.dock = "";
+        pane.appendChild(box2);
         pane.hidden = false;
-        box.focus();
+        box2.focus();
         return;
       }
       root2.hidden = false;
       if (layer2?.open) {
-        box.focus();
+        box2.focus();
         return;
       }
-      layer2 = openLayer(root2, { kind: "dialog", place: "none", focus: box, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
+      layer2 = openLayer(root2, { kind: "dialog", place: "none", focus: box2, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
         root2.hidden = true;
         hooks2.onClose?.();
       } });
     }
     function close() {
       if (inSide()) {
-        const pane = box.parentElement;
+        const pane = box2.parentElement;
         pane.hidden = true;
-        delete box.dataset.dock;
-        root2.appendChild(box);
+        delete box2.dataset.dock;
+        root2.appendChild(box2);
         hooks2.onClose?.();
         return;
       }
@@ -4429,13 +4433,13 @@ ${text}
     });
     tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
     root2.querySelector(".fe-dlg-close").addEventListener("click", close);
-    focusTrap(box, { when: () => isOpen() && !inSide() });
+    focusTrap(box2, { when: () => isOpen() && !inSide() });
     const step2 = (dir) => {
       const i3 = tabs.findIndex((t) => t.classList.contains("on"));
       show(tabs[(i3 + dir + tabs.length) % tabs.length].dataset.tab);
     };
-    const owns = () => !root2.hidden || inSide() && box.contains(document.activeElement);
-    mounted.push({ isOpen: owns, step: step2, inSide, close, box });
+    const owns = () => !root2.hidden || inSide() && box2.contains(document.activeElement);
+    mounted.push({ isOpen: owns, step: step2, inSide, close, box: box2 });
     return { open: open2, close, isOpen, show };
   }
 
@@ -4486,8 +4490,8 @@ ${text}
     table2.classList.add("fe-rz-fixed");
   }
   function fitColumns(table2) {
-    const box = table2.parentElement;
-    if (!box || table2.classList.contains("fe-rz-fixed") || table2.scrollWidth <= box.clientWidth + 1) return;
+    const box2 = table2.parentElement;
+    if (!box2 || table2.classList.contains("fe-rz-fixed") || table2.scrollWidth <= box2.clientWidth + 1) return;
     const ths = cellsOf(table2);
     if (ths.length < 2) return;
     const rows2 = [...table2.querySelectorAll("tbody tr")].slice(0, 200);
@@ -4510,7 +4514,7 @@ ${text}
       return Math.max(56, Math.min(420, Math.ceil(Math.max(head, body))));
     });
     const total = want.reduce((a, b) => a + b, 0);
-    const spare = box.clientWidth - total;
+    const spare = box2.clientWidth - total;
     const widths2 = spare > 0 ? want.map((w) => w + spare * (w / total)) : want;
     ths.forEach((h, i3) => {
       h.style.width = Math.round(widths2[i3]) + "px";
@@ -5959,7 +5963,7 @@ ${text}
     const line2 = text.slice(from, sel.start);
     const m = line2.match(/^(\s*)([-*+]|\d+[.)])\s(\[[ xX]\]\s)?(.*)$/);
     if (!m) return null;
-    const [, ind, marker, box, rest] = m;
+    const [, ind, marker, box2, rest] = m;
     if (!rest.trim()) {
       const gap = from === 0 || /\n\n$/.test(text.slice(0, from)) ? "" : "\n";
       const below = text.slice(sel.end).replace(/^\n+/, "");
@@ -5968,7 +5972,7 @@ ${text}
       return { text: out2, start: at, end: at };
     }
     const nextMarker = /^\d+/.test(marker) ? String(parseInt(marker) + 1) + marker.slice(-1) : marker;
-    const ins = "\n" + ind + nextMarker + " " + (box ? "[ ] " : "");
+    const ins = "\n" + ind + nextMarker + " " + (box2 ? "[ ] " : "");
     const out = text.slice(0, sel.start) + ins + text.slice(sel.end);
     return { text: out, start: sel.start + ins.length, end: sel.start + ins.length };
   }
@@ -6283,11 +6287,11 @@ ${body}
   }
   function openPropsMenu(anchor, props, apply2, o = {}) {
     closePropsMenu();
-    const menu = document.createElement("div");
-    menu.className = "fe-pmenu";
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-pmenu";
     let cur = props;
     const render = () => {
-      menu.innerHTML = `${o.tagsOnly ? "" : `
+      menu2.innerHTML = `${o.tagsOnly ? "" : `
       <button data-size="sm" class="btn fe-pm-pin${cur.pinned ? " active" : ""}" data-pm="pin" role="menuitem">${UI_ICON.pin}<span>${cur.pinned ? "Unpin" : "Pin to top"}</span></button>
       <div class="fe-pm-lbl">Colour</div>
       <div class="fe-pm-colors">
@@ -6305,9 +6309,9 @@ ${body}
       if (r) cur = r;
       render();
       openMenu?.place();
-      menu.querySelector(".fe-pm-add input")?.focus();
+      menu2.querySelector(".fe-pm-add input")?.focus();
     };
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const b = e.target.closest("[data-pm]");
       if (!b) return;
       e.preventDefault();
@@ -6317,9 +6321,9 @@ ${body}
       else if (k === "color") void run({ color: b.dataset.color || null });
       else if (k === "untag") void run({ tags: cur.tags.filter((t) => t !== b.dataset.tag) });
     });
-    menu.addEventListener("submit", (e) => {
+    menu2.addEventListener("submit", (e) => {
       e.preventDefault();
-      const inp = menu.querySelector(".fe-pm-add input");
+      const inp = menu2.querySelector(".fe-pm-add input");
       const typed = [...new Set(inp.value.split(",").map((x2) => x2.replace(/\s+/g, " ").trim()).filter(Boolean))];
       const fresh = typed.filter((t) => !cur.tags.includes(t));
       const why = typed.some((t) => t.toLowerCase() === "pin") ? '"pin" is kept for pins; pin the note instead' : typed.some((t) => t.length > 32) ? "A tag is at most 32 characters" : cur.tags.length + fresh.length > 12 ? "A note keeps at most 12 tags" : "";
@@ -6332,7 +6336,7 @@ ${body}
       else inp.value = "";
     });
     render();
-    openMenu = openLayer(menu, { kind: "popover", anchor, role: "menu", group: "menu", focus: menu.querySelector(".fe-pm-add input") });
+    openMenu = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu", focus: menu2.querySelector(".fe-pm-add input") });
   }
   var pad = (n) => String(n).padStart(2, "0");
   var localValue = (iso) => {
@@ -6348,11 +6352,11 @@ ${body}
   }
   function openReminderMenu(anchor, props, apply2) {
     closePropsMenu();
-    const menu = document.createElement("div");
-    menu.className = "fe-pmenu fe-rem";
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-pmenu fe-rem";
     const st = reminderState(props);
     const seed = props.remindAt ? localValue(props.remindAt) : localValue(new Date(Date.now() + 36e5).toISOString());
-    menu.innerHTML = `
+    menu2.innerHTML = `
     <form class="fe-rem-form">
       <label class="fe-pm-lbl" for="fe-rem-at">Remind me${st === "missed" ? " (missed)" : ""}</label>
       <input id="fe-rem-at" class="tb" data-size="sm" type="datetime-local" value="${seed}" required>
@@ -6367,15 +6371,15 @@ ${body}
         ${props.remindAt ? `<button class="btn" data-size="sm" type="button" data-rem="dismiss" title="${props.remindRepeat ? "Move to the next time" : "Done: clear it"}">${UI_ICON.check}Dismiss</button><button class="btn" data-size="sm" data-tone="danger" type="button" data-rem="clear" title="Remove this reminder">${UI_ICON.close}Clear</button>` : ""}
       </div>
     </form>`;
-    upgradeControls(menu);
-    const repeatEl = menu.querySelector("#fe-rem-repeat"), onEl = menu.querySelector("#fe-rem-on");
+    upgradeControls(menu2);
+    const repeatEl = menu2.querySelector("#fe-rem-repeat"), onEl = menu2.querySelector("#fe-rem-on");
     repeatEl.value = props.remindRepeat ?? "none";
     onEl.value = props.remindOn === "phone" ? "phone" : "mac";
     const done = async (c) => {
       await apply2(c);
       closePropsMenu();
     };
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const b = e.target.closest("[data-rem]");
       if (!b) return;
       e.preventDefault();
@@ -6383,24 +6387,24 @@ ${body}
       else if (props.remindAt && props.remindRepeat) void done({ remind: { at: nextRing(props.remindAt, props.remindRepeat), repeat: props.remindRepeat, on: props.remindOn, persist: props.remindPersist } });
       else void done({ remind: null });
     });
-    menu.addEventListener("submit", (e) => {
+    menu2.addEventListener("submit", (e) => {
       e.preventDefault();
-      const at = new Date(menu.querySelector("#fe-rem-at").value);
+      const at = new Date(menu2.querySelector("#fe-rem-at").value);
       if (!isFinite(+at)) return;
       const repeat = repeatEl.value === "none" ? "" : repeatEl.value;
       const iso = at.toISOString().replace(/\.\d{3}Z$/, "Z");
-      const alsoExpire = menu.querySelector("#fe-rem-expire").checked;
-      void done({ remind: { at: iso, ...repeat ? { repeat } : {}, on: onEl.value, persist: menu.querySelector("#fe-rem-persist").checked }, ...alsoExpire ? { expires: iso } : {} });
+      const alsoExpire = menu2.querySelector("#fe-rem-expire").checked;
+      void done({ remind: { at: iso, ...repeat ? { repeat } : {}, on: onEl.value, persist: menu2.querySelector("#fe-rem-persist").checked }, ...alsoExpire ? { expires: iso } : {} });
     });
-    openMenu = openLayer(menu, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu.querySelector("#fe-rem-at") });
+    openMenu = openLayer(menu2, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu2.querySelector("#fe-rem-at") });
   }
   function openExpiryMenu(anchor, props, apply2) {
     closePropsMenu();
-    const menu = document.createElement("div");
-    menu.className = "fe-pmenu fe-rem fe-exp";
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-pmenu fe-rem fe-exp";
     const seed = props.expires ? localValue(props.expires) : localValue(new Date(Date.now() + 7 * 864e5).toISOString());
     const presets = [["Tomorrow", 1], ["In a week", 7], ["In a month", 30]];
-    menu.innerHTML = `
+    menu2.innerHTML = `
     <form class="fe-rem-form">
       <label class="fe-pm-lbl" for="fe-exp-at">Expire this note at</label>
       <div class="fe-exp-presets">${presets.map(([t, d]) => `<button class="btn" data-size="sm" type="button" data-exp-days="${d}">${t}</button>`).join("")}</div>
@@ -6414,13 +6418,13 @@ ${body}
       await apply2(c);
       closePropsMenu();
     };
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const t = e.target;
       const preset = t.closest("[data-exp-days]");
       if (preset) {
         e.preventDefault();
         const d = new Date(Date.now() + Number(preset.dataset.expDays) * 864e5);
-        menu.querySelector("#fe-exp-at").value = localValue(d.toISOString());
+        menu2.querySelector("#fe-exp-at").value = localValue(d.toISOString());
         return;
       }
       if (t.closest('[data-exp="clear"]')) {
@@ -6428,13 +6432,13 @@ ${body}
         void done({ expires: null });
       }
     });
-    menu.addEventListener("submit", (e) => {
+    menu2.addEventListener("submit", (e) => {
       e.preventDefault();
-      const at = new Date(menu.querySelector("#fe-exp-at").value);
+      const at = new Date(menu2.querySelector("#fe-exp-at").value);
       if (!isFinite(+at)) return;
       void done({ expires: at.toISOString().replace(/\.\d{3}Z$/, "Z") });
     });
-    openMenu = openLayer(menu, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu.querySelector("#fe-exp-at") });
+    openMenu = openLayer(menu2, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu2.querySelector("#fe-exp-at") });
   }
   function mountMetaBar(host2, o) {
     const draw2 = () => {
@@ -6453,35 +6457,35 @@ ${body}
       ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}`;
       const btn = host2.querySelector("#fe-meta-title");
       btn?.addEventListener("click", () => {
-        const box = document.createElement("textarea");
-        box.id = "fe-meta-title-edit";
-        box.className = "tb fe-chip-title";
-        box.value = none2 ? "" : p.title;
-        box.placeholder = "Name this note";
-        box.rows = 1;
-        box.maxLength = 200;
-        box.spellcheck = true;
-        box.setAttribute("aria-label", "Note title");
+        const box2 = document.createElement("textarea");
+        box2.id = "fe-meta-title-edit";
+        box2.className = "tb fe-chip-title";
+        box2.value = none2 ? "" : p.title;
+        box2.placeholder = "Name this note";
+        box2.rows = 1;
+        box2.maxLength = 200;
+        box2.spellcheck = true;
+        box2.setAttribute("aria-label", "Note title");
         const h0 = btn.offsetHeight;
-        btn.replaceWith(box);
+        btn.replaceWith(box2);
         const fit = () => {
-          box.style.height = "auto";
-          box.style.height = Math.max(h0, box.scrollHeight + 2) + "px";
+          box2.style.height = "auto";
+          box2.style.height = Math.max(h0, box2.scrollHeight + 2) + "px";
         };
         fit();
-        box.focus();
-        box.select();
+        box2.focus();
+        box2.select();
         let done = false;
         const finish = (save) => {
           if (done) return;
           done = true;
-          const v = box.value.replace(/\s*\n\s*/g, " ").trim();
+          const v = box2.value.replace(/\s*\n\s*/g, " ").trim();
           if (save && v && (none2 || v !== p.title)) o.setTitle(v);
           else draw2();
         };
-        box.addEventListener("input", fit);
-        box.addEventListener("blur", () => finish(true));
-        box.addEventListener("keydown", (e) => {
+        box2.addEventListener("input", fit);
+        box2.addEventListener("blur", () => finish(true));
+        box2.addEventListener("keydown", (e) => {
           e.stopPropagation();
           if (e.key === "Enter") {
             e.preventDefault();
@@ -6808,19 +6812,19 @@ ${body}
   function mountTabs(md2, text, path) {
     if (md2.dataset.tabbed !== void 0) return;
     md2.dataset.tabbed = "";
-    const box = picker(), dd = document.getElementById("fe-fp-tabs-level");
-    if (!box || !dd || !host()) return;
+    const box2 = picker(), dd = document.getElementById("fe-fp-tabs-level");
+    if (!box2 || !dd || !host()) return;
     const blocks = [...md2.children];
     const levels = [1, 2, 3].map((l) => ({ l, n: blocks.some((b) => levelOf(b) === l) ? splitParts(blocks, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
     if (!levels.length) return;
-    if (!dd.setOptions) upgradeControls(box);
+    if (!dd.setOptions) upgradeControls(box2);
     dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
     const asked = bfbKey(text, "bfb-tabs").toLowerCase();
     const auto = levels.find((x2) => blocks.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
     const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
     dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
-    box.hidden = false;
-    box.onchange = () => {
+    box2.hidden = false;
+    box2.onchange = () => {
       keepLevel(path, dd.value);
       unsplit(md2);
       split(md2, blocks, dd.value, path);
@@ -7441,10 +7445,10 @@ ${body}
     return m ? m[1] ?? m[2] ?? m[3] ?? "" : "";
   };
   function spanOfElement(src, spot) {
-    const same2 = tagsIn(src).filter((t) => t.tag === spot.tag);
-    if (spot.nth !== void 0 && same2.length === spot.of && same2[spot.nth]) return span(same2[spot.nth]);
+    const same = tagsIn(src).filter((t) => t.tag === spot.tag);
+    if (spot.nth !== void 0 && same.length === spot.of && same[spot.nth]) return span(same[spot.nth]);
     const id = /#([\w-]+)$/.exec(spot.path ?? "")?.[1];
-    const named = same2.filter((t) => {
+    const named = same.filter((t) => {
       const raw = src.slice(t.start, t.end);
       if (id) return attr(raw, "id") === id;
       return !!spot.text && ["alt", "aria-label", "title", "src", "placeholder"].some((a) => {
@@ -7459,8 +7463,8 @@ ${body}
     const all = tagsIn(src);
     const hit = all.find((t) => t.start === offset) ?? all.find((t) => t.start <= offset && offset < t.end);
     if (!hit) return null;
-    const same2 = all.filter((t) => t.tag === hit.tag);
-    return { tag: hit.tag, nth: same2.indexOf(hit), of: same2.length };
+    const same = all.filter((t) => t.tag === hit.tag);
+    return { tag: hit.tag, nth: same.indexOf(hit), of: same.length };
   }
   function readable(src) {
     let out = "";
@@ -7708,13 +7712,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!peers?.length) peers = await notes.people().catch(() => []);
       const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
       const all = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
-      const menu = document.createElement("div");
-      menu.className = "fe-ctx fe-cm-send";
-      menu.innerHTML = (all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
-      (document.getElementById("fe") ?? document.body).append(menu);
+      const menu2 = document.createElement("div");
+      menu2.className = "fe-ctx fe-cm-send";
+      menu2.innerHTML = (all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
+      (document.getElementById("fe") ?? document.body).append(menu2);
       const r = btn.getBoundingClientRect();
-      const layer2 = openLayer(menu, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu.remove() });
-      menu.addEventListener("click", (e) => {
+      const layer2 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu2.remove() });
+      menu2.addEventListener("click", (e) => {
         if (e.target.closest("[data-fresh]")) {
           layer2.close("pick");
           void newSession(t);
@@ -7759,7 +7763,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const root2 = o.root();
       if (!root2) {
         loaded = true;
-        paint();
+        paint2();
         return;
       }
       lastText = o.text();
@@ -7774,7 +7778,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         failed2 = errorText(e, "Reading the comments");
         loaded = true;
       }
-      paint();
+      paint2();
       redraw();
       o.changed();
       const hit = linked && threads.find((t) => t.id.startsWith(linked));
@@ -7813,7 +7817,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return null;
       } finally {
         busy2 = false;
-        paint();
+        paint2();
         redraw();
         o.changed();
       }
@@ -7821,7 +7825,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const sugSay = (commentId, text) => {
       sugMsg = { id: commentId, text };
       o.status(text);
-      paint();
+      paint2();
     };
     const accept = async (t, commentId) => {
       const root2 = o.root();
@@ -7859,7 +7863,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } finally {
         busy2 = false;
       }
-      paint();
+      paint2();
       redraw();
       o.changed();
     };
@@ -7883,7 +7887,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return p ? p.status === "live" ? 0 : 1 : 2;
     };
     const visible2 = () => threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
-    const box = (id, label, place, start = "") => `
+    const box2 = (id, label, place, start = "") => `
     <div class="fe-cm-box">
       <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}"${roomy.has(id) ? ` style="min-height:${roomy.get(id)}"` : ""}>${esc(typed.get(id) ?? start)}</textarea>${gripHtml}
     </div>`;
@@ -7919,7 +7923,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       ].join("");
       const cs = t.comments.map((c) => {
         const mine2 = on && c.author.kind === "human" && !c.deleted;
-        const body = editing === c.id ? `${box("edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+        const body = editing === c.id ? `${box2("edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
             <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
             <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (\u2318\u21B5)">${UI_ICON.check}Save</button></div>` : `<div class="fe-cm-tx">${c.deleted ? "<i>Deleted</i>" : commentHtml(c.text || "")}</div>`;
         return `
@@ -7936,7 +7940,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
       const tools = on ? `
-      ${box(t.id, "Reply", done ? "Reply to reopen\u2026" : "Reply\u2026 @ to mention, # to tag")}
+      ${box2(t.id, "Reply", done ? "Reply to reopen\u2026" : "Reply\u2026 @ to mention, # to tag")}
       <div data-inset class="bar fe-cm-tools">
         ${status}${done ? iconBtn2("reopen", UI_ICON.reset, "Reopen this thread (\u2318\u21E7\u21B5)") : iconBtn2("done", UI_ICON.check, "Mark done (\u2318\u21E7\u21B5)")}
         ${dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? "")}">` : iconBtn2("due", UI_ICON.clock, "Set a due date")}
@@ -7955,14 +7959,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const draftHtml = () => draft2 ? `<form class="fe-cm-th card fe-cm-new on${picking === "new" ? " picking" : ""}" data-new aria-label="New comment">
       ${repick(draft2.quote)}
       ${draft2.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
-      ${box("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
+      ${box2("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
         <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
-    const paint = () => {
+    const paint2 = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
@@ -8072,9 +8076,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const to = r ?? block;
       if (!to) return;
       revealInTab(to.startContainer);
-      const box2 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
-      if (box2.top < pg.top + 40 || box2.bottom > pg.bottom - 40) {
-        o.page.scrollBy({ top: box2.top - pg.top - pg.height / 3, behavior: glide() });
+      const box3 = to.getBoundingClientRect(), pg = o.page.getBoundingClientRect();
+      if (box3.top < pg.top + 40 || box3.bottom > pg.bottom - 40) {
+        o.page.scrollBy({ top: box3.top - pg.top - pg.height / 3, behavior: glide() });
       }
       const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
       if (el3) pulse(el3);
@@ -8089,12 +8093,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       active = id;
       dueOpen = "";
       editing = "";
-      paint();
+      paint2();
       redraw();
       const card5 = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
       if (!card5) {
         filter = "all";
-        paint();
+        paint2();
         redraw();
       }
       const th = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
@@ -8179,7 +8183,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       window.getSelection()?.removeAllRanges();
       addBtn.hidden = true;
       o.reveal();
-      paint();
+      paint2();
       redraw();
       o.box.querySelector(".fe-cm-new")?.scrollIntoView({ block: "nearest" });
       focusDraft();
@@ -8198,7 +8202,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       draft2 = null;
       typed.delete("new");
       stopPick();
-      paint();
+      paint2();
       redraw();
     };
     const post = async () => {
@@ -8218,7 +8222,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (id) {
         if (filter === "done") filter = "open";
         focusThread(id);
-      } else paint();
+      } else paint2();
     };
     const reply = async (id, close = false) => {
       const t = threads.find((x2) => x2.id === id);
@@ -8240,7 +8244,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (leaving) await collapseOut(leaving);
       if (!await write3(ops, "Reply")) {
         typed.set(id, text);
-        paint();
+        paint2();
         return;
       }
       const fresh = threads.find((x2) => x2.id === id)?.comments.filter((c) => !seen3.has(c.id)) ?? [];
@@ -8250,7 +8254,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (close && wasOpen && (filter === "open" || filter === "me")) {
         active = "";
-        paint();
+        paint2();
         redraw();
         o.box.querySelector(".fe-cm-list > .fe-cm-th, .fe-cm-done > summary")?.focus({ preventScroll: true });
         o.toast?.("Marked done", 6e3, { label: "Undo", run: () => {
@@ -8266,7 +8270,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const startEdit = (cid) => {
       editing = cid;
-      paint();
+      paint2();
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
       if (ta) {
         ta.focus();
@@ -8276,7 +8280,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const cancelEdit = () => {
       typed.delete("edit:" + editing);
       editing = "";
-      paint();
+      paint2();
     };
     const saveEdit = async (cid) => {
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
@@ -8288,7 +8292,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (await write3([{ op: "edit", thread: active, comment: cid, text }], "Edit")) {
         typed.delete("edit:" + cid);
         editing = "";
-        paint();
+        paint2();
       }
     };
     const copy = (text, said3, btn) => copyWithCheck(btn, text).then((ok) => o.status(ok ? said3 : "copy failed"));
@@ -8299,7 +8303,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const openDue = () => {
       dueOpen = active;
-      paint();
+      paint2();
       const inp = o.box.querySelector(".fe-cm-date");
       inp?.focus();
       try {
@@ -8324,13 +8328,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     pickBar.querySelector("button").addEventListener("click", () => {
       stopPick();
-      paint();
+      paint2();
     });
     const startPick = (what) => {
       picking = what;
       held3 = null;
       if (link) {
-        paint();
+        paint2();
         link.take();
         return;
       }
@@ -8341,7 +8345,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       pickBar.style.top = `${pg.top + 12}px`;
       riseIn(pickBar);
       drawAdd();
-      paint();
+      paint2();
       o.page.focus({ preventScroll: true });
     };
     const putOn = async (what, span2) => {
@@ -8351,7 +8355,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (what === "new") {
         if (!draft2) return;
         draft2 = { ...span2, quote: quoteOf(span2) };
-        paint();
+        paint2();
         redraw();
         focusDraft();
         return;
@@ -8375,7 +8379,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!what) return;
       if (picking) {
         stopPick();
-        paint();
+        paint2();
         return;
       }
       const span2 = held3 ?? selected()?.span;
@@ -8386,7 +8390,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const all = t.place.places ?? [];
       if (!all.length) return;
       spot.set(t.id, (all.indexOf(placeOf(t).offset) + by + all.length) % all.length);
-      paint();
+      paint2();
       redraw();
       showPlace(t);
     };
@@ -8569,7 +8573,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         e.preventDefault();
         e.stopPropagation();
         active = "";
-        paint();
+        paint2();
         redraw();
         o.page.focus({ preventScroll: true });
       }
@@ -8590,7 +8594,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const f = el3.closest("[data-f]")?.dataset.f;
       if (f) {
         filter = f;
-        paint();
+        paint2();
         redraw();
         return;
       }
@@ -8599,7 +8603,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "allow") {
         if (await o.allow()) {
           loaded = false;
-          paint();
+          paint2();
           void load();
         }
         return;
@@ -8607,13 +8611,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "retry") {
         failed2 = "";
         loaded = false;
-        paint();
+        paint2();
         void load();
         return;
       }
       if (a === "show-all") {
         filter = "all";
-        paint();
+        paint2();
         redraw();
         return;
       }
@@ -8825,7 +8829,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if ([...o.box.querySelectorAll("textarea[data-for]")].some((ta) => ta.value.trim())) return;
       if (draft2) cancelDraft();
       active = "";
-      paint();
+      paint2();
       redraw();
     });
     const unwatch = watch(async (live3) => {
@@ -8861,13 +8865,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "clear") {
         if (picking) {
           stopPick();
-          paint();
+          paint2();
           return true;
         }
         if (!active && !draft2) return false;
         if (draft2) cancelDraft(true);
         active = "";
-        paint();
+        paint2();
         redraw();
         return true;
       }
@@ -8954,7 +8958,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         target: o.remote,
         text: o.text,
         comment: onPlace,
-        seen: () => paint(),
+        seen: () => paint2(),
         open: (id) => {
           o.reveal();
           focusThread(id, false);
@@ -8967,7 +8971,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             setTimeout(() => {
               if (picking === was) {
                 picking = "";
-                paint();
+                paint2();
               }
             }, 80);
           }
@@ -8980,7 +8984,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       link?.close();
       [pickBar, addBtn, peekEl].forEach((e) => e.remove());
     }, { once: true });
-    paint();
+    paint2();
     void load();
     return {
       act: act2,
@@ -8997,7 +9001,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       show: (id) => {
         if (id) focusThread(id);
-        else paint();
+        else paint2();
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
       held: () => !!active || !!draft2 || !!picking
@@ -12555,12 +12559,12 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/util-map-includes.js
-  function mapIncludes(ctx, items, search) {
+  function mapIncludes(ctx, items, search2) {
     const { uniqueKeys } = ctx.options;
     if (uniqueKeys === false)
       return false;
     const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || isScalar(a) && isScalar(b) && a.value === b.value;
-    return items.some((pair) => isEqual(pair.key, search));
+    return items.some((pair) => isEqual(pair.key, search2));
   }
 
   // node_modules/yaml/browser/dist/compose/resolve-block-map.js
@@ -13985,11 +13989,11 @@ ${end.comment}` : end.comment;
     hasChars(n) {
       return this.pos + n <= this.buffer.length;
     }
-    setNext(state) {
+    setNext(state2) {
       this.buffer = this.buffer.substring(this.pos);
       this.pos = 0;
       this.lineEndPos = null;
-      this.next = state;
+      this.next = state2;
       return null;
     }
     peek(n) {
@@ -15394,12 +15398,12 @@ ${end.comment}` : end.comment;
   function parseDiff(text) {
     const src = text.replace(/\r\n/g, "\n").split("\n");
     if (src[src.length - 1] === "") src.pop();
-    const files = [], problems = [];
+    const files2 = [], problems = [];
     let file2 = null, lead = [];
     const open2 = (from, to) => {
       file2 = { from, to, state: "changed", hunks: [], plus: 0, minus: 0, notes: [], lead: lead.join("\n").trim() };
       lead = [];
-      files.push(file2);
+      files2.push(file2);
       return file2;
     };
     for (let i3 = 0; i3 < src.length; i3++) {
@@ -15432,7 +15436,7 @@ ${end.comment}` : end.comment;
       if (file2 && !file2.hunks.length && header(l, file2)) continue;
       lead.push(l);
     }
-    return { files, problems };
+    return { files: files2, problems };
   }
   function header(l, f) {
     let m;
@@ -15481,11 +15485,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at) {
-    let bare = false, marked2 = false;
+    let bare = false, marked3 = false;
     for (let i3 = at + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
       if (/^[^ +\-\\]/.test(src[i3])) bare = true;
-      if (src[i3].search(WORDS2) >= 0) marked2 = true;
-      if (bare && marked2) return true;
+      if (src[i3].search(WORDS2) >= 0) marked3 = true;
+      if (bare && marked3) return true;
     }
     return false;
   }
@@ -15674,18 +15678,18 @@ ${end.comment}` : end.comment;
   }
   function renderDiff(text, href) {
     const cut2 = text.length > RENDER_CAPS.codeChars;
-    const { files } = parseDiff(cut2 ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
-    if (!files.length) return renderCode(text, "diff");
+    const { files: files2 } = parseDiff(cut2 ? text.slice(0, text.lastIndexOf("\n", RENDER_CAPS.codeChars)) : text);
+    if (!files2.length) return renderCode(text, "diff");
     const id = String(++serial), layout2 = layoutPref.get();
-    drawn.set(id, { files, href });
+    drawn.set(id, { files: files2, href });
     for (const k of drawn.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn.delete(k);
-    const all = files.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
-    const list3 = files.length < 2 ? "" : `<details class="fe-df-list"${files.length <= 12 ? " open" : ""}><summary>Files</summary>${files.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
+    const all = files2.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
+    const list3 = files2.length < 2 ? "" : `<details class="fe-df-list"${files2.length <= 12 ? " open" : ""}><summary>Files</summary>${files2.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
     return `${cut2 ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
-    <div class="fe-df-bar"><span class="fe-df-sum"><b>${files.length}</b> file${files.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
-      ${files.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
+    <div class="fe-df-bar"><span class="fe-df-sum"><b>${files2.length}</b> file${files2.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
+      ${files2.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
-    ${list3}${files.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
+    ${list3}${files2.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
   </div>`;
   }
   async function findFile(path, href) {
@@ -15704,9 +15708,9 @@ ${end.comment}` : end.comment;
       const root2 = el3.closest(".fe-df");
       return root2 ? { root: root2, d: drawn.get(root2.dataset.diff) } : null;
     };
-    const fill = (box, files, layout2) => {
-      const b = box.querySelector(".fe-df-b");
-      if (!b.firstChild) b.innerHTML = bodyHtml(files[Number(box.dataset.i)], layout2);
+    const fill = (box2, files2, layout2) => {
+      const b = box2.querySelector(".fe-df-b");
+      if (!b.firstChild) b.innerHTML = bodyHtml(files2[Number(box2.dataset.i)], layout2);
     };
     const boxes2 = (root2) => [...root2.querySelectorAll(".fe-df-f")];
     const paintFold = (root2) => {
@@ -15733,9 +15737,9 @@ ${end.comment}` : end.comment;
     wire2();
     new MutationObserver(wire2).observe(fe, { childList: true, subtree: true });
     fe.addEventListener("toggle", (e) => {
-      const box = e.target, at = box.matches?.(".fe-df-f") ? of(box) : null;
+      const box2 = e.target, at = box2.matches?.(".fe-df-f") ? of(box2) : null;
       if (!at?.d) return;
-      if (box.open) fill(box, at.d.files, at.root.dataset.layout);
+      if (box2.open) fill(box2, at.d.files, at.root.dataset.layout);
       paintFold(at.root);
     }, true);
     fe.addEventListener("pointerdown", (e) => {
@@ -15749,10 +15753,10 @@ ${end.comment}` : end.comment;
       e.preventDefault();
       const all = boxes2(at.root);
       if (t.dataset.go !== void 0) {
-        const box = all[Number(t.dataset.go)];
-        fill(box, at.d.files, at.root.dataset.layout);
-        box.open = true;
-        box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        const box2 = all[Number(t.dataset.go)];
+        fill(box2, at.d.files, at.root.dataset.layout);
+        box2.open = true;
+        box2.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
       }
       if (t.dataset.a === "fold") {
@@ -16154,13 +16158,13 @@ ${end.comment}` : end.comment;
     if (known2.choices.includes(v)) return null;
     return { key, part: "value", say: `Expects ${known2.choices.join(", ")}`, fix: nearest(v, known2.choices) ?? void 0 };
   }
-  var isNote = (inFolder, keys2) => inFolder || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
-  function frontSlips(text, inFolder) {
+  var isNote = (inFolder2, keys2) => inFolder2 || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
+  function frontSlips(text, inFolder2) {
     const lines = text.split(/\r?\n/);
     if (lines[0] !== "---") return [];
     const end = lines.findIndex((l, i3) => i3 > 0 && /^---[ \t]*$/.test(l));
     const rows2 = lines.slice(1, Math.max(end, 1)).map((l, i3) => ({ line: i3 + 2, m: /^([\w.-]+)[ \t]*:[ \t]*(.*)$/.exec(l) })).filter((r) => r.m);
-    const note2 = isNote(inFolder, rows2.map((r) => r.m[1]));
+    const note2 = isNote(inFolder2, rows2.map((r) => r.m[1]));
     return rows2.flatMap((r) => {
       const s = slipIn(r.m[1], r.m[2].replace(/^(["'])(.*)\1$/, "$2"), note2);
       return s ? [{ line: r.line, message: s.say }] : [];
@@ -16188,16 +16192,16 @@ ${end.comment}` : end.comment;
     return relIn(notesFolder(), path) !== null;
   }
   function dressFrontMatter(toast) {
-    document.querySelectorAll(".fe-md-fm:not([data-dressed])").forEach((box) => {
-      box.dataset.dressed = "";
+    document.querySelectorAll(".fe-md-fm:not([data-dressed])").forEach((box2) => {
+      box2.dataset.dressed = "";
       let path = "";
       try {
-        path = decodeURIComponent(new URL(box.dataset.fmBase || location.href, location.href).pathname);
+        path = decodeURIComponent(new URL(box2.dataset.fmBase || location.href, location.href).pathname);
       } catch {
       }
-      const dts = [...box.querySelectorAll("dt")];
+      const dts = [...box2.querySelectorAll("dt")];
       const inNotes = isNote(inNotesFolder(path), dts.map((d) => d.textContent.trim()));
-      const onPage = !!box.closest("#fe-page");
+      const onPage = !!box2.closest("#fe-page");
       dts.forEach((dt) => {
         const key = dt.textContent.trim(), dd = dt.nextElementSibling;
         const raw = dd?.querySelector("time")?.getAttribute("datetime") ?? dd?.textContent ?? "";
@@ -16262,7 +16266,7 @@ ${end.comment}` : end.comment;
     return null;
   }
   var NOT_ALLOWED = "Not saved: editing here was turned off. Press \u2318S to allow it again.";
-  async function openFileEditor(box, host2) {
+  async function openFileEditor(box2, host2) {
     let doc;
     try {
       doc = host2.doc ?? await notes.fileRead(host2.root, host2.rel);
@@ -16278,7 +16282,7 @@ ${end.comment}` : end.comment;
     const ends = new AbortController(), { signal } = ends;
     const fmt = formatFor(host2.ext);
     const isMd = fmt?.id === "markdown";
-    box.innerHTML = `
+    box2.innerHTML = `
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
       ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ""}
@@ -16298,23 +16302,23 @@ ${end.comment}` : end.comment;
       </div>
     </div>
     </div>`;
-    upgradeControls(box);
-    const modeSeg = box.querySelector("#fe-fe-modes");
-    const bar = box.querySelector("#fe-fe-bar"), pane = box.parentElement;
+    upgradeControls(box2);
+    const modeSeg = box2.querySelector("#fe-fe-modes");
+    const bar = box2.querySelector("#fe-fe-bar"), pane = box2.parentElement;
     const barSize = new ResizeObserver(() => pane?.style.setProperty("--ed-bar", `${bar.offsetHeight}px`));
     barSize.observe(bar);
-    const rz = box.querySelector("#fe-fe-rz");
-    if (rz) wireSplit(box.querySelector("#fe-fe-col"), box.querySelector("#fe-fe-src"), rz);
-    const ta = box.querySelector("#fe-fe-ta");
-    const paintEl = box.querySelector("#fe-fe-paint");
-    const src = box.querySelector("#fe-fe-src");
-    const view = box.querySelector("#fe-fe-view");
-    const state = box.querySelector("#fe-fe-state");
-    const banner = box.querySelector("#fe-fe-banner");
-    const diffBox = box.querySelector("#fe-fe-diff");
-    const diagBtn = box.querySelector("#fe-fe-diag");
-    const scroller2 = box.querySelector("#fe-fe-scroll");
-    box.classList.toggle("fe-fe-big", big);
+    const rz = box2.querySelector("#fe-fe-rz");
+    if (rz) wireSplit(box2.querySelector("#fe-fe-col"), box2.querySelector("#fe-fe-src"), rz);
+    const ta = box2.querySelector("#fe-fe-ta");
+    const paintEl = box2.querySelector("#fe-fe-paint");
+    const src = box2.querySelector("#fe-fe-src");
+    const view = box2.querySelector("#fe-fe-view");
+    const state2 = box2.querySelector("#fe-fe-state");
+    const banner = box2.querySelector("#fe-fe-banner");
+    const diffBox = box2.querySelector("#fe-fe-diff");
+    const diagBtn = box2.querySelector("#fe-fe-diag");
+    const scroller2 = box2.querySelector("#fe-fe-scroll");
+    box2.classList.toggle("fe-fe-big", big);
     host2.noWrap?.(big);
     const lhPx = Math.round(parseFloat(getComputedStyle(ta).fontSize) * 1.7);
     paintEl.style.lineHeight = ta.style.lineHeight = lhPx + "px";
@@ -16349,7 +16353,7 @@ ${end.comment}` : end.comment;
     };
     let painted = [];
     const rowHtml2 = (r, i3) => `<div class="fe-fe-row"><span class="fe-fe-ln">${i3 + 1}</span><span class="fe-fe-code">${r || " "}</span></div>`;
-    const win = box.querySelector("#fe-fe-win");
+    const win2 = box2.querySelector("#fe-fe-win");
     let lines = [];
     let lh = 0, winFirst = 0, winLast = -1;
     const blockCache = /* @__PURE__ */ new Map();
@@ -16363,7 +16367,7 @@ ${end.comment}` : end.comment;
       }
       return rows2;
     };
-    const rowEl = (i3) => big ? i3 >= winFirst && i3 <= winLast ? win.children[i3 - winFirst] : void 0 : paintEl.children[i3];
+    const rowEl = (i3) => big ? i3 >= winFirst && i3 <= winLast ? win2.children[i3 - winFirst] : void 0 : paintEl.children[i3];
     const lineAtY = (clientY) => Math.floor((clientY - paintEl.getBoundingClientRect().top) / lh);
     const viewport = () => mode === "split" ? src : scroller2;
     const paintWindow = (force = false) => {
@@ -16378,8 +16382,8 @@ ${end.comment}` : end.comment;
         const from = Math.max(first, b * BLOCK), to = Math.min(last, b * BLOCK + rows2.length - 1);
         for (let i3 = from; i3 <= to; i3++) html += rowHtml2(rows2[i3 - b * BLOCK], i3);
       }
-      win.style.transform = `translateY(${first * lh}px)`;
-      win.innerHTML = html;
+      win2.style.transform = `translateY(${first * lh}px)`;
+      win2.innerHTML = html;
       winFirst = first;
       winLast = last;
       rowEl(curRow)?.classList.add("cur");
@@ -16405,7 +16409,7 @@ ${end.comment}` : end.comment;
       lines = tw.text().split("\n");
       lh = parseFloat(getComputedStyle(ta).lineHeight);
       if (!charW) {
-        const probe = win.appendChild(document.createElement("span"));
+        const probe = win2.appendChild(document.createElement("span"));
         probe.textContent = "0".repeat(100);
         charW = probe.getBoundingClientRect().width / 100;
         probe.remove();
@@ -16523,9 +16527,9 @@ and ${diags.length - 12} more` : "");
       clearTimeout(checkTimer);
       checkTimer = window.setTimeout(check, CHECK_MS);
     };
-    const paint = () => {
+    const paint2 = () => {
       const dirty = isDirty();
-      showState(state, saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved", failed2);
+      showState(state2, saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved", failed2);
       renderView();
     };
     let shown3 = "";
@@ -16555,7 +16559,7 @@ and ${diags.length - 12} more` : "");
       closeBlock();
       mode = m;
       modePref.set(m);
-      box.dataset.mode = m;
+      box2.dataset.mode = m;
       view.hidden = m === "raw";
       src.hidden = m === "rich";
       if (m !== "rich") fitTa();
@@ -16700,7 +16704,7 @@ and ${diags.length - 12} more` : "");
       const nl = t.indexOf("\n", lineStart(t, b - 1));
       openBlock(el3, sourceOffset(el3, t.slice(start, nl === -1 ? t.length : nl), me.clientX, me.clientY));
     });
-    box.addEventListener("scroll", (e) => {
+    box2.addEventListener("scroll", (e) => {
       if (mode !== "split" || !view || e.target !== src) return;
       const sc = src;
       const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
@@ -16721,11 +16725,11 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false) {
         failed2 = NOT_ALLOWED;
         host2.status(failed2);
-        paint();
+        paint2();
         return;
       }
       saving = true;
-      paint();
+      paint2();
       let retryAt = 0;
       try {
         const text = tw.text();
@@ -16757,7 +16761,7 @@ and ${diags.length - 12} more` : "");
         }
       } finally {
         saving = false;
-        paint();
+        paint2();
       }
       if (retryAt) return write3(retryAt);
       if (saveAgain) {
@@ -16783,7 +16787,7 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false) {
         failed2 = NOT_ALLOWED;
         host2.status(failed2);
-        paint();
+        paint2();
         if (asked) void host2.allow?.().then((ok) => {
           if (ok) save();
         });
@@ -16845,7 +16849,7 @@ and ${diags.length - 12} more` : "");
           takeFromDisk(now2.text);
           buf.snap();
           check();
-          paint();
+          paint2();
         } else showConflict();
       } catch (err) {
         if (live3() && err.code === "notes_missing") {
@@ -16882,7 +16886,7 @@ and ${diags.length - 12} more` : "");
       barSize.disconnect();
       pane?.style.removeProperty("--ed-bar");
       host2.noWrap?.(false);
-      box.innerHTML = "";
+      box2.innerHTML = "";
       host2.closed();
     };
     const selectSpan = (pos, end) => {
@@ -16915,7 +16919,7 @@ and ${diags.length - 12} more` : "");
       host2.comments?.open(id);
     });
     modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
-    box.addEventListener("click", async (e) => {
+    box2.addEventListener("click", async (e) => {
       const act2 = e.target.closest("[data-act]")?.dataset.act;
       if (act2 === "save") save();
       else if (act2 === "done") void close();
@@ -16934,7 +16938,7 @@ and ${diags.length - 12} more` : "");
         takeFromDisk(now2.text);
         banner.hidden = true;
         diffBox.hidden = true;
-        paint();
+        paint2();
         host2.typed?.(now2.text);
       } else if (act2 === "copy-all") {
         await navigator.clipboard.writeText(tw.text());
@@ -16955,7 +16959,7 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false && !await host2.allow?.()) return;
       const text = tw.text();
       saving = true;
-      paint();
+      paint2();
       try {
         const r = await notes.fileCreate(host2.root, host2.rel, text);
         doc = { text, mtime: r.mtime };
@@ -16978,12 +16982,12 @@ and ${diags.length - 12} more` : "");
         doc = now2;
       } finally {
         saving = false;
-        paint();
+        paint2();
       }
       gone = false;
       failed2 = "";
       banner.hidden = true;
-      paint();
+      paint2();
       save(false);
     };
     const keepCaretClear = () => {
@@ -16994,7 +16998,7 @@ and ${diags.length - 12} more` : "");
     };
     ta.addEventListener("input", () => {
       paintSource();
-      paint();
+      paint2();
       later();
       checkLater();
       if (!big) keepCaretClear();
@@ -17005,7 +17009,7 @@ and ${diags.length - 12} more` : "");
     };
     document.addEventListener("selectionchange", onSelection, { signal });
     for (const ev of ["selectionchange", "mouseup", "keyup", "focus"]) ta.addEventListener(ev, markLine);
-    box.querySelector("#fe-fe-scroll").addEventListener("mousedown", (e) => {
+    box2.querySelector("#fe-fe-scroll").addEventListener("mousedown", (e) => {
       const me = e;
       if (me.button !== 0 || mode === "rich" || me.target === ta || view?.contains(me.target)) return;
       me.preventDefault();
@@ -17025,7 +17029,7 @@ and ${diags.length - 12} more` : "");
       }
       markLine();
     });
-    box.addEventListener("keydown", (e) => {
+    box2.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         e.stopPropagation();
@@ -17044,9 +17048,9 @@ and ${diags.length - 12} more` : "");
     }, { signal });
     function richUndo(e) {
       const k = e.key.toLowerCase();
-      if (mode !== "rich" || block || !box.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
+      if (mode !== "rich" || block || !box2.isConnected || !(e.metaKey || e.ctrlKey) || k !== "z" && k !== "y" && k !== "enter") return;
       const on = document.activeElement;
-      if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box.contains(on) && on.closest('[role="dialog"]'))) return;
+      if (on && on !== document.body && (on.matches('input, textarea, [contenteditable="true"]') || !box2.contains(on) && on.closest('[role="dialog"]'))) return;
       e.preventDefault();
       e.stopPropagation();
       if (k === "enter") void close();
@@ -17080,7 +17084,7 @@ and ${diags.length - 12} more` : "");
       ta.value = r.text;
       ta.setSelectionRange(r.start, r.end);
       paintSource();
-      paint();
+      paint2();
       later();
       checkLater();
     };
@@ -17089,7 +17093,7 @@ and ${diags.length - 12} more` : "");
       else (host2.notify ?? host2.status)("Not saved yet, so the file stays where it is.");
     };
     const rename = () => {
-      const b = box.querySelector('#fe-fe-bar [data-act="rename"]');
+      const b = box2.querySelector('#fe-fe-bar [data-act="rename"]');
       if (b) void whenSaved(() => host2.rename?.(b));
     };
     const del = () => {
@@ -17107,7 +17111,7 @@ and ${diags.length - 12} more` : "");
       }
       modeWas = null;
     };
-    const toggleVersions = mountVersions(box.querySelector("#fe-ed-hist"), {
+    const toggleVersions = mountVersions(box2.querySelector("#fe-ed-hist"), {
       root: () => host2.root,
       rel: () => host2.rel,
       show: (head, text) => {
@@ -17128,7 +17132,7 @@ and ${diags.length - 12} more` : "");
         tw.set(text);
         leaveVersion();
         paintSource();
-        paint();
+        paint2();
         later();
         checkLater();
         host2.typed?.(text);
@@ -17137,7 +17141,7 @@ and ${diags.length - 12} more` : "");
       back: leaveVersion,
       emptyHint: (notRepo) => notRepo ? "This folder is not a git repository, so earlier saves are not kept here." : `${fileName3()} has not been committed to this folder's git history.`
     });
-    wireBar(box.querySelector("#fe-fe-bar"), (name2) => {
+    wireBar(box2.querySelector("#fe-fe-bar"), (name2) => {
       if (block) {
         const ed = block.ed, r = formatEdit(name2, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
         if (r) {
@@ -17155,12 +17159,12 @@ and ${diags.length - 12} more` : "");
         return;
       }
       if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
-      if (name2 === "image") box.querySelector(".fe-ed-file")?.click();
+      if (name2 === "image") box2.querySelector(".fe-ed-file")?.click();
       if (name2 === "versions") toggleVersions();
       if (name2 === "rename") rename();
       if (name2 === "delete") del();
     });
-    if (isMd) wirePictures(ta, box.querySelector(".fe-ed-file"), {
+    if (isMd) wirePictures(ta, box2.querySelector(".fe-ed-file"), {
       root: () => host2.root,
       rel: () => host2.rel,
       notesRoot: () => notesFolder(),
@@ -17237,7 +17241,7 @@ and ${diags.length - 12} more` : "");
         ta.value = r.text;
         ta.setSelectionRange(r.start, r.end);
         paintSource();
-        paint();
+        paint2();
         later();
       } else if (listy && e.key === "Enter" && !mod && !e.shiftKey && !e.altKey) {
         const r = continueList(ta.value, { start: ta.selectionStart, end: ta.selectionEnd });
@@ -17251,7 +17255,7 @@ and ${diags.length - 12} more` : "");
     });
     const stopWatch = watch(external, { pause: () => saving });
     const onUnload = (e) => {
-      if (box.isConnected && isDirty()) e.preventDefault();
+      if (box2.isConnected && isDirty()) e.preventDefault();
     };
     window.addEventListener("beforeunload", onUnload, { signal });
     function strayKey(e) {
@@ -17264,7 +17268,7 @@ and ${diags.length - 12} more` : "");
     window.addEventListener("keydown", strayKey, { capture: true, signal });
     diags = findings(doc.text);
     paintSource();
-    paint();
+    paint2();
     if (fmt) setMode(mode);
     ta.focus({ preventScroll: true });
     const startAt = Math.min(host2.startAt?.(doc.text) ?? 0, tw.text().length);
@@ -17439,7 +17443,7 @@ and ${diags.length - 12} more` : "");
   function mountPreviewAsk(o) {
     const btn = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
     let chat = null;
-    const paint = (on) => {
+    const paint2 = (on) => {
       pane.hidden = !on;
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", String(on));
@@ -17467,7 +17471,7 @@ and ${diags.length - 12} more` : "");
       const was = chat;
       chat = null;
       was.end();
-      paint(false);
+      paint2(false);
     };
     return {
       isOpen: () => !!chat,
@@ -17477,9 +17481,9 @@ and ${diags.length - 12} more` : "");
           return;
         }
         o.onOpen();
-        paint(true);
+        paint2(true);
         chat = o.start(e, pane, close) ?? null;
-        if (!chat) paint(false);
+        if (!chat) paint2(false);
       },
       close,
       follow(e) {
@@ -17490,13 +17494,232 @@ and ${diags.length - 12} more` : "");
     };
   }
 
+  // src/deep-search.ts
+  var DEFAULT_SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".svn", ".hg", "__pycache__", ".venv", "venv"]);
+  var CONCURRENCY = 4;
+  function relativeName(href, rootUrl) {
+    const rel = href.startsWith(rootUrl) ? href.slice(rootUrl.length) : href;
+    let out;
+    try {
+      out = decodeURIComponent(rel);
+    } catch {
+      out = rel;
+    }
+    return out.replace(/\/$/, "");
+  }
+  async function crawl(rootUrl, listDir3, opts = {}, isCancelled = () => false) {
+    const maxDepth = opts.maxDepth ?? 8;
+    const maxEntries = opts.maxEntries ?? 5e3;
+    const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
+    const perFolderFiles = Math.ceil(maxEntries / 2);
+    const entries = [], heldBack = [];
+    let folders = 0, entryCapped = false, depthCapped = false;
+    let queue = [{ url: rootUrl, depth: 0 }];
+    while (queue.length && !isCancelled() && entries.length < maxEntries) {
+      const batch = queue.splice(0, CONCURRENCY);
+      const listed2 = await Promise.all(batch.map(async (b) => {
+        try {
+          return { b, kids: await listDir3(b.url) };
+        } catch {
+          return { b, kids: [] };
+        }
+      }));
+      listed2.sort((x2, y) => x2.kids.length - y.kids.length);
+      for (const { b, kids } of listed2) {
+        folders++;
+        let files2 = 0;
+        for (const k of kids) {
+          if (k.isParent) continue;
+          if (entries.length >= maxEntries) {
+            entryCapped = true;
+            break;
+          }
+          const name2 = relativeName(k.href, rootUrl);
+          const hiddenSeg = name2.split("/").some((s) => s.startsWith("."));
+          if (!k.isDir && ++files2 > perFolderFiles) {
+            heldBack.push({ ...k, name: name2, isHidden: hiddenSeg });
+            continue;
+          }
+          entries.push({ ...k, name: name2, isHidden: hiddenSeg });
+          if (!k.isDir) continue;
+          if (skip.has(k.name) || !opts.includeHidden && k.name.startsWith(".")) continue;
+          if (b.depth + 1 > maxDepth) {
+            depthCapped = true;
+            continue;
+          }
+          queue.push({ url: k.href, depth: b.depth + 1 });
+        }
+      }
+      opts.onProgress?.(folders, entries.length);
+    }
+    if (heldBack.length && !isCancelled()) {
+      const room = Math.max(0, maxEntries - entries.length);
+      entries.push(...heldBack.slice(0, room));
+      if (heldBack.length > room) entryCapped = true;
+    }
+    return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
+  }
+
+  // src/sort-filter.ts
+  function applyFilter(entries, config, regexMatches = /* @__PURE__ */ new Set()) {
+    return entries.filter((e) => {
+      if (config.type !== "all") {
+        if (config.type === "folders" && !e.isDir) return false;
+        if (config.type === "files" && e.isDir) return false;
+        if (!["all", "folders", "files"].includes(config.type)) {
+          if (getExt(e) !== config.type) return false;
+        }
+      }
+      if (config.q) {
+        if (config.regex) {
+          if (!regexMatches.has(e.href)) return false;
+        } else {
+          if (!e.name.toLowerCase().includes(config.q.toLowerCase())) return false;
+        }
+      }
+      return true;
+    });
+  }
+  var collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
+  function applySort(entries, config, dirsFirst = false) {
+    if (!config.col) return dirsFirst ? [...entries.filter((e) => e.isDir), ...entries.filter((e) => !e.isDir)] : entries;
+    return [...entries].sort((a, b) => {
+      if (dirsFirst && a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+      let va, vb;
+      if (config.col === "name") {
+        va = a.name.toLowerCase();
+        vb = b.name.toLowerCase();
+      } else if (config.col === "size") {
+        va = a.rawBytes;
+        vb = b.rawBytes;
+      } else if (config.col === "date") {
+        va = Number.isFinite(a.dateMs) ? a.dateMs : 0;
+        vb = Number.isFinite(b.dateMs) ? b.dateMs : 0;
+      } else if (config.col === "type") {
+        va = fmtType(a);
+        vb = fmtType(b);
+      } else if (config.col === "ext") {
+        va = getExt(a);
+        vb = getExt(b);
+      } else return 0;
+      const cmp = typeof va === "number" ? va - vb : collator.compare(String(va), String(vb));
+      return config.dir === "asc" ? cmp : -cmp;
+    });
+  }
+  function rowSetKey(hrefs, extra = "") {
+    let h = 2166136261;
+    for (const s of hrefs) {
+      for (let i3 = 0; i3 < s.length; i3++) h = Math.imul(h ^ s.charCodeAt(i3), 16777619);
+      h = Math.imul(h ^ 124, 16777619);
+    }
+    return `${hrefs.length}|${extra}|${(h >>> 0).toString(36)}`;
+  }
+  function buildGroups(entries, mode) {
+    if (mode === "folders-first") {
+      const dirs = entries.filter((e) => e.isDir);
+      const files2 = entries.filter((e) => !e.isDir);
+      return [
+        ...dirs.length ? [{ label: `Folders (${dirs.length})`, items: dirs }] : [],
+        ...files2.length ? [{ label: `Files (${files2.length})`, items: files2 }] : []
+      ];
+    }
+    if (mode === "files-first") {
+      const dirs = entries.filter((e) => e.isDir);
+      const files2 = entries.filter((e) => !e.isDir);
+      return [
+        ...files2.length ? [{ label: `Files (${files2.length})`, items: files2 }] : [],
+        ...dirs.length ? [{ label: `Folders (${dirs.length})`, items: dirs }] : []
+      ];
+    }
+    if (mode === "ext") {
+      const map2 = /* @__PURE__ */ new Map();
+      entries.forEach((e) => {
+        const key = e.isDir ? "\u{1F4C1} Folders" : getExt(e) ? `.${getExt(e)}` : "Other";
+        if (!map2.has(key)) map2.set(key, []);
+        map2.get(key).push(e);
+      });
+      return Array.from(map2.entries()).map(([label, items]) => ({ label, items }));
+    }
+    if (mode === "type") {
+      const map2 = /* @__PURE__ */ new Map();
+      entries.forEach((e) => {
+        const key = e.isDir ? "Folder" : fmtType(e);
+        if (!map2.has(key)) map2.set(key, []);
+        map2.get(key).push(e);
+      });
+      return Array.from(map2.entries()).map(([label, items]) => ({ label, items }));
+    }
+    return [{ label: "All", items: entries }];
+  }
+
   // src/preview-files.ts
   var source = null;
   function setPreviewFiles(s) {
     source = s;
   }
+  var SORTS = [
+    { id: "folder", label: "As in the folder" },
+    { id: "name", label: "Name", col: "name", dir: "asc" },
+    { id: "newest", label: "Newest", col: "date", dir: "desc" },
+    { id: "oldest", label: "Oldest", col: "date", dir: "asc" },
+    { id: "largest", label: "Largest", col: "size", dir: "desc" },
+    { id: "smallest", label: "Smallest", col: "size", dir: "asc" },
+    { id: "type", label: "Type", col: "type", dir: "asc" }
+  ];
+  var MIN_W2 = 170;
   var open = flagPref("bfb-preview-files-v1", true);
-  var REACH = 100;
+  var sortPref = choicePref("bfb-preview-sort-v1", SORTS.map((s) => s.id), "folder");
+  var widthPref = numberPref("bfb-preview-files-w-v1", 0, (n) => n === 0 || n >= MIN_W2);
+  var REACH = 150;
+  var wordsIn = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+  var leaf = (e) => e.name.split("/").pop();
+  var long = /* @__PURE__ */ new WeakMap();
+  var addr = (e) => {
+    let a = long.get(e);
+    if (!a) long.set(e, a = new URL(e.href, "file:///").href);
+    return a;
+  };
+  var pathIn = (e, root2) => {
+    const a = addr(e), p = a.startsWith(root2) ? a.slice(root2.length) : a;
+    try {
+      return decodeURIComponent(p);
+    } catch {
+      return p;
+    }
+  };
+  function listRows(entries, s, shows, root2) {
+    const by = SORTS.find((x2) => x2.id === s.sort);
+    const order = (list3) => {
+      if (!("col" in by)) return list3;
+      const own3 = new Map(list3.map((e) => [e.href, e]));
+      return applySort(list3.map((e) => ({ ...e, name: leaf(e) })), { col: by.col, dir: by.dir }, true).map((x2) => own3.get(x2.href));
+    };
+    const fits = (e) => shows(e) && (!s.type || getExt(e) === s.type);
+    const words5 = wordsIn(s.q);
+    if (words5.length) {
+      const seen2 = /* @__PURE__ */ new Set(), hits = [];
+      for (const e of [...entries, ...s.deep ?? []]) {
+        if (e.isDir || seen2.has(addr(e)) || !fits(e)) continue;
+        seen2.add(addr(e));
+        const path = pathIn(e, root2).toLowerCase();
+        if (words5.every((w) => path.includes(w))) hits.push(e);
+      }
+      return order(hits).map((e) => ({ kind: "file", e, depth: 0 }));
+    }
+    const rows2 = [];
+    const add2 = (list3, depth) => {
+      for (const e of order(list3.filter((x2) => !x2.isParent && (x2.isDir || fits(x2))))) {
+        rows2.push({ kind: e.isDir ? "dir" : "file", e, depth });
+        if (!e.isDir || !s.opened.has(e.href)) continue;
+        const kids = s.kids.get(e.href) ?? "loading";
+        if (kids === "loading" || kids === "failed") rows2.push({ kind: kids, depth: depth + 1 });
+        else if (!kids.some((k) => k.isDir || fits(k))) rows2.push({ kind: "none", depth: depth + 1 });
+        else add2(kids, depth + 1);
+      }
+    };
+    add2(entries, 0);
+    return rows2;
+  }
   var STEP_HTML = `
   <span id="fe-ql-step" role="group" aria-label="Files in this folder" hidden>
     <button id="fe-ql-prev" class="btn" data-icon title="Previous file (\u2191)" aria-label="Previous file">${UI_ICON.prev}</button>
@@ -17504,14 +17727,31 @@ and ${diags.length - 12} more` : "");
     <button id="fe-ql-next" class="btn" data-icon title="Next file (\u2193)" aria-label="Next file">${UI_ICON.next}</button>
   </span>`;
   var LIST_BTN = `<button id="fe-ql-list" class="btn" data-icon title="Files in this folder (l)" aria-label="Files in this folder" hidden>${UI_ICON.list}</button>`;
+  var FILES_NAV = `<nav id="fe-ql-files" aria-label="Files in this folder" hidden>
+    <form class="fe-qf-top">
+      <input type="search" id="fe-qf-q" class="tb" data-lead="search" placeholder="Find" spellcheck="false" autocomplete="off" title="Find by name, subfolders too (/)" aria-label="Find a file">
+      <button type="button" id="fe-qf-sort" class="btn" data-icon title="Sort" aria-label="Sort" aria-haspopup="menu">${SORT_ICON}</button>
+      <button type="button" id="fe-qf-type" class="btn" data-icon title="Kind of file" aria-label="Kind of file" aria-haspopup="menu">${FILTER_ICON}</button>
+    </form>
+    <div id="fe-qf-rows"></div>
+    <div class="fe-qf-rz"></div>
+  </nav>`;
   var el2 = (id) => document.getElementById(id);
-  var drawn2 = null;
-  var same = (a, b) => a.length === b.length && a.every((x2, i3) => x2 === b[i3]);
+  var box = () => el2("fe-qf-q");
+  var state = { q: "", type: "", opened: /* @__PURE__ */ new Set(), kids: /* @__PURE__ */ new Map(), deep: null };
+  var current3 = null;
+  var files = [];
+  var drawn2 = "";
+  var win = { from: 0, to: 0 };
+  var crawling = false;
+  var listDir = async (url) => parseListing(await fetchFileText(url), url).filter((e) => !e.isParent && !e.isHidden);
+  var inFolder = (e) => !!source && addr(e).startsWith(source.root);
   function stepPreview(e, dir) {
-    const a = source?.around(e);
-    const to = a && a.at >= 0 ? a.files[a.at + dir] : void 0;
-    if (!to) return false;
-    source.show(to);
+    if (!source || !current3) return false;
+    const a = current3.plain ? source.around(e) : { files, at: files.findIndex((f) => addr(f) === addr(e)) };
+    if (!a.files.length || a.at < 0 && (current3.plain || !inFolder(e))) return false;
+    const to = a.at >= 0 ? a.files[a.at + dir] : a.files[dir > 0 ? 0 : a.files.length - 1];
+    if (to) source.show(to);
     return true;
   }
   function toggleFileList() {
@@ -17523,53 +17763,200 @@ and ${diags.length - 12} more` : "");
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", String(on));
     el2("fe-ql-files").hidden = btn.hidden || !on;
-    if (!el2("fe-ql-files").hidden) el2("fe-ql-files").querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
-  function paintPreviewFiles(e, rules) {
-    const a = e && source ? source.around(e) : null;
-    const some = !!a && a.at >= 0 && a.files.length > 1;
+  var marked = (name2, words5) => {
+    const at = words5.map((w) => [name2.toLowerCase().indexOf(w), w.length]).filter(([i3]) => i3 >= 0).sort((a, b) => a[0] - b[0])[0];
+    return at ? `${esc(name2.slice(0, at[0]))}<mark>${esc(name2.slice(at[0], at[0] + at[1]))}</mark>${esc(name2.slice(at[0] + at[1]))}` : esc(name2);
+  };
+  var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
+  function paintPreviewFiles(e, rules, plain4 = false) {
+    current3 = e ? { e, rules, plain: plain4 } : null;
+    if (!e) {
+      state.q = state.type = "";
+      box().value = "";
+    }
+    paint();
+  }
+  function paint() {
+    const here = current3 && source && inFolder(current3.e) ? current3 : null;
+    const sort = sortPref.get(), words5 = wordsIn(state.q);
+    const rows2 = here ? listRows(source.entries(), { ...state, sort }, source.shows, source.root) : [];
+    files = rows2.filter((r) => r.kind === "file").map((r) => r.e);
+    const places = here?.plain ? source.around(here.e) : { files, at: here ? files.findIndex((f) => addr(f) === addr(here.e)) : -1 };
+    const some = !!here && (rows2.length > 1 || !!words5.length || !!state.type);
     el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
-    const list3 = el2("fe-ql-files");
+    const list3 = el2("fe-qf-rows");
+    el2("fe-qf-sort").classList.toggle("on", sort !== "folder");
+    el2("fe-qf-sort").title = `Sort: ${SORTS.find((s) => s.id === sort).label.toLowerCase()}`;
+    el2("fe-qf-type").classList.toggle("on", !!state.type);
+    el2("fe-qf-type").title = state.type ? `Only ${kindName(state.type)}` : "Kind of file";
     if (!some) {
       list3.replaceChildren();
-      drawn2 = null;
+      drawn2 = "";
       paintOpen();
       return;
     }
-    const { files, at } = a;
-    el2("fe-ql-at").textContent = `${at + 1} of ${files.length}`;
-    el2("fe-ql-prev").disabled = at === 0;
-    el2("fe-ql-next").disabled = at === files.length - 1;
-    if (!drawn2 || at < drawn2.from || at >= drawn2.to || !same(drawn2.files, files)) {
-      const from = Math.max(0, at - REACH), to = Math.min(files.length, at + REACH + 1);
-      const more = (n) => n ? `<div class="fe-ql-more">${n} more</div>` : "";
-      list3.innerHTML = more(from) + files.slice(from, to).map((f, i3) => `<a href="${esc(f.href)}" class="row" tabindex="-1" data-at="${from + i3}" title="${esc(f.name)}">${getIcon(f, rules)}<span>${esc(f.name)}</span></a>`).join("") + more(files.length - to);
-      drawn2 = { files, from, to };
+    el2("fe-ql-at").textContent = places.at >= 0 ? `${places.at + 1} of ${places.files.length}` : `${places.files.length}`;
+    el2("fe-ql-prev").disabled = places.at === 0 || !places.files.length;
+    el2("fe-ql-next").disabled = places.at === places.files.length - 1 || !places.files.length;
+    const lead = rows2.findIndex((r) => r.kind === "file" && addr(r.e) === addr(here.e)), near = Math.max(0, lead);
+    if (near < win.from || near >= win.to || win.to - win.from < Math.min(rows2.length, REACH)) win = { from: Math.max(0, near - REACH), to: near + REACH };
+    const more = (n, way) => n > 0 ? `<button type="button" class="row fe-ql-more" data-more="${way}" tabindex="-1">${n} more</button>` : "";
+    const row3 = (r) => {
+      const at = `style="--depth:${r.depth}"`;
+      if (r.kind === "loading") return emptyHtml("loading", "Loading\u2026", { inline: true, indent: r.depth });
+      if (r.kind === "failed") return emptyHtml("failed", "Could not be read", { inline: true, indent: r.depth });
+      if (r.kind === "none") return emptyHtml("empty", "Nothing to preview", { inline: true, indent: r.depth });
+      const e = r.e, name2 = leaf(e);
+      if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here.rules)}<span>${esc(name2)}</span></button>`;
+      const under = words5.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
+      const facts2 = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
+      const f = fact(e, sort);
+      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
+    };
+    const html = (more(win.from, "up") + rows2.slice(win.from, win.to).map(row3).join("") + more(rows2.length - win.to, "down") || emptyHtml("filtered", crawling ? "Looking in subfolders\u2026" : "No file matches", { inline: true, actions: crawling ? [] : [CLEAR] })) + (crawling && rows2.length ? emptyHtml("loading", "Looking in subfolders\u2026", { inline: true }) : "");
+    if (html !== drawn2) {
+      const top2 = list3.scrollTop;
+      list3.innerHTML = drawn2 = html;
+      list3.scrollTop = top2;
     }
-    list3.querySelectorAll(".row").forEach((r) => {
-      const on = Number(r.dataset.at) === at;
+    list3.querySelectorAll("[data-file]").forEach((r) => {
+      const on = r.href === addr(here.e);
       r.classList.toggle("active", on);
       if (on) r.setAttribute("aria-current", "true");
       else r.removeAttribute("aria-current");
     });
     paintOpen();
+    if (!el2("fe-ql-files").hidden) list3.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
-  function initPreviewFiles(current3) {
+  function toggleDir(href) {
+    if (state.opened.delete(href)) {
+      paint();
+      return;
+    }
+    state.opened.add(href);
+    if (!Array.isArray(state.kids.get(href))) {
+      state.kids.set(href, "loading");
+      void listDir(new URL(href, location.href).href).then((k) => state.kids.set(href, k), () => state.kids.set(href, "failed")).then(paint);
+    }
+    paint();
+  }
+  function readBelow() {
+    if (state.deep || crawling || !source.entries().some((e) => e.isDir && !e.isParent)) return;
+    crawling = true;
+    void crawl(source.root, listDir, { maxDepth: 6, maxEntries: 4e3 }).then((r) => {
+      state.deep = r.entries.map((e) => ({ ...e, name: leaf(e) }));
+    }, () => {
+      state.deep = [];
+    }).then(() => {
+      crawling = false;
+      paint();
+    });
+  }
+  function menu(anchor, label, rows2, pick) {
+    const m = document.createElement("div");
+    m.className = "fe-ctx";
+    m.innerHTML = rows2.map((r) => `<div class="row fe-ctx-item${r.on ? " on" : ""}" role="menuitemradio" aria-checked="${r.on}" data-id="${esc(r.id)}">${r.on ? UI_ICON.check : '<span class="fe-qf-nocheck"></span>'}<span>${esc(r.label)}</span>${r.n ? `<span class="fe-ctx-key">${r.n}</span>` : ""}</div>`).join("");
+    const layer2 = openLayer(m, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label });
+    m.addEventListener("click", (ev) => {
+      const id = ev.target.closest("[data-id]")?.dataset.id;
+      if (id === void 0) return;
+      layer2.close("pick");
+      pick(id);
+    });
+  }
+  function findInPreviewFiles() {
+    if (!open.get()) toggleFileList();
+    box().focus();
+    box().select();
+  }
+  var canFindInPreviewFiles = () => !el2("fe-ql-list").hidden && el2("fe-ql-list").checkVisibility();
+  var findingInPreviewFiles = () => document.activeElement?.id === "fe-qf-q";
+  var search = (q) => {
+    box().value = state.q = q;
+    if (q.trim()) readBelow();
+    paint();
+  };
+  function keyInPreviewFind(key) {
+    if (key !== "Esc") {
+      if (current3) stepPreview(current3.e, key === "\u2193" ? 1 : -1);
+      return;
+    }
+    if (state.q) search("");
+    else el2("fe-ql-body").focus();
+  }
+  function initPreviewFiles(now2) {
     el2("fe-ql-list").addEventListener("click", toggleFileList);
     const step2 = (dir) => {
-      const e = current3();
+      const e = now2();
       if (e) stepPreview(e, dir);
     };
     el2("fe-ql-prev").addEventListener("click", () => step2(-1));
     el2("fe-ql-next").addEventListener("click", () => step2(1));
-    el2("fe-ql-files").addEventListener("click", (ev) => {
+    box().addEventListener("input", () => search(box().value));
+    el2("fe-ql-files").querySelector("form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      if (files.length && !files.some((f) => now2() && addr(f) === addr(now2()))) source?.show(files[0]);
+      el2("fe-ql-body").focus();
+    });
+    el2("fe-qf-sort").addEventListener("click", () => menu(el2("fe-qf-sort"), "Sort", SORTS.map((s) => ({ id: s.id, label: s.label, on: s.id === sortPref.get() })), (id) => {
+      sortPref.set(id);
+      paint();
+    }));
+    el2("fe-qf-type").addEventListener("click", () => {
+      const n = /* @__PURE__ */ new Map(), seen2 = /* @__PURE__ */ new Set();
+      for (const e of [...source.entries(), ...[...state.kids.values()].flatMap((k) => Array.isArray(k) ? k : []), ...state.deep ?? []]) {
+        if (e.isDir || e.isParent || seen2.has(addr(e)) || !source.shows(e)) continue;
+        seen2.add(addr(e));
+        n.set(getExt(e), (n.get(getExt(e)) ?? 0) + 1);
+      }
+      menu(el2("fe-qf-type"), "Kind of file", [
+        { id: "", label: "Every kind", on: !state.type },
+        ...[...n].sort((a, b) => b[1] - a[1]).map(([x2, c]) => ({ id: x2, label: x2 ? kindName(x2) : "No extension", n: c, on: state.type === x2 }))
+      ], (id) => {
+        state.type = id;
+        paint();
+      });
+    });
+    el2("fe-qf-rows").addEventListener("click", (ev) => {
+      const t = ev.target, dir = t.closest("[data-dir]"), end = t.closest("[data-more]");
+      if (dir) {
+        toggleDir(dir.dataset.dir);
+        return;
+      }
+      if (end) {
+        if (end.dataset.more === "up") win.from = Math.max(0, win.from - 2 * REACH);
+        else win.to += 2 * REACH;
+        paint();
+        return;
+      }
+      if (t.closest('[data-a="clear"]')) {
+        state.type = "";
+        search("");
+        box().focus();
+        return;
+      }
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
-      const row3 = ev.target.closest(".row");
-      const f = row3 && drawn2?.files[Number(row3.dataset.at)];
+      const href = t.closest("[data-file]")?.getAttribute("href");
+      const f = href && files.find((x2) => x2.href === href);
       if (f) {
         ev.preventDefault();
         source?.show(f);
       }
+    });
+    const nav = el2("fe-ql-files");
+    const size = (w) => {
+      if (w) nav.style.setProperty("--files-w", `${Math.round(Math.max(MIN_W2, w))}px`);
+      else nav.style.removeProperty("--files-w");
+    };
+    size(widthPref.get());
+    resizable(nav.querySelector(".fe-qf-rz"), {
+      axis: "x",
+      label: "Resize the list",
+      size: () => ({ w: nav.getBoundingClientRect().width, h: 0 }),
+      apply: (w) => size(Math.min(w, nav.parentElement.clientWidth * 0.5)),
+      commit: () => widthPref.set(nav.style.getPropertyValue("--files-w") ? Math.round(nav.getBoundingClientRect().width) : 0),
+      reset: () => size(0)
     });
   }
 
@@ -18041,8 +18428,8 @@ and ${diags.length - 12} more` : "");
       <div id="fe-ql-rz" title="Drag to resize"></div>
       <div id="fe-ql-rz-side" title="Drag to resize"></div>
       <div id="fe-ql-main">
-        <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
-        <div id="fe-ql-body"></div>
+        ${FILES_NAV}
+        <div id="fe-ql-body" tabindex="-1"></div>
         ${COMMENTS_PANE}
         ${ASK_PANE}
       </div>
@@ -18199,6 +18586,7 @@ and ${diags.length - 12} more` : "");
     const host2 = galleryHost ?? (side ? document.getElementById("fe-body") : document.getElementById("fe"));
     if (host2 && overlay.parentElement !== host2) host2.appendChild(overlay);
     if (galleryHost) paintPreviewFiles(null, null);
+    else if (currentEntry) paintPreviewFiles(currentEntry, deps.iconRules(), side);
     overlay.style.width = side && !galleryHost && layout.sideW ? `min(${layout.sideW}px, max(280px, calc(100vw - 600px)))` : "";
     const own3 = !side && !dialog.dataset.size;
     dialog.style.width = own3 && layout.modalW ? `min(${layout.modalW}px, calc(100vw - 16px))` : "";
@@ -18233,6 +18621,7 @@ and ${diags.length - 12} more` : "");
     document.getElementById("fe-ql-body").classList.remove("fe-editing");
     currentEntry = null;
     currentText = null;
+    paintPreviewFiles(null, null);
     pageComments.show(null);
     fileView.clear();
     onLook();
@@ -18534,12 +18923,12 @@ and ${diags.length - 12} more` : "");
     ta.focus();
     ta.scrollTop = 0;
     st.stopWatch = watch(async (live3) => {
-      const current3 = () => live3() && edit === st && !st.saving;
-      if (!current3()) return;
+      const current4 = () => live3() && edit === st && !st.saving;
+      if (!current4()) return;
       try {
-        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current3()) return;
+        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current4()) return;
         const now2 = await notes.read(st.root, st.rel);
-        if (!current3() || now2.mtime === st.mtime) return;
+        if (!current4() || now2.mtime === st.mtime) return;
         if (now2.text === st.base) {
           st.mtime = now2.mtime;
           return;
@@ -18563,7 +18952,7 @@ and ${diags.length - 12} more` : "");
         st.redrawMeta?.();
         editHeader("saved");
       } catch (err) {
-        if (err.code === "notes_missing" && current3()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
+        if (err.code === "notes_missing" && current4()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
       }
     }, { pause: () => st.saving });
   }
@@ -18748,7 +19137,7 @@ and ${diags.length - 12} more` : "");
     nameEl.href = e.href;
     document.getElementById("fe-ql-meta").textContent = [kindName(ext2), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
     document.getElementById("fe-ql-open").href = e.href;
-    paintPreviewFiles(galleryHost ? null : e, deps.iconRules());
+    paintPreviewFiles(galleryHost ? null : e, deps.iconRules(), layout.mode === "side");
     if (overlay.style.display === "none") rememberFocus();
     overlay.style.display = "flex";
     deps.dockRoom?.(layout.mode === "side" && !galleryHost);
@@ -18912,14 +19301,14 @@ and ${diags.length - 12} more` : "");
   }
   function initDragPan() {
     const doc = document.documentElement;
-    let marked2 = null;
+    let marked3 = null;
     let drag = null;
     const key = () => getSettings().panKey ?? "Shift";
     const mark = (root2) => {
-      if (root2 === marked2) return;
-      marked2?.removeAttribute("data-pan-on");
-      marked2 = root2;
-      marked2?.setAttribute("data-pan-on", "");
+      if (root2 === marked3) return;
+      marked3?.removeAttribute("data-pan-on");
+      marked3 = root2;
+      marked3?.setAttribute("data-pan-on", "");
     };
     document.addEventListener("pointermove", (e) => {
       if (drag && e.pointerId === drag.id) {
@@ -19009,10 +19398,10 @@ and ${diags.length - 12} more` : "");
       let props = note2 && doc ? readProps(note2.rel, doc.text) : null;
       const saved = () => getSaved().find((p) => samePlace(p.path, path)) ?? null;
       const s = saved();
-      const box = document.createElement("form");
-      box.id = "fe-keep";
+      const box2 = document.createElement("form");
+      box2.id = "fe-keep";
       const linked = !s || !props || s.label === props.title;
-      box.innerHTML = `
+      box2.innerHTML = `
       <label class="fe-keep-f"><span class="fe-keep-l">File name</span>
         <span class="fe-keep-row"><input class="tb" data-k="name" value="${esc(baseOf2(path))}" spellcheck="false" autocomplete="off" aria-label="File name"><button type="submit" class="btn" data-variant="outline" data-k="go" title="Rename the file on disk (Enter)">${UI_ICON.rename}Rename</button></span></label>
       <div class="fe-keep-sec">
@@ -19027,11 +19416,11 @@ and ${diags.length - 12} more` : "");
         ${checkHtml("fe-keep-link", "Same title in Saved and Notes", "Changing one title changes the other", linked)}` : `<p class="fe-keep-note">${note2 ? "This note could not be read." : "Not in your Notes folder, so it has no note title or pin."}</p>`}
       </div>
       <p class="fe-keep-msg" aria-live="polite"></p>`;
-      const field = (k) => box.querySelector(`[data-k="${k}"]`);
+      const field = (k) => box2.querySelector(`[data-k="${k}"]`);
       const say = (t) => {
-        box.querySelector(".fe-keep-msg").textContent = t;
+        box2.querySelector(".fe-keep-msg").textContent = t;
       };
-      const isLinked = () => !!box.querySelector("#fe-keep-link")?.checked;
+      const isLinked = () => !!box2.querySelector("#fe-keep-link")?.checked;
       const busyEditing = () => !!app2.filePage?.unsaved();
       const writeNote2 = async (change) => {
         if (!note2) return false;
@@ -19062,7 +19451,7 @@ and ${diags.length - 12} more` : "");
 
 ${t}`)) say("Note title saved");
       };
-      box.addEventListener("change", async (e) => {
+      box2.addEventListener("change", async (e) => {
         const t = e.target;
         const k = t.dataset?.k ?? t.id?.replace("fe-keep-", "");
         if (k === "saved") {
@@ -19104,13 +19493,13 @@ ${t}`)) say("Note title saved");
           }
         }
       });
-      box.addEventListener("input", (e) => {
+      box2.addEventListener("input", (e) => {
         const k = e.target.dataset?.k;
         if (!isLinked() || k !== "label" && k !== "title") return;
         const other = field(k === "label" ? "title" : "label");
         if (other && !other.disabled) other.value = e.target.value;
       });
-      box.addEventListener("submit", async (e) => {
+      box2.addEventListener("submit", async (e) => {
         e.preventDefault();
         const active = document.activeElement;
         const k = active?.dataset.k === "go" ? "name" : active?.dataset.k;
@@ -19128,7 +19517,7 @@ ${t}`)) say("Note title saved");
           go(fileHref(to));
         }
       });
-      layer2 = openLayer(box, {
+      layer2 = openLayer(box2, {
         kind: "popover",
         anchor: btn,
         align: "end",
@@ -19157,17 +19546,17 @@ ${t}`)) say("Note title saved");
     });
   }
   function askRename(app2, anchor, path, done) {
-    const box = document.createElement("form");
-    box.id = "fe-keep";
-    box.className = "fe-rename";
-    box.innerHTML = `<label class="fe-keep-f"><span class="fe-keep-l">Rename</span>
+    const box2 = document.createElement("form");
+    box2.id = "fe-keep";
+    box2.className = "fe-rename";
+    box2.innerHTML = `<label class="fe-keep-f"><span class="fe-keep-l">Rename</span>
     <input class="tb" value="${esc(baseOf2(path))}" spellcheck="false" autocomplete="off" aria-label="New name"></label>`;
-    const input = box.querySelector("input");
-    const layer2 = openLayer(box, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
+    const input = box2.querySelector("input");
+    const layer2 = openLayer(box2, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
     if (!layer2.open) return;
     const dot2 = input.value.lastIndexOf(".");
     input.setSelectionRange(0, dot2 > 0 ? dot2 : input.value.length);
-    box.addEventListener("submit", async (e) => {
+    box2.addEventListener("submit", async (e) => {
       e.preventDefault();
       const to = await renameOnDisk(app2, path, input.value);
       layer2.close("pick");
@@ -19464,7 +19853,7 @@ ${t}`)) say("Note title saved");
       const doc = readDoc(opts.md);
       const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
       const actBtn2 = (a, icon3, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text}</button>`;
-      const menu = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
+      const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt, label2, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc2(note2)}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
       const EXPORTS = [["svg", ICON.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON.fpdf, "PDF", "One page holding the picture"], ["md", ICON.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON.ftxt, "Text", "The mermaid source alone"]];
@@ -19490,7 +19879,7 @@ ${t}`)) say("Note title saved");
           ${seg("layout", "Layout", [["elk", ICON.tidy, "Tidy, fewer crossing lines and steps in clear lanes"], ["dagre", ICON.packed, "Compact, mermaid's usual layout: tighter, more lines cross"]])}
           ${seg("dir", "Flow", [["TD", ICON.down, "Top to bottom"], ["LR", ICON.right, "Left to right"]])}
           ${seg("edges", "Lines", [["curved", ICON.curved, "Curved"], ["rounded", ICON.square, "Square, right angles with rounded corners"]])}
-          ${compact ? "" : menu(
+          ${compact ? "" : menu2(
         "look",
         ICON.look,
         "Colour and shapes",
@@ -19503,7 +19892,7 @@ ${t}`)) say("Note title saved");
           ${compact || opts.panel === false ? "" : actBtn2("panel", ICON.panel, "Show or hide the side panel", "", ' aria-pressed="true"')}
           ${actBtn2("raw", ICON.code, "Show the mermaid text", "", ' aria-pressed="false"')}
           ${actBtn2("copy", ICON.copy, "Copy the mermaid source")}
-          ${menu("export", ICON.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
+          ${menu2("export", ICON.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
           ${opts.expand ? actBtn2("expand", ICON.expand, "Open large, with the side panel") : ""}
           ${opts.onClose ? actBtn2("close", ICON.close, "Close (Esc)") : ""}
         </div>
@@ -20019,14 +20408,14 @@ ${t}`)) say("Note title saved");
         return n[0].toUpperCase() + n.slice(1).toLowerCase();
       };
       function buildLegend() {
-        const box = $(".dl-legend"), counts = {};
+        const box2 = $(".dl-legend"), counts = {};
         for (const n of graph.nodes.values()) {
           const k = kindOf3(n);
           if (k) counts[k] = (counts[k] ?? 0) + 1;
         }
         const ks = Object.values(graph.classes);
-        box.hidden = !ks.length;
-        box.innerHTML = ks.map((c) => `<button type="button" class="dl-chip" data-cls="${esc2(c.name)}" style="--k:${esc2(c.hue)}" aria-pressed="${legendPick === c.name}" title="${esc2(doc.legend.get(c.name)?.meaning ?? "")}"><i></i>${esc2(kindName2(c.name))} <em>${counts[c.name] ?? 0}</em></button>`).join("") + '<div class="dl-legend-note"></div>';
+        box2.hidden = !ks.length;
+        box2.innerHTML = ks.map((c) => `<button type="button" class="dl-chip" data-cls="${esc2(c.name)}" style="--k:${esc2(c.hue)}" aria-pressed="${legendPick === c.name}" title="${esc2(doc.legend.get(c.name)?.meaning ?? "")}"><i></i>${esc2(kindName2(c.name))} <em>${counts[c.name] ?? 0}</em></button>`).join("") + '<div class="dl-legend-note"></div>';
         if (legendPick) pickClass(legendPick);
       }
       function pickClass(name2) {
@@ -21093,8 +21482,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     opt?.classList.toggle("zoomed", !!opt.querySelector(".fe-dv-media.zoomed"));
     if (on) requestAnimationFrame(() => f.scrollIntoView({ block: "nearest", behavior: smooth() }));
   }
-  function unzoomAll(box) {
-    const zoomed = [...box.querySelectorAll(".zoomed")];
+  function unzoomAll(box2) {
+    const zoomed = [...box2.querySelectorAll(".zoomed")];
     zoomed.forEach((z) => z.classList.remove("zoomed"));
     return zoomed.length > 0;
   }
@@ -21163,11 +21552,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     paintPicks();
     const source2 = card5.querySelector("textarea[data-note]");
     if (!source2) return;
-    const box = document.createElement("label");
-    box.className = "fe-dv-rail-note";
-    box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
-    rail.append(box);
-    const note2 = box.querySelector("textarea");
+    const box2 = document.createElement("label");
+    box2.className = "fe-dv-rail-note";
+    box2.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
+    rail.append(box2);
+    const note2 = box2.querySelector("textarea");
     note2.value = source2.value;
     note2.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") e.stopPropagation();
@@ -21209,10 +21598,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const m = set3[i3];
       const place = set3.length > 1 ? `${i3 + 1} of ${set3.length}` : "";
       if (m.cat) {
-        const same2 = set3.filter((x2) => x2.cat?.code === m.cat.code);
+        const same = set3.filter((x2) => x2.cat?.code === m.cat.code);
         titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(m.cat.code)}</span> <span class="fe-dv-view-name">${esc(m.cat.label)}</span>${m.cat.rec ? ' <span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}`;
         titleEl.title = m.cat.label;
-        subEl.textContent = [m.name, same2.length > 1 ? `${same2.indexOf(m) + 1} of ${same2.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
+        subEl.textContent = [m.name, same.length > 1 ? `${same.indexOf(m) + 1} of ${same.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
         subEl.hidden = false;
       } else titleEl.textContent = place ? `${m.name} \xB7 ${place}` : m.name;
       rail.querySelectorAll(".fe-dv-thumb").forEach((t) => {
@@ -21326,20 +21715,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     body.style.setProperty("--mock-tall", `${MOCK_TALL}px`);
     viewer = { layer: openShell(root2, onClose) };
   }
-  var proseImgs = (box) => [...box.querySelectorAll(".fe-md img")].filter((i3) => !i3.closest(".fe-dv-media, a"));
-  function wireMedia(box, notify) {
+  var proseImgs = (box2) => [...box2.querySelectorAll(".fe-md img")].filter((i3) => !i3.closest(".fe-dv-media, a"));
+  function wireMedia(box2, notify) {
     const ro = new ResizeObserver((entries) => {
       for (const e of entries) e.target.style.setProperty("--scale", String(e.contentRect.width / MOCK_W));
     });
-    box.querySelectorAll(".fe-dv-frame").forEach((f) => {
+    box2.querySelectorAll(".fe-dv-frame").forEach((f) => {
       f.style.setProperty("--mock-w", `${MOCK_W}px`);
       ro.observe(f);
     });
-    box.querySelectorAll(".fe-dv-media[data-marks]").forEach((f) => {
+    box2.querySelectorAll(".fe-dv-media[data-marks]").forEach((f) => {
       const img = f.querySelector("img"), layer2 = f.querySelector(".fe-dv-marks");
       if (img && layer2) followMarks(img, layer2);
     });
-    for (const img of proseImgs(box)) {
+    for (const img of proseImgs(box2)) {
       img.classList.add("fe-dv-prose-img");
       img.title ||= "Open large";
     }
@@ -21348,13 +21737,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       comparing.splice(0).forEach((f) => f.querySelector('[data-media="compare"]')?.setAttribute("aria-pressed", "false"));
     };
     const labelOf = (f) => f.closest("[data-media-label]")?.dataset.mediaLabel || f.dataset.name;
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       const prose = t.closest("img.fe-dv-prose-img");
       if (prose) {
         e.preventDefault();
         e.stopPropagation();
-        const set3 = proseImgs(box);
+        const set3 = proseImgs(box2);
         openFocus(set3.map((i3) => ({ src: i3.src, name: i3.alt || decodeURIComponent(i3.src.split("/").pop() || ""), kind: "img" })), set3.indexOf(prose), notify);
         return;
       }
@@ -21414,7 +21803,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   function nearest2(shots, want) {
     const mine2 = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
-    const same2 = mine2.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine2;
+    const same = mine2.filter((x2) => x2.s.screen === want.screen), of = same.length || !want.of ? same : mine2;
     const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
     return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
   }
@@ -21452,8 +21841,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }).join("")}</div>` : ""}
   </div>`;
   }
-  function wireStages(box, dark) {
-    const stages = [...box.querySelectorAll(".fe-dv-stage")];
+  function wireStages(box2, dark) {
+    const stages = [...box2.querySelectorAll(".fe-dv-stage")];
     const shotsIn = new Map(stages.map((s) => [s, JSON.parse(s.dataset.shots)]));
     const now2 = /* @__PURE__ */ new Map();
     const asked = /* @__PURE__ */ new Map();
@@ -21507,7 +21896,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const shots = shotsIn.get(s);
       show(s, nearest2(shots, { ...shots[0], theme }));
     }
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target, stage2 = t.closest(".fe-dv-stage");
       if (!stage2) return;
       const by = t.closest("[data-stage]"), pick = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
@@ -21521,8 +21910,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           show(stage2, nearest2(shots, { ...on, theme }));
           for (const other of stages) if (other !== stage2) go2(other, shotsIn.get(other)[now2.get(other)].screen);
         } else {
-          const same2 = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
-          show(stage2, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
+          const same = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
+          show(stage2, same >= 0 ? same : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
         }
         stage2.querySelector(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
       }
@@ -21704,17 +22093,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return `${Math.floor(s / (86400 * 7))} w`;
   }
   var originLine = (o) => [o?.project, o?.topic, o?.goal && `goal ${o.goal}`, o?.milestone, o?.card && `card ${o.card}`].filter(Boolean).join(" \xB7 ");
-  function initDpLens(box, go2) {
+  function initDpLens(box2, go2) {
     let goals = [];
     const openAsks = /* @__PURE__ */ new Set();
     let all = [], q = "", loaded = false, timer3 = null;
     const folded = /* @__PURE__ */ new Set(["never", "archived"]);
     const archived = () => new Set(archivedPref.get());
-    box.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
+    box2.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
       <label class="fe-lens-box"><input id="fe-dpl-q" class="tb" data-lead="search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" title="Title, name, project and topic. Esc clears."></label>
     </div><div class="fe-dpl-rows"></div>`;
-    const top2 = box.querySelector(".fe-lens-tools"), rowsBox = box.querySelector(".fe-dpl-rows");
-    const input = box.querySelector("#fe-dpl-q");
+    const top2 = box2.querySelector(".fe-lens-tools"), rowsBox = box2.querySelector(".fe-dpl-rows");
+    const input = box2.querySelector("#fe-dpl-q");
     const rowHtml2 = (r) => {
       const unseen = r.state === "waiting" && !r.seen;
       const when2 = r.state === "answered" && r.answered ? r.answered : r.mtime;
@@ -21733,7 +22122,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         ${arch}${r.items ? `<span class="badge fe-dpl-n" data-tone="${r.state === "waiting" ? "solid" : "quiet"}" title="${r.items} item${r.items === 1 ? "" : "s"}">${r.items}</span>` : ""}
       </button>`;
     };
-    const paint = () => {
+    const paint2 = () => {
       top2.hidden = !all.length && !goals.length;
       if (!all.length && !goals.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No decision pages yet", { icon: UI_ICON.opinion, hintHtml: "Pages an agent asks you<br>to answer show up here" });
@@ -21765,7 +22154,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (mine2 === seq2) {
           all = r.pages;
           goals = r.goals;
-          paint();
+          paint2();
         }
       }).catch((err) => {
         if (mine2 !== seq2) return;
@@ -21775,7 +22164,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     input.addEventListener("input", () => {
       q = input.value;
-      paint();
+      paint2();
     });
     rowsBox.addEventListener("toggle", (e) => {
       const d = e.target;
@@ -21794,7 +22183,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         e.stopPropagation();
         const slug = arch.dataset.arch, now2 = archivedPref.get();
         archivedPref.set(now2.includes(slug) ? now2.filter((s) => s !== slug) : [...now2, slug]);
-        paint();
+        paint2();
         return;
       }
       const b = e.target.closest(".fe-dpl-row[data-path]");
@@ -21806,7 +22195,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (a === "clear") {
         input.value = "";
         q = "";
-        paint();
+        paint2();
         input.focus();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
@@ -21828,7 +22217,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       row3.state = "answered";
       row3.answered = Date.now() / 1e3;
       row3.seen = true;
-      paint();
+      paint2();
       if (timer3) void load();
     });
     document.addEventListener("bfb-lens", (e) => {
@@ -21848,7 +22237,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/docview-status.ts
-  var pillHtml = (state, label) => `<span class="chip fe-dv-pill" data-size="sm" data-fill data-state="${esc(state)}"><i></i><span>${esc(label)}</span></span>`;
+  var pillHtml = (state2, label) => `<span class="chip fe-dv-pill" data-size="sm" data-fill data-state="${esc(state2)}"><i></i><span>${esc(label)}</span></span>`;
   function meterHtml(parts2, caption, title2 = caption) {
     if (!parts2.some((p) => p.n)) return "";
     const segs = parts2.filter((p) => p.n).map((p) => `<i data-state="${esc(p.state)}" title="${p.n} ${esc(p.label)}"></i>`.repeat(p.n)).join("");
@@ -21934,8 +22323,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <pre class="fe-dp-answer-text" id="fe-dp-answer-text"></pre>
   </section>`;
   var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
-  function wireAnswer(cfg, box, slug, base5, host2, toast) {
-    const q = (sel) => box.querySelector(sel);
+  function wireAnswer(cfg, box2, slug, base5, host2, toast) {
+    const q = (sel) => box2.querySelector(sel);
     const panel = q("#fe-dp-answer"), pre = q("#fe-dp-answer-text"), note2 = q("#fe-dp-answer-note");
     const panelBtn = q("#fe-dp-panel"), copyBtn = q("#fe-dp-copy"), submitBtn = q("#fe-dp-submit");
     const sentBox = q("#fe-dp-sent");
@@ -22171,7 +22560,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     id: "decision-page",
     on: "folder",
     claims: (_p, names) => names.includes("config.json"),
-    async mount({ root: box, base: base5, path, toast, slug: given }) {
+    async mount({ root: box2, base: base5, path, toast, slug: given }) {
       let cfg = null;
       try {
         cfg = parseDpConfig(await dpIo().text(base5 + "config.json"));
@@ -22182,43 +22571,43 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const slug = given ?? path.match(/\/decision-pages\/([^/]+)\/$/)?.[1];
       if (slug) dpIo().dp("seen", slug).catch(() => {
       });
-      box.innerHTML = `<div class="fe-dp-layout">
+      box2.innerHTML = `<div class="fe-dp-layout">
         <div class="fe-dp-col">${headHtml(cfg, base5)}<div id="fe-dp-body">${bodyHtml2(cfg, base5)}</div></div>
         <aside class="fe-dp-side">${outlineHtml(outlineItems(cfg), "On this page")}</aside>
       </div>`;
-      if (cfg.accent) box.style.setProperty("--ac", cfg.accent);
-      wireAnswers(cfg, box, slug, base5, toast);
-      wireMedia(box, toast);
-      wireClamps(box);
-      box.querySelector(".fe-dp-origin")?.addEventListener("click", (e) => {
+      if (cfg.accent) box2.style.setProperty("--ac", cfg.accent);
+      wireAnswers(cfg, box2, slug, base5, toast);
+      wireMedia(box2, toast);
+      wireClamps(box2);
+      box2.querySelector(".fe-dp-origin")?.addEventListener("click", (e) => {
         const f = e.target.closest(".fe-dp-fact");
         if (f) void copyWithCheck(f, f.dataset.copy).then((ok) => toast(ok ? `Copied ${f.dataset.copyName ?? f.dataset.copy}` : "Copy failed"));
       });
-      const marksBtn = box.querySelector("#fe-dp-marks");
-      if (box.querySelector(".fe-dv-media[data-marks]")) {
+      const marksBtn = box2.querySelector("#fe-dp-marks");
+      if (box2.querySelector(".fe-dv-media[data-marks]")) {
         const off = flagPref("bfb-dp-marks-off", false);
         const set3 = (on) => {
-          showMarks(box, on);
+          showMarks(box2, on);
           marksBtn.setAttribute("aria-pressed", String(on));
           off.set(!on);
         };
         marksBtn.hidden = false;
-        marksBtn.addEventListener("click", () => set3(box.classList.contains("marks-off")));
+        marksBtn.addEventListener("click", () => set3(box2.classList.contains("marks-off")));
         set3(!off.get());
       }
       return true;
     }
   };
-  function wireAnswers(cfg, box, slug, base5, toast) {
+  function wireAnswers(cfg, box2, slug, base5, toast) {
     const key = stateKey(cfg);
     const saved = jsonPref(key, null, (v) => v === null || typeof v === "object");
     const editedAt = jsonPref(key.replace("bfb-dp-answers:", "bfb-dp-edited:"), 0, (v) => typeof v === "number");
     const folded = jsonPref(key.replace("bfb-dp-answers:", "bfb-dp-folded:"), [], Array.isArray);
     const notesOn = flagPref("bfb-dp-notes-on", false);
     const notesAllowed = cfg.notes !== false;
-    let state = restoreState(cfg, saved.get());
-    const rail = box.querySelector(".fe-dv-outline");
-    const cards2 = () => [...box.querySelectorAll(".fe-dp-card")];
+    let state2 = restoreState(cfg, saved.get());
+    const rail = box2.querySelector(".fe-dv-outline");
+    const cards2 = () => [...box2.querySelectorAll(".fe-dp-card")];
     const card5 = (id) => cards2().find((c) => c.dataset.id === id);
     const showNote = (c, on) => {
       const wrap2 = c.querySelector(".fe-dp-note"), add2 = c.querySelector(".fe-dp-addnote");
@@ -22228,57 +22617,57 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     const mark = (c) => {
       const id = c.dataset.id;
-      const flag = flagOf(cfg, state, id);
+      const flag = flagOf(cfg, state2, id);
       if (flag) c.dataset.flag = flag;
       else delete c.dataset.flag;
       const ta = c.querySelector("textarea[data-note]");
       if (ta) c.classList.toggle("has-note", !!ta.value.trim());
-      const value = c.dataset.kind === "decision" ? state.picks[id] ?? "" : state.agree[id] === false ? "no" : "";
+      const value = c.dataset.kind === "decision" ? state2.picks[id] ?? "" : state2.agree[id] === false ? "no" : "";
       updateOutline(rail, id, { state: flag ?? "drafted", value });
     };
     const tally2 = () => {
-      const p = progress(cfg, state);
+      const p = progress(cfg, state2);
       const ids = cards2().map((c) => c.dataset.id);
-      const n = (f) => ids.filter((id) => flagOf(cfg, state, id) === f).length;
-      box.querySelector("#fe-dp-meter").innerHTML = meterHtml([
+      const n = (f) => ids.filter((id) => flagOf(cfg, state2, id) === f).length;
+      box2.querySelector("#fe-dp-meter").innerHTML = meterHtml([
         { state: "changed", n: n("changed"), label: "changed" },
         { state: "noted", n: n("noted"), label: "noted" },
         { state: "drafted", n: n(null), label: "as drafted" }
       ], "", itemsWord(p.items));
-      box.querySelector("#fe-dp-progress").textContent = p.asDrafted ? `${itemsWord(p.items)} \xB7 all as drafted` : `${itemsWord(p.items)} \xB7 ${p.flagged} flagged`;
+      box2.querySelector("#fe-dp-progress").textContent = p.asDrafted ? `${itemsWord(p.items)} \xB7 all as drafted` : `${itemsWord(p.items)} \xB7 ${p.flagged} flagged`;
     };
-    const paint = () => {
+    const paint2 = () => {
       for (const c of cards2()) {
         const id = c.dataset.id;
-        if (c.dataset.kind === "decision") for (const r of c.querySelectorAll('input[type="radio"]')) r.checked = r.value === state.picks[id];
-        if (c.dataset.kind === "decision") stages.choose(c, state.picks[id]);
+        if (c.dataset.kind === "decision") for (const r of c.querySelectorAll('input[type="radio"]')) r.checked = r.value === state2.picks[id];
+        if (c.dataset.kind === "decision") stages.choose(c, state2.picks[id]);
         const sw2 = c.querySelector(".fe-dp-agree-sw");
         if (sw2) {
-          sw2.checked = state.agree[id] !== false;
+          sw2.checked = state2.agree[id] !== false;
           c.classList.toggle("disagree", !sw2.checked);
         }
         const ta = c.querySelector("textarea[data-note]");
         if (ta) {
-          ta.value = state.notes[id] ?? "";
+          ta.value = state2.notes[id] ?? "";
           showNote(c, notesOn.get() || !!ta.value.trim());
         }
         mark(c);
       }
-      const end = box.querySelector("#fe-dp-endnotes");
-      if (end) end.value = state.endNotes;
-      box.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(notesOn.get()));
+      const end = box2.querySelector("#fe-dp-endnotes");
+      if (end) end.value = state2.endNotes;
+      box2.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(notesOn.get()));
       tally2();
       answer2?.changed();
     };
     const save = () => {
-      saved.set(state);
+      saved.set(state2);
       editedAt.set(Date.now());
       tally2();
       answer2?.changed();
     };
     let answer2 = null;
     const shut = new Set(folded.get());
-    for (const g of box.querySelectorAll(".fe-dp-grp")) {
+    for (const g of box2.querySelectorAll(".fe-dp-grp")) {
       if (shut.has(g.dataset.grp)) g.open = false;
       g.addEventListener("toggle", () => {
         if (g.open) shut.delete(g.dataset.grp);
@@ -22286,35 +22675,35 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         folded.set([...shut]);
       });
     }
-    box.addEventListener("change", (e) => {
+    box2.addEventListener("change", (e) => {
       const t = e.target;
       const c = t.closest(".fe-dp-card");
       if (!c) return;
       if (t.type === "radio") {
-        state.picks[c.dataset.id] = t.value;
+        state2.picks[c.dataset.id] = t.value;
         stages.choose(c, t.value);
       } else if (t.classList.contains("fe-dp-agree-sw")) {
-        state.agree[c.dataset.id] = t.checked;
+        state2.agree[c.dataset.id] = t.checked;
         c.classList.toggle("disagree", !t.checked);
       } else return;
       focusCard(c, false);
       mark(c);
       save();
     });
-    box.addEventListener("input", (e) => {
+    box2.addEventListener("input", (e) => {
       const t = e.target;
       if (t.id === "fe-dp-endnotes") {
-        state.endNotes = t.value;
+        state2.endNotes = t.value;
         save();
         return;
       }
       const c = t.closest(".fe-dp-card");
       if (!c || !t.dataset.note) return;
-      state.notes[t.dataset.note] = t.value;
+      state2.notes[t.dataset.note] = t.value;
       mark(c);
       save();
     });
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       const add2 = t.closest(".fe-dp-addnote");
       const c = t.closest(".fe-dp-card");
@@ -22324,20 +22713,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       const raw = t.closest(".fe-dp-rawbtn");
       if (raw) {
-        const box2 = raw.closest(".fe-dp-preview");
-        box2.dataset.view = box2.dataset.view === "raw" ? "md" : "raw";
-        raw.setAttribute("aria-pressed", String(box2.dataset.view === "raw"));
+        const box3 = raw.closest(".fe-dp-preview");
+        box3.dataset.view = box3.dataset.view === "raw" ? "md" : "raw";
+        raw.setAttribute("aria-pressed", String(box3.dataset.view === "raw"));
       }
       if (c && !t.closest("input, textarea, a, button, label")) focusCard(c, false);
       else if (c) setCurrent(c);
     });
-    let current3 = null;
+    let current4 = null;
     let markRail = () => {
     };
     const setCurrent = (c) => {
-      if (current3 === c) return;
-      current3?.classList.remove("current");
-      current3 = c;
+      if (current4 === c) return;
+      current4?.classList.remove("current");
+      current4 = c;
       c.classList.add("current");
       paintStep();
       markRail();
@@ -22346,10 +22735,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       setCurrent(c);
       c.focus({ preventScroll: true });
       if (one()) {
-        if (scroll) box.scrollTop = 0;
+        if (scroll) box2.scrollTop = 0;
         return;
       }
-      if (scroll) c.scrollIntoView({ block: c.offsetHeight > box.clientHeight - 160 ? "start" : "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (scroll) c.scrollIntoView({ block: c.offsetHeight > box2.clientHeight - 160 ? "start" : "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
     const openNote2 = (c) => {
       if (!notesAllowed) return;
@@ -22362,58 +22751,58 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (wrap2 && !wrap2.hidden) showNote(c, false);
       else openNote2(c);
     };
-    markRail = followOutline(rail, box, cards2(), (id) => {
+    markRail = followOutline(rail, box2, cards2(), (id) => {
       const c = card5(id);
       if (!c) return;
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current3);
-    const reachable = () => cards2().filter((c) => one() ? !box.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
+    }, () => current4);
+    const reachable = () => cards2().filter((c) => one() ? !box2.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
       const list3 = reachable();
       if (!list3.length) return;
-      const at = current3 ? list3.indexOf(current3) : -1;
+      const at = current4 ? list3.indexOf(current4) : -1;
       focusCard(list3[Math.max(0, Math.min(list3.length - 1, at < 0 ? by > 0 ? 0 : list3.length - 1 : at + by))]);
     };
-    const one = () => box.classList.contains("one");
+    const one = () => box2.classList.contains("one");
     const paintStep = () => {
-      const list3 = reachable(), at = current3 ? list3.indexOf(current3) : -1;
-      box.querySelector("#fe-dp-at").textContent = `${at + 1} of ${list3.length}`;
-      box.querySelector("#fe-dp-prev").disabled = at <= 0;
-      box.querySelector("#fe-dp-next").disabled = at < 0 || at >= list3.length - 1;
-      box.classList.toggle("at-end", at === list3.length - 1);
+      const list3 = reachable(), at = current4 ? list3.indexOf(current4) : -1;
+      box2.querySelector("#fe-dp-at").textContent = `${at + 1} of ${list3.length}`;
+      box2.querySelector("#fe-dp-prev").disabled = at <= 0;
+      box2.querySelector("#fe-dp-next").disabled = at < 0 || at >= list3.length - 1;
+      box2.classList.toggle("at-end", at === list3.length - 1);
     };
     const setOne = (on) => {
-      if (on && !current3) {
+      if (on && !current4) {
         const l = cards2().filter((c) => c.offsetParent !== null);
         if (l[0] ?? cards2()[0]) setCurrent(l[0] ?? cards2()[0]);
       }
-      box.classList.toggle("one", on);
-      const btn = box.querySelector("#fe-dp-one");
+      box2.classList.toggle("one", on);
+      const btn = box2.querySelector("#fe-dp-one");
       btn.setAttribute("aria-pressed", String(on));
       btn.title = on ? "Every card in a list (o)" : "One card at a time (o)";
-      const g = current3?.closest("details");
+      const g = current4?.closest("details");
       if (on && g && !g.open) g.open = true;
       paintStep();
-      if (on) box.scrollTop = 0;
-      else current3?.scrollIntoView({ block: "start" });
+      if (on) box2.scrollTop = 0;
+      else current4?.scrollIntoView({ block: "start" });
     };
     const onePref = textPref("bfb-dp-one-v1", "auto");
     const toggleOne = () => {
       setOne(!one());
       onePref.set(one() ? "on" : "off");
     };
-    box.querySelector("#fe-dp-one").addEventListener("click", toggleOne);
-    box.querySelector("#fe-dp-prev").addEventListener("click", () => step2(-1));
-    box.querySelector("#fe-dp-next").addEventListener("click", () => step2(1));
-    const stages = wireStages(box, () => (box.closest("[data-theme]") ?? document.documentElement).dataset.theme !== "light");
+    box2.querySelector("#fe-dp-one").addEventListener("click", toggleOne);
+    box2.querySelector("#fe-dp-prev").addEventListener("click", () => step2(-1));
+    box2.querySelector("#fe-dp-next").addEventListener("click", () => step2(1));
+    const stages = wireStages(box2, () => (box2.closest("[data-theme]") ?? document.documentElement).dataset.theme !== "light");
     const flaggedOnly = (on) => {
-      box.classList.toggle("flagged-only", on);
-      box.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
+      box2.classList.toggle("flagged-only", on);
+      box2.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
       if (one()) {
         const l = reachable();
-        if (l.length && !l.includes(current3)) focusCard(l[0]);
+        if (l.length && !l.includes(current4)) focusCard(l[0]);
       }
       paintStep();
     };
@@ -22421,35 +22810,35 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (!notesAllowed) return;
       notesOn.set(on);
       for (const c of cards2()) showNote(c, on || !!c.querySelector("textarea[data-note]")?.value.trim());
-      box.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(on));
+      box2.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(on));
     };
-    box.querySelector("#fe-dp-notes")?.addEventListener("click", () => allNotes(!notesOn.get()));
-    box.querySelector("#fe-dp-flagged").addEventListener("click", () => flaggedOnly(!box.classList.contains("flagged-only")));
-    box.querySelector("#fe-dp-reset").addEventListener("click", async () => {
+    box2.querySelector("#fe-dp-notes")?.addEventListener("click", () => allNotes(!notesOn.get()));
+    box2.querySelector("#fe-dp-flagged").addEventListener("click", () => flaggedOnly(!box2.classList.contains("flagged-only")));
+    box2.querySelector("#fe-dp-reset").addEventListener("click", async () => {
       if (!await askYesNo("Put every answer back as drafted? Your picks and notes on this page are cleared.", "Clear my answers")) return;
-      state = draftedState(cfg);
+      state2 = draftedState(cfg);
       saved.set(null);
       editedAt.set(Date.now());
-      paint();
+      paint2();
     });
-    answer2 = wireAnswer(cfg, box, slug, base5, {
-      state: () => state,
+    answer2 = wireAnswer(cfg, box2, slug, base5, {
+      state: () => state2,
       // The sent answer refills the form; it is not an edit, so the edit time stays.
       replace: (s) => {
-        state = s;
-        saved.set(state);
-        paint();
+        state2 = s;
+        saved.set(state2);
+        paint2();
       },
       editedAt: () => editedAt.get()
     }, toast);
-    const live3 = () => !box.hidden;
+    const live3 = () => !box2.hidden;
     bind("dp-next", () => step2(1), live3);
     bind("dp-prev", () => step2(-1), live3);
     bind("dp-one", toggleOne, live3);
     bind("dp-shot", (k) => {
-      const c = current3 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
+      const c = current4 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
       if (c) stages.step(c, k === "\u2190" ? -1 : 1);
-    }, () => live3() && !!box.querySelector(".fe-dv-stage-rail"));
+    }, () => live3() && !!box2.querySelector(".fe-dv-stage-rail"));
     bind("dp-first", () => {
       const l = reachable();
       if (l[0]) focusCard(l[0]);
@@ -22460,41 +22849,41 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }, live3);
     bind("dp-pick", (k) => {
       const n = Number(k?.slice(-1));
-      const r = current3?.dataset.kind === "decision" ? current3.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
+      const r = current4?.dataset.kind === "decision" ? current4.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
       if (r && !r.checked) {
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current3?.dataset.kind === "decision");
+    }, () => live3() && current4?.dataset.kind === "decision");
     bind("dp-agree", () => {
-      const sw2 = current3?.querySelector(".fe-dp-agree-sw");
+      const sw2 = current4?.querySelector(".fe-dp-agree-sw");
       if (sw2) {
         sw2.checked = !sw2.checked;
         sw2.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current3?.dataset.kind === "section");
-    bind("dp-note", () => current3 && openNote2(current3), () => live3() && notesAllowed && !!current3);
+    }, () => live3() && current4?.dataset.kind === "section");
+    bind("dp-note", () => current4 && openNote2(current4), () => live3() && notesAllowed && !!current4);
     bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live3() && notesAllowed);
     bind("dp-end-notes", () => {
-      const end = box.querySelector("#fe-dp-endnotes");
+      const end = box2.querySelector("#fe-dp-endnotes");
       end?.scrollIntoView({ block: "center" });
       end?.focus();
     }, () => live3() && notesAllowed);
-    bind("dp-flagged", () => flaggedOnly(!box.classList.contains("flagged-only")), live3);
+    bind("dp-flagged", () => flaggedOnly(!box2.classList.contains("flagged-only")), live3);
     bind("dp-theme", () => runCommand("theme"), live3);
     bind("dp-panel", () => answer2?.togglePanel(), live3);
     bind("dp-copy", () => void answer2?.copy(), live3);
     bind("dp-submit", () => void answer2?.submit(), live3);
     const typingNote = () => !!document.activeElement?.closest("#fe-dp textarea");
     bind("dp-esc", () => {
-      if (unzoomAll(box)) return;
+      if (unzoomAll(box2)) return;
       const c = document.activeElement?.closest(".fe-dp-card");
       document.activeElement?.blur();
       if (c) focusCard(c, false);
-    }, () => live3() && (typingNote() || !!box.querySelector(".zoomed")));
-    paint();
-    const heavy = [...box.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
-    setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box.parentElement?.clientWidth ?? 0) >= 1e3);
+    }, () => live3() && (typingNote() || !!box2.querySelector(".zoomed")));
+    paint2();
+    const heavy = [...box2.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
+    setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box2.parentElement?.clientWidth ?? 0) >= 1e3);
   }
 
   // src/directions-state.ts
@@ -22641,7 +23030,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (KEY_SETS.some((set3) => set3.filter((m) => all.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
       const id = first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first.replace(/`/g, "") : "";
-      const state = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
+      const state2 = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
       const when2 = whenOf(all) ?? (cWhen >= 0 ? /\bnow\b/i.test(cells[cWhen]) ? "now" : /\bnext\b/i.test(cells[cWhen]) ? "next" : /\blater\b/i.test(cells[cWhen]) ? "later" : null : null);
       const longest = cells.reduce((a, b) => b.length > a.length ? b : a, "");
       const textCol = cText >= 0 && id && cells[cText] === first ? cText + 1 : cText;
@@ -22649,7 +23038,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       out.push({
         el: tr,
         id,
-        state,
+        state: state2,
         when: when2,
         text: text ?? "",
         need: cNeed >= 0 ? cells[cNeed] ?? "" : "",
@@ -22962,20 +23351,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     } };
   }
   function mountList(bar, m, hooks2) {
-    const box = document.createElement("div");
-    box.className = "fe-dir-list";
-    box.hidden = true;
-    bar.after(box);
+    const box2 = document.createElement("div");
+    box2.className = "fe-dir-list";
+    box2.hidden = true;
+    bar.after(box2);
     const groups = groupRows(m);
     const open2 = /* @__PURE__ */ new Set();
     let last = null;
-    const paint = (f) => {
+    const paint2 = (f) => {
       last = f;
-      box.hidden = f.layout !== "list";
-      if (!box.hidden) box.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2);
+      box2.hidden = f.layout !== "list";
+      if (!box2.hidden) box2.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2);
     };
     const brief = (f) => f.depth === "overview" && !isFiltered(f);
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       if (t.closest(".fe-dl-link")) return;
       const card5 = t.closest(".fe-dc");
@@ -22983,8 +23372,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const key = card5.dataset.goto;
         if (brief(last)) open2.add(key);
         else open2.delete("-" + key);
-        paint(last);
-        box.querySelector(`tbody[data-group="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        paint2(last);
+        box2.querySelector(`tbody[data-group="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
       }
       const fold = t.closest(".fe-dl-fold");
@@ -22993,7 +23382,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const k = brief(last) ? key : "-" + key;
         if (open2.has(k)) open2.delete(k);
         else open2.add(k);
-        paint(last);
+        paint2(last);
         return;
       }
       const sec = t.closest("[data-sec]");
@@ -23004,10 +23393,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const row3 = m.rows[Number(t.closest("tr[data-row]")?.dataset.row)]?.el;
       if (row3) hooks2.row(row3);
     });
-    return { paint };
+    return { paint: paint2 };
   }
-  function listRow(box, at) {
-    return box.querySelector(`.fe-dir-list tr[data-row="${at}"]`);
+  function listRow(box2, at) {
+    return box2.querySelector(`.fe-dir-list tr[data-row="${at}"]`);
   }
 
   // src/directions.ts
@@ -23405,9 +23794,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return;
     }
     const at = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
-    const box = document.createElement("div");
-    box.className = "fe-bug";
-    box.innerHTML = `
+    const box2 = document.createElement("div");
+    box2.className = "fe-bug";
+    box2.innerHTML = `
     <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(/* @__PURE__ */ new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
     <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
     <div class="fe-bug-pics" hidden></div>
@@ -23418,10 +23807,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="file" title="File it (\u2318\u21B5)">${UI_ICON.check}File</button>
       <input type="file" accept="image/*" multiple hidden>
     </div>`;
-    const ta = box.querySelector("textarea"), pics = box.querySelector(".fe-bug-pics"), say = box.querySelector(".fe-bug-say");
-    const go2 = box.querySelector('[data-a="file"]'), pick = box.querySelector('input[type="file"]');
+    const ta = box2.querySelector("textarea"), pics = box2.querySelector(".fe-bug-pics"), say = box2.querySelector(".fe-bug-say");
+    const go2 = box2.querySelector('[data-a="file"]'), pick = box2.querySelector('input[type="file"]');
     ta.value = draft.get();
-    const paint = () => {
+    const paint2 = () => {
       ta.style.height = "auto";
       ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + "px";
       go2.disabled = !ta.value.trim();
@@ -23446,15 +23835,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
     };
     wirePictures(ta, pick, host2);
-    box.addEventListener("dragover", (e) => e.preventDefault());
-    box.addEventListener("drop", (e) => {
+    box2.addEventListener("dragover", (e) => e.preventDefault());
+    box2.addEventListener("drop", (e) => {
       if (e.defaultPrevented) return;
       e.preventDefault();
       [...e.dataTransfer?.files ?? []].filter((f) => f.type.startsWith("image/")).forEach((f) => void addPicture(f, host2));
     });
     ta.addEventListener("input", () => {
       draft.set(ta.value);
-      paint();
+      paint2();
     });
     let busy2 = false, mine2 = null;
     const send = async () => {
@@ -23476,7 +23865,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         say.textContent = errorText(err, "Filing it");
       } finally {
         busy2 = false;
-        paint();
+        paint2();
       }
     };
     ta.addEventListener("keydown", (e) => {
@@ -23500,7 +23889,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (r) put2(r);
       }
     });
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const act2 = e.target.closest("[data-a]")?.dataset.a;
       if (act2 === "file") void send();
       else if (act2 === "pic") pick.click();
@@ -23509,8 +23898,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
       }
     });
-    mine2 = layer = openLayer(box, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
-    paint();
+    mine2 = layer = openLayer(box2, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
+    paint2();
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
   function initFeedback(a) {
@@ -23597,7 +23986,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const key = `${item2.day}
 ${item2.text}`;
       const fold = iconButton("fe-fb-fold", UI_ICON.chevronDown, "Show all of it");
-      const paint = () => {
+      const paint2 = () => {
         const on = opened2.has(key);
         li.toggleAttribute("data-open", on);
         fold.setAttribute("aria-expanded", String(on));
@@ -23606,10 +23995,10 @@ ${item2.text}`;
       fold.addEventListener("click", () => {
         if (opened2.has(key)) opened2.delete(key);
         else opened2.add(key);
-        paint();
+        paint2();
       });
       li.append(fold);
-      paint();
+      paint2();
     }
   }
   function dressFeedback(root2, text) {
@@ -23627,7 +24016,7 @@ ${item2.text}`;
     else root2.prepend(bar);
     const q = bar.querySelector("input"), status = bar.querySelector(".fe-dir-status");
     q.value = words2;
-    const paint = () => {
+    const paint2 = () => {
       const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       for (const [it, li] of els2) {
@@ -23650,21 +24039,21 @@ ${item2.text}`;
         const s = ORDER2.find((x2) => TONE2[x2] === c.dataset.state);
         if (shown.has(s)) shown.delete(s);
         else shown.add(s);
-        paint();
+        paint2();
       } else if (e.target.closest(".fe-fb-new")) openFeedback(e.target.closest(".fe-fb-new"));
     });
     q.addEventListener("input", () => {
       words2 = q.value;
-      paint();
+      paint2();
     });
     q.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words2 = "";
-        paint();
+        paint2();
       }
     });
-    paint();
+    paint2();
     return true;
   }
   var feedbackView = {
@@ -23820,15 +24209,15 @@ ${item2.text}`;
     const doc = pageDoc();
     const home = homeDir(doc.path);
     const all = readResumes(doc.text(), home);
-    const box = document.createElement("section");
-    box.className = "fe-rs";
-    box.innerHTML = `<div class="fe-dir-sum fe-rs-bar">
+    const box2 = document.createElement("section");
+    box2.className = "fe-rs";
+    box2.innerHTML = `<div class="fe-dir-sum fe-rs-bar">
       ${segHtml("fe-rs-layout", [{ value: "list", label: "List" }, { value: "doc", label: "Doc" }], "Show as a list or as written")}
       <label class="fe-dir-q" title="Only sessions holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter sessions"></label>
       <span class="fe-dir-status" aria-live="polite"></span>
       <form class="fe-rs-add"><input type="text" class="tb" placeholder="Paste a /catchup line to add it" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
     </div><div class="fe-rs-list"></div>`;
-    const list3 = box.querySelector(".fe-rs-list");
+    const list3 = box2.querySelector(".fe-rs-list");
     const days = [];
     all.forEach((r, i3) => {
       const last = days[days.length - 1];
@@ -23837,10 +24226,10 @@ ${item2.text}`;
     });
     list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
     const title2 = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
-    if (title2) title2.after(box);
-    else root2.prepend(box);
-    upgradeControls(box);
-    const seg = box.querySelector("#fe-rs-layout");
+    if (title2) title2.after(box2);
+    else root2.prepend(box2);
+    upgradeControls(box2);
+    const seg = box2.querySelector("#fe-rs-layout");
     const layout2 = (l) => {
       root2.dataset.rsLayout = l;
       list3.hidden = l === "doc";
@@ -23852,9 +24241,9 @@ ${item2.text}`;
       layout2(seg.value);
     });
     const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
-    const status = box.querySelector(".fe-dir-status"), q = box.querySelector(".fe-dir-q input");
+    const status = box2.querySelector(".fe-dir-status"), q = box2.querySelector(".fe-dir-q input");
     q.value = words3;
-    const paint = () => {
+    const paint2 = () => {
       const w = words3.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       rows2.forEach((r) => {
@@ -23866,16 +24255,16 @@ ${item2.text}`;
       });
       status.textContent = w.length ? `${n} of ${all.length}` : `${all.length} session${all.length === 1 ? "" : "s"}`;
     };
-    paint();
+    paint2();
     q.addEventListener("input", () => {
       words3 = q.value;
-      paint();
+      paint2();
     });
     q.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words3 = "";
-        paint();
+        paint2();
       }
     });
     rows2.forEach((r) => void fileExists(fileHref(all[Number(r.dataset.i)].path)).then((ok) => {
@@ -23892,7 +24281,7 @@ ${item2.text}`;
       });
     }).catch(() => {
     });
-    const add2 = box.querySelector(".fe-rs-add"), input = add2.querySelector("input");
+    const add2 = box2.querySelector(".fe-rs-add"), input = add2.querySelector("input");
     add2.addEventListener("submit", (e) => {
       e.preventDefault();
       const typed = input.value.trim();
@@ -23952,8 +24341,8 @@ ${item2.text}`;
   registerDocView(resumesView);
   async function mountFolderView(app2) {
     const fe = app2.fe;
-    const box = document.getElementById("fe-dp");
-    if (app2.fileMode || !box) return null;
+    const box2 = document.getElementById("fe-dp");
+    if (app2.fileMode || !box2) return null;
     const views2 = docViewsFor("folder", app2.rawPath, app2.entryNames);
     if (!views2.length) return null;
     fe.classList.add("fe-dp-pending");
@@ -23961,18 +24350,18 @@ ${item2.text}`;
     let shown3 = null;
     for (const v of views2) {
       try {
-        if (await v.mount({ root: box, base: base5, path: app2.rawPath, toast: (m) => app2.toast(m), app: app2 })) {
+        if (await v.mount({ root: box2, base: base5, path: app2.rawPath, toast: (m) => app2.toast(m), app: app2 })) {
           shown3 = v.id;
           break;
         }
       } catch (err) {
-        box.innerHTML = "";
+        box2.innerHTML = "";
         app2.toast(`This folder's page could not be drawn. ${errorText(err)}`);
       }
     }
     fe.classList.remove("fe-dp-pending");
     if (!shown3) return null;
-    markDocView(box, shown3);
+    markDocView(box2, shown3);
     const filesPref = textPref("bfb-dp-files:" + app2.rawPath, "", "tab");
     const back = document.createElement("button");
     back.type = "button";
@@ -23984,11 +24373,11 @@ ${item2.text}`;
     document.getElementById("fe-toolbar")?.append(back);
     const show = (page) => {
       fe.classList.toggle("fe-dp-page", page);
-      box.hidden = !page;
+      box2.hidden = !page;
       back.hidden = page;
       filesPref.set(page ? "" : "1");
     };
-    box.querySelector("[data-docview-files]")?.addEventListener("click", () => show(false));
+    box2.querySelector("[data-docview-files]")?.addEventListener("click", () => show(false));
     back.addEventListener("click", () => show(true));
     show(filesPref.get() !== "1");
     return shown3;
@@ -25298,13 +25687,20 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe.fe-cm-page{height:100vh}
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
 #fe-cmp-say:empty{display:none}
-#fe-ql-files{flex:none;width:clamp(170px,22%,250px);overflow-y:auto;padding:var(--sp-3);border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+#fe-ql-files{position:relative;flex:none;width:var(--files-w,clamp(190px,24%,280px));max-width:50%;display:flex;flex-direction:column;border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+.fe-qf-top{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-3)}
+.fe-qf-top > .tb{flex:1;width:auto;min-width:0;margin-right:var(--sp-1)}
+#fe-qf-rows{flex:1;min-height:0;overflow-y:auto;padding:0 var(--sp-3) var(--sp-3)}
+#fe-qf-rows .row{width:100%;border:0;padding-left:calc(var(--row-px) + var(--depth,0) * var(--sp-6));background:none;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
+#fe-qf-rows .row > svg{flex:none}
+#fe-qf-rows .row > span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fe-qf-rows .row > i{flex:1 4 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:var(--fs-sm);color:var(--dm)}
+#fe-qf-rows .row > em{flex:none;margin-left:auto;font-style:normal;font-size:var(--fs-sm);color:var(--dm);font-variant-numeric:tabular-nums}
+#fe-qf-rows mark{background:none;color:var(--ac);font-weight:600}
+#fe-qf-rows .fe-ql-more{justify-content:center;font-size:var(--fs-sm)}
+.fe-qf-nocheck{width:16px;flex:none}
+.fe-qf-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
-#fe-ql-files .row{width:100%;border:0;background:none;color:inherit;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;border-radius:var(--r-sm)}
-#fe-ql-files .row:hover{background:var(--hover)}
-#fe-ql-files .row.active{background:var(--on)}
-#fe-ql-files .row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fe-ql-more{padding:var(--sp-2) var(--sp-4);color:var(--dm);font-size:var(--fs-sm)}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
@@ -27658,21 +28054,21 @@ th.sorted{color:var(--tx)}
     return true;
   }
   function mountGoto(btn, home, go2) {
-    let box = null;
+    let box2 = null;
     let layer2 = null;
     const close = () => layer2?.close("api");
     const open2 = () => {
-      box = document.createElement("form");
-      box.id = "fe-goto";
+      box2 = document.createElement("form");
+      box2.id = "fe-goto";
       const recents = getRecents().slice(0, 30);
-      box.innerHTML = `<input class="tb" data-size="lg" type="text" list="fe-goto-list" spellcheck="false" autocomplete="off" placeholder="Path to a file or folder" aria-label="Path to a file or folder">
+      box2.innerHTML = `<input class="tb" data-size="lg" type="text" list="fe-goto-list" spellcheck="false" autocomplete="off" placeholder="Path to a file or folder" aria-label="Path to a file or folder">
       <datalist id="fe-goto-list">${recents.map((r) => `<option value="${esc(r.path)}"></option>`).join("")}</datalist>
       <p class="fe-goto-msg" hidden></p>`;
-      const form = box;
-      const input = box.querySelector("input");
+      const form = box2;
+      const input = box2.querySelector("input");
       input.value = lastPref.get();
-      suggestPaths(input, box.querySelector("datalist"), home);
-      layer2 = openLayer(box, {
+      suggestPaths(input, box2.querySelector("datalist"), home);
+      layer2 = openLayer(box2, {
         kind: "popover",
         anchor: btn,
         offset: 6,
@@ -27681,21 +28077,21 @@ th.sorted{color:var(--tx)}
         focus: input,
         onClose: () => {
           lastPref.set(input.value);
-          if (box === form) {
-            box = null;
+          if (box2 === form) {
+            box2 = null;
             submitOpen = null;
           }
           btn.classList.remove("on");
         }
       });
       if (!layer2.open) {
-        box = null;
+        box2 = null;
         return;
       }
       input.select();
       btn.classList.add("on");
       const say = (text) => {
-        const msg = box.querySelector(".fe-goto-msg");
+        const msg = box2.querySelector(".fe-goto-msg");
         msg.hidden = false;
         msg.textContent = text;
       };
@@ -27722,7 +28118,7 @@ th.sorted{color:var(--tx)}
         go2(found, background);
       };
       submitOpen = (background) => void submit(background);
-      box.addEventListener("submit", (e) => {
+      box2.addEventListener("submit", (e) => {
         e.preventDefault();
         void submit(false);
       });
@@ -27730,7 +28126,7 @@ th.sorted{color:var(--tx)}
     };
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      if (box) close();
+      if (box2) close();
       else open2();
     });
   }
@@ -28063,8 +28459,8 @@ th.sorted{color:var(--tx)}
       if (forNow) return;
       settings.showSidebar = show;
       saveSettings(settings);
-      const box = document.getElementById("fe-st-sidebar");
-      if (box) box.checked = settings.showSidebar;
+      const box2 = document.getElementById("fe-st-sidebar");
+      if (box2) box2.checked = settings.showSidebar;
     });
     resizable(rz, {
       axis: "x",
@@ -28706,11 +29102,11 @@ th.sorted{color:var(--tx)}
       return null;
     }
   }
-  function modulePaths(files) {
+  function modulePaths(files2) {
     const folders = /* @__PURE__ */ new Map();
     const names = (dir) => {
       const key = dir.replace(/\/?$/, "/");
-      if (!folders.has(key)) folders.set(key, files.list(key).then((l) => l && new Set(l)));
+      if (!folders.has(key)) folders.set(key, files2.list(key).then((l) => l && new Set(l)));
       return folders.get(key);
     };
     const isFile = async (p) => !!(await names(dirOf2(p)))?.has(p.slice(p.lastIndexOf("/") + 1));
@@ -28733,7 +29129,7 @@ th.sorted{color:var(--tx)}
         if (!cfg) continue;
         let path = d + cfg;
         for (let hop = 0; hop < 3 && path; hop++) {
-          const json2 = readJsonc(await files.text(path) ?? "");
+          const json2 = readJsonc(await files2.text(path) ?? "");
           const o = json2?.compilerOptions;
           const base5 = join(dirOf2(path), o?.baseUrl ?? ".");
           for (const [key, to] of Object.entries(o?.paths ?? {})) {
@@ -28776,7 +29172,7 @@ th.sorted{color:var(--tx)}
         if (!(await names(d))?.has("node_modules/")) continue;
         const at = `${d}node_modules/${pkg}`;
         if (!spec.startsWith("node:") && await isDir(at)) {
-          const json2 = readJsonc(await files.text(`${at}/package.json`) ?? "");
+          const json2 = readJsonc(await files2.text(`${at}/package.json`) ?? "");
           const tries = [...!sub ? [json2?.types, json2?.typings].filter((x2) => !!x2) : [], ...exported(json2?.exports, sub ? "./" + sub : "."), ...sub ? [sub] : [json2?.module, json2?.main, "index"].filter((x2) => !!x2)];
           const hits = [];
           for (const t of tries) {
@@ -28820,7 +29216,7 @@ th.sorted{color:var(--tx)}
       const path = await resolve(from, module);
       if (!path || been.has(path + orig)) return null;
       been.add(path + orig);
-      const text = await files.text(path);
+      const text = await files2.text(path);
       if (text === null) return null;
       const s = scan2(text, path.split(".").pop());
       if (!s || orig === "*") return { path, def: null, text };
@@ -28838,7 +29234,7 @@ th.sorted{color:var(--tx)}
       }
       if (codeLang(path.split(".").pop()) === "py" && /__init__\.pyi?$/.test(path)) {
         const own3 = await first([`${dirOf2(path)}${orig}.py`, `${dirOf2(path)}${orig}/__init__.py`]);
-        if (own3) return { path: own3, def: null, text: await files.text(own3) ?? "" };
+        if (own3) return { path: own3, def: null, text: await files2.text(own3) ?? "" };
       }
       return { path, def: null, text };
     }
@@ -28920,8 +29316,8 @@ th.sorted{color:var(--tx)}
       const at = starts[line2 - 1] + r.toString().length;
       const w = s.words.find((v) => v.line === line2 && v.at <= at && at <= v.at + v.name.length);
       if (!w) return null;
-      const box = rangeOf(w)?.getBoundingClientRect();
-      return box && x2 >= box.left - 1 && x2 <= box.right + 1 && y >= box.top && y <= box.bottom ? w : null;
+      const box2 = rangeOf(w)?.getBoundingClientRect();
+      return box2 && x2 >= box2.left - 1 && x2 <= box2.right + 1 && y >= box2.top && y <= box2.bottom ? w : null;
     }
     function rangeOf(w) {
       const row3 = lineEl(w.line)?.querySelector(".fe-cl-t");
@@ -29025,14 +29421,14 @@ th.sorted{color:var(--tx)}
       modules ??= modulePaths(disk);
       void modules.find(p.path, m.from.module, m.orig).catch(() => null).then((hit) => {
         if (card5 !== mine2) return;
-        const box = el3.querySelector(".fe-sym-defs");
-        if (!hit) box.innerHTML = '<div class="fe-hint">Not found in this project</div>';
+        const box2 = el3.querySelector(".fe-sym-defs");
+        if (!hit) box2.innerHTML = '<div class="fe-hint">Not found in this project</div>';
         else {
           const ext2 = hit.path.split(".").pop(), text = hit.text.split("\n");
-          box.innerHTML = hit.def ? defRow(hit.path, hit.def.line, text[hit.def.line - 1] ?? "", hit.def.kind, ext2, docFor(hit.text, hit.def, ext2), short(hit.path)) : `<div class="row fe-ctx-item fe-sym-def" data-path="${esc(hit.path)}" data-line="1" title="${esc(hit.path)}"><span class="fe-sym-tx"><span class="fe-sym-where">${UI_ICON.file}${esc(short(hit.path))}</span><span class="fe-sym-doc">${m.orig === "*" ? "The whole module" : `The file it comes from; ${esc(w.name)} is not defined in it by name`}</span></span></div>`;
+          box2.innerHTML = hit.def ? defRow(hit.path, hit.def.line, text[hit.def.line - 1] ?? "", hit.def.kind, ext2, docFor(hit.text, hit.def, ext2), short(hit.path)) : `<div class="row fe-ctx-item fe-sym-def" data-path="${esc(hit.path)}" data-line="1" title="${esc(hit.path)}"><span class="fe-sym-tx"><span class="fe-sym-where">${UI_ICON.file}${esc(short(hit.path))}</span><span class="fe-sym-doc">${m.orig === "*" ? "The whole module" : `The file it comes from; ${esc(w.name)} is not defined in it by name`}</span></span></div>`;
           if (!el3.querySelector(".kb:not([data-here])")) {
             el3.querySelector(".kb")?.classList.remove("kb");
-            box.querySelector(".fe-ctx-item")?.classList.add("kb");
+            box2.querySelector(".fe-ctx-item")?.classList.add("kb");
           }
         }
         mine2.place();
@@ -29078,8 +29474,8 @@ th.sorted{color:var(--tx)}
         return list3.length;
       },
       spy(toc) {
-        const box = page.getBoundingClientRect();
-        const row3 = document.elementFromPoint(box.left + 12, box.top + 60)?.closest(".fe-cl");
+        const box2 = page.getBoundingClientRect();
+        const row3 = document.elementFromPoint(box2.left + 12, box2.top + 60)?.closest(".fe-cl");
         const line2 = Number(row3?.querySelector(".fe-cl-n")?.textContent || 1);
         let on = null;
         for (const a of toc.querySelectorAll("a[data-line]")) {
@@ -29094,13 +29490,13 @@ th.sorted{color:var(--tx)}
 
   // src/rail-box.ts
   var boxPref = jsonPref("bfb-rail-box-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
-  var MIN_W2 = 240;
+  var MIN_W3 = 240;
   var MAX_W = 760;
   var MIN_H = 160;
   var EDGE2 = 8;
   function clampBox(b, page, card5) {
     const out = {};
-    const w = b.w === void 0 ? card5.w : Math.round(Math.min(Math.max(MIN_W2, b.w), MAX_W, page.w - 2 * EDGE2));
+    const w = b.w === void 0 ? card5.w : Math.round(Math.min(Math.max(MIN_W3, b.w), MAX_W, page.w - 2 * EDGE2));
     if (b.w !== void 0) out.w = w;
     const top2 = b.top === void 0 ? void 0 : Math.round(Math.min(Math.max(0, b.top), Math.max(0, page.h - MIN_H)));
     if (top2 !== void 0) out.top = top2;
@@ -29329,14 +29725,14 @@ th.sorted{color:var(--tx)}
       return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Picture ${n}" descr="${x(img.alt || "")}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${name2}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
     }
     /** Write each block of a container, in order. */
-    blocks(box, ctx = {}) {
+    blocks(box2, ctx = {}) {
       const quote = ctx.quote ? '<w:pStyle w:val="Quote"/>' : "";
       let loose = "";
       const flush = () => {
         if (loose.trim()) this.para(loose, quote);
         loose = "";
       };
-      for (const n of box.childNodes) {
+      for (const n of box2.childNodes) {
         if (n.nodeType === Node.TEXT_NODE) {
           if (n.textContent?.trim()) loose += this.run(n.textContent, {});
           continue;
@@ -29410,9 +29806,9 @@ th.sorted{color:var(--tx)}
         for (const c of rest) {
           if (c.tagName === "UL" || c.tagName === "OL") this.list(c, c.tagName === "OL", level2 + 1, quote);
           else {
-            const box = document.createElement("div");
-            box.append(c.cloneNode(true));
-            this.blocks(box, { list: { ordered, level: level2 }, quote });
+            const box2 = document.createElement("div");
+            box2.append(c.cloneNode(true));
+            this.blocks(box2, { list: { ordered, level: level2 }, quote });
           }
         }
       }
@@ -29604,17 +30000,17 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     return { root: root2, title: title2, meta, diagrams };
   }
   function plainHtml(root2, opts = {}) {
-    root2.querySelectorAll(".fe-md-code").forEach((box) => {
-      const pre = box.querySelector("pre");
+    root2.querySelectorAll(".fe-md-code").forEach((box2) => {
+      const pre = box2.querySelector("pre");
       if (!pre) {
-        box.remove();
+        box2.remove();
         return;
       }
       const out = document.createElement("pre");
       const code = document.createElement("code");
       code.innerHTML = pre.innerHTML;
       out.append(code);
-      box.replaceWith(out);
+      box2.replaceWith(out);
     });
     root2.querySelectorAll(".fe-md-l").forEach((l) => l.replaceWith(...l.childNodes));
     root2.querySelectorAll(".fe-md-tablewrap").forEach((w) => {
@@ -29735,21 +30131,21 @@ ${body}
   }
   function pasteHtml(doc) {
     const body = plainHtml(doc.root);
-    const box = document.createElement("div");
-    box.innerHTML = body;
-    box.querySelectorAll("table").forEach((t) => {
+    const box2 = document.createElement("div");
+    box2.innerHTML = body;
+    box2.querySelectorAll("table").forEach((t) => {
       t.setAttribute("style", "border-collapse:collapse;width:100%");
     });
-    box.querySelectorAll("th, td").forEach((c) => {
+    box2.querySelectorAll("th, td").forEach((c) => {
       c.setAttribute("style", `border:1px solid #d6dde2;padding:4px 8px;vertical-align:top${c.tagName === "TH" ? ";background:#eef2f4;font-weight:bold" : ""}`);
     });
-    box.querySelectorAll("pre").forEach((p) => {
+    box2.querySelectorAll("pre").forEach((p) => {
       p.setAttribute("style", "font-family:Consolas,Menlo,monospace;font-size:10pt;background:#f3f5f7;margin:0");
     });
-    box.querySelectorAll("blockquote").forEach((q) => {
+    box2.querySelectorAll("blockquote").forEach((q) => {
       q.setAttribute("style", "margin:0 0 0 12px;color:#4a5a64");
     });
-    return `<meta charset="utf-8">${box.innerHTML}`;
+    return `<meta charset="utf-8">${box2.innerHTML}`;
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
   async function exportDoc(fmt, text, href, page) {
@@ -29785,14 +30181,14 @@ ${body}
     return "Copied. Paste it into the new Google Doc with \u2318V";
   }
   function wireDocExport(btn, doc, page, toast) {
-    const menu = document.createElement("div");
-    menu.className = "fe-ctx fe-export-menu";
-    menu.innerHTML = FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-export-menu";
+    menu2.innerHTML = FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
     let layer2 = null;
     btn.addEventListener("click", () => {
-      layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Export" });
+      layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Export" });
     });
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt]");
       if (!item2) return;
       layer2?.close("pick");
@@ -29832,9 +30228,9 @@ ${body}
     return out;
   }
   function blockSvg(el3) {
-    const box = el3.getBoundingClientRect();
-    const w = Math.ceil(Math.max(box.width, el3.scrollWidth)), h = Math.ceil(Math.max(box.height, el3.scrollHeight));
-    const dx = box.left - el3.scrollLeft, dy = box.top - el3.scrollTop;
+    const box2 = el3.getBoundingClientRect();
+    const w = Math.ceil(Math.max(box2.width, el3.scrollWidth)), h = Math.ceil(Math.max(box2.height, el3.scrollHeight));
+    const dx = box2.left - el3.scrollLeft, dy = box2.top - el3.scrollTop;
     const shapes = [];
     const draw2 = (n) => {
       if (n.nodeType === Node.TEXT_NODE) {
@@ -29933,11 +30329,11 @@ ${body}
     const kind = block.matches(".fe-md-tablewrap") ? "table" : "code";
     const doc = decodeURIComponent(location.pathname.split("/").pop() || "doc").replace(/\.[^.]+$/, "");
     const n = [...document.querySelectorAll(block.matches(".fe-md-tablewrap") ? ".fe-md-tablewrap" : ".fe-md-code")].indexOf(block) + 1;
-    const menu = document.createElement("div");
-    menu.className = "fe-ctx fe-export-menu";
-    menu.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Save or copy this block" });
-    menu.addEventListener("click", (e) => {
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-export-menu";
+    menu2.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
+    const layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Save or copy this block" });
+    menu2.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
       layer2.close("pick");
@@ -30031,28 +30427,28 @@ ${d.message}` : d.message;
   function spy(page, toc) {
     const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")].filter((h) => !h.closest("[data-tab-off]"));
     const top2 = page.getBoundingClientRect().top + 40;
-    let current3 = heads[0] ?? null;
+    let current4 = heads[0] ?? null;
     for (const h of heads) {
-      if (h.getBoundingClientRect().top <= top2) current3 = h;
+      if (h.getBoundingClientRect().top <= top2) current4 = h;
       else break;
     }
-    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current3 = heads[heads.length - 1];
+    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current4 = heads[heads.length - 1];
     const picked = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
     if (picked) {
       const r = picked.getBoundingClientRect(), p = page.getBoundingClientRect();
-      if (r.top >= p.top - 1 && r.top < p.bottom) current3 = picked;
+      if (r.top >= p.top - 1 && r.top < p.bottom) current4 = picked;
     }
     let on = null;
     toc.querySelectorAll("a").forEach((a) => {
-      const hit = !!current3 && a.dataset.id === current3.id;
+      const hit = !!current4 && a.dataset.id === current4.id;
       a.classList.toggle("on", hit);
       if (hit) on = a;
     });
-    const box = toc;
+    const box2 = toc;
     const row3 = on;
     if (row3) {
-      const r = row3.getBoundingClientRect(), b = box.getBoundingClientRect();
-      if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - box.clientHeight / 3;
+      const r = row3.getBoundingClientRect(), b = box2.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) box2.scrollTop += r.top - b.top - box2.clientHeight / 3;
     }
   }
   function scrollMemory() {
@@ -30178,7 +30574,7 @@ ${d.message}` : d.message;
       if (count2) count2.textContent = metaSummary(fm);
     };
     paintMeta();
-    const paint = () => {
+    const paint2 = () => {
       for (const mode of COLUMN_MODES) fe.classList.toggle(`fe-column-${mode}`, column === mode);
       colBtn.classList.toggle("on", column !== "unset");
       colBtn.querySelector(".fe-fp-column-label").textContent = `${COLUMN_NAMES[column]} width`;
@@ -30219,15 +30615,15 @@ ${d.message}` : d.message;
       const fmEnd = isMd && !raw && /^---\r?\n/.test(text) ? text.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
       page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (raw ? renderCode(text, JSONL_EXTS.has(ext2) ? "json" : ext2) : renderBody(text, ext2, href));
-      const box = inBox.length ? page.querySelector(".fe-md-fm") : null;
-      if (box) box.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
+      const box2 = inBox.length ? page.querySelector(".fe-md-fm") : null;
+      if (box2) box2.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
       clearTabs();
       headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
       page.scrollTop = top2;
       rawBtn.classList.toggle("on", raw);
-      paint();
+      paint2();
       if (code) code.spy(toc);
       else spy(page, toc);
       find.refresh();
@@ -30255,7 +30651,7 @@ ${d.message}` : d.message;
         tocOpen = true;
         tocPref.set(true);
       }
-      paint();
+      paint2();
       if (t === "toc") spy(page, toc);
     };
     const togglePane = (t) => {
@@ -30269,7 +30665,7 @@ ${d.message}` : d.message;
         tocOpen = false;
         tocPref.set(false);
       }
-      paint();
+      paint2();
     };
     const fp = document.getElementById("fe-fp");
     const measureTight = () => {
@@ -30285,7 +30681,7 @@ ${d.message}` : d.message;
       tight = measureTight();
       if (tight !== was) {
         peek = tight && asked;
-        paint();
+        paint2();
       }
     };
     const railBox = wireRailBox(rail, () => refit());
@@ -30297,14 +30693,14 @@ ${d.message}` : d.message;
       if (tight && e.target.closest("a")) {
         peek = false;
         setAsked(false);
-        paint();
+        paint2();
       }
     });
     columnHeard = () => {
       const next = savedColumnMode(columnPref.get());
       if (next !== column) {
         column = next;
-        paint();
+        paint2();
         refit();
       }
     };
@@ -30312,7 +30708,7 @@ ${d.message}` : d.message;
     colBtn.addEventListener("click", () => {
       column = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length];
       columnPref.set(column);
-      paint();
+      paint2();
       refit();
     });
     page.addEventListener("scroll", () => {
@@ -30512,7 +30908,7 @@ ${d.message}` : d.message;
       });
       editBtn.classList.remove("busy");
       if (editor) oneBar(true);
-      paint();
+      paint2();
       if (!editor) {
         editBox.hidden = true;
         restore();
@@ -30566,7 +30962,7 @@ ${d.message}` : d.message;
       status,
       toast,
       changed: () => {
-        paint();
+        paint2();
         editor?.marks();
       },
       reveal: showComments,
@@ -30642,8 +31038,8 @@ ${d.message}` : d.message;
         take(waiting);
       }
     });
-    watch((current3) => fetchFileText(href).then((fresh) => {
-      if (!current3()) return;
+    watch((current4) => fetchFileText(href).then((fresh) => {
+      if (!current4()) return;
       if (fresh === text) {
         if (waiting !== null) {
           stopWaiting();
@@ -30666,7 +31062,7 @@ ${d.message}` : d.message;
       }
       take(fresh);
     }).catch(() => {
-      if (current3()) {
+      if (current4()) {
         stopWaiting();
         live3(false, "not watching");
       }
@@ -30687,7 +31083,7 @@ ${d.message}` : d.message;
       closePeek: () => {
         peek = false;
         setAsked(false);
-        paint();
+        paint2();
       },
       editing: () => !!editor,
       unsaved: () => !!editor?.dirty(),
@@ -30839,15 +31235,15 @@ ${d.message}` : d.message;
     const v = sessionPref.get();
     return v && typeof v.sid === "string" && isTabState(v.state) ? { sid: v.sid, state: normalize(v.state), closed: Array.isArray(v.closed) ? v.closed : [] } : null;
   }
-  function writeSession(sid, state, closed) {
-    sessionPref.set({ sid, state, closed });
+  function writeSession(sid, state2, closed) {
+    sessionPref.set({ sid, state: state2, closed });
   }
-  function writeRecovery(sid, state, closed) {
+  function writeRecovery(sid, state2, closed) {
     const area2 = storageArea();
     if (!area2) return;
     try {
-      if (!state.list.length) area2.remove(RECOVERY_PREFIX + sid, () => void chrome.runtime.lastError);
-      else area2.set({ [RECOVERY_PREFIX + sid]: { state, at: Date.now(), closed } }, () => void chrome.runtime.lastError);
+      if (!state2.list.length) area2.remove(RECOVERY_PREFIX + sid, () => void chrome.runtime.lastError);
+      else area2.set({ [RECOVERY_PREFIX + sid]: { state: state2, at: Date.now(), closed } }, () => void chrome.runtime.lastError);
     } catch {
     }
   }
@@ -30879,58 +31275,58 @@ ${d.message}` : d.message;
       return h ? activate(s, h.id) : { ...s, active: null };
     };
     let sid = "";
-    let state = EMPTY;
+    let state2 = EMPTY;
     let closed = [];
     let drag = null;
     const listeners = [];
     function commit(next) {
-      state.list.forEach((t, i3) => {
+      state2.list.forEach((t, i3) => {
         if (!next.list.some((x2) => x2.id === t.id)) closed.push({ tab: t, index: i3 });
       });
       if (closed.length > 20) closed = closed.slice(-20);
-      state = next;
-      writeSession(sid, state, closed);
-      writeRecovery(sid, state, false);
+      state2 = next;
+      writeSession(sid, state2, closed);
+      writeRecovery(sid, state2, false);
       render();
       listeners.forEach((f) => f());
     }
     function closeMany(next) {
-      const gone = state.list.map((t, index) => ({ t, index })).filter((x2) => !next.list.some((n) => n.id === x2.t.id));
+      const gone = state2.list.map((t, index) => ({ t, index })).filter((x2) => !next.list.some((n) => n.id === x2.t.id));
       if (!gone.length) return;
-      const wasActive = state.active;
+      const wasActive = state2.active;
       commit(next);
       toast(`Closed ${gone.length} tab${gone.length === 1 ? "" : "s"}`, 6e3, {
         label: "undo",
         run: () => {
           closed = closed.filter((c) => !gone.some((x2) => x2.t.id === c.tab.id));
-          commit(restoreClosed(state, gone, wasActive));
+          commit(restoreClosed(state2, gone, wasActive));
         }
       });
     }
     function reopenClosed() {
       const last = closed.pop();
       if (!last) return;
-      writeSession(sid, state, closed);
-      const open2 = state.list.find((t) => t.path === last.tab.path);
+      writeSession(sid, state2, closed);
+      const open2 = state2.list.find((t) => t.path === last.tab.path);
       if (open2) {
         goTab(open2.id);
         return;
       }
-      commit(insertTab(state, last.tab, last.index));
-      const back = state.list.find((t) => t.path === last.tab.path);
+      commit(insertTab(state2, last.tab, last.index));
+      const back = state2.list.find((t) => t.path === last.tab.path);
       if (back) goTab(back.id);
     }
     function goTab(id) {
-      const t = state.list.find((x2) => x2.id === id);
+      const t = state2.list.find((x2) => x2.id === id);
       if (!t) return;
-      const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state) ? openTab(state, rawPath, true) : state;
+      const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state2) ? openTab(state2, rawPath, true) : state2;
       commit(activate(s, id));
       if (homeMode || t.path !== rawPath) go(fileHref(t.path));
     }
     function closeHere(pinnedToo = false) {
-      const here = hereIn(state);
+      const here = hereIn(state2);
       if (homeMode || here?.pinned && !pinnedToo) return;
-      const next = here ? closeTab(state, here.id) : state;
+      const next = here ? closeTab(state2, here.id) : state2;
       if (here) commit(next);
       const to = next.list.find((t) => t.id === next.active) ?? next.list[next.list.length - 1];
       if (to) {
@@ -30943,28 +31339,28 @@ ${d.message}` : d.message;
     }
     function goHome() {
       if (homeMode || !host2.homePath?.()) return;
-      if (rawPath && !hereIn(state)) commit(openTab(state, rawPath, true));
+      if (rawPath && !hereIn(state2)) commit(openTab(state2, rawPath, true));
       toHome();
     }
     function closeById(id) {
-      if (hereIn(state)?.id === id) closeHere(true);
-      else commit(closeTab(state, id));
+      if (hereIn(state2)?.id === id) closeHere(true);
+      else commit(closeTab(state2, id));
     }
     const listBtn = document.getElementById("fe-tab-list");
-    const menu = document.createElement("div");
-    menu.className = "fe-ctx fe-tab-menu";
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-tab-menu";
     let layer2 = null;
     const closeMenu = () => layer2?.close("pick");
     el3.addEventListener("contextmenu", (e) => {
       const a = e.target.closest(".fe-tab[data-id]");
-      const t = a && state.list.find((x2) => x2.id === a.dataset.id);
+      const t = a && state2.list.find((x2) => x2.id === a.dataset.id);
       if (!t) return;
       e.preventDefault();
       openMenu3(t, a);
     });
     function openMenu3(t, anchor) {
       const saved = isSaved(t.path);
-      menu.innerHTML = [
+      menu2.innerHTML = [
         `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
         `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
         `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
@@ -30975,27 +31371,27 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
         `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
       ].join("");
-      menu.dataset.id = t.id;
-      layer2 = openLayer(menu, { kind: "popover", anchor, role: "menu", group: "menu" });
+      menu2.dataset.id = t.id;
+      layer2 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
     }
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
       closeMenu();
       if (item2?.dataset.go) {
         goTab(item2.dataset.go);
         return;
       }
-      const t = state.list.find((x2) => x2.id === menu.dataset.id);
+      const t = state2.list.find((x2) => x2.id === menu2.dataset.id);
       if (!item2 || !t) return;
       const act2 = item2.dataset.act;
       if (act2 === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
       else if (act2 === "phone") void copyPhoneLink(t.path, toast);
       else if (act2 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host2.onSavedChange?.());
       else if (act2 === "term") host2.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
-      else if (act2 === "pin") commit(togglePin(state, t.id));
+      else if (act2 === "pin") commit(togglePin(state2, t.id));
       else if (act2 === "close") closeById(t.id);
-      else if (act2 === "others") closeMany(closeOthers(state, t.id));
-      else if (act2 === "right") closeMany(closeToRight(state, t.id));
+      else if (act2 === "others") closeMany(closeOthers(state2, t.id));
+      else if (act2 === "right") closeMany(closeToRight(state2, t.id));
     });
     function fitHeads() {
       for (const head of el3.querySelectorAll(".fe-tab-head")) {
@@ -31053,8 +31449,8 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       el3.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
     }
     function shown3() {
-      if (hereIn(state) || !rawPath) return state.list;
-      return [...state.list, { id: "", path: rawPath, kind: kindOf2(rawPath), label: labelFor(rawPath), pinned: false }];
+      if (hereIn(state2) || !rawPath) return state2.list;
+      return [...state2.list, { id: "", path: rawPath, kind: kindOf2(rawPath), label: labelFor(rawPath), pinned: false }];
     }
     const homeTab = document.getElementById("fe-tab-home");
     function paintHome() {
@@ -31072,11 +31468,11 @@ ${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned
       goHome();
     });
     function render() {
-      const here = hereIn(state);
-      const labels = displayLabels(state.list);
+      const here = hereIn(state2);
+      const labels = displayLabels(state2.list);
       const keeps = distinctKeeps(labels);
       paintHome();
-      const rows2 = state.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
+      const rows2 = state2.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
       if (!here && !homeMode) {
         const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
@@ -31086,7 +31482,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       pinLeft();
       watchPins();
       fitHeads();
-      el3.classList.toggle("is-empty", state.list.length === 0);
+      el3.classList.toggle("is-empty", state2.list.length === 0);
       const all = shown3();
       if (listBtn) listBtn.hidden = all.length < 2;
       const onTab = el3.querySelector(".fe-tab.on");
@@ -31096,9 +31492,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         listBtn.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
-          menu.innerHTML = all.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "") : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
-          menu.dataset.id = "";
-          layer2 = openLayer(menu, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
+          menu2.innerHTML = all.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "") : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
+          menu2.dataset.id = "";
+          layer2 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
       }
       el3.querySelectorAll(".fe-tab").forEach((a) => {
@@ -31111,12 +31507,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         });
         a.addEventListener("dblclick", (e) => {
           e.preventDefault();
-          if (!a.dataset.id) commit(openTab(state, rawPath));
+          if (!a.dataset.id) commit(openTab(state2, rawPath));
         });
         a.addEventListener("auxclick", (e) => {
           if (e.button !== 1) return;
           e.preventDefault();
-          const t = state.list.find((x2) => x2.id === a.dataset.id);
+          const t = state2.list.find((x2) => x2.id === a.dataset.id);
           if (t && !t.pinned) closeById(t.id);
         });
         a.addEventListener("dragstart", () => {
@@ -31130,7 +31526,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         a.addEventListener("drop", (e) => {
           e.preventDefault();
           a.classList.remove("drag-over");
-          if (drag && a.dataset.id && drag !== a.dataset.id) commit(moveTab(state, drag, a.dataset.id));
+          if (drag && a.dataset.id && drag !== a.dataset.id) commit(moveTab(state2, drag, a.dataset.id));
           drag = null;
         });
       });
@@ -31146,7 +31542,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const t = state.list.find((x2) => x2.id === btn.dataset.id);
+          const t = state2.list.find((x2) => x2.id === btn.dataset.id);
           if (t) openMenu3(t, btn);
         });
       });
@@ -31175,13 +31571,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         area2?.remove(RECOVERY_PREFIX + id, () => void chrome.runtime.lastError);
       } catch {
       }
-      const { state: merged, added } = joinStrips(state, old.state);
+      const { state: merged, added } = joinStrips(state2, old.state);
       commit(activateHere(merged));
       const n = added.length;
       toast(`Restored ${n} tab${n === 1 ? "" : "s"}`, 6e3, {
         label: "undo",
         run: () => {
-          let back = state;
+          let back = state2;
           for (const id2 of added) back = closeTab(back, id2);
           commit(back);
           try {
@@ -31195,67 +31591,67 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     if (stored) {
       sid = stored.sid;
       closed = stored.closed;
-      state = stored.state;
+      state2 = stored.state;
       commit(activateHere(stored.state));
     } else {
       sid = Math.random().toString(36).slice(2, 12);
-      writeSession(sid, state, closed);
+      writeSession(sid, state2, closed);
       render();
     }
-    window.addEventListener("pagehide", () => writeRecovery(sid, state, true));
+    window.addEventListener("pagehide", () => writeRecovery(sid, state2, true));
     return {
       keepHere() {
-        if (!homeMode) commit(openTab(state, rawPath));
+        if (!homeMode) commit(openTab(state2, rawPath));
       },
       pinHere() {
         if (homeMode) return;
-        const here = hereIn(state), s = here ? state : openTab(state, rawPath);
+        const here = hereIn(state2), s = here ? state2 : openTab(state2, rawPath);
         commit(togglePin(s, here?.id ?? s.active));
       },
       reopenLast: reopenClosed,
       step(dir) {
-        const t = step({ ...state, active: hereIn(state)?.id ?? null }, dir);
+        const t = step({ ...state2, active: hereIn(state2)?.id ?? null }, dir);
         if (t) goTab(t.id);
       },
       jump(n) {
-        const t = state.list[n - 1];
+        const t = state2.list[n - 1];
         if (t) goTab(t.id);
       },
       openMenu(id, anchor) {
-        const t = state.list.find((x2) => x2.id === id);
+        const t = state2.list.find((x2) => x2.id === id);
         if (t) openMenu3(t, anchor);
       },
       retarget(from, to) {
-        commit(retargetTabs(state, from, to));
+        commit(retargetTabs(state2, from, to));
       },
       closeHere,
       move(id, dir) {
-        const i3 = state.list.findIndex((t) => t.id === id);
-        const to = state.list[i3 + dir];
-        if (i3 >= 0 && to) commit(moveTab(state, id, to.id));
+        const i3 = state2.list.findIndex((t) => t.id === id);
+        const to = state2.list[i3 + dir];
+        if (i3 >= 0 && to) commit(moveTab(state2, id, to.id));
       },
-      open: (path, background = false) => commit(openTab(state, path, background)),
+      open: (path, background = false) => commit(openTab(state2, path, background)),
       go: (path, hash = "") => {
-        let s = state;
+        let s = state2;
         if (!homeMode && rawPath && !s.list.some((t) => t.path === rawPath)) s = openTab(s, rawPath, true);
         commit(openTab(s, path));
         if (homeMode || path !== rawPath) go(fileHref(path), "here", { hash });
         else if (hash) goSpot(withSpot(location.hash, hash));
       },
-      closedTabs: () => closed.map((c) => c.tab).reverse().filter((t) => !state.list.some((x2) => x2.path === t.path)),
+      closedTabs: () => closed.map((c) => c.tab).reverse().filter((t) => !state2.list.some((x2) => x2.path === t.path)),
       reopen(id) {
         const c = closed.find((x2) => x2.tab.id === id);
         if (!c) return;
         closed = closed.filter((x2) => x2 !== c);
-        writeSession(sid, state, closed);
-        commit(insertTab(state, c.tab, c.index));
-        const back = state.list.find((t) => t.path === c.tab.path);
+        writeSession(sid, state2, closed);
+        commit(insertTab(state2, c.tab, c.index));
+        const back = state2.list.find((t) => t.path === c.tab.path);
         if (back) goTab(back.id);
       },
       onChange: (fn) => {
         listeners.push(fn);
       },
-      state: () => state,
+      state: () => state2,
       shown: shown3,
       closedSets,
       restoreSet,
@@ -31647,7 +32043,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var matches = (d, q) => !q || `${d.title} ${d.group} ${currentKeys(d.id).join(" ")}`.toLowerCase().includes(q);
   function initKeySettings(toast) {
     const host2 = el("fe-st-keys-list");
-    const search = el("fe-st-keys-q");
+    const search2 = el("fe-st-keys-q");
     const only = el("fe-st-keys-changed");
     const resetAll = el("fe-st-keys-reset");
     const count2 = el("fe-st-keys-n");
@@ -31682,7 +32078,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     function render() {
       const at = document.activeElement?.closest(".fe-key")?.dataset.id;
-      const q = search.value.trim().toLowerCase();
+      const q = search2.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
       host2.innerHTML = GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
@@ -31809,7 +32205,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         } else put2(a.id, a.slot, a.key, ask === "take" ? a.found : []);
       }
     });
-    search.addEventListener("input", render);
+    search2.addEventListener("input", render);
     only.addEventListener("change", render);
     resetAll.addEventListener("click", () => {
       const before = keysSnapshot();
@@ -32125,12 +32521,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const start = first.at - from + (from ? 1 : 0);
     return { count: count2, line: line2, start, end: Math.min(line2.length, start + first.length), lineNumber: first.number };
   }
-  async function searchContents(files, read3, q, onProgress, isCancelled = () => false, concurrency = 4, match = async (text, query) => scanContent(text, query)) {
+  async function searchContents(files2, read3, q, onProgress, isCancelled = () => false, concurrency = 4, match = async (text, query) => scanContent(text, query)) {
     const hits = /* @__PURE__ */ new Map();
     let scanned = 0, failed2 = 0, next = 0;
     const worker = async () => {
-      while (next < files.length && !isCancelled()) {
-        const f = files[next++];
+      while (next < files2.length && !isCancelled()) {
+        const f = files2[next++];
         try {
           const text = await read3(f.href);
           if (isCancelled()) break;
@@ -32142,10 +32538,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
         if (isCancelled()) break;
         scanned++;
-        onProgress?.(scanned, files.length);
+        onProgress?.(scanned, files2.length);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(concurrency, files2.length) }, worker));
     return { hits, scanned, failed: failed2, cancelled: isCancelled() };
   }
   function findToHash(q) {
@@ -32397,11 +32793,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/page.ts
-  var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
   var PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
   var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
   function renderPage(p) {
-    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files, extOpts, recentsHTML } = p;
+    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files: files2, extOpts, recentsHTML } = p;
     const VIEW_MODES = VIEW_ICONS;
     const VIEW_LABELS = {
       details: "Full table: name, type, size, modified",
@@ -32519,14 +32914,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       ${fileMode ? renderFileContent() : '<div id="fe-dp" hidden></div><div id="fe-home-page" hidden></div>'}
       <div id="fe-listing">
       <div id="fe-toolbar" class="bar">
-        <span id="fe-count">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files} file${files !== 1 ? "s" : ""}`}</span>
+        <span id="fe-count">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
         <div id="fe-tb-right">
           <button id="fe-sg-btn" class="btn" title="Sort and group" aria-expanded="false">
             ${SORT_ICON}<span id="fe-sg-cur">Sort</span>
           </button>
           <span class="bar-sep" aria-hidden="true"></span>
           <button id="fe-filter-btn" class="btn" data-icon title="Filter by name, type or text inside files" aria-expanded="false">
-            ${line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14)}
+            ${FILTER_ICON}
           </button>
           <button id="fe-deep-btn" class="btn" data-icon title="Subfolders: filter every folder under this one too">
             ${line('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path d="M2 10h20"/>', 14)}
@@ -32618,7 +33013,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
 
       <div id="fe-statusbar" class="bar">
         ${fileMode ? '<span id="fe-status-meta"></span><span class="bar-sep" aria-hidden="true"></span>' : ""}
-        <span id="fe-status-text">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files} file${files !== 1 ? "s" : ""}`}</span>
+        <span id="fe-status-text">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
         <span class="fe-status-grow"></span>
         ${fileMode ? '<span id="fe-fp-reload" hidden></span>' : ""}
         <button type="button" id="fe-status-path" title="Click to copy the path"><bdi>${esc(rawPath)}</bdi></button>
@@ -32656,164 +33051,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const out = [];
     for (let i3 = lo; i3 <= hi; i3++) out.push(i3);
     return out;
-  }
-
-  // src/sort-filter.ts
-  function applyFilter(entries, config, regexMatches = /* @__PURE__ */ new Set()) {
-    return entries.filter((e) => {
-      if (config.type !== "all") {
-        if (config.type === "folders" && !e.isDir) return false;
-        if (config.type === "files" && e.isDir) return false;
-        if (!["all", "folders", "files"].includes(config.type)) {
-          if (getExt(e) !== config.type) return false;
-        }
-      }
-      if (config.q) {
-        if (config.regex) {
-          if (!regexMatches.has(e.href)) return false;
-        } else {
-          if (!e.name.toLowerCase().includes(config.q.toLowerCase())) return false;
-        }
-      }
-      return true;
-    });
-  }
-  var collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
-  function applySort(entries, config, dirsFirst = false) {
-    if (!config.col) return dirsFirst ? [...entries.filter((e) => e.isDir), ...entries.filter((e) => !e.isDir)] : entries;
-    return [...entries].sort((a, b) => {
-      if (dirsFirst && a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-      let va, vb;
-      if (config.col === "name") {
-        va = a.name.toLowerCase();
-        vb = b.name.toLowerCase();
-      } else if (config.col === "size") {
-        va = a.rawBytes;
-        vb = b.rawBytes;
-      } else if (config.col === "date") {
-        va = Number.isFinite(a.dateMs) ? a.dateMs : 0;
-        vb = Number.isFinite(b.dateMs) ? b.dateMs : 0;
-      } else if (config.col === "type") {
-        va = fmtType(a);
-        vb = fmtType(b);
-      } else if (config.col === "ext") {
-        va = getExt(a);
-        vb = getExt(b);
-      } else return 0;
-      const cmp = typeof va === "number" ? va - vb : collator.compare(String(va), String(vb));
-      return config.dir === "asc" ? cmp : -cmp;
-    });
-  }
-  function rowSetKey(hrefs, extra = "") {
-    let h = 2166136261;
-    for (const s of hrefs) {
-      for (let i3 = 0; i3 < s.length; i3++) h = Math.imul(h ^ s.charCodeAt(i3), 16777619);
-      h = Math.imul(h ^ 124, 16777619);
-    }
-    return `${hrefs.length}|${extra}|${(h >>> 0).toString(36)}`;
-  }
-  function buildGroups(entries, mode) {
-    if (mode === "folders-first") {
-      const dirs = entries.filter((e) => e.isDir);
-      const files = entries.filter((e) => !e.isDir);
-      return [
-        ...dirs.length ? [{ label: `Folders (${dirs.length})`, items: dirs }] : [],
-        ...files.length ? [{ label: `Files (${files.length})`, items: files }] : []
-      ];
-    }
-    if (mode === "files-first") {
-      const dirs = entries.filter((e) => e.isDir);
-      const files = entries.filter((e) => !e.isDir);
-      return [
-        ...files.length ? [{ label: `Files (${files.length})`, items: files }] : [],
-        ...dirs.length ? [{ label: `Folders (${dirs.length})`, items: dirs }] : []
-      ];
-    }
-    if (mode === "ext") {
-      const map2 = /* @__PURE__ */ new Map();
-      entries.forEach((e) => {
-        const key = e.isDir ? "\u{1F4C1} Folders" : getExt(e) ? `.${getExt(e)}` : "Other";
-        if (!map2.has(key)) map2.set(key, []);
-        map2.get(key).push(e);
-      });
-      return Array.from(map2.entries()).map(([label, items]) => ({ label, items }));
-    }
-    if (mode === "type") {
-      const map2 = /* @__PURE__ */ new Map();
-      entries.forEach((e) => {
-        const key = e.isDir ? "Folder" : fmtType(e);
-        if (!map2.has(key)) map2.set(key, []);
-        map2.get(key).push(e);
-      });
-      return Array.from(map2.entries()).map(([label, items]) => ({ label, items }));
-    }
-    return [{ label: "All", items: entries }];
-  }
-
-  // src/deep-search.ts
-  var DEFAULT_SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", ".svn", ".hg", "__pycache__", ".venv", "venv"]);
-  var CONCURRENCY = 4;
-  function relativeName(href, rootUrl) {
-    const rel = href.startsWith(rootUrl) ? href.slice(rootUrl.length) : href;
-    let out;
-    try {
-      out = decodeURIComponent(rel);
-    } catch {
-      out = rel;
-    }
-    return out.replace(/\/$/, "");
-  }
-  async function crawl(rootUrl, listDir2, opts = {}, isCancelled = () => false) {
-    const maxDepth = opts.maxDepth ?? 8;
-    const maxEntries = opts.maxEntries ?? 5e3;
-    const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
-    const perFolderFiles = Math.ceil(maxEntries / 2);
-    const entries = [], heldBack = [];
-    let folders = 0, entryCapped = false, depthCapped = false;
-    let queue = [{ url: rootUrl, depth: 0 }];
-    while (queue.length && !isCancelled() && entries.length < maxEntries) {
-      const batch = queue.splice(0, CONCURRENCY);
-      const listed2 = await Promise.all(batch.map(async (b) => {
-        try {
-          return { b, kids: await listDir2(b.url) };
-        } catch {
-          return { b, kids: [] };
-        }
-      }));
-      listed2.sort((x2, y) => x2.kids.length - y.kids.length);
-      for (const { b, kids } of listed2) {
-        folders++;
-        let files = 0;
-        for (const k of kids) {
-          if (k.isParent) continue;
-          if (entries.length >= maxEntries) {
-            entryCapped = true;
-            break;
-          }
-          const name2 = relativeName(k.href, rootUrl);
-          const hiddenSeg = name2.split("/").some((s) => s.startsWith("."));
-          if (!k.isDir && ++files > perFolderFiles) {
-            heldBack.push({ ...k, name: name2, isHidden: hiddenSeg });
-            continue;
-          }
-          entries.push({ ...k, name: name2, isHidden: hiddenSeg });
-          if (!k.isDir) continue;
-          if (skip.has(k.name) || !opts.includeHidden && k.name.startsWith(".")) continue;
-          if (b.depth + 1 > maxDepth) {
-            depthCapped = true;
-            continue;
-          }
-          queue.push({ url: k.href, depth: b.depth + 1 });
-        }
-      }
-      opts.onProgress?.(folders, entries.length);
-    }
-    if (heldBack.length && !isCancelled()) {
-      const room = Math.max(0, maxEntries - entries.length);
-      entries.push(...heldBack.slice(0, room));
-      if (heldBack.length > room) entryCapped = true;
-    }
-    return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
   }
 
   // src/open-worker.ts
@@ -33003,7 +33240,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     const nonPar = all.filter((e) => !e.isParent);
     const dirs = nonPar.filter((e) => e.isDir).length;
-    const files = nonPar.filter((e) => !e.isDir).length;
+    const files2 = nonPar.filter((e) => !e.isDir).length;
     const hidden = nonPar.filter((e) => e.isHidden).length;
     const treeExpanded = /* @__PURE__ */ new Set();
     const treeChildren = /* @__PURE__ */ new Map();
@@ -33020,7 +33257,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const countText = () => {
       const showHidden = fe.classList.contains("show-hidden");
       const d = showHidden ? dirs : nonPar.filter((e) => e.isDir && !e.isHidden).length;
-      const f = showHidden ? files : nonPar.filter((e) => !e.isDir && !e.isHidden).length;
+      const f = showHidden ? files2 : nonPar.filter((e) => !e.isDir && !e.isHidden).length;
       const parts2 = [d && `${d} folder${d !== 1 ? "s" : ""}`, f && `${f} file${f !== 1 ? "s" : ""}`].filter(Boolean);
       return `${parts2.length ? parts2.join(", ") : "Empty"}${!showHidden && hidden ? `${parts2.length ? " \xB7 " : ": "}${hidden} hidden` : ""}`;
     };
@@ -33058,7 +33295,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       el("fe-tree").innerHTML = rows2.join("");
     }
     const WINDOW_MIN = 300, OVERSCAN = 40;
-    let win = null;
+    let win2 = null;
     const firstAtOrAfter = (tops, y) => {
       let lo = 0, hi = tops.length;
       while (lo < hi) {
@@ -33069,41 +33306,41 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       return lo;
     };
     function paintWindow(force = false) {
-      if (!win) return;
+      if (!win2) return;
       const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
       const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
       const top2 = scroller2.scrollTop - offset;
-      const n = win.parts.length;
-      const a = Math.max(0, firstAtOrAfter(win.tops, top2) - OVERSCAN);
-      const b = Math.min(n, firstAtOrAfter(win.tops, top2 + scroller2.clientHeight) + OVERSCAN);
-      if (!force && a >= win.a && b <= win.b) return;
-      win.a = Math.max(0, a - OVERSCAN);
-      win.b = Math.min(n, b + OVERSCAN);
-      const above = win.tops[win.a] ?? 0, below = win.total - (win.b < n ? win.tops[win.b] : win.total);
+      const n = win2.parts.length;
+      const a = Math.max(0, firstAtOrAfter(win2.tops, top2) - OVERSCAN);
+      const b = Math.min(n, firstAtOrAfter(win2.tops, top2 + scroller2.clientHeight) + OVERSCAN);
+      if (!force && a >= win2.a && b <= win2.b) return;
+      win2.a = Math.max(0, a - OVERSCAN);
+      win2.b = Math.min(n, b + OVERSCAN);
+      const above = win2.tops[win2.a] ?? 0, below = win2.total - (win2.b < n ? win2.tops[win2.b] : win2.total);
       const spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : "";
-      tbody.innerHTML = spacer(above) + win.parts.slice(win.a, win.b).join("") + spacer(below);
+      tbody.innerHTML = spacer(above) + win2.parts.slice(win2.a, win2.b).join("") + spacer(below);
       paintSel();
     }
     function measureWindow() {
-      if (!win) return;
+      if (!win2) return;
       const tbody = el("fe-tbody");
       const held3 = tbody.getBoundingClientRect().height;
-      tbody.innerHTML = win.parts.slice(0, 60).join("") + `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${Math.round(held3)}px"></td></tr>`;
+      tbody.innerHTML = win2.parts.slice(0, 60).join("") + `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${Math.round(held3)}px"></td></tr>`;
       const row3 = tbody.querySelector("tr[data-idx]")?.offsetHeight || 36;
       const hdr = tbody.querySelector(".fe-group-hdr")?.offsetHeight || row3;
       let y = 0;
-      win.tops = win.parts.map((part, i3) => {
+      win2.tops = win2.parts.map((part, i3) => {
         const t = y;
-        y += win.idxOf[i3] < 0 ? hdr : row3;
+        y += win2.idxOf[i3] < 0 ? hdr : row3;
         return t;
       });
-      win.total = y;
-      win.a = win.b = 0;
+      win2.total = y;
+      win2.a = win2.b = 0;
       paintWindow(true);
     }
     let windowFrame = 0;
     el("fe-scroll").addEventListener("scroll", () => {
-      if (!win || windowFrame) return;
+      if (!win2 || windowFrame) return;
       windowFrame = requestAnimationFrame(() => {
         windowFrame = 0;
         paintWindow();
@@ -33196,8 +33433,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         entries.forEach(pushEntry);
       }
       const kept = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
-      win = rowParts.length > WINDOW_MIN ? { parts: kept.map((i3) => rowParts[i3]), idxOf: kept.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
-      if (win) measureWindow();
+      win2 = rowParts.length > WINDOW_MIN ? { parts: kept.map((i3) => rowParts[i3]), idxOf: kept.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
+      if (win2) measureWindow();
       else flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
         tbody.innerHTML = rowParts.join("");
       });
@@ -33231,7 +33468,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (wantLook) showLooked();
     }
     let addressRead = false, wantLook = "";
-    const inFolder = (e) => {
+    const inFolder2 = (e) => {
       const p = e ? decodeURIComponent(new URL(e.href, treeRootUrl).pathname) : "";
       return p.startsWith(rawPath) ? p.slice(rawPath.length) : "";
     };
@@ -33239,13 +33476,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const now2 = location.hash;
       if (!addressRead || app2.fileMode || now2 && !/^#(find|look)=/.test(now2)) return;
       const text = ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? "";
-      const want = folderHash({ ...currentFind(), text }, inFolder(lookedAt()) || wantLook);
+      const want = folderHash({ ...currentFind(), text }, inFolder2(lookedAt()) || wantLook);
       if (want !== now2) markPlace(want || location.pathname + location.search);
     }
     function showLooked() {
-      const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find((x2) => inFolder(x2) === wantLook);
+      const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find((x2) => inFolder2(x2) === wantLook);
       if (!e) {
-        if (!ls.deepOn || ls.deepEntries) wantLook = "";
+        if (ls.deepOn && !ls.deepEntries) return;
+        const path = wantLook;
+        wantLook = "";
+        if (path.includes("/")) openPreview({ name: path.split("/").pop(), href: fileHref(rawPath + path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
         return;
       }
       wantLook = "";
@@ -33255,14 +33495,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     watchPreview(syncAddress);
     let lastEntries = [];
     function paintEmpty() {
-      const box = el("fe-empty");
+      const box2 = el("fe-empty");
       const showHidden = fe.classList.contains("show-hidden");
       const seen2 = lastEntries.filter((e) => showHidden || !e.isHidden).length;
       const busy2 = ls.deepScanning || !!nameFilterAbort || app2.fileMode;
       const filtered = !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
-      box.hidden = busy2 || seen2 > 0;
+      box2.hidden = busy2 || seen2 > 0;
       const showThem = "Press <kbd>.</kbd> to show them";
-      box.innerHTML = box.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
+      box2.innerHTML = box2.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
     }
     void loadOpenCounts(all).then((m) => {
       if (m.size) {
@@ -33356,8 +33596,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
       },
       around(en) {
-        const files2 = ls.visible.filter((x2) => sel.entryShown(x2) && canPreview(x2));
-        return { files: files2, at: files2.findIndex((x2) => x2 === en || x2.href === en.href) };
+        const files3 = ls.visible.filter((x2) => sel.entryShown(x2) && canPreview(x2));
+        return { files: files3, at: files3.findIndex((x2) => x2 === en || x2.href === en.href) };
       },
       tryPreview(en) {
         if (canPreview(en)) {
@@ -33368,10 +33608,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       },
       previewStep(step2) {
         const open2 = previewEntry();
-        if (open2 && sel.around(open2).at >= 0) {
-          stepPreview(open2, step2 < 0 ? -1 : 1);
-          return;
-        }
+        if (open2 && stepPreview(open2, step2 < 0 ? -1 : 1)) return;
         let i3 = ls.selIdx;
         for (let n = 0; n < ls.visible.length; n++) {
           i3 += step2;
@@ -33404,12 +33641,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function scrollToLead() {
       if (ls.selIdx < 0) return;
       el("fe-scroll").style.setProperty("--fe-th-h", `${document.querySelector("#fe-table thead")?.getBoundingClientRect().height ?? 0}px`);
-      if (win && !el("fe-tbody").querySelector(`[data-idx="${ls.selIdx}"]`)) {
-        const part = win.idxOf.indexOf(ls.selIdx);
+      if (win2 && !el("fe-tbody").querySelector(`[data-idx="${ls.selIdx}"]`)) {
+        const part = win2.idxOf.indexOf(ls.selIdx);
         if (part >= 0) {
           const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
           const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-          scroller2.scrollTop = Math.max(0, offset + win.tops[part] - scroller2.clientHeight / 2);
+          scroller2.scrollTop = Math.max(0, offset + win2.tops[part] - scroller2.clientHeight / 2);
           paintWindow(true);
         }
       }
@@ -33507,7 +33744,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-count").textContent = ls.baseStatus = countText();
         paintSel();
       }
-      if (win) applyAll();
+      if (win2) applyAll();
       else paintEmpty();
     };
     hiddenBtn.addEventListener("click", () => setHidden(!fe.classList.contains("show-hidden")));
@@ -33560,7 +33797,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const sortBy = (col) => setOrder({ col, dir: ls.sort.col === col && ls.sort.dir === "asc" ? "desc" : "asc" }, ls.group);
     els("th[data-sort]").forEach((th) => th.addEventListener("click", () => sortBy(th.dataset.sort)));
-    const MIN_W3 = 48, LAST_MIN = 110;
+    const MIN_W4 = 48, LAST_MIN = 110;
     const lastTh = el("fe-table").querySelector("thead th.c-dt");
     const applyWidths = () => {
       const w = getColWidths();
@@ -33589,7 +33826,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           return { w: th.offsetWidth, h: 0 };
         },
         apply: (w) => {
-          th.style.width = Math.min(maxW, Math.max(MIN_W3, w)) + "px";
+          th.style.width = Math.min(maxW, Math.max(MIN_W4, w)) + "px";
         },
         reset: () => {
           const widths2 = getColWidths();
@@ -34321,7 +34558,19 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (on?.closest("#fe-scroll")) on.blur();
       sel.moveSel(key === "\u2191" || key === "k" ? -1 : 1);
     }, onListing);
-    setPreviewFiles({ around: (en) => sel.around(en), show: (en) => sel.tryPreview(en) });
+    setPreviewFiles({
+      root: new URL(".", location.href.split("#")[0]).href,
+      entries: () => ls.visible.filter((en) => !en.isParent && sel.entryShown(en)),
+      shows: canPreview,
+      around: (en) => sel.around(en),
+      // A file from a subfolder has no row here to select.
+      show: (en) => {
+        if (ls.visible.includes(en)) sel.tryPreview(en);
+        else openPreview(en);
+      }
+    });
+    bind("pv-find", findInPreviewFiles, canFindInPreviewFiles);
+    bind("pv-find-keys", keyInPreviewFind, findingInPreviewFiles);
     bind("pv-step", (key) => sel.previewStep(key === "\u2191" || key === "\u2190" || key === "k" ? -1 : 1), () => isPreviewOpen());
     bind("open", () => {
       const en = lead();
@@ -34711,9 +34960,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return [...document.querySelectorAll(MENU_SEL)].find((m) => m.style.display !== "none" && visible(m)) ?? null;
   }
   function menuKeys(e) {
-    const menu = openMenu2();
-    if (!menu || !["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(e.key)) return false;
-    const items = [...menu.querySelectorAll(ITEM_SEL)].filter(visible);
+    const menu2 = openMenu2();
+    if (!menu2 || !["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(e.key)) return false;
+    const items = [...menu2.querySelectorAll(ITEM_SEL)].filter(visible);
     if (!items.length) return false;
     let at = items.findIndex((i3) => i3.classList.contains("kb"));
     if (e.key === "Enter") {
@@ -34740,6 +34989,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const scopes = /* @__PURE__ */ new Set(["any"]);
       const preview = isPreviewOpen();
       if (preview) scopes.add("preview");
+      if (ae2?.id === "fe-qf-q") scopes.add("list-find");
       const docked = preview && !!document.getElementById("fe-qlook")?.classList.contains("side");
       if (app2.fileMode && !preview) scopes.add("file");
       if (document.getElementById("fe-goto")) scopes.add("goto");
@@ -34818,11 +35068,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (cycleArea(document.activeElement ?? document.body, dir, (a) => a.name === "listing")) flash(document.activeElement);
     };
     function flash(x2) {
-      const box = x2?.closest(allRoots());
-      if (!box) return;
-      box.classList.remove("fe-area-flash");
-      void box.offsetWidth;
-      box.classList.add("fe-area-flash");
+      const box2 = x2?.closest(allRoots());
+      if (!box2) return;
+      box2.classList.remove("fe-area-flash");
+      void box2.offsetWidth;
+      box2.classList.add("fe-area-flash");
     }
     bind("area-next", () => cycle(1));
     bind("area-prev", () => cycle(-1));
@@ -34999,17 +35249,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (railBtn) railBtn.click();
       else app2.showLens?.(lens);
       setTimeout(() => {
-        const box = document.getElementById(`fe-lens-${lens}`);
-        (box?.querySelector('input[type="search"], textarea, .fe-tl-input') ?? box?.querySelector(".fe-si, .fe-si-link"))?.focus();
+        const box2 = document.getElementById(`fe-lens-${lens}`);
+        (box2?.querySelector('input[type="search"], textarea, .fe-tl-input') ?? box2?.querySelector(".fe-si, .fe-si-link"))?.focus();
       }, 60);
     }, () => !document.getElementById(`fe-rail-${lens}`)?.hidden);
     const openLens = () => document.querySelector("#fe-lenses .fe-lens:not([hidden])");
     const focusedRow = () => document.activeElement?.closest("#fe-lenses .fe-si-link, #fe-lenses a.fe-si") ?? null;
     const rowPath = (a) => decodeURIComponent((a.getAttribute("href") || "").slice(7));
     bind("lens-filter", () => {
-      const box = [...openLens()?.querySelectorAll('input[type="text"], input[type="search"]') ?? []].find(visible);
-      box?.focus();
-      box?.select();
+      const box2 = [...openLens()?.querySelectorAll('input[type="text"], input[type="search"]') ?? []].find(visible);
+      box2?.focus();
+      box2?.select();
     }, () => !!openLens());
     bind("lens-tags", () => {
       if (!sidebarShown()) runCommand("sidebar");
@@ -35119,9 +35369,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       hints?.remove();
       hints = null;
     };
-    function layOutHints(box) {
+    function layOutHints(box2) {
       const placed = [];
-      const badges = [...box.querySelectorAll(":scope > kbd")].sort((a, b) => Number(a.dataset.x) - Number(b.dataset.x));
+      const badges = [...box2.querySelectorAll(":scope > kbd")].sort((a, b) => Number(a.dataset.x) - Number(b.dataset.x));
       for (const b of badges) {
         const cx = Number(b.dataset.x), w = b.offsetWidth;
         let y = Number(b.dataset.y);
@@ -35291,9 +35541,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       ...clash ? { clash: key } : {}
     };
   }
-  function placesFromFiles(files) {
+  function placesFromFiles(files2) {
     const rows2 = [];
-    for (const f of files) {
+    for (const f of files2) {
       const place = textPlace(f.text, f.key);
       if (place) rows2.push({ id: f.key, pos: place.pos ?? null, created: place.created ?? null, place });
     }
@@ -35313,10 +35563,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     return out;
   }
-  async function planSaved(list3, files, known2 = null, now2 = isoNow(), seen2 = {}) {
-    const byKey = new Map(files.map((f) => [f.key, f.text]));
+  async function planSaved(list3, files2, known2 = null, now2 = isoNow(), seen2 = {}) {
+    const byKey = new Map(files2.map((f) => [f.key, f.text]));
     const keyOfUrl = /* @__PURE__ */ new Map();
-    for (const f of files) {
+    for (const f of files2) {
       const u = parseNote(f.text, f.key).url;
       if (u) keyOfUrl.set(normaliseUrl(u), f.key);
     }
@@ -35343,9 +35593,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         rows2.push({ ...row3, key });
         continue;
       }
-      const same2 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const mine2 = seenOf(row3);
-      if (was && text === void 0 && known2?.has(key) && same2(mine2, was)) continue;
+      if (was && text === void 0 && known2?.has(key) && same(mine2, was)) continue;
       wanted.add(key);
       const theirs = was && text !== void 0 ? textPlace(text, key) : null;
       if (!theirs || !was) {
@@ -35353,7 +35603,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         continue;
       }
       const now3 = seenOf(theirs);
-      const take = (k) => same2(mine2[k], was[k]) ? now3[k] : mine2[k];
+      const take = (k) => same(mine2[k], was[k]) ? now3[k] : mine2[k];
       const merged = { ...row3, key, label: take("label") ?? row3.label, tags: take("tags"), pos: take("pos") };
       if (!merged.tags) delete merged.tags;
       if (merged.pos && merged.pos !== row3.pos) moved.add(merged);
@@ -35513,8 +35763,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const savedBackup = kvGet(SAVED_BACKUP_KEY), tagsBackup = kvGet(TAGS_BACKUP_KEY);
     if (savedBackup === null || !r) return;
     const made = json(SAVED_CREATED_KEY, {});
-    const files = made.root === r ? made.files ?? {} : {};
-    if (Object.keys(files).length) await notes.savedSync(r, { removes: Object.keys(files), expect: files });
+    const files2 = made.root === r ? made.files ?? {} : {};
+    if (Object.keys(files2).length) await notes.savedSync(r, { removes: Object.keys(files2), expect: files2 });
     kvSet(SAVED_KEY, savedBackup);
     if (tagsBackup !== null) kvSet(TAGS_KEY, tagsBackup);
     markSavedSent();
@@ -35590,8 +35840,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var hiddenHistory = jsonPref("bfb-trash-hidden-v1", [], (v) => Array.isArray(v));
   var lensPref = textPref("bfb-lens-v1", "notes");
   function keepLensScroll(lens) {
-    const box = document.getElementById("fe-lenses");
-    if (!box) return;
+    const box2 = document.getElementById("fe-lenses");
+    if (!box2) return;
     const KEY = "bfb-lens-scroll";
     const read3 = () => {
       try {
@@ -35602,7 +35852,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     window.addEventListener("pagehide", () => {
       try {
-        sessionStorage.setItem(KEY, JSON.stringify({ ...read3(), [lens()]: box.scrollTop }));
+        sessionStorage.setItem(KEY, JSON.stringify({ ...read3(), [lens()]: box2.scrollTop }));
       } catch {
       }
     });
@@ -35612,10 +35862,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const stop = () => {
       frames = 0;
     };
-    for (const ev of ["wheel", "keydown", "pointerdown", "touchstart"]) box.addEventListener(ev, stop, { once: true, passive: true });
+    for (const ev of ["wheel", "keydown", "pointerdown", "touchstart"]) box2.addEventListener(ev, stop, { once: true, passive: true });
     const place = () => {
       if (frames-- <= 0) return;
-      box.scrollTop = want;
+      box2.scrollTop = want;
       requestAnimationFrame(place);
     };
     place();
@@ -35624,7 +35874,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const rail = el("fe-rail");
     const btns = els("#fe-rail .fe-rail-btn");
     const lenses = els("#fe-lenses .fe-lens");
-    const show = (lens, paint = (f) => f(), quiet = false, named = false) => {
+    const show = (lens, paint2 = (f) => f(), quiet = false, named = false) => {
       const usable = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
       const pick2 = usable.includes(lens) || named && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
       for (const b of btns) {
@@ -35633,7 +35883,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         b.tabIndex = on ? 0 : -1;
       }
       for (const l of lenses) l.hidden = l.dataset.lens !== pick2;
-      paint(() => {
+      paint2(() => {
         for (const b of btns) {
           const on = b.dataset.lens === pick2;
           b.classList.toggle("on", on);
@@ -35723,13 +35973,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       steppedAt = e.timeStamp;
       step2(d > 0 ? 1 : -1);
     }, { passive: false });
-    const box = document.querySelector(".fe-lens-box");
+    const box2 = document.querySelector(".fe-lens-box");
     const tagRow = document.getElementById("fe-lens-tags");
     document.addEventListener("bfb-lens", (e) => {
       const lens = e.detail;
       const tools = document.querySelector(`#fe-lens-${lens} .fe-lens-tools`);
-      if (!box || !tagRow || !tools || lens !== "saved" && lens !== "notes") return;
-      tools.append(box);
+      if (!box2 || !tagRow || !tools || lens !== "saved" && lens !== "notes") return;
+      tools.append(box2);
       tools.after(tagRow);
       const colourRow = document.getElementById("fe-lens-colours");
       if (colourRow) tagRow.after(colourRow);
@@ -35868,13 +36118,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       syncLens();
     }
     function syncLens() {
-      const box = document.getElementById("fe-lens-filter");
+      const box2 = document.getElementById("fe-lens-filter");
       const row3 = document.getElementById("fe-lens-tags");
-      if (!box || !row3) return;
+      if (!box2 || !row3) return;
       const inNotes = openLens() === "notes";
       const colour = new Map(getTags().map((t) => [t.name, t.color]));
       const names = [...new Set(inNotes ? noteTags : getSaved().flatMap((p) => p.tags ?? []))].sort();
-      const on = box.value.trim().toLowerCase();
+      const on = box2.value.trim().toLowerCase();
       row3.hidden = !names.length;
       const cr = document.getElementById("fe-lens-colours");
       if (cr) {
@@ -35982,20 +36232,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           e.stopPropagation();
           e.preventDefault();
           const key = btn.dataset.key;
-          const menu = document.createElement("div");
-          menu.className = "fe-pmenu fe-clash-menu";
-          menu.innerHTML = `<div class="fe-pm-lbl">Keep</div>
+          const menu2 = document.createElement("div");
+          menu2.className = "fe-pmenu fe-clash-menu";
+          menu2.innerHTML = `<div class="fe-pm-lbl">Keep</div>
           <button class="btn" data-size="sm" data-keep="first" role="menuitem">${UI_ICON.file}The first version</button>
           <button class="btn" data-size="sm" data-keep="second" role="menuitem">${UI_ICON.file}The second version</button>
           <button class="btn" data-size="sm" data-keep="both" role="menuitem">${UI_ICON.copy}Both</button>`;
           let layer2 = null;
-          menu.addEventListener("click", (ev) => {
+          menu2.addEventListener("click", (ev) => {
             const k = ev.target.closest("[data-keep]")?.dataset.keep;
             if (!k) return;
             layer2?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer2 = openLayer(menu, { kind: "popover", anchor: btn, role: "menu", group: "menu" });
+          layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -36354,17 +36604,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const q = queryIn(lens);
       if (!q || q.startsWith("#") || !deep() || lens === "notes" && !root2) return;
       insideTimer = setTimeout(async () => {
-        const current3 = () => queryIn(lens) === q && deep() && still(root2);
+        const current4 = () => queryIn(lens) === q && deep() && still(root2);
         if (lens === "saved") {
           const found = await insideSaved(q);
-          if (current3()) {
+          if (current4()) {
             svHits = found;
             refreshSaved();
           }
           return;
         }
         const hits = await notes.search(root2, q).catch(() => []);
-        if (current3()) {
+        if (current4()) {
           bodyHits = new Map(hits.map((h) => [h.rel, h.line]));
           renderNotes(root2);
         }
@@ -36457,11 +36707,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       notes.list(root2).then((unsorted) => {
         if (arranging || asked !== listing || !still(root2)) return;
         const next = sharedOrder(unsorted);
-        const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
+        const same = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
         keepNotes(root2, next);
         paintSync();
-        if (!same2 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
+        if (!same || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
       }).catch((err) => {
         if (asked !== listing || !still(root2)) return;
         ntHint.textContent = errorText(err, "Listing the notes");
@@ -36480,8 +36730,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "Missed" : "Reminder"} ${esc(whenShort(n.remindAt))}${n.remindOn === "phone" ? ", on the phone" : ""}">${UI_ICON.clock}</span>` : "",
         n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
       ].join("");
-      const marked2 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
-      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags}${marked2}</span>${pin}`;
+      const marked3 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
+      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename (F2)">${esc(noteName(n))}</span>${tags}${marked3}</span>${pin}`;
     }
     const noteName = (n) => n.title || noteTitle(n.rel);
     const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
@@ -37385,38 +37635,38 @@ ${body}
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);
   var SHOWN = 80;
   function editTitle(at, value, done) {
-    const box = document.createElement("input");
-    box.className = "tb fe-ask-rename";
-    box.value = value;
-    box.maxLength = 120;
-    box.spellcheck = false;
-    box.title = "Enter saves \xB7 Esc cancels";
-    box.setAttribute("aria-label", "Chat title");
-    box.dataset.ownEsc = "";
+    const box2 = document.createElement("input");
+    box2.className = "tb fe-ask-rename";
+    box2.value = value;
+    box2.maxLength = 120;
+    box2.spellcheck = false;
+    box2.title = "Enter saves \xB7 Esc cancels";
+    box2.setAttribute("aria-label", "Chat title");
+    box2.dataset.ownEsc = "";
     at.hidden = true;
-    at.after(box);
+    at.after(box2);
     let over = false;
     const end = (title2) => {
       if (over) return;
       over = true;
-      box.remove();
+      box2.remove();
       at.hidden = false;
       done(title2);
     };
-    box.addEventListener("keydown", (e) => {
+    box2.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Enter") {
         e.preventDefault();
-        end(box.value);
+        end(box2.value);
       } else if (e.key === "Escape") {
         e.preventDefault();
         end(null);
       }
     });
-    box.addEventListener("click", (e) => e.stopPropagation());
-    box.addEventListener("blur", () => end(box.value));
-    box.focus();
-    box.select();
+    box2.addEventListener("click", (e) => e.stopPropagation());
+    box2.addEventListener("blur", () => end(box2.value));
+    box2.focus();
+    box2.select();
   }
   function mountChatList(host2, p) {
     host2.classList.add("fe-ask-list");
@@ -37435,7 +37685,7 @@ ${body}
     const which = seg;
     const find = host2.querySelector(".fe-ask-find");
     const rows2 = host2.querySelector(".fe-ask-rows");
-    function paint() {
+    function paint2() {
       which.value = everywhere.get() ? "all" : "here";
       const name2 = p.hereName();
       hereBtn.querySelector("span").textContent = name2;
@@ -37460,15 +37710,15 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     }
     seg.addEventListener("change", () => {
       everywhere.set(which.value === "all");
-      paint();
+      paint2();
     });
-    find.addEventListener("input", paint);
+    find.addEventListener("input", paint2);
     find.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape" && find.value) {
         e.preventDefault();
         find.value = "";
-        paint();
+        paint2();
       }
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -37484,7 +37734,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           if (!yes) return;
           deleteChat(subject, id);
           p.changed(subject, id, "deleted");
-          paint();
+          paint2();
         });
       } else if (t.closest(".fe-ask-h-name")) {
         const open2 = row3.querySelector(".fe-ask-h-open");
@@ -37493,11 +37743,11 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
             renameChat(subject, id, title2);
             p.changed(subject, id, "renamed");
           }
-          paint();
+          paint2();
         });
       } else if (t.closest(".fe-ask-h-open")) p.open(subject, id);
     });
-    return { paint };
+    return { paint: paint2 };
   }
 
   // src/ask-window.ts
@@ -37573,9 +37823,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         }
         view.clear();
         const url = fileHref(path.replace(/\/?$/, "/"));
-        const files = await fetchFileText(url).then((t) => parseListing(t, url)).catch(() => null);
+        const files2 = await fetchFileText(url).then((t) => parseListing(t, url)).catch(() => null);
         if (shown3 !== path) return;
-        const here = files?.filter((f) => !f.isParent && !f.isHidden);
+        const here = files2?.filter((f) => !f.isParent && !f.isHidden);
         facts2.textContent = here ? `${here.length} item${here.length === 1 ? "" : "s"}` : "";
         body.innerHTML = !here ? emptyHtml("empty", "Could not list this folder", { inline: true }) : `<div class="fe-ask-files-in">${here.map((f) => `<button type="button" class="row" data-path="${esc(path.replace(/\/?$/, "/") + f.name)}"${f.isDir ? " data-dir" : ""} title="${esc(f.name)}">${f.isDir ? PI.folder : getIcon(f, null)}<span>${esc(f.name)}</span></button>`).join("")}</div>`;
       }
@@ -37654,11 +37904,11 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     }
     function open2() {
       if (layer2) return;
-      const { box } = p;
-      const home = box.parentElement, next = box.nextSibling;
+      const { box: box2 } = p;
+      const home = box2.parentElement, next = box2.nextSibling;
       wrap2 ??= build();
       (document.getElementById("fe") ?? document.body).append(wrap2);
-      wrap2.querySelector(".fe-ask-large-box").append(box);
+      wrap2.querySelector(".fe-ask-large-box").append(box2);
       over = false;
       refresh();
       layer2 = openLayer(wrap2, {
@@ -37668,7 +37918,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         backdrop: wrap2.querySelector(".fe-dlg-bg"),
         keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"),
         onClose: () => {
-          home.insertBefore(box, next);
+          home.insertBefore(box2, next);
           wrap2.remove();
           layer2 = null;
           p.onClose();
@@ -37738,7 +37988,7 @@ ${answer2}`;
   }
 
   // src/ask-panel.ts
-  var listDir = async (url) => parseListing(await fetchFileText(url), url);
+  var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
   var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
   var NOTHING_SAID = "Stopped before an answer came.";
   var askModelPref = textPref("bfb-ask-model-v1");
@@ -37749,8 +37999,8 @@ ${answer2}`;
   };
   var when = (at) => whenText(at);
   function initAsk(app2) {
-    const box = document.getElementById("fe-ask");
-    if (!box) return;
+    const box2 = document.getElementById("fe-ask");
+    if (!box2) return;
     const pageSubject = app2.fileMode ? app2.fileName : app2.folderPath.split("/").filter(Boolean).pop() || "/";
     let subject = pageSubject;
     const pageKey = app2.fileMode ? app2.rawPath : app2.folderPath;
@@ -37759,7 +38009,7 @@ ${answer2}`;
     const quick = app2.fileMode ? [["summarize", "Summarize"], ["explain", "Explain"]] : [["folder", "What is in here?"]];
     const pageWhat = app2.fileMode ? "this file" : "this folder";
     let what = pageWhat;
-    box.innerHTML = `
+    box2.innerHTML = `
     <div class="fe-ask-top">
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-side-btn" title="Show chats and the file" aria-label="Show chats and the file">${UI_ICON.split}</button>
       <div class="fe-ask-id">
@@ -37790,8 +38040,8 @@ ${answer2}`;
     const q = el("fe-ask-q");
     const go2 = el("fe-ask-go");
     const statusRow = el("fe-ask-status");
-    const state = el("fe-ask-state");
-    upgradeControls(box);
+    const state2 = el("fe-ask-state");
+    upgradeControls(box2);
     const pick = el("fe-ask-model");
     pick.dataset.quiet = "";
     pick.dataset.size = "sm";
@@ -37801,7 +38051,7 @@ ${answer2}`;
     const histBtn = el("fe-ask-hist-btn");
     const histN = el("fe-ask-hist-n");
     const emptyBox = el("fe-ask-empty");
-    const chipDot = box.querySelector(".fe-ask-model .dot");
+    const chipDot = box2.querySelector(".fe-ask-model .dot");
     const recheck = el("fe-ask-recheck");
     recheck.addEventListener("click", () => void checkModel());
     const titleBtn = el("fe-ask-title"), moreBtn2 = el("fe-ask-more"), largeBtn = el("fe-ask-large");
@@ -37837,7 +38087,7 @@ ${answer2}`;
       const why = usable ? "" : reason;
       go2.title = why || (cancel ? "Stop" : "Ask (Enter)");
       q.placeholder = why ? "Ask is off until the model runs" : `Ask about ${what}`;
-      box.querySelectorAll(".fe-ask-chip").forEach((b) => {
+      box2.querySelectorAll(".fe-ask-chip").forEach((b) => {
         b.disabled = !usable;
         b.title = why;
       });
@@ -37849,18 +38099,18 @@ ${answer2}`;
     };
     async function checkModel() {
       checked = true;
-      state.textContent = "Checking the local model\u2026";
+      state2.textContent = "Checking the local model\u2026";
       recheck.hidden = true;
       const [a, models] = await Promise.all([llmAvailability(), llmModels()]);
       const runnable = a.kind === "ready" || a.kind === "down";
       const kind = a.kind === "ready" ? a.cold ? "cold" : "ready" : a.kind === "down" ? "cold" : a.kind;
       statusRow.className = `fe-ask-status ${kind}`;
       recheck.hidden = runnable;
-      state.textContent = runnable ? "" : "lm is not installed";
+      state2.textContent = runnable ? "" : "lm is not installed";
       statusRow.title = runnable ? "" : LLM_ERROR_TEXT.unavailable;
       reason = runnable ? "" : "lm is not installed";
       chipDot.className = chipDot.dataset.local = `dot ${kind}`;
-      chipDot.title = a.kind === "ready" && !a.cold ? "Ready" : runnable ? "Starts on the first question" : state.textContent;
+      chipDot.title = a.kind === "ready" && !a.cold ? "Ready" : runnable ? "Starts on the first question" : state2.textContent;
       localReady = runnable;
       const saved = askModelPref.get();
       const def = app2.settings.aiModel || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
@@ -37888,7 +38138,7 @@ ${answer2}`;
       return folderList(app2.folderPath, subject);
     }
     async function folderList(path, name2) {
-      const rows2 = (await listDir(fileHref(path.replace(/\/?$/, "/")))).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
+      const rows2 = (await listDir2(fileHref(path.replace(/\/?$/, "/")))).filter((e) => !e.isParent).map((e) => `${e.name}${e.isDir ? "/" : ""}	${e.isDir ? "" : e.rawBytes + " bytes"}`);
       return { ctx: `Folder ${path}
 ${rows2.join("\n")}`, name: name2 };
     }
@@ -37896,10 +38146,10 @@ ${rows2.join("\n")}`, name: name2 };
     const turnData = /* @__PURE__ */ new WeakMap();
     const nameOf5 = (p) => p.split("/").filter(Boolean).pop() ?? p;
     const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf5(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf5(p))}">${UI_ICON.close}</button>` : ""}</span>`;
-    const turnEl = (question, files = [], via = "") => {
+    const turnEl = (question, files2 = [], via = "") => {
       const turn = document.createElement("div");
       turn.className = "fe-ask-turn";
-      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files.length ? `<div class="fe-ask-qfiles">${files.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait">Thinking\u2026</span></div>
+      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait">Thinking\u2026</span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
@@ -37909,7 +38159,7 @@ ${rows2.join("\n")}`, name: name2 };
       syncEmpty();
       return turn;
     };
-    const paint = (turn, text, done) => {
+    const paint2 = (turn, text, done) => {
       const out = turn.querySelector(".fe-ask-a");
       const { thinking, answer: answer2, open: open2 } = splitThinking(text);
       answers.set(turn, answer2);
@@ -37963,8 +38213,8 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const histList = mountChatList(hist, listParts);
     let beside = null;
-    const win = chatWindow({
-      box,
+    const win2 = chatWindow({
+      box: box2,
       sideBtn: el("fe-ask-side-btn"),
       sizeBtn: el("fe-ask-size"),
       focus: q,
@@ -37982,7 +38232,7 @@ ${rows2.join("\n")}`, name: name2 };
       syncEmpty();
       syncHistN();
       if (histLayer) histList.paint();
-      win.refresh();
+      win2.refresh();
     };
     const newChat = () => {
       leave?.();
@@ -38022,7 +38272,7 @@ ${rows2.join("\n")}`, name: name2 };
           el3.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
           continue;
         }
-        paint(el3, t.a, true);
+        paint2(el3, t.a, true);
         if (t.error) {
           paintError(el3, t.error, "", true);
           continue;
@@ -38041,7 +38291,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       showHist(false);
-      if (win.isOpen() || beside || s === pageKey) {
+      if (win2.isOpen() || beside || s === pageKey) {
         setSubject(s === pageKey ? null : aboutOf(s), id);
         return;
       }
@@ -38067,7 +38317,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (go2.disabled && !o.model) return;
       cancel?.();
       const shown3 = o.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
-      const files = about?.image && !attached.includes(key) ? [key, ...attached] : attached.slice();
+      const files2 = about?.image && !attached.includes(key) ? [key, ...attached] : attached.slice();
       const useModel = o.model ?? model();
       const turn = turnEl(shown3, attached, o.via);
       asks2.set(turn, { intent, question, ...o });
@@ -38141,7 +38391,7 @@ ${rows2.join("\n")}`, name: name2 };
         model: useModel || void 0,
         // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
         timeout: isRemote(useModel) ? 300 : void 0,
-        files: files.length ? files : void 0
+        files: files2.length ? files2 : void 0
       };
       if (early.how === "left" || !turn.isConnected) {
         llmQuery(request, { onChunk() {
@@ -38204,7 +38454,7 @@ ${rows2.join("\n")}`, name: name2 };
           save({ ...base5, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
-        paint(turn, full, true);
+        paint2(turn, full, true);
         const t = { ...base5, a: full, ms: Date.now() - started, stopped: true };
         meta.textContent = turnMeta(t);
         save(t);
@@ -38224,13 +38474,13 @@ ${rows2.join("\n")}`, name: name2 };
             if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
             frame ||= requestAnimationFrame(() => {
               frame = 0;
-              paint(turn, full, false);
+              paint2(turn, full, false);
             });
           },
           onDone: (info) => {
             over = true;
             done();
-            paint(turn, full, true);
+            paint2(turn, full, true);
             const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
             if (read3.length === 1) out.insertAdjacentHTML("afterbegin", `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>`);
             else if (read3.length) out.insertAdjacentHTML("afterbegin", `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>`);
@@ -38246,7 +38496,7 @@ ${rows2.join("\n")}`, name: name2 };
             over = true;
             done();
             const kept = !!full.trim();
-            if (kept) paint(turn, full, true);
+            if (kept) paint2(turn, full, true);
             paintError(turn, code, message, kept);
             save({ ...base5, a: full, ms: Date.now() - started, error: code });
           }
@@ -38255,7 +38505,7 @@ ${rows2.join("\n")}`, name: name2 };
           replay: (text, had) => {
             steps.push(...had);
             full = text;
-            if (full) paint(turn, full, false);
+            if (full) paint2(turn, full, false);
             else showSteps();
           },
           // It ended between the check and the pick-up; it is parked, so file it and show the chat.
@@ -38396,10 +38646,10 @@ ${rows2.join("\n")}`, name: name2 };
         allChats().slice(0, 30),
         chatsFor
       );
-      const menu = document.createElement("div");
-      menu.className = "fe-ctx fe-ask-qmenu";
-      menu.innerHTML = `<div class="fe-ask-qmenu-h">Quote into</div>` + targets.map((t, i3) => `<div class="row fe-ctx-item" data-i="${i3}" title="${esc(t.subject)}">${t.here ? UI_ICON.ai : UI_ICON.file}<span class="fe-ask-qmenu-t"><span>${esc(t.label)}</span><span class="fe-ask-qmenu-s">${esc(t.title)}</span></span></div>`).join("");
-      menu.addEventListener("click", (e) => {
+      const menu2 = document.createElement("div");
+      menu2.className = "fe-ctx fe-ask-qmenu";
+      menu2.innerHTML = `<div class="fe-ask-qmenu-h">Quote into</div>` + targets.map((t, i3) => `<div class="row fe-ctx-item" data-i="${i3}" title="${esc(t.subject)}">${t.here ? UI_ICON.ai : UI_ICON.file}<span class="fe-ask-qmenu-t"><span>${esc(t.label)}</span><span class="fe-ask-qmenu-s">${esc(t.title)}</span></span></div>`).join("");
+      menu2.addEventListener("click", (e) => {
         const row3 = e.target.closest(".fe-ctx-item");
         if (!row3) return;
         const t = targets[Number(row3.dataset.i)];
@@ -38415,8 +38665,8 @@ ${rows2.join("\n")}`, name: name2 };
         app2.strip.go(t.subject, "#ask=" + encodeURIComponent(t.chatId));
       });
       const r = (anchor ?? hoverBlock ?? thread).getBoundingClientRect();
-      quoteLayer = openLayer(menu, anchor ? { kind: "popover", anchor, align: "end", role: "menu", label: "Quote into" } : { kind: "popover", place: "point", point: { x: r.left + 12, y: r.top + 12 }, origin: thread, role: "menu", label: "Quote into" });
-      menu.querySelector(".fe-ctx-item")?.classList.add("kb");
+      quoteLayer = openLayer(menu2, anchor ? { kind: "popover", anchor, align: "end", role: "menu", label: "Quote into" } : { kind: "popover", place: "point", point: { x: r.left + 12, y: r.top + 12 }, origin: thread, role: "menu", label: "Quote into" });
+      menu2.querySelector(".fe-ctx-item")?.classList.add("kb");
     };
     thread.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
@@ -38488,12 +38738,12 @@ ${rows2.join("\n")}`, name: name2 };
       if (t) saveToNotes(chatMarkdown(chatSubject(), [t], t.q), t.q);
     });
     largeBtn.addEventListener("click", () => {
-      if (win.isOpen()) {
-        win.close();
+      if (win2.isOpen()) {
+        win2.close();
         return;
       }
       showHist(false);
-      win.open();
+      win2.open();
       toEnd();
       largeBtn.setAttribute("aria-pressed", "true");
       largeBtn.title = "Back to its place (Esc)";
@@ -38507,19 +38757,19 @@ ${rows2.join("\n")}`, name: name2 };
       }
     };
     const menuOf = (anchor, head, rows2, onPick, keepOpen = false) => {
-      const menu = document.createElement("div");
-      menu.className = "fe-ctx fe-ask-qmenu";
-      menu.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
+      const menu2 = document.createElement("div");
+      menu2.className = "fe-ctx fe-ask-qmenu";
+      menu2.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
       let layer2 = null;
-      menu.addEventListener("click", (e) => {
+      menu2.addEventListener("click", (e) => {
         const row3 = e.target.closest(".fe-ctx-item");
         if (!row3) return;
         if (!keepOpen) layer2?.close("pick");
         onPick(Number(row3.dataset.i));
         if (keepOpen) row3.classList.toggle("on");
       });
-      layer2 = openLayer(menu, { kind: "popover", anchor, align: "end", role: "menu", label: head });
-      return menu;
+      layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
+      return menu2;
     };
     const askOther = (turn, anchor) => {
       const answer2 = answers.get(turn) ?? "";
@@ -38582,7 +38832,7 @@ ${rows2.join("\n")}`, name: name2 };
       const dir = app2.folderPath.replace(/\/?$/, "/");
       let entries = [];
       try {
-        entries = (await listDir(fileHref(dir))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir + x2.name !== app2.rawPath);
+        entries = (await listDir2(fileHref(dir))).filter((x2) => !x2.isDir && !x2.isParent && !x2.name.startsWith(".") && dir + x2.name !== app2.rawPath);
       } catch {
         app2.toast("Could not list this folder");
         return;
@@ -38591,16 +38841,16 @@ ${rows2.join("\n")}`, name: name2 };
         app2.toast("No other files in this folder");
         return;
       }
-      const menu = menuOf(anchor, "Attach from this folder", entries.slice(0, 60).map((x2) => ({ label: x2.name, icon: isImageName(x2.name) ? UI_ICON.image : UI_ICON.file })), (i3) => {
+      const menu2 = menuOf(anchor, "Attach from this folder", entries.slice(0, 60).map((x2) => ({ label: x2.name, icon: isImageName(x2.name) ? UI_ICON.image : UI_ICON.file })), (i3) => {
         const p = dir + entries[i3].name;
         if (attached.includes(p)) {
           attached = attached.filter((x2) => x2 !== p);
           paintFiles();
         } else attach(p);
       }, true);
-      menu.querySelectorAll(".fe-ctx-item").forEach((r, i3) => r.classList.toggle("on", attached.includes(dir + entries[i3].name)));
+      menu2.querySelectorAll(".fe-ctx-item").forEach((r, i3) => r.classList.toggle("on", attached.includes(dir + entries[i3].name)));
     });
-    const formBox = box.querySelector(".fe-ask-box");
+    const formBox = box2.querySelector(".fe-ask-box");
     formBox.addEventListener("dragover", (e) => {
       if (e.dataTransfer?.types.includes("text/uri-list")) {
         e.preventDefault();
@@ -38620,7 +38870,7 @@ ${rows2.join("\n")}`, name: name2 };
       () => quote(selected() || (hoverBlock ? blockText(hoverBlock) : hoverTurn ? answers.get(hoverTurn) ?? "" : ""), null),
       () => !!selected() || !!hoverBlock || !!hoverTurn
     );
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       const chip = t.closest(".fe-ask-chip");
       if (chip) {
@@ -38655,7 +38905,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
     q.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (e.key === "Escape" && beside && !win.isOpen()) {
+      if (e.key === "Escape" && beside && !win2.isOpen()) {
         e.preventDefault();
         beside.leave();
         return;
@@ -38708,11 +38958,11 @@ ${rows2.join("\n")}`, name: name2 };
       key = e ? e.path : pageKey;
       subject = e ? e.name : pageSubject;
       what = e ? `this ${e.folder ? "folder" : e.image ? "image" : "file"}` : pageWhat;
-      box.querySelector(".fe-ask-ctx").title = key;
-      box.querySelector(".fe-ask-ctx").innerHTML = `${isFolder() ? PI.folder : UI_ICON.file}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
+      box2.querySelector(".fe-ask-ctx").title = key;
+      box2.querySelector(".fe-ask-ctx").innerHTML = `${isFolder() ? PI.folder : UI_ICON.file}<span>${esc(subject)}</span>${e ? `<button type="button" class="btn" data-icon data-size="xs" data-ask-page title="Back to this page's chat" aria-label="Back to this page's chat">${UI_ICON.close}</button>` : ""}`;
       const chips = about?.image ? [["", "Describe", "Describe this image in detail, with any text in it verbatim."]] : e?.folder ? [["folder", "What is in here?"]] : e ? [["summarize", "Summarize"], ["explain", "Explain"]] : quick;
-      box.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${what}.`;
-      box.querySelector(".fe-ask-quick").innerHTML = chips.map(([k, l, ask2]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}"${ask2 ? ` data-q="${esc(ask2)}"` : ""}>${l}</button>`).join("");
+      box2.querySelector(".fe-ask-empty p").textContent = `Ask anything about ${what}.`;
+      box2.querySelector(".fe-ask-quick").innerHTML = chips.map(([k, l, ask2]) => `<button type="button" class="btn fe-ask-chip" data-size="sm" data-variant="outline" data-shape="pill" data-intent="${k}"${ask2 ? ` data-q="${esc(ask2)}"` : ""}>${l}</button>`).join("");
       chatId = "";
       turns = [];
       clearThread();
@@ -38735,18 +38985,18 @@ ${rows2.join("\n")}`, name: name2 };
       const end = () => {
         if (!beside) return;
         beside = null;
-        win.close();
+        win2.close();
         showHist(false);
-        gap.replaceWith(box);
+        gap.replaceWith(box2);
         setSubject(null);
       };
       const leave2 = () => {
         left();
         end();
       };
-      win.close();
-      box.before(gap);
-      host2.append(box);
+      win2.close();
+      box2.before(gap);
+      host2.append(box2);
       beside = { leave: leave2 };
       point(e);
       if (!checked) void checkModel();
@@ -38940,12 +39190,12 @@ ${rows2.join("\n")}`, name: name2 };
   var KEEP_BYTES = 4e5;
   var recentPref = jsonPref("bfb-srch-recent-v1", [], Array.isArray);
   var starPref = jsonPref("bfb-srch-saved-v1", [], Array.isArray);
-  var sortPref = textPref("bfb-srch-sort-v1", "best");
+  var sortPref2 = textPref("bfb-srch-sort-v1", "best");
   var nowPref = textPref("bfb-srch-now-v1", "", "tab");
   var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
   var dirOf3 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-  var marked = (text, at) => {
+  var marked2 = (text, at) => {
     let out = "", i3 = 0;
     for (const [a, b] of at) {
       if (a < i3) continue;
@@ -38955,11 +39205,11 @@ ${rows2.join("\n")}`, name: name2 };
     return out + esc(text.slice(i3));
   };
   var icon2 = (path) => path.endsWith("/") ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "");
-  function rankFiles(files, words5, sort, now2 = Date.now() / 1e3) {
-    const by = [...files];
+  function rankFiles(files2, words5, sort, now2 = Date.now() / 1e3) {
+    const by = [...files2];
     if (sort === "new") return by.sort((a, b) => b.mtime - a.mtime);
     if (sort === "path") return by.sort((a, b) => a.path.localeCompare(b.path, void 0, { numeric: true }));
-    const score2 = new Map(files.map((f) => {
+    const score2 = new Map(files2.map((f) => {
       const name2 = base3(f.path).toLowerCase(), days = (now2 - f.mtime) / 86400;
       return [f, (words5.length && words5.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5];
     }));
@@ -38975,17 +39225,17 @@ ${rows2.join("\n")}`, name: name2 };
     ["in:everywhere", "Or project, notes, ~/Code"]
   ];
   function initSearch(app2) {
-    const box = document.getElementById("fe-srch");
-    if (!box) return;
+    const box2 = document.getElementById("fe-srch");
+    if (!box2) return;
     const here = app2.folderPath.replace(/(.)\/+$/, "$1");
     const home = () => homeDir(here);
     const short = (p) => home() && (p === home() || p.startsWith(home() + "/")) ? "~" + p.slice(home().length) : p;
     let project = null, q = { ...EMPTY_QUERY }, from = here;
-    let files = [], names = [], end = null, fault = null;
+    let files2 = [], names = [], end = null, fault = null;
     let running2 = false, stop = () => {
     }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run = 0, layer2 = null;
     const unfolded = /* @__PURE__ */ new Set();
-    box.innerHTML = `
+    box2.innerHTML = `
     <div class="fe-sq">
       <div class="fe-sq-in">
         <input id="fe-srch-q" class="tb fe-tl-input" data-lead="search" type="search" placeholder="Search files" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search files">
@@ -39008,11 +39258,11 @@ ${rows2.join("\n")}`, name: name2 };
     </div>
     <div class="fe-sq-status"><span id="fe-srch-status" role="status"></span><button type="button" class="btn" data-size="sm" data-stop hidden title="Stop searching">${UI_ICON.close}Stop</button><button type="button" class="btn" data-icon data-size="sm" data-star hidden></button><span class="fe-sq-sort" hidden>${ddHtml("fe-srch-sort", [{ value: "best", label: "Best" }, { value: "new", label: "Newest" }, { value: "path", label: "Path" }], "Order")}</span></div>
     <div id="fe-srch-list"></div>`;
-    const $ = (s) => box.querySelector(s);
+    const $ = (s) => box2.querySelector(s);
     const input = $("#fe-srch-q"), status = $("#fe-srch-status"), list3 = $("#fe-srch-list"), chips = $(".fe-sq-chips");
-    upgradeControls(box);
+    upgradeControls(box2);
     const where2 = $("#fe-srch-where"), sort = $("#fe-srch-sort");
-    sort.value = sortPref.get();
+    sort.value = sortPref2.get();
     const rootsOf = () => q.scope === "home" ? [home() || "~"] : q.scope === "project" && project ? [project] : q.scope === "notes" ? [notesFolder(app2.settings)] : q.scope === "folder" ? [q.folder] : [from];
     function paintScope() {
       const opts = [
@@ -39040,7 +39290,7 @@ ${rows2.join("\n")}`, name: name2 };
     const chip = (label, drop2, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop2)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
     function paintForm() {
       if (document.activeElement !== input || input.value.trim() !== q.words) input.value = q.words;
-      box.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(q[b.dataset.mode])));
+      box2.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(q[b.dataset.mode])));
       where2.value = q.where;
       paintScope();
       const html = [
@@ -39062,7 +39312,7 @@ ${rows2.join("\n")}`, name: name2 };
       q = lift({ ...q, ...change });
       fault = null;
       paintForm();
-      void search();
+      void search2();
     }
     const sheet2 = document.createElement("div");
     sheet2.className = "panel fe-sq-sheet";
@@ -39093,14 +39343,14 @@ ${rows2.join("\n")}`, name: name2 };
     const paintSoon = () => {
       if (!painting) painting = requestAnimationFrame(() => {
         painting = 0;
-        paint();
+        paint2();
       });
     };
-    async function search() {
+    async function search2() {
       stop();
       clearTimeout(timer3);
       const mine2 = ++run;
-      files = [];
+      files2 = [];
       names = [];
       end = null;
       extra = "";
@@ -39111,7 +39361,7 @@ ${rows2.join("\n")}`, name: name2 };
       running2 = false;
       unfolded.clear();
       if (isIdle(q) || patternFault(q)) {
-        paint();
+        paint2();
         keep();
         return;
       }
@@ -39119,20 +39369,20 @@ ${rows2.join("\n")}`, name: name2 };
       paintStatus();
       stop = startSearch(toRequest(q, rootsOf()), {
         found: (f, n) => {
-          files.push(...f);
+          files2.push(...f);
           names.push(...n);
           paintSoon();
         },
         end: (e) => {
           end = e;
           running2 = false;
-          paint();
+          paint2();
           keep();
         },
         fail: (code, message) => {
           running2 = false;
           fault = code === "bad_pattern" ? message : code === "no_rg" ? "Needs ripgrep: brew install ripgrep" : code === "no_folder" ? "That folder is not there" : "Search could not start. Reload the extension.";
-          paint();
+          paint2();
           paintForm();
         }
       });
@@ -39147,7 +39397,7 @@ ${rows2.join("\n")}`, name: name2 };
       paintSoon();
     }
     const keep = () => {
-      const kept = { q, base: from, files, names, end, open: opened3, top: scroller2().scrollTop };
+      const kept = { q, base: from, files: files2, names, end, open: opened3, top: scroller2().scrollTop };
       let text = JSON.stringify(kept);
       if (text.length > KEEP_BYTES) text = JSON.stringify({ ...kept, files: [], names: [], end: null });
       nowPref.set(isIdle(q) ? "" : text);
@@ -39157,18 +39407,18 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const scroller2 = () => layer2 ? list3 : document.getElementById("fe-lenses") ?? list3;
     const onlyNames = () => {
-      const inText = new Set(files.map((f) => f.path));
+      const inText = new Set(files2.map((f) => f.path));
       return names.filter((n) => !inText.has(n.path));
     };
     function paintStatus() {
       $(".fe-sq-status").hidden = isIdle(q);
-      const total = files.reduce((n, f) => n + f.count, 0);
-      const found = [files.length ? total ? `${total.toLocaleString("en-US")} in ${plural3(files.length, "file")}` : plural3(files.length, "file") : "", onlyNames().length ? plural3(onlyNames().length, "name") : "", ...beside].filter(Boolean).join(" \xB7 ");
+      const total = files2.reduce((n, f) => n + f.count, 0);
+      const found = [files2.length ? total ? `${total.toLocaleString("en-US")} in ${plural3(files2.length, "file")}` : plural3(files2.length, "file") : "", onlyNames().length ? plural3(onlyNames().length, "name") : "", ...beside].filter(Boolean).join(" \xB7 ");
       status.textContent = isIdle(q) ? "" : patternFault(q) ?? fault ? "No results" : found + (end?.capped ? " \xB7 first 400" : "") || (running2 ? "Searching\u2026" : "No results");
       status.title = end?.copies ? `${end.copies} more in linked copies of a repo` : "";
-      box.classList.toggle("fe-sq-busy", running2);
+      box2.classList.toggle("fe-sq-busy", running2);
       $("[data-stop]").hidden = !running2;
-      $(".fe-sq-sort").hidden = files.length < 2;
+      $(".fe-sq-sort").hidden = files2.length < 2;
       const star = $("[data-star]"), on = starPref.get().includes(toText(q));
       star.hidden = isIdle(q);
       star.innerHTML = line(LINE_ICON.bm, 14);
@@ -39176,10 +39426,10 @@ ${rows2.join("\n")}`, name: name2 };
       star.title = on ? "Forget this search" : "Keep this search";
       star.setAttribute("aria-label", star.title);
     }
-    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
+    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked2(l.text, l.at)}</span></a>`;
     const fileRow = (path, at, n, mtime) => {
       const root2 = rootsOf()[0].replace(/\/$/, ""), dir = dirOf3(path), rel = dir === root2 ? "" : dir.startsWith(root2 + "/") ? dir.slice(root2.length + 1) : short(dir), name2 = base3(path);
-      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
+      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked2(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
     };
     const linesOf = (f) => {
       const all = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
@@ -39190,7 +39440,7 @@ ${rows2.join("\n")}`, name: name2 };
       const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
       return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
     }
-    function paint() {
+    function paint2() {
       paintStatus();
       if (isIdle(q)) {
         list3.innerHTML = paintIdle();
@@ -39200,7 +39450,7 @@ ${rows2.join("\n")}`, name: name2 };
       const key = focus?.dataset.path, ln = focus?.dataset.line;
       const words5 = q.regex ? [] : termsOf(q).filter((t) => !t.not && !t.regex).map((t) => t.text.toLowerCase());
       const only = onlyNames().sort((a, b) => a.path.split("/").length - b.path.split("/").length || b.mtime - a.mtime);
-      const nameRows = only.slice(0, allNames || !files.length ? 400 : NAMES), ranked = rankFiles(files, words5, sort.value);
+      const nameRows = only.slice(0, allNames || !files2.length ? 400 : NAMES), ranked = rankFiles(files2, words5, sort.value);
       const at = (p) => names.find((n) => n.path === p)?.at ?? [];
       list3.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
       if (end && !list3.innerHTML) list3.innerHTML = `<div class="fe-srch-none">${[
@@ -39210,11 +39460,11 @@ ${rows2.join("\n")}`, name: name2 };
       ].join("")}</div>`;
       if (key) [...list3.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln)?.focus({ preventScroll: true });
     }
-    const win = document.createElement("div");
-    win.className = "fe-dlg fe-srch-win";
-    win.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
+    const win2 = document.createElement("div");
+    win2.className = "fe-dlg fe-srch-win";
+    win2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
     <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
-    const pv = (s) => win.querySelector(s);
+    const pv = (s) => win2.querySelector(s);
     const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
     }, onKey: (t) => {
       if (t === "Esc") layer2?.close("esc");
@@ -39230,7 +39480,7 @@ ${rows2.join("\n")}`, name: name2 };
       pv(".fe-srch-pv-h").hidden = false;
       pv(".fe-srch-pv-n").textContent = base3(path);
       pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf3(path));
-      const f = files.find((x2) => x2.path === path), n = Number(row3.dataset.line ?? f?.lines[0]?.n ?? 0);
+      const f = files2.find((x2) => x2.path === path), n = Number(row3.dataset.line ?? f?.lines[0]?.n ?? 0);
       view.clear();
       if (path.endsWith("/") || isWebPath(path)) {
         body.innerHTML = "";
@@ -39257,24 +39507,24 @@ ${rows2.join("\n")}`, name: name2 };
       };
       body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i3) => {
         const no = r.from + i3;
-        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || " "}</span></span>`;
+        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked2(t, spans(t, hits.get(no))) || " "}</span></span>`;
       }).join("")}</pre>`;
       body.querySelector(".at")?.scrollIntoView({ block: "center" });
     }
     function openLarge() {
       if (layer2) return;
-      const back2 = box.parentElement, next = box.nextSibling;
-      (document.getElementById("fe") ?? document.body).append(win);
-      pv(".fe-srch-left").append(box);
-      layer2 = openLayer(win, {
+      const back2 = box2.parentElement, next = box2.nextSibling;
+      (document.getElementById("fe") ?? document.body).append(win2);
+      pv(".fe-srch-left").append(box2);
+      layer2 = openLayer(win2, {
         kind: "dialog",
         place: "none",
         focus: input,
         backdrop: pv(".fe-dlg-bg"),
         keepOnEsc: () => !!sheetLayer?.open,
         onClose: () => {
-          back2.insertBefore(box, next);
-          win.remove();
+          back2.insertBefore(box2, next);
+          win2.remove();
           layer2 = null;
           pvRow = null;
           view.clear();
@@ -39309,11 +39559,11 @@ ${rows2.join("\n")}`, name: name2 };
         fault = null;
         if (/\s$/.test(input.value) && q.words !== input.value.trim()) input.value = q.words ? q.words + " " : "";
         paintForm();
-        void search();
+        void search2();
       }, 220);
     });
     const rows2 = () => [...list3.querySelectorAll("a.row,button.row")];
-    box.addEventListener("keydown", (e) => {
+    box2.addEventListener("keydown", (e) => {
       if (e.target === input) {
         e.stopPropagation();
         if (e.key === "Enter") {
@@ -39351,11 +39601,11 @@ ${rows2.join("\n")}`, name: name2 };
       const r = e.target.closest("a.row");
       if (layer2 && r) openRow(r);
     });
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       const hit = (s) => {
         const m = t.closest(s);
-        return m && box.contains(m) ? m : null;
+        return m && box2.contains(m) ? m : null;
       };
       const row3 = hit("#fe-srch-list a.row");
       if (row3) {
@@ -39381,7 +39631,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (hit("[data-stop]")) {
         stop();
         running2 = false;
-        paint();
+        paint2();
         keep();
         return;
       }
@@ -39424,17 +39674,17 @@ ${rows2.join("\n")}`, name: name2 };
       const un = hit("[data-unfold]");
       if (un) {
         unfolded.add(un.dataset.unfold);
-        paint();
+        paint2();
         return;
       }
       if (hit("[data-names]")) {
         allNames = true;
-        paint();
+        paint2();
         return;
       }
       if (hit("[data-next]")) {
         shown3 += PAGE;
-        paint();
+        paint2();
         return;
       }
       const again = hit("[data-again]");
@@ -39451,7 +39701,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (gone) {
         const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref2 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
         pref2.set(pref2.get().filter((x2) => x2 !== s));
-        paint();
+        paint2();
         return;
       }
       const add2 = hit("[data-add]");
@@ -39464,8 +39714,8 @@ ${rows2.join("\n")}`, name: name2 };
     });
     where2.addEventListener("change", () => set3({ where: where2.value }));
     sort.addEventListener("change", () => {
-      sortPref.set(sort.value);
-      paint();
+      sortPref2.set(sort.value);
+      paint2();
     });
     pv("[data-open]").addEventListener("click", () => {
       if (pvRow) openRow(pvRow);
@@ -39480,11 +39730,11 @@ ${rows2.join("\n")}`, name: name2 };
       q = { ...EMPTY_QUERY, ...back.q };
       if (q.scope === "here" && back.base !== here) q = { ...q, scope: "folder", folder: back.base };
       else if (q.scope === "project") q = { ...q, scope: "folder", folder: back.base };
-      ({ files, names, end } = back);
+      ({ files: files2, names, end } = back);
       opened3 = back.open ?? "";
     }
     paintForm();
-    paint();
+    paint2();
     let asked = false;
     document.addEventListener("bfb-lens", (e) => {
       if (e.detail !== "search") return;
@@ -39500,7 +39750,7 @@ ${rows2.join("\n")}`, name: name2 };
         scroller2().scrollTop = back?.top ?? 0;
         back = null;
       });
-      if (!files.length && !names.length && !end && !running2) void search();
+      if (!files2.length && !names.length && !end && !running2) void search2();
     });
     document.addEventListener("bfb-lens-open", (e) => {
       if (e.detail === "search") {
@@ -39599,24 +39849,24 @@ ${rows2.join("\n")}`, name: name2 };
       const nameBox = row3.querySelector(".fe-ow-name");
       const blank2 = !c.name.trim() && !c.cmd.trim();
       const problem = blank2 ? "" : commandProblem(c, rows2.filter((_, j) => j !== i3));
-      const paint = (text, tone) => {
+      const paint2 = (text, tone) => {
         st.textContent = text;
         st.dataset.tone = tone;
         row3.classList.toggle("bad", tone === "bad");
       };
       nameBox.toggleAttribute("aria-invalid", /name/i.test(problem));
       cmdBox.toggleAttribute("aria-invalid", !!problem && !/name/i.test(problem));
-      if (blank2) return paint("", "");
-      if (problem) return paint(problem, "bad");
-      paint("", "");
+      if (blank2) return paint2("", "");
+      if (problem) return paint2(problem, "bad");
+      paint2("", "");
       const cmd = c.cmd;
       clearTimeout(waits.get(i3));
       waits.set(i3, window.setTimeout(() => void lookUp(cmd).then((f) => {
         if (rows2[i3]?.cmd !== cmd || !f) return;
-        if (f.problem) paint(f.problem, "bad");
-        else if (f.found) paint(`Found ${f.where}`, "ok");
+        if (f.problem) paint2(f.problem, "bad");
+        else if (f.found) paint2(`Found ${f.where}`, "ok");
         else {
-          paint(`${f.program} is not installed, or not on the PATH`, "bad");
+          paint2(`${f.program} is not installed, or not on the PATH`, "bad");
           cmdBox.setAttribute("aria-invalid", "true");
         }
       }), 350));
@@ -39679,12 +39929,12 @@ ${rows2.join("\n")}`, name: name2 };
     let pop = null;
     function openColour(i3, anchor) {
       pop?.close("api");
-      const box = document.createElement("div");
-      box.className = "fe-rule-pop fe-ow-pop";
-      box.setAttribute("role", "dialog");
-      box.setAttribute("aria-label", "Colour in the menu");
+      const box2 = document.createElement("div");
+      box2.className = "fe-rule-pop fe-ow-pop";
+      box2.setAttribute("role", "dialog");
+      box2.setAttribute("aria-label", "Colour in the menu");
       const cur = rows2[i3].color;
-      box.innerHTML = `<div class="fe-rp-sec"><span class="fe-rp-l">Colour in the menu</span>
+      box2.innerHTML = `<div class="fe-rp-sec"><span class="fe-rp-l">Colour in the menu</span>
       <div class="fe-rp-sw">
         <button type="button" class="fe-rp-c none${cur ? "" : " on"}" data-c="" title="No colour" aria-label="No colour"></button>
         ${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
@@ -39694,17 +39944,17 @@ ${rows2.join("\n")}`, name: name2 };
         rows2[i3].color = c || void 0;
         save();
         anchor.innerHTML = ballHtml(rows2[i3].color);
-        box.querySelectorAll(".fe-rp-c").forEach((b) => b.classList.toggle("on", b.dataset.c === (c ?? "")));
+        box2.querySelectorAll(".fe-rp-c").forEach((b) => b.classList.toggle("on", b.dataset.c === (c ?? "")));
       };
-      box.addEventListener("click", (e) => {
+      box2.addEventListener("click", (e) => {
         const b = e.target.closest(".fe-rp-c");
         if (b) set3(b.dataset.c || void 0);
       });
-      box.addEventListener("input", (e) => {
+      box2.addEventListener("input", (e) => {
         const t = e.target;
         if (t.classList.contains("fe-ow-pick")) set3(t.value);
       });
-      pop = openLayer(box, { kind: "popover", anchor, offset: 6, group: "menu", focus: box.querySelector(".fe-rp-c.on") ?? "first" });
+      pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-c.on") ?? "first" });
     }
     const load = () => {
       const saved = Array.isArray(settings.openWith) ? settings.openWith.filter((r) => !!r && typeof r === "object") : null;
@@ -39970,7 +40220,7 @@ ${rows2.join("\n")}`, name: name2 };
     return l || cardTitle;
   }
   function initSettingsSearch(root2) {
-    const box = root2.querySelector(".fe-dlg-box");
+    const box2 = root2.querySelector(".fe-dlg-box");
     const rail = root2.querySelector(".fe-dlg-tabs");
     const panes = [...root2.querySelectorAll(".fe-dlg-pane")];
     const tabs = [...rail.querySelectorAll(".fe-dlg-tab")];
@@ -39983,7 +40233,7 @@ ${rows2.join("\n")}`, name: name2 };
     results.className = "fe-dlg-pane fe-dlg-results";
     results.setAttribute("role", "region");
     results.setAttribute("aria-label", "Search results");
-    box.append(results);
+    box2.append(results);
     let searching = false;
     function clearMarks() {
       root2.querySelectorAll(".fe-sr-miss").forEach((e) => e.classList.remove("fe-sr-miss"));
@@ -39998,15 +40248,15 @@ ${rows2.join("\n")}`, name: name2 };
       if (!searching) return;
       searching = false;
       clearMarks();
-      for (const p of panes) box.insertBefore(p, results);
+      for (const p of panes) box2.insertBefore(p, results);
       results.replaceChildren();
-      box.classList.remove("searching");
+      box2.classList.remove("searching");
       input.removeAttribute("data-own-esc");
     }
     function start() {
       if (searching) return;
       searching = true;
-      box.classList.add("searching");
+      box2.classList.add("searching");
       input.setAttribute("data-own-esc", "");
     }
     function run() {
@@ -40018,7 +40268,7 @@ ${rows2.join("\n")}`, name: name2 };
       start();
       clearMarks();
       results.replaceChildren();
-      const marked2 = [];
+      const marked3 = [];
       let total = 0;
       panes.forEach((pane, i3) => {
         const tab = tabs[i3];
@@ -40035,12 +40285,12 @@ ${rows2.join("\n")}`, name: name2 };
             u.classList.toggle("fe-sr-miss", !ok);
             if (ok) {
               shown3++;
-              marked2.push(u);
+              marked3.push(u);
               if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
             }
           }
           group.classList.toggle("fe-sr-miss", !shown3);
-          if (shown3) marked2.push(group.querySelector(".fe-set-h"));
+          if (shown3) marked3.push(group.querySelector(".fe-set-h"));
         });
         tab.classList.toggle("fe-sr-none", !hits.length);
         if (!hits.length) return;
@@ -40058,11 +40308,11 @@ ${rows2.join("\n")}`, name: name2 };
           if (b) goTo(named[Number(b.dataset.j)].el);
         });
         tab.after(list3);
-        marked2.push(tab, list3);
+        marked3.push(tab, list3);
       });
       if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
       else results.scrollTop = 0;
-      paintMarks(marked2, ws);
+      paintMarks(marked3, ws);
     }
     function paintMarks(scopes, ws) {
       if (!CSS.highlights || typeof Highlight === "undefined") return;
@@ -40198,13 +40448,13 @@ ${rows2.join("\n")}`, name: name2 };
       if (!b) return;
       const tag = b.closest(".fe-tc-row").dataset.tag;
       const cur = getTags().find((t) => t.name === tag)?.color ?? null;
-      const box = document.createElement("div");
-      box.className = "fe-tc-pop";
-      box.setAttribute("role", "dialog");
-      box.setAttribute("aria-label", `Colour of ${tag}`);
-      box.innerHTML = TAG_COLORS.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
-      const pop = openLayer(box, { kind: "popover", anchor: b, offset: 6, group: "menu", focus: "first" });
-      box.addEventListener("click", (ev) => {
+      const box2 = document.createElement("div");
+      box2.className = "fe-tc-pop";
+      box2.setAttribute("role", "dialog");
+      box2.setAttribute("aria-label", `Colour of ${tag}`);
+      box2.innerHTML = TAG_COLORS.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
+      const pop = openLayer(box2, { kind: "popover", anchor: b, offset: 6, group: "menu", focus: "first" });
+      box2.addEventListener("click", (ev) => {
         const pick = ev.target.closest("[data-c]");
         if (!pick) return;
         setTagColour(tag, pick.dataset.c || null);
@@ -40478,12 +40728,12 @@ ${rows2.join("\n")}`, name: name2 };
     const closePop = () => pop?.close("api");
     function openRulePop(idx, anchor) {
       const rule = app2.iconRules[idx];
-      const box = document.createElement("div");
-      box.className = "fe-rule-pop";
-      box.setAttribute("role", "dialog");
-      box.setAttribute("aria-label", "Icon and colour");
-      const paint = () => {
-        box.innerHTML = `
+      const box2 = document.createElement("div");
+      box2.className = "fe-rule-pop";
+      box2.setAttribute("role", "dialog");
+      box2.setAttribute("aria-label", "Icon and colour");
+      const paint2 = () => {
+        box2.innerHTML = `
         <div class="fe-rp-sec"><span class="fe-rp-l">Picture</span>
           <div class="fe-rp-glyphs">
             <button type="button" class="fe-rp-g${rule.glyph ? "" : " on"}" data-g="" title="Text badge">${icoCustom(rule.label, rule.color)}</button>
@@ -40494,23 +40744,23 @@ ${rows2.join("\n")}`, name: name2 };
           <div class="fe-rp-sw">${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === rule.color ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
           <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color)}" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
       };
-      paint();
+      paint2();
       const apply2 = () => {
         saveRules();
         const ico2 = rulesList.querySelector(`.fe-rule[data-idx="${idx}"] .fe-rule-ico`);
         if (ico2) ico2.innerHTML = icoCustom(rule.label, rule.color, rule.glyph);
       };
-      box.addEventListener("click", (e) => {
+      box2.addEventListener("click", (e) => {
         const t = e.target;
         const g = t.closest(".fe-rp-g"), c = t.closest(".fe-rp-c");
         if (g) rule.glyph = g.dataset.g || void 0;
         else if (c) rule.color = c.dataset.c;
         else return;
         apply2();
-        paint();
-        box.querySelector(g ? `.fe-rp-g[data-g="${g.dataset.g}"]` : `.fe-rp-c[data-c="${c.dataset.c}"]`)?.focus();
+        paint2();
+        box2.querySelector(g ? `.fe-rp-g[data-g="${g.dataset.g}"]` : `.fe-rp-c[data-c="${c.dataset.c}"]`)?.focus();
       });
-      box.addEventListener("input", (e) => {
+      box2.addEventListener("input", (e) => {
         const t = e.target;
         if (t.classList.contains("fe-rp-label")) {
           rule.label = t.value;
@@ -40521,16 +40771,16 @@ ${rows2.join("\n")}`, name: name2 };
           apply2();
         }
       });
-      pop = openLayer(box, { kind: "popover", anchor, offset: 6, group: "menu", focus: box.querySelector(".fe-rp-g.on") ?? "first" });
+      pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-g.on") ?? "first" });
     }
     const aiModel = v("fe-st-ai-model");
     const warm = el("fe-st-ai-warm");
     function refreshAi() {
       const head = document.querySelector("#fe-st-ai-card .fe-st-ai-head");
-      const state = document.querySelector(".fe-st-ai-state");
+      const state2 = document.querySelector(".fe-st-ai-state");
       const sub = el("fe-st-ai-sub"), grid = el("fe-st-ai-grid"), hint = el("fe-st-ai-hint");
       head.className = "fe-st-ai-head";
-      state.textContent = "Checking\u2026";
+      state2.textContent = "Checking\u2026";
       sub.textContent = "";
       grid.innerHTML = "";
       hint.innerHTML = "";
@@ -40543,7 +40793,7 @@ ${rows2.join("\n")}`, name: name2 };
       avail.then((av) => {
         if (av.kind === "unavailable") {
           head.classList.add("off");
-          state.textContent = "Not set up";
+          state2.textContent = "Not set up";
           sub.textContent = "Ask is off until lm is installed";
           hint.title = av.reason;
           hint.innerHTML = `From the bfb folder, run <code>native/install.sh ${esc(chrome.runtime?.id ?? "")}</code>, then reload.`;
@@ -40557,7 +40807,7 @@ ${rows2.join("\n")}`, name: name2 };
         const resident = new Set(s.resident_models ?? []);
         const atOnce = av.kind === "ready" && !av.cold && (!settings.aiModel || [...resident].some((m) => bare(m) === bare(settings.aiModel)));
         head.classList.add(av.kind === "down" || !atOnce ? "cold" : "ready");
-        state.textContent = av.kind === "down" ? "Asleep" : "Ready";
+        state2.textContent = av.kind === "down" ? "Asleep" : "Ready";
         sub.textContent = av.kind === "down" ? "Starts on your first question" : `${settings.aiModel || s.default_model} \xB7 ${atOnce ? "replies at once" : "first reply loads it"}`;
         grid.innerHTML = (s.host ? kv("Address", s.host) : "") + (s.toolkit_version ? kv("lm version", s.toolkit_version) : "");
         aiModel.setOptions((s.available_models ?? []).map((m) => ({
@@ -40616,10 +40866,10 @@ ${rows2.join("\n")}`, name: name2 };
     initSettingsSearch(el("fe-settings-modal"));
     function paintSavedRow() {
       const { where: where2, why } = savedWhere();
-      const inFolder = where2 === "folder";
-      el("fe-st-saved-where").textContent = inFolder ? "In your notes folder" : where2 === "unreachable" ? "Last copy: folder not answering" : "Only in this browser";
+      const inFolder2 = where2 === "folder";
+      el("fe-st-saved-where").textContent = inFolder2 ? "In your notes folder" : where2 === "unreachable" ? "Last copy: folder not answering" : "Only in this browser";
       el("fe-st-saved-move").hidden = !why.includes("moved back");
-      el("fe-st-tags-note").textContent = (inFolder ? "A tag\u2019s colour is kept in the notes folder, so it looks the same on every device." : "Tag colours stay in this browser until Saved moves to a notes folder.") + " Renaming a tag changes it on every note and save.";
+      el("fe-st-tags-note").textContent = (inFolder2 ? "A tag\u2019s colour is kept in the notes folder, so it looks the same on every device." : "Tag colours stay in this browser until Saved moves to a notes folder.") + " Renaming a tag changes it on every note and save.";
     }
     onSavedWhere(paintSavedRow);
     el("fe-st-saved-move").addEventListener("click", () => void enableSavedFolder());
@@ -41384,18 +41634,18 @@ ${rows2.join("\n")}`, name: name2 };
     const q = f.q.trim().toLowerCase();
     return rows2.filter((r) => r.exists !== false && r.open + r.done > 0).filter((r) => (!q || r.doc.toLowerCase().includes(q)) && (!f.me || forMe(r)) && (!f.due || !!r.due?.length) && (!f.tag || (r.tags ?? []).includes(f.tag)) && (!f.here || !f.folder || isWithin(r.doc, f.folder))).sort((a, b) => (b.open > 0 ? 1 : 0) - (a.open > 0 ? 1 : 0) || a.name.localeCompare(b.name));
   }
-  function initDocsLens(box, home, folder2, go2) {
+  function initDocsLens(box2, home, folder2, go2) {
     let loaded = false, all = [];
     const f = { q: "", me: false, due: false, tag: "", here: true, folder: folder2 };
-    box.innerHTML = `<div class="fe-docs-top" hidden>
+    box2.innerHTML = `<div class="fe-docs-top" hidden>
       <input id="fe-docs-q" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
       <div class="fe-lens-tags"><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="here" title="This folder only, four levels down">This folder</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="me" title="Only documents with a comment that mentions you">For me</button><button type="button" class="chip fe-lens-tag" data-size="sm" aria-pressed="false" data-f="due" title="Only documents with a due date">Due</button><span class="fe-docs-tags"></span></div>
     </div><div class="fe-docs-rows"></div>`;
-    const top2 = box.querySelector(".fe-docs-top"), rowsBox = box.querySelector(".fe-docs-rows");
-    const input = box.querySelector("#fe-docs-q");
+    const top2 = box2.querySelector(".fe-docs-top"), rowsBox = box2.querySelector(".fe-docs-rows");
+    const input = box2.querySelector("#fe-docs-q");
     const short = (p) => (home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p).replace(/\/[^/]+$/, "") || "/";
     const due = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const paint = () => {
+    const paint2 = () => {
       const usable = docRows(all);
       top2.hidden = !usable.length;
       for (const c of top2.querySelectorAll("[data-f]")) {
@@ -41430,21 +41680,21 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const load = () => notes.docsIndex().then((rows2) => {
       all = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
-      paint();
+      paint2();
     }).catch((err) => {
       top2.hidden = true;
       rowsBox.innerHTML = emptyHtml("failed", "Comments could not be listed", { hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the commented documents again" }] });
     });
     input.addEventListener("input", () => {
       f.q = input.value;
-      paint();
+      paint2();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && input.value) {
         e.preventDefault();
         input.value = "";
         f.q = "";
-        paint();
+        paint2();
       }
       e.stopPropagation();
     });
@@ -41452,14 +41702,14 @@ ${rows2.join("\n")}`, name: name2 };
       const tg = e.target.closest("[data-tag]");
       if (tg) {
         f.tag = f.tag === tg.dataset.tag ? "" : tg.dataset.tag;
-        paint();
+        paint2();
         return;
       }
       const c = e.target.closest("[data-f]");
       if (!c) return;
       const k = c.dataset.f;
       f[k] = !f[k];
-      paint();
+      paint2();
     });
     rowsBox.addEventListener("click", (e) => {
       const b = e.target.closest(".fe-doc-row");
@@ -41473,11 +41723,11 @@ ${rows2.join("\n")}`, name: name2 };
         f.q = "";
         f.tag = "";
         f.me = f.due = f.here = false;
-        paint();
+        paint2();
         input.focus();
       } else if (a === "all") {
         f.here = false;
-        paint();
+        paint2();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
         void load();
@@ -41607,13 +41857,13 @@ ${rows2.join("\n")}`, name: name2 };
       add2(roots.find((r) => inside(w.path, r)) ?? w.path.slice(0, w.path.lastIndexOf("/")), { kind: "other", title: w.title, why: w.why, path: w.path, at: w.since });
     const list3 = [...groups].map(([project, rows2]) => ({ project, rows: rows2.sort((a, b) => b.at - a.at) })).sort((a, b) => Number(b.project === i3.project) - Number(a.project === i3.project) || b.rows[0].at - a.rows[0].at);
     const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
-    const files = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
-    const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files.map((f) => f.path)]);
+    const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
+    const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files2.map((f) => f.path)]);
     const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY3);
     const chats = allChats2 ? i3.chats : near.slice(0, CHATS);
     return {
       next: next && { page: next, project: pageProject(next, i3.home) },
-      files,
+      files: files2,
       directions,
       groups: list3,
       waitingCount: list3.reduce((s, g) => s + g.rows.length, 0),
@@ -41802,7 +42052,7 @@ ${rows2.join("\n")}`, name: name2 };
     </div>
   </div>`;
   }
-  function mountHome(box, go2, layout2, app2, here = "") {
+  function mountHome(box2, go2, layout2, app2, here = "") {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
     const folded = new Set((layout2 === "page" ? foldedPref : sideFoldedPref).get()), opened3 = /* @__PURE__ */ new Set();
     const notesRoot = () => app2 ? notesFolder(app2.settings) : "";
@@ -41816,18 +42066,18 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const render = () => {
       if (!data) return;
-      const input = box.querySelector(".fe-hp-go-in");
+      const input = box2.querySelector(".fe-hp-go-in");
       const typed = input?.value ?? "", had = !!input && document.activeElement === input;
       if (layout2 === "page") {
-        const first = !box.querySelector(".fe-hp");
-        box.innerHTML = paintPage(data, allShown, folded);
+        const first = !box2.querySelector(".fe-hp");
+        box2.innerHTML = paintPage(data, allShown, folded);
         if (first) {
-          box.classList.add("arriving");
-          setTimeout(() => box.classList.remove("arriving"), 900);
+          box2.classList.add("arriving");
+          setTimeout(() => box2.classList.remove("arriving"), 900);
         }
       } else if (data.side) {
         const side = { ...data.side, later: laterPref.get() };
-        box.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened3, data.pagesFailed);
+        box2.innerHTML = paintSide(sideModel(side, allShown), side, folded, opened3, data.pagesFailed);
       }
       if (layout2 === "page") wireGo(typed, had);
     };
@@ -41875,17 +42125,17 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const start = () => {
       if (timer3) clearInterval(timer3);
-      if (!data) box.innerHTML = emptyHtml("loading", "Loading\u2026");
+      if (!data) box2.innerHTML = emptyHtml("loading", "Loading\u2026");
       void load();
       timer3 = setInterval(() => {
-        if (!document.hidden && !box.contains(document.activeElement)) void load();
+        if (!document.hidden && !box2.contains(document.activeElement)) void load();
       }, 15e3);
     };
     function wireGo(typed, focus) {
-      const form = box.querySelector(".fe-hp-go");
+      const form = box2.querySelector(".fe-hp-go");
       if (!form) return;
       const input = form.querySelector("input");
-      const msg = box.querySelector(".fe-hp-go-msg");
+      const msg = box2.querySelector(".fe-hp-go-msg");
       const say = (text) => {
         msg.hidden = !text;
         msg.textContent = text;
@@ -41928,13 +42178,13 @@ ${rows2.join("\n")}`, name: name2 };
         go(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : "https://" + text, "chrome-tab");
       });
     }
-    const menu = document.createElement("div");
-    menu.className = "fe-ctx fe-hp-menu";
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-hp-menu";
     let layer2 = null;
     function openMenu3(btn) {
       const kind = btn.dataset.kind;
       const item2 = (act2, icon3, text) => `<div class="row fe-ctx-item" data-act="${act2}">${icon3}<span>${text}</span></div>`;
-      menu.innerHTML = [
+      menu2.innerHTML = [
         item2("open", UI_ICON.files, "Open"),
         item2("chrome", UI_ICON.external, "Open in a new Chrome tab"),
         item2("side", UI_ICON.preview, "Show in the sidebar"),
@@ -41942,14 +42192,14 @@ ${rows2.join("\n")}`, name: name2 };
         kind === "saved" ? item2("edit", UI_ICON.tag, "Name and tags\u2026") : item2("props", UI_ICON.palette, "Colour, pin and tags\u2026"),
         kind === "saved" ? item2("unsave", UI_ICON.trash, "Remove from Saved") : ""
       ].join("");
-      menu.dataset.path = btn.dataset.menu;
-      menu.dataset.kind = kind;
-      layer2 = openLayer(menu, { kind: "popover", anchor: btn, align: "end", role: "menu", group: "menu" });
+      menu2.dataset.path = btn.dataset.menu;
+      menu2.dataset.kind = kind;
+      layer2 = openLayer(menu2, { kind: "popover", anchor: btn, align: "end", role: "menu", group: "menu" });
     }
-    menu.addEventListener("click", (e) => {
+    menu2.addEventListener("click", (e) => {
       const act2 = e.target.closest(".fe-ctx-item")?.dataset.act;
-      const path = menu.dataset.path, kind = menu.dataset.kind;
-      const anchor = box.querySelector(`[data-menu="${CSS.escape(path)}"]`);
+      const path = menu2.dataset.path, kind = menu2.dataset.kind;
+      const anchor = box2.querySelector(`[data-menu="${CSS.escape(path)}"]`);
       layer2?.close("pick");
       if (!act2) return;
       if (act2 === "open") go2(path);
@@ -42005,7 +42255,7 @@ ${rows2.join("\n")}`, name: name2 };
         render();
       }
     };
-    box.addEventListener("toggle", (e) => {
+    box2.addEventListener("toggle", (e) => {
       const t = e.target;
       const id = t.dataset?.grp ?? t.dataset?.card;
       if (!id) return;
@@ -42018,11 +42268,11 @@ ${rows2.join("\n")}`, name: name2 };
       }
       (layout2 === "page" ? foldedPref : sideFoldedPref).set([...folded]);
     }, true);
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target;
       const hit = (sel) => {
         const m = t.closest(sel);
-        return m && box.contains(m) ? m : null;
+        return m && box2.contains(m) ? m : null;
       };
       const later = hit("[data-later]")?.dataset.later;
       if (later) {
@@ -42059,7 +42309,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (stat) {
         const card5 = { waiting: "decide", asks: "repos", asked: "chats" }[stat];
         const lens2 = { opened: "history", saved: "saved", notes: "notes" }[stat];
-        const c = card5 && box.querySelector(`[data-card="${card5}"]`);
+        const c = card5 && box2.querySelector(`[data-card="${card5}"]`);
         if (c) {
           c.open = true;
           c.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -42068,7 +42318,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const jump = hit("[data-jump]");
       if (jump) {
-        const c = box.querySelector(`[data-card="${jump.dataset.jump}"]`);
+        const c = box2.querySelector(`[data-card="${jump.dataset.jump}"]`);
         if (c) {
           c.open = true;
           c.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -42141,15 +42391,15 @@ ${rows2.join("\n")}`, name: name2 };
       }
     });
   }
-  var initHomeLens = (box, go2, app2, here) => mountHome(box, go2, "side", app2, here);
-  var initHomePage = (box, go2, app2) => mountHome(box, go2, "page", app2);
+  var initHomeLens = (box2, go2, app2, here) => mountHome(box2, go2, "side", app2, here);
+  var initHomePage = (box2, go2, app2) => mountHome(box2, go2, "page", app2);
 
   // src/main.ts
   var afterGo = jsonPref("bfb-after-go-v1", null, () => true, "tab");
   async function showClosedSets(strip, visible2) {
-    const box = document.getElementById("fe-rc-sets");
-    if (!box) return;
-    const section2 = box.closest(".fe-sec");
+    const box2 = document.getElementById("fe-rc-sets");
+    if (!box2) return;
+    const section2 = box2.closest(".fe-sec");
     const ago5 = (at) => {
       const m = Math.round((Date.now() - at) / 6e4);
       return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
@@ -42157,9 +42407,9 @@ ${rows2.join("\n")}`, name: name2 };
     let timer3 = 0;
     const later = (ms) => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => void paint(), ms);
+      timer3 = window.setTimeout(() => void paint2(), ms);
     };
-    async function paint() {
+    async function paint2() {
       const all = await strip.closedSets();
       const settle2 = 2500;
       const young = all.filter((s) => Date.now() - s.at < settle2);
@@ -42167,20 +42417,20 @@ ${rows2.join("\n")}`, name: name2 };
       const sets = all.filter((s) => !young.includes(s)).slice(0, 3);
       const own3 = strip.closedTabs().slice(0, 8);
       const ownRows = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
-      box.innerHTML = ownRows + sets.map((s) => {
+      box2.innerHTML = ownRows + sets.map((s) => {
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
       }).join("");
       section2.hidden = !(visible2 && (sets.length || own3.length));
     }
-    box.addEventListener("click", (e) => {
+    box2.addEventListener("click", (e) => {
       const t = e.target.closest(".fe-rc-tab");
       if (t) {
         strip.reopen(t.dataset.tab);
         return;
       }
       const b = e.target.closest(".fe-rc-set");
-      if (b) void strip.restoreSet(b.dataset.set).then(paint);
+      if (b) void strip.restoreSet(b.dataset.set).then(paint2);
     });
     try {
       chrome.storage.onChanged.addListener((changes, name2) => {
@@ -42188,8 +42438,8 @@ ${rows2.join("\n")}`, name: name2 };
       });
     } catch {
     }
-    strip.onChange(() => void paint());
-    await paint();
+    strip.onChange(() => void paint2());
+    await paint2();
   }
   loadKv().catch(() => {
   }).then(function() {
@@ -42232,7 +42482,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const nonPar = entries.filter((e) => !e.isParent);
     const dirs = nonPar.filter((e) => e.isDir).length;
-    const files = nonPar.filter((e) => !e.isDir).length;
+    const files2 = nonPar.filter((e) => !e.isDir).length;
     const allExts = [...new Set(nonPar.filter((e) => !e.isDir && getExt(e)).map(getExt))].sort();
     const extOpts = allExts;
     const iconRules = getIconRules();
@@ -42284,7 +42534,7 @@ ${rows2.join("\n")}`, name: name2 };
       settings,
       curIsBookmarked: getSaved().some((p) => samePlace(p.path, rawPath)),
       dirs,
-      files,
+      files: files2,
       extOpts,
       recentsHTML
     });
@@ -42344,8 +42594,8 @@ ${rows2.join("\n")}`, name: name2 };
     onKvChange((k) => {
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {
-        const box = document.getElementById(`fe-rc-${kind}`);
-        if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
+        const box2 = document.getElementById(`fe-rc-${kind}`);
+        if (box2 && !box2.contains(document.activeElement)) box2.innerHTML = recentRows(placesOpened(), kind);
       }
       if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });

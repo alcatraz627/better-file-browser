@@ -82,7 +82,8 @@ try {
   for (let i = 1; i <= 30; i++) writeFileSync(join(dir, `n${String(i).padStart(2, '0')}-a-file-with-quite-a-long-name.md`), `# File ${i}\n\nText ${i}\n`);
   writeFileSync(join(dir, 'a-page.html'), '<h1>Page</h1><p>Some words to click.</p><input id="box">');
   writeFileSync(join(dir, 'b-doc.pdf'), '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj\ntrailer<</Root 1 0 R>>\n');
-  mkdirSync(join(dir, 'sub'));
+  mkdirSync(join(dir, 'sub', 'lower'), { recursive: true });
+  writeFileSync(join(dir, 'sub', 'inside.md'), '# Inside\n'); writeFileSync(join(dir, 'sub', 'lower', 'deep-one.txt'), 'x'.repeat(5000));
   await page.goto('file://' + dir + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe-tbody tr');
   await wait(300);
@@ -91,19 +92,19 @@ try {
   const at = () => page.$eval('#fe-ql-at', n => n.textContent);
   const middle = async () => { const b = await page.$eval('#fe-ql-body', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.click(...b); await wait(250); };
   await peek('n05');
-  check(await page.$$eval('#fe-ql-files .row', r => r.length) === 32 && await at() === '7 of 32', `the folder's 32 files are listed beside the preview, at ${await at()}`);
-  check(await page.$eval('#fe-ql-files .row.active', r => r.title.startsWith('n05')), 'the open file is marked in the list');
+  check(await page.$$eval('#fe-ql-files [data-file]', r => r.length) === 32 && await at() === '7 of 32', `the folder's 32 files are listed beside the preview, at ${await at()}`);
+  check(await page.$eval('#fe-ql-files [data-file].active', r => r.title.startsWith('n05')), 'the open file is marked in the list');
   await snap('preview-files');
   await page.click('#fe-ql-next'); await wait(250);
   check((await name()).startsWith('n06') && await at() === '8 of 32', 'Next shows the next file');
   await page.click('#fe-ql-prev'); await wait(250);
   check((await name()).startsWith('n05'), 'Previous goes back');
-  await page.evaluate(() => [...document.querySelectorAll('#fe-ql-files .row')].find(r => r.title.startsWith('n30')).click()); await wait(250);
+  await page.evaluate(() => [...document.querySelectorAll('#fe-ql-files [data-file]')].find(r => r.title.startsWith('n30')).click()); await wait(250);
   check((await name()).startsWith('n30') && await page.$eval('#fe-ql-next', b => b.disabled), 'a row in the list opens its file, and Next stops at the last');
   await page.keyboard.press('ArrowUp'); await wait(250);
   check((await name()).startsWith('n29'), 'the arrows carry on from there');
   const others = () => h.browser.pages().then(p => p.filter(x => /n28-a-file/.test(x.url())));
-  const n28 = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-ql-files .row')].find(r => r.title.startsWith('n28')));
+  const n28 = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-ql-files [data-file]')].find(r => r.title.startsWith('n28')));
   await n28.click({ button: 'middle' }); await wait(900);
   const opened = await others();
   check(opened.length === 1 && (await name()).startsWith('n29') && await isOpen(), 'a middle click on a row opens its file in a new tab and leaves the preview as it was');
@@ -112,6 +113,35 @@ try {
   await page.keyboard.press('l'); await wait(150);
   check(!(await page.$eval('#fe-ql-files', f => f.checkVisibility())) && await page.$eval('#fe-ql-step', f => f.checkVisibility()), 'l hides the list and keeps Previous and Next');
   await page.keyboard.press('l'); await wait(150);
+
+  // The list finds, sorts, keeps to a kind, and opens folders in place.
+  const listed = () => page.$$eval('#fe-qf-rows > .row', rs => rs.map(r => ('dir' in r.dataset ? '/' : '') + r.querySelector('span').textContent));
+  await page.click('#fe-qf-rows [data-dir]'); await page.waitForFunction(() => [...document.querySelectorAll('#fe-qf-rows [data-file]')].some(r => r.textContent.includes('inside.md')), { timeout: 4000 });
+  check((await listed()).some(t => t === '/lower'), 'a subfolder opens in place, with its own folders in it');
+  await page.evaluate(() => [...document.querySelectorAll('#fe-qf-rows [data-file]')].find(r => r.textContent.includes('inside.md')).click()); await wait(300);
+  check(await name() === 'inside.md' && await page.$eval('#fe-qf-rows .active', r => r.textContent.includes('inside.md')) && await at() === '33 of 33' || /of 33$/.test(await at()), `a file in it opens, and Previous and Next count it: ${await at()}`);
+  check(/look=sub%2Finside\.md/.test(page.url()), `the address names it: ${page.url().split('#')[1]}`);
+  await page.keyboard.press('/'); await wait(100);
+  check(await page.evaluate(() => document.activeElement?.id) === 'fe-qf-q', '/ goes to Find in the list');
+  await page.keyboard.type('deep one'); await page.waitForFunction(() => document.querySelectorAll('#fe-qf-rows [data-file]').length === 1, { timeout: 5000 }).catch(() => null);
+  const hit = await page.$$eval('#fe-qf-rows [data-file]', rs => rs.map(r => ({ n: r.querySelector('span').textContent, in: r.querySelector('i')?.textContent, m: r.querySelector('mark')?.textContent })));
+  check(JSON.stringify(hit) === JSON.stringify([{ n: 'deep-one.txt', in: 'sub/lower', m: 'deep' }]), `Find reaches two folders down and says where: ${JSON.stringify(hit)}`);
+  await snap('preview-files-find');
+  await page.keyboard.press('Enter'); await wait(300);
+  check(await name() === 'deep-one.txt', 'Enter shows the first match');
+  await page.keyboard.press('/'); await page.keyboard.type('n05'); await wait(500);
+  check((await page.$$eval('#fe-qf-rows [data-file]', rs => rs.map(r => r.querySelector('i')?.textContent ?? ''))).join('|') === '', 'a file in the folder itself is found once, with no path beside it');
+  await page.keyboard.press('Escape'); await wait(150);
+  check(await page.$eval('#fe-qf-q', q => q.value) === '' && await isOpen(), 'Esc clears Find and leaves the preview open');
+  const pickFrom = async (btn, label) => { await page.click(btn); await wait(150); await page.$$eval('.fe-ctx-item[data-id]', (rs, l) => rs.find(r => r.textContent.startsWith(l)).click(), label); await wait(200); };
+  await pickFrom('#fe-qf-sort', 'Largest');
+  const sizes = await page.$$eval('#fe-qf-rows > [data-file]', rs => rs.map(r => r.querySelector('em')?.textContent));
+  check(sizes.every(Boolean) && (await listed())[0] === '/sub', `sorted by size, each row says its size and folders stay on top: ${sizes.slice(0, 3)}`);
+  await pickFrom('#fe-qf-type', 'PDF');
+  check((await listed()).filter(t => !t.startsWith('/')).join() === 'b-doc.pdf', `one kind of file leaves only that kind: ${await listed()}`);
+  await snap('preview-files-kind');
+  await pickFrom('#fe-qf-type', 'Every kind'); await pickFrom('#fe-qf-sort', 'As in the folder');
+  await page.click('#fe-qf-rows [data-dir]'); await wait(150);
   await page.keyboard.press('Escape'); await wait(200);
 
   for (const [file, what] of [['a-page', 'an HTML page'], ['b-doc', 'a PDF']]) {

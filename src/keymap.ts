@@ -3,7 +3,7 @@
 // A key is written as it is pressed: modifiers then the key ("⌘K", "⇧T"), a
 // sequence with a space ("g h"). `own` marks the keys the command layer
 // binds itself; the rest are answered by the surface that owns them.
-export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'comment' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision';
+export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'comment' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision' | 'list-find';
 /// `comment` is the box a comment or reply is typed in, wherever the panel is.
 /// `field`: the key is a chord no text box types (such as ⌥↩), so it runs while typing too.
 /// `over`: an anywhere key that also works over the open preview; true for all its keys, or the ones listed.
@@ -150,6 +150,8 @@ export const KEYMAP: KeyDef[] = [
   { id: 'pv-open', group: 'Preview', title: 'Open the page', keys: ['↩'], scope: 'preview', own: true },
   { id: 'pv-tab', group: 'Preview', title: 'Keep as a tab', keys: ['t'], scope: 'preview', own: true },
   { id: 'pv-list', group: 'Preview', title: 'Files in this folder', keys: ['l'], scope: 'preview', own: true },
+  { id: 'pv-find', group: 'Preview', title: 'Find in the file list', keys: ['/'], scope: 'preview', own: true },
+  { id: 'pv-find-keys', group: 'Preview', title: 'In Find: move through the files, clear it', keys: ['↑', '↓', 'Esc'], scope: 'list-find', own: true, field: true, fixed: true },
   { id: 'pv-dock', group: 'Preview', title: 'Dock or float', keys: ['d'], scope: 'preview', own: true },
   { id: 'pv-copy', group: 'Preview', title: 'Copy contents', keys: ['c'], scope: 'preview', own: true },
   { id: 'pv-comments', group: 'Preview', title: 'Comments on a web page', keys: ['⇧C'], scope: 'preview', own: true },

@@ -63,6 +63,7 @@ export function initFocusNav(app: App): void {
     const scopes = new Set<Scope>(['any']);
     const preview = isPreviewOpen();
     if (preview) scopes.add('preview');
+    if (ae?.id === 'fe-qf-q') scopes.add('list-find');
     // A docked preview is a pane beside the listing: it keeps its own keys
     // (moving, Space, Esc) but leaves every other key to the page.
     const docked = preview && !!document.getElementById('fe-qlook')?.classList.contains('side');

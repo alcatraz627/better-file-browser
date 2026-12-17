@@ -5,7 +5,7 @@ import { placesHTML } from './finder-places';
 import type { Settings } from './types';
 import { esc } from './utils';
 import { PI, CHEVRON_DOWN } from './icons';
-import { UI_ICON, LINE_ICON, line, VIEW_ICONS, withId } from './control-icons';
+import { UI_ICON, LINE_ICON, FILTER_ICON, SORT_ICON, line, VIEW_ICONS, withId } from './control-icons';
 import { getSaved, getTags, homeDir, getFoldedGroups, skyPref, glowPref } from './storage';
 import { helpTabs } from './help';
 import { renderDialog, type DialogSpec } from './dialog';
@@ -17,7 +17,6 @@ import { DENSITY_NAMES } from './storage';
 import { lensOrder, lensShown } from './lens-list';
 import { folderView, KEEP_ON, KEEP_OFF } from './folder-views';
 
-const SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
 const PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
 const STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
 
@@ -158,7 +157,7 @@ export function renderPage(p: PageParams): string {
           </button>
           <span class="bar-sep" aria-hidden="true"></span>
           <button id="fe-filter-btn" class="btn" data-icon title="Filter by name, type or text inside files" aria-expanded="false">
-            ${line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14)}
+            ${FILTER_ICON}
           </button>
           <button id="fe-deep-btn" class="btn" data-icon title="Subfolders: filter every folder under this one too">
             ${line('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path d="M2 10h20"/>', 14)}
