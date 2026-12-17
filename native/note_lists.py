@@ -156,11 +156,26 @@ def add_resume(text, p, now, home=''):
 
 # Feedback
 
-def as_items(typed):
+ITEM = re.compile(r'^[-*+] (?:\[([ xX])\] ?)?(.*)$')
+AT = re.compile(r'\s*<!-- (\d{4}-\d\d-\d\d \d\d:\d\d) -->\s*$')
+DATED = re.compile(r'^(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b|\d{4}-\d\d-\d\d)', re.I)
+
+
+def as_items(typed, now):
+    """What was typed, as list items that carry the time they were filed."""
     lines = re.sub(r'^\s*\n', '', typed.replace('\r\n', '\n')).rstrip().split('\n')
-    if re.match(r'^\s*([-*+] |\d+[.)] |#{1,6} )', lines[0]):
-        return '\n'.join(lines)
-    return '\n'.join(('- ' if i == 0 else '  ' if l.strip() else '') + l for i, l in enumerate(lines))
+    if not re.match(r'^\s*([-*+] |\d+[.)] |#{1,6} )', lines[0]):
+        lines = [('- ' if i == 0 else '  ' if l.strip() else '') + l for i, l in enumerate(lines)]
+    out, fence = [], False
+    for l in lines:
+        if FENCE.match(l):
+            fence = not fence
+        elif not fence and re.match(r'^#{1,3}\s', l):
+            l = re.sub(r'^#+', '####', l)
+        elif not fence and ITEM.match(l) and not AT.search(l) and not re.search(r'```|~~~', l):
+            l = f'{l.rstrip()} <!-- {now:%Y-%m-%d %H:%M} -->'
+        out.append(l)
+    return '\n'.join(out)
 
 
 def body_start(lines):
@@ -170,7 +185,7 @@ def body_start(lines):
 
 
 def add_feedback(text, typed, now):
-    body, lines = as_items(typed), text.replace('\r\n', '\n').split('\n')
+    body, lines = as_items(typed, now), text.replace('\r\n', '\n').split('\n')
     start, today = body_start(lines), today_re(now)
     at = next((i for i, l in enumerate(lines) if i >= start and today.match(l)), -1)
     if at >= 0:
@@ -200,7 +215,6 @@ def add_feedback(text, typed, now):
     return '\n'.join(lines).rstrip('\n') + '\n'
 
 
-ITEM = re.compile(r'^[-*+] (?:\[([ xX])\] ?)?(.*)$')
 REPLY = re.compile(r'^\s+[-*+] ([a-z][\w-]*) (\d{4}-\d{2}-\d{2}):')
 
 
@@ -209,7 +223,7 @@ def read_feedback(text):
     answered and waiting for them to look (check), or done."""
     lines = text.replace('\r\n', '\n').split('\n')
     depth = lambda l: len(l) - len(l.lstrip())
-    out, day, fence, cur = [], '', False, None
+    out, day, topic, fence, cur = [], '', '', False, None
     for l in lines[body_start(lines):]:
         if FENCE.match(l):
             fence = not fence
@@ -218,19 +232,25 @@ def read_feedback(text):
             continue
         head = HEAD.match(l)
         if head or re.match(r'^(---|\*\*\*|___)\s*$', l):
-            day, cur = head[1].strip() if head else '', None
+            name, cur = head[1].strip() if head else '', None
+            # Under a dated heading, one that is not a date is the owner's own, and the day goes on.
+            if head and DATED.match(day) and not DATED.match(name) and not re.match(r'^##?\s', l):
+                topic = name
+            else:
+                day, topic = name, ''
             continue
         m = ITEM.match(l)
         if m:
-            cur = {'day': day, 'text': m[2].strip(), 'done': (m[1] or '') in ('x', 'X'), 'reply': None, 'more': False}
+            at = AT.search(m[2])
+            cur = {'day': day, 'topic': topic, 'at': at[1] if at else '', 'text': AT.sub('', m[2]).strip(), 'done': (m[1] or '') in ('x', 'X'), 'reply': None, 'more': False}
             out.append(cur)
         elif cur and l.strip():
             cur['more'] = True
             if REPLY.match(l):
                 cur['reply'] = depth(l)
-            elif re.match(r'^\s+[-*+] ', l) and cur['reply'] is not None and depth(l) <= cur['reply']:
+            elif re.match(r'^\s+[-*+] (?!\[[xX]\])', l) and cur['reply'] is not None and depth(l) <= cur['reply']:
                 cur['reply'] = None
-    return [{'day': i['day'], 'text': i['text'], 'state': 'done' if i['done'] else 'open' if i['reply'] is None else 'check'}
+    return [{'day': i['day'], 'topic': i['topic'], 'at': i['at'], 'text': i['text'], 'state': 'done' if i['done'] else 'open' if i['reply'] is None else 'check'}
             for i in out if i['text'] or i['more']]
 
 
@@ -529,10 +549,10 @@ def v_feedback(a):
     typed = sys.stdin.read() if a.text == ['-'] else ' '.join(a.text)
     if not typed.strip():
         raise Problem('nothing to file')
-    root, now = notes_root(), datetime.date.today()
+    root, now = notes_root(), datetime.datetime.now()
     rel = feedback_note(root)
     if a.dry_run:
-        print(f'would be: {rel}, under {day_name(now)}\n{as_items(typed)}')
+        print(f'would be: {rel}, under {day_name(now)}\n{as_items(typed, now)}')
         return
     change(root, rel, lambda t: (add_feedback(t, typed, now), None), NEW_FEEDBACK)
     print(f'filed under {day_name(now)} in {short(os.path.join(root, rel))}')

@@ -21,8 +21,8 @@ export function meterHtml(parts: Tally[], caption: string, title = caption): str
   return `<span class="fe-dv-meter" title="${esc(title)}"><span class="fe-dv-bar">${segs}</span><span class="fe-dv-meter-n">${esc(caption)}</span></span>`;
 }
 
-/** A bar of chips, one per state with items, each counting them; `extra` follows the chips. */
-export function chipBarHtml(parts: Tally[], extra = ''): string {
-  return parts.filter(p => p.n).map(p =>
+/** A bar of chips, one per state with items, each counting them; `extra` follows the chips. A state in `on` is filtering, so its chip stays to be put out even with none left. */
+export function chipBarHtml(parts: Tally[], extra = '', on: string[] = []): string {
+  return parts.filter(p => p.n || on.includes(p.state)).map(p =>
     `<button type="button" class="chip fe-dv-chip" data-state="${esc(p.state)}" aria-pressed="false" title="Show only ${esc(p.label)}"><i></i><span>${esc(p.label)}</span><b>${p.n}</b></button>`).join('') + extra;
 }

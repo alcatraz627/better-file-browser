@@ -240,10 +240,10 @@
   var DOTFILE_KINDS = /* @__PURE__ */ new Set(["env", "gitignore", "dockerignore", "npmrc", "editorconfig"]);
   function getExt(e) {
     if (e.isDir || e.isParent) return "";
-    const bare = e.name.split("/").pop().toLowerCase();
-    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare)) return bare;
-    if (bare.startsWith(".") && bare.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare.slice(1)) ? bare.slice(1) : "";
-    const ext2 = bare.includes(".") ? bare.split(".").pop() : "";
+    const bare2 = e.name.split("/").pop().toLowerCase();
+    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare2)) return bare2;
+    if (bare2.startsWith(".") && bare2.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare2.slice(1)) ? bare2.slice(1) : "";
+    const ext2 = bare2.includes(".") ? bare2.split(".").pop() : "";
     return ext2.length > 10 ? "" : ext2;
   }
   function fullPath(rawPath, e) {
@@ -385,10 +385,10 @@
   function relIn(folder2, path) {
     return folder2 && path.startsWith(folder2 + "/") && path.length > folder2.length + 1 ? path.slice(folder2.length + 1) : null;
   }
-  function isWithin(path, folder2, depth = 4) {
+  function isWithin(path, folder2, depth2 = 4) {
     const base5 = folder2.endsWith("/") ? folder2 : folder2 + "/";
     if (path === folder2 || path === base5 || path + "/" === base5) return true;
-    return path.startsWith(base5) && path.slice(base5.length).split("/").filter(Boolean).length <= depth;
+    return path.startsWith(base5) && path.slice(base5.length).split("/").filter(Boolean).length <= depth2;
   }
 
   // src/kv.ts
@@ -1733,9 +1733,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     throw new NotesError("notes_exists", `too many notes named ${base5}`);
   }
   function slugForTitle(title2, now2 = /* @__PURE__ */ new Date()) {
-    const bare = title2.replace(/^#+\s*/, "").trim();
-    const s = bare.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
-    return (s || (bare ? newId(now2) : "untitled")) + ".md";
+    const bare2 = title2.replace(/^#+\s*/, "").trim();
+    const s = bare2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+    return (s || (bare2 ? newId(now2) : "untitled")) + ".md";
   }
   function noteTitle(rel, text) {
     const name2 = rel.split("/").pop().replace(/\.md$/i, "");
@@ -5298,6 +5298,11 @@ ${text}
         i3 = end2 - 1;
         continue;
       }
+      const note2 = s.startsWith("<!--", i3) && !codeTicks && o.html !== false ? s.indexOf("-->", i3 + 4) : -1;
+      if (note2 > 0) {
+        i3 = note2 + 2;
+        continue;
+      }
       if (s[i3] !== "<" || codeTicks || o.html === false || !/^<\/?[a-z][\w-]*\b/i.test(s.slice(i3))) {
         source2 += s[i3];
         continue;
@@ -5403,15 +5408,15 @@ ${text}
           continue;
         }
         let end = start + linkHome.length;
-        let depth = 0;
+        let depth2 = 0;
         const opener = start ? value[start - 1] : "";
         const delimiter = opener === '"' || opener === "'" ? opener : opener === "<" ? ">" : "";
         const delimited = node.parentElement?.tagName === "CODE" || !!delimiter;
         while (end < value.length) {
           const char = value[end];
-          if (delimiter && char === delimiter || !delimited && /[\n\r<>"']/.test(char) || !delimited && char === ")" && depth === 0 || !delimited && char === "]") break;
-          if (char === "(") depth++;
-          if (char === ")") depth--;
+          if (delimiter && char === delimiter || !delimited && /[\n\r<>"']/.test(char) || !delimited && char === ")" && depth2 === 0 || !delimited && char === "]") break;
+          if (char === "(") depth2++;
+          if (char === ")") depth2--;
           if (!delimited && /\s/.test(char)) {
             const prefix = value.slice(start, end);
             const hasLaterPathPart = /\/|\.[a-zA-Z0-9_-]{1,15}(?=:\d+|\s|$|[),;!?])/.test(value.slice(end + 1, end + 100));
@@ -5713,7 +5718,7 @@ ${text}
         return esc(String(v));
     }
   }
-  function jsonNode(key, v, depth, budget) {
+  function jsonNode(key, v, depth2, budget) {
     if (budget.n-- <= 0) return `<div class="fe-jt-row">\u2026</div>`;
     const keyHtml = key !== null ? `<span class="fe-jt-key">${esc(key)}</span><span class="fe-jt-colon">: </span>` : "";
     if (v !== null && typeof v === "object") {
@@ -5721,8 +5726,8 @@ ${text}
       const entries = isArr ? v.map((x2, i3) => [String(i3), x2]) : Object.entries(v);
       const badge2 = isArr ? `[${entries.length}]` : `{${entries.length}}`;
       if (!entries.length) return `<div class="fe-jt-row">${keyHtml}<span class="fe-jt-badge">${isArr ? "[]" : "{}"}</span></div>`;
-      const open2 = depth < 2 ? " open" : "";
-      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge2}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth + 1, budget)).join("")}</div></details>`;
+      const open2 = depth2 < 2 ? " open" : "";
+      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge2}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth2 + 1, budget)).join("")}</div></details>`;
     }
     return `<div class="fe-jt-row">${keyHtml}${jsonLeaf(v)}</div>`;
   }
@@ -6992,7 +6997,7 @@ ${body}
       const clamp = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
       ta.setSelectionRange(clamp(selStart), clamp(selEnd));
     };
-    const lineOf = (t, offset) => {
+    const lineOf2 = (t, offset) => {
       let n = 0;
       for (let p = t.indexOf("\n"); p !== -1 && p < offset; p = t.indexOf("\n", p + 1)) n++;
       return n;
@@ -7050,7 +7055,7 @@ ${body}
           return;
         }
         const t = text_();
-        place(t, lineOf(t, s), s, e);
+        place(t, lineOf2(t, s), s, e);
       },
       center: (line2) => {
         const total = first + held3 + after;
@@ -7113,7 +7118,7 @@ ${body}
     return { s: t.s.slice(lead, lead + keep), o: t.o.slice(lead, lead + keep) };
   }
   var visibleOf = (src) => visibleMap(src).s;
-  var SKIP = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,[hidden]";
+  var SKIP = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,.fe-fb-meta,.fe-fb-sig,.fe-fb-acts,[hidden]";
   var blocksFor = (page, first, last) => [...page.querySelectorAll("[data-sl]")].filter((b) => {
     const [a, z] = b.dataset.sl.split("-").map(Number);
     return z >= first && a <= last;
@@ -8021,7 +8026,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
       }
     };
-    const lineOf = (text, off) => {
+    const lineOf2 = (text, off) => {
       let n = 1;
       for (let p = text.indexOf("\n"); p !== -1 && p < off; p = text.indexOf("\n", p + 1)) n++;
       return n;
@@ -8029,7 +8034,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const rangeOfSpan = (offset, length) => {
       const text = o.text();
       const src = text.slice(offset, offset + length);
-      const line2 = lineOf(text, offset);
+      const line2 = lineOf2(text, offset);
       return rangeFor(o.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
     };
     const reg = CSS.highlights;
@@ -15485,11 +15490,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at) {
-    let bare = false, marked3 = false;
+    let bare2 = false, marked3 = false;
     for (let i3 = at + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
-      if (/^[^ +\-\\]/.test(src[i3])) bare = true;
+      if (/^[^ +\-\\]/.test(src[i3])) bare2 = true;
       if (src[i3].search(WORDS2) >= 0) marked3 = true;
-      if (bare && marked3) return true;
+      if (bare2 && marked3) return true;
     }
     return false;
   }
@@ -16666,7 +16671,7 @@ and ${diags.length - 12} more` : "");
             if (prev && prev.dataset.sl !== `${a}-${b}`) openBlock(prev, "end");
           }
         } else if (e.key === "ArrowDown" && flat && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
-          const below = lineOf(tw.text(), block.end) + 2;
+          const below = lineOf2(tw.text(), block.end) + 2;
           e.preventDefault();
           closeBlock();
           const next = blockAt(below, 1);
@@ -16684,7 +16689,7 @@ and ${diags.length - 12} more` : "");
       shown3 = "";
       drawView();
     }
-    const lineOf = (t, pos) => {
+    const lineOf2 = (t, pos) => {
       let n = 0;
       for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) n++;
       return n;
@@ -17707,14 +17712,14 @@ and ${diags.length - 12} more` : "");
       return order(hits).map((e) => ({ kind: "file", e, depth: 0 }));
     }
     const rows2 = [];
-    const add2 = (list3, depth) => {
+    const add2 = (list3, depth2) => {
       for (const e of order(list3.filter((x2) => !x2.isParent && (x2.isDir || fits(x2))))) {
-        rows2.push({ kind: e.isDir ? "dir" : "file", e, depth });
+        rows2.push({ kind: e.isDir ? "dir" : "file", e, depth: depth2 });
         if (!e.isDir || !s.opened.has(e.href)) continue;
         const kids = s.kids.get(e.href) ?? "loading";
-        if (kids === "loading" || kids === "failed") rows2.push({ kind: kids, depth: depth + 1 });
-        else if (!kids.some((k) => k.isDir || fits(k))) rows2.push({ kind: "none", depth: depth + 1 });
-        else add2(kids, depth + 1);
+        if (kids === "loading" || kids === "failed") rows2.push({ kind: kids, depth: depth2 + 1 });
+        else if (!kids.some((k) => k.isDir || fits(k))) rows2.push({ kind: "none", depth: depth2 + 1 });
+        else add2(kids, depth2 + 1);
       }
     };
     add2(entries, 0);
@@ -19198,7 +19203,7 @@ and ${diags.length - 12} more` : "");
     let layer2 = null;
     let timer3 = null;
     const peeking = () => !!layer2?.open;
-    const typing = () => !!side.querySelector('input:focus, textarea:focus, [contenteditable="true"]:focus');
+    const typing2 = () => !!side.querySelector('input:focus, textarea:focus, [contenteditable="true"]:focus');
     const syncEdge = () => {
       edge.hidden = peeking() || sidebarShown();
     };
@@ -19221,7 +19226,7 @@ and ${diags.length - 12} more` : "");
         place: "none",
         focus: "none",
         label: "Sidebar",
-        keepOnEsc: typing,
+        keepOnEsc: typing2,
         onClose: () => {
           stay();
           layer2 = null;
@@ -19248,7 +19253,7 @@ and ${diags.length - 12} more` : "");
       const ms = getSettings().peekCloseMs ?? AT_ONCE;
       if (ms) timer3 = setTimeout(() => {
         timer3 = null;
-        if (!typing()) close();
+        if (!typing2()) close();
       }, ms);
     };
     const follow2 = (e) => {
@@ -19722,7 +19727,7 @@ ${t}`)) say("Note title saved");
     });
     const plain4 = (t) => String(t ?? "").replace(/<br\s*\/?>/gi, " \xB7 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain4).filter(Boolean);
-    const bare = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
+    const bare2 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
     let instances = 0, active = null;
     function readDoc(md2) {
       const ls = (md2 ?? "").split("\n"), tables = [], blocks = [];
@@ -19938,21 +19943,21 @@ ${t}`)) say("Note title saved");
         }, 2200);
       };
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
-      const titleOf = (id) => bare(lines(graph.nodes.get(id)?.text)[0] ?? id);
+      const titleOf = (id) => bare2(lines(graph.nodes.get(id)?.text)[0] ?? id);
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
       const kindOf3 = (n) => n.classes.find((c) => graph.classes[c]);
-      function keyOf(id, depth = 0) {
+      function keyOf2(id, depth2 = 0) {
         const m = plain4(graph.nodes.get(id)?.text).match(/\b([A-Z]\d{1,2})\b/);
         if (m) return { key: m[1], via: null };
-        if (depth > 1) return { key: null, via: null };
+        if (depth2 > 1) return { key: null, via: null };
         for (const e of graph.in.get(id) ?? []) {
-          const k = keyOf(e.start, depth + 1);
+          const k = keyOf2(e.start, depth2 + 1);
           if (k.key) return { key: k.key, via: e.start };
         }
         return { key: null, via: null };
       }
       const label = (id) => {
-        const k = keyOf(id);
+        const k = keyOf2(id);
         return k.key && !k.via ? k.key : id;
       };
       async function readModel() {
@@ -20485,7 +20490,7 @@ ${t}`)) say("Note title saved");
       }
       function fromDoc(id, cap) {
         if (!opts.md) return "";
-        const { key, via } = keyOf(id);
+        const { key, via } = keyOf2(id);
         if (!key) return "";
         const rows2 = doc.rowsFor(key), path = doc.pathFor(key);
         if (!rows2.length && !path.length) return "";
@@ -22243,8 +22248,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const segs = parts2.filter((p) => p.n).map((p) => `<i data-state="${esc(p.state)}" title="${p.n} ${esc(p.label)}"></i>`.repeat(p.n)).join("");
     return `<span class="fe-dv-meter" title="${esc(title2)}"><span class="fe-dv-bar">${segs}</span><span class="fe-dv-meter-n">${esc(caption)}</span></span>`;
   }
-  function chipBarHtml(parts2, extra = "") {
-    return parts2.filter((p) => p.n).map((p) => `<button type="button" class="chip fe-dv-chip" data-state="${esc(p.state)}" aria-pressed="false" title="Show only ${esc(p.label)}"><i></i><span>${esc(p.label)}</span><b>${p.n}</b></button>`).join("") + extra;
+  function chipBarHtml(parts2, extra = "", on = []) {
+    return parts2.filter((p) => p.n || on.includes(p.state)).map((p) => `<button type="button" class="chip fe-dv-chip" data-state="${esc(p.state)}" aria-pressed="false" title="Show only ${esc(p.label)}"><i></i><span>${esc(p.label)}</span><b>${p.n}</b></button>`).join("") + extra;
   }
 
   // src/docview-outline.ts
@@ -22910,9 +22915,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!hash.startsWith(PREFIX)) return null;
     const p = new URLSearchParams(hash.slice(PREFIX.length));
     const out = {};
-    const layout2 = p.get("layout"), depth = p.get("depth");
+    const layout2 = p.get("layout"), depth2 = p.get("depth");
     if (layout2 === "doc" || layout2 === "list") out.layout = layout2;
-    if (depth === "overview" || depth === "full") out.depth = depth;
+    if (depth2 === "overview" || depth2 === "full") out.depth = depth2;
     out.states = new Set((p.get("s") ?? "").split(",").filter((s) => STATE_IDS.includes(s)));
     out.q = p.get("q") ?? "";
     return out;
@@ -23007,10 +23012,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       readTable2(n, section2, rows2);
     }
-    const bare = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
-    const titles = new Set(sections.map((s) => bare(s.title)).filter(Boolean));
+    const bare2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
+    const titles = new Set(sections.map((s) => bare2(s.title)).filter(Boolean));
     for (const r of rows2) {
-      const cells = [...r.el.cells].slice(0, 2).map((td) => bare(td.textContent ?? ""));
+      const cells = [...r.el.cells].slice(0, 2).map((td) => bare2(td.textContent ?? ""));
       r.summary = cells.some((c) => c && titles.has(c));
     }
     return { sections, rows: rows2, lastUpdated };
@@ -23574,10 +23579,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else s.add(id);
       set3({ states: s });
     });
-    let typing = 0;
+    let typing2 = 0;
     qBox.addEventListener("input", () => {
-      clearTimeout(typing);
-      typing = window.setTimeout(() => set3({ q: qBox.value }), 120);
+      clearTimeout(typing2);
+      typing2 = window.setTimeout(() => set3({ q: qBox.value }), 120);
     });
     qBox.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && qBox.value) {
@@ -23642,6 +23647,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
 
   // src/feedback-model.ts
   var ITEM = /^[-*+] (?:\[([ xX])\] ?)?(.*)$/;
+  var SUB = /^\s+[-*+] \[([ xX])\] ?(.*)$/;
+  var AT = /\s*<!-- (\d{4}-\d\d-\d\d \d\d:\d\d) -->\s*$/;
+  var DAY = /^(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b|\d{4}-\d\d-\d\d)/i;
+  var depth = (l) => l.length - l.trimStart().length;
+  var bare = (l) => l.replace(AT, "");
   var REPLY = /^\s+[-*+] ([a-z][\w-]*) (\d{4}-\d{2}-\d{2}):/;
   var FENCE = /^\s*(```|~~~)/;
   function bodyStart(lines) {
@@ -23652,14 +23662,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   function readFeedback(text) {
     const lines = text.replace(/\r\n/g, "\n").split("\n");
     const out = [];
-    let day = "", fence = false, cur = null, ownerLast = false;
+    let day = "", dated = false, topic = "", fence = false, cur = null, ownerLast = false;
     const close = (last) => {
       if (!cur) return;
       let to = last;
       while (to > cur.from && !lines[to].trim()) to--;
       cur.to = to;
-      const tail = cur.replies[cur.replies.length - 1];
-      if (tail) tail.to = Math.min(tail.to, to);
+      for (const s of [cur.replies[cur.replies.length - 1], cur.asks[cur.asks.length - 1]]) if (s) s.to = Math.min(s.to, to);
       cur.state = cur.done ? "done" : cur.replies.length && !ownerLast ? "check" : "open";
       if (cur.text.trim() || cur.to > cur.from) out.push(cur);
       cur = null;
@@ -23674,53 +23683,111 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const head = /^#{1,6}\s+(.*)$/.exec(l);
       if (head || /^(---|\*\*\*|___)\s*$/.test(l)) {
         close(i3 - 1);
-        if (head) day = head[1].trim();
-        else day = "";
+        const name2 = head?.[1].trim() ?? "";
+        if (head && dated && !DAY.test(name2) && !/^##?\s/.test(l)) {
+          topic = name2;
+          continue;
+        }
+        day = name2;
+        topic = "";
+        dated = DAY.test(name2);
         continue;
       }
       const m = ITEM.exec(l);
       if (m) {
         close(i3 - 1);
-        cur = { from: i3, to: i3, text: m[2], done: /[xX]/.test(m[1] ?? ""), day, replies: [], state: "open" };
+        cur = { from: i3, to: i3, text: bare(m[2]), at: AT.exec(m[2])?.[1] ?? "", done: /[xX]/.test(m[1] ?? ""), day, topic, replies: [], subs: [], asks: [], state: "open" };
         ownerLast = false;
         continue;
       }
       if (!cur) continue;
-      const r = REPLY.exec(l);
+      const r = REPLY.exec(l), box2 = SUB.exec(l);
+      if (box2) cur.subs.push({ line: i3, text: bare(box2[2]), done: box2[1] !== " ", at: AT.exec(box2[2])?.[1] ?? "" });
       if (r) {
         cur.replies.push({ who: r[1], date: r[2], from: i3, to: i3 });
         ownerLast = false;
       } else if (/^\s+[-*+] /.test(l)) {
         const last = cur.replies[cur.replies.length - 1];
-        const deep = (s) => s.match(/^\s*/)[0].length;
-        if (last && deep(l) > deep(lines[last.from])) last.to = i3;
-        else if (last) ownerLast = true;
-      } else if (cur.replies.length && l.trim() && !ownerLast) cur.replies[cur.replies.length - 1].to = i3;
+        if (last && depth(l) > depth(lines[last.from]) && !(ownerLast || cur.asks.some((a) => a.from > last.from))) last.to = i3;
+        else if (last && depth(l) <= depth(lines[last.from])) {
+          cur.asks.push({ from: i3, to: i3 });
+          if (!box2 || box2[1] === " ") ownerLast = true;
+        } else if (last) cur.asks[cur.asks.length - 1].to = i3;
+      } else if (cur.replies.length && l.trim()) {
+        const last = cur.replies[cur.replies.length - 1], ask = cur.asks[cur.asks.length - 1];
+        (ask && ask.from > last.from ? ask : last).to = i3;
+      }
     }
     close(lines.length - 1);
     return out;
   }
-  function setDone(text, item2, done) {
-    const lines = text.split("\n");
+  function lineOf(lines, item2) {
     const is = (l) => {
       const m = l === void 0 ? null : ITEM.exec(l.replace(/\r$/, ""));
-      return !!m && m[2] === item2.text;
+      return !!m && bare(m[2]) === item2.text;
     };
-    let at = is(lines[item2.from]) ? item2.from : lines.findIndex(is);
+    return is(lines[item2.from]) ? item2.from : lines.findIndex(is);
+  }
+  var tickLine = (l, done) => l.replace(/^(\s*[-*+] )(?:\[[ xX]\] ?)?/, `$1[${done ? "x" : " "}] `);
+  function setDone(text, item2, done) {
+    const lines = text.split("\n"), at = lineOf(lines, item2);
     if (at < 0) return null;
-    const mark = lines[at].slice(0, 2);
-    lines[at] = `${mark}[${done ? "x" : " "}] ${item2.text}${lines[at].endsWith("\r") ? "\r" : ""}`;
+    lines[at] = tickLine(lines[at], done);
+    return lines.join("\n");
+  }
+  function setSubDone(text, item2, sub, done) {
+    const lines = text.split("\n"), at = lineOf(lines, item2);
+    const line2 = at + sub.line - item2.from, now2 = at < 0 ? null : SUB.exec((lines[line2] ?? "").replace(/\r$/, ""));
+    if (!now2 || bare(now2[2]) !== sub.text) return null;
+    lines[line2] = tickLine(lines[line2], done);
+    return lines.join("\n");
+  }
+  var wordsSpan = (item2) => ({ from: item2.from, to: item2.replies.length ? item2.replies[0].from - 1 : item2.to });
+  function spanText(text, span2) {
+    const lines = text.replace(/\r\n/g, "\n").split("\n").slice(span2.from, span2.to + 1);
+    const lead = depth(lines[0]) + 2;
+    return [bare(lines[0].replace(/^\s*[-*+] (?:\[[ xX]\] ?)?/, "")), ...lines.slice(1).map((l) => l.slice(Math.min(depth(l), lead)))].join("\n").trimEnd();
+  }
+  function editSpan(text, item2, span2, old, next) {
+    const lines = text.split("\n"), at = lineOf(lines, item2);
+    if (at < 0 || !next.trim()) return null;
+    const now2 = { from: at + span2.from - item2.from, to: at + span2.to - item2.from };
+    if (now2.to >= lines.length || spanText(text, now2) !== old) return null;
+    const first = lines[now2.from].replace(/\r$/, ""), mark = /^\s*[-*+] (?:\[[ xX]\] ?)?/.exec(first)[0], pad2 = " ".repeat(depth(first) + 2);
+    const typed = next.replace(/\r\n/g, "\n").trim().split("\n");
+    const cr = lines[now2.from].endsWith("\r") ? "\r" : "";
+    lines.splice(now2.from, now2.to - now2.from + 1, ...typed.map((l, i3) => (i3 ? l.trim() ? pad2 + l : "" : mark + l + (AT.exec(first)?.[0].trimEnd() ?? "")) + cr));
+    return lines.join("\n");
+  }
+  function addSub(text, item2, words5, now2 = /* @__PURE__ */ new Date()) {
+    const lines = text.split("\n"), at = lineOf(lines, item2);
+    if (at < 0 || !words5.trim()) return null;
+    const live3 = readFeedback(text).find((i3) => i3.from === at);
+    const nested = lines.slice(live3.from + 1, live3.to + 1).filter((l) => /^\s+[-*+] /.test(l)).map(depth);
+    const cr = lines[at].endsWith("\r") ? "\r" : "";
+    lines.splice(live3.to + 1, 0, `${" ".repeat(nested.length ? Math.min(...nested) : 2)}- [ ] ${words5.trim().replace(/\s*\n\s*/g, " ")} <!-- ${stampOf(now2)} -->${cr}`);
     return lines.join("\n");
   }
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var dayName = (d) => `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, "0")}`;
-  function asItems(typed) {
+  var two = (n) => String(n).padStart(2, "0");
+  var stampOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  function asItems(typed, now2) {
     const lines = typed.replace(/\r\n/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
-    if (/^\s*([-*+] |\d+[.)] |#{1,6} )/.test(lines[0])) return lines.join("\n");
-    return lines.map((l, i3) => (i3 === 0 ? "- " : l.trim() ? "  " : "") + l).join("\n");
+    const out = /^\s*([-*+] |\d+[.)] |#{1,6} )/.test(lines[0]) ? lines : lines.map((l, i3) => (i3 === 0 ? "- " : l.trim() ? "  " : "") + l);
+    let fence = false;
+    return out.map((l) => {
+      if (FENCE.test(l)) {
+        fence = !fence;
+        return l;
+      }
+      if (fence) return l;
+      if (/^#{1,3}\s/.test(l)) return l.replace(/^#+/, "####");
+      return now2 && ITEM.test(l) && !AT.test(l) && !/(```|~~~)/.test(l) ? `${l.trimEnd()} <!-- ${stampOf(now2)} -->` : l;
+    }).join("\n");
   }
   function addFeedback(text, typed, now2 = /* @__PURE__ */ new Date()) {
-    const body = asItems(typed);
+    const body = asItems(typed, now2);
     const lines = text.replace(/\r\n/g, "\n").split("\n");
     const start = bodyStart(lines);
     const today2 = new RegExp(`^###\\s+${MONTHS[now2.getMonth()]}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
@@ -23936,12 +24003,149 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     b.innerHTML = icon3;
     return b;
   };
+  var typing = null;
+  var keyOf = (i3) => `${i3.day}
+${i3.text}`;
+  function whenOf2(at, day = "") {
+    if (!at) return "";
+    const d = new Date(at.replace(" ", "T")), name2 = dayName(d);
+    return name2 === day ? at.slice(11) : `${name2}, ${at.slice(11)}`;
+  }
+  var metaOf = (cls, text, title2) => {
+    const m = document.createElement("span");
+    m.className = cls;
+    m.textContent = text;
+    m.title = title2;
+    return m;
+  };
+  var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
+    if (!e.isComposing) fn(e);
+  });
+  function typeIn(li, item2, kind, span2, kept) {
+    const doc = pageDoc();
+    if (!doc) return;
+    document.querySelector(".fe-fb-type")?.remove();
+    document.querySelectorAll(".fe-fb-typing").forEach((x2) => x2.classList.remove("fe-fb-typing"));
+    const old = span2 ? spanText(doc.text(), span2) : "";
+    const now2 = typing = kept ?? { key: keyOf(item2), kind, off: span2 ? span2.from - item2.from : -1, value: old };
+    const box2 = document.createElement("div");
+    box2.className = "fe-fb-type";
+    const label = kind === "sub" ? "Sub-task" : "Edit";
+    box2.innerHTML = `<textarea class="tb" rows="1" aria-label="${label}"${kind === "sub" ? ' placeholder="Add a sub-task"' : ""} spellcheck="true"></textarea><button type="button" class="btn" data-size="sm" data-variant="solid" data-a="ok" title="${kind === "sub" ? "Add it (\u21B5)" : "Save it (\u2318\u21B5)"}">${UI_ICON.check}${kind === "sub" ? "Add" : "Save"}</button><button type="button" class="btn" data-icon data-size="sm" data-a="no" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button>`;
+    const ta = box2.querySelector("textarea"), ok = box2.querySelector('[data-a="ok"]');
+    const fit = () => {
+      ta.style.height = "auto";
+      ta.style.height = `${ta.scrollHeight + 2}px`;
+      ok.disabled = !ta.value.trim();
+    };
+    const shut = () => {
+      typing = null;
+      box2.remove();
+      li.classList.remove("fe-fb-typing");
+    };
+    const save = async () => {
+      const words5 = ta.value;
+      if (!words5.trim() || ok.disabled) return;
+      if (kind === "edit" && words5.trim() === old.trim()) {
+        shut();
+        return;
+      }
+      ok.disabled = true;
+      const done = await doc.save((t) => {
+        const next = kind === "sub" ? addSub(t, item2, words5) : editSpan(t, item2, span2, old, words5);
+        if (next !== null) typing = kind === "sub" ? { ...now2, value: "" } : null;
+        return next;
+      });
+      if (!done && box2.isConnected) {
+        typing = now2;
+        fit();
+      }
+    };
+    ta.value = now2.value;
+    ta.addEventListener("input", () => {
+      now2.value = ta.value;
+      fit();
+    });
+    onKeys(ta, (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        shut();
+      } else if (e.key === "Enter" && (kind === "sub" ? !e.shiftKey : e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void save();
+      }
+    });
+    ok.addEventListener("click", () => void save());
+    box2.querySelector('[data-a="no"]').addEventListener("click", shut);
+    if (kind === "sub") li.append(box2);
+    else {
+      li.prepend(box2);
+      li.classList.add("fe-fb-typing");
+    }
+    fit();
+    ta.focus({ preventScroll: !!kept });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
   function dress(li, item2) {
     li.classList.add("fe-fb");
     li.classList.remove("fe-task");
     li.querySelector(':scope > input[type="checkbox"]')?.remove();
     li.dataset.state = TONE2[item2.state];
     li.dataset.turn = item2.state;
+    const boxes2 = [...li.querySelectorAll("li.fe-task > input")];
+    if (boxes2.length === item2.subs.length) boxes2.forEach((b, i3) => {
+      const sub2 = item2.subs[i3];
+      b.disabled = false;
+      b.setAttribute("aria-label", sub2.text);
+      b.addEventListener("change", () => void pageDoc()?.save((t) => setSubDone(t, item2, sub2, b.checked)));
+      if (sub2.at) b.parentElement.insertBefore(metaOf("fe-fb-meta", whenOf2(sub2.at, item2.day), `Added ${sub2.at}`), b.parentElement.querySelector(":scope > ul, :scope > ol"));
+    });
+    const signed = (x2) => /^[a-z][\w-]* \d{4}-\d{2}-\d{2}:/.test(x2.textContent.trim());
+    const level2 = (x2) => {
+      let n = 0;
+      for (let p = x2.parentElement; p && p !== li; p = p.parentElement) if (p.tagName === "LI") n++;
+      return n;
+    };
+    const answers = [], asks2 = [];
+    for (const x2 of li.querySelectorAll("li")) {
+      if (signed(x2)) answers.push(x2);
+      else if (answers.length && level2(x2) <= level2(answers[answers.length - 1])) asks2.push(x2);
+    }
+    const replies = answers.filter((x2) => level2(x2) === 0);
+    if (asks2.length === item2.asks.length) asks2.forEach((x2, i3) => {
+      const b = iconButton("fe-fb-edit", GLYPH.edit, "Edit");
+      x2.classList.add("fe-fb-ask");
+      b.addEventListener("click", () => typeIn(x2, item2, "edit", item2.asks[i3]));
+      x2.insertBefore(b, x2.querySelector(":scope > ul, :scope > ol"));
+    });
+    answers.forEach((r) => {
+      r.classList.add("fe-fb-reply");
+      const first = document.createTreeWalker(r, NodeFilter.SHOW_TEXT).nextNode();
+      const sig = first && /^\s*([a-z][\w-]*) (\d{4}-\d{2}-\d{2}):\s*/.exec(first.data);
+      if (first && sig) {
+        const rest = first.splitText(sig[0].length), by = metaOf("fe-fb-sig", "", sig[2]);
+        const who2 = document.createElement("b");
+        who2.textContent = sig[1];
+        by.append(who2, dayName(/* @__PURE__ */ new Date(`${sig[2]}T00:00`)));
+        first.replaceWith(by);
+        rest.before("");
+      }
+    });
+    if (replies.length > 1) {
+      replies.slice(0, -1).forEach((r) => r.classList.add("old"));
+      const n = replies.length - 1;
+      const more = iconButton("fe-fb-more", UI_ICON.chevronDown, `${n} earlier answer${n > 1 ? "s" : ""}`);
+      more.dataset.n = `${n} earlier`;
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", (e) => {
+        e.stopPropagation();
+        more.setAttribute("aria-expanded", String(li.toggleAttribute("data-all")));
+      });
+      replies[0].before(more);
+    }
+    const meta = metaOf("fe-fb-meta", [item2.done ? "" : LABEL[item2.state], whenOf2(item2.at, item2.day)].filter(Boolean).join(" \xB7 "), item2.at ? `Filed ${item2.at}` : "");
+    if (meta.textContent) li.insertBefore(meta, li.querySelector(":scope > ul, :scope > ol"));
     const tick2 = document.createElement("button");
     tick2.type = "button";
     tick2.className = "fe-fb-tick";
@@ -23955,61 +24159,67 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       void pageDoc()?.save((t) => setDone(t, item2, !item2.done));
     });
     li.prepend(tick2);
-    const replies = [...li.querySelectorAll(":scope > ul > li")].filter((x2) => /^[a-z][\w-]* \d{4}-\d{2}-\d{2}:/.test(x2.textContent.trim()));
-    replies.forEach((r, i3) => {
-      r.classList.add("fe-fb-reply");
-      const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
-      const first = walker.nextNode();
-      const sig = first && /^\s*[a-z][\w-]* \d{4}-\d{2}-\d{2}:/.exec(first.data);
-      if (first && sig) {
-        const rest = first.splitText(sig[0].length);
-        const s = document.createElement("span");
-        s.className = "fe-fb-sig";
-        s.textContent = first.data;
-        first.replaceWith(s);
-        rest.before("");
-      }
-      if (i3 < replies.length - 1) r.classList.add("old");
+    const acts = document.createElement("span");
+    acts.className = "fe-fb-acts";
+    const edit2 = iconButton("", GLYPH.edit, "Edit"), sub = iconButton("", UI_ICON.add, "Add a sub-task");
+    edit2.addEventListener("click", () => {
+      if (item2.done) unfold(true);
+      typeIn(li, item2, "edit", wordsSpan(item2));
     });
-    if (replies.length > 1) {
-      const n = replies.length - 1;
-      const more = iconButton("fe-fb-more", UI_ICON.chevronDown, `${n} earlier answer${n > 1 ? "s" : ""}`);
-      more.dataset.n = `${n} earlier`;
-      more.setAttribute("aria-expanded", "false");
-      more.addEventListener("click", (e) => {
-        e.stopPropagation();
-        more.setAttribute("aria-expanded", String(li.toggleAttribute("data-all")));
-      });
-      replies[0].before(more);
-    }
+    sub.addEventListener("click", () => {
+      if (item2.done) unfold(true);
+      typeIn(li, item2, "sub", null);
+    });
+    acts.append(edit2, sub);
+    li.append(acts);
+    let unfold = (_on) => {
+    };
     if (item2.done) {
-      const key = `${item2.day}
-${item2.text}`;
+      const key = keyOf(item2);
       const fold = iconButton("fe-fb-fold", UI_ICON.chevronDown, "Show all of it");
-      const paint2 = () => {
-        const on = opened2.has(key);
+      unfold = (on) => {
+        if (on) opened2.add(key);
+        else opened2.delete(key);
         li.toggleAttribute("data-open", on);
         fold.setAttribute("aria-expanded", String(on));
         fold.title = on ? "Fold it" : "Show all of it";
       };
-      fold.addEventListener("click", () => {
-        if (opened2.has(key)) opened2.delete(key);
-        else opened2.add(key);
-        paint2();
-      });
-      li.append(fold);
-      paint2();
+      fold.addEventListener("click", () => unfold(!opened2.has(key)));
+      acts.append(fold);
+      unfold(opened2.has(key));
+    }
+    if (typing?.key === keyOf(item2)) {
+      const t = typing, i3 = item2.asks.findIndex((a) => a.from - item2.from === t.off);
+      if (t.kind === "sub") typeIn(li, item2, "sub", null, t);
+      else if (t.off === 0) typeIn(li, item2, "edit", wordsSpan(item2), t);
+      else if (i3 >= 0 && asks2[i3]) typeIn(asks2[i3], item2, "edit", item2.asks[i3], t);
+    }
+  }
+  function boxTopics(root2, items) {
+    const topics = new Set(items.map((i3) => i3.topic).filter(Boolean));
+    for (const h of root2.querySelectorAll(":scope > :is(h3,h4,h5,h6)")) {
+      if (!topics.has(h.textContent.trim())) continue;
+      const card5 = document.createElement("section");
+      card5.className = "card fe-fb-topic";
+      h.before(card5);
+      card5.append(h);
+      while (card5.nextElementSibling && !/^(H[1-6]|HR|SECTION)$/.test(card5.nextElementSibling.tagName)) card5.append(card5.nextElementSibling);
     }
   }
   function dressFeedback(root2, text) {
     const items = readFeedback(text);
     const els2 = elementsOf(root2, items);
     if (items.length && !els2.size) return false;
-    for (const [it, li] of els2) dress(li, it);
+    boxTopics(root2, items);
+    for (const [it, li] of els2) {
+      li.parentElement.classList.add("fe-fb-list");
+      if (!it.topic) li.parentElement.classList.add("card");
+      dress(li, it);
+    }
     const count2 = (s) => items.filter((i3) => i3.state === s).length;
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum fe-fb-bar";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count2(s), label: LABEL[s] })))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count2(s), label: LABEL[s] })), "", [...shown].map((s) => TONE2[s]))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
     const title2 = root2.querySelector(":scope > h1, :scope > h2");
     if (title2 && !root2.querySelector("h3")?.compareDocumentPosition(title2)) title2.after(bar);
     else if (title2) title2.after(bar);
@@ -24020,15 +24230,21 @@ ${item2.text}`;
       const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       for (const [it, li] of els2) {
-        const hit = (!shown.size || shown.has(it.state)) && w.every((x2) => li.textContent.toLowerCase().includes(x2));
+        const hit = (!shown.size || shown.has(it.state)) && w.every((x2) => `${it.topic} ${li.textContent}`.toLowerCase().includes(x2));
         li.hidden = !hit;
         if (hit) n++;
       }
+      const empty = (x2) => {
+        const own3 = x2.querySelectorAll(".fe-fb");
+        return own3.length > 0 && [...own3].every((l) => l.hidden);
+      };
+      root2.querySelectorAll(".fe-fb-list, .fe-fb-topic").forEach((x2) => {
+        x2.hidden = empty(x2);
+      });
       for (const h of root2.querySelectorAll(":scope > h3")) {
-        const lists = [];
-        for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2 instanceof HTMLUListElement) lists.push(x2);
-        const own3 = lists.flatMap((l) => [...l.children]).filter((l) => l.classList.contains("fe-fb"));
-        h.hidden = own3.length > 0 && own3.every((l) => l.hidden);
+        const held3 = [];
+        for (let x2 = h.nextElementSibling; x2 && !/^H[1-3]$/.test(x2.tagName); x2 = x2.nextElementSibling) if (x2.querySelector(".fe-fb")) held3.push(x2);
+        h.hidden = held3.length > 0 && held3.every((x2) => x2.hidden);
       }
       bar.querySelectorAll(".fe-dv-chip").forEach((c) => c.setAttribute("aria-pressed", String([...shown].some((s) => TONE2[s] === c.dataset.state))));
       status.textContent = shown.size || w.length ? `${n} of ${items.length}` : `${count2("done")} of ${items.length} done`;
@@ -24046,7 +24262,7 @@ ${item2.text}`;
       words2 = q.value;
       paint2();
     });
-    q.addEventListener("keydown", (e) => {
+    onKeys(q, (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words2 = "";
@@ -24188,10 +24404,10 @@ ${item2.text}`;
   // src/resumes-view.ts
   var layoutPref3 = choicePref("bfb-resumes-layout-v1", ["list", "doc"], "list");
   var words3 = "";
-  var DAY = 864e5;
+  var DAY2 = 864e5;
   function ageOf(saved) {
     if (!saved) return "";
-    const n = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - (/* @__PURE__ */ new Date(`${saved}T00:00:00`)).getTime()) / DAY);
+    const n = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - (/* @__PURE__ */ new Date(`${saved}T00:00:00`)).getTime()) / DAY2);
     return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`;
   }
   var act = (a, icon3, title2, label = "") => `<button type="button" class="btn" data-size="sm" data-a="${a}"${label ? "" : ` data-icon aria-label="${title2}"`} title="${title2}">${icon3}${label}</button>`;
@@ -25866,29 +26082,56 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* A project's tile: two letters on its own colour, the same one frontdesk shows. */
 .fe-ptile{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--r-sm);background:oklch(.62 .13 var(--h) / .2);color:oklch(.82 .09 var(--h));font:600 var(--fs-sm) var(--mono)}
 [data-theme="light"] .fe-ptile{background:oklch(.62 .13 var(--h) / .16);color:oklch(.42 .14 var(--h))}
-/* Feedback doc: a tick, whose turn it is, the newest answer, done items shut. */
-.fe-md ul:has(> .fe-fb){padding-left:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.fe-md li.fe-fb{position:relative;list-style:none;margin:0;padding:var(--sp-3) var(--sp-8) var(--sp-3) calc(var(--sp-5) + 26px);border:1px solid var(--bd);border-left:2px solid var(--st);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 2%,transparent)}
+/* Feedback doc: a card a day, hairlines between its items; the tick's edge and one grey line say whose turn it is. */
+.fe-md .fe-fb-list{margin:0 0 var(--sp-6);padding:0;list-style:none}
+.fe-md :is(.fe-fb-list,.fe-fb-topic)[hidden]{display:none}
+.fe-md li.fe-fb{position:relative;list-style:none;margin:0;padding:var(--sp-4) calc(var(--sp-5) + 64px) var(--sp-4) calc(var(--sp-5) + 30px)}
 .fe-md li.fe-fb[hidden]{display:none}
-.fe-fb-tick{position:absolute;left:var(--sp-4);top:calc(var(--sp-3) + .42em);display:grid;place-items:center;width:18px;height:18px;padding:0;border:1.5px solid color-mix(in srgb,var(--tx) 35%,transparent);border-radius:5px;background:none;color:transparent;cursor:pointer;transition:background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
+.fe-md li.fe-fb+li.fe-fb{border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-md li.fe-fb img{margin:0 0 var(--sp-3);width:auto;max-height:17em;border:1px solid var(--bd)}
+.fe-md .fe-fb-topic{margin:0 0 var(--sp-6)}
+.fe-md .fe-fb-topic>:is(h3,h4,h5,h6){margin:0;padding:var(--sp-4) var(--sp-5) 0;font-size:1em}
+.fe-md .fe-fb-topic>p{margin:0;padding:var(--sp-3) var(--sp-5) 0}
+.fe-md .fe-fb-topic>p img{margin:0;max-height:17em;border:1px solid var(--bd)}
+.fe-md .fe-fb-topic>.fe-fb-list{margin:var(--sp-3) 0 0;border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.fe-fb-tick{position:absolute;left:var(--sp-5);top:calc(var(--sp-4) + .3em);display:grid;place-items:center;width:18px;height:18px;padding:0;border:1.5px solid var(--st);border-radius:5px;background:none;color:transparent;cursor:pointer;transition:background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
 .fe-fb-tick::after{content:"";position:absolute;inset:-8px}
 .fe-fb-tick svg{width:12px;height:12px;stroke-width:3}
-.fe-fb-tick:hover{border-color:var(--ac);color:var(--mt)}
+.fe-fb-tick:hover{color:var(--st)}
 .fe-fb-tick:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.fe-fb-tick[aria-checked="true"]{border-color:var(--st);background:var(--st);color:var(--bg)}
+.fe-fb-tick[aria-checked="true"]{background:var(--st);color:var(--bg)}
+.fe-fb-meta{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
+.fe-md .fe-fb li>.fe-fb-meta{display:inline;margin-left:var(--sp-3)}
 .fe-md .fe-fb>ul{margin:var(--sp-2) 0 0}
-.fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 calc(var(--sp-6) * -1);padding:var(--sp-2) 0 var(--sp-2) var(--sp-4);border-left:2px solid color-mix(in srgb,var(--ac) 45%,transparent);color:var(--mt)}
-.fe-fb-sig{margin-right:var(--sp-2);font:500 var(--fs-sm) var(--mono);color:var(--ac)}
+.fe-md .fe-fb li.fe-task input{appearance:none;display:inline-grid;place-items:center;width:1em;height:1em;margin:0 var(--sp-3) 0 0;border:1.5px solid var(--nc-orange);border-radius:var(--r-xs);cursor:pointer}
+.fe-md .fe-fb li.fe-task input:checked{border-color:var(--nc-teal);background:var(--nc-teal)}
+.fe-md .fe-fb li.fe-task input:checked::before{content:'';width:.5em;height:.25em;margin-top:-.12em;border:solid var(--bg);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 -1.6em;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--mt)}
+.fe-fb-sig{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
+.fe-fb-sig b{margin-right:var(--sp-3);color:var(--mt)}
 .fe-fb:not([data-all]) .fe-fb-reply.old{display:none}
-.fe-fb-more{display:inline-flex;width:auto;margin:var(--sp-2) 0 0 calc(var(--sp-6) * -1);padding:0 var(--sp-3);color:var(--dm)}
+.fe-fb-more{display:inline-flex;width:auto;margin:var(--sp-2) 0 0 -1.6em;padding:0 var(--sp-3);color:var(--dm)}
 .fe-fb-more::after{content:attr(data-n);font-size:var(--fs-sm);margin-left:var(--sp-2)}
 .fe-fb-more svg,.fe-fb-fold svg{transition:transform var(--t-fast) var(--ease)}
 .fe-fb-more[aria-expanded="true"] svg,.fe-fb-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
-.fe-fb-fold{position:absolute;right:var(--sp-2);top:var(--sp-2)}
-.fe-md li.fe-fb[data-turn="done"]{background:none;color:var(--dm)}
-.fe-md li.fe-fb[data-turn="done"]:not([data-open]){max-height:calc(1.65em + var(--sp-3) * 2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.fe-md li.fe-fb[data-turn="done"]:not([data-open])>:is(ul,p:not(:first-of-type),pre,br){display:none}
+.fe-fb-acts{position:absolute;right:var(--sp-3);top:var(--sp-3);display:flex;gap:var(--sp-1)}
+:is(.fe-fb-acts,.fe-fb-edit){opacity:.45;transition:opacity var(--t-fast) var(--ease)}
+:is(.fe-fb:hover>.fe-fb-acts,.fe-fb-acts:focus-within,.fe-fb-ask:hover>.fe-fb-edit,.fe-fb-edit:focus-visible){opacity:1}
+.fe-fb-edit{margin-left:var(--sp-2);vertical-align:middle}
+.fe-fb-type{display:flex;align-items:flex-start;gap:var(--sp-2);margin:var(--sp-3) 0 0}
+.fe-fb-type textarea{flex:1;min-width:0;font:inherit;line-height:1.5;resize:none;overflow:hidden}
+.fe-md .fe-fb-typing{font-size:0}
+.fe-md .fe-fb-typing>*{font-size:var(--fs-xl)}
+.fe-md .fe-fb-typing>:is(img,p,a,strong,em,code,del,br,.fe-fb-meta,.fe-fb-edit){display:none}
+.fe-fb-typing>.fe-fb-type{margin:0}
+.fe-md .fe-fb-typing>:is(ul,ol)>li:not(.fe-fb-reply,.fe-fb-ask){display:none}
+.fe-fb-typing>.fe-fb-acts{display:none}
+.fe-md li.fe-fb.fe-fb-typing{padding-right:var(--sp-5)}
+.fe-md li.fe-fb[data-turn="done"]{color:var(--dm)}
+.fe-md li.fe-fb[data-turn="done"]:not([data-open]){max-height:calc(1.65em + var(--sp-4) * 2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fe-md li.fe-fb[data-turn="done"]:not([data-open])>:is(ul,p:not(:first-of-type),pre,br,img,.fe-fb-meta){display:none}
 .fe-fb-bar .fe-dir-status{margin-left:auto}
+[data-docview="feedback"]>h3{scroll-margin-top:calc(var(--ctl-md) + var(--sp-8))}
 /* The box that files feedback. */
 .fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
 .fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
@@ -25937,6 +26180,8 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* One pinned row under the head: Doc or List, the state chips, Overview or Full, the filter box, then what is showing (directions.ts). */
 .fe-dir-sum{position:sticky;top:var(--sp-2);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0 var(--sp-6);padding:var(--sp-3) var(--sp-4);
   background:color-mix(in srgb,var(--ac) 5%,var(--s1));border:1px solid color-mix(in srgb,var(--ac) 12%,var(--bd));border-radius:var(--r-full)}
+/* What scrolls past above the bar blurs away instead of showing in slivers. */
+.fe-dir-sum::before{content:'';position:absolute;z-index:-1;inset:auto calc(-1 * var(--sp-2)) 100%;height:var(--sp-4);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
 .fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
@@ -28683,10 +28928,10 @@ th.sorted{color:var(--tx)}
     const out = [];
     for (let i3 = text.indexOf("${"); i3 >= 0; i3 = text.indexOf("${", i3)) {
       const at = i3 + 2;
-      let depth = 1, k = at;
-      for (; k < text.length && depth; k++) {
-        if (text[k] === "{") depth++;
-        else if (text[k] === "}") depth--;
+      let depth2 = 1, k = at;
+      for (; k < text.length && depth2; k++) {
+        if (text[k] === "{") depth2++;
+        else if (text[k] === "}") depth2--;
       }
       out.push({ code: text.slice(at, k - 1), at });
       i3 = k;
@@ -28708,7 +28953,7 @@ th.sorted{color:var(--tx)}
   };
   function bound2(code, from, to) {
     const out = [];
-    let depth = 0, start = from;
+    let depth2 = 0, start = from;
     const part = (s, e) => {
       const text = code.slice(s, e);
       const open2 = /^\s*(?:(?:public|private|protected|readonly|override)\s+)*(\.\.\.)?\s*([{[])/.exec(text);
@@ -28733,9 +28978,9 @@ th.sorted{color:var(--tx)}
     const pattern = from > 0 && /[{[]/.test(code[from - 1]);
     for (let i3 = from; i3 < to; i3++) {
       const c = code[i3];
-      if ("([{<".includes(c)) depth++;
-      else if (")]}".includes(c) || c === ">" && code[i3 - 1] !== "=") depth = Math.max(0, depth - 1);
-      else if (c === "," && !depth) {
+      if ("([{<".includes(c)) depth2++;
+      else if (")]}".includes(c) || c === ">" && code[i3 - 1] !== "=") depth2 = Math.max(0, depth2 - 1);
+      else if (c === "," && !depth2) {
         part(start, i3);
         start = i3 + 1;
       }
@@ -28958,12 +29203,12 @@ th.sorted{color:var(--tx)}
       const b = open2[open2.length - 1];
       defs.push({ name: name2, kind, at, line: lineAt(at), from: b && b.kind === "def" ? b.at : 0, to: b && b.kind === "def" ? endOf(b.i, b.indent) : src.length, top: !b, ...b?.kind === "class" ? { owner: b.name } : {}, ...o });
     };
-    let depth = 0;
+    let depth2 = 0;
     lines.forEach((l, i3) => {
-      const cont = depth > 0;
+      const cont = depth2 > 0;
       for (const c of l) {
-        if ("([{".includes(c)) depth++;
-        else if (")]}".includes(c)) depth = Math.max(0, depth - 1);
+        if ("([{".includes(c)) depth2++;
+        else if (")]}".includes(c)) depth2 = Math.max(0, depth2 - 1);
       }
       if (cont || !l.trim()) return;
       const ind = indent(l);
@@ -29094,9 +29339,9 @@ th.sorted{color:var(--tx)}
   };
   var JS_ENDS = [".ts", ".tsx", ".d.ts", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".json"];
   function readJsonc(text) {
-    const bare = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
+    const bare2 = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
     try {
-      const v = JSON.parse(bare);
+      const v = JSON.parse(bare2);
       return v && typeof v === "object" ? v : null;
     } catch {
       return null;
@@ -29166,8 +29411,8 @@ th.sorted{color:var(--tx)}
       return [];
     }
     async function packaged(from, spec) {
-      const bare = spec.replace(/^node:/, "");
-      const parts2 = bare.split("/"), pkg = parts2.splice(0, bare.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
+      const bare2 = spec.replace(/^node:/, "");
+      const parts2 = bare2.split("/"), pkg = parts2.splice(0, bare2.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
       for (const d of ups(from)) {
         if (!(await names(d))?.has("node_modules/")) continue;
         const at = `${d}node_modules/${pkg}`;
@@ -29184,7 +29429,7 @@ th.sorted{color:var(--tx)}
           const types2 = await jsFile(`${d}node_modules/@types/${pkg.replace(/^@(.+)\/(.+)$/, "$1__$2")}/${sub || "index"}`);
           return types2 ?? hits[0] ?? null;
         }
-        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare}`);
+        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare2}`);
         if (types) return types;
       }
       return null;
@@ -30374,8 +30619,8 @@ ${body}
   function filePageExt(pathname) {
     if (pathname.endsWith("/")) return null;
     const name2 = decodeURIComponent(pathname.split("/").pop() || "");
-    const bare = name2.toLowerCase();
-    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare) ? bare : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
+    const bare2 = name2.toLowerCase();
+    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare2) ? bare2 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
     if (!ext2) return null;
     if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json") return ext2;
     return null;
@@ -31765,7 +32010,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
-      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.")
+      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, edit it, add sub-tasks.", keyFor("feedback"))
     ) + cards(
       "AI",
       card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
@@ -33264,30 +33509,30 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ls.baseStatus = countText();
     function renderTree(entries, parent2) {
       const rows2 = [];
-      const add2 = (en, depth) => {
+      const add2 = (en, depth2) => {
         const idx = ls.visible.length;
         ls.visible.push(en);
         const name2 = en.isParent ? "Parent Directory" : en.name.split("/").pop();
         const expanded = treeExpanded.has(en.href);
         const hit = ls.contentHits?.get(en.href);
-        rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth}">
+        rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" data-url="${esc(en.href)}" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
         <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
         if (!en.isDir || !expanded) return;
         if (treeLoading.has(en.href)) {
-          rows2.push(emptyHtml("loading", "Loading\u2026", { inline: true, indent: depth + 1 }));
+          rows2.push(emptyHtml("loading", "Loading\u2026", { inline: true, indent: depth2 + 1 }));
           return;
         }
         if (treeErrors.has(en.href)) {
-          rows2.push(emptyHtml("failed", "This folder could not be read", { inline: true, hint: "Collapse and expand it to try again", indent: depth + 1 }));
+          rows2.push(emptyHtml("failed", "This folder could not be read", { inline: true, hint: "Collapse and expand it to try again", indent: depth2 + 1 }));
           return;
         }
         const children = treeChildren.get(en.href);
         if (!children) return;
-        if (!children.length) rows2.push(emptyHtml("empty", "Empty folder", { inline: true, indent: depth + 1 }));
+        if (!children.length) rows2.push(emptyHtml("empty", "Empty folder", { inline: true, indent: depth2 + 1 }));
         for (const child of applySort(applyFilter(children, ls.filter, nameMatches ?? void 0), ls.sort, dirsFirstPref.get())) {
-          if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth + 1);
+          if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth2 + 1);
         }
       };
       parent2.forEach((en) => add2(en, 0));
@@ -35356,7 +35601,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       '#fe-cm [data-a="due"]': "fp-cm-due",
       '#fe-cm [data-a="attach"]': "fp-cm-attach"
     };
-    const keyOf = (cmd) => KEYMAP.find((d) => d.id === cmd)?.keys[0];
+    const keyOf2 = (cmd) => KEYMAP.find((d) => d.id === cmd)?.keys[0];
     setTooltipKeys((x2) => {
       const cmd = KEY_OF[x2.id] ?? (x2.matches("#fe-view-group [data-v]") ? "view-" + x2.dataset.v : Object.entries(KEY_AT).find(([sel]) => x2.matches(sel))?.[1] ?? "");
       return cmd && KEYMAP.find((d) => d.id === cmd)?.keys || [];
@@ -35389,11 +35634,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const spots = [];
       for (const [id, cmd] of Object.entries(KEY_OF)) {
         const x2 = document.getElementById(id);
-        const k = keyOf(cmd);
+        const k = keyOf2(cmd);
         if (visible(x2) && k) spots.push([x2, k]);
       }
       document.querySelectorAll("#fe-view-group [data-v]").forEach((b) => {
-        const k = keyOf("view-" + b.dataset.v);
+        const k = keyOf2("view-" + b.dataset.v);
         if (visible(b) && k) spots.push([b, k]);
       });
       document.querySelectorAll("#fe-tabs .fe-tab").forEach((t, i3) => {
@@ -37018,8 +37263,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-st-notes-root").focus();
         return;
       }
-      const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
-      const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
+      const stamp = `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}${two2(d.getHours())}${two2(d.getMinutes())}${two2(d.getSeconds())}`;
       createFree(root2, `untitled-${stamp}`, "").then(async (rel) => {
         if (copyPath) toast(await copyToClipboard(notePath(root2, rel)) ? "Made a new note and copied its path" : "Made a new note; copying its path failed");
         openNoteRel(root2, rel);
@@ -37106,9 +37351,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const { where: where2, why, clashes: clashes2, backup } = savedWhere();
       svWhere.hidden = where2 === "unknown";
       svWhere.dataset.state = where2;
-      const two = clashes2 ? ` \xB7 ${clashes2} to settle` : "";
+      const two2 = clashes2 ? ` \xB7 ${clashes2} to settle` : "";
       const back = backup ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-back" title="Rows from before the move, beside today's">${UI_ICON.versions}<span>Restore rows</span></button>` : "";
-      svWhere.innerHTML = where2 === "folder" ? `In your notes folder${two}${back}` : where2 === "unreachable" ? `<span title="${esc(why)}">Last copy: folder not answering</span>` : `<span title="${esc(why)}">Only in this browser</span>${why.includes("moved back") ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-on" title="Keep Saved in the notes folder">${UI_ICON.notes}<span>Move to Notes</span></button>` : ""}`;
+      svWhere.innerHTML = where2 === "folder" ? `In your notes folder${two2}${back}` : where2 === "unreachable" ? `<span title="${esc(why)}">Last copy: folder not answering</span>` : `<span title="${esc(why)}">Only in this browser</span>${why.includes("moved back") ? ` <button type="button" class="btn" data-size="sm" data-variant="outline" id="fe-sv-where-on" title="Keep Saved in the notes folder">${UI_ICON.notes}<span>Move to Notes</span></button>` : ""}`;
       document.getElementById("fe-sv-where-on")?.addEventListener("click", () => void enableSavedFolder());
       document.getElementById("fe-sv-where-back")?.addEventListener("click", () => void restoreBackup());
     };
@@ -37253,8 +37498,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function allChats() {
     return Object.entries(read2()).flatMap(([subject, list3]) => list3.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
   }
-  function chatsUnder(folder2, depth = 4) {
-    return allChats().filter(({ subject }) => isWithin(subject, folder2, depth));
+  function chatsUnder(folder2, depth2 = 4) {
+    return allChats().filter(({ subject }) => isWithin(subject, folder2, depth2));
   }
   function chatsFor(subject) {
     return (read2()[subject] ?? []).slice().sort((a, b) => b.at - a.at);
@@ -37396,11 +37641,11 @@ ${body}
     });
   }
   function defaultTier(tiers, def) {
-    const bare = (x2) => x2.replace(/:latest$/, "");
-    const d = bare(def);
+    const bare2 = (x2) => x2.replace(/:latest$/, "");
+    const d = bare2(def);
     if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare(t.model) === d);
+    const byName = tiers.findIndex((t) => bare2(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare2(t.model) === d);
   }
   var REMOTE = /^(gemini|gpt):/;
   var isRemote = (value) => REMOTE.test(value);
@@ -38701,8 +38946,8 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const slug = title3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "chat";
-      const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
-      const base5 = `chat-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}-${slug}`;
+      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
+      const base5 = `chat-${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}-${two2(d.getHours())}${two2(d.getMinutes())}-${slug}`;
       createFree(root2, base5, md2).then((rel) => app2.toast(`Saved to Notes as ${rel}`, 5e3, { label: "Open", run: () => app2.strip.go(`${root2}/${rel}`) })).catch((e) => app2.toast(errorText(e, "Saving to Notes")));
     };
     const title2 = () => chatsFor(key).find((x2) => x2.id === chatId)?.title;
@@ -40133,10 +40378,10 @@ ${rows2.join("\n")}`, name: name2 };
     const tree = el("fe-st-fv-tree");
     const home = homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home && (p === home || p.startsWith(home + "/")) ? "~" + p.slice(home.length) : p;
-    function rowHtml2(path, view, depth, tail, inTree) {
+    function rowHtml2(path, view, depth2, tail, inTree) {
       const here = !app2.fileMode && folderKey(app2.folderPath) === path;
-      const label = inTree && depth ? tail : short(path);
-      return `<div class="fe-fv-row${here ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth : 0}">
+      const label = inTree && depth2 ? tail : short(path);
+      return `<div class="fe-fv-row${here ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth2 : 0}">
       <a class="fe-fv-path" href="${esc(fileHref(path === "/" ? "/" : path + "/"))}" title="${esc(short(path))}">${UI_ICON.folderOpen}<span>${esc(label)}</span>${here ? "<em>this folder</em>" : ""}</a>
       ${ddHtml("", VIEW_OPTS, `View for ${short(path)}`, "lg").replace(' id=""', "").replace('class="fe-dd', 'class="fe-fv-view fe-dd')}
       <button type="button" class="btn fe-ibtn fe-fv-drop" data-icon data-size="sm" title="Follow the default view" aria-label="Follow the default view for ${esc(short(path))}">${UI_ICON.close}</button>
@@ -40803,9 +41048,9 @@ ${rows2.join("\n")}`, name: name2 };
         }
         const s = av.status;
         localRows(true);
-        const bare = (m) => m.replace(/:latest$/, "");
+        const bare2 = (m) => m.replace(/:latest$/, "");
         const resident = new Set(s.resident_models ?? []);
-        const atOnce = av.kind === "ready" && !av.cold && (!settings.aiModel || [...resident].some((m) => bare(m) === bare(settings.aiModel)));
+        const atOnce = av.kind === "ready" && !av.cold && (!settings.aiModel || [...resident].some((m) => bare2(m) === bare2(settings.aiModel)));
         head.classList.add(av.kind === "down" || !atOnce ? "cold" : "ready");
         state2.textContent = av.kind === "down" ? "Asleep" : "Ready";
         sub.textContent = av.kind === "down" ? "Starts on your first question" : `${settings.aiModel || s.default_model} \xB7 ${atOnce ? "replies at once" : "first reply loads it"}`;
@@ -41243,8 +41488,8 @@ ${rows2.join("\n")}`, name: name2 };
       }).catch((err) => toast(errorText(err, "Picking the folder")));
     });
     const stamp = () => {
-      const d = /* @__PURE__ */ new Date(), two = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
+      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}`;
     };
     const partsBox = el("fe-st-export-parts");
     partsBox.addEventListener("change", (e) => {
@@ -41751,7 +41996,7 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/waiting.ts
   var FADE_DAYS = 7;
-  var DAY2 = 864e5;
+  var DAY3 = 864e5;
   var isUnclaimedCapture = (n) => !!n.source && !(n.tags ?? []).length && !n.pinned && !n.agent;
   var noteTitle2 = (n) => n.title || n.rel.replace(/\.md$/, "");
   var forMe2 = (r) => (r.mentions ?? []).some((m) => m === "user" || m === "owner");
@@ -41761,7 +42006,7 @@ ${rows2.join("\n")}`, name: name2 };
     const add2 = (kind, key, title2, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
-      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY2 });
+      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY3 });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
@@ -41817,7 +42062,7 @@ ${rows2.join("\n")}`, name: name2 };
   var openPages = (rows2, archived = /* @__PURE__ */ new Set()) => dpBands(rows2, "", archived).filter((b) => b.state !== "archived").flatMap((b) => b.rows);
 
   // src/home-side.ts
-  var DAY3 = 864e5;
+  var DAY4 = 864e5;
   var FRESH_DAYS = 14;
   var FILES = 5;
   var RECENT = 5;
@@ -41830,12 +42075,12 @@ ${rows2.join("\n")}`, name: name2 };
   var repoOf = (doc) => doc.replace(/\/(docs\/plan\/)?DIRECTIONS\.md$/, "");
   function pickNext(pages, project, home, later, now2 = Date.now()) {
     const rank = (p) => (inside(pageProject(p, home), project) ? 0 : 10) + (p.reach === "hot" ? 0 : p.reach === "absent" ? 2 : 1);
-    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY3 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
+    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY4 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
   }
   function sideModel(i3, allChats2 = false, now2 = Date.now()) {
     const next = pickNext(i3.pages, i3.project, i3.home, i3.later, now2);
     const waitingPages = i3.pages.filter((p) => p.state === "waiting" && p !== next);
-    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY3);
+    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY4);
     const groups = /* @__PURE__ */ new Map();
     const add2 = (project, row3) => {
       const g = groups.get(project);
@@ -41859,7 +42104,7 @@ ${rows2.join("\n")}`, name: name2 };
     const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
     const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
     const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files2.map((f) => f.path)]);
-    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY3);
+    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY4);
     const chats = allChats2 ? i3.chats : near.slice(0, CHATS);
     return {
       next: next && { page: next, project: pageProject(next, i3.home) },
@@ -41979,10 +42224,10 @@ ${rows2.join("\n")}`, name: name2 };
     notes: { icon: UI_ICON.notes, tone: "var(--nc-green)", to: "Open Notes in the sidebar" }
   };
   var tile2 = (icon3, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon3}</span>`;
-  var DAY4 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
+  var DAY5 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
     const top2 = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY4(i3)}: ${v}"></i>`).join("")}</span>`;
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY5(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [

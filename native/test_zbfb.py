@@ -36,7 +36,7 @@ for c in R['add']:
     text, did, _ = n.add_resume(c['doc'], n.parse_resume(c['in'], R['home']), datetime.date.fromisoformat(c['now']), R['home'])
     verdict((did, text) == (c['did'], c['out']), c['why'], (did, text))
 for c in F:
-    got = n.add_feedback(c['doc'], c['in'], datetime.date.fromisoformat(c['now']))
+    got = n.add_feedback(c['doc'], c['in'], datetime.datetime.fromisoformat(c['now'] + 'T12:00'))
     verdict(got == c['out'], c['why'], got)
 
 work = os.path.realpath(tempfile.mkdtemp(prefix='zbfb-'))
@@ -123,10 +123,13 @@ verdict(run('session', 'open')[1].strip() == f'file://{note}', 'session open giv
 
 # Feedback
 rc, out, err = run('feedback', 'add', 'the', 'sidebar', 'jumps')
-fb = open(os.path.join(notes, 'feedback.md')).read()
+untimed = lambda t: re.sub(r' <!-- \d{4}-\d\d-\d\d \d\d:\d\d -->$', '', t, flags=re.M)
+raw = open(os.path.join(notes, 'feedback.md')).read()
+fb = untimed(raw)
+verdict(raw != fb, 'and it keeps the time it was filed', raw)
 verdict(rc == 0 and fb.startswith('---\npinned: true\nbfb-view: feedback') and fb.endswith('\n- the sidebar jumps\n'), 'feedback makes its note and files a bullet', (out, err, fb))
 run('feedback', 'add', '-', stdin='- one\n- two\n')
-verdict(open(os.path.join(notes, 'feedback.md')).read().endswith('- the sidebar jumps\n- one\n- two\n'), 'a list goes under the same day')
+verdict(untimed(open(os.path.join(notes, 'feedback.md')).read()).endswith('- the sidebar jumps\n- one\n- two\n'), 'a list goes under the same day')
 
 fb = os.path.join(notes, 'feedback.md')
 with open(fb, 'a') as fh:

@@ -18,7 +18,9 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) {
 let page;
 const shot = async name => { if (shots) { await sleep(300); await page.screenshot({ path: join(shots, `${name}-${THEME}.png`) }); } };
 const FB = join(h.notesDir, 'feedback.md'), RS = join(h.notesDir, '20261010-205846.md');
-const read = f => readFileSync(f, 'utf8');
+const raw = f => readFileSync(f, 'utf8');
+// Filing times are checked once, then left out of the way.
+const read = f => raw(f).replace(/ <!-- \d{4}-\d\d-\d\d \d\d:\d\d -->/g, '');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const now = new Date(), today = `### ${MONTHS[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')}`;
 const OLD = '2026-10-23T22:06:43.616Z';
@@ -33,11 +35,18 @@ updated: ${OLD}
 
 ### Jan 02
 - Rich rendering for diff files, check how others do it
+  - Side by side
+    - bfb 2026-01-02: done.
+  - Words too
 - Comments
   - Bigger drag handle
   - Re-select the words
   - bfb 2026-01-01: first try.
   - bfb 2026-01-02: the handle is bigger now. Reload the extension.
+
+### A heading of mine
+![shot](attachments/none.png)
+- Under my heading
 
 ### Jan 01
 - [x] Done thing with a long line that goes on and on so that it has to be cut short somewhere when it is shut, because nobody needs to read it twice
@@ -87,6 +96,7 @@ try {
   await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await until(() => read(FB).includes('The sidebar jumps'));
   check(read(FB).includes(`## BFB Feedback\n\n${today}\n- The sidebar jumps\n\n### Jan 02`), 'one line is filed as a bullet under a new heading for today', read(FB).slice(0, 220));
+  check(/- The sidebar jumps <!-- \d{4}-\d\d-\d\d \d\d:\d\d -->\n/.test(raw(FB)), 'with the time it was filed', raw(FB).slice(0, 260));
   check(!read(FB).includes(OLD) && /^updated: \d{4}-\d\d-\d\dT/m.test(read(FB)), 'the updated time moved');
   check(await until(() => page.$eval('#fe-toast', t => t.textContent.includes('Filed under'))), 'a toast says where it went');
 
@@ -111,7 +121,7 @@ try {
   // Words typed while the last ones are still being filed stay in the box.
   await sleep(300);
   if (await page.$('.fe-bug')) { await page.keyboard.press('Escape'); await sleep(150); }
-  const kept = read(FB);
+  const kept = raw(FB);
   await page.click('#fe-bug-btn');
   await page.waitForSelector('.fe-bug textarea');
   await page.evaluate(() => {
@@ -137,8 +147,8 @@ try {
     old: document.querySelector('.fe-fb-reply.old')?.checkVisibility(), more: document.querySelector('.fe-fb-more')?.dataset.n,
     shut: document.querySelector('.fe-fb[data-turn="done"]').getBoundingClientRect().height,
   }));
-  check(view.turns.join() === 'open,open,open,open,check,done,open', 'each item says whose turn it is', view.turns);
-  check(view.chips.join() === 'to check1,open5,done1', 'the bar counts each state', view.chips);
+  check(view.turns.join() === 'open,open,open,open,check,open,done,open', 'each item says whose turn it is', view.turns);
+  check(view.chips.join() === 'to check1,open6,done1', 'the bar counts each state', view.chips);
   check(view.old === false && view.more === '1 earlier', 'only the newest answer shows', view);
   check(view.shut < 50, 'a done item is shut to one line', view.shut);
   await shot('feedback-doc');
@@ -152,9 +162,61 @@ try {
   await page.click('.fe-fb[data-turn="check"] .fe-fb-tick');
   await until(() => read(FB).includes('- [x] Comments'));
   check(read(FB).includes('- [x] Comments\n  - Bigger drag handle'), 'a tick is written into the doc');
-  check(await until(() => page.$$eval('.fe-fb', l => l.length === 7 && !l.some(x => x.checkVisibility()))), 'and the page follows, still filtered');
-  await page.click('.fe-fb-bar .fe-dv-chip[data-state="done"]').catch(() => {});
-  await page.evaluate(() => document.querySelectorAll('.fe-fb-bar .fe-dv-chip[aria-pressed="true"]').forEach(c => c.click()));
+  check(await until(() => page.$$eval('.fe-fb', l => l.length === 8 && !l.some(x => x.checkVisibility()))), 'and the page follows, still filtered');
+  await page.click('.fe-fb-bar .fe-dv-chip[data-state="needs"]').catch(() => {});
+  check(await page.$$eval('.fe-fb', l => l.every(x => x.checkVisibility())), 'the chip stays when its last item is ticked, so the filter can be put out');
+
+  // One heading for a day, a card under it, and the owner's own heading inside its day.
+  const laid = await page.evaluate(() => {
+    const fb = document.querySelector('.fe-fb'), topic = document.querySelector('.fe-fb-topic');
+    const corner = [...document.querySelectorAll('.fe-fb')].map(l => getComputedStyle(l)).filter(c => c.borderLeftWidth !== '0px' || c.borderTopLeftRadius !== '0px').length;
+    return { corner, meta: fb.querySelector('.fe-fb-meta').textContent, comment: document.querySelector('.fe-md').textContent.includes('<!--'),
+      topic: [topic?.querySelector('h3').textContent.trim(), !!topic?.querySelector('p'), topic?.querySelectorAll('.fe-fb').length, topic?.previousElementSibling.classList.contains('fe-fb-list')] };
+  });
+  check(laid.corner === 0, 'no item draws an edge of its own round a corner', laid.corner);
+  check(/^open · \d\d:\d\d$/.test(laid.meta) && !laid.comment, 'the filing time shows as one grey line, and the note that holds it does not', laid);
+  check(JSON.stringify(laid.topic) === '["A heading of mine",true,1,true]', 'a heading of the owner\'s own is a card in its day, with its picture and items', laid.topic);
+
+  // Words change where they stand, and an answer that lands meanwhile loses none.
+  const item = t => page.evaluateHandle(x => [...document.querySelectorAll('.fe-fb')].find(l => l.textContent.includes(x)), t);
+  const press = async (t, title) => { await sleep(250); const li = (await item(t)).asElement(); await li.scrollIntoView(); await li.hover(); await (await li.$(`[title="${title}"]`)).click(); };
+  await press('Comments', 'Edit');
+  check(await page.$eval('.fe-fb-type textarea', t => t.value) === 'Comments\n- Bigger drag handle\n- Re-select the words', 'Edit opens the owner\'s words, without the answers', await page.$eval('.fe-fb-type textarea', t => t.value));
+  check(await page.evaluate(() => { const t = document.querySelector('.fe-fb-typing'); return ![...t.querySelectorAll(':scope > ul > li:not(.fe-fb-reply)')].some(x => x.checkVisibility()) && t.querySelector('.fe-fb-reply:not(.old)').checkVisibility(); }), 'what is being edited shows once, with the answer still there to read');
+  check(await page.$$eval('.fe-fb-reply .fe-fb-sig', l => l.length) === 4 && await page.$$eval('.fe-fb-ask', l => l.map(x => x.firstChild.textContent.trim()).join()) === 'Words too', 'an answer under a bullet reads like any other, and the bullet after it can be edited');
+  await shot('feedback-edit');
+  await page.keyboard.type(', twice');
+  writeFileSync(FB, raw(FB).replace('- Still broken', '- Still broken\n  - bfb 2026-01-03: looking.'));
+  check(await until(() => page.$$eval('.fe-fb-reply', l => l.some(x => x.textContent.includes('looking'))), 9000), 'an answer from elsewhere shows up');
+  check((await page.$eval('.fe-fb-type textarea', t => t.value).catch(() => 'closed')).endsWith(', twice'), 'and the words being typed stay');
+  await page.focus('.fe-fb-type textarea');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
+  await until(() => read(FB).includes(', twice'));
+  check(read(FB).includes('- [x] Comments\n  - Bigger drag handle\n  - Re-select the words, twice\n  - bfb 2026-01-01: first try.'), '⌘↵ saves them, box and answers untouched', read(FB));
+  check(await until(() => page.evaluate(() => !document.querySelector('.fe-fb-type'))), 'and the box closes');
+
+  // Sub-tasks: one after another, ticked on their own.
+  await press('Still broken', 'Add a sub-task');
+  await page.keyboard.type('first step'); await page.keyboard.press('Enter');
+  await until(() => read(FB).includes('first step'));
+  await until(() => page.$eval('.fe-fb-type textarea', t => !t.value && document.activeElement === t).catch(() => false));
+  await page.keyboard.type('second step'); await page.keyboard.press('Enter');
+  await until(() => read(FB).includes('second step'));
+  check(read(FB).includes('  - bfb 2026-01-03: looking.\n  - [ ] first step\n  - [ ] second step\n'), 'two sub-tasks go in without opening the box again', read(FB).slice(-260));
+  await sleep(200);
+  await page.keyboard.press('Escape');
+  check(!await page.$('.fe-fb-type'), 'Esc closes it');
+  await (await item('Still broken')).evaluate(l => l.scrollIntoView({ block: 'center' }));
+  await shot('feedback-sub');
+  check(await (await item('Still broken')).evaluate(l => l.dataset.turn) === 'open', 'the item waits on bfb again');
+  await page.click('.fe-fb .fe-task input');
+  check(await until(() => read(FB).includes('- [x] first step')), 'a sub-task ticks on its own');
+  await shot('feedback-sub-ticked');
+  await page.$$eval('.fe-fb .fe-task input', l => l[1].click());
+  check(await until(() => read(FB).includes('- [x] second step')) && await until(async () => await (await item('Still broken')).evaluate(l => l.dataset.turn) === 'check'), 'and with all of them ticked it is the owner\'s turn');
+  await page.$$eval('.fe-fb .fe-task input', l => l[1].click());
+  await until(() => read(FB).includes('- [ ] second step'));
+  await sleep(300);
 
   // Filing while the doc is open in the editor, with words just typed.
   await page.keyboard.press('e'); await page.keyboard.press('e');

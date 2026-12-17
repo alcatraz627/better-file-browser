@@ -574,6 +574,8 @@ export function mdInline(s: string, baseUrl = '', o: { html?: boolean } = {}): s
       i = end - 1;
       continue;
     }
+    const note = s.startsWith('<!--', i) && !codeTicks && o.html !== false ? s.indexOf('-->', i + 4) : -1;
+    if (note > 0) { i = note + 2; continue; }
     if (s[i] !== '<' || codeTicks || o.html === false || !/^<\/?[a-z][\w-]*\b/i.test(s.slice(i))) { source += s[i]; continue; }
     let end = i + 1, quote = '';
     for (; end < s.length; end++) {

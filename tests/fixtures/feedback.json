@@ -1,12 +1,16 @@
 [
   { "why": "adds to the end of today, whatever the heading's shape", "now": "2026-12-08", "in": "b",
-    "doc": "### Dec 8\n- a\n\n### Dec 04\n- c\n", "out": "### Dec 8\n- a\n- b\n\n### Dec 04\n- c\n" },
+    "doc": "### Dec 8\n- a\n\n### Dec 04\n- c\n", "out": "### Dec 8\n- a\n- b <!-- 2026-12-08 12:00 -->\n\n### Dec 04\n- c\n" },
   { "why": "makes today above the newest day", "now": "2026-12-14", "in": "New one",
-    "doc": "---\npinned: true\n---\n## BFB Feedback\n\n### Dec 08\n- a\n", "out": "---\npinned: true\n---\n## BFB Feedback\n\n### Dec 14\n- New one\n\n### Dec 08\n- a\n" },
+    "doc": "---\npinned: true\n---\n## BFB Feedback\n\n### Dec 08\n- a\n", "out": "---\npinned: true\n---\n## BFB Feedback\n\n### Dec 14\n- New one <!-- 2026-12-14 12:00 -->\n\n### Dec 08\n- a\n" },
   { "why": "starts a doc that has only a title", "now": "2026-12-14", "in": "x",
-    "doc": "---\npinned: true\n---\n## Feedback\n", "out": "---\npinned: true\n---\n## Feedback\n\n### Dec 14\n- x\n" },
-  { "why": "keeps a list as typed", "now": "2026-12-14", "in": "- a\n  - b\n- c\n", "doc": "", "out": "### Dec 14\n- a\n  - b\n- c\n" },
-  { "why": "makes one bullet of a paragraph", "now": "2026-12-14", "in": "one\n\ntwo", "doc": "", "out": "### Dec 14\n- one\n\n  two\n" },
+    "doc": "---\npinned: true\n---\n## Feedback\n", "out": "---\npinned: true\n---\n## Feedback\n\n### Dec 14\n- x <!-- 2026-12-14 12:00 -->\n" },
+  { "why": "keeps a list as typed", "now": "2026-12-14", "in": "- a\n  - b\n- c\n",
+    "doc": "", "out": "### Dec 14\n- a <!-- 2026-12-14 12:00 -->\n  - b\n- c <!-- 2026-12-14 12:00 -->\n" },
+  { "why": "makes one bullet of a paragraph", "now": "2026-12-14", "in": "one\n\ntwo",
+    "doc": "", "out": "### Dec 14\n- one <!-- 2026-12-14 12:00 -->\n\n  two\n" },
   { "why": "does not stop at a rule inside a code block", "now": "2026-12-14", "in": "z",
-    "doc": "### Dec 14\n- a\n\n  ```\n---\n  ```\n\n---\n- old\n", "out": "### Dec 14\n- a\n\n  ```\n---\n  ```\n- z\n\n---\n- old\n" }
+    "doc": "### Dec 14\n- a\n\n  ```\n---\n  ```\n\n---\n- old\n", "out": "### Dec 14\n- a\n\n  ```\n---\n  ```\n- z <!-- 2026-12-14 12:00 -->\n\n---\n- old\n" },
+  { "why": "drops a heading below the day's", "now": "2026-12-14", "in": "### Settings\n- a\n",
+    "doc": "", "out": "### Dec 14\n#### Settings\n- a <!-- 2026-12-14 12:00 -->\n" }
 ]
