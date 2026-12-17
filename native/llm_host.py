@@ -3,10 +3,13 @@
 
 One Chrome port = one host process = at most one lm subprocess. Ops:
   {op:"status"}                          -> {"t":"status","data":{...lm status --json}}
-  {op:"models"}                          -> {"t":"models","tiers":[{alias,model}],"gemini":[{name,default}]}
+  {op:"models"}                          -> {"t":"models","tiers":[{alias,model}],"gemini":[{name,default}],"config":{...}}
+  {op:"aiSet", change}                   -> {"t":"aiConfig","config":{...}}   (see ai_config.change)
   {op:"query", ctx, ctxName?, intent?,
    question?, model?, maxCtx?, timeout?,
-   files?: [path]}                       -> streamed {"t":"step"|"chunk"|"done"|"error",...}
+   files?: [path], path?}                -> streamed {"t":"step"|"chunk"|"done"|"error",...}
+`path` is the file or folder asked about; it decides which folder prompts from
+ai_config.py go with the question.
 Closing the port (stdin EOF) SIGTERMs the lm child, which aborts the
 in-flight generation — that is the cancellation path.
 
@@ -20,6 +23,9 @@ CODEX_HOME, else ~/.codex).
 """
 import sys, os, re, json, struct, subprocess, tempfile, threading, time
 from shutil import which
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ai_config  # noqa: E402
 
 def read_msg():
     raw = sys.stdin.buffer.read(4)
@@ -74,7 +80,8 @@ def parse_models(text):
     gemini = [{'name': g['name'], 'default': bool(g.get('default'))} for g in data.get('gemini') or [] if g.get('name')]
     return tiers, gemini
 
-def handle_models(lm):
+def model_list(lm):
+    """Every model Ask could use, by family."""
     text = ''
     if lm:
         try:
@@ -84,7 +91,52 @@ def handle_models(lm):
             pass
     tiers, gemini = parse_models(text)
     gpt = codex_models(codex_home()) if find_codex() else []
-    write_msg({'t': 'models', 'tiers': tiers, 'gemini': gemini, 'gpt': gpt})
+    return {'tiers': tiers, 'gemini': gemini, 'gpt': gpt}
+
+def own_default(lm, tiers):
+    """The model lm answers with when none is named, by its alias when it has one, or ''."""
+    if not lm:
+        return ''
+    try:
+        out = subprocess.run([lm, 'status', '--json'], capture_output=True, stdin=subprocess.DEVNULL, timeout=8)
+        name = re.sub(r':latest$', '', json.loads(out.stdout.decode('utf-8') or '{}').get('default_model') or '')
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return ''
+    return next((t['alias'] for t in tiers if name in (t['alias'], t['model'])), name)
+
+def handle_models(lm):
+    reply = {'t': 'models', **model_list(lm)}
+    try:
+        reply['config'] = ai_config.load()
+    except ai_config.ConfigError as e:
+        reply.update(config=ai_config.EMPTY, configError=str(e))
+    write_msg(reply)
+
+def handle_ai_set(lm, msg):
+    what = msg.get('change')
+    try:
+        # Only switching something off needs to know what lm answers with.
+        own = own_default(lm, model_list(lm)['tiers']) if isinstance(what, dict) and 'off' in what else ''
+        write_msg({'t': 'aiConfig', 'config': ai_config.change(what, own)})
+    except ai_config.ConfigError as e:
+        write_msg({'t': 'error', 'code': e.code, 'message': str(e)})
+    except OSError as e:
+        write_msg({'t': 'error', 'code': 'ai_config_broken', 'message': str(e)})
+
+def standing(lm, msg, model):
+    """The standing prompts that go with this question, as one block of text."""
+    try:
+        cfg = ai_config.load()
+    except ai_config.ConfigError:
+        write_msg({'t': 'step', 'text': 'AI settings could not be read, so no prompts were added'})
+        return ''
+    if not cfg['prompts'] and not cfg['folders']:
+        return ''
+    tiers = []
+    if ai_config.family_of(model) == 'mac' and any(k not in ai_config.FAMILIES for k in cfg['prompts']):
+        tiers = model_list(lm)['tiers']
+        model = model or own_default(lm, tiers)
+    return ai_config.as_text(ai_config.stack(cfg, model, str(msg.get('path') or ''), tiers))
 
 # What the gemini lane is asked for each intent; lm q builds these prompts
 # itself for local models, so only this lane needs them spelled out.
@@ -94,10 +146,12 @@ GEMINI_PROMPTS = {
     'qa':           'Answer from the document piped in as context ({name}) only. Question: {question}',
 }
 
-def handle_gemini(lm, msg, model):
+def handle_gemini(lm, msg, model, extra):
     intent = str(msg.get('intent') or 'qa')
     prompt = GEMINI_PROMPTS.get(intent, GEMINI_PROMPTS['qa']).format(
         name=str(msg.get('ctxName') or 'the document'), question=str(msg.get('question') or ''))
+    if extra:
+        prompt = f'{extra}\n\n{prompt}'
     args = [lm, 'gemini', '--json', '--timeout', str(int(msg.get('timeout') or 300))]
     if model:
         args += ['-m', model]
@@ -177,7 +231,7 @@ def parse_codex(text):
             failure = (err.get('message') if isinstance(err, dict) else err) or ev.get('message') or 'codex failed'
     return answer, usage, failure
 
-def handle_codex(msg, model):
+def handle_codex(msg, model, extra):
     codex = find_codex()
     if not codex:
         write_msg({'t': 'error', 'code': 'gpt_unavailable', 'message': 'codex CLI not found'})
@@ -189,6 +243,8 @@ def handle_codex(msg, model):
     prompt = ('Answer directly in markdown. Do not run commands or open files; the document is in the stdin block. '
               + GEMINI_PROMPTS.get(intent, GEMINI_PROMPTS['qa']).format(
                   name=str(msg.get('ctxName') or 'the document'), question=str(msg.get('question') or '')))
+    if extra:
+        prompt = f'{extra}\n\n{prompt}'
     args = [codex, 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
             '-s', 'read-only', '--skip-git-repo-check', '-C', tempfile.gettempdir()]
     if model:
@@ -285,19 +341,32 @@ def watch(child):
             child.terminate()
     threading.Thread(target=watch_disconnect, daemon=True).start()
 
+def intent_prompt(lm, intent):
+    try:
+        out = subprocess.run([lm, 'q', 'intents', intent], capture_output=True, stdin=subprocess.DEVNULL, timeout=8)
+        return out.stdout.decode('utf-8', 'replace').strip() if out.returncode == 0 else ''
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
+
 def handle_query(lm, msg):
     msg = with_files(lm, msg)
     model = str(msg.get('model') or '')
+    extra = standing(lm, msg, model)
     if model.startswith('gpt:'):
-        return handle_codex(msg, model[len('gpt:'):])
+        return handle_codex(msg, model[len('gpt:'):], extra)
     if model.startswith('gemini:'):
-        return handle_gemini(lm, msg, model[len('gemini:'):])
-    args = [lm, 'q', '--stream-json', '--ctx', '-']
+        return handle_gemini(lm, msg, model[len('gemini:'):], extra)
+    # A local answer stays on this Mac and comes from the page, whatever the
+    # person has saved for q in a terminal: no web search, no change of plan.
+    args = [lm, 'q', '--stream-json', '--no-web', '--no-diy', '--no-route', '--ctx', '-']
     if msg.get('ctxName'):  args += ['--ctx-name', str(msg['ctxName'])]
     if msg.get('intent'):   args += ['--intent', str(msg['intent'])]
     if msg.get('model'):    args += ['-m', str(msg['model'])]
     if msg.get('maxCtx'):   args += ['--max-ctx', str(int(msg['maxCtx']))]
     if msg.get('timeout'):  args += ['--timeout', str(int(msg['timeout']))]
+    if extra:
+        # lm takes a system prompt in place of its own, so its own goes in first.
+        args += ['--system', f"{intent_prompt(lm, str(msg.get('intent') or 'qa'))}\n\n{extra}".strip()]
     question = str(msg.get('question') or '')
     if question:
         args.append(question)
@@ -332,7 +401,7 @@ def main():
     lm = find_lm()
     op = msg.get('op')
     # GPT goes through Codex, so its models and answers need no lm.
-    gpt_only = op == 'models' or (op == 'query' and str(msg.get('model') or '').startswith('gpt:'))
+    gpt_only = op in ('models', 'aiSet') or (op == 'query' and str(msg.get('model') or '').startswith('gpt:'))
     if not lm and not gpt_only:
         write_msg({'t': 'error', 'code': 'host_no_lm',
                    'message': 'lm CLI not found (looked in ~/.local/bin, /opt/homebrew/bin, PATH)'})
@@ -343,6 +412,8 @@ def main():
         handle_warm(lm, msg)
     elif op == 'models':
         handle_models(lm)
+    elif op == 'aiSet':
+        handle_ai_set(lm, msg)
     elif op == 'query':
         handle_query(lm, msg)
     else:

@@ -26,7 +26,7 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OPS = {'status', 'warm', 'models', 'query', 'attach', 'cancel', 'running', 'orphans', 'filed'}
+OPS = {'status', 'warm', 'models', 'aiSet', 'query', 'attach', 'cancel', 'running', 'orphans', 'filed'}
 KEEP_FINISHED_S = 15 * 60
 ORPHANS_MAX = 50
 

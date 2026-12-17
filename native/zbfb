@@ -101,6 +101,9 @@ help() {
   z_row 'zbfb comment [VERB]'           'comments on files (bfb-docs comments)'
   z_row 'zbfb note [VERB]'              'your notes (note)'
   z_row 'zbfb open [PATH]'              'a file or folder in bfb, or this one'
+  z_sec "AI" "the models and prompts Ask uses"
+  z_row 'zbfb ai'                       'models by family, the default, what is off'
+  z_row 'zbfb ai prompt set FOR TEXT'   'a prompt for a family, model or folder'
   z_sec "OPTIONS"
   z_row '-y, --yes'                     'skip the confirmation'
   z_row '--dry-run'                     'say what would happen, change nothing'
@@ -414,6 +417,7 @@ case "${1:-}" in
       c|comment|comments) help_comment ;;
       n|note|notes) help_note ;;
       open) help_open ;;
+      ai) exec "$PY" "$HERE/ai_config.py" -h ;;
       *) usage "no help on \"$2\"" ;;
     esac ;;
   -V|--version) printf 'zbfb %s\n' "$VERSION" ;;
@@ -422,6 +426,7 @@ case "${1:-}" in
   f|fb|feedback) shift; feedback "$@" ;;
   c|comment|comments) shift; comment "$@" ;;
   n|note|notes) shift; note_cmd "$@" ;;
+  ai) shift; exec "$PY" "$HERE/ai_config.py" "$@" ;;
   docs) shift; exec "$HERE/bfb_docs.py" "$@" ;;
   open) shift; open_cmd "$@" ;;
   *)

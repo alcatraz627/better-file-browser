@@ -179,6 +179,8 @@ elif args[:1] == ['gemini']:
     if 'Stream code' in asked:
         import time; time.sleep(3)
     print(json.dumps({'ok': True, 'text': 'Gemini says hello.', 'model': 'gemini-3.5-flash', 'ms': 5}))
+elif args[:2] == ['q', 'intents']:
+    print('Answer from the document only.')
 elif args[:1] == ['q'] and down:
     print(json.dumps({'t': 'error', 'code': 'server_down', 'message': 'ollama is not running'}))
 elif args[:1] == ['q']:
@@ -247,6 +249,7 @@ os.environ['BFB_LM_BIN'] = ${JSON.stringify(fake)}
 os.environ['BFB_SEE_BIN'] = ${JSON.stringify(fakeSee)}
 os.environ['BFB_CODEX_BIN'] = ${JSON.stringify(fakeCodex)}
 os.environ['BFB_CODEX_HOME'] = ${JSON.stringify(codexHome)}
+os.environ['BFB_AI_CONFIG'] = ${JSON.stringify(join(profile, 'ai.json'))}
 runpy.run_path(${JSON.stringify(join(ROOT, 'native', 'llm_host.py'))}, run_name='__main__')
 `, { mode: 0o755 });
   writeFileSync(join(dir, 'com.better_file_browser.llm.json'), JSON.stringify({
@@ -389,7 +392,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     rmSync(notesDir, { recursive: true, force: true });
   }
 
-  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().
