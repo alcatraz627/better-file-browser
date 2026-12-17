@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { KEYMAP, capsFor } from '../src/keymap';
 import { keyToken, listenForKeys, score, setContext, iconFor } from '../src/commands';
 import { countUse, clickedOften } from '../src/key-use';
-import { setKeys, restoreKeys, currentKeys, ranAs, refuse, clashes, asWritten, shownKey } from '../src/key-overrides';
+import { setKeys, restoreKeys, currentKeys, ranAs, refuse, clashes, asWritten, shownKey, keyCap, freeKeyFor, giveKey } from '../src/key-overrides';
 
 const ev = (key: string, mods: Partial<Record<'metaKey' | 'shiftKey' | 'altKey' | 'ctrlKey', boolean>> = {}, code = '') =>
   ({ key, code, metaKey: false, shiftKey: false, altKey: false, ctrlKey: false, ...mods }) as KeyboardEvent;
@@ -41,8 +41,16 @@ describe('keymap', () => {
     for (let i = 0; i < 6; i++) countUse('fp-raw', 'click');
     for (let i = 0; i < 9; i++) countUse('fp-raw', 'key');
     countUse('fp-copy', 'click');
-    expect(clickedOften(() => true)).toEqual([{ id: 'fp-wrap', clicks: 6 }]);
-    expect(clickedOften(id => id !== 'fp-wrap')).toEqual([]);
+    expect(clickedOften().map(u => [u.id, u.clicks])).toEqual([['fp-wrap', 6]]);
+  });
+  it('offers a control with no key a key nothing else uses, and gives it one', () => {
+    const key = freeKeyFor('Zap it', '');
+    expect(key).not.toBe('');
+    expect(KEYMAP.some(d => currentKeys(d.id).some(k => k.split(' ')[0] === key))).toBe(false);
+    giveKey({ id: 'sel:#zap', sel: '#zap', title: 'Zap it' }, key);
+    expect(KEYMAP.find(d => d.id === 'sel:#zap')).toMatchObject({ button: '#zap', keys: [key] });
+    expect(freeKeyFor('Zap it', 'other')).not.toBe(key);
+    restoreKeys({});
   });
 });
 
@@ -111,7 +119,7 @@ describe('the owner\'s own keys', () => {
     expect(clashes('copy-path', 'b').map(c => [c.id, c.both])).toEqual([['save', true]]);
     expect(clashes('terminal', 'g').some(c => c.id === 'home')).toBe(true);   // g starts pairs
     expect(clashes('terminal', 'e 4').map(c => c.id)).toEqual(['tab-jump']);
-    expect(clashes('sidebar', 'm')).toEqual([]);   // only decision pages use m
+    expect(clashes('sidebar', 'u')).toEqual([]);   // nothing uses u
     expect(clashes('ed-bold', '⌘K').map(c => c.id)).toEqual(['ed-link']);
   });
   it('refuses keys that cannot work', () => {
@@ -127,6 +135,12 @@ describe('the owner\'s own keys', () => {
     setKeys({ 'ed-bold': ['⌘⇧B', '⌘I', '⌘E'] });
     expect(shownKey('⌘B')).toBe('⌘⇧B');
     expect(shownKey('⌘I')).toBe('⌘I');
+  });
+  it('draws a menu key from the row, so a moved key moves in the menu too', () => {
+    expect(keyCap('tab-pin', 'k', 'span')).toBe('<span data-key-of="tab-pin" class="k">p</span>');
+    expect(keyCap('tree-levels', '', 'span', 3)).toContain('>v 3<');
+    setKeys({ 'tree-levels': ['z 1…9'] });
+    expect(keyCap('tree-levels', '', 'span', 3)).toContain('>z 3<');
   });
   it('a damaged store reads as no changes', () => {
     localStorage.setItem('bfb-keys-v1', '{"sidebar":"m"}');

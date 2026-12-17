@@ -3828,7 +3828,8 @@ ${v}
     { name: "File page", icon: "docs" },
     { name: "Editor", icon: "code" },
     { name: "Decision page", icon: "docs" },
-    { name: "Menus and dialogs", icon: "gear" }
+    { name: "Menus and dialogs", icon: "gear" },
+    { name: "Your keys", icon: "keyboard" }
   ];
   var KEYMAP = [
     // Anywhere
@@ -3839,7 +3840,7 @@ ${v}
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },
     { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true, icon: "stack" },
     { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle", icon: "preview", setting: "#fe-st-sidebar" },
-    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
+    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["t"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
     { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug" },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
@@ -3916,7 +3917,7 @@ ${v}
     { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true, icon: "zoomOut", setting: "#fe-st-density" },
     { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true, icon: "actualSize", setting: "#fe-st-density" },
     // Tabs
-    { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["t"], own: true, icon: "tab" },
+    { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["m"], own: true, icon: "tab" },
     { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close" },
     { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true, icon: "pin" },
     { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"], icon: "next" },
@@ -3951,7 +3952,7 @@ ${v}
     { id: "pv-close", group: "Preview", title: "Close", keys: ["Space", "Esc"], scope: "preview", own: true, button: "#fe-ql-close" },
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
     { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go", icon: "external" },
-    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true, button: "#fe-ql-tab", icon: "tab" },
+    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["m"], scope: "preview", own: true, button: "#fe-ql-tab", icon: "tab" },
     { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list" },
     { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
     { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
@@ -4101,6 +4102,9 @@ ${v}
   var KEYS_KEY = "bfb-keys-v1";
   var isStored = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((l) => Array.isArray(l) && l.every((k) => typeof k === "string"));
   var store2 = jsonPref(KEYS_KEY, {}, isStored);
+  var OWN_KEY = "bfb-key-own-v1";
+  var isOwn = (v) => Array.isArray(v) && v.every((r) => !!r && typeof r.id === "string" && typeof r.sel === "string" && typeof r.title === "string");
+  var ownStore = jsonPref(OWN_KEY, [], isOwn);
   var DEFAULTS = new Map(KEYMAP.map((d) => [d.id, [...d.keys]]));
   var now = new Map(KEYMAP.map((d) => [d.id, [...d.keys]]));
   var byId = new Map(KEYMAP.map((d) => [d.id, d]));
@@ -4113,7 +4117,19 @@ ${v}
   function onKeysChange(fn) {
     watchers2.push(fn);
   }
+  var ownDef = (r) => ({ id: r.id, group: "Your keys", title: r.title, keys: [], own: true, button: r.sel, icon: "keyboard" });
+  function addOwnRows() {
+    for (const r of ownStore.get()) {
+      if (byId.has(r.id)) continue;
+      const d = ownDef(r);
+      KEYMAP.push(d);
+      byId.set(d.id, d);
+      DEFAULTS.set(d.id, []);
+      now.set(d.id, []);
+    }
+  }
   function apply() {
+    addOwnRows();
     const mine2 = store2.get();
     for (const d of KEYMAP) {
       const keys2 = d.fixed ? defaultKeys(d.id) : mine2[d.id] ?? defaultKeys(d.id);
@@ -4124,7 +4140,7 @@ ${v}
   function loadKeys() {
     apply();
     onKvChange((k) => {
-      if (k === KEYS_KEY) {
+      if (k === KEYS_KEY || k === OWN_KEY) {
         apply();
         watchers2.forEach((f) => f());
       }
@@ -4141,13 +4157,17 @@ ${v}
     watchers2.forEach((f) => f());
   }
   var capText = (k) => k.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-  function keyCap(id, cls = "", tag = "kbd") {
-    const k = currentKeys(id).find(Boolean);
-    return k ? `<${tag} data-key-of="${id}"${cls ? ` class="${cls}"` : ""}>${capText(k)}</${tag}>` : "";
+  function keyCap(id, cls = "", tag = "kbd", digit) {
+    const k = capOf(id, digit);
+    return k ? `<${tag} data-key-of="${id}"${digit ? ` data-key-digit="${digit}"` : ""}${cls ? ` class="${cls}"` : ""}>${capText(k)}</${tag}>` : "";
   }
+  var capOf = (id, digit) => {
+    const k = currentKeys(id).find(Boolean) ?? "";
+    return digit && k.endsWith(DIGITS) ? k.slice(0, -DIGITS.length) + digit : k;
+  };
   function repaintKeyCaps(root2 = document) {
     root2.querySelectorAll("[data-key-of]").forEach((e) => {
-      const k = currentKeys(e.dataset.keyOf).find(Boolean) ?? "";
+      const k = capOf(e.dataset.keyOf, Number(e.dataset.keyDigit) || void 0);
       e.textContent = k;
       e.hidden = !k;
     });
@@ -4183,13 +4203,13 @@ ${v}
   var isChord = (k) => /^[⌘⌃⌥]/.test(k) || /^⇧?F\d+$/.test(k);
   var TAKEN = /* @__PURE__ */ new Set(["\u2318T", "\u2318W", "\u2318N", "\u2318Q", "\u2318M", "\u2318H", "\u2318\u21E7T", "\u2318\u21E7W", "\u2318\u21E7N", "\u2318\u2325I", "\u2318L", "\u2318\u21E7Q", "\u2318`", "\u2318Space", "\u2303Space", "\u2318\u21E73", "\u2318\u21E74", "\u2318\u21E75"]);
   var typesText = (d) => !!d.field || d.scope === "editor" || d.scope === "comment";
-  function refuse(id, key) {
-    const d = byId.get(id);
+  var refuse = (id, key) => refuseFor(byId.get(id), key);
+  function refuseFor(d, key) {
     if (TAKEN.has(key)) return "Chrome or macOS uses this key";
     if (key.split(" ").some((p) => base2(p) === "Esc" || base2(p) === "\u21E5")) return "Esc and Tab stay as they are";
     if (typesText(d) && (key.includes(" ") || !isChord(key))) return "Needs \u2318, \u2325, \u2303 or an F key, since you type here";
     if (!d.own && key.includes(" ")) return "One key only here";
-    const held3 = clashes(id, key).find((c) => !c.both && byId.get(c.id).fixed);
+    const held3 = clashesFor(d, key).find((c) => !c.both && byId.get(c.id).fixed);
     if (held3) return `${held3.title}: that key cannot move`;
     return "";
   }
@@ -4197,8 +4217,9 @@ ${v}
   var samePlace2 = (a, b) => a === b || a === "tree" && b === "listing" || a === "listing" && b === "tree";
   var MAIN = /* @__PURE__ */ new Set(["listing", "tree", "file"]);
   var firstOf = (k) => k.split(" ")[0];
-  function clashes(id, key) {
-    const d = byId.get(id), out = [];
+  var clashes = (id, key) => clashesFor(byId.get(id), key);
+  function clashesFor(d, key) {
+    const id = d.id, out = [];
     for (const o of KEYMAP) {
       if (o.id === id) continue;
       const same = samePlace2(scopeOf(o), scopeOf(d));
@@ -4244,6 +4265,20 @@ ${v}
     if (to) (e.target ?? document).dispatchEvent(eventFor(to));
     return true;
   }
+  var LETTERS = "abcdefghijklmnopqrstuvwxyz";
+  function freeKeyFor(title2, id = "") {
+    const used = new Set(KEYMAP.flatMap((d2) => currentKeys(d2.id)).filter(Boolean).map(firstOf));
+    const d = byId.get(id) ?? { id, group: "Your keys", title: title2, keys: [], own: true };
+    const named = [...new Set(title2.toLowerCase().replace(/[^a-z]/g, ""))];
+    const plain3 = [...named, ...LETTERS];
+    const order = [...plain3, ...plain3.map((c) => "\u21E7" + c.toUpperCase())];
+    return order.find((k) => !used.has(k) && !refuseFor(d, k) && !clashesFor(d, k).length) ?? "";
+  }
+  function giveKey(r, key) {
+    if (!byId.has(r.id)) ownStore.set([...ownStore.get(), r]);
+    apply();
+    setKeys({ [r.id]: [key] });
+  }
 
   // src/empty-state.ts
   function emptyHtml(state2, text, o = {}) {
@@ -4255,14 +4290,22 @@ ${v}
 
   // src/key-use.ts
   var store3 = jsonPref("bfb-key-use-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
-  function countUse(id, way) {
+  function countUse(id, way, control) {
     const all2 = store3.get(), one = all2[id] ?? {};
     one[way] = (one[way] ?? 0) + 1;
+    if (control) Object.assign(one, control);
     all2[id] = one;
     store3.set(all2);
   }
-  function clickedOften(hasKey, min = 5) {
-    return Object.entries(store3.get()).map(([id, u]) => ({ id, clicks: u.click ?? 0, keys: u.key ?? 0 })).filter((u) => u.clicks >= min && u.clicks > u.keys && hasKey(u.id)).sort((a, b) => b.clicks - a.clicks).map(({ id, clicks }) => ({ id, clicks }));
+  function clickedOften(min = 5) {
+    return Object.entries(store3.get()).filter(([, u]) => (u.click ?? 0) >= min && (u.click ?? 0) > (u.key ?? 0)).sort(([, a], [, b]) => (b.click ?? 0) - (a.click ?? 0)).map(([id, u]) => ({ id, clicks: u.click ?? 0, title: u.title, sel: u.sel }));
+  }
+  function controlOf(b) {
+    const label = (b.getAttribute("aria-label") || b.getAttribute("title") || b.textContent || "").replace(/\s*\(.*\)\s*$/, "").trim();
+    if (!label || label.length > 40) return null;
+    const sel = b.id ? `#${CSS.escape(b.id)}` : `${b.localName}[aria-label="${CSS.escape(b.getAttribute("aria-label") ?? "")}"]`;
+    if (!b.id && !b.getAttribute("aria-label")) return null;
+    return document.querySelectorAll(sel).length === 1 ? { title: label, sel } : null;
   }
 
   // src/commands.ts
@@ -4326,7 +4369,7 @@ ${v}
   function setContext(fn) {
     contextOf = fn;
   }
-  var OWN = KEYMAP.filter((d) => d.own);
+  var ownRows = () => KEYMAP.filter((d) => d.own);
   var MOVING = /* @__PURE__ */ new Set(["\u2191", "\u2193", "\u2190", "\u2192", "\u21A9", "Space", "\u232B", "Home", "End"]);
   var previewHas = (tok) => KEYMAP.some((d) => d.scope === "preview" && !!ranAs(d, tok));
   var baseOf = (tok) => tok.replace(/^[⌘⌃⌥⇧]+/, "");
@@ -4357,7 +4400,7 @@ ${v}
       (document.getElementById("fe") ?? document.body).appendChild(pill);
       raise(pill);
     }
-    const next = OWN.filter((d) => canRun(d.id) && d.keys.some((k) => k.startsWith(p + " ")));
+    const next = ownRows().filter((d) => canRun(d.id) && d.keys.some((k) => k.startsWith(p + " ")));
     pill.innerHTML = `<kbd>${esc(p)}</kbd><span>then</span>${next.slice(0, 8).map((d) => `<span class="fe-chord-o"><kbd>${esc(d.keys.find((k) => k.startsWith(p + " ")).slice(p.length + 1))}</kbd>${esc(d.title)}</span>`).join("")}`;
   }
   function dispatch(e) {
@@ -4379,7 +4422,7 @@ ${v}
     }
     if (ctx2.typing) {
       setPending("");
-      const d2 = OWN.find((x2) => x2.field && ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
+      const d2 = ownRows().find((x2) => x2.field && ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
       if (d2) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -4391,7 +4434,7 @@ ${v}
     if (pending2) {
       const want = `${pending2} ${tok}`;
       setPending("");
-      const seq2 = OWN.filter((x2) => ranAs(x2, want) && live(x2, ctx2, want) && canRun(x2.id));
+      const seq2 = ownRows().filter((x2) => ranAs(x2, want) && live(x2, ctx2, want) && canRun(x2.id));
       const d2 = seq2.find((x2) => (x2.scope ?? "any") !== "any") ?? seq2[0];
       if (d2 && runCommand(d2.id, ranAs(d2, want))) {
         countUse(d2.id, "key");
@@ -4401,7 +4444,7 @@ ${v}
       }
       return false;
     }
-    const all2 = OWN.filter((x2) => ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
+    const all2 = ownRows().filter((x2) => ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
     const d = all2.find((x2) => (x2.scope ?? "any") !== "any") ?? all2[0];
     if (d) {
       e.preventDefault();
@@ -4409,7 +4452,7 @@ ${v}
       if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, "key");
       return true;
     }
-    if (OWN.some((x2) => live(x2, ctx2, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
+    if (ownRows().some((x2) => live(x2, ctx2, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
       e.preventDefault();
       e.stopImmediatePropagation();
       setPending(tok);
@@ -33191,9 +33234,9 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
         `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
         host2.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
-        `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? "Unpin" : "Pin"}</span><span class="fe-ctx-key">p</span></div>`,
+        `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? "Unpin" : "Pin"}</span>${keyCap("tab-pin", "fe-ctx-key", "span")}</div>`,
         `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span><span class="fe-ctx-key">w</span></div>`,
+        `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span>${keyCap("tab-close", "fe-ctx-key", "span")}</div>`,
         `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
         `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
       ].join("");
@@ -33604,8 +33647,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
 
   // src/finder-places.ts
   var pref3 = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
-  var OWN2 = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
-  var iconOf = (path, home) => path === "/Applications" ? PI.apps : path === home ? PI.home : PI[OWN2[path.slice(home.length + 1)] ?? ""] ?? PI.folder;
+  var OWN = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
+  var iconOf = (path, home) => path === "/Applications" ? PI.apps : path === home ? PI.home : PI[OWN[path.slice(home.length + 1)] ?? ""] ?? PI.folder;
   function placesHTML(home, rawPath, finder = pref3.get()) {
     const favourites = finder?.favourites ?? (home ? ["Desktop", "Documents", "Downloads"].map((n) => ({ path: `${home}/${n}`, label: n })) : []);
     const places = [...home && !favourites.some((f) => f.path === home) ? [{ path: home, label: "Home" }] : [], ...favourites];
@@ -34013,6 +34056,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const ctl = d.fixed ? `<span class="fe-key-fixed" title="A standard key">${keys2.map((k) => caps(k.replace("hold ", ""))).join("")}${UI_ICON.lock}</span>` : slots + (d.slots || adding ? "" : `<button type="button" class="btn fe-key-add" data-icon data-size="sm" title="Add a key" aria-label="Add a key for ${esc(d.title)}">${UI_ICON.add}</button>`) + `<button type="button" class="btn fe-key-reset" data-icon data-size="sm" title="Back to ${esc(defaultKeys(d.id).join(" or ") || "no key")}" aria-label="Reset ${esc(d.title)}"${changed ? "" : " disabled"}>${UI_ICON.reset}</button>`;
       return `<div class="fe-set fe-key${changed ? " changed" : ""}" data-id="${d.id}"><div class="fe-set-tx"><span class="fe-set-l">${esc(d.title)}</span></div><div class="fe-set-c fe-key-c">${ctl}</div>${noticeHtml(d)}</div>`;
     }
+    function oftenHtml(u) {
+      const d = KEYMAP.find((x2) => x2.id === u.id);
+      if (d && currentKeys(d.id).some(Boolean)) return rowHtml2(d);
+      const title2 = d?.title ?? u.title, sel = d?.button ?? u.sel;
+      const key = title2 && sel && !d?.fixed ? freeKeyFor(title2, d?.id ?? u.id) : "";
+      if (!key) return "";
+      return `<div class="fe-set fe-key" data-id="${esc(u.id)}"><div class="fe-set-tx"><span class="fe-set-l">${esc(title2)}</span><span class="fe-set-d">${u.clicks} clicks</span></div><div class="fe-set-c fe-key-c"><button type="button" class="btn" data-size="sm" data-tone="accent" data-give="${esc(key)}" data-sel="${esc(sel)}" data-title="${esc(title2)}" title="Press ${esc(key)} to click it">${UI_ICON.keyboard}Use ${caps(key)}</button></div></div>`;
+    }
     function noticeHtml(d) {
       if (refused2?.id === d.id) return `<div class="notice fe-key-ask" data-tone="warn" role="status"><span>${esc(refused2.text)}</span></div>`;
       if (asking?.id !== d.id) return "";
@@ -34028,8 +34079,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const at = document.activeElement?.closest(".fe-key")?.dataset.id;
       const q = search2.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
-      const often = q || only.checked ? [] : clickedOften((id) => currentKeys(id).some(Boolean)).slice(0, 6).map((u) => KEYMAP.find((d) => d.id === u.id)).filter(Boolean);
-      host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.map(rowHtml2).join("")}</div></section>` : "") + GROUPS.map((g) => {
+      const often = q || only.checked ? [] : clickedOften().map(oftenHtml).filter(Boolean).slice(0, 6);
+      host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.join("")}</div></section>` : "") + GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
         return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml2).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q ? "No keys changed" : "No action matches"}</p>`;
@@ -34135,7 +34186,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const id = row3.dataset.id;
       const k = t.closest(".fe-key-k");
       const ask = t.closest("[data-ask]")?.dataset.ask;
-      if (t.closest(".fe-key-none")) {
+      const give = t.closest("[data-give]");
+      if (give) {
+        const before = keysSnapshot(), key = give.dataset.give, title2 = give.dataset.title;
+        if (KEYMAP.some((x2) => x2.id === id)) setKeys({ [id]: [key] });
+        else giveKey({ id, sel: give.dataset.sel, title: title2 }, key);
+        toast(`${title2}: ${key}`, 6e3, { label: "Undo", run: () => restoreKeys(before) });
+      } else if (t.closest(".fe-key-none")) {
         const slot = rec?.slot ?? 0;
         stop();
         if (slot < currentKeys(id).length) put3(id, slot, "", []);
@@ -34774,7 +34831,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } else if (tool === "levels") {
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx";
-      menu2.innerHTML = [1, 2, 3, 4, 5].map((n) => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? "s" : ""}</span><span class="fe-ctx-key">v ${n}</span></div>`).join("");
+      menu2.innerHTML = [1, 2, 3, 4, 5].map((n) => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? "s" : ""}</span>${keyCap("tree-levels", "fe-ctx-key", "span", n)}</div>`).join("");
       const layer2 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
       menu2.addEventListener("click", (e) => {
         const n = e.target.closest("[data-n]")?.dataset.n;
@@ -36695,7 +36752,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
       const inTreeView2 = fe.dataset.view === "tree" && !multi;
       ctxMenu.innerHTML = (inTreeView2 ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? [
-        `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
+        `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span>${keyCap("copy-paths", "fe-ctx-key", "span")}</div>`,
         `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
       ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
       ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
@@ -37812,10 +37869,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     setTooltipKeys((x2) => rowOfButton(x2)?.keys ?? []);
     fe.addEventListener("click", (e) => {
       const b = e.isTrusted ? e.target.closest?.('button, [role="radio"], [role="tab"]') : null;
-      const d = b && rowOfButton(b);
-      if (d && d.keys.length) countUse(d.id, "click");
+      if (!b || b.closest('[role="dialog"], .fe-dlg, [id^="fe-st"]')) return;
+      const d = rowOfButton(b);
+      if (d) {
+        countUse(d.id, "click");
+        return;
+      }
+      const c = controlOf(b);
+      if (c) countUse("sel:" + c.sel, "click", c);
     }, true);
     bindButtons();
+    onKeysChange(bindButtons);
     let hintTimer = null;
     let hints = null;
     const hideHints = () => {
@@ -39334,10 +39398,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function openNtMenu(root2, item2, x2, y) {
       const rel = item2.dataset.rel;
       ntMenu.innerHTML = [
-        `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span><span class="fe-ctx-key">Enter</span></div>`,
+        `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span>${keyCap("side-open", "fe-ctx-key", "span")}</div>`,
         `<div class="row fe-ctx-item" data-act="tab">${UI_ICON.tab}<span>Open in a page tab</span></div>`,
-        `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span><span class="fe-ctx-key">F2</span></div>`,
-        `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span></div>`,
+        `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span>${keyCap("side-rename", "fe-ctx-key", "span")}</div>`,
+        `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span>${keyCap("side-props", "fe-ctx-key", "span")}</div>`,
         `<div class="row fe-ctx-item" data-act="duplicate">${UI_ICON.copy}<span>Duplicate</span></div>`,
         `<div class="fe-ctx-sep"></div>`,
         `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send\u2026</span></div>`,
@@ -39350,7 +39414,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
         ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
         `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span><span class="fe-ctx-key">Delete</span></div>`
+        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
       ].join("");
       ntMenu.dataset.rel = rel;
       ntMenu.dataset.root = root2;
@@ -43138,6 +43202,7 @@ ${rows2.join("\n")}`, name: name2 };
     "bfb-app-icon": "App icon",
     "bfb-col-widths-v1": "Column widths",
     "bfb-keys-v1": "Keys",
+    "bfb-key-own-v1": "Your keys",
     "bfb-preview-layout-v1": "Preview"
   };
   var keyName = (k) => KEY_NAMES[k] ?? k.replace(/^bfb-/, "").replace(/-v\d+$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -45179,8 +45244,8 @@ ${rows2.join("\n")}`, name: name2 };
       if (young.length) later(settle2 - (Date.now() - Math.min(...young.map((s) => s.at))) + 100);
       const sets = all2.filter((s) => !young.includes(s)).slice(0, 3);
       const own3 = strip.closedTabs().slice(0, 8);
-      const ownRows = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoPath(t.path)}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
-      box2.innerHTML = ownRows + sets.map((s) => {
+      const ownRows2 = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoPath(t.path)}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
+      box2.innerHTML = ownRows2 + sets.map((s) => {
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
       }).join("");

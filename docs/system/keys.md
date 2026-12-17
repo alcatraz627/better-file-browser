@@ -12,7 +12,7 @@ Every action in bfb has one row in the key map. The row holds the action's name,
                          └──────────────────────────┬──────────────────────────────┘
         ┌──────────────┬──────────────┬─────────────┼──────────────┬──────────────┬──────────────┐
      listener       tooltip         menus        Settings       palette (⌘K)     key use
-   runs it by key  "Wrap  z"     "Copy path y"  "Mode  ⇧L"    run it, pick a    counts key,
+   runs it by key  "Wrap  z"     "Copy path y"  "Mode  t"     run it, pick a    counts key,
    in its place    and ⌥ badge   (file menu)    and Keyboard   value, open its   click and palette;
                                                  page           Settings row      shows clicked often
 ```
@@ -43,10 +43,8 @@ The key then works, and the tooltip, badge, menu, Settings, palette, Help and ke
 
 | Gap | Why it matters | Next step |
 |---|---|---|
-| Menus other than the file menu: the tab menu, the sidebar's row menus and the comments menu | Their rows show no key even where one exists | Name the action on each row, as the file menu does |
 | Nested menus, such as the right-click menu's view row and Open with | They are built by hand, so a sub-row cannot show a key | One builder that makes a menu, and its sub-menus, from actions |
 | Value picks in the palette cover only the Look settings | Browse and Reading choices, such as Sort, Group and Width, still need Settings | Add them to the same list; each needs only its values and how to set them |
-| Key use counts only controls that have a row | A button with no key cannot suggest one | Count every control with a name, and suggest a key for the most clicked |
 
 ## For keys across every app
 
@@ -54,14 +52,14 @@ The other apps (decision pages, Switchboard, the terminal tools) should follow b
 
 - Each action gets one row holding its name, icon, keys, place and control, and anything that shows a key reads that row.
 - The shared keys are ⌘K for the command palette, `?` for the keyboard map, `,` for settings, Esc to close or step back, and `[` and `]` for previous and next. Two of these already match the examples you gave: comma for settings and ⌘K for the command bar.
-- Dark or light is ⇧L in bfb and `t` on decision pages. One key should win everywhere.
+- Dark or light is `t` everywhere, as on decision pages. Keeping a tab, which used `t`, moved to `m`.
 - Key use is worth having in every app, because it shows which keys people actually need.
 
-## Questions for you
+## Settled
 
-1. Dark or light: ⇧L everywhere, `t` everywhere, or both?
-2. Should every menu show keys, or only menus opened by right click?
-3. Should "Clicked often" also suggest a free key for a control that has none?
+- Dark or light is `t` in every app. Keep a tab is `m`. Single letters, `?` for help, `/` to find and ⌘K for commands follow common web apps such as GitHub, Linear and Gmail.
+- Every menu shows keys where a row has one: the file menu, the tab menu, the sidebar's note menu, Expand to a level and the selection menu. Each draws its cap with `keyCap`, so a moved key moves there too.
+- "Clicked often" in Settings, Keyboard also lists controls with no key and offers a free one. **Use** gives it; the control joins the map under "Your keys" and is bound like any button row. A suggestion is a letter of its name first, then any letter, then ⇧ with a letter, and never a key another row uses anywhere.
 
 ## Sources
 

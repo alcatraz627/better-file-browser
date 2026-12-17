@@ -6,9 +6,9 @@ import { esc } from './utils';
 import { UI_ICON } from './control-icons';
 import { KEYMAP, GROUPS, type KeyDef } from './keymap';
 import { keyToken } from './commands';
-import { currentKeys, defaultKeys, isChanged, changedIds, setKeys, onKeysChange, refuse, clashes, asWritten, keysSnapshot, restoreKeys, type Clash } from './key-overrides';
+import { currentKeys, defaultKeys, isChanged, changedIds, setKeys, onKeysChange, refuse, clashes, asWritten, keysSnapshot, restoreKeys, freeKeyFor, giveKey, type Clash } from './key-overrides';
 import type { Toast } from './toast';
-import { clickedOften } from './key-use';
+import { clickedOften, type Often } from './key-use';
 
 // A second key pressed within this long makes a pair.
 const PAIR_MS = 900;
@@ -51,6 +51,17 @@ export function initKeySettings(toast: Toast): () => void {
     return `<div class="fe-set fe-key${changed ? ' changed' : ''}" data-id="${d.id}"><div class="fe-set-tx"><span class="fe-set-l">${esc(d.title)}</span></div><div class="fe-set-c fe-key-c">${ctl}</div>${noticeHtml(d)}</div>`;
   }
 
+  // A control clicked often: its key row when it has one, or a free key to give it.
+  function oftenHtml(u: Often): string {
+    const d = KEYMAP.find(x => x.id === u.id);
+    if (d && currentKeys(d.id).some(Boolean)) return rowHtml(d);
+    const title = d?.title ?? u.title, sel = d?.button ?? u.sel;
+    const key = title && sel && !d?.fixed ? freeKeyFor(title, d?.id ?? u.id) : '';
+    if (!key) return '';
+    return `<div class="fe-set fe-key" data-id="${esc(u.id)}"><div class="fe-set-tx"><span class="fe-set-l">${esc(title!)}</span><span class="fe-set-d">${u.clicks} clicks</span></div><div class="fe-set-c fe-key-c">`
+      + `<button type="button" class="btn" data-size="sm" data-tone="accent" data-give="${esc(key)}" data-sel="${esc(sel!)}" data-title="${esc(title!)}" title="Press ${esc(key)} to click it">${UI_ICON.keyboard}Use ${caps(key)}</button></div></div>`;
+  }
+
   function noticeHtml(d: KeyDef): string {
     if (refused?.id === d.id) return `<div class="notice fe-key-ask" data-tone="warn" role="status"><span>${esc(refused.text)}</span></div>`;
     if (asking?.id !== d.id) return '';
@@ -68,8 +79,8 @@ export function initKeySettings(toast: Toast): () => void {
     const q = search.value.trim().toLowerCase();
     const show = (d: KeyDef) => matches(d, q) && (!only.checked || isChanged(d.id));
     // The keys of what is clicked most, first, while nothing narrows the list.
-    const often = q || only.checked ? [] : clickedOften(id => currentKeys(id).some(Boolean)).slice(0, 6).map(u => KEYMAP.find(d => d.id === u.id)!).filter(Boolean);
-    host.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.map(rowHtml).join('')}</div></section>` : '') + GROUPS.map(g => {
+    const often = q || only.checked ? [] : clickedOften().map(oftenHtml).filter(Boolean).slice(0, 6);
+    host.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.join('')}</div></section>` : '') + GROUPS.map(g => {
       const defs = KEYMAP.filter(d => d.group === g.name && show(d));
       return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml).join('')}</div></section>` : '';
     }).join('') || `<p class="fe-set-note">${only.checked && !q ? 'No keys changed' : 'No action matches'}</p>`;
@@ -147,7 +158,13 @@ export function initKeySettings(toast: Toast): () => void {
     const id = row.dataset.id!;
     const k = t.closest<HTMLElement>('.fe-key-k');
     const ask = t.closest<HTMLElement>('[data-ask]')?.dataset.ask;
-    if (t.closest('.fe-key-none')) { const slot = rec?.slot ?? 0; stop(); if (slot < currentKeys(id).length) put(id, slot, '', []); else render(); }
+    const give = t.closest<HTMLElement>('[data-give]');
+    if (give) {
+      const before = keysSnapshot(), key = give.dataset.give!, title = give.dataset.title!;
+      if (KEYMAP.some(x => x.id === id)) setKeys({ [id]: [key] });
+      else giveKey({ id, sel: give.dataset.sel!, title }, key);
+      toast(`${title}: ${key}`, 6000, { label: 'Undo', run: () => restoreKeys(before) });
+    } else if (t.closest('.fe-key-none')) { const slot = rec?.slot ?? 0; stop(); if (slot < currentKeys(id).length) put(id, slot, '', []); else render(); }
     else if (k) record(id, Number(k.dataset.slot));
     else if (t.closest('.fe-key-add')) record(id, currentKeys(id).length);
     else if (t.closest('.fe-key-reset')) { const before = keysSnapshot(); setKeys({ [id]: null }); toast('Key reset', 6000, { label: 'Undo', run: () => restoreKeys(before) }); }

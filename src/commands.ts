@@ -75,7 +75,8 @@ export interface Context { scopes: Set<Scope>; typing: boolean; blocked: boolean
 let contextOf: () => Context = () => ({ scopes: new Set(['any']), typing: false, blocked: false });
 export function setContext(fn: () => Context): void { contextOf = fn; }
 
-const OWN = KEYMAP.filter(d => d.own);
+// Read each time: a control given a key in Settings joins the map after this module loads.
+const ownRows = (): KeyDef[] => KEYMAP.filter(d => d.own);
 const MOVING = new Set(['↑', '↓', '←', '→', '↩', 'Space', '⌫', 'Home', 'End']);
 // The keys the preview's own commands answer; a docked preview claims only these.
 const previewHas = (tok: string) => KEYMAP.some(d => d.scope === 'preview' && !!ranAs(d, tok));
@@ -103,7 +104,7 @@ function setPending(p: string): void {
   if (!p) { pill?.remove(); pill = null; return; }
   pendingTimer = setTimeout(() => setPending(''), 1600);
   if (!pill) { pill = document.createElement('div'); pill.className = 'fe-chord'; (document.getElementById('fe') ?? document.body).appendChild(pill); raise(pill); }
-  const next = OWN.filter(d => canRun(d.id) && d.keys.some(k => k.startsWith(p + ' ')));
+  const next = ownRows().filter(d => canRun(d.id) && d.keys.some(k => k.startsWith(p + ' ')));
   pill.innerHTML = `<kbd>${esc(p)}</kbd><span>then</span>${next.slice(0, 8).map(d => `<span class="fe-chord-o"><kbd>${esc(d.keys.find(k => k.startsWith(p + ' '))!.slice(p.length + 1))}</kbd>${esc(d.title)}</span>`).join('')}`;
 }
 
@@ -119,23 +120,23 @@ export function dispatch(e: KeyboardEvent): boolean {
   if (sendMoved(e, tok, d => ctx.scopes.has(d.scope ?? 'any'))) { setPending(''); return true; }
   if (ctx.typing) {
     setPending('');
-    const d = OWN.find(x => x.field && ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
+    const d = ownRows().find(x => x.field && ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
     if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
     return false;
   }
   if (pending) {
     const want = `${pending} ${tok}`;
     setPending('');
-    const seq = OWN.filter(x => ranAs(x, want) && live(x, ctx, want) && canRun(x.id));
+    const seq = ownRows().filter(x => ranAs(x, want) && live(x, ctx, want) && canRun(x.id));
     const d = seq.find(x => (x.scope ?? 'any') !== 'any') ?? seq[0];
     if (d && runCommand(d.id, ranAs(d, want))) { countUse(d.id, 'key'); e.preventDefault(); e.stopImmediatePropagation(); return true; }
     return false;
   }
   // A command for where the keyboard is beats one that works anywhere.
-  const all = OWN.filter(x => ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
+  const all = ownRows().filter(x => ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
   const d = all.find(x => (x.scope ?? 'any') !== 'any') ?? all[0];
   if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
-  if (OWN.some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
+  if (ownRows().some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
     e.preventDefault(); e.stopImmediatePropagation();
     setPending(tok);
     return true;

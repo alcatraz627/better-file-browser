@@ -219,7 +219,7 @@ export function initListingInput(app: App, listing: Listing): void {
     const inTreeView = fe.dataset.view === 'tree' && !multi;
     ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : '') + (multi
       ? [
-          `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
+          `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span>${keyCap('copy-paths', 'fe-ctx-key', 'span')}</div>`,
           `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`,
         ].join('')
       : fileMenuHtml(app.settings, id => menuRow(id, en)));

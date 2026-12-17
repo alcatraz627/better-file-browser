@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const h = await launch();
 try {
   const page = await h.open();
-  await page.keyboard.press('t');          // keep this folder as a tab
+  await page.keyboard.press('m');          // keep this folder as a tab
   await page.keyboard.press('b');          // and save it
   await sleep(200);
   const open = async () => { await page.keyboard.down('Meta'); await page.keyboard.press('k'); await page.keyboard.up('Meta'); await page.waitForSelector('.fe-pal input'); await sleep(150); };

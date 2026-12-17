@@ -988,10 +988,10 @@ export function initSidebar(app: App): void {
   function openNtMenu(root: string, item: HTMLElement, x: number, y: number): void {
     const rel = item.dataset.rel!;
     ntMenu.innerHTML = [
-      `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span><span class="fe-ctx-key">Enter</span></div>`,
+      `<div class="row fe-ctx-item" data-act="open">${UI_ICON.files}<span>Open</span>${keyCap('side-open', 'fe-ctx-key', 'span')}</div>`,
       `<div class="row fe-ctx-item" data-act="tab">${UI_ICON.tab}<span>Open in a page tab</span></div>`,
-      `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span><span class="fe-ctx-key">F2</span></div>`,
-      `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span></div>`,
+      `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span>${keyCap('side-rename', 'fe-ctx-key', 'span')}</div>`,
+      `<div class="row fe-ctx-item" data-act="props">${UI_ICON.palette}<span>Colour, pin and tags</span>${keyCap('side-props', 'fe-ctx-key', 'span')}</div>`,
       `<div class="row fe-ctx-item" data-act="duplicate">${UI_ICON.copy}<span>Duplicate</span></div>`,
       `<div class="fe-ctx-sep"></div>`,
       `<div class="row fe-ctx-item" data-act="send">${UI_ICON.external}<span>Send…</span></div>`,
@@ -1004,7 +1004,7 @@ export function initSidebar(app: App): void {
       `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
       ...(onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`]),
       `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span><span class="fe-ctx-key">Delete</span></div>`,
+      `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap('side-remove', 'fe-ctx-key', 'span')}</div>`,
     ].join('');
     ntMenu.dataset.rel = rel;
     ntMenu.dataset.root = root;

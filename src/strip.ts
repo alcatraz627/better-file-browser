@@ -8,7 +8,7 @@ import { esc, copyToClipboard, fileHref, withSpot } from './utils';
 import { copyPhoneLink } from './phone';
 import { icoPath, icoFolder, PI } from './icons';
 import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
-import { currentKeys } from './key-overrides';
+import { currentKeys, keyCap } from './key-overrides';
 import { UI_ICON } from './control-icons';
 import {
   EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs, openFrom, parentOf,
@@ -234,9 +234,9 @@ export function mountStrip(host: StripHost): Strip {
       `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
       `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? 'Unsave' : 'Save'}</span></div>`,
       host.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : '',
-      `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? 'Unpin' : 'Pin'}</span><span class="fe-ctx-key">p</span></div>`,
+      `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? 'Unpin' : 'Pin'}</span>${keyCap('tab-pin', 'fe-ctx-key', 'span')}</div>`,
       `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span><span class="fe-ctx-key">w</span></div>`,
+      `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span>${keyCap('tab-close', 'fe-ctx-key', 'span')}</div>`,
       `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
       `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`,
     ].join('');

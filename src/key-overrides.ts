@@ -14,6 +14,12 @@ const isStored = (v: unknown): boolean => !!v && typeof v === 'object' && !Array
   && Object.values(v).every(l => Array.isArray(l) && l.every(k => typeof k === 'string'));
 const store = jsonPref<Stored>(KEYS_KEY, {}, isStored);
 
+// Controls the person gave a key in Settings, Keyboard, that ship without one.
+export const OWN_KEY = 'bfb-key-own-v1';
+export interface OwnRow { id: string; sel: string; title: string }
+const isOwn = (v: unknown): boolean => Array.isArray(v) && v.every(r => !!r && typeof r.id === 'string' && typeof r.sel === 'string' && typeof r.title === 'string');
+const ownStore = jsonPref<OwnRow[]>(OWN_KEY, [], isOwn);
+
 const DEFAULTS = new Map(KEYMAP.map(d => [d.id, [...d.keys]]));
 // What each command answers now, place by place; '' is a place with no key.
 const now = new Map<string, string[]>(KEYMAP.map(d => [d.id, [...d.keys]]));
@@ -29,7 +35,21 @@ const watchers: (() => void)[] = [];
 /** Run `fn` after any key changes, here or in another tab. */
 export function onKeysChange(fn: () => void): void { watchers.push(fn); }
 
+const ownDef = (r: OwnRow): KeyDef => ({ id: r.id, group: 'Your keys', title: r.title, keys: [], own: true, button: r.sel, icon: 'keyboard' });
+// Put the person's own controls in the map, once each, before their keys are applied.
+function addOwnRows(): void {
+  for (const r of ownStore.get()) {
+    if (byId.has(r.id)) continue;
+    const d = ownDef(r);
+    KEYMAP.push(d);
+    byId.set(d.id, d);
+    DEFAULTS.set(d.id, []);
+    now.set(d.id, []);
+  }
+}
+
 function apply(): void {
+  addOwnRows();
   const mine = store.get();
   for (const d of KEYMAP) {
     const keys = d.fixed ? defaultKeys(d.id) : mine[d.id] ?? defaultKeys(d.id);
@@ -41,7 +61,7 @@ function apply(): void {
 /** Put the stored keys in force. Called once, before the page is drawn. */
 export function loadKeys(): void {
   apply();
-  onKvChange(k => { if (k === KEYS_KEY) { apply(); watchers.forEach(f => f()); } });
+  onKvChange(k => { if (k === KEYS_KEY || k === OWN_KEY) { apply(); watchers.forEach(f => f()); } });
 }
 
 /** Give a command these keys, or its own back with null. */
@@ -59,14 +79,19 @@ export function setKeys(changes: Record<string, string[] | null>): void {
 const capText = (k: string) => k.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
 
 /** The key an action answers to now, as a key cap; '' when it has none. A cap drawn here follows a key changed in Settings. */
-export function keyCap(id: string, cls = '', tag = 'kbd'): string {
-  const k = currentKeys(id).find(Boolean);
-  return k ? `<${tag} data-key-of="${id}"${cls ? ` class="${cls}"` : ''}>${capText(k)}</${tag}>` : '';
+export function keyCap(id: string, cls = '', tag = 'kbd', digit?: number): string {
+  const k = capOf(id, digit);
+  return k ? `<${tag} data-key-of="${id}"${digit ? ` data-key-digit="${digit}"` : ''}${cls ? ` class="${cls}"` : ''}>${capText(k)}</${tag}>` : '';
 }
+// A digit row ('v 1…9') drawn for one of its digits reads 'v 3'.
+const capOf = (id: string, digit?: number): string => {
+  const k = currentKeys(id).find(Boolean) ?? '';
+  return digit && k.endsWith(DIGITS) ? k.slice(0, -DIGITS.length) + digit : k;
+};
 
 /** Rewrite every key cap on the page after a key moves. */
 export function repaintKeyCaps(root: ParentNode = document): void {
-  root.querySelectorAll<HTMLElement>('[data-key-of]').forEach(e => { const k = currentKeys(e.dataset.keyOf!).find(Boolean) ?? ''; e.textContent = k; e.hidden = !k; });
+  root.querySelectorAll<HTMLElement>('[data-key-of]').forEach(e => { const k = capOf(e.dataset.keyOf!, Number(e.dataset.keyDigit) || undefined); e.textContent = k; e.hidden = !k; });
 }
 if (typeof document !== 'undefined') onKeysChange(() => repaintKeyCaps());
 
@@ -107,13 +132,13 @@ const TAKEN = new Set(['⌘T', '⌘W', '⌘N', '⌘Q', '⌘M', '⌘H', '⌘⇧T'
 const typesText = (d: KeyDef) => !!d.field || d.scope === 'editor' || d.scope === 'comment';
 
 /** Why this command cannot have this key, in a few words; '' when it can. */
-export function refuse(id: string, key: string): string {
-  const d = byId.get(id)!;
+export const refuse = (id: string, key: string): string => refuseFor(byId.get(id)!, key);
+function refuseFor(d: KeyDef, key: string): string {
   if (TAKEN.has(key)) return 'Chrome or macOS uses this key';
   if (key.split(' ').some(p => base(p) === 'Esc' || base(p) === '⇥')) return 'Esc and Tab stay as they are';
   if (typesText(d) && (key.includes(' ') || !isChord(key))) return 'Needs ⌘, ⌥, ⌃ or an F key, since you type here';
   if (!d.own && key.includes(' ')) return 'One key only here';
-  const held = clashes(id, key).find(c => !c.both && byId.get(c.id)!.fixed);
+  const held = clashesFor(d, key).find(c => !c.both && byId.get(c.id)!.fixed);
   if (held) return `${held.title}: that key cannot move`;
   return '';
 }
@@ -125,8 +150,9 @@ const MAIN = new Set(['listing', 'tree', 'file']);
 const firstOf = (k: string) => k.split(' ')[0];
 
 /** The other actions that would stop working, or share the key, if `id` took it. */
-export function clashes(id: string, key: string): Clash[] {
-  const d = byId.get(id)!, out: Clash[] = [];
+export const clashes = (id: string, key: string): Clash[] => clashesFor(byId.get(id)!, key);
+function clashesFor(d: KeyDef, key: string): Clash[] {
+  const id = d.id, out: Clash[] = [];
   for (const o of KEYMAP) {
     if (o.id === id) continue;
     const same = samePlace(scopeOf(o), scopeOf(d));
@@ -176,4 +202,27 @@ export function sendMoved(e: KeyboardEvent, tok: string, inScope: (d: KeyDef) =>
   e.stopImmediatePropagation();
   if (to) (e.target ?? document).dispatchEvent(eventFor(to));
   return true;
+}
+
+// Keys for controls that have none.
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+/**
+ * A key no action uses anywhere, for a control clicked often: a letter of its
+ * name first, then any letter, then the same with ⇧. '' when none is free.
+ */
+export function freeKeyFor(title: string, id = ''): string {
+  const used = new Set(KEYMAP.flatMap(d => currentKeys(d.id)).filter(Boolean).map(firstOf));
+  const d: KeyDef = byId.get(id) ?? { id, group: 'Your keys', title, keys: [], own: true };
+  const named = [...new Set(title.toLowerCase().replace(/[^a-z]/g, ''))];
+  const plain = [...named, ...LETTERS];
+  const order = [...plain, ...plain.map(c => '⇧' + c.toUpperCase())];
+  return order.find(k => !used.has(k) && !refuseFor(d, k) && !clashesFor(d, k).length) ?? '';
+}
+
+/** Give a control on screen a key: it joins the map as one of the person's own rows. */
+export function giveKey(r: OwnRow, key: string): void {
+  if (!byId.has(r.id)) ownStore.set([...ownStore.get(), r]);
+  apply();
+  setKeys({ [r.id]: [key] });
 }

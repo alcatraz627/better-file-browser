@@ -64,7 +64,7 @@ const PARTS = [['sky', skyPref], ['glow', glowPref], ['motion', motionPref]] as 
 const KEY_NAMES: Record<string, string> = {
   'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
   'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-sky': 'Gradient shape', 'bfb-glow': 'Gradient colours', 'bfb-motion': 'Gradient movement', 'bfb-sky-last': 'Last gradient shape', 'bfb-glow-last': 'Last gradient colours', 'bfb-motion-last': 'Last gradient movement', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
-  'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-preview-layout-v1': 'Preview',
+  'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-key-own-v1': 'Your keys', 'bfb-preview-layout-v1': 'Preview',
 };
 const keyName = (k: string) => KEY_NAMES[k] ?? k.replace(/^bfb-/, '').replace(/-v\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 const listSize = (text: string | null | undefined): number | null => { try { const v = JSON.parse(text ?? 'null') as unknown; return Array.isArray(v) ? v.length : null; } catch { return null; } };

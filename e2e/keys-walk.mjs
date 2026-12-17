@@ -74,9 +74,9 @@ try {
 
   // ⇧T lands on the reopened tab.
   await arrive(home + 'nested/');
-  await press('t');
+  await press('m');
   await arrive(home);
-  await press('t');
+  await press('m');
   await wait(200);
   await page.evaluate(() => document.querySelector('#fe-tabs .fe-tab[title*="nested"], #fe-tabs .fe-tab')?.blur());
   await press('w');
@@ -92,7 +92,7 @@ try {
   await arrive(home);
   for (const f of ['readme.md', 'code.py', 'notes.txt', 'data.json', 'nested/', 'nested/deeper/']) {
     await arrive(home + f);
-    await press('t');
+    await press('m');
     await wait(120);
   }
   await page.waitForSelector('#fe-tab-list:not([hidden])', { timeout: 3000 }).catch(() => null);
@@ -287,7 +287,7 @@ try {
     const modeKey = await page.$eval('.fe-set:has(input[name="bfb-theme"]) .fe-set-key', e => e.textContent).catch(() => '');
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="folders"]'); await sleep(250);
     const hiddenKey = await page.$eval('.fe-set:has(#fe-st-hidden) .fe-set-key', e => e.textContent).catch(() => '');
-    check(modeKey === '⇧L' && hiddenKey === '.', `a Settings row shows the key that changes it: Mode ${modeKey}, Hidden files ${hiddenKey}`);
+    check(modeKey === 't' && hiddenKey === '.', `a Settings row shows the key that changes it: Mode ${modeKey}, Hidden files ${hiddenKey}`);
     await page.keyboard.press('Escape'); await sleep(300);
 
     const palette = async title => {
@@ -315,6 +315,35 @@ try {
     check(/Wrap long lines/.test(often) && /z/.test(often), `Settings, Keyboard lists a control clicked often, with its key: ${often.replace(/\s+/g, ' ').slice(0, 80)}`);
     await page.screenshot({ path: join(SHOTS, `keys-clicked-often${THEME === 'light' ? '-light' : ''}.png`) });
     await page.keyboard.press('Escape'); await sleep(300);
+
+    // The tab menu reads its keys from the map too. m keeps this page as a tab first.
+    await page.mouse.click(700, 600); await sleep(100); await page.keyboard.press('m'); await sleep(400);
+    const tab = await page.$('#fe-tabs .fe-tab[data-id]:not([data-id=""]) .fe-tab-more');
+    if (tab) {
+      await page.$eval('#fe-tabs .fe-tab[data-id]:not([data-id=""]) .fe-tab-more', b => b.click()); await sleep(300);
+      const tabKeys = await page.$$eval('.fe-tab-menu [data-key-of]', ks => ks.map(k => k.textContent));
+      check(tabKeys.join() === 'p,w', `the tab menu shows Pin p and Close w from the map: ${tabKeys.join()}`);
+      await page.keyboard.press('Escape'); await sleep(200);
+    } else check(false, 'a strip tab to right-click');
+
+    // A control with no key, clicked often, is offered a free key, and the key then clicks it.
+    await page.evaluate(() => { window.__phone = 0; document.querySelector('#fe-phone-btn').addEventListener('click', () => window.__phone++); });
+    for (let i = 0; i < 6; i++) { await page.click('#fe-phone-btn'); await sleep(120); }
+    await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(300);
+    await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="keys"]'); await sleep(400);
+    const give = await page.$eval('#fe-settings-modal [data-give][data-sel="#fe-phone-btn"]', b => b.dataset.give).catch(() => '');
+    check(!!give, `Settings, Keyboard offers Copy link a free key: ${give}`);
+    await page.screenshot({ path: join(SHOTS, `keys-free-key${THEME === 'light' ? '-light' : ''}.png`) });
+    if (give) {
+      await page.click('#fe-settings-modal [data-give][data-sel="#fe-phone-btn"]'); await sleep(400);
+      await page.keyboard.press('Escape'); await sleep(300);
+      const before = await page.evaluate(() => window.__phone);
+      await page.mouse.click(700, 600); await sleep(100);
+      if (give.startsWith('⇧')) { await page.keyboard.down('Shift'); await page.keyboard.press(give.slice(1)); await page.keyboard.up('Shift'); } else await page.keyboard.press(give);
+      await sleep(350);
+      check(await page.evaluate(() => window.__phone) === before + 1, `the given key ${give} clicks Copy link`);
+    }
+    await page.keyboard.press('Escape'); await sleep(200);
   }
 } finally {
   console.log(results.join('\n'));

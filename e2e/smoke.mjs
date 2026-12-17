@@ -127,7 +127,7 @@ try {
   // With the panel open: t keeps the previewed file as a background tab, Enter goes to its page.
   await (await page.$('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) td.c-nm')).click();
   await page.waitForSelector('#fe-ql-body h1', { timeout: 5_000 }).catch(() => null);
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await page.waitForFunction(() => document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length === 1, { timeout: 3_000 }).catch(() => null);
   const keptFromPanel = await page.evaluate(() => ({ tab: document.querySelector('#fe-tabs .fe-tab:not(.temp) .fe-tab-lbl')?.textContent, open: document.getElementById('fe-qlook').style.display !== 'none', go: !!document.getElementById('fe-ql-go'), plus: !!document.getElementById('fe-ql-tab') }));
   check(keptFromPanel.tab === 'readme.md' && keptFromPanel.open && keptFromPanel.go && keptFromPanel.plus, `t with the panel open keeps the file as a background tab, panel stays, header has open and + tab: ${JSON.stringify(keptFromPanel)}`);
@@ -910,14 +910,14 @@ try {
   await page.keyboard.press('Escape');
   let tabsA = await tabLabels(page);
   check(tabsA.length === 1 && tabsA[0].startsWith('~'), `fresh strip shows a temporary tab: ${JSON.stringify(tabsA)}`);
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await page.waitForFunction(keptCount(1), { timeout: 3_000 }).catch(() => null);
   tabsA = await tabLabels(page);
   check(tabsA.length === 1 && !tabsA[0].startsWith('~'), `t keeps the folder: ${JSON.stringify(tabsA)}`);
 
   await page.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
   await page.waitForSelector('#fe');
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await page.waitForFunction(keptCount(2), { timeout: 3_000 }).catch(() => null);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#fe');
@@ -941,7 +941,7 @@ try {
   await page.waitForSelector('#fe.fe-file-page');
   tabsA = await tabLabels(page);
   check(tabsA.length === 3 && tabsA[2] === '~readme.md', `the file page carries the strip with a temporary file tab: ${JSON.stringify(tabsA)}`);
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await page.waitForFunction(keptCount(3), { timeout: 3_000 }).catch(() => null);
   const fileTab = await page.evaluate(() => {
     const t = document.querySelector('#fe-tabs .fe-tab.on');
@@ -984,7 +984,7 @@ try {
 
   // Middle click closes a kept tab but never a pinned one; a double-click on
   // the current tab is not two switches.
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await page.waitForFunction(keptCount(3), { timeout: 3_000 }).catch(() => null);
   const pagesBefore = (await h.browser.pages()).length;
   await (await page.$('#fe-tabs .fe-tab:nth-child(1)')).click({ button: 'middle' });
@@ -1017,10 +1017,10 @@ try {
   await page.waitForSelector('#fe');
 
   const pageB = await h.open(h.fixture + '/nested');
-  await pageB.keyboard.press('t');
+  await pageB.keyboard.press('m');
   await pageB.goto('file://' + h.fixture + '/nested/deeper/', { waitUntil: 'load' });
   await pageB.waitForSelector('#fe');
-  await pageB.keyboard.press('t');
+  await pageB.keyboard.press('m');
   await pageB.waitForFunction(keptCount(2), { timeout: 3_000 }).catch(() => null);
   await pageB.close();
   // A fresh Chrome tab never takes another tab's strip on its own.

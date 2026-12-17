@@ -77,7 +77,7 @@ try {
   check(await sections() === usual, 'Reset puts the usual menu back');
 
   // Tab menu.
-  await page.keyboard.press('t');
+  await page.keyboard.press('m');
   await sleep(200);
   await page.$eval('#fe-tabs .fe-tab[data-id]:not([data-id=""]) .fe-tab-more', b => b.click());
   await sleep(200);

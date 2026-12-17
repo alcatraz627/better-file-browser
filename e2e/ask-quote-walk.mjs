@@ -28,7 +28,7 @@ try {
   await ready(page);
   await askIt(page, 'What is this file?');
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('t'); await sleep(200);
+  await page.keyboard.press('m'); await sleep(200);
 
   await page.goto('file://' + h.fixture + '/readme.md', { waitUntil: 'load' });
   await ready(page);

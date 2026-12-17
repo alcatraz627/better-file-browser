@@ -224,7 +224,7 @@ try {
   await fresh.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
   await fresh.waitForSelector('#fe-tabs .fe-tab', { timeout: 15000 });
   await fresh.evaluate(() => document.activeElement?.blur());
-  await fresh.keyboard.press('t');
+  await fresh.keyboard.press('m');
   await sleep(200);
   await fresh.keyboard.press('w');
   await fresh.waitForFunction(u => location.href === u, { timeout: 8000 }, homeUrl).catch(() => null);

@@ -6,7 +6,8 @@ import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
 import { KEYMAP, type Scope } from './keymap';
 import { settingItems } from './setting-actions';
-import { countUse } from './key-use';
+import { countUse, controlOf } from './key-use';
+import { onKeysChange } from './key-overrides';
 import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource, rowOfButton } from './commands';
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
@@ -334,13 +335,19 @@ export function initFocusNav(app: App): void {
   // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
   // A control's tooltip shows the keys of the row in the key map that names it.
   setTooltipKeys(x => rowOfButton(x)?.keys ?? []);
-  // A real click on a control that has a key is counted, so Settings can point out keys worth learning.
+  // A real click on a control is counted, so Settings can point out the key worth learning, or offer
+  // a free one. Dialogs and Settings are left out: their buttons are answers, not places to go.
   fe.addEventListener('click', e => {
     const b = e.isTrusted ? (e.target as Element).closest?.('button, [role="radio"], [role="tab"]') : null;
-    const d = b && rowOfButton(b);
-    if (d && d.keys.length) countUse(d.id, 'click');
+    if (!b || b.closest('[role="dialog"], .fe-dlg, [id^="fe-st"]')) return;
+    const d = rowOfButton(b);
+    if (d) { countUse(d.id, 'click'); return; }
+    const c = controlOf(b);
+    if (c) countUse('sel:' + c.sel, 'click', c);
   }, true);
   bindButtons();
+  // A control given a key in Settings joins the map; bind it in this tab too.
+  onKeysChange(bindButtons);
   let hintTimer: ReturnType<typeof setTimeout> | null = null;
   let hints: HTMLElement | null = null;
   const hideHints = () => { if (hintTimer) clearTimeout(hintTimer); hintTimer = null; hints?.remove(); hints = null; };

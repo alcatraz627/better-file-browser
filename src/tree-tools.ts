@@ -2,6 +2,7 @@
 // and let the filter open what it finds. The toolbar shows them beside the view
 // switch, and the right-click menu shows them along its top.
 import { line, UI_ICON } from './control-icons';
+import { keyCap } from './key-overrides';
 import { openLayer } from './layer';
 import type { Listing } from './listing';
 import type { Entry } from './types';
@@ -40,7 +41,7 @@ export function runTreeTool(listing: Listing, from: HTMLElement, under?: Entry):
   } else if (tool === 'levels') {
     const menu = document.createElement('div');
     menu.className = 'fe-ctx';
-    menu.innerHTML = [1, 2, 3, 4, 5].map(n => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? 's' : ''}</span><span class="fe-ctx-key">v ${n}</span></div>`).join('');
+    menu.innerHTML = [1, 2, 3, 4, 5].map(n => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? 's' : ''}</span>${keyCap('tree-levels', 'fe-ctx-key', 'span', n)}</div>`).join('');
     const layer = openLayer(menu, { kind: 'popover', anchor: from, align: 'end', role: 'menu', group: 'menu', label: 'Expand to a level' });
     menu.addEventListener('click', e => {
       const n = (e.target as Element).closest<HTMLElement>('[data-n]')?.dataset.n;
