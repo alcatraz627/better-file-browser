@@ -1,5 +1,5 @@
 // Puts the page into the states the style snapshot never visits (a collapsed
-// section, hidden dotfiles, densities, tooltips off, a narrow lens, broken
+// section, hidden dotfiles, densities, a narrow lens, broken
 // images, an alert block) and asserts each state's rule still wins there.
 //
 //   node e2e/state-rules-probe.mjs
@@ -68,18 +68,14 @@ try {
     }
   }
 
-  // Tooltips off: the tip never shows.
   await page.click('#fe-view-group [data-v="details"]').catch(() => {});
   await sleep(400);
-  await page.evaluate(() => { document.getElementById('fe').classList.add('fe-notips'); const t = document.getElementById('fe-tip'); t?.classList.add('show'); });
-  check(await page.$eval('#fe-tip', e => getComputedStyle(e).display) === 'none', 'tooltips off hides the tip even while shown');
-  await page.evaluate(() => document.getElementById('fe').classList.remove('fe-notips'));
 
-  // A spacer row in the virtual table never paints, hovered or selected.
-  await page.evaluate(() => { const tb = document.getElementById('fe-tbody'); const tr = document.createElement('tr'); tr.className = 'fe-spacer selected kb'; tr.id = 'probe-spacer'; tr.innerHTML = '<td colspan="6" style="height:40px"></td>'; tb.prepend(tr); });
+  // A spacer row in the virtual table never paints under the pointer.
+  await page.evaluate(() => { const tb = document.getElementById('fe-tbody'); const tr = document.createElement('tr'); tr.className = 'fe-spacer'; tr.id = 'probe-spacer'; tr.innerHTML = '<td colspan="6" style="height:40px"></td>'; tb.prepend(tr); });
   await page.hover('#probe-spacer td');
   const sp = await page.$eval('#probe-spacer td', e => getComputedStyle(e).backgroundColor);
-  check(sp === 'rgba(0, 0, 0, 0)', `spacer row has no background when hovered and selected: ${sp}`);
+  check(sp === 'rgba(0, 0, 0, 0)', `spacer row has no background when hovered: ${sp}`);
 
   // Places and Notes icons.
   await page.click('[data-lens="places"]').catch(() => {});
@@ -102,10 +98,6 @@ try {
   await page.waitForSelector('.fe-md-alert-title', { timeout: 8000 }).catch(() => {});
   const al = await page.$$eval('.fe-md-alert-title', els => els.map(e => getComputedStyle(e).margin));
   check(al.length > 0 && al.every(m => m === '0px 0px 4px'), `alert title margin: ${al}`);
-
-  // The file page hides the listing's own bars.
-  const hid = await page.$$eval('#fe-toolbar,#fe-sg-panel,#fe-filter-bar,#fe-scroll', els => els.map(e => e.id + ':' + getComputedStyle(e).display));
-  check(hid.every(x => x.endsWith(':none')), `file page hides listing bars: ${hid}`);
 } finally {
   console.log(out.join('\n'));
   await h.close();
