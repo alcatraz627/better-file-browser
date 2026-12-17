@@ -49,8 +49,8 @@ export function checkHtml(id: string, label: string, title: string, checked = fa
 
 /// A switch for a setting that takes effect at once. Small sits inside a row
 /// of other controls.
-export function switchHtml(o: { id?: string; title: string; label?: string; checked?: boolean; small?: boolean; cls?: string }): string {
-  return `<input type="checkbox" role="switch" class="fe-switch${o.small ? ' sm' : ''}${o.cls ? ' ' + o.cls : ''}"${o.id ? ` id="${o.id}"` : ''} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? ' checked' : ''}>`;
+export function switchHtml(o: { id?: string; title: string; label?: string; checked?: boolean; small?: boolean; cls?: string; attrs?: string }): string {
+  return `<input type="checkbox" role="switch" class="fe-switch${o.small ? ' sm' : ''}${o.cls ? ' ' + o.cls : ''}"${o.id ? ` id="${o.id}"` : ''} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? ' checked' : ''}${o.attrs ? ' ' + o.attrs : ''}>`;
 }
 
 /// A list edited as chips: each entry a pill with its own remove button, and

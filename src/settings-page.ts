@@ -214,19 +214,22 @@ export function settingsDialog(): DialogSpec {
           note('', 'fe-st-tags-note') +
           '<div id="fe-st-tags" class="fe-tc"></div>') },
 
-      { key: 'ai', label: 'AI', hint: 'Models', icon: UI_ICON.ai, tone: 'var(--nc-purple)', desc: 'Models that answer in Ask and the preview.', body: `
+      { key: 'ai', label: 'AI', hint: 'Models, prompts', icon: UI_ICON.ai, tone: 'var(--nc-purple)', desc: 'Who answers in Ask, and what they are always told.', body: `
         <div id="fe-st-ai-card" class="card fe-ai-hero">
           <span class="fe-st-ai-head"><span class="fe-st-ai-blink"><span class="dot"></span></span></span>
           <div class="fe-ai-hero-tx"><b class="fe-st-ai-state">Checking…</b><span id="fe-st-ai-sub"></span></div>
           ${iconBtn('fe-st-ai-refresh', UI_ICON.refresh, 'Check again')}
         </div>` +
-        card('On this Mac',
-          row('Model', 'Ask uses this unless you pick another there', ddHtml('fe-st-ai-model', [], 'Local model', 'lg')) +
+        card('Answering',
+          row('Default model', 'Ask uses this unless you pick another there', ddHtml('fe-st-ai-model', [], 'Choose the default', 'lg')) +
           row('Keep warm', 'Replies start at once', sw('fe-st-ai-warm', 'Keep the model loaded')) +
           row('Only on this Mac', 'Online models leave every picker and nothing is sent off this computer', sw('fe-st-local-only', 'Never send text to an online model')) +
           `<div class="fe-st-ai-grid" id="fe-st-ai-grid"></div>` +
           note('', 'fe-st-ai-hint')) +
-        card('Ask can use', `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading…</p></div>`) },
+        card('Models', `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading…</p></div>`) +
+        card('Folder prompts', `<div id="fe-st-ai-folders"></div>
+          <form class="fe-ai-add" id="fe-st-ai-addform"><input type="text" id="fe-st-ai-add" class="tb fe-st-input" data-size="lg" placeholder="Add a folder, for example ~/Code" spellcheck="false" title="A folder whose questions get a prompt">${iconBtn('fe-st-ai-pick', UI_ICON.folderOpen, 'Choose a folder')}<button type="submit" id="fe-st-ai-addbtn" class="btn" data-size="lg" data-variant="outline" title="Write a prompt for it">${UI_ICON.add}Add</button></form>` +
+          note('Prompts stack: family, model, then folders from the outside in. Where two disagree, the last one wins.')) },
 
       { key: 'data', label: 'Data', hint: 'Export, import, phone', icon: UI_ICON.data, tone: 'var(--nc-green)', desc: 'Move your settings and Saved list, or read on your phone.', body:
         card('On my phone',

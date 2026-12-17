@@ -90,9 +90,9 @@ try {
   await page.waitForSelector('#fe-settings-modal .fe-dlg-box');
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="ai"]');
   await page.waitForFunction(() => document.querySelectorAll('#fe-st-ai-models .fe-ai-m').length >= 7, { timeout: 15000 });
-  const rows = await page.$$eval('#fe-st-ai-models .fe-ai-m', rs => rs.map(r => ({ name: r.querySelector('b').textContent, badge: r.querySelector('.fe-ai-def')?.textContent ?? '', tip: r.querySelector('.fe-ai-where').title })));
-  const gptRows = rows.filter(r => r.tip === 'Sent to OpenAI');
-  check(gptRows.length === 2 && gptRows.find(r => r.badge === 'Codex default')?.name === 'GPT-6-Astra', `Settings lists the GPT models as sent to OpenAI, Codex's default marked: ${JSON.stringify(gptRows)}`);
+  const rows = await page.$$eval('#fe-st-ai-models .fe-ai-m', rs => rs.map(r => ({ name: r.querySelector('b').textContent, at: r.querySelector('[data-tone="quiet"]')?.textContent ?? '', tip: r.closest('.fe-ai-fam').querySelector('.chip').title })));
+  const gptRows = rows.filter(r => r.tip === 'Sends the page to OpenAI');
+  check(gptRows.length === 2 && gptRows.find(r => r.at === '@gpt')?.name === 'GPT-6-Astra', `Settings lists the GPT models as sent to OpenAI, with the one @gpt reaches marked: ${JSON.stringify(gptRows)}`);
   await shot(page, 'ask-gpt-settings');
 } catch (e) {
   check(false, `walk stopped: ${String(e.message).split('\n')[0]}`);

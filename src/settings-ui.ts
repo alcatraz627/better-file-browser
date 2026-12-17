@@ -4,7 +4,6 @@
 import { wireLookControls } from './dp-look';
 import type { App } from './app';
 import type { Listing } from './listing';
-import type { LlmAvailability } from './llm';
 import type { Entry, IconRule, SortConfig, GroupMode } from './types';
 import { el, els } from './el';
 import { esc, fileHref } from './utils';
@@ -19,7 +18,8 @@ import { initFolderViewSettings } from './settings-folder-views';
 import { initSettingsSearch, resetSettingsSearch } from './settings-search';
 import { notes } from './notes';
 import { copyWithCheck } from './copy-done';
-import { llmAvailability, llmWarm, llmModels, defaultTier } from './llm';
+import { aiChanged } from './llm';
+import { initAiSettings } from './settings-ai';
 import { mountDialog } from './dialog';
 import { openLayer, type Layer } from './layer';
 import { wireKeyboardMap, drawHelp } from './help';
@@ -32,7 +32,7 @@ import { softly } from './motion';
 import { askSidebar, chooseSidebar } from './side-shown';
 import { setPreviewMode, resetPreviewSizes } from './preview';
 import { setUiScale } from './chrome';
-import { upgradeControls, switchHtml, type ValuedEl, type DropdownEl } from './controls';
+import { upgradeControls, switchHtml, type ValuedEl } from './controls';
 import { setThemeMode, setAppIcon, appIconUrl, appIconPref, fontPrefs, applyFonts, type ThemeMode } from './theme';
 import { emptyHtml } from './empty-state';
 import { reload } from './nav';
@@ -48,7 +48,6 @@ import { errorText } from './errors';
 import { initPhoneSettings } from './phone';
 import { mountTagColours } from './tag-colours';
 import { setTooltips, setTooltipKeyNames } from './tooltip';
-import { askModelPref } from './ask-panel';
 import { savedWhere, onSavedWhere, enableSavedFolder } from './saved-sync';
 import { initWebSettings } from './settings-web';
 import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from './export-parts';
@@ -235,81 +234,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     pop = openLayer(box, { kind: 'popover', anchor, offset: 6, group: 'menu', focus: box.querySelector<HTMLElement>('.fe-rp-g.on') ?? 'first' });
   }
 
-  // AI.
-  const aiModel = v<DropdownEl>('fe-st-ai-model');
-  const warm = el<HTMLInputElement>('fe-st-ai-warm');
-  function refreshAi(): void {
-    const head = document.querySelector<HTMLElement>('#fe-st-ai-card .fe-st-ai-head')!;
-    const state = document.querySelector<HTMLElement>('.fe-st-ai-state')!;
-    const sub = el('fe-st-ai-sub'), grid = el('fe-st-ai-grid'), hint = el('fe-st-ai-hint');
-    head.className = 'fe-st-ai-head';
-    state.textContent = 'Checking…';
-    sub.textContent = ''; grid.innerHTML = ''; hint.innerHTML = '';
-    warm.disabled = true;
-    const localRows = (on: boolean) => { for (const c of [aiModel, warm]) (c.closest('.fe-set') as HTMLElement).hidden = !on; };
-    const kv = (k: string, val: string) => `<span class="k">${esc(k)}</span><span class="v">${esc(val)}</span>`;
-    const avail = llmAvailability();
-    avail.then((av: LlmAvailability) => {
-      if (av.kind === 'unavailable') {
-        head.classList.add('off');
-        state.textContent = 'Not set up';
-        sub.textContent = 'Ask is off until lm is installed';
-        hint.title = av.reason;
-        hint.innerHTML = `From the bfb folder, run <code>native/install.sh ${esc(chrome.runtime?.id ?? '')}</code>, then reload.`;
-        aiModel.setOptions([]);
-        localRows(false);
-        return;
-      }
-      const s = av.status;
-      localRows(true);
-      const bare = (m: string) => m.replace(/:latest$/, '');
-      const resident = new Set(s.resident_models ?? []);
-      // Warm status belongs to whichever model lm has loaded, which may not be the one chosen here.
-      const atOnce = av.kind === 'ready' && !av.cold && (!settings.aiModel || [...resident].some(m => bare(m) === bare(settings.aiModel!)));
-      // lm starts its server on demand and stops it when idle, so a stopped server is the normal resting state.
-      head.classList.add(av.kind === 'down' || !atOnce ? 'cold' : 'ready');
-      state.textContent = av.kind === 'down' ? 'Asleep' : 'Ready';
-      sub.textContent = av.kind === 'down' ? 'Starts on your first question' : `${settings.aiModel || s.default_model} · ${atOnce ? 'replies at once' : 'first reply loads it'}`;
-      grid.innerHTML = (s.host ? kv('Address', s.host) : '') + (s.toolkit_version ? kv('lm version', s.toolkit_version) : '');
-      aiModel.setOptions((s.available_models ?? []).map(m => ({ value: m, label: m, icon: UI_ICON.bot,
-        hint: [m === s.default_model ? 'default' : '', resident.has(m) ? 'loaded' : ''].filter(Boolean).join(' · ') })));
-      aiModel.value = settings.aiModel || s.default_model;
-      warm.checked = !!s.warm;
-      warm.disabled = av.kind !== 'ready';
-      warm.title = warm.disabled ? 'Available once the model has started' : 'Keep the model loaded';
-    });
-    const models = el('fe-st-ai-models');
-    // The row marked default is the model lm itself answers with. Remote rows are
-    // the ones that send the question and the file off this machine.
-    Promise.all([avail, llmModels()]).then(([av, { tiers, gemini, gpt }]) => {
-      // The one Ask answers with: the model chosen above, or else lm's own default.
-      const def = settings.aiModel || (av.kind === 'unavailable' ? '' : (av.status.default_model ?? '').replace(/:latest$/, ''));
-      const defAt = defaultTier(tiers, def);
-      // A stopped server lists no models, but the toolkit still names them.
-      if (av.kind === 'down') {
-        aiModel.setOptions(tiers.map(t => ({ value: t.model, label: t.model, icon: UI_ICON.bot, hint: t.alias })));
-        aiModel.value = def;
-      }
-      const rowHtml = (icon: string, name: string, model: string, remote: '' | 'Google' | 'OpenAI', badge = '', badgeTip = '') =>
-        `<div class="fe-ai-m">${icon}<b>${esc(name)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge}</span>` : ''}<span class="fe-ai-where${remote ? ' cloud' : ''}" title="${remote ? `Sent to ${remote}` : 'Stays on this Mac'}">${remote ? 'Remote' : 'This Mac'}</span></div>`;
-      // A default that no listed alias names still shows, under its own name.
-      const lead = def && defAt < 0 ? rowHtml(UI_ICON.bot, def, '', /^gemini/i.test(def) ? 'Google' : '', 'default', 'The model Ask answers with') : '';
-      models.innerHTML = tiers.length || gemini.length || gpt.length
-        ? lead
-          + tiers.map((t, i) => rowHtml(UI_ICON.bot, t.alias, t.model, '', i === defAt ? 'default' : '', 'The model Ask answers with')).join('')
-          + gemini.map(g => rowHtml(UI_ICON.ai, g.name.replace(/^gemini-/, 'Gemini '), g.name, 'Google', g.default ? 'Gemini default' : '', 'Used when you ask Gemini without naming a model')).join('')
-          + gpt.map(g => rowHtml(UI_ICON.ai, g.label, g.name, 'OpenAI', g.default ? 'Codex default' : '', 'Used when you ask GPT without naming a model; answers through your Codex sign-in')).join('')
-          + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>`
-        : '<p class="fe-set-note">No model list from lm.</p>';
-    });
-  }
-  el('fe-st-ai-refresh').addEventListener('click', refreshAi);
-  // Choosing here is the latest word on the default, so a pick left over in Ask does not outvote it.
-  aiModel.addEventListener('change', () => { settings.aiModel = aiModel.value || undefined; saveSettings(settings); askModelPref.set(''); refreshAi(); });
-  warm.addEventListener('change', () => {
-    warm.disabled = true;
-    llmWarm(warm.checked).then(r => { if (!r.ok) toast(errorText(r, 'Warming the model')); refreshAi(); });
-  });
+  const refreshAi = initAiSettings(settings, toast);
 
   // Open.
   function updateTermHint(): void {
@@ -536,7 +461,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   el<HTMLInputElement>('fe-st-local-only').addEventListener('change', function () {
     settings.localOnly = this.checked; saveSettings(settings);
     toast(this.checked ? 'Ask stays on this Mac' : 'Online models can be picked again');
-    refreshAi();
+    refreshAi(); aiChanged();
   });
   v('fe-st-filepages').addEventListener('change', () => { settings.renderFilePages = v('fe-st-filepages').value as 'all' | 'not-md' | 'off'; saveSettings(settings); });
   v('fe-st-excluded-exts').addEventListener('change', () => {

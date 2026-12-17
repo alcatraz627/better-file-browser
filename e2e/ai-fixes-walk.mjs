@@ -53,12 +53,12 @@ try {
     await ask.waitForSelector('#fe-settings-modal .fe-dlg-box');
     await ask.click('#fe-settings-modal .fe-dlg-tab[data-tab="ai"]');
     await ask.waitForFunction(() => document.querySelectorAll('#fe-st-ai-models .fe-ai-m').length >= 5, { timeout: 15000 });
-    const rows = await ask.$$eval('#fe-st-ai-models .fe-ai-m', rs => rs.map(r => ({ name: r.querySelector('b').textContent, badge: r.querySelector('.fe-ai-def')?.textContent ?? '', where: r.querySelector('.fe-ai-where').textContent })));
-    check(rows.filter(r => r.badge === 'default').length === 1 && rows.find(r => r.name === 'small')?.badge === 'default',
-      `Settings marks one row "default", the one lm answers with: ${JSON.stringify(rows)}`);
+    const rows = await ask.$$eval('#fe-st-ai-models .fe-ai-m', rs => rs.map(r => ({ name: r.querySelector('b').textContent, badge: r.querySelector('.fe-ai-def')?.textContent ?? '', at: r.querySelector('[data-tone="quiet"]')?.textContent ?? '', family: r.closest('.fe-ai-fam').querySelector('.chip').textContent })));
+    check(rows.filter(r => r.badge === 'Default').length === 1 && rows.find(r => r.name === 'small')?.badge === 'Default',
+      `Settings marks one row Default, the one lm answers with: ${JSON.stringify(rows)}`);
     // Two Gemini and two GPT (the Codex stand-in) rows are remote.
-    check(rows.filter(r => r.where === 'Remote').length === 4 && rows.filter(r => r.where === 'This Mac').length === 3 && rows.find(r => r.badge === 'Gemini default')?.name === 'Gemini 3.5-flash',
-      `Settings tags Gemini and GPT rows Remote, the rest This Mac, and Gemini's own pick says so: ${JSON.stringify(rows)}`);
+    check(rows.filter(r => /Google|OpenAI/.test(r.family)).length === 4 && rows.filter(r => r.family === 'Local').length === 3 && rows.find(r => r.at === '@gemini')?.name === 'Gemini 3.5-flash',
+      `Settings groups models by family, says where each family sends the page, and marks the one @gemini reaches: ${JSON.stringify(rows)}`);
     await shotAt(ask, 'settings-models');
     const readme = readFileSync(join(process.cwd(), 'README.md'), 'utf8');
     check(!/Fully local/i.test(readme) && /remote/i.test(readme), 'the README no longer claims AI is fully local, and names the remote models');
@@ -96,8 +96,8 @@ try {
     const url = page.url();
     await page.keyboard.press('a');
     await page.waitForFunction(() => document.getElementById('fe-ask-q')?.checkVisibility() && document.activeElement?.id === 'fe-ask-q', { timeout: 5000 });
-    const on = await page.evaluate(() => ({ ctx: document.querySelector('.fe-ask-ctx').textContent, docked: document.getElementById('fe-qlook').classList.contains('side'), lens: document.querySelector('#fe-rail .fe-rail-btn.on')?.id }));
-    check(on.ctx.includes('readme.md') && on.docked && on.lens === 'fe-rail-ask' && page.url() === url, `a opens the sidebar's Ask on the previewed file, beside it, with no page change: ${JSON.stringify(on)}`);
+    const on = await page.evaluate(() => ({ ctx: document.querySelector('.fe-ask-ctx').textContent, inside: document.getElementById('fe-qlook').contains(document.getElementById('fe-ask-q')), lens: document.querySelector('#fe-rail .fe-rail-btn.on')?.id }));
+    check(on.ctx.includes('readme.md') && on.inside && page.url() === url, `a opens Ask on the previewed file, inside the preview window, with no page change: ${JSON.stringify(on)}`);
     await page.keyboard.type('What is it?');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /Local answer/.test(document.getElementById('fe-ask-thread')?.textContent ?? ''), { timeout: 15000 });

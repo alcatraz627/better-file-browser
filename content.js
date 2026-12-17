@@ -240,10 +240,10 @@
   var DOTFILE_KINDS = /* @__PURE__ */ new Set(["env", "gitignore", "dockerignore", "npmrc", "editorconfig"]);
   function getExt(e) {
     if (e.isDir || e.isParent) return "";
-    const bare2 = e.name.split("/").pop().toLowerCase();
-    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare2)) return bare2;
-    if (bare2.startsWith(".") && bare2.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare2.slice(1)) ? bare2.slice(1) : "";
-    const ext2 = bare2.includes(".") ? bare2.split(".").pop() : "";
+    const bare3 = e.name.split("/").pop().toLowerCase();
+    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3)) return bare3;
+    if (bare3.startsWith(".") && bare3.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare3.slice(1)) ? bare3.slice(1) : "";
+    const ext2 = bare3.includes(".") ? bare3.split(".").pop() : "";
     return ext2.length > 10 ? "" : ext2;
   }
   function fullPath(rawPath, e) {
@@ -1737,9 +1737,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     throw new NotesError("notes_exists", `too many notes named ${base5}`);
   }
   function slugForTitle(title2, now2 = /* @__PURE__ */ new Date()) {
-    const bare2 = title2.replace(/^#+\s*/, "").trim();
-    const s = bare2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
-    return (s || (bare2 ? newId(now2) : "untitled")) + ".md";
+    const bare3 = title2.replace(/^#+\s*/, "").trim();
+    const s = bare3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+    return (s || (bare3 ? newId(now2) : "untitled")) + ".md";
   }
   function noteTitle(rel, text) {
     const name2 = rel.split("/").pop().replace(/\.md$/i, "");
@@ -3204,7 +3204,7 @@ ${v}
     return `<label class="fe-check" title="${esc(title2)}"><input type="checkbox" id="${id}" title="${esc(title2)}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
   }
   function switchHtml(o) {
-    return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}>`;
+    return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}${o.attrs ? " " + o.attrs : ""}>`;
   }
   function chipsHtml(id, placeholder, title2, spaces = false) {
     return `<div class="fe-chipin"${spaces ? " data-spaces" : ""} id="${id}" title="${esc(title2)}"><input class="fe-chipin-in" placeholder="${esc(placeholder)}" spellcheck="false" aria-label="${esc(title2)}"></div>`;
@@ -15645,11 +15645,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at) {
-    let bare2 = false, marked3 = false;
+    let bare3 = false, marked3 = false;
     for (let i3 = at + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
-      if (/^[^ +\-\\]/.test(src[i3])) bare2 = true;
+      if (/^[^ +\-\\]/.test(src[i3])) bare3 = true;
       if (src[i3].search(WORDS2) >= 0) marked3 = true;
-      if (bare2 && marked3) return true;
+      if (bare3 && marked3) return true;
     }
     return false;
   }
@@ -19884,7 +19884,7 @@ ${t}`)) say("Note title saved");
     });
     const plain4 = (t) => String(t ?? "").replace(/<br\s*\/?>/gi, " \xB7 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain4).filter(Boolean);
-    const bare2 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
+    const bare3 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
     let instances = 0, active = null;
     function readDoc(md2) {
       const ls = (md2 ?? "").split("\n"), tables = [], blocks = [];
@@ -20100,7 +20100,7 @@ ${t}`)) say("Note title saved");
         }, 2200);
       };
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
-      const titleOf = (id) => bare2(lines(graph.nodes.get(id)?.text)[0] ?? id);
+      const titleOf = (id) => bare3(lines(graph.nodes.get(id)?.text)[0] ?? id);
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
       const kindOf3 = (n) => n.classes.find((c) => graph.classes[c]);
       function keyOf2(id, depth2 = 0) {
@@ -23286,10 +23286,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       readTable2(n, section2, rows2);
     }
-    const bare2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
-    const titles = new Set(sections.map((s) => bare2(s.title)).filter(Boolean));
+    const bare3 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
+    const titles = new Set(sections.map((s) => bare3(s.title)).filter(Boolean));
     for (const r of rows2) {
-      const cells = [...r.el.cells].slice(0, 2).map((td) => bare2(td.textContent ?? ""));
+      const cells = [...r.el.cells].slice(0, 2).map((td) => bare3(td.textContent ?? ""));
       r.summary = cells.some((c) => c && titles.has(c));
     }
     return { sections, rows: rows2, lastUpdated };
@@ -27582,6 +27582,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
      one step more specific than the wide rules in styles-ui.ts, which come later. */
   .fe-set-card .fe-set{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
   .fe-set > .fe-set-c{max-width:none;justify-content:flex-start}
+  .fe-ai-fam-h > .fe-ai-said,.fe-ai-m > .fe-ai-said{display:none}
   .fe-set-c .fe-set-sws.grid4{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));justify-content:start}
   .fe-set-c .fe-set-sws.grid8{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
   .fe-set-c .fe-set-modes{display:grid;grid-template-columns:repeat(3,minmax(0,76px))}
@@ -28019,15 +28020,31 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe-st-ai-grid:empty{display:none}
 .fe-st-ai-hint code{background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:0 var(--sp-2);font-size:var(--fs-sm);color:var(--mt);font-family:var(--mono)}
 .fe-dm{color:var(--dm)}
-.fe-ai-models{display:flex;flex-direction:column;padding:var(--sp-3)}
-.fe-ai-m{display:flex;align-items:center;gap:var(--sp-4);min-height:38px;padding:0 var(--sp-4);border-radius:9px}
+/* A model's name lines up under its family's: past the chevron and the icon. */
+.fe-ai-fam{--in-m:calc(var(--sp-4) + 2*var(--sp-7) + var(--sp-2));padding:var(--sp-3);border-top:1px solid var(--shade)}
+.fe-ai-fam:first-child{border-top:0}
+.fe-ai-fam-h,.fe-ai-m,.fe-ai-dir-h{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--bar-h);padding:0 var(--sp-4);border-radius:var(--row-r)}
 .fe-ai-m:hover{background:var(--hover)}
-.fe-ai-m svg{flex:none;width:15px;height:15px;color:var(--mt)}
-.fe-ai-m b{font-size:var(--row-fs);font-weight:550;color:var(--tx)}
-.fe-ai-m-id{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-sm) var(--mono);color:var(--dm)}
-.fe-ai-where{padding:var(--sp-1) var(--sp-4);border-radius:10px;font-size:var(--fs-sm);background:color-mix(in srgb,var(--nc-green) 16%,transparent);color:var(--nc-green)}
-.fe-ai-where.cloud{background:color-mix(in srgb,var(--nc-blue) 16%,transparent);color:var(--nc-blue)}
-.fe-ai-def{padding:var(--sp-1) var(--sp-4);border-radius:10px;font-size:var(--fs-sm);background:var(--on);color:var(--ac)}
+.fe-ai-fam > .fe-ai-m{padding-left:var(--in-m)}
+.fe-ai-fold{display:flex;align-items:center;gap:var(--sp-4);flex:1 0 auto;min-height:var(--bar-h);padding:0;border:0;background:none;color:var(--mt);font:inherit;text-align:left;cursor:pointer}
+.fe-ai-fold:disabled{cursor:default}
+.fe-ai-fold:disabled .chev{visibility:hidden}
+.fe-ai-fold b{font-size:var(--fs-lg);font-weight:650;color:var(--tx)}
+.fe-ai-fold .fe-grp-n{margin-left:0}
+.fe-ai-m b{flex:none;font-size:var(--row-fs);font-weight:550;color:var(--tx)}
+.fe-ai-m-id{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-sm) var(--mono);color:var(--dm)}
+.fe-ai-gap{flex:1}
+.fe-ai-said{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);font-style:italic;color:var(--dm)}
+.fe-ai-said[hidden]{display:none}
+.fe-ai-fam.off b,.fe-ai-m.off b,.fe-ai-m.off .fe-ai-m-id{color:var(--dm);font-weight:500}
+.fe-ai-words{display:block;width:calc(100% - 2*var(--sp-4));margin:var(--sp-2) var(--sp-4) var(--sp-4)}
+.fe-ai-m + .fe-ai-words{width:calc(100% - var(--sp-4) - var(--in-m));margin-left:var(--in-m)}
+.fe-ai-dir{padding:var(--sp-3) var(--sp-3) 0 calc(var(--sp-3) + var(--in)*var(--sp-7));border-bottom:1px solid var(--shade)}
+.fe-ai-dir-h > svg{flex:none;width:15px;height:15px;color:var(--mt)}
+.fe-ai-dir > .fe-ai-dir-h{flex-wrap:wrap}
+.fe-ai-dir-h b{flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--row-fs);font-weight:550;color:var(--tx)}
+.fe-ai-path{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-sm) var(--mono);color:var(--dm)}
+.fe-ai-add{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-6)}
 
 /* The command palette. */
 .fe-pal-wrap{position:fixed;inset:0;z-index:var(--z-tip);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;animation:fe-fade var(--t-fast) var(--ease);background:var(--veil)}
@@ -29675,9 +29692,9 @@ th.sorted{color:var(--tx)}
   };
   var JS_ENDS = [".ts", ".tsx", ".d.ts", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".json"];
   function readJsonc(text) {
-    const bare2 = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
+    const bare3 = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
     try {
-      const v = JSON.parse(bare2);
+      const v = JSON.parse(bare3);
       return v && typeof v === "object" ? v : null;
     } catch {
       return null;
@@ -29747,8 +29764,8 @@ th.sorted{color:var(--tx)}
       return [];
     }
     async function packaged(from, spec) {
-      const bare2 = spec.replace(/^node:/, "");
-      const parts2 = bare2.split("/"), pkg = parts2.splice(0, bare2.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
+      const bare3 = spec.replace(/^node:/, "");
+      const parts2 = bare3.split("/"), pkg = parts2.splice(0, bare3.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
       for (const d of ups(from)) {
         if (!(await names(d))?.has("node_modules/")) continue;
         const at = `${d}node_modules/${pkg}`;
@@ -29765,7 +29782,7 @@ th.sorted{color:var(--tx)}
           const types2 = await jsFile(`${d}node_modules/@types/${pkg.replace(/^@(.+)\/(.+)$/, "$1__$2")}/${sub || "index"}`);
           return types2 ?? hits[0] ?? null;
         }
-        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare2}`);
+        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare3}`);
         if (types) return types;
       }
       return null;
@@ -30955,8 +30972,8 @@ ${body}
   function filePageExt(pathname) {
     if (pathname.endsWith("/")) return null;
     const name2 = decodeURIComponent(pathname.split("/").pop() || "");
-    const bare2 = name2.toLowerCase();
-    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare2) ? bare2 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
+    const bare3 = name2.toLowerCase();
+    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3) ? bare3 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
     if (!ext2) return null;
     if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json") return ext2;
     return null;
@@ -32397,7 +32414,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, edit it, add sub-tasks.", keyFor("feedback"))
     ) + cards(
       "AI",
-      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
+      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
     ) + cards(
       "Comments",
       card(UI_ICON.comment, T.yellow, "Comment", "Select words first.", keyFor("fp-comment")) + card(UI_ICON.at, T.teal, "Mention", "@claude answers in the file.") + card(UI_ICON.check, T.green, "Suggest", "Accept or reject edits.")
@@ -33067,15 +33084,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           "Tag colours",
           note("", "fe-st-tags-note") + '<div id="fe-st-tags" class="fe-tc"></div>'
         ) },
-        { key: "ai", label: "AI", hint: "Models", icon: UI_ICON.ai, tone: "var(--nc-purple)", desc: "Models that answer in Ask and the preview.", body: `
+        { key: "ai", label: "AI", hint: "Models, prompts", icon: UI_ICON.ai, tone: "var(--nc-purple)", desc: "Who answers in Ask, and what they are always told.", body: `
         <div id="fe-st-ai-card" class="card fe-ai-hero">
           <span class="fe-st-ai-head"><span class="fe-st-ai-blink"><span class="dot"></span></span></span>
           <div class="fe-ai-hero-tx"><b class="fe-st-ai-state">Checking\u2026</b><span id="fe-st-ai-sub"></span></div>
           ${iconBtn("fe-st-ai-refresh", UI_ICON.refresh, "Check again")}
         </div>` + card2(
-          "On this Mac",
-          row("Model", "Ask uses this unless you pick another there", ddHtml("fe-st-ai-model", [], "Local model", "lg")) + row("Keep warm", "Replies start at once", sw("fe-st-ai-warm", "Keep the model loaded")) + row("Only on this Mac", "Online models leave every picker and nothing is sent off this computer", sw("fe-st-local-only", "Never send text to an online model")) + `<div class="fe-st-ai-grid" id="fe-st-ai-grid"></div>` + note("", "fe-st-ai-hint")
-        ) + card2("Ask can use", `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading\u2026</p></div>`) },
+          "Answering",
+          row("Default model", "Ask uses this unless you pick another there", ddHtml("fe-st-ai-model", [], "Choose the default", "lg")) + row("Keep warm", "Replies start at once", sw("fe-st-ai-warm", "Keep the model loaded")) + row("Only on this Mac", "Online models leave every picker and nothing is sent off this computer", sw("fe-st-local-only", "Never send text to an online model")) + `<div class="fe-st-ai-grid" id="fe-st-ai-grid"></div>` + note("", "fe-st-ai-hint")
+        ) + card2("Models", `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading\u2026</p></div>`) + card2("Folder prompts", `<div id="fe-st-ai-folders"></div>
+          <form class="fe-ai-add" id="fe-st-ai-addform"><input type="text" id="fe-st-ai-add" class="tb fe-st-input" data-size="lg" placeholder="Add a folder, for example ~/Code" spellcheck="false" title="A folder whose questions get a prompt">${iconBtn("fe-st-ai-pick", UI_ICON.folderOpen, "Choose a folder")}<button type="submit" id="fe-st-ai-addbtn" class="btn" data-size="lg" data-variant="outline" title="Write a prompt for it">${UI_ICON.add}Add</button></form>` + note("Prompts stack: family, model, then folders from the outside in. Where two disagree, the last one wins.")) },
         { key: "data", label: "Data", hint: "Export, import, phone", icon: UI_ICON.data, tone: "var(--nc-green)", desc: "Move your settings and Saved list, or read on your phone.", body: card2(
           "On my phone",
           row("Open on my phone", "This Mac\u2019s folders on your tailnet only", sw("fe-st-phone", "Put bfb on your tailnet")) + row("Link", "", `<span id="fe-st-phone-url" class="fe-st-phone-url">Off</span>${iconBtn("fe-st-phone-copy", UI_ICON.copy, "Copy the link")}`) + note("", "fe-st-phone-hint")
@@ -38032,27 +38050,32 @@ ${body}
     });
   }
   function defaultTier(tiers, def) {
-    const bare2 = (x2) => x2.replace(/:latest$/, "");
-    const d = bare2(def);
+    const bare3 = (x2) => x2.replace(/:latest$/, "");
+    const d = bare3(def);
     if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare2(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare2(t.model) === d);
+    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
   }
   var REMOTE = /^(gemini|gpt):/;
   var isRemote = (value) => REMOTE.test(value);
   var bareModel = (value) => value.replace(REMOTE, "");
-  function llmModels() {
+  var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
+  var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
+  function answersBy(c, own3) {
+    const id = c.default || getSettings().aiModel || "";
+    return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own3;
+  }
+  var heard = [];
+  var onAiChange = (fn) => {
+    heard.push(fn);
+  };
+  var aiChanged = () => heard.forEach((fn) => fn());
+  function aiChange(change) {
     return new Promise((resolve) => {
-      let done = false;
-      const settle2 = (r) => {
-        if (!done) {
-          done = true;
-          resolve(localOnly() ? { ...r, gemini: [], gpt: [] } : r);
-        }
-      };
       const port = openProxyPort();
+      const no = (message, code = "unavailable") => resolve({ ok: false, code, message });
       if (!port) {
-        settle2({ tiers: [], gemini: [], gpt: [] });
+        no("the AI host is not installed");
         return;
       }
       const timer3 = setTimeout(() => {
@@ -38060,7 +38083,48 @@ ${body}
           port.disconnect();
         } catch {
         }
-        settle2({ tiers: [], gemini: [], gpt: [] });
+        no("the AI host did not answer");
+      }, 2e4);
+      port.onMessage.addListener((msg) => {
+        if (msg?.t !== "aiConfig" && msg?.t !== "error" && msg?.t !== "native-gone") return;
+        clearTimeout(timer3);
+        try {
+          port.disconnect();
+        } catch {
+        }
+        if (msg.t === "aiConfig") {
+          resolve({ ok: true, config: msg.config });
+          aiChanged();
+        } else no(msg.message || "the AI host stopped", msg.t === "error" ? msg.code : void 0);
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer3);
+        no("the AI host stopped");
+      });
+      port.postMessage({ op: "aiSet", change });
+    });
+  }
+  function llmModels(all2 = false) {
+    return new Promise((resolve) => {
+      let done = false;
+      const settle2 = (r) => {
+        if (done) return;
+        done = true;
+        const l = { tiers: [], gemini: [], gpt: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
+        const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
+        resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
+      };
+      const port = openProxyPort();
+      if (!port) {
+        settle2({});
+        return;
+      }
+      const timer3 = setTimeout(() => {
+        try {
+          port.disconnect();
+        } catch {
+        }
+        settle2({});
       }, 2e4);
       port.onMessage.addListener((msg) => {
         if (msg?.t !== "models" && msg?.t !== "error" && msg?.t !== "native-gone") return;
@@ -38069,11 +38133,11 @@ ${body}
           port.disconnect();
         } catch {
         }
-        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [] } : { tiers: [], gemini: [], gpt: [] });
+        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
       });
       port.onDisconnect.addListener(() => {
         clearTimeout(timer3);
-        settle2({ tiers: [], gemini: [], gpt: [] });
+        settle2({});
       });
       port.postMessage({ op: "models" });
     });
@@ -38102,6 +38166,7 @@ ${body}
       timeout: opts.timeout ?? 120,
       model: opts.model,
       files: opts.files,
+      path: opts.path,
       ...job ? { job } : {}
     });
     return answer2;
@@ -38711,7 +38776,8 @@ ${answer2}`;
     let chatId = "";
     let turns = [];
     let attached = [];
-    const model = () => pick.value || app2.settings.aiModel || "";
+    let chosen = app2.settings.aiModel ?? "";
+    const model = () => pick.value || chosen;
     const isCloud = () => isRemote(model());
     let defaultName = "";
     const modelName = () => bareModel(model()) || defaultName || "default";
@@ -38749,9 +38815,10 @@ ${answer2}`;
       chipDot.title = a.kind === "ready" && !a.cold ? "Ready" : runnable ? "Starts on the first question" : state2.textContent;
       localReady = runnable;
       const saved = askModelPref.get();
-      const def = app2.settings.aiModel || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
+      chosen = answersBy(models.config, "");
+      const def = bareModel(chosen) || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
       const opts = [
-        { value: "", label: def ? `${def} (default)` : "Default model", .../^gemini/i.test(def) ? { hint: "remote" } : {} },
+        { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
         ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
         ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
         ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
@@ -38764,6 +38831,9 @@ ${answer2}`;
     pick.addEventListener("change", () => {
       askModelPref.set(pick.value);
       syncUsable();
+    });
+    onAiChange(() => {
+      if (checked) void checkModel();
     });
     async function context() {
       if (about?.folder) return folderList(about.path, about.name);
@@ -39027,7 +39097,8 @@ ${rows2.join("\n")}`, name: name2 };
         model: useModel || void 0,
         // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
         timeout: isRemote(useModel) ? 300 : void 0,
-        files: files2.length ? files2 : void 0
+        files: files2.length ? files2 : void 0,
+        path: subjectNow
       };
       if (early.how === "left" || !turn.isConnected) {
         llmQuery(request, { onChunk() {
@@ -41023,6 +41094,249 @@ ${rows2.join("\n")}`, name: name2 };
     }
   }
 
+  // src/settings-ai.ts
+  var FAMILIES = [
+    { id: "mac", name: "This Mac", icon: UI_ICON.bot, to: "" },
+    { id: "gemini", name: "Gemini", icon: UI_ICON.ai, to: "Google" },
+    { id: "gpt", name: "GPT", icon: UI_ICON.ai, to: "OpenAI" }
+  ];
+  var bare2 = (m) => m.replace(/:latest$/, "");
+  var oneLine = (s) => s.replace(/\s+/g, " ").trim();
+  function initAiSettings(settings, toast) {
+    const pick = el("fe-st-ai-model");
+    const warm = el("fe-st-ai-warm");
+    const models = el("fe-st-ai-models"), folders = el("fe-st-ai-folders");
+    let list3 = null, av = null;
+    const editing = /* @__PURE__ */ new Set(), folded = /* @__PURE__ */ new Set();
+    let drafts = [];
+    const home = () => homeDir(decodeURIComponent(location.pathname));
+    const short = (p) => home() && (p + "/").startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
+    const own3 = () => av && av.kind !== "unavailable" ? bare2(av.status.default_model ?? "") : "";
+    const current4 = () => {
+      const id = list3 ? answersBy(list3.config, "") : "";
+      const at = list3 && (!id || familyOf(id) === "mac") ? defaultTier(list3.tiers, id || own3()) : -1;
+      return at >= 0 ? list3.tiers[at].alias : id || own3();
+    };
+    async function save(change) {
+      const r = await aiChange(change);
+      if (!r.ok) {
+        toast(errorText(r, "Saving"));
+        return false;
+      }
+      if (list3) list3.config = r.config;
+      return true;
+    }
+    const rowsOf = (f) => !list3 ? [] : f === "mac" ? list3.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list3.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list3.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
+    const promptBtn = (id, name2) => `<button type="button" class="btn" data-icon data-size="sm" data-prompt="${esc(id)}" data-key="p:${esc(id)}" aria-expanded="${editing.has(id)}" title="Prompt" aria-label="Prompt for ${esc(name2)}">${UI_ICON.quote}</button>`;
+    const promptLine = (id) => {
+      const t = list3.config.prompts[id];
+      return `<span class="fe-ai-said" data-said="${esc(id)}"${t && !editing.has(id) ? "" : " hidden"}>${esc(oneLine(t ?? ""))}</span>`;
+    };
+    const promptBox = (id, name2) => editing.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list3.config.prompts[id] ?? "")}</textarea>` : "";
+    function drawModels() {
+      if (!list3) return;
+      const def = current4();
+      if (list3.configError) {
+        models.innerHTML = `<p class="fe-set-note" title="${esc(list3.configError)}">The AI settings file cannot be read. Fix it, then check again.</p>`;
+        return;
+      }
+      const html = FAMILIES.map((f) => {
+        const rows2 = rowsOf(f.id);
+        if (!rows2.length) return "";
+        const barred = !!f.to && settings.localOnly === true;
+        const off = barred || list3.config.off.includes(f.id), holds = familyOf(def) === f.id && !off;
+        const on = rows2.filter((r) => !list3.config.off.includes(r.id)).length;
+        const shut = off || folded.has(f.id);
+        const tip = barred ? "Only on this Mac is on" : holds ? "Has the default model" : off ? "Turn on" : "Turn off";
+        return `<div class="fe-ai-fam${off ? " off" : ""}" data-fam="${f.id}">
+        <div class="fe-ai-fam-h"><button type="button" class="fe-ai-fold" data-fold="${f.id}" data-key="f:${f.id}" aria-expanded="${!shut}"${off ? " disabled" : ""}>${DISCLOSE}${f.icon}<b>${f.name}</b><span class="fe-grp-n">${off ? "Off" : on === rows2.length ? on : `${on} of ${rows2.length}`}</span></button>
+          ${promptLine(f.id)}<span class="chip" data-size="sm" data-fill data-tone="${f.to ? "due" : "done"}" title="${f.to ? `Sends the page to ${f.to}` : "Nothing leaves this Mac"}">${f.to || "Local"}</span>
+          ${promptBtn(f.id, `every ${f.name} model`)}${switchHtml({ title: tip, label: f.name, checked: !off, small: true, attrs: `data-id="${f.id}" data-key="s:${f.id}"${barred || holds ? " disabled" : ""}` })}</div>
+        ${promptBox(f.id, `any ${f.name} model`)}${shut ? "" : rows2.map((r) => {
+          const rowOff = list3.config.off.includes(r.id), isDef = r.id === def;
+          return `<div class="fe-ai-m${rowOff ? " off" : ""}" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>${r.note ? `<span class="fe-ai-m-id">${esc(r.note)}</span>` : ""}${isDef ? '<span class="chip fe-ai-def" data-size="sm" data-fill style="--chip:var(--ac)" title="Answers unless you pick another">Default</span>' : ""}${r.at ? `<span class="chip" data-size="sm" data-tone="quiet" title="Answers when you write ${r.at}">${r.at}</span>` : ""}${promptLine(r.id)}<span class="fe-ai-gap"></span>
+            ${promptBtn(r.id, r.name)}${switchHtml({ title: isDef ? "The default stays on" : rowOff ? "Turn on" : "Turn off", label: r.name, checked: !rowOff, small: true, attrs: `data-id="${esc(r.id)}" data-key="s:${esc(r.id)}"${isDef ? " disabled" : ""}` })}</div>${promptBox(r.id, r.name)}`;
+        }).join("")}</div>`;
+      }).join("");
+      redraw(models, html || '<p class="fe-set-note">No model list from lm.</p>');
+    }
+    function redraw(host2, html) {
+      const key = host2.contains(document.activeElement) ? document.activeElement.dataset.key : void 0;
+      host2.innerHTML = html;
+      upgradeControls(host2);
+      if (key) host2.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
+    }
+    function drawPick() {
+      if (!list3) return;
+      const cfg = list3.config, known3 = new Set(list3.tiers.map((t) => bare2(t.model)));
+      const extra = av?.kind === "ready" ? (av.status.available_models ?? []).filter((m) => !known3.has(bare2(m)) && !list3.tiers.some((t) => t.alias === bare2(m))) : [];
+      const opts = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
+      opts.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
+      pick.setOptions(opts);
+      pick.value = current4();
+    }
+    const DEPTHS = [["", "All levels"], ["0", "This folder"], ["1", "1 level down"], ["2", "2 levels down"], ["3", "3 levels down"]];
+    function drawFolders() {
+      if (!list3) return;
+      const all2 = [...list3.config.folders, ...drafts].sort((a, b) => a.path < b.path ? -1 : 1);
+      const inside2 = (p) => all2.filter((f) => f.path !== p && p.startsWith(f.path.replace(/\/?$/, "/"))).length;
+      redraw(folders, all2.map((f) => {
+        const now2 = f.depth == null ? "" : String(f.depth);
+        const opts = [...DEPTHS, ...DEPTHS.some(([v]) => v === now2) ? [] : [[now2, `${now2} levels down`]]].map(([value, label]) => ({ value, label }));
+        return `<div class="fe-ai-dir" data-path="${esc(f.path)}" style="--in:${Math.min(inside2(f.path), 4)}"><div class="fe-ai-dir-h">${UI_ICON.folderOpen}<b>${esc(f.path.split("/").pop() || "/")}</b><span class="fe-ai-path" title="${esc(f.path)}">${esc(short(f.path))}</span>${ddHtml("", opts, "How deep it reaches")}
+        <button type="button" class="btn" data-icon data-size="md" data-tone="danger" data-drop title="Remove" aria-label="Remove the prompt for ${esc(short(f.path))}">${UI_ICON.trash}</button></div>
+        <textarea class="tb fe-ai-words" placeholder="Sent with every question about files in here" aria-label="Prompt for ${esc(short(f.path))}" spellcheck="true">${esc(f.prompt)}</textarea></div>`;
+      }).join(""));
+      folders.querySelectorAll(".fe-dd").forEach((d, i3) => {
+        d.value = all2[i3].depth == null ? "" : String(all2[i3].depth);
+      });
+    }
+    function drawHead() {
+      const head = document.querySelector("#fe-st-ai-card .fe-st-ai-head");
+      const state2 = document.querySelector(".fe-st-ai-state");
+      const sub = el("fe-st-ai-sub"), grid = el("fe-st-ai-grid"), hint = el("fe-st-ai-hint");
+      const kv = (k, val) => `<span class="k">${esc(k)}</span><span class="v">${esc(val)}</span>`;
+      head.className = "fe-st-ai-head";
+      hint.innerHTML = grid.innerHTML = "";
+      const here = av.kind !== "unavailable";
+      for (const c of [pick, warm]) c.closest(".fe-set").hidden = !here;
+      if (av.kind === "unavailable") {
+        head.classList.add("off");
+        state2.textContent = "Not set up";
+        sub.textContent = "Ask is off until lm is installed";
+        hint.title = av.reason;
+        hint.innerHTML = `From the bfb folder, run <code>native/install.sh ${esc(chrome.runtime?.id ?? "")}</code>, then reload.`;
+        return;
+      }
+      const s = av.status, def = current4(), to = FAMILIES.find((f) => f.id === familyOf(def)).to;
+      const runs3 = bare2(list3?.tiers.find((t) => t.alias === def)?.model ?? def);
+      const atOnce = !!to || av.kind === "ready" && !av.cold && (runs3 === own3() || (s.resident_models ?? []).some((m) => bare2(m) === runs3));
+      const asleep = av.kind === "down" && !to;
+      head.classList.add(atOnce && !asleep ? "ready" : "cold");
+      state2.textContent = asleep ? "Asleep" : "Ready";
+      sub.textContent = asleep ? "Starts on your first question" : `${to ? bareModel(def) : runs3} \xB7 ${to ? `sent to ${to}` : atOnce ? "replies at once" : "first reply loads it"}`;
+      grid.innerHTML = (s.host ? kv("Address", s.host) : "") + (s.toolkit_version ? kv("lm version", s.toolkit_version) : "");
+      warm.checked = !!s.warm;
+      warm.disabled = av.kind !== "ready";
+      warm.title = warm.disabled ? "Available once the model has started" : "Keep the model loaded";
+    }
+    function refresh() {
+      document.querySelector(".fe-st-ai-state").textContent = "Checking\u2026";
+      el("fe-st-ai-sub").textContent = "";
+      warm.disabled = true;
+      void Promise.all([llmAvailability(), llmModels(true)]).then(([a, l]) => {
+        av = a;
+        list3 = l;
+        drawHead();
+        drawPick();
+        drawModels();
+        drawFolders();
+      });
+    }
+    const repaint = () => {
+      drawHead();
+      drawPick();
+      drawModels();
+    };
+    el("fe-st-ai-refresh").addEventListener("click", refresh);
+    warm.addEventListener("change", () => {
+      warm.disabled = true;
+      void llmWarm(warm.checked).then((r) => {
+        if (!r.ok) toast(errorText(r, "Warming the model"));
+        refresh();
+      });
+    });
+    pick.addEventListener("change", () => {
+      const at = list3 ? defaultTier(list3.tiers, own3()) : -1;
+      const id = at >= 0 && list3.tiers[at].alias === pick.value ? "" : pick.value;
+      void save({ default: id }).then((ok) => {
+        if (ok) {
+          if (settings.aiModel) {
+            settings.aiModel = void 0;
+            saveSettings(settings);
+          }
+          askModelPref.set("");
+        }
+        repaint();
+      });
+    });
+    models.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-prompt], [data-fold]");
+      if (!b) return;
+      const set3 = b.dataset.prompt ? editing : folded, id = b.dataset.prompt ?? b.dataset.fold;
+      if (!set3.delete(id)) set3.add(id);
+      drawModels();
+      if (b.dataset.prompt && editing.has(id)) models.querySelector(`textarea[data-for="${CSS.escape(id)}"]`)?.focus();
+    });
+    models.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t instanceof HTMLTextAreaElement) {
+        const id = t.dataset.for;
+        void save({ prompt: { for: id, text: t.value } }).then(() => {
+          const line2 = models.querySelector(`[data-said="${CSS.escape(id)}"]`);
+          if (line2) {
+            line2.textContent = oneLine(list3?.config.prompts[id] ?? "");
+            line2.hidden = editing.has(id) || !line2.textContent;
+          }
+        });
+      } else if (t.dataset.id) void save(t.checked ? { on: t.dataset.id } : { off: t.dataset.id }).then(repaint);
+    });
+    const dirOf4 = (t) => t?.closest(".fe-ai-dir")?.dataset.path;
+    folders.addEventListener("change", (e) => {
+      const path = dirOf4(e.target);
+      if (!path) return;
+      const draft2 = drafts.find((d) => d.path === path), t = e.target;
+      if (!(t instanceof HTMLTextAreaElement)) {
+        const depth2 = t.value === "" ? null : Number(t.value);
+        if (draft2) draft2.depth = depth2;
+        else void save({ folder: { path, depth: depth2 } });
+      } else if (t.value.trim()) {
+        void save({ folder: { path, text: t.value, ...draft2 ? { depth: draft2.depth } : {} } }).then((ok) => {
+          if (ok) drafts = drafts.filter((d) => d !== draft2);
+        });
+      } else if (!draft2) {
+        const was = list3.config.folders.find((f) => f.path === path);
+        void save({ folder: { path, text: "" } }).then((ok) => {
+          if (ok && was) drafts.push({ ...was, prompt: "" });
+        });
+      }
+    });
+    folders.addEventListener("click", (e) => {
+      const path = e.target.closest("[data-drop]") && dirOf4(e.target);
+      if (!path) return;
+      const gone = list3.config.folders.find((f) => f.path === path);
+      drafts = drafts.filter((d) => d.path !== path);
+      if (!gone) {
+        drawFolders();
+        return;
+      }
+      void save({ folder: { path, text: "" } }).then(drawFolders);
+    });
+    const add2 = el("fe-st-ai-add");
+    const addFolder = (typed) => {
+      const path = typed.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
+      if (!path || !list3) return;
+      if (!path.startsWith("/")) {
+        toast("Type a full path, or one from ~");
+        return;
+      }
+      if (![...list3.config.folders, ...drafts].some((f) => f.path === path)) drafts.push({ path, depth: null, prompt: "" });
+      add2.value = "";
+      drawFolders();
+      folders.querySelector(`.fe-ai-dir[data-path="${CSS.escape(path)}"] textarea`)?.focus();
+    };
+    el("fe-st-ai-addform").addEventListener("submit", (e) => {
+      e.preventDefault();
+      addFolder(add2.value);
+    });
+    el("fe-st-ai-pick").addEventListener("click", () => {
+      notes.pick(home() || void 0).then((p) => {
+        if (p) addFolder(p);
+      }).catch((err) => toast(errorText(err, "Picking the folder")));
+    });
+    return refresh;
+  }
+
   // src/tag-colours.ts
   function tagRows(noteTags, saved, colours) {
     const count2 = /* @__PURE__ */ new Map();
@@ -41411,81 +41725,7 @@ ${rows2.join("\n")}`, name: name2 };
       });
       pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-g.on") ?? "first" });
     }
-    const aiModel = v("fe-st-ai-model");
-    const warm = el("fe-st-ai-warm");
-    function refreshAi() {
-      const head = document.querySelector("#fe-st-ai-card .fe-st-ai-head");
-      const state2 = document.querySelector(".fe-st-ai-state");
-      const sub = el("fe-st-ai-sub"), grid = el("fe-st-ai-grid"), hint = el("fe-st-ai-hint");
-      head.className = "fe-st-ai-head";
-      state2.textContent = "Checking\u2026";
-      sub.textContent = "";
-      grid.innerHTML = "";
-      hint.innerHTML = "";
-      warm.disabled = true;
-      const localRows = (on) => {
-        for (const c of [aiModel, warm]) c.closest(".fe-set").hidden = !on;
-      };
-      const kv = (k, val) => `<span class="k">${esc(k)}</span><span class="v">${esc(val)}</span>`;
-      const avail = llmAvailability();
-      avail.then((av) => {
-        if (av.kind === "unavailable") {
-          head.classList.add("off");
-          state2.textContent = "Not set up";
-          sub.textContent = "Ask is off until lm is installed";
-          hint.title = av.reason;
-          hint.innerHTML = `From the bfb folder, run <code>native/install.sh ${esc(chrome.runtime?.id ?? "")}</code>, then reload.`;
-          aiModel.setOptions([]);
-          localRows(false);
-          return;
-        }
-        const s = av.status;
-        localRows(true);
-        const bare2 = (m) => m.replace(/:latest$/, "");
-        const resident = new Set(s.resident_models ?? []);
-        const atOnce = av.kind === "ready" && !av.cold && (!settings.aiModel || [...resident].some((m) => bare2(m) === bare2(settings.aiModel)));
-        head.classList.add(av.kind === "down" || !atOnce ? "cold" : "ready");
-        state2.textContent = av.kind === "down" ? "Asleep" : "Ready";
-        sub.textContent = av.kind === "down" ? "Starts on your first question" : `${settings.aiModel || s.default_model} \xB7 ${atOnce ? "replies at once" : "first reply loads it"}`;
-        grid.innerHTML = (s.host ? kv("Address", s.host) : "") + (s.toolkit_version ? kv("lm version", s.toolkit_version) : "");
-        aiModel.setOptions((s.available_models ?? []).map((m) => ({
-          value: m,
-          label: m,
-          icon: UI_ICON.bot,
-          hint: [m === s.default_model ? "default" : "", resident.has(m) ? "loaded" : ""].filter(Boolean).join(" \xB7 ")
-        })));
-        aiModel.value = settings.aiModel || s.default_model;
-        warm.checked = !!s.warm;
-        warm.disabled = av.kind !== "ready";
-        warm.title = warm.disabled ? "Available once the model has started" : "Keep the model loaded";
-      });
-      const models = el("fe-st-ai-models");
-      Promise.all([avail, llmModels()]).then(([av, { tiers, gemini, gpt }]) => {
-        const def = settings.aiModel || (av.kind === "unavailable" ? "" : (av.status.default_model ?? "").replace(/:latest$/, ""));
-        const defAt = defaultTier(tiers, def);
-        if (av.kind === "down") {
-          aiModel.setOptions(tiers.map((t) => ({ value: t.model, label: t.model, icon: UI_ICON.bot, hint: t.alias })));
-          aiModel.value = def;
-        }
-        const rowHtml2 = (icon3, name2, model, remote, badge2 = "", badgeTip = "") => `<div class="fe-ai-m">${icon3}<b>${esc(name2)}</b><span class="fe-ai-m-id">${esc(model)}</span>${badge2 ? `<span class="fe-ai-def" title="${esc(badgeTip)}">${badge2}</span>` : ""}<span class="fe-ai-where${remote ? " cloud" : ""}" title="${remote ? `Sent to ${remote}` : "Stays on this Mac"}">${remote ? "Remote" : "This Mac"}</span></div>`;
-        const lead = def && defAt < 0 ? rowHtml2(UI_ICON.bot, def, "", /^gemini/i.test(def) ? "Google" : "", "default", "The model Ask answers with") : "";
-        models.innerHTML = tiers.length || gemini.length || gpt.length ? lead + tiers.map((t, i3) => rowHtml2(UI_ICON.bot, t.alias, t.model, "", i3 === defAt ? "default" : "", "The model Ask answers with")).join("") + gemini.map((g) => rowHtml2(UI_ICON.ai, g.name.replace(/^gemini-/, "Gemini "), g.name, "Google", g.default ? "Gemini default" : "", "Used when you ask Gemini without naming a model")).join("") + gpt.map((g) => rowHtml2(UI_ICON.ai, g.label, g.name, "OpenAI", g.default ? "Codex default" : "", "Used when you ask GPT without naming a model; answers through your Codex sign-in")).join("") + `<p class="fe-set-note">Remote models send the question and the file to Google or OpenAI.</p>` : '<p class="fe-set-note">No model list from lm.</p>';
-      });
-    }
-    el("fe-st-ai-refresh").addEventListener("click", refreshAi);
-    aiModel.addEventListener("change", () => {
-      settings.aiModel = aiModel.value || void 0;
-      saveSettings(settings);
-      askModelPref.set("");
-      refreshAi();
-    });
-    warm.addEventListener("change", () => {
-      warm.disabled = true;
-      llmWarm(warm.checked).then((r) => {
-        if (!r.ok) toast(errorText(r, "Warming the model"));
-        refreshAi();
-      });
-    });
+    const refreshAi = initAiSettings(settings, toast);
     function updateTermHint() {
       const term = settings.terminalApp || "ghostty";
       const cmd = term === "custom" ? settings.terminalCmd || "" : TERMINAL_CMDS[term] || "";
@@ -41786,6 +42026,7 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
       toast(this.checked ? "Ask stays on this Mac" : "Online models can be picked again");
       refreshAi();
+      aiChanged();
     });
     v("fe-st-filepages").addEventListener("change", () => {
       settings.renderFilePages = v("fe-st-filepages").value;

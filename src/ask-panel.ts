@@ -13,7 +13,7 @@ import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
-import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
+import { answersBy, onAiChange, llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
 import { createFree } from './notes';
 import { emptyHtml } from './empty-state';
@@ -122,7 +122,9 @@ export function initAsk(app: App): void {
   // Files sent with every question until removed, as full paths.
   let attached: string[] = [];
 
-  const model = () => pick.value || app.settings.aiModel || '';
+  // The default chosen in Settings; '' leaves it to lm.
+  let chosen = app.settings.aiModel ?? '';
+  const model = () => pick.value || chosen;
   const isCloud = () => isRemote(model());
   // The name an answer is filed under before the host reports its own.
   let defaultName = '';
@@ -167,9 +169,10 @@ export function initAsk(app: App): void {
     const saved = askModelPref.get();
     // The first row names the model lm answers with, so no other row has to
     // claim "default": Gemini's own pick is tagged as Gemini's.
-    const def = app.settings.aiModel || (a.kind === 'unavailable' ? '' : (a.status.default_model ?? '').replace(/:latest$/, ''));
+    chosen = answersBy(models.config, '');
+    const def = bareModel(chosen) || (a.kind === 'unavailable' ? '' : (a.status.default_model ?? '').replace(/:latest$/, ''));
     const opts: Opt[] = [
-      { value: '', label: def ? `${def} (default)` : 'Default model', ...(/^gemini/i.test(def) ? { hint: 'remote' } : {}) },
+      { value: '', label: def ? `${def} (default)` : 'Default model', ...(isRemote(chosen) ? { hint: 'remote' } : {}) },
       ...models.tiers.map(t => ({ value: t.alias, label: t.alias, hint: t.model, group: 'On this machine' })),
       ...models.gemini.map(g => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? ' (Gemini default)' : ''), hint: 'remote', group: "Remote: Gemini, on Google's servers" })),
       ...models.gpt.map(g => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? ' (Codex default)' : ''), hint: 'remote', group: 'Remote: GPT, through your Codex sign-in' })),
@@ -180,6 +183,7 @@ export function initAsk(app: App): void {
     syncUsable();
   }
   pick.addEventListener('change', () => { askModelPref.set(pick.value); syncUsable(); });
+  onAiChange(() => { if (checked) void checkModel(); });
 
   // What the model reads: the file's text, or the folder's listing.
   async function context(): Promise<{ ctx: string; name: string }> {
@@ -383,6 +387,7 @@ export function initAsk(app: App): void {
       // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
       timeout: isRemote(useModel) ? 300 : undefined,
       files: files.length ? files : undefined,
+      path: subjectNow,
     };
     // Another chat was opened while the file was being read: the answer still comes, to its own chat.
     if (early.how === 'left' || !turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }

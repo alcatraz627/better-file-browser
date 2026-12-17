@@ -93,7 +93,9 @@ Select a file and press **Space** (or click the eye button on hover, or right-cl
 A **copy** button in the header copies the full raw file contents. Previews fetch `file://` content through the background service worker (page-context `file://` XHR is CORS-blocked in current Chrome). The worker reads files only for `file://` pages and the extension's own pages.
 
 ### AI (local model) — optional
-With the [local-models `lm` CLI](https://github.com/alcatraz627/local-models) installed, the preview gains an **AI bar**: **Summarize**, **Explain** (→ **Describe** for tabular files), and an **Ask** box. Answers stream in and render as markdown; closing the overlay cancels the generation. A status chip shows whether the model is warm/cold/down, and the settings modal has a **Local Model** panel with a live status blinker, a **model picker** (choose any installed model; passed as `-m`), and a **Keep warm / Unload** toggle (runs `lm warm on/off`). Local by default: the extension shells out to `lm` via a native messaging host, and the default model answers on this Mac. Models marked **remote** (the Gemini ones) send the question and the file to Google; the model picker, Settings and the Ask lens tag them. Requires the `install.sh` step below.
+With the [local-models `lm` CLI](https://github.com/alcatraz627/local-models) installed, the preview gains an **AI bar**: **Summarize**, **Explain** (→ **Describe** for tabular files), and an **Ask** box. Answers stream in and render as markdown; closing the overlay cancels the generation. A status chip shows whether the model is warm/cold/down, and Settings, AI lists every model by family (this Mac, Gemini, GPT) with a switch for each, the **default model**, and a **Keep warm** switch (runs `lm warm on/off`). Local by default: the extension shells out to `lm` via a native messaging host, and the default model answers on this Mac. Local questions never search the web, whatever `lm` is set to do in a terminal. Models marked **remote** send the question and the file to Google (Gemini) or OpenAI (GPT); the model picker, Settings and the Ask lens tag them. Requires the `install.sh` step below.
+
+**Standing prompts** go with every question. Write one for a family, a model or a folder in Settings, AI. They stack in that order, then folders from the outside in, and where two disagree the last one wins. A folder's prompt reaches every level below it, or only as many as you choose. Agents and scripts manage the same settings with `zbfb ai` (`zbfb ai -h`), and `zbfb ai which PATH` shows what a question about a file would carry. Both use `~/Library/Application Support/better-file-browser/ai.json`.
 
 **Ask** in the sidebar is a chat about the file or folder you are on. A chat is kept from the moment you send, under its first question until you click the title and give it another, with the model in a small line below. The clock lists this file's chats or every chat, to open, rename or delete. The expand button opens the chat as a window: the same list beside it, or the file itself in the same viewer the preview uses. Opening another chat leaves an answer running; only Stop ends it.
 
@@ -233,7 +235,7 @@ better-file-browser/
 │   ├── strip.ts                the tab strip of one Chrome tab (sessionStorage state + local recovery); pure ops in tabs.ts
 │   ├── chrome.ts               the path bar's own controls: theme toggle, terminal button, crumb dropdown
 │   ├── dialog.ts               one dialog chrome (title, tab strip, one scrolling pane) for Help and Settings
-│   ├── settings-ui.ts          fills and saves the Settings and Help panes, the icon-rule editor, the local-model card
+│   ├── settings-ui.ts          fills and saves the Settings and Help panes, the icon-rule editor
 │   ├── help.ts                 the in-product help text, one markdown doc per Help tab
 │   ├── preview.ts              Quick Look panel (modal or docked) + AI bar + note editor
 │   ├── file-page.ts            takeover for a file opened directly in the tab
@@ -268,7 +270,8 @@ better-file-browser/
 ├── README.md
 └── native/
     ├── ghostty_launcher.py     Native host: opens Ghostty
-    ├── llm_host.py             Native host: bridges the preview AI bar to the lm CLI
+    ├── llm_host.py             Native host: bridges Ask to lm and Codex
+    ├── ai_config.py            The shared AI settings: models in use, default, prompts; zbfb ai
     ├── notes_host.py           Native host: reads and writes notes in one folder
     ├── protocol.json           Every request the notes host answers, checked on both sides
     ├── web_server.py           bfb on a phone: this Mac's folders over the tailnet
@@ -311,7 +314,7 @@ The web page tools do reach the network, and the manifest asks for every http an
 - Dark mode, once switched on for a site, fetches that site's own stylesheets to recolour them.
 - The metro switch on Booking and Airbnb maps asks public OpenStreetMap (Overpass) servers for station data.
 
-Only a remote model you pick (Gemini) sends your text off the machine, and that goes through `lm`, not the extension.
+Only a remote model you pick (Gemini or GPT) sends your text off the machine, and that goes through `lm`, not the extension.
 
 ---
 

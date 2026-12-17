@@ -40,7 +40,8 @@ export type NativeFrame =
   | { t: 'step'; text: string }
   | { t: 'error'; code: string; message: string }
   | { t: 'warm'; ok: boolean; on: boolean }
-  | { t: 'models'; tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[] }
+  | { t: 'models'; tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; config?: AiConfig; configError?: string }
+  | { t: 'aiConfig'; config: AiConfig }
   | { t: 'native-gone'; message?: string };
 
 // No caching: `lm status --json` returns in ~40ms, and a stale cache would
@@ -99,21 +100,68 @@ const REMOTE = /^(gemini|gpt):/;
 export const isRemote = (value: string) => REMOTE.test(value);
 /** The model name without its lane prefix. */
 export const bareModel = (value: string) => value.replace(REMOTE, '');
-export function llmModels(): Promise<{ tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[] }> {
+
+/** A prompt for one folder; `depth` is how many levels below it the prompt reaches, null for all of them. */
+export interface AiFolder { path: string; depth: number | null; prompt: string }
+/** What native/ai_config.py keeps: the default model ('' is lm's own), what is off, and the prompts by family or model id and by folder. */
+export interface AiConfig { default: string; off: string[]; prompts: Record<string, string>; folders: AiFolder[] }
+export type AiFamily = 'mac' | 'gemini' | 'gpt';
+export type AiChange = { default: string } | { on: string } | { off: string }
+  | { prompt: { for: string; text: string } } | { folder: { path: string; text?: string; depth?: number | null } };
+export interface ModelList { tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; config: AiConfig; configError?: string }
+export const familyOf = (id: string): AiFamily => (REMOTE.exec(id)?.[1] as AiFamily | undefined) ?? 'mac';
+export const isOff = (c: AiConfig, id: string): boolean => c.off.includes(id) || c.off.includes(familyOf(id));
+/** The chosen default, or `own` when none is chosen or it may not be used now. A choice made before the shared file existed still counts. */
+export function answersBy(c: AiConfig, own: string): string {
+  const id = c.default || getSettings().aiModel || '';
+  return id && !isOff(c, id) && !(localOnly() && isRemote(id)) ? id : own;
+}
+
+const heard: (() => void)[] = [];
+/** Call fn when the AI settings change on this page. */
+export const onAiChange = (fn: () => void): void => { heard.push(fn); };
+export const aiChanged = (): void => heard.forEach(fn => fn());
+/** Make one change to the shared AI settings and get them back as they are now. */
+export function aiChange(change: AiChange): Promise<{ ok: true; config: AiConfig } | { ok: false; code: string; message: string }> {
+  return new Promise(resolve => {
+    const port = openProxyPort();
+    const no = (message: string, code = 'unavailable') => resolve({ ok: false, code, message });
+    if (!port) { no('the AI host is not installed'); return; }
+    const timer = setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } no('the AI host did not answer'); }, 20_000);
+    port.onMessage.addListener((msg: NativeFrame) => {
+      if (msg?.t !== 'aiConfig' && msg?.t !== 'error' && msg?.t !== 'native-gone') return;
+      clearTimeout(timer);
+      try { port.disconnect(); } catch { /* gone */ }
+      if (msg.t === 'aiConfig') { resolve({ ok: true, config: msg.config }); aiChanged(); }
+      else no(msg.message || 'the AI host stopped', msg.t === 'error' ? msg.code : undefined);
+    });
+    port.onDisconnect.addListener(() => { clearTimeout(timer); no('the AI host stopped'); });
+    port.postMessage({ op: 'aiSet', change });
+  });
+}
+
+/** The models Ask may use now, or with `all` every model there is, for Settings. */
+export function llmModels(all = false): Promise<ModelList> {
   return new Promise(resolve => {
     let done = false;
-    // With Only on this Mac on, online models are left out of every picker.
-    const settle = (r: { tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[] }) => { if (!done) { done = true; resolve(localOnly() ? { ...r, gemini: [], gpt: [] } : r); } };
+    // With Only on this Mac on, online models are left out of every picker, as are those turned off.
+    const settle = (r: Partial<ModelList>) => {
+      if (done) return;
+      done = true;
+      const l: ModelList = { tiers: [], gemini: [], gpt: [], config: { default: '', off: [], prompts: {}, folders: [] }, ...r };
+      const on = (id: string) => all || (!isOff(l.config, id) && !(localOnly() && isRemote(id)));
+      resolve({ ...l, tiers: l.tiers.filter(t => on(t.alias)), gemini: l.gemini.filter(g => on(`gemini:${g.name}`)), gpt: l.gpt.filter(g => on(`gpt:${g.name}`)) });
+    };
     const port = openProxyPort();
-    if (!port) { settle({ tiers: [], gemini: [], gpt: [] }); return; }
-    const timer = setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } settle({ tiers: [], gemini: [], gpt: [] }); }, 20_000);
+    if (!port) { settle({}); return; }
+    const timer = setTimeout(() => { try { port.disconnect(); } catch { /* gone */ } settle({}); }, 20_000);
     port.onMessage.addListener((msg: NativeFrame) => {
       if (msg?.t !== 'models' && msg?.t !== 'error' && msg?.t !== 'native-gone') return;
       clearTimeout(timer);
       try { port.disconnect(); } catch { /* gone */ }
-      settle(msg.t === 'models' ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [] } : { tiers: [], gemini: [], gpt: [] });
+      settle(msg.t === 'models' ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], ...(msg.config ? { config: msg.config } : {}), configError: msg.configError } : {});
     });
-    port.onDisconnect.addListener(() => { clearTimeout(timer); settle({ tiers: [], gemini: [], gpt: [] }); });
+    port.onDisconnect.addListener(() => { clearTimeout(timer); settle({}); });
     port.postMessage({ op: 'models' });
   });
 }
@@ -127,6 +175,8 @@ export interface LlmQueryOpts {
   model?:   string;   // -m override (a model or alias), gemini:<name> or gpt:<name>; omitted → lm default model
   /// Files read alongside the page: text goes into the context, images are read by the local vision model.
   files?:   string[];
+  /// The file or folder asked about, which decides the folder prompts that go along.
+  path?:    string;
 }
 export interface LlmDone { model: string; ms: number; truncated: boolean; tokensIn?: number; tokensOut?: number }
 export interface LlmCallbacks {
@@ -159,7 +209,7 @@ export function llmQuery(opts: LlmQueryOpts, cb: LlmCallbacks, job?: AskJob): An
   port.postMessage({
     op: 'query', ctx: opts.ctx, ctxName: opts.ctxName,
     intent: opts.intent, question: opts.question, timeout: opts.timeout ?? 120,
-    model: opts.model, files: opts.files, ...(job ? { job } : {}),
+    model: opts.model, files: opts.files, path: opts.path, ...(job ? { job } : {}),
   });
   return answer;
 }
