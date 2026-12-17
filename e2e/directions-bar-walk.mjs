@@ -30,14 +30,18 @@ try {
   // Above the bar, Doc and List are the same page.
   const above = () => page.evaluate(() => {
     const r = sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height), getComputedStyle(e).display]; };
-    return { fm: r('#fe-page .fe-md-fm'), h1: r('#fe-page .fe-md > h1'), head: r('.fe-dir-next'), bar: r('.fe-dir-sum') };
+    return { h1: r('#fe-page .fe-md > h1'), head: r('.fe-dir-next'), bar: r('.fe-dir-sum') };
   });
   const inDoc = await above();
   await page.click('#fe-dir-layout [data-v="list"]'); await sleep(250);
   const inList = await above();
-  check(inDoc.fm && inDoc.fm[2] !== 'none' && JSON.stringify(inDoc) === JSON.stringify(inList), `switching to List moves nothing above the bar: ${JSON.stringify({ inDoc, inList })}`);
+  check(JSON.stringify(inDoc) === JSON.stringify(inList), `switching to List moves nothing above the bar: ${JSON.stringify({ inDoc, inList })}`);
   await page.click('#fe-dir-layout [data-v="doc"]'); await sleep(250);
   check(JSON.stringify(await above()) === JSON.stringify(inDoc), 'and switching back moves nothing either');
+
+  // The front matter is for the file, so the title comes first and the rest folds at the end.
+  const fold = await page.evaluate(() => { const d = document.querySelector('.fe-fm-fold'), was = d.open; d.querySelector('summary').click(); return { top: !!document.querySelector('#fe-page .fe-md > .fe-md-fm'), was, text: d.querySelector('.fe-md-fm').innerText.replace(/\s+/g, ' ') }; });
+  check(!fold.top && !fold.was && /^reader the owner/.test(fold.text), `the title comes first, and File details opens the front matter at the end: ${JSON.stringify(fold)}`);
 
   // The switches are icon pills; their tooltips name them.
   const off = await page.$eval('.fe-dir-sum', b => { const r = b.getBoundingClientRect(), mid = r.top + r.height / 2; return [...b.querySelectorAll('.fe-seg, .chip, input')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).map(q => Math.round(Math.abs(q.top + q.height / 2 - mid) * 10) / 10); });

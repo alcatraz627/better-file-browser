@@ -31,10 +31,9 @@ const open = async (src, name) => {
 };
 const headOf = page => page.evaluate(() => {
   const g = k => [...document.querySelectorAll(`.fe-dir-next-g[data-g="${k}"] li`)].map(li => li.innerText.replace(/\s+/g, ' ').trim());
-  const tips = k => [...document.querySelectorAll(`.fe-dir-next-g[data-g="${k}"] li .fe-dir-next-i`)].map(b => b.title);
   const head = document.querySelector('.fe-dir-next');
   const bar = document.querySelector('.fe-dir-sum');
-  return { shown: !!head, above: !!head && !!bar && !!(head.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING), you: g('you'), youTips: tips('you'), ready: g('ready'), stale: document.querySelector('.fe-dir-next-stale')?.textContent ?? '', youN: document.querySelector('.fe-dir-next-g[data-g="you"] .fe-grp-n')?.textContent ?? '', needsChip: document.querySelector('.fe-dv-chip[data-state="needs"] b')?.textContent ?? '0', none: [...document.querySelectorAll('.fe-dir-next-none')].map(p => p.textContent) };
+  return { shown: !!head, above: !!head && !!bar && !!(head.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING), you: g('you'), ready: g('ready'), stale: document.querySelector('.fe-dir-next-stale')?.textContent ?? '', youN: document.querySelector('.fe-dir-next-g[data-g="you"] .fe-grp-n')?.textContent ?? '', needsChip: document.querySelector('.fe-dv-chip[data-state="needs"] b')?.textContent ?? '0', none: [...document.querySelectorAll('.fe-dir-next-none')].map(p => p.textContent) };
 });
 
 try {
@@ -42,10 +41,9 @@ try {
   let page = await open(join(ROOT, 'tests/fixtures/directions/standard.md'), 'standard');
   let hd = await headOf(page);
   check(hd.shown && hd.above, `the head sits above the state bar: ${JSON.stringify({ shown: hd.shown, above: hd.above })}`);
-  check(hd.you.length === 3 && /^W1 Pick the moisture sensor A yes on model B/.test(hd.you[0]) && !/If you say nothing/.test(hd.you[0]) && /^A1/.test(hd.you[2]),
-    `On you lists the asks first, one line each with what is needed: ${JSON.stringify(hd.you)}`);
-  check(/If you say nothing: I order model B on Friday/.test(hd.youTips[0]), `what silence means reads on hover: ${JSON.stringify(hd.youTips[0])}`);
-  check(hd.ready.map(t => t.split(' ')[0]).join() === 'S2,A3,S3', `Ready lists now before next: ${JSON.stringify(hd.ready)}`);
+  check(hd.you.length === 3 && /^W1 ?Pick the moisture sensor A yes on model B, or another model No reply I order model B on Friday$/.test(hd.you[0]) && /^A1/.test(hd.you[2]),
+    `On you lists the asks first, each whole, with what is needed and what silence means: ${JSON.stringify(hd.you)}`);
+  check(hd.ready.map(t => t.slice(0, 2)).join() === 'S2,A3,S3', `Ready lists now before next: ${JSON.stringify(hd.ready)}`);
   check(/updated \d+ days ago/.test(hd.stale), `the doc says it is stale: "${hd.stale}"`);
   check(hd.youN === hd.needsChip, `On you counts the same rows as the needs-you chip: ${hd.youN} and ${hd.needsChip}`);
   await shot(page, 'directions-head');
@@ -103,6 +101,29 @@ try {
   page = await open(join(ROOT, 'tests/fixtures/directions/buckets.md'), 'buckets');
   hd = await headOf(page);
   check(hd.shown && hd.you.length === 1 && /^H1 Crash on empty page/.test(hd.you[0]) && !hd.stale, `a doc without a Waiting section builds On you from its red rows: ${JSON.stringify(hd)}`);
+  await page.close();
+
+  // A doc that also holds a demo script, reference tables and its work elsewhere.
+  page = await open(join(ROOT, 'tests/fixtures/directions/mixed.md'), 'mixed');
+  hd = await headOf(page);
+  check(hd.you.map(t => t.split(' ')[0].replace(/Check$/, '')).join() === 'Fence,K1,' && hd.youN === '2' && hd.needsChip === '2', `an ask and the task it covers count once, and an ask for nothing does not: ${JSON.stringify(hd.you)}`);
+  check(hd.ready.length === 1 && /^H4/.test(hd.ready[0]), `a demo line marked ready is not offered as work: ${JSON.stringify(hd.ready)}`);
+  const mixed = await page.evaluate(() => {
+    const cut = [...document.querySelectorAll('.fe-dir-next-i, .fe-dir-next-sub')].filter(e => e.scrollWidth > e.clientWidth + 1).length;
+    const cell = t => [...document.querySelectorAll('.fe-md tbody td')].find(c => c.textContent.trim().startsWith(t));
+    const word = t => { const w = cell(t)?.querySelector('.fe-stw'); return w && `${w.textContent}:${w.dataset.state}`; };
+    return { cut, live: word('Live since'), ready: word('Ready. It'), not: word('Not built') ?? null, wait: cell('waiting')?.innerText.replace(/\s+/g, ' ').trim(), done: document.querySelector('.fe-dir-done-t')?.textContent, legend: !!document.querySelector('.fe-dir-legend'), first: document.querySelector('.fe-md').firstElementChild.tagName, last: document.querySelector('.fe-md').lastElementChild.className };
+  });
+  check(mixed.cut === 0, `no line at the top is cut short: ${mixed.cut}`);
+  check(mixed.live === 'Live:done' && mixed.ready === 'Ready:ready' && mixed.not === null && mixed.wait === 'waiting on K1', `written states are coloured, "Not built" is not read as built, and a waiting pill keeps what it waits on: ${JSON.stringify(mixed)}`);
+  check(mixed.done === 'every row gets a live count in the ledger, read back and never deleted.', `a done-when line shows whole: "${mixed.done}"`);
+  check(mixed.legend && mixed.first === 'H1' && mixed.last === 'fe-fm-fold', `the title comes first, its front matter folds at the end, and the marks key is in the legend: ${JSON.stringify(mixed)}`);
+  await shot(page, 'directions-mixed');
+  await page.click('.fe-dir-sum .fe-dir-layout [data-v="list"]'); await sleep(300);
+  const list = await page.evaluate(() => ({ cards: [...document.querySelectorAll('.fe-dc')].map(c => c.innerText.replace(/\s+/g, ' ').trim()), parts: [...document.querySelectorAll('.fe-dl-part')].map(p => p.textContent), row: document.querySelector('.fe-dir-list tr[data-state="waiting"] .fe-dv-pill')?.innerText.trim() }));
+  check(list.cards.length === 2 && /^1\. Harvest now Live since 16 December/.test(list.cards[0].replace(/^\d+% /, '')) && !list.cards.some(c => /Nothing to pick up/.test(c)), `each card says where its direction stands: ${JSON.stringify(list.cards)}`);
+  check(list.parts.join('|') === 'What to show, in this order|Before the open day|Every row picked|Shelves', `a goal or a table's own line is said once above its rows: ${JSON.stringify(list.parts)}`);
+  await shot(page, 'directions-mixed-list');
   await page.close();
 
   // The real docs, when present: a head shows and every group is drawn.

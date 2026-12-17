@@ -170,7 +170,9 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     if (flag) c.dataset.flag = flag; else delete c.dataset.flag;
     const ta = c.querySelector<HTMLTextAreaElement>('textarea[data-note]');
     if (ta) c.classList.toggle('has-note', !!ta.value.trim());
-    const value = c.dataset.kind === 'decision' ? state.picks[id] ?? '' : state.agree[id] === false ? 'no' : '';
+    // The card numbers its options, so the rail says that number and not the code the answer uses.
+    const pick = cfg.decisions?.find(d => d.id === id)?.options.findIndex(o => o.code === state.picks[id]) ?? -1;
+    const value = c.dataset.kind === 'decision' ? (pick < 0 ? '' : String(pick + 1)) : state.agree[id] === false ? 'no' : '';
     updateOutline(rail, id, { state: flag ?? 'drafted', value });
   };
   const tally = () => {
@@ -285,7 +287,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const g = c.closest<HTMLDetailsElement>('details');
     if (g && !g.open) g.open = true;
     focusCard(c);
-  }, () => current);
+  }, () => current, () => box.querySelector<HTMLElement>('.fe-dp-bar')?.offsetHeight ?? 0);
   // The cards the keys move through: the visible ones, skipping folded groups and, in Flagged, unflagged cards.
   const reachable = () => cards().filter(c => one() ? !box.classList.contains('flagged-only') || !!c.dataset.flag : c.offsetParent !== null);
   const step = (by: number) => {

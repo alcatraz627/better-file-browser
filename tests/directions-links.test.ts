@@ -49,6 +49,11 @@ describe('rowLinks', () => {
     expect(rowLinks(r).map(l => [l.kind, l.label])).toEqual([['file', 'a.md'], ['decision', 'Colours'], ['file', 'The report']]);
     expect(wordsOf(r.cells[1])).toBe('Draw the map, see notes first');
   });
+  it('keeps a link that finishes a sentence in it', () => {
+    const r = row('<td>G1</td><td>The gates are in <a href="GATES.md">GATES.md</a></td>');
+    expect(wordsOf(r.cells[1])).toBe('The gates are in GATES.md');
+    expect(rowLinks(r)[0].attached).toBe(false);
+  });
   it('gives nothing for a row without links', () => {
     expect(rowLinks(row('<td>A1</td><td>Plain words</td>'))).toEqual([]);
   });

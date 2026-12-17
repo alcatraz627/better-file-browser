@@ -213,7 +213,7 @@ export const UI_CSS = `
 .chip[data-size="sm"]{--chip-h:var(--ctl-xs);padding:0 var(--sp-3);font-size:var(--fs-sm)}
 .chip > svg{flex:none;width:12px;height:12px}
 .chip > i{flex:none;width:6px;height:6px;border-radius:var(--r-full);background:var(--dot)}
-.chip > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chip > span{min-width:0;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .chip:has(> .btn:last-child){padding-right:var(--sp-1)}
 .chip[data-fill]{border-color:transparent;background:color-mix(in srgb,var(--chip,var(--ac)) 16%,transparent);color:var(--tx)}
 .chip[data-tone="due"]{--chip:var(--nc-orange)}

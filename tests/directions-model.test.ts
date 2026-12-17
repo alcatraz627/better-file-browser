@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderMarkdown } from '../src/renderers';
-import { readDirections, stateWord, whenOf, sectionKind, lastUpdatedOf } from '../src/directions-model';
+import { countsOf, readDirections, stateWord, whenOf, sectionKind, lastUpdatedOf } from '../src/directions-model';
 
 const doc = (name: string) => {
   const root = document.createElement('div');
@@ -64,6 +64,34 @@ describe('directions model: docs that drift', () => {
   it('reads numbered buckets as directions', () => {
     const m = doc('buckets.md');
     expect(m.sections.filter(s => s.kind === 'direction').map(s => s.title)).toEqual(['1. Hotfixes', '2. Coverage', '3. Data quality']);
+  });
+});
+
+describe('directions model: a doc that is more than a task list', () => {
+  const m = doc('mixed.md'), row = (text: string) => m.rows.find(r => r.text.startsWith(text))!;
+  it('counts only work, and keeps the rest to read', () => {
+    expect(m.rows.filter(r => r.task && !r.summary).map(r => r.id)).toEqual(['T1', 'T2', 'Fence', 'K1, K2', 'K1', 'H2', 'H3', 'H4']);
+    expect(row('The picking robot')).toMatchObject({ task: false, state: null, said: 'Ready', note: 'It starts by itself', part: 'What to show, in this order' });
+    expect(row('The cold room')).toMatchObject({ said: 'Not built', state: null });
+    expect(countsOf(m).share).toEqual({ done: 1, of: 6 });
+  });
+  it('calls a row by its subject, not by its longest cell', () => {
+    expect(row('Sweep the barn')).toMatchObject({ state: 'done', note: 'on 17 December: every corner, and the waiting room too' });
+    expect(row('Top shelf').note).toMatch(/^A ladder/);
+    expect(row('Stock page')).toMatchObject({ said: 'Built', note: 'Nobody uses it yet' });
+  });
+  it('keeps the words that finish a sentence, and every id the doc gives', () => {
+    expect(row('Check how high').text).toBe('Check how high the fence must be, in the fence guide');
+    expect(row('The three gates').text).toBe('The three gates are in GATES.md');
+    expect(row('Which apples').refs).toEqual(['K1', 'K2']);
+  });
+  it('says what a row waits on, and when its direction is for', () => {
+    expect(row('Count the baskets')).toMatchObject({ state: 'waiting', said: 'waiting', note: 'on K1', when: 'now' });
+    expect(row('Dry the ladders')).toMatchObject({ state: 'waiting', said: 'running', note: '' });
+  });
+  it('ties a direction to its overview line by its link', () => {
+    const s = m.sections.find(x => x.title.includes('Harvest'))!;
+    expect([s.overview?.said, s.overview?.note]).toEqual(['Live', 'since 16 December, with two crews. Rehearsals done']);
   });
 });
 

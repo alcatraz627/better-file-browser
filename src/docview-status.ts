@@ -11,6 +11,48 @@ export interface Tally { state: string; n: number; label: string }
 export const pillHtml = (state: string, label: string): string =>
   `<span class="chip fe-dv-pill" data-size="sm" data-fill data-state="${esc(state)}"><i></i><span>${esc(label)}</span></span>`;
 
+// States docs write as words, at the start of a cell. The first that fits wins, so "Not built" is never read as built.
+// Built and staging are steps on the way, so they are named without a state of their own.
+const AFTER = String.raw`(?=\s*$|\s*[.,:;·(]|\s+(?:since|on|in|with|until|for|and|as|off|by|at|to|through)\b)`;
+const LEADS: [RegExp, 'needs' | 'waiting' | 'ready' | 'parked' | 'done' | null][] = (([
+  ['not (?:built|started|done|yet)|none yet|built|on staging|staging|open', null],
+  ['needs you|blocked on you|waiting on you|on you', 'needs'],
+  ['waiting|running|started|in progress|in review|under way|blocked', 'waiting'],
+  ['ready', 'ready'],
+  ['parked|paused|deferred', 'parked'],
+  ['done|complete|completed|shipped|merged|closed|live|on production|ruled|approved', 'done'],
+]) as [string, never][]).map(([words, s]) => [new RegExp(`^(?:${words})${AFTER}`, 'i'), s]);
+/** A state written out at the start of a cell ("Ready. Docs open on…"): the word, its state if it is one, and the rest. */
+export function leadState(text: string): { word: string; state: (typeof LEADS)[number][1]; rest: string } | null {
+  for (const [re, state] of LEADS) {
+    const m = re.exec(text);
+    if (m) return { word: m[0], state, rest: text.slice(m[0].length).replace(/^[\s.,:;·]+/, '') };
+  }
+  return null;
+}
+
+/** Colour the state a cell of a State, Status or Left column opens with. The words stay as written. */
+export function toneStates(root: ParentNode): void {
+  for (const table of root.querySelectorAll<HTMLElement>('table:not([data-toned])')) {
+    table.dataset.toned = '';
+    const cols = [...table.querySelectorAll('thead th')].flatMap((th, i) => /^\s*(state|status|left)\s*$/i.test(th.textContent ?? '') ? [i] : []);
+    if (cols.length) for (const tr of table.querySelectorAll<HTMLTableRowElement>('tbody tr')) for (const i of cols) {
+      const td = tr.cells[i], at = td?.firstChild;
+      if (!(at instanceof Text)) continue;
+      const lead = leadState(at.data.trimStart());
+      if (!lead?.state) continue;
+      const b = document.createElement('span');
+      b.className = 'fe-stw';
+      b.dataset.state = lead.state;
+      const from = at.data.length - at.data.trimStart().length;
+      const word = from ? at.splitText(from) : at;
+      word.splitText(lead.word.length);
+      word.replaceWith(b);
+      b.append(word);
+    }
+  }
+}
+
 /**
  * A meter of a group: one equal segment per item, grouped by state in the
  * order given, then a short caption. Empty when there are no items.

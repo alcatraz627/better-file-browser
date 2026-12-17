@@ -121,7 +121,7 @@ try {
   check(r.progress === '5 items · all as drafted', `B16 the progress line starts as drafted: ${r.progress}`);
   await shot(page, 'dp-cards');
   const rail = await page.evaluate(() => [...document.querySelectorAll('.fe-dv-outline-row')].map(r => ({ id: r.dataset.target, state: r.dataset.state, val: r.querySelector('.fe-dv-outline-val').textContent, shown: r.offsetParent !== null })));
-  check(rail.length === 5 && rail.every(x => x.shown && x.state === 'drafted') && rail[0].val === 'b' && rail[1].val === 'a', `R1 the rail lists every item as drafted, with each decision's pick: ${JSON.stringify(rail)}`);
+  check(rail.length === 5 && rail.every(x => x.shown && x.state === 'drafted') && rail[0].val === '2' && rail[1].val === '1', `R1 the rail lists every item as drafted, with each decision's pick by the number on its card: ${JSON.stringify(rail)}`);
 
   const cur = () => page.evaluate(() => document.querySelector('.fe-dp-card.current')?.dataset.id ?? null);
   await page.evaluate(() => document.activeElement?.blur());
@@ -178,7 +178,7 @@ try {
   check(picked.cur && picked.v === 'a' && picked.flag === 'changed' && picked.progress === '5 items · 1 flagged', `B15 B2 B16 clicking a card then 1 picks its first option: ${JSON.stringify(picked)}`);
   check(picked.edge === gold, `B17 a changed card gets the amber edge: ${picked.edge} vs ${gold}`);
   const railD1 = await page.evaluate(() => { const r = document.querySelector('.fe-dv-outline-row[data-target="D1"]'); return { state: r.dataset.state, val: r.querySelector('.fe-dv-outline-val').textContent, segs: document.querySelectorAll('#fe-dp-meter .fe-dv-bar i[data-state="changed"]').length }; });
-  check(railD1.state === 'changed' && railD1.val === 'a' && railD1.segs === 1, `R1 the rail row and the meter follow a changed pick: ${JSON.stringify(railD1)}`);
+  check(railD1.state === 'changed' && railD1.val === '1' && railD1.segs === 1, `R1 the rail row and the meter follow a changed pick: ${JSON.stringify(railD1)}`);
   check(picked.nums.every(v => v === 'visible'), `A18 the focused decision shows its option numbers: ${JSON.stringify(picked.nums)}`);
 
   await page.click('.fe-dp-card[data-id="s1"] .fe-dp-q');

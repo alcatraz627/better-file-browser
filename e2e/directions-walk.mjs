@@ -29,12 +29,12 @@ try {
   await page.waitForSelector('.fe-dir-sum', { timeout: 8000 });
   const sum = await page.evaluate(() => ({
     chips: [...document.querySelectorAll('.fe-dv-chip')].map(c => [c.dataset.state, Number(c.querySelector('b').textContent)]),
-    rows: document.querySelectorAll('.fe-md tbody tr[data-state]').length,
+    rows: document.querySelectorAll('.fe-md tbody tr[data-state]:not([data-asked])').length,
     meters: document.querySelectorAll('.fe-md h2 .fe-dv-meter, .fe-md h3 .fe-dv-meter').length,
     edge: getComputedStyle(document.querySelector('.fe-md tbody tr[data-state] td')).boxShadow,
   }));
   const counted = sum.chips.reduce((n, [, c]) => n + c, 0);
-  check(sum.chips.length >= 2 && counted === sum.rows, `the bar counts every marked row by state: ${JSON.stringify(sum.chips)} over ${sum.rows} rows`);
+  check(sum.chips.length >= 2 && counted === sum.rows, `the bar counts every marked row by state, a task an ask covers once: ${JSON.stringify(sum.chips)} over ${sum.rows} rows`);
   // Headings stay plain and rows carry no edge: the pills, the overview's meters and the Contents counts say it once.
   check(sum.meters === 0, `section headings carry no meter: ${sum.meters}`);
   check(!/inset/.test(sum.edge), `a marked row has no coloured edge beside its pill: ${sum.edge}`);
@@ -112,7 +112,7 @@ try {
       const bare = [...document.querySelectorAll('.fe-md tbody tr[data-state] td')].filter(td => marks.some(m => td.textContent.trim().startsWith(m))).length;
       const chips = [...document.querySelectorAll('.fe-dv-chip')].reduce((n, c) => n + Number(c.querySelector('b').textContent), 0);
       const link = !!document.querySelector('.fe-md tbody tr[data-state] td a[href]');
-      return { pills: document.querySelectorAll('.fe-md tbody .fe-dv-pill').length, bare, keyShown, chips, rows: document.querySelectorAll('.fe-md tbody tr[data-state]').length, link };
+      return { pills: document.querySelectorAll('.fe-md tbody .fe-dv-pill').length, bare, keyShown, chips, rows: document.querySelectorAll('.fe-md tbody tr[data-state]:not([data-asked])').length, link };
     });
     check(got.pills > 0 && got.bare === 0 && got.keyShown === 0 && got.chips === got.rows, `${name}: marks read as pills, the key steps back and only task rows count: ${JSON.stringify(got)}`);
     if (name === 'table-key-directions.md') check(got.rows === 3 && got.link, `${name}: the key row is not counted, and a pill keeps the words and link after it: ${JSON.stringify(got)}`);

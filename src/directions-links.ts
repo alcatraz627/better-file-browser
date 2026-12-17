@@ -55,11 +55,15 @@ export function rowLinks(el: HTMLTableRowElement): RowLink[] {
   return out;
 }
 
-/** Whether a link is attached to its cell rather than part of a sentence: nothing follows it but other links. */
+// "…are in [CONTRIBUTING.md]", "as in the [notes]": without the link these stop mid-sentence.
+const UNFINISHED = /(^|\s)(a|an|the|in|on|of|to|at|as|by|for|from|with|and|or|is|are|see|via|per|under|into|its|this|that|your|our|than|like)$|[:(]$/i;
+/** Whether a link is attached to its cell rather than part of a sentence: nothing follows it but other links, and the words before it are whole without it. */
 export function isAttached(a: Element): boolean {
-  if (!a.previousSibling) return false;
+  if (!a.previousSibling || !(a.parentElement instanceof HTMLTableCellElement)) return false;
   for (let n = a.nextSibling; n; n = n.nextSibling) if (!(n instanceof HTMLAnchorElement) && (n.textContent ?? '').trim()) return false;
-  return a.parentElement instanceof HTMLTableCellElement;
+  let before = '';
+  for (let n: ChildNode | null = a.previousSibling; n; n = n.previousSibling) before = (n.textContent ?? '') + before;
+  return !UNFINISHED.test(before.trim());
 }
 
 /** A cell's words without the links attached to it. */

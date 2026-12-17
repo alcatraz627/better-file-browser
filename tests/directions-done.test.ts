@@ -8,12 +8,13 @@ import { doneLevels, markDone } from '../src/directions-done';
 const ids = (t: string) => doneLevels(t).map(l => l.id);
 
 describe('what done means', () => {
-  it('names each bar a line asks for, in the order work reaches them', () => {
-    expect(ids('code complete, exercised by the agent on all five feeds, reviewed by the bot')).toEqual(['code', 'exercised', 'reviewed']);
-    expect(ids('tested on deploy for a week')).toEqual(['tested', 'deployed']);
-    expect(ids('suites pass and it is live in production')).toEqual(['tested', 'deployed']);
+  it('names each bar of a line that only lists them, in the order work reaches them', () => {
+    expect(ids('code complete, reviewed by the bot and exercised by the agent.')).toEqual(['code', 'exercised', 'reviewed']);
+    expect(ids('suites pass and it is live')).toEqual(['tested', 'deployed']);
   });
-  it('names none for a line in other words', () => {
+  it('names none for a line that says anything more', () => {
+    expect(ids('code complete, exercised by the agent on all five feeds')).toEqual([]);
+    expect(ids('every push gets a review or a line saying why not')).toEqual([]);
     expect(ids('the owner says the digest reads well')).toEqual([]);
     expect(ids('')).toEqual([]);
   });
@@ -22,12 +23,20 @@ describe('what done means', () => {
     root.innerHTML = renderMarkdown(readFileSync(join(__dirname, 'fixtures/directions/standard.md'), 'utf8'));
     markDone(readDirections(root));
     const lines = [...root.querySelectorAll('.fe-dir-done')].map(l => [...l.children].map(c => c.textContent?.trim()).join(' '));
-    expect(lines).toEqual(['Done when code complete exercised reviewed', 'Done when tested deployed']);
+    expect(lines).toEqual(['Done when code complete, exercised by the agent on all five feeds, reviewed by the bot.', 'Done when tested on deploy for a week.']);
     expect(root.querySelector('.fe-dir-done')?.previousElementSibling?.textContent).toContain('Import every supplier');
     const bare = document.createElement('div');
     bare.innerHTML = renderMarkdown(readFileSync(join(__dirname, 'fixtures/directions/freetext.md'), 'utf8'));
     markDone(readDirections(bare));
     expect(bare.querySelectorAll('.fe-dir-done').length).toBe(0);
+  });
+  it('shows any other line whole, with its links', () => {
+    const root = document.createElement('div');
+    root.innerHTML = renderMarkdown(readFileSync(join(__dirname, 'fixtures/directions/mixed.md'), 'utf8'));
+    markDone(readDirections(root));
+    const t = root.querySelector('.fe-dir-done-t')!;
+    expect(t.textContent).toBe('every row gets a live count in the ledger, read back and never deleted.');
+    expect(t.querySelector('a')?.getAttribute('href')).toContain('ledger.md');
   });
   it('ticks a bar once a finished row of the goal says so', () => {
     const root = document.createElement('div');

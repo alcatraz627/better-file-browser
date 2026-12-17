@@ -131,14 +131,15 @@ try {
     // Direction cards sit above the list: one per direction, none for the asks table.
     const cards = await page.evaluate(() => {
       const box = document.querySelector('.fe-dir-list');
-      const groups = [...box.querySelectorAll('tbody[data-group]')].map(b => ({ key: b.dataset.group, title: b.querySelector('.fe-dl-fold').textContent.trim() }));
-      const cs = [...box.querySelectorAll('.fe-dc')].map(c => ({ key: c.dataset.goto, title: c.querySelector('.fe-dc-t').textContent, pct: c.querySelector('.fe-dc-ring text').textContent }));
+      const groups = [...box.querySelectorAll('tbody[data-group]')].map(b => ({ key: b.dataset.group, kind: b.dataset.kind, title: b.querySelector('.fe-dl-fold').textContent.trim() }));
+      const cs = [...box.querySelectorAll('.fe-dc')].map(c => ({ key: c.dataset.goto, title: c.querySelector('.fe-dc-t').textContent, pct: c.querySelector('.fe-dc-ring text')?.textContent ?? '' }));
+      const done = Number(document.querySelector('.fe-dv-chip[data-state="done"] b')?.textContent ?? 0);
       const grid = box.querySelector('.fe-dc-grid'), table = box.querySelector('.fe-dl');
-      return { groups, cs, above: !!grid && !!table && grid.getBoundingClientRect().bottom <= table.getBoundingClientRect().top + 1 };
+      return { groups, cs, done, above: !!grid && !!table && grid.getBoundingClientRect().bottom <= table.getBoundingClientRect().top + 1 };
     });
-    const wantCards = cards.groups.filter(g => g.title !== 'Waiting on you' && g.title !== 'Other sections' && g.title !== 'Before the first heading').map(g => g.key);
-    check(cards.above && JSON.stringify(cards.cs.map(c => c.key)) === JSON.stringify(wantCards) && cards.cs.every(c => /^\d+%$/.test(c.pct)),
-      `${name}: one card per direction sits above the list, each with its ring: ${JSON.stringify(cards.cs.map(c => `${c.title} ${c.pct}`))}`);
+    const wantCards = cards.groups.filter(g => cards.groups.some(x => x.kind === 'direction') ? g.kind === 'direction' : g.kind !== 'waiting').map(g => g.key);
+    check(cards.above && JSON.stringify(cards.cs.map(c => c.key)) === JSON.stringify(wantCards) && cards.cs.every(c => cards.done ? /^\d+%$/.test(c.pct) : !c.pct),
+      `${name}: one card per direction sits above the list, with a ring where the doc keeps its done rows: ${JSON.stringify(cards.cs.map(c => `${c.title} ${c.pct}`))}`);
     if (cards.cs.length) {
       await page.evaluate(() => { document.getElementById('fe-page').scrollTop = 0; });
       await sleep(200);

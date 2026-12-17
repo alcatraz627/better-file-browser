@@ -374,6 +374,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     const inBox = fmEnd > 0 ? diags.filter(d => d.line <= fmEnd) : [];
     page.innerHTML = diagStrip(diags.filter(d => !inBox.includes(d))) + (raw ? renderCode(text, JSONL_EXTS.has(ext) ? 'json' : ext) : renderBody(text, ext, href));
     const box = inBox.length ? page.querySelector('.fe-md-fm') : null;
+    if (box) box.closest('details')?.setAttribute('open', '');
     if (box) box.insertAdjacentHTML('beforeend', `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join('')}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
     else if (inBox.length) page.insertAdjacentHTML('afterbegin', diagStrip(inBox));
     markRows(page.querySelectorAll('.fe-cl'), diags);

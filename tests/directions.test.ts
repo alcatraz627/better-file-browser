@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rowState, tally, isDirectionsDoc, isMarkKey } from '../src/directions';
+import { rowState, isDirectionsDoc, isMarkKey } from '../src/directions';
 import { registerDocView, docViewsFor } from '../src/docview';
 
 describe('directions docs', () => {
@@ -15,9 +15,6 @@ describe('directions docs', () => {
     expect(rowState('done ✅')).toBe('done');
     expect(rowState('5 | Logging | ⏸ | 💤 parked')).toBe('parked');
     expect(rowState('no mark here')).toBeNull();
-  });
-  it('counts rows per state', () => {
-    expect(tally(['ready', 'ready', 'needs', null, 'done'])).toEqual({ needs: 1, waiting: 0, ready: 2, parked: 0, done: 1 });
   });
   it("knows the doc's key to its marks, and only that", () => {
     expect(isMarkKey('Marks: 🔴 needs you · 🟠 waiting on someone · 🟢 ready for an agent')).toBe(true);

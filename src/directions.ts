@@ -10,9 +10,9 @@
 import { esc } from './utils';
 import type { DocView } from './docview';
 import { markDocView } from './docview';
-import { pillHtml, meterHtml, chipBarHtml, type Tally } from './docview-status';
+import { pillHtml, meterHtml, chipBarHtml, toneStates, type Tally } from './docview-status';
 import { wireMedia } from './docview-media';
-import { readDirections, applyLinks } from './directions-model';
+import { readDirections, applyLinks, askedFor, countsOf, sayOf, tasksOf, STATE_COL } from './directions-model';
 import { chipsHtml, isAttached, linkStates, rowLinks, type LinkStates } from './directions-links';
 import { nextHead, nextHeadHtml, tabTitle } from './directions-head';
 import { applyView, mountDepth, markOutline, savedDepth, saveDepth } from './directions-views';
@@ -32,27 +32,13 @@ function flashRow(row: HTMLTableRowElement): void {
 
 export { DIR_STATES, isDirectionsDoc, rowState, type DirState };
 
-/** How many rows hold each state. */
-export function tally(states: (DirState | null)[]): Record<DirState, number> {
-  const t = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
-  for (const s of states) if (s) t[s]++;
-  return t;
-}
-
 const marksIn = (text: string) => DIR_STATES.filter(s => text.includes(s.mark)).length;
 /** The doc's key to its own marks: a line naming three or more of them, which repeats what the state bar says. */
 export const isMarkKey = (text: string): boolean => /^\s*\**(marks|key|legend|states?)\**\s*:?/i.test(text) && marksIn(text) >= 3;
 /** A table row that is the key rather than a task: no task row carries three state marks. */
 const isKeyRow = (text: string): boolean => marksIn(text) >= 3;
 
-/** A heading whose table rows all wait on the owner even when unmarked ("Waiting on you", "Needs you"). */
-const asksOwner = (heading: string) => /\b(waiting on you|needs you|for you)\b/i.test(heading);
-
 const tallies = (t: Record<DirState, number>): Tally[] => DIR_STATES.map(s => ({ state: s.id, n: t[s.id], label: s.label }));
-const meter = (t: Record<DirState, number>) => {
-  const total = DIR_STATES.reduce((n, s) => n + t[s.id], 0);
-  return meterHtml(tallies(t), `${t.done}/${total}`, `${t.done} of ${total} done`);
-};
 
 /** Add the bar, the meters, the pills and the row marks to a rendered directions doc. Safe to call again. */
 export function enhanceDirections(root: HTMLElement): void {
@@ -61,41 +47,41 @@ export function enhanceDirections(root: HTMLElement): void {
   const model = readDirections(root);
   const allRows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')];
   const keyRows = allRows.filter(r => isKeyRow(r.textContent ?? ''));
-  const rows = allRows.filter(r => !keyRows.includes(r));
-  // The heading a row sits under, for tables whose section says who they wait on.
-  const headingOf = (r: HTMLElement) => {
-    let n: Element | null = r.closest('table')?.closest('.fe-md-tablewrap') ?? r.closest('table');
-    while (n && !/^H[1-6]$/.test(n.tagName)) n = n.previousElementSibling;
-    return n?.textContent ?? '';
-  };
-  // A state written as a word in a state column (read by the model) counts too.
-  const worded = new Map(model.rows.map(r => [r.el, r.state]));
-  let states = rows.map(r => rowState(r.textContent ?? '') ?? (asksOwner(headingOf(r)) ? 'needs' : null) ?? worded.get(r) ?? null);
-  if (!states.some(Boolean)) return;
+  const rows = model.rows.map(r => r.el);
+  if (!model.rows.some(r => r.state)) return;
   root.dataset.directions = 'on';
   // A line of the overview table only names a direction; it is not a task, so it takes no state and no count.
-  const summaries = new Set<Element>(model.rows.filter(r => r.summary).map(r => r.el));
-  rows.forEach((r, i) => { if (states[i] && !summaries.has(r)) r.dataset.state = states[i]!; });
-  document.title = tabTitle(tally(states.filter((_, i) => !summaries.has(rows[i]))), decodeURIComponent(location.pathname));
+  // Nor is a task an ask is already about counted again, though it shows its state.
+  const paintStates = () => {
+    const asked = askedFor(model);
+    for (const r of model.rows) if (r.state && !r.summary) { r.el.dataset.state = r.state; r.el.toggleAttribute('data-asked', asked.has(r)); }
+  };
+  paintStates();
+  let counts = countsOf(model);
+  document.title = tabTitle(counts, decodeURIComponent(location.pathname));
 
   // A cell that starts with a mark gets a pill naming it: the mark alone or the
-  // mark and its own name become the pill; any other words after it stay.
+  // mark and its own name become the pill, and the words after that stay
+  // ("🟠 waiting on K1" is a waiting pill, then "on K1").
+  const stateCol = (td: HTMLTableCellElement) => STATE_COL.test((td.closest('table')?.tHead?.rows[0]?.cells[td.cellIndex]?.textContent ?? '').trim().toLowerCase());
   for (const td of rows.flatMap(r => [...r.cells])) {
     const text = td.textContent?.trim() ?? '';
     const s = DIR_STATES.find(x => text.startsWith(x.mark));
     if (!s) continue;
-    const rest = text.slice(s.mark.length).trim();
-    if (!rest || rest.toLowerCase() === s.label) { td.innerHTML = pillHtml(s.id, s.label); continue; }
+    const { said, note } = sayOf(text, s.id, stateCol(td));
+    if (!note) { td.innerHTML = pillHtml(s.id, said); continue; }
     const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
       const at = n.data.indexOf(s.mark);
       if (at < 0) continue;
       const after = n.splitText(at);
-      after.data = after.data.slice(s.mark.length).replace(/^\s*/, ' ');
+      const own = after.data.slice(s.mark.length).trimStart();
+      after.data = ' ' + (own.toLowerCase().startsWith(s.label) ? own.slice(s.label.length).replace(/^[\s,.:;·]+/, '') : own);
       after.before(document.createRange().createContextualFragment(pillHtml(s.id, s.label)));
       break;
     }
   }
+  toneStates(root);
   // What is attached to a row reads as chips after its words.
   const drawLinks = (known?: LinkStates) => {
     for (const r of model.rows) {
@@ -107,45 +93,44 @@ export function enhanceDirections(root: HTMLElement): void {
     }
   };
   drawLinks();
-  // The doc's key to the marks and its note to agents step aside; its date
-  // moves into the state bar when the bar can say it.
+  // The doc's key to the marks moves into the legend, its note to agents steps
+  // aside, and its date moves into the state bar.
   for (const r of keyRows) r.hidden = true;
+  const keys: Element[] = [];
   for (const p of root.querySelectorAll<HTMLElement>(':scope > p, :scope > ul > li')) {
     const text = p.textContent ?? '';
+    if (isMarkKey(text) && p.matches('p')) keys.push(p.cloneNode(true) as Element);
     if (isMarkKey(text) || /^\s*\**reader\**\s*:/i.test(text) || (model.lastUpdated && /^\s*\**last updated/i.test(text))) p.hidden = true;
   }
 
   // A cell of the overview naming a section links to it, with a meter of that
-  // section's rows (up to the next heading of its level or higher). The
-  // headings themselves stay plain: the pills and the Contents counts say it.
-  const heads = [...root.querySelectorAll<HTMLElement>('h2, h3')];
-  const drawMeters = () => { for (const h of heads) {
-    const level = Number(h.tagName[1]);
-    const mine: (DirState | null)[] = [];
-    for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
-      if (/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level) break;
-      n.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach(r => mine.push((r.dataset.state as DirState) || null));
-    }
-    const t = tally(mine);
-    const m = meter(t);
-    if (!m) continue;
-    const name = (h.firstChild?.textContent ?? '').trim();
-    for (const td of root.querySelectorAll<HTMLTableCellElement>('tbody td:first-child')) {
-      if (!h.id || (td.dataset.dirLink ? td.dataset.dirLink !== h.id : td.textContent?.trim() !== name)) continue;
-      td.dataset.dirLink = h.id;
-      td.innerHTML = `<a href="#${esc(h.id)}">${esc(name)}</a>${m}`;
-    }
+  // section's tasks, if it has any. The headings themselves stay plain: the
+  // pills and the Contents counts say it.
+  const within = (r: (typeof model.rows)[number], top: (typeof model.sections)[number]) => { for (let s = r.section; s; s = s.parent) if (s === top) return true; return false; };
+  const drawMeters = () => { for (const line of model.rows) {
+    const s = line.names;
+    if (!s?.el.id || s.overview !== line) continue;
+    const name = (s.el.firstChild?.textContent ?? '').trim();
+    const bare = (x: string) => x.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+[.)]?\s*/, '').trim().toLowerCase();
+    const td = [...line.el.cells].slice(0, 2).find(c => c.dataset.dirLink || c.querySelector('a[href^="#"]') || bare(c.textContent ?? '') === bare(name));
+    if (!td) continue;
+    td.dataset.dirLink = s.el.id;
+    if (!td.querySelector('a')) td.innerHTML = `<a href="#${esc(s.el.id)}">${esc(td.textContent!.trim())}</a>`;
+    td.querySelector('.fe-dv-meter')?.remove();
+    const mine = tasksOf(model).filter(r => within(r, s)), n = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
+    for (const r of mine) if (r.state) n[r.state]++;
+    const open = `${mine.length - n.done} open`;
+    td.insertAdjacentHTML('beforeend', meterHtml(tallies(n), counts.share ? `${n.done}/${mine.length}` : open, counts.share ? `${n.done} of ${mine.length} done` : open));
   } };
   drawMeters();
 
-  let all = tally(rows.map((r, i) => summaries.has(r) ? null : states[i]));
   const tasks = model.rows.filter(r => !r.summary).map(r => r.el);
   let next = nextHead(model);
   // One row of controls: Doc or List, the state chips, Overview or Full, the
   // filter box, then a status line that says what is showing.
   const bar = document.createElement('div');
   bar.className = 'fe-dir-sum';
-  bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all))}</div>`
+  bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(counts.by))}</div>`
     + `<label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label>`
     + `<span class="fe-dir-status" aria-live="polite"></span>`;
   const h1 = root.querySelector('h1');
@@ -154,7 +139,7 @@ export function enhanceDirections(root: HTMLElement): void {
   const qBox = bar.querySelector<HTMLInputElement>('.fe-dir-q input')!;
   const status = bar.querySelector<HTMLElement>('.fe-dir-status')!;
   // Rows the doc gives no state are counted, not silently left out.
-  const unmarked = model.rows.filter(r => !r.summary && !r.state && !r.el.dataset.state).length;
+  const unmarked = tasksOf(model).filter(r => !r.state).length;
 
   // What to do next, above the bar; each item jumps to its row and flashes it.
   const head = document.createElement('section');
@@ -182,19 +167,22 @@ export function enhanceDirections(root: HTMLElement): void {
 
   // The doc's "How to read this" section explains the marks and the layout;
   // it folds into a legend at the end of the bar instead of taking a screen.
-  const howTo = model.sections.find(s => s.level === 2 && /^how to read/i.test(s.title));
-  if (howTo && !model.rows.some(r => !r.summary && r.section === howTo)) {
-    const parts: Element[] = [];
-    for (let n = howTo.el.nextElementSibling; n && !/^H[12]$/.test(n.tagName) && !n.matches('.fe-dir-next, .fe-dir-sum, .fe-dir-list'); n = n.nextElementSibling) parts.push(n);
+  // A doc that explains its marks in a line of its own gets one too.
+  const howTo = model.sections.find(s => s.level === 2 && /^how to read/i.test(s.title) && !model.rows.some(r => !r.summary && r.section === s));
+  if (howTo || keys.length) {
+    const parts: Element[] = howTo ? [] : keys;
+    for (let n = howTo?.el.nextElementSibling; n && !/^H[12]$/.test(n.tagName) && !n.matches('.fe-dir-next, .fe-dir-sum, .fe-dir-list'); n = n.nextElementSibling) parts.push(n);
     const legend = document.createElement('details');
     legend.className = 'fe-dir-legend';
-    legend.innerHTML = `<summary class="fe-dir-legend-b" title="How to read this doc">${UI_ICON.info}</summary><div class="fe-dir-legend-body"><div class="fe-dir-legend-h">${esc(howTo.title)}</div></div>`;
+    legend.innerHTML = `<summary class="fe-dir-legend-b" title="How to read this doc">${UI_ICON.info}</summary><div class="fe-dir-legend-body"><div class="fe-dir-legend-h">${esc(howTo?.title ?? 'How to read this')}</div></div>`;
     legend.querySelector('.fe-dir-legend-body')!.append(...parts);
     // The marks key hides from the doc because the chips name each state; in the legend it is the point.
     legend.querySelectorAll<HTMLElement>('[hidden]').forEach(n => { n.hidden = false; });
     bar.append(legend);
-    howTo.el.hidden = true;
-    document.querySelector(`#fe-toc a[data-id="${CSS.escape(howTo.el.id)}"]`)?.remove();
+    if (howTo) {
+      howTo.el.hidden = true;
+      document.querySelector(`#fe-toc a[data-id="${CSS.escape(howTo.el.id)}"]`)?.remove();
+    }
     // A click outside closes it, as a menu would.
     document.addEventListener('pointerdown', e => { if (legend.open && !legend.contains(e.target as Node)) legend.open = false; });
   }
@@ -211,9 +199,10 @@ export function enhanceDirections(root: HTMLElement): void {
     const shown = tasks.filter(r => !r.hidden).length;
     status.innerHTML = isFiltered(f)
       ? `Showing ${shown} of ${tasks.length} <button type="button" class="fe-dir-clear" title="Show every row again">Clear</button>`
-      : [`<span class="fe-dir-total" title="${all.done} of ${tasks.length} rows done">${all.done}/${tasks.length} done</span>`,
+      : [counts.share ? `<span class="fe-dir-total" title="${counts.share.done} of ${counts.share.of} tasks done">${counts.share.done}/${counts.share.of} done</span>` : '',
         unmarked ? `<span class="fe-dir-unmarked" title="Rows with no state mark or state word">${unmarked} unmarked</span>` : '',
-        next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>` : ''].filter(Boolean).join('');
+        next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>`
+          : model.lastUpdated ? `<span title="The doc's Last updated line">updated ${model.lastUpdated.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>` : ''].filter(Boolean).join('');
     status.dataset.filtered = String(isFiltered(f));
     if (ownsHash(location.hash)) {
       const want = hashFor(f);
@@ -237,7 +226,7 @@ export function enhanceDirections(root: HTMLElement): void {
   head.addEventListener('click', e => {
     const t = e.target as Element;
     const more = t.closest<HTMLElement>('[data-more]');
-    if (more) { set({ states: new Set([more.dataset.more as DirState]) }); return; }
+    if (more) { qBox.value = ''; set({ states: new Set([more.dataset.more as DirState]), q: '' }); return; }
     const at = Number(t.closest<HTMLElement>('[data-row]')?.dataset.row);
     const row = model.rows[at]?.el;
     if (!row) return;
@@ -266,15 +255,14 @@ export function enhanceDirections(root: HTMLElement): void {
     const was = new Map(model.rows.map(r => [r, r.el.dataset.state]));
     if (applyLinks(model, known)) {
       for (const r of model.rows) if (r.state === 'needs' && was.get(r) !== 'needs' && !r.summary) {
-        r.el.dataset.state = 'needs';
         const pill = r.el.querySelector<HTMLElement>('.fe-dv-pill');
         if (pill) { pill.outerHTML = pillHtml('needs', 'needs you').replace('<span ', `<span title="Marked ${esc(pill.textContent ?? '')}; what it links waits on you" `); }
       }
-      states = rows.map(r => (r.dataset.state as DirState) || null);
-      all = tally(states.filter((_, i) => !summaries.has(rows[i])));
-      document.title = tabTitle(all, decodeURIComponent(location.pathname));
+      paintStates();
+      counts = countsOf(model);
+      document.title = tabTitle(counts, decodeURIComponent(location.pathname));
       next = nextHead(model);
-      chips.innerHTML = chipBarHtml(tallies(all), '', [...f.states]);
+      chips.innerHTML = chipBarHtml(tallies(counts.by), '', [...f.states]);
       drawMeters();
       markOutline(model);
     }

@@ -6,6 +6,8 @@ import { esc } from './utils';
 
 /** The longest id the rail shows in its own column. */
 const SHORT_ID = 4;
+/** An item with less than this left in view, in pixels, has been read past. */
+const TAIL = 120;
 
 export interface OutlineItem { id: string; label: string; value?: string; state?: string; group?: string }
 
@@ -36,9 +38,10 @@ export function updateOutline(nav: HTMLElement, id: string, o: { value?: string;
  * Jump to an item when its row is pressed, and keep a row marked as current:
  * the view's own current item while it is on screen (the one its keys act
  * on), else the item nearest the top of the scroller. Returns a function
- * the view calls when its current item changes.
+ * the view calls when its current item changes. `covered` is how much of the
+ * scroller's top a pinned bar hides: the tail of an item under it is not it.
  */
-export function followOutline(nav: HTMLElement, scroller: HTMLElement, targets: HTMLElement[], jump: (id: string) => void, prefer: () => HTMLElement | null = () => null): () => void {
+export function followOutline(nav: HTMLElement, scroller: HTMLElement, targets: HTMLElement[], jump: (id: string) => void, prefer: () => HTMLElement | null = () => null, covered: () => number = () => 0): () => void {
   nav.addEventListener('click', e => {
     const row = (e.target as HTMLElement).closest<HTMLElement>('.fe-dv-outline-row');
     if (row) jump(row.dataset.target!);
@@ -46,11 +49,11 @@ export function followOutline(nav: HTMLElement, scroller: HTMLElement, targets: 
   const seen = new Map<HTMLElement, boolean>();
   const onScreen = (t: HTMLElement) => {
     const a = t.getBoundingClientRect(), s = scroller.getBoundingClientRect();
-    return a.bottom > s.top && a.top < s.bottom;
+    return a.bottom > s.top + covered() + Math.min(TAIL, a.height / 2) && a.top < s.bottom;
   };
   const mark = () => {
     const p = prefer();
-    const first = p && onScreen(p) ? p : targets.find(t => seen.get(t));
+    const first = p && onScreen(p) ? p : targets.find(t => seen.get(t) && onScreen(t)) ?? targets.find(t => seen.get(t));
     if (!first) return;
     nav.querySelectorAll('.fe-dv-outline-row.active').forEach(r => { r.classList.remove('active'); r.removeAttribute('aria-current'); });
     const row = nav.querySelector<HTMLElement>(`.fe-dv-outline-row[data-target="${CSS.escape(first.dataset.id ?? '')}"]`);
@@ -64,7 +67,7 @@ export function followOutline(nav: HTMLElement, scroller: HTMLElement, targets: 
   const io = new IntersectionObserver(entries => {
     entries.forEach(en => seen.set(en.target as HTMLElement, en.isIntersecting));
     mark();
-  }, { root: scroller, rootMargin: '0px 0px -55% 0px' });
+  }, { root: scroller, rootMargin: '0px 0px -55% 0px', threshold: [0, .1, .25, .5, .75, 1] });
   targets.forEach(t => io.observe(t));
   return mark;
 }

@@ -7,6 +7,8 @@
 // A folder view replaces a folder's listing (it may decline after reading
 // the folder); a file view decorates a rendered markdown file in place.
 
+import { DISCLOSE } from './icons';
+
 export interface DocViewCtx {
   /** The element the view draws into or decorates. */
   root: HTMLElement;
@@ -37,9 +39,18 @@ export function docViewsFor(on: DocView['on'], path: string, names: string[] = [
   return views.filter(v => v.on === on && v.claims(path, names, text));
 }
 
-/** Mark an element as drawn by a doc view, so page-wide handlers (a markdown picture opening in a tab) leave it to the view. */
+/** Mark an element as drawn by a doc view, so page-wide handlers (a markdown picture opening in a tab) leave it to the view. Its front matter is for the file, not the reader, so that folds at the end. */
 export function markDocView(root: HTMLElement, id: string): void {
   root.dataset.docview = id;
+  const fm = root.querySelector(':scope > .fe-md-fm');
+  if (!fm) return;
+  const fold = document.createElement('details');
+  fold.className = 'fe-fm-fold';
+  fold.innerHTML = `<summary class="sect" data-level="group">${DISCLOSE}File details</summary>`;
+  // One with a mistake in it stays open, where the mistake is marked.
+  fold.open = !!fm.querySelector('.fe-md-fm-warn');
+  root.append(fold);
+  fold.append(fm);
 }
 
 /** Keys pressed in a box of a view. Half-typed words of an input method are not keys yet. */

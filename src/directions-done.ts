@@ -1,8 +1,9 @@
-// What "done" means for a goal, said tersely: the goal's accepted-when line
-// becomes a short row of the bars it names (code complete, exercised by the
-// agent, reviewed, tested, deployed), each ticked once a finished row of that
-// goal says so. A goal whose line names none of them keeps its own words.
-// Nothing is invented for a goal without an accepted-when line.
+// What "done" means for a goal, right under its heading. A line that is only
+// a list of the usual bars (code complete, reviewed, deployed) becomes a short
+// row of them, each ticked once a finished row of that goal says so. Any other
+// line is shown whole, as written: "every push gets a review or a line saying
+// why not" is not the same as "reviewed". Nothing is invented for a goal
+// without an accepted-when line.
 import { esc } from './utils';
 import type { DirModel, DirSection } from './directions-model';
 
@@ -15,9 +16,11 @@ export const DONE_LEVELS: DoneLevel[] = [
   { id: 'deployed', label: 'deployed', re: /\b(deploy(ed)?|in production|shipped|live)\b/i },
 ];
 
-/** The bars an accepted-when line names, in the order work reaches them. */
+/** The bars an accepted-when line lists, in the order work reaches them; none when the line says anything more. */
 export function doneLevels(text: string): DoneLevel[] {
-  return DONE_LEVELS.filter(l => l.re.test(text));
+  const parts = text.replace(/\.$/, '').split(/,|\band\b/i).map(s => s.trim()).filter(Boolean);
+  const of = parts.map(p => DONE_LEVELS.find(l => l.re.test(p) && !p.replace(l.re, '').replace(/\b(by the (agent|bot|owner)|it is|all|the)\b/gi, '').trim()));
+  return of.every(Boolean) ? DONE_LEVELS.filter(l => of.includes(l)) : [];
 }
 
 const inGoal = (s: DirSection | null, g: DirSection) => { for (let x = s; x; x = x.parent) if (x === g) return true; return false; };
@@ -33,15 +36,19 @@ export function markDone(m: DirModel): void {
         const met = finished.some(t => l.re.test(t));
         return `<span class="chip fe-dir-done-l" data-size="sm"${met ? ' data-met' : ''} title="${met ? 'A finished row says so' : 'Not yet'}">${met ? '✓ ' : ''}${esc(l.label)}</span>`;
       }).join('')
-      : `<span class="fe-dir-done-t">${esc(g.accepted.length > 140 ? g.accepted.slice(0, 139) + '…' : g.accepted)}</span>`;
+      : '<span class="fe-dir-done-t"></span>';
     const line = document.createElement('div');
     line.className = 'fe-dir-done';
-    line.title = g.accepted;
     line.innerHTML = `<span class="fe-dir-done-k">Done when</span>${body}`;
-    g.el.after(line);
-    // The doc's own line says the same at length; it stays in the doc, folded behind the terse one.
-    for (let n = line.nextElementSibling; n && !/^H[1-6]$/.test(n.tagName); n = n.nextElementSibling) {
-      if (/^\s*(✅|accepted when|done when)/i.test(n.textContent ?? '')) { n.classList.add('fe-dir-done-src'); break; }
+    // Its own links and code come along; the words "Accepted when" are already the label.
+    const whole = line.querySelector('.fe-dir-done-t'), src = g.acceptedEl;
+    if (whole && src) {
+      whole.append(...[...src.cloneNode(true).childNodes]);
+      const text = document.createTreeWalker(whole, NodeFilter.SHOW_TEXT);
+      let label = /^\s*(✅\s*)?((accepted|done) when\s*:?\s*)?/i.exec(whole.textContent ?? '')![0].length;
+      for (let n = text.nextNode() as Text | null; n && label > 0; n = text.nextNode() as Text | null) { const k = Math.min(label, n.data.length); n.data = n.data.slice(k); label -= k; }
     }
+    g.el.after(line);
+    src?.classList.add('fe-dir-done-src');
   }
 }

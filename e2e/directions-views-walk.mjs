@@ -72,11 +72,11 @@ try {
   await shot(page, 'directions-view-overview');
 
   // Each goal says what done means, tersely, under its heading.
-  const done = await page.$$eval('.fe-md .fe-dir-done', ls => ls.map(l => ({ after: l.previousElementSibling?.firstChild.textContent.replace(/[^\w ]/g, '').trim().split(' ').slice(0, 3).join(' '), chips: [...l.querySelectorAll('.fe-dir-done-l')].map(c => c.textContent.trim()) })));
-  check(done.length === 2 && done[0].after === 'Import every supplier' && done[0].chips.join() === 'code complete,exercised,reviewed' && done[1].chips.join() === 'tested,deployed',
-    `each goal shows its done-when bars under its heading: ${JSON.stringify(done)}`);
+  const done = await page.$$eval('.fe-md .fe-dir-done', ls => ls.map(l => ({ after: l.previousElementSibling?.firstChild.textContent.replace(/[^\w ]/g, '').trim().split(' ').slice(0, 3).join(' '), says: l.querySelector('.fe-dir-done-t')?.textContent ?? '' })));
+  check(done.length === 2 && done[0].after === 'Import every supplier' && done[0].says === 'code complete, exercised by the agent on all five feeds, reviewed by the bot.' && done[1].says === 'tested on deploy for a week.',
+    `each goal shows its whole done-when line under its heading: ${JSON.stringify(done)}`);
   const src = await page.$$eval('.fe-md .fe-dir-done-src', ps => ps.filter(p => p.offsetParent !== null).length);
-  check(src === 0, 'the long accepted-when line folds behind the terse one');
+  check(src === 0, 'the line the doc has is not said twice');
 
   // Kept per doc.
   await page.reload({ waitUntil: 'load' });

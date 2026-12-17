@@ -71,9 +71,19 @@ export function applyView(root: HTMLElement, model: DirModel, f: DirFilter): voi
     if (/^H[456]$/.test(k.tagName)) { k.toggleAttribute('data-view-hide', true); continue; }
     // Prose: the overview keeps where things stand, the done-when lines and the intro; a narrowed doc keeps only done-when lines.
     const s = sectionOf(k, model);
-    const keep = overview ? (!s || standing(s) || isAccepted(k)) : isAccepted(k) && !!s && model.rows.some(r => !r.el.hidden && within(r.section, s));
+    const opens = !!s && s.kind === 'direction' && k === [...siblingsOf(s.el)].find(x => x.tagName === 'P');
+    const keep = overview ? (!s || standing(s) || isAccepted(k) || opens) : isAccepted(k) && !!s && model.rows.some(r => !r.el.hidden && within(r.section, s));
     k.toggleAttribute('data-view-hide', !keep);
   }
+  if (overview) for (const s of model.sections) {
+    const empty = ![...siblingsOf(s.el, s.level)].some(x => !/^H[23]$/.test(x.tagName) && !(x as HTMLElement).hidden && !x.hasAttribute('data-view-hide') && !x.matches('.fe-dir-done-src, .fe-dir-next, .fe-dir-sum, .fe-dir-list'));
+    s.el.toggleAttribute('data-view-hide', empty);
+  }
+}
+
+/** What follows a heading, up to the next one, or up to the next one as high. */
+function* siblingsOf(h: HTMLElement, level = 6): Generator<Element> {
+  for (let n = h.nextElementSibling; n && !(/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level); n = n.nextElementSibling) yield n;
 }
 
 /** The Overview / Full switch for the state bar; `onChange` hears the user's picks. */

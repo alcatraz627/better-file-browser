@@ -13,6 +13,7 @@ import { openBlockMenu } from './doc-export';
 import { initDiffUi } from './diff-view';
 import { initGrips } from './grow-box';
 import { dressFrontMatter } from './front-keys-ui';
+import { toneStates } from './docview-status';
 import { mountTabs } from './doc-tabs';
 import { docViewsFor } from './docview';
 import { pageDoc } from './page-doc';
@@ -58,13 +59,15 @@ export function initMarkdownUi(toast: Toast): void {
       // A doc with a layout of its own keeps it; tabs are for plain documents.
       if (text && !docViewsFor('file', path, [], text).length) mountTabs(md, text, path);
     };
+    const toneHere = () => document.querySelectorAll<HTMLElement>('.fe-md').forEach(toneStates);
     directionsHere();
-    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); dressFrontMatter(toast); linkGccRefs(); directionsHere(); }).observe(fe, {
+    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); dressFrontMatter(toast); toneHere(); linkGccRefs(); directionsHere(); }).observe(fe, {
       childList: true, subtree: true,
     });
     renderDiagrams();
     linkFrontMatterPaths();
     dressFrontMatter(toast);
+    toneHere();
     linkGccRefs();
   }
   document.addEventListener('click', e => {

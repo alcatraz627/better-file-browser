@@ -6511,8 +6511,8 @@ ${body}
         if (to < 0) to = text.length;
         const line2 = text.slice(from, to);
         const level2 = line2.match(/^(#{1,6}) /)?.[1].length ?? 0;
-        const plain4 = line2.replace(/^#{1,6} /, "");
-        const next = level2 >= 3 ? plain4 : "#".repeat(level2 + 1) + " " + plain4;
+        const plain3 = line2.replace(/^#{1,6} /, "");
+        const next = level2 >= 3 ? plain3 : "#".repeat(level2 + 1) + " " + plain3;
         return { text: text.slice(0, from) + next + text.slice(to), start: from + next.length, end: from + next.length };
       }
       case "link": {
@@ -18131,8 +18131,8 @@ and ${diags.length - 12} more` : "");
     return at ? `${esc(name2.slice(0, at[0]))}<mark>${esc(name2.slice(at[0], at[0] + at[1]))}</mark>${esc(name2.slice(at[0] + at[1]))}` : esc(name2);
   };
   var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
-  function paintPreviewFiles(e, rules, plain4 = false) {
-    current3 = e ? { e, rules, plain: plain4 } : null;
+  function paintPreviewFiles(e, rules, plain3 = false) {
+    current3 = e ? { e, rules, plain: plain3 } : null;
     if (!e) {
       state.q = state.type = "";
       box().value = "";
@@ -20154,6 +20154,14 @@ ${t}`)) say("Note title saved");
   }
   function markDocView(root2, id) {
     root2.dataset.docview = id;
+    const fm = root2.querySelector(":scope > .fe-md-fm");
+    if (!fm) return;
+    const fold = document.createElement("details");
+    fold.className = "fe-fm-fold";
+    fold.innerHTML = `<summary class="sect" data-level="group">${DISCLOSE}File details</summary>`;
+    fold.open = !!fm.querySelector(".fe-md-fm-warn");
+    root2.append(fold);
+    fold.append(fm);
   }
   var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
     if (!e.isComposing) fn(e);
@@ -20303,8 +20311,8 @@ ${t}`)) say("Note title saved");
       fmd: svg16('<rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M4 10.5v-5l2 2.5 2-2.5v5M11.5 5.5v5M10 9l1.5 1.5L13 9"/>'),
       ftxt: svg16('<path d="M3 4h10M3 7h10M3 10h7M3 13h5"/>')
     });
-    const plain4 = (t) => String(t ?? "").replace(/<br\s*\/?>/gi, " \xB7 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-    const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain4).filter(Boolean);
+    const plain3 = (t) => String(t ?? "").replace(/<br\s*\/?>/gi, " \xB7 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain3).filter(Boolean);
     const bare3 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
     let instances = 0, active = null;
     function readDoc(md2) {
@@ -20525,7 +20533,7 @@ ${t}`)) say("Note title saved");
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
       const kindOf3 = (n) => n.classes.find((c) => graph.classes[c]);
       function keyOf2(id, depth2 = 0) {
-        const m = plain4(graph.nodes.get(id)?.text).match(/\b([A-Z]\d{1,2})\b/);
+        const m = plain3(graph.nodes.get(id)?.text).match(/\b([A-Z]\d{1,2})\b/);
         if (m) return { key: m[1], via: null };
         if (depth2 > 1) return { key: null, via: null };
         for (const e of graph.in.get(id) ?? []) {
@@ -20546,7 +20554,7 @@ ${t}`)) say("Note title saved");
           if (m.flow) {
             const verts = d.db.getVertices();
             for (const v of verts instanceof Map ? verts.values() : Object.values(verts)) m.nodes.push({ id: v.id, text: v.text, type: v.type, classes: v.classes ?? [] });
-            m.edges = d.db.getEdges().map((e) => ({ id: e.id, start: e.start, end: e.end, text: plain4(e.text) }));
+            m.edges = d.db.getEdges().map((e) => ({ id: e.id, start: e.start, end: e.end, text: plain3(e.text) }));
             const cls = d.db.getClasses();
             for (const [name2, c] of cls instanceof Map ? cls : Object.entries(cls)) {
               const stroke = (c.styles ?? []).map((s) => s.match(/^stroke:\s*(#[0-9a-f]{3,8})/i)?.[1]).find(Boolean);
@@ -21019,7 +21027,7 @@ ${t}`)) say("Note title saved");
       let found = [], foundAt = 0;
       function runFind() {
         const q = findIn.value.trim().toLowerCase();
-        found = q ? [...graph.nodes.values()].filter((n) => (n.id + " " + plain4(n.text)).toLowerCase().includes(q)).slice(0, 8) : [];
+        found = q ? [...graph.nodes.values()].filter((n) => (n.id + " " + plain3(n.text)).toLowerCase().includes(q)).slice(0, 8) : [];
         foundAt = 0;
         paintFind();
         if (found.length) highlight({ nodes: found.map((n) => n.id) });
@@ -22822,6 +22830,42 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
 
   // src/docview-status.ts
   var pillHtml = (state2, label) => `<span class="chip fe-dv-pill" data-size="sm" data-fill data-state="${esc(state2)}"><i></i><span>${esc(label)}</span></span>`;
+  var AFTER = String.raw`(?=\s*$|\s*[.,:;·(]|\s+(?:since|on|in|with|until|for|and|as|off|by|at|to|through)\b)`;
+  var LEADS = [
+    ["not (?:built|started|done|yet)|none yet|built|on staging|staging|open", null],
+    ["needs you|blocked on you|waiting on you|on you", "needs"],
+    ["waiting|running|started|in progress|in review|under way|blocked", "waiting"],
+    ["ready", "ready"],
+    ["parked|paused|deferred", "parked"],
+    ["done|complete|completed|shipped|merged|closed|live|on production|ruled|approved", "done"]
+  ].map(([words5, s]) => [new RegExp(`^(?:${words5})${AFTER}`, "i"), s]);
+  function leadState(text) {
+    for (const [re, state2] of LEADS) {
+      const m = re.exec(text);
+      if (m) return { word: m[0], state: state2, rest: text.slice(m[0].length).replace(/^[\s.,:;·]+/, "") };
+    }
+    return null;
+  }
+  function toneStates(root2) {
+    for (const table2 of root2.querySelectorAll("table:not([data-toned])")) {
+      table2.dataset.toned = "";
+      const cols = [...table2.querySelectorAll("thead th")].flatMap((th, i3) => /^\s*(state|status|left)\s*$/i.test(th.textContent ?? "") ? [i3] : []);
+      if (cols.length) for (const tr of table2.querySelectorAll("tbody tr")) for (const i3 of cols) {
+        const td = tr.cells[i3], at = td?.firstChild;
+        if (!(at instanceof Text)) continue;
+        const lead = leadState(at.data.trimStart());
+        if (!lead?.state) continue;
+        const b = document.createElement("span");
+        b.className = "fe-stw";
+        b.dataset.state = lead.state;
+        const from = at.data.length - at.data.trimStart().length;
+        const word3 = from ? at.splitText(from) : at;
+        word3.splitText(lead.word.length);
+        word3.replaceWith(b);
+        b.append(word3);
+      }
+    }
+  }
   function meterHtml(parts2, caption, title2 = caption) {
     if (!parts2.some((p) => p.n)) return "";
     const segs = parts2.filter((p) => p.n).map((p) => `<i data-state="${esc(p.state)}" title="${p.n} ${esc(p.label)}"></i>`.repeat(p.n)).join("");
@@ -22833,6 +22877,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
 
   // src/docview-outline.ts
   var SHORT_ID = 4;
+  var TAIL = 120;
   function outlineHtml(items, title2) {
     let group;
     const rows2 = items.map((it) => {
@@ -22851,7 +22896,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (o.state !== void 0) row3.dataset.state = o.state;
     if (o.value !== void 0) row3.querySelector(".fe-dv-outline-val").textContent = o.value;
   }
-  function followOutline(nav, scroller2, targets, jump, prefer = () => null) {
+  function followOutline(nav, scroller2, targets, jump, prefer = () => null, covered = () => 0) {
     nav.addEventListener("click", (e) => {
       const row3 = e.target.closest(".fe-dv-outline-row");
       if (row3) jump(row3.dataset.target);
@@ -22859,11 +22904,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const seen2 = /* @__PURE__ */ new Map();
     const onScreen = (t) => {
       const a = t.getBoundingClientRect(), s = scroller2.getBoundingClientRect();
-      return a.bottom > s.top && a.top < s.bottom;
+      return a.bottom > s.top + covered() + Math.min(TAIL, a.height / 2) && a.top < s.bottom;
     };
     const mark = () => {
       const p = prefer();
-      const first = p && onScreen(p) ? p : targets.find((t) => seen2.get(t));
+      const first = p && onScreen(p) ? p : targets.find((t) => seen2.get(t) && onScreen(t)) ?? targets.find((t) => seen2.get(t));
       if (!first) return;
       nav.querySelectorAll(".fe-dv-outline-row.active").forEach((r) => {
         r.classList.remove("active");
@@ -22879,7 +22924,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const io2 = new IntersectionObserver((entries) => {
       entries.forEach((en) => seen2.set(en.target, en.isIntersecting));
       mark();
-    }, { root: scroller2, rootMargin: "0px 0px -55% 0px" });
+    }, { root: scroller2, rootMargin: "0px 0px -55% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
     targets.forEach((t) => io2.observe(t));
     return mark;
   }
@@ -23322,10 +23367,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else delete c.dataset.flag;
       const ta = c.querySelector("textarea[data-note]");
       if (ta) c.classList.toggle("has-note", !!ta.value.trim());
-      const value = c.dataset.kind === "decision" ? state2.picks[id] ?? "" : state2.agree[id] === false ? "no" : "";
+      const pick = cfg.decisions?.find((d) => d.id === id)?.options.findIndex((o) => o.code === state2.picks[id]) ?? -1;
+      const value = c.dataset.kind === "decision" ? pick < 0 ? "" : String(pick + 1) : state2.agree[id] === false ? "no" : "";
       updateOutline(rail, id, { state: flag ?? "drafted", value });
     };
-    const tally2 = () => {
+    const tally = () => {
       const p = progress(cfg, state2);
       const ids = cards2().map((c) => c.dataset.id);
       const n = (f) => ids.filter((id) => flagOf(cfg, state2, id) === f).length;
@@ -23356,13 +23402,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const end = box2.querySelector("#fe-dp-endnotes");
       if (end) end.value = state2.endNotes;
       box2.querySelector("#fe-dp-notes")?.setAttribute("aria-pressed", String(notesOn.get()));
-      tally2();
+      tally();
       answer2?.changed();
     };
     const save = () => {
       saved.set(state2);
       editedAt.set(Date.now());
-      tally2();
+      tally();
       answer2?.changed();
     };
     let answer2 = null;
@@ -23457,7 +23503,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current4);
+    }, () => current4, () => box2.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
     const reachable = () => cards2().filter((c) => one() ? !box2.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
       const list3 = reachable();
@@ -23625,10 +23671,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }));
     return out;
   }
+  var UNFINISHED = /(^|\s)(a|an|the|in|on|of|to|at|as|by|for|from|with|and|or|is|are|see|via|per|under|into|its|this|that|your|our|than|like)$|[:(]$/i;
   function isAttached(a) {
-    if (!a.previousSibling) return false;
+    if (!a.previousSibling || !(a.parentElement instanceof HTMLTableCellElement)) return false;
     for (let n = a.nextSibling; n; n = n.nextSibling) if (!(n instanceof HTMLAnchorElement) && (n.textContent ?? "").trim()) return false;
-    return a.parentElement instanceof HTMLTableCellElement;
+    let before = "";
+    for (let n = a.previousSibling; n; n = n.previousSibling) before = (n.textContent ?? "") + before;
+    return !UNFINISHED.test(before.trim());
   }
   function wordsOf3(td) {
     const copy = td.cloneNode(true);
@@ -23678,8 +23727,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     [/\b(done|shipped|merged|closed)\b/i, "done"]
   ];
   var KEY_SETS = [["\u{1F534}", "\u{1F7E0}", "\u{1F7E2}", "\u{1F4A4}", "\u2705"], ["\u23E9", "\u23ED", "\u23F8"], ["\u{1F5E3}", "\u{1F4CF}", "\u{1F4AD}"], ["\u{1F9ED}", "\u{1F3AF}", "\u2705", "\u{1F573}"]];
+  var SUBJECT = /^(ask|task|work|finding|to ?do|item|bucket|direction|goal)\b/;
+  var NOT_SUBJECT = /^(#|id|no\.?|state|status|left|when|where|who|owner|why|before|needs?|phase|size|date|outcome|rule)(\b|$)/;
+  var WORK = /^(ask|task|work|finding|to ?do)\b/;
+  var STATE_COL = /^(state|status)\b/;
   var isAskHeading = (t) => /\b(waiting on you|needs you|for you)\b/i.test(t);
   var clean = (t) => (t ?? "").replace(/\s+/g, " ").trim();
+  var plain2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/\s{2,}/g, " ").trim();
   function whenOf(text) {
     for (const [m, w] of WHEN_MARKS) if (text.includes(m)) return w;
     return null;
@@ -23701,13 +23755,23 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const d = /* @__PURE__ */ new Date(m[1] + "T00:00:00");
     return isNaN(d.getTime()) ? null : d;
   }
-  function directionOf(s, m) {
-    for (let x2 = s; x2; x2 = x2.parent) if (x2.kind === "waiting" || x2.kind === "direction") return x2;
-    if (!s) return null;
-    if (m.sections.some((x2) => x2.kind === "direction")) return "other";
-    let top2 = s;
-    while (top2.parent) top2 = top2.parent;
-    return top2;
+  function directionOf(s) {
+    for (let x2 = s; x2; x2 = x2.parent) if (x2.kind === "waiting" || x2.kind === "direction" || !x2.parent) return x2;
+    return null;
+  }
+  var tasksOf = (m) => m.rows.filter((r) => r.task && !r.summary);
+  function askedFor(m) {
+    const asked = new Set(m.rows.filter((r) => r.asks && r.state === "needs").flatMap((r) => r.refs));
+    return new Set(tasksOf(m).filter((r) => !r.asks && r.state === "needs" && r.refs.some((x2) => asked.has(x2))));
+  }
+  function countsOf(m) {
+    const by = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 }, asked = askedFor(m);
+    for (const r of tasksOf(m)) if (r.state && !asked.has(r)) by[r.state]++;
+    return { by, share: shareOf(m.rows) };
+  }
+  function shareOf(rows2) {
+    const own3 = rows2.filter((r) => !r.summary && !r.asks), tasks = own3.filter((r) => r.task), done = tasks.filter((r) => r.state === "done").length;
+    return done && tasks.length * 2 >= own3.length && tasks.every((r) => r.state) ? { done, of: tasks.length } : null;
   }
   function readDirections(root2) {
     const sections = [];
@@ -23726,7 +23790,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const level2 = Number(n.tagName[1]);
         while (stack2.length && stack2[stack2.length - 1].level >= level2) stack2.pop();
         const title2 = clean(n.firstChild?.textContent ?? n.textContent);
-        const s = { el: n, level: level2, title: title2, kind: sectionKind(title2), accepted: "", parent: stack2[stack2.length - 1] ?? null };
+        const s = { el: n, level: level2, title: title2, kind: sectionKind(title2), accepted: "", acceptedEl: null, parent: stack2[stack2.length - 1] ?? null, when: null, overview: null };
+        const under = n.nextElementSibling;
+        if (under?.tagName === "P") s.when = whenOf(clean(under.textContent).slice(0, 4)) ?? /^(now|next|later)[.:]/i.exec(clean(under.textContent))?.[1].toLowerCase() ?? null;
         sections.push(s);
         stack2.push(s);
         continue;
@@ -23734,60 +23800,102 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const section2 = stack2[stack2.length - 1] ?? null;
       if (n.tagName === "P" || n.tagName === "LI") {
         const t = clean(n.textContent);
-        if (section2 && !section2.accepted && /^(✅|accepted when|done when)/i.test(t)) section2.accepted = t.replace(/^✅\s*/, "").replace(/^(accepted|done) when\s*:?\s*/i, "");
+        if (section2 && !section2.accepted && /^(✅|accepted when|done when)/i.test(t)) {
+          section2.accepted = t.replace(/^✅\s*/, "").replace(/^(accepted|done) when\s*:?\s*/i, "");
+          section2.acceptedEl = n;
+        }
         continue;
       }
       readTable2(n, section2, rows2);
     }
-    const bare3 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/^\s*\d+[.)]?\s*/, "").trim().toLowerCase();
-    const titles = new Set(sections.map((s) => bare3(s.title)).filter(Boolean));
+    const bare3 = (x2) => plain2(x2).replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
     for (const r of rows2) {
-      const cells = [...r.el.cells].slice(0, 2).map((td) => bare3(td.textContent ?? ""));
-      r.summary = cells.some((c) => c && titles.has(c));
+      const cells = [...r.el.cells].slice(0, 2);
+      const to = cells[0]?.querySelector('a[href^="#"]')?.getAttribute("href")?.slice(1);
+      const names = cells.map((td) => bare3(td.textContent ?? "")).filter(Boolean);
+      r.names = sections.find((s) => to && s.el.id === decodeURIComponent(to)) ?? sections.find((s) => names.includes(bare3(s.title))) ?? null;
+      if (!r.names) continue;
+      r.summary = true;
+      r.names.overview ??= r;
+      r.names.when ??= r.when;
+      if (r.names.kind === "plain" && r.names.level === 2) r.names.kind = "direction";
     }
-    return { sections, rows: rows2, lastUpdated };
+    for (const r of rows2) for (let s = r.section; s && !r.when && !r.asks; s = s.parent) r.when = s.when;
+    const nextLine = [...root2.querySelectorAll("p")].find((p) => /^(what comes next|next work)\b/i.test(clean(p.textContent)) && p.querySelector("a[href]")) ?? null;
+    return { sections, rows: rows2, lastUpdated, nextLine };
   }
   function applyLinks(m, states) {
     let changed = false;
     for (const r of m.rows) {
-      if (r.summary || r.state === "needs" || r.state === "done" || !r.links.some((l) => states.get(l.href)?.waits)) continue;
+      if (r.summary || !r.task || r.state === "needs" || r.state === "done" || !r.links.some((l) => states.get(l.href)?.waits)) continue;
       r.state = "needs";
+      r.said = "";
       changed = true;
     }
     return changed;
   }
+  function partOf(table2) {
+    const above2 = (table2.closest(".fe-md-tablewrap") ?? table2).previousElementSibling;
+    const bold = above2?.tagName === "P" && above2.children.length === 1 ? above2.querySelector("strong") : null;
+    return bold && clean(bold.textContent) === clean(above2.textContent).replace(/:$/, "") ? clean(bold.textContent) : "";
+  }
+  function sayOf(cell, state2, column) {
+    const mark = DIR_STATES.find((s) => cell.startsWith(s.mark));
+    if (!mark) {
+      const l = leadState(cell);
+      return l ? { said: l.word, note: l.rest } : { said: "", note: state2 ? "" : cell };
+    }
+    const rest = cell.slice(mark.mark.length).trim();
+    if (rest.toLowerCase().startsWith(mark.label)) return { said: mark.label, note: rest.slice(mark.label.length).replace(/^[\s,.:;·]+/, "") };
+    return column && rest && rest.split(" ").length <= 2 ? { said: rest, note: "" } : { said: mark.label, note: rest };
+  }
   function readTable2(table2, section2, out) {
     const heads = [...table2.querySelectorAll("thead th")].map((th) => clean(th.textContent).toLowerCase());
     const col = (re) => heads.findIndex((h) => re.test(h));
-    const cText = col(/^(ask|task|item|what|finding|bucket|direction|goal)\b/);
+    const cId = col(/^id$/), cNum = col(/^(#|no\.?)$/);
     const cNeed = col(/what i need|need from you/);
     const cSilent = col(/say nothing|silent/);
-    const cState = col(/^(state|status)\b/);
+    const cState = col(STATE_COL), cLeft = col(/^left\b/);
     const cWhen = col(/^when\b/);
+    const cText = col(SUBJECT) >= 0 ? col(SUBJECT) : heads.some(Boolean) ? heads.findIndex((h, i3) => h && i3 !== cId && !NOT_SUBJECT.test(h)) : -1;
     const asks2 = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
-    for (const tr of table2.querySelectorAll("tbody tr")) {
+    const body = [...table2.querySelectorAll("tbody tr")];
+    const work = asks2 || col(WORK) >= 0 || body.some((tr) => rowState(tr.textContent ?? ""));
+    const part2 = partOf(table2);
+    for (const tr of body) {
       const cells = [...tr.cells].map(wordsOf3);
       const all2 = cells.join(" | ");
       if (KEY_SETS.some((set3) => set3.filter((m) => all2.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
-      const id = first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first.replace(/`/g, "") : "";
-      const state2 = rowState(all2) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
-      const when2 = whenOf(all2) ?? (cWhen >= 0 ? /\bnow\b/i.test(cells[cWhen]) ? "now" : /\bnext\b/i.test(cells[cWhen]) ? "next" : /\blater\b/i.test(cells[cWhen]) ? "later" : null : null);
-      const longest = cells.reduce((a, b) => b.length > a.length ? b : a, "");
+      const id = (cId >= 0 ? cells[cId] : first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first : "").replace(/`/g, "");
+      const need = cNeed >= 0 ? cells[cNeed] ?? "" : "";
       const textCol = cText >= 0 && id && cells[cText] === first ? cText + 1 : cText;
-      const text = textCol >= 0 ? cells[textCol] : cells.length > 1 && id ? cells.slice(1).reduce((a, b) => b.length > a.length ? b : a, "") : longest;
+      const text = (textCol >= 0 ? cells[textCol] : "") || cells.filter((c) => c !== id).reduce((a, b) => b.length > a.length ? b : a, "");
+      const idle = asks2 && (/^(none|nothing|no action|n\/a|[-–])\.?$/i.test(need) || /^nothing to\b/i.test(text));
+      const stateCell = cells[cState >= 0 ? cState : cLeft] ?? "";
+      const state2 = !work || idle ? null : rowState(all2) ?? (cState >= 0 ? leadState(stateCell)?.state ?? (stateCell.length <= 40 ? stateWord(stateCell) : null) : null) ?? (asks2 ? "needs" : null);
+      const marked3 = cells.find((c) => DIR_STATES.some((s) => c.startsWith(s.mark)));
+      const { said: said2, note: note2 } = sayOf(stateCell || (marked3 ?? ""), state2, !!stateCell);
+      const when2 = whenOf(all2) ?? (cWhen >= 0 ? /\b(now|next|later)\b/i.exec(cells[cWhen] ?? "")?.[1].toLowerCase() ?? null : null);
+      const about = work || said2 || note2 ? note2 : cells.filter((c, i3) => c !== text && c !== id && i3 !== cNum).reduce((a, b) => b.length > a.length ? b : a, "");
       out.push({
         el: tr,
         id,
+        refs: id.split(/[\s,]+/).filter((x2) => /[a-z#]/i.test(x2)),
         state: state2,
+        said: said2,
+        note: about,
         when: when2,
         text: text ?? "",
-        need: cNeed >= 0 ? cells[cNeed] ?? "" : "",
+        need,
         silent: cSilent >= 0 ? cells[cSilent] ?? "" : "",
         section: section2,
         asks: asks2,
         links: rowLinks(tr),
-        summary: false
+        summary: false,
+        names: null,
+        task: work && !idle,
+        part: part2
       });
     }
   }
@@ -23801,37 +23909,30 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const dirs = path.split("/").slice(1, -1), at = dirs.findIndex((d) => /^(docs?|plans?|notes|\.claude)$/i.test(d));
     return dirs[at > 0 ? at - 1 : dirs.length - 1] ?? "";
   };
-  function tabTitle(t, path) {
-    const open2 = ["needs", "ready", "waiting", "parked"].find((s) => t[s]) ?? "done";
-    const total = DIR_STATES.reduce((n, s) => n + t[s.id], 0);
-    return [`${DIR_STATES.find((s) => s.id === open2).mark} ${TAB_WORD[open2]}`, t.done ? `${t.done}/${total}` : "", projectOf(path)].filter(Boolean).join(" \xB7 ");
+  function tabTitle({ by, share }, path) {
+    const open2 = ["needs", "ready", "waiting", "parked"].find((s) => by[s]) ?? (share && share.done === share.of ? "done" : null);
+    return [open2 ? `${DIR_STATES.find((s) => s.id === open2).mark} ${TAB_WORD[open2]}` : "", share ? `${share.done}/${share.of}` : "", projectOf(path)].filter(Boolean).join(" \xB7 ");
   }
   function nextHead(m, now2 = /* @__PURE__ */ new Date()) {
-    const tasks = m.rows.filter((r) => !r.summary);
-    const asks2 = tasks.filter((r) => r.asks);
-    const ids = new Set(asks2.map((r) => r.id).filter(Boolean));
-    const you = [...asks2, ...tasks.filter((r) => !r.asks && r.state === "needs" && !(r.id && ids.has(r.id)))];
+    const tasks = tasksOf(m), asked = askedFor(m);
+    const needs = tasks.filter((r) => r.state === "needs" && !asked.has(r));
+    const you = [...needs.filter((r) => r.asks), ...needs.filter((r) => !r.asks)];
     const ready = tasks.map((r, i3) => ({ r, i: i3 })).filter((x2) => x2.r.state === "ready").sort((a, b) => WHEN_ORDER[a.r.when ?? "next"] + (a.r.when ? 0 : 0.5) - (WHEN_ORDER[b.r.when ?? "next"] + (b.r.when ? 0 : 0.5)) || a.i - b.i).map((x2) => x2.r);
     const days = m.lastUpdated ? Math.floor((now2.getTime() - m.lastUpdated.getTime()) / 864e5) : null;
     return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null };
   }
-  var plain2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/\s{2,}/g, " ").trim();
-  var item = (r, i3, sub, tip, links) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"${tip ? ` title="${esc(tip)}"` : ""}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ""}</button>${links}</li>`;
+  var item = (r, i3, under, links) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"><span>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span> ` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span></span>${under.map((u) => `<span class="fe-dir-next-sub">${u}</span>`).join("")}</button>${links}</li>`;
+  var askLines = (r) => !r.task ? [esc(plain2(r.silent))].filter(Boolean) : [r.need && esc(plain2(r.need)), r.silent && `<b>No reply</b> ${esc(plain2(r.silent))}`].filter(Boolean);
   function nextHeadHtml(m, h, states) {
     const at = (r) => m.rows.indexOf(r);
-    const inState = (s) => m.rows.filter((r) => !r.summary && (r.el.dataset.state ?? r.state) === s).length;
-    const group = (key, title2, rows2, sub, tip, empty, more) => {
-      const n = Math.max(inState(more), rows2.length);
-      return `
+    const group = (key, title2, rows2, under, empty, more) => `
     <div class="fe-dir-next-g" data-g="${key}">
-      <div class="sect" data-level="group" role="heading" aria-level="3">${title2}<span class="fe-grp-n">${n || ""}</span>${n > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${n}</button>` : ""}</div>
-      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at(r), sub(r), tip(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
+      <div class="sect" data-level="group" role="heading" aria-level="3">${title2}<span class="fe-grp-n">${rows2.length || ""}</span>${rows2.length > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${rows2.length}</button>` : ""}</div>
+      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at(r), under(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
     </div>`;
-    };
-    const youSub = (r) => r.need ? esc(r.need) : r.section && !r.asks ? esc(plain2(r.section.title)) : "";
-    const youTip = (r) => [r.need, r.silent && `If you say nothing: ${r.silent}`].filter(Boolean).join("\n");
-    const readySub = (r) => [r.when, r.section && plain2(r.section.title)].filter(Boolean).map((s) => esc(s)).join(" \xB7 ");
-    return `${group("you", "On you", h.you, youSub, youTip, "Nothing waits on you.", "needs")}${group("ready", "Ready for an agent", h.ready, readySub, () => "", "Nothing is ready to pick up.", "ready")}`;
+    const where2 = (r) => [r.when, r.section && plain2(r.section.title)].filter(Boolean).map((s) => esc(s)).join(" \xB7 ");
+    const none2 = m.nextLine ? m.nextLine.innerHTML : "Nothing is ready to pick up.";
+    return `${group("you", "On you", h.you, (r) => r.asks ? askLines(r) : [where2(r)], "Nothing waits on you.", "needs")}${group("ready", "Ready for an agent", h.ready, (r) => [where2(r)], none2, "ready")}`;
   }
 
   // src/directions-views.ts
@@ -23896,9 +23997,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         continue;
       }
       const s = sectionOf(k, model);
-      const keep = overview ? !s || standing(s) || isAccepted(k) : isAccepted(k) && !!s && model.rows.some((r) => !r.el.hidden && within(r.section, s));
+      const opens = !!s && s.kind === "direction" && k === [...siblingsOf(s.el)].find((x2) => x2.tagName === "P");
+      const keep = overview ? !s || standing(s) || isAccepted(k) || opens : isAccepted(k) && !!s && model.rows.some((r) => !r.el.hidden && within(r.section, s));
       k.toggleAttribute("data-view-hide", !keep);
     }
+    if (overview) for (const s of model.sections) {
+      const empty = ![...siblingsOf(s.el, s.level)].some((x2) => !/^H[23]$/.test(x2.tagName) && !x2.hidden && !x2.hasAttribute("data-view-hide") && !x2.matches(".fe-dir-done-src, .fe-dir-next, .fe-dir-sum, .fe-dir-list"));
+      s.el.toggleAttribute("data-view-hide", empty);
+    }
+  }
+  function* siblingsOf(h, level2 = 6) {
+    for (let n = h.nextElementSibling; n && !(/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level2); n = n.nextElementSibling) yield n;
   }
   function mountDepth(host2, onChange) {
     const wrap2 = document.createElement("div");
@@ -23942,7 +24051,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     { id: "deployed", label: "deployed", re: /\b(deploy(ed)?|in production|shipped|live)\b/i }
   ];
   function doneLevels(text) {
-    return DONE_LEVELS.filter((l) => l.re.test(text));
+    const parts2 = text.replace(/\.$/, "").split(/,|\band\b/i).map((s) => s.trim()).filter(Boolean);
+    const of = parts2.map((p) => DONE_LEVELS.find((l) => l.re.test(p) && !p.replace(l.re, "").replace(/\b(by the (agent|bot|owner)|it is|all|the)\b/gi, "").trim()));
+    return of.every(Boolean) ? DONE_LEVELS.filter((l) => of.includes(l)) : [];
   }
   var inGoal = (s, g) => {
     for (let x2 = s; x2; x2 = x2.parent) if (x2 === g) return true;
@@ -23956,18 +24067,23 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const body = levels.length ? levels.map((l) => {
         const met = finished.some((t) => l.re.test(t));
         return `<span class="chip fe-dir-done-l" data-size="sm"${met ? " data-met" : ""} title="${met ? "A finished row says so" : "Not yet"}">${met ? "\u2713 " : ""}${esc(l.label)}</span>`;
-      }).join("") : `<span class="fe-dir-done-t">${esc(g.accepted.length > 140 ? g.accepted.slice(0, 139) + "\u2026" : g.accepted)}</span>`;
+      }).join("") : '<span class="fe-dir-done-t"></span>';
       const line2 = document.createElement("div");
       line2.className = "fe-dir-done";
-      line2.title = g.accepted;
       line2.innerHTML = `<span class="fe-dir-done-k">Done when</span>${body}`;
-      g.el.after(line2);
-      for (let n = line2.nextElementSibling; n && !/^H[1-6]$/.test(n.tagName); n = n.nextElementSibling) {
-        if (/^\s*(✅|accepted when|done when)/i.test(n.textContent ?? "")) {
-          n.classList.add("fe-dir-done-src");
-          break;
+      const whole = line2.querySelector(".fe-dir-done-t"), src = g.acceptedEl;
+      if (whole && src) {
+        whole.append(...[...src.cloneNode(true).childNodes]);
+        const text = document.createTreeWalker(whole, NodeFilter.SHOW_TEXT);
+        let label = /^\s*(✅\s*)?((accepted|done) when\s*:?\s*)?/i.exec(whole.textContent ?? "")[0].length;
+        for (let n = text.nextNode(); n && label > 0; n = text.nextNode()) {
+          const k = Math.min(label, n.data.length);
+          n.data = n.data.slice(k);
+          label -= k;
         }
       }
+      g.el.after(line2);
+      src?.classList.add("fe-dir-done-src");
     }
   }
 
@@ -23983,55 +24099,71 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     { id: "parked", label: "parked" },
     { id: "done", label: "done" }
   ];
-  var plain3 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}☀-➿⏩-⏺️]/gu, "").replace(/\s{2,}/g, " ").trim();
   function groupRows(m) {
     const groups = /* @__PURE__ */ new Map();
     for (const r of m.rows) {
       if (r.summary) continue;
-      const d = directionOf(r.section, m);
-      const key = d === "other" ? "other" : d ? String(m.sections.indexOf(d)) : "none";
-      const title2 = d === "other" ? "Other sections" : d ? plain3(d.title) : "Before the first heading";
-      if (!groups.has(key)) groups.set(key, { key, title: title2, section: d && d !== "other" ? d : null, rows: [] });
+      const d = directionOf(r.section);
+      const key = d ? String(m.sections.indexOf(d)) : "none";
+      if (!groups.has(key)) groups.set(key, { key, title: d ? plain2(d.title) : "Before the first heading", section: d, rows: [] });
       groups.get(key).rows.push(r);
     }
     return [...groups.values()].sort((a, b) => Number(b.section?.kind === "waiting") - Number(a.section?.kind === "waiting"));
   }
-  var meterOf = (rows2) => {
-    const n = (s) => rows2.filter((r) => r.el.dataset.state === s).length;
-    const done = n("done");
-    return meterHtml(STATES.map((s) => ({ state: s.id, n: n(s.id), label: s.label })), `${done}/${rows2.length}`, `${done} of ${rows2.length} done`);
+  var meterOf = (rows2, counted) => {
+    const tasks = rows2.filter((r) => r.task), n = (s) => tasks.filter((r) => r.el.dataset.state === s).length;
+    const done = n("done"), left = tasks.length - done;
+    return meterHtml([...STATES.map((s) => ({ state: s.id, n: n(s.id), label: s.label })), { state: "none", n: tasks.filter((r) => !r.el.dataset.state).length, label: "unmarked" }], counted && !rows2[0].asks ? `${done}/${tasks.length}` : `${left} open`, counted ? `${done} of ${tasks.length} done` : `${left} open`);
+  };
+  var inPill = (r) => r.state === "waiting" && /^(on|for) \S/.test(r.note) && r.note.length <= 12;
+  var stateHtml = (r) => {
+    const st = r.el.dataset.state, label = STATES.find((s) => s.id === st)?.label;
+    if (st) return pillHtml(st, r.state === st && r.said ? [r.said, inPill(r) && r.note].filter(Boolean).join(" ") : label);
+    if (r.said) return `<span class="fe-stw"${toneOf(r)}>${esc(r.said)}</span>`;
+    return r.task ? '<span class="fe-dl-none">unmarked</span>' : "";
+  };
+  var toneOf = (r) => {
+    const s = leadState(r.said)?.state;
+    return s ? ` data-state="${s}"` : "";
   };
   var ringHtml = (done, total) => {
     const C = 2 * Math.PI * 18, share = total ? done / total : 0;
     return `<svg class="fe-dc-ring" viewBox="0 0 44 44" role="img" aria-label="${done} of ${total} done"><circle cx="22" cy="22" r="18"/>` + (share ? `<circle class="on" cx="22" cy="22" r="18" stroke-dasharray="${(share * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/>` : "") + `<text x="22" y="26" text-anchor="middle">${Math.round(share * 100)}%</text></svg>`;
   };
-  function cardsHtml(groups) {
-    const cards2 = groups.filter((g) => g.section && g.section.kind !== "waiting").map((g) => {
+  function cardsHtml(m, groups) {
+    const marked3 = m.sections.some((s) => s.kind === "direction"), counted = !!countsOf(m).share;
+    const cards2 = groups.filter((g) => g.section && (marked3 ? g.section.kind === "direction" : g.section.kind !== "waiting")).map((g) => {
       const shown3 = g.rows.filter((r) => !r.el.hidden);
       if (!shown3.length) return "";
       const n = (rs, s) => rs.filter((r) => r.el.dataset.state === s).length;
       const legend = STATES.filter((s) => n(shown3, s.id)).map((s) => `<span data-state="${s.id}"><i></i>${n(shown3, s.id)} ${s.label}</span>`).join("");
-      const next = shown3.filter((r) => r.el.dataset.state === "needs" || r.el.dataset.state === "ready").slice(0, 3);
-      const nextHtml = next.length ? next.map((r) => `<span class="fe-dc-row" data-state="${r.el.dataset.state}"><i></i>${r.id ? `<b>${esc(r.id)}</b>` : ""}<span>${esc(plain3(r.text || "Row"))}</span></span>`).join("") : '<span class="fe-dc-none">Nothing to pick up</span>';
-      return `<button type="button" class="fe-dc" data-goto="${esc(g.key)}" title="Show these rows in the list"><span class="fe-dc-hd">${ringHtml(n(g.rows, "done"), g.rows.length)}<span class="fe-dc-t">${esc(g.title)}</span></span><span class="fe-dc-legend">${legend}</span><span class="fe-dc-next">${nextHtml}</span></button>`;
+      const tasks = g.rows.filter((r) => r.task), open2 = (...st) => shown3.filter((r) => st.includes(r.el.dataset.state));
+      const next = [...open2("needs", "ready"), ...open2("waiting")].slice(0, 3);
+      const o = g.section.overview, says = o && !o.state ? `<span class="fe-dc-say">${o.said ? `<span class="fe-stw"${toneOf(o)}>${esc(o.said)}</span>${/^[a-z(]/.test(o.note) ? " " : o.note ? ". " : ""}` : ""}${esc(plain2(o.note))}</span>` : "";
+      const nextHtml = next.length ? next.map((r) => `<span class="fe-dc-row" data-state="${r.el.dataset.state}"><i></i><span>${r.id ? `<b>${esc(r.id)}</b> ` : ""}${esc(plain2(r.text || "Row"))}</span></span>`).join("") : tasks.length && tasks.every((r) => r.el.dataset.state === "done") ? '<span class="fe-dc-none">All done</span>' : "";
+      const ring = counted && tasks.length > 0 && tasks.length * 2 >= g.rows.length;
+      return `<button type="button" class="fe-dc" data-goto="${esc(g.key)}" title="Show these rows in the list"><span class="fe-dc-hd">${ring ? ringHtml(n(tasks, "done"), tasks.length) : ""}<span class="fe-dc-t">${esc(g.title)}</span>${g.section.when ? `<span class="fe-dl-when">${g.section.when}</span>` : ""}</span>${says}<span class="fe-dc-legend">${legend}</span><span class="fe-dc-next">${nextHtml}</span></button>`;
     }).join("");
     return cards2 ? `<div class="fe-dc-grid">${cards2}</div>` : "";
   }
   function listHtml(m, groups, brief, open2, known3) {
     const at = (r) => m.rows.indexOf(r);
     const linked = groups.some((g) => g.rows.some((r) => r.links.length));
-    const cols = linked ? 5 : 4;
+    const cols = linked ? 5 : 4, counted = !!countsOf(m).share;
     const body = groups.map((g) => {
       const shown3 = brief ? g.rows : g.rows.filter((r) => !r.el.hidden);
       if (!shown3.length) return "";
       const folded = brief ? !open2.has(g.key) : open2.has("-" + g.key);
+      let under = "";
       const rows2 = folded ? "" : shown3.map((r) => {
         const st = r.el.dataset.state;
-        const label = STATES.find((s) => s.id === st)?.label;
-        const sub = r.need || (r.section && r.section !== g.section ? plain3(r.section.title) : "");
-        return `<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${st ? pillHtml(st, label) : '<span class="fe-dl-none">unmarked</span>'}</td><td class="fe-dl-id">${r.id ? esc(r.id) : ""}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain3(r.text || "Row"))}</span>${sub ? `<span class="fe-dl-sub">${esc(plain3(sub))}</span>` : ""}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(r.links, known3)}</td>` : "") + `<td class="fe-dl-when">${r.when ?? ""}</td></tr>`;
+        const part2 = [r.section && r.section !== g.section ? plain2(r.section.title) : "", r.part].filter(Boolean).join(" \xB7 ");
+        const head = part2 && part2 !== under ? `<tr class="fe-dl-part"><th colspan="${cols}">${esc(part2)}</th></tr>` : "";
+        under = part2;
+        const subs2 = [...r.asks ? askLines(r) : [], ...r.note && !inPill(r) ? [esc(plain2(r.note))] : []];
+        return `${head}<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${stateHtml(r)}</td><td class="fe-dl-id">${esc(r.id)}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain2(r.text || "Row"))}</span>${subs2.map((s) => `<span class="fe-dl-sub">${s}</span>`).join("")}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(r.links, known3)}</td>` : "") + `<td class="fe-dl-when">${r.when && r.when !== g.section?.when ? r.when : ""}</td></tr>`;
       }).join("");
-      return `<tbody data-group="${esc(g.key)}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${meterOf(g.rows)}<span class="fe-dl-n">${shown3.length}${shown3.length !== g.rows.length ? ` of ${g.rows.length}` : ""}</span>${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
+      return `<tbody data-group="${esc(g.key)}" data-kind="${g.section?.kind ?? "plain"}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${g.section?.when ? `<span class="fe-dl-when">${g.section.when}</span>` : ""}${meterOf(g.rows, counted)}${shown3.length !== g.rows.length ? `<span class="fe-dl-n">${shown3.length} shown</span>` : ""}${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
     }).join("");
     return body ? `<table class="fe-dl">${body}</table>` : '<p class="fe-dl-empty">No row matches the filter.</p>';
   }
@@ -24067,7 +24199,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const paint3 = (f) => {
       last = f;
       box2.hidden = f.layout !== "list";
-      if (!box2.hidden) box2.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2, states);
+      if (!box2.hidden) box2.innerHTML = cardsHtml(m, groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2, states);
     };
     const brief = (f) => f.depth === "overview" && !isFiltered(f);
     box2.addEventListener("click", (e) => {
@@ -24114,47 +24246,36 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const td of row3.cells) td.animate([{ backgroundColor: "color-mix(in srgb, var(--ac) 24%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" });
     window.setTimeout(() => delete row3.dataset.flash, 1400);
   }
-  function tally(states) {
-    const t = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
-    for (const s of states) if (s) t[s]++;
-    return t;
-  }
   var marksIn = (text) => DIR_STATES.filter((s) => text.includes(s.mark)).length;
   var isMarkKey = (text) => /^\s*\**(marks|key|legend|states?)\**\s*:?/i.test(text) && marksIn(text) >= 3;
   var isKeyRow = (text) => marksIn(text) >= 3;
-  var asksOwner = (heading) => /\b(waiting on you|needs you|for you)\b/i.test(heading);
   var tallies = (t) => DIR_STATES.map((s) => ({ state: s.id, n: t[s.id], label: s.label }));
-  var meter = (t) => {
-    const total = DIR_STATES.reduce((n, s) => n + t[s.id], 0);
-    return meterHtml(tallies(t), `${t.done}/${total}`, `${t.done} of ${total} done`);
-  };
   function enhanceDirections(root2) {
     if (root2.dataset.directions) return;
     const model = readDirections(root2);
     const allRows = [...root2.querySelectorAll("tbody tr")];
     const keyRows = allRows.filter((r) => isKeyRow(r.textContent ?? ""));
-    const rows2 = allRows.filter((r) => !keyRows.includes(r));
-    const headingOf = (r) => {
-      let n = r.closest("table")?.closest(".fe-md-tablewrap") ?? r.closest("table");
-      while (n && !/^H[1-6]$/.test(n.tagName)) n = n.previousElementSibling;
-      return n?.textContent ?? "";
-    };
-    const worded = new Map(model.rows.map((r) => [r.el, r.state]));
-    let states = rows2.map((r) => rowState(r.textContent ?? "") ?? (asksOwner(headingOf(r)) ? "needs" : null) ?? worded.get(r) ?? null);
-    if (!states.some(Boolean)) return;
+    const rows2 = model.rows.map((r) => r.el);
+    if (!model.rows.some((r) => r.state)) return;
     root2.dataset.directions = "on";
-    const summaries = new Set(model.rows.filter((r) => r.summary).map((r) => r.el));
-    rows2.forEach((r, i3) => {
-      if (states[i3] && !summaries.has(r)) r.dataset.state = states[i3];
-    });
-    document.title = tabTitle(tally(states.filter((_, i3) => !summaries.has(rows2[i3]))), decodeURIComponent(location.pathname));
+    const paintStates = () => {
+      const asked = askedFor(model);
+      for (const r of model.rows) if (r.state && !r.summary) {
+        r.el.dataset.state = r.state;
+        r.el.toggleAttribute("data-asked", asked.has(r));
+      }
+    };
+    paintStates();
+    let counts = countsOf(model);
+    document.title = tabTitle(counts, decodeURIComponent(location.pathname));
+    const stateCol = (td) => STATE_COL.test((td.closest("table")?.tHead?.rows[0]?.cells[td.cellIndex]?.textContent ?? "").trim().toLowerCase());
     for (const td of rows2.flatMap((r) => [...r.cells])) {
       const text = td.textContent?.trim() ?? "";
       const s = DIR_STATES.find((x2) => text.startsWith(x2.mark));
       if (!s) continue;
-      const rest = text.slice(s.mark.length).trim();
-      if (!rest || rest.toLowerCase() === s.label) {
-        td.innerHTML = pillHtml(s.id, s.label);
+      const { said: said2, note: note2 } = sayOf(text, s.id, stateCol(td));
+      if (!note2) {
+        td.innerHTML = pillHtml(s.id, said2);
         continue;
       }
       const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
@@ -24162,11 +24283,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const at = n.data.indexOf(s.mark);
         if (at < 0) continue;
         const after = n.splitText(at);
-        after.data = after.data.slice(s.mark.length).replace(/^\s*/, " ");
+        const own3 = after.data.slice(s.mark.length).trimStart();
+        after.data = " " + (own3.toLowerCase().startsWith(s.label) ? own3.slice(s.label.length).replace(/^[\s,.:;·]+/, "") : own3);
         after.before(document.createRange().createContextualFragment(pillHtml(s.id, s.label)));
         break;
       }
     }
+    toneStates(root2);
     const drawLinks = (known3) => {
       for (const r of model.rows) {
         const ls = r.links.length ? rowLinks(r.el) : [];
@@ -24178,44 +24301,46 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     drawLinks();
     for (const r of keyRows) r.hidden = true;
+    const keys2 = [];
     for (const p of root2.querySelectorAll(":scope > p, :scope > ul > li")) {
       const text = p.textContent ?? "";
+      if (isMarkKey(text) && p.matches("p")) keys2.push(p.cloneNode(true));
       if (isMarkKey(text) || /^\s*\**reader\**\s*:/i.test(text) || model.lastUpdated && /^\s*\**last updated/i.test(text)) p.hidden = true;
     }
-    const heads = [...root2.querySelectorAll("h2, h3")];
+    const within2 = (r, top2) => {
+      for (let s = r.section; s; s = s.parent) if (s === top2) return true;
+      return false;
+    };
     const drawMeters = () => {
-      for (const h of heads) {
-        const level2 = Number(h.tagName[1]);
-        const mine2 = [];
-        for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
-          if (/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level2) break;
-          n.querySelectorAll("tbody tr").forEach((r) => mine2.push(r.dataset.state || null));
-        }
-        const t = tally(mine2);
-        const m = meter(t);
-        if (!m) continue;
-        const name2 = (h.firstChild?.textContent ?? "").trim();
-        for (const td of root2.querySelectorAll("tbody td:first-child")) {
-          if (!h.id || (td.dataset.dirLink ? td.dataset.dirLink !== h.id : td.textContent?.trim() !== name2)) continue;
-          td.dataset.dirLink = h.id;
-          td.innerHTML = `<a href="#${esc(h.id)}">${esc(name2)}</a>${m}`;
-        }
+      for (const line2 of model.rows) {
+        const s = line2.names;
+        if (!s?.el.id || s.overview !== line2) continue;
+        const name2 = (s.el.firstChild?.textContent ?? "").trim();
+        const bare3 = (x2) => x2.replace(/^[^\p{L}\p{N}]+/u, "").replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
+        const td = [...line2.el.cells].slice(0, 2).find((c) => c.dataset.dirLink || c.querySelector('a[href^="#"]') || bare3(c.textContent ?? "") === bare3(name2));
+        if (!td) continue;
+        td.dataset.dirLink = s.el.id;
+        if (!td.querySelector("a")) td.innerHTML = `<a href="#${esc(s.el.id)}">${esc(td.textContent.trim())}</a>`;
+        td.querySelector(".fe-dv-meter")?.remove();
+        const mine2 = tasksOf(model).filter((r) => within2(r, s)), n = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
+        for (const r of mine2) if (r.state) n[r.state]++;
+        const open2 = `${mine2.length - n.done} open`;
+        td.insertAdjacentHTML("beforeend", meterHtml(tallies(n), counts.share ? `${n.done}/${mine2.length}` : open2, counts.share ? `${n.done} of ${mine2.length} done` : open2));
       }
     };
     drawMeters();
-    let all2 = tally(rows2.map((r, i3) => summaries.has(r) ? null : states[i3]));
     const tasks = model.rows.filter((r) => !r.summary).map((r) => r.el);
     let next = nextHead(model);
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all2))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(counts.by))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
     const h1 = root2.querySelector("h1");
     if (h1) h1.after(bar);
     else root2.prepend(bar);
     const chips = bar.querySelector(".fe-dir-chips");
     const qBox = bar.querySelector(".fe-dir-q input");
     const status = bar.querySelector(".fe-dir-status");
-    const unmarked = model.rows.filter((r) => !r.summary && !r.state && !r.el.dataset.state).length;
+    const unmarked = tasksOf(model).filter((r) => !r.state).length;
     const head = document.createElement("section");
     head.className = "fe-dir-next";
     head.setAttribute("aria-label", "What to do next");
@@ -24244,20 +24369,22 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
       }
     });
-    const howTo = model.sections.find((s) => s.level === 2 && /^how to read/i.test(s.title));
-    if (howTo && !model.rows.some((r) => !r.summary && r.section === howTo)) {
-      const parts2 = [];
-      for (let n = howTo.el.nextElementSibling; n && !/^H[12]$/.test(n.tagName) && !n.matches(".fe-dir-next, .fe-dir-sum, .fe-dir-list"); n = n.nextElementSibling) parts2.push(n);
+    const howTo = model.sections.find((s) => s.level === 2 && /^how to read/i.test(s.title) && !model.rows.some((r) => !r.summary && r.section === s));
+    if (howTo || keys2.length) {
+      const parts2 = howTo ? [] : keys2;
+      for (let n = howTo?.el.nextElementSibling; n && !/^H[12]$/.test(n.tagName) && !n.matches(".fe-dir-next, .fe-dir-sum, .fe-dir-list"); n = n.nextElementSibling) parts2.push(n);
       const legend = document.createElement("details");
       legend.className = "fe-dir-legend";
-      legend.innerHTML = `<summary class="fe-dir-legend-b" title="How to read this doc">${UI_ICON.info}</summary><div class="fe-dir-legend-body"><div class="fe-dir-legend-h">${esc(howTo.title)}</div></div>`;
+      legend.innerHTML = `<summary class="fe-dir-legend-b" title="How to read this doc">${UI_ICON.info}</summary><div class="fe-dir-legend-body"><div class="fe-dir-legend-h">${esc(howTo?.title ?? "How to read this")}</div></div>`;
       legend.querySelector(".fe-dir-legend-body").append(...parts2);
       legend.querySelectorAll("[hidden]").forEach((n) => {
         n.hidden = false;
       });
       bar.append(legend);
-      howTo.el.hidden = true;
-      document.querySelector(`#fe-toc a[data-id="${CSS.escape(howTo.el.id)}"]`)?.remove();
+      if (howTo) {
+        howTo.el.hidden = true;
+        document.querySelector(`#fe-toc a[data-id="${CSS.escape(howTo.el.id)}"]`)?.remove();
+      }
       document.addEventListener("pointerdown", (e) => {
         if (legend.open && !legend.contains(e.target)) legend.open = false;
       });
@@ -24272,9 +24399,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (qBox.value !== f.q && document.activeElement !== qBox) qBox.value = f.q;
       const shown3 = tasks.filter((r) => !r.hidden).length;
       status.innerHTML = isFiltered(f) ? `Showing ${shown3} of ${tasks.length} <button type="button" class="fe-dir-clear" title="Show every row again">Clear</button>` : [
-        `<span class="fe-dir-total" title="${all2.done} of ${tasks.length} rows done">${all2.done}/${tasks.length} done</span>`,
+        counts.share ? `<span class="fe-dir-total" title="${counts.share.done} of ${counts.share.of} tasks done">${counts.share.done}/${counts.share.of} done</span>` : "",
         unmarked ? `<span class="fe-dir-unmarked" title="Rows with no state mark or state word">${unmarked} unmarked</span>` : "",
-        next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>` : ""
+        next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>` : model.lastUpdated ? `<span title="The doc's Last updated line">updated ${model.lastUpdated.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>` : ""
       ].filter(Boolean).join("");
       status.dataset.filtered = String(isFiltered(f));
       if (ownsHash(location.hash)) {
@@ -24317,7 +24444,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const t = e.target;
       const more = t.closest("[data-more]");
       if (more) {
-        set3({ states: /* @__PURE__ */ new Set([more.dataset.more]) });
+        qBox.value = "";
+        set3({ states: /* @__PURE__ */ new Set([more.dataset.more]), q: "" });
         return;
       }
       const at = Number(t.closest("[data-row]")?.dataset.row);
@@ -24354,17 +24482,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const was = new Map(model.rows.map((r) => [r, r.el.dataset.state]));
       if (applyLinks(model, known3)) {
         for (const r of model.rows) if (r.state === "needs" && was.get(r) !== "needs" && !r.summary) {
-          r.el.dataset.state = "needs";
           const pill2 = r.el.querySelector(".fe-dv-pill");
           if (pill2) {
             pill2.outerHTML = pillHtml("needs", "needs you").replace("<span ", `<span title="Marked ${esc(pill2.textContent ?? "")}; what it links waits on you" `);
           }
         }
-        states = rows2.map((r) => r.dataset.state || null);
-        all2 = tally(states.filter((_, i3) => !summaries.has(rows2[i3])));
-        document.title = tabTitle(all2, decodeURIComponent(location.pathname));
+        paintStates();
+        counts = countsOf(model);
+        document.title = tabTitle(counts, decodeURIComponent(location.pathname));
         next = nextHead(model);
-        chips.innerHTML = chipBarHtml(tallies(all2), "", [...f.states]);
+        chips.innerHTML = chipBarHtml(tallies(counts.by), "", [...f.states]);
         drawMeters();
         markOutline(model);
       }
@@ -27084,15 +27211,16 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* What each view folds away (directions-views.ts). */
 .fe-md [data-view-hide]{display:none}
 .fe-dir-unmarked{font-size:var(--fs-sm);color:var(--dm)}
-/* A goal's done-when line, terse: the bars it names, ticked when a finished row says so (directions-done.ts). */
+/* What done means for a goal, under its heading: a list of the usual bars, ticked when a finished row says so, or the doc's own words (directions-done.ts). */
+.fe-dir-done:has(.fe-dir-done-t){flex-wrap:nowrap;align-items:baseline;font-size:var(--fs-lg)}
 .fe-dir-done{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin:calc(-1 * var(--sp-2)) 0 var(--sp-5);font-size:var(--fs-sm);color:var(--mt)}
-.fe-dir-done-k{font-weight:600;color:var(--tx)}
+.fe-dir-done-k{flex:none;font-weight:600;color:var(--tx)}
 .fe-dir-done-l[data-met]{color:var(--tone-ok)}
 .fe-dir-done-src{display:none}
 .fe-toc-n{margin-left:auto;padding-left:var(--sp-3);display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mt);flex:none}
 .fe-toc-n::before{content:'';width:6px;aspect-ratio:1;border-radius:50%;background:var(--st)}
-/* What to do next: two short columns, one line per item (directions-head.ts). */
-.fe-dir-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sp-4) var(--sp-8);margin:var(--sp-5) 0 var(--sp-3)}
+/* What to do next: two short columns, each item whole with its details under it (directions-head.ts). */
+.fe-dir-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sp-4) var(--sp-8);margin:var(--sp-5) 0 var(--sp-6)}
 .fe-dir-next-g{min-width:0}
 .fe-dir-next-g>.sect{display:flex;align-items:baseline;gap:var(--sp-3)}
 .fe-dir-next-g[data-g="you"]>.sect{--st:var(--tone-danger)}
@@ -27101,16 +27229,16 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-next-g>.sect::before{content:'';width:6px;aspect-ratio:1;border-radius:50%;background:var(--st);align-self:center}
 .fe-dir-next ol{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column}
 .fe-dir-next li+li{margin:0}
-.fe-dir-next li{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
-.fe-dir-next-i{flex:0 1 auto;border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:flex;gap:var(--sp-3);align-items:baseline;color:var(--tx);border-radius:var(--r-xs);white-space:nowrap;min-width:0;box-sizing:content-box}
+.fe-dir-next li{min-width:0}
+.fe-dir-next-i{border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:grid;line-height:1.4;color:var(--tx);border-radius:var(--r-xs);min-width:0;overflow-wrap:anywhere}
 .fe-dir-next-i:hover{background:var(--hover)}
 .fe-dir-next-i:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-.fe-dir-next-id{font-family:var(--mono);font-size:var(--fs-sm);color:var(--mt);flex:none}
-.fe-dir-next-t{flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}
-.fe-dir-next-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm)}
+.fe-dir-next-id{margin-right:var(--sp-1);font-family:var(--mono);font-size:var(--fs-sm);color:var(--mt)}
+.fe-dir-next-sub{font-size:var(--fs-sm);color:var(--dm)}
+:is(.fe-dir-next-sub,.fe-dl-sub) b{margin-right:var(--sp-1);font-weight:600;color:var(--mt)}
 .fe-dl-link[data-waits]{--chip:var(--tone-danger)}
 .fe-dl-link[data-waits]>i{--dot:var(--tone-danger)}
-.fe-dir-next .fe-dl-link{flex:none;max-width:160px}
+.fe-dir-next .fe-dl-link{max-width:220px;margin-bottom:var(--sp-2)}
 #fe-page td>.fe-dl-link{margin-left:var(--sp-2);vertical-align:middle;text-decoration:none}
 .fe-dir-next-none{margin:var(--sp-2) 0 0;color:var(--mt);font-size:var(--fs-lg)}
 .fe-dir-next-more{margin-left:auto;border:0;background:none;padding:0;font:inherit;cursor:pointer;color:var(--ac);font-size:var(--fs-sm);text-transform:none;letter-spacing:0;font-weight:500}
@@ -27125,7 +27253,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dl tbody+tbody .fe-dl-g th{border-top:1px solid var(--bd)}
 .fe-dl-g th{position:sticky;top:calc(var(--dir-bar-h,0px) + var(--sp-2));z-index:1;background:color-mix(in srgb,var(--tx) 4%,var(--s1));text-align:left;font-weight:400;padding:var(--sp-3) var(--sp-4)}
 .fe-dl-gh{display:flex;align-items:center;gap:var(--sp-4);min-width:0}
-.fe-dl-gh .fe-dv-meter{margin-left:0}
+.fe-dl-gh :is(.fe-dv-meter,.fe-dl-when){margin-left:0;width:auto}
 .fe-dl-fold{display:inline-flex;align-items:center;gap:var(--sp-3);border:0;background:none;padding:0;font:inherit;font-weight:600;font-size:var(--fs-lg);color:var(--tx);cursor:pointer;text-align:left;min-width:0}
 .fe-dl-fold::before{content:'';flex:none;width:6px;height:6px;border-right:1.5px solid var(--mt);border-bottom:1.5px solid var(--mt);transform:rotate(45deg);margin:0 var(--sp-1) 3px;transition:transform var(--t-fast) var(--ease)}
 .fe-dl-fold[aria-expanded="false"]::before{transform:rotate(-45deg);margin-bottom:0}
@@ -27133,6 +27261,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dl-n{font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
 .fe-dl-go{margin-left:auto;flex:none;border:1px solid var(--bd);background:none;border-radius:var(--r-full);padding:1px var(--sp-4);font:inherit;font-size:var(--fs-sm);color:var(--mt);cursor:pointer}
 .fe-dl-go:hover{color:var(--tx);border-color:var(--bd2)}
+.fe-dl-part th{padding:var(--sp-5) var(--sp-4) var(--sp-1);text-align:left;font-weight:600;font-size:var(--fs-sm);color:var(--mt)}
 .fe-dl td{padding:var(--sp-3) var(--sp-4);vertical-align:baseline}
 .fe-dl tr[data-row]:first-of-type td{padding-top:var(--sp-4)}
 .fe-dl tbody > tr[data-row]:last-child td{padding-bottom:var(--sp-4)}
@@ -27156,11 +27285,13 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dc-ring circle.on{stroke:var(--nc-green,var(--tone-ok));stroke-linecap:round}
 .fe-dc-ring text{font-size:11px;fill:var(--tx);font-variant-numeric:tabular-nums}
 .fe-dc-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
-.fe-dc-legend span,.fe-dc-row{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0}
+.fe-dc-legend span{display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0}
+.fe-dc-row{display:flex;align-items:baseline;gap:var(--sp-2);min-width:0}
 .fe-dc-legend i,.fe-dc-row i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--st)}
 .fe-dc-next{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-sm);min-width:0}
 .fe-dc-row b{flex:none;font-weight:500;color:var(--mt);font-family:var(--mono,monospace);font-size:.92em}
-.fe-dc-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dc-say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:var(--fs-sm);line-height:1.45;color:var(--mt)}
+.fe-dc-hd .fe-dl-when{width:auto;flex:none;margin-left:auto}
 .fe-dc-none{font-size:var(--fs-sm);color:var(--dm)}
 .fe-dl-link{display:inline-flex;align-items:center;gap:var(--sp-1);margin:1px var(--sp-1) 1px 0;max-width:16em;font-size:var(--fs-sm);color:var(--tx);text-decoration:none;white-space:nowrap;vertical-align:middle}
 .fe-dl-link span{overflow:hidden;text-overflow:ellipsis}
@@ -27169,6 +27300,10 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dl-none{font-size:var(--fs-sm);color:var(--dm)}
 .fe-dl-empty{color:var(--mt)}
 /* The doc-view kit: state pills, filter chips and meters share one tone per state (--st). */
+.fe-stw[data-state]{font-weight:600;color:var(--st)}
+.fe-fm-fold{margin-top:var(--sp-8)}
+.fe-fm-fold>summary{cursor:pointer;list-style:none}
+.fe-fm-fold>.fe-md-fm{margin-top:var(--sp-3)}
 .fe-dv-pill{--chip:var(--st);--dot:var(--st);white-space:nowrap}
 .fe-dv-chip{--dot:var(--st)}
 .fe-dv-chip b{font-weight:600}
@@ -27915,10 +28050,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-outline-h{padding:var(--sp-2) var(--sp-5) var(--sp-3);font-size:var(--fs-sm);font-weight:600;color:var(--mt)}
 .fe-dv-outline ol{position:relative;margin:0;padding:0 var(--sp-2);list-style:none;overflow:auto}
 .fe-dv-outline-grp{padding:var(--sp-4) var(--sp-3) var(--sp-1);font-size:var(--fs-xs);font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--dm)}
-.fe-dv-outline-row{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.fe-dv-outline-row{width:100%;padding-block:var(--sp-2);border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
 .fe-dv-outline-row>i{flex:none;width:var(--sp-3);height:var(--sp-3);border-radius:var(--r-full);background:var(--st,var(--bd2))}
 .fe-dv-outline-id{flex:none;font-family:var(--mono);font-size:var(--fs-sm);color:var(--dm)}
-.fe-dv-outline-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-dv-outline-lbl{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3;overflow-wrap:anywhere}
 .fe-dv-outline-val{flex:none;font-family:var(--mono);font-size:var(--fs-sm);color:var(--tx)}
 .fe-dp-md>.fe-md{padding:0;max-width:none;color:inherit}
 .fe-dp-grp{margin:0}
@@ -28444,7 +28579,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .chip[data-size="sm"]{--chip-h:var(--ctl-xs);padding:0 var(--sp-3);font-size:var(--fs-sm)}
 .chip > svg{flex:none;width:12px;height:12px}
 .chip > i{flex:none;width:6px;height:6px;border-radius:var(--r-full);background:var(--dot)}
-.chip > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chip > span{min-width:0;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .chip:has(> .btn:last-child){padding-right:var(--sp-1)}
 .chip[data-fill]{border-color:transparent;background:color-mix(in srgb,var(--chip,var(--ac)) 16%,transparent);color:var(--tx)}
 .chip[data-tone="due"]{--chip:var(--nc-orange)}
@@ -32149,6 +32284,7 @@ ${d.message}` : d.message;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
       page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (raw ? renderCode(text, JSONL_EXTS.has(ext2) ? "json" : ext2) : renderBody(text, ext2, href));
       const box2 = inBox.length ? page.querySelector(".fe-md-fm") : null;
+      if (box2) box2.closest("details")?.setAttribute("open", "");
       if (box2) box2.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
       else if (inBox.length) page.insertAdjacentHTML("afterbegin", diagStrip(inBox));
       markRows(page.querySelectorAll(".fe-cl"), diags);
@@ -34523,13 +34659,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/main-surface.ts
-  var askedFor = null;
+  var askedFor2 = null;
   var answer = false;
   function listingShown() {
     const fe = document.getElementById("fe"), listing = document.getElementById("fe-listing");
     if (!fe || !listing) return false;
-    if (fe.className !== askedFor) {
-      askedFor = fe.className;
+    if (fe.className !== askedFor2) {
+      askedFor2 = fe.className;
       answer = getComputedStyle(listing).display !== "none";
     }
     return answer;
@@ -43795,11 +43931,13 @@ ${rows2.join("\n")}`, name: name2 };
         decorateFileView(md2, path, toast);
         if (text && !docViewsFor("file", path, [], text).length) mountTabs(md2, text, path);
       };
+      const toneHere = () => document.querySelectorAll(".fe-md").forEach(toneStates);
       directionsHere();
       new MutationObserver(() => {
         renderDiagrams();
         linkFrontMatterPaths();
         dressFrontMatter(toast);
+        toneHere();
         linkGccRefs();
         directionsHere();
       }).observe(fe, {
@@ -43809,6 +43947,7 @@ ${rows2.join("\n")}`, name: name2 };
       renderDiagrams();
       linkFrontMatterPaths();
       dressFrontMatter(toast);
+      toneHere();
       linkGccRefs();
     }
     document.addEventListener("click", (e) => {
