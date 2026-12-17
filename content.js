@@ -641,7 +641,7 @@
     sand: [300, 15, 340],
     plum: [325, 285, 310]
   };
-  var MOTIONS = [["drift", "Drift"], ["breathe", "Breathe"], ["turn", "Turn"], ["still", "Still"]];
+  var MOTIONS = [["drift", "Drift"], ["breathe", "Breathe"], ["turn", "Turn"], ["sway", "Sway"], ["orbit", "Orbit"], ["glimmer", "Glimmer"], ["still", "Still"]];
   var LOOK_OFF = { sky: "plain", glow: "palette", motion: "still" };
   var SKY_IDS = SKIES.map((s) => s[0]);
   var GLOW_IDS = GLOWS.map((g) => g[0]);
@@ -27952,7 +27952,18 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-thumb[data-motion="turn"] i{animation:fe-mo-turn calc(var(--t-pulse) * 8) linear infinite}
 @keyframes fe-mo-drift{from{transform:translate(-14%,-6%)}to{transform:translate(18%,12%)}}
 @keyframes fe-mo-breathe{from{scale:.7;opacity:.3}to{scale:1.15;opacity:1}}
+.fe-set-thumb[data-motion="sway"] i{animation:fe-mo-sway calc(var(--t-pulse) * 3) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="sway"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1)}
+.fe-set-thumb[data-motion="sway"] i:nth-child(3){animation-delay:calc(var(--t-pulse) * -2)}
+.fe-set-thumb[data-motion="orbit"] i{animation:fe-mo-orbit calc(var(--t-pulse) * 4) linear infinite}
+.fe-set-thumb[data-motion="orbit"] i:nth-child(2){animation-duration:calc(var(--t-pulse) * 5);animation-direction:reverse}
+.fe-set-thumb[data-motion="glimmer"] i{animation:fe-mo-glimmer calc(var(--t-pulse) * 3) ease-in-out infinite}
+.fe-set-thumb[data-motion="glimmer"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1)}
+.fe-set-thumb[data-motion="glimmer"] i:nth-child(3){animation-delay:calc(var(--t-pulse) * -2)}
 @keyframes fe-mo-turn{to{transform:rotate(1turn)}}
+@keyframes fe-mo-sway{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
+@keyframes fe-mo-orbit{from{transform:rotate(0) translateX(14%) rotate(0)}to{transform:rotate(1turn) translateX(14%) rotate(-1turn)}}
+@keyframes fe-mo-glimmer{0%,100%{opacity:.25}33%{opacity:1}66%{opacity:.25}}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
@@ -44820,6 +44831,9 @@ ${rows2.join("\n")}`, name: name2 };
   var DRIFT = [[90, -0.09, -0.03, 0.2, 0.09], [112, 0.07, 0.1, -0.22, -0.06], [134, -0.18, 0.04, 0.16, -0.09]];
   var BREATH = [[45, 0], [58, 58], [71, 30]];
   var TURN_S = 360;
+  var SWAY = [[120, 0, 0.14], [120, 0.9, 0.12], [120, 1.8, 0.16]];
+  var ORBIT = [[150, 0, 0.07], [190, 2.1, 0.09], [170, 4.2, 0.06]];
+  var GLIMMER_S = 90;
   function glowsAt(motion, still, t, aspect) {
     if (motion === "drift") return still.map((g, n) => {
       const [s, x0, y0, x1, y1] = DRIFT[n], k = sway(t, s);
@@ -44829,6 +44843,15 @@ ${rows2.join("\n")}`, name: name2 };
       const k = sway(t, BREATH[n][0], BREATH[n][1]);
       return { ...g, w: g.w * (0.78 + 0.42 * k), h: g.h * (0.78 + 0.42 * k), a: 0.45 + 0.55 * k };
     });
+    if (motion === "sway") return still.map((g, n) => {
+      const [s, p, a] = SWAY[n];
+      return { ...g, x: g.x + a * Math.sin(2 * Math.PI * t / s + p), y: g.y + a * 0.2 * Math.sin(4 * Math.PI * t / s + p) };
+    });
+    if (motion === "orbit") return still.map((g, n) => {
+      const [s, p, a] = ORBIT[n], r = 2 * Math.PI * t / s + p;
+      return { ...g, x: g.x + a * Math.cos(r), y: g.y + a * Math.sin(r) / aspect * 0.6 };
+    });
+    if (motion === "glimmer") return still.map((g, n) => ({ ...g, a: 0.35 + 0.65 * (1 + Math.cos(2 * Math.PI * (t / GLIMMER_S - n / 3))) / 2 }));
     if (motion === "turn") {
       const r = t % TURN_S / TURN_S * Math.PI * 2, c = Math.cos(r), s = Math.sin(r);
       return still.map((g) => {

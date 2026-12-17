@@ -11,11 +11,19 @@ describe('the moving sky', () => {
     expect(glowsOf('plain').every(g => g.w === 0)).toBe(true);
   });
   it('never jumps: a tenth of a second moves a glow less than a pixel of a wide window', () => {
-    for (const motion of ['drift', 'breathe', 'turn']) for (let t = 0; t < 1300; t += 7.3) {
+    for (const motion of ['drift', 'breathe', 'turn', 'sway', 'orbit', 'glimmer']) for (let t = 0; t < 1300; t += 7.3) {
       const a = glowsAt(motion, still, t, .6), b = glowsAt(motion, still, t + .1, .6);
       a.forEach((g, n) => expect(Math.hypot(g.x - b[n].x, g.y - b[n].y) * 2000).toBeLessThan(5));
       a.forEach((g, n) => expect(Math.abs(g.w - b[n].w) + Math.abs(g.a - b[n].a)).toBeLessThan(.01));
     }
+  });
+  it('Sway and Orbit move the glows and Glimmer only their light, and each comes back to where it began', () => {
+    const at = (m: string, t: number) => glowsAt(m, still, t, .6);
+    expect(at('sway', 30).some((g, n) => Math.abs(g.x - still[n].x) > .05)).toBe(true);
+    expect(at('orbit', 40).some((g, n) => Math.hypot(g.x - still[n].x, g.y - still[n].y) > .03)).toBe(true);
+    expect(at('glimmer', 30).every((g, n) => g.x === still[n].x && g.w === still[n].w)).toBe(true);
+    expect(new Set(at('glimmer', 10).map(g => g.a.toFixed(2))).size).toBe(3);
+    for (const [m, s] of [['sway', 120], ['orbit', 150 * 190 * 170 / 10]] as const) at(m, s).forEach((g, n) => expect(Math.hypot(g.x - at(m, 0)[n].x, g.y - at(m, 0)[n].y)).toBeLessThan(1e-6));
   });
   it('turns about the middle of the window and comes back to where it began', () => {
     const half = glowsAt('turn', still, 180, .6), whole = glowsAt('turn', still, 360, .6);

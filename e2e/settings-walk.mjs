@@ -74,6 +74,16 @@ try {
   const same = await again.$eval('#fe', e => [e.dataset.palette, e.dataset.sky, e.dataset.glow, e.dataset.motion]);
   await again.close(); await page.bringToFront();
   check(luck.join() === same.join() && !luck.includes('random') && luck[1] !== 'plain' && luck[3] !== 'still' && await h.store.get('bfb-palette') === 'random', `Random wears a real look, the same one in every tab: ${luck}`);
+  // Sway, Orbit and Glimmer each move the sky that is drawn.
+  const drawn = () => page.evaluate(() => document.querySelector('#fe-live canvas')?.toDataURL() ?? '');
+  const goes = [];
+  for (const m of ['sway', 'orbit', 'glimmer']) {
+    await page.click(`input[name="bfb-motion"][value="${m}"] + .fe-set-thumb`); await sleep(4000);
+    const a = await drawn(); await sleep(2500);
+    goes.push(`${m}:${await page.$eval('#fe', e => e.dataset.motion) === m && a !== '' && a !== await drawn()}`);
+  }
+  check(goes.every(g => g.endsWith('true')), `Sway, Orbit and Glimmer each move the sky: ${goes}`);
+  await shot(page, 'settings-movement-new');
   await page.click('#fe-st-motion-on');
   const stopped = await page.waitForFunction(() => !('live' in document.getElementById('fe').dataset), { timeout: 6000 }).then(() => true, () => false);
   check(stopped && await page.$eval('#fe', e => getComputedStyle(e).backgroundImage.includes('radial-gradient')), 'Movement switched off glides to a stop and leaves the plain drawn sky');

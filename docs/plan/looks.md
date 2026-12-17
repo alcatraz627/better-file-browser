@@ -76,7 +76,7 @@ fixed background there against the part, which is why it has `--side-sky`.
 
 ## The sky moves (17 December 2026)
 
-The owner saw four movements on a decision page and picked Drift as the default, with Breathe and Turn kept as choices. Settings, Look, Gradient, Movement holds them, and Still.
+The owner saw four movements on a decision page and picked Drift as the default, with Breathe and Turn kept as choices. Sway, Orbit and Glimmer came later (owner, 2026-12-18). Settings, Look, Gradient, Movement holds them, and Still.
 
 It is one canvas 144 pixels wide, stretched under the window and drawn ten times a second (`src/live-sky.ts`). Ten seconds of it costs the page about 50 ms of work, against 10 when still. A CSS animation would have kept the whole screen redrawing at full speed all day.
 

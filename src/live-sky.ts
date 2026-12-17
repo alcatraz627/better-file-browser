@@ -1,4 +1,5 @@
-// The sky behind the window, moving. Its three glows drift, breathe or turn so
+// The sky behind the window, moving. Its three glows drift, breathe, turn, sway
+// side to side, circle their own spots or hand the light along, so
 // slowly that it is noticed rather than watched, and it stands still while the
 // window is behind others, while the tab is hidden, or when the system asks for
 // less motion.
@@ -28,11 +29,19 @@ const sway = (t: number, secs: number, start = 0) => (1 - Math.cos(Math.PI * (t 
 const DRIFT = [[90, -.09, -.03, .20, .09], [112, .07, .10, -.22, -.06], [134, -.18, .04, .16, -.09]];
 const BREATH = [[45, 0], [58, 58], [71, 30]];
 const TURN_S = 360;
+// Sway: each glow sways across and back, a little after the one before. Orbit: each circles its own spot.
+// Glimmer: the light passes from glow to glow while none of them moves.
+const SWAY = [[120, 0, .14], [120, .9, .12], [120, 1.8, .16]];
+const ORBIT = [[150, 0, .07], [190, 2.1, .09], [170, 4.2, .06]];
+const GLIMMER_S = 90;
 
 /** Where the glows are at `t` seconds; `aspect` is the window's height over its width. */
 export function glowsAt(motion: string, still: Glow[], t: number, aspect: number): Glow[] {
   if (motion === 'drift') return still.map((g, n) => { const [s, x0, y0, x1, y1] = DRIFT[n], k = sway(t, s); return { ...g, x: g.x + x0 + (x1 - x0) * k, y: g.y + y0 + (y1 - y0) * k }; });
   if (motion === 'breathe') return still.map((g, n) => { const k = sway(t, BREATH[n][0], BREATH[n][1]); return { ...g, w: g.w * (.78 + .42 * k), h: g.h * (.78 + .42 * k), a: .45 + .55 * k }; });
+  if (motion === 'sway') return still.map((g, n) => { const [s, p, a] = SWAY[n]; return { ...g, x: g.x + a * Math.sin(2 * Math.PI * t / s + p), y: g.y + a * .2 * Math.sin(4 * Math.PI * t / s + p) }; });
+  if (motion === 'orbit') return still.map((g, n) => { const [s, p, a] = ORBIT[n], r = 2 * Math.PI * t / s + p; return { ...g, x: g.x + a * Math.cos(r), y: g.y + a * Math.sin(r) / aspect * .6 }; });
+  if (motion === 'glimmer') return still.map((g, n) => ({ ...g, a: .35 + .65 * (1 + Math.cos(2 * Math.PI * (t / GLIMMER_S - n / 3))) / 2 }));
   if (motion === 'turn') {
     const r = (t % TURN_S) / TURN_S * Math.PI * 2, c = Math.cos(r), s = Math.sin(r);
     return still.map(g => { const x = g.x - .5, y = (g.y - .5) * aspect; return { ...g, x: .5 + x * c - y * s, y: .5 + (x * s + y * c) / aspect, r }; });

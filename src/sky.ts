@@ -31,7 +31,7 @@ const PALETTE_HUES: Record<string, [number, number, number]> = {
 };
 
 /** How the glows move (live-sky.ts). */
-export const MOTIONS: [id: string, name: string][] = [['drift', 'Drift'], ['breathe', 'Breathe'], ['turn', 'Turn'], ['still', 'Still']];
+export const MOTIONS: [id: string, name: string][] = [['drift', 'Drift'], ['breathe', 'Breathe'], ['turn', 'Turn'], ['sway', 'Sway'], ['orbit', 'Orbit'], ['glimmer', 'Glimmer'], ['still', 'Still']];
 
 /** The choice that means a part is off. Settings shows it as a switch, not as a tile. */
 export const LOOK_OFF = { sky: 'plain', glow: 'palette', motion: 'still' } as const;
