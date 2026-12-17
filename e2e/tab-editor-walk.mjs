@@ -45,13 +45,17 @@ try {
   check(['bold', 'italic', 'code', 'strike', 'heading', 'link', 'quote', 'olist', 'list', 'task', 'table', 'image'].every(a => mdActs.includes(a)), 'a Markdown file gets every format button');
   check(['versions', 'rename', 'delete'].every(a => mdActs.includes(a)), 'a Markdown file gets Versions, Rename and Delete');
   await page.mouse.move(700, 600); await wait(200);   // a hovered button lends its title to the tooltip
-  check(await page.$$eval('#fe-fe-bar > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.textContent.trim())), 'every bar button is an icon with a tooltip');
-  check(await page.$$eval('#fe-fe-bar input[type="file"]', i => i.every(x => !x.checkVisibility())) && await page.$$eval('#fe-fe-bar .fe-ed-page > .btn', b => b.length) === 5, 'the file bar lends its five buttons, and no file input shows');
+  check(await page.$$eval('#fe-fe-bar > .btn', bs => bs.every(b => b.title && b.querySelector('svg') && !b.innerText.trim())), 'every bar button is an icon with a tooltip');
+  check(await page.$$eval('#fe-fe-bar input[type="file"]', i => i.every(x => !x.checkVisibility())) && await page.$$eval('#fe-fe-bar > .btn', bs => bs.filter(b => b.id.startsWith('fe-fp-')).length) === 5, 'the file bar lends its five buttons, and no file input shows');
+  // Done stands where Edit stood, and each group keeps the side it has while reading.
+  const slots = await page.$$eval('#fe-fe-bar :is(.btn, .fe-seg)', bs => bs.filter(b => b.checkVisibility() && !b.closest('.fe-seg .btn')).map(b => b.id || b.dataset.act));
+  const want = ['fe-fp-icon', 'done', 'fe-fe-modes', 'fe-fp-column', 'fe-fp-wrap', 'bold', 'image', 'fe-fp-keep', 'fe-fp-copy', 'fe-fp-export', 'versions', 'rename', 'delete', 'fe-fp-cm'];
+  check(want.every((w, i) => slots.includes(w) && (!i || slots.indexOf(w) > slots.indexOf(want[i - 1]))), `editing keeps the reading order, Done first and Comments last: ${slots.join(' ')}`);
   const tail = await page.evaluate(() => {
     const bar = document.querySelector('#fe-fe-bar').getBoundingClientRect(), e = document.querySelector('#fe-fe-bar .fe-ed-end').getBoundingClientRect();
     return { right: Math.round(bar.right - e.right), inside: e.top >= bar.top && e.bottom <= bar.bottom, icons: [...document.querySelectorAll('.fe-ed-end button:not([hidden])')].every(b => b.querySelector('svg')) };
   });
-  check(tail.right < 16 && tail.inside && tail.icons, `what is saved, the view and Done sit at the bar's end, with icons: ${JSON.stringify(tail)}`);
+  check(tail.right < 16 && tail.inside && tail.icons, `what is saved and Comments sit at the bar's end, with icons: ${JSON.stringify(tail)}`);
 
   // Format buttons change the text and leave the caret in it.
   await select(0, 5);

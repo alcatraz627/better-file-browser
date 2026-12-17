@@ -120,7 +120,8 @@ loadKv().catch(() => {}).then(function () {
   if (toDecisions) markPlace('#home');
   // ~/#home is Home: the shell as usual, with Home in the main pane instead of the listing.
   const homeMode = !fileMode && location.hash === '#home';
-  if (!fileMode && !document.title.startsWith('Index of')) {
+  // An SVG opened by itself has no body to take over; Chrome's own view of it stays.
+  if (!document.body || (!fileMode && !document.title.startsWith('Index of'))) {
     preload?.remove();
     return;
   }

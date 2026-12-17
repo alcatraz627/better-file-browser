@@ -133,7 +133,7 @@ export function enhanceDirections(root: HTMLElement): void {
   const bar = document.createElement('div');
   bar.className = 'fe-dir-sum';
   bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all))}</div>`
-    + `<label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label>`
+    + `<label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label>`
     + `<span class="fe-dir-status" aria-live="polite"></span>`;
   const h1 = root.querySelector('h1');
   if (h1) h1.after(bar); else root.prepend(bar);

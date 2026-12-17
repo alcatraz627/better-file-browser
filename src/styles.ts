@@ -737,10 +737,6 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-fp-reload.off{color:var(--dm)}
 #fe-fp-reload.waiting{color:var(--ac);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @keyframes fe-fade-in{from{opacity:0}to{opacity:1}}
-/* The path reads as a link: pointer, accent and underline on hover; a click copies it. */
-#fe-status-path{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left;padding:0;border:0;color:var(--mt);font:inherit;cursor:pointer;
-  text-decoration:underline transparent;text-underline-offset:3px;transition:color var(--t-fast) var(--ease),text-decoration-color var(--t-fast) var(--ease);flex:none;width:var(--ctl-md);height:var(--ctl-md);border-radius:var(--r-sm);font-size:0;background:none}
-#fe-status-path:hover{color:var(--ac);text-decoration-color:currentColor;background:var(--hover)}
 #fe-tip{
   position:fixed;pointer-events:none;z-index:var(--z-tip);
   padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.7;
@@ -955,6 +951,8 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-fp:has(#fe-toc-rail[data-tab="cm"]:not([hidden])) #fe-fe-stage{margin-right:336px}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
 .fe-fp-panes{display:inline-flex;gap:var(--sp-2);flex:none}
+/* Find, Contents and Comments: one group at the right, kept whole when the bar runs out of room. */
+.fe-bar-end{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;min-width:0}
 #fe-fp-bar .fe-fp-panes button[hidden]{display:none}
 :is(#fe-fp-cm,#fe-ql-cm){position:relative}
 :is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
@@ -1084,7 +1082,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
   background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
 #fe-ff:focus-within{box-shadow:var(--ring)}
 #fe-ff[hidden]{display:none}
-#fe-ff-q{width:150px;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
+#fe-ff-q{flex:0 1 150px;width:150px;min-width:0;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
 #fe-ff-n{flex:none;width:7.5ch;text-align:right;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;font-variant-numeric:tabular-nums}
 #fe-ff-n.none{color:var(--mt);font-style:italic}
 #fe-ff-n.part{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
@@ -1107,7 +1105,6 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page .fe-md code,#fe-page .fe-md-pre,#fe-ql-body .fe-md code,#fe-ql-body .fe-md-pre,#fe-page .fe-code,#fe-ql-body .fe-code{font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1))}
 #fe-fp-column:hover{border-color:var(--ac);color:var(--ac)}
 .fe-crumb-file{color:var(--tx);font-weight:500}
-#fe-fp-meta{font-size:var(--fs-sm);color:var(--dm);margin-right:auto;white-space:nowrap}
 /* A text match sits on its own line under the title, inside the link, so the title keeps its width and the whole row opens the note. */
 #fe-nt-list .fe-si-link:has(.fe-nt-hit){flex-wrap:wrap;row-gap:var(--sp-1)}
 #fe-nt-list .fe-nt-hit{flex:1 0 100%;min-width:0;padding:0 0 var(--sp-1) var(--sp-8);font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1156,8 +1153,10 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-block{display:block;box-sizing:border-box;width:100%;margin:.5em 0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ac) 55%,var(--bd));border-radius:8px;
   background:color-mix(in srgb,var(--ac) 5%,transparent);color:inherit;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.6;
   resize:none;overflow:hidden;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent);white-space:pre-wrap;tab-size:2}
-/* The end of an editor's bar: what is saved, the view, Done. The state keeps one width, so nothing beside it moves while saving. */
-.fe-ed-end{display:inline-flex;align-items:center;gap:var(--sp-4);margin-left:auto}
+/* An editor's bar: Done and the view where Edit and Raw stand while reading; what is saved at the far end, in one width, so nothing beside it moves. */
+:is(.fe-ed-lead,.fe-ed-end){display:inline-flex;align-items:center;gap:var(--sp-4)}
+.fe-ed-lead{margin-right:var(--sp-2)}
+.fe-ed-end{margin-left:auto}
 :is(#fe-fe-state,#fe-ed-state){display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:76px;font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
   transition:color var(--t-fast) var(--ease)}
 :is(#fe-fe-state,#fe-ed-state).saved{color:var(--green)}
@@ -1190,8 +1189,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
 #fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
-.fe-ed-page{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:var(--sp-2);padding-left:var(--sp-4);border-left:1px solid var(--bd)}
-.fe-ed-page>.btn>span{display:none}
+#fe-fe-bar > .btn[data-icon] > span{display:none}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -1265,7 +1263,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-close){order:1}
   #fe-qlook.side #fe-ql-hdr::before{content:"";order:2;flex:0 0 100%}
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-copy,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
-  #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ #fe-ql-size){display:none}
+  #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ :is(#fe-ql-size,#fe-ql-copy)){display:none}
 }
 #fe-qlook.side #fe-ed-bar > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
@@ -1580,7 +1578,6 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* What scrolls past above the bar blurs away instead of showing in slivers. */
 .fe-dir-sum::before{content:'';position:absolute;z-index:-1;inset:auto calc(-1 * var(--sp-2)) 100%;height:var(--sp-4);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
 .fe-dir-legend{position:relative;flex:none}
 .fe-dir-legend-b{list-style:none;display:inline-grid;place-items:center;width:var(--ctl-sm);height:var(--ctl-sm);border-radius:var(--r-full);border:1px solid var(--bd);color:var(--mt);cursor:pointer;background:var(--s1)}
@@ -1592,8 +1589,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-legend-h{font-weight:600;color:var(--tx)}
 .fe-dir-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 :is(.fe-dir-layout,.fe-dir-views,.fe-dir-q){display:flex}
-.fe-dir-q input{width:170px;height:var(--ctl-md);padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--fs-md)}
-.fe-dir-q input:focus{outline:none;border-color:var(--ac)}
+.fe-dir-q input{width:170px}
 .fe-dir-status{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dir-status[data-filtered="true"]{color:var(--tx);font-weight:500}
 .fe-dir-clear{border:1px solid var(--bd);background:none;border-radius:var(--r-full);padding:1px var(--sp-4);font:inherit;font-weight:400;color:var(--ac);cursor:pointer}
@@ -2379,7 +2375,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-intro{color:var(--mt)}
 .fe-dp-intro .fe-md{padding:0;max-width:none;color:inherit}
 #fe-dp-back{margin-left:var(--sp-4)}
-.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
+.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);flex-wrap:wrap;background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
 .fe-dp-bar-gap{flex:1}
 .fe-dp-bar-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-left:auto}

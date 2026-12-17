@@ -61,11 +61,14 @@ export function renderPage(p: PageParams): string {
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
     <div id="fe-bc">${renderCrumbs(folderPath, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName)}</span>` : ''}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>…</button></div>
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? 'file' : 'folder'}’s link" aria-label="Copy link">${UI_ICON.phone}</button>
-    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
+    <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
     <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || 'ghostty'}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? 'on' : ''}" title="${curIsBookmarked ? `Remove this ${fileMode ? 'file' : 'folder'} from Saved` : `Save this ${fileMode ? 'file' : 'folder'} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? 'currentColor' : 'none'}"/>`)}
     </button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
       ${withId(UI_ICON.appearance, 'fe-sun')}
       ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), 'fe-moon')}
@@ -252,7 +255,6 @@ export function renderPage(p: PageParams): string {
         <span id="fe-status-text">${fileMode ? '' : `${dirs} folder${dirs !== 1 ? 's' : ''}, ${files} file${files !== 1 ? 's' : ''}`}</span>
         <span class="fe-status-grow"></span>
         ${fileMode ? '<span id="fe-fp-reload" hidden></span>' : ''}
-        <button type="button" id="fe-status-path" title="Click to copy the path"><bdi>${esc(rawPath)}</bdi></button>
       </div>
     </div>
   </div>

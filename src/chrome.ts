@@ -3,7 +3,7 @@
 import { resizable } from './resize';
 import type { App } from './app';
 import { el } from './el';
-import { esc, fileHref, copyToClipboard } from './utils';
+import { esc, fileHref } from './utils';
 import { getIcon } from './icons';
 import { TERMINAL_CMDS, saveSettings, homeDir, getRecents } from './storage';
 import { absPath, resolvePath, readable } from './goto';
@@ -15,6 +15,8 @@ import { setThemeMode } from './theme';
 import { openLayer, type Layer } from './layer';
 import { emptyHtml } from './empty-state';
 import { go } from './nav';
+import { openWithMenu, ownCommands } from './open-with';
+import { copyWithCheck } from './copy-done';
 
 /// Interface size: the tab's own Chrome zoom, set through the extension's
 /// worker. A CSS zoom on the page scaled every menu's screen coordinates a
@@ -26,9 +28,10 @@ export function setUiScale(percent: number): void {
 export function initChrome(app: App): void {
   const { fe, settings, toast } = app;
 
-  el('fe-status-path').addEventListener('click', () => {
-    void copyToClipboard(app.rawPath).then(ok => toast(ok ? 'Copied the path' : 'Copy failed'));
+  el('fe-path-btn').addEventListener('click', e => {
+    void copyWithCheck(e.currentTarget as HTMLElement, app.rawPath).then(ok => toast(ok ? 'Copied the path' : 'Copy failed'));
   });
+  el('fe-open-with').addEventListener('click', e => openWithMenu(e.currentTarget as HTMLElement, app.rawPath, !app.fileMode, ownCommands(settings), toast));
 
   // The toolbar button flips to the other look and leaves System mode.
   el('fe-theme-btn').addEventListener('click', () => softly(fe, () => setThemeMode(fe, fe.dataset.theme === 'dark' ? 'light' : 'dark')));

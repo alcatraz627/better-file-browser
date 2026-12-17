@@ -21,7 +21,7 @@ const PHONE_CSS = `
 @media (max-width:760px){
   html.bfb-web,html.bfb-web body{overscroll-behavior:none}
   .bfb-web #fe-body{padding:2px 2px calc(${BAR} + env(safe-area-inset-bottom))}
-  .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web #fe-status-path,.bfb-web #fe-side-toggle{display:none!important}
+  .bfb-web #fe-side-rz,.bfb-web #fe-term-btn,.bfb-web :is(#fe-path-btn,#fe-open-with),.bfb-web #fe-bar > .bar-sep,.bfb-web #fe-side-toggle{display:none!important}
   .bfb-web #fe-main{border-radius:10px}
   /* No tabs lie above the page here, so the pane starts at its top; a file page's own bar is its foot. */
   .bfb-web #fe-main::before{inset:0}
@@ -129,8 +129,10 @@ const PHONE_CSS = `
   .bfb-web #fe-fe-modes [data-v="raw"]::after{content:'Write';font-size:13px}
   .bfb-web #fe-fe-modes [data-v="rich"]::after{content:'Preview';font-size:13px}
   .bfb-web #fe-fe-modes svg{display:none}
-  /* The state, the switch and Done stay at the bar's end while the buttons slide under them. */
-  .bfb-web .fe-ed-end{position:sticky;right:0;gap:4px;padding-left:8px;background:var(--s2);box-shadow:-10px 0 8px -4px var(--s2)}
+  /* Done and the switch stay at the start, the state at the end, while the buttons slide under them. */
+  .bfb-web :is(.fe-ed-lead,.fe-ed-end){position:sticky;z-index:1;gap:4px;background:var(--s2)}
+  .bfb-web .fe-ed-lead{left:0;box-shadow:10px 0 8px -4px var(--s2)}
+  .bfb-web .fe-ed-end{right:0;padding-left:8px;box-shadow:-10px 0 8px -4px var(--s2)}
   .bfb-web :is(#fe-fe-state,#fe-ed-state){min-width:0;font-size:0;gap:0}
   .bfb-web #fe-ed-rz{display:none}
   .bfb-web .fe-ed{flex-direction:column}
@@ -155,9 +157,10 @@ const PHONE_CSS = `
     z-index:470;border-radius:14px 14px 0 0;border:1px solid var(--bd);background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);padding-bottom:env(safe-area-inset-bottom)}
   .bfb-web #fe-qlook{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;border-radius:0!important;z-index:420}
   .bfb-web #fe-page .fe-md{padding:14px 14px 72px}
-  .bfb-web #fe-fp-meta,.bfb-web #fe-fp-column{display:none!important}
+  .bfb-web #fe-fp-column{display:none!important}
   .bfb-web #fe-fp-bar{flex-wrap:nowrap;gap:2px}
   .bfb-web #fe-fp-bar>.btn{font-size:0;gap:0;min-width:36px;padding:0 6px;justify-content:center;flex:none}
+  .bfb-web #fe-fp-bar .fe-bar-end{flex:1 1 0;margin:0}
   .bfb-web #fe-fp-bar #fe-ff{flex:1 1 0;min-width:0}
   .bfb-web #fe-fp-bar .fe-fp-panes{flex:none}
   .bfb-web .fe-dv-view-box{inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;border-radius:0!important}

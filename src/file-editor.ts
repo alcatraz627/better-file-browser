@@ -14,7 +14,7 @@ import { attachBuffer, diffText, mapCaret, indentLines, continueList, absorbType
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
 import { wholeText, windowedText, lineStart, type TextWindow } from './text-window';
 import { UI_ICON } from './control-icons';
-import { barEnd, showState, wireSplit } from './editor-bar';
+import { barLead, barEnd, showState, wireSplit } from './editor-bar';
 import { upgradeControls, type ValuedEl } from './controls';
 import { carrier, visibleMap } from './comment-anchor';
 import { errorText } from './errors';
@@ -125,9 +125,11 @@ export async function openFileEditor(box: HTMLElement, host: FileEditorHost): Pr
   box.innerHTML = `
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
-      ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ''}
+      ${barLead('fe-fe', fmt ? MODES : null)}
+      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ''}
+      <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: false, manage: !!host.rename })}
-      ${barEnd('fe-fe', fmt ? MODES : null)}
+      ${barEnd('fe-fe')}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div id="fe-fe-stage">

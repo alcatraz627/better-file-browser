@@ -3,7 +3,7 @@
 // and hands it to a renderer picked by extension. No new permissions needed.
 import { fadeAway } from './motion';
 import { resizable } from './resize';
-import { barEnd, showState, wireSplit } from './editor-bar';
+import { barLead, barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
 import { esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
@@ -140,7 +140,10 @@ export function initPreview(d: PreviewDeps): void {
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
         <span id="fe-ql-modes" hidden></span>
+        <span class="bar-sep" aria-hidden="true"></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
+        <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
+        <span class="bar-sep" aria-hidden="true"></span>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
         <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
         <button id="fe-ql-tab" class="btn" data-icon title="Keep as a strip tab (t)" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
@@ -148,10 +151,9 @@ export function initPreview(d: PreviewDeps): void {
           <span class="bar-sep" aria-hidden="true"></span>
           ${openSplitHtml('id="fe-ql-app"', 'id="fe-ql-app-more"')}
         </span>
-        <span class="bar-sep" aria-hidden="true"></span>
-        <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
-        <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <button id="fe-ql-term" class="btn" data-icon title="Open its folder in the terminal">${UI_ICON.terminal}</button>
+        <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
+        <span class="bar-sep" aria-hidden="true"></span>
         ${COMMENTS_BTN}
         <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file (a)" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
@@ -475,10 +477,12 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
   body.innerHTML = `
     <div id="fe-ed-meta"></div>
     <div id="fe-ed-bar" class="bar">
+      ${barLead('fe-ed', null)}
+      <span class="bar-sep" aria-hidden="true"></span>
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: !!actions, manage: !!actions })}
-      ${barEnd('fe-ed', null)}
+      ${barEnd('fe-ed')}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;

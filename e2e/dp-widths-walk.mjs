@@ -4,7 +4,7 @@
 // opened in place. Prints one line per failure and a PASS/FAIL per width.
 //
 //   node e2e/dp-widths-walk.mjs [slug ...]
-import { cpSync, readdirSync, existsSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { launch, store } from './harness.mjs';
@@ -16,7 +16,9 @@ let failed = 0;
 const h = await launch();
 try {
   const reg = h.dpRegistry;
-  const slugs = readdirSync(LIVE).filter(s => !s.startsWith('.') && existsSync(join(LIVE, s, 'config.json')) && (!wanted.length || wanted.includes(s)));
+  // A page that asks nothing (its content is a file of its own) has no cards to measure.
+  const asks = s => { try { const c = JSON.parse(readFileSync(join(LIVE, s, 'config.json'), 'utf8')); return (c.decisions?.length ?? 0) + (c.sections?.length ?? 0) > 0; } catch { return false; } };
+  const slugs = readdirSync(LIVE).filter(s => !s.startsWith('.') && existsSync(join(LIVE, s, 'config.json')) && asks(s) && (!wanted.length || wanted.includes(s)));
   for (const s of slugs) cpSync(join(LIVE, s), join(reg, s), { recursive: true });
   const tab = await h.open(h.fixture);
   const errors = [];

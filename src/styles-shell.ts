@@ -86,10 +86,7 @@ th.sorted{color:var(--tx)}
     linear-gradient(var(--foot-line),var(--foot-line)) 0 calc(100% - var(--foot-h) + .5px) / 100% 1px no-repeat,
     linear-gradient(var(--foot-glass),var(--foot-glass)) 0 100% / 100% var(--foot-h) no-repeat;
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
-/* The path is already on screen, so the button that copies it shows as a copy button. */
 #fe-statusbar .bar-sep{display:none}
-#fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
 /* Home has no sheet: its groups are the sheets, set out on the ground. */
 #fe.fe-home-mode #fe-main::before{display:none}
 #fe.fe-home-mode #fe-home-page{background:none}
@@ -120,14 +117,15 @@ th.sorted{color:var(--tx)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(10,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
   #fe-bar > *{pointer-events:auto}
-  #fe-bar > .btn{grid-row:1;align-self:center}
+  #fe-bar > :is(.btn,.bar-sep){grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
-  #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
-  #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
+  /* First what acts on the open file or folder, then, past the line, what belongs to bfb. */
+  #fe-phone-btn{grid-column:3}#fe-path-btn{grid-column:4}#fe-open-with{grid-column:5}#fe-term-btn{grid-column:6}#fe-bm-btn{grid-column:7}#fe-bug-btn{grid-column:8}
+  #fe-bar > .bar-sep{grid-column:9;background:color-mix(in srgb,var(--tx) 28%,transparent)}#fe-theme-btn{grid-column:10}#fe-help-btn{grid-column:11}#fe-settings-btn{grid-column:12}
   #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
-  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(7 * (var(--ctl-md) + var(--sp-2)) + var(--gut) + var(--sp-4))}
+  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(9 * (var(--ctl-md) + var(--sp-2)) + 4 * var(--sp-2) + var(--gut) + var(--sp-4))}
 
   /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
@@ -154,27 +152,23 @@ th.sorted{color:var(--tx)}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
   .fe-tb-box{order:9;flex:0 1 200px;min-width:110px;margin-left:var(--sp-4)}
 }
-/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. With this much room
-   the folder bar shows its size slider too. */
 @container fe-main (min-width:860px){
   #fe-density-wrap{display:flex}
-  #fe-fp-edit{order:1}
-  #fe-fp-raw{order:2;margin-left:var(--sp-4)}
-  #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
-  #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
-  #fe-fp-copy{order:6}#fe-fp-export{order:7}
-  #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
-  #fe-ff{order:9}#fe-fp-bar .fe-fp-panes{order:10}
+  #fe-fp-raw{margin-left:var(--sp-4)}
+}
+/* With less room the file bar keeps Edit's word and turns the rest into icons, so it stays one row. */
+@container fe-main (max-width:1100px){
+  #fe-fp-bar > .btn:not(#fe-fp-edit){width:var(--ctl-md);padding:0}
+  #fe-fp-bar > .btn > span,#fe-fe-modes .fe-seg-b > span{display:none}
+  .fe-bar-end{flex:1 1 230px;justify-content:flex-end}
+  #fe-ff{min-width:0}
+  #fe-fe-state{min-width:0;font-size:0;gap:0}
 }
 /* A phone-wide page: the file's buttons take one line as icons, Find the next. */
 @container fe-main (max-width:480px){
   #fe-fp-bar{gap:var(--sp-2) 0;justify-content:space-between}
-  #fe-fp-bar > .btn{width:32px;padding:0;gap:0;font-size:0}
-  #fe-fp-bar > .btn > span{display:none}
-  #fe-fp-bar > .btn svg{width:15px;height:15px}
-  #fe-fp-meta{margin-right:0}
-  #fe-ff{order:2;flex:1 1 100%}
-  #fe-ff-q{flex:1}
+  .fe-bar-end{flex:1 1 100%}
+  :is(#fe-ff,#fe-ff-q){flex:1}
   #fe-statusbar{gap:0;justify-content:space-between}
   #fe-status-meta{gap:var(--sp-4)}
   .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}

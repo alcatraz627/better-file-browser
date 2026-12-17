@@ -2325,12 +2325,14 @@ ${text}
     flip: svg('<path d="m3 7 5 5-5 5zM21 7l-5 5 5 5zM12 2v2M12 8v2M12 14v2M12 20v2"/>'),
     fit: svg('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>'),
     size: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
-    rename: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>'),
+    rename: svg('<path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1"/><path d="M9 6v12"/>'),
+    edit: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>'),
     trash: svg('<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/>'),
     prev: svg('<path d="m15 18-6-6 6-6"/>'),
     next: svg('<path d="m9 18 6-6-6-6"/>'),
     folderOpen: svg('<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>'),
     copy: svg(COPY),
+    copyPath: svg(COPY + '<path d="m13 18 5-5"/>'),
     attach: svg('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>'),
     opinion: svg('<path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><path d="M8 2v2M16 2v2"/>'),
     quote: svg('<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>'),
@@ -3499,12 +3501,16 @@ ${v}
     busy: "Saving",
     failed: '<span class="fe-fe-dot"></span>Not saved'
   };
-  function barEnd(id, modes) {
-    return `<span class="fe-ed-end">
-      <span id="${id}-state" aria-live="polite"></span>
-      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
-      ${modes ? segHtml(`${id}-modes`, modes, "View (\u2318\u21E7P)") : ""}
+  function barLead(id, modes) {
+    return `<span class="fe-ed-lead">
       <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (\u2318\u21A9)">${UI_ICON.check}Done</button>
+      ${modes ? segHtml(`${id}-modes`, modes, "View (\u2318\u21E7P)") : ""}
+    </span>`;
+  }
+  function barEnd(id) {
+    return `<span class="fe-ed-end">
+      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
+      <span id="${id}-state" aria-live="polite"></span>
     </span>`;
   }
   function showState(el3, s, why = "") {
@@ -4288,8 +4294,8 @@ ${v}
     "open-chrome": UI_ICON.external,
     menu: UI_ICON.list,
     "select-all": UI_ICON.task,
-    "copy-paths": UI_ICON.copy,
-    "copy-path": UI_ICON.copy,
+    "copy-paths": UI_ICON.copyPath,
+    "copy-path": UI_ICON.copyPath,
     "copy-name": UI_ICON.copy,
     filter: PI.search,
     "new-note": UI_ICON.add,
@@ -4332,7 +4338,7 @@ ${v}
     "pv-tab": UI_ICON.tab,
     "pv-open": UI_ICON.external,
     "fp-raw": UI_ICON.fmtCode,
-    "fp-edit": UI_ICON.rename,
+    "fp-edit": UI_ICON.edit,
     "fp-find": PI.search,
     "fp-toc": UI_ICON.contents,
     "fp-tab": UI_ICON.contents,
@@ -6037,7 +6043,7 @@ ${v}
   };
   var icon = (k) => factIcon(ICONS[k] ?? "");
   function metaChips(m) {
-    return m.items.map((i3) => `<span class="fe-meta-item" title="${esc(i3.label)}">${icon(i3.key)}${esc(i3.value)}</span>`).join("");
+    return `<span class="fe-meta-item" title="Kind">${esc(m.kind)}</span>` + m.items.map((i3) => `<span class="fe-meta-item" title="${esc(i3.label)}">${icon(i3.key)}${esc(i3.value)}</span>`).join("");
   }
 
   // src/file-fetch.ts
@@ -8143,7 +8149,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return `
       <div class="fe-cm-c${c.deleted ? " gone" : ""}" data-c="${esc(c.id)}">
         <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? " \xB7 edited" : ""}</time>
-          ${mine2 && editing !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.rename, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
+          ${mine2 && editing !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.edit, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
         ${body}
         ${c.suggestion ? sugHtml(t, c, on) : ""}
       </div>`;
@@ -16501,9 +16507,11 @@ ${end.comment}` : end.comment;
     box2.innerHTML = `
     <div id="fe-fe-diff" hidden></div>
     <div id="fe-fe-bar" class="bar" role="toolbar" aria-label="Editing">
-      ${isMd ? `${formatButtons({ linkKey: false })}<span class="bar-sep" aria-hidden="true"></span>` : ""}
+      ${barLead("fe-fe", fmt ? MODES : null)}
+      ${isMd ? `<span class="bar-sep" aria-hidden="true"></span>${formatButtons({ linkKey: false })}` : ""}
+      <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: false, manage: !!host2.rename })}
-      ${barEnd("fe-fe", fmt ? MODES : null)}
+      ${barEnd("fe-fe")}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div id="fe-fe-stage">
@@ -18620,7 +18628,10 @@ and ${diags.length - 12} more` : "");
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
         <span id="fe-ql-modes" hidden></span>
+        <span class="bar-sep" aria-hidden="true"></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
+        <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
+        <span class="bar-sep" aria-hidden="true"></span>
         <a id="fe-ql-open" class="btn" data-icon target="_blank" rel="noopener" title="The raw file, in a new tab" aria-label="The raw file, in a new tab">${UI_ICON.file}</a>
         <button id="fe-ql-go" class="btn" data-icon title="Open in this tab (Enter)" aria-label="Open in this tab">${UI_ICON.files}</button>
         <button id="fe-ql-tab" class="btn" data-icon title="Keep as a strip tab (t)" aria-label="Keep as a strip tab">${UI_ICON.tab}</button>
@@ -18628,10 +18639,9 @@ and ${diags.length - 12} more` : "");
           <span class="bar-sep" aria-hidden="true"></span>
           ${openSplitHtml('id="fe-ql-app"', 'id="fe-ql-app-more"')}
         </span>
-        <span class="bar-sep" aria-hidden="true"></span>
-        <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
-        <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <button id="fe-ql-term" class="btn" data-icon title="Open its folder in the terminal">${UI_ICON.terminal}</button>
+        <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
+        <span class="bar-sep" aria-hidden="true"></span>
         ${COMMENTS_BTN}
         <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file (a)" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
@@ -18937,10 +18947,12 @@ and ${diags.length - 12} more` : "");
     body.innerHTML = `
     <div id="fe-ed-meta"></div>
     <div id="fe-ed-bar" class="bar">
+      ${barLead("fe-ed", null)}
+      <span class="bar-sep" aria-hidden="true"></span>
       ${formatButtons({ linkKey: true })}
       <span class="bar-sep" aria-hidden="true"></span>
       ${fileButtons({ steps: !!actions, manage: !!actions })}
-      ${barEnd("fe-ed", null)}
+      ${barEnd("fe-ed")}
     </div>
     <div id="fe-ed-hist" hidden></div>
     <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
@@ -22645,9 +22657,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var DOWN = /* @__PURE__ */ new Set(["unavailable", "dp_unavailable"]);
   var codeOf2 = (e) => e?.code ?? "";
   var answerBarHtml = () => `<span class="fe-dp-bar-end">
-  <button type="button" class="btn" data-size="sm" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer (p)">${UI_ICON.eye}Answer</button>
-  <button type="button" class="btn" data-variant="outline" data-size="sm" id="fe-dp-copy" title="Copy the answer (c)">${UI_ICON.copy}<span>Copy</span></button>
-  <button type="button" class="btn" data-variant="solid" data-size="sm" id="fe-dp-submit" title="Send to the agent (s or \u2318\u21A9)">${UI_ICON.send}Submit</button></span>`;
+  <button type="button" class="btn" id="fe-dp-panel" aria-pressed="false" aria-controls="fe-dp-answer" title="Preview the answer (p)">${UI_ICON.eye}Answer</button>
+  <button type="button" class="btn" data-variant="outline" id="fe-dp-copy" title="Copy the answer (c)">${UI_ICON.copy}<span>Copy</span></button>
+  <button type="button" class="btn" data-variant="solid" id="fe-dp-submit" title="Send to the agent (s or \u2318\u21A9)">${UI_ICON.send}Submit</button></span>`;
   var answerPanelHtml = () => `
   <section class="card fe-dp-answer" id="fe-dp-answer" hidden aria-label="The answer as it will be sent">
     <p class="notice" id="fe-dp-answer-note" hidden></p>
@@ -22864,20 +22876,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base5), 2)}</div>` : ""}
     </header>
     ${sentHtml()}
-    <div class="fe-dp-bar" id="fe-dp-bar">
+    <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
       <span class="fe-dp-steps" role="group" aria-label="Cards">
-        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
+        <button type="button" class="btn" data-icon id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
         <span id="fe-dp-at"></span>
-        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
+        <button type="button" class="btn" data-icon id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
       </span>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
-      ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ""}
-      <button type="button" class="btn" data-size="sm" id="fe-dp-look" title="Picture and text size (- =)">${UI_ICON.size}Size</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-reset" title="Put every answer back as drafted">${UI_ICON.reset}Reset</button>
+      <button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}</button>
+      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ""}
+      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button>
       <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
     </div>
     ${answerPanelHtml()}`;
@@ -23780,7 +23792,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const next = nextHead(model);
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all2))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all2))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
     const h1 = root2.querySelector("h1");
     if (h1) h1.after(bar);
     else root2.prepend(bar);
@@ -25629,10 +25641,6 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-fp-reload.off{color:var(--dm)}
 #fe-fp-reload.waiting{color:var(--ac);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @keyframes fe-fade-in{from{opacity:0}to{opacity:1}}
-/* The path reads as a link: pointer, accent and underline on hover; a click copies it. */
-#fe-status-path{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left;padding:0;border:0;color:var(--mt);font:inherit;cursor:pointer;
-  text-decoration:underline transparent;text-underline-offset:3px;transition:color var(--t-fast) var(--ease),text-decoration-color var(--t-fast) var(--ease);flex:none;width:var(--ctl-md);height:var(--ctl-md);border-radius:var(--r-sm);font-size:0;background:none}
-#fe-status-path:hover{color:var(--ac);text-decoration-color:currentColor;background:var(--hover)}
 #fe-tip{
   position:fixed;pointer-events:none;z-index:var(--z-tip);
   padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.7;
@@ -25847,6 +25855,8 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-fp:has(#fe-toc-rail[data-tab="cm"]:not([hidden])) #fe-fe-stage{margin-right:336px}
 /* The pane buttons right of find: icons only, the comment count as a small badge. */
 .fe-fp-panes{display:inline-flex;gap:var(--sp-2);flex:none}
+/* Find, Contents and Comments: one group at the right, kept whole when the bar runs out of room. */
+.fe-bar-end{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;min-width:0}
 #fe-fp-bar .fe-fp-panes button[hidden]{display:none}
 :is(#fe-fp-cm,#fe-ql-cm){position:relative}
 :is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
@@ -25976,7 +25986,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
   background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
 #fe-ff:focus-within{box-shadow:var(--ring)}
 #fe-ff[hidden]{display:none}
-#fe-ff-q{width:150px;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
+#fe-ff-q{flex:0 1 150px;width:150px;min-width:0;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md)}
 #fe-ff-n{flex:none;width:7.5ch;text-align:right;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;font-variant-numeric:tabular-nums}
 #fe-ff-n.none{color:var(--mt);font-style:italic}
 #fe-ff-n.part{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
@@ -25999,7 +26009,6 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page .fe-md code,#fe-page .fe-md-pre,#fe-ql-body .fe-md code,#fe-ql-body .fe-md-pre,#fe-page .fe-code,#fe-ql-body .fe-code{font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1))}
 #fe-fp-column:hover{border-color:var(--ac);color:var(--ac)}
 .fe-crumb-file{color:var(--tx);font-weight:500}
-#fe-fp-meta{font-size:var(--fs-sm);color:var(--dm);margin-right:auto;white-space:nowrap}
 /* A text match sits on its own line under the title, inside the link, so the title keeps its width and the whole row opens the note. */
 #fe-nt-list .fe-si-link:has(.fe-nt-hit){flex-wrap:wrap;row-gap:var(--sp-1)}
 #fe-nt-list .fe-nt-hit{flex:1 0 100%;min-width:0;padding:0 0 var(--sp-1) var(--sp-8);font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -26048,8 +26057,10 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 .fe-fe-block{display:block;box-sizing:border-box;width:100%;margin:.5em 0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ac) 55%,var(--bd));border-radius:8px;
   background:color-mix(in srgb,var(--ac) 5%,transparent);color:inherit;font-family:var(--mono);font-size:calc(var(--rd-code,var(--fs-lg)) * var(--ui-text-scale,1));line-height:1.6;
   resize:none;overflow:hidden;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent);white-space:pre-wrap;tab-size:2}
-/* The end of an editor's bar: what is saved, the view, Done. The state keeps one width, so nothing beside it moves while saving. */
-.fe-ed-end{display:inline-flex;align-items:center;gap:var(--sp-4);margin-left:auto}
+/* An editor's bar: Done and the view where Edit and Raw stand while reading; what is saved at the far end, in one width, so nothing beside it moves. */
+:is(.fe-ed-lead,.fe-ed-end){display:inline-flex;align-items:center;gap:var(--sp-4)}
+.fe-ed-lead{margin-right:var(--sp-2)}
+.fe-ed-end{margin-left:auto}
 :is(#fe-fe-state,#fe-ed-state){display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);min-width:76px;font-size:var(--fs-md);color:var(--mt);white-space:nowrap;
   transition:color var(--t-fast) var(--ease)}
 :is(#fe-fe-state,#fe-ed-state).saved{color:var(--green)}
@@ -26082,8 +26093,7 @@ mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-ed-bar,#fe-fe-bar{flex-shrink:0;flex-wrap:wrap}
 /* While a file is edited the editor's bar is the only one: it takes the file bar's own buttons, as icons. */
 #fe.fe-file-editing :is(#fe-fp-bar,#fe-doc-tabs){display:none}
-.fe-ed-page{display:inline-flex;align-items:center;gap:var(--sp-2);margin-left:var(--sp-2);padding-left:var(--sp-4);border-left:1px solid var(--bd)}
-.fe-ed-page>.btn>span{display:none}
+#fe-fe-bar > .btn[data-icon] > span{display:none}
 /* The banner sits inside this, over the text, so it never covers the bar. */
 #fe-fe-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ed-hint{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
@@ -26157,7 +26167,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-close){order:1}
   #fe-qlook.side #fe-ql-hdr::before{content:"";order:2;flex:0 0 100%}
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-copy,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
-  #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ #fe-ql-size){display:none}
+  #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ :is(#fe-ql-size,#fe-ql-copy)){display:none}
 }
 #fe-qlook.side #fe-ed-bar > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
@@ -26472,7 +26482,6 @@ a.fe-fm-path:hover{text-decoration:underline}
 /* What scrolls past above the bar blurs away instead of showing in slivers. */
 .fe-dir-sum::before{content:'';position:absolute;z-index:-1;inset:auto calc(-1 * var(--sp-2)) 100%;height:var(--sp-4);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 /* The two switches read as pill groups beside the chips, icons only; their tooltips name each one. */
-.fe-dir-sum .fe-dir-q input{height:var(--ctl-sm);border-radius:var(--r-full)}
 /* The doc's reading notes, folded into a legend at the bar's end. */
 .fe-dir-legend{position:relative;flex:none}
 .fe-dir-legend-b{list-style:none;display:inline-grid;place-items:center;width:var(--ctl-sm);height:var(--ctl-sm);border-radius:var(--r-full);border:1px solid var(--bd);color:var(--mt);cursor:pointer;background:var(--s1)}
@@ -26484,8 +26493,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-legend-h{font-weight:600;color:var(--tx)}
 .fe-dir-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 :is(.fe-dir-layout,.fe-dir-views,.fe-dir-q){display:flex}
-.fe-dir-q input{width:170px;height:var(--ctl-md);padding:0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit;font-size:var(--fs-md)}
-.fe-dir-q input:focus{outline:none;border-color:var(--ac)}
+.fe-dir-q input{width:170px}
 .fe-dir-status{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dir-status[data-filtered="true"]{color:var(--tx);font-weight:500}
 .fe-dir-clear{border:1px solid var(--bd);background:none;border-radius:var(--r-full);padding:1px var(--sp-4);font:inherit;font-weight:400;color:var(--ac);cursor:pointer}
@@ -27271,7 +27279,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-intro{color:var(--mt)}
 .fe-dp-intro .fe-md{padding:0;max-width:none;color:inherit}
 #fe-dp-back{margin-left:var(--sp-4)}
-.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
+.fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);flex-wrap:wrap;background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
 .fe-dp-bar-gap{flex:1}
 .fe-dp-bar-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-left:auto}
@@ -28335,10 +28343,7 @@ th.sorted{color:var(--tx)}
     linear-gradient(var(--foot-line),var(--foot-line)) 0 calc(100% - var(--foot-h) + .5px) / 100% 1px no-repeat,
     linear-gradient(var(--foot-glass),var(--foot-glass)) 0 100% / 100% var(--foot-h) no-repeat;
   border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
-/* The path is already on screen, so the button that copies it shows as a copy button. */
 #fe-statusbar .bar-sep{display:none}
-#fe-status-path bdi{display:block;width:14px;height:14px;margin:auto;overflow:hidden;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='13' height='13' x='9' y='9' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
 /* Home has no sheet: its groups are the sheets, set out on the ground. */
 #fe.fe-home-mode #fe-main::before{display:none}
 #fe.fe-home-mode #fe-home-page{background:none}
@@ -28369,14 +28374,15 @@ th.sorted{color:var(--tx)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(7,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(10,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
   #fe-bar > *{pointer-events:auto}
-  #fe-bar > .btn{grid-row:1;align-self:center}
+  #fe-bar > :is(.btn,.bar-sep){grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
-  #fe-phone-btn{grid-column:3}#fe-bug-btn{grid-column:4}#fe-term-btn{grid-column:5}#fe-bm-btn{grid-column:6}
-  #fe-theme-btn{grid-column:7}#fe-help-btn{grid-column:8}#fe-settings-btn{grid-column:9}
+  /* First what acts on the open file or folder, then, past the line, what belongs to bfb. */
+  #fe-phone-btn{grid-column:3}#fe-path-btn{grid-column:4}#fe-open-with{grid-column:5}#fe-term-btn{grid-column:6}#fe-bm-btn{grid-column:7}#fe-bug-btn{grid-column:8}
+  #fe-bar > .bar-sep{grid-column:9;background:color-mix(in srgb,var(--tx) 28%,transparent)}#fe-theme-btn{grid-column:10}#fe-help-btn{grid-column:11}#fe-settings-btn{grid-column:12}
   #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
-  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(7 * (var(--ctl-md) + var(--sp-2)) + var(--gut) + var(--sp-4))}
+  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(9 * (var(--ctl-md) + var(--sp-2)) + 4 * var(--sp-2) + var(--gut) + var(--sp-4))}
 
   /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
@@ -28403,27 +28409,23 @@ th.sorted{color:var(--tx)}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
   .fe-tb-box{order:9;flex:0 1 200px;min-width:110px;margin-left:var(--sp-4)}
 }
-/* File bar: Edit leads, then how it reads, then what to do with it, then finding your way in it. With this much room
-   the folder bar shows its size slider too. */
 @container fe-main (min-width:860px){
   #fe-density-wrap{display:flex}
-  #fe-fp-edit{order:1}
-  #fe-fp-raw{order:2;margin-left:var(--sp-4)}
-  #fe-fp-column,#fe-fp-tabs{order:3}#fe-fp-bar #fe-fp-wrap{order:4}
-  #fe-fp-bar > .btn:is(#fe-fp-keep){order:5}
-  #fe-fp-copy{order:6}#fe-fp-export{order:7}
-  #fe-fp-meta{order:8;margin:0 var(--sp-4) 0 auto}
-  #fe-ff{order:9}#fe-fp-bar .fe-fp-panes{order:10}
+  #fe-fp-raw{margin-left:var(--sp-4)}
+}
+/* With less room the file bar keeps Edit's word and turns the rest into icons, so it stays one row. */
+@container fe-main (max-width:1100px){
+  #fe-fp-bar > .btn:not(#fe-fp-edit){width:var(--ctl-md);padding:0}
+  #fe-fp-bar > .btn > span,#fe-fe-modes .fe-seg-b > span{display:none}
+  .fe-bar-end{flex:1 1 230px;justify-content:flex-end}
+  #fe-ff{min-width:0}
+  #fe-fe-state{min-width:0;font-size:0;gap:0}
 }
 /* A phone-wide page: the file's buttons take one line as icons, Find the next. */
 @container fe-main (max-width:480px){
   #fe-fp-bar{gap:var(--sp-2) 0;justify-content:space-between}
-  #fe-fp-bar > .btn{width:32px;padding:0;gap:0;font-size:0}
-  #fe-fp-bar > .btn > span{display:none}
-  #fe-fp-bar > .btn svg{width:15px;height:15px}
-  #fe-fp-meta{margin-right:0}
-  #fe-ff{order:2;flex:1 1 100%}
-  #fe-ff-q{flex:1}
+  .fe-bar-end{flex:1 1 100%}
+  :is(#fe-ff,#fe-ff-q){flex:1}
   #fe-statusbar{gap:0;justify-content:space-between}
   #fe-status-meta{gap:var(--sp-4)}
   .fe-md [data-cm]::after{right:var(--sp-1);top:-9px}
@@ -28822,9 +28824,10 @@ th.sorted{color:var(--tx)}
   }
   function initChrome(app2) {
     const { fe, settings, toast } = app2;
-    el("fe-status-path").addEventListener("click", () => {
-      void copyToClipboard(app2.rawPath).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
+    el("fe-path-btn").addEventListener("click", (e) => {
+      void copyWithCheck(e.currentTarget, app2.rawPath).then((ok) => toast(ok ? "Copied the path" : "Copy failed"));
     });
+    el("fe-open-with").addEventListener("click", (e) => openWithMenu(e.currentTarget, app2.rawPath, !app2.fileMode, ownCommands(settings), toast));
     el("fe-theme-btn").addEventListener("click", () => softly(fe, () => setThemeMode(fe, fe.dataset.theme === "dark" ? "light" : "dark")));
     function getTermCmd(path) {
       const term = settings.terminalApp || "ghostty";
@@ -31250,15 +31253,16 @@ ${d.message}` : d.message;
   function renderFileContent() {
     return `
       <div id="fe-fp-bar" class="bar">
-        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button><span id="fe-fp-meta"></span>
-        <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
+        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}<span>Raw</span></button>
+        <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <span id="fe-fp-tabs" hidden>${ddHtml("fe-fp-tabs-level", [], "Show the headings of one level as tabs", "quiet")}</span>
-        ${KEEP_BTN}
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
-        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
+        ${KEEP_BTN}
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
         <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
+        <span class="fe-bar-end">
         <span id="fe-ff" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
           ${GLYPH.find}
           <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
@@ -31269,6 +31273,7 @@ ${d.message}` : d.message;
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
           <button id="fe-fp-cm" class="btn" data-icon title="Comments (\u21E7C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
+        </span>
         </span>
       </div>
       <div id="fe-doc-tabs" hidden></div>
@@ -31334,7 +31339,6 @@ ${d.message}` : d.message;
     const tocBtn = document.getElementById("fe-fp-toc");
     const rawBtn = document.getElementById("fe-fp-raw");
     const colBtn = document.getElementById("fe-fp-column");
-    const meta = document.getElementById("fe-fp-meta");
     const findBox = document.getElementById("fe-ff");
     const find = attachFind(
       page,
@@ -31353,7 +31357,6 @@ ${d.message}` : d.message;
     const fe = document.getElementById("fe");
     const paintMeta = (shown3 = text) => {
       const fm = fileMeta(shown3, ext2, rawPath);
-      meta.textContent = fm.kind;
       const row3 = document.getElementById("fe-status-meta");
       if (row3) row3.innerHTML = metaChips(fm);
       const count2 = document.getElementById("fe-count");
@@ -31601,20 +31604,25 @@ ${d.message}` : d.message;
       setTimeout(() => layer2.close("api"), 8e3);
     };
     const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
-    const lent = [...fileBar.querySelectorAll("#fe-fp-column, #fe-fp-wrap, #fe-fp-keep, #fe-fp-copy, #fe-fp-export")];
-    const group = document.createElement("span");
-    group.className = "fe-ed-page";
+    const all2 = (q) => [...fileBar.querySelectorAll(q)];
+    const mark = all2("#fe-fp-icon"), reads = all2("#fe-fp-column, #fe-fp-wrap"), acts = all2("#fe-fp-keep, #fe-fp-copy, #fe-fp-export");
+    let barOrder = [];
     const oneBar = (on) => {
       fe.classList.toggle("fe-file-editing", on);
       const end = editBox.querySelector("#fe-fe-bar .fe-ed-end");
-      lent.forEach((b) => b.toggleAttribute("data-icon", on));
-      if (on && end) {
-        group.append(...lent);
-        end.before(group);
-        end.querySelector('[data-act="done"]').before(panes);
-      } else {
-        rawBtn.after(...lent);
-        fileBar.append(panes);
+      [...reads, ...acts].forEach((b) => b.toggleAttribute("data-icon", on));
+      const bar = end?.parentElement;
+      if (bar && end && on) {
+        barOrder = [...fileBar.children];
+        const lead = bar.querySelector(".fe-ed-lead");
+        lead.prepend(...mark);
+        lead.after(...reads);
+        bar.querySelector('[data-act="versions"]').before(...acts);
+        end.append(panes);
+      } else if (barOrder.length) {
+        fileBar.append(...barOrder);
+        findBox.after(panes);
+        barOrder = [];
       }
     };
     const edit2 = async () => {
@@ -32554,7 +32562,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ${board}
     <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
       <span class="fe-km-legend">${keyFor("palette")} run any of these \xB7 hold <kbd>\u2325</kbd> to see keys on screen</span>
-      <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.rename}Change keys</button></div>
+      <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.edit}Change keys</button></div>
     <div class="fe-km-list">${list3}</div>
   </div>`;
   }
@@ -32578,7 +32586,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command or place.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent"))
     ) + cards(
       "Make things",
-      card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.rename, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
+      card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.edit, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
     ) + cards(
       "Journeys, by keyboard",
       journey(UI_ICON.eye, T.teal, "Preview and sidebar", [["Preview a file", "look"], ["Dock or float it", "pv-dock"], ["Close it", "pv-close"], ["Sidebar on or off", "sidebar"]]) + journey(PI.bm, T.orange, "Saved, by tag", [["Go to Saved", "lens-saved"], ["Pick a tag", "lens-tags"], ["Filter the list", "lens-filter"], ["Preview a file", "side-look"], ["Open it as a tab", "side-open"], ["Or keep it in the background", "side-bg"]]) + journey(UI_ICON.tab, T.green, "Tabs and back", [["Focus the sidebar", "to-sidebar"], ["Open as a tab", "side-open"], ["Type a path", "path"], ["Step through tabs", "tab-step"], ["Back to the listing", "to-listing"]]) + journey(UI_ICON.link, T.blue, "Path picker", [["Type or paste a path", "path"], ["Open it as a background tab", "goto-bg"], ["All tabs", "tab-list"]]) + journey(UI_ICON.comment, T.yellow, "Comments", [["Comments panel", "fp-comments"], ["Step through threads", "fp-cm-step"], ["Comment on a selection", "fp-comment"], ["Post it", "fp-cm-post"], ["Reply", "fp-cm-reply"]]) + journey(UI_ICON.ai, T.purple, "Ask", [["Ask about the previewed file", "pv-ask"], ["Go to Ask", "lens-ask"], ["Back to the listing", "to-listing"]]) + journey(UI_ICON.notes, T.pink, "Notes", [["New note", "new-note"], ["Save", "ed-save"], ["Rename", "note-rename"], ["Colour, pin and tags", "side-props"], ["Move to .trash", "note-delete"]]) + journey(PI.gear, T.red, "Settings", [["Open Settings", "settings"], ["Next page", "dlg-tabs"], ["Next control", "dlg-fields"], ["Change a choice", "dlg-choice"]])
@@ -33664,11 +33672,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
     <div id="fe-bc">${renderCrumbs(folderPath2, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
-    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
+    <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
     <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
     </button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
       ${withId(UI_ICON.appearance, "fe-sun")}
       ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), "fe-moon")}
@@ -33855,7 +33866,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         <span id="fe-status-text">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
         <span class="fe-status-grow"></span>
         ${fileMode ? '<span id="fe-fp-reload" hidden></span>' : ""}
-        <button type="button" id="fe-status-path" title="Click to copy the path"><bdi>${esc(rawPath)}</bdi></button>
       </div>
     </div>
   </div>
@@ -43555,7 +43565,7 @@ ${rows2.join("\n")}`, name: name2 };
     const toDecisions = !fileMode && location.hash === "#decisions";
     if (toDecisions) markPlace("#home");
     const homeMode = !fileMode && location.hash === "#home";
-    if (!fileMode && !document.title.startsWith("Index of")) {
+    if (!document.body || !fileMode && !document.title.startsWith("Index of")) {
       preload?.remove();
       return;
     }

@@ -28,7 +28,9 @@ try {
       const b = document.querySelector(sel);
       if (!b || !shown(b)) return null;
       const c = [...b.querySelectorAll(':scope > .btn')].filter(shown).sort((x, y) => box(x).left - box(y).left);
-      return { gaps: [...new Set(c.slice(1).map((e, i) => Math.round(box(e).left - box(c[i]).right)))], mid: [...new Set(c.map(e => Math.round((box(e).top + box(e).bottom) / 2)))],
+      // A line between two groups makes its own gap, so those two are not neighbours.
+      const split = e => e.previousElementSibling?.classList.contains('bar-sep');
+      return { gaps: [...new Set(c.slice(1).map((e, i) => split(e) ? 4 : Math.round(box(e).left - box(c[i]).right)))], mid: [...new Set(c.map(e => Math.round((box(e).top + box(e).bottom) / 2)))],
         left: Math.round(Math.min(...c.map(e => box(e).left))), right: Math.round(Math.max(...c.map(e => box(e).right))),
         icons: [...new Set(c.flatMap(e => [...e.querySelectorAll(':scope > svg')].filter(shown).map(s => Math.round(box(s).width))))] };
     };

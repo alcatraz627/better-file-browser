@@ -77,7 +77,7 @@ try {
   // The card in the edit view.
   await page.waitForSelector('#fe-fp-edit');
   await page.click('#fe-fp-edit');
-  await page.waitForSelector('#fe-fe textarea, #fe-fe-ta', { timeout: 5000 });
+  await page.waitForSelector('#fe-fe-bar #fe-fp-keep', { timeout: 5000 });   // the editor's bar takes the button over
   await page.click('#fe-fp-keep');
   check(!!(await page.waitForSelector('#fe-keep', { timeout: 3000 }).catch(() => null)), 'the Keep card opens while editing');
   await shot(page, 'keep-card-editing');

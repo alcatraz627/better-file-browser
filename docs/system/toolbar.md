@@ -23,10 +23,35 @@ image and HTML bars, and the status bar. One class, `bar`.
 | Inset | `data-inset`: no height or side padding of its own; the place sets them, the gap stays 4px |
 | Surface | each bar keeps its own background and hairline; the part sets size and spacing only |
 
+## Slots: what goes where
+
+A control goes by what it does, and each kind has one place. A person who has
+learned one bar then knows the rest.
+
+| Slot | What belongs there | Where it is |
+|---|---|---|
+| The open thing | Actions any file or folder has: copy link, copy path, open with, terminal, save, feedback | Title row, before the line |
+| bfb itself | Theme, help, settings | Title row, after the line, always last |
+| Mode | What the page is right now: Edit while reading, Done while editing, the folder's view | Main bar, first at the left |
+| How it reads | Raw, width, wrap, text tabs; size and detail; the decision page's view buttons | Main bar, after the mode |
+| What is done to it | Keep, copy, export; versions, rename, delete while editing | Main bar, after how it reads |
+| Finding your way | Find or Filter, then Contents, then Comments | Main bar, at the right end, in that order |
+| Finishing | Submit on a decision page | Main bar, last at the right |
+| Where you are | The path at the left, then facts: kind, size, lines, words. It tells and has no buttons besides the path itself | Foot |
+
+- Switching mode may swap a control for its opposite in the same place (Edit and
+  Done). It may not move one to the other side.
+- An action that exists for one kind of file stays in that file's main bar. It
+  moves to the title row only when several kinds of view have it.
+- A floating bar (a decision page, a directions page) uses the same parts, sizes
+  and order as a fixed one.
+- Write a bar's markup in slot order. A style rule that reorders it stops at some
+  width, and the controls jump there.
+
 ## Narrow
 
-A bar that can run out of room wraps (`flex-wrap`, as the editor and image
-bars do) or folds its middle (the path bar's `…`). A wrapped bar keeps 5px
+The file and editor bars first turn words into icons, at 1100px, and keep the
+word on Edit and Done. A bar that still runs out of room wraps (`flex-wrap`) or folds its middle (the path bar's `…`). A wrapped bar keeps 5px
 above and below its rows. Hint text in a bar shrinks with an ellipsis rather
 than wrapping the bar. A docked preview's header turns its text buttons into
 icon buttons.

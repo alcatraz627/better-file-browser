@@ -43,7 +43,7 @@ function keyboardMap(): string {
     ${board}
     <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
       <span class="fe-km-legend">${keyFor('palette')} run any of these · hold <kbd>⌥</kbd> to see keys on screen</span>
-      <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.rename}Change keys</button></div>
+      <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.edit}Change keys</button></div>
     <div class="fe-km-list">${list}</div>
   </div>`;
 }
@@ -78,7 +78,7 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent'))) +
     cards('Make things',
       card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keyFor('new-note')) +
-      card(UI_ICON.rename, T.green, 'Edit', 'Any text file you allow.', keyFor('fp-edit')) +
+      card(UI_ICON.edit, T.green, 'Edit', 'Any text file you allow.', keyFor('fp-edit')) +
       card(UI_ICON.comment, T.yellow, 'Comment', 'On a selection in a doc.', keyFor('fp-comment')) +
       card(UI_ICON.ai, T.purple, 'Ask', 'A model reads the file.', keyFor('lens-ask'))) +
     cards('Journeys, by keyboard',

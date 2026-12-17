@@ -1,5 +1,5 @@
-// What the two editors share around the text: the right end of their bar
-// (what is saved, the view, Done) and the line between the text and its
+// What the two editors share around the text: the two ends of their bar (Done
+// and the view at the left, where Edit was; what is saved at the right) and the line between the text and its
 // rendered side, which drags. The file page's editor and the note editor in
 // the preview both use these, so they read and answer alike.
 import { UI_ICON } from './control-icons';
@@ -12,13 +12,19 @@ const SAID: Record<SaveState, string> = {
   saved: `${UI_ICON.check}Saved`, dirty: '<span class="fe-fe-dot"></span>Edited', busy: 'Saving', failed: '<span class="fe-fe-dot"></span>Not saved',
 };
 
-/** The end of an editor's bar. `id` starts the ids inside; `modes` adds the view switch. */
-export function barEnd(id: string, modes: Opt[] | null): string {
-  return `<span class="fe-ed-end">
-      <span id="${id}-state" aria-live="polite"></span>
-      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
-      ${modes ? segHtml(`${id}-modes`, modes, 'View (⌘⇧P)') : ''}
+/** The start of an editor's bar, where Edit stands while reading. `modes` adds the view switch. */
+export function barLead(id: string, modes: Opt[] | null): string {
+  return `<span class="fe-ed-lead">
       <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (⌘↩)">${UI_ICON.check}Done</button>
+      ${modes ? segHtml(`${id}-modes`, modes, 'View (⌘⇧P)') : ''}
+    </span>`;
+}
+
+/** The end of an editor's bar: problems found, then what is saved. */
+export function barEnd(id: string): string {
+  return `<span class="fe-ed-end">
+      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
+      <span id="${id}-state" aria-live="polite"></span>
     </span>`;
 }
 

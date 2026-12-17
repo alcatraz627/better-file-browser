@@ -104,6 +104,7 @@ try {
   const after = await page.$eval('.fe-md-copy', b => b.hasAttribute('data-done'));
   check(copied.copied && copied.check && copied.colour === copied.want && !after, `copy turns into a check, then back after 3s: ${JSON.stringify({ ...copied, after })}`);
 
+  await page.evaluate(() => { if (document.getElementById('fe-toc-rail').hidden) document.getElementById('fe-fp-toc').click(); });
   const tocTop = await page.evaluate(() => {
     const on = document.querySelector('#fe-toc a.on');
     const h2s = [...document.querySelectorAll('#fe-toc a.fe-toc-h2')].map(a => getComputedStyle(a).paddingLeft);
@@ -138,12 +139,11 @@ try {
   const bar = await page.evaluate(() => ({
     chips: [...document.querySelectorAll('#fe-status-meta .fe-meta-item')].map(e => e.textContent.trim()),
     status: document.getElementById('fe-status-text').textContent.trim(),
-    kind: document.getElementById('fe-fp-meta').textContent.trim(),
   }));
-  await page.click('#fe-status-path');
+  await page.click('#fe-path-btn');
   await page.waitForFunction(() => /Copied the path/.test(document.getElementById('fe-toast').textContent), { timeout: 2_000 }).catch(() => null);
   const toast = await page.$eval('#fe-toast', t => t.textContent);
-  check(bar.chips.some(c => /lines$/.test(c)) && bar.chips.some(c => /headings$/.test(c)) && bar.status === '' && bar.kind === 'Markdown' && /Copied the path/.test(toast),
+  check(bar.chips.some(c => /lines$/.test(c)) && bar.chips.some(c => /headings$/.test(c)) && bar.status === '' && bar.chips[0] === 'Markdown' && /Copied the path/.test(toast),
     `status bar carries the file facts once, path copies: ${JSON.stringify({ ...bar, toast })}`);
   await page.close();
 

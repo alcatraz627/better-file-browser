@@ -181,19 +181,21 @@ function rememberScroll(path: string, top: number): void {
   scrollPref.set(m);
 }
 
-// The markup the shell places in its main column, under the strip.
+// The markup the shell places in its main column, under the strip. The file bar is written in slot order:
+// the mode, how it reads, what is done to the file, then Find and the panes (docs/system/toolbar.md).
 export function renderFileContent(): string {
   return `
       <div id="fe-fp-bar" class="bar">
-        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button><span id="fe-fp-meta"></span>
-        <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
+        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}<span>Raw</span></button>
+        <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <span id="fe-fp-tabs" hidden>${ddHtml('fe-fp-tabs-level', [], 'Show the headings of one level as tabs', 'quiet')}</span>
-        ${KEEP_BTN}
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
-        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}Raw</button>
+        ${KEEP_BTN}
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
         <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
+        <span class="fe-bar-end">
         <span id="fe-ff" title="Find (/) · Enter next · ⇧Enter previous">
           ${GLYPH.find}
           <input id="fe-ff-q" type="text" placeholder="Find" spellcheck="false" autocomplete="off" aria-label="Find in this file" title="Find (/) · Enter next · ⇧Enter previous">
@@ -204,6 +206,7 @@ export function renderFileContent(): string {
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
           <button id="fe-fp-cm" class="btn" data-icon title="Comments (⇧C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
+        </span>
         </span>
       </div>
       <div id="fe-doc-tabs" hidden></div>
@@ -291,7 +294,6 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const tocBtn = document.getElementById('fe-fp-toc')!;
   const rawBtn = document.getElementById('fe-fp-raw')!;
   const colBtn = document.getElementById('fe-fp-column')!;
-  const meta = document.getElementById('fe-fp-meta')!;
   const findBox = document.getElementById('fe-ff')!;
   const find = attachFind(page, document.getElementById('fe-ff-q') as HTMLInputElement, document.getElementById('fe-ff-n')!,
     document.getElementById('fe-ff-prev')!, document.getElementById('fe-ff-next')!);
@@ -313,7 +315,6 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   // One record of the file's facts feeds the file bar, status bar and count.
   const paintMeta = (shown = text) => {
     const fm = fileMeta(shown, ext, rawPath);
-    meta.textContent = fm.kind;
     const row = document.getElementById('fe-status-meta');
     if (row) row.innerHTML = metaChips(fm);
     const count = document.getElementById('fe-count');
@@ -528,15 +529,22 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
 
   // While editing there is one bar: the editor's takes the file bar's buttons, as icons, and gives them back on Done.
   const fileBar = document.getElementById('fe-fp-bar')!, panes = fileBar.querySelector<HTMLElement>('.fe-fp-panes')!;
-  const lent = [...fileBar.querySelectorAll<HTMLElement>('#fe-fp-column, #fe-fp-wrap, #fe-fp-keep, #fe-fp-copy, #fe-fp-export')];
-  const group = document.createElement('span');
-  group.className = 'fe-ed-page';
+  const all = (q: string) => [...fileBar.querySelectorAll<HTMLElement>(q)];
+  const mark = all('#fe-fp-icon'), reads = all('#fe-fp-column, #fe-fp-wrap'), acts = all('#fe-fp-keep, #fe-fp-copy, #fe-fp-export');
+  let barOrder: Element[] = [];   // the bar's own order, to put everything back in
   const oneBar = (on: boolean) => {
     fe.classList.toggle('fe-file-editing', on);
     const end = editBox.querySelector<HTMLElement>('#fe-fe-bar .fe-ed-end');
-    lent.forEach(b => b.toggleAttribute('data-icon', on));
-    if (on && end) { group.append(...lent); end.before(group); end.querySelector('[data-act="done"]')!.before(panes); }
-    else { rawBtn.after(...lent); fileBar.append(panes); }
+    [...reads, ...acts].forEach(b => b.toggleAttribute('data-icon', on));
+    const bar = end?.parentElement;
+    if (bar && end && on) {
+      // Each group keeps the slot it has while reading: the mode, how it reads, what is done to the file, the panes.
+      barOrder = [...fileBar.children];
+      const lead = bar.querySelector('.fe-ed-lead')!;
+      lead.prepend(...mark); lead.after(...reads);
+      bar.querySelector('[data-act="versions"]')!.before(...acts);
+      end.append(panes);
+    } else if (barOrder.length) { fileBar.append(...barOrder); findBox.after(panes); barOrder = []; }
   };
   const edit = async () => {
     if (editor || editBtn.classList.contains('busy')) return;

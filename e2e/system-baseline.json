@@ -1,6 +1,6 @@
 {
   "css-radius-px": 82,
-  "css-height-px": 192,
+  "css-height-px": 190,
   "css-space-px": 200,
   "css-zindex": 9,
   "css-font-px": 39,
@@ -10,7 +10,7 @@
   "css-media": 20,
   "css-dup-selector": 94,
   "css-dead-decl": 0,
-  "css-part-paint": 20,
+  "css-part-paint": 19,
   "css-row-paint": 0,
   "js-keydown": 61,
   "js-outside-click": 11,

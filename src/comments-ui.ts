@@ -412,7 +412,7 @@ export function mountComments(o: {
       return `
       <div class="fe-cm-c${c.deleted ? ' gone' : ''}" data-c="${esc(c.id)}">
         <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === 'agent' ? UI_ICON.ai : ''}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? ' · edited' : ''}</time>
-          ${mine && editing !== c.id ? `<span class="fe-cm-own">${iconBtn('edit', UI_ICON.rename, 'Edit this comment', c.id)}${iconBtn('del', UI_ICON.trash, 'Delete this comment', c.id)}</span>` : ''}</div>
+          ${mine && editing !== c.id ? `<span class="fe-cm-own">${iconBtn('edit', UI_ICON.edit, 'Edit this comment', c.id)}${iconBtn('del', UI_ICON.trash, 'Delete this comment', c.id)}</span>` : ''}</div>
         ${body}
         ${c.suggestion ? sugHtml(t, c, on) : ''}
       </div>`;

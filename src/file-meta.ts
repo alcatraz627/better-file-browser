@@ -66,5 +66,5 @@ const icon = (k: string) => factIcon(ICONS[k] ?? '');
 
 // The status bar row: one icon and value per fact, the label in its tooltip.
 export function metaChips(m: FileMeta): string {
-  return m.items.map(i => `<span class="fe-meta-item" title="${esc(i.label)}">${icon(i.key)}${esc(i.value)}</span>`).join('');
+  return `<span class="fe-meta-item" title="Kind">${esc(m.kind)}</span>` + m.items.map(i => `<span class="fe-meta-item" title="${esc(i.label)}">${icon(i.key)}${esc(i.value)}</span>`).join('');
 }

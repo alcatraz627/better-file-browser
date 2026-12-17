@@ -170,14 +170,14 @@ const ACTION_ICON: Record<string, string> = {
   up: UI_ICON.prev, home: PI.home, path: UI_ICON.link, 'goto-bg': UI_ICON.link, 'note-rename': UI_ICON.rename, 'note-delete': UI_ICON.trash, 'open-pick': UI_ICON.folderOpen, save: PI.bm, terminal: UI_ICON.terminal, 'terminal-copy': UI_ICON.copy,
   'area-next': UI_ICON.stack, 'area-prev': UI_ICON.stack, 'to-listing': UI_ICON.list, 'to-sidebar': UI_ICON.preview, 'to-tabs': UI_ICON.tab, 'to-toolbar': UI_ICON.stack, 'to-path': UI_ICON.link,
   'lens-places': PI.home, 'lens-saved': PI.bm, 'lens-notes': UI_ICON.notes, 'lens-recent': PI.recent, 'lens-search': PI.search, 'search-large': PI.search, 'lens-ask': UI_ICON.ai, 'lens-docs': UI_ICON.comment,
-  'open-bg': UI_ICON.tab, 'open-chrome': UI_ICON.external, menu: UI_ICON.list, 'select-all': UI_ICON.task, 'copy-paths': UI_ICON.copy, 'copy-path': UI_ICON.copy, 'copy-name': UI_ICON.copy,
+  'open-bg': UI_ICON.tab, 'open-chrome': UI_ICON.external, menu: UI_ICON.list, 'select-all': UI_ICON.task, 'copy-paths': UI_ICON.copyPath, 'copy-path': UI_ICON.copyPath, 'copy-name': UI_ICON.copy,
   filter: PI.search, 'new-note': UI_ICON.add, 'new-note-clip': UI_ICON.add, 'new-note-path': UI_ICON.add, 'tree-open': UI_ICON.folderOpen, 'tree-close': PI.folder, deep: UI_ICON.stack,
   'view-details': UI_ICON.table, 'view-list': UI_ICON.list, 'view-tree': UI_ICON.contents, 'view-tiles': PI.apps, 'view-icons': UI_ICON.image,
   'sort-name': UI_ICON.contents, 'sort-date': UI_ICON.clock, 'sort-size': UI_ICON.data, 'sort-type': UI_ICON.file, 'sort-rev': UI_ICON.rotate, group: UI_ICON.stack,
   'filter-panel': PI.search, hidden: UI_ICON.eye, 'zoom-in': UI_ICON.zoomIn, 'zoom-out': UI_ICON.zoomOut, 'zoom-reset': UI_ICON.actualSize,
   'tab-keep': UI_ICON.tab, 'tab-close': UI_ICON.close, 'tab-pin': UI_ICON.pin, 'tab-step': UI_ICON.next, 'tab-reopen': UI_ICON.reset, 'tab-left': UI_ICON.prev, 'tab-right': UI_ICON.next, 'tab-list': UI_ICON.list,
   'pv-dock': UI_ICON.preview, 'pv-list': UI_ICON.list, 'dp-one': UI_ICON.image, 'dp-shot': UI_ICON.next, 'pv-copy': UI_ICON.copy, 'pv-comments': UI_ICON.comment, 'pv-ask': UI_ICON.ai, 'pv-tab': UI_ICON.tab, 'pv-open': UI_ICON.external,
-  'fp-raw': UI_ICON.fmtCode, 'fp-edit': UI_ICON.rename, 'fp-find': PI.search, 'fp-toc': UI_ICON.contents, 'fp-tab': UI_ICON.contents, 'fp-width': UI_ICON.fit, 'fp-comments': UI_ICON.comment, 'fp-comment': UI_ICON.comment, 'fp-cm-reply': UI_ICON.comment, 'fp-cm-step': UI_ICON.comment,
+  'fp-raw': UI_ICON.fmtCode, 'fp-edit': UI_ICON.edit, 'fp-find': PI.search, 'fp-toc': UI_ICON.contents, 'fp-tab': UI_ICON.contents, 'fp-width': UI_ICON.fit, 'fp-comments': UI_ICON.comment, 'fp-comment': UI_ICON.comment, 'fp-cm-reply': UI_ICON.comment, 'fp-cm-step': UI_ICON.comment,
 };
 const iconFor = (d: KeyDef) => ACTION_ICON[d.id] ?? PI[GROUPS.find(g => g.name === d.group)?.icon ?? 'apps'] ?? '';
 

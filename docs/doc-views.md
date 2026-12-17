@@ -66,7 +66,7 @@ gcc and is described in `~/.claude/features/decision-pages.md`.
   and how long ago; click a fact to copy it), and the intro, folded after two
   lines.
 - A sticky bar with a meter of changed, noted and as-drafted items, Notes,
-  Marks, Flagged only, Reset, and on the right **Answer**, **Copy** and
+  Marks, Flagged, Reset, and on the right **Answer**, **Copy** and
   **Submit**.
 - Decision cards whose options are rows with a number key, the recommended one
   tagged, and pictures as tiles: up to three in a row, four as two rows of two,

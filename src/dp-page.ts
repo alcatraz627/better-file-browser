@@ -69,20 +69,20 @@ function headHtml(cfg: DpConfig, base: string): string {
       ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base), 2)}</div>` : ''}
     </header>
     ${sentHtml()}
-    <div class="fe-dp-bar" id="fe-dp-bar">
+    <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
       <span class="fe-dp-steps" role="group" aria-label="Cards">
-        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
+        <button type="button" class="btn" data-icon id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
         <span id="fe-dp-at"></span>
-        <button type="button" class="btn" data-icon data-size="sm" id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
+        <button type="button" class="btn" data-icon id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
       </span>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
-      ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ''}
-      <button type="button" class="btn" data-size="sm" id="fe-dp-look" title="Picture and text size (- =)">${UI_ICON.size}Size</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
-      <button type="button" class="btn" data-size="sm" id="fe-dp-reset" title="Put every answer back as drafted">${UI_ICON.reset}Reset</button>
+      <button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}</button>
+      ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ''}
+      <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button>
       <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
     </div>
     ${answerPanelHtml()}`;
@@ -286,7 +286,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     if (g && !g.open) g.open = true;
     focusCard(c);
   }, () => current);
-  // The cards the keys move through: the visible ones, skipping folded groups and, in Flagged only, unflagged cards.
+  // The cards the keys move through: the visible ones, skipping folded groups and, in Flagged, unflagged cards.
   const reachable = () => cards().filter(c => one() ? !box.classList.contains('flagged-only') || !!c.dataset.flag : c.offsetParent !== null);
   const step = (by: number) => {
     const list = reachable();

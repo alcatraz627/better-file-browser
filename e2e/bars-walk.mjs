@@ -82,6 +82,25 @@ try {
   await take('file page');
   await page.screenshot({ path: await shot(page, 'bars-file'), clip: { x: 0, y: 0, width: 1400, height: 160 } });
 
+  // Each control keeps its slot at every width: the mode first, Find then Contents then Comments last, on one row.
+  // In the title row what acts on the open file comes before the line, and what belongs to bfb after it.
+  const order = sel => page.$$eval(sel, es => es.filter(e => e.checkVisibility()).map(e => ({ id: e.id || (e.classList.contains('bar-sep') ? '|' : ''), x: e.getBoundingClientRect().x, y: Math.round(e.getBoundingClientRect().y) })).sort((a, b) => a.y - b.y || a.x - b.x));
+  for (const w of [1400, 1100, 1000]) {
+    await page.setViewport({ width: w, height: 900 }); await sleep(400);
+    const ids = (await order('#fe-fp-bar :is(#fe-fp-icon,#fe-fp-edit,#fe-fp-raw,#fe-fp-column,#fe-fp-wrap,#fe-fp-keep,#fe-fp-copy,#fe-fp-export,#fe-ff,#fe-fp-toc,#fe-fp-cm)')).map(e => e.id.replace('fe-fp-', '')).join(' ');
+    const tall = await page.$eval('#fe-fp-bar', e => e.offsetHeight);
+    const over = await page.$$eval('#fe-fp-bar :is(.btn,#fe-ff)', es => { const r = es.filter(e => e.checkVisibility() && !e.closest('#fe-ff .btn')).map(e => [e.id, e.getBoundingClientRect()]).sort((a, b) => a[1].x - b[1].x); return r.slice(1).filter((b, i) => b[1].x < r[i][1].right - .5).map(b => b[0]); });
+    check(over.length === 0, `${w} wide, no control in the file bar covers another: ${over.join(' ')}`);
+    check(/^(icon )?edit raw column wrap keep copy export fe-ff (toc )?cm$/.test(ids) && tall === 44, `${w} wide, the file bar is one row in slot order: ${tall}px, ${ids}`);
+  }
+  await page.setViewport({ width: 1400, height: 900 }); await sleep(400);
+  const title = (await order('#fe-bar > :is(.btn,.bar-sep):not(#fe-side-toggle)')).sort((a, b) => a.x - b.x).map(e => e.id.replace(/^fe-|-btn$/g, '')).join(' ');
+  check(title === 'phone path open-with term bm bug | theme help settings', `the title row has two slots and one line between them: ${title}`);
+  check(await page.$$eval('#fe-statusbar :is(button,a)', bs => bs.length) === 0, 'the foot holds the path and facts, and no buttons of its own');
+  await page.click('#fe-open-with'); await sleep(200);
+  check(await page.$$eval('.fe-ctx [data-act^="ow:"]', es => es.some(e => /Finder/.test(e.textContent))), 'Open with, in the title row, lists the other apps');
+  await page.keyboard.press('Escape');
+
   const rows = [...seen.values()];
   for (const r of rows) console.log(`     ${r.where.padEnd(10)} ${r.sel.padEnd(16)} h=${r.h} pad=${r.padL}/${r.padR} gap=${r.gap} ctl=${r.ctl.join(',')} room=${r.room}`);
   const missing = [...BARS, ...INSET].filter(s => !seen.has(s));

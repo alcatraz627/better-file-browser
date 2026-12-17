@@ -34,6 +34,7 @@ try {
     const inTables = await page.$$eval('#fe-page .fe-md td a[href^="http"]', a => a.length);
     check(web > 40 && inTables > 10, `${theme}: bare URLs are links (${web} total, ${inTables} in table cells)`);
     // Owner ruling 2026-10-21: contents float over the right side of the page, not in a rail of their own.
+    await page.evaluate(() => { if (document.getElementById('fe-toc-rail').hidden) document.getElementById('fe-fp-toc').click(); });
     const toc = await page.$$eval('#fe-toc-rail #fe-toc a', a => a.length);
     const place = await page.evaluate(() => { const r = document.getElementById('fe-toc-rail').getBoundingClientRect(), p = document.getElementById('fe-page').getBoundingClientRect(); return { rail: [Math.round(r.left), Math.round(r.right)], page: [Math.round(p.left), Math.round(p.right)], inSide: !!document.querySelector('#fe-side #fe-toc') }; });
     check(toc > 3 && place.rail[1] <= place.page[1] && place.rail[0] > (place.page[0] + place.page[1]) / 2 && !place.inSide, `${theme}: contents float over the page's right side (${toc} rows, ${JSON.stringify(place)})`);
