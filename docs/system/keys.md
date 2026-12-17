@@ -1,67 +1,74 @@
 ---
-reader: a developer giving a control a key, or changing how keys work
+reader: the owner, then a developer giving an action a key
 ---
 
 # Keys
 
-One row in the key map says everything about a key: what it is called, which
-keys run it, where it works, and which control on screen does the same thing.
-Every other place that shows or uses the key reads that row, so a key changed
-in Settings shows everywhere at once and nothing names a key by hand.
+Every action in bfb has one row in the key map. The row holds the action's name, its icon, its keys, where it works, the control on screen that does the same thing, and the Settings row it changes. Everything that shows, runs or counts a key reads that row. When you change a key in Settings, the tooltip, the badge, the menus, Settings, the palette and Help all update, because no part of the app writes a key by hand.
 
 ```
-src/keymap.ts   { id, group, title, keys, scope, button }
-      │
-      ├─ commands.ts     the listener, the command palette (⌘K), key sequences such as "g h"
-      ├─ bindButtons()   a row with a button and no code of its own presses that button
-      ├─ tooltips        the control's tooltip shows the row's keys (setTooltipKeys)
-      ├─ held ⌥          a badge under each control on screen that has a key
-      ├─ Help            the keyboard map, grouped by the row's group
-      └─ Settings        Keyboard changes any row's keys (key-overrides.ts)
+                         ┌──────────────── one row in the key map ────────────────┐
+                         │ name · icon · keys · place · control · setting it sets │
+                         └──────────────────────────┬──────────────────────────────┘
+        ┌──────────────┬──────────────┬─────────────┼──────────────┬──────────────┬──────────────┐
+     listener       tooltip         menus        Settings       palette (⌘K)     key use
+   runs it by key  "Wrap  z"     "Copy path y"  "Mode  ⇧L"    run it, pick a    counts key,
+   in its place    and ⌥ badge   (file menu)    and Keyboard   value, open its   click and palette;
+                                                 page           Settings row      shows clicked often
 ```
 
-## Contract
+## The six parts
 
-| | |
-|---|---|
-| A row | `KeyDef` in `src/keymap.ts`: `id`, `group`, `title`, `keys`, and where it works (`scope`) |
-| `button` | a selector for the control that does the same thing, such as `'#fe-fp-wrap'` |
-| Action | `bind(id, run, when)` for a key that does more than press its button; otherwise `bindButtons()` presses the button while it is shown |
-| Tooltip | written without a key; the row adds it. A key written by hand in a title is a bug |
-| Changed keys | `key-overrides.ts` keeps them and puts them into the rows; `currentKeys(id)` reads one |
-| Checks | `tests/keymap.test.ts` (a key used twice in one place, a broken selector); `e2e/keys-walk.mjs` (tooltip, key, badge, a moved key) |
+| Part | What it means | Today |
+|---|---|---|
+| **Action** | The thing done, with its name and icon. The row holds both, so the palette, Help and the design page draw the same icon and words. | Every action. The code that does it is bound by the module that owns it. |
+| **Listener** | One key handler for the whole app. It knows where the keyboard is (the listing, a file page, the editor, a dialog), so one key can mean different things in different places without clashing. | Every key. Key sequences such as `g h` show a hint of what comes next. |
+| **Tooltip and badge** | A control's tooltip shows its key, and holding ⌥ puts a badge under every control on screen that has one. Both read the row, so they show the current key. | 50 controls. Titles no longer carry keys written by hand. |
+| **Menus** | A menu row that does the same as an action shows that action's key. | The right-click file menu (Preview, Rename, Copy path, Copy name, Keep as tab). The tab list shows its jump keys. |
+| **Settings link and value pick** | A Settings row shows the key that changes it. The palette can set a setting by name ("Palette: Ocean") or open Settings at its row ("Settings: Movement"). | Mode, Hidden files, Sidebar, Reading width and Detail show their keys. Mode, Palette, Shape, Colours and Movement can be picked from the palette. |
+| **Key use** | bfb counts, on this Mac only, how each action is run: by key, by a click on its control, or from the palette. Settings, Keyboard lists first the actions you click often that have a key. | Working. An action appears there once it has been clicked at least 5 times and more often than its key has been pressed. |
 
-## Giving a control a key
+Keys can be changed in Settings, Keyboard. A key already in use says who has it, and you can take it, share it where both work in different places, or cancel.
 
-1. Pick a key no other row uses in the same place. `clashes(id, key)` in
-   key-overrides.ts lists who has it; the key map test fails on a clash.
-2. Add the row, with `button` set to the control.
-3. Leave the key out of the control's `title`.
+## Giving an action a key
 
-That is all: the key works, the tooltip and the ⌥ badge show it, Help lists it,
-and Settings can change it.
+1. Pick a key no other action uses in the same place. Settings, Keyboard tells you who has it, and the key map test fails on a clash.
+2. Add the row with its name, group, keys, place and icon. If a control on screen does the same thing, name it as the row's control. If the key changes a setting, name the Settings control.
+3. Bind the code that does it. If pressing the control is all the action does, skip this: a row with a control and no code presses the control.
+4. Write the control's tooltip without the key. Where a key appears in text, such as an empty list's "Press n", draw it with the key cap helper.
 
-## File page keys
+The key then works, and the tooltip, badge, menu, Settings, palette, Help and key use all follow.
 
-| Key | Does |
-|---|---|
-| `i` | Icon and colour |
-| `e e` | Edit |
-| `r` | Raw or rendered |
-| `⇧W` | Reading width |
-| `⇧H` | Headings as tabs |
-| `z` | Wrap long lines |
-| `⇧M` | Keep this file |
-| `y` | Copy the file |
-| `⇧E` | Export |
-| `⇧O` | Contents |
-| `⇧C` | Comments |
+## What is not through the rows yet
 
-## Not yet through the rows
+| Gap | Why it matters | Next step |
+|---|---|---|
+| Menus other than the file menu: the tab menu, the sidebar's row menus and the comments menu | Their rows show no key even where one exists | Name the action on each row, as the file menu does |
+| Nested menus, such as the right-click menu's view row and Open with | They are built by hand, so a sub-row cannot show a key | One builder that makes a menu, and its sub-menus, from actions |
+| Value picks in the palette cover only the Look settings | Browse and Reading choices, such as Sort, Group and Width, still need Settings | Add them to the same list; each needs only its values and how to set them |
+| Key use counts only controls that have a row | A button with no key cannot suggest one | Count every control with a name, and suggest a key for the most clicked |
 
-- Menus that open from a button (Export, a row's menu) list their items with no
-  keys. A menu item that has a row could show its key the same way.
-- A few tooltips change with state (Comments while Raw is on) and still set
-  their own words; the key is added on top.
-- Settings rows that a key could flip (Wrap's default, the reading width) link
-  to the setting only through the button.
+## For keys across every app
+
+The other apps (decision pages, Switchboard, the terminal tools) should follow bfb on these points:
+
+- Each action gets one row holding its name, icon, keys, place and control, and anything that shows a key reads that row.
+- The shared keys are ⌘K for the command palette, `?` for the keyboard map, `,` for settings, Esc to close or step back, and `[` and `]` for previous and next. Two of these already match the examples you gave: comma for settings and ⌘K for the command bar.
+- Dark or light is ⇧L in bfb and `t` on decision pages. One key should win everywhere.
+- Key use is worth having in every app, because it shows which keys people actually need.
+
+## Questions for you
+
+1. Dark or light: ⇧L everywhere, `t` everywhere, or both?
+2. Should every menu show keys, or only menus opened by right click?
+3. Should "Clicked often" also suggest a free key for a control that has none?
+
+## Sources
+
+- Key rows: `src/keymap.ts`, with `icon`, `button` and `setting` on each row.
+- Listener, palette and a control's row: `src/commands.ts` (`dispatch`, `bindButtons`, `rowOfButton`, `iconFor`).
+- Changed keys, key caps and repainting them: `src/key-overrides.ts` (`currentKeys`, `keyCap`, `repaintKeyCaps`).
+- Settings links and palette picks: `src/setting-actions.ts`. Key use: `src/key-use.ts`. Settings, Keyboard: `src/settings-keys.ts`.
+- Tooltips and ⌥ badges: `src/focus-nav.ts`. File menu rows: `src/file-menu.ts`.
+- Checks: `tests/keymap.test.ts` and `e2e/keys-walk.mjs`.
+- Theme key on decision pages: `src/keymap.ts`, the `dp-theme` row. Written 2026-12-18.
