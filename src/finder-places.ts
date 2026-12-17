@@ -1,14 +1,18 @@
 // The Places list, kept in step with Finder's sidebar: the same favourites in
 // the same order and the disks that are plugged in. The last answer is kept, so
 // the list shows at once on every page and the fresh one replaces it when
-// something changed in Finder.
+// something changed in Finder. Network disks (a Pi, a NAS) are added once here and
+// stay listed while their device is off; network-disks.ts adds and joins them.
 import { notes } from './notes';
 import { jsonPref } from './storage';
 import { PI } from './icons';
 import { esc, fileHref } from './utils';
+import { diskRow, wireDisks, type NetDisk } from './network-disks';
+import { UI_ICON } from './control-icons';
+import { onPhone } from './phone';
 
 export interface FinderPlace { path: string; label: string }
-interface FinderPlaces { favourites: FinderPlace[]; disks: FinderPlace[] }
+interface FinderPlaces { favourites: FinderPlace[]; disks: FinderPlace[]; network?: NetDisk[] }
 
 const pref = jsonPref<FinderPlaces | null>('bfb-finder-places-v1', null, v => v === null || (typeof v === 'object' && Array.isArray((v as FinderPlaces).favourites) && Array.isArray((v as FinderPlaces).disks)));
 
@@ -28,13 +32,20 @@ export function placesHTML(home: string, rawPath: string, finder: FinderPlaces |
     return `<a href="${esc(fileHref(p.path === '/' ? '/' : p.path + '/'))}" class="row fe-si${on ? ' active' : ''}"${on ? ' aria-current="page"' : ''} title="${esc(p.path)}">${icon}<span class="fe-sl">${esc(p.label)}</span></a>`;
   };
   return places.map(p => row(p, iconOf(p.path, home))).join('')
-    + `<h4 class="sect fe-pl-h" data-level="group">Disks</h4>` + [{ path: '/', label: 'This Mac' }, ...(finder?.disks ?? [])].map(p => row(p, PI.root)).join('');
+    + `<h4 class="sect fe-pl-h" data-level="group">Disks${onPhone() ? '' : `<button type="button" class="btn fe-nd-add" data-icon data-size="xs" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`}</h4>`
+    + [{ path: '/', label: 'This Mac' }, ...(finder?.disks ?? [])].map(p => row(p, PI.root)).join('')
+    + (finder?.network ?? []).map(d => diskRow(d, d.path === here)).join('');
 }
 
 /** Keep a drawn Places list in step with Finder: asked when the page opens, when the
  *  person comes back to it, and every so often while the list is on screen. */
-export function followFinder(list: HTMLElement, home: () => string, rawPath: string): void {
+export function followFinder(list: HTMLElement, home: () => string, rawPath: string, toast: (m: string) => void): void {
   let asked = 0;
+  wireDisks(list, toast, network => {
+    const now = { ...(pref.get() ?? { favourites: [], disks: [] }), network };
+    pref.set(now);
+    list.innerHTML = placesHTML(home(), rawPath, now);
+  });
   const ask = () => {
     if (document.hidden || Date.now() - asked < 5000) return;
     asked = Date.now();

@@ -895,5 +895,53 @@ t0 = time.time()
 r = call({'op': 'piShow', 'root': proot, 'rel': 'shown.md'})
 check(r['ok'] is False and 'did not answer' in r['message'] and time.time() - t0 < 8, f'a Pi that is off is a sentence, not a hang or an error: {r["message"]} in {time.time() - t0:.1f}s')
 
+# Pull requests a task links, asked of a stand-in for gh that keeps the question and gives one answer.
+fakes = tempfile.mkdtemp(prefix='bfb-fakes-')
+def fake(name, body):
+    path = os.path.join(fakes, name)
+    with open(path, 'w') as fh: fh.write('#!/usr/bin/env python3\nimport sys, os\n' + body)
+    os.chmod(path, 0o755)
+    return path
+pr = lambda **o: {'pullRequest': {'state': 'OPEN', 'isDraft': False, 'title': 'T', 'reviewDecision': None, 'author': {'login': 'bot'}, 'reviewRequests': {'nodes': []}, **o}}
+answer = {'data': {'viewer': {'login': 'me'}, 'p0': pr(author={'login': 'me'}), 'p1': pr(), 'p2': pr(reviewRequests={'nodes': [{'requestedReviewer': {'login': 'me'}}, {'requestedReviewer': None}]}),
+                   'p3': pr(author={'login': 'me'}, isDraft=True), 'p4': pr(author={'login': 'me'}, reviewDecision='CHANGES_REQUESTED'), 'p5': None, 'p6': pr(state='MERGED', author={'login': 'me'})}}
+os.environ['BFB_GH_BIN'] = fake('gh', f'open({os.path.join(fakes, "asked")!r}, "w").write(sys.argv[-1])\nprint({json.dumps(answer)!r})\nsys.exit(1)\n')
+urls = [f'https://github.com/o/r/pull/{n}' for n in range(7)]
+r = call({'op': 'prStates', 'urls': urls + ['https://evil.example/o/r/pull/9', 'https://github.com/o"/r/pull/1', 7]})
+got = [r['prs'].get(u, {}).get('waits') for u in urls]
+check(got == [True, False, True, False, False, None, False], f'a pull request waits on you when it is open, ready, and yours or asks you: {got}')
+check([r['prs'][u]['state'] for u in (urls[3], urls[6])] == ['draft', 'merged'] and len(r['prs']) == 6, f'and the rest say where they stand: {r["prs"]}')
+asked = open(os.path.join(fakes, 'asked')).read()
+check(asked.count('pullRequest(') == 7 and 'evil' not in asked, 'one question asks for them all, and only GitHub addresses go in it')
+os.environ['BFB_GH_BIN'] = os.path.join(fakes, 'not-there')
+check(call({'op': 'prStates', 'urls': urls})['prs'] == {}, 'with no gh, nothing is said about them')
+
+# Network disks: a port to knock at, and stand-ins for the programs that list, join and show them.
+import socket
+door = socket.socket(); door.bind(('127.0.0.1', 0)); door.listen(8)
+table = os.path.join(fakes, 'table')
+open(table, 'w').write('/dev/disk3s1 on / (apfs, local)\n/dev/disk9 on /Volumes/Backup Two (hfs, local)\n')
+os.environ.update(BFB_NET_DISKS=os.path.join(fakes, 'disks.json'), BFB_SMB_PORT=str(door.getsockname()[1]),
+    BFB_MOUNT_BIN=fake('mount', f'print(open({table!r}).read(), end="")\n'),
+    BFB_SMBUTIL_BIN=fake('smbutil', 'print("Share      Type    Comments\\n-----\\nmedia files    Disk    Films\\nprint$     Disk    Printer Drivers\\nnobody     Disk    Home Directories\\nIPC$       Pipe    IPC")\n'),
+    BFB_TAILSCALE_BIN=fake('tailscale', 'import json\nprint(json.dumps({"Self": {"UserID": 1}, "Peer": {"a": {"UserID": 1, "Online": True, "HostName": "box", "TailscaleIPs": ["127.0.0.1"]}, "b": {"UserID": 2, "Online": True, "HostName": "theirs", "TailscaleIPs": ["127.0.0.1"]}, "c": {"UserID": 1, "Online": False, "HostName": "asleep", "TailscaleIPs": ["127.0.0.2"]}}}))\n'),
+    BFB_OSASCRIPT_BIN=fake('osascript', f'open({table!r}, "a").write("//me@127.0.0.1/media%20files on /Volumes/media files (smbfs, nodev)\\n")\nopen({os.path.join(fakes, "joined")!r}, "w").write(sys.argv[-1])\n'))
+disk = lambda action, **o: call({'op': 'netDisk', 'action': action, **o})
+check(disk('devices')['devices'] == [{'device': 'box', 'address': '127.0.0.1'}], 'the devices offered are your own, on, and sharing files')
+check(disk('shares', address='127.0.0.1')['shares'] == [{'share': 'media files', 'about': 'Films'}], 'a device names its folders, without the printer and system ones')
+for bad in ({'address': '-x', 'shares': ['a']}, {'address': '127.0.0.1', 'shares': ['a"; do shell script "x']}, {'address': '127.0.0.1', 'shares': []}):
+    check(disk('add', device='box', **bad).get('code') == 'disk_bad', f'an address or folder that is not one is refused: {bad}')
+r = disk('add', device='box', address='127.0.0.1', shares=['media files'])
+check([(d['name'], d['state'], d['path']) for d in r['disks']] == [('media files', 'ready', '')], f'an added folder is listed, ready to join: {r["disks"]}')
+r = disk('connect', address='127.0.0.1', share='media files')
+check(r.get('path') == '/Volumes/media files' and r['disks'][0]['state'] == 'on' and open(os.path.join(fakes, 'joined')).read() == 'mount volume "smb://127.0.0.1/media%20files"', f'joining it gives back where it is: {r}')
+door.close()
+r = disk('list')
+check([d['state'] for d in r['disks']] == ['off'], f'with the device gone it stays listed, as off: {r["disks"]}')
+check(disk('connect', address='127.0.0.1', share='media files').get('code') == 'disk_off', 'and joining says the device does not answer')
+check(disk('remove', address='127.0.0.1', share='media files')['disks'] == [], 'it can be taken off the list')
+import net_disks
+check(list(net_disks.mounted()) == ['/', '/Volumes/Backup Two', '/Volumes/media files'], 'the table of joined disks is read whole, spaces and all')
+
 print(f'\n{"all checks passed" if not fails else str(fails) + " check(s) failed"}')
 sys.exit(1 if fails else 0)

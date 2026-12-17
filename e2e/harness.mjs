@@ -6,7 +6,7 @@
 // Install once with `npx @puppeteer/browsers install chrome@stable`.
 import puppeteer from 'puppeteer-core';
 import { execSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
@@ -77,6 +77,29 @@ if verb == 'seen':
         open(p, 'w').write(json.dumps({'at': time.time()}))
 print(json.dumps({'ok': True}))
 `, { mode: 0o755 });
+  // GitHub, for linked pull requests: a walk writes the answer into gh.json, and with no file nothing is known.
+  writeFileSync(join(profile, 'fake_gh.py'), `#!/usr/bin/env python3
+import os
+p = ${JSON.stringify(join(profile, 'gh.json'))}
+print(open(p).read() if os.path.exists(p) else '{}')
+`, { mode: 0o755 });
+  // Network disks: one device, box.local, that shares media and papers. A walk turns it on by writing the
+  // port it listens at into smb-port; joining a folder adds it to the stand-in table of joined disks.
+  mkdirSync(join(profile, 'joined', 'media', 'films'), { recursive: true });
+  writeFileSync(join(profile, 'fake_disks.py'), `#!/usr/bin/env python3
+import json, os, sys, urllib.parse
+here, as_ = ${JSON.stringify(profile)}, os.path.basename(sys.argv[0])
+table = os.path.join(here, 'mounts')
+if as_ == 'mount': print(open(table).read() if os.path.exists(table) else '', end='')
+if as_ == 'smbutil': print('Share   Type   Comments\\n-----\\nmedia   Disk   Films\\npapers   Disk\\nIPC$   Pipe   IPC')
+if as_ == 'tailscale': print(json.dumps({'Self': {'UserID': 1}, 'Peer': {'a': {'UserID': 1, 'Online': True, 'HostName': 'box', 'TailscaleIPs': ['127.0.0.1']}}}))
+if as_ == 'osascript':
+    share = urllib.parse.unquote(sys.argv[-1].rstrip('"').rsplit('/', 1)[1])
+    if share != 'media': sys.stderr.write('User canceled. (-128)'); sys.exit(1)
+    open(table, 'a').write('//me@127.0.0.1/%s on %s/joined/%s (smbfs, nodev)\\n' % (share, here, share))
+`, { mode: 0o755 });
+  mkdirSync(join(profile, 'disk-bin'), { recursive: true });
+  for (const n of ['mount', 'smbutil', 'tailscale', 'osascript']) symlinkSync(join(profile, 'fake_disks.py'), join(profile, 'disk-bin', n));
   writeFileSync(join(profile, 'fake_dp_core.ts'), `import { compose, parse } from ${JSON.stringify(join(homedir(), '.claude', 'scripts', 'decision-page', 'dp-core.ts'))};
 import { readFileSync } from 'node:fs';
 const [verb, cfgPath] = process.argv.slice(2);
@@ -97,6 +120,11 @@ os.environ.setdefault('BFB_PI_TOKEN_FILE', ${JSON.stringify(join(profile, 'pi-me
 os.environ.setdefault('BFB_PI_BASE', 'http://127.0.0.1:9')
 os.environ['BFB_DIRECTIONS_ROOTS'] = ${JSON.stringify(join(profile, 'repos'))}
 os.environ['BFB_FINDER_PLACES'] = ${JSON.stringify(join(profile, 'finder.json'))}
+os.environ['BFB_GH_BIN'] = ${JSON.stringify(join(profile, 'fake_gh.py'))}
+os.environ['BFB_NET_DISKS'] = ${JSON.stringify(join(profile, 'disks.json'))}
+for _n in ('mount', 'smbutil', 'tailscale', 'osascript'): os.environ['BFB_%s_BIN' % _n.upper()] = os.path.join(${JSON.stringify(join(profile, 'disk-bin'))}, _n)
+_port = ${JSON.stringify(join(profile, 'smb-port'))}
+os.environ['BFB_SMB_PORT'] = open(_port).read() if os.path.exists(_port) else '9'
 os.environ['BFB_PHONE_SEED'] = ${JSON.stringify(join(profile, 'phone-seed.json'))}
 # The Mac's own phone server may be running; a walk must not see it.
 os.environ.setdefault('BFB_PHONE_PORT', '9')
@@ -392,7 +420,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     rmSync(notesDir, { recursive: true, force: true });
   }
 
-  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

@@ -96,7 +96,8 @@ export function markOutline(model: DirModel): void {
   const rank = ['needs', 'waiting', 'ready', 'parked'] as const;
   for (const s of model.sections) {
     const a = toc.querySelector<HTMLElement>(`a[data-id="${CSS.escape(s.el.id)}"]`);
-    if (!a || a.querySelector('.fe-toc-n')) continue;
+    if (!a) continue;
+    a.querySelector('.fe-toc-n')?.remove();
     const open = model.rows.filter(r => !r.summary && r.state && r.state !== 'done' && within(r.section, s));
     if (!open.length) continue;
     const worst = rank.find(st => open.some(r => r.state === st)) ?? 'ready';

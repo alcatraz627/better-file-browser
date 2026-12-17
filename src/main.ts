@@ -371,7 +371,7 @@ loadKv().catch(() => {}).then(function () {
   // Before any visit under home, ask the native host where home is, so Places
   // offers Home, Desktop and the rest from the first page.
   const placesList = document.querySelector<HTMLElement>('#fe-lens-places .fe-sec[data-sec="places"]');
-  if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath);
+  if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath, app.toast);
   if (!homeDir(rawPath)) {
     notes.home().then(home => {
       if (!setHomeDir(home)) return;

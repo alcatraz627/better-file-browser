@@ -960,8 +960,9 @@ def op_finder_places():
     macOS answers this for any program; the list's own file would need Full Disk Access.
     BFB_FINDER_PLACES names a JSON file to answer from instead, for tests."""
     fake = os.environ.get('BFB_FINDER_PLACES')
+    import net_disks
     if fake:
-        with open(fake, encoding='utf-8') as fh: return {'t': 'finderPlaces', **json.load(fh)}
+        with open(fake, encoding='utf-8') as fh: return {'t': 'finderPlaces', 'network': net_disks.listed(), **json.load(fh)}
     import ctypes
     from ctypes import c_void_p as P, c_uint32, c_long, c_bool, c_char_p, byref
     cf = ctypes.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
@@ -992,9 +993,27 @@ def op_finder_places():
         if snap: cf.CFRelease(snap)
         cf.CFRelease(lst)
         return out
-    # /Volumes also holds a link back to the startup disk, which is the root already.
-    disks = [{'path': '/Volumes/' + n, 'label': n} for n in sorted(os.listdir('/Volumes')) if not n.startswith('.') and os.path.ismount('/Volumes/' + n) and not os.path.islink('/Volumes/' + n)]
-    return {'t': 'finderPlaces', 'favourites': read('kLSSharedFileListFavoriteItems'), 'disks': disks}
+    # Which disks are joined comes from the system's table, since touching one whose device has gone would hang.
+    network = net_disks.listed()
+    added = {d['path'] for d in network}
+    disks = [{'path': p, 'label': p[len('/Volumes/'):]} for p in sorted(net_disks.mounted()) if re.fullmatch(r'/Volumes/[^/.][^/]*', p) and p not in added]
+    return {'t': 'finderPlaces', 'favourites': read('kLSSharedFileListFavoriteItems'), 'disks': disks, 'network': network}
+
+def op_net_disk(msg):
+    """Add, remove or join a network disk, and find ones to add. Every answer carries the list as it is then."""
+    import net_disks
+    action, address, share = msg.get('action') or 'list', msg.get('address'), msg.get('share')
+    extra = {}
+    try:
+        if action == 'devices': extra = {'devices': net_disks.devices()}
+        elif action == 'shares': extra = {'shares': net_disks.shares(address)}
+        elif action == 'add': net_disks.add(msg.get('device'), address, msg.get('shares'))
+        elif action == 'remove': net_disks.remove(address, share)
+        elif action == 'connect': extra = {'path': net_disks.connect(address, share)}
+        elif action != 'list': raise NotesError('notes_bad_op', f'unknown disk action {action!r}')
+    except net_disks.DiskError as e:
+        raise NotesError(e.code, str(e))
+    return {'t': 'netDisk', 'disks': net_disks.listed(), **extra}
 
 def find_stream(msg):
     """A search's batches as they are found. Closing the page closes this program's input, which ends the search."""
@@ -1312,6 +1331,43 @@ def op_directions_docs():
                 docs.append({'path': p, 'repo': os.path.basename(repo), 'mtime': os.path.getmtime(p), 'text': text})
     docs.sort(key=lambda d: -d['mtime'])
     return {'t': 'directionsDocs', 'docs': docs}
+
+PR_URL = re.compile(r'^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/pull/(\d+)')
+PRS_MAX = 60
+
+def op_pr_states(urls):
+    """Where each linked pull request stands, from one question to GitHub through the gh command.
+
+    One waits on the owner when it is open and not a draft, nobody has asked for changes, and it either
+    asks the owner's review or was raised under their account, as the ones agents raise are. With no gh,
+    no network or no access the address is left out, and the page shows the link with nothing beside it."""
+    asked = {}
+    for u in urls or []:
+        m = PR_URL.match(u) if isinstance(u, str) else None
+        if m and len(asked) < PRS_MAX:
+            asked[u] = m.groups()
+    gh = os.environ.get('BFB_GH_BIN') or find_files.tool('gh')
+    if not asked or not gh:
+        return {'t': 'prStates', 'prs': {}}
+    parts = [f'p{i}: repository(owner: "{o}", name: "{r}") {{ pullRequest(number: {n}) {{ state isDraft title reviewDecision author {{ login }} '
+             'reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } } } }' for i, (o, r, n) in enumerate(asked.values())]
+    try:
+        run = subprocess.run([gh, 'api', 'graphql', '-f', 'query={ viewer { login } ' + ' '.join(parts) + ' }'], capture_output=True, text=True, timeout=15)
+        # One repository out of reach makes gh exit 1, and the others are still answered.
+        data = (json.loads(run.stdout) if run.stdout.strip() else {}).get('data') or {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        data = {}
+    me, out = (data.get('viewer') or {}).get('login'), {}
+    for i, u in enumerate(asked):
+        pr = (data.get(f'p{i}') or {}).get('pullRequest')
+        if not pr:
+            continue
+        wanted = [(n.get('requestedReviewer') or {}).get('login') for n in (pr.get('reviewRequests') or {}).get('nodes') or []]
+        ready = pr.get('state') == 'OPEN' and not pr.get('isDraft')
+        mine = bool(me) and (me in wanted or (pr.get('author') or {}).get('login') == me)
+        out[u] = {'state': 'draft' if pr.get('state') == 'OPEN' and pr.get('isDraft') else str(pr.get('state') or '').lower(),
+                  'waits': ready and mine and pr.get('reviewDecision') != 'CHANGES_REQUESTED', 'title': pr.get('title') or ''}
+    return {'t': 'prStates', 'prs': out}
 
 # ---- Phone access: bfb as web pages on the tailnet (native/web_server.py).
 # The server runs under pm2 as bfb-phone on its tier-2 port, and is reached on
@@ -1749,11 +1805,13 @@ def handle_unlocked(msg):
     if op == 'service': return op_service(msg.get('name'), msg.get('action') or 'status')
     if op == 'phoneSeed': return op_phone_seed(msg.get('kv'))
     if op == 'directionsDocs': return op_directions_docs()
+    if op == 'prStates': return op_pr_states(msg.get('urls'))
     if op == 'dp': return op_dp(msg.get('verb'), msg.get('slug'), msg.get('payload'))
     if op == 'people': return {'t': 'people', 'peers': _docs().ipc_peers()}
     if op == 'pick': return {'t': 'picked', 'root': run_picker(msg.get('start'), msg.get('kind'))}
     if op == 'home': return {'t': 'home', 'home': os.path.expanduser('~')}
     if op == 'finderPlaces': return op_finder_places()
+    if op == 'netDisk': return op_net_disk(msg)
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))

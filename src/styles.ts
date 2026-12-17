@@ -1614,12 +1614,17 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-next-g>.sect::before{content:'';width:6px;aspect-ratio:1;border-radius:50%;background:var(--st);align-self:center}
 .fe-dir-next ol{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column}
 .fe-dir-next li+li{margin:0}
-.fe-dir-next-i{width:100%;border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:flex;gap:var(--sp-3);align-items:baseline;color:var(--tx);border-radius:var(--r-xs);white-space:nowrap;min-width:0;box-sizing:content-box}
+.fe-dir-next li{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.fe-dir-next-i{flex:0 1 auto;border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:flex;gap:var(--sp-3);align-items:baseline;color:var(--tx);border-radius:var(--r-xs);white-space:nowrap;min-width:0;box-sizing:content-box}
 .fe-dir-next-i:hover{background:var(--hover)}
 .fe-dir-next-i:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 .fe-dir-next-id{font-family:var(--mono);font-size:var(--fs-sm);color:var(--mt);flex:none}
 .fe-dir-next-t{flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}
 .fe-dir-next-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm)}
+.fe-dl-link[data-waits]{--chip:var(--tone-danger)}
+.fe-dl-link[data-waits]>i{--dot:var(--tone-danger)}
+.fe-dir-next .fe-dl-link{flex:none;max-width:160px}
+#fe-page td>.fe-dl-link{margin-left:var(--sp-2);vertical-align:middle;text-decoration:none}
 .fe-dir-next-none{margin:var(--sp-2) 0 0;color:var(--mt);font-size:var(--fs-lg)}
 .fe-dir-next-more{margin-left:auto;border:0;background:none;padding:0;font:inherit;cursor:pointer;color:var(--ac);font-size:var(--fs-sm);text-transform:none;letter-spacing:0;font-weight:500}
 .fe-dir-next-stale{color:var(--tone-warn);font-size:var(--fs-sm)}

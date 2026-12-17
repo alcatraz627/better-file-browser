@@ -74,6 +74,15 @@ th.sorted{color:var(--tx)}
 /* Notes: the name takes the row; tags, a reminder and the pin are marks at its end. A coloured note says so with its icon alone. */
 .fe-nt-item{min-height:32px;padding-block:var(--sp-1)}
 .fe-pl-h{margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px)}
+.fe-pl-h:has(.fe-nd-add){display:flex;align-items:center}.fe-nd-add{margin-left:auto}
+/* A network disk: its device named at the right, and a way off the list on hover. One that is off is dimmed. */
+.fe-nd{position:relative}.fe-nd > .row{width:calc(100% - 2 * var(--gut))}
+.fe-nd-on{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm)}
+.fe-nd[data-state="off"] > .row{opacity:.55}
+.fe-nd-rm{position:absolute;right:calc(var(--gut) + var(--sp-2));top:50%;translate:0 -50%;opacity:0}
+.fe-nd:is(:hover,:focus-within) .fe-nd-rm{opacity:1}.fe-nd:is(:hover,:focus-within) .fe-nd-on{visibility:hidden}
+#fe-nd-card{position:fixed;width:min(300px,calc(100vw - 16px));padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.fe-nd-body{display:flex;flex-direction:column;gap:var(--sp-3)}.fe-nd-body > .row{margin:0;width:100%}.fe-nd-say{margin:0;color:var(--mt);font-size:var(--fs-md)}
 .fe-nt-item .fe-nt-main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--sp-3)}
 .fe-nt-item .fe-nt-label{flex:1 1 auto;color:var(--tx)}
 .fe-nt-item .fe-nt-tags{flex:none;max-width:45%;gap:var(--sp-1)}

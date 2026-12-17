@@ -5,6 +5,7 @@
 // Whether the doc has gone stale sits in the state bar beside it.
 import { esc } from './utils';
 import type { DirModel, DirRow } from './directions-model';
+import { chipsHtml, type LinkStates } from './directions-links';
 import { DIR_STATES, type DirState } from './directions-state';
 
 const CAP = 3;
@@ -49,10 +50,10 @@ export function nextHead(m: DirModel, now = new Date()): NextHead {
 // The doc's marks are already said by the group and its words; shown text drops them.
 const plain = (t: string) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, '').replace(/\s{2,}/g, ' ').trim();
 // One line per item: the id, what it is, and one muted clause; the rest of the ask reads on hover.
-const item = (r: DirRow, i: number, sub: string, tip: string) => `<li><button type="button" class="fe-dir-next-i" data-row="${i}"${tip ? ` title="${esc(tip)}"` : ''}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ''}<span class="fe-dir-next-t">${esc(plain(r.text || r.section?.title || 'Row'))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ''}</button></li>`;
+const item = (r: DirRow, i: number, sub: string, tip: string, links: string) => `<li><button type="button" class="fe-dir-next-i" data-row="${i}"${tip ? ` title="${esc(tip)}"` : ''}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ''}<span class="fe-dir-next-t">${esc(plain(r.text || r.section?.title || 'Row'))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ''}</button>${links}</li>`;
 
 /** The head's markup. Row numbers index into the model's rows. */
-export function nextHeadHtml(m: DirModel, h: NextHead): string {
+export function nextHeadHtml(m: DirModel, h: NextHead, states?: LinkStates): string {
   const at = (r: DirRow) => m.rows.indexOf(r);
   // The count is the state chip's own: every row in that state, so the head and the bar agree.
   const inState = (s: string) => m.rows.filter(r => !r.summary && (r.el.dataset.state ?? r.state) === s).length;
@@ -61,7 +62,7 @@ export function nextHeadHtml(m: DirModel, h: NextHead): string {
     return `
     <div class="fe-dir-next-g" data-g="${key}">
       <div class="sect" data-level="group" role="heading" aria-level="3">${title}<span class="fe-grp-n">${n || ''}</span>${n > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${n}</button>` : ''}</div>
-      ${rows.length ? `<ol>${rows.slice(0, CAP).map(r => item(r, at(r), sub(r), tip(r))).join('')}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
+      ${rows.length ? `<ol>${rows.slice(0, CAP).map(r => item(r, at(r), sub(r), tip(r), chipsHtml(r.links.filter(l => l.attached).slice(0, 3), states))).join('')}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
     </div>`;
   };
   const youSub = (r: DirRow) => r.need ? esc(r.need) : r.section && !r.asks ? esc(plain(r.section.title)) : '';

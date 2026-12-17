@@ -4,7 +4,7 @@
 // Runs on the synthetic fixtures, then on the real docs when they are on disk
 // (copied into the throwaway fixture; never written back).
 // BFB_THEME=light runs it on the light theme.
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launch, applyTheme, shot } from './harness.mjs';
 
@@ -68,6 +68,35 @@ try {
     return r.top > 0 && r.bottom < innerHeight;
   });
   check(jump.flash && jump.anims > 0 && inView, `a click jumps to the row and lights it: ${JSON.stringify({ ...jump, inView })}`);
+  await page.close();
+
+  // What a task links is drawn as chips, and a page or pull request that waits on you makes its task wait too.
+  const page1 = join(h.dpRegistry, 'pick-colours'), page2 = join(h.dpRegistry, 'old-call');
+  for (const d of [page1, page2]) { mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'config.json'), JSON.stringify({ title: 'Pick', decisions: [{ id: 'D1', question: 'Q?', options: [{ code: 'a', label: 'A', rec: true }] }] })); }
+  writeFileSync(join(page2, '.answer.json'), JSON.stringify({ answer: 'D1a' }));
+  const pr = (over = {}) => ({ pullRequest: { state: 'OPEN', isDraft: false, title: 'T', reviewDecision: null, author: { login: 'me' }, reviewRequests: { nodes: [] }, ...over } });
+  writeFileSync(h.ghSays, JSON.stringify({ data: { viewer: { login: 'me' }, p0: pr(), p1: pr({ state: 'MERGED' }) } }));
+  const linked = join(h.fixture, 'linked.md');
+  writeFileSync(linked, readFileSync(join(ROOT, 'tests/fixtures/directions/standard.md'), 'utf8')
+    .replace('Parse the fourth feed ⏩', `Parse the fourth feed ⏩ [Colours](file://${page1}/) [Report](../report.md)`)
+    .replace('Parse the fifth feed ⏭', 'Parse the fifth feed ⏭ [PR 41](https://github.com/o/r/pull/41)')
+    .replace('Schedule maths with fake readings ⏩', `Schedule maths, see [the sheet](sheet.csv) for numbers ⏩ [Old call](file://${page2}/) [PR 40](https://github.com/o/r/pull/40)`));
+  page = await open(linked, 'linked');
+  await page.waitForSelector('.fe-dl-link[data-waits]', { timeout: 6000 }).catch(() => null);
+  hd = await headOf(page);
+  const chips = await page.evaluate(() => {
+    const row = id => [...document.querySelectorAll('.fe-md tbody tr')].find(r => r.cells[0]?.textContent.trim() === id);
+    const of = el => [...el.querySelectorAll('.fe-dl-link')].map(c => `${c.innerText.trim()}${c.hasAttribute('data-waits') ? '*' : ''}`);
+    return { S2: of(row('S2')), S3: of(row('S3')), A3: of(row('A3')), prose: row('A3').querySelector('a:not(.chip)')?.textContent, pill: row('S2').querySelector('.fe-dv-pill').innerText.trim(), why: row('S2').querySelector('.fe-dv-pill').title,
+      top: [...document.querySelectorAll('.fe-dir-next li')].flatMap(li => of(li).map(c => `${li.querySelector('.fe-dir-next-id')?.textContent} ${c}`)), tip: row('A3').querySelector('.fe-dl-link').title, title: document.title };
+  });
+  check(chips.S2.join() === 'Colours*,Report' && chips.S3.join() === 'PR #41*' && chips.A3.join() === 'Old call,PR #40' && chips.prose === 'the sheet', `links at the end of a task are chips, a link in its words stays one: ${JSON.stringify(chips)}`);
+  check(hd.youN === '5' && hd.needsChip === '5' && hd.ready.length === 1 && chips.pill === 'needs you' && /Marked ready/.test(chips.why), `a task linking a waiting page or pull request waits on you, and says what it was marked: ${JSON.stringify({ n: hd.youN, chip: hd.needsChip, ready: hd.ready, why: chips.why })}`);
+  check(chips.top.join() === 'S2 Colours*,S2 Report,A3 Old call,A3 PR #40' && /answered/.test(chips.tip), `the lists at the top carry the same chips: ${JSON.stringify(chips.top)}, "${chips.tip}"`);
+  await shot(page, 'directions-links');
+  await page.click('.fe-dir-sum .fe-dir-layout [data-v="list"]'); await sleep(300);
+  check(await page.$$eval('.fe-dir-list .fe-dl-link[data-waits]', c => c.length) === 2, 'the list marks the same two');
+  await shot(page, 'directions-links-list');
   await page.close();
 
   // A doc with no Waiting section and no date.

@@ -2,6 +2,7 @@
 // background worker's one-shot relay (content scripts cannot connectNative).
 // Every call names the notes root the owner picked in Settings.
 
+import type { NetDisk } from './network-disks';
 import PROTOCOL from '../native/protocol.json';
 import { crc32 } from './crc32';
 import { parseNote, parseTagList, hasClash, settle, validId, newId, deriveTitle, KNOWN_KEYS, type Keep as FmtKeep } from './notefmt';
@@ -155,9 +156,14 @@ export const notes = {
   suggestAccept: (root: string, rel: string, at: { thread: string; comment: string; start: number; end: number; expectMtime: number }) =>
             call<CommentsReply & { text: string; mtime: number }>({ op: 'suggestAccept', root, rel, ...at }),
   /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
-  finderPlaces: () => call<{ favourites: { path: string; label: string }[]; disks: { path: string; label: string }[] }>({ op: 'finderPlaces' }).then(({ favourites, disks }) => ({ favourites, disks })),
+  finderPlaces: () => call<{ favourites: { path: string; label: string }[]; disks: { path: string; label: string }[]; network?: NetDisk[] }>({ op: 'finderPlaces' }).then(({ favourites, disks, network = [] }) => ({ favourites, disks, network })),
+  /** Add, remove, find or join a network disk. Joining may open macOS's own sign-in window. */
+  netDisk: (ask: { action: string; device?: string; address?: string; share?: string; shares?: string[] }) =>
+    call<{ disks: NetDisk[]; devices?: { device: string; address: string }[]; shares?: { share: string; about: string }[]; path?: string }>({ op: 'netDisk', ...ask }),
   /// Every document with comments, from the bfb-docs index.
   /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
+  /** Where pull requests stand, by their address; `waits` is open, ready, and either asking the owner's review or raised under their account. */
+  prStates: (urls: string[]) => call<{ prs: Record<string, { state: string; waits: boolean; title: string }> }>({ op: 'prStates', urls }).then(f => f.prs ?? {}),
   dpPages: () => call<{ pages: DpRow[] }>({ op: 'dpPages' }).then(f => f.pages ?? []),
   /** The same read with the goal asks beside the pages. A helper from before they existed sends none. */
   dpWaiting: () => call<{ pages: DpRow[]; goals?: GoalAsk[] }>({ op: 'dpPages' }).then(f => ({ pages: f.pages ?? [], goals: f.goals ?? [] })),

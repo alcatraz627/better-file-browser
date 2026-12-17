@@ -12,7 +12,8 @@ import type { DocView } from './docview';
 import { markDocView } from './docview';
 import { pillHtml, meterHtml, chipBarHtml, type Tally } from './docview-status';
 import { wireMedia } from './docview-media';
-import { readDirections } from './directions-model';
+import { readDirections, applyLinks } from './directions-model';
+import { chipsHtml, isAttached, linkStates, rowLinks, type LinkStates } from './directions-links';
 import { nextHead, nextHeadHtml, tabTitle } from './directions-head';
 import { applyView, mountDepth, markOutline, savedDepth, saveDepth } from './directions-views';
 import { markDone } from './directions-done';
@@ -69,7 +70,7 @@ export function enhanceDirections(root: HTMLElement): void {
   };
   // A state written as a word in a state column (read by the model) counts too.
   const worded = new Map(model.rows.map(r => [r.el, r.state]));
-  const states = rows.map(r => rowState(r.textContent ?? '') ?? (asksOwner(headingOf(r)) ? 'needs' : null) ?? worded.get(r) ?? null);
+  let states = rows.map(r => rowState(r.textContent ?? '') ?? (asksOwner(headingOf(r)) ? 'needs' : null) ?? worded.get(r) ?? null);
   if (!states.some(Boolean)) return;
   root.dataset.directions = 'on';
   // A line of the overview table only names a direction; it is not a task, so it takes no state and no count.
@@ -95,6 +96,17 @@ export function enhanceDirections(root: HTMLElement): void {
       break;
     }
   }
+  // What is attached to a row reads as chips after its words.
+  const drawLinks = (known?: LinkStates) => {
+    for (const r of model.rows) {
+      const ls = r.links.length ? rowLinks(r.el) : [];
+      for (const a of r.el.querySelectorAll<HTMLAnchorElement>('td > a[href]')) {
+        const l = ls.find(x => x.href === a.href);
+        if (l && (a.classList.contains('chip') || isAttached(a))) a.outerHTML = chipsHtml([l], known);
+      }
+    }
+  };
+  drawLinks();
   // The doc's key to the marks and its note to agents step aside; its date
   // moves into the state bar when the bar can say it.
   for (const r of keyRows) r.hidden = true;
@@ -107,7 +119,7 @@ export function enhanceDirections(root: HTMLElement): void {
   // section's rows (up to the next heading of its level or higher). The
   // headings themselves stay plain: the pills and the Contents counts say it.
   const heads = [...root.querySelectorAll<HTMLElement>('h2, h3')];
-  for (const h of heads) {
+  const drawMeters = () => { for (const h of heads) {
     const level = Number(h.tagName[1]);
     const mine: (DirState | null)[] = [];
     for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
@@ -119,15 +131,16 @@ export function enhanceDirections(root: HTMLElement): void {
     if (!m) continue;
     const name = (h.firstChild?.textContent ?? '').trim();
     for (const td of root.querySelectorAll<HTMLTableCellElement>('tbody td:first-child')) {
-      if (td.dataset.dirLink || td.textContent?.trim() !== name || !h.id) continue;
-      td.dataset.dirLink = '1';
+      if (!h.id || (td.dataset.dirLink ? td.dataset.dirLink !== h.id : td.textContent?.trim() !== name)) continue;
+      td.dataset.dirLink = h.id;
       td.innerHTML = `<a href="#${esc(h.id)}">${esc(name)}</a>${m}`;
     }
-  }
+  } };
+  drawMeters();
 
-  const all = tally(rows.map((r, i) => summaries.has(r) ? null : states[i]));
+  let all = tally(rows.map((r, i) => summaries.has(r) ? null : states[i]));
   const tasks = model.rows.filter(r => !r.summary).map(r => r.el);
-  const next = nextHead(model);
+  let next = nextHead(model);
   // One row of controls: Doc or List, the state chips, Overview or Full, the
   // filter box, then a status line that says what is showing.
   const bar = document.createElement('div');
@@ -244,6 +257,31 @@ export function enhanceDirections(root: HTMLElement): void {
   new ResizeObserver(() => root.style.setProperty('--dir-bar-h', `${bar.offsetHeight}px`)).observe(bar);
   render();
   markOutline(model);
+
+  // Then what the links say now. A task whose page or pull request waits on the owner joins the others that do.
+  const linked = model.rows.flatMap(r => r.links);
+  if (linked.some(l => l.kind === 'decision' || l.kind === 'pr')) void linkStates(linked).then(known => {
+    if (!known.size || !root.isConnected) return;
+    drawLinks(known);
+    const was = new Map(model.rows.map(r => [r, r.el.dataset.state]));
+    if (applyLinks(model, known)) {
+      for (const r of model.rows) if (r.state === 'needs' && was.get(r) !== 'needs' && !r.summary) {
+        r.el.dataset.state = 'needs';
+        const pill = r.el.querySelector<HTMLElement>('.fe-dv-pill');
+        if (pill) { pill.outerHTML = pillHtml('needs', 'needs you').replace('<span ', `<span title="Marked ${esc(pill.textContent ?? '')}; what it links waits on you" `); }
+      }
+      states = rows.map(r => (r.dataset.state as DirState) || null);
+      all = tally(states.filter((_, i) => !summaries.has(rows[i])));
+      document.title = tabTitle(all, decodeURIComponent(location.pathname));
+      next = nextHead(model);
+      chips.innerHTML = chipBarHtml(tallies(all), '', [...f.states]);
+      drawMeters();
+      markOutline(model);
+    }
+    head.innerHTML = nextHeadHtml(model, next, known);
+    list.known(known);
+    render();
+  });
 }
 
 /** The directions view: decorates a rendered directions doc in place, and opens its pictures large. */

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { summarizeRepo, sortRepos, openPages, homeStats, lastSevenDays, splitByAge, type RepoSummary } from '../src/home-model';
+import { docLinks, summarizeRepo, sortRepos, openPages, homeStats, lastSevenDays, splitByAge, type RepoSummary } from '../src/home-model';
 import type { DpRow } from '../src/notes';
 
 const doc = (name: string, mtime = 1) => ({ path: `/r/${name}`, repo: name.replace('.md', ''), mtime, text: readFileSync(join(__dirname, 'fixtures/directions', name), 'utf8') });
@@ -63,4 +63,12 @@ describe('Home', () => {
     const rows = [p('done', 'answered', 9), p('stale', 'never', 8), p('wait', 'waiting', 1), p('handled', 'cleared', 7), p('mine', 'waiting', 2)];
     expect(openPages(rows, new Set(['mine'])).map(r => r.slug)).toEqual(['wait', 'stale']);
   });
+});
+
+it('counts a task that links something waiting on the owner as one of theirs', () => {
+  const url = 'https://github.com/o/r/pull/7';
+  const doc = { path: '/x/DIRECTIONS.md', repo: 'x', mtime: 1, text: `## Work\n\n| id | state | task |\n|---|---|---|\n| S1 | 🟢 ready | Ship it [PR 7](${url}) |\n| S2 | ✅ done | Old [PR 7](${url}) |\n` };
+  expect(docLinks([doc]).map(l => l.href)).toEqual([url, url]);
+  expect(summarizeRepo(doc)).toMatchObject({ onYou: 0, ready: 1 });
+  expect(summarizeRepo(doc, new Date(), new Map([[url, { waits: true, say: '' }]]))).toMatchObject({ onYou: 1, ready: 0 });
 });

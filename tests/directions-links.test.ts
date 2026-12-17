@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkOf, rowLinks } from '../src/directions-list';
+import { linkOf, rowLinks, wordsOf } from '../src/directions-links';
 
 // The shapes below are the ones real directions docs carry (GitHub issues,
 // pull requests and commits, Linear tickets, Google docs, other pages, and
@@ -43,6 +43,11 @@ describe('rowLinks', () => {
       + '<td>See <a href="../x/plan.md">plan</a> and <a href="https://github.com/acme/app/pull/7">PR</a></td>'
       + '<td><a href="../x/plan.md">again</a> <a href="#local">here</a></td>');
     expect(rowLinks(r).map(l => l.label)).toEqual(['#196', 'plan.md', 'PR #7']);
+  });
+  it('names an attached page as whoever attached it did, and leaves attachments out of the words', () => {
+    const r = row('<td>T1</td><td>Draw the map, see <a href="a.md">notes</a> first <a href="file:///x/decision-pages/pick-one/">Colours</a> <a href="../out/report.md">The report</a></td>');
+    expect(rowLinks(r).map(l => [l.kind, l.label])).toEqual([['file', 'a.md'], ['decision', 'Colours'], ['file', 'The report']]);
+    expect(wordsOf(r.cells[1])).toBe('Draw the map, see notes first');
   });
   it('gives nothing for a row without links', () => {
     expect(rowLinks(row('<td>A1</td><td>Plain words</td>'))).toEqual([]);

@@ -6,6 +6,7 @@
 // column, or from sitting under "Waiting on you"; a row with none is kept as
 // unmarked rather than dropped.
 import { rowState, type DirState } from './directions-state';
+import { rowLinks, wordsOf, type LinkStates, type RowLink } from './directions-links';
 
 export type DirWhen = 'now' | 'next' | 'later';
 export type SectionKind = 'direction' | 'goal' | 'waiting' | 'plain';
@@ -34,6 +35,8 @@ export interface DirRow {
   section: DirSection | null;
   /** The row sits in the doc's Waiting-on-you table. */
   asks: boolean;
+  /** What the row links to. */
+  links: RowLink[];
   /** The row only names a section of the doc (an overview line), rather than being a task. */
   summary: boolean;
 }
@@ -147,6 +150,17 @@ export function readDirections(root: HTMLElement): DirModel {
   return { sections, rows, lastUpdated };
 }
 
+/** Make every open task that links something waiting on the owner wait on them too. True when a row changed. */
+export function applyLinks(m: DirModel, states: LinkStates): boolean {
+  let changed = false;
+  for (const r of m.rows) {
+    if (r.summary || r.state === 'needs' || r.state === 'done' || !r.links.some(l => states.get(l.href)?.waits)) continue;
+    r.state = 'needs';
+    changed = true;
+  }
+  return changed;
+}
+
 function readTable(table: HTMLTableElement, section: DirSection | null, out: DirRow[]): void {
   const heads = [...table.querySelectorAll('thead th')].map(th => clean(th.textContent).toLowerCase());
   const col = (re: RegExp) => heads.findIndex(h => re.test(h));
@@ -158,7 +172,7 @@ function readTable(table: HTMLTableElement, section: DirSection | null, out: Dir
   // An ask table also counts when the heading two levels up names it.
   const asks = !!section && (section.kind === 'waiting' || (section.parent?.kind === 'waiting'));
   for (const tr of table.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
-    const cells = [...tr.cells].map(td => clean(td.textContent));
+    const cells = [...tr.cells].map(wordsOf);
     const all = cells.join(' | ');
     // The doc's own key to its marks is not a task.
     if (KEY_SETS.some(set => set.filter(m => all.includes(m)).length >= 3)) continue;
@@ -176,7 +190,7 @@ function readTable(table: HTMLTableElement, section: DirSection | null, out: Dir
       el: tr, id, state, when, text: text ?? '',
       need: cNeed >= 0 ? cells[cNeed] ?? '' : '',
       silent: cSilent >= 0 ? cells[cSilent] ?? '' : '',
-      section, asks, summary: false,
+      section, asks, links: rowLinks(tr), summary: false,
     });
   }
 }

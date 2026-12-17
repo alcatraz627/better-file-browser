@@ -5,7 +5,8 @@
 // directions page uses, so Home and the doc always agree; the asks themselves
 // are never copied out of the doc.
 import { renderMarkdown } from './renderers';
-import { readDirections } from './directions-model';
+import { readDirections, applyLinks } from './directions-model';
+import { rowLinks, type LinkStates, type RowLink } from './directions-links';
 import { nextHead } from './directions-head';
 import type { DpRow } from './notes';
 import { dpBands } from './dp-lens';
@@ -20,11 +21,22 @@ export interface RepoSummary {
 }
 
 /** How much of one directions doc waits on the owner. */
-export function summarizeRepo(doc: RepoDoc, now = new Date()): RepoSummary {
+export function summarizeRepo(doc: RepoDoc, now = new Date(), known?: LinkStates): RepoSummary {
   const root = document.createElement('div');
   root.innerHTML = renderMarkdown(doc.text);
-  const h = nextHead(readDirections(root), now);
+  const m = readDirections(root);
+  if (known) applyLinks(m, known);
+  const h = nextHead(m, now);
   return { path: doc.path, repo: doc.repo, mtime: doc.mtime, onYou: h.you.length, ready: h.ready.length, staleDays: h.staleDays };
+}
+
+/** The decision pages and pull requests these docs link from a table row. */
+export function docLinks(docs: RepoDoc[]): RowLink[] {
+  const root = document.createElement('div');
+  return docs.filter(d => /\/(?:pull|decision-pages)\//.test(d.text)).flatMap(d => {
+    root.innerHTML = renderMarkdown(d.text);
+    return [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')].flatMap(rowLinks).filter(l => l.kind === 'pr' || l.kind === 'decision');
+  });
 }
 
 /** Repos with something on the owner first, most asks first, then by when the doc changed. */

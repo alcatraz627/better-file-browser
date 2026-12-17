@@ -1325,7 +1325,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     docIcons: { args: { path: "string" }, reply: "docIcons", fields: { icons: "object" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
+    netDisk: { args: { action: "string?", device: "string?", address: "string?", share: "string?", shares: "array?" }, reply: "netDisk", fields: { disks: "array" }, desk: true },
     dpPages: { args: {}, reply: "dpPages", fields: { pages: "array", goals: "array?" } },
+    prStates: { args: { urls: "array" }, reply: "prStates", fields: { prs: "object" } },
     directionsDocs: { args: {}, reply: "directionsDocs", fields: { docs: "array" } },
     dp: { args: { verb: "string", slug: "string" }, reply: "dp", fields: { result: "any" } },
     syncState: { args: {}, reply: "syncState", fields: { repo: "boolean", state: "object?" } },
@@ -1678,9 +1680,13 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// Put a suggested edit into the document and mark it accepted, both or neither; the spans are in the text as of `expectMtime`.
     suggestAccept: (root2, rel, at) => call({ op: "suggestAccept", root: root2, rel, ...at }),
     /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
-    finderPlaces: () => call({ op: "finderPlaces" }).then(({ favourites, disks }) => ({ favourites, disks })),
+    finderPlaces: () => call({ op: "finderPlaces" }).then(({ favourites, disks, network = [] }) => ({ favourites, disks, network })),
+    /** Add, remove, find or join a network disk. Joining may open macOS's own sign-in window. */
+    netDisk: (ask) => call({ op: "netDisk", ...ask }),
     /// Every document with comments, from the bfb-docs index.
     /// Every page in gcc's decision-page registry with whether it waits on the owner (read only).
+    /** Where pull requests stand, by their address; `waits` is open, ready, and either asking the owner's review or raised under their account. */
+    prStates: (urls) => call({ op: "prStates", urls }).then((f) => f.prs ?? {}),
     dpPages: () => call({ op: "dpPages" }).then((f) => f.pages ?? []),
     /** The same read with the goal asks beside the pages. A helper from before they existed sends none. */
     dpWaiting: () => call({ op: "dpPages" }).then((f) => ({ pages: f.pages ?? [], goals: f.goals ?? [] })),
@@ -23231,6 +23237,88 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box2.parentElement?.clientWidth ?? 0) >= 1e3);
   }
 
+  // src/directions-links.ts
+  var GOOGLE = { document: "Google Doc", spreadsheets: "Google Sheet", presentation: "Google Slides" };
+  function linkOf(raw, href = raw) {
+    if (!raw || raw.startsWith("#") || /^(mailto|javascript):/i.test(raw)) return null;
+    const gh = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(pull|issues|commit)\/([0-9a-f]+)/i.exec(raw);
+    if (gh) {
+      const [, org, repo, what, n] = gh;
+      if (what === "commit") return { kind: "commit", label: n.slice(0, 7), title: `Commit ${n.slice(0, 7)} in ${org}/${repo}`, href };
+      return what === "pull" ? { kind: "pr", label: `PR #${n}`, title: `Pull request #${n} in ${org}/${repo}`, href } : { kind: "issue", label: `#${n}`, title: `Issue #${n} in ${org}/${repo}`, href };
+    }
+    const lin = /^https?:\/\/linear\.app\/[^/]+\/issue\/([a-z]+-\d+)/i.exec(raw);
+    if (lin) return { kind: "linear", label: lin[1].toUpperCase(), title: `Linear ${lin[1].toUpperCase()}`, href };
+    const gd = /^https?:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\//i.exec(raw);
+    if (gd) return { kind: "doc", label: GOOGLE[gd[1].toLowerCase()], title: raw, href };
+    if (/^https?:\/\//i.test(raw)) {
+      try {
+        return { kind: "web", label: new URL(raw).hostname.replace(/^www\./, ""), title: raw, href };
+      } catch {
+        return null;
+      }
+    }
+    const path = decodeURIComponent(raw.replace(/^file:\/\//, "").split(/[?#]/)[0]).replace(/\/+$/, "");
+    const page = /\/decision-pages\/([^/]+)$/.exec(path) ?? /^https?:.*\/dp\/([^/]+)/.exec(path);
+    if (page) return { kind: "decision", label: "Decision", title: `Decision page: ${page[1]}`, href };
+    const name2 = path.split("/").pop();
+    return name2 ? { kind: "file", label: name2, title: path, href } : null;
+  }
+  function rowLinks(el3) {
+    const seen2 = /* @__PURE__ */ new Set();
+    const out = [];
+    [...el3.cells].forEach((c) => c.querySelectorAll("a[href]").forEach((a) => {
+      const l = linkOf(a.getAttribute("href") ?? "", a.href);
+      if (!l || seen2.has(l.href)) return;
+      seen2.add(l.href);
+      const attached = isAttached(a), said2 = (a.textContent ?? "").replace(/\s+/g, " ").trim();
+      out.push({ ...l, attached, ...attached && said2 && said2.length <= 28 && ["web", "file", "decision"].includes(l.kind) ? { label: said2 } : {} });
+    }));
+    return out;
+  }
+  function isAttached(a) {
+    if (!a.previousSibling) return false;
+    for (let n = a.nextSibling; n; n = n.nextSibling) if (!(n instanceof HTMLAnchorElement) && (n.textContent ?? "").trim()) return false;
+    return a.parentElement instanceof HTMLTableCellElement;
+  }
+  function wordsOf3(td) {
+    const copy = td.cloneNode(true);
+    [...copy.querySelectorAll("a[href]")].filter(isAttached).forEach((a) => a.remove());
+    return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
+  }
+  async function linkStates(links) {
+    const out = /* @__PURE__ */ new Map();
+    const pages = links.filter((l) => l.kind === "decision"), prs = [...new Set(links.filter((l) => l.kind === "pr").map((l) => l.href))];
+    await Promise.all([
+      pages.length ? notes.dpPages().then((rows2) => {
+        for (const l of pages) {
+          const p = rows2.find((r) => l.title.endsWith(`: ${r.slug}`));
+          if (p) out.set(l.href, p.state === "waiting" ? { waits: true, say: "waiting for your answer" } : { waits: false, say: p.state === "answered" ? "answered" : "not waiting" });
+        }
+      }).catch(() => {
+      }) : null,
+      prs.length ? notes.prStates(prs).then((got) => {
+        for (const [url, p] of Object.entries(got)) out.set(url, { waits: p.waits, say: p.waits ? "waiting for your review" : p.state });
+      }).catch(() => {
+      }) : null
+    ]);
+    return out;
+  }
+  var LINK_ICON = {
+    pr: UI_ICON.versions,
+    issue: UI_ICON.circleDashed,
+    commit: UI_ICON.fmtCode,
+    linear: UI_ICON.circleDashed,
+    doc: UI_ICON.contents,
+    web: UI_ICON.external,
+    file: UI_ICON.file,
+    decision: UI_ICON.task
+  };
+  var chipsHtml2 = (ls, states) => ls.map((l) => {
+    const st = states?.get(l.href);
+    return `<a class="chip fe-dl-link" data-size="sm" data-kind="${l.kind}"${st?.waits ? " data-waits" : ""} href="${esc(l.href)}" target="_blank" rel="noopener" title="${esc(l.title + (st ? `, ${st.say}` : ""))}">${LINK_ICON[l.kind]}<span>${esc(l.label)}</span>${st?.waits ? "<i></i>" : ""}</a>`;
+  }).join("");
+
   // src/directions-model.ts
   var WHEN_MARKS = [["\u23E9", "now"], ["\u23ED", "next"], ["\u23F8", "later"]];
   var STATE_WORDS = [
@@ -23310,6 +23398,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     return { sections, rows: rows2, lastUpdated };
   }
+  function applyLinks(m, states) {
+    let changed = false;
+    for (const r of m.rows) {
+      if (r.summary || r.state === "needs" || r.state === "done" || !r.links.some((l) => states.get(l.href)?.waits)) continue;
+      r.state = "needs";
+      changed = true;
+    }
+    return changed;
+  }
   function readTable2(table2, section2, out) {
     const heads = [...table2.querySelectorAll("thead th")].map((th) => clean(th.textContent).toLowerCase());
     const col = (re) => heads.findIndex((h) => re.test(h));
@@ -23320,7 +23417,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const cWhen = col(/^when\b/);
     const asks2 = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
     for (const tr of table2.querySelectorAll("tbody tr")) {
-      const cells = [...tr.cells].map((td) => clean(td.textContent));
+      const cells = [...tr.cells].map(wordsOf3);
       const all2 = cells.join(" | ");
       if (KEY_SETS.some((set3) => set3.filter((m) => all2.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
@@ -23340,6 +23437,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         silent: cSilent >= 0 ? cells[cSilent] ?? "" : "",
         section: section2,
         asks: asks2,
+        links: rowLinks(tr),
         summary: false
       });
     }
@@ -23369,8 +23467,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return { you, ready, staleDays: days !== null && days > STALE_DAYS ? days : null };
   }
   var plain2 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u23E9-\u23FA\uFE0F]/gu, "").replace(/\s{2,}/g, " ").trim();
-  var item = (r, i3, sub, tip) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"${tip ? ` title="${esc(tip)}"` : ""}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ""}</button></li>`;
-  function nextHeadHtml(m, h) {
+  var item = (r, i3, sub, tip, links) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"${tip ? ` title="${esc(tip)}"` : ""}>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span>` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span>${sub ? `<span class="fe-dir-next-sub">${sub}</span>` : ""}</button>${links}</li>`;
+  function nextHeadHtml(m, h, states) {
     const at = (r) => m.rows.indexOf(r);
     const inState = (s) => m.rows.filter((r) => !r.summary && (r.el.dataset.state ?? r.state) === s).length;
     const group = (key, title2, rows2, sub, tip, empty, more) => {
@@ -23378,7 +23476,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return `
     <div class="fe-dir-next-g" data-g="${key}">
       <div class="sect" data-level="group" role="heading" aria-level="3">${title2}<span class="fe-grp-n">${n || ""}</span>${n > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${n}</button>` : ""}</div>
-      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at(r), sub(r), tip(r))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
+      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at(r), sub(r), tip(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
     </div>`;
     };
     const youSub = (r) => r.need ? esc(r.need) : r.section && !r.asks ? esc(plain2(r.section.title)) : "";
@@ -23477,7 +23575,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const rank = ["needs", "waiting", "ready", "parked"];
     for (const s of model.sections) {
       const a = toc.querySelector(`a[data-id="${CSS.escape(s.el.id)}"]`);
-      if (!a || a.querySelector(".fe-toc-n")) continue;
+      if (!a) continue;
+      a.querySelector(".fe-toc-n")?.remove();
       const open2 = model.rows.filter((r) => !r.summary && r.state && r.state !== "done" && within(r.section, s));
       if (!open2.length) continue;
       const worst = rank.find((st) => open2.some((r) => r.state === st)) ?? "ready";
@@ -23536,52 +23635,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     { id: "done", label: "done" }
   ];
   var plain3 = (t) => t.replace(/[\u{1F300}-\u{1FAFF}☀-➿⏩-⏺️]/gu, "").replace(/\s{2,}/g, " ").trim();
-  var GOOGLE = { document: "Google Doc", spreadsheets: "Google Sheet", presentation: "Google Slides" };
-  function linkOf(raw, href = raw) {
-    if (!raw || raw.startsWith("#") || /^(mailto|javascript):/i.test(raw)) return null;
-    const gh = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(pull|issues|commit)\/([0-9a-f]+)/i.exec(raw);
-    if (gh) {
-      const [, org, repo, what, n] = gh;
-      if (what === "commit") return { kind: "commit", label: n.slice(0, 7), title: `Commit ${n.slice(0, 7)} in ${org}/${repo}`, href };
-      return what === "pull" ? { kind: "pr", label: `PR #${n}`, title: `Pull request #${n} in ${org}/${repo}`, href } : { kind: "issue", label: `#${n}`, title: `Issue #${n} in ${org}/${repo}`, href };
-    }
-    const lin = /^https?:\/\/linear\.app\/[^/]+\/issue\/([a-z]+-\d+)/i.exec(raw);
-    if (lin) return { kind: "linear", label: lin[1].toUpperCase(), title: `Linear ${lin[1].toUpperCase()}`, href };
-    const gd = /^https?:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\//i.exec(raw);
-    if (gd) return { kind: "doc", label: GOOGLE[gd[1].toLowerCase()], title: raw, href };
-    if (/^https?:\/\//i.test(raw)) {
-      try {
-        return { kind: "web", label: new URL(raw).hostname.replace(/^www\./, ""), title: raw, href };
-      } catch {
-        return null;
-      }
-    }
-    const path = decodeURIComponent(raw.replace(/^file:\/\//, "").split(/[?#]/)[0]).replace(/\/+$/, "");
-    const name2 = path.split("/").pop();
-    return name2 ? { kind: "file", label: name2, title: path, href } : null;
-  }
-  function rowLinks(el3) {
-    const seen2 = /* @__PURE__ */ new Set();
-    const out = [];
-    [...el3.cells].forEach((c) => c.querySelectorAll("a[href]").forEach((a) => {
-      const l = linkOf(a.getAttribute("href") ?? "", a.href);
-      if (l && !seen2.has(l.href)) {
-        seen2.add(l.href);
-        out.push(l);
-      }
-    }));
-    return out;
-  }
-  var LINK_ICON = {
-    pr: UI_ICON.versions,
-    issue: UI_ICON.circleDashed,
-    commit: UI_ICON.fmtCode,
-    linear: UI_ICON.task,
-    doc: UI_ICON.contents,
-    web: UI_ICON.external,
-    file: UI_ICON.file
-  };
-  var chipsHtml2 = (ls) => ls.map((l) => `<a class="chip fe-dl-link" data-kind="${l.kind}" href="${esc(l.href)}" target="_blank" rel="noopener" title="${esc(l.title)}">${LINK_ICON[l.kind]}<span>${esc(l.label)}</span></a>`).join("");
   function groupRows(m) {
     const groups = /* @__PURE__ */ new Map();
     for (const r of m.rows) {
@@ -23615,10 +23668,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }).join("");
     return cards2 ? `<div class="fe-dc-grid">${cards2}</div>` : "";
   }
-  function listHtml(m, groups, brief, open2) {
+  function listHtml(m, groups, brief, open2, known3) {
     const at = (r) => m.rows.indexOf(r);
-    const links = new Map(groups.flatMap((g) => g.rows).map((r) => [r, rowLinks(r.el)]));
-    const linked = [...links.values()].some((ls) => ls.length);
+    const linked = groups.some((g) => g.rows.some((r) => r.links.length));
     const cols = linked ? 5 : 4;
     const body = groups.map((g) => {
       const shown3 = brief ? g.rows : g.rows.filter((r) => !r.el.hidden);
@@ -23628,7 +23680,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const st = r.el.dataset.state;
         const label = STATES.find((s) => s.id === st)?.label;
         const sub = r.need || (r.section && r.section !== g.section ? plain3(r.section.title) : "");
-        return `<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${st ? pillHtml(st, label) : '<span class="fe-dl-none">unmarked</span>'}</td><td class="fe-dl-id">${r.id ? esc(r.id) : ""}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain3(r.text || "Row"))}</span>${sub ? `<span class="fe-dl-sub">${esc(plain3(sub))}</span>` : ""}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(links.get(r) ?? [])}</td>` : "") + `<td class="fe-dl-when">${r.when ?? ""}</td></tr>`;
+        return `<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${st ? pillHtml(st, label) : '<span class="fe-dl-none">unmarked</span>'}</td><td class="fe-dl-id">${r.id ? esc(r.id) : ""}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain3(r.text || "Row"))}</span>${sub ? `<span class="fe-dl-sub">${esc(plain3(sub))}</span>` : ""}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(r.links, known3)}</td>` : "") + `<td class="fe-dl-when">${r.when ?? ""}</td></tr>`;
       }).join("");
       return `<tbody data-group="${esc(g.key)}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${meterOf(g.rows)}<span class="fe-dl-n">${shown3.length}${shown3.length !== g.rows.length ? ` of ${g.rows.length}` : ""}</span>${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
     }).join("");
@@ -23662,11 +23714,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     bar.after(box2);
     const groups = groupRows(m);
     const open2 = /* @__PURE__ */ new Set();
-    let last = null;
+    let last = null, states;
     const paint2 = (f) => {
       last = f;
       box2.hidden = f.layout !== "list";
-      if (!box2.hidden) box2.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2);
+      if (!box2.hidden) box2.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2, states);
     };
     const brief = (f) => f.depth === "overview" && !isFiltered(f);
     box2.addEventListener("click", (e) => {
@@ -23698,7 +23750,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const row3 = m.rows[Number(t.closest("tr[data-row]")?.dataset.row)]?.el;
       if (row3) hooks2.row(row3);
     });
-    return { paint: paint2 };
+    return { paint: paint2, known: (s) => {
+      states = s;
+    } };
   }
   function listRow(box2, at) {
     return box2.querySelector(`.fe-dir-list tr[data-row="${at}"]`);
@@ -23737,7 +23791,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return n?.textContent ?? "";
     };
     const worded = new Map(model.rows.map((r) => [r.el, r.state]));
-    const states = rows2.map((r) => rowState(r.textContent ?? "") ?? (asksOwner(headingOf(r)) ? "needs" : null) ?? worded.get(r) ?? null);
+    let states = rows2.map((r) => rowState(r.textContent ?? "") ?? (asksOwner(headingOf(r)) ? "needs" : null) ?? worded.get(r) ?? null);
     if (!states.some(Boolean)) return;
     root2.dataset.directions = "on";
     const summaries = new Set(model.rows.filter((r) => r.summary).map((r) => r.el));
@@ -23764,32 +23818,45 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         break;
       }
     }
+    const drawLinks = (known3) => {
+      for (const r of model.rows) {
+        const ls = r.links.length ? rowLinks(r.el) : [];
+        for (const a of r.el.querySelectorAll("td > a[href]")) {
+          const l = ls.find((x2) => x2.href === a.href);
+          if (l && (a.classList.contains("chip") || isAttached(a))) a.outerHTML = chipsHtml2([l], known3);
+        }
+      }
+    };
+    drawLinks();
     for (const r of keyRows) r.hidden = true;
     for (const p of root2.querySelectorAll(":scope > p, :scope > ul > li")) {
       const text = p.textContent ?? "";
       if (isMarkKey(text) || /^\s*\**reader\**\s*:/i.test(text) || model.lastUpdated && /^\s*\**last updated/i.test(text)) p.hidden = true;
     }
     const heads = [...root2.querySelectorAll("h2, h3")];
-    for (const h of heads) {
-      const level2 = Number(h.tagName[1]);
-      const mine2 = [];
-      for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
-        if (/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level2) break;
-        n.querySelectorAll("tbody tr").forEach((r) => mine2.push(r.dataset.state || null));
+    const drawMeters = () => {
+      for (const h of heads) {
+        const level2 = Number(h.tagName[1]);
+        const mine2 = [];
+        for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
+          if (/^H[1-6]$/.test(n.tagName) && Number(n.tagName[1]) <= level2) break;
+          n.querySelectorAll("tbody tr").forEach((r) => mine2.push(r.dataset.state || null));
+        }
+        const t = tally(mine2);
+        const m = meter(t);
+        if (!m) continue;
+        const name2 = (h.firstChild?.textContent ?? "").trim();
+        for (const td of root2.querySelectorAll("tbody td:first-child")) {
+          if (!h.id || (td.dataset.dirLink ? td.dataset.dirLink !== h.id : td.textContent?.trim() !== name2)) continue;
+          td.dataset.dirLink = h.id;
+          td.innerHTML = `<a href="#${esc(h.id)}">${esc(name2)}</a>${m}`;
+        }
       }
-      const t = tally(mine2);
-      const m = meter(t);
-      if (!m) continue;
-      const name2 = (h.firstChild?.textContent ?? "").trim();
-      for (const td of root2.querySelectorAll("tbody td:first-child")) {
-        if (td.dataset.dirLink || td.textContent?.trim() !== name2 || !h.id) continue;
-        td.dataset.dirLink = "1";
-        td.innerHTML = `<a href="#${esc(h.id)}">${esc(name2)}</a>${m}`;
-      }
-    }
-    const all2 = tally(rows2.map((r, i3) => summaries.has(r) ? null : states[i3]));
+    };
+    drawMeters();
+    let all2 = tally(rows2.map((r, i3) => summaries.has(r) ? null : states[i3]));
     const tasks = model.rows.filter((r) => !r.summary).map((r) => r.el);
-    const next = nextHead(model);
+    let next = nextHead(model);
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum";
     bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all2))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
@@ -23931,6 +23998,31 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     new ResizeObserver(() => root2.style.setProperty("--dir-bar-h", `${bar.offsetHeight}px`)).observe(bar);
     render();
     markOutline(model);
+    const linked = model.rows.flatMap((r) => r.links);
+    if (linked.some((l) => l.kind === "decision" || l.kind === "pr")) void linkStates(linked).then((known3) => {
+      if (!known3.size || !root2.isConnected) return;
+      drawLinks(known3);
+      const was = new Map(model.rows.map((r) => [r, r.el.dataset.state]));
+      if (applyLinks(model, known3)) {
+        for (const r of model.rows) if (r.state === "needs" && was.get(r) !== "needs" && !r.summary) {
+          r.el.dataset.state = "needs";
+          const pill2 = r.el.querySelector(".fe-dv-pill");
+          if (pill2) {
+            pill2.outerHTML = pillHtml("needs", "needs you").replace("<span ", `<span title="Marked ${esc(pill2.textContent ?? "")}; what it links waits on you" `);
+          }
+        }
+        states = rows2.map((r) => r.dataset.state || null);
+        all2 = tally(states.filter((_, i3) => !summaries.has(rows2[i3])));
+        document.title = tabTitle(all2, decodeURIComponent(location.pathname));
+        next = nextHead(model);
+        chips.innerHTML = chipBarHtml(tallies(all2), "", [...f.states]);
+        drawMeters();
+        markOutline(model);
+      }
+      head.innerHTML = nextHeadHtml(model, next, known3);
+      list3.known(known3);
+      render();
+    });
   }
   var directionsView = {
     id: "directions",
@@ -26518,12 +26610,17 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dir-next-g>.sect::before{content:'';width:6px;aspect-ratio:1;border-radius:50%;background:var(--st);align-self:center}
 .fe-dir-next ol{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column}
 .fe-dir-next li+li{margin:0}
-.fe-dir-next-i{width:100%;border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:flex;gap:var(--sp-3);align-items:baseline;color:var(--tx);border-radius:var(--r-xs);white-space:nowrap;min-width:0;box-sizing:content-box}
+.fe-dir-next li{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.fe-dir-next-i{flex:0 1 auto;border:0;background:none;padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-3));font:inherit;font-size:var(--fs-lg);text-align:left;cursor:pointer;display:flex;gap:var(--sp-3);align-items:baseline;color:var(--tx);border-radius:var(--r-xs);white-space:nowrap;min-width:0;box-sizing:content-box}
 .fe-dir-next-i:hover{background:var(--hover)}
 .fe-dir-next-i:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 .fe-dir-next-id{font-family:var(--mono);font-size:var(--fs-sm);color:var(--mt);flex:none}
 .fe-dir-next-t{flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}
 .fe-dir-next-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm)}
+.fe-dl-link[data-waits]{--chip:var(--tone-danger)}
+.fe-dl-link[data-waits]>i{--dot:var(--tone-danger)}
+.fe-dir-next .fe-dl-link{flex:none;max-width:160px}
+#fe-page td>.fe-dl-link{margin-left:var(--sp-2);vertical-align:middle;text-decoration:none}
 .fe-dir-next-none{margin:var(--sp-2) 0 0;color:var(--mt);font-size:var(--fs-lg)}
 .fe-dir-next-more{margin-left:auto;border:0;background:none;padding:0;font:inherit;cursor:pointer;color:var(--ac);font-size:var(--fs-sm);text-transform:none;letter-spacing:0;font-weight:500}
 .fe-dir-next-stale{color:var(--tone-warn);font-size:var(--fs-sm)}
@@ -28331,6 +28428,15 @@ th.sorted{color:var(--tx)}
 /* Notes: the name takes the row; tags, a reminder and the pin are marks at its end. A coloured note says so with its icon alone. */
 .fe-nt-item{min-height:32px;padding-block:var(--sp-1)}
 .fe-pl-h{margin:var(--sp-4) var(--sp-3) var(--sp-1);padding:0 var(--row-px)}
+.fe-pl-h:has(.fe-nd-add){display:flex;align-items:center}.fe-nd-add{margin-left:auto}
+/* A network disk: its device named at the right, and a way off the list on hover. One that is off is dimmed. */
+.fe-nd{position:relative}.fe-nd > .row{width:calc(100% - 2 * var(--gut))}
+.fe-nd-on{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-sm);color:var(--dm)}
+.fe-nd[data-state="off"] > .row{opacity:.55}
+.fe-nd-rm{position:absolute;right:calc(var(--gut) + var(--sp-2));top:50%;translate:0 -50%;opacity:0}
+.fe-nd:is(:hover,:focus-within) .fe-nd-rm{opacity:1}.fe-nd:is(:hover,:focus-within) .fe-nd-on{visibility:hidden}
+#fe-nd-card{position:fixed;width:min(300px,calc(100vw - 16px));padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.fe-nd-body{display:flex;flex-direction:column;gap:var(--sp-3)}.fe-nd-body > .row{margin:0;width:100%}.fe-nd-say{margin:0;color:var(--mt);font-size:var(--fs-md)}
 .fe-nt-item .fe-nt-main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:var(--sp-3)}
 .fe-nt-item .fe-nt-label{flex:1 1 auto;color:var(--tx)}
 .fe-nt-item .fe-nt-tags{flex:none;max-width:45%;gap:var(--sp-1)}
@@ -32501,6 +32607,108 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
+  // src/network-disks.ts
+  function diskRow(d, here = false) {
+    const id = `data-address="${esc(d.address)}" data-share="${esc(d.share)}"`;
+    const inner = `${PI.root}<span class="fe-sl">${esc(d.name)}</span><span class="fe-nd-on">${d.state === "off" ? "off" : esc(d.device)}</span>`;
+    const rm = `<button type="button" class="btn fe-nd-rm" data-icon data-size="xs" ${id} title="Take off this list" aria-label="Take ${esc(d.name)} off this list">${UI_ICON.close}</button>`;
+    return `<div class="fe-nd" data-state="${d.state}">${d.state === "on" ? `<a href="${esc(fileHref(d.path + "/"))}" class="row fe-si${here ? " active" : ""}"${here ? ' aria-current="page"' : ""} title="${esc(`${d.share} on ${d.device}`)}">${inner}</a>` : `<button type="button" class="row fe-si fe-nd-join" ${id} title="${esc(d.state === "off" ? `${d.device} does not answer` : `Join ${d.share} on ${d.device}`)}">${inner}</button>`}${rm}</div>`;
+  }
+  function wireDisks(list3, toast, changed) {
+    list3.addEventListener("click", async (e) => {
+      const t = e.target;
+      const plus = t.closest(".fe-nd-add");
+      if (plus) {
+        addCard(plus, toast, changed);
+        return;
+      }
+      const btn = t.closest(".fe-nd-rm, .fe-nd-join");
+      if (!btn || btn.dataset.busy) return;
+      const at = { address: btn.dataset.address, share: btn.dataset.share };
+      if (btn.matches(".fe-nd-rm")) {
+        try {
+          changed((await notes.netDisk({ action: "remove", ...at })).disks);
+        } catch (err) {
+          toast(errorText(err, "Taking the disk off the list"));
+        }
+        return;
+      }
+      btn.dataset.busy = "";
+      btn.querySelector(".fe-nd-on").textContent = "joining";
+      try {
+        go(fileHref((await notes.netDisk({ action: "connect", ...at })).path + "/"));
+      } catch (err) {
+        toast(errorText(err, `Joining ${at.share}`));
+        notes.netDisk({ action: "list" }).then((r) => changed(r.disks), () => {
+        });
+      }
+    });
+  }
+  function addCard(anchor, toast, changed) {
+    const box2 = document.createElement("form");
+    box2.id = "fe-nd-card";
+    box2.className = "fe-ctx";
+    box2.innerHTML = '<div class="fe-allow-title">' + UI_ICON.add + 'Add a network disk</div><div class="fe-nd-body"><p class="fe-nd-say">Looking for devices</p></div>';
+    const layer2 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
+    if (!layer2.open) return;
+    const body = box2.querySelector(".fe-nd-body");
+    let picked = null;
+    const typed = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
+    const showDevices = (found) => {
+      body.innerHTML = (found.length ? found.map((d) => `<button type="button" class="row fe-si fe-nd-dev" data-address="${esc(d.address)}" data-device="${esc(d.device)}" title="${esc(d.address)}">${PI.root}<span class="fe-sl">${esc(d.device)}</span></button>`).join("") : '<p class="fe-nd-say">No device found</p>') + typed;
+    };
+    const openDevice = async (d) => {
+      picked = d;
+      body.innerHTML = `<p class="fe-nd-say">Asking ${esc(d.device)}</p>`;
+      let shares = [], failed2 = "";
+      try {
+        shares = (await notes.netDisk({ action: "shares", address: d.address })).shares ?? [];
+      } catch (err) {
+        failed2 = errorText(err, `Asking ${d.device}`);
+      }
+      if (!box2.isConnected) return;
+      body.innerHTML = (failed2 ? `<p class="fe-nd-say">${esc(failed2)}</p>` : "") + shares.map((s, i3) => checkHtml(`fe-nd-s${i3}`, s.share, s.about || `${s.share} on ${d.device}`, i3 === 0)).join("") + (shares.length ? "" : '<label class="fe-keep-f"><span class="fe-keep-l">Folder it shares</span><input class="tb" name="share" spellcheck="false" autocomplete="off" aria-label="Folder it shares"></label>') + `<div class="fe-allow-acts"><button type="submit" class="btn" data-variant="solid" title="Keep these in Places">${UI_ICON.add}Add</button></div>`;
+      body.dataset.shares = JSON.stringify(shares.map((s) => s.share));
+      body.querySelector("input")?.focus();
+    };
+    notes.netDisk({ action: "devices" }).then(
+      (r) => {
+        if (box2.isConnected && !picked) showDevices(r.devices ?? []);
+      },
+      (err) => {
+        if (box2.isConnected) {
+          showDevices([]);
+          toast(errorText(err, "Looking for devices"));
+        }
+      }
+    );
+    box2.addEventListener("click", (e) => {
+      const d = e.target.closest(".fe-nd-dev");
+      if (d) void openDevice({ device: d.dataset.device, address: d.dataset.address });
+    });
+    box2.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!picked) {
+        const a = new FormData(box2).get("address")?.toString().trim().replace(/^smb:\/\//i, "").replace(/\/.*$/, "") ?? "";
+        if (a) void openDevice({ device: a, address: a });
+        return;
+      }
+      const names = JSON.parse(body.dataset.shares ?? "[]");
+      const own3 = new FormData(box2).get("share")?.toString().trim();
+      const shares = own3 ? [own3] : names.filter((_n, i3) => box2.querySelector(`#fe-nd-s${i3}`)?.checked);
+      if (!shares.length) {
+        toast("Pick a folder to add");
+        return;
+      }
+      try {
+        changed((await notes.netDisk({ action: "add", ...picked, shares })).disks);
+        layer2.close("pick");
+      } catch (err) {
+        toast(errorText(err, "Adding the disk"));
+      }
+    });
+  }
+
   // src/finder-places.ts
   var pref2 = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
   var OWN2 = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
@@ -32514,10 +32722,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const on = p.path === here;
       return `<a href="${esc(fileHref(p.path === "/" ? "/" : p.path + "/"))}" class="row fe-si${on ? " active" : ""}"${on ? ' aria-current="page"' : ""} title="${esc(p.path)}">${icon3}<span class="fe-sl">${esc(p.label)}</span></a>`;
     };
-    return places.map((p) => row3(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row3(p, PI.root)).join("");
+    return places.map((p) => row3(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks${onPhone() ? "" : `<button type="button" class="btn fe-nd-add" data-icon data-size="xs" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`}</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row3(p, PI.root)).join("") + (finder?.network ?? []).map((d) => diskRow(d, d.path === here)).join("");
   }
-  function followFinder(list3, home, rawPath) {
+  function followFinder(list3, home, rawPath, toast) {
     let asked = 0;
+    wireDisks(list3, toast, (network) => {
+      const now2 = { ...pref2.get() ?? { favourites: [], disks: [] }, network };
+      pref2.set(now2);
+      list3.innerHTML = placesHTML(home(), rawPath, now2);
+    });
     const ask = () => {
       if (document.hidden || Date.now() - asked < 5e3) return;
       asked = Date.now();
@@ -42891,11 +43104,20 @@ ${rows2.join("\n")}`, name: name2 };
   }
 
   // src/home-model.ts
-  function summarizeRepo(doc, now2 = /* @__PURE__ */ new Date()) {
+  function summarizeRepo(doc, now2 = /* @__PURE__ */ new Date(), known3) {
     const root2 = document.createElement("div");
     root2.innerHTML = renderMarkdown(doc.text);
-    const h = nextHead(readDirections(root2), now2);
+    const m = readDirections(root2);
+    if (known3) applyLinks(m, known3);
+    const h = nextHead(m, now2);
     return { path: doc.path, repo: doc.repo, mtime: doc.mtime, onYou: h.you.length, ready: h.ready.length, staleDays: h.staleDays };
+  }
+  function docLinks(docs) {
+    const root2 = document.createElement("div");
+    return docs.filter((d) => /\/(?:pull|decision-pages)\//.test(d.text)).flatMap((d) => {
+      root2.innerHTML = renderMarkdown(d.text);
+      return [...root2.querySelectorAll("tbody tr")].flatMap(rowLinks).filter((l) => l.kind === "pr" || l.kind === "decision");
+    });
   }
   var sortRepos = (repos) => [...repos].sort((a, b) => Number(b.onYou > 0) - Number(a.onYou > 0) || b.onYou - a.onYou || b.mtime - a.mtime);
   function lastSevenDays(times, now2 = Date.now()) {
@@ -43192,6 +43414,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
       if (layout2 === "page") wireGo(typed, had);
     };
+    const LINKS_MS = 18e4;
+    let linksAt = 0, known3 = /* @__PURE__ */ new Map();
     const load = async () => {
       const mine2 = ++seq2;
       const root2 = notesRoot();
@@ -43209,7 +43433,12 @@ ${rows2.join("\n")}`, name: name2 };
       const open2 = openPages(pages.rows, new Set(archivedPref2.get()));
       const wait = buildWaiting({ root: root2, notes: noteList, docs: docRows2, pages: open2 }, waitSeenPref.get());
       waitSeenPref.set(wait.seen);
-      const repos = sortRepos(docs.map((doc) => summarizeRepo(doc)));
+      if (Date.now() - linksAt > LINKS_MS) {
+        linksAt = Date.now();
+        known3 = await linkStates(docLinks(docs));
+      }
+      if (mine2 !== seq2) return;
+      const repos = sortRepos(docs.map((doc) => summarizeRepo(doc, /* @__PURE__ */ new Date(), known3)));
       data = {
         chats,
         pages: open2,
@@ -43870,7 +44099,7 @@ ${rows2.join("\n")}`, name: name2 };
     if (fileMode) mountKeep(app2);
     initFocusNav(app2);
     const placesList = document.querySelector('#fe-lens-places .fe-sec[data-sec="places"]');
-    if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath);
+    if (placesList) followFinder(placesList, () => homeDir(rawPath), rawPath, app2.toast);
     if (!homeDir(rawPath)) {
       notes.home().then((home) => {
         if (!setHomeDir(home)) return;
