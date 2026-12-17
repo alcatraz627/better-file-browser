@@ -177,7 +177,10 @@ function sheetsSettled(): Promise<void> {
 // ---- Invert ----
 
 function applyInvert() {
-  const pictures = 'img:not(picture img),picture,video,canvas,iframe,embed,object,svg image,[style*="url("]';
+  watchDocFrames();
+  // A frame that fills much of the window holds the page itself (a claude.ai artifact, an embedded
+  // doc), so it stays flipped with the page; a small one is a video or an ad, flipped back.
+  const pictures = `img:not(picture img),picture,video,canvas,iframe:not([${DOC_FRAME}]),embed,object,svg image,[style*="url("]`;
   const bg = bgImageSelectors.length ? `,${bgImageSelectors.join(',')}` : '';
   styleEl().textContent =
     `html{filter:${FLIP}!important;background-color:#fff!important}` +
@@ -195,6 +198,30 @@ function applyInvert() {
   });
 }
 let bgImageSelectors: string[] = [];
+
+// Frames that are the page's content rather than a picture in it.
+const DOC_FRAME = 'data-bfb-doc-frame';
+const DOC_SHARE = 0.4;
+function markDocFrames(): void {
+  const area = innerWidth * innerHeight;
+  for (const f of document.querySelectorAll('iframe')) {
+    const r = f.getBoundingClientRect();
+    f.toggleAttribute(DOC_FRAME, area > 0 && (r.width * r.height) / area >= DOC_SHARE);
+  }
+}
+let framesWatched = false;
+function watchDocFrames(): void {
+  markDocFrames();
+  if (framesWatched) return;
+  framesWatched = true;
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; markDocFrames(); }); } };
+  // Single-page apps add and size their frames after load; only frames are looked at, so this stays cheap.
+  new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n instanceof Element && (n.localName === 'iframe' || !!n.querySelector?.('iframe'))))) later(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', later);
+  setTimeout(markDocFrames, 1500);
+}
 
 // ---- Reading sheets, including ones from other origins ----
 

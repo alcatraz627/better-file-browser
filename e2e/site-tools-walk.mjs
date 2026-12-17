@@ -197,6 +197,16 @@ try {
   await waitLights(page, 'invert');
   const inv = await page.evaluate(() => ({ html: getComputedStyle(document.documentElement).filter, pic: getComputedStyle(document.getElementById('pic')).filter }));
   check('Invert: page flipped and picture flipped back', /invert/.test(inv.html) && /invert/.test(inv.pic), inv);
+  // A frame added later that fills the window is the page (a claude.ai artifact): it stays flipped. A small one is flipped back.
+  const frames = await page.evaluate(async () => {
+    const add = (id, w, h) => { const f = document.createElement('iframe'); f.id = id; f.srcdoc = '<p>frame</p>'; f.style.cssText = `width:${w};height:${h};border:0;display:block`; document.body.append(f); return f; };
+    const big = add('doc-frame', '100vw', '80vh'), small = add('ad-frame', '120px', '60px');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out = { big: getComputedStyle(big).filter, small: getComputedStyle(small).filter };
+    big.remove(); small.remove();
+    return out;
+  });
+  check('Invert: a page-sized frame stays flipped with the page, a small one is flipped back', frames.big === 'none' && /invert/.test(frames.small), frames);
   await shot(page, 'site-tools-light-invert');
   await send('lights-set', { mode: 'off' });
   await waitLights(page, 'off');
