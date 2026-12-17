@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # zbfb: bfb from the terminal. Every command is a thing then what to do with it
 # (`zbfb session add`, `zbfb feedback list`). Sessions and feedback are kept here;
-# finding, saving, tasks and decision pages are in zbfb_tools.py; comments and notes
+# finding, asking, exporting, saving, tasks and decision pages are in zbfb_tools.py; comments and notes
 # are handed to the commands that own them (bfb-docs, note).
 set -u
 set -o pipefail
 
-VERSION=0.3.0
+VERSION=0.4.0
 PY="${ZBFB_PY:-/usr/bin/python3}"
 TUI="$HOME/.claude/scripts/tui"
 case "$0" in
@@ -86,6 +86,8 @@ help() {
   z_row 'zbfb find WORDS'               'the sidebar search, from this folder down'
   z_row 'zbfb open [PATH]'              'a file or folder in bfb, or this one'
   z_row 'zbfb save [PATH] [#TAG]'       'put it in Saved'
+  z_row 'zbfb ask FILE "QUESTION"'      'your model'"'"'s answer, kept in bfb'"'"'s chats'
+  z_row 'zbfb export FILE [pdf]'        'a PDF, Word file, web page, picture or zip'
   z_sec "TASKS AND DECISIONS"
   z_row 'zbfb task'                     'the open rows of this repo'"'"'s DIRECTIONS.md'
   z_row 'zbfb task link ID URL'         'attach a page, report or pull request'
@@ -182,6 +184,35 @@ help_find() {
   z_row 'changed:7d, changed:today'     'when it changed (--changed)'
   z_row 'path:src, -path:test'          'words in the path'
   z_row '--names, --text, --json'       'only names, only text, or for a script'
+}
+
+help_ask() {
+  z_title "ask, a question about a file or folder (the Ask panel)"
+  z_sec "USE"
+  z_row 'zbfb ask plan.md "What is left?"' 'one file'
+  z_row 'zbfb ask . "What is in here?"' 'this folder, by its list of files'
+  z_row 'zbfb ask a.md b.md "Compare"'  'several; the chat goes under the first'
+  z_row 'zbfb ask shot.png "What broke?"' 'a picture, read on this Mac first'
+  z_row '--model NAME'                  'another model (zbfb ai lists them)'
+  z_row '--no-save'                     'leave it out of bfb'"'"'s chats'
+  printf '\n'
+  z_note 'It uses your default model and your prompts for that folder (zbfb ai). When'
+  z_note 'Only on this Mac is on in Settings, nothing goes online from here either.'
+}
+
+help_export() {
+  z_title "export, a Markdown file as another kind of file (the Export menu)"
+  z_sec "USE"
+  z_row 'zbfb export plan.md'           'plan.pdf in this folder'
+  z_row 'zbfb export plan.md word'      'a Word file'
+  z_row 'zbfb export plan.md web'       'one .html file that looks as it does in bfb'
+  z_row 'zbfb export plan.md picture'   'the whole doc as one PNG'
+  z_row 'zbfb export plan.md zip'       'the file and every picture it shows'
+  z_row '--to PATH'                     'a file or folder to write to'
+  z_row '--light, --dark'               'the theme of a web page or picture'
+  printf '\n'
+  z_note 'It prints where the file went. A name already taken gets a number, and --to'
+  z_note 'writes over what is there.'
 }
 
 help_save() {
@@ -475,6 +506,8 @@ case "${1:-}" in
       open) help_open ;;
       find) help_find ;;
       save) help_save ;;
+      ask) help_ask ;;
+      export) help_export ;;
       task|tasks) help_task ;;
       decide|decision|decisions) help_decide ;;
       agent|agents) shift 2; exec "$PY" "$HERE/zbfb_tools.py" agent "$@" ;;
@@ -490,7 +523,7 @@ case "${1:-}" in
   ai) shift; exec "$PY" "$HERE/ai_config.py" "$@" ;;
   docs) shift; exec "$HERE/bfb_docs.py" "$@" ;;
   open) shift; open_cmd "$@" ;;
-  find|save|decide) tool_cmd "$@" ;;
+  find|save|ask|export|decide) tool_cmd "$@" ;;
   task|tasks) shift; tool_cmd task "$@" ;;
   *)
     case "$*" in *.claude.md*) session add "$@"; exit $? ;; esac

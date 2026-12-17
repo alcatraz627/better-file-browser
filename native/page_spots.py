@@ -109,7 +109,7 @@ def about(doc, text, thread):
 
 class Chrome:
     """A hidden Chrome driven over a pair of pipes, so it needs no port and no library."""
-    def __init__(self, exe):
+    def __init__(self, exe, more=()):
         self.home = tempfile.mkdtemp(prefix='bfb-shot-')
         to_r, to_w = os.pipe()
         from_r, from_w = os.pipe()
@@ -118,7 +118,7 @@ class Chrome:
         def wire():
             os.dup2(r, 3); os.dup2(w, 4)
         self.p = subprocess.Popen([exe, '--headless=new', '--remote-debugging-pipe', f'--user-data-dir={self.home}', '--no-first-run',
-                                   '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-extensions', 'about:blank'],
+                                   '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-extensions', *more, 'about:blank'],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=wire, pass_fds=(3, 4))
         for fd in (to_r, from_w, r, w): os.close(fd)
         self.inp, self.out, self.n, self.buf, self.events = to_w, from_r, 0, b'', []

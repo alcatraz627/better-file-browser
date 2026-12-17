@@ -193,6 +193,8 @@ export const ASK_FILES_MAX = 8;
 /** What the background worker needs to file an answer that finishes after its
  *  page has gone: which chat it belongs to and the turn as it was asked. */
 export interface AskJob { id: string; subject: string; chatId: string; turn: Record<string, unknown> }
+/** An answer that ended with no page there to keep it. */
+export interface FinishedAnswer { job: AskJob; text: string; steps?: string[]; frame: { t: string } }
 
 /** An answer on its way: `stop` ends it, `leave` stops watching and lets a job finish in the background. */
 export interface Answer { stop(): void; leave(): void }
@@ -230,7 +232,7 @@ export function llmRunning(): Promise<{ id: string; job: AskJob; text: string; s
 }
 
 /** Finished answers no page has said it stored. Each stays until `llmFiled` names it. */
-export function llmOrphans(): Promise<{ job: AskJob; text: string; steps: string[]; frame: NativeFrame }[]> {
+export function llmOrphans(): Promise<FinishedAnswer[]> {
   return oneFrame({ op: 'orphans' }, 'orphans', m => (m as { list?: [] }).list ?? [], []);
 }
 

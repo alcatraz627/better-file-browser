@@ -1327,6 +1327,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
     netDisk: { args: { action: "string?", device: "string?", address: "string?", share: "string?", shares: "array?" }, reply: "netDisk", fields: { disks: "array" }, desk: true },
+    terminalAsks: { args: { filed: "array?", localOnly: "boolean?" }, reply: "terminalAsks", fields: { list: "array" }, desk: true },
     dpPages: { args: {}, reply: "dpPages", fields: { pages: "array", goals: "array?" } },
     prStates: { args: { urls: "array" }, reply: "prStates", fields: { prs: "object" } },
     directionsDocs: { args: {}, reply: "directionsDocs", fields: { docs: "array" } },
@@ -1706,6 +1707,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// Every document with comments, for the Docs lens.
     /// A whole web page printed to a PDF on this Mac, as base64.
     pdf: (html) => call({ op: "pdf", html, parts: true }).then((f) => f.base64),
+    /// Answers asked for with `zbfb ask` that no page has kept yet. `filed` names those now kept, and `localOnly` passes
+    /// on the Only on this Mac switch, which the terminal honours too.
+    terminalAsks: (o) => call({ op: "terminalAsks", ...o }).then((f) => f.list ?? []),
     /// The same page as one tall PNG, as base64.
     picture: (html) => call({ op: "picture", html, parts: true }).then((f) => f.base64),
     /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
@@ -28917,6 +28921,17 @@ th.sorted{color:var(--tx)}
   };
   var FONT_LISTS = { text: TEXT_FONTS, head: HEAD_FONTS, code: CODE_FONTS };
   var FONT_VARS = { text: "--font-text", head: "--font-head", code: "--mono" };
+  function dressWindow(fe, settings) {
+    document.documentElement.style.setProperty("--ui-text-scale", String((settings.readerSize || 15) / 15));
+    fe.style.setProperty("--rd-lh", String(settings.readerLineHeight || 1.65));
+    fe.style.setProperty("--rd-code", `${settings.readerCodeSize || 13}px`);
+    applyFonts(fe);
+    fe.dataset.palette = getPalette();
+    fe.dataset.sky = skyPref.get();
+    fe.dataset.glow = glowPref.get();
+    fe.dataset.mode = themeMode();
+    fe.dataset.theme = resolveTheme(themeMode());
+  }
   function applyFonts(fe) {
     for (const k of ["text", "head", "code"]) {
       const list3 = FONT_LISTS[k];
@@ -32862,12 +32877,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var POINTER = i('<path d="M4 4l7 17 2.5-7.5L21 11z"/>');
   var helpTabs = () => [
     { key: "keys", label: "Keyboard", hint: "Every key, on a map", icon: UI_ICON.keyboard, tone: "var(--nc-purple)", desc: "Hover a row to see its keys. Hover a key to see what it does.", body: keyboardMap() },
-    { key: "start", label: "Tour", hint: "The basics", icon: UI_ICON.ai, tone: "var(--nc-pink)", desc: "Twelve things worth knowing, and eight journeys by keyboard.", body: cards(
+    { key: "start", label: "Tour", hint: "The basics", icon: UI_ICON.ai, tone: "var(--nc-pink)", desc: "Fourteen things worth knowing, and eight journeys by keyboard.", body: cards(
       "Move around",
       card(PI.folder, T.blue, "Browse", "Folders open in place.", keyFor("open", "up")) + card(UI_ICON.eye, T.teal, "Preview", "Look without leaving.", keyFor("look")) + card(UI_ICON.tab, T.green, "Tabs", "Keep places open.", keyFor("tab-keep", "tab-close")) + card(PI.bm, T.orange, "Save", "A folder for later.", keyFor("save"))
     ) + cards(
       "Find things",
-      card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command or place.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent"))
+      card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command or place.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent")) + card(PI.root, T.green, "Network disks", "The + in Places adds one.") + card(UI_ICON.terminal, T.orange, "In a terminal", "Type zbfb help.")
     ) + cards(
       "Make things",
       card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.edit, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
@@ -32887,7 +32902,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
-      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width"))
+      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy.")
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
@@ -39723,7 +39738,25 @@ ${rows2.join("\n")}`, name: name2 };
       showStop(true);
     }
     async function settleOrphans() {
-      const list3 = await llmOrphans();
+      const done = fileAnswers(await llmOrphans());
+      if (done.length) {
+        filed(done);
+        chatChanged();
+      }
+    }
+    let reopened = "";
+    async function settleTyped() {
+      if (onPhone()) return;
+      const list3 = await notes.terminalAsks({ localOnly: app2.settings.localOnly === true }).catch(() => []);
+      const done = fileAnswers(list3);
+      if (!done.length) return;
+      chatChanged();
+      if (await kvFlush()) notes.terminalAsks({ filed: done }).catch(() => {
+      });
+      const last = chatsFor(key)[0];
+      if ((!chatId || chatId === reopened) && !cancel && !askHash && hist.hidden && last && list3.some((o) => o.job.chatId === last.id)) openChat(last);
+    }
+    function fileAnswers(list3) {
       const done = [];
       for (const o of list3) {
         try {
@@ -39733,10 +39766,7 @@ ${rows2.join("\n")}`, name: name2 };
           console.warn("[BFB] a finished answer could not be filed", e);
         }
       }
-      if (list3.length) {
-        filed(done);
-        chatChanged();
-      }
+      return done;
     }
     function filed(ids) {
       void kvFlush().then((ok) => {
@@ -40218,8 +40248,11 @@ ${rows2.join("\n")}`, name: name2 };
     void settleOrphans().then(pickUp).then(() => {
       if (chatId || askHash || landed2 || freshPref.get().includes(key)) return;
       const last = chatsFor(key)[0];
-      if (last) openChat(last);
-    });
+      if (last) {
+        openChat(last);
+        reopened = last.id;
+      }
+    }).then(settleTyped);
     document.addEventListener("bfb-lens", (e) => {
       if (e.detail === "ask" && !checked) void checkModel();
     });
@@ -42506,6 +42539,8 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-local-only").addEventListener("change", function() {
       settings.localOnly = this.checked;
       saveSettings(settings);
+      if (!onPhone()) notes.terminalAsks({ localOnly: this.checked }).catch(() => {
+      });
       toast(this.checked ? "Ask stays on this Mac" : "Online models can be picked again");
       refreshAi();
       aiChanged();
@@ -43990,15 +44025,7 @@ ${rows2.join("\n")}`, name: name2 };
     initSidebarShown(settings.showSidebar);
     const applyLook = () => {
       setUiScale(settings.uiScale || 100);
-      document.documentElement.style.setProperty("--ui-text-scale", String((settings.readerSize || 15) / 15));
-      fe.style.setProperty("--rd-lh", String(settings.readerLineHeight || 1.65));
-      fe.style.setProperty("--rd-code", `${settings.readerCodeSize || 13}px`);
-      applyFonts(fe);
-      fe.dataset.palette = getPalette();
-      fe.dataset.sky = skyPref.get();
-      fe.dataset.glow = glowPref.get();
-      fe.dataset.mode = themeMode();
-      fe.dataset.theme = resolveTheme(themeMode());
+      dressWindow(fe, settings);
     };
     applyLook();
     onKvChange((k) => {

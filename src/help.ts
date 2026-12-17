@@ -65,7 +65,7 @@ const POINTER = i('<path d="M4 4l7 17 2.5-7.5L21 11z"/>');
 export const helpTabs = (): DialogTab[] => [
   { key: 'keys', label: 'Keyboard', hint: 'Every key, on a map', icon: UI_ICON.keyboard, tone: 'var(--nc-purple)', desc: 'Hover a row to see its keys. Hover a key to see what it does.', body: keyboardMap() },
 
-  { key: 'start', label: 'Tour', hint: 'The basics', icon: UI_ICON.ai, tone: 'var(--nc-pink)', desc: 'Twelve things worth knowing, and eight journeys by keyboard.', body:
+  { key: 'start', label: 'Tour', hint: 'The basics', icon: UI_ICON.ai, tone: 'var(--nc-pink)', desc: 'Fourteen things worth knowing, and eight journeys by keyboard.', body:
     cards('Move around',
       card(PI.folder, T.blue, 'Browse', 'Folders open in place.', keyFor('open', 'up')) +
       card(UI_ICON.eye, T.teal, 'Preview', 'Look without leaving.', keyFor('look')) +
@@ -75,7 +75,9 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.search, T.purple, 'Filter', 'Narrow this folder.', keyFor('filter')) +
       card(UI_ICON.stack, T.pink, 'Palette', 'Any command or place.', keyFor('palette')) +
       card(UI_ICON.link, T.blue, 'Go to a path', 'Type or paste one.', keyFor('path')) +
-      card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent'))) +
+      card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent')) +
+      card(PI.root, T.green, 'Network disks', 'The + in Places adds one.') +
+      card(UI_ICON.terminal, T.orange, 'In a terminal', 'Type zbfb help.')) +
     cards('Make things',
       card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keyFor('new-note')) +
       card(UI_ICON.edit, T.green, 'Edit', 'Any text file you allow.', keyFor('fp-edit')) +
@@ -120,7 +122,8 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.contents, T.blue, 'Contents', 'Jump between headings.', keyFor('fp-toc')) +
       card(PI.search, T.teal, 'Find', 'Inside this file.', keyFor('filter')) +
       card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
-      card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width'))) },
+      card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width')) +
+      card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy.')) },
 
   { key: 'notes', label: 'Notes and AI', hint: 'Write, ask, comment', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Plain Markdown on your disk, and models that read it.', body:
     cards('Notes',

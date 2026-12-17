@@ -1,6 +1,6 @@
 """The zbfb verbs that do what a bfb page does, for a person or an agent in a terminal:
-find files, see which decision pages wait, link and move tasks in a directions doc,
-and put a place in Saved. Each goes through the same host code the page uses, so a
+find files, ask about one, export it, see which decision pages wait, link and move tasks in a
+directions doc, and put a place in Saved. Each goes through the same host code the page uses, so a
 terminal and a page never disagree about the files on disk.
 
 Every verb takes --json. A refusal is a sentence on stderr, JSON under --json, and
@@ -182,6 +182,163 @@ def cmd_find(argv):
     if not names and not files:
         print(f'nothing in {short(root)}', file=sys.stderr)
         return 1
+
+
+# ---- export: a Markdown file as another kind of file, made as bfb's Export menu makes it
+
+MAKES = {'pdf': 'pdf', 'word': 'docx', 'docx': 'docx', 'web': 'html', 'html': 'html', 'picture': 'png', 'png': 'png', 'zip': 'zip'}
+
+
+def cmd_export(argv):
+    words, o = read_words(argv, ('--light', '--dark'), ('--to',))
+    if not words or len(words) > 2:
+        raise Usage('export takes a file, then what to make of it')
+    fmt = MAKES.get(words[1].lower().lstrip('.')) if len(words) == 2 else 'pdf'
+    if not fmt:
+        raise Usage(f'export makes pdf, word, web, picture or zip, not {words[1]}')
+    path = os.path.abspath(os.path.expanduser(words[0]))
+    if not os.path.isfile(path):
+        raise Failed(f'no file at {words[0]}')
+    if not re.search(r'\.(md|markdown|mdx)$', path, re.I):
+        raise Failed('export reads Markdown files')
+    stem = re.sub(r'\.[^.]+$', '', os.path.basename(path))
+    if o.get('--to'):
+        to = os.path.abspath(os.path.expanduser(o['--to']))
+        if os.path.isdir(to):
+            to = os.path.join(to, f'{stem}.{fmt}')
+        if not os.path.isdir(os.path.dirname(to)):
+            raise Failed(f'no folder at {short(os.path.dirname(to))}')
+        if os.path.realpath(to) == os.path.realpath(path):
+            raise Failed('that would write over the file itself')
+    else:
+        # A name of its own, so an export never lands on a file that is there.
+        to, n = os.path.join(os.getcwd(), f'{stem}.{fmt}'), 2
+        while os.path.exists(to):
+            to, n = os.path.join(os.getcwd(), f'{stem} {n}.{fmt}'), n + 1
+    import doc_maker
+    import notes_host as host
+    try:
+        data, missing = doc_maker.make(path, fmt, 'light' if o.get('--light') else 'dark' if o.get('--dark') else None)
+    except doc_maker.MakeError as e:
+        raise Failed(f'{os.path.basename(path)} was not exported: {e}')
+    host.write_bytes_atomic(to, data)
+    if o.get('--json'):
+        return say_json({'ok': True, 'path': to, 'size': len(data), 'missing': missing})
+    print(to)
+    if missing:
+        print(f'{missing} of its pictures {"was" if missing == 1 else "were"} not found', file=sys.stderr)
+
+
+# ---- ask: a question about a file or folder, as the Ask panel asks it
+
+PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.heic', '.bmp', '.tif', '.tiff')
+ASK_TEXT_MAX = 2_000_000
+
+
+def ask_context(path):
+    """What the model reads about one place: a file's text, a folder's list, or nothing for a picture, which the host reads itself."""
+    if os.path.isdir(path):
+        rows = sorted((e for e in os.scandir(path) if not e.name.startswith('.')), key=lambda e: e.name.lower())
+        size = lambda e: '' if e.is_dir() else f'{e.stat(follow_symlinks=False).st_size} bytes'
+        return f'Folder {path}\n' + '\n'.join(f'{e.name}{"/" if e.is_dir() else ""}\t{size(e)}' for e in rows)
+    if path.lower().endswith(PICTURES):
+        return ''
+    with open(path, 'rb') as fh:
+        raw = fh.read(ASK_TEXT_MAX + 1)
+    if b'\0' in raw[:4096]:
+        raise Failed(f'{os.path.basename(path)} is not text')
+    if len(raw) > ASK_TEXT_MAX:
+        raise Failed(f'{os.path.basename(path)} is too large to ask about')
+    return raw.decode('utf-8', 'replace')
+
+
+def ask_model(word, host):
+    """The model to ask, as an id, or '' for lm's own. Online ones wait for the person's say."""
+    import ai_config
+    import terminal_asks
+    cfg = ai_config.load()
+    remote = lambda m: m.startswith(('gemini:', 'gpt:'))
+    shut = terminal_asks.local_only()
+    if word:
+        model = ai_config._model_id(word, host.model_list(host.find_lm()))
+        if ai_config.is_off(cfg, model):
+            raise Failed(f'{model} is off; turn it on with: zbfb ai on {model}')
+        if remote(model) and shut:
+            raise Failed('Only on this Mac is on in Settings, AI, so nothing was sent. Pick a local model.')
+        return model
+    model = cfg['default']
+    # With no word yet from a bfb page about that switch, only a model named here goes online.
+    return '' if not model or ai_config.is_off(cfg, model) or (remote(model) and shut is not False) else model
+
+
+def cmd_ask(argv):
+    words, o = read_words(argv, ('--no-save',), ('--model',))
+    if len(words) < 2:
+        raise Usage('ask takes a file or folder, then the question in quotes')
+    *places, question = words
+    paths = [os.path.abspath(os.path.expanduser(p)) for p in places]
+    for p, typed in zip(paths, places):
+        if not os.path.exists(p):
+            raise Failed(f'nothing at {typed}')
+    if not question.strip():
+        raise Usage('the question is empty')
+    import ai_config
+    import ask_jobs
+    import llm_host
+    subject = paths[0]
+    ctx = ask_context(subject)
+    try:
+        model = ask_model(o.get('--model'), llm_host)
+    except ai_config.ConfigError as e:
+        raise Failed(str(e))
+    more = ([subject] if not ctx else []) + paths[1:]
+    began = int(time.time() * 1000)
+    text, frame, shown, as_json = '', {'t': 'error', 'code': 'disconnected'}, 0, bool(o.get('--json'))
+    for f in ask_jobs.AskJobs().stream({'op': 'query', 'ctx': ctx, 'ctxName': os.path.basename(subject) or subject, 'intent': 'qa', 'question': question,
+                                        'timeout': 300, **({'model': model} if model else {}), **({'files': more} if more else {}), 'path': subject}):
+        if f.get('t') == 'chunk':
+            text += f.get('text') or ''
+            if not as_json:
+                # A model that thinks aloud does so before it answers; only the answer is printed.
+                said = said_aloud(text)
+                sys.stdout.write(said[shown:])
+                sys.stdout.flush()
+                shown = len(said)
+        elif f.get('t') == 'step' and not as_json:
+            print(f'{f.get("text")}', file=sys.stderr)
+        elif f.get('t') in ('done', 'error', 'native-gone'):
+            frame = f
+    answer = said_aloud(text).strip()
+    if frame['t'] != 'done':
+        raise Failed(ASK_FAILS.get(frame.get('code')) or frame.get('message') or 'the model did not answer')
+    used = frame.get('model') or model
+    if not o.get('--no-save'):
+        import terminal_asks
+        ident = f'{began:x}-{os.getpid():x}'
+        turn = {'q': question, 'model': used, 'at': began, **({'files': paths[1:]} if paths[1:] else {})}
+        terminal_asks.add({'job': {'id': ident, 'subject': subject, 'chatId': ident, 'turn': turn}, 'text': text, 'steps': [], 'frame': frame})
+    if as_json:
+        return say_json({'ok': True, 'answer': answer, 'model': used, 'ms': int(frame.get('ms') or 0), 'truncated': bool(frame.get('truncated'))})
+    print('' if text.endswith('\n') else '\n', end='', flush=True)
+    print(f'{used}, {int(frame.get("ms") or 0) / 1000:.1f}s' + (', the file was shortened to fit' if frame.get('truncated') else ''), file=sys.stderr)
+
+
+def said_aloud(text):
+    m = re.match(r'\s*<think>.*?(</think>\s*|$)', text, re.S)
+    if m:
+        return text[m.end():]
+    # The start of a tag may still be arriving.
+    return '' if '<think>'.startswith(text.strip()) and text.strip() else text
+
+
+ASK_FAILS = {
+    'server_down': 'the local model is not running; see: lm status',
+    'model_missing': 'that model is not installed',
+    'ctx_too_large': 'the file is too large for the model',
+    'timeout': 'the model took too long and was stopped',
+    'host_no_lm': 'the lm command was not found on this Mac',
+    'disconnected': 'the AI helper stopped without an answer',
+}
 
 
 # ---- decide: the decision pages waiting on the owner
@@ -426,6 +583,8 @@ def cmd_save(argv):
 
 AGENT = [
     ('zbfb find WORDS [in:PLACE] [kind:md] [changed:7d]', 'Search names and text, as the sidebar does.', '{files: [{path, count, lines: [{n, text}]}], names: [path], capped}'),
+    ('zbfb ask FILE "QUESTION" [--model NAME] [--no-save]', "Ask the owner's default model about a file or folder. The chat shows in bfb under that file; --no-save keeps it out.", '{answer, model, ms, truncated}'),
+    ('zbfb export FILE [pdf|word|web|picture|zip] [--to PATH] [--light]', 'Turn a Markdown file into another kind of file, in this folder unless told otherwise.', '{path, size, missing}'),
     ('zbfb save [PATH|URL] [#TAG] [--name NAME]', "Put a place in the owner's Saved list.", '{path, title, tags, new}'),
     ('zbfb open [PATH]', "Open a file or folder in the owner's browser.", ''),
     ('zbfb task [--all] [--in FILE]', "List the tasks in a repo's DIRECTIONS.md.", '{doc, tasks: [{id, state, title, links: [{title, url}]}]}'),
@@ -454,7 +613,7 @@ def cmd_agent(argv):
     print('\nUnder --json a refusal is {"ok": false, "error": "..."}. Exit 2 means the words were wrong,\n1 that it could not be done. bfb-docs and note still work under their own names.')
 
 
-VERBS = {'find': cmd_find, 'decide': cmd_decide, 'task': cmd_task, 'save': cmd_save, 'agent': cmd_agent}
+VERBS = {'find': cmd_find, 'ask': cmd_ask, 'export': cmd_export, 'decide': cmd_decide, 'task': cmd_task, 'save': cmd_save, 'agent': cmd_agent}
 
 
 def main(argv):

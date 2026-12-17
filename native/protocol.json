@@ -35,6 +35,7 @@
   "home": {"args": {}, "reply": "home", "fields": {"home": "string"}},
   "finderPlaces": {"args": {}, "reply": "finderPlaces", "fields": {"favourites": "array", "disks": "array"}},
   "netDisk": {"args": {"action": "string?", "device": "string?", "address": "string?", "share": "string?", "shares": "array?"}, "reply": "netDisk", "fields": {"disks": "array"}, "desk": true},
+  "terminalAsks": {"args": {"filed": "array?", "localOnly": "boolean?"}, "reply": "terminalAsks", "fields": {"list": "array"}, "desk": true},
   "dpPages": {"args": {}, "reply": "dpPages", "fields": {"pages": "array", "goals": "array?"}},
   "prStates": {"args": {"urls": "array"}, "reply": "prStates", "fields": {"prs": "object"}},
   "directionsDocs": {"args": {}, "reply": "directionsDocs", "fields": {"docs": "array"}},

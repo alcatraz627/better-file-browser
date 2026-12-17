@@ -19,6 +19,8 @@ export const BUNDLES: esbuild.BuildOptions[] = [
   { ...browser, entryPoints: ['src/page-comments.ts'], outfile: 'page-comments.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
   // Finds a comment's spot when an agent asks for a picture of it (native/page_spots.py).
   { ...browser, entryPoints: ['src/page-shot.ts'], outfile: 'assets/page-shot.js', format: 'iife', target: 'chrome120', minify: true },
+  // Draws and exports a Markdown file with no page open, for `zbfb export` (native/doc_maker.py).
+  { ...browser, entryPoints: ['src/doc-maker.ts'], outfile: 'assets/doc-maker.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
   { ...browser, entryPoints: ['src/mermaid-runtime.ts'], outfile: 'vendor-mermaid.js', format: 'esm', target: 'chrome100', minify: true },
   { ...browser, entryPoints: ['src/search-worker.ts'], outfile: 'search-worker.js', format: 'iife', target: 'chrome100', minify: true },
   // The design-system page (design.html), opened from the extension's own URL.

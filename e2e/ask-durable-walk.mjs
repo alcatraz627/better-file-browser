@@ -1,9 +1,11 @@
 // Ask's answers outlive the page that asked: going to another page mid-answer
 // does not stop it. Come back while it runs and it carries on in its chat; stay
 // away until it ends and it is in the chat's history when you return. Runs over
-// a stand-in lm whose "Stream code" answer takes about two and a half seconds.
+// a stand-in lm, also asked through the real `zbfb ask`, whose "Stream code" answer takes about two and a half seconds.
 import { join } from 'node:path';
-import { launch, SHOTS, THEME } from './harness.mjs';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { launch, ROOT, SHOTS, THEME } from './harness.mjs';
 
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -64,6 +66,26 @@ try {
   const all = (await historyOf(readme)).flatMap(c => c.turns).filter(t => t.q === 'Stream code');
   const halted = all.filter(t => t.stopped);
   check(all.length === 3 && halted.length === 1 && !/Done\./.test(halted[0].a), `Stop ends the answer for good: ${JSON.stringify(all.map(t => !!t.stopped))}`);
+
+  // Asked in a terminal, the answer is printed there and joins the file's chats in bfb.
+  const zbfb = (...args) => spawnSync(join(ROOT, 'native', 'zbfb'), ['ask', ...args], { cwd: h.fixture, env: { ...process.env, ...h.askEnv }, encoding: 'utf8' });
+  const typed = zbfb(readme, 'What is this for?');
+  check(typed.status === 0 && typed.stdout === 'Local answer from gemma4-e4b-warm.\n', `zbfb ask prints the answer: ${JSON.stringify([typed.status, typed.stdout, typed.stderr])}`);
+  await page.goto('file://' + readme, { waitUntil: 'load' });
+  await page.waitForFunction(s => /What is this for/.test(document.querySelector(s + ' .fe-ask-q')?.textContent ?? ''), { timeout: 8000 }, last).catch(() => null);
+  const there = (await historyOf(readme)).flatMap(c => c.turns).filter(t => t.q === 'What is this for?');
+  check(there.length === 1 && /Local answer/.test(there[0].a) && await page.$eval(last, t => /Local answer/.test(t.textContent)).catch(() => false), `and the chat is there when the file is opened: ${JSON.stringify(there)}`);
+  await sleep(500);
+  check(JSON.parse(readFileSync(h.askEnv.BFB_TERMINAL_ASKS, 'utf8')).list.length === 0, 'once kept, it no longer waits');
+  // The page's Only on this Mac switch holds in the terminal too.
+  check(zbfb('readme.md', 'Online?', '--model', 'gemini-3.5-flash', '--no-save').stdout === 'Gemini says hello.\n', 'an online model named by hand is asked');
+  await page.click('#fe-settings-btn');
+  await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="ai"]');
+  await page.click('#fe-st-local-only');
+  await sleep(600);
+  const calls = h.lmCalls().length;
+  const held = zbfb('readme.md', 'Online?', '--model', 'gemini-3.5-flash');
+  check(held.status === 1 && /Only on this Mac is on/.test(held.stderr) && !h.lmCalls().slice(calls).some(c => c.args[0] === 'gemini'), `with Only on this Mac on, nothing goes online from the terminal: ${held.stderr.trim()}`);
 } finally {
   console.log(results.join('\n'));
   await h.close();

@@ -5,7 +5,7 @@ import { parseEntries } from './parse';
 import { getExt } from './utils';
 import {
   getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
-  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, skyPref, glowPref,
+  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY,
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
@@ -19,7 +19,7 @@ import { UI_CSS } from './styles-ui';
 import { SHELL_CSS } from './styles-shell';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
-import { themeMode, resolveTheme, followSystem, appIconUrl, applyFonts } from './theme';
+import { themeMode, resolveTheme, followSystem, appIconUrl, dressWindow } from './theme';
 import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
 import { PI, icoPath } from './icons';
@@ -246,15 +246,7 @@ loadKv().catch(() => {}).then(function () {
   // tab's zoom, which Chrome keeps per tab, so 100% is set too, not skipped.
   const applyLook = () => {
     setUiScale(settings.uiScale || 100);
-    document.documentElement.style.setProperty('--ui-text-scale', String((settings.readerSize || 15) / 15));
-    fe.style.setProperty('--rd-lh', String(settings.readerLineHeight || 1.65));
-    fe.style.setProperty('--rd-code', `${settings.readerCodeSize || 13}px`);
-    applyFonts(fe);
-    fe.dataset.palette = getPalette();
-    fe.dataset.sky = skyPref.get();
-    fe.dataset.glow = glowPref.get();
-    fe.dataset.mode = themeMode();
-    fe.dataset.theme = resolveTheme(themeMode());
+    dressWindow(fe, settings);
   };
   applyLook();
   onKvChange(k => {

@@ -69,13 +69,13 @@ read = lambda: open(note).read()
 # Front door
 a, b, c = run('-h'), run('--help'), run('help')
 verdict(a == b == c and a[0] == 0 and a[1].startswith('zbfb: ') and len(a[1].split('\n')) <= 41 and '\033' not in a[1], 'help answers three ways, fits a screen, plain in a pipe', len(a[1].split('\n')))
-verdict(run('-V')[1] == 'zbfb 0.3.0\n', 'the version')
+verdict(run('-V')[1] == 'zbfb 0.4.0\n', 'the version')
 for args in (['--nope'], ['frobnicate'], ['session', 'frob'], ['session', '--nope'], ['feedback', 'typo'], ['open', '-x'],
              *[['session', v, '-x'] for v in ('add', 'list', 'start', 'copy', 'edit', 'rm', 'open')],
              ['session', 'start', 'api', '--json-ish'], *[['feedback', v, '-x'] for v in ('add', 'list', 'open')]):
     rc, out, err = run(*args)
     verdict(rc == 2 and not out and err.startswith('zbfb: '), f'{" ".join(args)} is refused with 2', (rc, out, err))
-for args in (['session', '-h'], ['session', 'rm', '-h'], ['feedback', '-h'], ['feedback', 'add', '-h'], ['help', 'session'], ['comment', '-h'], ['note', '-h'], ['open', '-h'], ['find', '-h'], ['decide', '-h'], ['task', 'link', '-h'], ['save', '-h'], ['docs', '-h'], ['examples']):
+for args in (['session', '-h'], ['session', 'rm', '-h'], ['feedback', '-h'], ['feedback', 'add', '-h'], ['help', 'session'], ['comment', '-h'], ['note', '-h'], ['open', '-h'], ['find', '-h'], ['decide', '-h'], ['task', 'link', '-h'], ['save', '-h'], ['ask', '-h'], ['export', '-h'], ['docs', '-h'], ['examples']):
     verdict(run(*args)[0] == 0, f'{" ".join(args)} answers')
 
 rc, out, _ = run('nope', '--json')
@@ -216,9 +216,70 @@ verdict(run('decide', 'answer', 'colours', '--consume')[1] == 'dp answer colours
 run('task', 'link', 'S3', 'colours')
 verdict(f'[Decision](file://{os.path.realpath(pages)}/colours/)' in open(plan, encoding='utf-8').read(), 'a decision page is linked by its name')
 
+# Asking, over a stand-in lm that logs what it was given
+lm, asked = os.path.join(link, 'lm'), os.path.join(work, 'asked.jsonl')
+open(lm, 'w').write(f'''#!/usr/bin/env python3
+import json, sys
+a = sys.argv[1:]
+if a[:2] == ['models', '--json']:
+    print(json.dumps({{'tiers': [{{'alias': 'small', 'model': 'tiny:1b'}}], 'gemini': [{{'name': 'flash'}}]}})); sys.exit()
+if a[:1] == ['status']:
+    print(json.dumps({{'default_model': 'tiny:1b'}})); sys.exit()
+if a[:2] == ['q', 'intents']:
+    print('Answer.'); sys.exit()
+open({asked!r}, 'a').write(json.dumps({{'args': a, 'stdin': sys.stdin.read()}}) + '\\n')
+if a[:1] == ['gemini']:
+    print(json.dumps({{'ok': True, 'text': 'From afar.', 'model': 'flash', 'ms': 3}})); sys.exit()
+if 'fail' in a[-1]:
+    print(json.dumps({{'t': 'error', 'code': 'server_down', 'message': 'x'}})); sys.exit()
+for t in ('<thi', 'nk>hmm</think>\\n\\nTwo', ' berths.'):
+    print(json.dumps({{'t': 'chunk', 'text': t}}))
+print(json.dumps({{'t': 'done', 'model': 'tiny:1b', 'ms': 1500}}))
+''')
+os.chmod(lm, 0o755)
+waiting = os.path.join(work, 'asks.json')
+env.update(BFB_LM_BIN=lm, BFB_CODEX_BIN='/nowhere', BFB_AI_CONFIG=os.path.join(work, 'ai.json'), BFB_TERMINAL_ASKS=waiting)
+calls = lambda: [json.loads(x) for x in open(asked)] if os.path.exists(asked) else []
+held = lambda: json.load(open(waiting))['list'] if os.path.exists(waiting) else []
+json.dump({'default': 'gemini:flash', 'off': [], 'prompts': {}, 'folders': [{'path': proj, 'depth': None, 'prompt': 'Be brief about boats.'}]}, open(env['BFB_AI_CONFIG'], 'w'))
+rc, out, err = run('ask', 'docs/berths.md', 'How many?')
+c = calls()[-1]
+verdict((rc, out) == (0, 'Two berths.\n') and 'tiny:1b, 1.5s' in err, 'ask prints the answer alone, without the thinking before it', (rc, out, err))
+verdict('winter berths' in c['stdin'] and any('Be brief about boats.' in x for x in c['args']) and c['args'][0] == 'q', "it sends the file's text and the folder's prompt, and stays on this Mac until bfb has said online is fine", c)
+verdict([(a['job']['subject'], a['job']['turn']['q'], a['text'][-7:]) for a in held()] == [(os.path.join(proj, 'docs/berths.md'), 'How many?', 'berths.')], 'the answer waits for a bfb page', held())
+got = json.loads(run('ask', '.', 'What is here?', '--json', '--no-save')[1])
+verdict(got['answer'] == 'Two berths.' and 'docs/' in calls()[-1]['stdin'] and len(held()) == 1, 'a folder is asked about by its list, and --no-save keeps nothing', got)
+import terminal_asks   # noqa: E402
+os.environ['BFB_TERMINAL_ASKS'] = waiting
+terminal_asks.settle(switch=False)
+verdict(run('ask', 'docs/berths.md', 'How many?', '--no-save')[1] == 'From afar.\n', 'with the switch off, the default model is used wherever it is')
+terminal_asks.settle(switch=True)
+rc, out, err = run('ask', 'docs/berths.md', 'How many?', '--model', 'flash')
+verdict(rc == 1 and 'Only on this Mac' in err and run('ask', 'docs/berths.md', 'How many?', '--no-save')[1] == 'Two berths.\n', 'with it on, an online model is refused and the default falls back to a local one', err)
+rc, out, err = run('ask', 'docs/berths.md', 'fail')
+verdict(rc == 1 and 'not running' in err and len(held()) == 1, 'a failed answer says why and is not kept', err)
+verdict(run('ask', 'docs/berths.md')[0] == 2 and run('ask', 'nope.md', 'x')[0] == 1, 'ask wants a file that is there and a question')
+verdict(terminal_asks.settle([held()[0]['job']['id']]) == [] and held() == [], 'an answer a page has kept stops waiting')
+
+# Exporting, by the Chrome on this Mac
+import print_pdf   # noqa: E402
+env['BFB_PHONE_SEED'] = os.path.join(work, 'seed.json')
+verdict(run('export')[0] == 2 and run('export', 'docs/berths.md', 'slides')[0] == 2 and run('export', 'docs/winter.txt')[0] == 1 and run('export', 'docs/berths.md', '--to', 'no/x.pdf')[0] == 1, 'export refuses what it cannot make')
+if print_pdf.find_chrome():
+    open(os.path.join(proj, 'docs', 'gone.md'), 'w').write('# Gone\n![](nope.png)\n\n```mermaid\nflowchart LR\n  A[Left] --> B[Right]\n```\n')
+    rc, out, err = run('export', 'docs/berths.md')
+    made = os.path.join(proj, 'berths.pdf')
+    verdict((rc, out.strip()) == (0, made) and open(made, 'rb').read(5) == b'%PDF-', 'export makes a PDF in this folder and prints where', (rc, out, err))
+    verdict(run('export', 'docs/berths.md')[1].strip() == os.path.join(proj, 'berths 2.pdf'), 'a name already taken gets a number')
+    run('export', 'docs/gone.md', 'web', '--light', '--to', 'docs')
+    web = open(os.path.join(proj, 'docs', 'gone.html')).read()
+    verdict('<title>Gone</title>' in web and 'data-theme="light"' in web and '>Right<' in web and 'class="bfb-fig"' in web, 'a web page is drawn with its diagram, in the theme asked for', web[:300])
+    got = json.loads(run('export', 'docs/gone.md', 'zip', '--json')[1])
+    verdict(got['missing'] == 1 and open(got['path'], 'rb').read(2) == b'PK', 'a zip says how many pictures were not there', got)
+
 # One page for agents
 out = run('help', 'agent')[1]
-verdict(all(f'zbfb {v}' in out for v in ('find', 'decide', 'task link', 'task state', 'save', 'session', 'feedback', 'comment', 'note', 'ai')), 'help agent names every command', out[:300])
+verdict(all(f'zbfb {v}' in out for v in ('find', 'ask', 'export', 'decide', 'task link', 'task state', 'save', 'session', 'feedback', 'comment', 'note', 'ai')), 'help agent names every command', out[:300])
 spec = json.loads(run('help', 'agent', '--json')[1])
 verdict(all({'run', 'does'} <= set(c) for c in spec['commands']), 'and has the same as JSON')
 

@@ -17,6 +17,7 @@ import { initFileMenuSettings } from './settings-file-menu';
 import { initFolderViewSettings } from './settings-folder-views';
 import { initSettingsSearch, resetSettingsSearch } from './settings-search';
 import { notes } from './notes';
+import { onPhone } from './phone';
 import { copyWithCheck } from './copy-done';
 import { aiChanged } from './llm';
 import { initAiSettings } from './settings-ai';
@@ -460,6 +461,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   el<HTMLInputElement>('fe-st-follow').addEventListener('change', function () { settings.followDisk = this.checked; saveSettings(settings); });
   el<HTMLInputElement>('fe-st-local-only').addEventListener('change', function () {
     settings.localOnly = this.checked; saveSettings(settings);
+    if (!onPhone()) notes.terminalAsks({ localOnly: this.checked }).catch(() => { /* no helper, so no zbfb ask either */ });
     toast(this.checked ? 'Ask stays on this Mac' : 'Online models can be picked again');
     refreshAi(); aiChanged();
   });

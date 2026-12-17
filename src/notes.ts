@@ -183,6 +183,9 @@ export const notes = {
   /// Every document with comments, for the Docs lens.
   /// A whole web page printed to a PDF on this Mac, as base64.
   pdf: (html: string) => call<{ base64: string }>({ op: 'pdf', html, parts: true }).then(f => f.base64),
+  /// Answers asked for with `zbfb ask` that no page has kept yet. `filed` names those now kept, and `localOnly` passes
+  /// on the Only on this Mac switch, which the terminal honours too.
+  terminalAsks: (o: { filed?: string[]; localOnly?: boolean }) => call<{ list: import('./llm').FinishedAnswer[] }>({ op: 'terminalAsks', ...o }).then(f => f.list ?? []),
   /// The same page as one tall PNG, as base64.
   picture: (html: string) => call<{ base64: string }>({ op: 'picture', html, parts: true }).then(f => f.base64),
   /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.

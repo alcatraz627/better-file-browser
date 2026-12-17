@@ -38,6 +38,7 @@ Ops (request -> reply):
   {op:"sendThread", root, rel, thread, to}   -> {t:"sent", to, thread}   (one comment thread to an agent, through claude-ipc)
   {op:"phone", action:"status"|"on"|"off"}   -> {t:"phone", on, server, served, url, why}   (bfb on the tailnet: web_server.py under pm2, tailscale serve)
   {op:"pdf", html}                           -> {t:"pdf", base64}   (a whole page printed by an unseen Chrome: print_pdf.py)
+  {op:"terminalAsks", filed?, localOnly?}    -> {t:"terminalAsks", list}   (answers from `zbfb ask` for the chat history: terminal_asks.py)
   {op:"picture", html}                       -> {t:"picture", base64}   (the same page as one tall PNG: page_picture.py)
   {op:"phoneSeed", kv}                       -> {t:"seeded"}   (the Mac's settings, for the phone to start from)
   {op:"svc_seen", port}                      -> {t:"svc_seen"}   (bfb is running, and this local port's tab is in front; BFB_SVC_TOUCH_DIR overrides where svc reads it)
@@ -1823,6 +1824,9 @@ def handle_unlocked(msg):
     if op == 'home': return {'t': 'home', 'home': os.path.expanduser('~')}
     if op == 'finderPlaces': return op_finder_places()
     if op == 'netDisk': return op_net_disk(msg)
+    if op == 'terminalAsks':
+        import terminal_asks
+        return {'t': 'terminalAsks', 'list': terminal_asks.settle(msg.get('filed'), msg.get('localOnly'))}
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))

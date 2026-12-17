@@ -125,6 +125,7 @@ os.environ['BFB_NET_DISKS'] = ${JSON.stringify(join(profile, 'disks.json'))}
 for _n in ('mount', 'smbutil', 'tailscale', 'osascript'): os.environ['BFB_%s_BIN' % _n.upper()] = os.path.join(${JSON.stringify(join(profile, 'disk-bin'))}, _n)
 _port = ${JSON.stringify(join(profile, 'smb-port'))}
 os.environ['BFB_SMB_PORT'] = open(_port).read() if os.path.exists(_port) else '9'
+os.environ['BFB_TERMINAL_ASKS'] = ${JSON.stringify(join(profile, 'terminal-asks.json'))}
 os.environ['BFB_PHONE_SEED'] = ${JSON.stringify(join(profile, 'phone-seed.json'))}
 # The Mac's own phone server may be running; a walk must not see it.
 os.environ.setdefault('BFB_PHONE_PORT', '9')
@@ -287,7 +288,7 @@ runpy.run_path(${JSON.stringify(join(ROOT, 'native', 'llm_host.py'))}, run_name=
   return log;
 }
 
-const ROOT = resolve(new URL('..', import.meta.url).pathname);
+export const ROOT = resolve(new URL('..', import.meta.url).pathname);
 // gcc's composer runs under bun; the stand-in for its command needs the full path.
 export const BUN = ['/opt/homebrew/bin/bun', '/usr/local/bin/bun', join(homedir(), '.bun', 'bin', 'bun')].find(p => existsSync(p)) ?? 'bun';
 // gcc's decision-page registry for one run; the live one is never touched.
@@ -420,7 +421,9 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     rmSync(notesDir, { recursive: true, force: true });
   }
 
-  return { browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  // The AI stand-ins, the settings and the waiting answers, for running the real zbfb beside the browser.
+  const askEnv = { BFB_LM_BIN: join(profile, 'fake_lm.py'), BFB_SEE_BIN: join(profile, 'fake_see.py'), BFB_CODEX_BIN: join(profile, 'fake_codex.py'), BFB_CODEX_HOME: join(profile, 'codex-home'), BFB_AI_CONFIG: join(profile, 'ai.json'), BFB_TERMINAL_ASKS: join(profile, 'terminal-asks.json') };
+  return { askEnv, browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

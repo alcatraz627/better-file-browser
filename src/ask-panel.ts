@@ -13,9 +13,10 @@ import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
-import { answersBy, onAiChange, llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
+import { answersBy, onAiChange, llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type FinishedAnswer, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
-import { createFree } from './notes';
+import { createFree, notes } from './notes';
+import { onPhone } from './phone';
 import { emptyHtml } from './empty-state';
 import { errorText } from './errors';
 import { addPaletteSource, bind, runCommand } from './commands';
@@ -484,14 +485,30 @@ export function initAsk(app: App): void {
 
   // Answers that finished after their page had gone are filed into their chats.
   async function settleOrphans(): Promise<void> {
-    const list = await llmOrphans();
+    const done = fileAnswers(await llmOrphans());
+    if (done.length) { filed(done); chatChanged(); }
+  }
+  // So are answers asked for with `zbfb ask`. The helper that holds them takes a moment to start, so nothing waits for
+  // this. The newest is shown unless the person has opened a chat or the list meanwhile.
+  let reopened = '';
+  async function settleTyped(): Promise<void> {
+    if (onPhone()) return;
+    const list = await notes.terminalAsks({ localOnly: app.settings.localOnly === true }).catch(() => []);
+    const done = fileAnswers(list);
+    if (!done.length) return;
+    chatChanged();
+    if (await kvFlush()) notes.terminalAsks({ filed: done }).catch(() => { /* filed again next time, which adds nothing */ });
+    const last = chatsFor(key)[0];
+    if ((!chatId || chatId === reopened) && !cancel && !askHash && hist.hidden && last && list.some(o => o.job.chatId === last.id)) openChat(last);
+  }
+  function fileAnswers(list: FinishedAnswer[]): string[] {
     const done: string[] = [];
     // One answer that cannot be filed must not cost the rest.
     for (const o of list) {
-      try { addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn as Omit<AskTurn, 'a' | 'ms'>, o.text, o.frame as { t: string })); done.push(o.job.id); }
+      try { addTurn(o.job.subject, o.job.chatId, endedTurn(o.job.turn as Omit<AskTurn, 'a' | 'ms'>, o.text, o.frame)); done.push(o.job.id); }
       catch (e) { console.warn('[BFB] a finished answer could not be filed', e); }
     }
-    if (list.length) { filed(done); chatChanged(); }
+    return done;
   }
   // The worker keeps a finished answer until the chat history that holds it is in storage.
   function filed(ids: string[]): void { void kvFlush().then(ok => { if (ok) llmFiled(ids); }); }
@@ -844,8 +861,8 @@ export function initAsk(app: App): void {
   void settleOrphans().then(pickUp).then(() => {
     if (chatId || askHash || landed || freshPref.get().includes(key)) return;
     const last = chatsFor(key)[0];
-    if (last) openChat(last);
-  });
+    if (last) { openChat(last); reopened = last.id; }
+  }).then(settleTyped);
   document.addEventListener('bfb-lens', e => {
     if ((e as CustomEvent).detail === 'ask' && !checked) void checkModel();
   });
