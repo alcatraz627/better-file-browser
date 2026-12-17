@@ -124,13 +124,13 @@ try {
   await page.keyboard.press('Escape');
   const stillOpen = await page.$eval('#fe-qlook', el => el.style.display !== 'none');
   check(!stillOpen, 'Escape closes preview');
-  // With the panel open: t keeps the previewed file as a background tab, Enter goes to its page.
+  // With the panel open: m keeps the previewed file as a background tab, Enter goes to its page.
   await (await page.$('#fe-tbody tr[data-idx]:has(a[href$="readme.md"]) td.c-nm')).click();
   await page.waitForSelector('#fe-ql-body h1', { timeout: 5_000 }).catch(() => null);
   await page.keyboard.press('m');
   await page.waitForFunction(() => document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length === 1, { timeout: 3_000 }).catch(() => null);
   const keptFromPanel = await page.evaluate(() => ({ tab: document.querySelector('#fe-tabs .fe-tab:not(.temp) .fe-tab-lbl')?.textContent, open: document.getElementById('fe-qlook').style.display !== 'none', go: !!document.getElementById('fe-ql-go'), plus: !!document.getElementById('fe-ql-tab') }));
-  check(keptFromPanel.tab === 'readme.md' && keptFromPanel.open && keptFromPanel.go && keptFromPanel.plus, `t with the panel open keeps the file as a background tab, panel stays, header has open and + tab: ${JSON.stringify(keptFromPanel)}`);
+  check(keptFromPanel.tab === 'readme.md' && keptFromPanel.open && keptFromPanel.go && keptFromPanel.plus, `m with the panel open keeps the file as a background tab, panel stays, header has open and + tab: ${JSON.stringify(keptFromPanel)}`);
   await page.keyboard.press('Enter');
   await page.waitForSelector('#fe.fe-file-page', { timeout: 5_000 }).catch(() => null);
   check(page.url().endsWith('/readme.md'), `Enter with the panel open goes to the file page: ${page.url()}`);
@@ -913,7 +913,7 @@ try {
   await page.keyboard.press('m');
   await page.waitForFunction(keptCount(1), { timeout: 3_000 }).catch(() => null);
   tabsA = await tabLabels(page);
-  check(tabsA.length === 1 && !tabsA[0].startsWith('~'), `t keeps the folder: ${JSON.stringify(tabsA)}`);
+  check(tabsA.length === 1 && !tabsA[0].startsWith('~'), `m keeps the folder: ${JSON.stringify(tabsA)}`);
 
   await page.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
   await page.waitForSelector('#fe');
@@ -947,7 +947,7 @@ try {
     const t = document.querySelector('#fe-tabs .fe-tab.on');
     return { icon: !!t.querySelector('.fe-tab-ico svg'), label: t.querySelector('.fe-tab-lbl').textContent, bar: true };
   });
-  check(fileTab.icon && fileTab.label === 'readme.md' && await barIsActiveTab(page), `t keeps the file as a tab with the file icon: ${JSON.stringify(fileTab)}`);
+  check(fileTab.icon && fileTab.label === 'readme.md' && await barIsActiveTab(page), `m keeps the file as a tab with the file icon: ${JSON.stringify(fileTab)}`);
 
   await page.keyboard.press('p');
   await page.waitForSelector('#fe-tabs .fe-tab.pinned', { timeout: 3_000 }).catch(() => null);

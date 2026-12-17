@@ -324,6 +324,8 @@ After a build:
 
 `content.js` is generated — never edit it by hand; edit `src/` and rebuild. On `file://` pages the extension makes no remote network requests. Its `fetch` calls read local `file://` URLs through the service worker. If enabled, the AI bar talks to the local `lm` CLI through a native host.
 
+On a web page, the toolbar button (or **Alt+Shift+K**) opens the page panel: dark mode for the site, its marks, and buttons for bfb Home and Settings. Anywhere else the button opens Home.
+
 The web page tools do reach the network, and the manifest asks for every http and https site because of them:
 
 - Dark mode, once switched on for a site, fetches that site's own stylesheets to recolour them.

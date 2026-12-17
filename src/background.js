@@ -92,6 +92,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   // rules, so the worker fetches the text. Only http(s) CSS, never a page.
   // Settings lives in bfb's own pages, so a web page's panel or Chrome's Options
   // item asks here, and Home opens with Settings on the tab asked for.
+  if (msg.type === 'bfb-open-home') { openHome(); return; }
   if (msg.type === 'bfb-open-settings') {
     openSettingsPage(typeof msg.tab === 'string' ? msg.tab : 'web', msg.inTab ? _sender.tab?.id : undefined)
       .then(() => sendResponse({ ok: true }), err => sendResponse({ ok: false, error: String(err) }));
@@ -349,9 +350,13 @@ async function reportActiveService() {
 chrome.alarms?.get(SEEN_ALARM).then(a => { if (!a) chrome.alarms.create(SEEN_ALARM, { periodInMinutes: 1 }); });
 chrome.alarms?.onAlarm.addListener(a => { if (a.name === SEEN_ALARM) reportActiveService().catch(() => {}); });
 
-// The toolbar button opens Home.
-chrome.action?.onClicked.addListener(() => {
-  chrome.storage.local.get('bfb-home-v1').then(r => chrome.tabs.create({ url: homeUrl(r['bfb-home-v1']) })).catch(() => {});
+// The toolbar button opens the page panel on a web page, and Home anywhere
+// else. The panel has its own Home button, so Home stays one click away.
+const openHome = () => chrome.storage.local.get('bfb-home-v1').then(r => chrome.tabs.create({ url: homeUrl(r['bfb-home-v1']) })).catch(() => {});
+chrome.action?.onClicked.addListener(tab => {
+  if (!/^https?:/.test(tab?.url || '')) { openHome(); return; }
+  // A page loaded before bfb was, or one Chrome keeps scripts out of, never answers; Home opens then.
+  chrome.tabs.sendMessage(tab.id, { type: 'bfb-site-tools', action: 'panel' }).catch(() => openHome());
 });
 
 // A new Chrome tab opens Home when Settings says so (newTabHome, off by

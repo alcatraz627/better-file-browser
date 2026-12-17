@@ -417,6 +417,18 @@ try {
   await page.keyboard.press('Escape');
   await sleep(100);
 
+  // ---- Home from the panel, since the toolbar button opens the panel on a web page ----
+  await send('panel');
+  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
+  const homeOpened = browser.waitForTarget(t => t.type() === 'page' && t.url().startsWith('file://'), { timeout: 10000 }).catch(() => null);
+  await shadow(page, `root.querySelector('[data-act="home"]').click()`);
+  const homeTab = await homeOpened;
+  check('the panel\'s Home button opens bfb Home', !!homeTab, homeTab?.url());
+  if (homeTab) await (await homeTab.page())?.close();
+  await page.bringToFront();
+  await page.keyboard.press('Escape');
+  await sleep(100);
+
   // ---- Settings, Web pages ----
   await send('panel');
   await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));

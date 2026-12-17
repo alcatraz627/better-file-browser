@@ -1,5 +1,5 @@
 // The page panel: Lights' mode for this site and the list of this page's marks,
-// opened from the right-click menu or Alt+Shift+K.
+// opened from the toolbar button, the right-click menu or Alt+Shift+K.
 
 import { LIGHTS_MODES, lightsState, onLightsChange, setLightsMode, type LightsMode } from './site-lights';
 import { MODE_LABEL, MODE_TIP } from './site-lights-settings';
@@ -67,6 +67,7 @@ async function render() {
   if (!panel) return;
   panel.innerHTML = `
     <header><h2 title="${esc(location.hostname)}">${esc(location.hostname)}</h2>
+      <button class="icon-btn" data-act="home" title="Open bfb Home" aria-label="Home">${ICON.home}</button>
       <button class="icon-btn" data-act="settings" title="All dark mode and marks settings" aria-label="Settings">${ICON.gear}</button>
       <button class="icon-btn" data-act="close" title="Close (Esc)" aria-label="Close">${ICON.close}</button></header>
     <section>
@@ -116,6 +117,7 @@ async function onClick(e: Event) {
   }
   switch (btn.dataset.act) {
     case 'close': closePanel(); return;
+    case 'home': void chrome.runtime.sendMessage({ type: 'bfb-open-home' }); return;
     case 'settings': void chrome.runtime.sendMessage({ type: 'bfb-open-settings', tab: 'web' }); return;
     case 'default': await setLightsMode(lightsState().mode, 'default'); return;
     case 'pin': startPinDrop(); return;

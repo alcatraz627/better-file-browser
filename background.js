@@ -105,6 +105,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     transitCachePut(msg.key, msg.text).then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
     return true;
   }
+  if (msg.type === "bfb-open-home") {
+    openHome();
+    return;
+  }
   if (msg.type === "bfb-open-settings") {
     openSettingsPage(typeof msg.tab === "string" ? msg.tab : "web", msg.inTab ? _sender.tab?.id : void 0).then(() => sendResponse({ ok: true }), (err) => sendResponse({ ok: false, error: String(err) }));
     return true;
@@ -436,9 +440,14 @@ chrome.alarms?.onAlarm.addListener((a) => {
   if (a.name === SEEN_ALARM) reportActiveService().catch(() => {
   });
 });
-chrome.action?.onClicked.addListener(() => {
-  chrome.storage.local.get("bfb-home-v1").then((r) => chrome.tabs.create({ url: homeUrl(r["bfb-home-v1"]) })).catch(() => {
-  });
+var openHome = () => chrome.storage.local.get("bfb-home-v1").then((r) => chrome.tabs.create({ url: homeUrl(r["bfb-home-v1"]) })).catch(() => {
+});
+chrome.action?.onClicked.addListener((tab) => {
+  if (!/^https?:/.test(tab?.url || "")) {
+    openHome();
+    return;
+  }
+  chrome.tabs.sendMessage(tab.id, { type: "bfb-site-tools", action: "panel" }).catch(() => openHome());
 });
 chrome.tabs?.onCreated?.addListener((tab) => {
   const at = tab.pendingUrl || tab.url || "";
