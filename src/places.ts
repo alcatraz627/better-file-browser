@@ -2,6 +2,7 @@
 // Kept separate from the DOM so they're unit-testable; main.ts persists the
 // result and re-renders. Identity is the path (one entry per folder).
 import type { Bookmark, Place, Tag } from './types';
+import { COLOR_HEX, nameOf } from './colours';
 
 /** Whether a saved path is a web link (a save made on the phone or by `note save`) rather than a path on this Mac. */
 export const isWebPath = (path: string): boolean => /^[a-z][a-z0-9+.-]*:\/\//i.test(path) && !/^file:/i.test(path);
@@ -64,7 +65,8 @@ export function setTags(list: Place[], path: string, tags: string[]): Place[] {
   return list.map(p => (p.path === path ? { ...p, tags: tags.length ? tags : undefined } : p));
 }
 
-export const TAG_COLORS = ['#58a6ff', '#3fb950', '#d29922', '#f778ba', '#a371f7', '#f0883e', '#39c5cf', '#8b949e'];
+/** The order new tags take their colours in. Kept as hex: the notes folder's tag colours are read by other apps too. */
+export const TAG_COLORS = (['blue', 'green', 'yellow', 'pink', 'purple', 'orange', 'teal', 'red'] as const).map(c => COLOR_HEX[c]);
 
 // Every tag named on any place exists in the registry, coloured from the
 // palette in first-seen order; tags nobody uses any more are dropped.
@@ -82,7 +84,8 @@ export function reconcileTags(list: Place[], tags: Tag[]): Tag[] {
 export function cycleTagColor(tags: Tag[], name: string): Tag[] {
   return tags.map(t => {
     if (t.name !== name) return t;
-    const i = TAG_COLORS.indexOf(t.color);
+    // A colour saved before the eight is placed by the one it is nearest, so a click always moves it on.
+    const was = nameOf(t.color), i = was ? TAG_COLORS.indexOf(COLOR_HEX[was]) : -1;
     return { ...t, color: TAG_COLORS[(i + 1) % TAG_COLORS.length] };
   });
 }

@@ -328,6 +328,292 @@
   var SAVED_BACKUP_KEY = "bfb-saved-premigration-v1";
   var TAGS_BACKUP_KEY = "bfb-tags-premigration-v1";
 
+  // src/notefmt.ts
+  var KNOWN_KEYS = [
+    "title",
+    "created",
+    "tags",
+    "expires",
+    "remind_at",
+    "remind_repeat",
+    "remind_on",
+    "remind_persist",
+    "reminder_id",
+    "pinned",
+    "color",
+    "agent",
+    "source",
+    "url",
+    "device",
+    "pos"
+  ];
+  var COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
+  var REPEATS = ["daily", "weekly", "monthly"];
+  var DEVICES = ["mac", "phone"];
+  var POS_RE = /^[0-9a-z]{0,31}[1-9a-z]$/;
+  var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+  var KEY_TO_FIELD = {
+    title: "title",
+    created: "created",
+    tags: "tags",
+    expires: "expires",
+    remind_at: "remindAt",
+    remind_repeat: "remindRepeat",
+    remind_on: "remindOn",
+    remind_persist: "remindPersist",
+    reminder_id: "reminderId",
+    pinned: "pinned",
+    color: "color",
+    agent: "agent",
+    source: "source",
+    url: "url",
+    device: "device",
+    pos: "pos"
+  };
+  var normalise = (text) => text.replace(/\r\n/g, "\n");
+  var isOpener = (line2) => line2.startsWith("<<<<<<< ") || line2 === "<<<<<<<";
+  var isCloser = (line2) => line2.startsWith(">>>>>>> ") || line2 === ">>>>>>>";
+  var hasClash = (text) => normalise(text).split("\n").some(isOpener);
+  var validPos = (s) => !!s && POS_RE.test(s);
+  var validId = (s) => ID_RE.test(s);
+  function unquote(raw) {
+    const v = raw.trim();
+    if (v.length >= 2 && v[0] === '"') {
+      try {
+        const out = JSON.parse(v);
+        if (typeof out === "string") return out;
+      } catch {
+      }
+      return v;
+    }
+    if (v.length >= 2 && v[0] === "'" && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
+    return v;
+  }
+  function parseTagList(raw) {
+    let s = unquote(raw).trim();
+    if (s.startsWith("[") && s.endsWith("]")) s = s.slice(1, -1);
+    const out = [];
+    for (let part2 of s.split(",")) {
+      part2 = part2.trim();
+      if (part2.length >= 2 && part2[0] === part2[part2.length - 1] && `"'`.includes(part2[0])) part2 = part2.slice(1, -1).trim();
+      if (part2) out.push(part2);
+    }
+    return out;
+  }
+  function deriveTitle(body, name2) {
+    for (const line2 of body.split("\n")) {
+      if (line2.trim()) {
+        const t = line2.replace(/^[#> ]+/, "").trim();
+        return t || name2;
+      }
+    }
+    return name2;
+  }
+  function emptyNote(name2) {
+    return {
+      title: name2,
+      body: "",
+      tags: [],
+      color: null,
+      pinned: false,
+      pos: null,
+      url: null,
+      device: null,
+      agent: null,
+      source: null,
+      expires: null,
+      created: null,
+      remindAt: null,
+      remindRepeat: null,
+      remindOn: null,
+      remindPersist: false,
+      reminderId: null,
+      conflicted: false,
+      extraLines: []
+    };
+  }
+  function splitHeader(text) {
+    const lines = text.split("\n");
+    if (lines[0] !== "---") return { header: null, body: text };
+    for (let i3 = 1; i3 < lines.length; i3++) {
+      if (lines[i3] === "---") return { header: lines.slice(1, i3), body: lines.slice(i3 + 1).join("\n") };
+    }
+    return { header: null, body: text };
+  }
+  function parseNote(rawText, name2) {
+    const text = normalise(rawText);
+    const note2 = emptyNote(name2);
+    if (hasClash(text)) {
+      note2.conflicted = true;
+      note2.body = text;
+      return note2;
+    }
+    const { header: header2, body } = splitHeader(text);
+    note2.body = body;
+    let titleSeen = false;
+    const set3 = note2;
+    for (const line2 of header2 ?? []) {
+      if (line2 === "") continue;
+      const idx = line2.indexOf(":");
+      const key = idx >= 0 ? line2.slice(0, idx) : null;
+      if (key === null || !Object.prototype.hasOwnProperty.call(KEY_TO_FIELD, key)) {
+        note2.extraLines.push(line2);
+        continue;
+      }
+      const raw = line2.slice(idx + 1);
+      const val = unquote(raw);
+      const field = KEY_TO_FIELD[key];
+      if (key === "title") {
+        note2.title = val.trim();
+        titleSeen = true;
+      } else if (key === "tags") note2.tags = parseTagList(raw);
+      else if (key === "pinned" || key === "remind_persist") set3[field] = val === "true";
+      else if (key === "color") set3[field] = COLORS.includes(val) ? val : null;
+      else if (key === "remind_repeat") set3[field] = REPEATS.includes(val) ? val : null;
+      else if (key === "remind_on") set3[field] = DEVICES.includes(val) ? val : null;
+      else if (key === "pos") set3[field] = validPos(val) ? val : null;
+      else set3[field] = val !== "" ? val : null;
+    }
+    if (!titleSeen) note2.title = deriveTitle(body, name2);
+    return note2;
+  }
+  var jstr = (s) => JSON.stringify(s);
+  function renderNote(n) {
+    const out = ["---", "title: " + jstr(n.title ?? "")];
+    if (n.created) out.push("created: " + n.created);
+    if (n.tags?.length) out.push("tags: " + jstr(n.tags.join(", ")));
+    if (n.expires) out.push("expires: " + n.expires);
+    if (n.remindAt) out.push("remind_at: " + n.remindAt);
+    if (n.remindRepeat) out.push("remind_repeat: " + n.remindRepeat);
+    if (n.remindOn) out.push("remind_on: " + n.remindOn);
+    if (n.remindPersist) out.push("remind_persist: true");
+    if (n.reminderId) out.push("reminder_id: " + jstr(n.reminderId));
+    if (n.pinned) out.push("pinned: true");
+    if (n.color) out.push("color: " + n.color);
+    for (const [key, val] of [["agent", n.agent], ["source", n.source], ["url", n.url], ["device", n.device]]) {
+      if (val) out.push(key + ": " + jstr(val));
+    }
+    if (n.pos) out.push("pos: " + n.pos);
+    out.push(...n.extraLines ?? []);
+    out.push("---");
+    return out.join("\n") + "\n" + (n.body ?? "");
+  }
+  function settle(text, choice) {
+    const lines = normalise(text).split("\n");
+    const out = [];
+    let i3 = 0;
+    const n = lines.length;
+    while (i3 < n) {
+      if (!isOpener(lines[i3])) {
+        out.push(lines[i3]);
+        i3++;
+        continue;
+      }
+      const first = [], second = [];
+      let side = first, j = i3 + 1, closed = false;
+      while (j < n) {
+        const l = lines[j];
+        if (side === first && l === "=======") side = second;
+        else if (isCloser(l)) {
+          closed = true;
+          break;
+        } else side.push(l);
+        j++;
+      }
+      if (!closed) {
+        out.push(...first, ...second);
+        break;
+      }
+      out.push(...choice === "first" ? first : choice === "second" ? second : [...first, ...second]);
+      i3 = j + 1;
+    }
+    return out.join("\n");
+  }
+  function sortNotes(list3) {
+    const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+    return [...list3].sort((x2, y) => {
+      if (!!x2.pinned !== !!y.pinned) return x2.pinned ? -1 : 1;
+      if (!x2.pos !== !y.pos) return x2.pos ? 1 : -1;
+      if (!x2.pos) return cmp(y.created ?? "", x2.created ?? "") || cmp(x2.id, y.id);
+      return cmp(x2.pos, y.pos) || cmp(x2.id, y.id);
+    });
+  }
+  function normaliseUrl(raw) {
+    const url = raw.trim();
+    const m = /^([A-Za-z][A-Za-z0-9+.\-]*):([\s\S]*)$/.exec(url);
+    if (!m) return url;
+    const scheme = m[1].toLowerCase();
+    let rest = m[2];
+    const a = /^\/\/([^/?#]*)([\s\S]*)$/.exec(rest);
+    if (a) {
+      const auth = a[1], at = auth.lastIndexOf("@");
+      const user = at >= 0 ? auth.slice(0, at + 1) : "", host2 = at >= 0 ? auth.slice(at + 1) : auth;
+      rest = "//" + user + host2.toLowerCase() + a[2];
+    }
+    return scheme + ":" + rest;
+  }
+  async function sha1Hex(text) {
+    const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function saveKey(url) {
+    return (await sha1Hex(normaliseUrl(url))).slice(0, 12);
+  }
+  function newId(now2 = /* @__PURE__ */ new Date()) {
+    const p = (n) => String(n).padStart(2, "0");
+    const stamp = `${now2.getUTCFullYear()}${p(now2.getUTCMonth() + 1)}${p(now2.getUTCDate())}-${p(now2.getUTCHours())}${p(now2.getUTCMinutes())}${p(now2.getUTCSeconds())}`;
+    const r = crypto.getRandomValues(new Uint8Array(2));
+    return `${stamp}-${[...r].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  }
+  var isoNow = (now2 = /* @__PURE__ */ new Date()) => now2.toISOString().replace(/\.\d{3}Z$/, "Z");
+
+  // src/colours.ts
+  var COLOR_HEX = {
+    red: "#e5484d",
+    orange: "#e2701c",
+    yellow: "#c99a06",
+    green: "#2f9e5b",
+    teal: "#12938c",
+    blue: "#3b78e7",
+    purple: "#8457d8",
+    pink: "#d6479a"
+  };
+  var OLD = {
+    "#ff6b6b": "red",
+    "#f05133": "red",
+    "#f85149": "red",
+    "#f783ac": "pink",
+    "#f778ba": "pink",
+    "#da77f2": "pink",
+    "#d97757": "orange",
+    "#ffa94d": "orange",
+    "#f0883e": "orange",
+    "#a1887f": "orange",
+    "#e8b923": "yellow",
+    "#d29922": "yellow",
+    "#94d82d": "green",
+    "#40c057": "green",
+    "#3fb950": "green",
+    "#38d9a9": "teal",
+    "#3bc9db": "teal",
+    "#39c5cf": "teal",
+    "#4dabf7": "blue",
+    "#4a9eff": "blue",
+    "#58a6ff": "blue",
+    "#748ffc": "purple",
+    "#b197fc": "purple",
+    "#a371f7": "purple"
+  };
+  for (const [n, hex] of Object.entries(COLOR_HEX)) OLD[hex] = n;
+  var isName = (c) => COLORS.includes(c);
+  var nameOf2 = (c) => !c ? null : isName(c) ? c : OLD[c.toLowerCase()] ?? null;
+  var paintOf = (c) => isName(c) ? `var(--nc-${c})` : c;
+  var colourWord = (c) => c[0].toUpperCase() + c.slice(1);
+  function swatchesHtml(cur, as = "name") {
+    const on = nameOf2(cur);
+    return COLORS.map((c) => `<button type="button" class="fe-rp-c${c === on ? " on" : ""}" data-c="${esc(as === "hex" ? COLOR_HEX[c] : c)}" style="--c:var(--nc-${c})" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join("");
+  }
+
   // src/places.ts
   var isWebPath = (path) => /^[a-z][a-z0-9+.-]*:\/\//i.test(path) && !/^file:/i.test(path);
   function samePlace(a, b) {
@@ -370,7 +656,7 @@
   function setTags(list3, path, tags) {
     return list3.map((p) => p.path === path ? { ...p, tags: tags.length ? tags : void 0 } : p);
   }
-  var TAG_COLORS = ["#58a6ff", "#3fb950", "#d29922", "#f778ba", "#a371f7", "#f0883e", "#39c5cf", "#8b949e"];
+  var TAG_COLORS = ["blue", "green", "yellow", "pink", "purple", "orange", "teal", "red"].map((c) => COLOR_HEX[c]);
   function reconcileTags(list3, tags) {
     const used = [];
     for (const p of list3) for (const t of p.tags ?? []) if (!used.includes(t)) used.push(t);
@@ -384,7 +670,7 @@
   function cycleTagColor(tags, name2) {
     return tags.map((t) => {
       if (t.name !== name2) return t;
-      const i3 = TAG_COLORS.indexOf(t.color);
+      const was = nameOf2(t.color), i3 = was ? TAG_COLORS.indexOf(COLOR_HEX[was]) : -1;
       return { ...t, color: TAG_COLORS[(i3 + 1) % TAG_COLORS.length] };
     });
   }
@@ -718,9 +1004,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var GROUP_KEY = "bfb-group-v1";
   var PREVIEW_LAYOUT_KEY = "bfb-preview-layout-v1";
   var DEFAULT_ICON_RULES = [
-    { id: "r1", name: "Claude", pattern: "\\.claude$|^Claude", label: "Cld", color: "#d97757", enabled: true },
-    { id: "r2", name: "Markdown", pattern: "\\.md$", label: "MD\u2193", color: "#4a9eff", enabled: true },
-    { id: "r3", name: "Finder files", pattern: "^\\.DS_Store$", label: "DS", color: "#8b949e", enabled: true }
+    { id: "r1", name: "Claude", pattern: "\\.claude$|^Claude", label: "Cld", color: "orange", enabled: true },
+    { id: "r2", name: "Markdown", pattern: "\\.md$", label: "MD\u2193", color: "blue", enabled: true },
+    { id: "r3", name: "Finder files", pattern: "^\\.DS_Store$", label: "DS", color: "", enabled: true }
   ];
   var DEFAULT_SETTINGS = {
     showSidebar: true,
@@ -1422,245 +1708,6 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     for (let i3 = 0; i3 < b.length; i3++) c = table[(c ^ b[i3]) & 255] ^ c >>> 8;
     return (c ^ 4294967295) >>> 0;
   }
-
-  // src/notefmt.ts
-  var KNOWN_KEYS = [
-    "title",
-    "created",
-    "tags",
-    "expires",
-    "remind_at",
-    "remind_repeat",
-    "remind_on",
-    "remind_persist",
-    "reminder_id",
-    "pinned",
-    "color",
-    "agent",
-    "source",
-    "url",
-    "device",
-    "pos"
-  ];
-  var COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
-  var REPEATS = ["daily", "weekly", "monthly"];
-  var DEVICES = ["mac", "phone"];
-  var POS_RE = /^[0-9a-z]{0,31}[1-9a-z]$/;
-  var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-  var KEY_TO_FIELD = {
-    title: "title",
-    created: "created",
-    tags: "tags",
-    expires: "expires",
-    remind_at: "remindAt",
-    remind_repeat: "remindRepeat",
-    remind_on: "remindOn",
-    remind_persist: "remindPersist",
-    reminder_id: "reminderId",
-    pinned: "pinned",
-    color: "color",
-    agent: "agent",
-    source: "source",
-    url: "url",
-    device: "device",
-    pos: "pos"
-  };
-  var normalise = (text) => text.replace(/\r\n/g, "\n");
-  var isOpener = (line2) => line2.startsWith("<<<<<<< ") || line2 === "<<<<<<<";
-  var isCloser = (line2) => line2.startsWith(">>>>>>> ") || line2 === ">>>>>>>";
-  var hasClash = (text) => normalise(text).split("\n").some(isOpener);
-  var validPos = (s) => !!s && POS_RE.test(s);
-  var validId = (s) => ID_RE.test(s);
-  function unquote(raw) {
-    const v = raw.trim();
-    if (v.length >= 2 && v[0] === '"') {
-      try {
-        const out = JSON.parse(v);
-        if (typeof out === "string") return out;
-      } catch {
-      }
-      return v;
-    }
-    if (v.length >= 2 && v[0] === "'" && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
-    return v;
-  }
-  function parseTagList(raw) {
-    let s = unquote(raw).trim();
-    if (s.startsWith("[") && s.endsWith("]")) s = s.slice(1, -1);
-    const out = [];
-    for (let part2 of s.split(",")) {
-      part2 = part2.trim();
-      if (part2.length >= 2 && part2[0] === part2[part2.length - 1] && `"'`.includes(part2[0])) part2 = part2.slice(1, -1).trim();
-      if (part2) out.push(part2);
-    }
-    return out;
-  }
-  function deriveTitle(body, name2) {
-    for (const line2 of body.split("\n")) {
-      if (line2.trim()) {
-        const t = line2.replace(/^[#> ]+/, "").trim();
-        return t || name2;
-      }
-    }
-    return name2;
-  }
-  function emptyNote(name2) {
-    return {
-      title: name2,
-      body: "",
-      tags: [],
-      color: null,
-      pinned: false,
-      pos: null,
-      url: null,
-      device: null,
-      agent: null,
-      source: null,
-      expires: null,
-      created: null,
-      remindAt: null,
-      remindRepeat: null,
-      remindOn: null,
-      remindPersist: false,
-      reminderId: null,
-      conflicted: false,
-      extraLines: []
-    };
-  }
-  function splitHeader(text) {
-    const lines = text.split("\n");
-    if (lines[0] !== "---") return { header: null, body: text };
-    for (let i3 = 1; i3 < lines.length; i3++) {
-      if (lines[i3] === "---") return { header: lines.slice(1, i3), body: lines.slice(i3 + 1).join("\n") };
-    }
-    return { header: null, body: text };
-  }
-  function parseNote(rawText, name2) {
-    const text = normalise(rawText);
-    const note2 = emptyNote(name2);
-    if (hasClash(text)) {
-      note2.conflicted = true;
-      note2.body = text;
-      return note2;
-    }
-    const { header: header2, body } = splitHeader(text);
-    note2.body = body;
-    let titleSeen = false;
-    const set3 = note2;
-    for (const line2 of header2 ?? []) {
-      if (line2 === "") continue;
-      const idx = line2.indexOf(":");
-      const key = idx >= 0 ? line2.slice(0, idx) : null;
-      if (key === null || !Object.prototype.hasOwnProperty.call(KEY_TO_FIELD, key)) {
-        note2.extraLines.push(line2);
-        continue;
-      }
-      const raw = line2.slice(idx + 1);
-      const val = unquote(raw);
-      const field = KEY_TO_FIELD[key];
-      if (key === "title") {
-        note2.title = val.trim();
-        titleSeen = true;
-      } else if (key === "tags") note2.tags = parseTagList(raw);
-      else if (key === "pinned" || key === "remind_persist") set3[field] = val === "true";
-      else if (key === "color") set3[field] = COLORS.includes(val) ? val : null;
-      else if (key === "remind_repeat") set3[field] = REPEATS.includes(val) ? val : null;
-      else if (key === "remind_on") set3[field] = DEVICES.includes(val) ? val : null;
-      else if (key === "pos") set3[field] = validPos(val) ? val : null;
-      else set3[field] = val !== "" ? val : null;
-    }
-    if (!titleSeen) note2.title = deriveTitle(body, name2);
-    return note2;
-  }
-  var jstr = (s) => JSON.stringify(s);
-  function renderNote(n) {
-    const out = ["---", "title: " + jstr(n.title ?? "")];
-    if (n.created) out.push("created: " + n.created);
-    if (n.tags?.length) out.push("tags: " + jstr(n.tags.join(", ")));
-    if (n.expires) out.push("expires: " + n.expires);
-    if (n.remindAt) out.push("remind_at: " + n.remindAt);
-    if (n.remindRepeat) out.push("remind_repeat: " + n.remindRepeat);
-    if (n.remindOn) out.push("remind_on: " + n.remindOn);
-    if (n.remindPersist) out.push("remind_persist: true");
-    if (n.reminderId) out.push("reminder_id: " + jstr(n.reminderId));
-    if (n.pinned) out.push("pinned: true");
-    if (n.color) out.push("color: " + n.color);
-    for (const [key, val] of [["agent", n.agent], ["source", n.source], ["url", n.url], ["device", n.device]]) {
-      if (val) out.push(key + ": " + jstr(val));
-    }
-    if (n.pos) out.push("pos: " + n.pos);
-    out.push(...n.extraLines ?? []);
-    out.push("---");
-    return out.join("\n") + "\n" + (n.body ?? "");
-  }
-  function settle(text, choice) {
-    const lines = normalise(text).split("\n");
-    const out = [];
-    let i3 = 0;
-    const n = lines.length;
-    while (i3 < n) {
-      if (!isOpener(lines[i3])) {
-        out.push(lines[i3]);
-        i3++;
-        continue;
-      }
-      const first = [], second = [];
-      let side = first, j = i3 + 1, closed = false;
-      while (j < n) {
-        const l = lines[j];
-        if (side === first && l === "=======") side = second;
-        else if (isCloser(l)) {
-          closed = true;
-          break;
-        } else side.push(l);
-        j++;
-      }
-      if (!closed) {
-        out.push(...first, ...second);
-        break;
-      }
-      out.push(...choice === "first" ? first : choice === "second" ? second : [...first, ...second]);
-      i3 = j + 1;
-    }
-    return out.join("\n");
-  }
-  function sortNotes(list3) {
-    const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-    return [...list3].sort((x2, y) => {
-      if (!!x2.pinned !== !!y.pinned) return x2.pinned ? -1 : 1;
-      if (!x2.pos !== !y.pos) return x2.pos ? 1 : -1;
-      if (!x2.pos) return cmp(y.created ?? "", x2.created ?? "") || cmp(x2.id, y.id);
-      return cmp(x2.pos, y.pos) || cmp(x2.id, y.id);
-    });
-  }
-  function normaliseUrl(raw) {
-    const url = raw.trim();
-    const m = /^([A-Za-z][A-Za-z0-9+.\-]*):([\s\S]*)$/.exec(url);
-    if (!m) return url;
-    const scheme = m[1].toLowerCase();
-    let rest = m[2];
-    const a = /^\/\/([^/?#]*)([\s\S]*)$/.exec(rest);
-    if (a) {
-      const auth = a[1], at = auth.lastIndexOf("@");
-      const user = at >= 0 ? auth.slice(0, at + 1) : "", host2 = at >= 0 ? auth.slice(at + 1) : auth;
-      rest = "//" + user + host2.toLowerCase() + a[2];
-    }
-    return scheme + ":" + rest;
-  }
-  async function sha1Hex(text) {
-    const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-  async function saveKey(url) {
-    return (await sha1Hex(normaliseUrl(url))).slice(0, 12);
-  }
-  function newId(now2 = /* @__PURE__ */ new Date()) {
-    const p = (n) => String(n).padStart(2, "0");
-    const stamp = `${now2.getUTCFullYear()}${p(now2.getUTCMonth() + 1)}${p(now2.getUTCDate())}-${p(now2.getUTCHours())}${p(now2.getUTCMinutes())}${p(now2.getUTCSeconds())}`;
-    const r = crypto.getRandomValues(new Uint8Array(2));
-    return `${stamp}-${[...r].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-  }
-  var isoNow = (now2 = /* @__PURE__ */ new Date()) => now2.toISOString().replace(/\.\d{3}Z$/, "Z");
 
   // src/notes.ts
   var NotesError = class extends Error {
@@ -2867,6 +2914,7 @@ ${v}
   </svg>`;
   }
   function safeColor(color) {
+    if (nameOf2(color) === color) return paintOf(color);
     return /^(#[0-9a-fA-F]{3,8}|var\(--nc-[a-z]+\))$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : "#6e7681";
   }
   var RULE_GLYPHS = {
@@ -2924,24 +2972,6 @@ ${v}
     plane: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
     heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>'
   };
-  var SWATCHES = [
-    "#ff6b6b",
-    "#f783ac",
-    "#d97757",
-    "#ffa94d",
-    "#e8b923",
-    "#94d82d",
-    "#40c057",
-    "#38d9a9",
-    "#3bc9db",
-    "#4dabf7",
-    "#4a9eff",
-    "#748ffc",
-    "#b197fc",
-    "#da77f2",
-    "#a1887f",
-    "#8b949e"
-  ];
   function icoCustom(label, color, glyph) {
     const c = safeColor(color);
     const sheet2 = `<path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${c}" fill-opacity="0.12" stroke="${c}" stroke-width="1.1"/>
@@ -2969,7 +2999,7 @@ ${v}
     const mark = markOf(path), name2 = path.slice(path.lastIndexOf("/") + 1);
     return mark ? icoMark(mark) : icoFile(name2.includes(".") ? name2.split(".").pop().toLowerCase() : "");
   }
-  var TAB_FILL = { red: "#e5484d", orange: "#e2701c", yellow: "#c99a06", green: "#2f9e5b", teal: "#12938c", blue: "#3b78e7", purple: "#8457d8", pink: "#d6479a" };
+  var TAB_FILL = COLOR_HEX;
   function markIconUrl(m) {
     const [glyph, color] = shapeOf(m);
     if (!glyph) return "";
@@ -28710,6 +28740,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-mark-pop{max-height:min(70vh,620px);overflow:auto}
 .fe-mark-pop>.btn{align-self:flex-end}
 .fe-rp-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-3);align-items:center}
+.fe-ow-pop{width:auto}
+.fe-ow-pop .fe-rp-sw{grid-template-columns:repeat(5,26px);justify-content:start}
 .fe-rp-c{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .15);transition:transform var(--t-fast) var(--ease)}
 .fe-rp-c:hover{transform:scale(1.1)}
 .fe-rp-c.none{background:linear-gradient(135deg,transparent 46%,var(--nc-red) 46% 54%,transparent 54%);box-shadow:inset 0 0 0 1px var(--bd2)}
@@ -29903,7 +29935,7 @@ th.sorted{color:var(--tx)}
         box2.innerHTML = `
         <div class="fe-rp-sec"><span class="fe-rp-l">Kind</span><div class="fe-rp-glyphs">${Object.entries(DOC_KINDS).map(([k, [, , use]]) => cell(k, `${word2(k)}: ${use}`)).join("")}</div></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Shape</span><div class="fe-rp-glyphs">${SHAPES.map((g) => cell(g, word2(g))).join("")}</div></div>
-        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${COLORS.map((c) => `<button type="button" class="fe-rp-c${m.color === c ? " on" : ""}" data-c="${c}" style="--c:var(--nc-${c})" title="${word2(c)}" aria-label="${word2(c)}"></button>`).join("")}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${swatchesHtml(m.color)}</div></div>
         <button type="button" class="btn" data-size="sm" data-none title="Back to the usual icon">${UI_ICON.reset}Clear</button>`;
       };
       box2.addEventListener("click", (e) => {
@@ -37003,9 +37035,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function setTooltipKeys(fn) {
     keysFor = fn;
   }
-  var nameOf2 = (k) => k;
+  var nameOf3 = (k) => k;
   function setTooltipKeyNames(fn) {
-    nameOf2 = fn;
+    nameOf3 = fn;
   }
   var shown2 = true;
   function setTooltips(on) {
@@ -37078,7 +37110,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
         if (keys2.length || icon3) {
           const p = tipParts(text, keys2);
-          if (!keys2.length) p.keys = p.keys.map(nameOf2).filter(Boolean);
+          if (!keys2.length) p.keys = p.keys.map(nameOf3).filter(Boolean);
           tip.className = "rich";
           tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
         } else {
@@ -40136,7 +40168,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
     return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
   }
-  var nameOf3 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  var nameOf4 = (path) => path.split("/").filter(Boolean).pop() || "/";
   function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
     const out = [{ ...here, label: "This chat", here: true }];
     const seen2 = /* @__PURE__ */ new Set([here.subject]);
@@ -40145,8 +40177,8 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       seen2.add(subject);
       out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
     };
-    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf3(p)} \xB7 open tab`);
-    for (const r of recent) add2(r.subject, r.chat, nameOf3(r.subject));
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf4(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf4(r.subject));
     return out;
   }
   var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
@@ -40346,8 +40378,8 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const answers = /* @__PURE__ */ new WeakMap();
     const turnData = /* @__PURE__ */ new WeakMap();
-    const nameOf5 = (p) => p.split("/").filter(Boolean).pop() ?? p;
-    const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf5(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf5(p))}">${UI_ICON.close}</button>` : ""}</span>`;
+    const nameOf6 = (p) => p.split("/").filter(Boolean).pop() ?? p;
+    const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf6(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf6(p))}">${UI_ICON.close}</button>` : ""}</span>`;
     const turnEl = (question, files2 = [], via = "") => {
       const turn = document.createElement("div");
       turn.className = "fe-ask-turn";
@@ -40403,7 +40435,7 @@ ${rows2.join("\n")}`, name: name2 };
     const listParts = {
       here: listed2,
       hereName: () => isFolder() ? "This folder" : about?.image ? "This image" : "This file",
-      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf5(s),
+      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf6(s),
       current: () => chatId,
       open: (s, id) => openAny(s, id),
       changed: (_s, id, how) => {
@@ -41167,7 +41199,7 @@ ${rows2.join("\n")}`, name: name2 };
       openChat(c);
     };
     const aboutOf = (path) => {
-      const folder2 = path.endsWith("/"), name2 = nameOf5(path) || "/";
+      const folder2 = path.endsWith("/"), name2 = nameOf6(path) || "/";
       return { path, name: name2, href: fileHref(path), folder: folder2, image: !folder2 && isImageName(name2) };
     };
     const setSubject = (e, id) => {
@@ -42158,7 +42190,7 @@ ${rows2.join("\n")}`, name: name2 };
       box2.innerHTML = `<div class="fe-rp-sec"><span class="fe-rp-l">Colour in the menu</span>
       <div class="fe-rp-sw">
         <button type="button" class="fe-rp-c none${cur ? "" : " on"}" data-c="" title="No colour" aria-label="No colour"></button>
-        ${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
+        ${swatchesHtml(cur)}
         <input type="color" class="fe-ow-pick" value="${cur && /^#[0-9a-f]{6}$/i.test(cur) ? cur : "#4a9eff"}" title="Any colour" aria-label="Any colour">
       </div></div>`;
       const set3 = (c) => {
@@ -42436,7 +42468,7 @@ ${rows2.join("\n")}`, name: name2 };
     return parts2.join(" ").toLowerCase();
   }
   var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
-  function nameOf4(unit, cardTitle) {
+  function nameOf5(unit, cardTitle) {
     const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
     return l || cardTitle;
   }
@@ -42507,7 +42539,7 @@ ${rows2.join("\n")}`, name: name2 };
             if (ok) {
               shown3++;
               marked3.push(u);
-              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
+              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf5(u, title2), el: u });
             }
           }
           group.classList.toggle("fe-sr-miss", !shown3);
@@ -42916,7 +42948,7 @@ ${rows2.join("\n")}`, name: name2 };
       box2.className = "fe-tc-pop";
       box2.setAttribute("role", "dialog");
       box2.setAttribute("aria-label", `Colour of ${tag}`);
-      box2.innerHTML = TAG_COLORS.map((c) => `<button type="button" class="fe-rp-c${c === cur ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
+      box2.innerHTML = swatchesHtml(cur, "hex") + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? "" : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
       const pop = openLayer(box2, { kind: "popover", anchor: b, offset: 6, group: "menu", focus: "first" });
       box2.addEventListener("click", (ev) => {
         const pick = ev.target.closest("[data-c]");
@@ -43035,18 +43067,18 @@ ${rows2.join("\n")}`, name: name2 };
     return home ? fileHref(home + "/") + "#home" : "";
   }
   var RULE_SUGGESTIONS = [
-    { name: "Images", pattern: "\\.(png|jpe?g|gif|webp|svg|avif|heic)$", label: "IMG", glyph: "image", color: "#b197fc" },
-    { name: "Archives", pattern: "\\.(zip|tar|gz|tgz|rar|7z|xz)$", label: "ZIP", glyph: "archive", color: "#a1887f" },
-    { name: "Env files", pattern: "^\\.env", label: "ENV", glyph: "key", color: "#e8b923" },
-    { name: "Lockfiles", pattern: "(\\.lock|-lock\\.json|lockfile)$", label: "LCK", glyph: "lock", color: "#8b949e" },
-    { name: "Tests", pattern: "(\\.test|\\.spec|_test)\\.", label: "TST", glyph: "test", color: "#40c057" },
-    { name: "Docker", pattern: "^(dockerfile|docker-compose|compose\\.ya?ml)", label: "DKR", glyph: "box", color: "#4dabf7" },
-    { name: "Config", pattern: "(\\.config\\.[a-z]+|rc|\\.toml|\\.ini)$", label: "CFG", glyph: "gear", color: "#868e96" },
-    { name: "Data", pattern: "\\.(db|sqlite3?|sql|parquet)$", label: "DB", glyph: "db", color: "#ffa94d" },
-    { name: "Media", pattern: "\\.(mp4|mov|mkv|webm|mp3|wav|flac)$", label: "MED", glyph: "video", color: "#ff6b6b" },
-    { name: "Git", pattern: "^\\.git(ignore|attributes|modules)?$", label: "GIT", glyph: "branch", color: "#f05133" },
-    { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "#4a9eff" },
-    { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "#d97757" }
+    { name: "Images", pattern: "\\.(png|jpe?g|gif|webp|svg|avif|heic)$", label: "IMG", glyph: "image", color: "purple" },
+    { name: "Archives", pattern: "\\.(zip|tar|gz|tgz|rar|7z|xz)$", label: "ZIP", glyph: "archive", color: "orange" },
+    { name: "Env files", pattern: "^\\.env", label: "ENV", glyph: "key", color: "yellow" },
+    { name: "Lockfiles", pattern: "(\\.lock|-lock\\.json|lockfile)$", label: "LCK", glyph: "lock", color: "" },
+    { name: "Tests", pattern: "(\\.test|\\.spec|_test)\\.", label: "TST", glyph: "test", color: "green" },
+    { name: "Docker", pattern: "^(dockerfile|docker-compose|compose\\.ya?ml)", label: "DKR", glyph: "box", color: "blue" },
+    { name: "Config", pattern: "(\\.config\\.[a-z]+|rc|\\.toml|\\.ini)$", label: "CFG", glyph: "gear", color: "" },
+    { name: "Data", pattern: "\\.(db|sqlite3?|sql|parquet)$", label: "DB", glyph: "db", color: "orange" },
+    { name: "Media", pattern: "\\.(mp4|mov|mkv|webm|mp3|wav|flac)$", label: "MED", glyph: "video", color: "red" },
+    { name: "Git", pattern: "^\\.git(ignore|attributes|modules)?$", label: "GIT", glyph: "branch", color: "red" },
+    { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "blue" },
+    { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "orange" }
   ];
   var paintDpLook = () => {
   };
@@ -43184,7 +43216,7 @@ ${rows2.join("\n")}`, name: name2 };
       renderRulesList();
     });
     el("fe-st-add-rule").addEventListener("click", () => {
-      app2.iconRules.push({ id: "r" + Date.now(), pattern: "", label: "NEW", color: "#4a9eff", enabled: true });
+      app2.iconRules.push({ id: "r" + Date.now(), pattern: "", label: "NEW", color: "blue", enabled: true });
       saveIconRules(app2.iconRules);
       renderRulesList();
       els(".fe-st-rule-pattern", rulesList).pop()?.focus();
@@ -43213,8 +43245,8 @@ ${rows2.join("\n")}`, name: name2 };
           </div></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Text</span><input class="tb fe-st-input fe-rp-label" data-mono maxlength="4" value="${esc(rule.label)}" spellcheck="false" title="Up to 4 characters, when no picture"></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span>
-          <div class="fe-rp-sw">${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === rule.color ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
-          <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color)}" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
+          <div class="fe-rp-sw">${swatchesHtml(rule.color)}
+          <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color.startsWith("#") ? rule.color : "")}" placeholder="#hex" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
       };
       paint3();
       const apply2 = () => {

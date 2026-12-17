@@ -83,12 +83,12 @@ try {
 
   // A colour for the first command.
   await page.click('.fe-ow-row[data-idx="0"] .fe-ow-color');
-  await page.waitForSelector('.fe-ow-pop .fe-rp-c[data-c="#40c057"]');
+  await page.waitForSelector('.fe-ow-pop .fe-rp-c[data-c="green"]');
   await shot(page, 'open-with-colour');
-  await page.click('.fe-ow-pop .fe-rp-c[data-c="#40c057"]');
+  await page.click('.fe-ow-pop .fe-rp-c[data-c="green"]');
   await sleep(150);
   const saved = JSON.parse(await h.store.get('bfb-settings-v1'));
-  check(saved.openWith?.[0]?.color === '#40c057' && saved.openWith?.[1]?.terminal === false && saved.openWith?.length === 3, `the rows are saved with the colour: ${JSON.stringify(saved.openWith)}`);
+  check(saved.openWith?.[0]?.color === 'green' && saved.openWith?.[1]?.terminal === false && saved.openWith?.length === 3, `the rows are saved with the colour: ${JSON.stringify(saved.openWith)}`);
   await page.keyboard.press('Escape');
 
   // Delete with Undo.
@@ -110,7 +110,7 @@ try {
   await page.mouse.click(b2.x + 60, b2.y + b2.height / 2, { button: 'right' });
   await page.waitForSelector('.fe-ctx-item[data-act^="ow:#"]');
   const menu = await page.$$eval('.fe-ctx-item[data-act^="ow:#"]', els => els.map(e => ({ t: e.textContent.trim(), dot: e.querySelector('.fe-ow-dot')?.style.getPropertyValue('--c') ?? null })));
-  check(menu[0]?.t === 'Show contents' && menu[0].dot === '#40c057' && menu.slice(1).every(m => m.dot === null), `the menu shows the picked colour as a dot: ${JSON.stringify(menu)}`);
+  check(menu[0]?.t === 'Show contents' && menu[0].dot === 'var(--nc-green)' && menu.slice(1).every(m => m.dot === null), `the menu shows the picked colour as a dot: ${JSON.stringify(menu)}`);
   check(menu.some(m => m.t === 'show contents twice'), 'a fixed new command is in the menu');
   await shot(page, 'open-with-menu-dot');
   await page.keyboard.press('Escape');

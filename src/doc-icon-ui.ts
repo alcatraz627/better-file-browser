@@ -5,7 +5,7 @@ import { UI_ICON } from './control-icons';
 import { DOC_KINDS, markOf, readMark, type DocMark } from './doc-icons';
 import { icoMark, icoPath, markIconUrl, RULE_GLYPHS } from './icons';
 import { openLayer, type Layer } from './layer';
-import { COLORS } from './notefmt';
+import { swatchesHtml } from './colours';
 import { setField } from './notes';
 import { pageDoc } from './page-doc';
 import { appIconUrl } from './theme';
@@ -39,7 +39,7 @@ export function wireMarkPicker(btn: HTMLElement): void {
       box.innerHTML = `
         <div class="fe-rp-sec"><span class="fe-rp-l">Kind</span><div class="fe-rp-glyphs">${Object.entries(DOC_KINDS).map(([k, [, , use]]) => cell(k, `${word(k)}: ${use}`)).join('')}</div></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Shape</span><div class="fe-rp-glyphs">${SHAPES.map(g => cell(g, word(g))).join('')}</div></div>
-        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${COLORS.map(c => `<button type="button" class="fe-rp-c${m.color === c ? ' on' : ''}" data-c="${c}" style="--c:var(--nc-${c})" title="${word(c)}" aria-label="${word(c)}"></button>`).join('')}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${swatchesHtml(m.color)}</div></div>
         <button type="button" class="btn" data-size="sm" data-none title="Back to the usual icon">${UI_ICON.reset}Clear</button>`;
     };
     box.addEventListener('click', e => {

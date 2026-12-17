@@ -3138,6 +3138,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-mark-pop{max-height:min(70vh,620px);overflow:auto}
 .fe-mark-pop>.btn{align-self:flex-end}
 .fe-rp-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-3);align-items:center}
+.fe-ow-pop{width:auto}
+.fe-ow-pop .fe-rp-sw{grid-template-columns:repeat(5,26px);justify-content:start}
 .fe-rp-c{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .15);transition:transform var(--t-fast) var(--ease)}
 .fe-rp-c:hover{transform:scale(1.1)}
 .fe-rp-c.none{background:linear-gradient(135deg,transparent 46%,var(--nc-red) 46% 54%,transparent 54%);box-shadow:inset 0 0 0 1px var(--bd2)}
@@ -3928,6 +3930,48 @@ th.sorted{color:var(--tx)}
   var pip = ([x, y]) => `M${x - 0.1} ${y}a.1 .1 0 1 0 .2 0a.1 .1 0 1 0 -.2 0z`;
   var face = (pips, matrix, opacity) => `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join("")}"/>`;
   var DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${face(5, "17 9.5 -17 9.5 24 5", 0.95) + face(3, "17 9.5 0 19 7 14.5", 0.6) + face(1, "17 -9.5 0 19 24 24", 0.78)}</svg>`;
+
+  // src/colours.ts
+  var COLOR_HEX = {
+    red: "#e5484d",
+    orange: "#e2701c",
+    yellow: "#c99a06",
+    green: "#2f9e5b",
+    teal: "#12938c",
+    blue: "#3b78e7",
+    purple: "#8457d8",
+    pink: "#d6479a"
+  };
+  var OLD = {
+    "#ff6b6b": "red",
+    "#f05133": "red",
+    "#f85149": "red",
+    "#f783ac": "pink",
+    "#f778ba": "pink",
+    "#da77f2": "pink",
+    "#d97757": "orange",
+    "#ffa94d": "orange",
+    "#f0883e": "orange",
+    "#a1887f": "orange",
+    "#e8b923": "yellow",
+    "#d29922": "yellow",
+    "#94d82d": "green",
+    "#40c057": "green",
+    "#3fb950": "green",
+    "#38d9a9": "teal",
+    "#3bc9db": "teal",
+    "#39c5cf": "teal",
+    "#4dabf7": "blue",
+    "#4a9eff": "blue",
+    "#58a6ff": "blue",
+    "#748ffc": "purple",
+    "#b197fc": "purple",
+    "#a371f7": "purple"
+  };
+  for (const [n, hex] of Object.entries(COLOR_HEX)) OLD[hex] = n;
+
+  // src/places.ts
+  var TAG_COLORS = ["blue", "green", "yellow", "pink", "purple", "orange", "teal", "red"].map((c) => COLOR_HEX[c]);
 
   // src/kv.ts
   var MIGRATED = "bfb-kv-migrated";

@@ -73,7 +73,9 @@ describe('safeColor', () => {
   it('accepts hex and bare CSS keywords', () => {
     expect(safeColor('#fff')).toBe('#fff');
     expect(safeColor('#1f6feb')).toBe('#1f6feb');
-    expect(safeColor('red')).toBe('red');
+    expect(safeColor('crimson')).toBe('crimson');
+    // The eight colour names are bfb's own, which follow the theme.
+    expect(safeColor('red')).toBe('var(--nc-red)');
   });
   it('rejects anything with quotes/markup → default', () => {
     expect(safeColor('#000" onerror="x')).toBe('#6e7681');

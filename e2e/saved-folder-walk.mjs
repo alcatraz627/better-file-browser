@@ -122,7 +122,7 @@ try {
   const dotAfter = await page.$eval('#fe-sv-list .fe-sv-dot[data-tag="work"]', d => getComputedStyle(d).backgroundColor);
   const reg = await h.store.json('bfb-tags-v1', []);
   const colourOnDisk = JSON.parse(readFileSync(join(store, '.meta', 'tags.json'), 'utf8')).work;
-  check(dotAfter !== dotBefore && reg.find(t => t.name === 'work')?.color === '#3fb950' && colourOnDisk === '#3fb950', `clicking a tag dot cycles its colour (blue to green) in the cache and in tags.json: ${dotBefore} -> ${dotAfter}, disk ${colourOnDisk}`);
+  check(dotAfter !== dotBefore && reg.find(t => t.name === 'work')?.color === '#2f9e5b' && colourOnDisk === '#2f9e5b', `clicking a tag dot cycles its colour (an older blue to the green of the eight) in the cache and in tags.json: ${dotBefore} -> ${dotAfter}, disk ${colourOnDisk}`);
   await reopen(page); await sleep(800);
   check(await page.$eval('#fe-sv-list .fe-sv-dot[data-tag="work"]', d => getComputedStyle(d).backgroundColor) === dotAfter, 'and the colour survives a reload, read back from the folder');
 

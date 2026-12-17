@@ -154,9 +154,9 @@ try {
   await page.waitForSelector('.fe-rule-pop');
   await sleep(250);
   await shot(page, 'settings-rule-pop');
-  await page.click('.fe-rule-pop .fe-rp-c[data-c="#40c057"]');
+  await page.click('.fe-rule-pop .fe-rp-c[data-c="green"]');
   const rules2 = await read('bfb-icon-rules-v1');
-  check(rules2.at(-1).color === '#40c057', 'swatch sets the rule colour');
+  check(rules2.at(-1).color === 'green', 'swatch sets the rule colour');
   await page.keyboard.press('Escape');
   check(!(await page.$('.fe-rule-pop')), 'Esc closes the icon designer');
   await page.click('.fe-rule:last-child .fe-st-rule-pattern', { clickCount: 3 });

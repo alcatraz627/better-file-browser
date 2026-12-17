@@ -10,7 +10,8 @@ import { esc } from './utils';
 import { UI_ICON } from './control-icons';
 import { switchHtml } from './controls';
 import { emptyHtml } from './empty-state';
-import { safeColor, SWATCHES } from './icons';
+import { safeColor } from './icons';
+import { swatchesHtml } from './colours';
 import { openLayer, type Layer } from './layer';
 import { saveSettings, SETTINGS_KEY } from './storage';
 import { onKvChange } from './kv';
@@ -156,7 +157,7 @@ export function initOpenWithSettings(settings: Settings, toast: Toast): () => vo
     box.innerHTML = `<div class="fe-rp-sec"><span class="fe-rp-l">Colour in the menu</span>
       <div class="fe-rp-sw">
         <button type="button" class="fe-rp-c none${cur ? '' : ' on'}" data-c="" title="No colour" aria-label="No colour"></button>
-        ${SWATCHES.map(c => `<button type="button" class="fe-rp-c${c === cur ? ' on' : ''}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join('')}
+        ${swatchesHtml(cur)}
         <input type="color" class="fe-ow-pick" value="${cur && /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#4a9eff'}" title="Any colour" aria-label="Any colour">
       </div></div>`;
     const set = (c: string | undefined) => {

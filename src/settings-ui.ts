@@ -7,7 +7,8 @@ import type { Listing } from './listing';
 import type { Entry, IconRule, SortConfig, GroupMode } from './types';
 import { el, els } from './el';
 import { esc, fileHref } from './utils';
-import { icoCustom, getIcon, ruleFor, RULE_GLYPHS, SWATCHES } from './icons';
+import { icoCustom, getIcon, ruleFor, RULE_GLYPHS } from './icons';
+import { swatchesHtml } from './colours';
 import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
 import { LOOK_OFF } from './sky';
 import { viewPref, palettePref, skyPref, glowPref, motionPref, lastLook, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths, notesFolder } from './storage';
@@ -75,18 +76,18 @@ function homeAddress(): string {
 
 // Ready-made rules offered above the list; each appears until it is added.
 export const RULE_SUGGESTIONS: (Omit<IconRule, 'id' | 'enabled'> & { name: string })[] = [
-  { name: 'Images', pattern: '\\.(png|jpe?g|gif|webp|svg|avif|heic)$', label: 'IMG', glyph: 'image', color: '#b197fc' },
-  { name: 'Archives', pattern: '\\.(zip|tar|gz|tgz|rar|7z|xz)$', label: 'ZIP', glyph: 'archive', color: '#a1887f' },
-  { name: 'Env files', pattern: '^\\.env', label: 'ENV', glyph: 'key', color: '#e8b923' },
-  { name: 'Lockfiles', pattern: '(\\.lock|-lock\\.json|lockfile)$', label: 'LCK', glyph: 'lock', color: '#8b949e' },
-  { name: 'Tests', pattern: '(\\.test|\\.spec|_test)\\.', label: 'TST', glyph: 'test', color: '#40c057' },
-  { name: 'Docker', pattern: '^(dockerfile|docker-compose|compose\\.ya?ml)', label: 'DKR', glyph: 'box', color: '#4dabf7' },
-  { name: 'Config', pattern: '(\\.config\\.[a-z]+|rc|\\.toml|\\.ini)$', label: 'CFG', glyph: 'gear', color: '#868e96' },
-  { name: 'Data', pattern: '\\.(db|sqlite3?|sql|parquet)$', label: 'DB', glyph: 'db', color: '#ffa94d' },
-  { name: 'Media', pattern: '\\.(mp4|mov|mkv|webm|mp3|wav|flac)$', label: 'MED', glyph: 'video', color: '#ff6b6b' },
-  { name: 'Git', pattern: '^\\.git(ignore|attributes|modules)?$', label: 'GIT', glyph: 'branch', color: '#f05133' },
-  { name: 'Readme', pattern: '^readme', label: 'RDM', glyph: 'book', color: '#4a9eff' },
-  { name: 'Claude', pattern: '(^claude\\.md$|\\.claude$)', label: 'Cld', glyph: 'sparkle', color: '#d97757' },
+  { name: 'Images', pattern: '\\.(png|jpe?g|gif|webp|svg|avif|heic)$', label: 'IMG', glyph: 'image', color: 'purple' },
+  { name: 'Archives', pattern: '\\.(zip|tar|gz|tgz|rar|7z|xz)$', label: 'ZIP', glyph: 'archive', color: 'orange' },
+  { name: 'Env files', pattern: '^\\.env', label: 'ENV', glyph: 'key', color: 'yellow' },
+  { name: 'Lockfiles', pattern: '(\\.lock|-lock\\.json|lockfile)$', label: 'LCK', glyph: 'lock', color: '' },
+  { name: 'Tests', pattern: '(\\.test|\\.spec|_test)\\.', label: 'TST', glyph: 'test', color: 'green' },
+  { name: 'Docker', pattern: '^(dockerfile|docker-compose|compose\\.ya?ml)', label: 'DKR', glyph: 'box', color: 'blue' },
+  { name: 'Config', pattern: '(\\.config\\.[a-z]+|rc|\\.toml|\\.ini)$', label: 'CFG', glyph: 'gear', color: '' },
+  { name: 'Data', pattern: '\\.(db|sqlite3?|sql|parquet)$', label: 'DB', glyph: 'db', color: 'orange' },
+  { name: 'Media', pattern: '\\.(mp4|mov|mkv|webm|mp3|wav|flac)$', label: 'MED', glyph: 'video', color: 'red' },
+  { name: 'Git', pattern: '^\\.git(ignore|attributes|modules)?$', label: 'GIT', glyph: 'branch', color: 'red' },
+  { name: 'Readme', pattern: '^readme', label: 'RDM', glyph: 'book', color: 'blue' },
+  { name: 'Claude', pattern: '(^claude\\.md$|\\.claude$)', label: 'Cld', glyph: 'sparkle', color: 'orange' },
 ];
 
 let paintDpLook = () => {};
@@ -184,7 +185,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     saveRules(); renderRulesList();
   });
   el('fe-st-add-rule').addEventListener('click', () => {
-    app.iconRules.push({ id: 'r' + Date.now(), pattern: '', label: 'NEW', color: '#4a9eff', enabled: true });
+    app.iconRules.push({ id: 'r' + Date.now(), pattern: '', label: 'NEW', color: 'blue', enabled: true });
     saveIconRules(app.iconRules);
     renderRulesList();
     els<HTMLInputElement>('.fe-st-rule-pattern', rulesList).pop()?.focus();
@@ -214,8 +215,8 @@ export function initSettingsUi(app: App, listing: Listing): void {
           </div></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Text</span><input class="tb fe-st-input fe-rp-label" data-mono maxlength="4" value="${esc(rule.label)}" spellcheck="false" title="Up to 4 characters, when no picture"></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span>
-          <div class="fe-rp-sw">${SWATCHES.map(c => `<button type="button" class="fe-rp-c${c === rule.color ? ' on' : ''}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join('')}
-          <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color)}" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
+          <div class="fe-rp-sw">${swatchesHtml(rule.color)}
+          <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color.startsWith('#') ? rule.color : '')}" placeholder="#hex" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
     };
     paint();
     const apply = () => {

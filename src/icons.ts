@@ -2,6 +2,7 @@ import type { Entry, IconRule } from './types';
 import { line, LINE_ICON } from './control-icons';
 import { slowRegex } from './slow-regex';
 import { DOC_KINDS, markOf, type DocMark } from './doc-icons';
+import { COLOR_HEX, nameOf, paintOf } from './colours';
 import { fileBase } from './utils';
 
 export const EXT_COLORS: Record<string, string> = {
@@ -66,6 +67,7 @@ export function icoParent(): string {
 
 /** A color safe to drop into SVG attributes: hex, one of the note colours' tokens or a bare CSS keyword, else a default. */
 export function safeColor(color: string): string {
+  if (nameOf(color) === color) return paintOf(color);
   return /^(#[0-9a-fA-F]{3,8}|var\(--nc-[a-z]+\))$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : '#6e7681';
 }
 
@@ -127,9 +129,6 @@ export const RULE_GLYPHS: Record<string, string> = {
   heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
 };
 
-/** The colours offered for icon rules and Open with commands. */
-export const SWATCHES = ['#ff6b6b', '#f783ac', '#d97757', '#ffa94d', '#e8b923', '#94d82d', '#40c057', '#38d9a9',
-  '#3bc9db', '#4dabf7', '#4a9eff', '#748ffc', '#b197fc', '#da77f2', '#a1887f', '#8b949e'];
 
 /** A file icon for an icon rule: a picture when the rule has one, else its badge text. */
 export function icoCustom(label: string, color: string, glyph?: string): string {
@@ -166,7 +165,7 @@ export function icoPath(path: string): string {
 }
 
 // Chrome draws its own tab strip, so these do not follow bfb's theme.
-const TAB_FILL: Record<string, string> = { red: '#e5484d', orange: '#e2701c', yellow: '#c99a06', green: '#2f9e5b', teal: '#12938c', blue: '#3b78e7', purple: '#8457d8', pink: '#d6479a' };
+const TAB_FILL: Record<string, string> = COLOR_HEX;
 /** A picked icon as a Chrome tab's picture, or '' when the file picked no shape. */
 export function markIconUrl(m: DocMark): string {
   const [glyph, color] = shapeOf(m);

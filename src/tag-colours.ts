@@ -5,7 +5,7 @@ import { notes, NotesError, applyChange, readProps, frontmatterDrift, changedKey
 import { getSaved, saveSaved, getTags, setTagColour, renameTagColour } from './storage';
 import { askYesNo } from './ask-yes-no';
 import type { Toast } from './toast';
-import { TAG_COLORS } from './places';
+import { swatchesHtml } from './colours';
 import type { Place, Tag } from './types';
 import { esc } from './utils';
 import { errorText } from './errors';
@@ -81,7 +81,7 @@ export function mountTagColours(host: HTMLElement, o: { root: () => string; toas
     box.className = 'fe-tc-pop';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', `Colour of ${tag}`);
-    box.innerHTML = TAG_COLORS.map(c => `<button type="button" class="fe-rp-c${c === cur ? ' on' : ''}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join('')
+    box.innerHTML = swatchesHtml(cur, 'hex')
       + `<button type="button" class="btn" data-size="sm" data-c=""${cur ? '' : ' aria-pressed="true"'} title="Back to the tag's own colour">${UI_ICON.reset}Default</button>`;
     const pop = openLayer(box, { kind: 'popover', anchor: b, offset: 6, group: 'menu', focus: 'first' });
     box.addEventListener('click', ev => {
