@@ -1466,6 +1466,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 a.fe-fm-path{color:var(--ac);text-decoration:none}
 a.fe-fm-path:hover{text-decoration:underline}
 .fe-md li.fe-task{list-style:none;margin-left:-1.3em;padding-left:0}
+.fe-md li.fe-task > :is(ul,ol){margin-left:1.3em}
 .fe-md li.fe-task input{accent-color:var(--ac);margin-right:var(--sp-3);vertical-align:-2px}
 .fe-md-tablewrap{overflow-x:auto;position:relative}
 /* Save-as-picture: in a code block's bar beside Copy; on a table, top right while the pointer is on it (doc-export.ts). */

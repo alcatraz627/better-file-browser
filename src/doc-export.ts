@@ -5,8 +5,8 @@
 //
 // Every export starts from a fresh render of the file, not the page on screen,
 // so a doc view's extras (a directions doc's bar and pills, folded rows) stay
-// out, and it is drawn in dark ink on white whatever the theme. Diagrams come
-// from the page, where they are already drawn, and are redrawn in that ink.
+// out. A web page keeps the look it had in bfb (doc-page.ts); the others are
+// dark ink on white. Diagrams come from the page, where they are already drawn.
 import { renderFile } from './formats';
 import { toDocx } from './docx';
 import { esc } from './utils';
@@ -14,13 +14,15 @@ import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
 import type { Toast } from './toast';
 import { openSite } from './nav';
+import { relativeHref, standalonePage, type PageDoc } from './doc-page';
+import { notes } from './notes';
 
 type Format = 'html' | 'docx' | 'gdoc' | 'pdf';
 const FORMATS: { id: Format; label: string; hint: string; icon: string }[] = [
   { id: 'gdoc', label: 'Google Doc', hint: 'Copies the doc and opens a new Google Doc to paste it into', icon: UI_ICON.external },
   { id: 'docx', label: 'Word document', hint: 'A .docx with real headings, lists and tables', icon: UI_ICON.file },
-  { id: 'pdf', label: 'PDF', hint: 'Opens the print dialog; choose Save as PDF', icon: UI_ICON.export },
-  { id: 'html', label: 'Web page', hint: 'One .html file with its pictures inside', icon: UI_ICON.fmtCode },
+  { id: 'pdf', label: 'PDF', hint: 'Light pages with page numbers and an outline', icon: UI_ICON.export },
+  { id: 'html', label: 'Web page', hint: 'One .html file that looks like this page', icon: UI_ICON.fmtCode },
 ];
 
 /** Save a blob under a file name, through the browser's own download. */
@@ -33,12 +35,13 @@ export function saveBlob(blob: Blob, name: string): void {
 }
 
 // The styles a still copy of a diagram needs, read off the drawn one.
-const SVG_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'background-color', 'border-radius', 'text-anchor', 'dominant-baseline', 'display', 'marker-end', 'marker-start'];
+const SVG_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'background-color', 'border-radius', 'text-anchor', 'dominant-baseline', 'display', 'marker-end', 'marker-start', 'rx', 'ry',
+  'text-align', 'align-items', 'justify-content', 'flex-direction', 'box-sizing', 'padding', 'margin', 'white-space', 'letter-spacing'];
 
-/** A drawn diagram as a self-contained SVG, in dark ink on white. */
-export function diagramSvg(svg: SVGSVGElement): { svg: string; w: number; h: number } {
+/** A drawn diagram as a self-contained SVG: in dark ink on white, or with `ink` off in the colours it has now on nothing. */
+export function diagramSvg(svg: SVGSVGElement, ink = true): { svg: string; w: number; h: number } {
   const host = svg.closest<HTMLElement>('.dl') ?? svg.parentElement!;
-  host.classList.add('fe-ink-light');
+  if (ink) host.classList.add('fe-ink-light');
   try {
     const c = svg.cloneNode(true) as SVGSVGElement;
     const a = svg.querySelectorAll('*'), b = c.querySelectorAll('*');
@@ -50,6 +53,7 @@ export function diagramSvg(svg: SVGSVGElement): { svg: string; w: number; h: num
     c.setAttribute('width', String(w));
     c.setAttribute('height', String(h));
     c.removeAttribute('class');
+    if (!ink) { c.removeAttribute('style'); return { svg: new XMLSerializer().serializeToString(c), w, h }; }
     c.style.cssText = 'background:#fff';
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     Object.entries({ x: vb?.x ?? 0, y: vb?.y ?? 0, width: w, height: h, fill: '#fff' }).forEach(([k, v]) => bg.setAttribute(k, String(v)));
@@ -149,109 +153,45 @@ function plainHtml(root: HTMLElement, opts: { wrapTables?: boolean } = {}): stri
   return root.innerHTML;
 }
 
-const EXPORT_CSS = `
-:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--mt:#55656f;--dm:#7a8a93;--bd:#dde3e7;--soft:#f4f6f8;--ac:#0b6e69;--head:linear-gradient(135deg,#e8f4f3 0%,#f3f0fa 100%)}
-@media (prefers-color-scheme:dark){:root{--bg:#111518;--fg:#e6ecef;--mt:#a3b2ba;--dm:#7f9099;--bd:#2a353c;--soft:#1a2126;--ac:#45c9c2;--head:linear-gradient(135deg,#132a2a 0%,#1d1a2b 100%)}
-  .tok-str{color:#7ee787!important}.tok-kw{color:#ff7b72!important}.tok-type{color:#56d4dd!important}.tok-builtin{color:#ffa657!important}.tok-lit,.tok-var,.tok-fn,.tok-section{color:#d2a8ff!important}.tok-num,.tok-deco{color:#f2cc60!important}.tok-key{color:#79c0ff!important}.tok-cmt{color:#8b949e!important}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-.doc-head{background:var(--head);border-bottom:1px solid var(--bd)}
-.doc-head-in,main,.doc-foot{max-width:780px;margin:0 auto;padding:0 20px}
-.doc-head-in{padding-top:40px;padding-bottom:28px}
-.kicker{font-size:13px;letter-spacing:.04em;color:var(--mt);margin:0 0 10px;overflow-wrap:anywhere}
-.doc-head h1{font-size:clamp(1.7em,5vw,2.4em);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
-.facts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--mt)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
-.chips li{font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid var(--bd);color:var(--mt)}
-.chips b{color:var(--fg);font-weight:600;margin-right:4px}
-.toc{margin:24px 0 0;padding:12px 16px;border:1px solid var(--bd);border-radius:10px;background:var(--soft);font-size:15px}
-.toc summary{cursor:pointer;font-weight:600}
-.toc ol{margin:8px 0 0;padding-left:1.2em}.toc li{margin:3px 0}.toc a{text-decoration:none}
-main{padding-top:28px;padding-bottom:64px}
-h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.7em 0 .5em;font-weight:650;position:relative;scroll-margin-top:16px}
-main h1{font-size:1.8em}h2{font-size:1.45em;padding-bottom:.25em;border-bottom:1px solid var(--bd)}h3{font-size:1.2em}h5,h6{color:var(--mt)}
-.anchor{margin-left:.35em;color:var(--dm);text-decoration:none;font-weight:400;opacity:0;transition:opacity .15s}
-:is(h1,h2,h3,h4,h5,h6):hover .anchor,.anchor:focus{opacity:1}
-@media (hover:none){.anchor{opacity:.45}}
-a{color:var(--ac);text-underline-offset:2px}
-p,ul,ol,blockquote,pre,.table-wrap,figure{margin:0 0 1em}
-code{font:.88em/1.5 "SF Mono",Menlo,Consolas,monospace;background:var(--soft);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
-pre{background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:.95em}
-th,td{border-bottom:1px solid var(--bd);padding:8px 12px;text-align:left;vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{background:var(--soft);font-weight:600;white-space:nowrap}
-blockquote{padding:.2em 1em;border-left:3px solid var(--ac);color:var(--mt);background:var(--soft);border-radius:0 8px 8px 0}
-img,svg{max-width:100%;height:auto}
-figure{text-align:center}
-figure svg{border-radius:10px;border:1px solid var(--bd)}
-hr{border:0;border-top:1px solid var(--bd);margin:2em 0}
-li.fe-task{list-style:none;margin-left:-1.3em}
-.doc-foot{padding-bottom:40px;color:var(--dm);font-size:13px}
-.tok-cmt{color:#57606a;font-style:italic}.tok-str{color:#0a7d33}.tok-kw{color:#cf222e}.tok-type{color:#1b7c83}.tok-builtin{color:#953800}
-.tok-lit,.tok-var,.tok-fn,.tok-section{color:#8250df}.tok-num,.tok-deco{color:#9a6700}.tok-regex{color:#116329}.tok-key{color:#0550ae}.tok-add{color:#1a7f37}.tok-del{color:#cf222e}
-@media (max-width:600px){body{font-size:15.5px}.doc-head-in{padding-top:28px;padding-bottom:20px}main,.doc-head-in,.doc-foot{padding-left:16px;padding-right:16px}pre{border-radius:8px;padding:10px 12px}th,td{padding:6px 10px}}
-@media print{.doc-head{background:none}.toc,.anchor{display:none}pre{white-space:pre-wrap}.table-wrap{overflow:visible;border:0}}`;
+/** A picture's bytes as a data URL, read by the worker since a page may not read a file's pixels; null when it cannot be had. */
+function pictureData(src: string): Promise<string | null> {
+  return new Promise(res => {
+    try {
+      chrome.runtime.sendMessage({ type: 'bfb-fetch-image', url: src }, (r?: { ok: boolean; base64?: string; type?: string }) =>
+        res(!chrome.runtime.lastError && r?.ok && r.base64 ? `data:${r.type || 'image/png'};base64,${r.base64}` : null));
+    } catch { res(null); }
+  });
+}
 
-/** The exported web page: a header with the doc's title and facts, a contents list for longer docs, then the doc. */
-function pageHtml(doc: Clean, href: string): string {
-  const root = doc.root;
-  // The doc's own title moves into the header.
-  const h1 = root.querySelector(':scope > h1');
-  h1?.remove();
-  // Each heading gets a link to itself, so a section can be shared by its address.
-  root.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id], h4[id]').forEach(h => h.insertAdjacentHTML('beforeend', `<a class="anchor" href="#${esc(h.id)}" aria-label="Link to this section">#</a>`));
-  const sections = [...root.querySelectorAll<HTMLElement>('h2[id]')];
-  const words = (root.textContent ?? '').trim().split(/\s+/).filter(Boolean).length;
-  const path = decodeURIComponent(new URL(href, location.href).pathname);
-  const folder = path.replace(/\/[^/]*$/, '').split('/').slice(-2).join('/');
-  const firstPara = (root.querySelector(':scope > p')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  const desc = (doc.meta.find(([k]) => /^(description|summary)$/i.test(k))?.[1] || firstPara).slice(0, 160);
-  const when = new Date();
-  const facts = [
-    `<li>${when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</li>`,
-    `<li>${words.toLocaleString()} words</li>`,
-    `<li>${Math.max(1, Math.round(words / 230))} min read</li>`,
-    sections.length ? `<li>${sections.length} sections</li>` : '',
-  ].join('');
-  const chips = doc.meta.filter(([k, v]) => k && v && !/^title$/i.test(k)).slice(0, 8)
-    .map(([k, v]) => `<li><b>${esc(k)}</b>${esc(v.length > 60 ? v.slice(0, 59) + '…' : v)}</li>`).join('');
-  const toc = sections.length >= 3
-    ? `<details class="toc" open><summary>Contents</summary><ol>${sections.map(h => `<li><a href="#${esc(h.id)}">${esc((h.firstChild?.textContent ?? h.textContent ?? '').trim())}</a></li>`).join('')}</ol></details>` : '';
-  const body = plainHtml(root, { wrapTables: true });
-  return `<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(doc.title)}</title>
-<meta name="description" content="${esc(desc)}">
-<meta name="generator" content="Better File Browser">
-<meta name="date" content="${when.toISOString()}">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e8f4f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#132a2a" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="article">
-<meta property="og:title" content="${esc(doc.title)}">
-<meta property="og:description" content="${esc(desc)}">
-<style>${EXPORT_CSS}</style>
-</head>
-<body>
-<header class="doc-head"><div class="doc-head-in">
-<p class="kicker">${esc(folder)} / ${esc(path.split('/').pop() ?? '')}</p>
-<h1 id="${esc(h1?.id || 'top')}">${esc(doc.title)}</h1>
-<ul class="facts">${facts}</ul>
-${chips ? `<ul class="chips">${chips}</ul>` : ''}
-${toc}
-</div></header>
-<main>
-${body}
-</main>
-<footer class="doc-foot">Exported from Better File Browser</footer>
-</body></html>
-`;
+/** The doc as bfb draws it, whole and still: controls out, pictures in, links as they read from beside the file. */
+async function styledDoc(text: string, href: string, page: HTMLElement, light: boolean): Promise<PageDoc> {
+  const holder = document.createElement('div');
+  holder.innerHTML = renderFile(text, 'md', href, 'page');
+  const root = holder.querySelector<HTMLElement>('.fe-md') ?? holder;
+  root.querySelectorAll('button, .fe-col-rz, .fe-md-mermaid-source, .fe-fm-ico').forEach(n => n.remove());
+  // bfb's own keys say how bfb shows the file, which means nothing elsewhere.
+  root.querySelectorAll<HTMLElement>('.fe-md-fm dt').forEach(dt => { if (/^bfb-/.test(dt.textContent?.trim() ?? '')) { const row = dt.parentElement!; if (row.matches('.fe-md-fm')) { dt.nextElementSibling?.remove(); dt.remove(); } else row.remove(); } });
+  const live = [...page.querySelectorAll<HTMLElement>('.fe-md-mermaid')];
+  root.querySelectorAll<HTMLElement>('.fe-md-mermaid').forEach((el, i) => {
+    const svg = live[i]?.querySelector<SVGSVGElement>('.dl-world > svg');
+    if (svg) el.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg, light).svg}</figure>`; else el.remove();
+  });
+  await Promise.all([...root.querySelectorAll<HTMLImageElement>('img')].map(async img => {
+    if (/^(data|https?):/.test(img.src) && new URL(img.src).origin !== new URL(href).origin) return;
+    img.setAttribute('src', await pictureData(img.src) ?? relativeHref(href, img.src));
+    img.removeAttribute('loading');
+  }));
+  root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(a => {
+    a.setAttribute('href', relativeHref(href, a.href));
+    if (a.getAttribute('href')!.startsWith('#')) a.removeAttribute('target');
+  });
+  // Line numbers in the source and the file's own address are for the app.
+  for (const el of root.querySelectorAll('*')) for (const a of [...el.attributes]) if (a.name === 'data-sl' || a.name.startsWith('data-') && a.value.includes('file:')) el.removeAttribute(a.name);
+  if (light) root.querySelectorAll('details').forEach(d => { d.open = true; });
+  const meta = new Map([...root.querySelectorAll('.fe-md-fm dt')].map(dt => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? '']));
+  const title = root.querySelector('h1')?.textContent?.trim() || meta.get('title') || fileName(href, 'x').slice(0, -2);
+  const first = (root.querySelector(':scope > p')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return { root, title, description: (meta.get('description') || meta.get('summary') || first).slice(0, 160) };
 }
 
 /** The doc as rich text for pasting into a Google Doc: plain blocks only, so nothing arrives indented or padded. */
@@ -271,14 +211,18 @@ const fileName = (href: string, ext: string) => decodeURIComponent(href.split('/
 
 /** Export the doc in one format. Resolves to what to tell the person. */
 export async function exportDoc(fmt: Format, text: string, href: string, page: HTMLElement): Promise<string> {
-  if (fmt === 'pdf') { window.print(); return ''; }
-  const doc = cleanDoc(text, href, page);
-  if (fmt === 'html') {
-    for (const d of doc.diagrams) d.el.outerHTML = `<figure>${d.svg}</figure>`;
-    const name = fileName(href, 'html');
-    saveBlob(new Blob([pageHtml(doc, href)], { type: 'text/html' }), name);
+  if (fmt === 'html' || fmt === 'pdf') {
+    const app = document.getElementById('fe')!, light = fmt === 'pdf';
+    const html = standalonePage(await styledDoc(text, href, page, light), { app, page }, light);
+    const name = fileName(href, fmt);
+    if (fmt === 'html') { saveBlob(new Blob([html], { type: 'text/html' }), name); return `Saved ${name}`; }
+    let pdf: string;
+    // With no helper to make the file, the browser's own print dialog still can.
+    try { pdf = await notes.pdf(html); } catch { window.print(); return 'Choose Save as PDF in the print window'; }
+    saveBlob(new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: 'application/pdf' }), name);
     return `Saved ${name}`;
   }
+  const doc = cleanDoc(text, href, page);
   // Word and Google Docs take pictures, not SVG.
   for (const d of doc.diagrams) {
     const img = document.createElement('img');

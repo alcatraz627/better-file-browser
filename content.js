@@ -1321,6 +1321,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     around: { args: { path: "string", line: "number?" }, reply: "around", fields: { from: "number", total: "number", lines: "array" } },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
+    pdf: { args: { html: "string" }, reply: "pdf", fields: { base64: "string" } },
     docIcons: { args: { path: "string" }, reply: "docIcons", fields: { icons: "object" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
@@ -1697,6 +1698,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     lately: (path, recent) => call({ op: "lately", path, recent }),
     /// Every document with comments, for the Docs lens.
     /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
+    /// A whole web page printed to a PDF on this Mac, as base64.
+    pdf: (html) => call({ op: "pdf", html, parts: true }).then((f) => f.base64),
     docIcons: (path) => call({ op: "docIcons", path }).then((f) => f.icons ?? {}),
     docsIndex: () => call({ op: "docsIndex" }).then((f) => f.docs ?? []),
     /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
@@ -26344,6 +26347,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 a.fe-fm-path{color:var(--ac);text-decoration:none}
 a.fe-fm-path:hover{text-decoration:underline}
 .fe-md li.fe-task{list-style:none;margin-left:-1.3em;padding-left:0}
+.fe-md li.fe-task > :is(ul,ol){margin-left:1.3em}
 .fe-md li.fe-task input{accent-color:var(--ac);margin-right:var(--sp-3);vertical-align:-2px}
 .fe-md-tablewrap{overflow-x:auto;position:relative}
 /* Save-as-picture: in a code block's bar beside Copy; on a table, top right while the pointer is on it (doc-export.ts). */
@@ -28475,6 +28479,9 @@ th.sorted{color:var(--tx)}
   /* Every rule below reads these tokens. */
   html:has(#fe.fe-file-page),#fe.fe-file-page,#fe.fe-file-page *{${LIGHT_INK}}
   html:has(#fe.fe-file-page),html:has(#fe.fe-file-page) body{background:#fff!important;height:auto!important;overflow:visible!important}
+  /* The glass, its edge and its shadow belong to the screen. */
+  #fe.fe-file-page::before,#fe.fe-file-page::after,#fe.fe-file-page :has(#fe-page)::before,#fe.fe-file-page :has(#fe-page)::after,#fe-page::before,#fe-page::after{display:none!important}
+  #fe.fe-file-page :is(.node,rect,svg){filter:none!important;box-shadow:none!important}
   /* Only the chain of boxes that holds the page stays, laid out as plain blocks so it runs onto as many sheets as it needs. */
   html:has(#fe.fe-file-page) body > :not(:has(#fe-page)),
   #fe.fe-file-page :not(:has(#fe-page)):not(#fe-page):not(#fe-page *){display:none!important}
@@ -28488,7 +28495,7 @@ th.sorted{color:var(--tx)}
   #fe-page .fe-md :is(h1,h2,h3,h4,h5,h6){break-after:avoid}
   #fe-page .fe-md :is(.fe-md-code,.fe-md-mermaid,blockquote,img,figure,tr){break-inside:avoid}
   #fe-page .fe-md :is(.fe-md-tablewrap,.fe-md-code pre){overflow:visible!important;max-height:none!important}
-  #fe-page .fe-md .fe-md-code pre,#fe-page .fe-cl-t{white-space:pre-wrap!important;overflow-wrap:anywhere}
+  #fe-page .fe-md .fe-md-code pre,#fe-page .fe-md-l,#fe-page .fe-cl-t{white-space:pre-wrap!important;overflow-wrap:anywhere}
   #fe-page .fe-md-code pre{width:auto!important}
   #fe-page .fe-md table{width:100%!important}
   /* Controls on the page have no use on paper. */
@@ -30498,12 +30505,191 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     ], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   }
 
+  // src/doc-page.ts
+  function splitSelectors(list3) {
+    const out = [];
+    let depth2 = 0, quote = "", from = 0;
+    for (let i3 = 0; i3 < list3.length; i3++) {
+      const c = list3[i3];
+      if (quote) {
+        if (c === quote) quote = "";
+        continue;
+      }
+      if (c === '"' || c === "'") quote = c;
+      else if (c === "(" || c === "[") depth2++;
+      else if (c === ")" || c === "]") depth2--;
+      else if (c === "," && !depth2) {
+        out.push(list3.slice(from, i3).trim());
+        from = i3 + 1;
+      }
+    }
+    return [...out, list3.slice(from).trim()].filter(Boolean);
+  }
+  var PASSED = /* @__PURE__ */ new Set(["color", "font", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-rendering", "-webkit-font-smoothing"]);
+  var STATES2 = /:(?:hover|focus-visible|focus-within|focus|active|visited|target)(?![\w-])/g;
+  function usedCss(doc, sheets = document.styleSheets) {
+    const root2 = doc.querySelector(".fe-md");
+    const reach = (sel) => {
+      try {
+        const hits = doc.querySelectorAll(sel.replace(/::[\w-]+(?:\([^)]*\))?/g, "").replace(STATES2, "") || "*");
+        if (!hits.length) return "";
+        for (const e of hits) if (root2.contains(e)) return "doc";
+        return "frame";
+      } catch {
+        return "";
+      }
+    };
+    const walk = (rules) => {
+      let out = "";
+      for (const r of rules) {
+        if (r instanceof CSSStyleRule) {
+          const doc2 = [], frame = [];
+          for (const s of splitSelectors(r.selectorText)) {
+            const at = reach(s);
+            if (at === "doc") doc2.push(s);
+            else if (at) frame.push(s);
+          }
+          const body = r.cssText.slice(r.cssText.indexOf("{"));
+          if (doc2.length) out += `${doc2.join(",")}${body}
+`;
+          const passed = frame.length ? [...r.style].filter((p) => p.startsWith("--") || PASSED.has(p)).map((p) => `${p}:${r.style.getPropertyValue(p)}`) : [];
+          if (passed.length) out += `${frame.join(",")}{${passed.join(";")}}
+`;
+        } else if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r instanceof CSSContainerRule) {
+          if (r instanceof CSSMediaRule && /print/.test(r.conditionText)) continue;
+          const inner = walk(r.cssRules);
+          if (inner) out += `${r.cssText.slice(0, r.cssText.indexOf("{"))}{
+${inner}}
+`;
+        }
+      }
+      return out;
+    };
+    let css = "";
+    for (const s of sheets) {
+      try {
+        css += walk(s.cssRules);
+      } catch {
+      }
+    }
+    return css;
+  }
+  function relativeHref(from, to) {
+    const a = new URL(from), b = new URL(to, from);
+    if (a.protocol !== b.protocol || a.host !== b.host) return b.href;
+    if (a.pathname === b.pathname) return b.hash || "#";
+    const up = a.pathname.split("/").slice(0, -1), down = b.pathname.split("/");
+    while (up.length && down.length > 1 && up[0] === down[0]) {
+      up.shift();
+      down.shift();
+    }
+    const path = "../".repeat(up.length) + down.join("/");
+    return (!path || /^[^/]*:/.test(path) ? "./" : "") + path + b.search + b.hash;
+  }
+  var REGION = () => {
+    try {
+      return new Intl.Locale(navigator.language).region;
+    } catch {
+      return "";
+    }
+  };
+  var cssText = (s) => `"${s.replace(/[\\"]/g, "\\$&").replace(/\s+/g, " ")}"`;
+  var paper = (title2) => `
+@page{size:${/^(US|CA|MX)$/.test(REGION() ?? "") ? "letter" : "A4"};margin:17mm 17mm 19mm;
+  @bottom-left{content:${cssText(title2.length > 80 ? title2.slice(0, 79) + "\u2026" : title2)};font:8pt -apple-system,system-ui,sans-serif;color:#66757e}
+  @bottom-right{content:counter(page) " / " counter(pages);font:8pt -apple-system,system-ui,sans-serif;color:#66757e}}
+@media print{
+  html,body,#fe,#fe-page{background:#fff!important;box-shadow:none!important}
+  #fe{${LIGHT_INK};color-scheme:light;padding:0;min-height:0}
+  #fe *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .bfb-toc{display:none}
+  .bfb-wrap.bfb-wrap{display:block;max-width:none}
+  #fe-page{border-radius:0}
+  #fe-page#fe-page > .fe-md{max-width:none;padding:0;font-size:10.5pt;line-height:1.5}
+  #fe-page :is(h1,h2,h3,h4,h5,h6){break-after:avoid}
+  #fe-page .fe-md > h1:first-child{margin-top:0}
+  #fe-page .fe-md > .fe-md-fm + h1{margin-top:.8em}
+  #fe-page :is(p,li){orphans:3;widows:3}
+  #fe-page :is(.bfb-fig,.fe-md-alert,.fe-md-fm,blockquote,img,tr){break-inside:avoid}
+  #fe-page .fe-md-pre{font-size:8.5pt;line-height:1.5;white-space:pre-wrap!important;overflow:visible!important;overflow-wrap:anywhere;max-height:none!important;width:auto!important;min-width:0!important}
+  #fe-page .fe-md-l{white-space:pre-wrap!important;width:auto!important;min-width:0!important}
+  #fe-page .fe-md-l{padding-left:3.2em;text-indent:-3.2em}
+  #fe-page .fe-md-l::before{text-indent:0}
+  #fe-page .bfb-fig{padding:8px;background:#fff}
+  #fe-page .fe-md-tablewrap{display:block;overflow:visible!important;width:auto!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  #fe-page .fe-md-table{width:100%!important;font-size:9.5pt;border:0!important;border-collapse:collapse}
+  #fe-page .fe-md-table thead{display:table-header-group}
+  #fe-page .fe-md-table :is(th,td){white-space:normal;position:static;border:0;border-bottom:.5pt solid var(--bd)}
+  #fe-page a{color:var(--ac)}
+  .fe-md-anchor{display:none}
+}`;
+  var FRAME = (theme, ground, sky) => `
+*{box-sizing:border-box}
+html{color-scheme:${theme};background:${ground};-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0}
+#fe{min-height:100vh;padding:clamp(0px,2vw,24px);background:${sky};background-attachment:fixed}
+.bfb-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:1120px;margin:0 auto}
+#fe-page{min-width:0;border-radius:14px;background:var(--glass);box-shadow:var(--sheet-sh);container:fe-main/inline-size}
+#fe-page > .fe-md{padding-bottom:64px}
+#fe-page img{cursor:auto}
+.bfb-fig{margin:0 0 .9em;padding:16px;text-align:center;border:1px solid var(--bd);border-radius:10px;background:var(--card);overflow-x:auto}
+.bfb-fig svg{max-width:100%;height:auto}
+.fe-md-code-bar{min-height:28px}
+.bfb-toc{padding:16px 18px 0;font-size:13px;line-height:1.4}
+.bfb-toc summary{cursor:pointer;font-weight:600;color:var(--mt)}
+.bfb-toc a{display:block;padding:4px 0 4px calc(var(--in,0)*14px);color:var(--mt);text-decoration:none;overflow-wrap:anywhere}
+.bfb-toc a:hover{color:var(--tx)}
+@media (min-width:1100px){.bfb-wrap.toc{grid-template-columns:200px minmax(0,1fr);max-width:1340px}
+  .bfb-toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}}`;
+  function standalonePage(d, live3, light = false) {
+    const doc = document.implementation.createHTMLDocument(d.title);
+    const app2 = doc.importNode(live3.app.cloneNode(false)), page = doc.importNode(live3.page.cloneNode(false));
+    const theme = light ? "light" : live3.app.dataset.theme ?? "dark";
+    app2.dataset.theme = theme;
+    page.removeAttribute("style");
+    page.append(doc.importNode(d.root, true));
+    const wrap2 = doc.createElement("div");
+    wrap2.className = "bfb-wrap";
+    const heads = [...page.querySelectorAll(".fe-md > :is(h2,h3)[id]")];
+    if (heads.length >= 3) {
+      wrap2.classList.add("toc");
+      const nav = doc.createElement("nav");
+      nav.className = "bfb-toc";
+      nav.setAttribute("aria-label", "Contents");
+      nav.innerHTML = `<details open><summary>Contents</summary>${heads.map((h) => `<a href="#${esc(h.id)}" style="--in:${h.tagName === "H3" ? 1 : 0}">${esc(h.textContent?.trim() ?? "")}</a>`).join("")}</details>`;
+      wrap2.append(nav);
+    }
+    wrap2.append(page);
+    app2.append(wrap2);
+    doc.body.append(app2);
+    const seen2 = getComputedStyle(live3.app);
+    const sky = light ? "#fff" : `${seen2.backgroundImage === "none" ? "" : seen2.backgroundImage + " "}${seen2.backgroundColor}`;
+    const css = usedCss(doc) + FRAME(theme, light ? "#fff" : seen2.backgroundColor, sky) + paper(d.title);
+    return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http: file:; media-src https: http: file:">
+<title>${esc(d.title)}</title>
+<meta name="description" content="${esc(d.description)}">
+<meta name="generator" content="Better File Browser">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(d.title)}">
+<meta property="og:description" content="${esc(d.description)}">
+<style>${css.replace(/<\//g, "<\\/")}</style>
+</head>
+<body>
+${app2.outerHTML}
+</body></html>
+`;
+  }
+
   // src/doc-export.ts
   var FORMATS2 = [
     { id: "gdoc", label: "Google Doc", hint: "Copies the doc and opens a new Google Doc to paste it into", icon: UI_ICON.external },
     { id: "docx", label: "Word document", hint: "A .docx with real headings, lists and tables", icon: UI_ICON.file },
-    { id: "pdf", label: "PDF", hint: "Opens the print dialog; choose Save as PDF", icon: UI_ICON.export },
-    { id: "html", label: "Web page", hint: "One .html file with its pictures inside", icon: UI_ICON.fmtCode }
+    { id: "pdf", label: "PDF", hint: "Light pages with page numbers and an outline", icon: UI_ICON.export },
+    { id: "html", label: "Web page", hint: "One .html file that looks like this page", icon: UI_ICON.fmtCode }
   ];
   function saveBlob(blob, name2) {
     const a = document.createElement("a");
@@ -30512,10 +30698,40 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
   }
-  var SVG_PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "color", "font-family", "font-size", "font-weight", "font-style", "line-height", "background-color", "border-radius", "text-anchor", "dominant-baseline", "display", "marker-end", "marker-start"];
-  function diagramSvg(svg2) {
+  var SVG_PROPS = [
+    "fill",
+    "stroke",
+    "stroke-width",
+    "stroke-dasharray",
+    "opacity",
+    "color",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "font-style",
+    "line-height",
+    "background-color",
+    "border-radius",
+    "text-anchor",
+    "dominant-baseline",
+    "display",
+    "marker-end",
+    "marker-start",
+    "rx",
+    "ry",
+    "text-align",
+    "align-items",
+    "justify-content",
+    "flex-direction",
+    "box-sizing",
+    "padding",
+    "margin",
+    "white-space",
+    "letter-spacing"
+  ];
+  function diagramSvg(svg2, ink = true) {
     const host2 = svg2.closest(".dl") ?? svg2.parentElement;
-    host2.classList.add("fe-ink-light");
+    if (ink) host2.classList.add("fe-ink-light");
     try {
       const c = svg2.cloneNode(true);
       const a = svg2.querySelectorAll("*"), b = c.querySelectorAll("*");
@@ -30530,6 +30746,10 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       c.setAttribute("width", String(w));
       c.setAttribute("height", String(h));
       c.removeAttribute("class");
+      if (!ink) {
+        c.removeAttribute("style");
+        return { svg: new XMLSerializer().serializeToString(c), w, h };
+      }
       c.style.cssText = "background:#fff";
       const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       Object.entries({ x: vb?.x ?? 0, y: vb?.y ?? 0, width: w, height: h, fill: "#fff" }).forEach(([k, v]) => bg.setAttribute(k, String(v)));
@@ -30629,103 +30849,52 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
     });
     return root2.innerHTML;
   }
-  var EXPORT_CSS = `
-:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--mt:#55656f;--dm:#7a8a93;--bd:#dde3e7;--soft:#f4f6f8;--ac:#0b6e69;--head:linear-gradient(135deg,#e8f4f3 0%,#f3f0fa 100%)}
-@media (prefers-color-scheme:dark){:root{--bg:#111518;--fg:#e6ecef;--mt:#a3b2ba;--dm:#7f9099;--bd:#2a353c;--soft:#1a2126;--ac:#45c9c2;--head:linear-gradient(135deg,#132a2a 0%,#1d1a2b 100%)}
-  .tok-str{color:#7ee787!important}.tok-kw{color:#ff7b72!important}.tok-type{color:#56d4dd!important}.tok-builtin{color:#ffa657!important}.tok-lit,.tok-var,.tok-fn,.tok-section{color:#d2a8ff!important}.tok-num,.tok-deco{color:#f2cc60!important}.tok-key{color:#79c0ff!important}.tok-cmt{color:#8b949e!important}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-.doc-head{background:var(--head);border-bottom:1px solid var(--bd)}
-.doc-head-in,main,.doc-foot{max-width:780px;margin:0 auto;padding:0 20px}
-.doc-head-in{padding-top:40px;padding-bottom:28px}
-.kicker{font-size:13px;letter-spacing:.04em;color:var(--mt);margin:0 0 10px;overflow-wrap:anywhere}
-.doc-head h1{font-size:clamp(1.7em,5vw,2.4em);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
-.facts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--mt)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
-.chips li{font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid var(--bd);color:var(--mt)}
-.chips b{color:var(--fg);font-weight:600;margin-right:4px}
-.toc{margin:24px 0 0;padding:12px 16px;border:1px solid var(--bd);border-radius:10px;background:var(--soft);font-size:15px}
-.toc summary{cursor:pointer;font-weight:600}
-.toc ol{margin:8px 0 0;padding-left:1.2em}.toc li{margin:3px 0}.toc a{text-decoration:none}
-main{padding-top:28px;padding-bottom:64px}
-h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.7em 0 .5em;font-weight:650;position:relative;scroll-margin-top:16px}
-main h1{font-size:1.8em}h2{font-size:1.45em;padding-bottom:.25em;border-bottom:1px solid var(--bd)}h3{font-size:1.2em}h5,h6{color:var(--mt)}
-.anchor{margin-left:.35em;color:var(--dm);text-decoration:none;font-weight:400;opacity:0;transition:opacity .15s}
-:is(h1,h2,h3,h4,h5,h6):hover .anchor,.anchor:focus{opacity:1}
-@media (hover:none){.anchor{opacity:.45}}
-a{color:var(--ac);text-underline-offset:2px}
-p,ul,ol,blockquote,pre,.table-wrap,figure{margin:0 0 1em}
-code{font:.88em/1.5 "SF Mono",Menlo,Consolas,monospace;background:var(--soft);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
-pre{background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-pre code{background:none;padding:0;white-space:pre;overflow-wrap:normal}
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:.95em}
-th,td{border-bottom:1px solid var(--bd);padding:8px 12px;text-align:left;vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{background:var(--soft);font-weight:600;white-space:nowrap}
-blockquote{padding:.2em 1em;border-left:3px solid var(--ac);color:var(--mt);background:var(--soft);border-radius:0 8px 8px 0}
-img,svg{max-width:100%;height:auto}
-figure{text-align:center}
-figure svg{border-radius:10px;border:1px solid var(--bd)}
-hr{border:0;border-top:1px solid var(--bd);margin:2em 0}
-li.fe-task{list-style:none;margin-left:-1.3em}
-.doc-foot{padding-bottom:40px;color:var(--dm);font-size:13px}
-.tok-cmt{color:#57606a;font-style:italic}.tok-str{color:#0a7d33}.tok-kw{color:#cf222e}.tok-type{color:#1b7c83}.tok-builtin{color:#953800}
-.tok-lit,.tok-var,.tok-fn,.tok-section{color:#8250df}.tok-num,.tok-deco{color:#9a6700}.tok-regex{color:#116329}.tok-key{color:#0550ae}.tok-add{color:#1a7f37}.tok-del{color:#cf222e}
-@media (max-width:600px){body{font-size:15.5px}.doc-head-in{padding-top:28px;padding-bottom:20px}main,.doc-head-in,.doc-foot{padding-left:16px;padding-right:16px}pre{border-radius:8px;padding:10px 12px}th,td{padding:6px 10px}}
-@media print{.doc-head{background:none}.toc,.anchor{display:none}pre{white-space:pre-wrap}.table-wrap{overflow:visible;border:0}}`;
-  function pageHtml(doc, href) {
-    const root2 = doc.root;
-    const h1 = root2.querySelector(":scope > h1");
-    h1?.remove();
-    root2.querySelectorAll("h1[id], h2[id], h3[id], h4[id]").forEach((h) => h.insertAdjacentHTML("beforeend", `<a class="anchor" href="#${esc(h.id)}" aria-label="Link to this section">#</a>`));
-    const sections = [...root2.querySelectorAll("h2[id]")];
-    const words5 = (root2.textContent ?? "").trim().split(/\s+/).filter(Boolean).length;
-    const path = decodeURIComponent(new URL(href, location.href).pathname);
-    const folder2 = path.replace(/\/[^/]*$/, "").split("/").slice(-2).join("/");
-    const firstPara = (root2.querySelector(":scope > p")?.textContent ?? "").replace(/\s+/g, " ").trim();
-    const desc = (doc.meta.find(([k]) => /^(description|summary)$/i.test(k))?.[1] || firstPara).slice(0, 160);
-    const when2 = /* @__PURE__ */ new Date();
-    const facts2 = [
-      `<li>${when2.toLocaleDateString(void 0, { day: "numeric", month: "short", year: "numeric" })}</li>`,
-      `<li>${words5.toLocaleString()} words</li>`,
-      `<li>${Math.max(1, Math.round(words5 / 230))} min read</li>`,
-      sections.length ? `<li>${sections.length} sections</li>` : ""
-    ].join("");
-    const chips = doc.meta.filter(([k, v]) => k && v && !/^title$/i.test(k)).slice(0, 8).map(([k, v]) => `<li><b>${esc(k)}</b>${esc(v.length > 60 ? v.slice(0, 59) + "\u2026" : v)}</li>`).join("");
-    const toc = sections.length >= 3 ? `<details class="toc" open><summary>Contents</summary><ol>${sections.map((h) => `<li><a href="#${esc(h.id)}">${esc((h.firstChild?.textContent ?? h.textContent ?? "").trim())}</a></li>`).join("")}</ol></details>` : "";
-    const body = plainHtml(root2, { wrapTables: true });
-    return `<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(doc.title)}</title>
-<meta name="description" content="${esc(desc)}">
-<meta name="generator" content="Better File Browser">
-<meta name="date" content="${when2.toISOString()}">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e8f4f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#132a2a" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="article">
-<meta property="og:title" content="${esc(doc.title)}">
-<meta property="og:description" content="${esc(desc)}">
-<style>${EXPORT_CSS}</style>
-</head>
-<body>
-<header class="doc-head"><div class="doc-head-in">
-<p class="kicker">${esc(folder2)} / ${esc(path.split("/").pop() ?? "")}</p>
-<h1 id="${esc(h1?.id || "top")}">${esc(doc.title)}</h1>
-<ul class="facts">${facts2}</ul>
-${chips ? `<ul class="chips">${chips}</ul>` : ""}
-${toc}
-</div></header>
-<main>
-${body}
-</main>
-<footer class="doc-foot">Exported from Better File Browser</footer>
-</body></html>
-`;
+  function pictureData(src) {
+    return new Promise((res) => {
+      try {
+        chrome.runtime.sendMessage({ type: "bfb-fetch-image", url: src }, (r) => res(!chrome.runtime.lastError && r?.ok && r.base64 ? `data:${r.type || "image/png"};base64,${r.base64}` : null));
+      } catch {
+        res(null);
+      }
+    });
+  }
+  async function styledDoc(text, href, page, light) {
+    const holder = document.createElement("div");
+    holder.innerHTML = renderFile(text, "md", href, "page");
+    const root2 = holder.querySelector(".fe-md") ?? holder;
+    root2.querySelectorAll("button, .fe-col-rz, .fe-md-mermaid-source, .fe-fm-ico").forEach((n) => n.remove());
+    root2.querySelectorAll(".fe-md-fm dt").forEach((dt) => {
+      if (/^bfb-/.test(dt.textContent?.trim() ?? "")) {
+        const row3 = dt.parentElement;
+        if (row3.matches(".fe-md-fm")) {
+          dt.nextElementSibling?.remove();
+          dt.remove();
+        } else row3.remove();
+      }
+    });
+    const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
+    root2.querySelectorAll(".fe-md-mermaid").forEach((el3, i3) => {
+      const svg2 = live3[i3]?.querySelector(".dl-world > svg");
+      if (svg2) el3.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg2, light).svg}</figure>`;
+      else el3.remove();
+    });
+    await Promise.all([...root2.querySelectorAll("img")].map(async (img) => {
+      if (/^(data|https?):/.test(img.src) && new URL(img.src).origin !== new URL(href).origin) return;
+      img.setAttribute("src", await pictureData(img.src) ?? relativeHref(href, img.src));
+      img.removeAttribute("loading");
+    }));
+    root2.querySelectorAll("a[href]").forEach((a) => {
+      a.setAttribute("href", relativeHref(href, a.href));
+      if (a.getAttribute("href").startsWith("#")) a.removeAttribute("target");
+    });
+    for (const el3 of root2.querySelectorAll("*")) for (const a of [...el3.attributes]) if (a.name === "data-sl" || a.name.startsWith("data-") && a.value.includes("file:")) el3.removeAttribute(a.name);
+    if (light) root2.querySelectorAll("details").forEach((d) => {
+      d.open = true;
+    });
+    const meta = new Map([...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? ""]));
+    const title2 = root2.querySelector("h1")?.textContent?.trim() || meta.get("title") || fileName2(href, "x").slice(0, -2);
+    const first = (root2.querySelector(":scope > p")?.textContent ?? "").replace(/\s+/g, " ").trim();
+    return { root: root2, title: title2, description: (meta.get("description") || meta.get("summary") || first).slice(0, 160) };
   }
   function pasteHtml(doc) {
     const body = plainHtml(doc.root);
@@ -30747,17 +30916,25 @@ ${body}
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
   async function exportDoc(fmt, text, href, page) {
-    if (fmt === "pdf") {
-      window.print();
-      return "";
-    }
-    const doc = cleanDoc(text, href, page);
-    if (fmt === "html") {
-      for (const d of doc.diagrams) d.el.outerHTML = `<figure>${d.svg}</figure>`;
-      const name2 = fileName2(href, "html");
-      saveBlob(new Blob([pageHtml(doc, href)], { type: "text/html" }), name2);
+    if (fmt === "html" || fmt === "pdf") {
+      const app2 = document.getElementById("fe"), light = fmt === "pdf";
+      const html = standalonePage(await styledDoc(text, href, page, light), { app: app2, page }, light);
+      const name2 = fileName2(href, fmt);
+      if (fmt === "html") {
+        saveBlob(new Blob([html], { type: "text/html" }), name2);
+        return `Saved ${name2}`;
+      }
+      let pdf;
+      try {
+        pdf = await notes.pdf(html);
+      } catch {
+        window.print();
+        return "Choose Save as PDF in the print window";
+      }
+      saveBlob(new Blob([Uint8Array.from(atob(pdf), (c) => c.charCodeAt(0))], { type: "application/pdf" }), name2);
       return `Saved ${name2}`;
     }
+    const doc = cleanDoc(text, href, page);
     for (const d of doc.diagrams) {
       const img = document.createElement("img");
       img.src = await svgToPng(d.svg, d.w, d.h);

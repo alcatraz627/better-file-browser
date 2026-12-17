@@ -37,6 +37,7 @@ Ops (request -> reply):
   {op:"fileWrite", root, rel, text, expectMtime} -> {t:"written", rel, mtime, backup}   (existing text files under 20 MB; old text backed up 14 days)
   {op:"sendThread", root, rel, thread, to}   -> {t:"sent", to, thread}   (one comment thread to an agent, through claude-ipc)
   {op:"phone", action:"status"|"on"|"off"}   -> {t:"phone", on, server, served, url, why}   (bfb on the tailnet: web_server.py under pm2, tailscale serve)
+  {op:"pdf", html}                           -> {t:"pdf", base64}   (a whole page printed by an unseen Chrome: print_pdf.py)
   {op:"phoneSeed", kv}                       -> {t:"seeded"}   (the Mac's settings, for the phone to start from)
   {op:"svc_seen", port}                      -> {t:"svc_seen"}   (bfb is running, and this local port's tab is in front; BFB_SVC_TOUCH_DIR overrides where svc reads it)
 Errors: {t:"error", code, message} with code in notes_bad_root, notes_bad_path, notes_bad_args,
@@ -1051,6 +1052,16 @@ def op_doc_icons(path):
     return {'t': 'docIcons', 'icons': icons}
 
 
+def op_pdf(html):
+    if not isinstance(html, str) or not html.strip():
+        return {'t': 'error', 'code': 'notes_bad_op', 'message': 'no page to print'}
+    import print_pdf
+    try:
+        return {'t': 'pdf', 'base64': base64.b64encode(print_pdf.to_pdf(html)).decode('ascii')}
+    except (print_pdf.PrintError, OSError) as e:
+        return {'t': 'error', 'code': 'notes_io', 'message': str(e)}
+
+
 def op_docs_index():
     """Every document with comments that bfb or the CLI has written, for the Docs lens."""
     rows = []
@@ -1746,6 +1757,7 @@ def handle_unlocked(msg):
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))
+    if op == 'pdf':     return op_pdf(msg.get('html'))
     if op == 'docIcons': return op_doc_icons(str(msg.get('path')))
     if op == 'projectOf': return {'t': 'projectOf', 'project': lately.project_root(str(msg.get('path') or '/'))}
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])

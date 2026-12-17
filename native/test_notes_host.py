@@ -761,6 +761,23 @@ safe_file('icons/a.md', b'---\nbfb-icon: plan\ncolor: red\n---\nx'); safe_file('
 check(call({'op': 'docIcons', 'path': os.path.join(safe, 'icons')})['icons'] == {'a.md': 'bfb-icon: plan\ncolor: red'}, 'docIcons gives the picks of one folder only, and leaves out files that picked none')
 check(call({'op': 'docIcons', 'path': '/no/such/folder'})['icons'] == {}, 'a folder that is not there has none')
 
+# A page printed to PDF, over stand-ins for Chrome: one that writes the file and stays up, one that never does.
+import print_pdf
+chrome = os.path.join(safe, 'chrome')
+def stand_in(body):
+    with open(chrome, 'w') as f: f.write('#!/bin/sh\nfor a in "$@"; do case "$a" in --print-to-pdf=*) out="${a#*=}";; file://*) page="${a#file://}";; esac; done\n' + body)
+    os.chmod(chrome, 0o755)
+with mock.patch.dict(os.environ, {'BFB_PRINT_CHROME': chrome}), mock.patch.object(print_pdf, 'WAIT_S', 1.5):
+    stand_in('{ printf "%%PDF-1.4 "; cat "$page"; printf "\\n%%%%EOF\\n"; } > "$out"\nexec sleep 30\n')
+    began = time.monotonic()
+    r = NH.op_pdf('<h1>Hi</h1>')
+    check(r.get('t') == 'pdf' and base64.b64decode(r['base64']) == b'%PDF-1.4 <h1>Hi</h1>\n%%EOF\n' and time.monotonic() - began < 1.4, f'a page comes back as a PDF as soon as it is whole: {r}')
+    stand_in(f'echo $$ > {safe}/chrome.pid\nexec sleep 30\n')
+    r = NH.op_pdf('<h1>Hi</h1>')
+    left = subprocess.run(['ps', '-p', open(safe + '/chrome.pid').read().strip()], capture_output=True).returncode == 0
+    check(r == {'t': 'error', 'code': 'notes_io', 'message': 'Chrome took too long'} and not left, f'a Chrome that hangs is given up on and stopped: {r}')
+check(NH.op_pdf(' ').get('code') == 'notes_bad_op', 'an empty page is refused')
+
 safe_file('proj/report.html', b'<img src="attachments/chart.png">'); safe_file('proj/attachments/chart.png', b'mine'); safe_file('attachments/chart.png', b'other')
 r = call({'op': 'delete', 'root': safe, 'rel': 'proj/report.html'})
 check(r['t'] == 'deleted' and safe_raw('attachments/chart.png') == b'other' and safe_raw('proj/attachments/chart.png') == b'mine', 'deleting an ordinary file leaves every picture where it is')

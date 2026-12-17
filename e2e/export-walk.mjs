@@ -3,6 +3,8 @@
 // table or code block saves as an SVG or PNG. Runs on a doc holding every
 // kind of block.
 //
+// The PDF is printed by the Chrome in Applications, with a throwaway profile.
+//
 //   node e2e/export-walk.mjs      (BFB_THEME=light for the light theme)
 import { writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,11 +18,17 @@ const DOC = `---
 title: Export sample
 owner: bfb
 status: draft
+bfb-icon: plan
 ---
 
 # Export sample
 
-A paragraph with **bold**, *italic*, \`inline code\` and a [link](https://example.com).
+A paragraph with **bold**, *italic*, \`inline code\`, a [link](https://example.com) and a [neighbour](nested/inner.txt).
+
+> [!WARNING]
+> Mind the gap.
+
+![A dot](dot.png)
 
 ## A table
 
@@ -73,6 +81,7 @@ const h = await launch();
 try {
   const doc = join(h.fixture, 'export-sample.md');
   writeFileSync(doc, DOC);
+  writeFileSync(join(h.fixture, 'dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==', 'base64'));
   await h.store.set('bfb-theme', THEME);
   const page = await h.browser.newPage();
   await page.setViewport({ width: 1400, height: 900 });
@@ -111,39 +120,53 @@ try {
   check(items.join() === 'Google Doc,Word document,PDF,Web page', `Export offers four formats: ${items.join(', ')}`);
   await shot(page, 'export-menu');
 
-  // Web page.
+  // Web page: the document as bfb shows it.
+  const LOOKS = { h1: ['fontSize', 'fontWeight', 'color'], h2: ['fontSize', 'color'], '.fe-md-alert': ['backgroundColor', 'borderRadius'], '.fe-md-table th': ['backgroundColor', 'padding'], '.fe-md-l': ['fontFamily', 'fontSize'], '.tok-kw': ['color'], '.fe-md > p': ['fontSize', 'lineHeight', 'color'], '.fe-md-fm': ['backgroundColor'] };
+  const looks = p => p.evaluate(want => Object.fromEntries(Object.entries(want).map(([sel, props]) => { const e = document.querySelector(`#fe-page ${sel}`); return [sel, e ? props.map(k => getComputedStyle(e)[k]).join(' | ') : 'missing']; })), LOOKS);
+  const inBfb = await looks(page);
   let before = readdirSync(h.downloads);
   await page.click('.fe-export-menu [data-fmt="html"]');
   const html = await download(h, '.html', before);
   check(!!html, `the web page downloads: ${html}`);
   if (html) {
+    await sleep(300);
     const s = readFileSync(html, 'utf8');
-    check(/<h1[^>]*>Export sample<\/h1>/.test(s) && /<table>/.test(s) && /<pre><code>/.test(s) && /<svg[^>]*>/.test(s) && /<title>Export sample<\/title>/.test(s),
-      'the web page holds the heading, table, code and the diagram as SVG');
-    check(!/class="fe-|<button|data-sl=/.test(s), 'the web page carries none of the app\'s markup');
-    check(/<meta name="description" content="A paragraph with bold/.test(s) && /<meta property="og:title" content="Export sample">/.test(s) && /name="viewport"/.test(s),
-      'the web page carries a description, Open Graph title and a viewport tag');
+    check(/<title>Export sample<\/title>/.test(s) && /<meta name="description" content="A paragraph with bold/.test(s) && /<meta property="og:title" content="Export sample">/.test(s) && /name="viewport"/.test(s),
+      'the web page carries a title, a description, an Open Graph title and a viewport tag');
+    check(!/<button|<script|data-sl=/.test(s) && !/file:\/\/\//.test(s) && !s.includes(h.fixture), 'it carries no controls, no scripts and no path into this Mac');
+    check(/<img[^>]+src="data:image\/png;base64,/.test(s) && /<a[^>]+href="nested\/inner\.txt"/.test(s), 'its picture is inside the file, and a link to a neighbour reads from beside it');
     const p2 = await h.browser.newPage();
-    await p2.setViewport({ width: 1280, height: 900 });
+    await p2.setViewport({ width: 1400, height: 900 });
     await p2.goto('file://' + html, { waitUntil: 'load' });
-    const head = await p2.evaluate(() => ({
-      anchors: [...document.querySelectorAll('main h2 a.anchor')].map(a => a.getAttribute('href')),
-      chips: [...document.querySelectorAll('.chips li')].map(l => l.textContent),
-      facts: document.querySelector('.facts')?.textContent ?? '',
-      toc: document.querySelectorAll('.toc a').length,
-    }));
-    check(head.anchors.length >= 4 && head.anchors.every(h => /^#[\w-]+$/.test(h)), `each section heading links to itself: ${head.anchors.join(' ')}`);
-    check(head.chips.join() === 'ownerbfb,statusdraft' && /words/.test(head.facts) && /min read/.test(head.facts) && head.toc >= 4, `the header shows the front matter and facts, with contents: ${JSON.stringify(head)}`);
+    const outside = await looks(p2);
+    const differ = Object.keys(inBfb).filter(k => inBfb[k] !== outside[k] || inBfb[k] === 'missing').map(k => ({ k, bfb: inBfb[k], page: outside[k] }));
+    check(!differ.length, `headings, text, code, the table, the callout and the front matter look as they do in bfb: ${JSON.stringify(differ)}`);
+    const parts = await p2.evaluate(() => ({ toc: [...document.querySelectorAll('.bfb-toc a')].map(a => a.getAttribute('href')), fig: document.querySelectorAll('.bfb-fig svg').length, keys: [...document.querySelectorAll('.fe-md-fm dt')].map(d => d.textContent.trim()).join() }));
+    check(parts.toc.length >= 4 && parts.toc.every(a => /^#[\w-]+$/.test(a)) && parts.fig === 1 && parts.keys === 'title,owner,status', `it has contents, the diagram and the front matter without bfb's own keys: ${JSON.stringify(parts)}`);
     await shot(p2, 'export-html');
     // A phone: nothing wider than the screen except inside a table or code box.
     await p2.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await p2.reload({ waitUntil: 'load' });
-    const phone = await p2.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: innerWidth, table: getComputedStyle(document.querySelector('.table-wrap')).overflowX }));
+    const phone = await p2.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: innerWidth, table: getComputedStyle(document.querySelector('.fe-md-tablewrap')).overflowX }));
     check(phone.page <= phone.screen && phone.table === 'auto', `on a phone the page fits the screen and a table scrolls in its own box: ${JSON.stringify(phone)}`);
     await shot(p2, 'export-html-phone');
-    await p2.evaluate(() => document.querySelector('.table-wrap').scrollIntoView());
-    await shot(p2, 'export-html-phone-mid');
     await p2.close();
+  }
+
+  // PDF: a file, light on any theme, with page numbers and none of the browser's own lines.
+  await page.bringToFront();
+  await page.click('#fe-fp-export'); await sleep(200);
+  before = readdirSync(h.downloads);
+  await page.click('.fe-export-menu [data-fmt="pdf"]');
+  let made = null;
+  for (let i = 0; i < 6 && !made; i++) made = await download(h, '.pdf', before);
+  check(!!made, `the PDF downloads: ${made} ${await page.$eval('#fe-toast', t => t.textContent)}`);
+  if (made && pdfText) {
+    await sleep(400);
+    const words = execFileSync('/opt/homebrew/bin/pdftotext', ['-layout', made, '-']).toString();
+    check(/Export sample\s+1\s*\/\s*\d/.test(words) && !/file:\/\/|Better File Browser/.test(words), 'the PDF has its title and page number in the footer, and no address or date from the browser');
+    check(/wrapping can be[\s\S]{0,80}checked properly here/.test(words.replace(/\s+/g, ' ')), 'a long line of code wraps in the PDF and is not cut');
+    copyFileSync(made, join(SHOTS, 'export-sample.pdf'));
   }
 
   // Word.

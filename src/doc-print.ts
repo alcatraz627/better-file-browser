@@ -5,7 +5,7 @@
 // opens for the print and folds back after it.
 
 /** Dark ink on white, for paper and for exported files, whatever the theme or palette. */
-const LIGHT_INK = `--bg:#fff;--s1:#fff;--s2:#f3f5f7;--s3:#e7ebee;--bd:#d6dde2;--bd2:#bcc7ce;--tx:#111;--mt:#4a5a64;--dm:#66757e;
+export const LIGHT_INK = `--bg:#fff;--s1:#fff;--s2:#f3f5f7;--s3:#e7ebee;--bd:#d6dde2;--bd2:#bcc7ce;--tx:#111;--mt:#4a5a64;--dm:#66757e;
     --ac:#0b5f5c;--tx-on-ac:#fff;--card:#fff;--side:#fff;
     --nc-red:#c92a2a;--nc-orange:#c25e00;--nc-yellow:#9c7400;--nc-green:#237032;--nc-teal:#0a7563;--nc-blue:#1864ab;--nc-purple:#5f3dc4;--nc-pink:#a61e4d;
     --syn-str:#0a7d33;--syn-kw:#cf222e;--syn-type:#1b7c83;--syn-builtin:#953800;--syn-lit:#8250df;--syn-num:#9a6700;--syn-var:#8250df;
@@ -19,6 +19,9 @@ export const PRINT_CSS = `
   /* Every rule below reads these tokens. */
   html:has(#fe.fe-file-page),#fe.fe-file-page,#fe.fe-file-page *{${LIGHT_INK}}
   html:has(#fe.fe-file-page),html:has(#fe.fe-file-page) body{background:#fff!important;height:auto!important;overflow:visible!important}
+  /* The glass, its edge and its shadow belong to the screen. */
+  #fe.fe-file-page::before,#fe.fe-file-page::after,#fe.fe-file-page :has(#fe-page)::before,#fe.fe-file-page :has(#fe-page)::after,#fe-page::before,#fe-page::after{display:none!important}
+  #fe.fe-file-page :is(.node,rect,svg){filter:none!important;box-shadow:none!important}
   /* Only the chain of boxes that holds the page stays, laid out as plain blocks so it runs onto as many sheets as it needs. */
   html:has(#fe.fe-file-page) body > :not(:has(#fe-page)),
   #fe.fe-file-page :not(:has(#fe-page)):not(#fe-page):not(#fe-page *){display:none!important}
@@ -32,7 +35,7 @@ export const PRINT_CSS = `
   #fe-page .fe-md :is(h1,h2,h3,h4,h5,h6){break-after:avoid}
   #fe-page .fe-md :is(.fe-md-code,.fe-md-mermaid,blockquote,img,figure,tr){break-inside:avoid}
   #fe-page .fe-md :is(.fe-md-tablewrap,.fe-md-code pre){overflow:visible!important;max-height:none!important}
-  #fe-page .fe-md .fe-md-code pre,#fe-page .fe-cl-t{white-space:pre-wrap!important;overflow-wrap:anywhere}
+  #fe-page .fe-md .fe-md-code pre,#fe-page .fe-md-l,#fe-page .fe-cl-t{white-space:pre-wrap!important;overflow-wrap:anywhere}
   #fe-page .fe-md-code pre{width:auto!important}
   #fe-page .fe-md table{width:100%!important}
   /* Controls on the page have no use on paper. */
