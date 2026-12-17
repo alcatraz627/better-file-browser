@@ -3,13 +3,21 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderMarkdown } from '../src/renderers';
 import { readDirections } from '../src/directions-model';
-import { nextHead, nextHeadHtml } from '../src/directions-head';
+import { nextHead, nextHeadHtml, tabTitle } from '../src/directions-head';
 
 const model = (name: string) => {
   const root = document.createElement('div');
   root.innerHTML = renderMarkdown(readFileSync(join(__dirname, 'fixtures/directions', name), 'utf8'));
   return readDirections(root);
 };
+
+it('the tab names the state that needs someone most, the count and the project', () => {
+  const t = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
+  const doc = '/Users/me/Code/shop/docs/plan/DIRECTIONS.md';
+  expect(tabTitle({ ...t, needs: 2, ready: 12, done: 13 }, doc)).toBe('🔴 You · 13/27 · shop');
+  expect(tabTitle({ ...t, ready: 1, waiting: 4 }, doc)).toBe('🟢 Ready · shop');
+  expect(tabTitle({ ...t, done: 5 }, '/Users/me/garden/DIRECTIONS.md')).toBe('✅ Done · 5/5 · garden');
+});
 
 describe('what to do next', () => {
   it('puts the Waiting-on-you asks first, then other rows that need the owner', () => {

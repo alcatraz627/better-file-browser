@@ -11,6 +11,8 @@
 // The five states a row can be in, with the mark that names each in a doc.
 // They live here, below both the page and its model, so neither imports the other for them.
 export type DirState = 'needs' | 'waiting' | 'ready' | 'parked' | 'done';
+/** Whether a file name is a directions doc. */
+export const isDirectionsDoc = (path: string): boolean => /directions[^/]*\.md$/i.test(path);
 export const DIR_STATES: { id: DirState; mark: string; label: string }[] = [
   { id: 'needs', mark: '🔴', label: 'needs you' },
   { id: 'waiting', mark: '🟠', label: 'waiting' },

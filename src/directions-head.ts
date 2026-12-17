@@ -5,6 +5,7 @@
 // Whether the doc has gone stale sits in the state bar beside it.
 import { esc } from './utils';
 import type { DirModel, DirRow } from './directions-model';
+import { DIR_STATES, type DirState } from './directions-state';
 
 const CAP = 3;
 const STALE_DAYS = 3;
@@ -15,6 +16,19 @@ export interface NextHead {
   ready: DirRow[];
   /** Whole days since the doc's last update, when that is more than a few. */
   staleDays: number | null;
+}
+
+const TAB_WORD: Record<DirState, string> = { needs: 'You', waiting: 'Waiting', ready: 'Ready', parked: 'Parked', done: 'Done' };
+/** The project a doc belongs to: the folder holding its docs, or the one it sits in. */
+const projectOf = (path: string): string => {
+  const dirs = path.split('/').slice(1, -1), at = dirs.findIndex(d => /^(docs?|plans?|notes|\.claude)$/i.test(d));
+  return dirs[at > 0 ? at - 1 : dirs.length - 1] ?? '';
+};
+/** What the Chrome tab says: the state most in need of someone, how much is done when the doc keeps count, and the project. */
+export function tabTitle(t: Record<DirState, number>, path: string): string {
+  const open = (['needs', 'ready', 'waiting', 'parked'] as const).find(s => t[s]) ?? 'done';
+  const total = DIR_STATES.reduce((n, s) => n + t[s.id], 0);
+  return [`${DIR_STATES.find(s => s.id === open)!.mark} ${TAB_WORD[open]}`, t.done ? `${t.done}/${total}` : '', projectOf(path)].filter(Boolean).join(' · ');
 }
 
 /** Sort the doc's rows into the three lists. */

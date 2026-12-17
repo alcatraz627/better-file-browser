@@ -2547,6 +2547,57 @@ ${text}
     return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
   }
 
+  // src/directions-state.ts
+  var isDirectionsDoc = (path) => /directions[^/]*\.md$/i.test(path);
+  var DIR_STATES = [
+    { id: "needs", mark: "\u{1F534}", label: "needs you" },
+    { id: "waiting", mark: "\u{1F7E0}", label: "waiting" },
+    { id: "ready", mark: "\u{1F7E2}", label: "ready" },
+    { id: "parked", mark: "\u{1F4A4}", label: "parked" },
+    { id: "done", mark: "\u2705", label: "done" }
+  ];
+  function rowState(text) {
+    let best = null;
+    for (const s of DIR_STATES) {
+      const at = text.indexOf(s.mark);
+      if (at >= 0 && (!best || at < best.at)) best = { at, id: s.id };
+    }
+    return best?.id ?? null;
+  }
+  var STATE_IDS = ["needs", "waiting", "ready", "parked", "done"];
+  var PREFIX = "#dir?";
+  var defaultFilter = () => ({ layout: "doc", depth: "full", states: /* @__PURE__ */ new Set(), q: "" });
+  var isFiltered = (f) => f.states.size > 0 || !!f.q.trim();
+  function filterFromHash(hash) {
+    if (!hash.startsWith(PREFIX)) return null;
+    const p = new URLSearchParams(hash.slice(PREFIX.length));
+    const out = {};
+    const layout2 = p.get("layout"), depth2 = p.get("depth");
+    if (layout2 === "doc" || layout2 === "list") out.layout = layout2;
+    if (depth2 === "overview" || depth2 === "full") out.depth = depth2;
+    out.states = new Set((p.get("s") ?? "").split(",").filter((s) => STATE_IDS.includes(s)));
+    out.q = p.get("q") ?? "";
+    return out;
+  }
+  function hashFor(f) {
+    const p = new URLSearchParams();
+    if (f.layout !== "doc") p.set("layout", f.layout);
+    if (f.depth !== "full") p.set("depth", f.depth);
+    if (f.states.size) p.set("s", STATE_IDS.filter((s2) => f.states.has(s2)).join(","));
+    if (f.q.trim()) p.set("q", f.q.trim());
+    const s = p.toString().replace(/%2C/g, ",");
+    return s ? PREFIX + s : "";
+  }
+  function startFilter(hash, saved) {
+    const f = defaultFilter();
+    if (saved.layout) f.layout = saved.layout;
+    if (saved.depth) f.depth = saved.depth;
+    const fromUrl = filterFromHash(hash);
+    if (fromUrl) Object.assign(f, fromUrl);
+    return f;
+  }
+  var ownsHash = (hash) => !hash.startsWith("#c=") && hash !== "#comments";
+
   // src/doc-icons.ts
   var DOC_KINDS = doc_kinds_default;
   var isColor = (c) => COLORS.includes(c);
@@ -2564,7 +2615,7 @@ ${text}
   }
   function markOf(path) {
     const v = all()[path];
-    if (!v) return null;
+    if (!v) return isDirectionsDoc(path) ? { icon: "directions", color: "" } : null;
     const [icon3, color = ""] = v.split(" ");
     return { icon: icon3 === "-" ? "" : icon3, color };
   }
@@ -23168,56 +23219,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box2.parentElement?.clientWidth ?? 0) >= 1e3);
   }
 
-  // src/directions-state.ts
-  var DIR_STATES = [
-    { id: "needs", mark: "\u{1F534}", label: "needs you" },
-    { id: "waiting", mark: "\u{1F7E0}", label: "waiting" },
-    { id: "ready", mark: "\u{1F7E2}", label: "ready" },
-    { id: "parked", mark: "\u{1F4A4}", label: "parked" },
-    { id: "done", mark: "\u2705", label: "done" }
-  ];
-  function rowState(text) {
-    let best = null;
-    for (const s of DIR_STATES) {
-      const at = text.indexOf(s.mark);
-      if (at >= 0 && (!best || at < best.at)) best = { at, id: s.id };
-    }
-    return best?.id ?? null;
-  }
-  var STATE_IDS = ["needs", "waiting", "ready", "parked", "done"];
-  var PREFIX = "#dir?";
-  var defaultFilter = () => ({ layout: "doc", depth: "full", states: /* @__PURE__ */ new Set(), q: "" });
-  var isFiltered = (f) => f.states.size > 0 || !!f.q.trim();
-  function filterFromHash(hash) {
-    if (!hash.startsWith(PREFIX)) return null;
-    const p = new URLSearchParams(hash.slice(PREFIX.length));
-    const out = {};
-    const layout2 = p.get("layout"), depth2 = p.get("depth");
-    if (layout2 === "doc" || layout2 === "list") out.layout = layout2;
-    if (depth2 === "overview" || depth2 === "full") out.depth = depth2;
-    out.states = new Set((p.get("s") ?? "").split(",").filter((s) => STATE_IDS.includes(s)));
-    out.q = p.get("q") ?? "";
-    return out;
-  }
-  function hashFor(f) {
-    const p = new URLSearchParams();
-    if (f.layout !== "doc") p.set("layout", f.layout);
-    if (f.depth !== "full") p.set("depth", f.depth);
-    if (f.states.size) p.set("s", STATE_IDS.filter((s2) => f.states.has(s2)).join(","));
-    if (f.q.trim()) p.set("q", f.q.trim());
-    const s = p.toString().replace(/%2C/g, ",");
-    return s ? PREFIX + s : "";
-  }
-  function startFilter(hash, saved) {
-    const f = defaultFilter();
-    if (saved.layout) f.layout = saved.layout;
-    if (saved.depth) f.depth = saved.depth;
-    const fromUrl = filterFromHash(hash);
-    if (fromUrl) Object.assign(f, fromUrl);
-    return f;
-  }
-  var ownsHash = (hash) => !hash.startsWith("#c=") && hash !== "#comments";
-
   // src/directions-model.ts
   var WHEN_MARKS = [["\u23E9", "now"], ["\u23ED", "next"], ["\u23F8", "later"]];
   var STATE_WORDS = [
@@ -23336,6 +23337,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var CAP = 3;
   var STALE_DAYS = 3;
   var WHEN_ORDER = { now: 0, next: 1, later: 3 };
+  var TAB_WORD = { needs: "You", waiting: "Waiting", ready: "Ready", parked: "Parked", done: "Done" };
+  var projectOf = (path) => {
+    const dirs = path.split("/").slice(1, -1), at = dirs.findIndex((d) => /^(docs?|plans?|notes|\.claude)$/i.test(d));
+    return dirs[at > 0 ? at - 1 : dirs.length - 1] ?? "";
+  };
+  function tabTitle(t, path) {
+    const open2 = ["needs", "ready", "waiting", "parked"].find((s) => t[s]) ?? "done";
+    const total = DIR_STATES.reduce((n, s) => n + t[s.id], 0);
+    return [`${DIR_STATES.find((s) => s.id === open2).mark} ${TAB_WORD[open2]}`, t.done ? `${t.done}/${total}` : "", projectOf(path)].filter(Boolean).join(" \xB7 ");
+  }
   function nextHead(m, now2 = /* @__PURE__ */ new Date()) {
     const tasks = m.rows.filter((r) => !r.summary);
     const asks2 = tasks.filter((r) => r.asks);
@@ -23688,7 +23699,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const td of row3.cells) td.animate([{ backgroundColor: "color-mix(in srgb, var(--ac) 24%, transparent)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-out" });
     window.setTimeout(() => delete row3.dataset.flash, 1400);
   }
-  var isDirectionsDoc = (path) => /directions[^/]*\.md$/i.test(path);
   function tally(states) {
     const t = { needs: 0, waiting: 0, ready: 0, parked: 0, done: 0 };
     for (const s of states) if (s) t[s]++;
@@ -23722,6 +23732,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     rows2.forEach((r, i3) => {
       if (states[i3] && !summaries.has(r)) r.dataset.state = states[i3];
     });
+    document.title = tabTitle(tally(states.filter((_, i3) => !summaries.has(rows2[i3]))), decodeURIComponent(location.pathname));
     for (const td of rows2.flatMap((r) => [...r.cells])) {
       const text = td.textContent?.trim() ?? "";
       const s = DIR_STATES.find((x2) => text.startsWith(x2.mark));
@@ -24576,7 +24587,7 @@ ${i3.text}`;
     const parts2 = name2.split(/[-_. ]+/).filter(Boolean);
     return (parts2.length > 1 ? parts2[0][0] + parts2[1][0] : name2.slice(0, 2)).toLowerCase();
   }
-  function projectOf(file2) {
+  function projectOf2(file2) {
     const dir = file2.slice(0, file2.lastIndexOf("/")) || "/";
     const m = /^(.*)\/\.claude(\/.*)?$/.exec(dir);
     if (!m) return dir;
@@ -24609,7 +24620,7 @@ ${i3.text}`;
     const after = s.slice(found.end).replace(/^["'`\s]+/, "").replace(/[`\s]+$/, "");
     return {
       path,
-      project: projectOf(path),
+      project: projectOf2(path),
       name: flag?.[1] ?? stamp?.[4] ?? file2.replace(/^_|\.claude\.md$/g, ""),
       named: !!flag,
       run: run?.[1] ?? "clo",

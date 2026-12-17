@@ -50,6 +50,9 @@ try {
   check(hd.youN === hd.needsChip, `On you counts the same rows as the needs-you chip: ${hd.youN} and ${hd.needsChip}`);
   await shot(page, 'directions-head');
 
+  const tab = await page.evaluate(() => ({ title: document.title, icon: decodeURIComponent(document.querySelector('link[rel="icon"]').href).includes('m16 8-2 6-6 2 2-6z') }));
+  check(/^🔴 You( · \d+\/\d+)? · standard$/.test(tab.title) && tab.icon, `the Chrome tab has the compass and says the state, the count and the project: ${JSON.stringify(tab)}`);
+
   // An item jumps to its row and lights it.
   await page.click('.fe-dir-next-g[data-g="ready"] li:nth-child(2) .fe-dir-next-i');
   await sleep(150);

@@ -7,6 +7,7 @@ import { COLORS } from './notefmt';
 import { jsonPref } from './storage';
 import { notes } from './notes';
 import { bfbKey } from './page-doc';
+import { isDirectionsDoc } from './directions-state';
 
 /** A picked icon: a name from the list, and one of the note colours; either may be ''. */
 export interface DocMark { icon: string; color: string }
@@ -28,10 +29,10 @@ export function readMark(text: string): DocMark | null {
   return icon || color ? { icon, color } : null;
 }
 
-/** The icon a file is known to have picked. */
+/** The icon a file is known to have picked. A directions doc has one without picking, so its tab is always found the same way. */
 export function markOf(path: string): DocMark | null {
   const v = all()[path];
-  if (!v) return null;
+  if (!v) return isDirectionsDoc(path) ? { icon: 'directions', color: '' } : null;
   const [icon, color = ''] = v.split(' ');
   return { icon: icon === '-' ? '' : icon, color };
 }

@@ -13,12 +13,12 @@ import { markDocView } from './docview';
 import { pillHtml, meterHtml, chipBarHtml, type Tally } from './docview-status';
 import { wireMedia } from './docview-media';
 import { readDirections } from './directions-model';
-import { nextHead, nextHeadHtml } from './directions-head';
+import { nextHead, nextHeadHtml, tabTitle } from './directions-head';
 import { applyView, mountDepth, markOutline, savedDepth, saveDepth } from './directions-views';
 import { markDone } from './directions-done';
 import { UI_ICON } from './control-icons';
 import { mountList, mountLayoutSeg, listRow, savedLayout, saveLayout } from './directions-list';
-import { startFilter, hashFor, filterFromHash, isFiltered, ownsHash, DIR_STATES, rowState, type DirFilter, type DirState } from './directions-state';
+import { startFilter, hashFor, filterFromHash, isFiltered, isDirectionsDoc, ownsHash, DIR_STATES, rowState, type DirFilter, type DirState } from './directions-state';
 import { markPlace } from './nav';
 
 /** Light a row up for a moment, so the eye finds it after a jump. */
@@ -29,10 +29,7 @@ function flashRow(row: HTMLTableRowElement): void {
   window.setTimeout(() => delete row.dataset.flash, 1400);
 }
 
-export { DIR_STATES, rowState, type DirState };
-
-/** Whether a file name is a directions doc. */
-export const isDirectionsDoc = (path: string) => /directions[^/]*\.md$/i.test(path);
+export { DIR_STATES, isDirectionsDoc, rowState, type DirState };
 
 /** How many rows hold each state. */
 export function tally(states: (DirState | null)[]): Record<DirState, number> {
@@ -78,6 +75,7 @@ export function enhanceDirections(root: HTMLElement): void {
   // A line of the overview table only names a direction; it is not a task, so it takes no state and no count.
   const summaries = new Set<Element>(model.rows.filter(r => r.summary).map(r => r.el));
   rows.forEach((r, i) => { if (states[i] && !summaries.has(r)) r.dataset.state = states[i]!; });
+  document.title = tabTitle(tally(states.filter((_, i) => !summaries.has(rows[i]))), decodeURIComponent(location.pathname));
 
   // A cell that starts with a mark gets a pill naming it: the mark alone or the
   // mark and its own name become the pill; any other words after it stay.
