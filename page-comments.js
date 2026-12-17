@@ -2612,6 +2612,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
+/* The export preview: the settings down the left, the page as it will be saved on the right. */
+.fe-xp-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:column;overflow:hidden}
+.fe-xp-box[data-size="lg"]{width:88vw;height:90vh}
+.fe-xp-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
+.fe-xp-head{flex:none;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
+.fe-xp-title{font-size:var(--fs-lg);font-weight:600;margin-right:var(--sp-3)}
+.fe-xp-sp{flex:1}
+.fe-xp-state{color:var(--mt);font-size:var(--fs-sm)}
+.fe-xp-body{flex:1;min-height:0;display:flex}
+.fe-xp-side{flex:none;width:220px;padding:var(--sp-5);border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:var(--sp-3);overflow:auto}
+.fe-xp-l{font-size:var(--fs-xs);font-weight:600;color:var(--mt)}
+.fe-xp-opts{display:flex;flex-direction:column;gap:var(--sp-1)}
+.fe-xp-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);min-height:var(--ctl-lg);cursor:pointer}
+.fe-xp-none{color:var(--mt)}
+.fe-xp-frame{flex:1;min-width:0;border:0;background:var(--bg)}
+@container dlg (max-width:720px){.fe-xp-box,.fe-xp-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.fe-xp-body{flex-direction:column}.fe-xp-side{width:auto;border-right:0;border-bottom:1px solid var(--bd)}.fe-xp-title,#fe-xp-size{display:none}}
 .fe-ask-large-box :is(#fe-ask-side-btn:not([hidden]),#fe-ask-size){display:inline-flex}
 .fe-ask-large-box #fe-ask-hist-btn{display:none}
 .fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}

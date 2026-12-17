@@ -125,7 +125,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
       card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width')) +
       card(UI_ICON.stack, T.teal, 'Archives', 'Zip, Word, apk: look inside.') +
-      card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy.')) },
+      card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy. Preview first.')) },
 
   { key: 'notes', label: 'Notes and AI', hint: 'Write, ask, comment', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Plain Markdown on your disk, and models that read it.', body:
     cards('Notes',

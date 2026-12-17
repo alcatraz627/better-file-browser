@@ -1371,8 +1371,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function getView() {
     return viewPref.get();
   }
-  var picked = (pref3, list3, stride) => {
-    const v = pref3.get();
+  var picked = (pref4, list3, stride) => {
+    const v = pref4.get();
     return v === RANDOM ? ofTheDay(list3, stride) : v;
   };
   var getPalette = () => picked(palettePref, PALETTES, 7);
@@ -4237,8 +4237,8 @@ ${v}
 
   // src/commands.ts
   var bound = /* @__PURE__ */ new Map();
-  function bind(id, run, when2) {
-    bound.set(id, { run, when: when2 });
+  function bind(id, run2, when2) {
+    bound.set(id, { run: run2, when: when2 });
   }
   function canRun(id) {
     const b = bound.get(id);
@@ -6709,7 +6709,7 @@ ${body}
       </div>
       <form class="fe-pm-add"><input class="tb" data-size="sm" type="text" placeholder="New tag" autocomplete="off" spellcheck="false" maxlength="32"><button class="btn" data-size="sm" type="submit">${UI_ICON.add}<span>Add</span></button></form>`;
     };
-    const run = async (c) => {
+    const run2 = async (c) => {
       const r = await apply2(c);
       if (r) cur = r;
       render();
@@ -6722,9 +6722,9 @@ ${body}
       e.preventDefault();
       e.stopPropagation();
       const k = b.dataset.pm;
-      if (k === "pin") void run({ pinned: !cur.pinned });
-      else if (k === "color") void run({ color: b.dataset.color || null });
-      else if (k === "untag") void run({ tags: cur.tags.filter((t) => t !== b.dataset.tag) });
+      if (k === "pin") void run2({ pinned: !cur.pinned });
+      else if (k === "color") void run2({ color: b.dataset.color || null });
+      else if (k === "untag") void run2({ tags: cur.tags.filter((t) => t !== b.dataset.tag) });
     });
     menu2.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -6737,7 +6737,7 @@ ${body}
         inp.reportValidity();
         return;
       }
-      if (fresh.length) void run({ tags: [...cur.tags, ...fresh] });
+      if (fresh.length) void run2({ tags: [...cur.tags, ...fresh] });
       else inp.value = "";
     });
     render();
@@ -6971,11 +6971,11 @@ ${body}
         s.run = 0;
         continue;
       }
-      const run = s.run = ++runs;
+      const run2 = s.run = ++runs;
       s.ticks = 1;
-      Promise.resolve().then(() => s.check(() => s.run === run && subs.has(s))).catch(() => {
+      Promise.resolve().then(() => s.check(() => s.run === run2 && subs.has(s))).catch(() => {
       }).finally(() => {
-        if (s.run === run) s.run = 0;
+        if (s.run === run2) s.run = 0;
       });
     }
   }
@@ -18569,15 +18569,15 @@ and ${diags.length - 12} more` : "");
   function stringsIn(bytes, min = 6) {
     const found = /* @__PURE__ */ new Set();
     for (const step2 of [1, 2]) for (let start = 0; start < step2; start++) {
-      let run = "";
+      let run2 = "";
       for (let i3 = start; i3 <= bytes.length; i3 += step2) {
         const c = bytes[i3];
         if (c >= 32 && c < 127 && (step2 === 1 || bytes[i3 + 1] === 0)) {
-          run += String.fromCharCode(c);
+          run2 += String.fromCharCode(c);
           continue;
         }
-        if (run.length >= min) found.add(run);
-        run = "";
+        if (run2.length >= min) found.add(run2);
+        run2 = "";
         if (found.size >= STRINGS_MAX) return [...found];
       }
     }
@@ -19577,7 +19577,7 @@ and ${diags.length - 12} more` : "");
       "afterbegin",
       `<div id="fe-ed-conflict" class="notice fe-ql-note" data-tone="danger">${esc(why)} ` + (gone ? `<button id="fe-ed-resave" class="btn" data-size="sm" data-variant="outline" title="Write your text back as this note">${UI_ICON.check}<span>Save again</span></button> <button id="fe-ed-drop" class="btn" data-size="sm" data-variant="outline" title="Close and lose the text on screen">${UI_ICON.trash}<span>Discard</span></button>` : `<button id="fe-ed-compare" class="btn" data-size="sm" data-variant="outline" title="Show what differs from your text">${UI_ICON.versions}<span>Compare</span></button> <button id="fe-ed-reload" class="btn" data-size="sm" data-variant="outline" title="Replace your text with the disk copy">${UI_ICON.rotate}<span>Reload</span></button> <button id="fe-ed-force" class="btn" data-size="sm" data-variant="outline" title="Save yours; the disk copy is backed up">${UI_ICON.check}<span>Keep mine</span></button>`) + "</div>"
     );
-    const on = (id, run) => document.getElementById(id)?.addEventListener("click", run);
+    const on = (id, run2) => document.getElementById(id)?.addEventListener("click", run2);
     const clear = () => {
       document.getElementById("fe-ed-conflict")?.remove();
       document.getElementById("fe-ed-diff")?.remove();
@@ -25230,14 +25230,14 @@ ${i3.text}`;
     const stamp = /^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$/.exec(file2);
     const flag = /(?:^|\s)(?:-n|--name)[ =]["']?([\w.-]+)/.exec(s);
     const line2 = s.replace(/^[-*+] (\[[ xX]\] )?/, ""), cd = CD.exec(line2);
-    const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(line2.replace(CD, ""));
+    const run2 = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(line2.replace(CD, ""));
     const after = s.slice(found.end).replace(/^["'`\s]+/, "").replace(/[`\s]+$/, "");
     return {
       path,
       project: cd ? full(cd[1] ?? cd[2] ?? cd[3]) : projectOf2(path),
       name: flag?.[1] ?? stamp?.[4] ?? file2.replace(/^_|\.claude\.md$/g, ""),
       named: !!flag,
-      run: run?.[1] ?? "clo",
+      run: run2?.[1] ?? "clo",
       note: after.replace(/^#\s*/, ""),
       saved: stamp ? `${stamp[1]}-${stamp[2]}-${stamp[3]}` : ""
     };
@@ -28227,6 +28227,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
+/* The export preview: the settings down the left, the page as it will be saved on the right. */
+.fe-xp-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:column;overflow:hidden}
+.fe-xp-box[data-size="lg"]{width:88vw;height:90vh}
+.fe-xp-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
+.fe-xp-head{flex:none;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
+.fe-xp-title{font-size:var(--fs-lg);font-weight:600;margin-right:var(--sp-3)}
+.fe-xp-sp{flex:1}
+.fe-xp-state{color:var(--mt);font-size:var(--fs-sm)}
+.fe-xp-body{flex:1;min-height:0;display:flex}
+.fe-xp-side{flex:none;width:220px;padding:var(--sp-5);border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:var(--sp-3);overflow:auto}
+.fe-xp-l{font-size:var(--fs-xs);font-weight:600;color:var(--mt)}
+.fe-xp-opts{display:flex;flex-direction:column;gap:var(--sp-1)}
+.fe-xp-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);min-height:var(--ctl-lg);cursor:pointer}
+.fe-xp-none{color:var(--mt)}
+.fe-xp-frame{flex:1;min-width:0;border:0;background:var(--bg)}
+@container dlg (max-width:720px){.fe-xp-box,.fe-xp-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.fe-xp-body{flex-direction:column}.fe-xp-side{width:auto;border-right:0;border-bottom:1px solid var(--bd)}.fe-xp-title,#fe-xp-size{display:none}}
 .fe-ask-large-box :is(#fe-ask-side-btn:not([hidden]),#fe-ask-size){display:inline-flex}
 .fe-ask-large-box #fe-ask-hist-btn{display:none}
 .fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}
@@ -31520,7 +31536,7 @@ body{margin:0}
 .bfb-toc a:hover{color:var(--tx)}
 @media (min-width:1100px){.bfb-wrap.toc{grid-template-columns:200px minmax(0,1fr);max-width:1340px}
   .bfb-toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}}`;
-  function standalonePage(d, live3, use = "web") {
+  function standalonePage(d, live3, use = "web", contents = true) {
     const light = use === "paper";
     const doc = document.implementation.createHTMLDocument(d.title);
     const app2 = doc.importNode(live3.app.cloneNode(false)), page = doc.importNode(live3.page.cloneNode(false));
@@ -31531,7 +31547,7 @@ body{margin:0}
     const wrap2 = doc.createElement("div");
     wrap2.className = "bfb-wrap";
     const heads = [...page.querySelectorAll(".fe-md > :is(h2,h3)[id]")];
-    if (heads.length >= 3) {
+    if (contents && heads.length >= 3) {
       wrap2.classList.add("toc");
       const nav = doc.createElement("nav");
       nav.className = "bfb-toc";
@@ -31555,7 +31571,8 @@ body{margin:0}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http: file:; media-src https: http: file:">
-<title>${esc(d.title)}</title>
+<title>${esc(d.title)}</title>${d.icon ? `
+<link rel="icon" href="${esc(d.icon)}">` : ""}
 <meta name="description" content="${esc(d.description)}">
 <meta name="generator" content="Better File Browser">
 <meta property="og:type" content="article">
@@ -31600,6 +31617,24 @@ ${app2.outerHTML}
       missing: pictures.filter((p) => !p).length
     };
   }
+
+  // src/export-options.ts
+  var EXPORT_DEFAULTS = { frontMatter: true, contents: true, icon: true };
+  var EXPORT_OPTIONS = [
+    { id: "frontMatter", label: "Front matter", tip: "The details box above the doc", formats: ["html", "pdf", "png"] },
+    { id: "contents", label: "Contents", tip: "A list of headings beside the doc", formats: ["html"] },
+    { id: "icon", label: "Doc icon", tip: "The doc's own icon in the tab", formats: ["html"] }
+  ];
+  var pref2 = jsonPref("bfb-export-opts-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  function readExportOpts() {
+    const saved = pref2.get(), out = { ...EXPORT_DEFAULTS };
+    for (const k of Object.keys(EXPORT_DEFAULTS)) if (typeof saved[k] === "boolean") out[k] = saved[k];
+    return out;
+  }
+  function setExportOpt(id, on) {
+    pref2.set({ ...pref2.get(), [id]: on });
+  }
+  var optionsFor = (fmt) => EXPORT_OPTIONS.filter((o) => o.formats.includes(fmt));
 
   // src/doc-export.ts
   var FORMATS2 = [
@@ -31778,11 +31813,12 @@ ${app2.outerHTML}
       }
     });
   }
-  async function styledDoc(text, href, page, use) {
+  async function styledDoc(text, href, page, use, opts) {
     const holder = document.createElement("div");
     holder.innerHTML = renderFile(text, "md", href, "page");
     const root2 = holder.querySelector(".fe-md") ?? holder;
     root2.querySelectorAll("button, .fe-col-rz, .fe-md-mermaid-source, .fe-fm-ico").forEach((n) => n.remove());
+    const mark = use === "web" && opts.icon ? readMark(text) : null;
     root2.querySelectorAll(".fe-md-fm dt").forEach((dt) => {
       if (/^bfb-/.test(dt.textContent?.trim() ?? "")) {
         const row3 = dt.parentElement;
@@ -31814,7 +31850,8 @@ ${app2.outerHTML}
     const meta = new Map([...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? ""]));
     const title2 = root2.querySelector("h1")?.textContent?.trim() || meta.get("title") || fileName2(href, "x").slice(0, -2);
     const first = (root2.querySelector(":scope > p")?.textContent ?? "").replace(/\s+/g, " ").trim();
-    return { root: root2, title: title2, description: (meta.get("description") || meta.get("summary") || first).slice(0, 160) };
+    if (!opts.frontMatter) root2.querySelectorAll(".fe-md-fm").forEach((n) => n.remove());
+    return { root: root2, title: title2, description: (meta.get("description") || meta.get("summary") || first).slice(0, 160), icon: mark && markIconUrl(mark) || void 0 };
   }
   function pasteHtml(doc) {
     const body = plainHtml(doc.root);
@@ -31836,8 +31873,8 @@ ${app2.outerHTML}
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
   var bytesOf2 = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  async function docPage(text, href, page, use) {
-    return standalonePage(await styledDoc(text, href, page, use), { app: document.getElementById("fe"), page }, use);
+  async function docPage(text, href, page, use, opts = readExportOpts()) {
+    return standalonePage(await styledDoc(text, href, page, use, opts), { app: document.getElementById("fe"), page }, use, opts.contents);
   }
   async function docZip(text, href) {
     const holder = document.createElement("div");
@@ -31895,26 +31932,6 @@ ${app2.outerHTML}
     if (fmt === "copy") return "Copied with its formatting";
     openSite("https://docs.new");
     return "Copied. Paste it into the new Google Doc with \u2318V";
-  }
-  function wireDocExport(btn2, doc, page, toast) {
-    const menu2 = document.createElement("div");
-    menu2.className = "fe-ctx fe-export-menu";
-    menu2.innerHTML = FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
-    let layer2 = null;
-    btn2.addEventListener("click", () => {
-      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
-    });
-    menu2.addEventListener("click", (e) => {
-      const item2 = e.target.closest("[data-fmt]");
-      if (!item2) return;
-      layer2?.close("pick");
-      const { text, href } = doc();
-      const fmt = item2.dataset.fmt;
-      if (fmt === "pdf" || fmt === "png") toast(`Making ${fileName2(href, fmt)}`, 6e4);
-      void exportDoc(fmt, text, href, page).then((msg) => {
-        if (msg) toast(msg, 4e3);
-      }).catch((err) => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5e3));
-    });
   }
   var fillOf = (c) => `fill="${c.hex}"${c.alpha < 1 ? ` fill-opacity="${c.alpha}"` : ""}`;
   var num2 = (n) => String(Math.round(n * 10) / 10);
@@ -32049,6 +32066,116 @@ ${app2.outerHTML}
         return;
       }
       void saveBlock(target, fmt, `${doc}-${kind}-${n}`).then((m) => toast(m), (err) => toast(`Could not save the picture: ${err instanceof Error ? err.message : String(err)}`, 5e3));
+    });
+  }
+
+  // src/export-window.ts
+  var lastFormat = choicePref("bfb-export-fmt-v1", FORMATS2.map((f) => f.id), "html");
+  var useOf = (fmt) => fmt === "html" ? "web" : fmt === "png" ? "picture" : "paper";
+  var copies2 = (fmt) => fmt === "copy" || fmt === "gdoc";
+  function run(fmt, d, page, toast) {
+    if (fmt === "pdf" || fmt === "png") toast(`Making ${fileName2(d.href, fmt)}`, 6e4);
+    return exportDoc(fmt, d.text, d.href, page).then((msg) => {
+      if (msg) toast(msg, 4e3);
+    }).catch((err) => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5e3));
+  }
+  function openExportWindow(d, page, toast) {
+    const root2 = document.createElement("div");
+    root2.className = "fe-dlg fe-xp";
+    root2.innerHTML = `<div class="fe-dlg-bg scrim"></div>
+    <div class="panel fe-xp-box" role="dialog" aria-label="Export">
+      <div class="bar fe-xp-head">
+        <span class="fe-xp-title">Export</span>
+        ${ddHtml("fe-xp-fmt", FORMATS2.map((f) => ({ value: f.id, label: f.label, icon: f.icon, hint: f.hint })), "Format", "lg")}
+        <span class="fe-xp-sp"></span>
+        <span class="fe-xp-state" role="status"></span>
+        <button type="button" class="btn" data-size="lg" data-variant="solid" data-go></button>
+        ${SIZE_BTN("fe-xp-size")}
+        <button type="button" class="btn" data-icon data-close title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button>
+      </div>
+      <div class="fe-xp-body">
+        <aside class="fe-xp-side" aria-label="Settings"><span class="fe-xp-l">Settings</span><div class="fe-xp-opts"></div></aside>
+        <iframe class="fe-xp-frame" sandbox="allow-same-origin" aria-label="Preview"></iframe>
+      </div>
+    </div>`;
+    (document.getElementById("fe") ?? document.body).append(root2);
+    upgradeControls(root2);
+    const q = (s) => root2.querySelector(s);
+    const box2 = q(".fe-xp-box"), pick = q("#fe-xp-fmt"), go2 = q("[data-go]");
+    const opts = q(".fe-xp-opts"), state2 = q(".fe-xp-state"), frame = q(".fe-xp-frame");
+    wireSize(q("#fe-xp-size"), box2, "export");
+    let fmt = lastFormat.get(), seq2 = 0;
+    const paintSide2 = () => {
+      const now2 = readExportOpts(), here = optionsFor(fmt);
+      opts.innerHTML = here.length ? here.map((o) => `<label class="fe-xp-opt" title="${esc(o.tip)}"><span>${esc(o.label)}</span>${switchHtml({ title: o.tip, label: o.label, checked: now2[o.id], small: true, attrs: `data-opt="${o.id}"` })}</label>`).join("") : '<span class="fe-xp-none">None</span>';
+      go2.innerHTML = copies2(fmt) ? `${UI_ICON.copy}Copy` : `${UI_ICON.export}Save`;
+      go2.title = copies2(fmt) ? "Copy it" : `Save ${fileName2(d.href, fmt)}`;
+    };
+    const paint3 = async () => {
+      const n = ++seq2;
+      state2.textContent = "Drawing";
+      try {
+        const html = await docPage(d.text, d.href, page, useOf(fmt));
+        if (n !== seq2) return;
+        const y = frame.contentWindow?.scrollY ?? 0;
+        frame.onload = () => {
+          frame.contentWindow?.scrollTo(0, y);
+        };
+        frame.srcdoc = html.replace("<head>", `<head><base href="${esc(d.href)}">`);
+        state2.textContent = "";
+      } catch (err) {
+        if (n === seq2) state2.textContent = err instanceof Error ? err.message : "Not drawn";
+      }
+    };
+    pick.value = fmt;
+    pick.addEventListener("change", () => {
+      fmt = pick.value;
+      lastFormat.set(fmt);
+      paintSide2();
+      void paint3();
+    });
+    opts.addEventListener("change", (e) => {
+      const sw2 = e.target.closest("[data-opt]");
+      if (!sw2) return;
+      setExportOpt(sw2.dataset.opt, sw2.checked);
+      void paint3();
+    });
+    const layer2 = openLayer(root2, {
+      kind: "dialog",
+      place: "none",
+      focus: go2,
+      backdrop: q(".fe-dlg-bg"),
+      keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"),
+      onClose: () => {
+        seq2++;
+        root2.remove();
+      }
+    });
+    q("[data-close]").addEventListener("click", () => layer2.close("api"));
+    go2.addEventListener("click", () => {
+      layer2.close("pick");
+      void run(fmt, d, page, toast);
+    });
+    paintSide2();
+    void paint3();
+  }
+  function wireDocExport(btn2, doc, page, toast) {
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-export-menu";
+    menu2.innerHTML = `<div class="row fe-ctx-item" data-preview title="See it and set it up first">${UI_ICON.eye}<span>Preview</span></div><div class="fe-ctx-sep"></div>` + FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
+    let layer2 = null;
+    btn2.addEventListener("click", () => {
+      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
+    });
+    menu2.addEventListener("click", (e) => {
+      const item2 = e.target.closest("[data-fmt], [data-preview]");
+      if (!item2) return;
+      layer2?.close("pick");
+      if ("preview" in item2.dataset) {
+        openExportWindow(doc(), page, toast);
+        return;
+      }
+      void run(item2.dataset.fmt, doc(), page, toast);
     });
   }
 
@@ -33523,10 +33650,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/finder-places.ts
-  var pref2 = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
+  var pref3 = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
   var OWN2 = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
   var iconOf = (path, home) => path === "/Applications" ? PI.apps : path === home ? PI.home : PI[OWN2[path.slice(home.length + 1)] ?? ""] ?? PI.folder;
-  function placesHTML(home, rawPath, finder = pref2.get()) {
+  function placesHTML(home, rawPath, finder = pref3.get()) {
     const favourites = finder?.favourites ?? (home ? ["Desktop", "Documents", "Downloads"].map((n) => ({ path: `${home}/${n}`, label: n })) : []);
     const places = [...home && !favourites.some((f) => f.path === home) ? [{ path: home, label: "Home" }] : [], ...favourites];
     if (!places.some((p) => p.path === "/Applications")) places.push({ path: "/Applications", label: "Applications" });
@@ -33540,16 +33667,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function followFinder(list3, home, rawPath, toast) {
     let asked = 0;
     wireDisks(list3, toast, (network) => {
-      const now2 = { ...pref2.get() ?? { favourites: [], disks: [] }, network };
-      pref2.set(now2);
+      const now2 = { ...pref3.get() ?? { favourites: [], disks: [] }, network };
+      pref3.set(now2);
       list3.innerHTML = placesHTML(home(), rawPath, now2);
     });
     const ask = () => {
       if (document.hidden || Date.now() - asked < 5e3) return;
       asked = Date.now();
       notes.finderPlaces().then((now2) => {
-        if (JSON.stringify(now2) === JSON.stringify(pref2.get())) return;
-        pref2.set(now2);
+        if (JSON.stringify(now2) === JSON.stringify(pref3.get())) return;
+        pref3.set(now2);
         list3.innerHTML = placesHTML(home(), rawPath, now2);
       }).catch(() => {
       });
@@ -33629,7 +33756,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
-      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy.")
+      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy. Preview first.")
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
@@ -34890,7 +35017,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
   function initTree(o) {
     const kids = /* @__PURE__ */ new Map(), failed2 = /* @__PURE__ */ new Set(), reading = /* @__PURE__ */ new Map();
-    let reader = null, run = 0, drawing = 0;
+    let reader = null, run2 = 0, drawing = 0;
     const url = (en) => new URL(en.href, location.href).href;
     const pathOf = (href) => {
       try {
@@ -34962,14 +35089,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         o.redraw();
       },
       async openLevels(levels, under) {
-        const mine2 = ++run;
+        const mine2 = ++run2;
         let level2 = under ? [under] : o.top.filter(walkable), rows2 = o.top.length;
         for (let d = 0; d < levels && level2.length; d++) {
           const queue = [...level2];
           await Promise.all(Array.from({ length: AT_ONCE2 }, async () => {
-            while (queue.length && mine2 === run) await load(queue.shift());
+            while (queue.length && mine2 === run2) await load(queue.shift());
           }));
-          if (mine2 !== run) return true;
+          if (mine2 !== run2) return true;
           const next = [], now2 = [];
           let full = false;
           for (const en of level2) {
@@ -34991,14 +35118,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return true;
       },
       closeAll(under) {
-        run++;
+        run2++;
         const at = below(under);
         keep([...opened3()].filter((p) => !p.startsWith(at)));
         o.redraw();
       },
       known: () => [...kids.values()].flat(),
       stop() {
-        run++;
+        run2++;
         reader?.close();
         reader = null;
       }
@@ -35191,7 +35318,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     let leadWaits = false;
     function fillTiles(parts2, inSteps) {
       const tiles = el("fe-tiles");
-      const run = ++tileFill;
+      const run2 = ++tileFill;
       leadWaits = false;
       const watch2 = () => tiles.querySelectorAll("img[data-src]").forEach((img) => pictureNear.observe(img));
       if (!inSteps || parts2.length <= TILES_FIRST * 2) {
@@ -35205,7 +35332,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       watch2();
       let at = TILES_FIRST;
       const more = () => {
-        if (run !== tileFill) return;
+        if (run2 !== tileFill) return;
         tiles.insertAdjacentHTML("beforeend", parts2.slice(at, at + TILES_CHUNK).join(""));
         at += TILES_CHUNK;
         watch2();
@@ -40639,14 +40766,14 @@ ${rows2.join("\n")}`, name: name2 };
         watchAway();
         return;
       }
-      run(turn, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
+      run2(turn, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
     }
     const showStop = (on) => {
       go2.classList.toggle("stop", on);
       syncUsable();
       go2.setAttribute("aria-label", on ? "Stop" : "Ask");
     };
-    function run(turn, base5, chat, jobId, begin) {
+    function run2(turn, base5, chat, jobId, begin) {
       const out = turn.querySelector(".fe-ask-a");
       const meta = turn.querySelector(".fe-ask-meta");
       const started = base5.at;
@@ -40855,7 +40982,7 @@ ${rows2.join("\n")}`, name: name2 };
       const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
       const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
       asks2.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
-      run(turn, base5, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      run2(turn, base5, { subject: key, id: chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     const blkBar = document.createElement("div");
     blkBar.className = "fe-ask-blk";
@@ -41489,7 +41616,7 @@ ${rows2.join("\n")}`, name: name2 };
     let project = null, q = { ...EMPTY_QUERY }, from = here;
     let files2 = [], names = [], end = null, fault = null;
     let running2 = false, stop = () => {
-    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run = 0, layer2 = null;
+    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer2 = null;
     const unfolded = /* @__PURE__ */ new Set();
     box2.innerHTML = `
     <div class="fe-sq">
@@ -41605,7 +41732,7 @@ ${rows2.join("\n")}`, name: name2 };
     async function search2() {
       stop();
       clearTimeout(timer3);
-      const mine2 = ++run;
+      const mine2 = ++run2;
       files2 = [];
       names = [];
       end = null;
@@ -41646,7 +41773,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (!words5 || hasFilters(q) || q.where === "names") return;
       const saves = filterSaved(getSaved(), words5).slice(0, 10);
       const threads = await notes.commentsSearch(words5).catch(() => []);
-      if (mine2 !== run) return;
+      if (mine2 !== run2) return;
       const section2 = (label, n, rows3) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows3}` : "";
       extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf3(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
       beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
@@ -41955,8 +42082,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const gone = hit("[data-unstar],[data-unrecent]");
       if (gone) {
-        const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref3 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
-        pref3.set(pref3.get().filter((x2) => x2 !== s));
+        const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref4 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
+        pref4.set(pref4.get().filter((x2) => x2 !== s));
         paint3();
         return;
       }
@@ -42515,7 +42642,7 @@ ${rows2.join("\n")}`, name: name2 };
       box2.classList.add("searching");
       input.setAttribute("data-own-esc", "");
     }
-    function run() {
+    function run2() {
       const ws = words4(input.value);
       if (!ws.length) {
         stop();
@@ -42598,13 +42725,13 @@ ${rows2.join("\n")}`, name: name2 };
       el3.classList.add("fe-sr-flash");
       el3.querySelector('input, button, [tabindex="0"]')?.focus({ preventScroll: true });
     }
-    input.addEventListener("input", run);
+    input.addEventListener("input", run2);
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && input.value) {
         e.preventDefault();
         e.stopPropagation();
         input.value = "";
-        run();
+        run2();
       } else if (e.key === "Enter") {
         const first = rail.querySelector(".fe-dlg-hit");
         if (first) {
@@ -43310,10 +43437,10 @@ ${rows2.join("\n")}`, name: name2 };
       el("fe-st-readsample").dataset.col = v("fe-st-rd-column").value;
     };
     const paintLooks = () => {
-      for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
-        r.checked = r.value === pref3.get();
+      for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
+        r.checked = r.value === pref4.get();
       });
-      for (const [kind, pref3] of PARTS) el(`fe-st-${kind}-on`).checked = pref3.get() !== LOOK_OFF[kind];
+      for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).checked = pref4.get() !== LOOK_OFF[kind];
     };
     function openSettings(tab) {
       refreshPhone();
@@ -43408,16 +43535,16 @@ ${rows2.join("\n")}`, name: name2 };
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
-    for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
-      pref3.set(r.value);
+    for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
+      pref4.set(r.value);
       wearLook(fe);
       paintLooks();
     })));
-    for (const [kind, pref3] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
-      if (e.target.checked) pref3.set(lastLook[kind].get());
+    for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
+      if (e.target.checked) pref4.set(lastLook[kind].get());
       else {
-        lastLook[kind].set(pref3.get());
-        pref3.set(LOOK_OFF[kind]);
+        lastLook[kind].set(pref4.get());
+        pref4.set(LOOK_OFF[kind]);
       }
       wearLook(fe);
       paintLooks();

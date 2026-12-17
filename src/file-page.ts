@@ -37,7 +37,7 @@ import type { FileContent } from './app';
 import { KEEP_BTN } from './doc-keep';
 import { wireRailBox } from './rail-box';
 import { copyWithCheck } from './copy-done';
-import { wireDocExport } from './doc-export';
+import { wireDocExport } from './export-window';
 
 const scrollPref = jsonPref<Record<string, number>>('bfb-page-scroll-v1', {}, v => !!v && typeof v === 'object');
 export const tocPref = flagPref('bfb-page-toc-v1', true);

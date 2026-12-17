@@ -137,13 +137,14 @@ body{margin:0}
 @media (min-width:1100px){.bfb-wrap.toc{grid-template-columns:200px minmax(0,1fr);max-width:1340px}
   .bfb-toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}}`;
 
-export interface PageDoc { root: HTMLElement; title: string; description: string }
+/** The doc to draw; `icon` is a picture for the browser tab, when the doc picked one. */
+export interface PageDoc { root: HTMLElement; title: string; description: string; icon?: string }
 
 /** What the page is for: a browser, paper (drawn on white whatever the theme), or one picture of all of it. */
 export type PageUse = 'web' | 'paper' | 'picture';
 
-/** The whole page as HTML. */
-export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLElement }, use: PageUse = 'web'): string {
+/** The whole page as HTML. A long doc gets a contents list beside it unless `contents` is false. */
+export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLElement }, use: PageUse = 'web', contents = true): string {
   const light = use === 'paper';
   const doc = document.implementation.createHTMLDocument(d.title);
   const app = doc.importNode(live.app.cloneNode(false) as HTMLElement), page = doc.importNode(live.page.cloneNode(false) as HTMLElement);
@@ -154,7 +155,7 @@ export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLE
   const wrap = doc.createElement('div');
   wrap.className = 'bfb-wrap';
   const heads = [...page.querySelectorAll<HTMLElement>('.fe-md > :is(h2,h3)[id]')];
-  if (heads.length >= 3) {
+  if (contents && heads.length >= 3) {
     wrap.classList.add('toc');
     const nav = doc.createElement('nav');
     nav.className = 'bfb-toc';
@@ -179,7 +180,7 @@ export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLE
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http: file:; media-src https: http: file:">
-<title>${esc(d.title)}</title>
+<title>${esc(d.title)}</title>${d.icon ? `\n<link rel="icon" href="${esc(d.icon)}">` : ''}
 <meta name="description" content="${esc(d.description)}">
 <meta name="generator" content="Better File Browser">
 <meta property="og:type" content="article">

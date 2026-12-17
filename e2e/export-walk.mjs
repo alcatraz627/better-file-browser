@@ -7,7 +7,7 @@
 // The PDF is printed by the Chrome in Applications, with a throwaway profile.
 //
 //   node e2e/export-walk.mjs      (BFB_THEME=light for the light theme)
-import { writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, copyFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { launch, shot, applyTheme, THEME, SHOTS } from './harness.mjs';
@@ -134,6 +134,7 @@ try {
     const s = readFileSync(html, 'utf8');
     check(/<title>Export sample<\/title>/.test(s) && /<meta name="description" content="A paragraph with bold/.test(s) && /<meta property="og:title" content="Export sample">/.test(s) && /name="viewport"/.test(s),
       'the web page carries a title, a description, an Open Graph title and a viewport tag');
+    check(/<link rel="icon" href="data:image\/svg\+xml,/.test(s), 'the web page shows the doc\'s own icon in its tab');
     check(!/<button|<script|data-sl=/.test(s) && !/file:\/\/\//.test(s) && !s.includes(h.fixture), 'it carries no controls, no scripts and no path into this Mac');
     check(/<img[^>]+src="data:image\/png;base64,/.test(s) && /<a[^>]+href="nested\/inner\.txt"/.test(s), 'its picture is inside the file, and a link to a neighbour reads from beside it');
     const p2 = await h.browser.newPage();
@@ -248,6 +249,51 @@ try {
   await sleep(900);
   const copied = await page.evaluate(async () => { const [i] = await navigator.clipboard.read(); return i.types.includes('text/html') ? /<h1[^>]*>Export sample<\/h1>/.test(await (await i.getType('text/html')).text()) : false; });
   check(copied && (await h.browser.pages()).length === tabs, 'Copy formatted puts the doc on the clipboard as rich text and opens nothing');
+
+  // Preview: the export as it will be saved, with its settings beside it.
+  // What the preview shows now, or null while it is still drawing.
+  const look = () => page.evaluate(() => { const d = document.querySelector('.fe-xp-frame')?.contentDocument; return d?.querySelector('.fe-md') ? { toc: !!d.querySelector('nav.bfb-toc'), fm: !!d.querySelector('.fe-md-fm'), icon: !!d.querySelector('link[rel="icon"]') } : null; });
+  const drawn = async want => { for (let i = 0; i < 60; i++) { const v = await look(); if (v && JSON.stringify(v) === JSON.stringify(want)) return v; await sleep(100); } return look(); };
+  await page.click('#fe-fp-export'); await sleep(200);
+  const first = await page.$eval('.fe-export-menu .fe-ctx-item', e => e.textContent.trim());
+  check(first === 'Preview', `the Export menu starts with Preview: ${first}`);
+  await page.click('.fe-export-menu [data-preview]');
+  await page.waitForSelector('.fe-xp-box');
+  const all = await drawn({ toc: true, fm: true, icon: true });
+  const opts = await page.$$eval('.fe-xp-opt span', els => els.map(e => e.textContent.trim()));
+  check(JSON.stringify(all) === '{"toc":true,"fm":true,"icon":true}' && opts.join() === 'Front matter,Contents,Doc icon',
+    `the preview draws the web page with contents, front matter and the doc's icon, and offers those three: ${JSON.stringify({ all, opts })}`);
+  await sleep(400); // past the window's opening motion
+  await shot(page, 'export-preview');
+  await page.click('[data-opt="contents"]');
+  await page.click('[data-opt="frontMatter"]');
+  const off = await drawn({ toc: false, fm: false, icon: true });
+  check(!off.toc && !off.fm && off.icon, `switching Contents and Front matter off redraws the preview without them: ${JSON.stringify(off)}`);
+  await sleep(200);
+  await shot(page, 'export-preview-off');
+  await page.click('#fe-xp-fmt .fe-dd-btn'); await sleep(150);
+  await page.click('.fe-dd-list .fe-dd-opt[data-v="pdf"]'); await sleep(150);
+  const pdfSide = await page.$$eval('.fe-xp-opt span', els => els.map(e => e.textContent.trim()));
+  check(pdfSide.join() === 'Front matter', `PDF offers only the settings that change it: ${pdfSide.join()}`);
+  await page.click('#fe-xp-fmt .fe-dd-btn'); await sleep(150);
+  await page.click('.fe-dd-list .fe-dd-opt[data-v="html"]'); await sleep(150);
+  // The walk's Chrome writes over a file of the same name, so the earlier web page is moved aside first.
+  for (const f of readdirSync(h.downloads)) if (f.endsWith('.html')) renameSync(join(h.downloads, f), join(h.downloads, 'earlier-' + f));
+  before = readdirSync(h.downloads);
+  await page.click('.fe-xp [data-go]');
+  const fromPreview = await download(h, '.html', before);
+  await sleep(300);
+  const saved = fromPreview ? readFileSync(fromPreview, 'utf8') : '';
+  check(!!fromPreview && !/<nav class="bfb-toc"/.test(saved) && !/class="fe-md-fm/.test(saved) && /Export sample/.test(saved) && !(await page.$('.fe-xp')),
+    `Save makes the file the preview showed and closes the window: ${JSON.stringify({ file: fromPreview, got: readdirSync(h.downloads).filter(f => !before.includes(f)), fmt: await h.store.get('bfb-export-fmt-v1'), toc: /<nav class="bfb-toc"/.test(saved), fm: /class="fe-md-fm/.test(saved), open: !!(await page.$('.fe-xp')) })}`);
+  const kept = await h.store.json('bfb-export-opts-v1', {});
+  check(kept.contents === false && kept.frontMatter === false, `the settings are kept for the next export: ${JSON.stringify(kept)}`);
+  await page.click('#fe-fp-export'); await sleep(200);
+  await page.click('.fe-export-menu [data-preview]');
+  await page.waitForSelector('.fe-xp-box'); await sleep(200);
+  await page.keyboard.press('Escape'); await sleep(300);
+  check(!(await page.$('.fe-xp')), 'Esc closes the preview');
+  await h.store.remove('bfb-export-opts-v1');
 
   // A table and a code block as pictures.
   await page.hover('.fe-md-tablewrap');

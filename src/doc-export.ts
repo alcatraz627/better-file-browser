@@ -9,8 +9,7 @@
 // dark ink on white. Diagrams come from the page, where they are already drawn.
 import { renderFile } from './formats';
 import { toDocx } from './docx';
-import { esc } from './utils';
-import { openLayer, type Layer } from './layer';
+import { openLayer } from './layer';
 import { UI_ICON } from './control-icons';
 import type { Toast } from './toast';
 import { openSite } from './nav';
@@ -19,11 +18,14 @@ import { relativeHref, standalonePage, type PageDoc, type PageUse } from './doc-
 import { docAndPictures } from './doc-zip';
 import { zip } from './zip';
 import { notes } from './notes';
+import { readExportOpts, type ExportOpts } from './export-options';
+import { readMark } from './doc-icons';
+import { markIconUrl } from './icons';
 
-type Format = 'copy' | 'gdoc' | FileFormat;
+export type Format = 'copy' | 'gdoc' | FileFormat;
 /** The formats that are a file of their own. */
 export type FileFormat = 'html' | 'docx' | 'pdf' | 'png' | 'zip';
-const FORMATS: { id: Format; label: string; hint: string; icon: string }[] = [
+export const FORMATS: { id: Format; label: string; hint: string; icon: string }[] = [
   { id: 'copy', label: 'Copy formatted', hint: 'Paste it into a mail, a chat or a document', icon: UI_ICON.copy },
   { id: 'gdoc', label: 'Google Doc', hint: 'Copies the doc and opens a new Google Doc to paste it into', icon: UI_ICON.external },
   { id: 'docx', label: 'Word document', hint: 'A .docx with real headings, lists and tables', icon: UI_ICON.file },
@@ -172,11 +174,12 @@ function pictureData(src: string): Promise<string | null> {
 }
 
 /** The doc as bfb draws it, whole and still: controls out, pictures in, links as they read from beside the file. */
-async function styledDoc(text: string, href: string, page: HTMLElement, use: PageUse): Promise<PageDoc> {
+async function styledDoc(text: string, href: string, page: HTMLElement, use: PageUse, opts: ExportOpts): Promise<PageDoc> {
   const holder = document.createElement('div');
   holder.innerHTML = renderFile(text, 'md', href, 'page');
   const root = holder.querySelector<HTMLElement>('.fe-md') ?? holder;
   root.querySelectorAll('button, .fe-col-rz, .fe-md-mermaid-source, .fe-fm-ico').forEach(n => n.remove());
+  const mark = use === 'web' && opts.icon ? readMark(text) : null;
   // bfb's own keys say how bfb shows the file, which means nothing elsewhere.
   root.querySelectorAll<HTMLElement>('.fe-md-fm dt').forEach(dt => { if (/^bfb-/.test(dt.textContent?.trim() ?? '')) { const row = dt.parentElement!; if (row.matches('.fe-md-fm')) { dt.nextElementSibling?.remove(); dt.remove(); } else row.remove(); } });
   const live = [...page.querySelectorAll<HTMLElement>('.fe-md-mermaid')];
@@ -199,7 +202,9 @@ async function styledDoc(text: string, href: string, page: HTMLElement, use: Pag
   const meta = new Map([...root.querySelectorAll('.fe-md-fm dt')].map(dt => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? '']));
   const title = root.querySelector('h1')?.textContent?.trim() || meta.get('title') || fileName(href, 'x').slice(0, -2);
   const first = (root.querySelector(':scope > p')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  return { root, title, description: (meta.get('description') || meta.get('summary') || first).slice(0, 160) };
+  // Read first, so a doc's title and summary survive the box being left out.
+  if (!opts.frontMatter) root.querySelectorAll('.fe-md-fm').forEach(n => n.remove());
+  return { root, title, description: (meta.get('description') || meta.get('summary') || first).slice(0, 160), icon: (mark && markIconUrl(mark)) || undefined };
 }
 
 /** The doc as rich text for pasting into a Google Doc: plain blocks only, so nothing arrives indented or padded. */
@@ -215,13 +220,13 @@ function pasteHtml(doc: Clean): string {
   return `<meta charset="utf-8">${box.innerHTML}`;
 }
 
-const fileName = (href: string, ext: string) => decodeURIComponent(href.split('/').pop() || 'document').replace(/\.[^.]+$/, '') + '.' + ext;
+export const fileName = (href: string, ext: string) => decodeURIComponent(href.split('/').pop() || 'document').replace(/\.[^.]+$/, '') + '.' + ext;
 
 const bytesOf = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
 
-/** The doc as a whole web page, drawn for a browser, for paper or for a picture. */
-export async function docPage(text: string, href: string, page: HTMLElement, use: PageUse): Promise<string> {
-  return standalonePage(await styledDoc(text, href, page, use), { app: document.getElementById('fe')!, page }, use);
+/** The doc as a whole web page, drawn for a browser, for paper or for a picture, with the export settings. */
+export async function docPage(text: string, href: string, page: HTMLElement, use: PageUse, opts: ExportOpts = readExportOpts()): Promise<string> {
+  return standalonePage(await styledDoc(text, href, page, use, opts), { app: document.getElementById('fe')!, page }, use, opts.contents);
 }
 
 /** The doc's text and the pictures it shows, zipped, with how many of those were not there. */
@@ -281,27 +286,6 @@ export async function exportDoc(fmt: Format, text: string, href: string, page: H
   if (fmt === 'copy') return 'Copied with its formatting';
   openSite('https://docs.new');
   return 'Copied. Paste it into the new Google Doc with ⌘V';
-}
-
-/** Wire the Export button on a markdown file page. */
-export function wireDocExport(btn: HTMLElement, doc: () => { text: string; href: string }, page: HTMLElement, toast: Toast): void {
-  const menu = document.createElement('div');
-  menu.className = 'fe-ctx fe-export-menu';
-  menu.innerHTML = FORMATS.map(f => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join('');
-  let layer: Layer | null = null;
-  btn.addEventListener('click', () => { layer = openLayer(menu, { kind: 'popover', anchor: btn, role: 'menu', group: 'menu', label: 'Export' }); });
-  menu.addEventListener('click', e => {
-    const item = (e.target as Element).closest<HTMLElement>('[data-fmt]');
-    if (!item) return;
-    layer?.close('pick');
-    const { text, href } = doc();
-    const fmt = item.dataset.fmt as Format;
-    // An unseen Chrome makes these two, which takes a few seconds.
-    if (fmt === 'pdf' || fmt === 'png') toast(`Making ${fileName(href, fmt)}`, 60_000);
-    void exportDoc(fmt, text, href, page)
-      .then(msg => { if (msg) toast(msg, 4000); })
-      .catch(err => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5000));
-  });
 }
 
 const fillOf = (c: { hex: string; alpha: number }) => `fill="${c.hex}"${c.alpha < 1 ? ` fill-opacity="${c.alpha}"` : ''}`;
