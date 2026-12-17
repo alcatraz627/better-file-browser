@@ -5,7 +5,7 @@
 import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
 import { KEYMAP, type Scope } from './keymap';
-import { bind, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource } from './commands';
+import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource, rowOfButton } from './commands';
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
 import { isPreviewOpen, openPreview, noteAction, askInPreview, togglePreviewComments } from './preview';
@@ -329,27 +329,9 @@ export function initFocusNav(app: App): void {
   })));
 
   // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
-  const KEY_OF: Record<string, string> = {
-    'fe-side-toggle': 'sidebar', 'fe-theme-btn': 'theme', 'fe-help-btn': 'keys', 'fe-bug-btn': 'feedback', 'fe-settings-btn': 'settings', 'fe-term-btn': 'terminal',
-    'fe-bm-btn': 'save', 'fe-open-pick': 'open-pick', 'fe-open-path': 'path', 'fe-tab-list': 'tab-list', 'fe-filter-btn': 'filter-panel',
-    'fe-hidden-btn': 'hidden', 'fe-search': 'filter', 'fe-fp-raw': 'fp-raw', 'fe-fp-edit': 'fp-edit', 'fe-fp-toc': 'fp-toc', 'fe-fp-column': 'fp-width', 'fe-fp-copy': 'fp-copy',
-    'fe-ql-dock': 'pv-dock', 'fe-ql-copy': 'pv-copy', 'fe-ql-cm': 'pv-comments', 'fe-ql-tab': 'pv-tab', 'fe-ql-go': 'pv-open', 'fe-ql-close': 'pv-close',
-    'fe-rail-places': 'lens-places', 'fe-rail-saved': 'lens-saved', 'fe-rail-notes': 'lens-notes', 'fe-rail-history': 'lens-recent',
-    'fe-rail-search': 'lens-search', 'fe-rail-ask': 'lens-ask', 'fe-rail-comments': 'lens-docs',
-  };
-  // Controls without an id, found by where they sit.
-  const KEY_AT: Record<string, string> = {
-    '.fe-act-cp': 'copy-path', '.fe-act-nm': 'copy-name',
-    '#fe-cm [data-a="link"]': 'fp-cm-link', '#fe-cm [data-a="brief-all"]': 'fp-cm-brief', '#fe-cm [data-a="brief"]': 'fp-cm-brief',
-    '#fe-cm [data-a="send-agent"]': 'fp-cm-send', '#fe-cm [data-a="due"]': 'fp-cm-due', '#fe-cm [data-a="attach"]': 'fp-cm-attach'
-  };
-  const keyOf = (cmd: string) => KEYMAP.find(d => d.id === cmd)?.keys[0];
-  // A control's tooltip shows the keys of the command it runs.
-  setTooltipKeys(x => {
-    const cmd = KEY_OF[x.id] ?? (x.matches('#fe-view-group [data-v]') ? 'view-' + x.dataset.v
-      : Object.entries(KEY_AT).find(([sel]) => x.matches(sel))?.[1] ?? '');
-    return (cmd && KEYMAP.find(d => d.id === cmd)?.keys) || [];
-  });
+  // A control's tooltip shows the keys of the row in the key map that names it.
+  setTooltipKeys(x => rowOfButton(x)?.keys ?? []);
+  bindButtons();
   let hintTimer: ReturnType<typeof setTimeout> | null = null;
   let hints: HTMLElement | null = null;
   const hideHints = () => { if (hintTimer) clearTimeout(hintTimer); hintTimer = null; hints?.remove(); hints = null; };
@@ -374,8 +356,11 @@ export function initFocusNav(app: App): void {
     hints = document.createElement('div');
     hints.className = 'fe-hints';
     const spots: [HTMLElement, string][] = [];
-    for (const [id, cmd] of Object.entries(KEY_OF)) { const x = document.getElementById(id); const k = keyOf(cmd); if (visible(x) && k) spots.push([x, k]); }
-    document.querySelectorAll<HTMLElement>('#fe-view-group [data-v]').forEach(b => { const k = keyOf('view-' + b.dataset.v); if (visible(b) && k) spots.push([b, k]); });
+    // Controls that repeat down a list (a row's Copy path) would cover the page in badges, so only one-off controls get one.
+    for (const d of KEYMAP) {
+      if (!d.button?.startsWith('#') || !d.keys[0]) continue;
+      document.querySelectorAll<HTMLElement>(d.button).forEach(x => { if (visible(x)) spots.push([x, d.keys[0]]); });
+    }
     document.querySelectorAll<HTMLElement>('#fe-tabs .fe-tab').forEach((t, i) => { if (i < 9 && visible(t)) spots.push([t, String(i + 1)]); });
     // Sort has no key of its own: s starts the chord (s n, s m, ...), and the chord pill lists the rest.
     const sort = document.getElementById('fe-sg-btn');

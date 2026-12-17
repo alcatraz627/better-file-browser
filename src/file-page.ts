@@ -188,8 +188,8 @@ export function renderFileContent(): string {
   return `
       <div id="fe-fp-bar" class="bar">
         <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button>
-        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
-        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}<span>Raw</span></button>
+        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-raw" class="btn" title="Raw text">${GLYPH.raw}<span>Raw</span></button>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <span id="fe-fp-tabs" hidden>${ddHtml('fe-fp-tabs-level', [], 'Show the headings of one level as tabs', 'quiet')}</span>
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
@@ -206,7 +206,7 @@ export function renderFileContent(): string {
         </span>
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
-          <button id="fe-fp-cm" class="btn" data-icon title="Comments (⇧C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
+          <button id="fe-fp-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
         </span>
         </span>
       </div>
@@ -349,7 +349,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     cmBtn.hidden = !isMd;
     tocBtn.hidden = !hasToc;
     (cmBtn as HTMLButtonElement).disabled = (tocBtn as HTMLButtonElement).disabled = raw && isMd;
-    cmBtn.title = raw ? 'Comments sit on the rendered page; leave Raw to see them' : 'Comments (⇧C)';
+    cmBtn.title = raw ? 'Comments sit on the rendered page; leave Raw to see them' : 'Comments';
     for (const [b, t] of [[tocBtn, 'toc'], [cmBtn, 'cm']] as const) {
       const on = !rail.hidden && tab === t;
       b.classList.toggle('on', on);
@@ -514,7 +514,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const home = homeDir(rawPath);
   // Asked of the settings each time: a folder can be allowed or taken off the list while this page is open.
   const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-  editBtn.title = 'Edit this file (e)';
+  editBtn.title = 'Edit this file';
 
   // A folder not allowed yet asks once, next to the button you pressed.
   const askHere = (): Promise<boolean> => askToAllow(rawPath, home, editBtn).then(r => !!r);

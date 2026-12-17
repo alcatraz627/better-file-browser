@@ -2,10 +2,10 @@
 // focus lands after a dialog, whether a lens picked by key sticks, one current row at
 // a time, and Contents neither covering the text nor ignoring Esc.
 //
-//   node e2e/keys-walk.mjs
+//   node e2e/keys-walk.mjs      (BFB_THEME=light for the light theme)
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { launch } from './harness.mjs';
+import { launch, applyTheme, THEME, SHOTS } from './harness.mjs';
 
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -180,6 +180,87 @@ try {
   check(down > 0 && up < down && end > down && top === 0, `j k G gg scroll a file page: ${JSON.stringify({ down, up, end, top })}`);
   await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 5000 }).catch(() => null), press('h')]);
   check(page.url() === home, `h goes to the parent folder: ${page.url()}`);
+
+  // Every button on a file page's bar has a key, and the key map is the one place that says so:
+  // the tooltip names the key, the key presses the button, a key changed in Settings shows at once,
+  // and holding ⌥ shows the keys on the bar.
+  {
+    const sleep = wait;
+  const BAR_DOC = '---\ntitle: Keys\n---\n\n# Keys\n\nA first paragraph.\n\n## One\n\nWords.\n\n```js\nconst line = "a long line of code that runs on well past the edge of the page so that wrapping it means something";\n```\n\n## Two\n\nMore words.\n\n## Three\n\nThe end.\n';
+    const doc = join(h.fixture, 'bar-keys.md');
+    writeFileSync(doc, BAR_DOC);
+    await h.store.set('bfb-theme', THEME);
+    await h.store.edit('bfb-settings-v1', s => ({ ...s, tooltips: true }));
+    const open = async () => {
+      await page.goto('file://' + doc, { waitUntil: 'load' });
+      await applyTheme(page);
+      await page.waitForSelector('#fe-page .fe-md');
+      await page.waitForSelector('#fe-fp-tabs:not([hidden])', { timeout: 5000 }).catch(() => null);
+      await sleep(400);
+    };
+    await open();
+    const tip = async sel => {
+      await page.mouse.move(0, 0); await sleep(100);
+      await page.hover(sel);
+      await page.waitForSelector('#fe-hint.on', { timeout: 2000 }).catch(() => null);
+      const t = await page.$eval('#fe-hint', e => e.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
+      await page.mouse.move(0, 0); await sleep(150);
+      return t;
+    };
+    const press = async key => { await page.focus('#fe-page').catch(() => {}); await page.mouse.click(700, 600); await sleep(100); await page.keyboard.press(key); await sleep(350); };
+    const shift = async key => { await page.focus('#fe-page').catch(() => {}); await page.mouse.click(700, 600); await sleep(100); await page.keyboard.down('Shift'); await page.keyboard.press(key); await page.keyboard.up('Shift'); await sleep(350); };
+    const shown = sel => page.$eval(sel, e => e.checkVisibility()).catch(() => false);
+    const esc = async () => { await page.keyboard.press('Escape'); await sleep(250); };
+
+    // Tooltips name the key from the map, including the buttons that had none.
+    const tips = {};
+    for (const [sel, key] of [['#fe-fp-wrap', 'z'], ['#fe-fp-export', '⇧E'], ['#fe-fp-keep', '⇧M'], ['#fe-fp-icon', 'i'], ['#fe-fp-edit', 'e e'], ['#fe-fp-cm', '⇧C']]) {
+      if (!(await shown(sel))) { tips[sel] = 'hidden'; continue; }
+      tips[sel] = await tip(sel);
+      check(tips[sel].includes(key) && !/\(\w\)/.test(tips[sel]), `${sel} names its key ${key}, once: "${tips[sel]}"`);
+    }
+
+    // Each key presses its button.
+    const wrapOn = () => page.$eval('#fe-fp-wrap', b => b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true');
+    const before = await wrapOn();
+    await press('z');
+    check((await wrapOn()) !== before, `z switches Wrap: ${before} to ${!before}`);
+    await press('z');
+    await shift('E');
+    check(await shown('.fe-export-menu'), '⇧E opens the Export menu');
+    await esc();
+    await shift('M');
+    check(await shown('#fe-keep'), '⇧M opens Keep');
+    await esc();
+    await shift('H');
+    check(await shown('.fe-dd-list'), '⇧H opens the heading tabs list');
+    await esc();
+    if (await shown('#fe-fp-icon')) {
+      await press('i');
+      check(await shown('.fe-mark-pop'), 'i opens the icon and colour picker');
+      await esc();
+    }
+
+    // Holding ⌥ shows the bar's keys, the new ones with them.
+    await page.mouse.click(700, 600);
+    await page.keyboard.down('Alt'); await sleep(700);
+    const badges = await page.$$eval('.fe-hints > kbd', ks => ks.map(k => k.textContent.trim()));
+    await page.screenshot({ path: join(SHOTS, `keys-bar-badges${THEME === 'light' ? '-light' : ''}.png`), clip: { x: 0, y: 0, width: 1400, height: 160 } });
+    await page.keyboard.up('Alt'); await sleep(200);
+    check(['z', '⇧E', '⇧M', 'y', 'r'].every(k => badges.includes(k)), `held ⌥ shows the bar's keys: ${badges.join(' ')}`);
+
+    // A key changed in Settings is the one the tooltip names and the one that works.
+    await h.store.set('bfb-keys-v1', JSON.stringify({ 'fp-wrap': ['⇧Z'] }));
+    await open();
+    const moved = await tip('#fe-fp-wrap');
+    check(moved.includes('⇧Z') && !/\bz\b/.test(moved), `after the key moves, the tooltip names the new one: "${moved}"`);
+    const b2 = await wrapOn();
+    await press('z');
+    const afterOld = await wrapOn();
+    await shift('Z');
+    check(afterOld === b2 && (await wrapOn()) !== b2, 'the old key does nothing and the new one presses Wrap');
+    await h.store.remove('bfb-keys-v1');
+  }
 } finally {
   console.log(results.join('\n'));
   await h.close();

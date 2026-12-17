@@ -26,6 +26,10 @@ describe('keymap', () => {
     const starts = new Set(KEYMAP.filter(d => d.own).flatMap(d => d.keys).filter(k => k.includes(' ') && !k.startsWith('hold ')).map(k => k.split(' ')[0]));
     for (const s of starts) expect(singles.has(s), s).toBe(false);
   });
+  it('a row that names a button names a real selector, and the file page buttons\' keys clash with nothing', () => {
+    for (const d of KEYMAP.filter(x => x.button)) expect(() => document.querySelectorAll(d.button!), d.id).not.toThrow();
+    for (const id of ['fp-icon', 'fp-wrap', 'fp-keep', 'fp-export', 'fp-heads']) expect(clashes(id, currentKeys(id)[0]), id).toEqual([]);
+  });
 });
 
 describe('capsFor', () => {

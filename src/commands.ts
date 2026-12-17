@@ -27,6 +27,20 @@ export function runCommand(id: string, key?: string): boolean {
   return true;
 }
 
+/// The key-map row a control on screen belongs to, so its tooltip and badge can show the key.
+export const rowOfButton = (el: Element): KeyDef | undefined => KEYMAP.find(d => d.button && el.matches(d.button));
+
+/// Give every key whose row names a button, and that no module has bound, the plain job of
+/// pressing that button while it is shown. A module that binds the key itself wins.
+export function bindButtons(): void {
+  for (const d of KEYMAP) {
+    if (!d.button || bound.has(d.id)) continue;
+    const sel = d.button;
+    const shown = () => [...document.querySelectorAll<HTMLElement>(sel)].find(b => b.checkVisibility() && !(b as HTMLButtonElement).disabled);
+    bind(d.id, () => shown()?.click(), () => !!shown());
+  }
+}
+
 /// The key as written in the key map for a key event, such as "⌘K", "⇧T",
 /// "⇧[" or "↩".
 const NAMED: Record<string, string> = {

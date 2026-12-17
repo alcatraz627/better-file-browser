@@ -3833,23 +3833,23 @@ ${v}
   var KEYMAP = [
     // Anywhere
     { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true },
-    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true },
-    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true },
+    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn" },
+    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn" },
     { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true },
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true },
     { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true },
-    { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true },
-    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true },
-    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true },
+    { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle" },
+    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true, button: "#fe-theme-btn" },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn" },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"] },
     { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true },
-    { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true },
+    { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path" },
     { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true },
-    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true },
-    { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true },
-    { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true },
+    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick" },
+    { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn" },
+    { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn" },
     { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true },
     { id: "to-listing", group: "Go", title: "Focus the listing", keys: ["g l"], own: true },
     { id: "area-leave", group: "Go", title: "Close the sidebar over the page, or go back to the listing", keys: ["Esc"], own: true, over: true, fixed: true },
@@ -3859,14 +3859,14 @@ ${v}
     { id: "to-toolbar", group: "Go", title: "Focus the toolbar", keys: ["g b"], own: true },
     { id: "to-path", group: "Go", title: "Focus the path bar", keys: ["g p"], own: true },
     { id: "lens-home", group: "Go", title: "Home", keys: ["g 0"], own: true },
-    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true },
-    { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true },
-    { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true },
-    { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true },
-    { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true },
+    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places" },
+    { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true, button: "#fe-rail-saved" },
+    { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true, button: "#fe-rail-notes" },
+    { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true, button: "#fe-rail-history" },
+    { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true, button: "#fe-rail-search" },
     { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true },
-    { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true },
-    { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true },
+    { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true, button: "#fe-rail-ask" },
+    { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true, button: "#fe-rail-comments" },
     { id: "lens-dp", group: "Go", title: "Decisions", keys: ["g 8"], own: true },
     // Listing
     { id: "move", group: "Listing", title: "Move", keys: ["\u2191", "\u2193", "k", "j"], scope: "listing", own: true, slots: ["Up", "Down", "Up", "Down"] },
@@ -3890,28 +3890,28 @@ ${v}
     { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true },
     { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true },
     { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true },
-    { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true },
-    { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true },
-    { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true },
+    { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp" },
+    { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm" },
+    { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search" },
     { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true },
     { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true },
     { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true },
     // View
-    { id: "view-details", group: "View", title: "Details", keys: ["v d"], own: true },
-    { id: "view-list", group: "View", title: "List", keys: ["v l"], own: true },
-    { id: "view-tree", group: "View", title: "Tree", keys: ["v t"], own: true },
-    { id: "view-tiles", group: "View", title: "Tiles", keys: ["v i"], own: true },
-    { id: "view-icons", group: "View", title: "Large icons", keys: ["v g"], own: true },
-    { id: "view-gallery", group: "View", title: "Gallery", keys: ["v s"], own: true },
+    { id: "view-details", group: "View", title: "Details", keys: ["v d"], own: true, button: '#fe-view-group [data-v="details"]' },
+    { id: "view-list", group: "View", title: "List", keys: ["v l"], own: true, button: '#fe-view-group [data-v="list"]' },
+    { id: "view-tree", group: "View", title: "Tree", keys: ["v t"], own: true, button: '#fe-view-group [data-v="tree"]' },
+    { id: "view-tiles", group: "View", title: "Tiles", keys: ["v i"], own: true, button: '#fe-view-group [data-v="tiles"]' },
+    { id: "view-icons", group: "View", title: "Large icons", keys: ["v g"], own: true, button: '#fe-view-group [data-v="icons"]' },
+    { id: "view-gallery", group: "View", title: "Gallery", keys: ["v s"], own: true, button: '#fe-view-group [data-v="gallery"]' },
     { id: "sort-name", group: "View", title: "Sort by name", keys: ["s n"], own: true },
     { id: "sort-date", group: "View", title: "Sort by modified", keys: ["s m"], own: true },
     { id: "sort-size", group: "View", title: "Sort by size", keys: ["s z"], own: true },
     { id: "sort-type", group: "View", title: "Sort by type", keys: ["s t"], own: true },
     { id: "sort-rev", group: "View", title: "Reverse the order", keys: ["s r"], own: true },
     { id: "group", group: "View", title: "Next grouping", keys: ["s g"], own: true },
-    { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true },
+    { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true, button: "#fe-filter-btn" },
     { id: "deep", group: "View", title: "Include subfolders", keys: ["\u21E7D"], scope: "listing", own: true },
-    { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true },
+    { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true, button: "#fe-hidden-btn" },
     { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true },
     { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true },
     { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true },
@@ -3924,7 +3924,7 @@ ${v}
     { id: "tab-reopen", group: "Tabs", title: "Reopen closed", keys: ["\u21E7T"], own: true },
     { id: "tab-left", group: "Tabs", title: "Move tab left", keys: ["\u21E7["], own: true },
     { id: "tab-right", group: "Tabs", title: "Move tab right", keys: ["\u21E7]"], own: true },
-    { id: "tab-list", group: "Tabs", title: "All tabs", keys: ["g a"], own: true },
+    { id: "tab-list", group: "Tabs", title: "All tabs", keys: ["g a"], own: true, button: "#fe-tab-list" },
     { id: "tab-focus-move", group: "Tabs", title: "Move between tabs", keys: ["\u2190", "\u2192"], scope: "tabs", fixed: true },
     { id: "tab-focus-shift", group: "Tabs", title: "Drag the focused tab", keys: ["\u21E7\u2190", "\u21E7\u2192"], scope: "tabs", own: true, slots: ["Left", "Right"] },
     { id: "tab-focus-close", group: "Tabs", title: "Close the focused tab", keys: ["\u232B"], scope: "tabs", own: true },
@@ -3948,34 +3948,39 @@ ${v}
     { id: "side-chrome", group: "Sidebar", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "sidebar", own: true },
     { id: "side-props", group: "Sidebar", title: "Note colour, pin and tags", keys: ["#"], scope: "sidebar", own: true },
     // Preview
-    { id: "pv-close", group: "Preview", title: "Close", keys: ["Space", "Esc"], scope: "preview", own: true },
+    { id: "pv-close", group: "Preview", title: "Close", keys: ["Space", "Esc"], scope: "preview", own: true, button: "#fe-ql-close" },
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
-    { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true },
-    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true },
+    { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go" },
+    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true, button: "#fe-ql-tab" },
     { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true },
     { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
     { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
-    { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true },
-    { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true },
-    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true },
+    { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock" },
+    { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy" },
+    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm" },
     { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true },
     // File page
-    { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true },
+    { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw" },
     { id: "fp-line", group: "File page", title: "Scroll a little", keys: ["k", "j"], scope: "file", own: true, slots: ["Up", "Down"] },
     { id: "fp-ends", group: "File page", title: "Top or end of the file", keys: ["g g", "\u21E7G"], scope: "file", own: true, slots: ["Top", "End"] },
-    { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true },
+    { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit" },
     { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true },
     { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true },
     { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true },
-    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true },
-    { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true },
-    { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true },
-    { id: "fp-copy", group: "File page", title: "Copy the file", keys: ["y"], scope: "file", own: true },
-    { id: "fp-cm-link", group: "File page", title: "Copy a link to the comment", keys: ["\u21E7K"], scope: "file", own: true },
-    { id: "fp-cm-brief", group: "File page", title: "Copy the open comment, or else the comments shown, as a brief for an agent", keys: ["\u21E7B"], scope: "file", own: true },
-    { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true },
-    { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true },
-    { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true },
+    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc" },
+    { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column" },
+    { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true, button: "#fe-fp-cm" },
+    { id: "fp-icon", group: "File page", title: "Icon and colour", keys: ["i"], scope: "file", own: true, button: "#fe-fp-icon" },
+    { id: "fp-wrap", group: "File page", title: "Wrap long lines", keys: ["z"], scope: "file", own: true, button: "#fe-fp-wrap" },
+    { id: "fp-keep", group: "File page", title: "Keep this file", keys: ["\u21E7M"], scope: "file", own: true, button: "#fe-fp-keep" },
+    { id: "fp-export", group: "File page", title: "Export", keys: ["\u21E7E"], scope: "file", own: true, button: "#fe-fp-export" },
+    { id: "fp-heads", group: "File page", title: "Headings as tabs", keys: ["\u21E7H"], scope: "file", own: true, button: "#fe-fp-tabs-level .fe-dd-btn" },
+    { id: "fp-copy", group: "File page", title: "Copy the file", keys: ["y"], scope: "file", own: true, button: "#fe-fp-copy" },
+    { id: "fp-cm-link", group: "File page", title: "Copy a link to the comment", keys: ["\u21E7K"], scope: "file", own: true, button: '#fe-cm [data-a="link"]' },
+    { id: "fp-cm-brief", group: "File page", title: "Copy the open comment, or else the comments shown, as a brief for an agent", keys: ["\u21E7B"], scope: "file", own: true, button: '#fe-cm [data-a="brief-all"], #fe-cm [data-a="brief"]' },
+    { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true, button: '#fe-cm [data-a="send-agent"]' },
+    { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true, button: '#fe-cm [data-a="due"]' },
+    { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true, button: '#fe-cm [data-a="attach"]' },
     { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
     { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
@@ -4248,6 +4253,15 @@ ${v}
     if (!canRun(id)) return false;
     bound.get(id).run(key);
     return true;
+  }
+  var rowOfButton = (el3) => KEYMAP.find((d) => d.button && el3.matches(d.button));
+  function bindButtons() {
+    for (const d of KEYMAP) {
+      if (!d.button || bound.has(d.id)) continue;
+      const sel = d.button;
+      const shown3 = () => [...document.querySelectorAll(sel)].find((b) => b.checkVisibility() && !b.disabled);
+      bind(d.id, () => shown3()?.click(), () => !!shown3());
+    }
   }
   var NAMED2 = {
     ArrowUp: "\u2191",
@@ -17741,7 +17755,7 @@ and ${diags.length - 12} more` : "");
   // src/preview-comments.ts
   var PAGES = /* @__PURE__ */ new Set(["html", "htm", "xhtml"]);
   var shownPref = flagPref("bfb-preview-comments-v1", false);
-  var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments (\u21E7C)" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
+  var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
   <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
@@ -32299,8 +32313,8 @@ ${d.message}` : d.message;
     return `
       <div id="fe-fp-bar" class="bar">
         <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button>
-        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
-        <button id="fe-fp-raw" class="btn" title="Raw text (r)">${GLYPH.raw}<span>Raw</span></button>
+        <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file">${GLYPH.edit}Edit</button>
+        <button id="fe-fp-raw" class="btn" title="Raw text">${GLYPH.raw}<span>Raw</span></button>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <span id="fe-fp-tabs" hidden>${ddHtml("fe-fp-tabs-level", [], "Show the headings of one level as tabs", "quiet")}</span>
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
@@ -32317,7 +32331,7 @@ ${d.message}` : d.message;
         </span>
         <span class="fe-fp-panes">
           <button id="fe-fp-toc" class="btn" data-icon title="On this page: the headings" aria-label="On this page" hidden>${UI_ICON.contents}</button>
-          <button id="fe-fp-cm" class="btn" data-icon title="Comments (\u21E7C)" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
+          <button id="fe-fp-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span id="fe-fp-cm-n"></span></button>
         </span>
         </span>
       </div>
@@ -32431,7 +32445,7 @@ ${d.message}` : d.message;
       cmBtn.hidden = !isMd;
       tocBtn.hidden = !hasToc;
       cmBtn.disabled = tocBtn.disabled = raw && isMd;
-      cmBtn.title = raw ? "Comments sit on the rendered page; leave Raw to see them" : "Comments (\u21E7C)";
+      cmBtn.title = raw ? "Comments sit on the rendered page; leave Raw to see them" : "Comments";
       for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
         const on = !rail.hidden && tab === t;
         b.classList.toggle("on", on);
@@ -32639,7 +32653,7 @@ ${d.message}` : d.message;
     };
     const home = homeDir(rawPath);
     const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    editBtn.title = "Edit this file (e)";
+    editBtn.title = "Edit this file";
     const askHere = () => askToAllow(rawPath, home, editBtn).then((r) => !!r);
     const noteAtButton = (msg) => {
       const pop = document.createElement("div");
@@ -37625,54 +37639,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       run: () => app2.strip.go(r.path),
       runAlt: () => app2.strip.open(r.path, true)
     })));
-    const KEY_OF = {
-      "fe-side-toggle": "sidebar",
-      "fe-theme-btn": "theme",
-      "fe-help-btn": "keys",
-      "fe-bug-btn": "feedback",
-      "fe-settings-btn": "settings",
-      "fe-term-btn": "terminal",
-      "fe-bm-btn": "save",
-      "fe-open-pick": "open-pick",
-      "fe-open-path": "path",
-      "fe-tab-list": "tab-list",
-      "fe-filter-btn": "filter-panel",
-      "fe-hidden-btn": "hidden",
-      "fe-search": "filter",
-      "fe-fp-raw": "fp-raw",
-      "fe-fp-edit": "fp-edit",
-      "fe-fp-toc": "fp-toc",
-      "fe-fp-column": "fp-width",
-      "fe-fp-copy": "fp-copy",
-      "fe-ql-dock": "pv-dock",
-      "fe-ql-copy": "pv-copy",
-      "fe-ql-cm": "pv-comments",
-      "fe-ql-tab": "pv-tab",
-      "fe-ql-go": "pv-open",
-      "fe-ql-close": "pv-close",
-      "fe-rail-places": "lens-places",
-      "fe-rail-saved": "lens-saved",
-      "fe-rail-notes": "lens-notes",
-      "fe-rail-history": "lens-recent",
-      "fe-rail-search": "lens-search",
-      "fe-rail-ask": "lens-ask",
-      "fe-rail-comments": "lens-docs"
-    };
-    const KEY_AT = {
-      ".fe-act-cp": "copy-path",
-      ".fe-act-nm": "copy-name",
-      '#fe-cm [data-a="link"]': "fp-cm-link",
-      '#fe-cm [data-a="brief-all"]': "fp-cm-brief",
-      '#fe-cm [data-a="brief"]': "fp-cm-brief",
-      '#fe-cm [data-a="send-agent"]': "fp-cm-send",
-      '#fe-cm [data-a="due"]': "fp-cm-due",
-      '#fe-cm [data-a="attach"]': "fp-cm-attach"
-    };
-    const keyOf2 = (cmd) => KEYMAP.find((d) => d.id === cmd)?.keys[0];
-    setTooltipKeys((x2) => {
-      const cmd = KEY_OF[x2.id] ?? (x2.matches("#fe-view-group [data-v]") ? "view-" + x2.dataset.v : Object.entries(KEY_AT).find(([sel]) => x2.matches(sel))?.[1] ?? "");
-      return cmd && KEYMAP.find((d) => d.id === cmd)?.keys || [];
-    });
+    setTooltipKeys((x2) => rowOfButton(x2)?.keys ?? []);
+    bindButtons();
     let hintTimer = null;
     let hints = null;
     const hideHints = () => {
@@ -37699,15 +37667,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       hints = document.createElement("div");
       hints.className = "fe-hints";
       const spots = [];
-      for (const [id, cmd] of Object.entries(KEY_OF)) {
-        const x2 = document.getElementById(id);
-        const k = keyOf2(cmd);
-        if (visible(x2) && k) spots.push([x2, k]);
+      for (const d of KEYMAP) {
+        if (!d.button?.startsWith("#") || !d.keys[0]) continue;
+        document.querySelectorAll(d.button).forEach((x2) => {
+          if (visible(x2)) spots.push([x2, d.keys[0]]);
+        });
       }
-      document.querySelectorAll("#fe-view-group [data-v]").forEach((b) => {
-        const k = keyOf2("view-" + b.dataset.v);
-        if (visible(b) && k) spots.push([b, k]);
-      });
       document.querySelectorAll("#fe-tabs .fe-tab").forEach((t, i3) => {
         if (i3 < 9 && visible(t)) spots.push([t, String(i3 + 1)]);
       });
