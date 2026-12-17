@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderMarkdown } from '../src/renderers';
-import { visibleMap, visibleOf, sourceSpan, widen, rangeFor, carrier } from '../src/comment-anchor';
+import { visibleMap, visibleOf, sourceSpan, wordsOf, widen, rangeFor, carrier } from '../src/comment-anchor';
 import { completions, commentHtml, agentBrief } from '../src/comments-ui';
 import type { DocThread } from '../src/notes';
 
@@ -79,9 +79,28 @@ describe('sourceSpan', () => {
     const s = sourceSpan(page, src, r)!;
     expect(s && src.slice(s.start, s.end)).toBe('Second para');
   });
+  it('a triple click, which ends in the next block or past the page, takes only the block clicked', () => {
+    const src = 'Uses *some* words.\n\nLast one.\n';
+    const { page } = pick(src, 'Last');
+    const after = document.body.appendChild(document.createElement('span'));
+    const ps = page.querySelectorAll('p');
+    for (const [from, end, want] of [[ps[0], ps[1], 'Uses *some* words.'], [ps[1], after, 'Last one.']] as [Node, Node, string][]) {
+      const r = document.createRange();
+      r.setStart(from.firstChild!, 0); r.setEnd(end, 0);
+      const s = sourceSpan(page, src, r)!;
+      expect(src.slice(s.start, s.end)).toBe(want);
+      expect(from.contains(wordsOf(page, r)!.endContainer)).toBe(true);
+    }
+  });
   it('a selection that ends mid-word or before a comma takes no character more', () => {
     expect(quote('One thing, then Friday.\n', 'One thing')?.q).toBe('One thing');
     expect(quote('One thing, then Friday.\n', 'Fri')?.q).toBe('Fri');
+  });
+  it('words on both sides of a footnote mark keep their place', () => {
+    const src = 'It uses a note[^1] here, and more.\n\nNext.\n\n[^1]: The note.\n';
+    const { page, range } = pick(src, 'note1 here');
+    const s = sourceSpan(page, src, range)!;
+    expect(src.slice(s.start, s.end)).toBe('note[^1] here');
   });
   it('words repeated in a block are lit where the comment is, not at the first of them', () => {
     const src = '- same\n- same\n- one same two same\n';

@@ -16,7 +16,7 @@ import { mdInline } from './renderers';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
 import { fetchFileText } from './file-fetch';
-import { visibleOf, rangeFor, sourceSpan, type SourceSpan } from './comment-anchor';
+import { visibleOf, rangeFor, sourceSpan, wordsOf, type SourceSpan } from './comment-anchor';
 import { emptyHtml } from './empty-state';
 import { DISCLOSE } from './icons';
 import { errorText } from './errors';
@@ -604,11 +604,13 @@ export function mountComments(o: {
   const selected = (): { span: SourceSpan; range: Range } | null => {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-    const range = sel.getRangeAt(0);
+    const picked = sel.getRangeAt(0);
     const view = o.view?.();
-    const inView = !!view?.contains(range.commonAncestorContainer);
-    if (!inView && (o.page.style.display === 'none' || !o.page.contains(range.commonAncestorContainer))) return null;
-    const span = sourceSpan(inView ? view! : o.page, o.text(), range);
+    // Where it starts decides: a triple click on the last block ends outside the page.
+    const root = view?.contains(picked.startContainer) ? view : o.page;
+    if (root === o.page && (o.page.style.display === 'none' || !o.page.contains(picked.startContainer))) return null;
+    const range = wordsOf(root, picked) ?? picked;
+    const span = sourceSpan(root, o.text(), range);
     return span ? { span, range } : null;
   };
   // A selection seen just before a click in the panel, which may clear it. It
@@ -834,19 +836,23 @@ export function mountComments(o: {
     useSelection();
   }, { capture: true, signal });
   let selTimer = 0;
-  document.addEventListener('selectionchange', () => {
+  const placeAdd = () => {
     clearTimeout(selTimer);
     selTimer = window.setTimeout(() => {
       const s = selected();
       if (!s) { addBtn.hidden = true; return; }
       const rects = s.range.getClientRects();
       const r = rects[rects.length - 1] ?? s.range.getBoundingClientRect();
+      const pane = (o.page.contains(s.range.startContainer) ? o.page : o.view!()!).getBoundingClientRect();
+      if (r.bottom < pane.top || r.top > pane.bottom) { addBtn.hidden = true; return; }   // scrolled out of sight
       addBtn.hidden = false;
       addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
       addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
     }, 120);
-  }, { signal });
-  o.page.addEventListener('scroll', () => { addBtn.hidden = true; }, { passive: true });
+  };
+  document.addEventListener('selectionchange', placeAdd, { signal });
+  // Out of the way while the page moves, then back over the words.
+  o.page.addEventListener('scroll', () => { addBtn.hidden = true; placeAdd(); }, { passive: true });
 
   // ── Mention and tag completion in every box ──────────────────────────────
   // One list for the panel, placed under (or over) the box being typed in,

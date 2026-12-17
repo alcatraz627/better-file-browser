@@ -7121,7 +7121,7 @@ ${body}
     return { s: t.s.slice(lead, lead + keep), o: t.o.slice(lead, lead + keep) };
   }
   var visibleOf = (src) => visibleMap(src).s;
-  var SKIP = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,[hidden]";
+  var SKIP = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,[hidden]";
   var blocksFor = (page, first, last) => [...page.querySelectorAll("[data-sl]")].filter((b) => {
     const [a, z] = b.dataset.sl.split("-").map(Number);
     return z >= first && a <= last;
@@ -7236,8 +7236,32 @@ ${body}
     }
     return [start, end];
   }
-  function sourceSpan(page, text, range) {
-    if (range.collapsed) return null;
+  function wordsOf2(page, range) {
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    let first = null, last = null;
+    while (walker.nextNode()) {
+      const t = walker.currentNode;
+      if (!range.intersectsNode(t)) {
+        if (first) break;
+        continue;
+      }
+      const from = t === range.startContainer ? range.startOffset : 0;
+      const part = t.data.slice(from, t === range.endContainer ? range.endOffset : t.data.length);
+      if (!part.trim()) continue;
+      first ??= [t, from + part.length - part.trimStart().length];
+      last = [t, from + part.trimEnd().length];
+    }
+    if (!first || !last) return null;
+    const words5 = document.createRange();
+    words5.setStart(...first);
+    words5.setEnd(...last);
+    return words5;
+  }
+  function sourceSpan(page, text, picked) {
+    if (picked.collapsed) return null;
+    const range = wordsOf2(page, picked) ?? picked;
     const holder = (n) => n.nodeType === 1 ? n : n.parentElement;
     if (holder(range.startContainer)?.closest(".fe-md-fm") || holder(range.endContainer)?.closest(".fe-md-fm")) return null;
     const touched = [...page.querySelectorAll("[data-sl]")].filter((b) => range.intersectsNode(b));
@@ -8103,11 +8127,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const selected = () => {
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-      const range = sel.getRangeAt(0);
+      const picked = sel.getRangeAt(0);
       const view = o.view?.();
-      const inView = !!view?.contains(range.commonAncestorContainer);
-      if (!inView && (o.page.style.display === "none" || !o.page.contains(range.commonAncestorContainer))) return null;
-      const span2 = sourceSpan(inView ? view : o.page, o.text(), range);
+      const root2 = view?.contains(picked.startContainer) ? view : o.page;
+      if (root2 === o.page && (o.page.style.display === "none" || !o.page.contains(picked.startContainer))) return null;
+      const range = wordsOf2(root2, picked) ?? picked;
+      const span2 = sourceSpan(root2, o.text(), range);
       return span2 ? { span: span2, range } : null;
     };
     let held3 = null;
@@ -8403,7 +8428,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       useSelection();
     }, { capture: true, signal });
     let selTimer = 0;
-    document.addEventListener("selectionchange", () => {
+    const placeAdd = () => {
       clearTimeout(selTimer);
       selTimer = window.setTimeout(() => {
         const s = selected();
@@ -8413,13 +8438,20 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         const rects = s.range.getClientRects();
         const r = rects[rects.length - 1] ?? s.range.getBoundingClientRect();
+        const pane = (o.page.contains(s.range.startContainer) ? o.page : o.view()).getBoundingClientRect();
+        if (r.bottom < pane.top || r.top > pane.bottom) {
+          addBtn.hidden = true;
+          return;
+        }
         addBtn.hidden = false;
         addBtn.style.top = `${Math.max(8, r.top - addBtn.offsetHeight - 6)}px`;
         addBtn.style.left = `${Math.min(innerWidth - addBtn.offsetWidth - 8, Math.max(8, r.right - addBtn.offsetWidth / 2))}px`;
       }, 120);
-    }, { signal });
+    };
+    document.addEventListener("selectionchange", placeAdd, { signal });
     o.page.addEventListener("scroll", () => {
       addBtn.hidden = true;
+      placeAdd();
     }, { passive: true });
     let acFor = null, acAt = 0;
     const acList = () => o.box.querySelector(".fe-cm-ac");

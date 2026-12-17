@@ -59,6 +59,27 @@ try {
   const card = id => `#fe-cm .fe-cm-th[data-id="${id}"]`;
   const picking = () => page.$eval('.fe-cm-pick', b => !b.hidden);
 
+  // A triple click ends its selection in the next block, or past the page: the button and the quote keep to the block clicked.
+  for (const [nth, which] of [[0, 'the first paragraph'], [-1, 'the last one on the page']]) {
+    const box = await page.evaluate(n => {
+      const p = [...document.querySelectorAll('#fe-page .fe-md > p')].at(n);
+      p.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = p.getBoundingClientRect();
+      return { x: r.left + 20, top: r.top, bottom: r.bottom, text: p.innerText.trim() };
+    }, nth);
+    await sleep(300);
+    await page.mouse.click(box.x, (box.top + box.bottom) / 2, { count: 3 });
+    const btn = await until(() => page.evaluate(() => { const b = document.getElementById('fe-cm-add'); return b.hidden ? null : b.getBoundingClientRect().bottom; }), 2000);
+    check(btn && btn <= box.bottom && btn >= box.top - 12, `a triple click on ${which} puts the button over it`, { btn, box });
+    await page.evaluate(d => document.getElementById('fe-page').scrollBy({ top: d, behavior: 'instant' }), nth ? -40 : 40);
+    check(await until(() => page.$eval('#fe-cm-add', b => !b.hidden), 2000), 'and a short scroll brings it back');
+    await page.click('#fe-cm-add');
+    const q = await until(() => page.evaluate(() => document.querySelector('.fe-cm-new .fe-cm-q')?.textContent), 2000);
+    check(q === box.text, 'and the comment takes that block alone', q);
+    await page.keyboard.press('Escape');
+    await sleep(200);
+  }
+
   // A thread that already sits well can still be moved.
   await page.click(`${card(A)} .fe-cm-q`);
   await page.waitForSelector(`${card(A)}.on [data-a="attach"]`);

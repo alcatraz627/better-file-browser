@@ -62,7 +62,7 @@ export function visibleMap(src: string): Mapped {
 /** What a reader sees of a span of markdown source. */
 export const visibleOf = (src: string): string => visibleMap(src).s;
 
-const SKIP = 'script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,[hidden]';
+const SKIP = 'script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,[hidden]';
 
 /** The rendered blocks covering source lines first..last. */
 const blocksFor = (page: HTMLElement, first: number, last: number) =>
@@ -172,10 +172,34 @@ export function widen(text: string, start: number, end: number): [number, number
   return [start, end];
 }
 
+/** The words a selection holds on this page, without the edges that hold none.
+ *  A triple click ends at the start of the next block, or past the page after its last one. */
+export function wordsOf(page: HTMLElement, range: Range): Range | null {
+  const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  let first: [Text, number] | null = null, last: [Text, number] | null = null;
+  while (walker.nextNode()) {
+    const t = walker.currentNode as Text;
+    if (!range.intersectsNode(t)) { if (first) break; continue; }
+    const from = t === range.startContainer ? range.startOffset : 0;
+    const part = t.data.slice(from, t === range.endContainer ? range.endOffset : t.data.length);
+    if (!part.trim()) continue;
+    first ??= [t, from + part.length - part.trimStart().length];
+    last = [t, from + part.trimEnd().length];
+  }
+  if (!first || !last) return null;
+  const words = document.createRange();
+  words.setStart(...first);
+  words.setEnd(...last);
+  return words;
+}
+
 /** The source span a selection on the rendered page stands for, or null when
  *  it cannot carry a comment (empty, outside the page, in front matter). */
-export function sourceSpan(page: HTMLElement, text: string, range: Range): SourceSpan | null {
-  if (range.collapsed) return null;
+export function sourceSpan(page: HTMLElement, text: string, picked: Range): SourceSpan | null {
+  if (picked.collapsed) return null;
+  const range = wordsOf(page, picked) ?? picked;
   const holder = (n: Node) => (n.nodeType === 1 ? n as Element : n.parentElement);
   if (holder(range.startContainer)?.closest('.fe-md-fm') || holder(range.endContainer)?.closest('.fe-md-fm')) return null;
   // A drag from the margin starts or ends between blocks, so take the first
