@@ -6,7 +6,7 @@
 //   node e2e/toc-cover-walk.mjs
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { launch } from './harness.mjs';
+import { launch, shot } from './harness.mjs';
 
 const para = 'A long line of ordinary prose that runs well past the middle of the page so that any card laid over the right side would sit on it. ';
 const doc = ['# Plan', '', ...Array.from({ length: 8 }, (_, i) => [`## Section ${i + 1}`, '', para.repeat(4), '', '| Name | What it does | If you say nothing |', '|---|---|---|', `| row ${i} | ${para} | ${para} |`, '']).flat()].join('\n');
@@ -48,11 +48,27 @@ try {
       else check(!m.shown && m.button, `${mode} at ${width}: no room, so the card folds to its button: ${JSON.stringify(m)}`);
       // Asked for, a folded card opens over the text and Esc-free click on its button folds it again.
       if (!m.shown && mode === 'unset' && width === 1400) {
-        await page.click('#fe-fp-toc');
+        const textWidth = () => page.$eval('#fe-page .fe-md p', p => Math.round(p.getBoundingClientRect().width));
+        const points = id => page.evaluate(id => {
+          const r = document.getElementById('fe-toc-rail'), b = document.getElementById(id).getBoundingClientRect();
+          return r.dataset.point === undefined ? null : Math.round(r.getBoundingClientRect().right - parseFloat(r.style.getPropertyValue('--point')) - b.left - b.width / 2);
+        }, id);
+        const free = await textWidth();
+        await page.click('#fe-fp-cm'); await new Promise(r => setTimeout(r, 400));
+        check(await textWidth() === free && Math.abs(await points('fe-fp-cm') ?? 99) <= 5, `Comments opens without rewrapping the page, and points at its button: ${JSON.stringify([free, await textWidth(), await points('fe-fp-cm')])}`);
+        await shot(page, 'panel-comments');
+        await page.click('#fe-fp-toc'); await new Promise(r => setTimeout(r, 400));
+        check(await textWidth() === free && Math.abs(await points('fe-fp-toc') ?? 99) <= 5, `so does Contents: ${JSON.stringify([free, await textWidth(), await points('fe-fp-toc')])}`);
+        await shot(page, 'panel-contents');
         const opened = await page.evaluate(() => ({ shown: !document.getElementById('fe-toc-rail').hidden, peek: document.getElementById('fe-toc-rail').classList.contains('peek') }));
         check(opened.shown && opened.peek, `full width at 1400: the Contents button opens the card over the text: ${JSON.stringify(opened)}`);
         await page.click('#fe-fp-toc');
         check(await page.$eval('#fe-toc-rail', e => e.hidden), 'full width at 1400: the button folds it again');
+        await page.click('#fe-fp-toc');
+        const grab = await page.$eval('#fe-toc-rail .fe-toc-head', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width * .7, y: r.top + r.height / 2 }; });
+        await page.mouse.move(grab.x, grab.y); await page.mouse.down(); await page.mouse.move(grab.x - 200, grab.y + 120, { steps: 5 }); await page.mouse.up();
+        check(await points('fe-fp-toc') === null, 'dragged away, the card points at nothing');
+        await page.click('#fe-toc-rail .fe-rail-reset');
       }
       await page.close();
     }

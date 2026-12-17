@@ -41,8 +41,8 @@ drawn with the other choices that are on. When one changes, the old sky fades ou
 |---|---|---|
 | Mode | Dark, light, or what the Mac says | 3 |
 | Palette | Ground, text and accent | 20, Slate by default |
-| Gradient, Shape | Where the glows sit | 8, Aurora by default; Plain has none |
-| Gradient, Colours | What colour the glows are | 16; Palette takes them from the accent; not shown with Plain |
+| Gradient, Shape | Where the glows sit | 7, Aurora by default; off leaves a plain window |
+| Gradient, Colours | What colour the glows are | 15; off takes them from the accent; not shown while Shape is off |
 
 A new gradient or colour set is one line in `src/sky.ts`. Settings draws its
 swatch from the same line.

@@ -914,16 +914,16 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 /* Buttons that do not fit wrap to a second row; clipping would hide Find, Contents and Comments. */
 #fe-fp-bar{flex-shrink:0;flex-wrap:wrap;border:0;background:none;min-height:var(--head-h);padding-inline:var(--sp-4)}
 /* Contents and Comments float over the page as a translucent card, shown and
-   hidden by the two buttons right of find. The text keeps clear of the card. */
+   hidden by the two buttons right of find. The page keeps its width under it. */
 #fe-fp{display:flex;flex:1;min-height:0;position:relative;overflow:clip}
 /* While editing it hangs below the editor's bar (--ed-bar, its height), wherever it was put, so Done is never under it. */
-#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
+#fe-toc-rail{position:absolute;top:12px;right:8px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
   transition:width var(--t-base) var(--ease),border-radius var(--t-base) var(--ease)}
 #fe-toc-rail[hidden]{display:none}
 #fe-toc-rail.peek{box-shadow:var(--pop-sh)}
-/* A floating rail takes room from the page rather than covering the ends of its lines. */
-#fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page{padding-right:272px}
-#fe-fp:has(#fe-toc-rail.peek[data-tab="cm"]:not([hidden])) #fe-page{padding-right:352px}
+/* Where it hangs by default it points at the button that opened it; --point is how far that is from its right edge. */
+#fe-toc-rail[data-point]::before{content:"";position:absolute;top:-8px;right:calc(var(--point) - 8px);width:16px;aspect-ratio:1;rotate:45deg;
+  background:var(--pop-bg);border:1px solid color-mix(in srgb,var(--tx) 22%,var(--pop-bg));border-top-left-radius:3px;clip-path:polygon(0 0,100% 0,0 100%)}
 .fe-toc-head{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-6);flex:none;cursor:grab}
 #fe-toc{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) 0 var(--sp-6)}
 #fe-toc a.fe-toc-h1{font-size:var(--fs-lg);font-weight:600;color:var(--tx)}
@@ -2284,7 +2284,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
 /* Theme and palette pickers: a small window drawn in the colours each one
    picks. Palette windows follow the current mode; mode windows show both. */
-.fe-set-sws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-3)}
+.fe-set-sws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-3);transition:opacity var(--t-base) var(--ease)}
 .fe-set-sw{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:10px;cursor:pointer;font-size:var(--fs-md);color:var(--mt);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);gap:var(--sp-3);padding:var(--sp-3)}
 .fe-set-thumb{position:relative;display:block;width:68px;height:46px;border-radius:var(--row-r);overflow:hidden;background:var(--b);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 14%,transparent),0 1px 3px rgb(var(--ink) / .18);
@@ -2305,6 +2305,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    that is on. A gradient's own swatch is the sky alone, with no window on it. */
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
 .fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
+/* A part switched off keeps its tiles, dimmed: picking one switches it back on. */
+.fe-set-l:has(.fe-switch){display:flex;align-items:center;gap:var(--sp-4)}
+.fe-set:has(.fe-set-l .fe-switch:not(:checked)) .fe-set-sws:not(:hover,:focus-within){opacity:.5}
+/* The two main colours of a set, beside its name. */
+.fe-set-dots{display:inline-flex;gap:2px;margin-left:var(--sp-2);vertical-align:middle}
+.fe-set-dots i{width:8px;aspect-ratio:1;border-radius:50%;background:oklch(from var(--g1) .7 .14 h)}
+.fe-set-dots i + i{background:oklch(from var(--g2) .7 .14 h)}
 /* With no glows there is nothing to colour. */
 #fe[data-sky="plain"] .fe-set:is([data-for="glow"],[data-for="motion"]){display:none}
 .fe-set-thumb[data-random]{display:grid;place-items:center;color:var(--tx)}

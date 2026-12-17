@@ -4,7 +4,7 @@ import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupM
 import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS, folderPath } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
 import type { Toast } from './toast';
-import { SKY_IDS, GLOW_IDS, MOTIONS } from './sky';
+import { LOOK_OFF, SKY_IDS, GLOW_IDS, MOTIONS } from './sky';
 import { RANDOM, ofTheDay } from './random-look';
 
 export const BM_KEY        = 'bfb-bookmarks-v2';
@@ -412,12 +412,12 @@ export function savePreviewLayout(l: PreviewLayout): void {
 }
 
 export function getView():       string  { return viewPref.get(); }
-// The look that is on: what was picked, or today's when that is Random. Random never lands on no gradient or no movement.
+// The look that is on: what was picked, or today's when that is Random. Random never lands on a part being off.
 const picked = (pref: Pref<string>, list: readonly string[], stride: number) => { const v = pref.get(); return v === RANDOM ? ofTheDay(list, stride) : v; };
 export const getPalette = (): string => picked(palettePref, PALETTES, 7);
-export const getSky = (): string => picked(skyPref, SKY_IDS.filter(s => s !== 'plain'), 3);
-export const getGlow = (): string => picked(glowPref, GLOW_IDS, 5);
-export const getMotion = (): string => picked(motionPref, MOTIONS.map(m => m[0]).filter(m => m !== 'still'), 2);
+export const getSky = (): string => picked(skyPref, SKY_IDS.filter(s => s !== LOOK_OFF.sky), 3);
+export const getGlow = (): string => picked(glowPref, GLOW_IDS.filter(g => g !== LOOK_OFF.glow), 5);
+export const getMotion = (): string => picked(motionPref, MOTIONS.map(m => m[0]).filter(m => m !== LOOK_OFF.motion), 2);
 /// How much a folder shows, from 1 (few big items, names only) to 5 (small items, every detail).
 export const DENSITY_NAMES = ['Overview', 'Large', 'Standard', 'Detailed', 'Full detail'];
 export function getDensity():    number  { return densityPref.get(); }
@@ -494,6 +494,8 @@ export const skyPref = choicePref(SKY_KEY, [RANDOM, ...SKY_IDS], 'aurora');
 export const glowPref = choicePref(GLOW_KEY, [RANDOM, ...GLOW_IDS], 'palette');
 /** How the glows move. */
 export const motionPref = choicePref(MOTION_KEY, [RANDOM, ...MOTIONS.map(m => m[0])], 'drift');
+/** What each part of the gradient goes back to when it is switched on again. */
+export const lastLook = { sky: textPref('bfb-sky-last', 'aurora'), glow: textPref('bfb-glow-last', 'northern'), motion: textPref('bfb-motion-last', 'drift') };
 export const densityPref = numberPref(DENSITY_KEY, 3, n => n >= 1 && n <= 5);
 
 /** Row spacing and the toolbar's Detail slider are one scale now. A Compact

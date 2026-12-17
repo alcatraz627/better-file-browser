@@ -9,7 +9,8 @@ import { el, els } from './el';
 import { esc, fileHref } from './utils';
 import { icoCustom, getIcon, ruleFor, RULE_GLYPHS, SWATCHES } from './icons';
 import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
-import { viewPref, palettePref, skyPref, glowPref, motionPref, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths, notesFolder } from './storage';
+import { LOOK_OFF } from './sky';
+import { viewPref, palettePref, skyPref, glowPref, motionPref, lastLook, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths, notesFolder } from './storage';
 import { runOpenWith } from './open-with';
 import { initOpenWithSettings } from './settings-open-with';
 import { initLensSettings } from './settings-lenses';
@@ -54,11 +55,13 @@ import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from 
 
 // The four pickers that make the look, by the name their choices share.
 const LOOKS = [['bfb-palette', palettePref], ['bfb-sky', skyPref], ['bfb-glow', glowPref], ['bfb-motion', motionPref]] as const;
+// The three of them that can be switched off.
+const PARTS = [['sky', skyPref], ['glow', glowPref], ['motion', motionPref]] as const;
 
 // What a stored key is called on screen, for the import preview.
 const KEY_NAMES: Record<string, string> = {
   'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
-  'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-sky': 'Gradient shape', 'bfb-glow': 'Gradient colours', 'bfb-motion': 'Gradient movement', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
+  'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-sky': 'Gradient shape', 'bfb-glow': 'Gradient colours', 'bfb-motion': 'Gradient movement', 'bfb-sky-last': 'Last gradient shape', 'bfb-glow-last': 'Last gradient colours', 'bfb-motion-last': 'Last gradient movement', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
   'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-preview-layout-v1': 'Preview',
 };
 const keyName = (k: string) => KEY_NAMES[k] ?? k.replace(/^bfb-/, '').replace(/-v\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -263,12 +266,16 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const paintSamples = () => {
     el('fe-st-readsample').dataset.col = v('fe-st-rd-column').value;
   };
+  const paintLooks = () => {
+    for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => { r.checked = r.value === pref.get(); });
+    for (const [kind, pref] of PARTS) (el(`fe-st-${kind}-on`) as HTMLInputElement).checked = pref.get() !== LOOK_OFF[kind];
+  };
   function openSettings(tab?: string): void {
     refreshPhone();
     refreshTagColours();
     paintSavedRow();
     els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => { r.checked = r.value === (fe.dataset.mode || 'dark'); });
-    for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => { r.checked = r.value === pref.get(); });
+    paintLooks();
     const icon = appIconPref.get();
     els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => {
       r.checked = r.value === icon;
@@ -352,7 +359,13 @@ export function initSettingsUi(app: App, listing: Listing): void {
 
   // Look.
   els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => r.addEventListener('change', () => softly(fe, () => setThemeMode(fe, r.value as ThemeMode))));
-  for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => r.addEventListener('change', () => softly(fe, () => { pref.set(r.value); wearLook(fe); })));
+  for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => r.addEventListener('change', () => softly(fe, () => { pref.set(r.value); wearLook(fe); paintLooks(); })));
+  // Off remembers what was on, so switching back returns to it.
+  for (const [kind, pref] of PARTS) el(`fe-st-${kind}-on`).addEventListener('change', e => softly(fe, () => {
+    if ((e.target as HTMLInputElement).checked) pref.set(lastLook[kind].get());
+    else { lastLook[kind].set(pref.get()); pref.set(LOOK_OFF[kind]); }
+    wearLook(fe); paintLooks();
+  }));
   for (const k of ['head', 'text', 'code'] as const) v(`fe-st-font-${k}`).addEventListener('change', () => { fontPrefs[k].set(v(`fe-st-font-${k}`).value); applyFonts(fe); });
   els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => r.addEventListener('change', () => setAppIcon(r.value)));
   v('fe-st-uiscale').addEventListener('change', () => {

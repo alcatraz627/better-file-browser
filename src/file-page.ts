@@ -432,10 +432,10 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const refit = () => {
     const was = tight;
     tight = measureTight();
-    if (tight !== was) { peek = tight && asked; paint(); }
+    if (tight !== was) { peek = tight && asked; paint(); } else if (!rail.hidden) railBox.apply();
   };
   // The card moves and resizes by hand; once it has, it no longer folds to fit.
-  const railBox = wireRailBox(rail, () => refit());
+  const railBox = wireRailBox(rail, () => rail.dataset.tab === 'cm' ? cmBtn : tocBtn, () => refit());
   // Measured before the first paint, so a #comments link opening the card at
   // load is not undone when the observer first reports the width.
   if (fp) tight = fp.clientWidth < TOC_ROOMY;

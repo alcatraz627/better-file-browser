@@ -11,7 +11,7 @@ import { APP_ICONS, TEXT_FONTS, HEAD_FONTS, CODE_FONTS, type FontChoice } from '
 import { MODE_OPTS } from './settings-web';
 import { EXPORT_PARTS } from './export-parts';
 import { DENSITY_NAMES } from './storage';
-import { SKIES, GLOWS, MOTIONS } from './sky';
+import { SKIES, GLOWS, MOTIONS, LOOK_OFF } from './sky';
 import { RANDOM } from './random-look';
 import { keysPane } from './settings-keys';
 
@@ -47,12 +47,17 @@ const note = (text: string, id = '') => `<p class="fe-set-note"${id ? ` id="${id
 const WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
 const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p' | 'sky' | 'glow' | 'motion') =>
   `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${
-    kind === 'mode' || kind === 'p' ? WINDOW : kind === 'motion' ? '<i></i><i></i><i></i>' : ''}${value === 'system' ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ''}</span><span>${name}</span></label>`;
+    kind === 'mode' || kind === 'p' ? WINDOW : kind === 'motion' ? '<i></i><i></i><i></i>' : ''}${value === 'system' ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ''}</span><span>${name}${kind === 'glow' ? `<span class="fe-set-dots fe-sky" data-glow="${value}"><i></i><i></i></span>` : ''}</span></label>`;
 // Random comes first in each: a die, on the look that is on.
 const random = (group: string) =>
   `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
 const swatches = (group: string, kind: 'p' | 'sky' | 'glow' | 'motion', list: string[][]) =>
   `<div class="fe-set-sws grid8">${random(group)}${list.map(([v, n]) => thumb(group, v, n, kind)).join('')}</div>`;
+
+// A part of the gradient: its switch beside the name, then its tiles. Off is the switch, so it has no tile.
+const part = (label: string, desc: string, kind: keyof typeof LOOK_OFF, list: string[][], attrs = '') =>
+  wide(`${label}${switchHtml({ id: `fe-st-${kind}-on`, title: `${label} on or off`, small: true })}`, desc,
+    swatches(`bfb-${kind}`, kind, list.filter(([v]) => v !== LOOK_OFF[kind])), attrs);
 
 export const PALETTE_NAMES: [string, string][] = [
   ['slate', 'Slate'], ['pine', 'Pine'], ['rose', 'Rose'], ['copper', 'Copper'], ['teal', 'Teal'], ['violet', 'Violet'], ['sand', 'Sand'], ['ink', 'Ink'],
@@ -103,9 +108,9 @@ export function settingsDialog(): DialogSpec {
           row('Mode', '', `<div class="fe-set-sws fe-set-modes">${thumb('bfb-theme', 'dark', 'Dark', 'mode') + thumb('bfb-theme', 'light', 'Light', 'mode') + thumb('bfb-theme', 'system', 'System', 'mode')}</div>`) +
           wide('Palette', '', swatches('bfb-palette', 'p', PALETTE_NAMES))) +
         card('Gradient',
-          wide('Shape', '', swatches('bfb-sky', 'sky', SKIES)) +
-          wide('Colours', '', swatches('bfb-glow', 'glow', GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"') +
-          wide('Movement', 'Still while another window is in front', swatches('bfb-motion', 'motion', MOTIONS), ' data-for="motion"')) +
+          part('Shape', '', 'sky', SKIES) +
+          part('Colours', '', 'glow', GLOWS.map(([v, n]) => [v, n]), ' data-for="glow"') +
+          part('Movement', 'Still while another window is in front', 'motion', MOTIONS, ' data-for="motion"')) +
         card('Fonts',
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` +
           row('Headings', '', ddHtml('fe-st-font-head', fontOpts(HEAD_FONTS), 'Font for titles in pages and notes', 'lg')) +

@@ -38,7 +38,7 @@ try {
   const warm = await sky();
   check(warm.glow === 'sunset' && warm.paint !== moved.paint, 'another colour set repaints the glows');
   const swatches = await page.evaluate(() => ['sky', 'glow'].map(k => { const all = [...document.querySelectorAll(`.fe-set-thumb[data-${k}]`)].map(t => getComputedStyle(t).backgroundImage); return [all.length, new Set(all).size]; }));
-  check(swatches.every(([n, different]) => n === different && n >= 8), `each swatch shows its own gradient: ${JSON.stringify(swatches)}`);
+  check(swatches.every(([n, different]) => n === different && n >= 7), `each swatch shows its own gradient: ${JSON.stringify(swatches)}`);
   check(await h.store.get('bfb-sky') === 'horizon' && await h.store.get('bfb-glow') === 'sunset', 'the gradient and its colours are saved');
   // Every swatch wears the other choices: with another colour set on, the modes and palettes are painted anew too.
   const worn = () => page.$$eval('.fe-set-thumb[data-p="rose"], .fe-set-thumb[data-mode="dark"]', t => t.map(x => getComputedStyle(x).backgroundImage));
@@ -47,9 +47,16 @@ try {
   const wornMint = await worn();
   check(wornWarm.length === 2 && wornWarm.every((w, n) => w !== wornMint[n]), 'mode and palette swatches are drawn on the gradient that is on');
   const colours = () => page.$eval('.fe-set[data-for="glow"]', r => r.checkVisibility());
-  await page.click('input[name="bfb-sky"][value="plain"] + .fe-set-thumb'); await sleep(450);
-  check(!(await colours()), 'Plain has no colours to pick');
-  await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb'); await sleep(450);
+  const part = k => page.evaluate(k => ({ is: document.getElementById('fe').dataset[k], on: document.getElementById(`fe-st-${k}-on`).checked, picked: document.querySelector(`input[name="bfb-${k}"]:checked`)?.value ?? '' }), k);
+  const flip = async k => { await page.click(`#fe-st-${k}-on`); await sleep(450); return JSON.stringify(await part(k)); };
+  check(await flip('sky') === '{"is":"plain","on":false,"picked":""}' && !(await colours()), 'Shape switched off leaves a plain window, with no colours to pick');
+  check(await flip('sky') === '{"is":"horizon","on":true,"picked":"horizon"}', 'switched on again, Shape goes back to the one it had');
+  const dots = await page.$$eval('.fe-set-dots', d => d.map(x => [...x.children].map(i => getComputedStyle(i).backgroundColor)));
+  check(dots.length >= 15 && dots.every(([a, b]) => a !== b) && new Set(dots.map(String)).size === dots.length, `every colour set shows its own two colours by its name: ${dots.length}`);
+  check(await flip('glow') === '{"is":"palette","on":false,"picked":""}', "Colours switched off takes the palette's colours");
+  await shot(page, 'settings-colours-off');
+  await page.click('input[name="bfb-glow"][value="reef"] + .fe-set-thumb'); await sleep(450);
+  check(JSON.stringify(await part('glow')) === '{"is":"reef","on":true,"picked":"reef"}', 'picking a colour set switches Colours on');
   await page.click('input[name="bfb-glow"][value="sunset"] + .fe-set-thumb'); await sleep(450);
   const other = await h.open();
   check(await other.$eval('#fe', e => `${e.dataset.sky} ${e.dataset.glow}`) === 'horizon sunset', 'a new tab opens with the same gradient');
@@ -67,9 +74,9 @@ try {
   const same = await again.$eval('#fe', e => [e.dataset.palette, e.dataset.sky, e.dataset.glow, e.dataset.motion]);
   await again.close(); await page.bringToFront();
   check(luck.join() === same.join() && !luck.includes('random') && luck[1] !== 'plain' && luck[3] !== 'still' && await h.store.get('bfb-palette') === 'random', `Random wears a real look, the same one in every tab: ${luck}`);
-  await page.click('input[name="bfb-motion"][value="still"] + .fe-set-thumb');
+  await page.click('#fe-st-motion-on');
   const stopped = await page.waitForFunction(() => !('live' in document.getElementById('fe').dataset), { timeout: 6000 }).then(() => true, () => false);
-  check(stopped && await page.$eval('#fe', e => getComputedStyle(e).backgroundImage.includes('radial-gradient')), 'Still glides to a stop and leaves the plain drawn sky');
+  check(stopped && await page.$eval('#fe', e => getComputedStyle(e).backgroundImage.includes('radial-gradient')), 'Movement switched off glides to a stop and leaves the plain drawn sky');
   await page.click('input[name="bfb-motion"][value="drift"] + .fe-set-thumb');
   for (const [k, v] of [['palette', 'ocean'], ['sky', 'horizon'], ['glow', 'sunset']]) await page.click(`input[name="bfb-${k}"][value="${v}"] + .fe-set-thumb`);
   await page.click('input[name="bfb-theme"][value="system"] + .fe-set-thumb'); await sleep(450);

@@ -602,6 +602,7 @@
     plum: [325, 285, 310]
   };
   var MOTIONS = [["drift", "Drift"], ["breathe", "Breathe"], ["turn", "Turn"], ["still", "Still"]];
+  var LOOK_OFF = { sky: "plain", glow: "palette", motion: "still" };
   var SKY_IDS = SKIES.map((s) => s[0]);
   var GLOW_IDS = GLOWS.map((g) => g[0]);
   var FADE = [[1, 0], [0.74, 18], [0.44, 36], [0.18, 54], [0.05, 70]];
@@ -1049,9 +1050,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     return v === RANDOM ? ofTheDay(list3, stride) : v;
   };
   var getPalette = () => picked(palettePref, PALETTES, 7);
-  var getSky = () => picked(skyPref, SKY_IDS.filter((s) => s !== "plain"), 3);
-  var getGlow = () => picked(glowPref, GLOW_IDS, 5);
-  var getMotion = () => picked(motionPref, MOTIONS.map((m) => m[0]).filter((m) => m !== "still"), 2);
+  var getSky = () => picked(skyPref, SKY_IDS.filter((s) => s !== LOOK_OFF.sky), 3);
+  var getGlow = () => picked(glowPref, GLOW_IDS.filter((g) => g !== LOOK_OFF.glow), 5);
+  var getMotion = () => picked(motionPref, MOTIONS.map((m) => m[0]).filter((m) => m !== LOOK_OFF.motion), 2);
   var DENSITY_NAMES = ["Overview", "Large", "Standard", "Detailed", "Full detail"];
   function getDensity() {
     return densityPref.get();
@@ -1138,6 +1139,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var skyPref = choicePref(SKY_KEY, [RANDOM, ...SKY_IDS], "aurora");
   var glowPref = choicePref(GLOW_KEY, [RANDOM, ...GLOW_IDS], "palette");
   var motionPref = choicePref(MOTION_KEY, [RANDOM, ...MOTIONS.map((m) => m[0])], "drift");
+  var lastLook = { sky: textPref("bfb-sky-last", "aurora"), glow: textPref("bfb-glow-last", "northern"), motion: textPref("bfb-motion-last", "drift") };
   var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
   function takeCompactMode(s) {
     if (!("compactMode" in s)) return false;
@@ -1442,10 +1444,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     let s = unquote(raw).trim();
     if (s.startsWith("[") && s.endsWith("]")) s = s.slice(1, -1);
     const out = [];
-    for (let part of s.split(",")) {
-      part = part.trim();
-      if (part.length >= 2 && part[0] === part[part.length - 1] && `"'`.includes(part[0])) part = part.slice(1, -1).trim();
-      if (part) out.push(part);
+    for (let part2 of s.split(",")) {
+      part2 = part2.trim();
+      if (part2.length >= 2 && part2[0] === part2[part2.length - 1] && `"'`.includes(part2[0])) part2 = part2.slice(1, -1).trim();
+      if (part2) out.push(part2);
     }
     return out;
   }
@@ -3108,10 +3110,10 @@ ${v}
   var parts = [];
   function dismissOutside(el3, isOpen, close) {
     wire();
-    const part = { el: el3, isOpen, close };
-    parts.push(part);
+    const part2 = { el: el3, isOpen, close };
+    parts.push(part2);
     return () => {
-      const i3 = parts.indexOf(part);
+      const i3 = parts.indexOf(part2);
       if (i3 >= 0) parts.splice(i3, 1);
     };
   }
@@ -3940,26 +3942,26 @@ ${v}
   function capsFor(key) {
     if (key.endsWith("1\u20269")) return [...key.slice(0, -3).split(" ").filter(Boolean), "1", "2", "3", "4", "5", "6", "7", "8", "9"];
     const out = /* @__PURE__ */ new Set();
-    for (const part of key.replace(/^hold /, "").split(" ")) {
-      if (/^(home|end|pgup|pgdn)$/i.test(part)) {
+    for (const part2 of key.replace(/^hold /, "").split(" ")) {
+      if (/^(home|end|pgup|pgdn)$/i.test(part2)) {
         out.add("fn");
-        out.add(NAMED[part.toLowerCase()]);
+        out.add(NAMED[part2.toLowerCase()]);
         continue;
       }
-      if (/^F\d+$/.test(part)) {
-        out.add(part.toLowerCase());
+      if (/^F\d+$/.test(part2)) {
+        out.add(part2.toLowerCase());
         continue;
       }
-      if (/^(esc|space)$/i.test(part)) {
-        out.add(part.toLowerCase());
+      if (/^(esc|space)$/i.test(part2)) {
+        out.add(part2.toLowerCase());
         continue;
       }
-      let rest = part;
+      let rest = part2;
       while (rest && "\u2318\u21E7\u2325\u2303".includes(rest[0]) && rest.length > 1) {
         out.add(NAMED[rest[0]]);
         rest = rest.slice(1);
       }
-      const m = /^⇧(F\d+)$/.exec(part);
+      const m = /^⇧(F\d+)$/.exec(part2);
       if (m) {
         out.add(m[1].toLowerCase());
         continue;
@@ -3977,7 +3979,7 @@ ${v}
         out.add(SHIFTED[rest]);
         continue;
       }
-      if (/^[A-Z]$/.test(rest) && !part.startsWith("\u2318")) {
+      if (/^[A-Z]$/.test(rest) && !part2.startsWith("\u2318")) {
         out.add("shift");
         out.add(rest.toLowerCase());
         continue;
@@ -5345,8 +5347,8 @@ ${v}
     const gut = String(rows2.length).length + 1;
     const blocks = [];
     for (let s = 0; s < rows2.length; s += CODE_BLOCK) {
-      const part = rows2.slice(s, s + CODE_BLOCK).map((r, i3) => `<div class="fe-cl"><span class="fe-cl-n">${s + i3 + 1}</span><span class="fe-cl-t">${r || " "}</span></div>`).join("");
-      blocks.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part}</div>`);
+      const part2 = rows2.slice(s, s + CODE_BLOCK).map((r, i3) => `<div class="fe-cl"><span class="fe-cl-n">${s + i3 + 1}</span><span class="fe-cl-t">${r || " "}</span></div>`).join("");
+      blocks.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part2}</div>`);
     }
     return `${truncNote}<div class="fe-code-wrap" style="--gut:${gut}ch"><div class="fe-code">${blocks.join("")}</div></div>`;
   }
@@ -5613,7 +5615,7 @@ ${v}
     out = out.replace(/&lt;((?:https?|file):\/\/[^\s<>]+?)&gt;/gi, "$1");
     out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     out = out.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
-    out = out.split(/(<code>[\s\S]*?<\/code>|<[^>]+>|\b(?:https?|file):\/\/\S+)/).map((part, i3) => i3 % 2 ? part : part.replace(/(^|[^\w])__([^_\s][^_]*?)__(?!\w)/g, "$1<strong>$2</strong>").replace(/(^|[^\w])_([^_\s][^_]*?)_(?!\w)/g, "$1<em>$2</em>")).join("");
+    out = out.split(/(<code>[\s\S]*?<\/code>|<[^>]+>|\b(?:https?|file):\/\/\S+)/).map((part2, i3) => i3 % 2 ? part2 : part2.replace(/(^|[^\w])__([^_\s][^_]*?)__(?!\w)/g, "$1<strong>$2</strong>").replace(/(^|[^\w])_([^_\s][^_]*?)_(?!\w)/g, "$1<em>$2</em>")).join("");
     out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     return out.replace(/\uE000(\d+)\uE001/g, (_m, index) => htmlTags[Number(index)]);
   }
@@ -7499,10 +7501,10 @@ ${body}
         continue;
       }
       const from = t === range.startContainer ? range.startOffset : 0;
-      const part = t.data.slice(from, t === range.endContainer ? range.endOffset : t.data.length);
-      if (!part.trim()) continue;
-      first ??= [t, from + part.length - part.trimStart().length];
-      last = [t, from + part.trimEnd().length];
+      const part2 = t.data.slice(from, t === range.endContainer ? range.endOffset : t.data.length);
+      if (!part2.trim()) continue;
+      first ??= [t, from + part2.length - part2.trimStart().length];
+      last = [t, from + part2.trimEnd().length];
     }
     if (!first || !last) return null;
     const words5 = document.createRange();
@@ -22129,14 +22131,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       stage2.querySelector(".fe-dv-stage-name").textContent = on.screen;
       stage2.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
-      for (const part of ["theme", "size"]) {
-        const host2 = stage2.querySelector(`[data-var="${part}"]`);
-        const other = part === "theme" ? "size" : "theme";
-        const values = [...new Set(mine2.filter((s) => s.screen === on.screen).map((s) => s[part]).filter(Boolean))];
+      for (const part2 of ["theme", "size"]) {
+        const host2 = stage2.querySelector(`[data-var="${part2}"]`);
+        const other = part2 === "theme" ? "size" : "theme";
+        const values = [...new Set(mine2.filter((s) => s.screen === on.screen).map((s) => s[part2]).filter(Boolean))];
         host2.hidden = values.length < 2;
         host2.innerHTML = values.length < 2 ? "" : values.map((v) => {
-          const there = mine2.some((s) => s.screen === on.screen && s[part] === v && s[other] === on[other]);
-          return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
+          const there = mine2.some((s) => s.screen === on.screen && s[part2] === v && s[other] === on[other]);
+          return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part2]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
         }).join("");
       }
       stage2.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
@@ -22172,8 +22174,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else if (pick) go2(stage2, pick.dataset.screen);
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
-        const part = v.parentElement.dataset.var, value = v.dataset.value;
-        if (part === "theme") {
+        const part2 = v.parentElement.dataset.var, value = v.dataset.value;
+        if (part2 === "theme") {
           theme = value;
           show(stage2, nearest2(shots, { ...on, theme }));
           for (const other of stages) if (other !== stage2) go2(other, shotsIn.get(other)[now2.get(other)].screen);
@@ -22181,7 +22183,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           const same = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
           show(stage2, same >= 0 ? same : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
         }
-        stage2.querySelector(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
+        stage2.querySelector(`[data-var="${part2}"] [data-value="${CSS.escape(value)}"]`)?.focus();
       }
     });
     return {
@@ -25943,16 +25945,16 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 /* Buttons that do not fit wrap to a second row; clipping would hide Find, Contents and Comments. */
 #fe-fp-bar{flex-shrink:0;flex-wrap:wrap;border:0;background:none;min-height:var(--head-h);padding-inline:var(--sp-4)}
 /* Contents and Comments float over the page as a translucent card, shown and
-   hidden by the two buttons right of find. The text keeps clear of the card. */
+   hidden by the two buttons right of find. The page keeps its width under it. */
 #fe-fp{display:flex;flex:1;min-height:0;position:relative;overflow:clip}
 /* While editing it hangs below the editor's bar (--ed-bar, its height), wherever it was put, so Done is never under it. */
-#fe-toc-rail{position:absolute;top:12px;right:16px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
+#fe-toc-rail{position:absolute;top:12px;right:8px;z-index:4;width:240px;margin-top:var(--ed-bar,0px);max-height:calc(100% - 24px - var(--ed-bar,0px));display:flex;flex-direction:column;min-height:0;
   transition:width var(--t-base) var(--ease),border-radius var(--t-base) var(--ease)}
 #fe-toc-rail[hidden]{display:none}
 #fe-toc-rail.peek{box-shadow:var(--pop-sh)}
-/* A floating rail takes room from the page rather than covering the ends of its lines. */
-#fe-fp:has(#fe-toc-rail.peek:not([hidden])) #fe-page{padding-right:272px}
-#fe-fp:has(#fe-toc-rail.peek[data-tab="cm"]:not([hidden])) #fe-page{padding-right:352px}
+/* Where it hangs by default it points at the button that opened it; --point is how far that is from its right edge. */
+#fe-toc-rail[data-point]::before{content:"";position:absolute;top:-8px;right:calc(var(--point) - 8px);width:16px;aspect-ratio:1;rotate:45deg;
+  background:var(--pop-bg);border:1px solid color-mix(in srgb,var(--tx) 22%,var(--pop-bg));border-top-left-radius:3px;clip-path:polygon(0 0,100% 0,0 100%)}
 .fe-toc-head{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-6);flex:none;cursor:grab}
 #fe-toc{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) 0 var(--sp-6)}
 #fe-toc a.fe-toc-h1{font-size:var(--fs-lg);font-weight:600;color:var(--tx)}
@@ -27313,7 +27315,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
 /* Theme and palette pickers: a small window drawn in the colours each one
    picks. Palette windows follow the current mode; mode windows show both. */
-.fe-set-sws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-3)}
+.fe-set-sws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-3);transition:opacity var(--t-base) var(--ease)}
 .fe-set-sw{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:10px;cursor:pointer;font-size:var(--fs-md);color:var(--mt);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);gap:var(--sp-3);padding:var(--sp-3)}
 .fe-set-thumb{position:relative;display:block;width:68px;height:46px;border-radius:var(--row-r);overflow:hidden;background:var(--b);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 14%,transparent),0 1px 3px rgb(var(--ink) / .18);
@@ -27334,6 +27336,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
    that is on. A gradient's own swatch is the sky alone, with no window on it. */
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
 .fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
+/* A part switched off keeps its tiles, dimmed: picking one switches it back on. */
+.fe-set-l:has(.fe-switch){display:flex;align-items:center;gap:var(--sp-4)}
+.fe-set:has(.fe-set-l .fe-switch:not(:checked)) .fe-set-sws:not(:hover,:focus-within){opacity:.5}
+/* The two main colours of a set, beside its name. */
+.fe-set-dots{display:inline-flex;gap:2px;margin-left:var(--sp-2);vertical-align:middle}
+.fe-set-dots i{width:8px;aspect-ratio:1;border-radius:50%;background:oklch(from var(--g1) .7 .14 h)}
+.fe-set-dots i + i{background:oklch(from var(--g2) .7 .14 h)}
 /* With no glows there is nothing to colour. */
 #fe[data-sky="plain"] .fe-set:is([data-for="glow"],[data-for="motion"]){display:none}
 .fe-set-thumb[data-random]{display:grid;place-items:center;color:var(--tx)}
@@ -29347,10 +29356,10 @@ th.sorted{color:var(--tx)}
     const partial = () => !!page.querySelector(".fe-ql-note");
     const show = () => {
       const q = input.value;
-      const part = !!q && partial();
+      const part2 = !!q && partial();
       count2.textContent = !q ? "" : hits.length ? `${cur + 1} of ${hits.length}${hits.length >= MAX_HITS ? "+" : ""}` : "No match";
-      count2.title = part ? "Searched only the part of the file shown here" : "";
-      count2.classList.toggle("part", part);
+      count2.title = part2 ? "Searched only the part of the file shown here" : "";
+      count2.classList.toggle("part", part2);
       count2.classList.toggle("none", !!q && !hits.length);
       prev.toggleAttribute("disabled", hits.length < 2);
       next.toggleAttribute("disabled", hits.length < 2);
@@ -29510,7 +29519,7 @@ th.sorted{color:var(--tx)}
   function bound2(code, from, to) {
     const out = [];
     let depth2 = 0, start = from;
-    const part = (s, e) => {
+    const part2 = (s, e) => {
       const text = code.slice(s, e);
       const open2 = /^\s*(?:(?:public|private|protected|readonly|override)\s+)*(\.\.\.)?\s*([{[])/.exec(text);
       if (open2) {
@@ -29525,7 +29534,7 @@ th.sorted{color:var(--tx)}
       }
       const renamed = pattern ? /^\s*[\w$]+\s*:\s*([\s\S]*)$/.exec(text) : null;
       if (renamed) {
-        part(e - renamed[1].length, e);
+        part2(e - renamed[1].length, e);
         return;
       }
       const m = new RegExp(`^\\s*(?:(?:public|private|protected|readonly|override)\\s+)*(?:\\.\\.\\.|\\*{1,2})?\\s*(${NAME2})`).exec(text);
@@ -29537,11 +29546,11 @@ th.sorted{color:var(--tx)}
       if ("([{<".includes(c)) depth2++;
       else if (")]}".includes(c) || c === ">" && code[i3 - 1] !== "=") depth2 = Math.max(0, depth2 - 1);
       else if (c === "," && !depth2) {
-        part(start, i3);
+        part2(start, i3);
         start = i3 + 1;
       }
     }
-    if (code.slice(start, to).trim()) part(start, to);
+    if (code.slice(start, to).trim()) part2(start, to);
     return out;
   }
   function scanJs(src, ext2) {
@@ -29880,9 +29889,9 @@ th.sorted{color:var(--tx)}
   var dirOf2 = (p) => p.slice(0, p.lastIndexOf("/") + 1);
   function join(dir, rel) {
     const out = [];
-    for (const part of (rel.startsWith("/") ? rel : dir + "/" + rel).split("/")) {
-      if (part === "..") out.pop();
-      else if (part && part !== ".") out.push(part);
+    for (const part2 of (rel.startsWith("/") ? rel : dir + "/" + rel).split("/")) {
+      if (part2 === "..") out.pop();
+      else if (part2 && part2 !== ".") out.push(part2);
     }
     return "/" + out.join("/");
   }
@@ -30305,7 +30314,7 @@ th.sorted{color:var(--tx)}
     if (b.right !== void 0) out.right = Math.round(Math.min(Math.max(0, b.right), Math.max(0, page.w - w)));
     return out;
   }
-  function wireRailBox(rail, onChange) {
+  function wireRailBox(rail, button2, onChange) {
     const head = rail.querySelector(".fe-toc-head");
     const reset = document.createElement("button");
     reset.type = "button";
@@ -30327,6 +30336,14 @@ th.sorted{color:var(--tx)}
     const cardSize = () => ({ w: rail.offsetWidth, h: rail.offsetHeight });
     let cur = {};
     let shown3 = {};
+    const point = () => {
+      const from = rail.dataset.moved === void 0 ? button2() : null;
+      const r = rail.getBoundingClientRect(), b = from?.getBoundingClientRect();
+      const at = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
+      const right = Math.max(18, at), on = at > 0 && right < rail.offsetWidth - 18;
+      rail.toggleAttribute("data-point", on);
+      if (on) rail.style.setProperty("--point", `${right}px`);
+    };
     const paintBox = (b) => {
       shown3 = b;
       rail.style.right = b.right === void 0 ? "" : `${b.right}px`;
@@ -30335,6 +30352,8 @@ th.sorted{color:var(--tx)}
       rail.style.height = b.h === void 0 ? "" : `${b.h}px`;
       rail.style.maxHeight = b.h === void 0 ? "" : "none";
       reset.hidden = !Object.keys(b).length;
+      rail.toggleAttribute("data-moved", b.right !== void 0 || b.top !== void 0);
+      point();
     };
     const apply2 = () => {
       cur = boxPref.get()[tab()] ?? {};
@@ -31738,9 +31757,9 @@ ${d.message}` : d.message;
       if (tight !== was) {
         peek = tight && asked;
         paint3();
-      }
+      } else if (!rail.hidden) railBox.apply();
     };
-    const railBox = wireRailBox(rail, () => refit());
+    const railBox = wireRailBox(rail, () => rail.dataset.tab === "cm" ? cmBtn : tocBtn, () => refit());
     if (fp) tight = fp.clientWidth < TOC_ROOMY;
     render();
     refit();
@@ -33242,8 +33261,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   ];
   var partOn = (saved, p) => saved?.[p.id] ?? p.on;
   function keepKey(key, saved) {
-    const part = EXPORT_PARTS.find((p) => p.has(key));
-    return !!part && partOn(saved, part);
+    const part2 = EXPORT_PARTS.find((p) => p.has(key));
+    return !!part2 && partOn(saved, part2);
   }
 
   // src/settings-keys.ts
@@ -33463,9 +33482,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var fontOpts = (list3) => list3.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text}</p>`;
   var WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
-  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}</span></label>`;
+  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}${kind === "glow" ? `<span class="fe-set-dots fe-sky" data-glow="${value}"><i></i><i></i></span>` : ""}</span></label>`;
   var random = (group) => `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
   var swatches = (group, kind, list3) => `<div class="fe-set-sws grid8">${random(group)}${list3.map(([v, n]) => thumb(group, v, n, kind)).join("")}</div>`;
+  var part = (label, desc, kind, list3, attrs = "") => wide(
+    `${label}${switchHtml({ id: `fe-st-${kind}-on`, title: `${label} on or off`, small: true })}`,
+    desc,
+    swatches(`bfb-${kind}`, kind, list3.filter(([v]) => v !== LOOK_OFF[kind])),
+    attrs
+  );
   var PALETTE_NAMES = [
     ["slate", "Slate"],
     ["pine", "Pine"],
@@ -33542,7 +33567,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           row("Mode", "", `<div class="fe-set-sws fe-set-modes">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + wide("Palette", "", swatches("bfb-palette", "p", PALETTE_NAMES))
         ) + card2(
           "Gradient",
-          wide("Shape", "", swatches("bfb-sky", "sky", SKIES)) + wide("Colours", "", swatches("bfb-glow", "glow", GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"') + wide("Movement", "Still while another window is in front", swatches("bfb-motion", "motion", MOTIONS), ' data-for="motion"')
+          part("Shape", "", "sky", SKIES) + part("Colours", "", "glow", GLOWS.map(([v, n]) => [v, n]), ' data-for="glow"') + part("Movement", "Still while another window is in front", "motion", MOTIONS, ' data-for="motion"')
         ) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
@@ -34546,7 +34571,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const row3 = tbody.querySelector("tr[data-idx]")?.offsetHeight || 36;
       const hdr = tbody.querySelector(".fe-group-hdr")?.offsetHeight || row3;
       let y = 0;
-      win2.tops = win2.parts.map((part, i3) => {
+      win2.tops = win2.parts.map((part2, i3) => {
         const t = y;
         y += win2.idxOf[i3] < 0 ? hdr : row3;
         return t;
@@ -34859,11 +34884,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (ls.selIdx < 0) return;
       el("fe-scroll").style.setProperty("--fe-th-h", `${document.querySelector("#fe-table thead")?.getBoundingClientRect().height ?? 0}px`);
       if (win2 && !el("fe-tbody").querySelector(`[data-idx="${ls.selIdx}"]`)) {
-        const part = win2.idxOf.indexOf(ls.selIdx);
-        if (part >= 0) {
+        const part2 = win2.idxOf.indexOf(ls.selIdx);
+        if (part2 >= 0) {
           const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
           const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-          scroller2.scrollTop = Math.max(0, offset + win2.tops[part] - scroller2.clientHeight / 2);
+          scroller2.scrollTop = Math.max(0, offset + win2.tops[part2] - scroller2.clientHeight / 2);
           paintWindow(true);
         }
       }
@@ -34934,7 +34959,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (treeReaders.get(url) !== reader) return;
         const children = parseListing(html, absoluteUrl).map((child) => {
           const rel = child.href.startsWith(treeRootUrl) ? decodeURIComponent(child.href.slice(treeRootUrl.length)).replace(/\/$/, "") : child.name;
-          return { ...child, name: rel, isHidden: rel.split("/").some((part) => part.startsWith(".")) };
+          return { ...child, name: rel, isHidden: rel.split("/").some((part2) => part2.startsWith(".")) };
         });
         treeChildren.set(url, children);
         if (ls.filter.regex && ls.filter.q) refreshNameMatches();
@@ -42062,6 +42087,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
   };
   var LOOKS = [["bfb-palette", palettePref], ["bfb-sky", skyPref], ["bfb-glow", glowPref], ["bfb-motion", motionPref]];
+  var PARTS = [["sky", skyPref], ["glow", glowPref], ["motion", motionPref]];
   var KEY_NAMES = {
     "bfb-settings-v1": "Settings",
     "bfb-saved-v1": "Saved",
@@ -42074,6 +42100,9 @@ ${rows2.join("\n")}`, name: name2 };
     "bfb-sky": "Gradient shape",
     "bfb-glow": "Gradient colours",
     "bfb-motion": "Gradient movement",
+    "bfb-sky-last": "Last gradient shape",
+    "bfb-glow-last": "Last gradient colours",
+    "bfb-motion-last": "Last gradient movement",
     "bfb-theme": "Mode",
     "bfb-view": "View",
     "bfb-sort-v1": "Sort",
@@ -42340,6 +42369,12 @@ ${rows2.join("\n")}`, name: name2 };
     const paintSamples = () => {
       el("fe-st-readsample").dataset.col = v("fe-st-rd-column").value;
     };
+    const paintLooks = () => {
+      for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
+        r.checked = r.value === pref3.get();
+      });
+      for (const [kind, pref3] of PARTS) el(`fe-st-${kind}-on`).checked = pref3.get() !== LOOK_OFF[kind];
+    };
     function openSettings(tab) {
       refreshPhone();
       refreshTagColours();
@@ -42347,9 +42382,7 @@ ${rows2.join("\n")}`, name: name2 };
       els('input[name="bfb-theme"]').forEach((r) => {
         r.checked = r.value === (fe.dataset.mode || "dark");
       });
-      for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
-        r.checked = r.value === pref3.get();
-      });
+      paintLooks();
       const icon3 = appIconPref.get();
       els('input[name="bfb-appicon"]').forEach((r) => {
         r.checked = r.value === icon3;
@@ -42438,7 +42471,17 @@ ${rows2.join("\n")}`, name: name2 };
     for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
       pref3.set(r.value);
       wearLook(fe);
+      paintLooks();
     })));
+    for (const [kind, pref3] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
+      if (e.target.checked) pref3.set(lastLook[kind].get());
+      else {
+        lastLook[kind].set(pref3.get());
+        pref3.set(LOOK_OFF[kind]);
+      }
+      wearLook(fe);
+      paintLooks();
+    }));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
       applyFonts(fe);
@@ -44009,15 +44052,15 @@ ${rows2.join("\n")}`, name: name2 };
       if (ctx2.canvas.height !== h) ctx2.canvas.height = h;
       paint2(ctx2, { x: 0, y: 0, width: innerWidth, height: innerHeight }, now2, shade);
       const covers = fe.querySelectorAll(COVERS);
-      for (const [part, p] of pieces2) if (!p.box.isConnected) pieces2.delete(part);
-      for (const part of covers) {
-        const at2 = part.getBoundingClientRect();
+      for (const [part2, p] of pieces2) if (!p.box.isConnected) pieces2.delete(part2);
+      for (const part2 of covers) {
+        const at2 = part2.getBoundingClientRect();
         if (!at2.width || !at2.height) continue;
-        let p = pieces2.get(part);
+        let p = pieces2.get(part2);
         if (!p) {
           p = bed("", WIDE, 12);
-          (part.querySelector("th") ?? part).append(p.box);
-          pieces2.set(part, p);
+          (part2.querySelector("th") ?? part2).append(p.box);
+          pieces2.set(part2, p);
         }
         p.box.style.width = `${at2.width}px`;
         paint2(p.ctx, at2, now2, shade);

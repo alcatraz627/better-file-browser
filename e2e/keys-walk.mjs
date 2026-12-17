@@ -102,18 +102,19 @@ try {
   check(menu.bottom <= menu.vp && menu.scrolls && menu.endSeen, `All tabs stays in the window and scrolls to its last row: ${JSON.stringify(menu)}`);
   await press('Escape');
 
-  // Contents on a tight page takes room rather than covering text, and Esc closes it.
+  // Contents on a tight page lies over the text without rewrapping it, and Esc closes it.
   await page.setViewport({ width: 1100, height: 900 });
   const doc = join(h.fixture, 'toc.md');
   writeFileSync(doc, Array.from({ length: 12 }, (_, i) => `## Heading ${i}\n\n${'Some words that run the whole width of the reading column. '.repeat(6)}\n`).join('\n'));
   await arrive('file://' + doc);
+  const wide = await page.$eval('#fe-page .fe-md p', p => Math.round(p.getBoundingClientRect().right));
   await shiftKey('O');
   await wait(300);
   const toc = await page.evaluate(() => {
     const rail = document.getElementById('fe-toc-rail'), para = document.querySelector('#fe-page .fe-md p');
     return { open: rail.checkVisibility(), peek: rail.classList.contains('peek'), railLeft: Math.round(rail.getBoundingClientRect().left), textRight: Math.round(para.getBoundingClientRect().right) };
   });
-  check(toc.open && toc.textRight <= toc.railLeft, `Contents does not cover the text: ${JSON.stringify(toc)}`);
+  check(toc.open && toc.textRight === wide, `Contents opens without rewrapping the text: ${JSON.stringify(toc)}`);
   await press('Escape');
   await wait(200);
   const closed = await page.$eval('#fe-toc-rail', r => !r.checkVisibility());

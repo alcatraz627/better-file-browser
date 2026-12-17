@@ -25,7 +25,8 @@ export function clampBox(b: RailBox, page: { w: number; h: number }, card: { w: 
   return out;
 }
 
-export function wireRailBox(rail: HTMLElement, onChange: () => void): { placed: (t: Tab) => boolean; apply: () => void } {
+/** `button` is the one the card hangs from; until the card is moved, an arrow points at it. */
+export function wireRailBox(rail: HTMLElement, button: () => HTMLElement, onChange: () => void): { placed: (t: Tab) => boolean; apply: () => void } {
   const head = rail.querySelector<HTMLElement>('.fe-toc-head')!;
   const reset = document.createElement('button');
   reset.type = 'button';
@@ -46,6 +47,15 @@ export function wireRailBox(rail: HTMLElement, onChange: () => void): { placed: 
   // The pane's saved box, and what a drag in progress shows before it is kept.
   let cur: RailBox = {};
   let shown: RailBox = {};
+  const point = () => {
+    const from = rail.dataset.moved === undefined ? button() : null;
+    const r = rail.getBoundingClientRect(), b = from?.getBoundingClientRect();
+    const at = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
+    // Kept off the rounded corners, which can leave it a few pixels from the button's middle.
+    const right = Math.max(18, at), on = at > 0 && right < rail.offsetWidth - 18;
+    rail.toggleAttribute('data-point', on);
+    if (on) rail.style.setProperty('--point', `${right}px`);
+  };
   const paintBox = (b: RailBox) => {
     shown = b;
     rail.style.right = b.right === undefined ? '' : `${b.right}px`;
@@ -54,6 +64,9 @@ export function wireRailBox(rail: HTMLElement, onChange: () => void): { placed: 
     rail.style.height = b.h === undefined ? '' : `${b.h}px`;
     rail.style.maxHeight = b.h === undefined ? '' : 'none';
     reset.hidden = !Object.keys(b).length;
+    // Once moved, the card is on its own and points at nothing.
+    rail.toggleAttribute('data-moved', b.right !== undefined || b.top !== undefined);
+    point();
   };
   const apply = () => { cur = boxPref.get()[tab()] ?? {}; paintBox(clampBox(cur, pageSize(), cardSize())); };
   const keep = (b: RailBox) => { cur = b; boxPref.set({ ...boxPref.get(), [tab()]: b }); paintBox(b); onChange(); };
