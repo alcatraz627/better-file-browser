@@ -17,6 +17,8 @@
       "out": { "path": "/tmp/My Project/sub/_20261214-demo.claude.md", "project": "/tmp/My Project/sub", "name": "demo", "named": true, "run": "clo", "note": "two words", "saved": "2026-12-14" } },
     { "in": "~/My Project/_20261214-demo.claude.md",
       "out": { "path": "/Users/me/My Project/_20261214-demo.claude.md", "project": "/Users/me/My Project", "name": "demo", "named": false, "run": "clo", "note": "", "saved": "2026-12-14" } },
+    { "in": "- `cd ~/Code/auth && clo -n v-auth \"/catchup at /Users/me/Code/_wt/auth-fix/_20261212-v-auth.claude.md\"` # from a worktree",
+      "out": { "path": "/Users/me/Code/_wt/auth-fix/_20261212-v-auth.claude.md", "project": "/Users/me/Code/auth", "name": "v-auth", "named": true, "run": "clo", "note": "from a worktree", "saved": "2026-12-12" } },
     { "in": "see /tmp/My Project/sub/_20261214-demo.claude.md", "out": null },
     { "in": "- local-models", "out": null }
   ],
@@ -33,6 +35,10 @@
       "doc": "### Dec 14\n\n- `clo -n c \"/catchup at /Users/me/Code/c/_20261214-c.claude.md\"`\n\n### Dec 09\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n- local-models\n",
       "in": "clo -n a \"/catchup at /Users/me/Code/a/_20261213-a.claude.md\" # after the merge", "did": "updated",
       "out": "### Dec 14\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261213-a.claude.md\"` # after the merge\n- `clo -n c \"/catchup at /Users/me/Code/c/_20261214-c.claude.md\"`\n\n### Dec 09\n\n- local-models\n" },
+    { "why": "a worktree's checkpoint keeps the project's folder, and replaces the project's own", "now": "2026-12-14",
+      "doc": "### Dec 14\n\n- `clo -n a \"/catchup at /Users/me/Code/my app/_20261209-a.claude.md\"`\n- local\n",
+      "in": "cd '/Users/me/Code/my app' && clo -n a \"/catchup at /Users/me/Code/_wt/a-fix/_20261213-a.claude.md\"", "did": "updated",
+      "out": "### Dec 14\n\n- `cd '/Users/me/Code/my app' && clo -n a \"/catchup at /Users/me/Code/_wt/a-fix/_20261213-a.claude.md\"`\n- local\n" },
     { "why": "a doc with no days gets one at its end", "now": "2026-12-03",
       "doc": "# Resumes\n", "in": "/Users/me/Code/a/_20261209-a.claude.md", "did": "added",
       "out": "# Resumes\n\n### Dec 03\n\n- `clo -n a \"/catchup at /Users/me/Code/a/_20261209-a.claude.md\"`\n" }

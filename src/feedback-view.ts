@@ -4,7 +4,7 @@
 // edited where they stand, and sub-tasks added under them. A pinned bar counts
 // the states, filters, and files something new.
 import type { DocView } from './docview';
-import { markDocView } from './docview';
+import { markDocView, onKeys } from './docview';
 import { chipBarHtml } from './docview-status';
 import { wireMedia } from './docview-media';
 import { GLYPH, UI_ICON } from './control-icons';
@@ -58,9 +58,6 @@ const metaOf = (cls: string, text: string, title: string) => {
   m.className = cls; m.textContent = text; m.title = title;
   return m;
 };
-
-/** Keys pressed in a box of this view. Half-typed words of an input method are not keys yet. */
-const onKeys = (el: HTMLElement, fn: (e: KeyboardEvent) => void) => el.addEventListener('keydown', e => { if (!e.isComposing) fn(e); });
 
 /** Open a bullet for typing, in its own place. */
 function typeIn(li: HTMLElement, item: FeedbackItem, kind: Typing['kind'], span: Span | null, kept?: Typing): void {
@@ -230,7 +227,7 @@ export function dressFeedback(root: HTMLElement, text: string): boolean {
   const bar = document.createElement('div');
   bar.className = 'fe-dir-sum fe-fb-bar';
   bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER.map(s => ({ state: TONE[s], n: count(s), label: LABEL[s] })), '', [...shown].map(s => TONE[s]))}</div>`
-    + `<label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label>`
+    + `<label class="fe-dir-q" title="Only items holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter feedback" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label>`
     + `<span class="fe-dir-status" aria-live="polite"></span>`
     + `<button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (⇧F)">${UI_ICON.add}New</button>`;
   const title = root.querySelector(':scope > h1, :scope > h2');

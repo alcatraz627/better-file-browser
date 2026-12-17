@@ -1,7 +1,10 @@
 // Links inside a document open as tabs of this strip: ⌥ click opens one and
 // goes there, a middle click opens it and stays. A link whose place is already
 // a tab goes to that tab. Each remembers the page it came from, so Esc or ⌫
-// there goes back (strip.back). Every other click stays Chrome's.
+// there goes back (strip.back). A link marked data-bfb-tab opens as a tab on a
+// plain click too. Everywhere else in the app (folder rows, the
+// sidebar, crumbs, Home) a middle click keeps the place as a tab behind too.
+// Every other click stays Chrome's.
 import type { App } from './app';
 import { resolvePath } from './goto';
 import { fileBase, isFileUrl, spotOf, viewOf } from './utils';
@@ -18,10 +21,15 @@ export function initFileLinks(app: App): void {
   const onClick = (e: MouseEvent) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 1) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
-    const to = a?.closest('.fe-md, #fe-page, #fe-ql-body') ? placeOf(a.href) : null;
-    if (!to || to.path === app.rawPath) return;
-    const middle = e.button === 1, open = app.strip.state().list.find(t => t.path.replace(/\/$/, '') === to.path.replace(/\/$/, ''));
-    if (!middle && !e.altKey && !open) return;
+    const to = a ? placeOf(a.href) : null, middle = e.button === 1;
+    if (!a || !to || to.path === app.rawPath) return;
+    if (!a.closest('.fe-md, #fe-page, #fe-ql-body')) {
+      // The strip closes a tab on a middle click, and Home is not a place to keep.
+      if (middle && !a.closest('#fe-tabbar')) { e.preventDefault(); app.strip.open(to.path, true); }
+      return;
+    }
+    const open = app.strip.state().list.find(t => t.path.replace(/\/$/, '') === to.path.replace(/\/$/, ''));
+    if (!middle && !e.altKey && !open && !a.hasAttribute('data-bfb-tab')) return;
     e.preventDefault();
     if (open) { app.strip.openLink(open.path, to.spot, !middle); return; }
     void resolvePath(to.path).then(path => {

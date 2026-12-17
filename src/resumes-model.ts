@@ -12,6 +12,7 @@ export interface Resume {
   day: string;
   /** The checkpoint file, with ~ written out when the home folder is known. */
   path: string;
+  /** The folder it starts in: the one the line changes to first, else the checkpoint's. */
   project: string;
   /** The session's name: the one given with -n, else the one in the file's name. */
   name: string;
@@ -42,25 +43,33 @@ function checkpointIn(s: string): { path: string; end: number } | null {
   return path ? { path: path + last[0], end } : null;
 }
 
+// A checkpoint kept in a worktree starts in the project itself, so its line changes there first.
+const CD = /^`*\s*cd (?:'([^']+)'|"([^"]+)"|([^\s'"]+)) && /;
+const shellWord = (p: string) => /[^\w@%+=:,./~-]/.test(p) ? `'${p}'` : p;
+
 /** The session a pasted string names, or null when it holds no checkpoint. */
 export function parseResume(raw: string, home = ''): Parts | null {
   const s = raw.replace(/\s+/g, ' ').trim();
   const found = checkpointIn(s);
   if (!found) return null;
-  const path = home && found.path.startsWith('~/') ? home + found.path.slice(1) : found.path;
+  const full = (p: string) => home && p.startsWith('~/') ? home + p.slice(1) : p;
+  const path = full(found.path);
   const file = path.split('/').pop()!;
   const stamp = /^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$/.exec(file);
   const flag = /(?:^|\s)(?:-n|--name)[ =]["']?([\w.-]+)/.exec(s);
-  const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(s.replace(/^[-*+] (\[[ xX]\] )?/, ''));
+  const line = s.replace(/^[-*+] (\[[ xX]\] )?/, ''), cd = CD.exec(line);
+  const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(line.replace(CD, ''));
   const after = s.slice(found.end).replace(/^["'`\s]+/, '').replace(/[`\s]+$/, '');
   return {
-    path, project: projectOf(path), name: flag?.[1] ?? stamp?.[4] ?? file.replace(/^_|\.claude\.md$/g, ''), named: !!flag,
+    path, project: cd ? full(cd[1] ?? cd[2] ?? cd[3]) : projectOf(path), name: flag?.[1] ?? stamp?.[4] ?? file.replace(/^_|\.claude\.md$/g, ''), named: !!flag,
     run: run?.[1] ?? 'clo', note: after.replace(/^#\s*/, ''), saved: stamp ? `${stamp[1]}-${stamp[2]}-${stamp[3]}` : '',
   };
 }
 
 export const catchupLine = (r: Pick<Resume, 'path'>): string => `/catchup at ${r.path}`;
-export const resumeCommand = (r: Pick<Resume, 'path' | 'name' | 'run'>): string => `${r.run} -n ${r.name} "${catchupLine(r)}"`;
+export const resumeCommand = (r: Pick<Resume, 'path' | 'name' | 'run' | 'project'>): string =>
+  `${r.project === projectOf(r.path) ? '' : `cd ${shellWord(r.project)} && `}${r.run} -n ${r.name} "${catchupLine(r)}"`;
+const resumeLine = (r: Parts): string => `- \`${resumeCommand(r)}\`${r.note ? ` # ${r.note}` : ''}`;
 
 export function readResumes(text: string, home = ''): Resume[] {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
@@ -94,6 +103,17 @@ export function dropResume(text: string, path: string, home = ''): string | null
   return lines.join('\n');
 }
 
+/** Write one entry again in its own place, with some of its parts changed. Null when it is gone, or its new checkpoint is already listed. */
+export function editResume(text: string, path: string, parts: Partial<Parts>, home = ''): string | null {
+  const all = readResumes(text, home), r = all.find(x => x.path === path);
+  if (!r || all.some(x => x !== r && x.path === (parts.path ?? path))) return null;
+  const lines = text.split('\n');
+  // The words above a fenced command stay as they are.
+  const at = /^\s*(```|~~~)/.test(lines[r.from + 1] ?? '') && r.to > r.from + 1 ? r.from + 1 : r.from;
+  lines.splice(at, r.to - at + 1, resumeLine({ ...r, ...parts }));
+  return lines.join('\n');
+}
+
 export interface Added { text: string; did: 'added' | 'updated' | 'already there'; entry: Parts; was?: string }
 
 /**
@@ -109,7 +129,7 @@ export function addResume(text: string, raw: string | Parts, now = new Date(), h
   const older = all.find(r => r.project === p.project && r.name === p.name);
   let t = text.replace(/\r\n/g, '\n');
   if (older) t = dropResume(t, older.path, home) ?? t;
-  const line = `- \`${resumeCommand(p)}\`${p.note ? ` # ${p.note}` : ''}`;
+  const line = resumeLine(p);
   const lines = t.split('\n');
   const today = new RegExp(`^###\\s+${dayName(now).slice(0, 3)}[a-z]*\\.?\\s+0?${now.getDate()}\\s*$`, 'i');
   let at = lines.findIndex(l => today.test(l));

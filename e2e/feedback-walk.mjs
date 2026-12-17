@@ -264,6 +264,61 @@ try {
   await until(() => read(RS).includes('beta'));
   check(read(RS).replace(/^updated.*$/m, '') === before, 'and Undo puts it back as it was');
   await page.waitForSelector('.fe-rs-row');
+
+  // A checkpoint in a git worktree is listed under the project it belongs to.
+  const tree = join(proj, '..', `bfb-tree-${process.pid}`);
+  mkdirSync(join(proj, '.git', 'worktrees', 't'), { recursive: true });
+  mkdirSync(tree, { recursive: true });
+  writeFileSync(join(tree, '.git'), `gitdir: ${proj}/.git/worktrees/t\n`);
+  writeFileSync(join(tree, '_20260103-tree.claude.md'), '# t');
+  await page.click('.fe-rs-add input');
+  await page.keyboard.type(`/catchup at ${tree}/_20260103-tree.claude.md`);
+  await page.keyboard.press('Enter');
+  await until(() => read(RS).includes('tree.claude'));
+  check(read(RS).includes(`- \`cd ${proj} && clo -n tree "/catchup at ${tree}/_20260103-tree.claude.md"\``), 'a checkpoint in a worktree starts in its project', read(RS));
+  await until(() => page.$$eval('.fe-rs-row', r => r.length === 4));
+
+  // States are chips with a dot.
+  const chips = () => page.$$eval('.fe-rs-st', c => c.filter(x => x.checkVisibility()).map(x => [x.textContent, x.classList.contains('chip'), getComputedStyle(x.querySelector('i')).backgroundColor !== 'rgba(0, 0, 0, 0)', x.querySelector('i').getBoundingClientRect().width]));
+  check(await until(async () => JSON.stringify(await chips()) === '[["Missing",true,true,6]]'), 'a missing checkpoint is a chip with a dot', await chips());
+
+  // By folder: one card for the project, with the project named once.
+  await page.click('#fe-rs-group [data-v="folder"]');
+  const groups = () => page.$$eval('.fe-rs-day', d => d.map(x => [x.querySelector('.sect').lastChild.textContent, x.querySelectorAll('.fe-rs-row').length, x.querySelectorAll('.fe-rs-row b').length]));
+  check(JSON.stringify(await groups()) === JSON.stringify([[base, 4, 0]]), 'grouped by folder, the project heads its sessions', await groups());
+  await shot('resumes-folders');
+
+  // Editing in place.
+  const rowOf = name => page.evaluateHandle(n => [...document.querySelectorAll('.fe-rs-row')].find(r => r.querySelector('.fe-rs-name').textContent === n), name).then(x => x.asElement());
+  await (await (await rowOf('alpha')).$('[data-a="edit"]')).click();
+  await page.keyboard.type('two words');
+  await page.keyboard.press('Enter');
+  check(await page.$eval('.fe-rs-edit [name="name"]', f => f.getAttribute('aria-invalid')) === 'true' && !read(RS).includes('two words'), 'a name with a space is refused and the form stays');
+  await shot('resumes-edit');
+  await page.click('.fe-rs-edit [name="name"]', { count: 3 });
+  await page.keyboard.type('alpha-2');
+  await page.click('.fe-rs-edit [name="note"]', { count: 3 });
+  await page.keyboard.type('after lunch');
+  await page.keyboard.press('Enter');
+  await until(() => read(RS).includes('alpha-2'));
+  check(read(RS).includes(`### Jan 02\n\n- \`clo -n alpha-2 "/catchup at ${proj}/.claude/_20260101-alpha.claude.md"\` # after lunch\n- local-models`), 'a row is edited in its own place', read(RS));
+  check(await until(() => page.evaluate(() => !document.querySelector('.fe-rs-edit') && [...document.querySelectorAll('.fe-rs-name')].some(n => n.textContent === 'alpha-2'))), 'and shows the change with the form closed');
+  await (await (await rowOf('alpha-2')).$('[data-a="edit"]')).click();
+  await page.keyboard.press('Escape');
+  check(!await page.$('.fe-rs-edit'), 'Esc closes the form');
+
+  // A checkpoint opens in a bfb tab and is shown; Esc comes back.
+  const chromeTabs = (await h.browser.pages()).length;
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), (await (await rowOf('alpha-2')).$('.fe-rs-sub a')).click()]);
+  await page.waitForSelector('#fe-tabs .fe-tab.on:not(.temp)');
+  const tabs = await page.$$eval('#fe-tabs .fe-tab', t => t.length);
+  check(page.url().endsWith('_20260101-alpha.claude.md') && tabs === 2 && (await h.browser.pages()).length === chromeTabs, 'a click on a checkpoint opens it as a bfb tab and goes there', [page.url(), tabs]);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.keyboard.press('Escape')]);
+  await page.waitForSelector('.fe-rs-row');
+  check(await page.$eval('#fe-rs-group [data-v="folder"]', b => b.getAttribute('aria-checked')) === 'true', 'Esc comes back, still grouped by folder');
+  await page.click('#fe-rs-group [data-v="day"]');
+  await shot('resumes-days');
+
   await page.click('#fe-rs-layout [data-v="doc"]');
   await sleep(100);
   check(await page.evaluate(() => [...document.querySelectorAll('.fe-md > ul')].some(u => u.checkVisibility()) && !document.querySelector('.fe-rs-list').checkVisibility()), 'Doc shows the note as written');

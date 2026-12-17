@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseResume, addResume, readResumes, dropResume, resumeCommand } from '../src/resumes-model';
+import { parseResume, addResume, readResumes, dropResume, editResume, resumeCommand } from '../src/resumes-model';
 import { projectHue, projectLetters } from '../src/project-id';
 
 // native/test_zbfb.py runs the same cases, so the page and the terminal agree.
@@ -18,6 +18,13 @@ describe('the resumes list', () => {
     expect(all.map(r => [r.name, r.day, r.from, r.to])).toEqual([['a', 'Nov 05', 1, 1], ['vb-opus', 'Nov 05', 3, 6]]);
     expect(dropResume(doc, all[1].path)).toBe('### Nov 05\n- `/catchup at /Users/me/Code/a/_20261105-a.claude.md`\n\n\nafter\n');
     expect(resumeCommand(all[0])).toBe('clo -n a "/catchup at /Users/me/Code/a/_20261105-a.claude.md"');
+  });
+  it('changes one entry in its place', () => {
+    const doc = '### Nov 05\n- `/catchup at ~/Code/a/_20261105-a.claude.md`\n- local\n\nvb [Oct 23]\n```\nclaude "/catchup at /Users/me/Code/vb/_20261027-kit.claude.md"\n```\n';
+    const a = '/Users/me/Code/a/_20261105-a.claude.md', kit = '/Users/me/Code/vb/_20261027-kit.claude.md';
+    expect(editResume(doc, a, { name: 'ab', note: 'first' }, '/Users/me')).toBe(doc.replace('`/catchup at ~/Code/a/_20261105-a.claude.md`', `\`clo -n ab "/catchup at ${a}"\` # first`));
+    expect(editResume(doc, kit, { name: 'kit2' }, '/Users/me')).toContain(`vb [Oct 23]\n- \`claude -n kit2 "/catchup at ${kit}"\`\n`);
+    expect(editResume(doc, a, { path: kit }, '/Users/me')).toBeNull();
   });
   it('gives a project the tile frontdesk gives it', () => {
     expect(projectLetters('/Users/me/Code/better-file-browser')).toBe('bf');

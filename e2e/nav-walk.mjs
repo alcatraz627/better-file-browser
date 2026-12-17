@@ -98,6 +98,22 @@ try {
   await sleep(300);
   check(!(await folder()).look, 'an address naming a file that is gone just shows the folder');
 
+  // The sidebar and the path bar: a middle click keeps a bfb tab behind, never a Chrome one.
+  const p1 = await h.browser.newPage();
+  await p1.setViewport({ width: 1300, height: 800 });
+  await p1.goto('file://' + h.fixture + '/nested/', { waitUntil: 'load' });
+  await p1.waitForSelector('#fe-nt-list .fe-nt-item a[href]');
+  const had = (await h.browser.pages()).length, keptNow = () => p1.$$eval('#fe-tabs .fe-tab:not(.temp)', t => t.length);
+  await p1.click('#fe-nt-list .fe-nt-item a[href]', { button: 'middle' });
+  await sleep(500);
+  const one = await keptNow();
+  await p1.evaluate(() => { const c = [...document.querySelectorAll('#fe-bc a[href]')].filter(a => a.checkVisibility() && a.href !== location.href).at(-1); c.dataset.walk = '1'; });
+  const crumb = await p1.$eval('#fe-bc [data-walk]', a => decodeURIComponent(a.href));
+  await p1.click('#fe-bc [data-walk]', { button: 'middle' });
+  await sleep(500);
+  check(one === 1 && await keptNow() === 2 && (await h.browser.pages()).length === had && p1.url().endsWith('/nested/'), `a middle click on a note and on a crumb keeps each as a bfb tab and stays: ${one}, ${await keptNow()}, ${crumb}`);
+  await p1.close();
+
   // Links in a file: ⌥ click goes there in a new tab, a middle click keeps the tab behind, a link
   // whose file is open goes to its tab, and Esc or ⌫ climbs back to the page each came from.
   const web = join(h.fixture, 'web');

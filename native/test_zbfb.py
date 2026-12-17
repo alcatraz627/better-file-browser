@@ -101,6 +101,19 @@ verdict([r['name'] for r in rows] == ['other', 'ui', 'api'] and [r['exists'] for
 rc, out, _ = run('session')
 verdict(rc == 0 and len(out.strip().split('\n')) == 3 and '\033' not in out, 'with no terminal, session prints the list and does not wait', out)
 
+# A checkpoint in a worktree starts in the project it belongs to
+tree = os.path.join(work, '_wt', 'proj-fix')
+main = os.path.join(work, 'main')
+os.makedirs(os.path.join(main, '.git', 'worktrees', 'proj-fix')); os.makedirs(tree)
+open(os.path.join(tree, '.git'), 'w').write(f'gitdir: {main}/.git/worktrees/proj-fix\n')
+wt = os.path.join(tree, '_20261212-tree.claude.md')
+open(wt, 'w').write('# t\n')
+run('session', 'add', wt)
+verdict(f'- `cd {main} && clo -n tree "/catchup at {wt}"`' in read(), 'a checkpoint in a worktree is listed under its project', read())
+row = next(r for r in json.loads(run('session', 'list', '--json')[1]) if r['name'] == 'tree')
+verdict(row['project'] == main, 'and reads back as that project', row)
+run('session', 'rm', '-y', 'tree')
+
 # The three ways the owner pasted one on 2026-12-15, as the shell hands them over.
 for words in (['clo', '-n', 'api', f'/catchup at {cks[1]}'], ['clo -n api /catchup', 'at', cks[1]], [f'clo -n api "/catchup at {cks[1]}"'],
               ['session', 'clo', '-n', 'api', f'/catchup at {cks[1]}'], ['cl', cks[1]]):

@@ -47,6 +47,22 @@ def project_of(file):
     return m[1] + '/.claude' if re.match(r'^/(Users|home)/[^/]+$', m[1]) or m[1] == '~' else m[1]
 
 
+def main_folder(folder):
+    """The same folder in the project itself, when this one is in a git worktree of it."""
+    top = folder
+    while top not in ('/', '') and not os.path.exists(os.path.join(top, '.git')):
+        top = os.path.dirname(top)
+    try:
+        with open(os.path.join(top, '.git'), encoding='utf-8') as fh:
+            m = re.match(r'gitdir: (/.*)/\.git/worktrees/', fh.read(4096))
+    except OSError:   # a project of its own keeps a folder there, not a file
+        return folder
+    if not m or not os.path.isdir(m[1]):
+        return folder
+    same = os.path.normpath(os.path.join(m[1], os.path.relpath(folder, top)))
+    return same if os.path.isdir(same) else m[1]
+
+
 def checkpoint_in(s):
     """The checkpoint path in a line and where it ends, or None. It may hold
     spaces when "/catchup at", a quote or the line's start says where it begins."""
@@ -64,6 +80,10 @@ def checkpoint_in(s):
     return (word[1] + last[0], last.end()) if word else None
 
 
+# A checkpoint kept in a worktree starts in the project itself, so its line changes there first.
+CD = re.compile(r"""^`*\s*cd (?:'([^']+)'|"([^"]+)"|([^\s'"]+)) && """)
+
+
 def parse_resume(raw, home=''):
     """A pasted line into its parts, or None when it holds no checkpoint."""
     s = re.sub(r'\s+', ' ', raw).strip()
@@ -71,15 +91,17 @@ def parse_resume(raw, home=''):
     if not found:
         return None
     path, end = found
-    if home and path.startswith('~/'):
-        path = home + path[1:]
+    full = lambda p: home + p[1:] if home and p.startswith('~/') else p
+    path = full(path)
     file = path.split('/')[-1]
     stamp = re.match(r'^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$', file)
     flag = re.search(r'(?:^|\s)(?:-n|--name)[ =]["\']?([\w.-]+)', s)
-    run = re.match(r'^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["\']/catchup)', re.sub(r'^[-*+] (\[[ xX]\] )?', '', s))
+    line = re.sub(r'^[-*+] (\[[ xX]\] )?', '', s)
+    cd = CD.match(line)
+    run = re.match(r'^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["\']/catchup)', CD.sub('', line))
     after = re.sub(r'[`\s]+$', '', re.sub(r'^["\'`\s]+', '', s[end:]))
     return {
-        'path': path, 'project': project_of(path),
+        'path': path, 'project': full(cd[1] or cd[2] or cd[3]) if cd else project_of(path),
         'name': flag[1] if flag else stamp[4] if stamp else re.sub(r'^_|\.claude\.md$', '', file),
         'named': bool(flag), 'run': run[1] if run else 'clo', 'note': re.sub(r'^#\s*', '', after),
         'saved': f'{stamp[1]}-{stamp[2]}-{stamp[3]}' if stamp else '',
@@ -87,7 +109,8 @@ def parse_resume(raw, home=''):
 
 
 def resume_command(r):
-    return f'{r["run"]} -n {r["name"]} "/catchup at {r["path"]}"'
+    cd = '' if r['project'] == project_of(r['path']) else f'cd {shlex.quote(r["project"])} && '
+    return f'{cd}{r["run"]} -n {r["name"]} "/catchup at {r["path"]}"'
 
 
 def resume_line(r):
@@ -461,7 +484,8 @@ def edit_parts(p):
         if not fresh:
             print('  the checkpoint is a path ending in .claude.md', file=sys.stderr)
             continue
-        return {**fresh, 'name': name, 'named': True, 'run': p['run'], 'note': note}
+        project = p['project'] if fresh['path'] == p['path'] else main_folder(fresh['project'])
+        return {**fresh, 'name': name, 'named': True, 'run': p['run'], 'note': note, 'project': project}
 
 
 def put(p, old=None, dry=False):
@@ -487,6 +511,7 @@ def v_add(a):
         raise Problem('no checkpoint in that. It needs a path ending in .claude.md')
     ask = sys.stdout.isatty() and sys.stdin.isatty() and not a.yes and not a.dry_run and len(each) == 1
     for p in each:
+        p = {**p, 'project': main_folder(p['project'])}
         if ask:
             show(p, sys.stderr)
             k = ask_key('  enter add   e edit   q leave  ')

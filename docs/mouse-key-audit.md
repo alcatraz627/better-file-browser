@@ -7,10 +7,11 @@ after the owner found the strip's middle and double clicks unreliable.
 
 Conventions that hold everywhere:
 
-- Middle-click and cmd-click on anything with an address reach Chrome
-  untouched, so they open a Chrome tab or window the way they do on any page.
-  The one exception is listing rows and tiles, where cmd-click and shift-click
-  belong to multi-select (below); middle-click on a row still reaches Chrome.
+- Middle-click on anything that names a file or folder keeps it as a background
+  strip tab and stays on the page. On a strip tab it closes the tab.
+- Cmd-click reaches Chrome untouched, so it opens a Chrome tab the way it does
+  on any page. The one exception is listing rows and tiles, where cmd-click and
+  shift-click belong to multi-select (below).
 - Esc closes the topmost thing: a menu, a dialog, the preview, then it clears
   the filter box.
 - Single-letter keys only fire when no input has focus and no dialog is open.
@@ -25,7 +26,7 @@ Conventions that hold everywhere:
 | double-click | go: the file page in this tab ✓ | go (first click already went) |
 | ⌥-click | keep as a background strip tab ✓ | same ✓ |
 | note row tab button | | open rendered note in this page's strip ✓ |
-| middle-click (name or whitespace) | Chrome tab ✓ | same |
+| middle-click (name or whitespace) | keep as a background strip tab ✓ | same ✓ |
 | ⇧-click, ⌘-click | toggle the row in the selection ✓ | same |
 | ⇧⌘-click | range from the anchor ✓ | same |
 | right-click | context menu: Preview, Copy path, Copy name, Open in terminal | same, no Preview |
@@ -105,7 +106,8 @@ since a tab keyed by a path-plus-query would be odd.
 | click | switch to its strip tab, or keep a new one, and go ✓ | open in the editor ✓ |
 | double-click on the label | rename (Saved) ✓ | rename |
 | ⌥-click | keep as a background strip tab ✓ | same ✓ |
-| middle-click, ⌘-click | Chrome tab | same, plain text |
+| middle-click | keep as a background strip tab ✓ | same |
+| ⌘-click | Chrome tab | same, plain text |
 | hover, # | edit tags ✓ | none |
 | hover, ✕ | remove ✓ | move to .trash ✓ |
 | drag | reorder ✓ | none |
@@ -122,7 +124,8 @@ Settings can still hide Recent, Finder Favorites, or System entirely.
 | ≡ (top left) | show or hide the sidebar ✓ |
 | crumb click | go |
 | crumb ⌥-click | keep as a background strip tab ✓ |
-| crumb middle-click, ⌘-click | Chrome tab |
+| crumb middle-click | keep as a background strip tab |
+| crumb ⌘-click | Chrome tab |
 | crumb ▾ | dropdown of that folder; type to narrow, Enter opens the first match, Esc closes ✓ |
 | dropdown item click, ⌥-click | go; keep as a background tab ✓ |
 | ★ | save or unsave this folder ✓ |
@@ -161,6 +164,12 @@ bar, the sidebar, the strip and the status bar sit in the same place on both
 | Backspace, ⌘↑ | the folder |
 | ⌘F | Chrome's own find |
 | strip, sidebar, path bar | as above |
+
+## Changed 2026-12-18
+
+- Middle-click means one thing everywhere: a background strip tab. It used to
+  open a Chrome tab from rows, the sidebar and crumbs, and a strip tab only
+  from links inside a file. ⌘-click is still Chrome's.
 
 ## Changed in the second pass, 2026-09-16
 

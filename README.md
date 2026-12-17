@@ -150,7 +150,7 @@ The Filter panel's second row searches **text inside files**: the text files the
 ### Deep search
 The folder button beside the filter box includes subfolders. Names show their path from the current folder, so `src/main.ts` matches `main`. The scan skips `node_modules`, `.git` and dot-folders, stops at 5000 items, and uses the selected depth limit (1, 2, 4, or 8 levels). Filename regex matching runs in a worker with a time limit, so a costly pattern cannot hold the page open indefinitely.
 
-Details-view columns are resizable: drag a header's right edge; widths persist. A plain click on a file opens it in the panel and leaves the address bar alone. A plain click on a folder goes there. Double-click opens a file's page in this tab, ⌥-click keeps the item as a background strip tab, and middle-click opens a Chrome tab. Rows support multi-select (shift-click or ⌘/ctrl-click toggles, ⇧⌘-click ranges, ⌘A), and ⌘C copies the selected paths.
+Details-view columns are resizable: drag a header's right edge; widths persist. A plain click on a file opens it in the panel and leaves the address bar alone. A plain click on a folder goes there. Double-click opens a file's page in this tab, and ⌥-click or middle-click keeps the item as a background strip tab. Rows support multi-select (shift-click or ⌘/ctrl-click toggles, ⇧⌘-click ranges, ⌘A), and ⌘C copies the selected paths.
 
 ### Breadcrumbs
 Each path segment has a chevron button that lists that folder's contents with a focused filter box — type to narrow, Enter opens the first match.

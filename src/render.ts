@@ -49,8 +49,8 @@ export function buildTipData(e: Entry, ctx: RenderContext): string {
   lines.push(`Modified: ${fmtDate(e.dateMs, ctx.settings, e.dateStr)}`);
   if (e.isHidden) lines.push(e.name.startsWith('.') ? 'Hidden file (dotfile)' : 'Comments on ' + e.name.replace(/\.bfb[^./]*\.json$/, ''));
   lines.push(e.isDir
-    ? 'Click opens · ⌥-click keeps a tab · middle-click: Chrome tab'
-    : 'Click looks · double-click opens · ⌥-click keeps a tab · middle-click: Chrome tab');
+    ? 'Click opens · ⌥-click or middle-click keeps a tab'
+    : 'Click looks · double-click opens · ⌥-click or middle-click keeps a tab');
   const tip: TipData = {
     icon: getIcon(e, ctx.iconRules),
     name: e.name,

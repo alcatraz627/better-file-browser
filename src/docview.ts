@@ -41,3 +41,6 @@ export function docViewsFor(on: DocView['on'], path: string, names: string[] = [
 export function markDocView(root: HTMLElement, id: string): void {
   root.dataset.docview = id;
 }
+
+/** Keys pressed in a box of a view. Half-typed words of an input method are not keys yet. */
+export const onKeys = (el: HTMLElement, fn: (e: KeyboardEvent) => void) => el.addEventListener('keydown', e => { if (!e.isComposing) fn(e); });

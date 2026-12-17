@@ -20,6 +20,7 @@ import { UI_ICON } from './control-icons';
 import type { GroupMode } from './types';
 import { go, reload } from './nav';
 import { listingShown } from './main-surface';
+import { placeOf } from './file-links';
 
 export function initListingInput(app: App, listing: Listing): void {
   const { fe, toast, rawPath } = app;
@@ -44,7 +45,7 @@ export function initListingInput(app: App, listing: Listing): void {
   // The click model (docs/mouse-key-audit.md): a plain click on a file looks
   // (panel, URL unchanged) and on a folder goes; double-click goes; alt keeps
   // a background strip tab; shift or cmd toggles the row and shift-cmd ranges.
-  // The anchor keeps its href so middle click reaches Chrome.
+  // A middle click keeps a background tab like alt, on the name or the row.
   let lookTimer: ReturnType<typeof setTimeout> | null = null;
   // A touch screen has no ⇧ or ⌘, so Select mode stands in for them: while it
   // is on, a tap adds or removes a row. Turning it off keeps only the lead row.
@@ -111,14 +112,12 @@ export function initListingInput(app: App, listing: Listing): void {
     if (lookTimer) { clearTimeout(lookTimer); lookTimer = null; }
     go(en.href);
   });
-  // Middle click anywhere on a row opens a Chrome tab; on the name link the
-  // anchor already does it natively.
   scroll.addEventListener('auxclick', e => {
-    if (e.button !== 1 || (e.target as HTMLElement).closest('a')) return;
-    const en = entryAt(e);
-    if (!en) return;
+    if (e.button !== 1) return;
+    const en = entryAt(e), to = en && placeOf(en.href);
+    if (!to) return;
     e.preventDefault();
-    go(en.href, 'chrome-tab');
+    app.strip.open(to.path, true);
   });
 
   // Row hover tip, from each row's data-tip JSON.

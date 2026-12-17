@@ -7930,7 +7930,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     let loaded = false, failed2 = "";
     let lastCompanion = null, lastText = "";
     let draft2 = null;
-    let editing = "";
+    let editing2 = "";
     let busy2 = false;
     let dueOpen = "";
     let picking = "";
@@ -8184,13 +8184,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       ].join("");
       const cs = t.comments.map((c) => {
         const mine2 = on && c.author.kind === "human" && !c.deleted;
-        const body = editing === c.id ? `${box2("edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+        const body = editing2 === c.id ? `${box2("edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
             <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
             <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (\u2318\u21B5)">${UI_ICON.check}Save</button></div>` : `<div class="fe-cm-tx">${c.deleted ? "<i>Deleted</i>" : commentHtml(c.text || "")}</div>`;
         return `
       <div class="fe-cm-c${c.deleted ? " gone" : ""}" data-c="${esc(c.id)}">
         <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? " \xB7 edited" : ""}</time>
-          ${mine2 && editing !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.edit, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
+          ${mine2 && editing2 !== c.id ? `<span class="fe-cm-own">${iconBtn2("edit", UI_ICON.edit, "Edit this comment", c.id)}${iconBtn2("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
         ${body}
         ${c.suggestion ? sugHtml(t, c, on) : ""}
       </div>`;
@@ -8226,7 +8226,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
-    const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
+    const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing2 === id.slice(5) : true;
     const paint3 = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
@@ -8353,7 +8353,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
       active = id;
       dueOpen = "";
-      editing = "";
+      editing2 = "";
       paint3();
       redraw();
       const card5 = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
@@ -8530,7 +8530,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     };
     const startEdit = (cid) => {
-      editing = cid;
+      editing2 = cid;
       paint3();
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
       if (ta) {
@@ -8539,8 +8539,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     };
     const cancelEdit = () => {
-      typed.delete("edit:" + editing);
-      editing = "";
+      typed.delete("edit:" + editing2);
+      editing2 = "";
       paint3();
     };
     const saveEdit = async (cid) => {
@@ -8552,7 +8552,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (await write3([{ op: "edit", thread: active, comment: cid, text }], "Edit")) {
         typed.delete("edit:" + cid);
-        editing = "";
+        editing2 = "";
         paint3();
       }
     };
@@ -19844,6 +19844,9 @@ ${t}`)) say("Note title saved");
   function markDocView(root2, id) {
     root2.dataset.docview = id;
   }
+  var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
+    if (!e.isComposing) fn(e);
+  });
 
   // src/dp-io.ts
   var io = { text: (url) => fetchFileText(url), exists: fileExists, dp: notes.dp, server: "http://127.0.0.1:5106" };
@@ -24445,9 +24448,6 @@ ${i3.text}`;
     m.title = title2;
     return m;
   };
-  var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
-    if (!e.isComposing) fn(e);
-  });
   function typeIn(li, item2, kind, span2, kept2) {
     const doc = pageDoc();
     if (!doc) return;
@@ -24646,7 +24646,7 @@ ${i3.text}`;
     const count2 = (s) => items.filter((i3) => i3.state === s).length;
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum fe-fb-bar";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count2(s), label: LABEL[s] })), "", [...shown].map((s) => TONE2[s]))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(ORDER2.map((s) => ({ state: TONE2[s], n: count2(s), label: LABEL[s] })), "", [...shown].map((s) => TONE2[s]))}</div><label class="fe-dir-q" title="Only items holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter feedback" spellcheck="false" autocomplete="off" aria-label="Filter feedback"></label><span class="fe-dir-status" aria-live="polite"></span><button type="button" class="btn fe-fb-new" data-size="sm" data-variant="solid" title="File feedback (\u21E7F)">${UI_ICON.add}New</button>`;
     const title2 = root2.querySelector(":scope > h1, :scope > h2");
     if (title2 && !root2.querySelector("h3")?.compareDocumentPosition(title2)) title2.after(bar);
     else if (title2) title2.after(bar);
@@ -24747,19 +24747,23 @@ ${i3.text}`;
     const path = /^(~|\/)/.test(rest) && rest.includes("/", 1) ? rest : WORD.exec(head)?.[1];
     return path ? { path: path + last[0], end } : null;
   }
+  var CD = /^`*\s*cd (?:'([^']+)'|"([^"]+)"|([^\s'"]+)) && /;
+  var shellWord = (p) => /[^\w@%+=:,./~-]/.test(p) ? `'${p}'` : p;
   function parseResume(raw, home = "") {
     const s = raw.replace(/\s+/g, " ").trim();
     const found = checkpointIn(s);
     if (!found) return null;
-    const path = home && found.path.startsWith("~/") ? home + found.path.slice(1) : found.path;
+    const full = (p) => home && p.startsWith("~/") ? home + p.slice(1) : p;
+    const path = full(found.path);
     const file2 = path.split("/").pop();
     const stamp = /^_?(\d{4})(\d{2})(\d{2})-(.+)\.claude\.md$/.exec(file2);
     const flag = /(?:^|\s)(?:-n|--name)[ =]["']?([\w.-]+)/.exec(s);
-    const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(s.replace(/^[-*+] (\[[ xX]\] )?/, ""));
+    const line2 = s.replace(/^[-*+] (\[[ xX]\] )?/, ""), cd = CD.exec(line2);
+    const run = /^`*\s*([A-Za-z][\w.-]*)\s+(?:-|["']\/catchup)/.exec(line2.replace(CD, ""));
     const after = s.slice(found.end).replace(/^["'`\s]+/, "").replace(/[`\s]+$/, "");
     return {
       path,
-      project: projectOf2(path),
+      project: cd ? full(cd[1] ?? cd[2] ?? cd[3]) : projectOf2(path),
       name: flag?.[1] ?? stamp?.[4] ?? file2.replace(/^_|\.claude\.md$/g, ""),
       named: !!flag,
       run: run?.[1] ?? "clo",
@@ -24768,7 +24772,8 @@ ${i3.text}`;
     };
   }
   var catchupLine = (r) => `/catchup at ${r.path}`;
-  var resumeCommand = (r) => `${r.run} -n ${r.name} "${catchupLine(r)}"`;
+  var resumeCommand = (r) => `${r.project === projectOf2(r.path) ? "" : `cd ${shellWord(r.project)} && `}${r.run} -n ${r.name} "${catchupLine(r)}"`;
+  var resumeLine = (r) => `- \`${resumeCommand(r)}\`${r.note ? ` # ${r.note}` : ""}`;
   function readResumes(text, home = "") {
     const lines = text.replace(/\r\n/g, "\n").split("\n");
     const out = [];
@@ -24800,6 +24805,14 @@ ${i3.text}`;
     lines.splice(r.from, r.to - r.from + 1);
     return lines.join("\n");
   }
+  function editResume(text, path, parts2, home = "") {
+    const all2 = readResumes(text, home), r = all2.find((x2) => x2.path === path);
+    if (!r || all2.some((x2) => x2 !== r && x2.path === (parts2.path ?? path))) return null;
+    const lines = text.split("\n");
+    const at = /^\s*(```|~~~)/.test(lines[r.from + 1] ?? "") && r.to > r.from + 1 ? r.from + 1 : r.from;
+    lines.splice(at, r.to - at + 1, resumeLine({ ...r, ...parts2 }));
+    return lines.join("\n");
+  }
   function addResume(text, raw, now2 = /* @__PURE__ */ new Date(), home = "") {
     const p = typeof raw === "string" ? parseResume(raw, home) : raw;
     if (!p) return null;
@@ -24808,7 +24821,7 @@ ${i3.text}`;
     const older = all2.find((r) => r.project === p.project && r.name === p.name);
     let t = text.replace(/\r\n/g, "\n");
     if (older) t = dropResume(t, older.path, home) ?? t;
-    const line2 = `- \`${resumeCommand(p)}\`${p.note ? ` # ${p.note}` : ""}`;
+    const line2 = resumeLine(p);
     const lines = t.split("\n");
     const today2 = new RegExp(`^###\\s+${dayName(now2).slice(0, 3)}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
     let at = lines.findIndex((l) => today2.test(l));
@@ -24830,7 +24843,20 @@ ${i3.text}`;
 
   // src/resumes-view.ts
   var layoutPref3 = choicePref("bfb-resumes-layout-v1", ["list", "doc"], "list");
+  var groupPref = choicePref("bfb-resumes-group-v1", ["day", "folder"], "day");
   var words3 = "";
+  var editing = null;
+  async function mainFolder(folder2) {
+    for (let top2 = folder2; top2; top2 = top2.slice(0, top2.lastIndexOf("/"))) {
+      const git = fileHref(`${top2}/.git`);
+      if (!await fileExists(git)) continue;
+      const main = /^gitdir: (\/.*)\/\.git\/worktrees\//.exec(await fetchFileText(git).catch(() => ""))?.[1];
+      if (!main) return folder2;
+      const same = main + folder2.slice(top2.length);
+      return same === main || await fileExists(fileHref(same + "/")) ? same : main;
+    }
+    return folder2;
+  }
   var DAY2 = 864e5;
   function ageOf(saved) {
     if (!saved) return "";
@@ -24838,15 +24864,21 @@ ${i3.text}`;
     return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`;
   }
   var act = (a, icon3, title2, label = "") => `<button type="button" class="btn" data-size="sm" data-a="${a}"${label ? "" : ` data-icon aria-label="${title2}"`} title="${title2}">${icon3}${label}</button>`;
-  function rowHtml(r, i3) {
+  var stateChip = (state2, label, title2) => `<span class="chip fe-rs-st" data-size="sm" data-st="${state2}" title="${title2}" hidden><i></i>${label}</span>`;
+  function rowHtml(r, i3, inFolder2) {
     const file2 = r.path.split("/").pop();
     return `<li class="fe-rs-row" data-i="${i3}">
-    ${projectTile(r.project)}
-    <span class="fe-rs-tx"><b>${esc(projectName(r.project))}</b><span class="fe-rs-name">${esc(r.name)}</span><span class="fe-rs-live" hidden>running</span><span class="fe-rs-gone" hidden>checkpoint is gone</span>
-      <span class="fe-rs-sub">${r.note ? `<i>${esc(r.note)}</i>` : ""}<a href="${esc(fileHref(r.path))}" title="Open the checkpoint">${esc(file2)}</a></span></span>
+    ${inFolder2 ? "" : projectTile(r.project)}
+    <span class="fe-rs-tx">${inFolder2 ? "" : `<b>${esc(projectName(r.project))}</b>`}<span class="fe-rs-name">${esc(r.name)}</span>${stateChip("live", "Running", "A session of this name is open")}${stateChip("gone", "Missing", "The checkpoint is not on disk")}
+      <span class="fe-rs-sub">${r.note ? `<i>${esc(r.note)}</i>` : ""}<a href="${esc(fileHref(r.path))}" data-bfb-tab title="Open the checkpoint in a tab">${esc(file2)}</a></span></span>
     <span class="fe-rs-age" title="${esc(r.saved)}">${ageOf(r.saved)}</span>
-    <span class="fe-rs-acts">${act("run", UI_ICON.terminal, "Start it in a terminal", "Run")}${act("copy", UI_ICON.copy, "Copy the command", "Copy")}${act("line", UI_ICON.comment, "Copy only the /catchup line")}${act("drop", UI_ICON.trash, "Take it off the list")}</span>
+    <span class="fe-rs-acts">${act("run", UI_ICON.terminal, "Start it in a terminal", "Run")}${act("copy", UI_ICON.copy, "Copy the command", "Copy")}${act("line", UI_ICON.comment, "Copy only the /catchup line")}${act("edit", UI_ICON.edit, "Edit")}${act("drop", UI_ICON.trash, "Take it off the list")}</span>
   </li>`;
+  }
+  function formHtml(v) {
+    const field = (name2, label, mono = true) => `<label class="fe-rs-f" data-f="${name2}"><span>${label}</span><input class="tb" data-size="sm"${mono ? " data-mono" : ""} name="${name2}" value="${esc(v[name2])}" spellcheck="false" autocomplete="off"></label>`;
+    return `<form class="fe-rs-edit">${field("name", "Session")}${field("note", "Note", false)}${field("path", "Checkpoint")}
+    <span class="fe-rs-acts"><button type="submit" class="btn" data-size="sm" data-variant="solid" title="Save it (\u21B5)">${UI_ICON.check}Save</button>${act("shut", UI_ICON.close, "Close (Esc)")}</span></form>`;
   }
   function draw(root2, toast) {
     const doc = pageDoc();
@@ -24855,35 +24887,32 @@ ${i3.text}`;
     const box2 = document.createElement("section");
     box2.className = "fe-rs";
     box2.innerHTML = `<div class="fe-dir-sum fe-rs-bar">
-      ${segHtml("fe-rs-layout", [{ value: "list", label: "List" }, { value: "doc", label: "Doc" }], "Show as a list or as written")}
-      <label class="fe-dir-q" title="Only sessions holding these words"><input type="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter sessions"></label>
+      ${segHtml("fe-rs-layout", [{ value: "list", icon: UI_ICON.list, hint: "List" }, { value: "doc", icon: UI_ICON.file, hint: "Doc: the note as written" }], "List or doc", "round")}
+      ${segHtml("fe-rs-group", [{ value: "day", icon: UI_ICON.clock, hint: "By day" }, { value: "folder", icon: line(LINE_ICON.folder), hint: "By folder" }], "Group by", "round")}
+      <label class="fe-dir-q" title="Only sessions holding these words"><input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter sessions" spellcheck="false" autocomplete="off" aria-label="Filter sessions"></label>
       <span class="fe-dir-status" aria-live="polite"></span>
-      <form class="fe-rs-add"><input type="text" class="tb" placeholder="Paste a /catchup line to add it" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
+      <form class="fe-rs-add"><input type="text" class="tb" data-size="sm" placeholder="Paste a /catchup line" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
     </div><div class="fe-rs-list"></div>`;
     const list3 = box2.querySelector(".fe-rs-list");
-    const days = [];
-    all2.forEach((r, i3) => {
-      const last = days[days.length - 1];
-      if (last?.day === r.day) last.rows.push(i3);
-      else days.push({ day: r.day, rows: [i3] });
-    });
-    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all2[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
     const title2 = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
     if (title2) title2.after(box2);
     else root2.prepend(box2);
     upgradeControls(box2);
     const seg = box2.querySelector("#fe-rs-layout");
+    const by = box2.querySelector("#fe-rs-group");
     const layout2 = (l) => {
       root2.dataset.rsLayout = l;
-      list3.hidden = l === "doc";
+      list3.hidden = by.hidden = l === "doc";
       seg.value = l;
     };
     layout2(layoutPref3.get());
+    by.value = groupPref.get();
     seg.addEventListener("change", () => {
       layoutPref3.set(seg.value);
       layout2(seg.value);
     });
-    const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
+    let rows2 = [];
+    const gone = /* @__PURE__ */ new Set(), live3 = /* @__PURE__ */ new Set();
     const status = box2.querySelector(".fe-dir-status"), q = box2.querySelector(".fe-dir-q input");
     q.value = words3;
     const paint3 = () => {
@@ -24898,37 +24927,71 @@ ${i3.text}`;
       });
       status.textContent = w.length ? `${n} of ${all2.length}` : `${all2.length} session${all2.length === 1 ? "" : "s"}`;
     };
-    paint3();
+    const mark = () => rows2.forEach((r) => {
+      const e = all2[Number(r.dataset.i)], missing = gone.has(e.path);
+      r.classList.toggle("gone", missing);
+      r.querySelector('[data-st="gone"]').hidden = !missing;
+      r.querySelector('[data-st="live"]').hidden = !live3.has(e.name);
+      r.querySelector('[data-a="run"]').disabled = missing;
+    });
+    const openEdit = (row3, v, focus) => {
+      list3.querySelector(".fe-rs-edit")?.remove();
+      rows2.forEach((r) => r.classList.toggle("editing", r === row3));
+      editing = v;
+      row3.insertAdjacentHTML("beforeend", formHtml(v));
+      if (focus) row3.querySelector(".fe-rs-edit input").select();
+    };
+    const shutEdit = () => {
+      const row3 = list3.querySelector(".fe-rs-row.editing");
+      editing = null;
+      row3?.classList.remove("editing");
+      row3?.querySelector(".fe-rs-edit")?.remove();
+      row3?.querySelector('[data-a="edit"]')?.focus();
+    };
+    const fill = () => {
+      const folders = groupPref.get() === "folder";
+      const groups = /* @__PURE__ */ new Map();
+      all2.forEach((r, i3) => {
+        const k = folders ? r.project : r.day;
+        groups.set(k, [...groups.get(k) ?? [], i3]);
+      });
+      list3.innerHTML = [...groups].map(([k, own3]) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3"${folders ? ` title="${esc(k)}"` : ""}>${folders ? `${projectTile(k)}${esc(projectName(k))}` : esc(k || "Undated")}</div><ul class="card">${own3.map((i3) => rowHtml(all2[i3], i3, folders)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
+      rows2 = [...list3.querySelectorAll(".fe-rs-row")];
+      mark();
+      paint3();
+      const open2 = editing && rows2.find((r) => all2[Number(r.dataset.i)].path === editing.was);
+      if (open2) openEdit(open2, editing, false);
+    };
+    fill();
+    by.addEventListener("change", () => {
+      groupPref.set(by.value);
+      fill();
+    });
     q.addEventListener("input", () => {
       words3 = q.value;
       paint3();
     });
-    q.addEventListener("keydown", (e) => {
+    onKeys(q, (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words3 = "";
         paint3();
       }
     });
-    rows2.forEach((r) => void fileExists(fileHref(all2[Number(r.dataset.i)].path)).then((ok) => {
-      if (ok) return;
-      r.classList.add("gone");
-      r.querySelector(".fe-rs-gone").hidden = false;
-      r.querySelector('[data-a="run"]').disabled = true;
-    }));
+    void Promise.all(all2.map(async (r) => {
+      if (!await fileExists(fileHref(r.path))) gone.add(r.path);
+    })).then(mark);
     void notes.people().then((peers) => {
-      const live3 = new Set(peers.map((p) => p.alias));
-      rows2.forEach((r) => {
-        const e = all2[Number(r.dataset.i)];
-        if (live3.has(e.name)) r.querySelector(".fe-rs-live").hidden = false;
-      });
+      peers.forEach((p) => live3.add(p.alias));
+      mark();
     }).catch(() => {
     });
     const add2 = box2.querySelector(".fe-rs-add"), input = add2.querySelector("input");
-    add2.addEventListener("submit", (e) => {
+    add2.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const typed = input.value.trim();
-      if (!typed) return;
+      const pasted = input.value.trim();
+      if (!pasted) return;
+      const read3 = parseResume(pasted, home), typed = read3 ? { ...read3, project: await mainFolder(read3.project) } : pasted;
       const tried = addResume(doc.text(), typed, /* @__PURE__ */ new Date(), home);
       if (!tried) {
         toast("No checkpoint in that. It needs a path ending in .claude.md");
@@ -24942,11 +25005,58 @@ ${i3.text}`;
         if (ok) toast(tried.did === "updated" ? `${tried.entry.name} now points at its newer checkpoint` : `${tried.entry.name} added`);
       });
     });
+    list3.addEventListener("input", (e) => {
+      const f = e.target;
+      if (!editing || !f.closest(".fe-rs-edit")) return;
+      editing[f.name] = f.value;
+      f.removeAttribute("aria-invalid");
+    });
+    onKeys(list3, (e) => {
+      if (!e.target.closest(".fe-rs-edit")) return;
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        shutEdit();
+      }
+    });
+    list3.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target, v = editing, r = v && all2.find((x2) => x2.path === v.was);
+      if (!v || !r) return;
+      const wrong = (name3, why) => {
+        const f = form.querySelector(`[name="${name3}"]`);
+        f.setAttribute("aria-invalid", "true");
+        f.focus();
+        toast(why);
+      };
+      const name2 = v.name.trim(), to = parseResume(v.path, home);
+      if (!/^\w[\w.-]*$/.test(name2)) {
+        wrong("name", "A session name is letters, digits, dots and dashes");
+        return;
+      }
+      if (!to) {
+        wrong("path", "The checkpoint is a path ending in .claude.md");
+        return;
+      }
+      if (to.path !== r.path && all2.some((x2) => x2.path === to.path)) {
+        wrong("path", "That checkpoint is already on the list");
+        return;
+      }
+      const project = to.path === r.path ? r.project : await mainFolder(projectOf2(to.path));
+      editing = null;
+      const ok = await doc.save((t) => editResume(t, r.path, { name: name2, path: to.path, project, note: v.note.replace(/[`\s]+/g, " ").trim() }, home));
+      if (!ok) {
+        editing = v;
+        if (form.isConnected) form.querySelector("input").focus();
+      } else if (form.isConnected) shutEdit();
+    });
     list3.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]");
       const r = b && all2[Number(b.closest(".fe-rs-row").dataset.i)];
       if (!b || !r) return;
       if (b.dataset.a === "copy") void copyWithCheck(b, resumeCommand(r));
+      else if (b.dataset.a === "edit") openEdit(b.closest(".fe-rs-row"), { was: r.path, name: r.name, path: r.path, note: r.note }, true);
+      else if (b.dataset.a === "shut") shutEdit();
       else if (b.dataset.a === "line") void copyWithCheck(b, catchupLine(r));
       else if (b.dataset.a === "run") {
         chrome.runtime.sendMessage({ type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "resume", cwd: r.project, run: r.run, name: r.name, checkpoint: r.path } }, (res) => {
@@ -26572,10 +26682,10 @@ a.fe-fm-path:hover{text-decoration:underline}
 [data-docview="resumes"][data-rs-layout="list"]>:not(.fe-rs,h1,h2,h3:first-of-type,.fe-md-fm){display:none}
 .fe-rs-bar{flex-wrap:wrap}
 .fe-rs-add{display:flex;flex:1 1 280px;gap:var(--sp-2);justify-content:flex-end}
-.fe-rs-add input{flex:0 1 300px;height:var(--ctl-sm)}
+.fe-rs-add input{flex:0 1 240px}
 .fe-rs-list{display:flex;flex-direction:column;gap:var(--sp-6)}
 .fe-rs-list[hidden]{display:none}
-.fe-rs-day>.sect{margin-bottom:var(--sp-2)}
+.fe-rs-day>.sect{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)}
 .fe-md .fe-rs-day ul{margin:0;padding:0;list-style:none;overflow:hidden}
 .fe-md li.fe-rs-row{display:flex;align-items:center;gap:var(--sp-4);margin:0;padding:var(--sp-3) var(--sp-4);list-style:none;line-height:1.35}
 .fe-md li.fe-rs-row[hidden]{display:none}
@@ -26584,16 +26694,23 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-rs-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-3)}
 .fe-rs-tx b{font-weight:600;color:var(--tx)}
 .fe-rs-name{font:500 var(--fs-md) var(--mono);color:var(--mt)}
+.fe-rs-tx>.fe-rs-name:first-child{font-weight:600;color:var(--tx)}
 .fe-rs-sub{flex:1 0 100%;display:flex;gap:var(--sp-3);min-width:0;font-size:var(--fs-sm);color:var(--dm)}
 .fe-rs-sub i{font-style:normal;color:var(--mt)}
 .fe-md .fe-rs-sub a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm);text-decoration:none}
 .fe-md .fe-rs-sub a:hover{color:var(--ac);text-decoration:underline}
-.fe-rs-live,.fe-rs-gone{font-size:var(--fs-sm);color:var(--nc-green)}
-.fe-rs-gone{color:var(--nc-orange)}
+.fe-rs-st{--chip:var(--nc-green);--dot:var(--chip);align-self:center}
+.fe-rs-st[hidden]{display:none}
+.fe-rs-st[data-st="gone"]{--chip:var(--nc-orange)}
+.fe-rs-row.editing{align-items:flex-start}
+.fe-rs-row.editing>:not(.fe-ptile,.fe-rs-edit){display:none}
+.fe-rs-edit{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:var(--sp-3)}
+.fe-rs-f{min-width:0;display:grid;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--dm)}
+.fe-rs-f[data-f="path"]{grid-column:1/3}
 .fe-rs-age{flex:none;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
 .fe-rs-acts{flex:none;display:flex;gap:var(--sp-1)}
 .fe-rs-row.gone .fe-ptile{filter:grayscale(1);opacity:.6}
-@media (max-width:760px){.fe-md li.fe-rs-row{flex-wrap:wrap}.fe-rs-acts{flex:1 0 100%;justify-content:flex-end}}
+@media (max-width:760px){.fe-rs-edit{grid-template-columns:1fr}.fe-rs-f[data-f="path"]{grid-column:auto}.fe-md li.fe-rs-row{flex-wrap:wrap}.fe-rs-acts{flex:1 0 100%;justify-content:flex-end}}
 [data-state="needs"]{--st:var(--nc-red)}
 [data-state="waiting"]{--st:var(--nc-orange)}
 [data-state="ready"]{--st:var(--nc-green)}
@@ -32979,7 +33096,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.external, T.orange, "Middle-click", "A new Chrome tab.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -33846,7 +33963,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     if (!e.isDir) lines.push(`Size: ${fmtSize(e.rawBytes)}`);
     lines.push(`Modified: ${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}`);
     if (e.isHidden) lines.push(e.name.startsWith(".") ? "Hidden file (dotfile)" : "Comments on " + e.name.replace(/\.bfb[^./]*\.json$/, ""));
-    lines.push(e.isDir ? "Click opens \xB7 \u2325-click keeps a tab \xB7 middle-click: Chrome tab" : "Click looks \xB7 double-click opens \xB7 \u2325-click keeps a tab \xB7 middle-click: Chrome tab");
+    lines.push(e.isDir ? "Click opens \xB7 \u2325-click or middle-click keeps a tab" : "Click looks \xB7 double-click opens \xB7 \u2325-click or middle-click keeps a tab");
     const tip = {
       icon: getIcon(e, ctx2.iconRules),
       name: e.name,
@@ -35520,6 +35637,46 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return menuSections(s).map((g) => g.filter((id) => !off.has(id)).map(row3).join("")).filter(Boolean).join('<div class="fe-ctx-sep"></div>');
   }
 
+  // src/file-links.ts
+  function placeOf(href) {
+    if (!isFileUrl(href)) return null;
+    const at = href.indexOf("#"), hash = at < 0 ? "" : href.slice(at);
+    const address = (at < 0 ? href : href.slice(0, at)).replace(/\?.*$/, "").slice(fileBase().length);
+    try {
+      return { path: decodeURIComponent(address + viewOf(hash)), spot: spotOf(hash) };
+    } catch {
+      return null;
+    }
+  }
+  function initFileLinks(app2) {
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 1) return;
+      const a = e.target.closest("a[href]");
+      const to = a ? placeOf(a.href) : null, middle = e.button === 1;
+      if (!a || !to || to.path === app2.rawPath) return;
+      if (!a.closest(".fe-md, #fe-page, #fe-ql-body")) {
+        if (middle && !a.closest("#fe-tabbar")) {
+          e.preventDefault();
+          app2.strip.open(to.path, true);
+        }
+        return;
+      }
+      const open2 = app2.strip.state().list.find((t) => t.path.replace(/\/$/, "") === to.path.replace(/\/$/, ""));
+      if (!middle && !e.altKey && !open2 && !a.hasAttribute("data-bfb-tab")) return;
+      e.preventDefault();
+      if (open2) {
+        app2.strip.openLink(open2.path, to.spot, !middle);
+        return;
+      }
+      void resolvePath(to.path).then((path) => {
+        if (path) app2.strip.openLink(path, to.spot, !middle);
+        else app2.toast(`${to.path.split("/").filter(Boolean).pop()} is not there`);
+      });
+    };
+    app2.fe.addEventListener("click", onClick);
+    app2.fe.addEventListener("auxclick", onClick);
+  }
+
   // src/listing-input.ts
   function initListingInput(app2, listing) {
     const { fe, toast, rawPath } = app2;
@@ -35638,11 +35795,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       go(en.href);
     });
     scroll.addEventListener("auxclick", (e) => {
-      if (e.button !== 1 || e.target.closest("a")) return;
-      const en = entryAt(e);
-      if (!en) return;
+      if (e.button !== 1) return;
+      const en = entryAt(e), to = en && placeOf(en.href);
+      if (!to) return;
       e.preventDefault();
-      go(en.href, "chrome-tab");
+      app2.strip.open(to.path, true);
     });
     const tip = el("fe-tip");
     let tipTimeout;
@@ -41716,7 +41873,7 @@ ${rows2.join("\n")}`, name: name2 };
     const warm = el("fe-st-ai-warm");
     const models = el("fe-st-ai-models"), folders = el("fe-st-ai-folders");
     let list3 = null, av = null;
-    const editing = /* @__PURE__ */ new Set(), folded = /* @__PURE__ */ new Set();
+    const editing2 = /* @__PURE__ */ new Set(), folded = /* @__PURE__ */ new Set();
     let drafts = [];
     const home = () => homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home() && (p + "/").startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
@@ -41736,12 +41893,12 @@ ${rows2.join("\n")}`, name: name2 };
       return true;
     }
     const rowsOf = (f) => !list3 ? [] : f === "mac" ? list3.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list3.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list3.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
-    const promptBtn = (id, name2) => `<button type="button" class="btn" data-icon data-size="sm" data-prompt="${esc(id)}" data-key="p:${esc(id)}" aria-expanded="${editing.has(id)}" title="Prompt" aria-label="Prompt for ${esc(name2)}">${UI_ICON.quote}</button>`;
+    const promptBtn = (id, name2) => `<button type="button" class="btn" data-icon data-size="sm" data-prompt="${esc(id)}" data-key="p:${esc(id)}" aria-expanded="${editing2.has(id)}" title="Prompt" aria-label="Prompt for ${esc(name2)}">${UI_ICON.quote}</button>`;
     const promptLine = (id) => {
       const t = list3.config.prompts[id];
-      return `<span class="fe-ai-said" data-said="${esc(id)}"${t && !editing.has(id) ? "" : " hidden"}>${esc(oneLine(t ?? ""))}</span>`;
+      return `<span class="fe-ai-said" data-said="${esc(id)}"${t && !editing2.has(id) ? "" : " hidden"}>${esc(oneLine(t ?? ""))}</span>`;
     };
-    const promptBox = (id, name2) => editing.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list3.config.prompts[id] ?? "")}</textarea>` : "";
+    const promptBox = (id, name2) => editing2.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list3.config.prompts[id] ?? "")}</textarea>` : "";
     function drawModels() {
       if (!list3) return;
       const def = current4();
@@ -41872,10 +42029,10 @@ ${rows2.join("\n")}`, name: name2 };
     models.addEventListener("click", (e) => {
       const b = e.target.closest("[data-prompt], [data-fold]");
       if (!b) return;
-      const set3 = b.dataset.prompt ? editing : folded, id = b.dataset.prompt ?? b.dataset.fold;
+      const set3 = b.dataset.prompt ? editing2 : folded, id = b.dataset.prompt ?? b.dataset.fold;
       if (!set3.delete(id)) set3.add(id);
       drawModels();
-      if (b.dataset.prompt && editing.has(id)) models.querySelector(`textarea[data-for="${CSS.escape(id)}"]`)?.focus();
+      if (b.dataset.prompt && editing2.has(id)) models.querySelector(`textarea[data-for="${CSS.escape(id)}"]`)?.focus();
     });
     models.addEventListener("change", (e) => {
       const t = e.target;
@@ -41885,7 +42042,7 @@ ${rows2.join("\n")}`, name: name2 };
           const line2 = models.querySelector(`[data-said="${CSS.escape(id)}"]`);
           if (line2) {
             line2.textContent = oneLine(list3?.config.prompts[id] ?? "");
-            line2.hidden = editing.has(id) || !line2.textContent;
+            line2.hidden = editing2.has(id) || !line2.textContent;
           }
         });
       } else if (t.dataset.id) void save(t.checked ? { on: t.dataset.id } : { off: t.dataset.id }).then(repaint);
@@ -42861,39 +43018,6 @@ ${rows2.join("\n")}`, name: name2 };
         void putWebBack().then(() => toast("Put back"));
       } });
     });
-  }
-
-  // src/file-links.ts
-  function placeOf(href) {
-    if (!isFileUrl(href)) return null;
-    const at = href.indexOf("#"), hash = at < 0 ? "" : href.slice(at);
-    const address = (at < 0 ? href : href.slice(0, at)).replace(/\?.*$/, "").slice(fileBase().length);
-    try {
-      return { path: decodeURIComponent(address + viewOf(hash)), spot: spotOf(hash) };
-    } catch {
-      return null;
-    }
-  }
-  function initFileLinks(app2) {
-    const onClick = (e) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 1) return;
-      const a = e.target.closest("a[href]");
-      const to = a?.closest(".fe-md, #fe-page, #fe-ql-body") ? placeOf(a.href) : null;
-      if (!to || to.path === app2.rawPath) return;
-      const middle = e.button === 1, open2 = app2.strip.state().list.find((t) => t.path.replace(/\/$/, "") === to.path.replace(/\/$/, ""));
-      if (!middle && !e.altKey && !open2) return;
-      e.preventDefault();
-      if (open2) {
-        app2.strip.openLink(open2.path, to.spot, !middle);
-        return;
-      }
-      void resolvePath(to.path).then((path) => {
-        if (path) app2.strip.openLink(path, to.spot, !middle);
-        else app2.toast(`${to.path.split("/").filter(Boolean).pop()} is not there`);
-      });
-    };
-    app2.fe.addEventListener("click", onClick);
-    app2.fe.addEventListener("auxclick", onClick);
   }
 
   // src/gcc-refs.ts

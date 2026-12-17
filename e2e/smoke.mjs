@@ -139,18 +139,18 @@ try {
   await page.click('#fe-tabs .fe-tab[data-id]:not(.temp) .fe-tab-x');
   await page.waitForFunction(() => document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length === 0, { timeout: 3_000 }).catch(() => null);
 
-  // Middle-click on a row name reaches the browser and opens a new tab.
+  // Middle-click keeps a background strip tab, on the name and the row alike.
   const before = (await h.browser.pages()).length;
-  const notesLink = await page.$('#fe-tbody a[href$="notes.txt"]');
-  await notesLink.click({ button: 'middle' });
-  await new Promise(r => setTimeout(r, 800));
-  const after = (await h.browser.pages()).length;
-  check(after === before + 1, `middle-click opened a new tab (${before} → ${after})`);
-  check(page.url().endsWith('/'), 'explorer tab stayed on the listing');
+  const keptTabs = () => page.$$eval('#fe-tabs .fe-tab:not(.temp) .fe-tab-lbl', els => els.map(e => e.textContent));
+  await (await page.$('#fe-tbody a[href$="notes.txt"]')).click({ button: 'middle' });
   await (await page.$('#fe-tbody tr[data-idx]:has(a[href$="data.json"]) td.c-nm')).click({ button: 'middle' });
-  await new Promise(r => setTimeout(r, 800));
-  const afterRow = (await h.browser.pages()).length;
-  check(afterRow === after + 1 && page.url().endsWith('/'), `middle-click on row whitespace also opens a new tab (${after} → ${afterRow})`);
+  await page.waitForFunction(() => document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length === 2, { timeout: 3_000 }).catch(() => null);
+  await new Promise(r => setTimeout(r, 500));
+  check((await keptTabs()).join() === 'notes.txt,data.json' && (await h.browser.pages()).length === before && page.url().endsWith('/'), `middle-click on a name and on row whitespace keeps bfb tabs, opens no Chrome tab and stays: ${JSON.stringify(await keptTabs())}`);
+  for (let n = 2; n > 0; n--) {
+    await page.click('#fe-tabs .fe-tab[data-id]:not(.temp)', { button: 'middle' });
+    await page.waitForFunction(m => document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length < m, { timeout: 3_000 }, n).catch(() => null);
+  }
 
   // Click model: a plain click on a file looks and leaves the URL alone,
   // ⇧ toggles rows, ⌥ keeps a background strip tab, a double-click goes.

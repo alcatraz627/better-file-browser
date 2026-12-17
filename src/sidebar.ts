@@ -1174,8 +1174,8 @@ export function initSidebar(app: App): void {
 
   // Sidebar rows are bookmarks: a plain click switches to the strip tab that
   // already holds the place, or keeps a new one, and goes there. Crumbs and
-  // dropdown items just go. Alt keeps a background tab everywhere; Chrome's
-  // own modifier and middle clicks pass through. Notes rows keep the editor.
+  // dropdown items just go. Alt keeps a background tab everywhere, as a middle
+  // click does (file-links.ts); Chrome's own modifiers pass through. Notes rows keep the editor.
   const anchorPath = (a: HTMLAnchorElement) => decodeURIComponent(a.href.slice(fileBase().length));
   for (const host of [el('fe-side'), el('fe-bc'), el('fe-crumb-menu')]) {
     host.addEventListener('click', e => {

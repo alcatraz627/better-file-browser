@@ -271,7 +271,7 @@ export function initPreviewFiles(now: () => Entry | null): void {
     menu(el('fe-qf-type'), 'Kind of file', [{ id: '', label: 'Every kind', on: !state.type },
       ...[...n].sort((a, b) => b[1] - a[1]).map(([x, c]) => ({ id: x, label: x ? kindName(x) : 'No extension', n: c, on: state.type === x }))], id => { state.type = id; paint(); });
   });
-  // Each file is a link, so a middle click, a ⌘ click and the browser's own menu open it in a new tab.
+  // Each file is a link, so a middle click keeps it as a tab, and a ⌘ click and the browser's own menu open a Chrome tab.
   el('fe-qf-rows').addEventListener('click', ev => {
     const t = ev.target as Element, dir = t.closest<HTMLElement>('[data-dir]'), end = t.closest<HTMLElement>('[data-more]');
     if (dir) { toggleDir(dir.dataset.dir!); return; }
