@@ -16,6 +16,7 @@ import { kvFlush } from './kv';
 import { llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
 import { createFree } from './notes';
+import { emptyHtml } from './empty-state';
 import { errorText } from './errors';
 import { addPaletteSource, bind, runCommand } from './commands';
 import { bareLabel, closeOpenFence, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';
@@ -66,6 +67,7 @@ export function initAsk(app: App): void {
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-more" title="Copy, save or delete" aria-label="More" disabled>${UI_ICON.more}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-size" title="Size">${UI_ICON.size}</button>
       <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-large" title="Open the chat large" aria-pressed="false">${UI_ICON.expand}</button>
+      <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-shut" title="Close the chat (Esc)" aria-label="Close the chat">${UI_ICON.close}</button>
       <div class="fe-ask-hist" id="fe-ask-hist" hidden></div>
     </div>
     <div class="fe-ask-status" id="fe-ask-status" hidden><span class="dot"></span><span id="fe-ask-state">Not checked yet</span><button type="button" class="btn" data-icon data-size="xs" id="fe-ask-recheck" title="Check again" aria-label="Check the model again">${UI_ICON.reset}</button></div>
@@ -261,6 +263,8 @@ export function initAsk(app: App): void {
     changed: (_s, id, how) => { if (how === 'deleted' && id === chatId) { cancel?.(); newChat(); } else chatChanged(); },
   };
   const histList = mountChatList(hist, listParts);
+  // Set while the chat stands beside a file in the preview; `leave` puts it back.
+  let beside: { leave(): void } | null = null;
   const win = chatWindow({
     box, sideBtn: el('fe-ask-side-btn'), sizeBtn: el('fe-ask-size'), focus: q, list: listParts,
     linked: () => ({ path: key, name: subject, folder: isFolder() }),
@@ -303,7 +307,7 @@ export function initAsk(app: App): void {
   function openAny(s: string, id: string): void {
     if (s === key) { const c = chatsFor(key).find(x => x.id === id); if (c) openChat(c); return; }
     showHist(false);
-    if (win.isOpen() || s === pageKey) { setSubject(s === pageKey ? null : aboutOf(s), id); return; }
+    if (win.isOpen() || beside || s === pageKey) { setSubject(s === pageKey ? null : aboutOf(s), id); return; }
     app.strip.go(s, '#ask=' + encodeURIComponent(id));
   }
   let histLayer: Layer | null = null;
@@ -637,7 +641,7 @@ export function initAsk(app: App): void {
     win.open();
     toEnd();
     largeBtn.setAttribute('aria-pressed', 'true');
-    largeBtn.title = 'Back to the sidebar (Esc)';
+    largeBtn.title = 'Back to its place (Esc)';
     largeBtn.innerHTML = UI_ICON.close;
   });
   // The models the picker offers, for @name and for a second opinion.
@@ -746,6 +750,7 @@ export function initAsk(app: App): void {
   });
   q.addEventListener('keydown', e => {
     e.stopPropagation();
+    if (e.key === 'Escape' && beside && !win.isOpen()) { e.preventDefault(); beside.leave(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !q.readOnly) { e.preventDefault(); if (q.value.trim()) go.click(); }
   });
   // A question being typed and the files attached survive leaving the page and coming back.
@@ -790,6 +795,31 @@ export function initAsk(app: App): void {
     syncUsable();
   };
   app.askAbout = e => { setSubject({ path: decodeURIComponent(new URL(e.href, location.href).pathname), name: e.name, href: e.href, folder: false, image: IMG_EXTS.has(getExt(e)) }); runCommand('lens-ask'); };
+  app.askBeside = (e, host, left) => {
+    const gap = document.createElement('div');
+    gap.className = 'fe-ask-away';
+    gap.innerHTML = emptyHtml('empty', 'The chat is beside the preview', { icon: UI_ICON.ai, actions: [{ a: 'back', label: 'Bring back', title: 'Show the chat here again', icon: UI_ICON.prev }] });
+    gap.querySelector('[data-a="back"]')!.addEventListener('click', () => leave());
+    const point = (f: Entry) => setSubject({ path: decodeURIComponent(new URL(f.href, location.href).pathname), name: f.name, href: f.href, folder: false, image: IMG_EXTS.has(getExt(f)) });
+    const end = () => {
+      if (!beside) return;
+      beside = null;
+      win.close();
+      showHist(false);
+      gap.replaceWith(box);
+      setSubject(null);
+    };
+    const leave = () => { left(); end(); };
+    win.close();
+    box.before(gap);
+    host.append(box);
+    beside = { leave };
+    point(e);
+    if (!checked) void checkModel();
+    q.focus({ preventScroll: true });
+    return { about: point, end };
+  };
+  el('fe-ask-shut').addEventListener('click', () => beside?.leave());
   addPaletteSource(() => allChats().slice(0, 60).map(({ subject, chat }) => ({
     title: chat.title, sub: `${subject.split('/').filter(Boolean).pop() || '/'} · ${when(chat.at)}`, group: 'Chats', tab: 'chats' as const, icon: UI_ICON.ai,
     run: () => { if (subject === key) reopen(chat.id); else app.strip.go(subject, '#ask=' + encodeURIComponent(chat.id)); },

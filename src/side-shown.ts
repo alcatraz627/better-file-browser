@@ -1,10 +1,9 @@
 // Whether the sidebar shows. The person's setting decides, a window too narrow for it folds it away, and parts of the
-// page ask for it to come or go while they need that: a docked preview and the editor want the room, a dialog that
-// opens in the sidebar wants it out. The last one to ask wins, and when one is done the sidebar goes back to what
-// the one before wanted. motion.ts does the sliding; the peek and the phone's sheet are other ways to see it.
+// page ask for it to go while they need the room: a docked preview and the editor. The last one to ask wins, and when
+// one is done the sidebar goes back to what the one before wanted. motion.ts does the sliding; the peek and the phone's sheet are other ways to see it.
 import { slideSidebar } from './motion';
 
-type Asker = 'hand' | 'dock' | 'editor' | 'pane';
+type Asker = 'hand' | 'dock' | 'editor';
 
 // Windows this wide fold the sidebar away to give the page room; narrower
 // ones keep the lens rail, which opens the sidebar over the page.

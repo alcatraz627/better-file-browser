@@ -83,12 +83,19 @@ try {
     `another model checks the answer as a second opinion: ${JSON.stringify(via)}`);
   await page.screenshot({ path: join(SHOTS, `ask-second-opinion${sfx}.png`), clip: { x: 0, y: 40, width: 380, height: 860 } });
 
-  // An image in the preview takes Ask in the sidebar: Describe reads it with the vision model.
+  // Ask in the preview opens the chat beside the file: Describe reads an image with the vision model.
   await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
   await page.waitForSelector('.fe-nm');
   await page.$$eval('.fe-nm', ns => ns.find(n => n.textContent.trim() === 'shot.png')?.click());
   await page.waitForSelector('#fe-ql-ai-btn', { visible: true, timeout: 5000 });
+  const around = () => page.evaluate(() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)]; }; return { side: r('#fe-side'), list: r('#fe-main'), window: r('#fe-ql-dialog'), docked: !!document.querySelector('#fe-qlook.side') }; });
+  await sleep(500);   // the window has risen into place
+  const before = await around();
   await page.click('#fe-ql-ai-btn');
+  await sleep(300);
+  const beside = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const chat = r('#fe-ask'), file = r('#fe-ql-body'), win = r('#fe-ql-dialog'); return { chat: Math.round(chat.width), file: Math.round(file.width), right: chat.left >= file.right - 1 && chat.right <= win.right + 1, focus: document.activeElement?.id }; });
+  check(JSON.stringify(await around()) === JSON.stringify(before) && beside.right && beside.chat >= 280 && beside.file >= 300 && beside.focus === 'fe-ask-q',
+    `Ask opens the chat beside the file, and nothing else on the page moves: ${JSON.stringify({ before, beside })}`);
   await page.waitForSelector('.fe-ask-chip[data-q]', { visible: true, timeout: 5000 });
   check(!(await page.$('#fe-ask-files .fe-ask-file, .fe-ask-foot .fe-ask-file')), 'the image being asked about is not listed a second time as an attachment');
   await page.click('.fe-ask-chip[data-q]');
@@ -105,6 +112,14 @@ try {
   await page.keyboard.press('Enter');
   await sleep(1500);
   check(h.lmCalls().filter(c => c.args[0] === 'see').length > seesBefore, 'a follow-up about the image still sends the image');
+  // It follows the file, Esc puts it away before the preview, and the sidebar has its chat back.
+  await page.click('#fe-ql-prev');
+  await sleep(400);
+  const now = await page.evaluate(() => ({ file: document.getElementById('fe-ql-name').textContent, about: document.querySelector('.fe-ask-ctx').textContent.trim(), in: !!document.querySelector('#fe-ql-ask-pane #fe-ask') }));
+  check(now.in && now.file !== 'shot.png' && now.about === now.file, `the chat follows the file: ${JSON.stringify(now)}`);
+  await page.focus('#fe-ask-q'); await page.keyboard.press('Escape'); await sleep(300);
+  const back = await page.evaluate(() => ({ home: !!document.querySelector('#fe-lens-ask > #fe-ask'), preview: !!document.getElementById('fe-ql-dialog').checkVisibility(), pane: document.getElementById('fe-ql-ask-pane').hidden, on: document.getElementById('fe-ql-ai-btn').classList.contains('on') }));
+  check(back.home && back.preview && back.pane && !back.on, `Esc puts the chat back in the sidebar and leaves the preview open: ${JSON.stringify(back)}`);
   check(h.lmCalls().every(c => c.args[0] !== 'warm'), 'nothing warmed a model');
 } finally {
   for (const r of results) console.log(r);

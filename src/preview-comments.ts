@@ -26,11 +26,12 @@ export interface PreviewComments {
   /** The file now in the preview and its text; null when the preview closed or holds something else. */
   show(e: Entry | null, text?: string): void;
   toggle(): void;
+  hide(): void;
   /** Comment on what is selected on the page, or pick a spot. */
   comment(): void;
 }
 
-export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast | undefined }): PreviewComments {
+export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast | undefined; onShow: () => void }): PreviewComments {
   const btn = document.getElementById('fe-ql-cm')!, n = btn.querySelector<HTMLElement>('.fe-cm-btn-n')!;
   const pane = document.getElementById('fe-ql-cm-pane')!, host = pane.querySelector<HTMLElement>('.fe-cm-host')!;
   let on: { panel: CommentsPanel; ends: AbortController } | null = null;
@@ -38,7 +39,7 @@ export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast 
   // A file page keeps the store's notes about git in its foot; here they would pop up over the page.
   const say = (t: string) => { if (!t.startsWith('git: ')) o.toast()?.(t, 5000); };
   const paintShown = () => { const is = !!on && shownPref.get(); pane.hidden = !is; btn.classList.toggle('on', is); btn.setAttribute('aria-pressed', String(is)); };
-  const setShown = (v: boolean) => { shownPref.set(v); paintShown(); };
+  const setShown = (v: boolean) => { if (v) o.onShow(); shownPref.set(v); paintShown(); };
 
   const end = () => { on?.ends.abort(); on = null; host.innerHTML = ''; btn.hidden = true; n.textContent = ''; paintShown(); };
   const show = (e: Entry | null, text = '') => {
@@ -70,5 +71,5 @@ export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast 
     if (act === 'hide') setShown(false);
     else if (act === 'pick') on?.panel.act('comment');
   });
-  return { show, toggle: () => { if (on) setShown(!shownPref.get()); }, comment: () => { on?.panel.act('comment'); } };
+  return { show, toggle: () => { if (on) setShown(!shownPref.get()); }, hide: () => { if (shownPref.get()) setShown(false); }, comment: () => { on?.panel.act('comment'); } };
 }

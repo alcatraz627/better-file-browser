@@ -41,12 +41,12 @@ try {
   await sleep(500);
   check(!(await page.$eval('#fe-st-phone-url', e => e.checkVisibility())), 'with the phone off there is no Link row saying Off');
 
-  // Docked in the sidebar, every tab stays in sight.
+  // Docked, every tab stays in sight.
   await page.click('#fe-settings-modal .fe-dlg-place');
   await sleep(500);
   const docked = await page.$eval('#fe-side-pane .fe-dlg-tabs', t => { const r = t.getBoundingClientRect(); return { all: t.children.length, inside: [...t.children].filter(c => { const b = c.getBoundingClientRect(); return b.width > 10 && b.left >= r.left - 1 && b.right <= r.right + 1; }).length, scrolls: t.scrollWidth > t.clientWidth + 1 }; });
   check(docked.all >= 9 && docked.inside === docked.all && !docked.scrolls, `every tab shows when docked: ${JSON.stringify(docked)}`);
-  if (shots) await page.screenshot({ path: join(shots, `set-docked-${THEME}.png`), clip: { x: 0, y: 0, width: 560, height: 900 } });
+  if (shots) await page.screenshot({ path: join(shots, `set-docked-${THEME}.png`), clip: { x: 840, y: 0, width: 560, height: 900 } });
   await page.click('#fe-side-pane .fe-dlg-place');
   await sleep(400);
   await page.waitForSelector('#fe-settings-modal .fe-dlg-box', { visible: true });

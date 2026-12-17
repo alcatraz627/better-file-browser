@@ -280,7 +280,7 @@ loadKv().catch(() => {}).then(function () {
     },
   };
 
-  initPreview({ iconRules: () => app.iconRules, askAbout: e => app.askAbout?.(e), keepTab: path => { app.strip.open(path, true); app.toast('Kept as a tab'); }, saveError: message => app.toast(message), toast: app.toast,
+  initPreview({ iconRules: () => app.iconRules, askAbout: e => app.askAbout?.(e), askBeside: (e, host, left) => app.askBeside?.(e, host, left), keepTab: path => { app.strip.open(path, true); app.toast('Kept as a tab'); }, saveError: message => app.toast(message), toast: app.toast,
     savedChanged: () => app.refreshSaved(), openInTerminal: p => app.openInTerminal(p),
     // The renamed file stays selected when its folder reloads.
     rename: (anchor, p) => askRename(app, anchor, p, to => { closePreview(); textPref('bfb-lead:' + rawPath, '', 'tab').set(to.slice(to.lastIndexOf('/') + 1)); reload(); }),

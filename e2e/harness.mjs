@@ -98,6 +98,8 @@ os.environ.setdefault('BFB_PI_BASE', 'http://127.0.0.1:9')
 os.environ['BFB_DIRECTIONS_ROOTS'] = ${JSON.stringify(join(profile, 'repos'))}
 os.environ['BFB_FINDER_PLACES'] = ${JSON.stringify(join(profile, 'finder.json'))}
 os.environ['BFB_PHONE_SEED'] = ${JSON.stringify(join(profile, 'phone-seed.json'))}
+# The Mac's own phone server may be running; a walk must not see it.
+os.environ.setdefault('BFB_PHONE_PORT', '9')
 spec = importlib.util.spec_from_file_location('notes_host', ${JSON.stringify(join(ROOT, 'native', 'notes_host.py'))})
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 # A walk writes seconds into this file to make every file save stall like a slow disk.

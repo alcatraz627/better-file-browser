@@ -134,7 +134,7 @@ export function initFocusNav(app: App): void {
   // the sidebar, tabs or a toolbar hands the keyboard back to the listing.
   const ae = () => document.activeElement as HTMLElement | null;
   const inArea = () => !!areaOf(ae())?.widget;
-  // A dialog open in the sidebar closes first, when the keyboard is in it.
+  // A docked dialog closes first, when the keyboard is in it.
   const inSidePane = () => !!ae()?.closest('#fe-side-pane');
   bind('area-leave', () => {
     if (inSidePane()) { closeSideDialog(); runCommand('to-listing'); return; }

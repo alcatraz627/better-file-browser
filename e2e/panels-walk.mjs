@@ -84,8 +84,10 @@ try {
   await page.keyboard.press('Escape'); await sleep(200);
   await page.keyboard.press('Escape'); await sleep(600);
 
-  // Settings in the sidebar: the same dialog, moved into a pane over the
-  // lenses, its tabs across the top; remembered; Esc closes it.
+  // Settings docked: the same dialog, moved into a pane at the right of the
+  // page, its tabs across the top; remembered; Esc closes it. The sidebar stays as it was.
+  const sideNow = () => page.evaluate(() => { const s = document.getElementById('fe-side'), r = s.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width), lens: [...document.querySelectorAll('.fe-lens')].find(l => l.checkVisibility())?.id }; });
+  const sideWas = await sideNow();
   await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal .fe-dlg-box', { visible: true }); await sleep(300);
   await page.click('#fe-settings-modal .fe-dlg-place'); await sleep(400);
   const pane = () => page.evaluate(() => {
@@ -93,23 +95,25 @@ try {
     const tabs = box?.querySelector('.fe-dlg-tabs');
     return { inPane: !!box?.closest('#fe-side-pane'), paneShown: !!document.getElementById('fe-side-pane')?.checkVisibility(),
       scrim: document.getElementById('fe-settings-modal').hidden ? 'none' : 'shown', tabsDir: tabs ? getComputedStyle(tabs).flexDirection : null,
-      radius: box ? getComputedStyle(box).borderTopLeftRadius : null, w: Math.round(box?.getBoundingClientRect().width ?? 0) };
+      radius: box ? getComputedStyle(box).borderTopLeftRadius : null, w: Math.round(box?.getBoundingClientRect().width ?? 0), left: Math.round(box?.getBoundingClientRect().left ?? 0), page: Math.round(document.getElementById('fe-main').getBoundingClientRect().right) };
   });
   const sp = await pane();
-  check(sp.inPane && sp.paneShown && sp.scrim === 'none' && sp.tabsDir === 'row' && sp.radius === '0px', `Settings opens in the sidebar with its tabs across the top: ${JSON.stringify(sp)}`);
+  check(sp.inPane && sp.paneShown && sp.scrim === 'none' && sp.tabsDir === 'row' && sp.radius === '0px', `Settings docks with its tabs across the top: ${JSON.stringify(sp)}`);
+  const sideIs = await sideNow();
+  check(sp.left >= sp.page && JSON.stringify(sideIs) === JSON.stringify(sideWas), `it stands right of the page and the sidebar is untouched: ${JSON.stringify({ sideWas, sideIs })}`);
   await page.screenshot({ path: await shot(page, 'panels-settings-side') });
   await page.focus('#fe-side-pane .fe-dlg-tab.on'); await page.keyboard.press('Escape'); await sleep(300);
   const shut = await pane();
   check(!shut.inPane && !shut.paneShown, `Esc in the pane closes it: ${JSON.stringify(shut)}`);
   await page.keyboard.press(','); await sleep(400);
   const again = await pane();
-  check(again.inPane && again.paneShown, `Settings reopens in the sidebar: ${JSON.stringify(again)}`);
+  check(again.inPane && again.paneShown, `Settings reopens docked: ${JSON.stringify(again)}`);
   await page.click('#fe-side-pane .fe-dlg-place'); await sleep(400);
   const win = await pane();
   check(!win.inPane && win.scrim === 'shown' && win.tabsDir === 'column', `and goes back to a window: ${JSON.stringify(win)}`);
   await page.keyboard.press('Escape'); await sleep(200);
 
-  // Help in the sidebar: nothing in it is wider than the pane.
+  // Help docked: nothing in it is wider than the pane.
   await page.keyboard.press('?'); await page.waitForSelector('#fe-help-modal .fe-dlg-box', { visible: true }); await sleep(300);
   await page.click('#fe-help-modal .fe-dlg-place'); await sleep(400);
   const over = [];
@@ -118,7 +122,7 @@ try {
     over.push(await page.$eval(`#fe-side-pane .fe-dlg-pane[data-tab="${t}"]`, p => ({ t: p.dataset.tab, wide: p.scrollWidth - p.clientWidth })));
     if (t !== 'mouse') await page.screenshot({ path: await shot(page, `panels-help-side-${t}`) });
   }
-  check(over.every(o => o.wide <= 1), `Help pages fit the sidebar: ${JSON.stringify(over)}`);
+  check(over.every(o => o.wide <= 1), `Help pages fit the pane: ${JSON.stringify(over)}`);
   await page.click('#fe-side-pane .fe-dlg-place'); await sleep(300);
   await page.keyboard.press('Escape'); await sleep(200);
 

@@ -106,14 +106,14 @@ try {
   await sleep(200);
   check(await page.$eval('#fe-settings-modal', m => m.hidden), 'a second Esc closes Settings');
 
-  // Docked in the sidebar, a search still shows its results.
+  // Docked, a search still shows its results.
   await page.click('#fe-settings-btn');
   await page.waitForFunction(() => !document.getElementById('fe-settings-modal').hidden);
   await page.click('#fe-settings-modal .fe-dlg-place');
   await page.waitForSelector('#fe-side-pane .fe-dlg-box');
   await type('tooltips');
   const docked = await page.evaluate(() => ({ shown: document.querySelector('#fe-side-pane .fe-dlg-results')?.checkVisibility() ?? false, rows: [...document.querySelectorAll('#fe-side-pane .fe-dlg-results .fe-set-l')].filter(l => l.checkVisibility()).map(l => l.textContent.trim()) }));
-  check(docked.shown && docked.rows.includes('Tooltips'), 'docked in the sidebar, the results show', docked);
+  check(docked.shown && docked.rows.includes('Tooltips'), 'docked, the results show', docked);
   await shot('settings-search-docked');
   await page.$eval('#fe-st-search', i => { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('.fe-dlg-place');

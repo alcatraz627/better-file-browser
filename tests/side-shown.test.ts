@@ -44,11 +44,4 @@ describe('whether the sidebar shows', () => {
     askSidebar('dock', false);   // the next file in the same docked preview
     expect(sidebarShown()).toBe(true);
   });
-  it('Settings in the sidebar brings it out and puts it back', () => {
-    initSidebarShown(false);
-    askSidebar('pane', true);
-    expect(sidebarShown()).toBe(true);
-    askSidebar('pane', null);
-    expect(sidebarShown()).toBe(false);
-  });
 });

@@ -5,6 +5,7 @@ import type { Entry } from './types';
 // module that owns them.
 import type { Settings, IconRule } from './types';
 import type { Toast } from './toast';
+import type { AskBeside } from './preview-ask';
 import type { Strip } from './strip';
 import type { CommentAction } from './comments-ui';
 
@@ -55,6 +56,8 @@ export interface App {
   arrangeLenses?(s: Settings): void;
   /** Open the sidebar's Ask on a file from this folder, without leaving the page. */
   askAbout?(e: Entry): void;
+  /** Move the chat into `host`, about this file; `left` runs when the chat goes back to the sidebar by itself. */
+  askBeside?(e: Entry, host: HTMLElement, left: () => void): AskBeside;
   /** Open a note's colour, pin and tags menu beside `anchor`; `rel` is its path inside the notes folder. */
   editNoteProps?(rel: string, anchor: HTMLElement): void;
   /** Whether a Saved or Notes row can be moved one place with the keyboard (not while a filter hides part of its list). */

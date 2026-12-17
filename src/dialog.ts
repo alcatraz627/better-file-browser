@@ -5,12 +5,12 @@
 // focus goes back to where it was; the preview shares the focus half
 // through the two helpers.
 import { esc } from './utils';
-import { UI_ICON } from './control-icons';
+import { GLYPH, UI_ICON } from './control-icons';
 import { openLayer, focusTrap, type Layer } from './layer';
 import { bind } from './commands';
 import { SIZE_BTN, wireSize } from './panel-size';
-import { getDialogPlace, saveDialogPlace, textPref } from './storage';
-import { askSidebar } from './side-shown';
+import { getDialogPlace, numberPref, saveDialogPlace, textPref } from './storage';
+import { resizable } from './resize';
 
 // Every mounted dialog; the page keys act on the one that is open.
 const mounted: { isOpen: () => boolean; step: (dir: 1 | -1) => void; inSide: () => boolean; close: () => void; box: HTMLElement }[] = [];
@@ -32,7 +32,7 @@ export function renderDialog(d: DialogSpec): string {
         <span class="fe-dlg-mark">${d.mark}</span>
         <span class="sect-tx"><b id="${esc(d.id)}-title">${esc(d.title)}</b><i>${esc(d.subtitle)}</i></span>
       </div>
-      <div class="fe-dlg-acts"><button class="btn fe-dlg-place" data-icon title="Open in the sidebar">${UI_ICON.preview}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
+      <div class="fe-dlg-acts"><button class="btn fe-dlg-place" data-icon title="Dock to the side">${GLYPH.dock}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
       <div class="fe-dlg-tabs" role="tablist">
         ${d.tabs.map(t => `<button class="fe-dlg-tab" role="tab" data-tab="${esc(t.key)}" title="${esc(t.label)} · [ ] switch tabs · Esc closes"><span class="fe-dlg-tab-main">${t.icon ? tile(t) : ''}<b>${esc(t.label)}</b></span>${t.hint ? `<i>${esc(t.hint)}</i>` : ''}</button>`).join('')}
       </div>
@@ -54,21 +54,36 @@ export function restoreFocus(): void {
 
 export interface Dialog { open(tab?: string): void; close(): void; isOpen(): boolean; show(tab: string): void }
 
-// The pane over the sidebar that holds a dialog opened there; one at a time.
+// The pane at the right of the page that holds a docked dialog; one at a time.
+// A window too narrow for the page beside it has none, so the dialog floats.
+const PANE_MIN = 340;
+const paneWidth = numberPref('bfb-dialog-pane-w-v1', 0, n => n === 0 || n >= PANE_MIN);
+const hasRoom = matchMedia('(min-width:900px)');
 function sidePane(): HTMLElement | null {
-  const side = document.getElementById('fe-side');
-  if (!side) return null;
-  let pane = document.getElementById('fe-side-pane');
-  if (!pane) {
-    pane = document.createElement('div');
-    pane.id = 'fe-side-pane';
-    pane.hidden = true;
-    side.appendChild(pane);
-  }
+  const body = document.getElementById('fe-body');
+  if (!body || !hasRoom.matches) return null;
+  const had = document.getElementById('fe-side-pane');
+  if (had) return had;
+  const pane = document.createElement('div');
+  pane.id = 'fe-side-pane';
+  pane.hidden = true;
+  const edge = document.createElement('div');
+  edge.className = 'fe-side-pane-rz';
+  pane.append(edge);
+  const size = (w: number) => { if (w) pane.style.width = `min(${Math.round(Math.max(PANE_MIN, w))}px, 50vw)`; else pane.style.removeProperty('width'); };
+  size(paneWidth.get());
+  resizable(edge, {
+    axis: 'x', dir: -1, label: 'Resize the panel',
+    size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
+    apply: size,
+    commit: () => paneWidth.set(pane.style.width ? Math.round(pane.getBoundingClientRect().width) : 0),
+    reset: () => size(0),
+  });
+  body.append(pane);
   return pane;
 }
 
-/** Close whichever dialog is open in the sidebar; false when none is. */
+/** Close whichever dialog is docked; false when none is. */
 export function closeSideDialog(): boolean {
   const d = mounted.find(m => m.inSide());
   d?.close();
@@ -77,7 +92,7 @@ export function closeSideDialog(): boolean {
 
 // Wire a rendered dialog: close button and scrim, tab switching (the last
 // tab is remembered per dialog), Esc, and focus in and out. It opens as a
-// window over the page or as a pane over the sidebar, from the same markup,
+// window over the page or docked at its right, from the same markup,
 // and remembers which (docs/system/dialog.md).
 export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: () => void } = {}): Dialog {
   const root = document.getElementById(id)!;
@@ -98,7 +113,7 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
     lastTab.set(tab);
   }
   const paintPlace = () => {
-    placeBtn.title = place === 'side' ? 'Open as a window' : 'Open in the sidebar';
+    placeBtn.title = place === 'side' ? 'Open as a window' : 'Dock to the side';
     placeBtn.classList.toggle('on', place === 'side');
   };
   paintPlace();
@@ -110,8 +125,6 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
     if (pane) {
       // Another dialog in the pane gives way to this one.
       mounted.find(m => m.inSide() && m.box !== box)?.close();
-      // A sidebar folded away comes out for the pane and goes back when the pane closes.
-      askSidebar('pane', true);
       box.dataset.dock = '';
       pane.appendChild(box);
       pane.hidden = false;
@@ -129,13 +142,12 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
       pane.hidden = true;
       delete box.dataset.dock;
       root.appendChild(box);
-      askSidebar('pane', null);
       hooks.onClose?.();
       return;
     }
     layer?.close('api');
   }
-  // Move between the window and the sidebar, keeping the page that is open.
+  // Move between the window and the side, keeping the page that is open.
   placeBtn.addEventListener('click', () => {
     const tab = tabs.find(t => t.classList.contains('on'))?.dataset.tab;
     close();
@@ -147,14 +159,14 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
 
   tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab!)));
   root.querySelector('.fe-dlg-close')!.addEventListener('click', close);
-  // As a window, Tab stays inside it; in the sidebar it is part of the page.
+  // As a window, Tab stays inside it; docked, it is part of the page.
   focusTrap(box, { when: () => isOpen() && !inSide() });
   const step = (dir: 1 | -1) => {
     const i = tabs.findIndex(t => t.classList.contains('on'));
     show(tabs[(i + dir + tabs.length) % tabs.length].dataset.tab!);
   };
   // [ and ] step through its pages while it is a window, or while the
-  // keyboard is inside it in the sidebar; elsewhere they move strip tabs.
+  // keyboard is inside it docked; elsewhere they move strip tabs.
   const owns = () => !root.hidden || (inSide() && box.contains(document.activeElement));
   mounted.push({ isOpen: owns, step, inSide, close, box });
   return { open, close, isOpen, show };

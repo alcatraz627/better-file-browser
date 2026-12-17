@@ -57,6 +57,14 @@ An HTML page in the preview passes on the keys it does not use
 reader cannot be listened to, so the preview takes the keyboard straight back
 from it; typing a page number works only with the PDF opened on its own.
 
+## The chat beside a preview
+
+Ask in a preview opens the chat in a pane of the preview itself
+(`src/preview-ask.ts`): beside the file in a window, under it when docked. It is
+the sidebar's own chat, moved, so nothing restarts. It follows the file as you
+step through the folder, and goes back to the sidebar when it or the preview
+closes. Comments on a web page use the same place, one at a time.
+
 ## Docked preview and the sidebar
 
 A docked preview folds the sidebar away while it shows. Closing it, or

@@ -8,7 +8,7 @@ import { APPS, openWithItems, ownCommands, runOpenWith } from './open-with';
 import { esc, fullPath, copyToClipboard } from './utils';
 import { copyPhoneLink } from './phone';
 import { copyWithCheck } from './copy-done';
-import { openPreview, closePreview, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab, hasText, canAsk, copyContents, askAbout } from './preview';
+import { openPreview, closePreview, closePreviewAsk, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab, hasText, canAsk, copyContents, askAbout } from './preview';
 import { setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
 import { openLayer, raise, topmost, type Layer } from './layer';
@@ -269,7 +269,8 @@ export function initListingInput(app: App, listing: Listing): void {
   bind('look', () => { const en = lead(); if (en) sel.tryPreview(en); }, () => onListing() && !!lead());
   bind('select-all', () => sel.selectAll(), onListing);
   bind('copy-paths', () => sel.copySelection(), () => onListing() && ls.selSet.size > 0);
-  bind('pv-close', () => closePreview(), () => isPreviewOpen());
+  // The chat beside the file closes first, then the preview.
+  bind('pv-close', () => { if (!closePreviewAsk()) closePreview(); }, () => isPreviewOpen());
   bind('pv-open', () => { const en = previewEntry(); if (en) go(en.href); }, () => isPreviewOpen() && !!previewEntry());
   bind('pv-tab', () => keepPreviewedAsTab(), () => isPreviewOpen());
   bind('copy-name', () => { const en = lead(); if (en) copyText(en.name, rowBtn(en, 'fe-act-nm')); }, () => onListing() && !!lead());

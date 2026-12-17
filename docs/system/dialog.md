@@ -18,18 +18,20 @@ Settings and Help are Dialogs.
 | Keys | `[` and `]` change page; Esc closes; Tab stays inside |
 | Memory | the last page and the size, per dialog |
 | Narrow | in a box under 700px the tabs run across the top and Settings rows stack |
-| Place | a window over the page, or a pane over the sidebar; the button left of size moves it, and each dialog remembers its place |
+| Place | a window over the page, or docked at its right; the button left of size moves it, and each dialog remembers its place |
 
-## In the sidebar
+## Docked
 
-The same markup moves into `#fe-side-pane`, over the rail and lenses, so the
-two places cannot drift apart. There it is a docked Panel: no scrim, no corner,
-no size button, and Tab is not held inside it. Esc closes it when the keyboard
-is in it; `[` and `]` change its page only then. A sidebar that was folded comes
-out for it and folds again when it closes.
+The same markup moves into `#fe-side-pane`, a column at the right of the page,
+so the two places cannot drift apart. The sidebar on the left never changes. A
+docked preview waits under it and comes back when it closes. There it is a
+docked Panel: no scrim, no size button, and Tab is not held inside it. Drag its
+left edge to resize it. Esc closes it when the keyboard is in it; `[` and `]`
+change its page only then. A window under 900px has no room for it, so the
+dialog opens as a window there.
 
 The narrow layout is a container query on the dialog's own box (`dlg`), so a
-small window and the sidebar share one set of rules.
+small window and the docked pane share one set of rules.
 
 ## Rules
 

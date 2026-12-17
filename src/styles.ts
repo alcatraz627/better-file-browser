@@ -793,9 +793,11 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
    tabs down the left and one scrolling pane on the right. Every rule for it
    is here, and in the 700px block at the end (docs/system/dialog.md). */
 .fe-dlg{position:fixed;inset:0;z-index:var(--z-overlay);display:flex;align-items:center;justify-content:center;container:dlg/inline-size}
-/* In the sidebar: the same box fills a pane over the lenses. */
-#fe-side-pane{position:absolute;inset:0;z-index:var(--z-sticky);display:flex;container:dlg/inline-size;background:var(--side-sky)}
+/* Docked: the same box in a pane at the right of the page, where a docked preview also stands; the preview waits under it. */
+#fe-side-pane{position:relative;flex:none;width:clamp(360px,30vw,460px);min-height:0;display:flex;container:dlg/inline-size;border-radius:var(--r-sheet);background:var(--glass);box-shadow:var(--sheet-sh);overflow:hidden}
 #fe-side-pane[hidden]{display:none}
+#fe-body:has(> #fe-side-pane:not([hidden])) > #fe-qlook.side{position:fixed;visibility:hidden}
+.fe-side-pane-rz{position:absolute;left:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 .fe-dlg-box.panel[data-dock]{width:100%;height:100%;max-height:none;background:none}
 .fe-dlg-box[data-dock] [id$="-size"]{display:none}
 .fe-dlg-box{position:relative;z-index:1;display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
@@ -1275,10 +1277,24 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 /* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
 /* Comments on a web page stand beside it; in a docked preview, under it. */
 #fe-ql-cm-pane{flex:none;display:flex;flex-direction:column;width:clamp(260px,32%,340px);min-height:0}
-#fe-ql-cm-pane[hidden]{display:none}
+:is(#fe-ql-cm-pane,#fe-ql-ask-pane)[hidden]{display:none}
+/* So does the chat about it. */
+#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--ask-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
+#fe-ql-ask-pane > #fe-ask{padding-top:var(--sp-3)}
+.fe-ql-ask-rz{position:absolute;left:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
+#fe-ask-shut{display:none}
+#fe-ql-ask-pane #fe-ask-shut{display:inline-flex}
+.fe-ask-away{flex:1;display:grid;place-items:center}
 #fe-ql-cm-pane>header,.fe-cm-page>header{flex:none;padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
-#fe-qlook.side #fe-ql-main:has(#fe-ql-cm-pane:not([hidden])){flex-direction:column}
+#fe-qlook.side #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
 #fe-qlook.side #fe-ql-cm-pane{width:auto;height:46%}
+#fe-qlook.side #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
+#fe-qlook.side .fe-ql-ask-rz{display:none}
+@container ql (max-width:720px){
+  #fe-ql-main:has(> #fe-ql-ask-pane:not([hidden])){flex-direction:column}
+  #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
+  .fe-ql-ask-rz{display:none}
+}
 /* The same panel over a web page opened on its own (page-comments.html). */
 #fe.fe-cm-page{height:100vh}
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
@@ -2086,10 +2102,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-ask{flex:1;min-height:0;display:flex;flex-direction:column}
 .fe-ask-top{position:relative;display:flex;align-items:center;gap:var(--sp-2);margin:0 var(--gut) var(--sp-3)}
 .fe-ask-id{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-#fe-side .fe-ask-top{flex-wrap:wrap;row-gap:var(--sp-1)}
-#fe-side .fe-ask-id{display:contents}
-#fe-side :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
-#fe-side .fe-ask-model{order:9;flex:1 1 100%}
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-top{flex-wrap:wrap;row-gap:var(--sp-1)}
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-id{display:contents}
+:is(#fe-side,#fe-ql-ask-pane) :is(.fe-ask-title,.fe-ask-id > .fe-ask-rename){flex:1;min-width:0}
+:is(#fe-side,#fe-ql-ask-pane) .fe-ask-model{order:9;flex:1 1 100%}
 .fe-ask-title{max-width:100%;padding:0 var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--fs-md);font-weight:600;line-height:1.35;text-align:left;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-title:disabled{cursor:default;color:var(--mt);font-weight:500}
 .fe-ask-title:not(:disabled):hover{color:var(--ac)}
@@ -2617,7 +2633,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 /* A narrow dialog, in a small window or in the sidebar: the tabs run across the top. */
 /* In the sidebar every tab stays in sight as an icon; the page's own header names the open one. */
-@container dlg (max-width:420px){
+@container dlg (max-width:480px){
   .fe-dlg-tabs{justify-content:space-between;gap:0;padding:var(--sp-2) var(--sp-2);overflow:hidden}
   /* The icons share the width equally, so a ninth tab still fits a narrow sidebar. */
   .fe-dlg-tab{flex:1 1 0;min-width:0;padding:var(--sp-2) 0;justify-content:center}
@@ -2627,7 +2643,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
   .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
-  .fe-dlg-tab i{display:none}
+  .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}
   .fe-dlg-pane{grid-column:1;grid-row:3;margin:0 var(--sp-4) var(--sp-4)}
   /* Settings rows stack: the label, then the control the full width. Written
      one step more specific than the wide rules in styles-ui.ts, which come later. */

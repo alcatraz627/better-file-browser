@@ -31,6 +31,7 @@ import { watch } from './watch';
 import { lineDiffHtml } from './line-diff';
 import { go } from './nav';
 import { mountPreviewComments, COMMENTS_BTN, COMMENTS_PANE, type PreviewComments } from './preview-comments';
+import { mountPreviewAsk, ASK_PANE, type AskBeside, type PreviewAsk } from './preview-ask';
 import { errorText } from './errors';
 import { morphInto } from './morph-view';
 import { STEP_HTML, LIST_BTN, initPreviewFiles, paintPreviewFiles } from './preview-files';
@@ -51,6 +52,7 @@ export function canPreview(e: Entry): boolean {
 interface PreviewDeps {
   iconRules: () => IconRule[] | null;
   askAbout?: (e: Entry) => void;   // hand a file to the sidebar's Ask
+  askBeside?: (e: Entry, host: HTMLElement, left: () => void) => AskBeside | undefined;   // the chat, in a pane of the preview
   keepTab?:  (path: string) => void;     // keep the previewed file as a background strip tab
   saveError?: (message: string) => void;
   toast?: Toast;
@@ -118,6 +120,7 @@ let currentEntry: Entry | null = null;
 let currentText: string | null = null;   // raw fetched contents, for copy
 let fileView: FileView;
 let pageComments: PreviewComments;
+let askPane: PreviewAsk;
 
 export function initPreview(d: PreviewDeps): void {
   deps = d;
@@ -150,7 +153,7 @@ export function initPreview(d: PreviewDeps): void {
         <button id="fe-ql-save" class="btn" data-icon title="Save this file">${PI.bm}</button>
         <button id="fe-ql-term" class="btn" data-icon title="Open its folder in the terminal">${UI_ICON.terminal}</button>
         ${COMMENTS_BTN}
-        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file in the sidebar (a)" hidden>${UI_ICON.ai}</button>
+        <button id="fe-ql-ai-btn" class="btn" data-icon title="Ask about this file (a)" aria-label="Ask about this file" hidden>${UI_ICON.ai}</button>
         <span class="bar-sep" aria-hidden="true"></span>
         ${SIZE_BTN('fe-ql-size')}
         <button id="fe-ql-dock" class="btn" data-icon title="Dock the preview to the side">
@@ -164,6 +167,7 @@ export function initPreview(d: PreviewDeps): void {
         <nav id="fe-ql-files" aria-label="Files in this folder" hidden></nav>
         <div id="fe-ql-body"></div>
         ${COMMENTS_PANE}
+        ${ASK_PANE}
       </div>
     </div>`;
   document.getElementById('fe')!.appendChild(overlay);
@@ -199,7 +203,9 @@ export function initPreview(d: PreviewDeps): void {
   });
   const bodyEl = document.getElementById('fe-ql-body')!;
   initPreviewFiles(() => currentEntry);
-  pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast });
+  // One pane at a time stands beside the file: its comments or the chat.
+  pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close() });
+  askPane = mountPreviewAsk({ start: (e, host, left) => deps.askBeside?.(e, host, left), onOpen: () => pageComments.hide() });
   fileView = mountFileView({
     body: bodyEl, modes: document.getElementById('fe-ql-modes')!,
     notify: m => deps.toast?.(m),
@@ -209,7 +215,7 @@ export function initPreview(d: PreviewDeps): void {
       document.getElementById('fe-ql-meta')!.textContent = facts;
       pageComments.show(currentEntry, text);
     },
-    onBinary: () => { document.getElementById('fe-ql-ai-btn')!.hidden = true; },
+    onBinary: () => { document.getElementById('fe-ql-ai-btn')!.hidden = true; askPane.follow(null); },
     onKey: tok => {
       // A page with the keyboard takes a comment on c, as a file page does.
       if (tok === 'c') { pageComments.comment(); return; }
@@ -259,7 +265,7 @@ export function initPreview(d: PreviewDeps): void {
     void copyWithCheck(copyBtn, currentText).then(ok => { if (!ok) deps.toast?.('Copy failed'); });
   });
 
-  document.getElementById('fe-ql-ai-btn')!.addEventListener('click', askInPreview);
+  document.getElementById('fe-ql-ai-btn')!.addEventListener('click', () => { if (!closePreviewAsk()) askInPreview(); });
 }
 
 // A web page in the preview passes on the keys it does not use, and could send
@@ -339,6 +345,7 @@ export function closePreview(): void {
   if (!isPreviewDocked()) fadeAway(overlay);
   overlay.style.display = 'none';
   deps.dockRoom?.(false);
+  askPane.close();
   restoreFocus();
   document.getElementById('fe-ql-body')!.classList.remove('fe-editing');
   currentEntry = null;
@@ -348,12 +355,17 @@ export function closePreview(): void {
   onLook();
 }
 
-// Hands the file in the panel to the sidebar's Ask. A floating panel would cover the sidebar, so it docks first.
+/** Open the chat beside the file in the preview. */
 export function askInPreview(): boolean {
   if (!currentEntry || !canAsk(currentEntry)) return false;
-  if (layout.mode !== 'side' && !galleryHost) document.getElementById('fe-ql-dock')?.click();
-  deps.askAbout?.(currentEntry);
+  askPane.open(currentEntry);
   return true;
+}
+/** Put the chat beside the file away; false when there is none. */
+export function closePreviewAsk(): boolean {
+  const was = askPane.isOpen();
+  askPane.close();
+  return was;
 }
 
 // ── Note editor: the same panel, a textarea beside the render ─────────
@@ -800,6 +812,7 @@ export function openPreview(e: Entry): void {
   syncSaveBtn();
   currentText = null;
   document.getElementById('fe-ql-ai-btn')!.hidden = !canAsk(e);
+  askPane.follow(canAsk(e) ? e : null);
   const copyBtn = document.getElementById('fe-ql-copy') as HTMLButtonElement;
   copyBtn.disabled = true;
   // A picture has this button in its own bar; every other file has it here.
