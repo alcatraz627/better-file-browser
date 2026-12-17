@@ -21,6 +21,7 @@ import { wireStages } from './docview-stage';
 import { clampHtml, wireClamps } from './docview-clamp';
 import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
+import { wireLook } from './dp-look';
 import { answerBarHtml, answerPanelHtml, sentHtml, wireAnswer } from './dp-answer';
 
 const itemsWord = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
@@ -78,6 +79,7 @@ function headHtml(cfg: DpConfig, base: string): string {
       </span>
       <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ''}
+      <button type="button" class="btn" data-size="sm" id="fe-dp-look" title="Picture and text size (- =)">${UI_ICON.size}Size</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-reset" title="Put every answer back as drafted">${UI_ICON.reset}Reset</button>
@@ -118,6 +120,7 @@ export const decisionPageView: DocView<DpCtx> = {
     if (cfg.accent) box.style.setProperty('--ac', cfg.accent);
     wireAnswers(cfg, box, slug, base, toast);
     wireMedia(box, toast);
+    wireLook(box, stateKey(cfg).replace('bfb-dp-answers:', ''));
     wireClamps(box);
     // A fact under the title copies its bare value: the project path, the session, the goal id.
     box.querySelector('.fe-dp-origin')?.addEventListener('click', e => {

@@ -2,6 +2,7 @@
 // keeps its control on the right; a choice between a few values is a row of
 // buttons, a range is a slider, a longer list is a dropdown with icons. Control
 // ids are what settings-ui.ts binds to.
+import { lookControls } from './dp-look';
 import type { DialogSpec } from './dialog';
 import { PI } from './icons';
 import { UI_ICON, VIEW_ICONS, line } from './control-icons';
@@ -89,6 +90,7 @@ const TERM_OPTS: Opt[] = [
 ].map(o => ({ ...o, icon: UI_ICON.terminal }));
 
 export function settingsDialog(): DialogSpec {
+  const look = lookControls('fe-st-dp', 'lg');
   return {
     id: 'fe-settings-modal', mark: PI.gear, title: 'Settings', subtitle: 'Changes apply at once',
     tabs: [
@@ -144,6 +146,10 @@ export function settingsDialog(): DialogSpec {
           row('Follow changes on disk', 'Off: a change made elsewhere waits behind a Reload link', sw('fe-st-follow', 'Pages and the editor take changes made on disk at once')) +
           row('Contents beside pages', 'From the next page on', sw('fe-st-toc', 'Show a page’s contents beside it')) +
           row('Drag to scroll', '', ddHtml('fe-st-pan', PAN_OPTS, 'Hold this key and drag to scroll', 'lg'))) +
+        card('Decision pages',
+          row('Pictures', 'Drag a picture’s edge to size one question', look.pic) +
+          row('Crop', '', look.crop) +
+          row('Text', '', look.text)) +
         card('Which files open here',
           row('Text files in bfb', '', segHtml('fe-st-filepages', [
             { value: 'all', label: 'All' }, { value: 'not-md', label: 'All but Markdown' }, { value: 'off', label: 'None' }], 'Which files open as pages', 'lg')) +

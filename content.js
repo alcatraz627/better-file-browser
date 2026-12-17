@@ -3628,6 +3628,7 @@ ${text}
     { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
     { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true },
     { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"] },
+    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"] },
     { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
@@ -6927,7 +6928,7 @@ ${body}
       if (revealInTab(el3)) el3?.scrollIntoView();
     });
     const q = document.getElementById("fe-ff-q");
-    const follow2 = () => {
+    const follow3 = () => {
       const t = current2();
       if (!t) return;
       const on = !!q?.value;
@@ -6938,11 +6939,11 @@ ${body}
       } else [t.md, t.bar].forEach((e) => e.toggleAttribute("data-tabs-all", on));
     };
     let lastHit = null;
-    q?.addEventListener("input", follow2, true);
+    q?.addEventListener("input", follow3, true);
     q?.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
-        setTimeout(follow2);
+        setTimeout(follow3);
       }
     }, true);
     document.getElementById("fe-page")?.addEventListener("scroll", () => {
@@ -6996,8 +6997,8 @@ ${body}
       ta.value = t.slice(a, b);
       held3 = Math.min(lines, total - first);
       after = total - first - held3;
-      const clamp = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
-      ta.setSelectionRange(clamp(selStart), clamp(selEnd));
+      const clamp2 = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
+      ta.setSelectionRange(clamp2(selStart), clamp2(selEnd));
     };
     const lineOf2 = (t, offset) => {
       let n = 0;
@@ -19258,7 +19259,7 @@ and ${diags.length - 12} more` : "");
         if (!typing2()) close();
       }, ms);
     };
-    const follow2 = (e) => {
+    const follow3 = (e) => {
       if (!peeking() || e.buttons) return;
       const r = side.getBoundingClientRect();
       const on = e.clientX <= r.right + SLACK_PX && e.clientY >= r.top - SLACK_PX && e.clientY <= r.bottom + SLACK_PX;
@@ -19270,8 +19271,8 @@ and ${diags.length - 12} more` : "");
     side.addEventListener("pointerenter", () => {
       if (leaving) open2();
     });
-    document.addEventListener("pointermove", follow2, { passive: true });
-    document.documentElement.addEventListener("pointerleave", follow2);
+    document.addEventListener("pointermove", follow3, { passive: true });
+    document.documentElement.addEventListener("pointerleave", follow3);
     side.addEventListener("focusout", () => {
       if (peeking() && !side.matches(":hover")) later();
     });
@@ -21440,10 +21441,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const host2 = layer2.offsetParent;
     if (!host2 || !img.naturalWidth) return;
     const r = img.getBoundingClientRect(), h = host2.getBoundingClientRect();
-    const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const fit = getComputedStyle(img).objectFit, cut2 = fit === "cover";
+    const s = Math[cut2 ? "max" : "min"](r.width / img.naturalWidth, r.height / img.naturalHeight, ...fit === "scale-down" ? [1] : []);
     const w = img.naturalWidth * s, ht = img.naturalHeight * s;
     layer2.style.left = `${r.left - h.left + host2.scrollLeft + (r.width - w) / 2}px`;
-    layer2.style.top = `${r.top - h.top + host2.scrollTop + (r.height - ht) / 2}px`;
+    layer2.style.top = `${r.top - h.top + host2.scrollTop + (cut2 ? 0 : (r.height - ht) / 2)}px`;
     layer2.style.width = `${w}px`;
     layer2.style.height = `${ht}px`;
   }
@@ -22307,6 +22309,120 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return mark;
   }
 
+  // src/dp-look.ts
+  var PLAIN = { pic: 100, crop: "", text: 100 };
+  var PICS = [40, 50, 75, 100, 125, 150, 200];
+  var PIC_NAMES = ["Small", "50%", "75%", "100%", "125%", "150%", "Large"];
+  var TEXTS = [90, 100, 110, 125, 150];
+  var CROPS = [["", "Whole picture"], ["2.3333", "21:9"], ["1.7778", "16:9"], ["1.5", "3:2"], ["1.3333", "4:3"], ["1", "Square"], ["0.75", "3:4"], ["0.5625", "9:16"]].map(([value, label]) => ({ value, label, hint: value ? "from the top" : "" }));
+  var pref = jsonPref("bfb-decision-look-v1", PLAIN, (v) => !!v && typeof v === "object");
+  var getLook = () => ({ ...PLAIN, ...pref.get() });
+  var follow = () => {
+  };
+  function setLook(change) {
+    pref.set({ ...getLook(), ...change });
+    follow();
+  }
+  var lookControls = (id, size = "md") => ({
+    pic: sliderHtml(`${id}-pic`, PICS, "", "Picture size", PIC_NAMES),
+    crop: ddHtml(`${id}-crop`, CROPS, "Cut every picture to one shape", size),
+    text: sliderHtml(`${id}-text`, TEXTS, "%", "Text size")
+  });
+  var nearest3 = (list3, n) => list3.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
+  function wireLookControls(id) {
+    const at = (k) => document.getElementById(`${id}-${k}`);
+    const paint2 = () => {
+      const l = getLook();
+      at("pic").value = String(nearest3(PICS, l.pic));
+      at("crop").value = l.crop;
+      at("text").value = String(nearest3(TEXTS, l.text));
+    };
+    at("pic").addEventListener("change", () => setLook({ pic: Number(at("pic").value) }));
+    at("crop").addEventListener("change", () => setLook({ crop: at("crop").value }));
+    at("text").addEventListener("change", () => setLook({ text: Number(at("text").value) }));
+    paint2();
+    return paint2;
+  }
+  var clamp = (n) => Math.round(Math.min(250, Math.max(25, n)));
+  function wireLook(box2, key) {
+    const own3 = jsonPref(`bfb-dp-pics:${key}`, {}, (v) => !!v && typeof v === "object");
+    let mine2 = { ...own3.get() };
+    const apply2 = () => {
+      const look = getLook();
+      box2.style.setProperty("--dp-text", String(look.text / 100));
+      box2.style.setProperty("--crop", look.crop || "auto");
+      box2.toggleAttribute("data-crop", !!look.crop);
+      for (const c of box2.querySelectorAll(".fe-dp-card")) {
+        const pic = mine2[c.dataset.id] ?? look.pic;
+        c.style.setProperty("--pic", String(pic / 100));
+        if (pic === 100) delete c.dataset.sized;
+        else c.dataset.sized = pic < 100 ? "small" : "big";
+      }
+    };
+    follow = () => {
+      if (box2.isConnected) apply2();
+    };
+    pref.onChange(follow);
+    let full = 0;
+    for (const c of box2.querySelectorAll(".fe-dp-card")) {
+      const id = c.dataset.id;
+      c.querySelectorAll(".fe-dv-media").forEach((m, i3) => {
+        const edge = document.createElement("button");
+        edge.type = "button";
+        edge.className = "fe-dp-edge";
+        edge.title = "Drag to size this question\u2019s pictures";
+        m.append(edge);
+        resizable(edge, {
+          axis: "x",
+          label: "Size of this question\u2019s pictures",
+          size: () => {
+            const w = m.getBoundingClientRect().width;
+            full = w / (mine2[id] ?? getLook().pic);
+            return { w, h: 0 };
+          },
+          apply: (w) => {
+            if (full > 0) {
+              mine2[id] = clamp(w / full);
+              apply2();
+            }
+          },
+          commit: () => own3.set(mine2),
+          reset: () => {
+            delete mine2[id];
+            apply2();
+          }
+        });
+        if (i3) edge.tabIndex = -1;
+      });
+    }
+    const btn = box2.querySelector("#fe-dp-look");
+    let card5 = null;
+    btn.addEventListener("click", () => {
+      if (card5?.open) {
+        card5.close();
+        return;
+      }
+      const el3 = document.createElement("div"), ctl = lookControls("fe-dp-lk");
+      el3.className = "fe-ctx fe-dp-look";
+      el3.innerHTML = `<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
+      <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
+      card5 = openLayer(el3, { kind: "popover", anchor: btn, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
+      upgradeControls(el3);
+      const paint2 = wireLookControls("fe-dp-lk");
+      el3.querySelector(".btn:last-child").addEventListener("click", () => {
+        mine2 = {};
+        own3.set(mine2);
+        setLook(PLAIN);
+        paint2();
+      });
+    });
+    bind("dp-size", (k) => {
+      const at = PICS.indexOf(nearest3(PICS, getLook().pic)) + (k === "=" ? 1 : -1);
+      if (PICS[at]) setLook({ pic: PICS[at] });
+    }, () => !box2.hidden && !!box2.querySelector(".fe-dv-media"));
+    apply2();
+  }
+
   // src/dp-answer.ts
   var TOLD = {
     requested: "the agent was woken",
@@ -22550,6 +22666,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </span>
       <button type="button" class="btn" data-size="sm" id="fe-dp-one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}One by one</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-size="sm" id="fe-dp-notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}Notes</button>` : ""}
+      <button type="button" class="btn" data-size="sm" id="fe-dp-look" title="Picture and text size (- =)">${UI_ICON.size}Size</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}Marks</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}Flagged only</button>
       <button type="button" class="btn" data-size="sm" id="fe-dp-reset" title="Put every answer back as drafted">${UI_ICON.reset}Reset</button>
@@ -22585,6 +22702,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (cfg.accent) box2.style.setProperty("--ac", cfg.accent);
       wireAnswers(cfg, box2, slug, base5, toast);
       wireMedia(box2, toast);
+      wireLook(box2, stateKey(cfg).replace("bfb-dp-answers:", ""));
       wireClamps(box2);
       box2.querySelector(".fe-dp-origin")?.addEventListener("click", (e) => {
         const f = e.target.closest(".fe-dp-fact");
@@ -27024,7 +27142,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-card[data-flag="noted"]{border-left-color:var(--ac)}
 .fe-dp-card.current{box-shadow:0 0 0 2px var(--ac)}
 .fe-dp-card-head{display:flex;align-items:center;gap:var(--sp-3)}
-.fe-dp-q{flex:1;min-width:0;margin:0;font-family:var(--font-head);font-size:var(--fs-lg);font-weight:600;line-height:1.35;color:var(--tx)}
+.fe-dp-q{flex:1;min-width:0;margin:0;font-family:var(--font-head);font-size:var(--fs-xl);font-weight:600;line-height:1.35;color:var(--tx)}
 .fe-dp-agree{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none;font-size:var(--fs-sm);color:var(--mt);cursor:pointer}
 .fe-dp-card.disagree .fe-dp-agree-lbl{color:var(--gold)}
 .fe-dp-prio{flex:none}
@@ -27042,12 +27160,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-opt>input{position:absolute;opacity:0;pointer-events:none}
 .fe-dp-opt-row{display:flex;align-items:baseline;gap:var(--sp-4)}
 .fe-dp-opt-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
-.fe-dp-opt-lbl{color:var(--tx)}
+.fe-dp-opt-lbl{font-size:var(--fs-lg);font-weight:500;color:var(--tx)}
 /* The option's key: quiet until its card is the one the keys act on, filled when picked. */
 .fe-dp-num{flex:none;min-width:var(--ctl-xs);padding:0 var(--sp-2);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--r-xs);font:500 var(--fs-sm)/1.5 var(--mono);text-align:center;color:var(--dm)}
 .fe-dp-card.current .fe-dp-num{color:var(--tx)}
 .fe-dp-opt:has(input:checked) .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
-.fe-dp-why{font-size:var(--fs-sm);color:var(--mt)}
+.fe-dp-why{font-size:var(--fs-md);line-height:1.5;color:var(--mt)}
 .fe-dp-rec{flex:none}
 .fe-dv-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--sp-3)}
 .fe-dv-strip>.fe-dv-media.zoomed,.fe-dp-opts.gallery>.fe-dp-opt.zoomed{grid-column:1 / -1}
@@ -27061,7 +27179,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-stage-of{display:contents}
 .fe-dv-stage-view .fe-dv-media{display:none}
 .fe-dv-stage-view .fe-dv-media.on{display:block}
-.fe-dv-stage-view .fe-dv-media img{aspect-ratio:auto;max-height:62vh}
+.fe-dv-stage-view .fe-dv-media img{aspect-ratio:auto;max-height:calc(var(--pic-h,62vh) * var(--pic,1))}
 .fe-dv-stage [data-media="zoom"]{display:none}
 .fe-dv-stage-cap{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);flex:none}
 .fe-dv-stage-choice{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
@@ -27109,11 +27227,30 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>.fe-dv-stage{grid-column:1;grid-row:1 / -1}
   #fe-dp.one .fe-dp-card-head{align-items:flex-start;flex-wrap:wrap}
-  #fe-dp.one .fe-dv-stage-view .fe-dv-media img{max-height:calc(100vh - 350px);min-height:240px}
+  #fe-dp.one .fe-dp-card{--pic-h:calc(100vh - 350px)}
+  #fe-dp.one .fe-dv-stage-view .fe-dv-media img{min-height:240px}
+  #fe-dp.one .fe-dp-card.current[data-sized]:has(>.fe-dv-stage){grid-template-columns:minmax(0,calc((100% - var(--sp-7)) * .74 * min(1,var(--pic)))) minmax(300px,1fr)}
+  #fe-dp.one .fe-dp-card[data-sized] .fe-dv-stage-view .fe-dv-media{width:auto}
+  #fe-dp.one .fe-dp-card[data-sized] .fe-dv-stage-view .fe-dv-media img{min-height:0}
   #fe-dp.one .fe-dp-opt-tx{flex-direction:column}
 }
 .fe-dv-strip>.fe-dv-media img{aspect-ratio:auto;max-height:calc(var(--sp-9) * 8)}
 .fe-dv-media.zoomed img{aspect-ratio:auto;cursor:zoom-out}
+/* Size and Crop (dp-look.ts). --pic is a share of the size a page gives a picture by itself. A smaller one leaves its words the room beside it, or under it where that is too narrow. */
+.fe-dp-card[data-sized="small"] .fe-dp-opt.tile:not(.zoomed){flex-flow:row wrap;align-items:flex-start;gap:var(--sp-3) var(--sp-5)}
+.fe-dp-card[data-sized="small"] .fe-dp-opt.tile:not(.zoomed)>.fe-dp-tile-img{flex:0 0 calc(100% * var(--pic))}
+.fe-dp-card[data-sized="small"] .fe-dp-opt.tile:not(.zoomed)>.fe-dp-opt-row{flex:1 1 190px;min-width:0;flex-wrap:wrap;row-gap:var(--sp-2)}
+.fe-dp-card[data-sized="small"] .fe-dp-opt.tile:not(.zoomed) .fe-dp-opt-tx{flex-basis:calc(100% - var(--ctl-md) - var(--sp-4))}
+.fe-dp-card[data-sized="big"] .fe-dp-opts.gallery{grid-template-columns:repeat(auto-fill,min(100%,calc((100% - (var(--cols,3) - 1) * var(--gap)) / var(--cols,3) * var(--pic) - .5px)))}
+.fe-dp-card[data-sized] .fe-dv-strip{grid-template-columns:repeat(auto-fill,min(100%,calc(280px * var(--pic))))}
+.fe-dp-card[data-sized] .fe-dv-strip>.fe-dv-media:not(.zoomed) img{max-height:calc(var(--sp-9) * 8 * var(--pic))}
+.fe-dp-card[data-sized] .fe-dv-stage-view .fe-dv-media{width:min(100%,calc(100% * var(--pic)))}
+#fe-dp[data-crop] .fe-dv-media:not(.zoomed) :is(img,.fe-dv-frame){aspect-ratio:var(--crop);object-fit:cover;object-position:top}
+#fe-dp[data-crop] .fe-dv-stage-view .fe-dv-media:not(.zoomed) img{width:min(100%,calc(var(--pic-h,62vh) * var(--pic,1) * var(--crop)));min-height:0;margin:0 auto}
+:is(.fe-dp-card-head,.fe-dp-opt-row,.fe-dp-md,.fe-dp-pre,.fe-dp-slots,.fe-dp-note){zoom:var(--dp-text,1)}
+.fe-dp-edge{position:absolute;inset:calc(var(--ctl-md) + var(--sp-3)) 0 0 auto;width:10px;padding:0;border:0;background:none;cursor:col-resize}
+.fe-dp-look{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--sp-4) var(--sp-6);padding:var(--sp-5);font-size:var(--fs-md)}
+.fe-dp-look>.btn{grid-column:1 / -1;justify-self:end}
 .fe-dv-frame{position:relative;aspect-ratio:16 / 10;overflow:hidden;background:rgb(var(--paper))}
 .fe-dv-frame iframe{position:absolute;inset:0 auto auto 0;width:var(--mock-w);height:calc(100% / var(--scale,1));border:0;transform:scale(var(--scale,1));transform-origin:0 0}
 .fe-dv-media-acts{position:absolute;top:var(--sp-2);right:var(--sp-2);display:flex;gap:var(--sp-1);padding:var(--sp-1);background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);opacity:0;transition:opacity var(--t-fast) var(--ease)}
@@ -31947,10 +32084,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/finder-places.ts
-  var pref = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
+  var pref2 = jsonPref("bfb-finder-places-v1", null, (v) => v === null || typeof v === "object" && Array.isArray(v.favourites) && Array.isArray(v.disks));
   var OWN2 = { Desktop: "desk", Documents: "docs", Downloads: "down", Pictures: "pics", "Pictures/Screenshots": "scrnsh", Code: "code" };
   var iconOf = (path, home) => path === "/Applications" ? PI.apps : path === home ? PI.home : PI[OWN2[path.slice(home.length + 1)] ?? ""] ?? PI.folder;
-  function placesHTML(home, rawPath, finder = pref.get()) {
+  function placesHTML(home, rawPath, finder = pref2.get()) {
     const favourites = finder?.favourites ?? (home ? ["Desktop", "Documents", "Downloads"].map((n) => ({ path: `${home}/${n}`, label: n })) : []);
     const places = [...home && !favourites.some((f) => f.path === home) ? [{ path: home, label: "Home" }] : [], ...favourites];
     if (!places.some((p) => p.path === "/Applications")) places.push({ path: "/Applications", label: "Applications" });
@@ -31967,8 +32104,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (document.hidden || Date.now() - asked < 5e3) return;
       asked = Date.now();
       notes.finderPlaces().then((now2) => {
-        if (JSON.stringify(now2) === JSON.stringify(pref.get())) return;
-        pref.set(now2);
+        if (JSON.stringify(now2) === JSON.stringify(pref2.get())) return;
+        pref2.set(now2);
         list3.innerHTML = placesHTML(home(), rawPath, now2);
       }).catch(() => {
       });
@@ -32607,6 +32744,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { value: "custom", label: "Custom", hint: "your own command" }
   ].map((o) => ({ ...o, icon: UI_ICON.terminal }));
   function settingsDialog() {
+    const look = lookControls("fe-st-dp", "lg");
     return {
       id: "fe-settings-modal",
       mark: PI.gear,
@@ -32654,6 +32792,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             { value: "lg", label: "Medium" },
             { value: "md", label: "Narrow" }
           ], "Reading width", "lg")) + row("Line height", "", sliderHtml("fe-st-rd-lh", [1.4, 1.5, 1.65, 1.8, 2], "", "Line height")) + row("Wrap lines", "Raw text and code", sw("fe-st-wrap", "Wrap long lines")) + row("Follow changes on disk", "Off: a change made elsewhere waits behind a Reload link", sw("fe-st-follow", "Pages and the editor take changes made on disk at once")) + row("Contents beside pages", "From the next page on", sw("fe-st-toc", "Show a page\u2019s contents beside it")) + row("Drag to scroll", "", ddHtml("fe-st-pan", PAN_OPTS, "Hold this key and drag to scroll", "lg"))
+        ) + card2(
+          "Decision pages",
+          row("Pictures", "Drag a picture\u2019s edge to size one question", look.pic) + row("Crop", "", look.crop) + row("Text", "", look.text)
         ) + card2(
           "Which files open here",
           row("Text files in bfb", "", segHtml("fe-st-filepages", [
@@ -37746,7 +37887,7 @@ ${body}
       cb.onError("unavailable", "AI host not installed");
       return NO_ANSWER;
     }
-    const answer2 = follow(port, cb, job?.id);
+    const answer2 = follow2(port, cb, job?.id);
     port.postMessage({
       op: "query",
       ctx: opts.ctx,
@@ -37766,7 +37907,7 @@ ${body}
       cb.onGone();
       return NO_ANSWER;
     }
-    const answer2 = follow(port, cb, id, cb);
+    const answer2 = follow2(port, cb, id, cb);
     port.postMessage({ op: "attach", id });
     return answer2;
   }
@@ -37817,7 +37958,7 @@ ${body}
       port.postMessage(msg);
     });
   }
-  function follow(port, cb, jobId, attach) {
+  function follow2(port, cb, jobId, attach) {
     let finished = false;
     let gotFrame = false;
     const finish = () => {
@@ -39989,8 +40130,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const gone = hit("[data-unstar],[data-unrecent]");
       if (gone) {
-        const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref2 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
-        pref2.set(pref2.get().filter((x2) => x2 !== s));
+        const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref3 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
+        pref3.set(pref3.get().filter((x2) => x2 !== s));
         paint2();
         return;
       }
@@ -40868,6 +41009,8 @@ ${rows2.join("\n")}`, name: name2 };
     { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "#4a9eff" },
     { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "#d97757" }
   ];
+  var paintDpLook = () => {
+  };
   function initSettingsUi(app2, listing) {
     const { fe, settings, toast } = app2;
     const v = (id) => el(id);
@@ -41205,6 +41348,7 @@ ${rows2.join("\n")}`, name: name2 };
       el("fe-st-hidden").checked = fe.classList.contains("show-hidden") || hiddenPref.get();
       el("fe-st-dirs-first").checked = dirsFirstPref.get();
       el("fe-st-toc").checked = tocPref.get();
+      paintDpLook();
       v("fe-st-edit-mode").value = modePref.get() || "raw";
       v("fe-st-datefmt").value = settings.dateFormat || "short";
       v("fe-st-click").value = settings.clickOpens || "look";
@@ -41338,6 +41482,7 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-dirs-first").addEventListener("change", function() {
       listing.setDirsFirst(this.checked);
     });
+    paintDpLook = wireLookControls("fe-st-dp");
     el("fe-st-toc").addEventListener("change", function() {
       tocPref.set(this.checked);
     });

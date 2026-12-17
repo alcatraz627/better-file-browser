@@ -78,6 +78,70 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   check(await page.$$eval('.fe-dp-card[data-id="s1"] .fe-dv-media', m => m.length) === 2, 'D1 A23 an item strip shows its two pictures and refuses the ../ one');
   await shot(page, 'dp-gallery');
 
+  // Size: the slider and the keys scale every picture, a crop cuts them to one shape, text grows alone,
+  // a dragged edge sizes one question, Settings shows the same choice, and Reset puts it all back.
+  const pics = () => page.evaluate(() => {
+    const w = (id, sel) => Math.round(document.querySelector(`.fe-dp-card[data-id="${id}"] ${sel}`).getBoundingClientRect().width);
+    const i = document.querySelector('.fe-dp-card[data-id="D2"] .fe-dv-media img'), r = i.getBoundingClientRect();
+    return { D2: w('D2', '.fe-dp-opt.tile .fe-dv-media'), D1: w('D1', '.fe-dp-opt.tile .fe-dv-media'), s1: w('s1', '.fe-dv-stage-view .fe-dv-media.on'), ratio: +(r.width / r.height).toFixed(2), fit: getComputedStyle(i).objectFit,
+      words: Math.round(document.querySelector('.fe-dp-card[data-id="D2"] .fe-dp-opt-lbl').getBoundingClientRect().height), picked: document.querySelector('.fe-dp-card[data-id="D2"] input:checked').value };
+  });
+  const near = (a, b, by = 3) => Math.abs(a - b) <= by;
+  const base = await pics();
+  await page.click('#fe-dp-look');
+  await page.waitForSelector('.fe-dp-look .fe-sld input');
+  const slide = async (id, v) => { await page.$eval(`#${id} input`, (i, x) => { i.value = String(x); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, v); await wait(150); };
+  await slide('fe-dp-lk-pic', 1);
+  const half = await pics();
+  check(near(half.D2, base.D2 / 2) && near(half.D1, base.D1 / 2) && near(half.s1, base.s1 / 2) && half.words === base.words, `Size halves every picture and leaves the words: ${JSON.stringify([base, half])}`);
+  await slide('fe-dp-lk-pic', 5);
+  check(near((await pics()).D2, base.D2 * 1.5, 12), `and half as big again gives each more of the row: ${(await pics()).D2}`);
+  await shot(page, 'dp-size-big');
+  await slide('fe-dp-lk-pic', 1);
+  await shot(page, 'dp-size-half');
+  await slide('fe-dp-lk-text', 4);
+  const bigWords = await pics();
+  check(near(bigWords.words, base.words * 1.5, 2) && bigWords.D2 === half.D2, `Text grows the words and leaves the pictures: ${base.words} to ${bigWords.words}`);
+  await page.click('#fe-dp-lk-crop .fe-dd-btn');
+  await page.evaluate(() => [...document.querySelectorAll('.fe-dd-opt')].find(o => /Square/.test(o.textContent)).click());
+  await wait(200);
+  const cut = await pics();
+  check(cut.ratio === 1 && cut.fit === 'cover', `Crop cuts every picture to one shape: ${JSON.stringify(cut)}`);
+  const marksCut = await page.evaluate(() => {
+    const f = document.querySelector('.fe-dp-card[data-id="s2"] .fe-dv-media'), i = f.querySelector('img'), r = i.getBoundingClientRect(), s = Math.max(r.width / i.naturalWidth, r.height / i.naturalHeight), m = f.querySelector('.fe-dv-mark').getBoundingClientRect();
+    return [m.left - (r.left + (r.width - i.naturalWidth * s) / 2 + 0.1 * i.naturalWidth * s), m.top - (r.top + 0.1 * i.naturalHeight * s)].map(Math.round);
+  });
+  check(marksCut.every(d => Math.abs(d) < 3), `marks stay on what they point at in a cropped picture: off by ${JSON.stringify(marksCut)}`);
+  await shot(page, 'dp-size-crop');
+  await page.keyboard.press('Escape'); await wait(150);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('='); await wait(150);
+  check(near((await pics()).D2, base.D2 * 0.75), `= steps every picture up: ${(await pics()).D2}`);
+  const edge = await page.evaluate(() => { const e = document.querySelector('.fe-dp-card[data-id="D2"] .fe-dp-opt[data-code="b"] .fe-dp-edge'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const pre = await pics();
+  await page.mouse.move(edge.x, edge.y); await page.mouse.down(); await page.mouse.move(edge.x - 60, edge.y, { steps: 6 }); await page.mouse.up(); await wait(200);
+  const dragged = await pics();
+  check(near(dragged.D2, pre.D2 - 60, 8) && dragged.D1 === pre.D1 && dragged.picked === pre.picked, `dragging a picture's edge sizes that question only and picks nothing: ${JSON.stringify([pre.D2, dragged.D2, pre.D1, dragged.D1])}`);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-media'); await wait(800);
+  const kept = await pics();
+  check(near(kept.D2, dragged.D2) && near(kept.D1, dragged.D1) && kept.ratio === 1, `all of it is kept: ${JSON.stringify(kept)}`);
+  await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await wait(300);
+  await page.evaluate(() => document.querySelector('#fe-settings-modal [data-tab="files"], #fe-settings-modal [role="tab"][data-key="files"]')?.click()); await wait(200);
+  const inSettings = await page.evaluate(() => [document.querySelector('#fe-st-dp-pic output')?.textContent, document.querySelector('#fe-st-dp-crop .fe-dd-cur')?.textContent, document.querySelector('#fe-st-dp-text output')?.textContent]);
+  check(/75%/.test(inSettings[0]) && /Square/.test(inSettings[1]) && /150/.test(inSettings[2]), `Settings shows the same choice: ${JSON.stringify(inSettings)}`);
+  await page.evaluate(() => document.getElementById('fe-st-dp-pic').scrollIntoView({ block: 'center' }));
+  await shot(page, 'dp-size-settings');
+  await slide('fe-st-dp-pic', 0);
+  check(near((await pics()).D1, base.D1 * 0.4), 'and a change there shows on the page behind it at once');
+  await page.keyboard.press('Escape'); await wait(300);
+  await page.click('#fe-dp-look'); await page.waitForSelector('.fe-dp-look > .btn');
+  await page.click('.fe-dp-look > .btn'); await wait(200);
+  const plain = await pics();
+  check(plain.D2 === base.D2 && plain.D1 === base.D1 && plain.s1 === base.s1 && plain.ratio === base.ratio && plain.words === base.words, `Reset puts everything back: ${JSON.stringify(plain)}`);
+  await page.keyboard.press('Escape'); await wait(150);
+  await page.evaluate(() => { document.activeElement?.blur(); document.getElementById('fe-dp').scrollTo(0, 0); });
+
   // Marks: numbered boxes over the picture's drawn area, a key of their labels, a toggle; a box off the picture is dropped.
   const markGeo = () => page.evaluate(() => {
     const f = document.querySelector('.fe-dp-card[data-id="s2"] .fe-dv-media');

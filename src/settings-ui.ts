@@ -1,6 +1,7 @@
 // The Settings and Help dialogs: filling the controls from the live
 // settings, saving every change as it happens, the icon-rule editor, and the
 // AI status.
+import { wireLookControls } from './dp-look';
 import type { App } from './app';
 import type { Listing } from './listing';
 import type { LlmAvailability } from './llm';
@@ -82,6 +83,8 @@ export const RULE_SUGGESTIONS: (Omit<IconRule, 'id' | 'enabled'> & { name: strin
   { name: 'Readme', pattern: '^readme', label: 'RDM', glyph: 'book', color: '#4a9eff' },
   { name: 'Claude', pattern: '(^claude\\.md$|\\.claude$)', label: 'Cld', glyph: 'sparkle', color: '#d97757' },
 ];
+
+let paintDpLook = () => {};
 
 export function initSettingsUi(app: App, listing: Listing): void {
   const { fe, settings, toast } = app;
@@ -363,6 +366,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     el<HTMLInputElement>('fe-st-hidden').checked = fe.classList.contains('show-hidden') || hiddenPref.get();
     el<HTMLInputElement>('fe-st-dirs-first').checked = dirsFirstPref.get();
     el<HTMLInputElement>('fe-st-toc').checked = tocPref.get();
+    paintDpLook();
     v('fe-st-edit-mode').value = modePref.get() || 'raw';
     v('fe-st-datefmt').value = settings.dateFormat || 'short';
     v('fe-st-click').value = settings.clickOpens || 'look';
@@ -467,6 +471,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   ['fe-st-sort', 'fe-st-sort-dir', 'fe-st-group'].forEach(id => el(id).addEventListener('change', applyOrder));
   el<HTMLInputElement>('fe-st-hidden').addEventListener('change', function () { listing.setHidden(this.checked); });
   el<HTMLInputElement>('fe-st-dirs-first').addEventListener('change', function () { listing.setDirsFirst(this.checked); });
+  paintDpLook = wireLookControls('fe-st-dp');
   el<HTMLInputElement>('fe-st-toc').addEventListener('change', function () { tocPref.set(this.checked); });
   v('fe-st-edit-mode').addEventListener('change', () => modePref.set(v('fe-st-edit-mode').value));
   v('fe-st-datefmt').addEventListener('change', () => { settings.dateFormat = v('fe-st-datefmt').value as 'short' | 'full'; saveSettings(settings); listing.applyAll(); });

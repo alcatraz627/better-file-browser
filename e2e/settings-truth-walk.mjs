@@ -89,6 +89,7 @@ try {
   await pickSeg(page, 'fe-st-edit-mode', 'split');
   await sleep(150);
   check(await h.store.get('bfb-edit-mode-v1') === 'split', 'Editor opens in is remembered');
+  await page.$eval('#fe-st-toc', e => e.scrollIntoView({ block: 'center' }));   // it may sit under the pane's head
   await page.click('#fe-st-toc');
   await sleep(150);
   check(['0', 'false', 'off', ''].includes(String(await h.store.get('bfb-page-toc-v1'))), `Contents beside pages is remembered: ${await h.store.get('bfb-page-toc-v1')}`);

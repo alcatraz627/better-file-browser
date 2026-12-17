@@ -68,10 +68,12 @@ function placeMarks(img: HTMLImageElement, layer: HTMLElement): void {
   const host = layer.offsetParent as HTMLElement | null;
   if (!host || !img.naturalWidth) return;
   const r = img.getBoundingClientRect(), h = host.getBoundingClientRect();
-  const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+  // A cropped picture fills its box from the top and is cut at the sides evenly; a whole one fits inside it.
+  const fit = getComputedStyle(img).objectFit, cut = fit === 'cover';
+  const s = Math[cut ? 'max' : 'min'](r.width / img.naturalWidth, r.height / img.naturalHeight, ...(fit === 'scale-down' ? [1] : []));
   const w = img.naturalWidth * s, ht = img.naturalHeight * s;
   layer.style.left = `${r.left - h.left + host.scrollLeft + (r.width - w) / 2}px`;
-  layer.style.top = `${r.top - h.top + host.scrollTop + (r.height - ht) / 2}px`;
+  layer.style.top = `${r.top - h.top + host.scrollTop + (cut ? 0 : (r.height - ht) / 2)}px`;
   layer.style.width = `${w}px`;
   layer.style.height = `${ht}px`;
 }
