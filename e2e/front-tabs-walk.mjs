@@ -96,7 +96,9 @@ try {
   await shot('doc-tabs-h3');
   await level('off');
   t = await tabs();
-  check(!t.names.length && t.shown.length === 4 && t.rail.length === 8, 'No tabs shows the whole doc and all its contents', t);
+  // In a narrow pane the contents card folds after a click on one of its links, so count what it lists, open or not.
+  const listed = await page.$$eval('#fe-toc a:not([hidden])', as => as.length);
+  check(!t.names.length && t.shown.length === 4 && listed === 8, 'No tabs shows the whole doc and all its contents', { ...t, listed });
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#fe-fp-tabs:not([hidden])');
   check(!(await tabs()).names.length, 'the choice is remembered over the front matter');

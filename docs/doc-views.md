@@ -164,12 +164,28 @@ extension, so the web build hides those two buttons.
 A file named `DIRECTIONS.md`, or any `*directions*.md`, is a plan of tables
 whose rows carry one of five state marks (🔴 needs you, 🟠 waiting, 🟢 ready,
 💤 parked, ✅ for finished rows). On its file page the markdown is left as
-written and decorated.
+written and decorated. Its front matter folds at the end, under File details.
+
+### What counts as work
+
+A doc can also hold tables that are only there to read: a demo script, what
+each app runs on, ideas for later. A table is work when one of its columns is
+called ask, task, work, finding or to do, or when its rows carry state marks.
+Only work is counted, filtered by state or offered to pick up. Rows of other
+tables still show in the List, with the state they give in words.
+
+- An ask and the tasks with the same id count once.
+- An ask that says it needs nothing does not wait on you.
+- A row is called by its subject column, never by its longest cell.
+- A direction's line in the overview table gives its rows now, next or later.
+- "5/27 done" shows only when the doc keeps its finished rows.
 
 ### The head
 
-A short head says what to do next. It lists three one-line items on you and
-three ready for an agent. Each item links to its row.
+A short head says what to do next: three items on you, each with what it needs
+and what happens with no reply, and three ready for an agent. An item links to
+its row. When nothing is marked ready and the doc has a line starting "What
+comes next", that line shows instead.
 
 ### The filter row
 
@@ -193,9 +209,11 @@ same view.
 **List** shows every task row in one bordered table, grouped by direction. It
 holds exactly the rows the doc would show. A row opens the doc at that row.
 
-- **Direction cards** sit above the table, one per direction. A ring shows how
-  much of the direction is finished, counting every row. Below it are the
-  state counts and next rows of what the filter shows. A card opens its group.
+- **Direction cards** sit above the table, one per direction. A card says
+  where the doc's overview puts that direction, then the state counts and next
+  rows of what the filter shows. A ring shows how much is finished, in a doc
+  that keeps its finished rows. A card opens its group.
+- A goal, or the bold line above a table, is said once above its rows.
 - **Links** is a column of chips, one per link in the row: PR, issue, commit,
   Linear ticket, Google doc, other page or file. It hides when no row has a
   link.
@@ -204,7 +222,12 @@ holds exactly the rows the doc would show. A row opens the doc at that row.
 
 - A mark at the start of a cell becomes a named pill. This happens whether
   the mark stands alone, is followed by its name ("🟢 ready") or by other
-  words, which stay.
+  words, which stay: "🟠 waiting on K1" is a waiting pill and "on K1".
+- A state written as a word at the start of a State, Status or Left cell is
+  coloured, in any Markdown file. "Not built" is never read as built.
+- A goal's "Accepted when" line shows whole under its heading. A line that only
+  lists the usual bars (code complete, reviewed, deployed) becomes a row of
+  them, ticked as finished rows say so.
 - A key row is never counted as a task.
 - Rows under a "Waiting on you" heading count as needing you.
 - Pictures open large, with ← → through the doc's pictures.

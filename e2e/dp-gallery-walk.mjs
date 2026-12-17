@@ -486,7 +486,7 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.click('#fe-dp-next');
   await wait(300);
   const o3 = await look();
-  check(o3.cards === 'D3' && o3.end && await page.$eval('.fe-dv-outline-row[data-target="D2"] .fe-dv-outline-val', v => v.textContent) === 'b', `Next goes on, the last card brings the notes for Claude, and the row along the top has the pick: ${JSON.stringify([o3.cards, o3.end])}`);
+  check(o3.cards === 'D3' && o3.end && await page.$eval('.fe-dv-outline-row[data-target="D2"] .fe-dv-outline-val', v => v.textContent) === '2', `Next goes on, the last card brings the notes for Claude, and the row along the top has the pick by its number: ${JSON.stringify([o3.cards, o3.end])}`);
   await page.keyboard.press('o');
   await wait(500);
   check((await look()).cards === 'D1,D2,D3', 'o lists every card again');
