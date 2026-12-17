@@ -757,6 +757,10 @@ for msg in ({'op': 'write'}, {'op': 'write', 'text': 5}, {'op': 'fileWrite', 'ex
     check(r['t'] == 'error' and r['code'] == 'notes_bad_args' and safe_raw('n.md') == before, f'a request with a field missing or mistyped changes nothing: {msg}')
 check(call({'op': 'nothing'})['code'] == 'notes_bad_op' and call({'op': 'around', 'path': safe, 'line': 'x'})['code'] == 'notes_bad_args', 'an unknown request and a mistyped number say which they are')
 
+safe_file('icons/a.md', b'---\nbfb-icon: plan\ncolor: red\n---\nx'); safe_file('icons/b.md', b'---\ncolor: red\n---\nx'); safe_file('icons/c.md', b'# bfb-icon: plan'); safe_file('icons/d.txt', b'---\nbfb-icon: plan\n---\n'); safe_file('icons/sub/e.md', b'---\nbfb-icon: plan\n---\n')
+check(call({'op': 'docIcons', 'path': os.path.join(safe, 'icons')})['icons'] == {'a.md': 'bfb-icon: plan\ncolor: red'}, 'docIcons gives the picks of one folder only, and leaves out files that picked none')
+check(call({'op': 'docIcons', 'path': '/no/such/folder'})['icons'] == {}, 'a folder that is not there has none')
+
 safe_file('proj/report.html', b'<img src="attachments/chart.png">'); safe_file('proj/attachments/chart.png', b'mine'); safe_file('attachments/chart.png', b'other')
 r = call({'op': 'delete', 'root': safe, 'rel': 'proj/report.html'})
 check(r['t'] == 'deleted' and safe_raw('attachments/chart.png') == b'other' and safe_raw('proj/attachments/chart.png') == b'mine', 'deleting an ordinary file leaves every picture where it is')

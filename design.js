@@ -3054,6 +3054,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rp-g:hover{background:var(--hover)}
 .fe-rp-g.on{background:var(--on);box-shadow:inset 0 0 0 1.5px var(--ac)}
 .fe-rp-label{width:90px}
+.fe-mark-pop{max-height:min(70vh,620px);overflow:auto}
+.fe-mark-pop>.btn{align-self:flex-end}
 .fe-rp-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-3);align-items:center}
 .fe-rp-c{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .15);transition:transform var(--t-fast) var(--ease)}
 .fe-rp-c:hover{transform:scale(1.1)}
@@ -3761,6 +3763,173 @@ th.sorted{color:var(--tx)}
   var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
   var FILTER_ICON = line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14);
 
+  // src/kv.ts
+  var MIGRATED = "bfb-kv-migrated";
+  var NOT_KV = "bfb-strip-v2:";
+  var cache = /* @__PURE__ */ new Map();
+  var pending = /* @__PURE__ */ new Map();
+  var refused = /* @__PURE__ */ new Map();
+  var area = null;
+  var watchers = [];
+  function onKvChange(fn) {
+    watchers.push(fn);
+    if (!area && typeof window !== "undefined") window.addEventListener("storage", (e) => {
+      if (e.key && isKvKey(e.key)) fn(e.key);
+    });
+  }
+  var isKvKey = (k) => k.startsWith("bfb-") && !k.startsWith(NOT_KV) && k !== MIGRATED;
+  function kvGet(key) {
+    if (!area) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+    return cache.get(key) ?? null;
+  }
+  function kvSet(key, value) {
+    if (!area) {
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+      }
+      return;
+    }
+    if (cache.get(key) === value && !refused.has(key)) return;
+    cache.set(key, value);
+    refused.delete(key);
+    retry();
+    store(key, value);
+  }
+  function store(key, value) {
+    pending.set(key, [...pending.get(key) ?? [], value]);
+    const lost = () => {
+      pending.delete(key);
+      if (cache.get(key) === value || key === MIGRATED) refused.set(key, value);
+    };
+    try {
+      track(area.set({ [key]: value }).catch(lost));
+    } catch {
+      lost();
+    }
+  }
+  function drop(key) {
+    const lost = () => {
+      if (!cache.has(key)) refused.set(key, null);
+    };
+    try {
+      track(area.remove(key).catch(lost));
+    } catch {
+      lost();
+    }
+  }
+  function retry() {
+    const again = [...refused];
+    refused.clear();
+    for (const [k, v] of again) if (v === null) drop(k);
+    else store(k, v);
+  }
+  var inFlight = /* @__PURE__ */ new Set();
+  function track(p) {
+    inFlight.add(p);
+    void p.finally(() => inFlight.delete(p));
+  }
+
+  // src/storage.ts
+  var VIEW_KEY = "bfb-view";
+  var PALETTE_KEY = "bfb-palette";
+  var PALETTES = [
+    "slate",
+    "pine",
+    "rose",
+    "copper",
+    "teal",
+    "violet",
+    "sand",
+    "ink",
+    "ocean",
+    "forest",
+    "ember",
+    "nord",
+    "mocha",
+    "solar",
+    "grove",
+    "velvet",
+    "coral",
+    "neon",
+    "matcha",
+    "plum"
+  ];
+  var SKY_KEY = "bfb-sky";
+  var GLOW_KEY = "bfb-glow";
+  var DENSITY_KEY = "bfb-density";
+  var HIDDEN_KEY = "bfb-show-hidden";
+  function sessionGet(id) {
+    try {
+      return sessionStorage.getItem(id);
+    } catch {
+      return null;
+    }
+  }
+  function sessionSet(id, v) {
+    try {
+      sessionStorage.setItem(id, v);
+    } catch {
+    }
+  }
+  function makePref(id, read, write, where = "profile") {
+    const tab = where === "tab";
+    return {
+      get: () => read(tab ? sessionGet(id) : kvGet(id)),
+      set: (v) => {
+        const s = write(v);
+        if (tab) sessionSet(id, s);
+        else kvSet(id, s);
+      },
+      onChange: (fn) => {
+        if (!tab) onKvChange((k) => {
+          if (k === id) fn();
+        });
+      }
+    };
+  }
+  var textPref = (id, init = "", where) => makePref(id, (r) => r ?? init, (v) => v, where);
+  var choicePref = (id, choices, init) => makePref(id, (r) => choices.includes(r ?? "") ? r : init, (v) => v);
+  var flagPref = (id, init, on = "1", off = "0") => makePref(id, (r) => r === on ? true : r === off ? false : init, (v) => v ? on : off);
+  function jsonPref(id, init, valid = () => true, where) {
+    const fresh = () => JSON.parse(JSON.stringify(init));
+    return makePref(id, (r) => {
+      if (r === null) return fresh();
+      try {
+        const v = JSON.parse(r);
+        return valid(v) ? v : fresh();
+      } catch {
+        return fresh();
+      }
+    }, (v) => JSON.stringify(v), where);
+  }
+  var numberPref = (id, init, ok = Number.isFinite) => makePref(id, (r) => {
+    const n = parseInt(r ?? "");
+    return ok(n) ? n : init;
+  }, (v) => String(v));
+  var viewPref = textPref(VIEW_KEY, "details");
+  var palettePref = choicePref(PALETTE_KEY, PALETTES, "slate");
+  var skyPref = choicePref(SKY_KEY, SKY_IDS, "aurora");
+  var glowPref = choicePref(GLOW_KEY, GLOW_IDS, "palette");
+  var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
+  var hiddenPref = flagPref(HIDDEN_KEY, false, "true", "false");
+  var dirsFirstPref = flagPref("bfb-dirs-first-v1", false);
+  var FOLDERS_HERE = ["notesRoot", "feedbackFile", "editableFolders"];
+  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "fileMenu", "terminalApp", "terminalCmd", "excludedFileExtensions"];
+
+  // src/doc-icons.ts
+  var kept = jsonPref("bfb-doc-icons-v1", {}, (v) => !!v && typeof v === "object");
+  var known = null;
+  kept.onChange(() => {
+    known = null;
+  });
+
   // src/icons.ts
   var CHEVRON_DOWN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var PI = {
@@ -4296,154 +4465,6 @@ th.sorted{color:var(--tx)}
       upgradeChips(h);
     });
   }
-
-  // src/kv.ts
-  var MIGRATED = "bfb-kv-migrated";
-  var NOT_KV = "bfb-strip-v2:";
-  var cache = /* @__PURE__ */ new Map();
-  var pending = /* @__PURE__ */ new Map();
-  var refused = /* @__PURE__ */ new Map();
-  var area = null;
-  var watchers = [];
-  function onKvChange(fn) {
-    watchers.push(fn);
-    if (!area) window.addEventListener("storage", (e) => {
-      if (e.key && isKvKey(e.key)) fn(e.key);
-    });
-  }
-  var isKvKey = (k) => k.startsWith("bfb-") && !k.startsWith(NOT_KV) && k !== MIGRATED;
-  function kvGet(key) {
-    if (!area) {
-      try {
-        return localStorage.getItem(key);
-      } catch {
-        return null;
-      }
-    }
-    return cache.get(key) ?? null;
-  }
-  function kvSet(key, value) {
-    if (!area) {
-      try {
-        localStorage.setItem(key, value);
-      } catch {
-      }
-      return;
-    }
-    if (cache.get(key) === value && !refused.has(key)) return;
-    cache.set(key, value);
-    refused.delete(key);
-    retry();
-    store(key, value);
-  }
-  function store(key, value) {
-    pending.set(key, [...pending.get(key) ?? [], value]);
-    const lost = () => {
-      pending.delete(key);
-      if (cache.get(key) === value || key === MIGRATED) refused.set(key, value);
-    };
-    try {
-      track(area.set({ [key]: value }).catch(lost));
-    } catch {
-      lost();
-    }
-  }
-  function drop(key) {
-    const lost = () => {
-      if (!cache.has(key)) refused.set(key, null);
-    };
-    try {
-      track(area.remove(key).catch(lost));
-    } catch {
-      lost();
-    }
-  }
-  function retry() {
-    const again = [...refused];
-    refused.clear();
-    for (const [k, v] of again) if (v === null) drop(k);
-    else store(k, v);
-  }
-  var inFlight = /* @__PURE__ */ new Set();
-  function track(p) {
-    inFlight.add(p);
-    void p.finally(() => inFlight.delete(p));
-  }
-
-  // src/storage.ts
-  var VIEW_KEY = "bfb-view";
-  var PALETTE_KEY = "bfb-palette";
-  var PALETTES = [
-    "slate",
-    "pine",
-    "rose",
-    "copper",
-    "teal",
-    "violet",
-    "sand",
-    "ink",
-    "ocean",
-    "forest",
-    "ember",
-    "nord",
-    "mocha",
-    "solar",
-    "grove",
-    "velvet",
-    "coral",
-    "neon",
-    "matcha",
-    "plum"
-  ];
-  var SKY_KEY = "bfb-sky";
-  var GLOW_KEY = "bfb-glow";
-  var DENSITY_KEY = "bfb-density";
-  var HIDDEN_KEY = "bfb-show-hidden";
-  function sessionGet(id) {
-    try {
-      return sessionStorage.getItem(id);
-    } catch {
-      return null;
-    }
-  }
-  function sessionSet(id, v) {
-    try {
-      sessionStorage.setItem(id, v);
-    } catch {
-    }
-  }
-  function makePref(id, read, write, where = "profile") {
-    const tab = where === "tab";
-    return {
-      get: () => read(tab ? sessionGet(id) : kvGet(id)),
-      set: (v) => {
-        const s = write(v);
-        if (tab) sessionSet(id, s);
-        else kvSet(id, s);
-      },
-      onChange: (fn) => {
-        if (!tab) onKvChange((k) => {
-          if (k === id) fn();
-        });
-      }
-    };
-  }
-  var textPref = (id, init = "", where) => makePref(id, (r) => r ?? init, (v) => v, where);
-  var choicePref = (id, choices, init) => makePref(id, (r) => choices.includes(r ?? "") ? r : init, (v) => v);
-  var flagPref = (id, init, on = "1", off = "0") => makePref(id, (r) => r === on ? true : r === off ? false : init, (v) => v ? on : off);
-  var numberPref = (id, init, ok = Number.isFinite) => makePref(id, (r) => {
-    const n = parseInt(r ?? "");
-    return ok(n) ? n : init;
-  }, (v) => String(v));
-  var viewPref = textPref(VIEW_KEY, "details");
-  var palettePref = choicePref(PALETTE_KEY, PALETTES, "slate");
-  var skyPref = choicePref(SKY_KEY, SKY_IDS, "aurora");
-  var glowPref = choicePref(GLOW_KEY, GLOW_IDS, "palette");
-  var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
-  var hiddenPref = flagPref(HIDDEN_KEY, false, "true", "false");
-  var dirsFirstPref = flagPref("bfb-dirs-first-v1", false);
-  var FOLDERS_HERE = ["notesRoot", "feedbackFile", "editableFolders"];
-  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "fileMenu", "terminalApp", "terminalCmd", "excludedFileExtensions"];
 
   // src/design-page.ts
   var PAGE_CSS = `

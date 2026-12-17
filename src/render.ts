@@ -1,6 +1,6 @@
 import type { Entry, IconRule, Place, Settings, Tag, TipData } from './types';
 import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, fileHref, fileBase } from './utils';
-import { getIcon, icoFile, IMG_EXTS, PI, CHEVRON_DOWN, CHEVRON_RIGHT, DISCLOSE } from './icons';
+import { getIcon, icoPath, IMG_EXTS, PI, CHEVRON_DOWN, CHEVRON_RIGHT, DISCLOSE } from './icons';
 import { groupByTag, filterSaved, samePlace, isWebPath } from './places';
 import { isViewPath } from './find';
 import { canPreview } from './preview';
@@ -135,7 +135,7 @@ export function renderSavedList(saved: Place[], tags: Tag[], rawPath: string, fi
   const row = (p: Place) => {
     const n = p.tags?.length ?? 0, hit = hits.get(p.path), web = isWebPath(p.path);
     const href = web ? esc(p.path) : isViewPath(p.path) ? esc(fileBase() + p.path) : fileHref(p.path);
-    const icon = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoFile(savedFileExt(p.path)) : PI.folder;
+    const icon = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoPath(p.path) : PI.folder;
     const name = p.label || (web ? p.path.replace(/^[a-z]+:\/\//i, '') : p.path.split('/').filter(Boolean).pop() || '/');
     return `
     <div class="row fe-bm-item fe-pl-item${isViewPath(p.path) ? ' fe-view' : ''}${web ? ' fe-web' : ''}${p.clash ? ' fe-clash' : ''}" draggable="true" data-path="${esc(p.path)}"${p.clash ? ` data-clash="${esc(p.clash)}"` : ''}>

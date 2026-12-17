@@ -175,6 +175,8 @@ export const notes = {
   /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
   lately: (path: string, recent: string[]) => call<{ project: string | null; files: LateFile[] }>({ op: 'lately', path, recent }),
   /// Every document with comments, for the Docs lens.
+  /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
+  docIcons: (path: string) => call<{ icons: Record<string, string> }>({ op: 'docIcons', path }).then(f => f.icons ?? {}),
   docsIndex: () => call<{ docs: DocRow[] }>({ op: 'docsIndex' }).then(f => f.docs ?? []),
   /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
   people: () => call<{ peers: { alias: string; cwd: string; status: string; seen?: number }[] }>({ op: 'people' }).then(f => f.peers ?? []),

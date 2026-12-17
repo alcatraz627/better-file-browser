@@ -6,7 +6,7 @@ import { esc, whenText } from './utils';
 import { UI_ICON } from './control-icons';
 import { ago, REACH } from './dp-lens';
 import { projectName, projectTile } from './project-id';
-import { DISCLOSE, PI, icoFile } from './icons';
+import { DISCLOSE, PI, icoPath } from './icons';
 import { emptyHtml } from './empty-state';
 import type { AskChat } from './ask-history';
 import type { RepoSummary } from './home-model';
@@ -92,7 +92,7 @@ interface Row { attr: string; icon: string; title: string; sub?: string; at?: nu
 const row = (r: Row) =>
   `<button type="button" class="row fe-home-row${r.unseen ? ' unseen' : ''}" ${r.attr}${r.tip ? ` title="${esc(r.tip)}"` : ''}>${r.icon}<span class="fe-home-tx"><span class="fe-home-t">${esc(r.title)}</span>${r.sub ? `<span class="fe-home-s">${esc(r.sub)}</span>` : ''}</span>${r.at ? age(r.at) : ''}</button>`;
 const ico = (html: string) => `<span class="fe-row-ico">${html}</span>`;
-const fileIcon = (path: string) => ico(path.endsWith('/') ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? ''));
+const fileIcon = (path: string) => ico(path.endsWith('/') ? PI.folder : icoPath(path));
 const base = (path: string) => path.split('/').filter(Boolean).pop() || '/';
 const folderOf = (path: string, root: string) => path.slice(root.length + 1).split('/').slice(0, -1).join('/');
 const section = (id: string, head: string, n: number | null, body: string, folded: Set<string>) =>

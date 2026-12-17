@@ -6,6 +6,8 @@
 import { makeToast } from './toast';
 import { notes, stampIfKept } from './notes';
 import { setPageDoc } from './page-doc';
+import { learnDoc } from './doc-icons';
+import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { errorText } from './errors';
 import { askYesNo } from './ask-yes-no';
 import { esc, whenText, fileHref } from './utils';
@@ -183,7 +185,7 @@ function rememberScroll(path: string, top: number): void {
 export function renderFileContent(): string {
   return `
       <div id="fe-fp-bar" class="bar">
-        <span id="fe-fp-meta"></span>
+        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button><span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
         <span id="fe-fp-tabs" hidden>${ddHtml('fe-fp-tabs-level', [], 'Show the headings of one level as tabs', 'quiet')}</span>
@@ -268,6 +270,8 @@ function readingOffset(page: HTMLElement, text: string): number {
 
 export function mountFileContent(opts: { ext: string; text: string; rawPath: string; href: string; column?: boolean | ColumnMode;
   /** Open another file at a line, for a name defined there. */
+  /** The icon this file picks for itself is another one now. */
+  iconChanged?(): void;
   openAt?(path: string, line: number): void;
   /** Rename this file on disk, asking beside `anchor`; `done` hears the new path. */
   rename?(anchor: HTMLElement, done: (to: string) => void): void;
@@ -354,7 +358,11 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     if (!rail.hidden) railBox.apply();
     findBox.hidden = !!editor;
   };
+  const iconBtn = document.getElementById('fe-fp-icon')!;
+  iconBtn.hidden = !isMd;
+  if (isMd) wireMarkPicker(iconBtn);
   const render = () => {
+    if (isMd) { if (learnDoc(rawPath, text)) opts.iconChanged?.(); showMark(iconBtn, rawPath); }
     paintMeta();
     const top = page.scrollTop;
     const diags = diagnose(ext, text);

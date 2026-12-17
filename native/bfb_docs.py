@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bfb-docs: comments on markdown files, for people and agents in a terminal.
+"""bfb-docs: comments on markdown files, and their icons, for people and agents in a terminal.
 
 The same comments bfb shows beside a document in the browser. Every command
 prints plain text, or JSON with --json. Writes say who wrote them on their
@@ -12,6 +12,7 @@ Spec: ~/Code/better-file-browser/.claude/specs/bfb-docs.md
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -268,6 +269,47 @@ def cmd_config(args):
     print(S.set_commit(os.path.abspath(args.repo or os.getcwd()), args.value == 'on'))
 
 
+KINDS_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'doc-kinds.json')
+COLORS = ('red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink')
+
+
+def _set_key(text, key, value):
+    """The text with one front matter key set, making the block when there is none."""
+    line = f'{key}: {value}'
+    m = re.match(r'---\r?\n(.*?)^---[ \t]*(?:\r?\n|$)', text, re.S | re.M)
+    if not m:
+        return f'---\n{line}\n---\n{text}'
+    top, n = re.subn(rf'^{key}:.*?(?=\r?$)', line, m[1], count=1, flags=re.M)
+    return text[:m.start(1)] + (top if n else f'{m[1]}{line}\n') + text[m.end(1):]
+
+
+def cmd_icon(args):
+    """Give a Markdown file the icon of the kind of document it is."""
+    with open(KINDS_FILE, encoding='utf-8') as fh:
+        kinds = json.load(fh)
+    if not args.file:
+        _out(args, kinds, '\n'.join(f'{k:<13} {c:<7} {use}' for k, (_, c, use) in kinds.items())
+             + '\n\nbfb-docs icon FILE KIND [COLOUR]   colours: ' + ' '.join(COLORS))
+        return
+    with open(args.file, encoding='utf-8', newline='') as fh:
+        text = fh.read()
+    if not args.kind:
+        has = re.search(r'^bfb-icon:[ \t]*(\S+)', text[:4096], re.M) if text.startswith('---') else None
+        words = re.findall(r'[a-z]+', os.path.basename(args.file).lower())
+        fits = [k for k in kinds if k in words or (k + 's') in words]
+        _out(args, {'icon': has and has[1], 'fits': fits}, f'icon: {has[1]}' if has else 'no icon yet' + (f'  its name says: {", ".join(fits)}' if fits else '  see the kinds: bfb-docs icon'))
+        return
+    if args.kind not in kinds:
+        raise SystemExit(f'bfb-docs: no kind called {args.kind}  see them all: bfb-docs icon')
+    out = _set_key(text, 'bfb-icon', args.kind)
+    if args.color:
+        out = _set_key(out, 'bfb-color', args.color)
+    if out != text:
+        with open(args.file, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(out)
+    _out(args, {'icon': args.kind, 'color': args.color or kinds[args.kind][1]}, f'{os.path.basename(args.file)} has the {args.kind} icon')
+
+
 def cmd_whoami(args):
     a, why = S.whoami(getattr(args, 'as_', None), getattr(args, 'role', None))
     _out(args, {'author': a, 'why': why}, f"{_name(a)} ({a['kind']}, {why})" + (f"\n  session {a['session']}" if a.get('session') else ''))
@@ -308,6 +350,7 @@ def main(argv=None):
 
     x = top.add_parser('index', help='the list of every document with comments'); x.add_argument('--rebuild', action='store_true'); x.add_argument('roots', nargs='*'); x.set_defaults(func=cmd_index)
     x = top.add_parser('config', help='repo settings'); x.add_argument('key', choices=['commit']); x.add_argument('value', choices=['on', 'off']); x.add_argument('repo', nargs='?'); x.set_defaults(func=cmd_config)
+    x = top.add_parser('icon', help='the icon of a Markdown file, by the kind of document it is; alone, lists the kinds'); x.add_argument('file', nargs='?'); x.add_argument('kind', nargs='?'); x.add_argument('color', nargs='?', choices=COLORS); x.set_defaults(func=cmd_icon)
     top.add_parser('whoami', help='who writes from here').set_defaults(func=cmd_whoami)
 
     args = p.parse_args(argv)

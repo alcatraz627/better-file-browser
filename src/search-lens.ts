@@ -9,7 +9,7 @@ import { checkHtml, ddHtml, upgradeControls, type ValuedEl } from './controls';
 import { lineHref } from './code-nav';
 import { ago } from './dp-lens';
 import { mountFileView } from './file-view';
-import { icoFile, PI } from './icons';
+import { icoPath, PI } from './icons';
 import { openLayer, type Layer } from './layer';
 import { go as openIn } from './nav';
 import { notes, type FoundFile, type FoundName, type SearchEnd } from './notes';
@@ -39,7 +39,7 @@ const marked = (text: string, at: [number, number][]) => {
   for (const [a, b] of at) { if (a < i) continue; out += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, b))}</mark>`; i = b; }
   return out + esc(text.slice(i));
 };
-const icon = (path: string) => path.endsWith('/') ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? '');
+const icon = (path: string) => path.endsWith('/') ? PI.folder : icoPath(path);
 
 /** Best first: the words together on a line, in the file's own name, often, and lately. */
 export function rankFiles(files: FoundFile[], words: string[], sort: Sort, now = Date.now() / 1000): FoundFile[] {

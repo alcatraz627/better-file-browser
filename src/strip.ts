@@ -6,7 +6,7 @@
 // are in tabs.ts.
 import { esc, copyToClipboard, fileHref, withSpot } from './utils';
 import { copyPhoneLink } from './phone';
-import { icoFile, icoFolder, PI } from './icons';
+import { icoPath, icoFolder, PI } from './icons';
 import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
 import { UI_ICON } from './control-icons';
 import {
@@ -54,6 +54,8 @@ export interface Strip {
   // The tab this page was opened from, and the way back to it.
   parent(): Tab | null;
   back(): void;
+  // Draw the tabs again, for an icon that changed.
+  redraw(): void;
   state(): TabState;
   // Every tab the strip shows, the current page included while it is not kept
   // yet (its id is empty).
@@ -282,7 +284,7 @@ export function mountStrip(host: StripHost): Strip {
   }
   function tabHtml(t: Tab, i: number, on: boolean, label: string, keep: number): string {
     const ico = t.kind === 'file'
-      ? `<span class="fe-tab-ico">${icoFile(t.label.includes('.') ? t.label.split('.').pop()!.toLowerCase() : '')}</span>`
+      ? `<span class="fe-tab-ico">${icoPath(t.path)}</span>`
       : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
     const up = on ? parentOf(state, t.path) : null;
     const tip = `${t.path}\n${up ? `Esc goes back to ${up.label} · ` : ''}${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
@@ -351,7 +353,7 @@ export function mountStrip(host: StripHost): Strip {
     paintHome();
     const rows = state.list.map((t, i) => tabHtml(t, i, t.id === here?.id, labels[i], keeps[i]));
     if (!here && !homeMode) {
-      const ico = kindOf(rawPath) === 'file' ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split('.').pop()!.toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
+      const ico = kindOf(rawPath) === 'file' ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
       rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}\nNot kept yet · t or double-click keeps · p pins">${ico}${lblHtml(labelFor(rawPath))}`
         + `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
     }
@@ -370,7 +372,7 @@ export function mountStrip(host: StripHost): Strip {
       listBtn.onclick = e => {
         e.preventDefault(); e.stopPropagation();
         menu.innerHTML = all.map((t, i) => `<div class="row fe-ctx-item${t.id === (here?.id ?? '') ? ' on' : ''}" data-go="${esc(t.id)}">`
-          + `${t.kind === 'file' ? icoFile(t.label.includes('.') ? t.label.split('.').pop()!.toLowerCase() : '') : icoFolder(t.label)}<span>${esc(labels[i] ?? t.label)}</span>${i < 9 && t.id ? `<kbd>e ${i + 1}</kbd>` : ''}</div>`).join('');
+          + `${t.kind === 'file' ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i] ?? t.label)}</span>${i < 9 && t.id ? `<kbd>e ${i + 1}</kbd>` : ''}</div>`).join('');
         menu.dataset.id = '';
         layer = openLayer(menu, { kind: 'popover', anchor: listBtn, align: 'end', role: 'menu', group: 'menu' });
       };
@@ -513,6 +515,7 @@ export function mountStrip(host: StripHost): Strip {
       if (back) goTab(back.id);
     },
     onChange: fn => { listeners.push(fn); },
+    redraw: render,
     state: () => state,
     shown,
     closedSets,

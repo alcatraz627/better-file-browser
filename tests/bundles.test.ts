@@ -4,6 +4,7 @@
 // source change cannot be committed without its build.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import * as esbuild from 'esbuild';
 import { BUNDLES } from '../build';
 
@@ -22,4 +23,13 @@ describe('built files match their source', () => {
     const onDisk = readFileSync(outfile, 'utf8');
     expect(fresh === onDisk, `${outfile} is older than its source: run npm run build and commit the result`).toBe(true);
   }, 60_000);
+});
+
+// A worker has no window, so one page-only call while it loads stops every text search.
+it('the search worker starts and answers with no page around it', () => {
+  const sent: unknown[] = [];
+  const self: { onmessage?: (e: unknown) => void; postMessage: (m: unknown) => void } = { postMessage: m => sent.push(m) };
+  runInNewContext(readFileSync('search-worker.js', 'utf8'), { self });
+  self.onmessage!({ data: { type: 'names', pattern: 'plan', entries: [{ href: '/a', name: 'plan.md' }, { href: '/b', name: 'other.md' }] } });
+  expect(JSON.parse(JSON.stringify(sent))).toEqual([{ type: 'name-result', matched: ['/a'] }]);
 });

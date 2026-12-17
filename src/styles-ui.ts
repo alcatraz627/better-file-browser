@@ -330,6 +330,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rp-g:hover{background:var(--hover)}
 .fe-rp-g.on{background:var(--on);box-shadow:inset 0 0 0 1.5px var(--ac)}
 .fe-rp-label{width:90px}
+.fe-mark-pop{max-height:min(70vh,620px);overflow:auto}
+.fe-mark-pop>.btn{align-self:flex-end}
 .fe-rp-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-3);align-items:center}
 .fe-rp-c{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .15);transition:transform var(--t-fast) var(--ease)}
 .fe-rp-c:hover{transform:scale(1.1)}

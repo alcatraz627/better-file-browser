@@ -10,6 +10,53 @@ On the page, a key bfb acts on has a small mark, and its tooltip says what it do
 | --- | --- | --- |
 | `bfb-view` | `feedback`, `resumes` | Opens the file in its own layout |
 | `bfb-tabs` | `true`, `false`, `h1`, `h2`, `h3` | Shows headings as tabs; `true` picks the level |
+| `bfb-icon` | a kind of document, below | The file's icon in lists, tabs and the Chrome tab |
+| `bfb-color` | the eight note colours | Another colour than the kind's own |
+
+## An icon for a file
+
+If you are an agent writing a document for a person to read, add one line that says what kind it is:
+
+```yaml
+bfb-icon: plan
+```
+
+The kind brings its own colour, so most files need nothing more. From a terminal, `bfb-docs icon FILE plan` writes the line, and `bfb-docs icon` lists every kind.
+
+| Kind | Use it for |
+| --- | --- |
+| `plan` | What will be done, in what order |
+| `spec` | What a thing must do |
+| `architecture` | How a system is put together |
+| `design` | How a thing should look or work |
+| `decision` | A choice and why |
+| `proposal` | An idea put forward |
+| `brief` | The ask, handed to someone |
+| `report` | What was done or found, for a reader |
+| `review` | A look over someone's work |
+| `audit` | A check against rules or risks |
+| `findings` | What a search or check turned up |
+| `research` | What outside sources say |
+| `checkpoint` | Where a session stopped, to pick up again |
+| `handoff` | Finished work passed back |
+| `notes` | Loose notes |
+| `log` | What happened, in order |
+| `todo` | Things to do |
+| `feedback` | Bugs and wishes |
+| `bug` | A fault and its cause |
+| `guide` | How to do something |
+| `readme` | The front page of a project |
+| `reference` | Facts to look up |
+| `release` | What changed in a version |
+| `status` | Where things stand |
+| `test` | What to check, and the results |
+| `data` | Numbers and tables |
+| `prompt` | Words for a model |
+| `agent` | Rules or a role for an agent |
+| `meeting` | A call or a meeting |
+| `directions` | Where a project is going |
+
+Pick the first one that fits. A person can change it from the file's toolbar, where there are plain shapes too, such as `star`, `heart` and `rocket`.
 
 ## In notes
 

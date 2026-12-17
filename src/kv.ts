@@ -24,10 +24,10 @@ const refused = new Map<string, string | null>();
 let area: chrome.storage.StorageArea | null = null;
 const watchers: ((key: string) => void)[] = [];
 
-// Call fn with the key whenever another tab changes a value.
+// Call fn with the key whenever another tab changes a value. A worker has no window and hears nothing.
 export function onKvChange(fn: (key: string) => void): void {
   watchers.push(fn);
-  if (!area) window.addEventListener('storage', e => { if (e.key && isKvKey(e.key)) fn(e.key); });
+  if (!area && typeof window !== 'undefined') window.addEventListener('storage', e => { if (e.key && isKvKey(e.key)) fn(e.key); });
 }
 
 const isKvKey = (k: string) => k.startsWith('bfb-') && !k.startsWith(NOT_KV) && k !== MIGRATED;

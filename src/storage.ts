@@ -509,7 +509,7 @@ export const setPref = (id: string): Pref<Set<string>> =>
 // Keys that hold where the person happens to be, not what they chose: scroll places, the last
 // lens, a dialog's open tab, decision-page drafts. They stay out of an export, an import and a reset.
 const PASSING_STATE = ['bfb-dialog-tab:', 'bfb-dp-', 'bfb-lead:', 'bfb-scroll:', 'bfb-page-scroll-v1', 'bfb-goto-last-v1', 'bfb-lens-v1',
-  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-feedback-draft-v1', 'bfb-reset-undo-v1', SAVED_DIRTY_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY];
+  'bfb-comments-filter-v1', 'bfb-ask-quote-v1', 'bfb-feedback-draft-v1', 'bfb-reset-undo-v1', 'bfb-doc-icons-v1', SAVED_DIRTY_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY];
 export const isPassingState = (k: string): boolean => PASSING_STATE.some(p => k === p || ((p.endsWith(':') || p.endsWith('-')) && k.startsWith(p)));
 
 // What a person built up (Saved places, tags, history) rather than chose in Settings: exported and

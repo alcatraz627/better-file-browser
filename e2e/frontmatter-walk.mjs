@@ -59,6 +59,43 @@ try {
     check(tip.on && /problem warn/.test(tip.cls) && /^Warning/.test(tip.text) && /line 3/.test(tip.text) && /mapping/i.test(tip.text), `the marked line explains itself: ${JSON.stringify(tip)}`);
     await page.screenshot({ path: await shot(page, 'frontmatter-tip'), clip: { x: 280, y: Math.max(0, row.y - 120), width: 1120, height: 260 } });
   }
+
+  // A file's own icon: its folder, its tab, the Chrome tab and its toolbar show it; a pick is written to the file.
+  const { readFileSync } = await import('node:fs');
+  const icons = join(h.fixture, 'icons');
+  mkdirSync(icons);
+  writeFileSync(join(icons, 'move.md'), '---\nbfb-icon: plan\n---\n# Move\n\n[other](other.md)\n');
+  writeFileSync(join(icons, 'other.md'), '# Other\n');
+  ['report', 'review', 'audit', 'checkpoint', 'guide', 'design', 'bug', 'research'].forEach(k => writeFileSync(join(icons, `${k}.md`), `---\nbfb-icon: ${k}\n---\n# ${k}\n`));
+  await h.store.edit('bfb-settings-v1', s => { s.editableFolders = [h.fixture]; });
+  await page.goto('file://' + icons + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-tbody tr[data-idx]');
+  const rowIcon = name => page.$$eval('#fe-tbody tr[data-idx]', (rs, n) => { const s = rs.find(r => r.querySelector('.fe-nm')?.textContent === n)?.querySelector('svg'); return s ? { own: s.hasAttribute('data-mark'), color: getComputedStyle(s.querySelector('path')).stroke } : null; }, name);
+  for (let i = 0; i < 30 && !(await rowIcon('move.md'))?.own; i++) await sleep(100);
+  const listed = [await rowIcon('move.md'), await rowIcon('other.md')];
+  const blue = await page.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--nc-blue)'; document.getElementById('fe').append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  check(listed[0]?.own && listed[0].color === blue && !listed[1]?.own, `the folder shows the icon a file picked, in its kind's colour, and the usual one otherwise: ${JSON.stringify({ listed, blue })}`);
+  await page.screenshot({ path: await shot(page, 'doc-icons-folder') });
+  await page.goto('file://' + join(icons, 'move.md'), { waitUntil: 'load' });
+  await page.waitForSelector('#fe-fp-icon svg');
+  const seen = () => page.evaluate(() => ({ tab: !!document.querySelector('#fe-tabs .fe-tab.on .fe-tab-ico svg[data-mark]'), bar: !!document.querySelector('#fe-fp-icon svg[data-mark]'), chrome: document.querySelector('link[rel="icon"]').href.slice(0, 20), fill: /fill%3D%22%23([0-9a-f]{6})/.exec(document.querySelector('link[rel="icon"]').href)?.[1] }));
+  const onPage = await seen();
+  check(onPage.tab && onPage.bar && onPage.chrome.startsWith('data:image/svg'), `its tab, its toolbar and the Chrome tab show it: ${JSON.stringify(onPage)}`);
+  await page.goto('file://' + join(icons, 'other.md'), { waitUntil: 'load' });
+  await page.waitForSelector('#fe-fp-icon svg');
+  const plain = await seen();
+  check(!plain.tab && !plain.bar && plain.chrome.startsWith('chrome-extension'), `a file that picked none keeps the usual ones: ${JSON.stringify(plain)}`);
+  await page.click('#fe-fp-icon');
+  await page.waitForSelector('.fe-mark-pop');
+  await page.screenshot({ path: await shot(page, 'doc-icons-picker') });
+  const until = async fn => { for (let i = 0; i < 50; i++) { if (await fn()) return true; await sleep(100); } return false; };
+  await page.click('.fe-mark-pop [data-g="review"]');
+  check(await until(() => readFileSync(join(icons, 'other.md'), 'utf8') === '---\nbfb-icon: review\n---\n# Other\n') && await until(async () => (await seen()).tab), 'a pick is written at the top of the file, and the tab follows at once');
+  await page.click('.fe-mark-pop [data-c="red"]');
+  check(await until(() => readFileSync(join(icons, 'other.md'), 'utf8').includes('bfb-color: red')) && await until(async () => (await seen()).fill === 'e5484d'), `a colour goes on its own line: ${JSON.stringify(await seen())}`);
+  await page.click('.fe-mark-pop [data-none]');
+  check(await until(() => readFileSync(join(icons, 'other.md'), 'utf8') === '# Other\n') && await until(async () => !(await seen()).tab), 'Clear leaves the file as it was');
+  await page.keyboard.press('Escape');
 } finally { await h.close(); }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
 process.exitCode = failed ? 1 : 0;

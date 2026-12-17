@@ -1,4 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { readMark, DOC_KINDS } from '../src/doc-icons';
+import { withMark } from '../src/doc-icon-ui';
+import { RULE_GLYPHS } from '../src/icons';
+import { COLORS } from '../src/notefmt';
 import { slipIn, fixSlip, frontSlips, nearest, FRONT_KEYS } from '../src/front-keys';
 import { KNOWN_KEYS } from '../src/notefmt';
 import { splitParts } from '../src/doc-tabs';
@@ -45,5 +49,26 @@ describe('a doc in parts', () => {
     expect(parts(doc, 1)![1]).toEqual([['A', 4], ['B', 2]]);
     expect(parts(doc, 2)![1]).toEqual([['A', 2], ['a1', 1], ['a2', 1], ['B', 1], ['b1', 1]]);
     expect(parts('<h1>Title</h1><h2>One</h2><p>x</p>', 2)).toBeNull();
+  });
+});
+
+describe('a file\'s own icon', () => {
+  it('reads the kind, its colour, and a note\'s colour only beside an icon', () => {
+    const fm = (s: string) => readMark(`---\n${s}\n---\nhi`);
+    expect(fm('bfb-icon: plan')).toEqual({ icon: 'plan', color: '' });
+    expect(fm('bfb-icon: Plan\nbfb-color: red')).toEqual({ icon: 'plan', color: 'red' });
+    expect(fm('bfb-icon: notes\ncolor: pink')).toEqual({ icon: 'notes', color: 'pink' });
+    expect(fm('color: pink')).toBeNull();
+    expect(readMark('bfb-icon: plan')).toBeNull();
+  });
+  it('every kind has a shape and one of the eight colours, and a wrong name is pointed out', () => {
+    for (const [k, [glyph, color]] of Object.entries(DOC_KINDS)) { expect(RULE_GLYPHS[glyph], k).toBeTruthy(); expect(COLORS, k).toContain(color); }
+    expect(slipIn('bfb-icon', 'plann', false)).toMatchObject({ say: 'No icon by that name', fix: 'plan' });
+    expect(slipIn('bfb-icon', 'star', false)).toBeNull();
+  });
+  it('a pick is written to the file, and taken out again whole', () => {
+    const was = '# Title\n', on = withMark(was, { icon: 'report', color: 'red' });
+    expect(on).toBe('---\nbfb-icon: report\nbfb-color: red\n---\n# Title\n');
+    expect(withMark(on, { icon: '', color: '' })).toBe(was);
   });
 });

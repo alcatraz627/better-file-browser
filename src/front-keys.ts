@@ -3,6 +3,8 @@
 // that looks like a slip (a misspelling, a date that is not one) is pointed
 // out, never refused. No page here; front-keys-ui.ts draws what this says.
 import { COLORS, REPEATS, DEVICES } from './notefmt';
+import { DOC_KINDS } from './doc-icons';
+import { RULE_GLYPHS } from './icons';
 
 export type KeyKind = 'yesno' | 'choice' | 'time' | 'list' | 'text' | 'auto';
 export interface FrontKey {
@@ -18,6 +20,8 @@ export interface FrontKey {
 export const FRONT_KEYS: FrontKey[] = [
   { key: 'bfb-view', does: 'Opens the file in its own layout', kind: 'choice', choices: ['feedback', 'resumes'], where: 'any' },
   { key: 'bfb-tabs', does: 'Shows headings as tabs: true, or the level', kind: 'choice', choices: ['true', 'false', 'h1', 'h2', 'h3'], where: 'any' },
+  { key: 'bfb-icon', does: 'The file\'s icon, by the kind of document', kind: 'choice', choices: Object.keys(DOC_KINDS), where: 'any' },
+  { key: 'bfb-color', does: 'The icon\'s colour, when not the kind\'s own', kind: 'choice', choices: COLORS, where: 'any' },
   { key: 'title', does: 'The name shown in lists', kind: 'text', where: 'notes' },
   { key: 'pinned', does: 'Keeps the note on top', kind: 'yesno', where: 'notes' },
   { key: 'color', does: 'The note\'s dot in lists', kind: 'choice', choices: COLORS, where: 'notes' },
@@ -83,8 +87,8 @@ export function slipIn(key: string, value: string, inNotes: boolean): Slip | nul
     return { key, part: 'value', say: 'Expects true or false', fix };
   }
   if (known.kind === 'time') return isTime(v) ? null : { key, part: 'value', say: 'Expects a date, like 2026-12-31 or 2026-12-31T09:00' };
-  if (known.choices!.includes(v)) return null;
-  return { key, part: 'value', say: `Expects ${known.choices!.join(', ')}`, fix: nearest(v, known.choices!) ?? undefined };
+  if (known.choices!.includes(v) || (key === 'bfb-icon' && RULE_GLYPHS[v])) return null;
+  return { key, part: 'value', say: key === 'bfb-icon' ? 'No icon by that name' : `Expects ${known.choices!.join(', ')}`, fix: nearest(v, known.choices!) ?? undefined };
 }
 
 /** Whether this front matter is a note's: in the notes folder, or carrying a key only notes have. */

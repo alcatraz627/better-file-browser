@@ -113,6 +113,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.table, T.green, 'CSV, TSV', 'A sortable table.') +
       card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, 'JSON', 'A tree you can fold.') +
       card(UI_ICON.files, T.purple, 'Markdown', 'Rendered, with diagrams.') +
+      card(UI_ICON.palette, T.yellow, 'File icons', 'Pick one in its toolbar.') +
       card(UI_ICON.image, T.pink, 'Images', 'Fit, zoom, rotate, copy.') +
       card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, 'Media, PDF', 'Played or embedded.')) +
     cards('On a file page',

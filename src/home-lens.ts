@@ -16,7 +16,7 @@ import { renamePlace, setTags, parseTags, isWebPath, relIn } from './places';
 import { summarizeRepo, sortRepos, openPages, homeStats, splitByAge, type RepoSummary, type HomeStat } from './home-model';
 import { runCommand } from './commands';
 import { emptyHtml } from './empty-state';
-import { DISCLOSE, PI, icoFile } from './icons';
+import { DISCLOSE, PI, icoPath } from './icons';
 import { FRESH_DAYS, paintSide, sideModel, type SideInput } from './home-side';
 import { absPath, resolvePath, readable, suggestPaths } from './goto';
 import { openLayer, type Layer } from './layer';
@@ -114,8 +114,7 @@ const actionBtn = ([act, icon, title]: [string, string, string]) =>
 
 const linkCard = (l: QuickLink) => {
   const dir = l.path.endsWith('/');
-  const ext = l.label.includes('.') ? l.label.split('.').pop()!.toLowerCase() : '';
-  const ico = l.kind === 'note' ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoFile(ext);
+  const ico = l.kind === 'note' ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoPath(l.path);
   const tags = l.tags?.length ? `<span class="fe-hp-link-tags">${l.tags.map(t => `<i>${esc(t)}</i>`).join('')}</span>` : '';
   const end = l.kind === 'recent'
     ? `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-forget="${esc(l.path)}" title="Forget ${esc(l.label)}" aria-label="Forget ${esc(l.label)}">${UI_ICON.close}</button>`

@@ -7,7 +7,7 @@
 // document with its comments showing.
 import { notes, type DocRow } from './notes';
 import { esc, midHtml } from './utils';
-import { icoFile } from './icons';
+import { icoPath } from './icons';
 import { UI_ICON } from './control-icons';
 import { addPaletteSource } from './commands';
 import { emptyHtml, CLEAR } from './empty-state';
@@ -69,7 +69,7 @@ export function initDocsLens(box: HTMLElement, home: string, folder: string, go:
       return;
     }
     rowsBox.innerHTML = list.map(r => `<button type="button" class="row fe-doc-row" data-doc="${esc(r.doc)}" title="${esc(r.doc)}">
-        <span class="fe-row-ico">${icoFile(r.name.split('.').pop()!.toLowerCase())}</span>
+        <span class="fe-row-ico">${icoPath(r.doc)}</span>
         <span class="fe-doc-tx"><span class="fe-doc-name">${midHtml(r.name)}</span><span class="fe-doc-dir">${esc(short(r.doc))}</span></span>
         ${forMe(r) ? `<span class="fe-doc-me" title="Mentions you">${UI_ICON.at}</span>` : ''}
         ${r.due?.length ? `<span class="fe-doc-due" title="Due ${esc(r.due[0])}">${esc(due(r.due[0]))}</span>` : ''}
@@ -108,7 +108,7 @@ export function initDocsLens(box: HTMLElement, home: string, folder: string, go:
   // on first use, so the palette fills that tab when it arrives.
   addPaletteSource(() => (loaded ? Promise.resolve(all) : (loaded = true, load().then(() => all))).then(rows => docRows(rows).map(r => ({
     title: r.name, sub: `${short(r.doc)} · ${r.open ? `${r.open} open` : 'all done'}`, group: 'Comments', tab: 'comments' as const,
-    icon: icoFile(r.name.split('.').pop()!.toLowerCase()), run: () => go(r.doc, '#comments'),
+    icon: icoPath(r.doc), run: () => go(r.doc, '#comments'),
   }))));
   document.addEventListener('bfb-lens', e => {
     if ((e as CustomEvent).detail !== 'comments') return;

@@ -334,12 +334,12 @@
   function reconcileTags(list3, tags) {
     const used = [];
     for (const p of list3) for (const t of p.tags ?? []) if (!used.includes(t)) used.push(t);
-    const kept = tags.filter((t) => used.includes(t.name));
+    const kept2 = tags.filter((t) => used.includes(t.name));
     for (const name2 of used) {
-      if (kept.some((t) => t.name === name2)) continue;
-      kept.push({ name: name2, color: TAG_COLORS[kept.length % TAG_COLORS.length] });
+      if (kept2.some((t) => t.name === name2)) continue;
+      kept2.push({ name: name2, color: TAG_COLORS[kept2.length % TAG_COLORS.length] });
     }
-    return kept;
+    return kept2;
   }
   function cycleTagColor(tags, name2) {
     return tags.map((t) => {
@@ -401,7 +401,7 @@
   var watchers = [];
   function onKvChange(fn) {
     watchers.push(fn);
-    if (!area) window.addEventListener("storage", (e) => {
+    if (!area && typeof window !== "undefined") window.addEventListener("storage", (e) => {
       if (e.key && isKvKey(e.key)) fn(e.key);
     });
   }
@@ -427,16 +427,16 @@
   async function loadKv() {
     const a = chromeArea();
     if (!a) return;
-    let all;
+    let all2;
     try {
-      all = await a.get(null);
+      all2 = await a.get(null);
     } catch {
       return;
     }
     area = a;
     cache.clear();
-    for (const [k, v] of Object.entries(all)) if (isKvKey(k) && typeof v === "string") cache.set(k, v);
-    if (!all[MIGRATED]) {
+    for (const [k, v] of Object.entries(all2)) if (isKvKey(k) && typeof v === "string") cache.set(k, v);
+    if (!all2[MIGRATED]) {
       const moved = { [MIGRATED]: "1" };
       for (const k of localKeys()) {
         if (cache.has(k)) continue;
@@ -1149,6 +1149,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-ask-quote-v1",
     "bfb-feedback-draft-v1",
     "bfb-reset-undo-v1",
+    "bfb-doc-icons-v1",
     SAVED_DIRTY_KEY,
     SAVED_BACKUP_KEY,
     TAGS_BACKUP_KEY
@@ -1262,13 +1263,13 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     for (const k of kvKeys()) {
       if (isPassingState(k) || BUILT_UP.includes(k)) continue;
       if (k === SETTINGS_KEY) {
-        const kept = {};
+        const kept2 = {};
         try {
           const cur = JSON.parse(kvGet(k) ?? "{}");
-          for (const f of KEEP_IN_SETTINGS) if (cur[f] !== void 0) kept[f] = cur[f];
+          for (const f of KEEP_IN_SETTINGS) if (cur[f] !== void 0) kept2[f] = cur[f];
         } catch {
         }
-        writes[k] = Object.keys(kept).length ? JSON.stringify(kept) : null;
+        writes[k] = Object.keys(kept2).length ? JSON.stringify(kept2) : null;
       } else writes[k] = null;
     }
     return applyWrites("Settings reset", writes);
@@ -1320,6 +1321,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     around: { args: { path: "string", line: "number?" }, reply: "around", fields: { from: "number", total: "number", lines: "array" } },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
+    docIcons: { args: { path: "string" }, reply: "docIcons", fields: { icons: "object" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
     dpPages: { args: {}, reply: "dpPages", fields: { pages: "array", goals: "array?" } },
@@ -1694,6 +1696,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
     lately: (path, recent) => call({ op: "lately", path, recent }),
     /// Every document with comments, for the Docs lens.
+    /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
+    docIcons: (path) => call({ op: "docIcons", path }).then((f) => f.icons ?? {}),
     docsIndex: () => call({ op: "docsIndex" }).then((f) => f.docs ?? []),
     /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
     people: () => call({ op: "people" }).then((f) => f.peers ?? []),
@@ -2403,13 +2407,13 @@ ${text}
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
   function slowRegex(pattern) {
-    let known2 = seen.get(pattern);
-    if (known2 === void 0) {
-      known2 = scan(pattern);
+    let known3 = seen.get(pattern);
+    if (known3 === void 0) {
+      known3 = scan(pattern);
       if (seen.size > 500) seen.clear();
-      seen.set(pattern, known2);
+      seen.set(pattern, known3);
     }
-    return known2;
+    return known3;
   }
   var SLOW_REGEX_WHY = "This pattern can freeze the page: a repeat inside a repeat";
   function scan(p) {
@@ -2490,6 +2494,111 @@ ${text}
       i3++;
     }
     return false;
+  }
+
+  // native/doc-kinds.json
+  var doc_kinds_default = {
+    plan: ["map", "blue", "What will be done, in what order"],
+    spec: ["clipboard", "blue", "What a thing must do"],
+    architecture: ["layers", "purple", "How a system is put together"],
+    design: ["palette", "pink", "How a thing should look or work"],
+    decision: ["scale", "orange", "A choice and why"],
+    proposal: ["bulb", "yellow", "An idea put forward"],
+    brief: ["target", "teal", "The ask, handed to someone"],
+    report: ["chart", "teal", "What was done or found, for a reader"],
+    review: ["eye", "purple", "A look over someone's work"],
+    audit: ["shield", "red", "A check against rules or risks"],
+    findings: ["search", "orange", "What a search or check turned up"],
+    research: ["telescope", "blue", "What outside sources say"],
+    checkpoint: ["flag", "green", "Where a session stopped, to pick up again"],
+    handoff: ["handoff", "green", "Finished work passed back"],
+    notes: ["pen", "yellow", "Loose notes"],
+    log: ["clock", "teal", "What happened, in order"],
+    todo: ["list", "orange", "Things to do"],
+    feedback: ["chat", "orange", "Bugs and wishes"],
+    bug: ["bug", "red", "A fault and its cause"],
+    guide: ["book", "green", "How to do something"],
+    readme: ["home", "blue", "The front page of a project"],
+    reference: ["link", "blue", "Facts to look up"],
+    release: ["rocket", "purple", "What changed in a version"],
+    status: ["pulse", "green", "Where things stand"],
+    test: ["test", "teal", "What to check, and the results"],
+    data: ["db", "teal", "Numbers and tables"],
+    prompt: ["sparkle", "purple", "Words for a model"],
+    agent: ["bot", "purple", "Rules or a role for an agent"],
+    meeting: ["people", "pink", "A call or a meeting"],
+    directions: ["compass", "blue", "Where a project is going"]
+  };
+
+  // src/page-doc.ts
+  var current = null;
+  var setPageDoc = (d) => {
+    current = d;
+  };
+  var pageDoc = () => current;
+  function bfbKey(text, key) {
+    if (!/^---\r?\n/.test(text)) return "";
+    const end = text.search(/\r?\n---[ \t]*(\r?\n|$)/);
+    if (end < 0) return "";
+    const m = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(text.slice(0, end));
+    return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
+  }
+
+  // src/doc-icons.ts
+  var DOC_KINDS = doc_kinds_default;
+  var isColor = (c) => COLORS.includes(c);
+  var MAX = 3e3;
+  var kept = jsonPref("bfb-doc-icons-v1", {}, (v) => !!v && typeof v === "object");
+  var known = null;
+  var all = () => known ??= { ...kept.get() };
+  kept.onChange(() => {
+    known = null;
+  });
+  function readMark(text) {
+    const icon3 = bfbKey(text, "bfb-icon").toLowerCase(), own3 = bfbKey(text, "bfb-color").toLowerCase();
+    const color = isColor(own3) ? own3 : icon3 && isColor(bfbKey(text, "color")) ? bfbKey(text, "color") : "";
+    return icon3 || color ? { icon: icon3, color } : null;
+  }
+  function markOf(path) {
+    const v = all()[path];
+    if (!v) return null;
+    const [icon3, color = ""] = v.split(" ");
+    return { icon: icon3 === "-" ? "" : icon3, color };
+  }
+  var pack = (m) => `${m.icon || "-"} ${m.color}`.trim();
+  function put(changes) {
+    const now2 = all();
+    let moved = false;
+    for (const [path, v] of Object.entries(changes)) {
+      if ((now2[path] ?? null) === v) continue;
+      moved = true;
+      delete now2[path];
+      if (v) now2[path] = v;
+    }
+    if (!moved) return false;
+    const paths = Object.keys(now2);
+    for (const p of paths.slice(0, Math.max(0, paths.length - MAX))) delete now2[p];
+    kept.set(now2);
+    return true;
+  }
+  var learnDoc = (path, text) => {
+    const m = readMark(text);
+    return put({ [path]: m && pack(m) });
+  };
+  async function learnFolder(dir) {
+    const at = dir.replace(/\/?$/, "/");
+    const icons = await notes.docIcons(at).catch(() => null);
+    if (!icons) return false;
+    const changes = {};
+    for (const p of Object.keys(all())) if (p.startsWith(at) && !p.slice(at.length).includes("/")) changes[p] = null;
+    for (const [name2, v] of Object.entries(icons)) {
+      const m = readMark(`---
+${v}
+---
+`);
+      if (m) changes[at + name2] = pack(m);
+    }
+    return put(changes);
   }
 
   // src/icons.ts
@@ -2607,7 +2716,7 @@ ${text}
   </svg>`;
   }
   function safeColor(color) {
-    return /^#[0-9a-fA-F]{3,8}$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : "#6e7681";
+    return /^(#[0-9a-fA-F]{3,8}|var\(--nc-[a-z]+\))$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : "#6e7681";
   }
   var RULE_GLYPHS = {
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3a2 2 0 0 0-3 0L6 21"/>',
@@ -2633,6 +2742,35 @@ ${text}
     branch: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11a6 6 0 0 1-6 6H9"/>',
     bot: '<rect width="16" height="12" x="4" y="8" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M15 13v2M9 13v2"/>',
     sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>',
+    map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+    clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>',
+    layers: '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+    palette: '<path d="M12 2a10 10 0 1 0 0 20c1.7 0 2-1.5 1.3-2.5-1-1.5 0-3.5 2-3.500H18a4 4 0 0 0 4-4c0-5.5-4.5-10-10-10z"/><path d="M8 8h.01M14 6.500h.01M17.5 10.500h.01M6.5 13h.01"/>',
+    scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+    bulb: '<path d="M9 18h6M10 22h4M15 14c.2-1 .7-1.7 1.5-2.500A5 5 0 0 0 18 8 6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    telescope: '<path d="m3 13 12-7 3 6-12 5zM15 6l3-2 3 7-3 1M9 16l-2 6M11 15l4 7M3 13l1.5 4"/>',
+    flag: '<path d="M4 22V4c4-3 8 3 16 0v11c-8 3-12-3-16 0"/>',
+    handoff: '<path d="M3 8h14M13 4l4 4-4 4M21 16H7M11 12l-4 4 4 4"/>',
+    pen: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.500zM15 5l4 4"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    list: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    home: '<path d="m3 10 9-8 9 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
+    rocket: '<path d="M12 15 9 12c1-5 4-10 12-10 0 8-5 11-10 13zM9 12H4l3-5h5M12 15v5l5-3v-5M4 17c-1 1-1 4-1 4s3 0 4-1"/>',
+    pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    people: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.200a4 4 0 0 1 0 7.600M22 21v-2a4 4 0 0 0-3-3.9"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
+    wrench: '<path d="M14.5 6.500a4 4 0 0 1 5-5l-2.5 2.5 1 2 2 1 2.5-2.500a4 4 0 0 1-5 5L8 19a2.5 2.5 0 0 1-3.5-3.500z"/>',
+    calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/>',
+    money: '<path d="M12 2v20M17 6H9.500a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+    cup: '<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.500a3 3 0 0 1 0 6H17M8 2v2M12 2v2"/>',
+    plane: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
     heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>'
   };
   var SWATCHES = [
@@ -2667,6 +2805,25 @@ ${text}
     <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${c}">${safe}</text>
   </svg>`;
   }
+  var shapeOf = (m) => {
+    const kind = DOC_KINDS[m.icon];
+    return [kind?.[0] ?? (RULE_GLYPHS[m.icon] ? m.icon : ""), m.color || (kind?.[1] ?? "")];
+  };
+  function icoMark(m) {
+    const [glyph, name2] = shapeOf(m), color = name2 ? `var(--nc-${name2})` : "var(--mt)";
+    if (!glyph) return icoCustom("MD", name2 ? color : EXT_COLORS.md);
+    return `<svg data-mark width="16" height="18" viewBox="0 -1.5 24 27" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${RULE_GLYPHS[glyph]}</svg>`;
+  }
+  function icoPath(path) {
+    const mark = markOf(path), name2 = path.slice(path.lastIndexOf("/") + 1);
+    return mark ? icoMark(mark) : icoFile(name2.includes(".") ? name2.split(".").pop().toLowerCase() : "");
+  }
+  var TAB_FILL = { red: "#e5484d", orange: "#e2701c", yellow: "#c99a06", green: "#2f9e5b", teal: "#12938c", blue: "#3b78e7", purple: "#8457d8", pink: "#d6479a" };
+  function markIconUrl(m) {
+    const [glyph, color] = shapeOf(m);
+    if (!glyph) return "";
+    return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${TAB_FILL[color] ?? "#6e7681"}"/><g transform="translate(5 5) scale(.917)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${RULE_GLYPHS[glyph]}</g></svg>`);
+  }
   function ruleFor(name2, isDir, rules) {
     for (let i3 = 0; i3 < rules.length; i3++) {
       const rule = rules[i3];
@@ -2682,6 +2839,15 @@ ${text}
   }
   function getIcon(e, iconRules) {
     if (e.isParent) return icoParent();
+    if (!e.isDir && /\.mdx?$/i.test(e.name)) {
+      let path = e.href;
+      try {
+        path = decodeURIComponent(path.startsWith(fileBase()) ? path.slice(fileBase().length) : path);
+      } catch {
+      }
+      const mark = markOf(path);
+      if (mark) return icoMark(mark);
+    }
     const won = iconRules ? ruleFor(e.name, !!e.isDir, iconRules) : -1;
     if (won >= 0) {
       const r = iconRules[won];
@@ -3296,9 +3462,9 @@ ${text}
     el3.title = s === "failed" ? why : "";
   }
   var MIN = 20;
-  var MAX = 80;
+  var MAX2 = 80;
   var START = 60;
-  var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN && n <= MAX);
+  var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN && n <= MAX2);
   function wireSplit(row3, text, handle) {
     let pct = splitPref.get();
     const show = () => row3.style.setProperty("--split", `${pct}%`);
@@ -3308,7 +3474,7 @@ ${text}
       label: "Text and rendered widths",
       size: () => ({ w: text.offsetWidth, h: 0 }),
       apply: (w) => {
-        pct = Math.round(Math.min(MAX, Math.max(MIN, w / Math.max(1, row3.clientWidth) * 100)));
+        pct = Math.round(Math.min(MAX2, Math.max(MIN, w / Math.max(1, row3.clientWidth) * 100)));
         show();
       },
       commit: () => splitPref.set(pct),
@@ -3991,8 +4157,8 @@ ${text}
       }
       return false;
     }
-    const all = OWN.filter((x2) => ranAs(x2, tok) && live(x2, ctx, tok) && canRun(x2.id));
-    const d = all.find((x2) => (x2.scope ?? "any") !== "any") ?? all[0];
+    const all2 = OWN.filter((x2) => ranAs(x2, tok) && live(x2, ctx, tok) && canRun(x2.id));
+    const d = all2.find((x2) => (x2.scope ?? "any") !== "any") ?? all2[0];
     if (d) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -4594,8 +4760,8 @@ ${text}
   var wordsOf = (err) => err instanceof Error ? err.message : typeof err === "string" ? err : err?.message ?? "";
   var detailOf = (err) => wordsOf(err);
   function errorText(err, doing = "") {
-    const known2 = WORDS[codeOf(err)];
-    if (known2) return known2;
+    const known3 = WORDS[codeOf(err)];
+    if (known3) return known3;
     const own3 = wordsOf(err).trim();
     const lead = doing ? `${doing} failed` : "That did not work";
     return own3 ? `${lead}: ${own3}` : `${lead}.`;
@@ -5160,8 +5326,8 @@ ${text}
     return out;
   }
   function readTable(text, ext2) {
-    const all = parseDSV(text, ext2 === "tsv" ? "	" : ",");
-    return all.length ? { head: all[0], rows: all.slice(1), num: numericCols(all) } : null;
+    const all2 = parseDSV(text, ext2 === "tsv" ? "	" : ",");
+    return all2.length ? { head: all2[0], rows: all2.slice(1), num: numericCols(all2) } : null;
   }
   function sortDSVRows(rows2, col, dir, numeric) {
     const sorted = [...rows2].sort((a, b) => {
@@ -6054,7 +6220,7 @@ ${body}
       runStart ||= now2;
       h.timer = setTimeout(snap, BUF_COALESCE);
     };
-    const put2 = (v) => {
+    const put3 = (v) => {
       const change = diffText(h.cur, v);
       h.cur = v;
       io2.set(v);
@@ -6064,7 +6230,7 @@ ${body}
     const step2 = (from, to) => {
       const prev = applyPatch(h.cur, from.pop());
       to.push(diffText(prev, h.cur));
-      put2(prev);
+      put3(prev);
     };
     const undo = () => {
       if (h.timer) clearTimeout(h.timer);
@@ -6670,13 +6836,13 @@ ${body}
       return 0;
     }
   }
-  function commentedDocs(all) {
-    const names = new Set(all.filter((e) => !e.isDir).map((e) => e.name));
-    return all.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
+  function commentedDocs(all2) {
+    const names = new Set(all2.filter((e) => !e.isDir).map((e) => e.name));
+    return all2.filter((e) => !e.isDir && e.name.endsWith(SUFFIX) && names.has(e.name.slice(0, -SUFFIX.length))).map((e) => ({ doc: e.name.slice(0, -SUFFIX.length), href: e.href }));
   }
-  async function loadOpenCounts(all) {
+  async function loadOpenCounts(all2) {
     const out = /* @__PURE__ */ new Map();
-    await Promise.all(commentedDocs(all).map(async ({ doc, href }) => {
+    await Promise.all(commentedDocs(all2).map(async ({ doc, href }) => {
       const n = openThreads(await fetchFileText(href, 1).catch(() => ""));
       if (n) out.set(doc, n);
     }));
@@ -6747,20 +6913,6 @@ ${body}
       const ta = boxOf(e.target);
       if (ta) ta.style.minHeight = "";
     });
-  }
-
-  // src/page-doc.ts
-  var current = null;
-  var setPageDoc = (d) => {
-    current = d;
-  };
-  var pageDoc = () => current;
-  function bfbKey(text, key) {
-    if (!/^---\r?\n/.test(text)) return "";
-    const end = text.search(/\r?\n---[ \t]*(\r?\n|$)/);
-    if (end < 0) return "";
-    const m = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(text.slice(0, end));
-    return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : "";
   }
 
   // src/doc-tabs.ts
@@ -7167,12 +7319,12 @@ ${body}
     return n;
   };
   function rangeFor(page, first, last, needle, src) {
-    const all = blocksFor(page, first, last);
-    const whole = all.filter((b) => {
+    const all2 = blocksFor(page, first, last);
+    const whole = all2.filter((b) => {
       const [a, z] = b.dataset.sl.split("-").map(Number);
       return a <= first && z >= last;
     });
-    const blocks = whole.length ? [whole[whole.length - 1]] : all;
+    const blocks = whole.length ? [whole[whole.length - 1]] : all2;
     if (!blocks.length) return null;
     const { flat, at } = flatText(blocks);
     const range = document.createRange();
@@ -7468,15 +7620,15 @@ ${body}
   }
   var span = (t) => ({ start: t.start, end: t.end });
   function elementAt(src, offset) {
-    const all = tagsIn(src);
-    const hit = all.find((t) => t.start === offset) ?? all.find((t) => t.start <= offset && offset < t.end);
+    const all2 = tagsIn(src);
+    const hit = all2.find((t) => t.start === offset) ?? all2.find((t) => t.start <= offset && offset < t.end);
     if (!hit) return null;
-    const same = all.filter((t) => t.tag === hit.tag);
+    const same = all2.filter((t) => t.tag === hit.tag);
     return { tag: hit.tag, nth: same.indexOf(hit), of: same.length };
   }
   function readable(src) {
     let out = "";
-    for (const p of pieces(src)) out += "text" in p ? src.slice(p.text[0], p.text[1]).replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (all, name2) => entity(name2) || all) : /^(br|p|div|li|tr|td|th|h[1-6]|section|article|dt|dd)$/.test(p.tag.tag) ? " " : "";
+    for (const p of pieces(src)) out += "text" in p ? src.slice(p.text[0], p.text[1]).replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (all2, name2) => entity(name2) || all2) : /^(br|p|div|li|tr|td|th|h[1-6]|section|article|dt|dd)$/.test(p.tag.tag) ? " " : "";
     return out.replace(/\s+/g, " ").trim();
   }
 
@@ -7486,7 +7638,7 @@ ${body}
 
   // src/page-link.ts
   var SPAN_MAX = 1e3;
-  function markOf(text, map2, t, look) {
+  function markOf2(text, map2, t, look) {
     const { spot } = t.anchor, at = t.place.offset;
     const base5 = { id: t.id, look, ...spot?.hash ? { hash: spot.hash } : {} };
     if (at !== null) {
@@ -7518,7 +7670,7 @@ ${body}
       }
       return map2;
     };
-    let marks = [], known2 = false;
+    let marks = [], known3 = false;
     let found = /* @__PURE__ */ new Set(), hidden = /* @__PURE__ */ new Set();
     let at = null, back = null;
     const say = (m) => o.target()?.postMessage(wrap(m), "*");
@@ -7527,7 +7679,7 @@ ${body}
       const m = e.data;
       if (m?.type !== PAGE_MSG || !e.source || e.source !== o.target()) return;
       if (m.k === "ready") {
-        known2 = false;
+        known3 = false;
         say({ k: "hello" });
         say({ k: "draw", marks });
         if (back) {
@@ -7541,21 +7693,21 @@ ${body}
       else if (m.k === "seen" && Array.isArray(m.found) && Array.isArray(m.hidden)) {
         found = new Set(m.found);
         hidden = new Set(m.hidden);
-        known2 = true;
+        known3 = true;
         o.seen();
       }
     }, { signal: ends.signal });
     say({ k: "hello" });
     return {
       draw: (threads, draft2) => {
-        marks = threads.map(({ t, look }) => markOf(o.text(), squeezed(), t, look)).filter((m) => !!m);
+        marks = threads.map(({ t, look }) => markOf2(o.text(), squeezed(), t, look)).filter((m) => !!m);
         if (draft2) marks.push(draft2);
         say({ k: "draw", marks });
       },
       reveal: (id) => say({ k: "reveal", id }),
       take: () => say({ k: "take" }),
       stop: () => say({ k: "stop" }),
-      state: (id) => !known2 ? "unknown" : hidden.has(id) ? "hidden" : found.has(id) ? "shown" : "gone",
+      state: (id) => !known3 ? "unknown" : hidden.has(id) ? "hidden" : found.has(id) ? "shown" : "gone",
       markFor: ({ spot }) => ({ id: "draft", look: "on", ...spot.kind === "words" && spot.quote ? { quote: spot.quote } : { el: spot } }),
       keepPlace: () => {
         back = at;
@@ -7719,10 +7871,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const openSendMenu = async (btn, t) => {
       if (!peers?.length) peers = await notes.people().catch(() => []);
       const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
-      const all = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
+      const all2 = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx fe-cm-send";
-      menu2.innerHTML = (all.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
+      menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu2);
       const r = btn.getBoundingClientRect();
       const layer2 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu2.remove() });
@@ -8049,7 +8201,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       ranges.clear();
       o.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
-      const all = [], closed = [];
+      const all2 = [], closed = [];
       for (const t of threads) {
         const p = placeOf2(t);
         if (p.offset === null || p.line === null) continue;
@@ -8060,12 +8212,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           closed.push(r);
           continue;
         }
-        all.push(r);
+        all2.push(r);
         const block = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest("[data-sl]");
         if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
       }
       if (reg && H) {
-        reg.set("bfb-cm", new H(...all));
+        reg.set("bfb-cm", new H(...all2));
         reg.set("bfb-cm-done", new H(...closed));
         const on = draft2 ? rangeOfSpan(draft2.start, draft2.end - draft2.start) : ranges.get(active);
         if (on) reg.set("bfb-cm-on", new H(on));
@@ -8181,8 +8333,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (!draft2 || spanKey(draft2) !== spanKey(span2)) {
         typed.delete("new");
-        const kept = parked.get(spanKey(span2));
-        if (kept !== void 0) typed.set("new", kept);
+        const kept2 = parked.get(spanKey(span2));
+        if (kept2 !== void 0) typed.set("new", kept2);
       }
       parked.delete(spanKey(span2));
       draft2 = { ...span2, quote: quoteOf(span2) };
@@ -8395,9 +8547,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       else startPick(what);
     };
     const stepSpot = (t, by) => {
-      const all = t.place.places ?? [];
-      if (!all.length) return;
-      spot.set(t.id, (all.indexOf(placeOf2(t).offset) + by + all.length) % all.length);
+      const all2 = t.place.places ?? [];
+      if (!all2.length) return;
+      spot.set(t.id, (all2.indexOf(placeOf2(t).offset) + by + all2.length) % all2.length);
       paint2();
       redraw();
       showPlace(t);
@@ -9088,10 +9240,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     clearTimeout(seedT);
     seedT = window.setTimeout(() => {
       if (!phoneIsOn()) return;
-      void chrome.storage.local.get(null).then((all) => {
+      void chrome.storage.local.get(null).then((all2) => {
         if (!phoneIsOn()) return void 0;
         const kv = {};
-        for (const [k, v] of Object.entries(all)) if (phoneNeeds(k)) kv[k] = v;
+        for (const [k, v] of Object.entries(all2)) if (phoneNeeds(k)) kv[k] = v;
         for (const k of kvKeys()) {
           const v = kvGet(k);
           if (v != null && phoneNeeds(k)) kv[k] = v;
@@ -15628,9 +15780,9 @@ ${end.comment}` : end.comment;
   };
   var count = (f) => `<span class="fe-df-n" title="${f.plus} added, ${f.minus} removed">${f.plus ? `<b data-k="new">+${f.plus}</b>` : ""}${f.minus ? `<b data-k="gone">\u2212${f.minus}</b>` : ""}</span>`;
   function squares(f) {
-    const all = f.plus + f.minus;
-    if (!all) return "";
-    const fresh = f.plus ? Math.max(1, Math.min(f.minus ? 4 : 5, Math.round(f.plus / all * 5))) : 0;
+    const all2 = f.plus + f.minus;
+    if (!all2) return "";
+    const fresh = f.plus ? Math.max(1, Math.min(f.minus ? 4 : 5, Math.round(f.plus / all2 * 5))) : 0;
     return `<span class="fe-df-sq" aria-hidden="true">${Array.from({ length: 5 }, (_, i3) => `<i data-k="${i3 < fresh ? "new" : "gone"}"></i>`).join("")}</span>`;
   }
   function title(f) {
@@ -15691,10 +15843,10 @@ ${end.comment}` : end.comment;
     const id = String(++serial), layout2 = layoutPref.get();
     drawn.set(id, { files: files2, href });
     for (const k of drawn.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn.delete(k);
-    const all = files2.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
+    const all2 = files2.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
     const list3 = files2.length < 2 ? "" : `<details class="fe-df-list"${files2.length <= 12 ? " open" : ""}><summary>Files</summary>${files2.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
     return `${cut2 ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
-    <div class="fe-df-bar"><span class="fe-df-sum"><b>${files2.length}</b> file${files2.length === 1 ? "" : "s"}</span>${count(all)}<span class="fe-df-sp"></span>
+    <div class="fe-df-bar"><span class="fe-df-sum"><b>${files2.length}</b> file${files2.length === 1 ? "" : "s"}</span>${count(all2)}<span class="fe-df-sp"></span>
       ${files2.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
     ${list3}${files2.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
@@ -15759,17 +15911,17 @@ ${end.comment}` : end.comment;
       const at = t && of(t);
       if (!t || !at?.d) return;
       e.preventDefault();
-      const all = boxes2(at.root);
+      const all2 = boxes2(at.root);
       if (t.dataset.go !== void 0) {
-        const box2 = all[Number(t.dataset.go)];
+        const box2 = all2[Number(t.dataset.go)];
         fill(box2, at.d.files, at.root.dataset.layout);
         box2.open = true;
         box2.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
       }
       if (t.dataset.a === "fold") {
-        const open2 = !all.some((b) => b.open);
-        all.forEach((b) => {
+        const open2 = !all2.some((b) => b.open);
+        all2.forEach((b) => {
           b.open = open2;
         });
         return;
@@ -16093,9 +16245,9 @@ ${end.comment}` : end.comment;
         oe--;
         fe--;
       }
-      const renumber = (kept, from) => {
+      const renumber = (kept2, from) => {
         const sl = from.getAttribute("data-sl");
-        if (sl !== null) kept.setAttribute("data-sl", sl);
+        if (sl !== null) kept2.setAttribute("data-sl", sl);
       };
       for (let i3 = 0; i3 < a; i3++) renumber(olds[i3], fresh[i3]);
       for (let i3 = 0; i3 < olds.length - oe; i3++) renumber(olds[oe + i3], fresh[fe + i3]);
@@ -16112,6 +16264,8 @@ ${end.comment}` : end.comment;
   var FRONT_KEYS = [
     { key: "bfb-view", does: "Opens the file in its own layout", kind: "choice", choices: ["feedback", "resumes"], where: "any" },
     { key: "bfb-tabs", does: "Shows headings as tabs: true, or the level", kind: "choice", choices: ["true", "false", "h1", "h2", "h3"], where: "any" },
+    { key: "bfb-icon", does: "The file's icon, by the kind of document", kind: "choice", choices: Object.keys(DOC_KINDS), where: "any" },
+    { key: "bfb-color", does: "The icon's colour, when not the kind's own", kind: "choice", choices: COLORS, where: "any" },
     { key: "title", does: "The name shown in lists", kind: "text", where: "notes" },
     { key: "pinned", does: "Keeps the note on top", kind: "yesno", where: "notes" },
     { key: "color", does: "The note's dot in lists", kind: "choice", choices: COLORS, where: "notes" },
@@ -16139,16 +16293,16 @@ ${end.comment}` : end.comment;
     }
     return d[a.length][b.length];
   }
-  function nearest(word2, list3) {
-    const w = word2.toLowerCase();
+  function nearest(word3, list3) {
+    const w = word3.toLowerCase();
     const near = (x2) => distance(w, x2);
     const best = [...list3].sort((a, b) => near(a) - near(b))[0];
     return best && near(best) <= (Math.min(w.length, best.length) <= 5 ? 1 : 2) ? best : null;
   }
   var isTime = (v) => /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
   function slipIn(key, value, inNotes) {
-    const known2 = frontKey(key, inNotes);
-    if (!known2) {
+    const known3 = frontKey(key, inNotes);
+    if (!known3) {
       const own3 = key.toLowerCase().startsWith("bfb");
       if (!own3 && !inNotes) return null;
       const to = nearest(key, FRONT_KEYS.filter((k) => own3 ? k.key.startsWith("bfb-") : k.where === "notes").map((k) => k.key));
@@ -16156,15 +16310,15 @@ ${end.comment}` : end.comment;
       return own3 ? { key, part: "key", say: `Not a key bfb knows. It knows ${FRONT_KEYS.filter((k) => k.key.startsWith("bfb-")).map((k) => k.key).join(" and ")}.` } : null;
     }
     const v = value.trim();
-    if (!v || known2.kind === "text" || known2.kind === "list" || known2.kind === "auto") return null;
-    if (known2.kind === "yesno") {
+    if (!v || known3.kind === "text" || known3.kind === "list" || known3.kind === "auto") return null;
+    if (known3.kind === "yesno") {
       if (v === "true" || v === "false") return null;
       const fix = /^(yes|on|y|1|true)$/i.test(v) ? "true" : /^(no|off|n|0|false)$/i.test(v) ? "false" : void 0;
       return { key, part: "value", say: "Expects true or false", fix };
     }
-    if (known2.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
-    if (known2.choices.includes(v)) return null;
-    return { key, part: "value", say: `Expects ${known2.choices.join(", ")}`, fix: nearest(v, known2.choices) ?? void 0 };
+    if (known3.kind === "time") return isTime(v) ? null : { key, part: "value", say: "Expects a date, like 2026-12-31 or 2026-12-31T09:00" };
+    if (known3.choices.includes(v) || key === "bfb-icon" && RULE_GLYPHS[v]) return null;
+    return { key, part: "value", say: key === "bfb-icon" ? "No icon by that name" : `Expects ${known3.choices.join(", ")}`, fix: nearest(v, known3.choices) ?? void 0 };
   }
   var isNote = (inFolder2, keys2) => inFolder2 || keys2.some((k) => ["pinned", "pos", "remind_at"].includes(k));
   function frontSlips(text, inFolder2) {
@@ -16213,12 +16367,12 @@ ${end.comment}` : end.comment;
       dts.forEach((dt) => {
         const key = dt.textContent.trim(), dd = dt.nextElementSibling;
         const raw = dd?.querySelector("time")?.getAttribute("datetime") ?? dd?.textContent ?? "";
-        const known2 = frontKey(key, inNotes);
-        if (known2) {
+        const known3 = frontKey(key, inNotes);
+        if (known3) {
           dt.classList.add("known");
-          dt.title = known2.does;
-          dt.insertAdjacentHTML("afterbegin", `<span class="fe-fm-ico" aria-hidden="true">${MARK[known2.kind]}</span>`);
-          if (key === "color" && known2.choices.includes(raw.trim())) dd?.insertAdjacentHTML("afterbegin", `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
+          dt.title = known3.does;
+          dt.insertAdjacentHTML("afterbegin", `<span class="fe-fm-ico" aria-hidden="true">${MARK[known3.kind]}</span>`);
+          if ((key === "color" || key === "bfb-color") && known3.choices.includes(raw.trim())) dd?.insertAdjacentHTML("afterbegin", `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
         }
         const slip = slipIn(key, raw, inNotes);
         if (!slip) return;
@@ -16578,9 +16732,9 @@ and ${diags.length - 12} more` : "");
     };
     const nextMode = () => setMode(MODES[(MODES.findIndex((x2) => x2.value === mode) + 1) % MODES.length].value);
     const blockAt = (line2, dir) => {
-      const all = view ? [...view.querySelectorAll("[data-sl]")] : [];
+      const all2 = view ? [...view.querySelectorAll("[data-sl]")] : [];
       const span2 = (el3) => el3.dataset.sl.split("-").map(Number);
-      return dir > 0 ? all.find((el3) => span2(el3)[1] >= line2) ?? null : [...all].reverse().find((el3) => span2(el3)[0] <= line2) ?? null;
+      return dir > 0 ? all2.find((el3) => span2(el3)[1] >= line2) ?? null : [...all2].reverse().find((el3) => span2(el3)[0] <= line2) ?? null;
     };
     const sourceOffset = (el3, srcText, x2, y) => {
       const pos = document.caretPositionFromPoint?.(x2, y);
@@ -16625,7 +16779,7 @@ and ${diags.length - 12} more` : "");
         fit();
         ta.dispatchEvent(new Event("input", { bubbles: true }));
       };
-      const put2 = (r) => {
+      const put3 = (r) => {
         ed.value = r.text;
         ed.setSelectionRange(r.start, r.end);
         sync();
@@ -16648,7 +16802,7 @@ and ${diags.length - 12} more` : "");
         if (fmtName) {
           e.preventDefault();
           const r = formatEdit(fmtName, ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
-          if (r) put2(r);
+          if (r) put3(r);
         } else if (mod && k === "s") {
           e.preventDefault();
           save();
@@ -16663,7 +16817,7 @@ and ${diags.length - 12} more` : "");
           const r = continueList(ed.value, { start: ed.selectionStart, end: ed.selectionEnd });
           if (r) {
             e.preventDefault();
-            put2(r);
+            put3(r);
           }
         } else if (e.key === "ArrowUp" && flat && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
           const above2 = a - 1;
@@ -19181,13 +19335,13 @@ and ${diags.length - 12} more` : "");
   }
   function askSidebar(who2, show) {
     if (asks.find((a) => a.who === who2)?.show === (show ?? void 0)) return;
-    put(who2, show);
+    put2(who2, show);
   }
   function chooseSidebar(show, forNow = false) {
     if (!forNow) setting = show;
-    put("hand", show);
+    put2("hand", show);
   }
-  function put(who2, show) {
+  function put2(who2, show) {
     asks = asks.filter((a) => a.who !== who2);
     if (show !== null) asks.push({ who: who2, show });
     slideSidebar(sidebarShown());
@@ -19467,9 +19621,9 @@ ${t}`)) say("Note title saved");
           const label = field("label").value.trim() || baseOf2(path);
           const check = e.target;
           const refresh = () => {
-            const kept = getSaved().some((p) => samePlace(p.path, path));
-            check.checked = kept;
-            field("label").disabled = !kept;
+            const kept2 = getSaved().some((p) => samePlace(p.path, path));
+            check.checked = kept2;
+            field("label").disabled = !kept2;
             app2.refreshSaved();
             paintBtn();
           };
@@ -19766,18 +19920,18 @@ ${t}`)) say("Note title saved");
       const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
-      const word2 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
+      const word3 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
       return {
         legend,
         rowsFor(key) {
           if (!key) return [];
-          const re = word2(key);
+          const re = word3(key);
           return tables.filter((t) => t !== legendTable).flatMap((t) => t.rows.filter((r) => r.some((c) => re.test(c))).map((r) => ({ t, r })));
         },
         // The step's line in the text path and the branch lines under it, as plain items.
         pathFor(key) {
           if (!key) return [];
-          const re = word2(key), at = textPath.findIndex((x2) => re.test(x2));
+          const re = word3(key), at = textPath.findIndex((x2) => re.test(x2));
           if (at < 0) return [];
           const out = [];
           for (let j = at + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
@@ -20746,36 +20900,36 @@ ${t}`)) say("Note title saved");
         const jpg = new Uint8Array(await (await blobOf(cv, "image/jpeg", 0.92)).arrayBuffer());
         const W = +els2.W.toFixed(2), H = +els2.H.toFixed(2), enc = new TextEncoder(), parts2 = [], offs = [];
         let len = 0;
-        const put2 = (p) => {
+        const put3 = (p) => {
           const b = typeof p === "string" ? enc.encode(p) : p;
           parts2.push(b);
           len += b.length;
         };
         const obj = (n, body) => {
           offs[n] = len;
-          put2(`${n} 0 obj
+          put3(`${n} 0 obj
 `);
           body();
-          put2("\nendobj\n");
+          put3("\nendobj\n");
         };
         const draw3 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
-        put2("%PDF-1.4\n");
-        obj(1, () => put2("<< /Type /Catalog /Pages 2 0 R >>"));
-        obj(2, () => put2("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
-        obj(3, () => put2(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
-        obj(4, () => put2(`<< /Length ${draw3.length} >>
+        put3("%PDF-1.4\n");
+        obj(1, () => put3("<< /Type /Catalog /Pages 2 0 R >>"));
+        obj(2, () => put3("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+        obj(3, () => put3(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+        obj(4, () => put3(`<< /Length ${draw3.length} >>
 stream
 ${draw3}
 endstream`));
         obj(5, () => {
-          put2(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
+          put3(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
 stream
 `);
-          put2(jpg);
-          put2("\nendstream");
+          put3(jpg);
+          put3("\nendstream");
         });
         const xref = len;
-        put2(`xref
+        put3(`xref
 0 6
 0000000000 65535 f 
 ${[1, 2, 3, 4, 5].map((n) => String(offs[n]).padStart(10, "0") + " 00000 n \n").join("")}trailer
@@ -21385,12 +21539,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     set(k, v) {
       if (typeof v === "string" && v.length > 3e5) return;
       void chrome.storage.local.get(CACHE_KEY).then((r) => {
-        const all = r[CACHE_KEY] ?? {};
-        delete all[k];
-        all[k] = v;
-        const keys2 = Object.keys(all);
-        for (const old of keys2.slice(0, Math.max(0, keys2.length - 60))) delete all[old];
-        return chrome.storage.local.set({ [CACHE_KEY]: all });
+        const all2 = r[CACHE_KEY] ?? {};
+        delete all2[k];
+        all2[k] = v;
+        const keys2 = Object.keys(all2);
+        for (const old of keys2.slice(0, Math.max(0, keys2.length - 60))) delete all2[old];
+        return chrome.storage.local.set({ [CACHE_KEY]: all2 });
       }).catch(() => {
       });
     }
@@ -22105,7 +22259,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   function initDpLens(box2, go2) {
     let goals = [];
     const openAsks = /* @__PURE__ */ new Set();
-    let all = [], q = "", loaded = false, timer3 = null;
+    let all2 = [], q = "", loaded = false, timer3 = null;
     const folded = /* @__PURE__ */ new Set(["never", "archived"]);
     const archived = () => new Set(archivedPref.get());
     box2.innerHTML = `<div class="bar fe-lens-tools" data-inset hidden>
@@ -22132,12 +22286,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </button>`;
     };
     const paint2 = () => {
-      top2.hidden = !all.length && !goals.length;
-      if (!all.length && !goals.length) {
+      top2.hidden = !all2.length && !goals.length;
+      if (!all2.length && !goals.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No decision pages yet", { icon: UI_ICON.opinion, hintHtml: "Pages an agent asks you<br>to answer show up here" });
         return;
       }
-      const bands = dpBands(all, q, archived()), asks2 = goalAsks(goals, q);
+      const bands = dpBands(all2, q, archived()), asks2 = goalAsks(goals, q);
       if (!bands.length && !asks2.length) {
         rowsBox.innerHTML = emptyHtml("filtered", "No page matches", { actions: [CLEAR] });
         return;
@@ -22161,7 +22315,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const mine2 = ++seq2;
       return notes.dpWaiting().then((r) => {
         if (mine2 === seq2) {
-          all = r.pages;
+          all2 = r.pages;
           goals = r.goals;
           paint2();
         }
@@ -22211,7 +22365,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         void load();
       }
     });
-    addPaletteSource(() => (loaded ? Promise.resolve(all) : (loaded = true, load().then(() => all))).then((rows2) => dpBands(rows2).flatMap((b) => b.rows).map((r) => ({
+    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load().then(() => all2))).then((rows2) => dpBands(rows2).flatMap((b) => b.rows).map((r) => ({
       title: r.title ?? r.slug,
       sub: `${BANDS.find((x2) => x2.state === bandOf(r, archived())).label} \xB7 ${ago2(r.mtime)}`,
       group: "Decisions",
@@ -22220,7 +22374,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }))));
     document.addEventListener("bfb-dp-answered", (e) => {
       const slug = e.detail;
-      const row3 = all.find((r) => r.slug === slug);
+      const row3 = all2.find((r) => r.slug === slug);
       if (!row3) return;
       seq2++;
       row3.state = "answered";
@@ -23151,12 +23305,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const asks2 = !!section2 && (section2.kind === "waiting" || section2.parent?.kind === "waiting");
     for (const tr of table2.querySelectorAll("tbody tr")) {
       const cells = [...tr.cells].map((td) => clean(td.textContent));
-      const all = cells.join(" | ");
-      if (KEY_SETS.some((set3) => set3.filter((m) => all.includes(m)).length >= 3)) continue;
+      const all2 = cells.join(" | ");
+      if (KEY_SETS.some((set3) => set3.filter((m) => all2.includes(m)).length >= 3)) continue;
       const first = cells[0] ?? "";
       const id = first.length <= 12 && /^[`#]?[A-Za-z]{0,3}\d{1,4}[a-z]?`?$/.test(first) ? first.replace(/`/g, "") : "";
-      const state2 = rowState(all) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
-      const when2 = whenOf(all) ?? (cWhen >= 0 ? /\bnow\b/i.test(cells[cWhen]) ? "now" : /\bnext\b/i.test(cells[cWhen]) ? "next" : /\blater\b/i.test(cells[cWhen]) ? "later" : null : null);
+      const state2 = rowState(all2) ?? (cState >= 0 ? stateWord(cells[cState] ?? "") : null) ?? (asks2 ? "needs" : null);
+      const when2 = whenOf(all2) ?? (cWhen >= 0 ? /\bnow\b/i.test(cells[cWhen]) ? "now" : /\bnext\b/i.test(cells[cWhen]) ? "next" : /\blater\b/i.test(cells[cWhen]) ? "later" : null : null);
       const longest = cells.reduce((a, b) => b.length > a.length ? b : a, "");
       const textCol = cText >= 0 && id && cells[cText] === first ? cText + 1 : cText;
       const text = textCol >= 0 ? cells[textCol] : cells.length > 1 && id ? cells.slice(1).reduce((a, b) => b.length > a.length ? b : a, "") : longest;
@@ -23244,9 +23398,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     for (const r of model.rows) r.el.hidden = !rowShown(r, f);
     const kids = [...root2.children];
     const filtered = overview || narrowed;
-    const known2 = new Set(model.rows.map((r) => r.el));
+    const known3 = new Set(model.rows.map((r) => r.el));
     root2.querySelectorAll("tbody tr").forEach((tr) => {
-      if (!known2.has(tr) && !tr.closest(".fe-dir-list")) tr.toggleAttribute("data-view-hide", filtered);
+      if (!known3.has(tr) && !tr.closest(".fe-dir-list")) tr.toggleAttribute("data-view-hide", filtered);
     });
     for (const k of kids) {
       k.toggleAttribute("data-view-hide", false);
@@ -23607,12 +23761,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         td.innerHTML = `<a href="#${esc(h.id)}">${esc(name2)}</a>${m}`;
       }
     }
-    const all = tally(rows2.map((r, i3) => summaries.has(r) ? null : states[i3]));
+    const all2 = tally(rows2.map((r, i3) => summaries.has(r) ? null : states[i3]));
     const tasks = model.rows.filter((r) => !r.summary).map((r) => r.el);
     const next = nextHead(model);
     const bar = document.createElement("div");
     bar.className = "fe-dir-sum";
-    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
+    bar.innerHTML = `<div class="fe-dir-chips">${chipBarHtml(tallies(all2))}</div><label class="fe-dir-q" title="Narrow the rows to those holding these words"><input type="search" placeholder="Filter rows" spellcheck="false" autocomplete="off" aria-label="Filter rows"></label><span class="fe-dir-status" aria-live="polite"></span>`;
     const h1 = root2.querySelector("h1");
     if (h1) h1.after(bar);
     else root2.prepend(bar);
@@ -23676,7 +23830,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (qBox.value !== f.q && document.activeElement !== qBox) qBox.value = f.q;
       const shown3 = tasks.filter((r) => !r.hidden).length;
       status.innerHTML = isFiltered(f) ? `Showing ${shown3} of ${tasks.length} <button type="button" class="fe-dir-clear" title="Show every row again">Clear</button>` : [
-        `<span class="fe-dir-total" title="${all.done} of ${tasks.length} rows done">${all.done}/${tasks.length} done</span>`,
+        `<span class="fe-dir-total" title="${all2.done} of ${tasks.length} rows done">${all2.done}/${tasks.length} done</span>`,
         unmarked ? `<span class="fe-dir-unmarked" title="Rows with no state mark or state word">${unmarked} unmarked</span>` : "",
         next.staleDays !== null ? `<span class="fe-dir-next-stale" title="The doc's Last updated line">updated ${next.staleDays} days ago</span>` : ""
       ].filter(Boolean).join("");
@@ -24058,7 +24212,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ta.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
       const sel = { start: ta.selectionStart, end: ta.selectionEnd };
-      const put2 = (r) => {
+      const put3 = (r) => {
         e.preventDefault();
         ta.value = r.text;
         ta.setSelectionRange(r.start, r.end);
@@ -24070,10 +24224,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         void send();
       } else if (name2) {
         const r = formatEdit(name2, ta.value, sel);
-        if (r) put2(r);
+        if (r) put3(r);
       } else if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
         const r = continueList(ta.value, sel);
-        if (r) put2(r);
+        if (r) put3(r);
       }
     });
     box2.addEventListener("click", (e) => {
@@ -24141,13 +24295,13 @@ ${i3.text}`;
   var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
     if (!e.isComposing) fn(e);
   });
-  function typeIn(li, item2, kind, span2, kept) {
+  function typeIn(li, item2, kind, span2, kept2) {
     const doc = pageDoc();
     if (!doc) return;
     document.querySelector(".fe-fb-type")?.remove();
     document.querySelectorAll(".fe-fb-typing").forEach((x2) => x2.classList.remove("fe-fb-typing"));
     const old = span2 ? spanText(doc.text(), span2) : "";
-    const now2 = typing = kept ?? { key: keyOf(item2), kind, off: span2 ? span2.from - item2.from : -1, value: old };
+    const now2 = typing = kept2 ?? { key: keyOf(item2), kind, off: span2 ? span2.from - item2.from : -1, value: old };
     const box2 = document.createElement("div");
     box2.className = "fe-fb-type";
     const label = kind === "sub" ? "Sub-task" : "Edit";
@@ -24204,7 +24358,7 @@ ${i3.text}`;
       li.classList.add("fe-fb-typing");
     }
     fit();
-    ta.focus({ preventScroll: !!kept });
+    ta.focus({ preventScroll: !!kept2 });
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
   function dress(li, item2) {
@@ -24496,9 +24650,9 @@ ${i3.text}`;
   function addResume(text, raw, now2 = /* @__PURE__ */ new Date(), home = "") {
     const p = typeof raw === "string" ? parseResume(raw, home) : raw;
     if (!p) return null;
-    const all = readResumes(text, home);
-    if (all.some((r) => r.path === p.path)) return { text, did: "already there", entry: p };
-    const older = all.find((r) => r.project === p.project && r.name === p.name);
+    const all2 = readResumes(text, home);
+    if (all2.some((r) => r.path === p.path)) return { text, did: "already there", entry: p };
+    const older = all2.find((r) => r.project === p.project && r.name === p.name);
     let t = text.replace(/\r\n/g, "\n");
     if (older) t = dropResume(t, older.path, home) ?? t;
     const line2 = `- \`${resumeCommand(p)}\`${p.note ? ` # ${p.note}` : ""}`;
@@ -24544,7 +24698,7 @@ ${i3.text}`;
   function draw(root2, toast) {
     const doc = pageDoc();
     const home = homeDir(doc.path);
-    const all = readResumes(doc.text(), home);
+    const all2 = readResumes(doc.text(), home);
     const box2 = document.createElement("section");
     box2.className = "fe-rs";
     box2.innerHTML = `<div class="fe-dir-sum fe-rs-bar">
@@ -24555,12 +24709,12 @@ ${i3.text}`;
     </div><div class="fe-rs-list"></div>`;
     const list3 = box2.querySelector(".fe-rs-list");
     const days = [];
-    all.forEach((r, i3) => {
+    all2.forEach((r, i3) => {
       const last = days[days.length - 1];
       if (last?.day === r.day) last.rows.push(i3);
       else days.push({ day: r.day, rows: [i3] });
     });
-    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
+    list3.innerHTML = days.map((d) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3">${esc(d.day || "Undated")}</div><ul class="card">${d.rows.map((i3) => rowHtml(all2[i3], i3)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
     const title2 = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
     if (title2) title2.after(box2);
     else root2.prepend(box2);
@@ -24583,13 +24737,13 @@ ${i3.text}`;
       const w = words3.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       rows2.forEach((r) => {
-        r.hidden = !w.every((x2) => `${r.textContent} ${all[Number(r.dataset.i)].project}`.toLowerCase().includes(x2));
+        r.hidden = !w.every((x2) => `${r.textContent} ${all2[Number(r.dataset.i)].project}`.toLowerCase().includes(x2));
         if (!r.hidden) n++;
       });
       list3.querySelectorAll(".fe-rs-day").forEach((d) => {
         d.hidden = !d.querySelector(".fe-rs-row:not([hidden])");
       });
-      status.textContent = w.length ? `${n} of ${all.length}` : `${all.length} session${all.length === 1 ? "" : "s"}`;
+      status.textContent = w.length ? `${n} of ${all2.length}` : `${all2.length} session${all2.length === 1 ? "" : "s"}`;
     };
     paint2();
     q.addEventListener("input", () => {
@@ -24603,7 +24757,7 @@ ${i3.text}`;
         paint2();
       }
     });
-    rows2.forEach((r) => void fileExists(fileHref(all[Number(r.dataset.i)].path)).then((ok) => {
+    rows2.forEach((r) => void fileExists(fileHref(all2[Number(r.dataset.i)].path)).then((ok) => {
       if (ok) return;
       r.classList.add("gone");
       r.querySelector(".fe-rs-gone").hidden = false;
@@ -24612,7 +24766,7 @@ ${i3.text}`;
     void notes.people().then((peers) => {
       const live3 = new Set(peers.map((p) => p.alias));
       rows2.forEach((r) => {
-        const e = all[Number(r.dataset.i)];
+        const e = all2[Number(r.dataset.i)];
         if (live3.has(e.name)) r.querySelector(".fe-rs-live").hidden = false;
       });
     }).catch(() => {
@@ -24637,7 +24791,7 @@ ${i3.text}`;
     });
     list3.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]");
-      const r = b && all[Number(b.closest(".fe-rs-row").dataset.i)];
+      const r = b && all2[Number(b.closest(".fe-rs-row").dataset.i)];
       if (!b || !r) return;
       if (b.dataset.a === "copy") void copyWithCheck(b, resumeCommand(r));
       else if (b.dataset.a === "line") void copyWithCheck(b, catchupLine(r));
@@ -27771,6 +27925,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-rp-g:hover{background:var(--hover)}
 .fe-rp-g.on{background:var(--on);box-shadow:inset 0 0 0 1.5px var(--ac)}
 .fe-rp-label{width:90px}
+.fe-mark-pop{max-height:min(70vh,620px);overflow:auto}
+.fe-mark-pop>.btn{align-self:flex-end}
 .fe-rp-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-3);align-items:center}
 .fe-rp-c{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .15);transition:transform var(--t-fast) var(--ease)}
 .fe-rp-c:hover{transform:scale(1.1)}
@@ -28889,6 +29045,47 @@ th.sorted{color:var(--tx)}
     };
   }
 
+  // src/doc-icon-ui.ts
+  var withMark = (text, m) => setField(setField(text, "bfb-icon", m.icon || null), "bfb-color", m.color || null);
+  var SHAPES = Object.keys(RULE_GLYPHS).filter((g) => !DOC_KINDS[g] && !Object.values(DOC_KINDS).some(([used]) => used === g));
+  var word2 = (s) => s[0].toUpperCase() + s.slice(1);
+  function showMark(btn, path) {
+    btn.innerHTML = icoPath(path);
+    const link = document.querySelector('link[rel="icon"]'), mark = markOf(path);
+    if (link) link.href = mark && markIconUrl(mark) || appIconUrl();
+  }
+  function wireMarkPicker(btn) {
+    let pop = null;
+    btn.addEventListener("click", () => {
+      if (pop?.open) {
+        pop.close();
+        return;
+      }
+      const box2 = document.createElement("div");
+      box2.className = "fe-rule-pop fe-mark-pop";
+      const now2 = () => readMark(pageDoc()?.text() ?? "") ?? { icon: "", color: "" };
+      const paint2 = () => {
+        const m = now2();
+        const cell = (name2, tip) => `<button type="button" class="fe-rp-g${m.icon === name2 ? " on" : ""}" data-g="${name2}" title="${esc(tip)}" aria-label="${esc(word2(name2))}">${icoMark({ icon: name2, color: m.color })}</button>`;
+        box2.innerHTML = `
+        <div class="fe-rp-sec"><span class="fe-rp-l">Kind</span><div class="fe-rp-glyphs">${Object.entries(DOC_KINDS).map(([k, [, , use]]) => cell(k, `${word2(k)}: ${use}`)).join("")}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Shape</span><div class="fe-rp-glyphs">${SHAPES.map((g) => cell(g, word2(g))).join("")}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${COLORS.map((c) => `<button type="button" class="fe-rp-c${m.color === c ? " on" : ""}" data-c="${c}" style="--c:var(--nc-${c})" title="${word2(c)}" aria-label="${word2(c)}"></button>`).join("")}</div></div>
+        <button type="button" class="btn" data-size="sm" data-none title="Back to the usual icon">${UI_ICON.reset}Clear</button>`;
+      };
+      box2.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-g], [data-c], [data-none]"), m = now2();
+        if (!t) return;
+        const next = "none" in t.dataset ? { icon: "", color: "" } : t.dataset.g ? { ...m, icon: t.dataset.g } : { ...m, color: t.dataset.c === m.color ? "" : t.dataset.c };
+        void pageDoc()?.save((text) => withMark(text, next)).then(() => {
+          if (box2.isConnected) paint2();
+        });
+      });
+      paint2();
+      pop = openLayer(box2, { kind: "popover", anchor: btn, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box2.remove() });
+    });
+  }
+
   // src/scroll-hold.ts
   function holdScroll(scroller2, top2, save) {
     let holding = top2 > 0;
@@ -29287,17 +29484,17 @@ th.sorted{color:var(--tx)}
     each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at) => {
       const module = quoted2(at + m[0].length);
       if (!module) return;
-      const put2 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put2("default", m[1], at + m[0].indexOf(m[1], 7));
-      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put2);
-      if (m[3]) put2("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
+      const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put3("default", m[1], at + m[0].indexOf(m[1], 7));
+      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put3);
+      if (m[3]) put3("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
     });
     each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at) => {
       const module = quoted2(at + m[0].length);
       if (!module) return;
-      const put2 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put2("*", m[1], at + m[0].indexOf(m[1], 4));
-      else list3(m[2], at + m[0].indexOf("{") + 1, put2);
+      const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
+      if (m[1]) put3("*", m[1], at + m[0].indexOf(m[1], 4));
+      else list3(m[2], at + m[0].indexOf("{") + 1, put3);
     });
     each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at) => {
       const module = m[3] ? quoted2(at + m[0].length) : void 0;
@@ -29336,7 +29533,7 @@ th.sorted{color:var(--tx)}
       for (let k = i3 + 1; k < lines.length; k++) if (lines[k].trim() && indent(lines[k]) <= ind && !/^\s*[)\]}]/.test(lines[k])) return starts[k];
       return src.length;
     };
-    const known2 = /* @__PURE__ */ new Map();
+    const known3 = /* @__PURE__ */ new Map();
     const add2 = (name2, kind, at, o = {}) => {
       if (PY_WORDS.has(name2)) return;
       const b = open2[open2.length - 1];
@@ -29371,10 +29568,10 @@ th.sorted{color:var(--tx)}
       }
       const scope = b?.kind === "def" ? `${b.at}` : b?.name ?? "";
       const once = (name2, at, kind2) => {
-        const had = known2.get(scope) ?? /* @__PURE__ */ new Set();
+        const had = known3.get(scope) ?? /* @__PURE__ */ new Set();
         if (had.has(name2)) return;
         had.add(name2);
-        known2.set(scope, had);
+        known3.set(scope, had);
         add2(name2, kind2, at);
       };
       const kind = b?.kind === "class" ? "field" : b ? "local" : "const";
@@ -29423,12 +29620,12 @@ th.sorted{color:var(--tx)}
     return lang === "js" ? scanJs(src, ext2) : lang === "py" ? scanPy(src, ext2) : null;
   }
   function defsFor(s, name2, at, member) {
-    const all = s.defs.filter((d) => d.name === name2);
-    const here = all.find((d) => d.at === at);
+    const all2 = s.defs.filter((d) => d.name === name2);
+    const here = all2.find((d) => d.at === at);
     if (here) return [here];
-    const members = all.filter((d) => d.owner);
+    const members = all2.filter((d) => d.owner);
     if (member) return members;
-    const inScope = all.filter((d) => !d.owner && d.from <= at && at <= d.to);
+    const inScope = all2.filter((d) => !d.owner && d.from <= at && at <= d.to);
     if (!inScope.length) return [];
     const tight = Math.min(...inScope.map((d) => d.to - d.from));
     return inScope.filter((d) => d.to - d.from === tight).slice(0, 4);
@@ -30848,7 +31045,7 @@ ${d.message}` : d.message;
   function renderFileContent() {
     return `
       <div id="fe-fp-bar" class="bar">
-        <span id="fe-fp-meta"></span>
+        <button id="fe-fp-icon" class="btn" data-icon title="Icon and colour" aria-label="Icon and colour" hidden></button><span id="fe-fp-meta"></span>
         <button id="fe-fp-column" class="btn" title="Cycle reading width">${GLYPH.column}<span class="fe-fp-column-label">Full width</span></button>
         <button id="fe-fp-edit" class="btn" data-variant="solid" title="Edit this file (e e)">${GLYPH.edit}Edit</button>
         <span id="fe-fp-tabs" hidden>${ddHtml("fe-fp-tabs-level", [], "Show the headings of one level as tabs", "quiet")}</span>
@@ -30992,7 +31189,14 @@ ${d.message}` : d.message;
       if (!rail.hidden) railBox.apply();
       findBox.hidden = !!editor;
     };
+    const iconBtn2 = document.getElementById("fe-fp-icon");
+    iconBtn2.hidden = !isMd;
+    if (isMd) wireMarkPicker(iconBtn2);
     const render = () => {
+      if (isMd) {
+        if (learnDoc(rawPath, text)) opts.iconChanged?.();
+        showMark(iconBtn2, rawPath);
+      }
       paintMeta();
       const top2 = page.scrollTop;
       const diags = diagnose(ext2, text);
@@ -31662,9 +31866,9 @@ ${d.message}` : d.message;
       const area2 = storageArea();
       if (!area2) return resolve({});
       try {
-        area2.get(null, (all) => {
+        area2.get(null, (all2) => {
           const out = {};
-          for (const [k, v] of Object.entries(all || {})) {
+          for (const [k, v] of Object.entries(all2 || {})) {
             if (!k.startsWith(RECOVERY_PREFIX)) continue;
             const e = v;
             if (e && isTabState(e.state) && typeof e.at === "number") out[k.slice(RECOVERY_PREFIX.length)] = { state: normalize(e.state), at: e.at, closed: !!e.closed };
@@ -31825,7 +32029,7 @@ ${d.message}` : d.message;
       return `<span class="fe-tab-lbl"><span class="fe-tab-head">${esc(head)}</span>${tail ? `<span class="fe-tab-tail">${esc(tail)}</span>` : ""}</span>`;
     }
     function tabHtml(t, i3, on, label, keep) {
-      const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
+      const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoPath(t.path)}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
       const up = on ? parentOf(state2, t.path) : null;
       const tip = `${t.path}
 ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
@@ -31886,7 +32090,7 @@ ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB
       paintHome();
       const rows2 = state2.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
       if (!here && !homeMode) {
-        const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoFile(labelFor(rawPath).split(".").pop().toLowerCase())}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
+        const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
 Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
       }
@@ -31895,8 +32099,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       watchPins();
       fitHeads();
       el3.classList.toggle("is-empty", state2.list.length === 0);
-      const all = shown3();
-      if (listBtn) listBtn.hidden = all.length < 2;
+      const all2 = shown3();
+      if (listBtn) listBtn.hidden = all2.length < 2;
       const onTab = el3.querySelector(".fe-tab.on");
       onTab?.scrollIntoView({ inline: "nearest", block: "nearest" });
       if (onTab && onTab === el3.lastElementChild) el3.scrollLeft = el3.scrollWidth;
@@ -31904,7 +32108,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         listBtn.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
-          menu2.innerHTML = all.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "") : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
+          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu2.dataset.id = "";
           layer2 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
@@ -31960,17 +32164,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       });
     }
     async function closedSets() {
-      const all = await readRecoveries();
+      const all2 = await readRecoveries();
       const now2 = Date.now();
       const area2 = storageArea();
-      for (const [k, e] of Object.entries(all)) if (isStale(e, now2)) {
+      for (const [k, e] of Object.entries(all2)) if (isStale(e, now2)) {
         try {
           area2?.remove(RECOVERY_PREFIX + k, () => void chrome.runtime.lastError);
         } catch {
         }
-        delete all[k];
+        delete all2[k];
       }
-      return Object.entries(all).filter(([k, e]) => k !== sid && e.closed).sort((a, b) => b[1].at - a[1].at).map(([k, e]) => ({ id: k, at: e.at, labels: e.state.list.map((t) => labelFor(t.path)) }));
+      return Object.entries(all2).filter(([k, e]) => k !== sid && e.closed).sort((a, b) => b[1].at - a[1].at).map(([k, e]) => ({ id: k, at: e.at, labels: e.state.list.map((t) => labelFor(t.path)) }));
     }
     async function restoreSet(id) {
       const old = (await readRecoveries())[id];
@@ -32075,6 +32279,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       onChange: (fn) => {
         listeners.push(fn);
       },
+      redraw: render,
       state: () => state2,
       shown: shown3,
       closedSets,
@@ -32182,7 +32387,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "files", label: "Files", hint: "What opens as what", icon: UI_ICON.files, tone: "var(--nc-teal)", desc: "Files show as pages, with the sidebar and tabs still there.", body: cards(
       "Shown as",
-      card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
+      card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
       card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width"))
@@ -32587,9 +32792,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         host2.querySelector('[data-ask="take"]')?.focus();
         return;
       }
-      put2(id, slot, key, []);
+      put3(id, slot, key, []);
     }
-    function put2(id, slot, key, from) {
+    function put3(id, slot, key, from) {
       const before = keysSnapshot();
       const d = KEYMAP.find((x2) => x2.id === id);
       const next = [...currentKeys(id)];
@@ -32613,7 +32818,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (t.closest(".fe-key-none")) {
         const slot = rec?.slot ?? 0;
         stop();
-        if (slot < currentKeys(id).length) put2(id, slot, "", []);
+        if (slot < currentKeys(id).length) put3(id, slot, "", []);
         else render();
       } else if (k) record(id, Number(k.dataset.slot));
       else if (t.closest(".fe-key-add")) record(id, currentKeys(id).length);
@@ -32626,7 +32831,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (ask === "no") {
           asking = null;
           render();
-        } else put2(a.id, a.slot, a.key, ask === "take" ? a.found : []);
+        } else put3(a.id, a.slot, a.key, ask === "take" ? a.found : []);
       }
     });
     search2.addEventListener("input", render);
@@ -33103,7 +33308,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const row3 = (p) => {
       const n = p.tags?.length ?? 0, hit = hits.get(p.path), web = isWebPath(p.path);
       const href = web ? esc(p.path) : isViewPath(p.path) ? esc(fileBase() + p.path) : fileHref(p.path);
-      const icon3 = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoFile(savedFileExt(p.path)) : PI.folder;
+      const icon3 = web ? UI_ICON.link : isViewPath(p.path) ? VIEW_ICON : savedFileExt(p.path) ? icoPath(p.path) : PI.folder;
       const name2 = p.label || (web ? p.path.replace(/^[a-z]+:\/\//i, "") : p.path.split("/").filter(Boolean).pop() || "/");
       return `
     <div class="row fe-bm-item fe-pl-item${isViewPath(p.path) ? " fe-view" : ""}${web ? " fe-web" : ""}${p.clash ? " fe-clash" : ""}" draggable="true" data-path="${esc(p.path)}"${p.clash ? ` data-clash="${esc(p.clash)}"` : ""}>
@@ -33157,8 +33362,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { id: "decisions", label: "Decisions", icon: UI_ICON.opinion, hint: "Decisions: pages an agent asked you to answer" }
   ];
   function lensOrder(s) {
-    const known2 = new Map(LENSES.map((l) => [l.id, l]));
-    const out = [...new Set(Array.isArray(s.lensOrder) ? s.lensOrder : [])].filter((id) => known2.has(id)).map((id) => known2.get(id));
+    const known3 = new Map(LENSES.map((l) => [l.id, l]));
+    const out = [...new Set(Array.isArray(s.lensOrder) ? s.lensOrder : [])].filter((id) => known3.has(id)).map((id) => known3.get(id));
     LENSES.forEach((l, i3) => {
       if (out.includes(l)) return;
       const before = LENSES.slice(0, i3).reverse().find((p) => out.includes(p));
@@ -33197,15 +33402,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return out;
   }
   function keepFolderView(path, patch) {
-    const all = rows();
+    const all2 = rows();
     const key = folderKey(path);
-    all[key] = { ...all[key], ...patch };
-    store4.set(all);
+    all2[key] = { ...all2[key], ...patch };
+    store4.set(all2);
   }
   function dropFolderView(path) {
-    const all = rows();
-    delete all[folderKey(path)];
-    store4.set(all);
+    const all2 = rows();
+    delete all2[folderKey(path)];
+    store4.set(all2);
   }
   function folderTree(paths) {
     const sorted = [...paths].sort((a, b) => a.localeCompare(b));
@@ -33234,8 +33439,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       icons: "Large icon grid",
       gallery: "A large preview above a strip of thumbnails"
     };
-    const kept = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
-    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept}" title="${kept ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
+    const kept2 = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
+    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept2}" title="${kept2 ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
     const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
     const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
     const SETTINGS_DIALOG = settingsDialog();
@@ -33624,7 +33829,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   };
 
   // src/listing.ts
-  function initListing(app2, all, init) {
+  function initListing(app2, all2, init) {
     const { fe, toast, rawPath } = app2;
     const here = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
     let keptHere = !!here;
@@ -33633,8 +33838,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       else viewPref.set(v);
     };
     const ls = {
-      all,
-      visible: all,
+      all: all2,
+      visible: all2,
       baseStatus: "",
       sort: here?.sort ?? getSortConfig(),
       group: here?.group ?? getGroupMode(),
@@ -33666,7 +33871,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         openComments: (name2) => openComments.get(name2) ?? 0
       };
     };
-    const nonPar = all.filter((e) => !e.isParent);
+    const nonPar = all2.filter((e) => !e.isParent);
     const dirs = nonPar.filter((e) => e.isDir).length;
     const files2 = nonPar.filter((e) => !e.isDir).length;
     const hidden = nonPar.filter((e) => e.isHidden).length;
@@ -33820,7 +34025,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     let leadRestored = false;
     let lastSetKey = "";
     function applyAll() {
-      const parent2 = all.filter((e) => e.isParent);
+      const parent2 = all2.filter((e) => e.isParent);
       let entries = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
       entries = applyFilter(entries, ls.filter, nameMatches ?? void 0);
       if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
@@ -33860,8 +34065,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       } else {
         entries.forEach(pushEntry);
       }
-      const kept = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
-      win2 = rowParts.length > WINDOW_MIN ? { parts: kept.map((i3) => rowParts[i3]), idxOf: kept.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
+      const kept2 = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
+      win2 = rowParts.length > WINDOW_MIN ? { parts: kept2.map((i3) => rowParts[i3]), idxOf: kept2.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
       if (win2) measureWindow();
       else flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
         tbody.innerHTML = rowParts.join("");
@@ -33932,7 +34137,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const showThem = "Press <kbd>.</kbd> to show them";
       box2.innerHTML = box2.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
     }
-    void loadOpenCounts(all).then((m) => {
+    void loadOpenCounts(all2).then((m) => {
       if (m.size) {
         openComments = m;
         applyAll();
@@ -35994,7 +36199,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     return out;
   }
-  async function planSaved(list3, files2, known2 = null, now2 = isoNow(), seen2 = {}) {
+  async function planSaved(list3, files2, known3 = null, now2 = isoNow(), seen2 = {}) {
     const byKey = new Map(files2.map((f) => [f.key, f.text]));
     const keyOfUrl = /* @__PURE__ */ new Map();
     for (const f of files2) {
@@ -36026,7 +36231,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const mine2 = seenOf(row3);
-      if (was && text === void 0 && known2?.has(key) && same(mine2, was)) continue;
+      if (was && text === void 0 && known3?.has(key) && same(mine2, was)) continue;
       wanted.add(key);
       const theirs = was && text !== void 0 ? textPlace(text, key) : null;
       if (!theirs || !was) {
@@ -36051,7 +36256,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (was === void 0 || !sameSave(was, text, key)) writes.push({ key, text });
       return { ...row3, pos: poss[i3], created: parseNote(text, key).created ?? void 0 };
     });
-    const removes = known2 ? [...known2].filter((k) => !wanted.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
+    const removes = known3 ? [...known3].filter((k) => !wanted.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
     return { writes, removes, placed, keys: [...wanted], seen: Object.fromEntries(placed.filter((p) => !p.clash).map((p) => [p.key, seenOf(p)])) };
   }
   var seenFrom = (list3) => Object.fromEntries(list3.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
@@ -36082,7 +36287,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   };
   var isMoved = (r) => json(SAVED_MOVED_KEY, {}).root === r;
   var markMoved = (r) => kvSet(SAVED_MOVED_KEY, JSON.stringify({ root: r, at: Date.now() }));
-  var known = (r) => {
+  var known2 = (r) => {
     const k = json(SAVED_KNOWN_KEY, {});
     return k.root === r ? { keys: new Set(k.keys ?? []), seen: k.seen ?? {} } : { keys: /* @__PURE__ */ new Set(), seen: {} };
   };
@@ -36096,7 +36301,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const cur = await notes.savedList(r);
     const list3 = getSaved();
     const snapshot2 = JSON.stringify(list3);
-    const last = known(r);
+    const last = known2(r);
     const plan = await planSaved(list3, cur.items, createOnly ? null : last.keys, void 0, createOnly ? {} : last.seen);
     const was = knownColours(r), folderTags = cur.tags ?? {};
     const gone = forgottenColours();
@@ -37125,10 +37330,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       el("fe-notes-root").href = fileHref(root2 + "/");
       if (!allNotes.length) {
-        const kept = keptNotes(root2);
-        if (kept) {
+        const kept2 = keptNotes(root2);
+        if (kept2) {
           try {
-            allNotes = kept;
+            allNotes = kept2;
             renderNotes(root2);
           } catch {
             allNotes = [];
@@ -37366,12 +37571,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           break;
         case "cp-text":
         case "cp-all": {
-          const all = item2.dataset.act === "cp-all";
+          const all2 = item2.dataset.act === "cp-all";
           void notes.read(root2, rel).then((doc) => {
             const body = splitNote(doc.text).body.replace(/^\n+/, "").replace(/\s+$/, "");
             const title2 = meta ? noteName(meta) : noteTitle(rel, doc.text);
-            return copyToClipboard(all ? [title2, body].filter(Boolean).join("\n\n") : body);
-          }).then((ok) => toast(ok ? all ? "Copied title and text" : "Copied text" : "Copy failed")).catch((err) => toast(errorText(err, "Reading the note")));
+            return copyToClipboard(all2 ? [title2, body].filter(Boolean).join("\n\n") : body);
+          }).then((ok) => toast(ok ? all2 ? "Copied title and text" : "Copied text" : "Copy failed")).catch((err) => toast(errorText(err, "Reading the note")));
           break;
         }
         case "duplicate":
@@ -37583,8 +37788,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const k = `${t.at} ${t.q}`, had = out.get(k);
       out.set(k, had ? better(had, t) : t);
     }
-    const all = [...out.values()].sort((x2, y) => x2.at - y.at);
-    return all.filter((t, i3) => !t.pending || !all.some((u, j) => j > i3 && u.q === t.q));
+    const all2 = [...out.values()].sort((x2, y) => x2.at - y.at);
+    return all2.filter((t, i3) => !t.pending || !all2.some((u, j) => j > i3 && u.q === t.q));
   }
   var isStore = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   function mergeAskStores(a, b) {
@@ -37701,9 +37906,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const had = chat.turns.findIndex((t) => t.at === turn.at && t.q === turn.q);
     if (had >= 0 && !chat.turns[had].pending) return chat;
-    const kept = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
-    if (had >= 0) chat.turns[had] = kept;
-    else chat.turns.push(kept);
+    const kept2 = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
+    if (had >= 0) chat.turns[had] = kept2;
+    else chat.turns.push(kept2);
     chat.at = Math.max(chat.at, turn.at);
     store5[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
     const subjects = Object.keys(store5);
@@ -38926,9 +39131,9 @@ ${rows2.join("\n")}`, name: name2 };
             }
             over = true;
             done();
-            const kept = !!full.trim();
-            if (kept) paint2(turn, full, true);
-            paintError(turn, code, message, kept);
+            const kept2 = !!full.trim();
+            if (kept2) paint2(turn, full, true);
+            paintError(turn, code, message, kept2);
             save({ ...base5, a: full, ms: Date.now() - started, error: code });
           }
         },
@@ -39530,7 +39735,7 @@ ${rows2.join("\n")}`, name: name2 };
   var add = (list3, more) => [.../* @__PURE__ */ new Set([...list3, ...more.filter(Boolean)])];
   function lift(q) {
     let out = { ...q };
-    const words5 = q.words.replace(FILTER, (all, lead, not, key, raw) => {
+    const words5 = q.words.replace(FILTER, (all2, lead, not, key, raw) => {
       const v = raw.replace(/^"|"$/g, "");
       if (key === "kind" || key === "type") {
         const ks = v.toLowerCase().split(",").map((k) => k.replace(/^\./, ""));
@@ -39541,23 +39746,23 @@ ${rows2.join("\n")}`, name: name2 };
         const named = Object.keys(SCOPES).find((s) => s !== "folder" && s === (v === "everywhere" ? "home" : v));
         if (named) out = { ...out, scope: named, folder: "" };
         else if (/^[~/]/.test(v)) out = { ...out, scope: "folder", folder: v.replace(/(.)\/+$/, "$1") };
-        else return all;
+        else return all2;
       } else if (key === "case" && v === "yes") out = { ...out, matchCase: !not };
       else if (key === "ignored" && v === "yes") out = { ...out, ignored: !not };
-      else return all;
+      else return all2;
       return lead;
     });
     return { ...out, words: out === q || words5 === q.words ? q.words : words5.replace(/\s+/g, " ").trim() };
   }
   function termsOf(q) {
-    const word2 = q.wholeWord || void 0;
-    if (q.regex) return q.words.trim() ? [{ text: q.words.trim(), regex: true, word: word2 }] : [];
+    const word3 = q.wholeWord || void 0;
+    if (q.regex) return q.words.trim() ? [{ text: q.words.trim(), regex: true, word: word3 }] : [];
     const out = [];
     for (const m of q.words.matchAll(/(-?)(?:"([^"]+)"|\/((?:\\.|[^/\\\s])+)\/(?=\s|$)|(\S+))/g)) {
       const not = m[1] === "-" || void 0;
-      if (m[2]) out.push({ text: m[2], word: word2, not });
-      else if (m[3]) out.push({ text: m[3], regex: true, word: word2, not });
-      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word2, not });
+      if (m[2]) out.push({ text: m[2], word: word3, not });
+      else if (m[3]) out.push({ text: m[3], regex: true, word: word3, not });
+      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word3, not });
     }
     return out;
   }
@@ -39635,7 +39840,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     return out + esc(text.slice(i3));
   };
-  var icon2 = (path) => path.endsWith("/") ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "");
+  var icon2 = (path) => path.endsWith("/") ? PI.folder : icoPath(path);
   function rankFiles(files2, words5, sort, now2 = Date.now() / 1e3) {
     const by = [...files2];
     if (sort === "new") return by.sort((a, b) => b.mtime - a.mtime);
@@ -39828,9 +40033,9 @@ ${rows2.join("\n")}`, name: name2 };
       paintSoon();
     }
     const keep = () => {
-      const kept = { q, base: from, files: files2, names, end, open: opened3, top: scroller2().scrollTop };
-      let text = JSON.stringify(kept);
-      if (text.length > KEEP_BYTES) text = JSON.stringify({ ...kept, files: [], names: [], end: null });
+      const kept2 = { q, base: from, files: files2, names, end, open: opened3, top: scroller2().scrollTop };
+      let text = JSON.stringify(kept2);
+      if (text.length > KEEP_BYTES) text = JSON.stringify({ ...kept2, files: [], names: [], end: null });
       nowPref.set(isIdle(q) ? "" : text);
     };
     const remember = () => {
@@ -39863,8 +40068,8 @@ ${rows2.join("\n")}`, name: name2 };
       return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked2(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
     };
     const linesOf = (f) => {
-      const all = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
-      const lines = all ? f.lines : best.sort((a, b) => a.n - b.n), more = f.lines.length - lines.length;
+      const all2 = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
+      const lines = all2 ? f.lines : best.sort((a, b) => a.n - b.n), more = f.lines.length - lines.length;
       return lines.map((l) => lineRow(f, l)).join("") + (more > 0 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-unfold="${esc(f.path)}">${more} more</button>` : "");
     };
     function paintIdle() {
@@ -40017,12 +40222,12 @@ ${rows2.join("\n")}`, name: name2 };
         } else if (e.key === "Escape") layer2?.close("esc");
         return;
       }
-      const all = rows2(), i3 = all.indexOf(document.activeElement);
+      const all2 = rows2(), i3 = all2.indexOf(document.activeElement);
       if (i3 < 0 || e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "ArrowUp" && i3 === 0) input.focus();
-      else all[Math.min(all.length - 1, i3 + (e.key === "ArrowDown" ? 1 : -1))].focus();
+      else all2[Math.min(all2.length - 1, i3 + (e.key === "ArrowDown" ? 1 : -1))].focus();
     });
     list3.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
@@ -40542,13 +40747,13 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-menu-reset").addEventListener("click", () => {
       const was = settings.fileMenu;
       if (!was) return;
-      const put2 = (v) => {
+      const put3 = (v) => {
         settings.fileMenu = v;
         saveSettings(settings);
         render();
       };
-      put2(void 0);
-      toast("File menu reset", 8e3, { label: "Undo", run: () => put2(was) });
+      put3(void 0);
+      toast("File menu reset", 8e3, { label: "Undo", run: () => put3(was) });
     });
     return render;
   }
@@ -40574,8 +40779,8 @@ ${rows2.join("\n")}`, name: name2 };
     </div>`;
     }
     function render() {
-      const all = allFolderViews();
-      const paths = Object.keys(all);
+      const all2 = allFolderViews();
+      const paths = Object.keys(all2);
       shape.value = shapePref.get();
       tree.checked = treePref.get() === "on";
       if (!paths.length) {
@@ -40613,13 +40818,13 @@ ${rows2.join("\n")}`, name: name2 };
       const row3 = drop2?.closest(".fe-fv-row");
       if (!row3) return;
       const path = row3.dataset.path;
-      const kept = allFolderViews()[path];
+      const kept2 = allFolderViews()[path];
       const here = row3.classList.contains("here");
       dropFolderView(path);
       if (here) listing.syncKept();
       render();
       toast(`${short(path)} follows the default view`, 8e3, { label: "Undo", run: () => {
-        keepFolderView(path, kept);
+        keepFolderView(path, kept2);
         if (here) listing.syncKept();
         render();
       } });
@@ -41694,8 +41899,8 @@ ${rows2.join("\n")}`, name: name2 };
       for (const [k, v2] of Object.entries(exportAll())) if (keepKey(k, settings.exportParts)) data[k] = v2;
       const webPart = EXPORT_PARTS.find((p) => p.id === "web");
       if (partOn(settings.exportParts, webPart) && typeof chrome !== "undefined" && chrome.storage?.local) {
-        const all = await chrome.storage.local.get(null);
-        for (const [k, v2] of Object.entries(all)) if (webKey(k)) data[k] = v2;
+        const all2 = await chrome.storage.local.get(null);
+        for (const [k, v2] of Object.entries(all2)) if (webKey(k)) data[k] = v2;
       }
       const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
       const a = document.createElement("a");
@@ -41779,9 +41984,9 @@ ${rows2.join("\n")}`, name: name2 };
       const rec = (await chrome.storage.local.get(WEB_UNDO_KEY))[WEB_UNDO_KEY];
       if (!rec || Date.now() - rec.at > 12e4) return false;
       const gone = Object.keys(rec.old).filter((k) => rec.old[k] === null);
-      const kept = Object.fromEntries(Object.entries(rec.old).filter(([, v2]) => v2 !== null));
+      const kept2 = Object.fromEntries(Object.entries(rec.old).filter(([, v2]) => v2 !== null));
       if (gone.length) await chrome.storage.local.remove(gone);
-      await chrome.storage.local.set(kept);
+      await chrome.storage.local.set(kept2);
       await chrome.storage.local.remove(WEB_UNDO_KEY);
       return true;
     };
@@ -42103,7 +42308,7 @@ ${rows2.join("\n")}`, name: name2 };
     return rows2.filter((r) => r.exists !== false && r.open + r.done > 0).filter((r) => (!q || r.doc.toLowerCase().includes(q)) && (!f.me || forMe(r)) && (!f.due || !!r.due?.length) && (!f.tag || (r.tags ?? []).includes(f.tag)) && (!f.here || !f.folder || isWithin(r.doc, f.folder))).sort((a, b) => (b.open > 0 ? 1 : 0) - (a.open > 0 ? 1 : 0) || a.name.localeCompare(b.name));
   }
   function initDocsLens(box2, home, folder2, go2) {
-    let loaded = false, all = [];
+    let loaded = false, all2 = [];
     const f = { q: "", me: false, due: false, tag: "", here: true, folder: folder2 };
     box2.innerHTML = `<div class="fe-docs-top" hidden>
       <input id="fe-docs-q" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Matches the document's name and folder. Esc clears.">
@@ -42114,7 +42319,7 @@ ${rows2.join("\n")}`, name: name2 };
     const short = (p) => (home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p).replace(/\/[^/]+$/, "") || "/";
     const due = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const paint2 = () => {
-      const usable = docRows(all);
+      const usable = docRows(all2);
       top2.hidden = !usable.length;
       for (const c of top2.querySelectorAll("[data-f]")) {
         const on = !!f[c.dataset.f];
@@ -42128,18 +42333,18 @@ ${rows2.join("\n")}`, name: name2 };
       const tagBox = top2.querySelector(".fe-docs-tags");
       const tagHtml = tags.map((g) => `<button type="button" class="chip fe-lens-tag${f.tag === g ? " on" : ""}" data-size="sm" aria-pressed="${f.tag === g}" data-tag="${esc(g)}" title="Only documents with a thread tagged #${esc(g)}">#${esc(g)}</button>`).join("");
       if (tagBox.innerHTML !== tagHtml) tagBox.innerHTML = tagHtml;
-      const list3 = docRows(all, f);
+      const list3 = docRows(all2, f);
       if (!usable.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: "Documents you or an agent<br>comment on show up here" });
         return;
       }
       if (!list3.length) {
-        const onlyHere = f.here && docRows(all, { ...f, here: false }).length > 0;
+        const onlyHere = f.here && docRows(all2, { ...f, here: false }).length > 0;
         rowsBox.innerHTML = onlyHere ? emptyHtml("filtered", "No comments in this folder", { actions: [{ a: "all", label: "Show all", title: "List commented documents from every folder" }] }) : emptyHtml("filtered", "No document matches", { actions: [CLEAR] });
         return;
       }
       rowsBox.innerHTML = list3.map((r) => `<button type="button" class="row fe-doc-row" data-doc="${esc(r.doc)}" title="${esc(r.doc)}">
-        <span class="fe-row-ico">${icoFile(r.name.split(".").pop().toLowerCase())}</span>
+        <span class="fe-row-ico">${icoPath(r.doc)}</span>
         <span class="fe-doc-tx"><span class="fe-doc-name">${midHtml(r.name)}</span><span class="fe-doc-dir">${esc(short(r.doc))}</span></span>
         ${forMe(r) ? `<span class="fe-doc-me" title="Mentions you">${UI_ICON.at}</span>` : ""}
         ${r.due?.length ? `<span class="fe-doc-due" title="Due ${esc(r.due[0])}">${esc(due(r.due[0]))}</span>` : ""}
@@ -42147,7 +42352,7 @@ ${rows2.join("\n")}`, name: name2 };
       </button>`).join("");
     };
     const load = () => notes.docsIndex().then((rows2) => {
-      all = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
+      all2 = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
       paint2();
     }).catch((err) => {
       top2.hidden = true;
@@ -42201,12 +42406,12 @@ ${rows2.join("\n")}`, name: name2 };
         void load();
       }
     });
-    addPaletteSource(() => (loaded ? Promise.resolve(all) : (loaded = true, load().then(() => all))).then((rows2) => docRows(rows2).map((r) => ({
+    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load().then(() => all2))).then((rows2) => docRows(rows2).map((r) => ({
       title: r.name,
       sub: `${short(r.doc)} \xB7 ${r.open ? `${r.open} open` : "all done"}`,
       group: "Comments",
       tab: "comments",
-      icon: icoFile(r.name.split(".").pop().toLowerCase()),
+      icon: icoPath(r.doc),
       run: () => go2(r.doc, "#comments")
     }))));
     document.addEventListener("bfb-lens", (e) => {
@@ -42344,7 +42549,7 @@ ${rows2.join("\n")}`, name: name2 };
   var age = (ms) => `<span class="fe-home-age" title="${esc(whenText(ms))}">${esc(ago2(ms / 1e3))}</span>`;
   var row2 = (r) => `<button type="button" class="row fe-home-row${r.unseen ? " unseen" : ""}" ${r.attr}${r.tip ? ` title="${esc(r.tip)}"` : ""}>${r.icon}<span class="fe-home-tx"><span class="fe-home-t">${esc(r.title)}</span>${r.sub ? `<span class="fe-home-s">${esc(r.sub)}</span>` : ""}</span>${r.at ? age(r.at) : ""}</button>`;
   var ico = (html) => `<span class="fe-row-ico">${html}</span>`;
-  var fileIcon = (path) => ico(path.endsWith("/") ? PI.folder : icoFile(/\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? ""));
+  var fileIcon = (path) => ico(path.endsWith("/") ? PI.folder : icoPath(path));
   var base4 = (path) => path.split("/").filter(Boolean).pop() || "/";
   var folderOf = (path, root2) => path.slice(root2.length + 1).split("/").slice(0, -1).join("/");
   var section = (id, head, n, body, folded) => `<details class="fe-grp fe-home-grp" data-grp="${id}"${folded.has(id) ? "" : " open"}><summary class="sect" data-level="group">${DISCLOSE}${head}${n ? `<span class="fe-grp-n">${n}</span>` : ""}</summary><div class="fe-grp-body">${body}</div></details>`;
@@ -42437,7 +42642,7 @@ ${rows2.join("\n")}`, name: name2 };
   </button>`;
   };
   var none = (text) => `<p class="fe-home-none">${esc(text)}</p>`;
-  var moreBtn = (shown3, all) => shown3 < all ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all}</button>` : "";
+  var moreBtn = (shown3, all2) => shown3 < all2 ? `<button type="button" class="btn fe-home-more" data-more data-size="sm">${UI_ICON.list}Show all ${all2}</button>` : "";
   var STAT_LOOK = {
     waiting: { icon: UI_ICON.opinion, tone: "var(--nc-blue)", to: "Show the decisions waiting" },
     asks: { icon: UI_ICON.contents, tone: "var(--nc-teal)", to: "Show the directions with asks on you" },
@@ -42464,8 +42669,7 @@ ${rows2.join("\n")}`, name: name2 };
   var actionBtn = ([act2, icon3, title2]) => `<button type="button" class="btn" data-icon data-hp-act="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
   var linkCard = (l) => {
     const dir = l.path.endsWith("/");
-    const ext2 = l.label.includes(".") ? l.label.split(".").pop().toLowerCase() : "";
-    const ico2 = l.kind === "note" ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoFile(ext2);
+    const ico2 = l.kind === "note" ? UI_ICON.notes : isWebPath(l.path) ? UI_ICON.link : dir ? PI.folder : icoPath(l.path);
     const tags = l.tags?.length ? `<span class="fe-hp-link-tags">${l.tags.map((t) => `<i>${esc(t)}</i>`).join("")}</span>` : "";
     const end = l.kind === "recent" ? `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-forget="${esc(l.path)}" title="Forget ${esc(l.label)}" aria-label="Forget ${esc(l.label)}">${UI_ICON.close}</button>` : `<button type="button" class="btn fe-hp-link-act" data-icon data-size="xs" data-menu="${esc(l.path)}" data-kind="${l.kind}" title="Open, edit or show in the sidebar" aria-label="More for ${esc(l.label)}">${UI_ICON.more}</button>`;
     return `<div class="fe-hp-link" data-kind="${l.kind}"><a class="fe-hp-link-a" href="${esc(isWebPath(l.path) ? l.path : pageHref(fileHref(l.path)))}"${isWebPath(l.path) ? ' target="_blank" rel="noopener noreferrer"' : ""} data-link="${esc(l.path)}" title="${esc(l.path)}">${ico2}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(l.label)}</span>${tags}</span></a>${end}</div>`;
@@ -42878,13 +43082,13 @@ ${rows2.join("\n")}`, name: name2 };
       timer3 = window.setTimeout(() => void paint2(), ms);
     };
     async function paint2() {
-      const all = await strip.closedSets();
+      const all2 = await strip.closedSets();
       const settle2 = 2500;
-      const young = all.filter((s) => Date.now() - s.at < settle2);
+      const young = all2.filter((s) => Date.now() - s.at < settle2);
       if (young.length) later(settle2 - (Date.now() - Math.min(...young.map((s) => s.at))) + 100);
-      const sets = all.filter((s) => !young.includes(s)).slice(0, 3);
+      const sets = all2.filter((s) => !young.includes(s)).slice(0, 3);
       const own3 = strip.closedTabs().slice(0, 8);
-      const ownRows = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
+      const ownRows = own3.map((t) => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === "folder" ? PI.folder : icoPath(t.path)}<span class="fe-sl">${esc(t.label)}</span></button>`).join("");
       box2.innerHTML = ownRows + sets.map((s) => {
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
@@ -42971,8 +43175,7 @@ ${rows2.join("\n")}`, name: name2 };
     const recentRow = (r) => {
       const name2 = r.path.split("/").filter(Boolean).pop() || "/";
       const isDir = r.path.endsWith("/");
-      const ext2 = name2.includes(".") ? name2.split(".").pop().toLowerCase() : "txt";
-      return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoFile(ext2)}<span class="fe-sl">${esc(name2)}</span><span class="fe-rc-ago">${ago5(r.ts)}</span></a>`;
+      return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoPath(r.path)}<span class="fe-sl">${esc(name2)}</span><span class="fe-rc-ago">${ago5(r.ts)}</span></a>`;
     };
     const recentRows = (list3, kind) => list3.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
     const recentsHTML = `
@@ -43130,6 +43333,7 @@ ${rows2.join("\n")}`, name: name2 };
       // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
       dockRoom: (docked) => askSidebar("dock", docked && settings.dockFoldsSidebar !== false ? false : null)
     });
+    if (fileMode && !fetchSource && /^mdx?$/i.test(fileExt ?? "")) learnDoc(rawPath, fileText);
     app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });
     void showClosedSets(app2.strip, !settings.hideRecent);
     const goTab = (path, hash = "") => app2.strip.go(path, hash);
@@ -43171,6 +43375,7 @@ ${rows2.join("\n")}`, name: name2 };
         href,
         column: settings.readerColumn,
         openAt: (path, line2) => goTab(path, `#L${line2}`),
+        iconChanged: () => app2.strip.redraw(),
         rename: (anchor, done) => askRename(app2, anchor, rawPath, done),
         del: async (root2, rel) => {
           try {
@@ -43237,6 +43442,13 @@ ${rows2.join("\n")}`, name: name2 };
     }
     listing.applyAll();
     listing.applyFindFromHash();
+    if (!fileMode && !homeMode && app2.entryNames.some((n) => /\.mdx?$/i.test(n))) void learnFolder(rawPath).then((news) => {
+      if (news) {
+        listing.applyAll();
+        app2.strip.redraw();
+        app2.refreshSaved();
+      }
+    });
     setTooltips(settings.tooltips !== false);
     initTooltips(document.body);
   });

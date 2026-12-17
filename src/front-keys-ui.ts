@@ -35,7 +35,7 @@ export function dressFrontMatter(toast: Toast): void {
         dt.classList.add('known');
         dt.title = known.does;
         dt.insertAdjacentHTML('afterbegin', `<span class="fe-fm-ico" aria-hidden="true">${MARK[known.kind]}</span>`);
-        if (key === 'color' && known.choices!.includes(raw.trim())) dd?.insertAdjacentHTML('afterbegin', `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
+        if ((key === 'color' || key === 'bfb-color') && known.choices!.includes(raw.trim())) dd?.insertAdjacentHTML('afterbegin', `<span class="fe-fm-dot" style="background:var(--nc-${raw.trim()})"></span>`);
       }
       const slip = slipIn(key, raw, inNotes);
       if (!slip) return;

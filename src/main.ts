@@ -22,7 +22,8 @@ import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, applyFonts } from './theme';
 import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
-import { PI, icoFile } from './icons';
+import { PI, icoPath } from './icons';
+import { learnDoc, learnFolder } from './doc-icons';
 import { filePageExt, mountFileContent } from './file-page';
 import { fetchFileText } from './file-fetch';
 import { mountStrip, type Strip } from './strip';
@@ -80,7 +81,7 @@ async function showClosedSets(strip: Strip, visible: boolean): Promise<void> {
     const sets = all.filter(s => !young.includes(s)).slice(0, 3);
     // Tabs closed in this strip come first: one click brings one back.
     const own = strip.closedTabs().slice(0, 8);
-    const ownRows = own.map(t => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === 'folder' ? PI.folder : icoFile(t.label.includes('.') ? t.label.split('.').pop()!.toLowerCase() : '')}<span class="fe-sl">${esc(t.label)}</span></button>`).join('');
+    const ownRows = own.map(t => `<button type="button" class="row fe-si fe-rc-tab" data-tab="${esc(t.id)}" title="Reopen ${esc(t.path)}">${t.kind === 'folder' ? PI.folder : icoPath(t.path)}<span class="fe-sl">${esc(t.label)}</span></button>`).join('');
     box!.innerHTML = ownRows + sets.map(s => {
       const n = s.labels.length;
       return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(', '))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? '' : 's'}: ${esc(s.labels.slice(0, 3).join(', '))}${n > 3 ? '…' : ''}</span><span class="fe-rc-ago">${ago(s.at)}</span></button>`;
@@ -178,8 +179,7 @@ loadKv().catch(() => {}).then(function () {
   const recentRow = (r: { path: string; ts?: number }) => {
     const name = r.path.split('/').filter(Boolean).pop() || '/';
     const isDir = r.path.endsWith('/');
-    const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : 'txt';
-    return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoFile(ext)}<span class="fe-sl">${esc(name)}</span><span class="fe-rc-ago">${ago(r.ts)}</span></a>`;
+    return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoPath(r.path)}<span class="fe-sl">${esc(name)}</span><span class="fe-rc-ago">${ago(r.ts)}</span></a>`;
   };
   const recentRows = (list: typeof recents, kind: 'dirs' | 'files') => list.filter(r => r.path.endsWith('/') === (kind === 'dirs')).slice(0, 12).map(recentRow).join('')
     || emptyHtml('empty', kind === 'dirs' ? 'Folders you open show up here' : 'Files you open show up here', { inline: true });
@@ -287,6 +287,8 @@ loadKv().catch(() => {}).then(function () {
     rename: (anchor, p) => askRename(app, anchor, p, to => { closePreview(); textPref('bfb-lead:' + rawPath, '', 'tab').set(to.slice(to.lastIndexOf('/') + 1)); reload(); }),
     // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
     dockRoom: docked => askSidebar('dock', docked && settings.dockFoldsSidebar !== false ? false : null) });
+  // What this page says its icon is, before the strip draws its tab.
+  if (fileMode && !fetchSource && /^mdx?$/i.test(fileExt ?? '')) learnDoc(rawPath, fileText);
   // The strip: this Chrome tab's working set. Navigation is real, so the
   // address bar is always the active tab's location.
   app.strip = mountStrip({ el: el('fe-tabs'), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app.toast, onSavedChange: () => app.refreshSaved(), openInTerminal: p => app.openInTerminal(p) });
@@ -317,6 +319,7 @@ loadKv().catch(() => {}).then(function () {
     const href = viewHref || location.href;
     app.filePage = mountFileContent({ ext: fileExt!, text: fileText, rawPath, href, column: settings.readerColumn,
       openAt: (path, line) => goTab(path, `#L${line}`),
+      iconChanged: () => app.strip.redraw(),
       rename: (anchor, done) => askRename(app, anchor, rawPath, done),
       del: async (root, rel) => {
         try {
@@ -379,6 +382,8 @@ loadKv().catch(() => {}).then(function () {
   // Apply the saved view after all listing handlers exist.
   listing.applyAll();
   listing.applyFindFromHash();
+  // The folder is on screen first; files that picked an icon get it a moment later, and at once next time.
+  if (!fileMode && !homeMode && app.entryNames.some(n => /\.mdx?$/i.test(n))) void learnFolder(rawPath).then(news => { if (news) { listing.applyAll(); app.strip.redraw(); app.refreshSaved(); } });
   setTooltips(settings.tooltips !== false);
   initTooltips(document.body);
 });

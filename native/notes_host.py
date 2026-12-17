@@ -1026,6 +1026,31 @@ def op_find(msg):
     out.setdefault('end', {'t': 'end', 'ms': 10000, 'capped': True, 'copies': 0})
     return out
 
+def op_doc_icons(path):
+    """The lines of front matter that pick an icon (`bfb-icon`, `bfb-color`, and a
+    note's `color`), for every Markdown file right inside a folder that has one.
+    Only the first 4 KB of each is read."""
+    icons = {}
+    try:
+        with os.scandir(path) as rows:
+            files = [e for e in rows if e.name.lower().endswith(('.md', '.mdx')) and e.is_file()]
+    except OSError:
+        return {'t': 'docIcons', 'icons': {}}
+    for e in files[:5000]:
+        try:
+            with open(e.path, 'rb') as fh:
+                head = fh.read(4096)
+        except OSError:
+            continue
+        if not head.startswith(b'---') or b'\nbfb-' not in head:
+            continue
+        top = head.decode('utf-8', 'replace').replace('\r\n', '\n').split('\n---', 1)[0]
+        picked = re.findall(r'^(?:bfb-icon|bfb-color|color):.*$', top, re.M)
+        if any(l.startswith('bfb-') for l in picked):
+            icons[e.name] = '\n'.join(picked)
+    return {'t': 'docIcons', 'icons': icons}
+
+
 def op_docs_index():
     """Every document with comments that bfb or the CLI has written, for the Docs lens."""
     rows = []
@@ -1721,6 +1746,7 @@ def handle_unlocked(msg):
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))
+    if op == 'docIcons': return op_doc_icons(str(msg.get('path')))
     if op == 'projectOf': return {'t': 'projectOf', 'project': lately.project_root(str(msg.get('path') or '/'))}
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))

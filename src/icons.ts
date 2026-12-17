@@ -1,6 +1,8 @@
 import type { Entry, IconRule } from './types';
 import { line, LINE_ICON } from './control-icons';
 import { slowRegex } from './slow-regex';
+import { DOC_KINDS, markOf, type DocMark } from './doc-icons';
+import { fileBase } from './utils';
 
 export const EXT_COLORS: Record<string, string> = {
   js:'#f0db4f',mjs:'#f0db4f',cjs:'#f0db4f',
@@ -62,9 +64,9 @@ export function icoParent(): string {
   </svg>`;
 }
 
-/** A color safe to drop into SVG attributes: hex or a bare CSS keyword, else a default. */
+/** A color safe to drop into SVG attributes: hex, one of the note colours' tokens or a bare CSS keyword, else a default. */
 export function safeColor(color: string): string {
-  return /^#[0-9a-fA-F]{3,8}$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : '#6e7681';
+  return /^(#[0-9a-fA-F]{3,8}|var\(--nc-[a-z]+\))$/.test(color) || /^[a-zA-Z]{1,20}$/.test(color) ? color : '#6e7681';
 }
 
 // Small pictures an icon rule can show in place of its text badge, on the
@@ -93,6 +95,35 @@ export const RULE_GLYPHS: Record<string, string> = {
   branch: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11a6 6 0 0 1-6 6H9"/>',
   bot: '<rect width="16" height="12" x="4" y="8" rx="2"/><path d="M12 8V4H8M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  palette: '<path d="M12 2a10 10 0 1 0 0 20c1.7 0 2-1.5 1.3-2.5-1-1.5 0-3.5 2-3.500H18a4 4 0 0 0 4-4c0-5.5-4.5-10-10-10z"/><path d="M8 8h.01M14 6.500h.01M17.5 10.500h.01M6.5 13h.01"/>',
+  scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  bulb: '<path d="M9 18h6M10 22h4M15 14c.2-1 .7-1.7 1.5-2.500A5 5 0 0 0 18 8 6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  telescope: '<path d="m3 13 12-7 3 6-12 5zM15 6l3-2 3 7-3 1M9 16l-2 6M11 15l4 7M3 13l1.5 4"/>',
+  flag: '<path d="M4 22V4c4-3 8 3 16 0v11c-8 3-12-3-16 0"/>',
+  handoff: '<path d="M3 8h14M13 4l4 4-4 4M21 16H7M11 12l-4 4 4 4"/>',
+  pen: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.500zM15 5l4 4"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  list: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  home: '<path d="m3 10 9-8 9 8v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
+  rocket: '<path d="M12 15 9 12c1-5 4-10 12-10 0 8-5 11-10 13zM9 12H4l3-5h5M12 15v5l5-3v-5M4 17c-1 1-1 4-1 4s3 0 4-1"/>',
+  pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  people: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.200a4 4 0 0 1 0 7.600M22 21v-2a4 4 0 0 0-3-3.9"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
+  wrench: '<path d="M14.5 6.500a4 4 0 0 1 5-5l-2.5 2.5 1 2 2 1 2.5-2.500a4 4 0 0 1-5 5L8 19a2.5 2.5 0 0 1-3.5-3.500z"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  money: '<path d="M12 2v20M17 6H9.500a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  cup: '<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.500a3 3 0 0 1 0 6H17M8 2v2M12 2v2"/>',
+  plane: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
   heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
 };
 
@@ -116,6 +147,33 @@ export function icoCustom(label: string, color: string, glyph?: string): string 
   </svg>`;
 }
 
+/** The shape and colour a picked icon comes to: its kind's own, unless the file says another colour. */
+const shapeOf = (m: DocMark): [glyph: string, color: string] => {
+  const kind = DOC_KINDS[m.icon];
+  return [kind?.[0] ?? (RULE_GLYPHS[m.icon] ? m.icon : ''), m.color || (kind?.[1] ?? '')];
+};
+/** A picked icon is its shape alone, so it reads at the size of a row; a file that picked only a colour keeps the usual sheet in it. */
+export function icoMark(m: DocMark): string {
+  const [glyph, name] = shapeOf(m), color = name ? `var(--nc-${name})` : 'var(--mt)';
+  if (!glyph) return icoCustom('MD', name ? color : EXT_COLORS.md);
+  return `<svg data-mark width="16" height="18" viewBox="0 -1.5 24 27" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${RULE_GLYPHS[glyph]}</svg>`;
+}
+
+/** A file's icon from its path: the one it picked for itself, else the one for its type. */
+export function icoPath(path: string): string {
+  const mark = markOf(path), name = path.slice(path.lastIndexOf('/') + 1);
+  return mark ? icoMark(mark) : icoFile(name.includes('.') ? name.split('.').pop()!.toLowerCase() : '');
+}
+
+// Chrome draws its own tab strip, so these do not follow bfb's theme.
+const TAB_FILL: Record<string, string> = { red: '#e5484d', orange: '#e2701c', yellow: '#c99a06', green: '#2f9e5b', teal: '#12938c', blue: '#3b78e7', purple: '#8457d8', pink: '#d6479a' };
+/** A picked icon as a Chrome tab's picture, or '' when the file picked no shape. */
+export function markIconUrl(m: DocMark): string {
+  const [glyph, color] = shapeOf(m);
+  if (!glyph) return '';
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${TAB_FILL[color] ?? '#6e7681'}"/><g transform="translate(5 5) scale(.917)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${RULE_GLYPHS[glyph]}</g></svg>`);
+}
+
 /** Which icon rule gives a file its icon: the first rule switched on that matches, or -1. */
 export function ruleFor(name: string, isDir: boolean, rules: IconRule[]): number {
   for (let i = 0; i < rules.length; i++) {
@@ -133,6 +191,13 @@ export function ruleFor(name: string, isDir: boolean, rules: IconRule[]): number
 
 export function getIcon(e: Entry, iconRules: IconRule[] | null): string {
   if (e.isParent) return icoParent();
+  // What a file says about itself comes before a rule about its name.
+  if (!e.isDir && /\.mdx?$/i.test(e.name)) {
+    let path = e.href;
+    try { path = decodeURIComponent(path.startsWith(fileBase()) ? path.slice(fileBase().length) : path); } catch { /* an odd address */ }
+    const mark = markOf(path);
+    if (mark) return icoMark(mark);
+  }
   const won = iconRules ? ruleFor(e.name, !!e.isDir, iconRules) : -1;
   if (won >= 0) { const r = iconRules![won]; return icoCustom(r.label, r.color, r.glyph); }
   if (e.isDir) return icoFolder(e.name);
