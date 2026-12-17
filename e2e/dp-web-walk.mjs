@@ -196,7 +196,8 @@ try {
     const ext = await h.open(regPage);
     await ext.waitForSelector('#fe-dp:not([hidden]) .fe-dp-title', { timeout: 8000 });
     await ext.waitForFunction(() => document.getElementById('fe-dp-answer-text')?.textContent.length > 0, { timeout: 8000 });
-    const mine = await classes(ext);
+    // The moving sky is drawn only in the extension (it stands still on the phone and the web), and is a backdrop, not a part.
+    const mine = (await classes(ext)).filter(c => c !== 'fe-live');
     const onlyExt = mine.filter(c => !web.includes(c)), onlyWeb = web.filter(c => !mine.includes(c));
     check(!onlyExt.length && !onlyWeb.length,`the http page and bfb's page are drawn from the same parts: ${JSON.stringify({ onlyExt, onlyWeb, shared: mine.length })}`);
   } finally { await h.close(); }

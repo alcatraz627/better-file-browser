@@ -34,10 +34,10 @@ try {
     await page.click('#fe-settings-btn');
     await page.waitForFunction(() => !document.getElementById('fe-settings-modal').hidden);
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="sidebar"]');
-    await page.waitForSelector('.fe-lens-row');
+    await page.waitForSelector('.fe-lens-row[data-lens]');
   };
   await openSidebarTab();
-  const rows = await page.$$eval('.fe-lens-row', rs => rs.map(r => [r.dataset.lens, r.querySelector('.fe-st-lens-on').checked]));
+  const rows = await page.$$eval('.fe-lens-row[data-lens]', rs => rs.map(r => [r.dataset.lens, r.querySelector('.fe-st-lens-on').checked]));
   check(rows.length === 9 && rows.every(r => r[1]), 'Sections lists every lens, all on', rows);
 
   // A switch takes a lens off the rail at once.

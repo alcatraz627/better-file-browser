@@ -183,10 +183,14 @@ try {
   const FIVE = ['a', 'b', 'c', 'd', 'e'].map(n => ({ path: `/Users/example/${n}.md`, label: `${n}.md`, tags: ['work'] }));
   const FIVE_J = JSON.stringify(FIVE), WORK = JSON.stringify([{ name: 'work', color: '#58a6ff' }]);
   const STATE = ['bfb-saved-premigration-v1', 'bfb-tags-premigration-v1', 'bfb-saved-dirty-v1', 'bfb-saved-folder-off-v1', 'bfb-saved-moved-v1', 'bfb-saved-known-v1', 'bfb-saved-colours-v1'];
+  // The page is left first: a move the last step started can still be writing Saved, and would land on the new seed.
   const fresh = async root => {
+    const url = page.url();
+    await page.goto('about:blank');
     for (const k of STATE) await h.store.remove(k);
     await h.store.set('bfb-saved-v1', FIVE_J); await h.store.set('bfb-tags-v1', WORK);
     await h.store.set('bfb-settings-v1', { ...(await h.store.json('bfb-settings-v1', {})), showSidebar: true, notesRoot: root });
+    await page.goto(url, { waitUntil: 'load' });
   };
   const rowLabels = () => page.$$eval('#fe-sv-list .fe-pl-item .fe-pl-label', els => els.map(e => e.textContent));
   const scratch = name => { const d = join(tmpdir(), `bfb-saved-${name}-${process.pid}`); rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); return d; };
