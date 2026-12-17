@@ -8,6 +8,7 @@ import { KEYMAP, GROUPS, type KeyDef } from './keymap';
 import { keyToken } from './commands';
 import { currentKeys, defaultKeys, isChanged, changedIds, setKeys, onKeysChange, refuse, clashes, asWritten, keysSnapshot, restoreKeys, type Clash } from './key-overrides';
 import type { Toast } from './toast';
+import { clickedOften } from './key-use';
 
 // A second key pressed within this long makes a pair.
 const PAIR_MS = 900;
@@ -66,7 +67,9 @@ export function initKeySettings(toast: Toast): () => void {
     const at = document.activeElement?.closest<HTMLElement>('.fe-key')?.dataset.id;
     const q = search.value.trim().toLowerCase();
     const show = (d: KeyDef) => matches(d, q) && (!only.checked || isChanged(d.id));
-    host.innerHTML = GROUPS.map(g => {
+    // The keys of what is clicked most, first, while nothing narrows the list.
+    const often = q || only.checked ? [] : clickedOften(id => currentKeys(id).some(Boolean)).slice(0, 6).map(u => KEYMAP.find(d => d.id === u.id)!).filter(Boolean);
+    host.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.map(rowHtml).join('')}</div></section>` : '') + GROUPS.map(g => {
       const defs = KEYMAP.filter(d => d.group === g.name && show(d));
       return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml).join('')}</div></section>` : '';
     }).join('') || `<p class="fe-set-note">${only.checked && !q ? 'No keys changed' : 'No action matches'}</p>`;

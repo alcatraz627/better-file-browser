@@ -12,6 +12,7 @@ import { copyWithCheck } from './copy-done';
 import { openPreview, closePreview, closePreviewAsk, isPreviewOpen, canPreview, previewEntry, keepPreviewedAsTab, hasText, canAsk, copyContents, askAbout } from './preview';
 import { canFindInPreviewFiles, findInPreviewFiles, findingInPreviewFiles, keyInPreviewFind, setPreviewFiles } from './preview-files';
 import { bind, addPaletteSource } from './commands';
+import { keyCap } from './key-overrides';
 import { openLayer, raise, topmost, type Layer } from './layer';
 import { isSaved, toggleSavedWithUndo, textPref } from './storage';
 import { askRename } from './doc-keep';
@@ -198,14 +199,13 @@ export function initListingInput(app: App, listing: Listing): void {
   const pathOf = (en: Entry) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
   // One row of the file menu, or '' where it does not fit this file. Settings decides the order and what is hidden.
   const ROW = new Map(MENU_ROWS.map(r => [r.id, r]));
-  const MENU_KEY: Record<string, string> = { pv: 'Space', 'cp-path': 'y', 'cp-name': '⇧Y', keep: '⌥↩', rename: 'F2' };
   const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir && ls.visible.includes(en) };
   const APP_ROWS = new Set(['finder', 'zed', 'vscode']);
   const menuRow = (id: string, en: Entry): string => {
     if (id === 'own') return ownItems(ownCommands(app.settings), en.isDir);
     if (FITS[id] && !FITS[id](en)) return '';
     const r = ROW.get(id)!, label = id === 'save' && isSaved(pathOf(en)) ? 'Unsave' : r.label;
-    return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? 'ow:' : ''}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] && ls.visible.includes(en) ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ''}</div>`;
+    return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? 'ow:' : ''}${id}">${r.icon}<span>${label}</span>${r.cmd && ls.visible.includes(en) ? keyCap(r.cmd, 'fe-ctx-key', 'span') : ''}</div>`;
   };
   function openEntryMenu(en: Entry, point: { x: number; y: number }, origin: HTMLElement): void {
     const idx = ls.visible.indexOf(en);

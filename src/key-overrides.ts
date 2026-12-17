@@ -56,6 +56,20 @@ export function setKeys(changes: Record<string, string[] | null>): void {
   watchers.forEach(f => f());
 }
 
+const capText = (k: string) => k.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+
+/** The key an action answers to now, as a key cap; '' when it has none. A cap drawn here follows a key changed in Settings. */
+export function keyCap(id: string, cls = '', tag = 'kbd'): string {
+  const k = currentKeys(id).find(Boolean);
+  return k ? `<${tag} data-key-of="${id}"${cls ? ` class="${cls}"` : ''}>${capText(k)}</${tag}>` : '';
+}
+
+/** Rewrite every key cap on the page after a key moves. */
+export function repaintKeyCaps(root: ParentNode = document): void {
+  root.querySelectorAll<HTMLElement>('[data-key-of]').forEach(e => { const k = currentKeys(e.dataset.keyOf!).find(Boolean) ?? ''; e.textContent = k; e.hidden = !k; });
+}
+if (typeof document !== 'undefined') onKeysChange(() => repaintKeyCaps());
+
 /** The stored choices as they are, so a change can be taken back whole. */
 export const keysSnapshot = (): Stored => store.get();
 export function restoreKeys(s: Stored): void { store.set(s); apply(); watchers.forEach(f => f()); }

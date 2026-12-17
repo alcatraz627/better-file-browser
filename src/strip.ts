@@ -8,6 +8,7 @@ import { esc, copyToClipboard, fileHref, withSpot } from './utils';
 import { copyPhoneLink } from './phone';
 import { icoPath, icoFolder, PI } from './icons';
 import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
+import { currentKeys } from './key-overrides';
 import { UI_ICON } from './control-icons';
 import {
   EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs, openFrom, parentOf,
@@ -371,8 +372,10 @@ export function mountStrip(host: StripHost): Strip {
     if (listBtn) {
       listBtn.onclick = e => {
         e.preventDefault(); e.stopPropagation();
+        // The jump key as it is now, such as "e " from "e 1…9".
+        const jump = currentKeys('tab-jump')[0]?.replace('1…9', '') ?? '';
         menu.innerHTML = all.map((t, i) => `<div class="row fe-ctx-item${t.id === (here?.id ?? '') ? ' on' : ''}" data-go="${esc(t.id)}">`
-          + `${t.kind === 'file' ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i] ?? t.label)}</span>${i < 9 && t.id ? `<kbd>e ${i + 1}</kbd>` : ''}</div>`).join('');
+          + `${t.kind === 'file' ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i] ?? t.label)}</span>${i < 9 && t.id && jump ? `<kbd>${esc(jump)}${i + 1}</kbd>` : ''}</div>`).join('');
         menu.dataset.id = '';
         layer = openLayer(menu, { kind: 'popover', anchor: listBtn, align: 'end', role: 'menu', group: 'menu' });
       };

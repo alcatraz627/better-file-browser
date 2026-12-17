@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { KEYMAP, capsFor } from '../src/keymap';
-import { keyToken, listenForKeys, score, setContext } from '../src/commands';
+import { keyToken, listenForKeys, score, setContext, iconFor } from '../src/commands';
+import { countUse, clickedOften } from '../src/key-use';
 import { setKeys, restoreKeys, currentKeys, ranAs, refuse, clashes, asWritten, shownKey } from '../src/key-overrides';
 
 const ev = (key: string, mods: Partial<Record<'metaKey' | 'shiftKey' | 'altKey' | 'ctrlKey', boolean>> = {}, code = '') =>
@@ -29,6 +30,19 @@ describe('keymap', () => {
   it('a row that names a button names a real selector, and the file page buttons\' keys clash with nothing', () => {
     for (const d of KEYMAP.filter(x => x.button)) expect(() => document.querySelectorAll(d.button!), d.id).not.toThrow();
     for (const id of ['fp-icon', 'fp-wrap', 'fp-keep', 'fp-export', 'fp-heads']) expect(clashes(id, currentKeys(id)[0]), id).toEqual([]);
+  });
+  it('every row\'s Settings link is a real selector and every icon it names exists', () => {
+    for (const d of KEYMAP.filter(x => x.setting)) expect(() => document.querySelectorAll(d.setting!), d.id).not.toThrow();
+    for (const d of KEYMAP.filter(x => x.icon)) expect(iconFor({ ...d, group: 'none' }), `${d.id}: ${d.icon}`).toMatch(/^<svg/);
+  });
+  it('a key clicked more than pressed is offered, and one pressed more is not', () => {
+    localStorage.clear();
+    for (let i = 0; i < 6; i++) countUse('fp-wrap', 'click');
+    for (let i = 0; i < 6; i++) countUse('fp-raw', 'click');
+    for (let i = 0; i < 9; i++) countUse('fp-raw', 'key');
+    countUse('fp-copy', 'click');
+    expect(clickedOften(() => true)).toEqual([{ id: 'fp-wrap', clicks: 6 }]);
+    expect(clickedOften(id => id !== 'fp-wrap')).toEqual([]);
   });
 });
 

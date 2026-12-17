@@ -3833,40 +3833,40 @@ ${v}
   var KEYMAP = [
     // Anywhere
     { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true },
-    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn" },
-    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn" },
-    { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true },
-    { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true },
-    { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true },
-    { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle" },
-    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true, button: "#fe-theme-btn" },
-    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn" },
-    { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true },
+    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard" },
+    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear" },
+    { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true, icon: "keyboard" },
+    { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },
+    { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true, icon: "stack" },
+    { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle", icon: "preview", setting: "#fe-st-sidebar" },
+    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug" },
+    { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
-    { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"] },
-    { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true },
-    { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path" },
-    { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true },
-    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick" },
-    { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn" },
-    { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn" },
-    { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true },
-    { id: "to-listing", group: "Go", title: "Focus the listing", keys: ["g l"], own: true },
+    { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"], icon: "prev" },
+    { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true, icon: "pi:home" },
+    { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path", icon: "link" },
+    { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true, icon: "link" },
+    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen" },
+    { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn", icon: "pi:bm" },
+    { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn", icon: "terminal" },
+    { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true, icon: "copy" },
+    { id: "to-listing", group: "Go", title: "Focus the listing", keys: ["g l"], own: true, icon: "list" },
     { id: "area-leave", group: "Go", title: "Close the sidebar over the page, or go back to the listing", keys: ["Esc"], own: true, over: true, fixed: true },
     { id: "crumb-menu", group: "Go", title: "Folder menu of a path crumb", keys: ["\u2193"], scope: "bar", own: true },
-    { id: "to-sidebar", group: "Go", title: "Focus the sidebar", keys: ["g s"], own: true },
-    { id: "to-tabs", group: "Go", title: "Focus the tabs", keys: ["g t"], own: true },
-    { id: "to-toolbar", group: "Go", title: "Focus the toolbar", keys: ["g b"], own: true },
-    { id: "to-path", group: "Go", title: "Focus the path bar", keys: ["g p"], own: true },
+    { id: "to-sidebar", group: "Go", title: "Focus the sidebar", keys: ["g s"], own: true, icon: "preview" },
+    { id: "to-tabs", group: "Go", title: "Focus the tabs", keys: ["g t"], own: true, icon: "tab" },
+    { id: "to-toolbar", group: "Go", title: "Focus the toolbar", keys: ["g b"], own: true, icon: "stack" },
+    { id: "to-path", group: "Go", title: "Focus the path bar", keys: ["g p"], own: true, icon: "link" },
     { id: "lens-home", group: "Go", title: "Home", keys: ["g 0"], own: true },
-    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places" },
-    { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true, button: "#fe-rail-saved" },
-    { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true, button: "#fe-rail-notes" },
-    { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true, button: "#fe-rail-history" },
-    { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true, button: "#fe-rail-search" },
-    { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true },
-    { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true, button: "#fe-rail-ask" },
-    { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true, button: "#fe-rail-comments" },
+    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places", icon: "pi:home" },
+    { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true, button: "#fe-rail-saved", icon: "pi:bm" },
+    { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true, button: "#fe-rail-notes", icon: "notes" },
+    { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true, button: "#fe-rail-history", icon: "pi:recent" },
+    { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true, button: "#fe-rail-search", icon: "pi:search" },
+    { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true, icon: "pi:search" },
+    { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true, button: "#fe-rail-ask", icon: "ai" },
+    { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true, button: "#fe-rail-comments", icon: "comment" },
     { id: "lens-dp", group: "Go", title: "Decisions", keys: ["g 8"], own: true },
     // Listing
     { id: "move", group: "Listing", title: "Move", keys: ["\u2191", "\u2193", "k", "j"], scope: "listing", own: true, slots: ["Up", "Down", "Up", "Down"] },
@@ -3878,53 +3878,53 @@ ${v}
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
-    { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true },
-    { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true },
+    { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
+    { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true, icon: "external" },
     { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true },
-    { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true },
-    { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true },
+    { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true, icon: "folderOpen" },
+    { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true, icon: "pi:folder" },
     { id: "tree-all", group: "Listing", title: "Expand all (Tree)", keys: ["\u21E7\u2192"], scope: "tree", own: true },
     { id: "tree-none", group: "Listing", title: "Collapse all (Tree)", keys: ["\u21E7\u2190"], scope: "tree", own: true },
     { id: "tree-levels", group: "Listing", title: "Expand 1 to 9 levels (Tree)", keys: ["v 1\u20269"], scope: "tree", own: true, slots: ["Levels"] },
     { id: "tree-reach", group: "Listing", title: "Filter opens folders (Tree)", keys: ["v f"], scope: "tree", own: true },
-    { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true },
-    { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true },
-    { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true },
-    { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp" },
-    { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm" },
-    { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search" },
-    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true },
-    { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true },
-    { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true },
+    { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true, icon: "list" },
+    { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true, icon: "task" },
+    { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true, icon: "copyPath" },
+    { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp", icon: "copyPath" },
+    { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm", icon: "copy" },
+    { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search", icon: "pi:search" },
+    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true, icon: "add" },
+    { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true, icon: "add" },
+    { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true, icon: "add" },
     // View
-    { id: "view-details", group: "View", title: "Details", keys: ["v d"], own: true, button: '#fe-view-group [data-v="details"]' },
-    { id: "view-list", group: "View", title: "List", keys: ["v l"], own: true, button: '#fe-view-group [data-v="list"]' },
-    { id: "view-tree", group: "View", title: "Tree", keys: ["v t"], own: true, button: '#fe-view-group [data-v="tree"]' },
-    { id: "view-tiles", group: "View", title: "Tiles", keys: ["v i"], own: true, button: '#fe-view-group [data-v="tiles"]' },
-    { id: "view-icons", group: "View", title: "Large icons", keys: ["v g"], own: true, button: '#fe-view-group [data-v="icons"]' },
+    { id: "view-details", group: "View", title: "Details", keys: ["v d"], own: true, button: '#fe-view-group [data-v="details"]', icon: "table" },
+    { id: "view-list", group: "View", title: "List", keys: ["v l"], own: true, button: '#fe-view-group [data-v="list"]', icon: "list" },
+    { id: "view-tree", group: "View", title: "Tree", keys: ["v t"], own: true, button: '#fe-view-group [data-v="tree"]', icon: "contents" },
+    { id: "view-tiles", group: "View", title: "Tiles", keys: ["v i"], own: true, button: '#fe-view-group [data-v="tiles"]', icon: "pi:apps" },
+    { id: "view-icons", group: "View", title: "Large icons", keys: ["v g"], own: true, button: '#fe-view-group [data-v="icons"]', icon: "image" },
     { id: "view-gallery", group: "View", title: "Gallery", keys: ["v s"], own: true, button: '#fe-view-group [data-v="gallery"]' },
-    { id: "sort-name", group: "View", title: "Sort by name", keys: ["s n"], own: true },
-    { id: "sort-date", group: "View", title: "Sort by modified", keys: ["s m"], own: true },
-    { id: "sort-size", group: "View", title: "Sort by size", keys: ["s z"], own: true },
-    { id: "sort-type", group: "View", title: "Sort by type", keys: ["s t"], own: true },
-    { id: "sort-rev", group: "View", title: "Reverse the order", keys: ["s r"], own: true },
-    { id: "group", group: "View", title: "Next grouping", keys: ["s g"], own: true },
-    { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true, button: "#fe-filter-btn" },
-    { id: "deep", group: "View", title: "Include subfolders", keys: ["\u21E7D"], scope: "listing", own: true },
-    { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true, button: "#fe-hidden-btn" },
-    { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true },
-    { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true },
-    { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true },
+    { id: "sort-name", group: "View", title: "Sort by name", keys: ["s n"], own: true, icon: "contents" },
+    { id: "sort-date", group: "View", title: "Sort by modified", keys: ["s m"], own: true, icon: "clock" },
+    { id: "sort-size", group: "View", title: "Sort by size", keys: ["s z"], own: true, icon: "data" },
+    { id: "sort-type", group: "View", title: "Sort by type", keys: ["s t"], own: true, icon: "file" },
+    { id: "sort-rev", group: "View", title: "Reverse the order", keys: ["s r"], own: true, icon: "rotate" },
+    { id: "group", group: "View", title: "Next grouping", keys: ["s g"], own: true, icon: "stack" },
+    { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true, button: "#fe-filter-btn", icon: "pi:search" },
+    { id: "deep", group: "View", title: "Include subfolders", keys: ["\u21E7D"], scope: "listing", own: true, icon: "stack" },
+    { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true, button: "#fe-hidden-btn", icon: "eye", setting: "#fe-st-hidden" },
+    { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true, icon: "zoomIn", setting: "#fe-st-density" },
+    { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true, icon: "zoomOut", setting: "#fe-st-density" },
+    { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true, icon: "actualSize", setting: "#fe-st-density" },
     // Tabs
-    { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["t"], own: true },
-    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true },
-    { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true },
-    { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"] },
+    { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["t"], own: true, icon: "tab" },
+    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true, icon: "close" },
+    { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true, icon: "pin" },
+    { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"], icon: "next" },
     { id: "tab-jump", group: "Tabs", title: "Jump to tab 1 to 9", keys: ["e 1\u20269"], own: true, over: true, slots: ["Tab number"] },
-    { id: "tab-reopen", group: "Tabs", title: "Reopen closed", keys: ["\u21E7T"], own: true },
-    { id: "tab-left", group: "Tabs", title: "Move tab left", keys: ["\u21E7["], own: true },
-    { id: "tab-right", group: "Tabs", title: "Move tab right", keys: ["\u21E7]"], own: true },
-    { id: "tab-list", group: "Tabs", title: "All tabs", keys: ["g a"], own: true, button: "#fe-tab-list" },
+    { id: "tab-reopen", group: "Tabs", title: "Reopen closed", keys: ["\u21E7T"], own: true, icon: "reset" },
+    { id: "tab-left", group: "Tabs", title: "Move tab left", keys: ["\u21E7["], own: true, icon: "prev" },
+    { id: "tab-right", group: "Tabs", title: "Move tab right", keys: ["\u21E7]"], own: true, icon: "next" },
+    { id: "tab-list", group: "Tabs", title: "All tabs", keys: ["g a"], own: true, button: "#fe-tab-list", icon: "list" },
     { id: "tab-focus-move", group: "Tabs", title: "Move between tabs", keys: ["\u2190", "\u2192"], scope: "tabs", fixed: true },
     { id: "tab-focus-shift", group: "Tabs", title: "Drag the focused tab", keys: ["\u21E7\u2190", "\u21E7\u2192"], scope: "tabs", own: true, slots: ["Left", "Right"] },
     { id: "tab-focus-close", group: "Tabs", title: "Close the focused tab", keys: ["\u232B"], scope: "tabs", own: true },
@@ -3950,26 +3950,26 @@ ${v}
     // Preview
     { id: "pv-close", group: "Preview", title: "Close", keys: ["Space", "Esc"], scope: "preview", own: true, button: "#fe-ql-close" },
     { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
-    { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go" },
-    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true, button: "#fe-ql-tab" },
-    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true },
+    { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go", icon: "external" },
+    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true, button: "#fe-ql-tab", icon: "tab" },
+    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true, icon: "list" },
     { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
     { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
-    { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock" },
-    { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy" },
-    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm" },
-    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true },
+    { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock", icon: "preview" },
+    { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy", icon: "copy" },
+    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm", icon: "comment" },
+    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true, icon: "ai" },
     // File page
-    { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw" },
+    { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw", icon: "fmtCode" },
     { id: "fp-line", group: "File page", title: "Scroll a little", keys: ["k", "j"], scope: "file", own: true, slots: ["Up", "Down"] },
     { id: "fp-ends", group: "File page", title: "Top or end of the file", keys: ["g g", "\u21E7G"], scope: "file", own: true, slots: ["Top", "End"] },
-    { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit" },
-    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true },
-    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true },
-    { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true },
-    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc" },
-    { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column" },
-    { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true, button: "#fe-fp-cm" },
+    { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit", icon: "edit" },
+    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true, icon: "pi:search" },
+    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true, icon: "comment" },
+    { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true, icon: "comment" },
+    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc", icon: "contents" },
+    { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column", icon: "fit", setting: "#fe-st-rd-column" },
+    { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true, button: "#fe-fp-cm", icon: "comment" },
     { id: "fp-icon", group: "File page", title: "Icon and colour", keys: ["i"], scope: "file", own: true, button: "#fe-fp-icon" },
     { id: "fp-wrap", group: "File page", title: "Wrap long lines", keys: ["z"], scope: "file", own: true, button: "#fe-fp-wrap" },
     { id: "fp-keep", group: "File page", title: "Keep this file", keys: ["\u21E7M"], scope: "file", own: true, button: "#fe-fp-keep" },
@@ -3981,8 +3981,8 @@ ${v}
     { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true, button: '#fe-cm [data-a="send-agent"]' },
     { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true, button: '#fe-cm [data-a="due"]' },
     { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true, button: '#fe-cm [data-a="attach"]' },
-    { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"] },
-    { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
+    { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"], icon: "contents" },
+    { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"], icon: "comment" },
     { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
     { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "comment", slots: ["Post", "Post and close"] },
     // Editor
@@ -3996,13 +3996,13 @@ ${v}
     { id: "ed-link", group: "Editor", title: "Link", keys: ["\u2318K"], scope: "editor" },
     { id: "ed-more", group: "Editor", title: "Strike, heading, quote, numbered list", keys: ["\u2318\u21E7X", "\u2318\u21E7H", "\u2318\u21E7.", "\u2318\u21E77"], scope: "editor", slots: ["Strike", "Heading", "Quote", "Numbered list"] },
     { id: "ed-mode", group: "Editor", title: "Raw, split or rich", keys: ["\u2318\u21E7P"], scope: "editor" },
-    { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true },
-    { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true },
+    { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true, icon: "rename" },
+    { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true, icon: "trash" },
     // Decision page: a folder an agent asked the owner to answer
     { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true },
     { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
-    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true },
-    { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"] },
+    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true, icon: "image" },
+    { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"], icon: "next" },
     { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"] },
     { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
@@ -4140,6 +4140,19 @@ ${v}
     apply();
     watchers2.forEach((f) => f());
   }
+  var capText = (k) => k.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  function keyCap(id, cls = "", tag = "kbd") {
+    const k = currentKeys(id).find(Boolean);
+    return k ? `<${tag} data-key-of="${id}"${cls ? ` class="${cls}"` : ""}>${capText(k)}</${tag}>` : "";
+  }
+  function repaintKeyCaps(root2 = document) {
+    root2.querySelectorAll("[data-key-of]").forEach((e) => {
+      const k = currentKeys(e.dataset.keyOf).find(Boolean) ?? "";
+      e.textContent = k;
+      e.hidden = !k;
+    });
+  }
+  if (typeof document !== "undefined") onKeysChange(() => repaintKeyCaps());
   var keysSnapshot = () => store2.get();
   function restoreKeys(s) {
     store2.set(s);
@@ -4239,6 +4252,18 @@ ${v}
     return `<div class="empty" data-state="${state2}"${o.inline ? " data-inline" : ' role="status"'}${o.indent !== void 0 ? ` data-indent style="--depth:${o.indent}"` : ""}>` + (o.icon ? `<span class="empty-ico">${o.icon}</span>` : "") + `<p class="empty-t">${esc(text)}</p>` + (hint ? `<p class="empty-h">${hint}</p>` : "") + (acts ? `<div class="empty-a">${acts}</div>` : "") + `</div>`;
   }
   var CLEAR = { a: "clear", label: "Clear filter", title: "Show everything again" };
+
+  // src/key-use.ts
+  var store3 = jsonPref("bfb-key-use-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  function countUse(id, way) {
+    const all2 = store3.get(), one = all2[id] ?? {};
+    one[way] = (one[way] ?? 0) + 1;
+    all2[id] = one;
+    store3.set(all2);
+  }
+  function clickedOften(hasKey, min = 5) {
+    return Object.entries(store3.get()).map(([id, u]) => ({ id, clicks: u.click ?? 0, keys: u.key ?? 0 })).filter((u) => u.clicks >= min && u.clicks > u.keys && hasKey(u.id)).sort((a, b) => b.clicks - a.clicks).map(({ id, clicks }) => ({ id, clicks }));
+  }
 
   // src/commands.ts
   var bound = /* @__PURE__ */ new Map();
@@ -4358,7 +4383,7 @@ ${v}
       if (d2) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        runCommand(d2.id, ranAs(d2, tok));
+        if (runCommand(d2.id, ranAs(d2, tok))) countUse(d2.id, "key");
         return true;
       }
       return false;
@@ -4369,6 +4394,7 @@ ${v}
       const seq2 = OWN.filter((x2) => ranAs(x2, want) && live(x2, ctx2, want) && canRun(x2.id));
       const d2 = seq2.find((x2) => (x2.scope ?? "any") !== "any") ?? seq2[0];
       if (d2 && runCommand(d2.id, ranAs(d2, want))) {
+        countUse(d2.id, "key");
         e.preventDefault();
         e.stopImmediatePropagation();
         return true;
@@ -4380,7 +4406,7 @@ ${v}
     if (d) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      runCommand(d.id, ranAs(d, tok));
+      if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, "key");
       return true;
     }
     if (OWN.some((x2) => live(x2, ctx2, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
@@ -4415,98 +4441,7 @@ ${v}
   ];
   var TAB_OF_GROUP = { Tabs: "tabs", Saved: "saved", Recent: "recent", Notes: "notes", "This folder": "here", Comments: "comments", Chats: "chats" };
   var tabOf = (it) => it.tab ?? TAB_OF_GROUP[it.group] ?? "actions";
-  var ACTION_ICON = {
-    feedback: UI_ICON.bug,
-    keys: UI_ICON.keyboard,
-    settings: PI.gear,
-    hints: UI_ICON.keyboard,
-    sidebar: UI_ICON.preview,
-    theme: UI_ICON.appearance,
-    esc: UI_ICON.close,
-    up: UI_ICON.prev,
-    home: PI.home,
-    path: UI_ICON.link,
-    "goto-bg": UI_ICON.link,
-    "note-rename": UI_ICON.rename,
-    "note-delete": UI_ICON.trash,
-    "open-pick": UI_ICON.folderOpen,
-    save: PI.bm,
-    terminal: UI_ICON.terminal,
-    "terminal-copy": UI_ICON.copy,
-    "area-next": UI_ICON.stack,
-    "area-prev": UI_ICON.stack,
-    "to-listing": UI_ICON.list,
-    "to-sidebar": UI_ICON.preview,
-    "to-tabs": UI_ICON.tab,
-    "to-toolbar": UI_ICON.stack,
-    "to-path": UI_ICON.link,
-    "lens-places": PI.home,
-    "lens-saved": PI.bm,
-    "lens-notes": UI_ICON.notes,
-    "lens-recent": PI.recent,
-    "lens-search": PI.search,
-    "search-large": PI.search,
-    "lens-ask": UI_ICON.ai,
-    "lens-docs": UI_ICON.comment,
-    "open-bg": UI_ICON.tab,
-    "open-chrome": UI_ICON.external,
-    menu: UI_ICON.list,
-    "select-all": UI_ICON.task,
-    "copy-paths": UI_ICON.copyPath,
-    "copy-path": UI_ICON.copyPath,
-    "copy-name": UI_ICON.copy,
-    filter: PI.search,
-    "new-note": UI_ICON.add,
-    "new-note-clip": UI_ICON.add,
-    "new-note-path": UI_ICON.add,
-    "tree-open": UI_ICON.folderOpen,
-    "tree-close": PI.folder,
-    deep: UI_ICON.stack,
-    "view-details": UI_ICON.table,
-    "view-list": UI_ICON.list,
-    "view-tree": UI_ICON.contents,
-    "view-tiles": PI.apps,
-    "view-icons": UI_ICON.image,
-    "sort-name": UI_ICON.contents,
-    "sort-date": UI_ICON.clock,
-    "sort-size": UI_ICON.data,
-    "sort-type": UI_ICON.file,
-    "sort-rev": UI_ICON.rotate,
-    group: UI_ICON.stack,
-    "filter-panel": PI.search,
-    hidden: UI_ICON.eye,
-    "zoom-in": UI_ICON.zoomIn,
-    "zoom-out": UI_ICON.zoomOut,
-    "zoom-reset": UI_ICON.actualSize,
-    "tab-keep": UI_ICON.tab,
-    "tab-close": UI_ICON.close,
-    "tab-pin": UI_ICON.pin,
-    "tab-step": UI_ICON.next,
-    "tab-reopen": UI_ICON.reset,
-    "tab-left": UI_ICON.prev,
-    "tab-right": UI_ICON.next,
-    "tab-list": UI_ICON.list,
-    "pv-dock": UI_ICON.preview,
-    "pv-list": UI_ICON.list,
-    "dp-one": UI_ICON.image,
-    "dp-shot": UI_ICON.next,
-    "pv-copy": UI_ICON.copy,
-    "pv-comments": UI_ICON.comment,
-    "pv-ask": UI_ICON.ai,
-    "pv-tab": UI_ICON.tab,
-    "pv-open": UI_ICON.external,
-    "fp-raw": UI_ICON.fmtCode,
-    "fp-edit": UI_ICON.edit,
-    "fp-find": PI.search,
-    "fp-toc": UI_ICON.contents,
-    "fp-tab": UI_ICON.contents,
-    "fp-width": UI_ICON.fit,
-    "fp-comments": UI_ICON.comment,
-    "fp-comment": UI_ICON.comment,
-    "fp-cm-reply": UI_ICON.comment,
-    "fp-cm-step": UI_ICON.comment
-  };
-  var iconFor = (d) => ACTION_ICON[d.id] ?? PI[GROUPS.find((g) => g.name === d.group)?.icon ?? "apps"] ?? "";
+  var iconFor = (d) => (d.icon ? d.icon.startsWith("pi:") ? PI[d.icon.slice(3)] : UI_ICON[d.icon] : "") || PI[GROUPS.find((g) => g.name === d.group)?.icon ?? "apps"] || "";
   function score(text, q) {
     if (!q) return 1;
     const t = text.toLowerCase(), s = q.toLowerCase();
@@ -4539,7 +4474,9 @@ ${v}
       return;
     }
     const ctx2 = contextOf();
-    const cmds = KEYMAP.filter((d) => d.id !== "palette" && canRun(d.id) && (d.scope === void 0 || d.scope === "any" || ctx2.scopes.has(d.scope))).map((d) => ({ title: d.title, keys: d.keys, group: d.group, tab: "actions", icon: iconFor(d), run: () => runCommand(d.id) }));
+    const cmds = KEYMAP.filter((d) => d.id !== "palette" && canRun(d.id) && (d.scope === void 0 || d.scope === "any" || ctx2.scopes.has(d.scope))).map((d) => ({ title: d.title, keys: d.keys, group: d.group, tab: "actions", icon: iconFor(d), run: () => {
+      if (runCommand(d.id)) countUse(d.id, "palette");
+    } }));
     const items = [...cmds];
     const late = [];
     for (const f of sources) {
@@ -7883,9 +7820,9 @@ ${body}
 
   // src/page-link.ts
   var SPAN_MAX = 1e3;
-  function markOf2(text, map2, t, look) {
+  function markOf2(text, map2, t, look2) {
     const { spot } = t.anchor, at = t.place.offset;
-    const base5 = { id: t.id, look, ...spot?.hash ? { hash: spot.hash } : {} };
+    const base5 = { id: t.id, look: look2, ...spot?.hash ? { hash: spot.hash } : {} };
     if (at !== null) {
       const quote = spot?.kind === "el" ? null : quoteOfSpan(map2, at, t.place.length);
       if (quote) return { ...base5, quote };
@@ -7945,7 +7882,7 @@ ${body}
     say({ k: "hello" });
     return {
       draw: (threads, draft2) => {
-        marks = threads.map(({ t, look }) => markOf2(o.text(), squeezed(), t, look)).filter((m) => !!m);
+        marks = threads.map(({ t, look: look2 }) => markOf2(o.text(), squeezed(), t, look2)).filter((m) => !!m);
         if (draft2) marks.push(draft2);
         say({ k: "draw", marks });
       },
@@ -16538,8 +16475,8 @@ ${end.comment}` : end.comment;
     }
     return d[a.length][b.length];
   }
-  function nearest(word3, list3) {
-    const w = word3.toLowerCase();
+  function nearest(word4, list3) {
+    const w = word4.toLowerCase();
     const near = (x2) => distance(w, x2);
     const best = [...list3].sort((a, b) => near(a) - near(b))[0];
     return best && near(best) <= (Math.min(w.length, best.length) <= 5 ? 1 : 2) ? best : null;
@@ -20396,18 +20333,18 @@ ${t}`)) say("Note title saved");
       const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
-      const word3 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
+      const word4 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
       return {
         legend,
         rowsFor(key) {
           if (!key) return [];
-          const re = word3(key);
+          const re = word4(key);
           return tables.filter((t) => t !== legendTable).flatMap((t) => t.rows.filter((r) => r.some((c) => re.test(c))).map((r) => ({ t, r })));
         },
         // The step's line in the text path and the branch lines under it, as plain items.
         pathFor(key) {
           if (!key) return [];
-          const re = word3(key), at = textPath.findIndex((x2) => re.test(x2));
+          const re = word4(key), at = textPath.findIndex((x2) => re.test(x2));
           if (at < 0) return [];
           const out = [];
           for (let j = at + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
@@ -20455,7 +20392,7 @@ ${t}`)) say("Note title saved");
     };
     function mount(root2, opts) {
       const me = ++instances, KEY = "dl-" + (opts.key ?? "lab") + "-", compact = !!opts.compact;
-      const store5 = opts.store ?? {
+      const store6 = opts.store ?? {
         get(k, d) {
           try {
             const v = localStorage.getItem(KEY + k);
@@ -20487,7 +20424,7 @@ ${t}`)) say("Note title saved");
       };
       const srcHash = hashOf2(opts.src);
       const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
-      const view = { layout: store5.get("layout", "elk"), dir: store5.get("dir", ownDir), look: store5.get("look", "classic"), style: store5.get("style", "soft"), edges: store5.get("edges", "curved"), mode: compact ? "navigate" : store5.get("mode", "navigate") };
+      const view = { layout: store6.get("layout", "elk"), dir: store6.get("dir", ownDir), look: store6.get("look", "classic"), style: store6.get("style", "soft"), edges: store6.get("edges", "curved"), mode: compact ? "navigate" : store6.get("mode", "navigate") };
       const doc = readDoc(opts.md);
       const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
       const actBtn2 = (a, icon3, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text}</button>`;
@@ -20744,7 +20681,7 @@ ${t}`)) say("Note title saved");
           const r = g.getBoundingClientRect();
           els2.boxes0.set(id, { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
         }
-        offsets = store5.get(posKey(), {});
+        offsets = store6.get(posKey(), {});
         placeAll();
         buildLegend();
         return true;
@@ -20932,7 +20869,7 @@ ${t}`)) say("Note title saved");
         stage2.classList.remove("dl-panning", "dl-dragging");
         if (d.moved && d.node) {
           guide([]);
-          store5.set(posKey(), offsets);
+          store6.set(posKey(), offsets);
           placeAll();
           modes[view.mode].refresh();
           return;
@@ -21177,7 +21114,7 @@ ${t}`)) say("Note title saved");
           this.panel();
         }
       };
-      const foc = { sel: null, scope: store5.get("scope", "after") };
+      const foc = { sel: null, scope: store6.get("scope", "after") };
       const SCOPES2 = [["near", "Next to it"], ["after", "After"], ["before", "Before"], ["both", "Both ways"]];
       function focusSet() {
         const id = foc.sel;
@@ -21243,7 +21180,7 @@ ${t}`)) say("Note title saved");
         const s = e.target.closest("[data-scope]");
         if (!s) return;
         foc.scope = s.dataset.scope;
-        store5.set("scope", foc.scope);
+        store6.set("scope", foc.scope);
         modes.focus.go(foc.sel);
       });
       const walk = { at: null, hist: [] };
@@ -21449,7 +21386,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         }
         if (kind === "reset") {
           offsets = {};
-          store5.set(posKey(), offsets);
+          store6.set(posKey(), offsets);
           placeAll();
           modes[view.mode].refresh();
           toast("Boxes back where the layout put them");
@@ -21503,13 +21440,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       function showPanel(on) {
         root2.classList.toggle("dl-panel-off", !on);
         $('[data-act="panel"]')?.setAttribute("aria-pressed", String(on));
-        store5.set("panel", on);
+        store6.set("panel", on);
       }
       const panelW = (w) => {
         root2.style.setProperty("--dl-panel", Math.round(w) + "px");
       };
-      if (store5.get("panelW", 0)) panelW(store5.get("panelW", 320));
-      if (!compact && store5.get("panel", true) === false) showPanel(false);
+      if (store6.get("panelW", 0)) panelW(store6.get("panelW", 320));
+      if (!compact && store6.get("panel", true) === false) showPanel(false);
       $(".dl-resize").addEventListener("pointerdown", (e) => {
         e.preventDefault();
         const r = $(".dl-main").getBoundingClientRect(), bar = e.currentTarget;
@@ -21520,7 +21457,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           bar.removeEventListener("pointermove", move);
           bar.removeEventListener("pointerup", up);
           root2.classList.remove("dl-resizing");
-          store5.set("panelW", parseInt(root2.style.getPropertyValue("--dl-panel"), 10));
+          store6.set("panelW", parseInt(root2.style.getPropertyValue("--dl-panel"), 10));
         };
         bar.addEventListener("pointermove", move);
         bar.addEventListener("pointerup", up);
@@ -21559,7 +21496,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       function setMode(m) {
         if (!modes[m]) m = "navigate";
         view.mode = m;
-        store5.set("mode", m);
+        store6.set("mode", m);
         root2.querySelectorAll(".dl-modes [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
         legendPick = null;
         buildLegend();
@@ -21572,7 +21509,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       async function setOpt(opt, v) {
         view[opt] = v;
-        store5.set(opt, v);
+        store6.set(opt, v);
         paintOpts();
         if (opt === "style") return;
         if (opt === "edges") {
@@ -21994,7 +21931,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return prefsLoad;
   }
   var own2 = (k) => k.startsWith("pos-") || k === "dir";
-  var store3 = (key) => ({
+  var store4 = (key) => ({
     get: (k, d) => (own2(k) ? prefs?.[`${key}:${k}`] : prefs?.[k]) ?? d,
     set: (k, v) => {
       if (!prefs) return;
@@ -22039,7 +21976,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     lab().mount(el3, {
       ...o,
       key,
-      store: store3(key),
+      store: store4(key),
       cache: cache2,
       mermaid: loadMermaid,
       themeHost: document.getElementById("fe") ?? document.documentElement
@@ -22906,10 +22843,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         b.className = "fe-stw";
         b.dataset.state = lead.state;
         const from = at.data.length - at.data.trimStart().length;
-        const word3 = from ? at.splitText(from) : at;
-        word3.splitText(lead.word.length);
-        word3.replaceWith(b);
-        b.append(word3);
+        const word4 = from ? at.splitText(from) : at;
+        word4.splitText(lead.word.length);
+        word4.replaceWith(b);
+        b.append(word4);
       }
     }
   }
@@ -23015,12 +22952,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const own3 = jsonPref(`bfb-dp-pics:${key}`, {}, (v) => !!v && typeof v === "object");
     let mine2 = { ...own3.get() };
     const apply2 = () => {
-      const look = getLook();
-      box2.style.setProperty("--dp-text", String(look.text / 100));
-      box2.style.setProperty("--crop", look.crop || "auto");
-      box2.toggleAttribute("data-crop", !!look.crop);
+      const look2 = getLook();
+      box2.style.setProperty("--dp-text", String(look2.text / 100));
+      box2.style.setProperty("--crop", look2.crop || "auto");
+      box2.toggleAttribute("data-crop", !!look2.crop);
       for (const c of box2.querySelectorAll(".fe-dp-card")) {
-        const pic = mine2[c.dataset.id] ?? look.pic;
+        const pic = mine2[c.dataset.id] ?? look2.pic;
         c.style.setProperty("--pic", String(pic / 100));
         if (pic === 100) delete c.dataset.sized;
         else c.dataset.sized = pic < 100 ? "small" : "big";
@@ -27634,6 +27571,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-h + .fe-set{border-top:0}
 .fe-set-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .fe-set-l{font-size:var(--row-fs);color:var(--tx)}
+.fe-set-key{display:inline-flex;align-items:center;margin-left:var(--sp-3);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--r-xs);font:500 var(--fs-xs) var(--mono);color:var(--dm);vertical-align:middle}
 .fe-set-d{font-size:var(--fs-md);color:var(--dm);line-height:1.35}
 .fe-set-c .fe-st-input{width:260px;max-width:100%}
 .fe-set-note{padding:var(--sp-1) var(--sp-6) var(--sp-4);font-size:var(--fs-md);color:var(--dm);line-height:1.5}
@@ -33381,7 +33319,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         listBtn.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
-          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id ? `<kbd>e ${i3 + 1}</kbd>` : ""}</div>`).join("");
+          const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
+          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu2.dataset.id = "";
           layer2 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
@@ -34089,7 +34028,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const at = document.activeElement?.closest(".fe-key")?.dataset.id;
       const q = search2.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
-      host2.innerHTML = GROUPS.map((g) => {
+      const often = q || only.checked ? [] : clickedOften((id) => currentKeys(id).some(Boolean)).slice(0, 6).map((u) => KEYMAP.find((d) => d.id === u.id)).filter(Boolean);
+      host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.map(rowHtml2).join("")}</div></section>` : "") + GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
         return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml2).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q ? "No keys changed" : "No action matches"}</p>`;
@@ -34336,7 +34276,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { value: "custom", label: "Custom", hint: "your own command" }
   ].map((o) => ({ ...o, icon: UI_ICON.terminal }));
   function settingsDialog() {
-    const look = lookControls("fe-st-dp", "lg");
+    const look2 = lookControls("fe-st-dp", "lg");
     return {
       id: "fe-settings-modal",
       mark: PI.gear,
@@ -34386,7 +34326,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           ], "Reading width", "lg")) + row("Line height", "", sliderHtml("fe-st-rd-lh", [1.4, 1.5, 1.65, 1.8, 2], "", "Line height")) + row("Wrap lines", "Raw text and code", sw("fe-st-wrap", "Wrap long lines")) + row("Follow changes on disk", "Off: a change made elsewhere waits behind a Reload link", sw("fe-st-follow", "Pages and the editor take changes made on disk at once")) + row("Contents beside pages", "From the next page on", sw("fe-st-toc", "Show a page\u2019s contents beside it")) + row("Drag to scroll", "", ddHtml("fe-st-pan", PAN_OPTS, "Hold this key and drag to scroll", "lg"))
         ) + card2(
           "Decision pages",
-          row("Pictures", "Drag a picture\u2019s edge to size one question", look.pic) + row("Crop", "", look.crop) + row("Text", "", look.text)
+          row("Pictures", "Drag a picture\u2019s edge to size one question", look2.pic) + row("Crop", "", look2.crop) + row("Text", "", look2.text)
         ) + card2(
           "Which files open here",
           row("Text files in bfb", "", segHtml("fe-st-filepages", [
@@ -34578,9 +34518,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       return null;
     }
   }
-  function folderHash(q, look = "") {
+  function folderHash(q, look2 = "") {
     const set3 = Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== void 0 && JSON.stringify(v) !== JSON.stringify(EMPTY_FIND[k])));
-    const parts2 = [isEmptyFind(q) ? "" : "find=" + encodeURIComponent(JSON.stringify(set3)), look && "look=" + encodeURIComponent(look)].filter(Boolean);
+    const parts2 = [isEmptyFind(q) ? "" : "find=" + encodeURIComponent(JSON.stringify(set3)), look2 && "look=" + encodeURIComponent(look2)].filter(Boolean);
     return parts2.length ? "#" + parts2.join("&") : "";
   }
   function lookFromHash(hash) {
@@ -34776,8 +34716,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var KEEP_ON = "Kept for this folder; click for the default";
   var KEEP_OFF = "Keep this view and sort for this folder";
   var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  var store4 = jsonPref("bfb-folder-views-v1", {}, isObject2);
-  var rows = () => Object.fromEntries(Object.entries(store4.get()).filter(([, v]) => isObject2(v)));
+  var store5 = jsonPref("bfb-folder-views-v1", {}, isObject2);
+  var rows = () => Object.fromEntries(Object.entries(store5.get()).filter(([, v]) => isObject2(v)));
   var folderKey = (path) => path.replace(/\/+$/, "") || "/";
   var allFolderViews = () => rows();
   function folderView(path) {
@@ -34793,12 +34733,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const all2 = rows();
     const key = folderKey(path);
     all2[key] = { ...all2[key], ...patch };
-    store4.set(all2);
+    store5.set(all2);
   }
   function dropFolderView(path) {
     const all2 = rows();
     delete all2[folderKey(path)];
-    store4.set(all2);
+    store5.set(all2);
   }
   function folderTree(paths) {
     const sorted = [...paths].sort((a, b) => a.localeCompare(b));
@@ -35478,7 +35418,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const busy2 = ls.deepScanning || !!nameFilterAbort || app2.fileMode;
       const filtered = !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
       box2.hidden = busy2 || seen2 > 0;
-      const showThem = "Press <kbd>.</kbd> to show them";
+      const showThem = keyCap("hidden") ? `Press ${keyCap("hidden")} to show them` : "Hidden files can be shown from View";
       box2.innerHTML = box2.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
     }
     void loadOpenCounts(all2).then((m) => {
@@ -36463,15 +36403,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   // src/file-menu.ts
   var MENU_ROWS = [
     { id: "finder", label: "Open in Finder", icon: UI_ICON.external },
-    { id: "pv", label: "Preview", icon: UI_ICON.eye },
+    { id: "pv", label: "Preview", icon: UI_ICON.eye, cmd: "look" },
     { id: "save", label: "Save", icon: PI.bm },
-    { id: "rename", label: "Rename", icon: UI_ICON.rename },
+    { id: "rename", label: "Rename", icon: UI_ICON.rename, cmd: "list-rename" },
     { id: "ask", label: "Ask", icon: UI_ICON.ai },
-    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy },
-    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy },
+    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy, cmd: "copy-path" },
+    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy, cmd: "copy-name" },
     { id: "cp-phone", label: "Copy link", icon: UI_ICON.phone },
     { id: "cp-text", label: "Copy contents", icon: UI_ICON.copy },
-    { id: "keep", label: "Keep as tab", icon: UI_ICON.tab },
+    { id: "keep", label: "Keep as tab", icon: UI_ICON.tab, cmd: "open-bg" },
     { id: "term", label: "Open in terminal", icon: UI_ICON.terminal },
     { id: "zed", label: "Open in Zed", icon: UI_ICON.external },
     { id: "vscode", label: "Open in VS Code", icon: UI_ICON.external },
@@ -36738,14 +36678,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
     const pathOf = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
     const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
-    const MENU_KEY = { pv: "Space", "cp-path": "y", "cp-name": "\u21E7Y", keep: "\u2325\u21A9", rename: "F2" };
     const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en) };
     const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
     const menuRow = (id, en) => {
       if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
       if (FITS[id] && !FITS[id](en)) return "";
       const r = ROW.get(id), label = id === "save" && isSaved(pathOf(en)) ? "Unsave" : r.label;
-      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] && ls.visible.includes(en) ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ""}</div>`;
+      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${r.cmd && ls.visible.includes(en) ? keyCap(r.cmd, "fe-ctx-key", "span") : ""}</div>`;
     };
     function openEntryMenu(en, point, origin) {
       const idx = ls.visible.indexOf(en);
@@ -37130,6 +37069,236 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   </div>`;
   }
 
+  // src/settings-search.ts
+  var HL = "bfb-settings-hit";
+  var words4 = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
+  function said(node) {
+    const parts2 = [node.textContent ?? ""];
+    node.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => {
+      parts2.push(e.getAttribute("title") ?? "", e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? "");
+    });
+    return parts2.join(" ").toLowerCase();
+  }
+  var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
+  function nameOf3(unit, cardTitle) {
+    const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
+    return l || cardTitle;
+  }
+  function revealSetting(el3) {
+    el3.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el3.classList.remove("fe-sr-flash");
+    void el3.offsetWidth;
+    el3.classList.add("fe-sr-flash");
+    el3.querySelector('input, button, [tabindex="0"]')?.focus({ preventScroll: true });
+  }
+  function initSettingsSearch(root2) {
+    const box2 = root2.querySelector(".fe-dlg-box");
+    const rail = root2.querySelector(".fe-dlg-tabs");
+    const panes = [...root2.querySelectorAll(".fe-dlg-pane")];
+    const tabs = [...rail.querySelectorAll(".fe-dlg-tab")];
+    const wrap2 = document.createElement("label");
+    wrap2.className = "fe-dlg-search";
+    wrap2.innerHTML = `<input type="search" id="fe-st-search" class="tb" data-size="lg" data-lead="search" placeholder="Search settings" spellcheck="false" autocomplete="off" title="Search every tab (\u2318F)" aria-label="Search settings">`;
+    root2.querySelector(".fe-dlg-title").append(wrap2);
+    const input = wrap2.querySelector("input");
+    const results = document.createElement("div");
+    results.className = "fe-dlg-pane fe-dlg-results";
+    results.setAttribute("role", "region");
+    results.setAttribute("aria-label", "Search results");
+    box2.append(results);
+    let searching = false;
+    function clearMarks() {
+      root2.querySelectorAll(".fe-sr-miss").forEach((e) => e.classList.remove("fe-sr-miss"));
+      root2.querySelectorAll(".fe-dlg-hits").forEach((e) => e.remove());
+      tabs.forEach((t) => {
+        t.classList.remove("fe-sr-none");
+        t.querySelector(".fe-dlg-n")?.remove();
+      });
+      CSS.highlights?.delete(HL);
+    }
+    function stop() {
+      if (!searching) return;
+      searching = false;
+      clearMarks();
+      for (const p of panes) box2.insertBefore(p, results);
+      results.replaceChildren();
+      box2.classList.remove("searching");
+      input.removeAttribute("data-own-esc");
+    }
+    function start() {
+      if (searching) return;
+      searching = true;
+      box2.classList.add("searching");
+      input.setAttribute("data-own-esc", "");
+    }
+    function run2() {
+      const ws = words4(input.value);
+      if (!ws.length) {
+        stop();
+        return;
+      }
+      start();
+      clearMarks();
+      results.replaceChildren();
+      const marked3 = [];
+      let total = 0;
+      panes.forEach((pane, i3) => {
+        const tab = tabs[i3];
+        const tabSays = said(tab);
+        const hits = [];
+        pane.querySelectorAll(".fe-set-group").forEach((group) => {
+          const title2 = group.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
+          const titleSays = title2.toLowerCase();
+          const units = [...group.querySelectorAll(".fe-set-card > *")];
+          const whole = hasAll(tabSays + " " + titleSays, ws);
+          let shown3 = 0;
+          for (const u of units) {
+            const ok = whole || hasAll(said(u) + " " + titleSays + " " + tabSays, ws);
+            u.classList.toggle("fe-sr-miss", !ok);
+            if (ok) {
+              shown3++;
+              marked3.push(u);
+              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf3(u, title2), el: u });
+            }
+          }
+          group.classList.toggle("fe-sr-miss", !shown3);
+          if (shown3) marked3.push(group.querySelector(".fe-set-h"));
+        });
+        tab.classList.toggle("fe-sr-none", !hits.length);
+        if (!hits.length) return;
+        total += hits.length;
+        results.append(pane);
+        tab.querySelector(".fe-dlg-tab-main")?.insertAdjacentHTML("beforeend", `<span class="badge fe-dlg-n" title="${hits.length} matching">${hits.length}</span>`);
+        const list3 = document.createElement("div");
+        list3.className = "fe-dlg-hits";
+        list3.dataset.tab = tab.dataset.tab;
+        const seen2 = /* @__PURE__ */ new Set();
+        const named = hits.filter((h) => h.name && !seen2.has(h.name) && seen2.add(h.name));
+        list3.innerHTML = named.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named.length > 4 ? `<span class="fe-dlg-more">and ${named.length - 4} more</span>` : "");
+        list3.addEventListener("click", (e) => {
+          const b = e.target.closest(".fe-dlg-hit");
+          if (b) goTo(named[Number(b.dataset.j)].el);
+        });
+        tab.after(list3);
+        marked3.push(tab, list3);
+      });
+      if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
+      else results.scrollTop = 0;
+      paintMarks(marked3, ws);
+    }
+    function paintMarks(scopes, ws) {
+      if (!CSS.highlights || typeof Highlight === "undefined") return;
+      const ranges = [];
+      for (const scope of scopes) {
+        const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => n.parentElement?.closest(".fe-sr-miss, input, textarea, script, style, svg") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+        });
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const text = n.data.toLowerCase();
+          for (const w of ws) {
+            for (let at = text.indexOf(w); at >= 0; at = text.indexOf(w, at + w.length)) {
+              const r = new Range();
+              r.setStart(n, at);
+              r.setEnd(n, at + w.length);
+              ranges.push(r);
+            }
+          }
+        }
+      }
+      CSS.highlights.set(HL, new Highlight(...ranges));
+    }
+    const goTo = revealSetting;
+    input.addEventListener("input", run2);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && input.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = "";
+        run2();
+      } else if (e.key === "Enter") {
+        const first = rail.querySelector(".fe-dlg-hit");
+        if (first) {
+          e.preventDefault();
+          first.click();
+        }
+      }
+    });
+    tabs.forEach((t) => t.addEventListener("click", () => {
+      if (searching) {
+        input.value = "";
+        stop();
+      }
+    }, { capture: true }));
+    const hasOn = (cls) => (cls ?? "").split(/\s+/).includes("on");
+    new MutationObserver((ms) => {
+      if (searching && ms.some((m) => m.target.matches(".fe-dlg-tab") && hasOn(m.oldValue) !== m.target.classList.contains("on"))) {
+        input.value = "";
+        stop();
+      }
+    }).observe(rail, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+    root2.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        e.stopPropagation();
+        input.focus();
+        input.select();
+      }
+    });
+  }
+  function resetSettingsSearch(root2) {
+    const input = root2.querySelector("#fe-st-search");
+    if (input?.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+    }
+  }
+
+  // src/setting-actions.ts
+  var word3 = (s) => s[0].toUpperCase() + s.slice(1);
+  var look = (title2, name2, pref4, values) => ({ title: title2, tab: "look", control: `input[name="${name2}"]`, values, get: () => pref4.get(), set: (fe, v) => {
+    pref4.set(v);
+    wearLook(fe);
+  } });
+  var PICKS = [
+    {
+      title: "Mode",
+      tab: "look",
+      control: 'input[name="bfb-theme"]',
+      values: [["dark", "Dark"], ["light", "Light"], ["system", "System"]],
+      get: () => themeMode(),
+      set: (fe, v) => setThemeMode(fe, v)
+    },
+    look("Palette", "bfb-palette", palettePref, PALETTES.map((p) => [p, word3(p)])),
+    look("Shape", "bfb-sky", skyPref, SKIES.map(([id, name2]) => [id, name2])),
+    look("Colours", "bfb-glow", glowPref, GLOWS.map(([id, name2]) => [id, name2])),
+    look("Movement", "bfb-motion", motionPref, MOTIONS.map(([id, name2]) => [id, name2]))
+  ];
+  function openSettingAt(open2, tab, control) {
+    open2(tab);
+    requestAnimationFrame(() => {
+      const row3 = document.querySelector(control)?.closest(".fe-set");
+      if (row3) revealSetting(row3);
+    });
+  }
+  function settingItems(fe, open2) {
+    return PICKS.flatMap((p) => [
+      { title: `Settings: ${p.title}`, group: "Settings", icon: PI.gear, run: () => openSettingAt(open2, p.tab, p.control) },
+      ...p.values.filter(([v]) => v !== p.get()).map(([v, name2]) => ({
+        title: `${p.title}: ${name2}`,
+        group: "Settings",
+        icon: UI_ICON.appearance,
+        run: () => softly(fe, () => p.set(fe, v))
+      }))
+    ]);
+  }
+  function paintSettingKeys(root2) {
+    for (const d of KEYMAP) {
+      if (!d.setting) continue;
+      const name2 = root2.querySelector(d.setting)?.closest(".fe-set")?.querySelector(".fe-set-l");
+      if (name2 && !name2.querySelector(`[data-key-of="${d.id}"]`)) name2.insertAdjacentHTML("beforeend", keyCap(d.id, "fe-set-key"));
+    }
+  }
+
   // src/areas.ts
   var list2 = [];
   function declareArea(a) {
@@ -37179,9 +37348,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function setTooltipKeys(fn) {
     keysFor = fn;
   }
-  var nameOf3 = (k) => k;
+  var nameOf4 = (k) => k;
   function setTooltipKeyNames(fn) {
-    nameOf3 = fn;
+    nameOf4 = fn;
   }
   var shown2 = true;
   function setTooltips(on) {
@@ -37254,7 +37423,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
         if (keys2.length || icon3) {
           const p = tipParts(text, keys2);
-          if (!keys2.length) p.keys = p.keys.map(nameOf3).filter(Boolean);
+          if (!keys2.length) p.keys = p.keys.map(nameOf4).filter(Boolean);
           tip.className = "rich";
           tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
         } else {
@@ -37623,6 +37792,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       icon: placeIcon(t.path),
       run: () => app2.strip.go(t.path)
     })));
+    addPaletteSource(() => settingItems(fe, (tab) => app2.openSettings(tab)));
     addPaletteSource(() => getSaved().map((p) => ({
       title: p.label || p.path,
       sub: (p.tags ?? []).map((t) => "#" + t).join(" ") || "saved",
@@ -37640,6 +37810,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       runAlt: () => app2.strip.open(r.path, true)
     })));
     setTooltipKeys((x2) => rowOfButton(x2)?.keys ?? []);
+    fe.addEventListener("click", (e) => {
+      const b = e.isTrusted ? e.target.closest?.('button, [role="radio"], [role="tab"]') : null;
+      const d = b && rowOfButton(b);
+      if (d && d.keys.length) countUse(d.id, "click");
+    }, true);
     bindButtons();
     let hintTimer = null;
     let hints = null;
@@ -38810,7 +38985,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       };
       const heldRel = document.activeElement?.matches(".fe-si-link") ? document.activeElement.closest(".fe-nt-item")?.dataset.rel : void 0;
       flow(ntList, ".fe-nt-item", (r) => r.dataset.rel, () => {
-        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: "Press <kbd>n</kbd> or + to write one" });
+        ntList.innerHTML = shown3.length ? pinned.length || agents.length || expired.length ? (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "") : shown3.map(row3).join("") : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: keyCap("new-note") ? `Press ${keyCap("new-note")} or + to write one` : "Press + to write one" });
       });
       attachNoteEvents(root2);
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
@@ -39435,9 +39610,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var isStore = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   function mergeAskStores(a, b) {
     const out = {};
-    for (const store5 of [a, b]) {
-      if (!isStore(store5)) continue;
-      for (const [subject, list3] of Object.entries(store5)) {
+    for (const store6 of [a, b]) {
+      if (!isStore(store6)) continue;
+      for (const [subject, list3] of Object.entries(store6)) {
         if (!Array.isArray(list3)) continue;
         const mine2 = out[subject] ?? [];
         for (const chat of list3) {
@@ -39498,21 +39673,21 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var SUBJECTS2 = 100;
   var ANSWER_MAX = 2e4;
   function read2() {
-    const gone = deletedPref.get(), store5 = historyPref.get();
-    for (const [subject, list3] of Object.entries(store5)) {
+    const gone = deletedPref.get(), store6 = historyPref.get();
+    for (const [subject, list3] of Object.entries(store6)) {
       const left = list3.filter((c) => !gone[c.id]);
       if (left.length !== list3.length) {
-        if (left.length) store5[subject] = left;
-        else delete store5[subject];
+        if (left.length) store6[subject] = left;
+        else delete store6[subject];
       }
     }
-    return store5;
+    return store6;
   }
   var GUARD_MS = 5e3;
   var mine = null;
   var guarding = false;
-  function write2(store5, subject, chatId) {
-    const chat = store5[subject]?.find((c) => c.id === chatId);
+  function write2(store6, subject, chatId) {
+    const chat = store6[subject]?.find((c) => c.id === chatId);
     mine = chat ? { store: { [subject]: [structuredClone(chat)] }, at: Date.now() } : null;
     if (!guarding) {
       guarding = true;
@@ -39524,7 +39699,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (turns(both) > turns(now2)) historyPref.set(both);
       });
     }
-    historyPref.set(store5);
+    historyPref.set(store6);
   }
   var chatDeleted = (chatId) => !!deletedPref.get()[chatId];
   function allChats() {
@@ -39538,8 +39713,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
   function addTurn(subject, chatId, turn) {
     if (chatDeleted(chatId)) return { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [turn] };
-    const store5 = read2();
-    const list3 = store5[subject] ?? [];
+    const store6 = read2();
+    const list3 = store6[subject] ?? [];
     let chat = list3.find((c) => c.id === chatId);
     if (!chat) {
       chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] };
@@ -39551,31 +39726,31 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     if (had >= 0) chat.turns[had] = kept2;
     else chat.turns.push(kept2);
     chat.at = Math.max(chat.at, turn.at);
-    store5[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
-    const subjects = Object.keys(store5);
+    store6[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
+    const subjects = Object.keys(store6);
     if (subjects.length > SUBJECTS2) {
-      const last = (k) => Math.max(...store5[k].map((c) => c.at));
+      const last = (k) => Math.max(...store6[k].map((c) => c.at));
       subjects.sort((a, b) => last(a) - last(b)).slice(0, subjects.length - SUBJECTS2).forEach((k) => {
-        delete store5[k];
+        delete store6[k];
       });
     }
-    write2(store5, subject, chatId);
+    write2(store6, subject, chatId);
     return chat;
   }
   function dropTurn(subject, chatId, at) {
-    const store5 = read2();
-    const chat = store5[subject]?.find((c) => c.id === chatId);
+    const store6 = read2();
+    const chat = store6[subject]?.find((c) => c.id === chatId);
     if (!chat) return;
     chat.turns = chat.turns.filter((t) => t.at !== at || !!t.a);
-    write2(store5, subject, chatId);
+    write2(store6, subject, chatId);
   }
   function renameChat(subject, chatId, title2) {
-    const store5 = read2();
-    const chat = store5[subject]?.find((c) => c.id === chatId);
+    const store6 = read2();
+    const chat = store6[subject]?.find((c) => c.id === chatId);
     if (!chat) return;
     chat.title = title2.replace(/\s+/g, " ").trim().slice(0, 120) || (chat.turns[0]?.q.slice(0, 80) ?? "Chat");
     chat.namedAt = Date.now();
-    write2(store5, subject, chatId);
+    write2(store6, subject, chatId);
   }
   function chatModel(c) {
     return [...c.turns].reverse().find((t) => t.model && t.model !== "stopped")?.model ?? "";
@@ -40263,7 +40438,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     const lines = [`From ${from}${cut2 ? " (shortened)" : ""}:`, "", ...body.split("\n")];
     return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
   }
-  var nameOf4 = (path) => path.split("/").filter(Boolean).pop() || "/";
+  var nameOf5 = (path) => path.split("/").filter(Boolean).pop() || "/";
   function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
     const out = [{ ...here, label: "This chat", here: true }];
     const seen2 = /* @__PURE__ */ new Set([here.subject]);
@@ -40272,8 +40447,8 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       seen2.add(subject);
       out.push({ subject, chatId: chat.id, title: chat.title, label, here: false });
     };
-    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf4(p)} \xB7 open tab`);
-    for (const r of recent) add2(r.subject, r.chat, nameOf4(r.subject));
+    for (const p of tabPaths) add2(p, chatsFor2(p)[0], `${nameOf5(p)} \xB7 open tab`);
+    for (const r of recent) add2(r.subject, r.chat, nameOf5(r.subject));
     return out;
   }
   var handoffPref = jsonPref("bfb-ask-quote-v1", null, (v) => v === null || typeof v === "object" && typeof v.text === "string");
@@ -41467,14 +41642,14 @@ ${rows2.join("\n")}`, name: name2 };
     return { ...out, words: out === q || words5 === q.words ? q.words : words5.replace(/\s+/g, " ").trim() };
   }
   function termsOf(q) {
-    const word3 = q.wholeWord || void 0;
-    if (q.regex) return q.words.trim() ? [{ text: q.words.trim(), regex: true, word: word3 }] : [];
+    const word4 = q.wholeWord || void 0;
+    if (q.regex) return q.words.trim() ? [{ text: q.words.trim(), regex: true, word: word4 }] : [];
     const out = [];
     for (const m of q.words.matchAll(/(-?)(?:"([^"]+)"|\/((?:\\.|[^/\\\s])+)\/(?=\s|$)|(\S+))/g)) {
       const not = m[1] === "-" || void 0;
-      if (m[2]) out.push({ text: m[2], word: word3, not });
-      else if (m[3]) out.push({ text: m[3], regex: true, word: word3, not });
-      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word3, not });
+      if (m[2]) out.push({ text: m[2], word: word4, not });
+      else if (m[3]) out.push({ text: m[3], regex: true, word: word4, not });
+      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word4, not });
     }
     return out;
   }
@@ -42552,189 +42727,6 @@ ${rows2.join("\n")}`, name: name2 };
     return render;
   }
 
-  // src/settings-search.ts
-  var HL = "bfb-settings-hit";
-  var words4 = (q) => q.toLowerCase().split(/\s+/).filter(Boolean);
-  function said(node) {
-    const parts2 = [node.textContent ?? ""];
-    node.querySelectorAll("[title],[aria-label],[placeholder]").forEach((e) => {
-      parts2.push(e.getAttribute("title") ?? "", e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? "");
-    });
-    return parts2.join(" ").toLowerCase();
-  }
-  var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
-  function nameOf5(unit, cardTitle) {
-    const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
-    return l || cardTitle;
-  }
-  function initSettingsSearch(root2) {
-    const box2 = root2.querySelector(".fe-dlg-box");
-    const rail = root2.querySelector(".fe-dlg-tabs");
-    const panes = [...root2.querySelectorAll(".fe-dlg-pane")];
-    const tabs = [...rail.querySelectorAll(".fe-dlg-tab")];
-    const wrap2 = document.createElement("label");
-    wrap2.className = "fe-dlg-search";
-    wrap2.innerHTML = `<input type="search" id="fe-st-search" class="tb" data-size="lg" data-lead="search" placeholder="Search settings" spellcheck="false" autocomplete="off" title="Search every tab (\u2318F)" aria-label="Search settings">`;
-    root2.querySelector(".fe-dlg-title").append(wrap2);
-    const input = wrap2.querySelector("input");
-    const results = document.createElement("div");
-    results.className = "fe-dlg-pane fe-dlg-results";
-    results.setAttribute("role", "region");
-    results.setAttribute("aria-label", "Search results");
-    box2.append(results);
-    let searching = false;
-    function clearMarks() {
-      root2.querySelectorAll(".fe-sr-miss").forEach((e) => e.classList.remove("fe-sr-miss"));
-      root2.querySelectorAll(".fe-dlg-hits").forEach((e) => e.remove());
-      tabs.forEach((t) => {
-        t.classList.remove("fe-sr-none");
-        t.querySelector(".fe-dlg-n")?.remove();
-      });
-      CSS.highlights?.delete(HL);
-    }
-    function stop() {
-      if (!searching) return;
-      searching = false;
-      clearMarks();
-      for (const p of panes) box2.insertBefore(p, results);
-      results.replaceChildren();
-      box2.classList.remove("searching");
-      input.removeAttribute("data-own-esc");
-    }
-    function start() {
-      if (searching) return;
-      searching = true;
-      box2.classList.add("searching");
-      input.setAttribute("data-own-esc", "");
-    }
-    function run2() {
-      const ws = words4(input.value);
-      if (!ws.length) {
-        stop();
-        return;
-      }
-      start();
-      clearMarks();
-      results.replaceChildren();
-      const marked3 = [];
-      let total = 0;
-      panes.forEach((pane, i3) => {
-        const tab = tabs[i3];
-        const tabSays = said(tab);
-        const hits = [];
-        pane.querySelectorAll(".fe-set-group").forEach((group) => {
-          const title2 = group.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
-          const titleSays = title2.toLowerCase();
-          const units = [...group.querySelectorAll(".fe-set-card > *")];
-          const whole = hasAll(tabSays + " " + titleSays, ws);
-          let shown3 = 0;
-          for (const u of units) {
-            const ok = whole || hasAll(said(u) + " " + titleSays + " " + tabSays, ws);
-            u.classList.toggle("fe-sr-miss", !ok);
-            if (ok) {
-              shown3++;
-              marked3.push(u);
-              if (!u.matches(".fe-set-note")) hits.push({ name: nameOf5(u, title2), el: u });
-            }
-          }
-          group.classList.toggle("fe-sr-miss", !shown3);
-          if (shown3) marked3.push(group.querySelector(".fe-set-h"));
-        });
-        tab.classList.toggle("fe-sr-none", !hits.length);
-        if (!hits.length) return;
-        total += hits.length;
-        results.append(pane);
-        tab.querySelector(".fe-dlg-tab-main")?.insertAdjacentHTML("beforeend", `<span class="badge fe-dlg-n" title="${hits.length} matching">${hits.length}</span>`);
-        const list3 = document.createElement("div");
-        list3.className = "fe-dlg-hits";
-        list3.dataset.tab = tab.dataset.tab;
-        const seen2 = /* @__PURE__ */ new Set();
-        const named = hits.filter((h) => h.name && !seen2.has(h.name) && seen2.add(h.name));
-        list3.innerHTML = named.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named.length > 4 ? `<span class="fe-dlg-more">and ${named.length - 4} more</span>` : "");
-        list3.addEventListener("click", (e) => {
-          const b = e.target.closest(".fe-dlg-hit");
-          if (b) goTo(named[Number(b.dataset.j)].el);
-        });
-        tab.after(list3);
-        marked3.push(tab, list3);
-      });
-      if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
-      else results.scrollTop = 0;
-      paintMarks(marked3, ws);
-    }
-    function paintMarks(scopes, ws) {
-      if (!CSS.highlights || typeof Highlight === "undefined") return;
-      const ranges = [];
-      for (const scope of scopes) {
-        const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-          acceptNode: (n) => n.parentElement?.closest(".fe-sr-miss, input, textarea, script, style, svg") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
-        });
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          const text = n.data.toLowerCase();
-          for (const w of ws) {
-            for (let at = text.indexOf(w); at >= 0; at = text.indexOf(w, at + w.length)) {
-              const r = new Range();
-              r.setStart(n, at);
-              r.setEnd(n, at + w.length);
-              ranges.push(r);
-            }
-          }
-        }
-      }
-      CSS.highlights.set(HL, new Highlight(...ranges));
-    }
-    function goTo(el3) {
-      el3.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      el3.classList.remove("fe-sr-flash");
-      void el3.offsetWidth;
-      el3.classList.add("fe-sr-flash");
-      el3.querySelector('input, button, [tabindex="0"]')?.focus({ preventScroll: true });
-    }
-    input.addEventListener("input", run2);
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && input.value) {
-        e.preventDefault();
-        e.stopPropagation();
-        input.value = "";
-        run2();
-      } else if (e.key === "Enter") {
-        const first = rail.querySelector(".fe-dlg-hit");
-        if (first) {
-          e.preventDefault();
-          first.click();
-        }
-      }
-    });
-    tabs.forEach((t) => t.addEventListener("click", () => {
-      if (searching) {
-        input.value = "";
-        stop();
-      }
-    }, { capture: true }));
-    const hasOn = (cls) => (cls ?? "").split(/\s+/).includes("on");
-    new MutationObserver((ms) => {
-      if (searching && ms.some((m) => m.target.matches(".fe-dlg-tab") && hasOn(m.oldValue) !== m.target.classList.contains("on"))) {
-        input.value = "";
-        stop();
-      }
-    }).observe(rail, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
-    root2.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        e.stopPropagation();
-        input.focus();
-        input.select();
-      }
-    });
-  }
-  function resetSettingsSearch(root2) {
-    const input = root2.querySelector("#fe-st-search");
-    if (input?.value) {
-      input.value = "";
-      input.dispatchEvent(new Event("input"));
-    }
-  }
-
   // src/settings-ai.ts
   var FAMILIES = [
     { id: "mac", name: "This Mac", icon: UI_ICON.bot, to: "" },
@@ -43383,12 +43375,13 @@ ${rows2.join("\n")}`, name: name2 };
       app2.refreshSaved();
       app2.refreshNotes();
     } });
-    const settingsDlg = mountDialog("fe-settings-modal", { onClose: () => {
+    const settingsDlg = mountDialog("fe-settings-modal", { onOpen: () => resetKeys(), onClose: () => {
       closePop();
       resetKeys();
       resetSettingsSearch(el("fe-settings-modal"));
     } });
     initSettingsSearch(el("fe-settings-modal"));
+    paintSettingKeys(el("fe-settings-modal"));
     function paintSavedRow() {
       const { where: where2, why } = savedWhere();
       const inFolder2 = where2 === "folder";
@@ -45104,16 +45097,16 @@ ${rows2.join("\n")}`, name: name2 };
       delete fe.dataset.live;
     }
     function wear() {
-      const look = lookOf(fe);
-      if (look === worn) return;
+      const look2 = lookOf(fe);
+      if (look2 === worn) return;
       const next = readInk(fe);
       if (ink.length && box2) {
         old = ink;
         tinted = performance.now();
       }
       ink = next;
-      worn = look;
-      inkPref.set({ of: look, ink });
+      worn = look2;
+      inkPref.set({ of: look2, ink });
     }
     const glide = () => {
       from = now2.length ? now2 : glowsOf(fe.dataset.sky ?? "");
@@ -45141,10 +45134,10 @@ ${rows2.join("\n")}`, name: name2 };
       tick2();
     }
     if (wanted()) {
-      const kept2 = inkPref.get(), look = lookOf(fe);
-      if (kept2?.of === look) {
+      const kept2 = inkPref.get(), look2 = lookOf(fe);
+      if (kept2?.of === look2) {
         ink = kept2.ink;
-        worn = look;
+        worn = look2;
         mount();
         tick2();
       } else requestAnimationFrame(() => setTimeout(refresh, 0));

@@ -8,6 +8,7 @@ import { UI_ICON, GLYPH } from './control-icons';
 import { esc } from './utils';
 import { openLayer, raise, escTaken } from './layer';
 import { emptyHtml } from './empty-state';
+import { countUse } from './key-use';
 
 interface Bound { run: (key?: string) => void; when?: () => boolean }
 const bound = new Map<string, Bound>();
@@ -119,7 +120,7 @@ export function dispatch(e: KeyboardEvent): boolean {
   if (ctx.typing) {
     setPending('');
     const d = OWN.find(x => x.field && ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
-    if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, ranAs(d, tok)); return true; }
+    if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
     return false;
   }
   if (pending) {
@@ -127,13 +128,13 @@ export function dispatch(e: KeyboardEvent): boolean {
     setPending('');
     const seq = OWN.filter(x => ranAs(x, want) && live(x, ctx, want) && canRun(x.id));
     const d = seq.find(x => (x.scope ?? 'any') !== 'any') ?? seq[0];
-    if (d && runCommand(d.id, ranAs(d, want))) { e.preventDefault(); e.stopImmediatePropagation(); return true; }
+    if (d && runCommand(d.id, ranAs(d, want))) { countUse(d.id, 'key'); e.preventDefault(); e.stopImmediatePropagation(); return true; }
     return false;
   }
   // A command for where the keyboard is beats one that works anywhere.
   const all = OWN.filter(x => ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
   const d = all.find(x => (x.scope ?? 'any') !== 'any') ?? all[0];
-  if (d) { e.preventDefault(); e.stopImmediatePropagation(); runCommand(d.id, ranAs(d, tok)); return true; }
+  if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
   if (OWN.some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
     e.preventDefault(); e.stopImmediatePropagation();
     setPending(tok);
@@ -177,23 +178,9 @@ const TABS: { id: PaletteTab | 'all'; label: string; icon: string }[] = [
 const TAB_OF_GROUP: Record<string, PaletteTab> = { Tabs: 'tabs', Saved: 'saved', Recent: 'recent', Notes: 'notes', 'This folder': 'here', Comments: 'comments', Chats: 'chats' };
 const tabOf = (it: PaletteItem): PaletteTab => it.tab ?? TAB_OF_GROUP[it.group] ?? 'actions';
 
-// An icon for each command, so the palette reads at a glance; a command not
-// listed takes its group's icon.
-const ACTION_ICON: Record<string, string> = {
-  feedback: UI_ICON.bug, keys: UI_ICON.keyboard, settings: PI.gear, hints: UI_ICON.keyboard, sidebar: UI_ICON.preview, theme: UI_ICON.appearance, esc: UI_ICON.close,
-  up: UI_ICON.prev, home: PI.home, path: UI_ICON.link, 'goto-bg': UI_ICON.link, 'note-rename': UI_ICON.rename, 'note-delete': UI_ICON.trash, 'open-pick': UI_ICON.folderOpen, save: PI.bm, terminal: UI_ICON.terminal, 'terminal-copy': UI_ICON.copy,
-  'area-next': UI_ICON.stack, 'area-prev': UI_ICON.stack, 'to-listing': UI_ICON.list, 'to-sidebar': UI_ICON.preview, 'to-tabs': UI_ICON.tab, 'to-toolbar': UI_ICON.stack, 'to-path': UI_ICON.link,
-  'lens-places': PI.home, 'lens-saved': PI.bm, 'lens-notes': UI_ICON.notes, 'lens-recent': PI.recent, 'lens-search': PI.search, 'search-large': PI.search, 'lens-ask': UI_ICON.ai, 'lens-docs': UI_ICON.comment,
-  'open-bg': UI_ICON.tab, 'open-chrome': UI_ICON.external, menu: UI_ICON.list, 'select-all': UI_ICON.task, 'copy-paths': UI_ICON.copyPath, 'copy-path': UI_ICON.copyPath, 'copy-name': UI_ICON.copy,
-  filter: PI.search, 'new-note': UI_ICON.add, 'new-note-clip': UI_ICON.add, 'new-note-path': UI_ICON.add, 'tree-open': UI_ICON.folderOpen, 'tree-close': PI.folder, deep: UI_ICON.stack,
-  'view-details': UI_ICON.table, 'view-list': UI_ICON.list, 'view-tree': UI_ICON.contents, 'view-tiles': PI.apps, 'view-icons': UI_ICON.image,
-  'sort-name': UI_ICON.contents, 'sort-date': UI_ICON.clock, 'sort-size': UI_ICON.data, 'sort-type': UI_ICON.file, 'sort-rev': UI_ICON.rotate, group: UI_ICON.stack,
-  'filter-panel': PI.search, hidden: UI_ICON.eye, 'zoom-in': UI_ICON.zoomIn, 'zoom-out': UI_ICON.zoomOut, 'zoom-reset': UI_ICON.actualSize,
-  'tab-keep': UI_ICON.tab, 'tab-close': UI_ICON.close, 'tab-pin': UI_ICON.pin, 'tab-step': UI_ICON.next, 'tab-reopen': UI_ICON.reset, 'tab-left': UI_ICON.prev, 'tab-right': UI_ICON.next, 'tab-list': UI_ICON.list,
-  'pv-dock': UI_ICON.preview, 'pv-list': UI_ICON.list, 'dp-one': UI_ICON.image, 'dp-shot': UI_ICON.next, 'pv-copy': UI_ICON.copy, 'pv-comments': UI_ICON.comment, 'pv-ask': UI_ICON.ai, 'pv-tab': UI_ICON.tab, 'pv-open': UI_ICON.external,
-  'fp-raw': UI_ICON.fmtCode, 'fp-edit': UI_ICON.edit, 'fp-find': PI.search, 'fp-toc': UI_ICON.contents, 'fp-tab': UI_ICON.contents, 'fp-width': UI_ICON.fit, 'fp-comments': UI_ICON.comment, 'fp-comment': UI_ICON.comment, 'fp-cm-reply': UI_ICON.comment, 'fp-cm-step': UI_ICON.comment,
-};
-const iconFor = (d: KeyDef) => ACTION_ICON[d.id] ?? PI[GROUPS.find(g => g.name === d.group)?.icon ?? 'apps'] ?? '';
+/// An action's icon: its own, named on its key row, or else its group's.
+export const iconFor = (d: KeyDef): string =>
+  (d.icon ? (d.icon.startsWith('pi:') ? PI[d.icon.slice(3) as keyof typeof PI] : UI_ICON[d.icon as keyof typeof UI_ICON]) : '') || PI[GROUPS.find(g => g.name === d.group)?.icon as keyof typeof PI ?? 'apps'] || '';
 
 // A loose match: every typed character in order, earlier and tighter is better.
 export function score(text: string, q: string): number {
@@ -227,7 +214,7 @@ export function openPalette(prefill = ''): void {
   if (paletteEl) { paletteEl.querySelector('input')?.focus(); return; }
   const ctx = contextOf();
   const cmds: PaletteItem[] = KEYMAP.filter(d => d.id !== 'palette' && canRun(d.id) && (d.scope === undefined || d.scope === 'any' || ctx.scopes.has(d.scope)))
-    .map(d => ({ title: d.title, keys: d.keys, group: d.group, tab: 'actions', icon: iconFor(d), run: () => runCommand(d.id) }));
+    .map(d => ({ title: d.title, keys: d.keys, group: d.group, tab: 'actions', icon: iconFor(d), run: () => { if (runCommand(d.id)) countUse(d.id, 'palette'); } }));
   const items: PaletteItem[] = [...cmds];
   const late: Promise<PaletteItem[]>[] = [];
   for (const f of sources) {

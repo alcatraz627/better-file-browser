@@ -261,6 +261,61 @@ try {
     check(afterOld === b2 && (await wrapOn()) !== b2, 'the old key does nothing and the new one presses Wrap');
     await h.store.remove('bfb-keys-v1');
   }
+
+  // The rest of the key map's reach: a menu row shows its action's key, a Settings row shows the key that
+  // changes it, the palette picks a setting's value or opens it in Settings, and a control clicked often
+  // shows up in Settings, Keyboard with its key.
+  {
+    const sleep = wait;
+    const ctxKey = async () => {
+      await page.goto(home, { waitUntil: 'load' }); await page.waitForSelector('#fe-tbody tr'); await sleep(400);
+      const row = await page.evaluateHandle(() => [...document.querySelectorAll('#fe-tbody tr')].find(r => r.textContent.includes('readme.md')));
+      const b = await row.asElement().boundingBox();
+      await page.mouse.click(b.x + 60, b.y + b.height / 2, { button: 'right' }); await sleep(300);
+      const k = await page.$eval('#fe-ctx .fe-ctx-item[data-act="cp-path"] [data-key-of]', e => e.textContent).catch(() => '');
+      await page.keyboard.press('Escape'); await sleep(200);
+      return k;
+    };
+    check(await ctxKey() === 'y', 'a menu row shows its action\'s key: Copy path y');
+    await h.store.set('bfb-keys-v1', JSON.stringify({ 'copy-path': ['⇧P'] }));
+    const moved = await ctxKey();
+    await h.store.remove('bfb-keys-v1');
+    check(moved === '⇧P', `and the key it shows moves with the action: ${moved}`);
+
+    await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(400);
+    await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]'); await sleep(250);
+    const modeKey = await page.$eval('.fe-set:has(input[name="bfb-theme"]) .fe-set-key', e => e.textContent).catch(() => '');
+    await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="folders"]'); await sleep(250);
+    const hiddenKey = await page.$eval('.fe-set:has(#fe-st-hidden) .fe-set-key', e => e.textContent).catch(() => '');
+    check(modeKey === '⇧L' && hiddenKey === '.', `a Settings row shows the key that changes it: Mode ${modeKey}, Hidden files ${hiddenKey}`);
+    await page.keyboard.press('Escape'); await sleep(300);
+
+    const palette = async title => {
+      await page.keyboard.down('Meta'); await page.keyboard.press('k'); await page.keyboard.up('Meta');
+      await page.waitForSelector('.fe-pal-q input'); await page.type('.fe-pal-q input', title); await sleep(300);
+      const ok = await page.evaluate(t => { const it = [...document.querySelectorAll('.fe-pal-i')].find(i => i.querySelector('.fe-pal-t')?.textContent === t); it?.click(); return !!it; }, title);
+      await sleep(500);
+      return ok;
+    };
+    const was = await page.$eval('#fe', e => e.dataset.palette);
+    const pick = was === 'ocean' ? 'Palette: Ink' : 'Palette: Ocean';
+    const found = await palette(pick);
+    const now = await page.$eval('#fe', e => e.dataset.palette);
+    check(found && now === pick.slice(9).toLowerCase(), `the palette picks a setting's value by name: ${pick} gives ${now}`);
+    await palette('Settings: Movement');
+    const flashed = await page.$eval('.fe-set:has(input[name="bfb-motion"])', e => e.classList.contains('fe-sr-flash') && e.checkVisibility()).catch(() => false);
+    check(flashed, 'and opens Settings at a setting\'s row');
+    await page.keyboard.press('Escape'); await sleep(300);
+
+    await page.goto('file://' + join(h.fixture, 'bar-keys.md'), { waitUntil: 'load' }); await page.waitForSelector('#fe-fp-wrap'); await sleep(400);
+    for (let i = 0; i < 6; i++) { await page.click('#fe-fp-wrap'); await sleep(120); }
+    await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(300);
+    await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="keys"]'); await sleep(400);
+    const often = await page.$$eval('#fe-settings-modal .fe-set-group', gs => { const g = gs.find(x => x.querySelector('.fe-set-h')?.textContent.trim() === 'Clicked often'); return g ? g.textContent : ''; });
+    check(/Wrap long lines/.test(often) && /z/.test(often), `Settings, Keyboard lists a control clicked often, with its key: ${often.replace(/\s+/g, ' ').slice(0, 80)}`);
+    await page.screenshot({ path: join(SHOTS, `keys-clicked-often${THEME === 'light' ? '-light' : ''}.png`) });
+    await page.keyboard.press('Escape'); await sleep(300);
+  }
 } finally {
   console.log(results.join('\n'));
   await h.close();

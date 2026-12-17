@@ -32,6 +32,15 @@ function nameOf(unit: Element, cardTitle: string): string {
   return l || cardTitle;
 }
 
+/** Bring a Settings row into view, flash it, and put the keyboard on its control. */
+export function revealSetting(el: Element): void {
+  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  el.classList.remove('fe-sr-flash');
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add('fe-sr-flash');
+  (el.querySelector<HTMLElement>('input, button, [tabindex="0"]'))?.focus({ preventScroll: true });
+}
+
 export function initSettingsSearch(root: HTMLElement): void {
   const box = root.querySelector<HTMLElement>('.fe-dlg-box')!;
   const rail = root.querySelector<HTMLElement>('.fe-dlg-tabs')!;
@@ -151,13 +160,7 @@ export function initSettingsSearch(root: HTMLElement): void {
     CSS.highlights.set(HL, new Highlight(...ranges));
   }
 
-  function goTo(el: Element): void {
-    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    el.classList.remove('fe-sr-flash');
-    void (el as HTMLElement).offsetWidth;
-    el.classList.add('fe-sr-flash');
-    (el.querySelector<HTMLElement>('input, button, [tabindex="0"]'))?.focus({ preventScroll: true });
-  }
+  const goTo = revealSetting;
 
   input.addEventListener('input', run);
   input.addEventListener('keydown', e => {

@@ -27,6 +27,7 @@ import { openLayer, type Layer } from './layer';
 import { wireKeyboardMap, drawHelp } from './help';
 import { initKeySettings } from './settings-keys';
 import { onKeysChange, shownKey } from './key-overrides';
+import { paintSettingKeys } from './setting-actions';
 import { setColumn, parseExcludedExtensions, savedColumnMode, tocPref } from './file-page';
 import { modePref } from './file-editor';
 import { UI_ICON } from './control-icons';
@@ -251,8 +252,9 @@ export function initSettingsUi(app: App, listing: Listing): void {
   }
   const refreshPhone = initPhoneSettings(toast);
   const refreshTagColours = mountTagColours(el('fe-st-tags'), { root: () => notesFolder(settings), toast, refresh: () => { app.refreshSaved(); app.refreshNotes(); } });
-  const settingsDlg = mountDialog('fe-settings-modal', { onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
+  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
   initSettingsSearch(el('fe-settings-modal'));
+  paintSettingKeys(el('fe-settings-modal'));
   // Where Saved and tag colours live right now, in the words the Saved lens uses.
   function paintSavedRow(): void {
     const { where, why } = savedWhere();

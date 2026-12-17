@@ -5,6 +5,8 @@
 import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
 import { KEYMAP, type Scope } from './keymap';
+import { settingItems } from './setting-actions';
+import { countUse } from './key-use';
 import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource, rowOfButton } from './commands';
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
@@ -319,6 +321,7 @@ export function initFocusNav(app: App): void {
   addPaletteSource(() => app.strip.shown().map((t, i) => ({
     title: t.label, sub: !t.id ? 'this page, not kept' : i < 9 ? `tab ${i + 1}` : 'tab', group: 'Tabs', icon: placeIcon(t.path), run: () => app.strip.go(t.path),
   })));
+  addPaletteSource(() => settingItems(fe, tab => app.openSettings(tab)));
   addPaletteSource(() => getSaved().map(p => ({
     title: p.label || p.path, sub: (p.tags ?? []).map(t => '#' + t).join(' ') || 'saved', group: 'Saved', icon: PI.bm,
     run: () => isWebPath(p.path) ? openSite(p.path) : app.strip.go(p.path), runAlt: () => isWebPath(p.path) ? openSite(p.path) : app.strip.open(p.path, true),
@@ -331,6 +334,12 @@ export function initFocusNav(app: App): void {
   // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
   // A control's tooltip shows the keys of the row in the key map that names it.
   setTooltipKeys(x => rowOfButton(x)?.keys ?? []);
+  // A real click on a control that has a key is counted, so Settings can point out keys worth learning.
+  fe.addEventListener('click', e => {
+    const b = e.isTrusted ? (e.target as Element).closest?.('button, [role="radio"], [role="tab"]') : null;
+    const d = b && rowOfButton(b);
+    if (d && d.keys.length) countUse(d.id, 'click');
+  }, true);
   bindButtons();
   let hintTimer: ReturnType<typeof setTimeout> | null = null;
   let hints: HTMLElement | null = null;

@@ -9,6 +9,7 @@ import type { Entry, SortConfig, FilterConfig, GroupMode } from './types';
 import type { FindQuery, ContentHit } from './find';
 import { el, els } from './el';
 import { fileHref, esc, fmtSize, fullPath, copyToClipboard } from './utils';
+import { keyCap } from './key-overrides';
 import { holdScroll } from './scroll-hold';
 import {
   viewPref, densityPref, hiddenPref, textPref, getColWidths, saveColWidths, getSaved, getTags, saveSaved,
@@ -413,7 +414,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     const busy = ls.deepScanning || !!nameFilterAbort || app.fileMode;
     const filtered = !!ls.filter.q || ls.filter.type !== 'all' || !!ls.contentHits;
     box.hidden = busy || seen > 0;
-    const showThem = 'Press <kbd>.</kbd> to show them';
+    const showThem = keyCap('hidden') ? `Press ${keyCap('hidden')} to show them` : 'Hidden files can be shown from View';
     box.innerHTML = box.hidden ? ''
       : filtered && lastEntries.length ? emptyHtml('filtered', 'Only hidden files match', { hintHtml: showThem, actions: [CLEAR] })
       : filtered ? emptyHtml('filtered', 'Nothing here matches', { actions: [CLEAR] })

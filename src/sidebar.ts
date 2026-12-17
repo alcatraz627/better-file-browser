@@ -26,6 +26,7 @@ import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
 import { foldTo, foldingTo, flow, reduced, BASE, EASE } from './motion';
 import { addPaletteSource } from './commands';
+import { keyCap } from './key-overrides';
 import { dismissOutside, openLayer, raise, rovingFocus, type Layer } from './layer';
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
@@ -697,7 +698,7 @@ export function initSidebar(app: App): void {
           : shown.map(row).join(''))
       : allNotes.length
         ? emptyHtml('filtered', `No note matches "${queryIn('notes')}"`, { inline: true, actions: [CLEAR] })
-        : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: 'Press <kbd>n</kbd> or + to write one' }); });
+        : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: keyCap('new-note') ? `Press ${keyCap('new-note')} or + to write one` : 'Press + to write one' }); });
     attachNoteEvents(root);
     if (heldRel) els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === heldRel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
   }
