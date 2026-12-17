@@ -3950,6 +3950,9 @@ th.sorted{color:var(--tx)}
   var face = (pips, matrix, opacity) => `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join("")}"/>`;
   var DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${face(5, "17 9.5 -17 9.5 24 5", 0.95) + face(3, "17 9.5 0 19 7 14.5", 0.6) + face(1, "17 -9.5 0 19 24 24", 0.78)}</svg>`;
 
+  // src/notefmt.ts
+  var COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
+
   // src/colours.ts
   var COLOR_HEX = {
     red: "#e5484d",
@@ -3988,6 +3991,13 @@ th.sorted{color:var(--tx)}
     "#a371f7": "purple"
   };
   for (const [n, hex] of Object.entries(COLOR_HEX)) OLD[hex] = n;
+  var isName = (c) => COLORS.includes(c);
+  var nameOf = (c) => !c ? null : isName(c) ? c : OLD[c.toLowerCase()] ?? null;
+  var colourWord = (c) => c[0].toUpperCase() + c.slice(1);
+  function swatchesHtml(cur, as = "name") {
+    const on = nameOf(cur);
+    return COLORS.map((c) => `<button type="button" class="fe-rp-c${c === on ? " on" : ""}" data-c="${esc(as === "hex" ? COLOR_HEX[c] : c)}" style="--c:var(--nc-${c})" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join("");
+  }
 
   // src/places.ts
   var TAG_COLORS = ["blue", "green", "yellow", "pink", "purple", "orange", "teal", "red"].map((c) => COLOR_HEX[c]);
@@ -4196,11 +4206,11 @@ th.sorted{color:var(--tx)}
     const at = box.getBoundingClientRect();
     if (!at.width || !at.height) return;
     const pairs = [];
-    const still = (from) => {
-      if (pairs.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) return null;
-      const to = from.cloneNode(false);
-      pairs.push([from, to]);
-      if (from.checkVisibility()) for (const kid of from.childNodes) {
+    const still = (from2) => {
+      if (pairs.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from2.tagName)) return null;
+      const to = from2.cloneNode(false);
+      pairs.push([from2, to]);
+      if (from2.checkVisibility()) for (const kid of from2.childNodes) {
         const twin = kid.nodeType === 1 ? still(kid) : kid.cloneNode();
         if (!twin) return null;
         to.append(twin);
@@ -4223,11 +4233,11 @@ th.sorted{color:var(--tx)}
     root.append(stage);
     fe2.append(host);
     host.showPopover();
-    for (const [from, to] of pairs) {
-      if (from.scrollTop) to.scrollTop = from.scrollTop;
-      if (from instanceof HTMLTextAreaElement || from instanceof HTMLInputElement && from.type !== "file") {
-        to.value = from.value;
-        to.checked = from.checked;
+    for (const [from2, to] of pairs) {
+      if (from2.scrollTop) to.scrollTop = from2.scrollTop;
+      if (from2 instanceof HTMLTextAreaElement || from2 instanceof HTMLInputElement && from2.type !== "file") {
+        to.value = from2.value;
+        to.checked = from2.checked;
       }
     }
     const gone = () => host.remove();
@@ -4481,6 +4491,12 @@ th.sorted{color:var(--tx)}
     <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
   </div>`;
   }
+  function checkHtml(id, label, title, checked = false) {
+    return `<label class="fe-check" title="${esc(title)}"><input type="checkbox" id="${id}" title="${esc(title)}"${checked ? " checked" : ""}><span>${esc(label)}</span></label>`;
+  }
+  function switchHtml(o) {
+    return `<input type="checkbox" role="switch" class="fe-switch${o.small ? " sm" : ""}${o.cls ? " " + o.cls : ""}"${o.id ? ` id="${o.id}"` : ""} title="${esc(o.title)}" aria-label="${esc(o.label ?? o.title)}"${o.checked ? " checked" : ""}${o.attrs ? " " + o.attrs : ""}>`;
+  }
   function chipsHtml(id, placeholder, title, spaces = false) {
     return `<div class="fe-chipin"${spaces ? " data-spaces" : ""} id="${id}" title="${esc(title)}"><input class="fe-chipin-in" placeholder="${esc(placeholder)}" spellcheck="false" aria-label="${esc(title)}"></div>`;
   }
@@ -4713,79 +4729,364 @@ th.sorted{color:var(--tx)}
     });
   }
 
+  // src/keymap.ts
+  var KEYMAP = [
+    // Anywhere
+    { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true },
+    { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn" },
+    { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn" },
+    { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true },
+    { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true },
+    { id: "area-prev", group: "Anywhere", title: "Previous area", keys: ["\u21E7F6", "\u2303\u21E7`"], own: true, over: true },
+    { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle" },
+    { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["\u21E7L"], own: true, over: true, button: "#fe-theme-btn" },
+    { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn" },
+    { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true },
+    // Go
+    { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"] },
+    { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true },
+    { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path" },
+    { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true },
+    { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick" },
+    { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn" },
+    { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn" },
+    { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true },
+    { id: "to-listing", group: "Go", title: "Focus the listing", keys: ["g l"], own: true },
+    { id: "area-leave", group: "Go", title: "Close the sidebar over the page, or go back to the listing", keys: ["Esc"], own: true, over: true, fixed: true },
+    { id: "crumb-menu", group: "Go", title: "Folder menu of a path crumb", keys: ["\u2193"], scope: "bar", own: true },
+    { id: "to-sidebar", group: "Go", title: "Focus the sidebar", keys: ["g s"], own: true },
+    { id: "to-tabs", group: "Go", title: "Focus the tabs", keys: ["g t"], own: true },
+    { id: "to-toolbar", group: "Go", title: "Focus the toolbar", keys: ["g b"], own: true },
+    { id: "to-path", group: "Go", title: "Focus the path bar", keys: ["g p"], own: true },
+    { id: "lens-home", group: "Go", title: "Home", keys: ["g 0"], own: true },
+    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places" },
+    { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true, button: "#fe-rail-saved" },
+    { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true, button: "#fe-rail-notes" },
+    { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true, button: "#fe-rail-history" },
+    { id: "lens-search", group: "Go", title: "Search", keys: ["g 5"], own: true, button: "#fe-rail-search" },
+    { id: "search-large", group: "Go", title: "Search in a large window", keys: ["g f"], own: true },
+    { id: "lens-ask", group: "Go", title: "Ask", keys: ["g 6"], own: true, button: "#fe-rail-ask" },
+    { id: "lens-docs", group: "Go", title: "Comments", keys: ["g 7"], own: true, button: "#fe-rail-comments" },
+    { id: "lens-dp", group: "Go", title: "Decisions", keys: ["g 8"], own: true },
+    // Listing
+    { id: "move", group: "Listing", title: "Move", keys: ["\u2191", "\u2193", "k", "j"], scope: "listing", own: true, slots: ["Up", "Down", "Up", "Down"] },
+    { id: "extend-up", group: "Listing", title: "Select upward", keys: ["\u21E7\u2191"], scope: "listing", own: true },
+    { id: "extend-down", group: "Listing", title: "Select downward", keys: ["\u21E7\u2193"], scope: "listing", own: true },
+    { id: "first", group: "Listing", title: "First item", keys: ["Home", "g g"], scope: "listing", own: true },
+    { id: "last", group: "Listing", title: "Last item", keys: ["End", "\u21E7G"], scope: "listing", own: true },
+    { id: "page-up", group: "Listing", title: "Page up", keys: ["PgUp"], scope: "listing", own: true },
+    { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
+    { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
+    { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
+    { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true },
+    { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true },
+    { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true },
+    { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true },
+    { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true },
+    { id: "tree-all", group: "Listing", title: "Expand all (Tree)", keys: ["\u21E7\u2192"], scope: "tree", own: true },
+    { id: "tree-none", group: "Listing", title: "Collapse all (Tree)", keys: ["\u21E7\u2190"], scope: "tree", own: true },
+    { id: "tree-levels", group: "Listing", title: "Expand 1 to 9 levels (Tree)", keys: ["v 1\u20269"], scope: "tree", own: true, slots: ["Levels"] },
+    { id: "tree-reach", group: "Listing", title: "Filter opens folders (Tree)", keys: ["v f"], scope: "tree", own: true },
+    { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true },
+    { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true },
+    { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true },
+    { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp" },
+    { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm" },
+    { id: "filter", group: "Listing", title: "Filter", keys: ["/", "\u2318F"], own: true, button: "#fe-search" },
+    { id: "new-note", group: "Listing", title: "New note", keys: ["n"], own: true },
+    { id: "new-note-path", group: "Listing", title: "New note and copy its path", keys: [], own: true },
+    { id: "new-note-clip", group: "Listing", title: "New note from the clipboard", keys: [], own: true },
+    // View
+    { id: "view-details", group: "View", title: "Details", keys: ["v d"], own: true, button: '#fe-view-group [data-v="details"]' },
+    { id: "view-list", group: "View", title: "List", keys: ["v l"], own: true, button: '#fe-view-group [data-v="list"]' },
+    { id: "view-tree", group: "View", title: "Tree", keys: ["v t"], own: true, button: '#fe-view-group [data-v="tree"]' },
+    { id: "view-tiles", group: "View", title: "Tiles", keys: ["v i"], own: true, button: '#fe-view-group [data-v="tiles"]' },
+    { id: "view-icons", group: "View", title: "Large icons", keys: ["v g"], own: true, button: '#fe-view-group [data-v="icons"]' },
+    { id: "view-gallery", group: "View", title: "Gallery", keys: ["v s"], own: true, button: '#fe-view-group [data-v="gallery"]' },
+    { id: "sort-name", group: "View", title: "Sort by name", keys: ["s n"], own: true },
+    { id: "sort-date", group: "View", title: "Sort by modified", keys: ["s m"], own: true },
+    { id: "sort-size", group: "View", title: "Sort by size", keys: ["s z"], own: true },
+    { id: "sort-type", group: "View", title: "Sort by type", keys: ["s t"], own: true },
+    { id: "sort-rev", group: "View", title: "Reverse the order", keys: ["s r"], own: true },
+    { id: "group", group: "View", title: "Next grouping", keys: ["s g"], own: true },
+    { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true, button: "#fe-filter-btn" },
+    { id: "deep", group: "View", title: "Include subfolders", keys: ["\u21E7D"], scope: "listing", own: true },
+    { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true, button: "#fe-hidden-btn" },
+    { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true },
+    { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true },
+    { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true },
+    // Tabs
+    { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["t"], own: true },
+    { id: "tab-close", group: "Tabs", title: "Close", keys: ["w"], own: true },
+    { id: "tab-pin", group: "Tabs", title: "Pin", keys: ["p"], own: true },
+    { id: "tab-step", group: "Tabs", title: "Previous or next", keys: ["[", "]"], own: true, over: true, slots: ["Previous", "Next"] },
+    { id: "tab-jump", group: "Tabs", title: "Jump to tab 1 to 9", keys: ["e 1\u20269"], own: true, over: true, slots: ["Tab number"] },
+    { id: "tab-reopen", group: "Tabs", title: "Reopen closed", keys: ["\u21E7T"], own: true },
+    { id: "tab-left", group: "Tabs", title: "Move tab left", keys: ["\u21E7["], own: true },
+    { id: "tab-right", group: "Tabs", title: "Move tab right", keys: ["\u21E7]"], own: true },
+    { id: "tab-list", group: "Tabs", title: "All tabs", keys: ["g a"], own: true, button: "#fe-tab-list" },
+    { id: "tab-focus-move", group: "Tabs", title: "Move between tabs", keys: ["\u2190", "\u2192"], scope: "tabs", fixed: true },
+    { id: "tab-focus-shift", group: "Tabs", title: "Drag the focused tab", keys: ["\u21E7\u2190", "\u21E7\u2192"], scope: "tabs", own: true, slots: ["Left", "Right"] },
+    { id: "tab-focus-close", group: "Tabs", title: "Close the focused tab", keys: ["\u232B"], scope: "tabs", own: true },
+    { id: "tab-focus-menu", group: "Tabs", title: "Menu of the focused tab", keys: ["\u21E7F10"], scope: "tabs", own: true },
+    // Sidebar
+    { id: "side-move", group: "Sidebar", title: "Move", keys: ["\u2191", "\u2193"], scope: "sidebar", fixed: true },
+    { id: "side-lens", group: "Sidebar", title: "Switch lens (on the bar)", keys: ["\u2190", "\u2192"], scope: "sidebar", fixed: true },
+    { id: "side-open", group: "Sidebar", title: "Open as a tab", keys: ["\u21A9"], scope: "sidebar", fixed: true },
+    { id: "side-bg", group: "Sidebar", title: "Background tab", keys: ["\u2325\u21A9"], scope: "sidebar", own: true },
+    { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true },
+    { id: "side-tags", group: "Sidebar", title: "Tags", keys: ["#"], scope: "sidebar", fixed: true },
+    { id: "side-remove", group: "Sidebar", title: "Remove", keys: ["\u232B"], scope: "sidebar", own: true },
+    { id: "side-reorder", group: "Sidebar", title: "Move a Saved or Notes row up or down (\u2325\u2193 on the bar goes into the lens)", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "sidebar", own: true, slots: ["Up", "Down"] },
+    { id: "side-rail", group: "Sidebar", title: "To the lens bar", keys: ["\u2190"], scope: "sidebar", own: true },
+    { id: "side-into", group: "Sidebar", title: "Into the open lens (on the bar)", keys: ["\u2325\u2193"], scope: "sidebar", fixed: true },
+    { id: "side-fold", group: "Sidebar", title: "Fold a group", keys: ["Space"], scope: "sidebar", fixed: true },
+    { id: "lens-filter", group: "Sidebar", title: "Filter this list", keys: ["/"], scope: "sidebar", own: true },
+    { id: "ask-quote", group: "Sidebar", title: "Quote the selection or the part of a chat under the pointer into a chat", keys: ["q"], own: true },
+    { id: "lens-tags", group: "Sidebar", title: "Tag chips", keys: ["g #"], own: true },
+    { id: "side-look", group: "Sidebar", title: "Preview a file", keys: ["Space"], scope: "sidebar", own: true },
+    { id: "side-chrome", group: "Sidebar", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "sidebar", own: true },
+    { id: "side-props", group: "Sidebar", title: "Note colour, pin and tags", keys: ["#"], scope: "sidebar", own: true },
+    // Preview
+    { id: "pv-close", group: "Preview", title: "Close", keys: ["Space", "Esc"], scope: "preview", own: true, button: "#fe-ql-close" },
+    { id: "pv-step", group: "Preview", title: "Previous or next file", keys: ["\u2191", "\u2193", "\u2190", "\u2192", "k", "j"], scope: "preview", own: true, slots: ["Previous", "Next", "Previous", "Next", "Previous", "Next"] },
+    { id: "pv-open", group: "Preview", title: "Open the page", keys: ["\u21A9"], scope: "preview", own: true, button: "#fe-ql-go" },
+    { id: "pv-tab", group: "Preview", title: "Keep as a tab", keys: ["t"], scope: "preview", own: true, button: "#fe-ql-tab" },
+    { id: "pv-list", group: "Preview", title: "Files in this folder", keys: ["l"], scope: "preview", own: true },
+    { id: "pv-find", group: "Preview", title: "Find in the file list", keys: ["/"], scope: "preview", own: true },
+    { id: "pv-find-keys", group: "Preview", title: "In Find: move through the files, clear it", keys: ["\u2191", "\u2193", "Esc"], scope: "list-find", own: true, field: true, fixed: true },
+    { id: "pv-dock", group: "Preview", title: "Dock or float", keys: ["d"], scope: "preview", own: true, button: "#fe-ql-dock" },
+    { id: "pv-copy", group: "Preview", title: "Copy contents", keys: ["c"], scope: "preview", own: true, button: "#fe-ql-copy" },
+    { id: "pv-comments", group: "Preview", title: "Comments on a web page", keys: ["\u21E7C"], scope: "preview", own: true, button: "#fe-ql-cm" },
+    { id: "pv-ask", group: "Preview", title: "Ask about it", keys: ["a"], scope: "preview", own: true },
+    // File page
+    { id: "fp-raw", group: "File page", title: "Raw or rendered", keys: ["r"], scope: "file", own: true, button: "#fe-fp-raw" },
+    { id: "fp-line", group: "File page", title: "Scroll a little", keys: ["k", "j"], scope: "file", own: true, slots: ["Up", "Down"] },
+    { id: "fp-ends", group: "File page", title: "Top or end of the file", keys: ["g g", "\u21E7G"], scope: "file", own: true, slots: ["Top", "End"] },
+    { id: "fp-edit", group: "File page", title: "Edit", keys: ["e e"], scope: "file", own: true, button: "#fe-fp-edit" },
+    { id: "fp-find", group: "File page", title: "Find in file", keys: ["/"], scope: "file", own: true },
+    { id: "fp-comment", group: "File page", title: "Comment on the selection or paragraph", keys: ["c"], scope: "file", own: true },
+    { id: "fp-cm-reply", group: "File page", title: "Reply to the comment", keys: ["\u21E7R"], scope: "file", own: true },
+    { id: "fp-toc", group: "File page", title: "Contents, or the symbols of a code file", keys: ["\u21E7O"], scope: "file", own: true, button: "#fe-fp-toc" },
+    { id: "fp-width", group: "File page", title: "Reading width", keys: ["\u21E7W"], scope: "file", own: true, button: "#fe-fp-column" },
+    { id: "fp-comments", group: "File page", title: "Comments panel", keys: ["\u21E7C"], scope: "file", own: true, button: "#fe-fp-cm" },
+    { id: "fp-icon", group: "File page", title: "Icon and colour", keys: ["i"], scope: "file", own: true, button: "#fe-fp-icon" },
+    { id: "fp-wrap", group: "File page", title: "Wrap long lines", keys: ["z"], scope: "file", own: true, button: "#fe-fp-wrap" },
+    { id: "fp-keep", group: "File page", title: "Keep this file", keys: ["\u21E7M"], scope: "file", own: true, button: "#fe-fp-keep" },
+    { id: "fp-export", group: "File page", title: "Export", keys: ["\u21E7E"], scope: "file", own: true, button: "#fe-fp-export" },
+    { id: "fp-heads", group: "File page", title: "Headings as tabs", keys: ["\u21E7H"], scope: "file", own: true, button: "#fe-fp-tabs-level .fe-dd-btn" },
+    { id: "fp-copy", group: "File page", title: "Copy the file", keys: ["y"], scope: "file", own: true, button: "#fe-fp-copy" },
+    { id: "fp-cm-link", group: "File page", title: "Copy a link to the comment", keys: ["\u21E7K"], scope: "file", own: true, button: '#fe-cm [data-a="link"]' },
+    { id: "fp-cm-brief", group: "File page", title: "Copy the open comment, or else the comments shown, as a brief for an agent", keys: ["\u21E7B"], scope: "file", own: true, button: '#fe-cm [data-a="brief-all"], #fe-cm [data-a="brief"]' },
+    { id: "fp-cm-send", group: "File page", title: "Send the comment to an agent", keys: ["\u21E7S"], scope: "file", own: true, button: '#fe-cm [data-a="send-agent"]' },
+    { id: "fp-cm-due", group: "File page", title: "Set a due date on the comment", keys: ["\u21E7U"], scope: "file", own: true, button: '#fe-cm [data-a="due"]' },
+    { id: "fp-cm-attach", group: "File page", title: "Change the words the comment sits on", keys: ["\u21E7A"], scope: "file", own: true, button: '#fe-cm [data-a="attach"]' },
+    { id: "fp-tab", group: "File page", title: "Previous or next part of a file in tabs", keys: ["\u2325\u2190", "\u2325\u2192"], scope: "file", own: true, slots: ["Previous", "Next"] },
+    { id: "fp-cm-step", group: "File page", title: "Previous or next comment", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "file", own: true, slots: ["Previous", "Next"] },
+    { id: "fp-cm-clear", group: "File page", title: "Let go of the comment being looked at or written, or close a floating Contents", keys: ["Esc"], scope: "file", own: true, fixed: true },
+    { id: "fp-cm-post", group: "File page", title: "Post or reply; with \u21E7, also mark the thread done or reopen it", keys: ["\u2318\u21A9", "\u2318\u21E7\u21A9"], scope: "comment", slots: ["Post", "Post and close"] },
+    // Editor
+    { id: "ed-save", group: "Editor", title: "Save", keys: ["\u2318S"], scope: "editor" },
+    { id: "ed-done", group: "Editor", title: "Save and close", keys: ["\u2318\u21A9"], scope: "editor" },
+    { id: "ed-bold", group: "Editor", title: "Bold, italic, code", keys: ["\u2318B", "\u2318I", "\u2318E"], scope: "editor", slots: ["Bold", "Italic", "Code"] },
+    { id: "ed-move", group: "Editor", title: "Move line", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "editor", slots: ["Up", "Down"] },
+    { id: "ed-dup", group: "Editor", title: "Copy line", keys: ["\u2325\u21E7\u2191", "\u2325\u21E7\u2193"], scope: "editor", slots: ["Up", "Down"] },
+    { id: "ed-indent", group: "Editor", title: "Indent", keys: ["\u21E5", "\u21E7\u21E5"], scope: "editor", fixed: true },
+    { id: "ed-undo", group: "Editor", title: "Undo, redo", keys: ["\u2318Z", "\u2318\u21E7Z"], scope: "editor", fixed: true },
+    { id: "ed-link", group: "Editor", title: "Link", keys: ["\u2318K"], scope: "editor" },
+    { id: "ed-more", group: "Editor", title: "Strike, heading, quote, numbered list", keys: ["\u2318\u21E7X", "\u2318\u21E7H", "\u2318\u21E7.", "\u2318\u21E77"], scope: "editor", slots: ["Strike", "Heading", "Quote", "Numbered list"] },
+    { id: "ed-mode", group: "Editor", title: "Raw, split or rich", keys: ["\u2318\u21E7P"], scope: "editor" },
+    { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true },
+    { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true },
+    // Decision page: a folder an agent asked the owner to answer
+    { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true },
+    { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true },
+    { id: "dp-one", group: "Decision page", title: "One card at a time, or all of them", keys: ["o"], scope: "decision", own: true },
+    { id: "dp-shot", group: "Decision page", title: "Previous or next screen of this card", keys: ["\u2190", "\u2192"], scope: "decision", own: true, slots: ["Previous", "Next"] },
+    { id: "dp-size", group: "Decision page", title: "Bigger or smaller pictures", keys: ["=", "-"], scope: "decision", own: true, slots: ["Bigger", "Smaller"] },
+    { id: "dp-first", group: "Decision page", title: "First card", keys: ["g", "Home"], scope: "decision", own: true },
+    { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
+    { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
+    { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true },
+    { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true },
+    { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true },
+    { id: "dp-end-notes", group: "Decision page", title: "Notes for Claude at the end", keys: ["\u21E7N"], scope: "decision", own: true },
+    { id: "dp-flagged", group: "Decision page", title: "Only the cards you changed", keys: ["f"], scope: "decision", own: true },
+    { id: "dp-theme", group: "Decision page", title: "Dark or light", keys: ["t"], scope: "decision", own: true },
+    { id: "dp-panel", group: "Decision page", title: "Show the answer as it will be sent", keys: ["p"], scope: "decision", own: true },
+    { id: "dp-copy", group: "Decision page", title: "Copy the answer", keys: ["c"], scope: "decision", own: true },
+    { id: "dp-submit", group: "Decision page", title: "Send the answer, or replace the one sent", keys: ["s", "\u2318\u21A9"], scope: "decision", own: true },
+    { id: "dp-esc", group: "Decision page", title: "Shrink grown pictures, or leave the note you are typing in", keys: ["Esc"], scope: "decision", own: true, field: true, fixed: true },
+    { id: "dp-view-step", group: "Decision page", title: "Previous or next picture in the large view", keys: ["\u2190", "\u2192"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
+    // Menus and dialogs
+    { id: "menu-move", group: "Menus and dialogs", title: "Move in a menu", keys: ["\u2191", "\u2193"], scope: "menu", own: true, fixed: true },
+    { id: "menu-pick", group: "Menus and dialogs", title: "Pick", keys: ["\u21A9"], scope: "menu", own: true, fixed: true },
+    { id: "dlg-tabs", group: "Menus and dialogs", title: "Dialog pages", keys: ["[", "]"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
+    { id: "dlg-fields", group: "Menus and dialogs", title: "Next control", keys: ["\u21E5"], scope: "dialog", fixed: true },
+    { id: "dlg-choice", group: "Menus and dialogs", title: "Change a choice", keys: ["\u2190", "\u2192"], scope: "dialog", fixed: true },
+    // Last, so whatever else a page does with these keys comes first.
+    { id: "tab-back", group: "Tabs", title: "Back to the tab it was opened from", keys: ["Esc", "\u232B"], scope: "child", own: true }
+  ];
+
+  // src/empty-state.ts
+  function emptyHtml(state, text, o = {}) {
+    const hint = o.hintHtml ?? (o.hint ? esc(o.hint) : "");
+    const acts = (o.actions ?? []).map((a) => `<button type="button" class="btn" data-size="sm" data-variant="outline"${a.id ? ` id="${a.id}"` : ""}${a.a ? ` data-a="${a.a}"` : ""} title="${esc(a.title)}">${a.icon ?? ""}<span>${esc(a.label)}</span></button>`).join("");
+    return `<div class="empty" data-state="${state}"${o.inline ? " data-inline" : ' role="status"'}${o.indent !== void 0 ? ` data-indent style="--depth:${o.indent}"` : ""}>` + (o.icon ? `<span class="empty-ico">${o.icon}</span>` : "") + `<p class="empty-t">${esc(text)}</p>` + (hint ? `<p class="empty-h">${hint}</p>` : "") + (acts ? `<div class="empty-a">${acts}</div>` : "") + `</div>`;
+  }
+
   // src/design-page.ts
   var PAGE_CSS = `
 html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
 #fe{display:block;height:auto;min-height:100vh;color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.ds-wrap{max-width:1080px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
-.ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-8)}
-.ds-head h1{font-size:var(--type-title);font-weight:600;margin-right:auto}
-.ds-sec{margin-bottom:var(--sp-9)}
-.ds-sec > h2{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin-bottom:var(--sp-4)}
-.ds-sec > p{color:var(--mt);margin-bottom:var(--sp-5);max-width:72ch}
-.ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-6)}
-.ds-row{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;padding:var(--sp-3) 0}
+.ds-page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);max-width:1240px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
+.ds-nav{position:sticky;top:var(--sp-8);align-self:start;display:flex;flex-direction:column;gap:var(--sp-1);max-height:calc(100vh - var(--sp-9));overflow:auto}
+.ds-nav-g{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin:var(--sp-5) 0 var(--sp-2) var(--sp-3)}
+.ds-nav-g:first-child{margin-top:0}
+.ds-nav a{display:flex;gap:var(--sp-3);align-items:baseline;padding:var(--sp-2) var(--sp-3);border-radius:var(--row-r);color:var(--mt);text-decoration:none}
+.ds-nav a:hover{background:var(--hover);color:var(--tx)}
+.ds-nav a.on{background:var(--on);color:var(--ac)}
+.ds-nav b{font:500 var(--type-micro) var(--mono);color:var(--dm);min-width:2ch}
+.ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-7)}
+.ds-head h1{font-size:var(--type-title);font-weight:600;margin:0 auto 0 0}
+.ds-head p{flex-basis:100%;margin:0;color:var(--mt)}
+.ds-sec{margin-bottom:var(--sp-9);scroll-margin-top:var(--sp-7)}
+.ds-sec > h2{display:flex;gap:var(--sp-4);align-items:baseline;font-size:var(--type-title);font-weight:600;margin:0 0 var(--sp-2)}
+.ds-sec > h2 b{font:500 var(--type-small) var(--mono);color:var(--dm)}
+.ds-sec > p{color:var(--mt);margin:0 0 var(--sp-5);max-width:72ch}
+.ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
+.ds-card + .ds-card{margin-top:var(--sp-4)}
+.ds-from{margin-top:var(--sp-3);font-size:var(--type-micro);color:var(--dm)}
+.ds-from code{font-family:var(--mono)}
+.ds-row{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) 0}
 .ds-row + .ds-row{border-top:1px solid var(--bd)}
-.ds-lbl{min-width:140px;color:var(--mt);font-size:var(--type-small)}
-.ds-sw{display:grid;gap:var(--sp-2);justify-items:center;font-size:var(--type-micro);color:var(--mt)}
-.ds-sw i{display:block;width:56px;height:36px;border-radius:var(--row-r);border:1px solid var(--bd)}
+.ds-lbl{min-width:150px;color:var(--mt);font-size:var(--type-small)}
+.ds-sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--sp-3);flex:1}
+.ds-sw{display:grid;grid-template-rows:var(--bar-h) auto auto;gap:var(--sp-1);padding:var(--sp-2);border:0;border-radius:var(--row-r);background:none;color:var(--tx);font:inherit;text-align:left;cursor:copy}
+.ds-sw:hover{background:var(--hover)}
+.ds-sw i{border-radius:var(--r-sm);border:1px solid var(--bd)}
+.ds-sw span{font:500 var(--type-micro) var(--mono)}
+.ds-sw small{font:var(--type-micro) var(--mono);color:var(--dm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-copy{cursor:copy}
+[data-copied] small,[data-copied] .ds-ico-n{color:var(--tone-ok)}
 .ds-bar{height:var(--sp-5);background:var(--ac);border-radius:var(--r-xs)}
-.ds-box{background:var(--s2);border:1px solid var(--bd2)}
-.ds-tag{font-size:var(--type-micro);color:var(--dm)}
-.ds-plan{color:var(--dm)}
+.ds-box{display:inline-block;background:var(--s2);border:1px solid var(--bd2)}
+.ds-val{font:var(--type-micro) var(--mono);color:var(--dm)}
+.ds-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:var(--sp-2);margin-top:var(--sp-4)}
+.ds-ico{display:grid;justify-items:center;gap:var(--sp-2);padding:var(--sp-4) var(--sp-2);border:0;border-radius:var(--row-r);background:none;color:var(--tx);cursor:copy;font:inherit}
+.ds-ico:hover{background:var(--hover)}
+.ds-ico svg{width:20px;height:20px}
+.ds-ico-n{font:var(--type-micro) var(--mono);color:var(--mt)}
+.ds-ico[hidden]{display:none}
+.ds-mo{width:var(--sp-6);height:var(--sp-6);border-radius:var(--r-sm);background:var(--ac)}
+.ds-row:hover .ds-mo{transform:translateX(160px)}
+.ds-kbd{display:inline-flex;align-items:center;justify-content:center;min-width:var(--ctl-sm);height:var(--ctl-sm);padding:0 var(--sp-3);border-radius:var(--r-xs);border:1px solid var(--bd2);background:var(--s2);font:500 var(--type-micro) var(--mono);color:var(--tx)}
+.ds-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--sp-2) var(--sp-6)}
+.ds-key{display:flex;justify-content:space-between;gap:var(--sp-4);padding:var(--sp-2) 0;border-bottom:1px solid var(--bd)}
+#fe .ds-menu{position:static;display:flex;flex-direction:column;width:240px;margin-bottom:var(--sp-5);opacity:1;transform:none;visibility:visible}
+.ds-guides{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
+.ds-guide{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
+.ds-guide h3{margin:0 0 var(--sp-2);font-size:var(--type-ui-strong);font-weight:600}
+.ds-guide p{margin:0 0 var(--sp-4);color:var(--mt)}
+.ds-dd{display:grid;gap:var(--sp-2)}
+.ds-dd div{display:flex;gap:var(--sp-3);align-items:baseline}
+.ds-do{flex:none;font-size:var(--type-micro);font-weight:600;min-width:42px;color:var(--tone-ok)}
+.ds-dont{flex:none;font-size:var(--type-micro);font-weight:600;min-width:42px;color:var(--tone-danger)}
 `;
-  var swatch = (token) => `<span class="ds-sw"><i style="background:var(${token})"></i>${esc(token)}</span>`;
+  var valueOf = (token) => getComputedStyle(document.getElementById("fe")).getPropertyValue(token).trim().replace(/\s+/g, " ");
+  var swatch = (token) => `<button type="button" class="ds-sw" data-copy="var(${token})" title="Copy var(${token})"><i style="background:var(${token})"></i><span>${esc(token.slice(2))}</span><small data-val="${token}"></small></button>`;
   var row = (label, body) => `<div class="ds-row"><span class="ds-lbl">${esc(label)}</span>${body}</div>`;
-  var sec = (title, intro, body) => `<section class="ds-sec"><h2>${esc(title)}</h2>${intro ? `<p>${esc(intro)}</p>` : ""}<div class="ds-card">${body}</div></section>`;
+  var from = (where) => `<div class="ds-from">from <code>${esc(where)}</code></div>`;
+  var GROUPS = [];
   var SPACE = ["--sp-1", "--sp-2", "--sp-3", "--sp-4", "--sp-5", "--sp-6", "--sp-7", "--sp-8", "--sp-9"];
   var CTL = ["--ctl-xs", "--ctl-sm", "--ctl-md", "--ctl-lg", "--row-h", "--bar-h"];
   var RADII = ["--r-xs", "--r-sm", "--row-r", "--pop-r", "--r-full"];
   var TYPE = ["--type-micro", "--type-small", "--type-ui", "--type-ui-strong", "--type-title"];
   var LEVELS = ["--z-sticky", "--z-panel", "--z-popover", "--z-overlay", "--z-command", "--z-toast", "--z-tip"];
-  function render() {
-    const btns = (attrs) => ["", "shade", "outline", "solid"].map((v) => `<button class="btn" ${attrs} ${v ? `data-variant="${v}"` : ""} title="${v || "plain"}">${UI_ICON.copy}${v || "Plain"}</button>`).join("");
+  var TIMES = ["--t-fast", "--t-base", "--t-slow", "--t-arrive"];
+  function sections() {
+    const btns = (attrs) => ["", "shade", "outline", "solid"].map((v) => `<button class="btn" ${attrs} ${v ? `data-variant="${v}"` : ""} title="${v || "plain"}">${UI_ICON.copy}${v ? v[0].toUpperCase() + v.slice(1) : "Plain"}</button>`).join("");
     const iconBtns = ["", "shade", "outline", "solid"].map((v) => `<button class="btn" data-icon ${v ? `data-variant="${v}"` : ""} title="${v || "plain"} icon button" aria-label="${v || "plain"}">${UI_ICON.copy}</button>`).join("");
+    const icons = Object.entries(UI_ICON).filter(([, svg2]) => typeof svg2 === "string" && svg2.includes("viewBox"));
+    const keyed = KEYMAP.filter((d) => d.button && d.keys.length);
+    GROUPS.push({ name: "Foundations", secs: [
+      { id: "colour", title: "Colour", where: "src/styles.ts, the palettes", intro: "Surfaces step one layer at a time; text has three weights; states and tones are mixed from these. Every surface reads a token, never a raw colour.", body: [
+        row("Surfaces", `<div class="ds-sws">${["--bg", "--s1", "--s2", "--s3", "--card", "--side"].map(swatch).join("")}</div>`),
+        row("Text", `<div class="ds-sws">${["--tx", "--mt", "--dm"].map(swatch).join("")}</div>`),
+        row("Lines and accent", `<div class="ds-sws">${["--bd", "--bd2", "--ac", "--on", "--hover", "--shade"].map(swatch).join("")}</div>`),
+        row("Tones", `<div class="ds-sws">${["--tone-ok", "--tone-warn", "--tone-danger", "--tone-info"].map(swatch).join("")}</div>`)
+      ].join("") },
+      { id: "note-colours", title: "The eight colours", where: "src/colours.ts", intro: "Every colour a person picks (an icon rule, a command, a doc icon, a note, a tag) is one of these eight, by name. Each is drawn from the theme, so it reads in dark and light; tags keep the fixed value too, since other apps read them.", body: [
+        row("Tokens", `<div class="ds-sws">${COLORS.map((c) => swatch(`--nc-${c}`)).join("")}</div>`),
+        row("Fixed values", `<div class="ds-sws">${COLORS.map((c) => `<button type="button" class="ds-sw" data-copy="${COLOR_HEX[c]}" title="Copy ${COLOR_HEX[c]}"><i style="background:${COLOR_HEX[c]}"></i><span>${c}</span><small>${COLOR_HEX[c]}</small></button>`).join("")}</div>`),
+        row("As a picker", `<div class="fe-rp-sw" style="grid-template-columns:repeat(8,26px)">${swatchesHtml("green")}</div>`)
+      ].join("") },
+      { id: "type", title: "Type", where: "src/styles.ts", intro: "Five roles; every text in the app maps to one.", body: TYPE.map((t) => row(t, `<span class="ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="font-size:var(${t})${t === "--type-ui-strong" || t === "--type-title" ? ";font-weight:600" : ""}">Read the folder, open the file</span>`)).join("") },
+      { id: "space", title: "Space", where: "src/styles.ts", intro: "Every gap and padding is one of these steps.", body: SPACE.map((t) => row(t, `<span class="ds-bar ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:var(${t})"></span><span class="ds-val" data-val="${t}"></span>`)).join("") },
+      { id: "shape", title: "Sizes and shape", where: "src/styles.ts", intro: "Control heights, row and bar heights, and the corner radii.", body: [
+        ...CTL.map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:120px;height:var(${t});border-radius:var(--row-r)"></span><span class="ds-val" data-val="${t}"></span>`)),
+        ...RADII.map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:64px;height:40px;border-radius:var(${t})"></span><span class="ds-val" data-val="${t}"></span>`))
+      ].join("") },
+      { id: "layers", title: "Layer levels", where: "src/layer.ts", intro: "Each floating kind has a base level; a layer opened from another sits one step above it.", body: LEVELS.map((t) => row(t, `<span class="ds-val" data-val="${t}"></span>`)).join("") },
+      { id: "motion", title: "Motion", where: "src/motion.ts, src/live-sky.ts", intro: "Four durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed. The sky behind the app moves in one of these ways.", body: [
+        ...TIMES.map((t) => row(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span><span class="ds-val" data-val="${t}"></span>`)),
+        row("Movement", MOTIONS.map(([, name]) => `<span class="ds-kbd">${esc(name)}</span>`).join(""))
+      ].join("") },
+      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input id="ds-ico-q" class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon"><div class="ds-icons">${icons.map(([name, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg2}<span class="ds-ico-n">${esc(name)}</span></button>`).join("")}</div>` }
+    ] });
+    GROUPS.push({ name: "Parts", secs: [
+      { id: "buttons", title: "Buttons", where: "docs/system/button.md", intro: "One button for every action: one to three words with an icon, or an icon alone with a tooltip.", body: [
+        row("Text, md", btns("")),
+        row("Text, sm", btns('data-size="sm"')),
+        row("Icon", iconBtns),
+        row("States", `<button class="btn on" title="on">${UI_ICON.check}On</button><button class="btn" disabled title="disabled">${UI_ICON.check}Disabled</button><button class="btn" aria-busy="true" title="busy">${UI_ICON.export}Saving</button><button class="btn" data-variant="solid" data-tone="danger" title="danger">${UI_ICON.trash ?? UI_ICON.close}Delete</button>`)
+      ].join("") },
+      { id: "controls", title: "Controls", where: "src/controls.ts", intro: "The controls Settings, the filter bar and the sort panel use. Each has a value and a change event, like a select.", body: [
+        row("Segmented", segHtml("ds-seg", [{ value: "a", label: "Name" }, { value: "b", label: "Size" }, { value: "c", label: "Modified" }], "Segmented")),
+        row("Segmented, icons", segHtml("ds-seg-i", [{ value: "a", icon: UI_ICON.list, hint: "List" }, { value: "b", icon: UI_ICON.table, hint: "Table" }, { value: "c", icon: UI_ICON.image, hint: "Images" }], "Segmented with icons")),
+        row("Dropdown", ddHtml("ds-dd", [{ value: "a", label: "As listed", icon: UI_ICON.list }, { value: "b", label: "Name", icon: UI_ICON.file }, { value: "c", label: "Modified", icon: UI_ICON.clock }], "Dropdown")),
+        row("Slider", sliderHtml("ds-sld", [1, 2, 3, 4, 5], "", "Detail", ["Overview", "Large", "Standard", "Detailed", "Full detail"])),
+        row("Switch", switchHtml({ title: "A setting, on at once", checked: true }) + switchHtml({ title: "Small", small: true })),
+        row("Check", checkHtml("ds-check", "Match case", "An option inside a form", true)),
+        row("Chips", chipsHtml("ds-chips", "Add a tag", "Chips")),
+        row("Text box", `<label class="fe-in-box" style="width:260px"><input class="tb" type="text" placeholder="Pattern" title="Text box"><span class="fe-in-chips"><button type="button" class="btn fe-in-chip active" data-size="sm" data-variant="outline" data-mono title="Regex">.*</button></span></label>`)
+      ].join("") },
+      { id: "menus", title: "Menus and rows", where: "docs/system/list-row.md", intro: "A menu is rows with an icon and a word or two; a line starts a new section.", body: `<div class="fe-ctx ds-menu" data-layer role="menu">${[[UI_ICON.eye, "Preview"], [UI_ICON.external, "Open in Zed"], [UI_ICON.copy, "Copy path"]].map(([i, t]) => `<div class="row fe-ctx-item" role="menuitem">${i}<span>${t}</span></div>`).join("")}<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" role="menuitem">${UI_ICON.export}<span>Export</span></div></div>` },
+      { id: "empty", title: "Empty states", where: "docs/system/empty-state.md", intro: "An empty list says what it is in a few words, and offers the one thing to do next.", body: emptyHtml("empty", "No notes yet", { icon: UI_ICON.notes, hint: "Notes you write show here", actions: [{ label: "New note", title: "Write a note", icon: UI_ICON.add }] }) },
+      { id: "keys", title: "Keys", where: "docs/system/keys.md, src/keymap.ts", intro: `Every key is one row in the key map, which also names the control it presses. ${keyed.length} controls have a key; their tooltips and the badges under held \u2325 read it from there.`, body: `<div class="ds-keys">${keyed.map((d) => `<div class="ds-key"><span>${esc(d.title)}</span><span>${d.keys.slice(0, 2).map((k) => `<span class="ds-kbd">${esc(k)}</span>`).join(" ")}</span></div>`).join("")}</div>` }
+    ] });
+    const guide = (title, why, yes, no) => `<article class="ds-guide"><h3>${esc(title)}</h3><p>${esc(why)}</p><div class="ds-dd"><div><span class="ds-do">Do</span><span>${esc(yes)}</span></div><div><span class="ds-dont">Don't</span><span>${esc(no)}</span></div></div></article>`;
+    GROUPS.push({ name: "Guides", secs: [
+      { id: "guides", title: "Do and don't", intro: "The rules a new screen is held to. Each comes from a part above.", body: `<div class="ds-guides">${[
+        guide("A button says what it does", "One to three words and an icon; the tooltip adds one short line.", "Save, with the export icon.", "Save the document to your downloads folder now."),
+        guide("A status is a word", "What something is now, as a word, a chip or a number.", "Drawing \xB7 3 agents \xB7 Sent.", "The preview is being drawn, please wait."),
+        guide("Colours come by name", "A picked colour is one of the eight, so dark and light both read.", "color: green, drawn as var(--nc-green).", "A hex typed into a component."),
+        guide("Keys come from the key map", "The row names the control; the tooltip and badge follow.", "button: '#fe-fp-wrap' on the Wrap row.", "Wrap (z) written into a title."),
+        guide("One soft aurora", "The sky sits behind tinted glass; parts stay quiet on it.", "A card on the glass, a token border.", "A second gradient, a glow, an ornament."),
+        guide("Use the part that exists", "A new row, bar or chip matches its siblings.", "segHtml for three choices.", "A hand-built group of buttons with its own on look.")
+      ].join("")}</div>` }
+    ] });
+  }
+  function render() {
+    let n = 0;
+    const all = GROUPS.flatMap((g) => g.secs.map((s) => ({ ...s, n: String(++n).padStart(2, "0") })));
+    const nav = GROUPS.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.secs.map((s) => {
+      const x = all.find((a) => a.id === s.id);
+      return `<a href="#${s.id}" data-sec="${s.id}"><b>${x.n}</b>${esc(s.title)}</a>`;
+    }).join("")}`).join("");
+    const body = all.map((s) => `<section class="ds-sec" id="${s.id}"><h2><b>${s.n}</b>${esc(s.title)}</h2>${s.intro ? `<p>${esc(s.intro)}</p>` : ""}${s.id === "guides" ? s.body : `<div class="ds-card">${s.body}${s.where ? from(s.where) : ""}</div>`}</section>`).join("");
     return `
-<div class="ds-wrap">
-  <div class="ds-head">
-    <h1>Better File Browser design system</h1>
-    ${segHtml("ds-theme", [{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }], "Theme")}
-    ${ddHtml("ds-palette", PALETTES.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), "Palette")}
-  </div>
-  ${sec("Colour", "Surfaces step one layer at a time; text has three weights; states and tones are mixed from these.", [
-      row("Surfaces", ["--bg", "--s1", "--s2", "--s3", "--card", "--side"].map(swatch).join("")),
-      row("Text", ["--tx", "--mt", "--dm"].map(swatch).join("")),
-      row("Lines and accent", ["--bd", "--bd2", "--ac", "--on", "--hover", "--shade"].map(swatch).join("")),
-      row("Tones", ["--tone-ok", "--tone-warn", "--tone-danger", "--tone-info"].map(swatch).join(""))
-    ].join(""))}
-  ${sec("Type", "Five roles; every text in the app maps to one.", TYPE.map((t) => row(t, `<span style="font-size:var(${t})${t === "--type-ui-strong" || t === "--type-title" ? ";font-weight:600" : ""}">Read the folder, open the file</span>`)).join(""))}
-  ${sec("Space", "Every gap and padding is one of these steps.", SPACE.map((t) => row(t, `<span class="ds-bar" style="width:var(${t})"></span>`)).join(""))}
-  ${sec("Sizes and shape", "Control heights, row and bar heights, and the corner radii.", [
-      ...CTL.map((t) => row(t, `<span class="ds-box" style="display:inline-block;width:120px;height:var(${t});border-radius:var(--row-r)"></span>`)),
-      ...RADII.map((t) => row(t, `<span class="ds-box" style="display:inline-block;width:64px;height:40px;border-radius:var(${t})"></span>`))
-    ].join(""))}
-  ${sec("Layer levels", "Each floating archetype has a base level; a layer opened from another sits one step above it.", LEVELS.map((t) => row(t, `<span class="ds-tag">${esc(getComputedStyle(document.documentElement).getPropertyValue(t).trim() || "?")}</span>`)).join(""))}
-  ${sec("Buttons (today)", "The shared button. Slice 3 makes it the only button.", [
-      row("Text, md", btns("")),
-      row("Text, sm", btns('data-size="sm"')),
-      row("Icon", iconBtns),
-      row("States", `<button class="btn on" title="on">${UI_ICON.check}On</button><button class="btn" disabled title="disabled">${UI_ICON.check}Disabled</button>`)
-    ].join(""))}
-  ${sec("Controls (today)", "The Settings controls the filter bar and sort panel already use.", [
-      row("Segmented", segHtml("ds-seg", [{ value: "a", label: "Name" }, { value: "b", label: "Size" }, { value: "c", label: "Modified" }], "Segmented")),
-      row("Segmented, icons", segHtml("ds-seg-i", [{ value: "a", icon: UI_ICON.list, hint: "List" }, { value: "b", icon: UI_ICON.table, hint: "Table" }, { value: "c", icon: UI_ICON.image, hint: "Images" }], "Segmented with icons")),
-      row("Dropdown", ddHtml("ds-dd", [{ value: "a", label: "As listed", icon: UI_ICON.list }, { value: "b", label: "Name", icon: UI_ICON.file }, { value: "c", label: "Modified", icon: UI_ICON.clock }], "Dropdown")),
-      row("Slider", sliderHtml("ds-sld", [1, 2, 3, 4, 5], "", "Detail", ["Overview", "Large", "Standard", "Detailed", "Full detail"])),
-      row("Chips", chipsHtml("ds-chips", "Add a tag", "Chips")),
-      row("Text box", `<label class="fe-in-box" style="width:260px"><input class="tb" type="text" placeholder="Pattern" title="Text box"><span class="fe-in-chips"><button type="button" class="btn fe-in-chip active" data-size="sm" data-variant="outline" data-mono title="Regex">.*</button></span></label>`)
-    ].join(""))}
-  ${sec("Planned parts", "Built slice by slice (component-system.md, section 14); each appears here when it lands.", [
-      row("Slice 1", '<span class="ds-plan">Layer, Menu, HoverCard, rich tooltip, RovingFocus, FocusTrap</span>'),
-      row("Slice 2", '<span class="ds-plan">Actions, key scopes, palette tabs</span>'),
-      row("Slice 3", '<span class="ds-plan">Icon, Button, IconButton, Toggle, Busy</span>'),
-      row("Slice 4", '<span class="ds-plan">TextBox, Dropdown, Check, Switch, Chip, Badge</span>'),
-      row("Slices 5 to 8", '<span class="ds-plan">Toolbar, SectionTitle, Notice, Panel, Dialog, ListRow, EmptyState, services</span>')
-    ].join(""))}
+<div class="ds-page">
+  <nav class="ds-nav" aria-label="Sections">${nav}</nav>
+  <main>
+    <div class="ds-head">
+      <h1>Better File Browser design system</h1>
+      ${segHtml("ds-theme", [{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }], "Theme")}
+      ${ddHtml("ds-palette", PALETTES.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), "Palette")}
+      <p>Every token and shared part, drawn by the app's own code. Click a token or an icon to copy it.</p>
+    </div>
+    ${body}
+  </main>
 </div>`;
   }
   var style = document.createElement("style");
@@ -4796,6 +5097,7 @@ html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
   fe.dataset.theme = "dark";
   fe.dataset.palette = "slate";
   document.body.appendChild(fe);
+  sections();
   fe.innerHTML = render();
   upgradeControls(fe);
   var theme = document.getElementById("ds-theme");
@@ -4806,6 +5108,9 @@ html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
   document.getElementById("ds-seg").value = "a";
   document.getElementById("ds-seg-i").value = "b";
   document.getElementById("ds-sld").value = "3";
+  var paintValues = () => fe.querySelectorAll("[data-val]").forEach((e) => {
+    e.textContent = e.title = valueOf(e.dataset.val) || "?";
+  });
   var [hTheme, hPalette] = location.search.slice(1).split(",");
   if (hTheme === "light") {
     theme.value = "light";
@@ -4815,10 +5120,41 @@ html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
     palette.value = hPalette;
     fe.dataset.palette = hPalette;
   }
+  paintValues();
   theme.addEventListener("change", () => {
     fe.dataset.theme = theme.value;
+    paintValues();
   });
   palette.addEventListener("change", () => {
     fe.dataset.palette = palette.value;
+    paintValues();
   });
+  fe.addEventListener("click", (e) => {
+    const el2 = e.target.closest("[data-copy]");
+    if (!el2) return;
+    void navigator.clipboard.writeText(el2.dataset.copy).then(() => {
+      const label = el2.querySelector("small, .ds-ico-n");
+      const was = label?.textContent ?? "";
+      el2.dataset.copied = "";
+      if (label) label.textContent = "Copied";
+      setTimeout(() => {
+        delete el2.dataset.copied;
+        if (label) label.textContent = was;
+      }, 1200);
+    });
+  });
+  document.getElementById("ds-ico-q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    fe.querySelectorAll(".ds-ico").forEach((b) => {
+      b.hidden = !!q && !b.dataset.name.includes(q);
+    });
+  });
+  var links = new Map([...fe.querySelectorAll(".ds-nav a")].map((a) => [a.dataset.sec, a]));
+  var io = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) {
+      links.forEach((a) => a.classList.remove("on"));
+      links.get(en.target.id)?.classList.add("on");
+    }
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  fe.querySelectorAll(".ds-sec").forEach((s) => io.observe(s));
 })();

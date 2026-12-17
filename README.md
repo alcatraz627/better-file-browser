@@ -314,6 +314,8 @@ npm run e2e:light  # the same checks on the light theme
 
 The e2e harness needs Chrome for Testing once: `npx @puppeteer/browsers install chrome@stable`. `BFB_CHROME` overrides the binary, `BFB_HEADED=1` shows the window.
 
+The design system page shows every token and shared part, drawn by the app's own code, in either theme and any palette. Open `chrome-extension://<the extension's id>/design.html`; the id is on the extension's card in `chrome://extensions/`. Each part's rules are in `docs/system/`.
+
 After a build:
 
 1. Open `chrome://extensions/`

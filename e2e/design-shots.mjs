@@ -16,6 +16,9 @@ try {
     await page.goto(`chrome-extension://${id}/design.html?${theme}`, { waitUntil: 'load' });
     await page.waitForSelector('#fe .ds-sec');
     await page.screenshot({ path: join(SHOTS, `design-${theme}.png`), fullPage: true });
+    await page.screenshot({ path: join(SHOTS, `design-top-${theme}.png`) });
+    const menu = await page.$$eval('#menus .fe-ctx-item', r => r.filter(e => e.checkVisibility()).length);
+    if (menu !== 4) { console.log(`FAIL the sample menu shows ${menu} rows, not 4`); process.exitCode = 1; }
   }
   const sections = await page.$$eval('.ds-sec > h2', hs => hs.map(h => h.textContent));
   console.log(errors.length ? `FAIL page errors: ${errors.join(' | ')}` : `ok   design page renders ${sections.length} sections: ${sections.join(', ')}`);
