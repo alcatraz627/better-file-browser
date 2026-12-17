@@ -178,6 +178,8 @@ try {
   s = await state();
   check('on: Google\'s lines show straight away and it says it is loading', s.layerOn && /Loading stations/.test(s.status) && s.stored === '1', s);
   await waitDots();
+  // The line request starts a moment after the stations land; the lines themselves are held back.
+  for (let t = 0; t < 30 && !server.stages.includes('metro'); t++) await sleep(100);
   s = await state();
   check('a busy server falls through to the next one', /openstreetmap\.fr/.test(server.asked[0]) && /overpass-api\.de/.test(server.asked[1]), server.asked);
   check('stations show before any line data has arrived', s.dots > 5 && /Loading lines/.test(s.status) && server.stages.join() === 'stations,metro', { s, stages: server.stages });

@@ -6,6 +6,7 @@
 // the hovering and the details come from OpenStreetMap data fetched by
 // site-bridge.ts, so they arrive a little later, the first time an area is viewed.
 
+import { UI_ICON } from './control-icons';
 import { findMapFor, type MapLike } from './site-metro-model';
 import {
   areaCard, areaTip, chooserCard, lineCard, lineTip, METRO_CSS, stationCard, stationTip, type CardContext,
@@ -30,8 +31,6 @@ const POP_MARGIN = 8;
 const POP_GAP = 14;
 const TIP_GAP = 14;
 
-const TRAIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><path d="M9 14h.01M15 14h.01"/></svg>';
-const AREA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="9" r="5.5"/><circle cx="16" cy="15" r="5"/></svg>';
 
 const AREAS_KEY = 'bfbAreasOn';
 const AREA_KINDS_KEY = 'bfbAreaKinds';
@@ -154,7 +153,7 @@ function attach(map: GMap, g: GMaps): void {
   bar.className = 'bar';
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.innerHTML = `${TRAIN_ICON}<span>Metro</span>`;
+  toggle.innerHTML = `${UI_ICON.train}<span>Metro</span>`;
   toggle.title = 'Show metro and rail lines and stations. Hover or click one for details';
   const status = document.createElement('span');
   status.className = 'status';
@@ -167,7 +166,7 @@ function attach(map: GMap, g: GMaps): void {
   const areasToggle = document.createElement('button');
   areasToggle.type = 'button';
   areasToggle.dataset.areas = '';
-  areasToggle.innerHTML = `${AREA_ICON}<span>Areas</span>`;
+  areasToggle.innerHTML = `${UI_ICON.areas}<span>Areas</span>`;
   areasToggle.title = 'Show what each part of the region is like, and what is on during the trip';
   bar.append(toggle, areasToggle, status, retry);
   const chips = document.createElement('div');
