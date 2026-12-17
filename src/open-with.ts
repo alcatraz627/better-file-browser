@@ -1,4 +1,4 @@
-// "Open with": a file or folder in another app (Zed, VS Code, Cursor, or shown
+// "Open with": a file or folder in another app (Zed, VS Code, or shown
 // in Finder), or one of the person's own commands run on it, such as `cat`,
 // `bash` or `code --add`. The commands come only from Settings, as rows of a
 // name, a command and an optional colour; the path is added, quoted, as the last
@@ -15,8 +15,7 @@ export interface OwnCommand { name: string; cmd: string; terminal: boolean; file
 export const APPS = [
   { id: 'zed', label: 'Open in Zed' },
   { id: 'vscode', label: 'Open in VS Code' },
-  { id: 'cursor', label: 'Open in Cursor' },
-  { id: 'finder', label: 'Show in Finder' },
+  { id: 'finder', label: 'Open in Finder' },
 ];
 export const DEFAULT_COMMANDS = 'Show contents (files): cat\nRun with bash (files): bash\nAdd to VS Code: & code --add';
 /// What Settings used to offer: read as today's, so nobody who kept it sees bash offered on a folder.
@@ -79,8 +78,12 @@ const dot = (c: string) => `<i class="fe-ow-dot" style="--c:${safeColor(c)}" ari
 
 /** Menu rows for the apps and the commands, as `data-act="ow:..."` items. */
 export function openWithItems(commands: OwnCommand[], isDir = false): string {
-  return APPS.map(a => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join('')
-    + commands.map((c, i) => isDir && c.filesOnly ? '' : `<div class="row fe-ctx-item" data-act="ow:#${i}" title="${esc(c.cmd)} <path>${c.terminal ? ', in Ghostty' : ', in the background'}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join('');
+  return APPS.map(a => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join('') + ownItems(commands, isDir);
+}
+
+/** The rows for the person's own commands alone. */
+export function ownItems(commands: OwnCommand[], isDir = false): string {
+  return commands.map((c, i) => isDir && c.filesOnly ? '' : `<div class="row fe-ctx-item" data-act="ow:#${i}" title="${esc(c.cmd)} <path>${c.terminal ? ', in Ghostty' : ', in the background'}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join('');
 }
 
 /** Run a menu pick on `path`, saying so in a toast when it could not be done. */

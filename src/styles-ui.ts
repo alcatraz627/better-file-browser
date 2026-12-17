@@ -378,6 +378,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-st-lenses{display:flex;flex-direction:column;gap:2px}
 .fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) 0;border-radius:var(--row-r)}
 .fe-lens-row:hover{background:var(--hover)}
+.fe-menu-cut{grid-template-columns:24px minmax(0,1fr) auto}
+.fe-menu-cut-ln{border-top:1px solid var(--bd2)}
 .fe-lens-row.dragging{opacity:.4}
 .fe-lens-row.off .fe-lens-ico,.fe-lens-row.off .fe-lens-nm{opacity:.45}
 .fe-lens-grip{display:grid;place-items:center;width:24px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--dm);cursor:grab}

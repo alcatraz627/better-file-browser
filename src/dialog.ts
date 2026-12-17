@@ -58,10 +58,10 @@ export interface Dialog { open(tab?: string): void; close(): void; isOpen(): boo
 // A window too narrow for the page beside it has none, so the dialog floats.
 const PANE_MIN = 340;
 const paneWidth = numberPref('bfb-dialog-pane-w-v1', 0, n => n === 0 || n >= PANE_MIN);
-const hasRoom = matchMedia('(min-width:900px)');
+const ROOM = '(min-width:900px)';
 function sidePane(): HTMLElement | null {
   const body = document.getElementById('fe-body');
-  if (!body || !hasRoom.matches) return null;
+  if (!body || !matchMedia(ROOM).matches) return null;
   const had = document.getElementById('fe-side-pane');
   if (had) return had;
   const pane = document.createElement('div');

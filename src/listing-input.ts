@@ -4,7 +4,8 @@
 import type { App } from './app';
 import type { Listing } from './listing';
 import { el } from './el';
-import { APPS, openWithItems, ownCommands, runOpenWith } from './open-with';
+import { APPS, ownCommands, ownItems, runOpenWith } from './open-with';
+import { MENU_ROWS, fileMenuHtml } from './file-menu';
 import { esc, fullPath, copyToClipboard } from './utils';
 import { copyPhoneLink } from './phone';
 import { copyWithCheck } from './copy-done';
@@ -14,7 +15,7 @@ import { bind, addPaletteSource } from './commands';
 import { openLayer, raise, topmost, type Layer } from './layer';
 import { isSaved, toggleSavedWithUndo, textPref } from './storage';
 import { askRename } from './doc-keep';
-import { getIcon, PI } from './icons';
+import { getIcon } from './icons';
 import { UI_ICON } from './control-icons';
 import type { GroupMode } from './types';
 import { go, reload } from './nav';
@@ -172,6 +173,17 @@ export function initListingInput(app: App, listing: Listing): void {
     e.preventDefault();
     openEntryMenu(en, { x: e.clientX, y: e.clientY }, (e.target as HTMLElement).closest<HTMLElement>('[data-idx]')!);
   });
+  // One row of the file menu, or '' where it does not fit this file. Settings decides the order and what is hidden.
+  const ROW = new Map(MENU_ROWS.map(r => [r.id, r]));
+  const MENU_KEY: Record<string, string> = { pv: 'Space', 'cp-path': 'y', 'cp-name': '⇧Y', keep: '⌥↩', rename: 'F2' };
+  const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir };
+  const APP_ROWS = new Set(['finder', 'zed', 'vscode']);
+  const menuRow = (id: string, en: Entry): string => {
+    if (id === 'own') return ownItems(ownCommands(app.settings), en.isDir);
+    if (FITS[id] && !FITS[id](en)) return '';
+    const r = ROW.get(id)!, label = id === 'save' && isSaved(fullPath(rawPath, en)) ? 'Unsave' : r.label;
+    return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? 'ow:' : ''}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ''}</div>`;
+  };
   function openEntryMenu(en: Entry, point: { x: number; y: number }, origin: HTMLElement): void {
     const idx = ls.visible.indexOf(en);
     if (idx < 0 || en.isParent) return;
@@ -186,21 +198,7 @@ export function initListingInput(app: App, listing: Listing): void {
           `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
           `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`,
         ].join('')
-      : [
-          canPreview(en) ? `<div class="row fe-ctx-item" data-act="pv">${UI_ICON.eye}<span>Preview</span><span class="fe-ctx-key">Space</span></div>` : '',
-          `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span><span class="fe-ctx-key">y</span></div>`,
-          `<div class="row fe-ctx-item" data-act="cp-name">${UI_ICON.copy}<span>Copy name</span><span class="fe-ctx-key">⇧Y</span></div>`,
-          `<div class="row fe-ctx-item" data-act="cp-phone">${UI_ICON.phone}<span>Copy link</span></div>`,
-          hasText(en) ? `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy contents</span></div>` : '',
-          `<div class="row fe-ctx-item" data-act="keep">${UI_ICON.tab}<span>Keep as tab</span><span class="fe-ctx-key">⌥↩</span></div>`,
-          canAsk(en) ? `<div class="row fe-ctx-item" data-act="ask">${UI_ICON.ai}<span>Ask</span></div>` : '',
-          en.isDir ? '' : `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span><span class="fe-ctx-key">F2</span></div>`,
-          `<div class="fe-ctx-sep"></div>`,
-          `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${isSaved(fullPath(rawPath, en)) ? 'Unsave' : 'Save'}</span></div>`,
-          `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>`,
-          `<div class="fe-ctx-sep"></div>`,
-          openWithItems(ownCommands(app.settings), en.isDir),
-        ].join('');
+      : fileMenuHtml(app.settings, id => menuRow(id, en));
     ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
   }
   ctxMenu.addEventListener('click', e => {

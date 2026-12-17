@@ -1180,7 +1180,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     "bfb-folder-views-v1"
   ];
   var FOLDERS_HERE = ["notesRoot", "feedbackFile", "editableFolders"];
-  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "terminalApp", "terminalCmd", "excludedFileExtensions"];
+  var KEEP_IN_SETTINGS = [...FOLDERS_HERE, "openWithCmds", "openWith", "fileMenu", "terminalApp", "terminalCmd", "excludedFileExtensions"];
   function exportAll() {
     const out = {};
     for (const k of kvKeys().sort()) {
@@ -3361,8 +3361,7 @@ ${text}
   var APPS = [
     { id: "zed", label: "Open in Zed" },
     { id: "vscode", label: "Open in VS Code" },
-    { id: "cursor", label: "Open in Cursor" },
-    { id: "finder", label: "Show in Finder" }
+    { id: "finder", label: "Open in Finder" }
   ];
   var DEFAULT_COMMANDS = "Show contents (files): cat\nRun with bash (files): bash\nAdd to VS Code: & code --add";
   var OLD_DEFAULT = "Show contents: cat\nRun with bash: bash\nAdd to VS Code: & code --add";
@@ -3419,7 +3418,10 @@ ${text}
   }
   var dot = (c) => `<i class="fe-ow-dot" style="--c:${safeColor(c)}" aria-hidden="true"></i>`;
   function openWithItems(commands, isDir = false) {
-    return APPS.map((a) => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join("") + commands.map((c, i3) => isDir && c.filesOnly ? "" : `<div class="row fe-ctx-item" data-act="ow:#${i3}" title="${esc(c.cmd)} <path>${c.terminal ? ", in Ghostty" : ", in the background"}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join("");
+    return APPS.map((a) => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join("") + ownItems(commands, isDir);
+  }
+  function ownItems(commands, isDir = false) {
+    return commands.map((c, i3) => isDir && c.filesOnly ? "" : `<div class="row fe-ctx-item" data-act="ow:#${i3}" title="${esc(c.cmd)} <path>${c.terminal ? ", in Ghostty" : ", in the background"}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join("");
   }
   function runOpenWith(act2, path, commands, toast) {
     const pick = act2.replace(/^ow:/, "");
@@ -4324,10 +4326,10 @@ ${text}
   }
   var PANE_MIN = 340;
   var paneWidth = numberPref("bfb-dialog-pane-w-v1", 0, (n) => n === 0 || n >= PANE_MIN);
-  var hasRoom = matchMedia("(min-width:900px)");
+  var ROOM = "(min-width:900px)";
   function sidePane() {
     const body = document.getElementById("fe-body");
-    if (!body || !hasRoom.matches) return null;
+    if (!body || !matchMedia(ROOM).matches) return null;
     const had = document.getElementById("fe-side-pane");
     if (had) return had;
     const pane = document.createElement("div");
@@ -6706,8 +6708,8 @@ ${body}
   // src/grow-box.ts
   var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
   var boxOf = (t) => {
-    const grip = t?.closest?.(".fe-grip");
-    const ta = grip?.previousElementSibling;
+    const grip2 = t?.closest?.(".fe-grip");
+    const ta = grip2?.previousElementSibling;
     return ta instanceof HTMLTextAreaElement ? ta : null;
   };
   function initGrips(root2) {
@@ -6715,19 +6717,19 @@ ${body}
       const ta = boxOf(e.target);
       if (!ta || e.button) return;
       e.preventDefault();
-      const grip = e.target, from = e.clientY, was = ta.offsetHeight;
-      grip.setPointerCapture(e.pointerId);
+      const grip2 = e.target, from = e.clientY, was = ta.offsetHeight;
+      grip2.setPointerCapture(e.pointerId);
       const move = (m) => {
         ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
       };
       const stop = () => {
-        grip.removeEventListener("pointermove", move);
-        grip.removeEventListener("pointerup", stop);
-        grip.removeEventListener("pointercancel", stop);
+        grip2.removeEventListener("pointermove", move);
+        grip2.removeEventListener("pointerup", stop);
+        grip2.removeEventListener("pointercancel", stop);
       };
-      grip.addEventListener("pointermove", move);
-      grip.addEventListener("pointerup", stop);
-      grip.addEventListener("pointercancel", stop);
+      grip2.addEventListener("pointermove", move);
+      grip2.addEventListener("pointerup", stop);
+      grip2.addEventListener("pointercancel", stop);
     });
     root2.addEventListener("dblclick", (e) => {
       const ta = boxOf(e.target);
@@ -27037,6 +27039,8 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-st-lenses{display:flex;flex-direction:column;gap:2px}
 .fe-lens-row{display:grid;grid-template-columns:24px 20px minmax(0,1fr) auto;align-items:center;gap:var(--sp-4);padding:var(--sp-2) 0;border-radius:var(--row-r)}
 .fe-lens-row:hover{background:var(--hover)}
+.fe-menu-cut{grid-template-columns:24px minmax(0,1fr) auto}
+.fe-menu-cut-ln{border-top:1px solid var(--bd2)}
 .fe-lens-row.dragging{opacity:.4}
 .fe-lens-row.off .fe-lens-ico,.fe-lens-row.off .fe-lens-nm{opacity:.45}
 .fe-lens-grip{display:grid;place-items:center;width:24px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--dm);cursor:grab}
@@ -29114,9 +29118,9 @@ th.sorted{color:var(--tx)}
     reset.title = "Put the card back";
     reset.innerHTML = UI_ICON.reset;
     head.appendChild(reset);
-    const grip = document.createElement("div");
-    grip.className = "fe-rail-rz";
-    rail.appendChild(grip);
+    const grip2 = document.createElement("div");
+    grip2.className = "fe-rail-rz";
+    rail.appendChild(grip2);
     const tab = () => rail.dataset.tab === "cm" ? "cm" : "toc";
     const host2 = () => rail.offsetParent;
     const pageSize = () => {
@@ -29161,7 +29165,7 @@ th.sorted{color:var(--tx)}
         }
       );
     });
-    resizable(grip, {
+    resizable(grip2, {
       axis: "xy",
       dir: -1,
       label: "Resize the card",
@@ -31994,6 +31998,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             `<div id="fe-st-ow-list" class="fe-ow-list"></div><button type="button" id="fe-st-ow-add" class="btn" data-size="sm" data-variant="outline" title="Add a command">${UI_ICON.add}Command</button>`
           )
         ) + card2(
+          "File menu",
+          wide(
+            "Rows",
+            "What a right click shows. Drag to reorder; a line starts a new section.",
+            `<div id="fe-st-menu-list" class="fe-st-lenses"></div>`
+          ),
+          `<span class="sect-acts">${iconBtn("fe-st-menu-reset", UI_ICON.reset, "Reset the file menu")}<button type="button" id="fe-st-menu-line" class="btn" data-size="lg" data-variant="outline" title="Split the longest section">${UI_ICON.add}Line</button></span>`
+        ) + card2(
           "Icon rules",
           `
           <div class="fe-rule-sugg" id="fe-st-rule-sugg"></div>
@@ -33992,6 +34004,43 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
+  // src/file-menu.ts
+  var MENU_ROWS = [
+    { id: "finder", label: "Open in Finder", icon: UI_ICON.external },
+    { id: "pv", label: "Preview", icon: UI_ICON.eye },
+    { id: "save", label: "Save", icon: PI.bm },
+    { id: "rename", label: "Rename", icon: UI_ICON.rename },
+    { id: "ask", label: "Ask", icon: UI_ICON.ai },
+    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy },
+    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy },
+    { id: "cp-phone", label: "Copy link", icon: UI_ICON.phone },
+    { id: "cp-text", label: "Copy contents", icon: UI_ICON.copy },
+    { id: "keep", label: "Keep as tab", icon: UI_ICON.tab },
+    { id: "term", label: "Open in terminal", icon: UI_ICON.terminal },
+    { id: "zed", label: "Open in Zed", icon: UI_ICON.external },
+    { id: "vscode", label: "Open in VS Code", icon: UI_ICON.external },
+    { id: "own", label: "Your commands", icon: UI_ICON.terminal }
+  ];
+  var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"]];
+  var KNOWN = new Set(MENU_ROWS.map((r) => r.id));
+  function menuSections(s) {
+    const saved = s.fileMenu?.sections;
+    if (!Array.isArray(saved)) return DEFAULT_SECTIONS.map((g) => [...g]);
+    const seen2 = /* @__PURE__ */ new Set();
+    const out = saved.map((g) => (Array.isArray(g) ? g : []).filter((id) => KNOWN.has(id) && !seen2.has(id) && !!seen2.add(id)));
+    for (const { id } of MENU_ROWS) {
+      if (seen2.has(id)) continue;
+      const near = DEFAULT_SECTIONS.find((g) => g.includes(id));
+      (out.find((g) => g.some((x2) => near.includes(x2))) ?? out[out.length - 1] ?? (out.push([]), out[0])).push(id);
+    }
+    return out.filter((g) => g.length);
+  }
+  var menuHidden = (s) => new Set(Array.isArray(s.fileMenu?.hidden) ? s.fileMenu.hidden.filter((id) => KNOWN.has(id)) : []);
+  function fileMenuHtml(s, row3) {
+    const off = menuHidden(s);
+    return menuSections(s).map((g) => g.filter((id) => !off.has(id)).map(row3).join("")).filter(Boolean).join('<div class="fe-ctx-sep"></div>');
+  }
+
   // src/listing-input.ts
   function initListingInput(app2, listing) {
     const { fe, toast, rawPath } = app2;
@@ -34170,6 +34219,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       e.preventDefault();
       openEntryMenu(en, { x: e.clientX, y: e.clientY }, e.target.closest("[data-idx]"));
     });
+    const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
+    const MENU_KEY = { pv: "Space", "cp-path": "y", "cp-name": "\u21E7Y", keep: "\u2325\u21A9", rename: "F2" };
+    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir };
+    const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
+    const menuRow = (id, en) => {
+      if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
+      if (FITS[id] && !FITS[id](en)) return "";
+      const r = ROW.get(id), label = id === "save" && isSaved(fullPath(rawPath, en)) ? "Unsave" : r.label;
+      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ""}</div>`;
+    };
     function openEntryMenu(en, point, origin) {
       const idx = ls.visible.indexOf(en);
       if (idx < 0 || en.isParent) return;
@@ -34180,21 +34239,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       ctxMenu.innerHTML = multi ? [
         `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
-      ].join("") : [
-        canPreview(en) ? `<div class="row fe-ctx-item" data-act="pv">${UI_ICON.eye}<span>Preview</span><span class="fe-ctx-key">Space</span></div>` : "",
-        `<div class="row fe-ctx-item" data-act="cp-path">${UI_ICON.copy}<span>Copy path</span><span class="fe-ctx-key">y</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-name">${UI_ICON.copy}<span>Copy name</span><span class="fe-ctx-key">\u21E7Y</span></div>`,
-        `<div class="row fe-ctx-item" data-act="cp-phone">${UI_ICON.phone}<span>Copy link</span></div>`,
-        hasText(en) ? `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy contents</span></div>` : "",
-        `<div class="row fe-ctx-item" data-act="keep">${UI_ICON.tab}<span>Keep as tab</span><span class="fe-ctx-key">\u2325\u21A9</span></div>`,
-        canAsk(en) ? `<div class="row fe-ctx-item" data-act="ask">${UI_ICON.ai}<span>Ask</span></div>` : "",
-        en.isDir ? "" : `<div class="row fe-ctx-item" data-act="rename">${UI_ICON.rename}<span>Rename</span><span class="fe-ctx-key">F2</span></div>`,
-        `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${isSaved(fullPath(rawPath, en)) ? "Unsave" : "Save"}</span></div>`,
-        `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>`,
-        `<div class="fe-ctx-sep"></div>`,
-        openWithItems(ownCommands(app2.settings), en.isDir)
-      ].join("");
+      ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en));
       ctx = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
     }
     ctxMenu.addEventListener("click", (e) => {
@@ -34376,9 +34421,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const { fe } = app2;
     const { ls, sel } = listing;
     const stage2 = document.getElementById("fe-gal");
-    const grip = document.getElementById("fe-gal-rz");
+    const grip2 = document.getElementById("fe-gal-rz");
     const scroll = document.getElementById("fe-scroll");
-    if (!stage2 || !grip || !scroll) return;
+    if (!stage2 || !grip2 || !scroll) return;
     const card5 = stage2.querySelector(".fe-gal-card");
     const on = () => fe.dataset.view === "gallery" && listingShown();
     const setStrip = (h) => {
@@ -34425,7 +34470,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       was = now2;
-      stage2.hidden = grip.hidden = !now2;
+      stage2.hidden = grip2.hidden = !now2;
       if (now2) {
         setPreviewHost(stage2);
         if (ls.selIdx < 0 || ls.visible[ls.selIdx]?.isParent) {
@@ -34457,24 +34502,24 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       scroll.scrollLeft += e.deltaY;
       e.preventDefault();
     }, { passive: false });
-    grip.addEventListener("pointerdown", (e) => {
+    grip2.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
       const y0 = e.clientY, h0 = scroll.getBoundingClientRect().height;
-      grip.setPointerCapture(e.pointerId);
+      grip2.setPointerCapture(e.pointerId);
       fe.classList.add("fe-gal-dragging");
       const move = (ev) => setStrip(h0 - (ev.clientY - y0));
       const up = (ev) => {
-        grip.removeEventListener("pointermove", move);
-        grip.removeEventListener("pointerup", up);
+        grip2.removeEventListener("pointermove", move);
+        grip2.removeEventListener("pointerup", up);
         fe.classList.remove("fe-gal-dragging");
         stripPref.set({ h: setStrip(h0 - (ev.clientY - y0)) });
       };
-      grip.addEventListener("pointermove", move);
-      grip.addEventListener("pointerup", up);
+      grip2.addEventListener("pointermove", move);
+      grip2.addEventListener("pointerup", up);
     });
-    grip.addEventListener("dblclick", () => stripPref.set({ h: setStrip(168) }));
-    grip.addEventListener("keydown", (e) => {
+    grip2.addEventListener("dblclick", () => stripPref.set({ h: setStrip(168) }));
+    grip2.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       e.preventDefault();
       const h = scroll.getBoundingClientRect().height + (e.key === "ArrowUp" ? 24 : -24);
@@ -36601,7 +36646,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         `<div class="row fe-ctx-item" data-act="cp-text">${UI_ICON.copy}<span>Copy text</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-all">${UI_ICON.copy}<span>Copy title and text</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
-        ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Show in Finder</span></div>`],
+        ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
         `<div class="fe-ctx-sep"></div>`,
         `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span><span class="fe-ctx-key">Delete</span></div>`
       ].join("");
@@ -39673,6 +39718,48 @@ ${rows2.join("\n")}`, name: name2 };
     return load;
   }
 
+  // src/reorder.ts
+  function reorderable(list3, o) {
+    const rowOf = (e) => e.target.closest(o.row);
+    list3.addEventListener("keydown", (e) => {
+      const grip2 = e.target.closest(o.grip);
+      if (!grip2 || !e.altKey || e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const row3 = grip2.closest(o.row);
+      const other = e.key === "ArrowUp" ? row3.previousElementSibling : row3.nextElementSibling;
+      if (!other) return;
+      if (e.key === "ArrowUp") other.before(row3);
+      else other.after(row3);
+      grip2.focus();
+      o.moved();
+    });
+    let dragged = null, next = null;
+    list3.addEventListener("dragstart", (e) => {
+      dragged = rowOf(e);
+      if (!dragged) return;
+      next = dragged.nextElementSibling;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragged.textContent?.trim() ?? "");
+      requestAnimationFrame(() => dragged?.classList.add("dragging"));
+    });
+    list3.addEventListener("dragover", (e) => {
+      const over = rowOf(e);
+      if (!dragged || !over || over === dragged) return;
+      e.preventDefault();
+      const r = over.getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) over.before(dragged);
+      else over.after(dragged);
+    });
+    list3.addEventListener("drop", (e) => e.preventDefault());
+    list3.addEventListener("dragend", () => {
+      if (!dragged) return;
+      dragged.classList.remove("dragging");
+      const went = dragged.nextElementSibling !== next;
+      dragged = null;
+      if (went) o.moved();
+    });
+  }
+
   // src/settings-lenses.ts
   function initLensSettings(app2, settings, toast) {
     const list3 = el("fe-st-lenses");
@@ -39709,40 +39796,78 @@ ${rows2.join("\n")}`, name: name2 };
       t.title = t.checked ? "On the sidebar" : "Off the sidebar";
       apply2();
     });
-    list3.addEventListener("keydown", (e) => {
-      const grip = e.target.closest(".fe-lens-grip");
-      if (!grip || !e.altKey || e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      const row3 = grip.closest(".fe-lens-row");
-      const other = e.key === "ArrowUp" ? row3.previousElementSibling : row3.nextElementSibling;
-      if (!other) return;
-      if (e.key === "ArrowUp") other.before(row3);
-      else other.after(row3);
-      grip.focus();
-      moved();
+    reorderable(list3, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved });
+    return render;
+  }
+
+  // src/settings-file-menu.ts
+  var CUT = "-";
+  var grip = (name2) => `<button type="button" class="fe-lens-grip" title="Drag, or Alt+arrow, to move" aria-label="Move ${esc(name2)}">${PI.drag}</button>`;
+  function initFileMenuSettings(settings, toast) {
+    const list3 = el("fe-st-menu-list");
+    const label = new Map(MENU_ROWS.map((r) => [r.id, r]));
+    function render() {
+      const off = menuHidden(settings);
+      list3.innerHTML = menuSections(settings).map((g) => g.map((id) => {
+        const r = label.get(id), on = !off.has(id);
+        return `<div class="fe-lens-row${on ? "" : " off"}" data-row="${id}" draggable="true">
+        ${grip(r.label)}
+        <span class="fe-lens-ico" aria-hidden="true">${r.icon}</span>
+        <span class="fe-lens-nm">${esc(r.label)}</span>
+        ${switchHtml({ title: on ? "In the menu" : "Hidden", label: `Show ${r.label}`, checked: on, small: true, cls: "fe-st-menu-on" })}
+      </div>`;
+      }).join("")).join(`<div class="fe-lens-row fe-menu-cut" data-row="${CUT}" draggable="true">
+        ${grip("the line")}<span class="fe-menu-cut-ln"></span>
+        <button type="button" class="btn fe-ibtn" data-icon data-size="sm" data-cut title="Remove the line" aria-label="Remove the line">${UI_ICON.close}</button>
+      </div>`);
+    }
+    const save = () => {
+      const sections = [[]], hidden = [];
+      list3.querySelectorAll(".fe-lens-row").forEach((r) => {
+        const id = r.dataset.row;
+        if (id === CUT) {
+          sections.push([]);
+          return;
+        }
+        sections[sections.length - 1].push(id);
+        if (r.classList.contains("off")) hidden.push(id);
+      });
+      settings.fileMenu = { sections: sections.filter((g) => g.length), hidden };
+      saveSettings(settings);
+    };
+    reorderable(list3, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved: save });
+    list3.addEventListener("change", (e) => {
+      const t = e.target;
+      if (!t.classList.contains("fe-st-menu-on")) return;
+      t.closest(".fe-lens-row").classList.toggle("off", !t.checked);
+      t.title = t.checked ? "In the menu" : "Hidden";
+      save();
     });
-    let dragged = null;
-    list3.addEventListener("dragstart", (e) => {
-      dragged = e.target.closest(".fe-lens-row");
-      if (!dragged) return;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", dragged.dataset.lens);
-      requestAnimationFrame(() => dragged?.classList.add("dragging"));
+    list3.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-cut]")) return;
+      e.target.closest(".fe-lens-row").remove();
+      save();
     });
-    list3.addEventListener("dragover", (e) => {
-      const over = e.target.closest(".fe-lens-row");
-      if (!dragged || !over || over === dragged) return;
-      e.preventDefault();
-      const r = over.getBoundingClientRect();
-      if (e.clientY < r.top + r.height / 2) over.before(dragged);
-      else over.after(dragged);
+    el("fe-st-menu-line").addEventListener("click", () => {
+      const groups = menuSections(settings), last = groups.reduce((a, g) => g.length > a.length ? g : a, groups[0]);
+      if (last.length < 2) return;
+      const at = groups.indexOf(last), half = Math.ceil(last.length / 2);
+      groups.splice(at, 1, last.slice(0, half), last.slice(half));
+      settings.fileMenu = { sections: groups, hidden: [...menuHidden(settings)] };
+      saveSettings(settings);
+      render();
+      list3.querySelectorAll(".fe-menu-cut .fe-lens-grip")[at]?.focus();
     });
-    list3.addEventListener("drop", (e) => e.preventDefault());
-    list3.addEventListener("dragend", () => {
-      if (!dragged) return;
-      dragged.classList.remove("dragging");
-      dragged = null;
-      if (order().join() !== lensOrder(settings).map((l) => l.id).join()) moved();
+    el("fe-st-menu-reset").addEventListener("click", () => {
+      const was = settings.fileMenu;
+      if (!was) return;
+      const put2 = (v) => {
+        settings.fileMenu = v;
+        saveSettings(settings);
+        render();
+      };
+      put2(void 0);
+      toast("File menu reset", 8e3, { label: "Undo", run: () => put2(was) });
     });
     return render;
   }
@@ -40210,6 +40335,7 @@ ${rows2.join("\n")}`, name: name2 };
     const refreshWeb = initWebSettings(toast);
     const refreshOpenWith = initOpenWithSettings(settings, toast);
     const refreshLenses = initLensSettings(app2, settings, toast);
+    const refreshFileMenu = initFileMenuSettings(settings, toast);
     const refreshFolderViews = initFolderViewSettings(app2, listing, toast);
     const resetKeys = initKeySettings(toast);
     const badRegex = (p) => {
@@ -40549,6 +40675,7 @@ ${rows2.join("\n")}`, name: name2 };
       v("fe-st-pan").value = settings.panKey ?? "Shift";
       refreshOpenWith();
       refreshLenses();
+      refreshFileMenu();
       el("fe-st-newtab-home").checked = settings.newTabHome === true;
       el("fe-st-home-url").value = homeAddress();
       v("fe-st-terminal").value = settings.terminalApp || "ghostty";
@@ -40808,7 +40935,7 @@ ${rows2.join("\n")}`, name: name2 };
       editList.innerHTML = list3.map((p, i3) => `<div class="fe-st-folder" data-i="${i3}">
       <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i3 + 1}">
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Show in Finder" aria-label="Show in Finder">${UI_ICON.folderOpen}</button>
+      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join("");
     }
     editList.addEventListener("change", (e) => {

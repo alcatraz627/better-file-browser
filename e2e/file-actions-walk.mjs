@@ -49,6 +49,33 @@ try {
   check(added.join() === 'readme.md', `a menu acts on the file it was opened for after the rows are sorted: ${added}`);
   await flip(); await sleep(400);
 
+  // The file menu's sections, and Settings changing them.
+  const sections = async () => { await rightClick('readme.md'); const s = await page.$eval('#fe-ctx', m => [...m.children].map(c => c.classList.contains('fe-ctx-sep') ? '|' : c.dataset.act).join(' ')); await page.keyboard.press('Escape'); await sleep(150); return s; };
+  const usual = await sections();
+  check(/^ow:finder pv save \| rename ask \| cp-path cp-name cp-phone cp-text \| keep term ow:zed ow:vscode ow:#0/.test(usual) && !usual.includes('cursor'), `the file menu comes in four sections: ${usual}`);
+  const inSettings = async act => { await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal .fe-dlg-tab[data-tab="tools"]', { visible: true }); await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="tools"]'); await sleep(250); await act(); await sleep(200); };
+  const move = async (row, key) => { await page.focus(`#fe-st-menu-list [data-row="${row}"] .fe-lens-grip`); await page.keyboard.down('Alt'); await page.keyboard.press(key); await page.keyboard.up('Alt'); };
+  await inSettings(async () => {
+    await page.$eval('#fe-st-menu-list', l => l.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: shotPath('file-menu-settings') });
+    await move('ask', 'ArrowUp');                                                                                  // first in its section
+    await page.$eval('#fe-st-menu-list [data-row="cp-name"] input', b => b.click());                               // hidden
+    await page.$eval('#fe-st-menu-list .fe-menu-cut [data-cut]', b => b.click());                                  // two sections made one
+  });
+  await page.keyboard.press('Escape'); await sleep(250);
+  const mine = await sections();
+  check(/^ow:finder pv save ask rename \| cp-path cp-phone cp-text \| keep/.test(mine), `Settings reorders, hides and joins them: ${mine}`);
+  await page.reload({ waitUntil: 'load' }); await sleep(600);
+  check(await sections() === mine, 'and a reload keeps it');
+  await inSettings(async () => {
+    await page.click('#fe-st-menu-line'); await sleep(150);
+    const lines = await page.$$eval('#fe-st-menu-list .fe-menu-cut', c => c.length);
+    check(lines === 3, `Line adds a section: ${lines} lines`);
+    await page.click('#fe-st-menu-reset');
+  });
+  await page.keyboard.press('Escape'); await sleep(250);
+  check(await sections() === usual, 'Reset puts the usual menu back');
+
   // Tab menu.
   await page.keyboard.press('t');
   await sleep(200);

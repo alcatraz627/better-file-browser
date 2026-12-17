@@ -13,6 +13,7 @@ import { viewPref, palettePref, skyPref, glowPref, exportAll, planImport, import
 import { runOpenWith } from './open-with';
 import { initOpenWithSettings } from './settings-open-with';
 import { initLensSettings } from './settings-lenses';
+import { initFileMenuSettings } from './settings-file-menu';
 import { initFolderViewSettings } from './settings-folder-views';
 import { initSettingsSearch, resetSettingsSearch } from './settings-search';
 import { notes } from './notes';
@@ -89,6 +90,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const refreshWeb = initWebSettings(toast);
   const refreshOpenWith = initOpenWithSettings(settings, toast);
   const refreshLenses = initLensSettings(app, settings, toast);
+  const refreshFileMenu = initFileMenuSettings(settings, toast);
   const refreshFolderViews = initFolderViewSettings(app, listing, toast);
   const resetKeys = initKeySettings(toast);
 
@@ -371,6 +373,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     v('fe-st-pan').value = settings.panKey ?? 'Shift';
     refreshOpenWith();
     refreshLenses();
+    refreshFileMenu();
     el<HTMLInputElement>('fe-st-newtab-home').checked = settings.newTabHome === true;
     el<HTMLInputElement>('fe-st-home-url').value = homeAddress();
     v('fe-st-terminal').value = settings.terminalApp || 'ghostty';
@@ -564,7 +567,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     editList.innerHTML = list.map((p, i) => `<div class="fe-st-folder" data-i="${i}">
       <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i + 1}">
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Show in Finder" aria-label="Show in Finder">${UI_ICON.folderOpen}</button>
+      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join('');
   }
   editList.addEventListener('change', e => {

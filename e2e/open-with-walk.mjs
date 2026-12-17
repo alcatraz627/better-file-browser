@@ -28,7 +28,7 @@ try {
   await page.mouse.click(box.x + 60, box.y + box.height / 2, { button: 'right' });
   await page.waitForSelector('.fe-ctx-item[data-act^="ow:"]', { timeout: 3000 }).catch(() => null);
   const items = await page.$$eval('.fe-ctx-item[data-act^="ow:"]', els => els.map(e => e.textContent.trim()));
-  check(['Open in Zed', 'Open in VS Code', 'Open in Cursor', 'Show in Finder', 'Show contents', 'Add to VS Code'].every(t => items.includes(t)), `a row's menu lists the apps and the commands from Settings: ${JSON.stringify(items)}`);
+  check(['Open in Zed', 'Open in VS Code', 'Open in Finder', 'Show contents', 'Add to VS Code'].every(t => items.includes(t)), `a row's menu lists the apps and the commands from Settings: ${JSON.stringify(items)}`);
   await page.screenshot({ path: join(SHOTS, 'open-with-menu.png') });
   await page.keyboard.press('Escape');
 

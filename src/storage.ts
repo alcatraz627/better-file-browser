@@ -522,7 +522,7 @@ const BUILT_UP = [SAVED_KEY, PLACES_KEY, BM_KEY, TAGS_KEY, RECENTS_KEY, ICON_RUL
 // Settings a person wrote out or that name folders on this Mac: commands, exclusions, the notes and edit folders. A reset keeps them.
 // The folders among them; an import from another browser leaves these alone too, once they are chosen here.
 const FOLDERS_HERE = ['notesRoot', 'feedbackFile', 'editableFolders'] as const;
-const KEEP_IN_SETTINGS = [...FOLDERS_HERE, 'openWithCmds', 'openWith', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
+const KEEP_IN_SETTINGS = [...FOLDERS_HERE, 'openWithCmds', 'openWith', 'fileMenu', 'terminalApp', 'terminalCmd', 'excludedFileExtensions'] as const;
 
 /** Every stored setting, for Settings' export. Values that are JSON come out parsed. */
 export function exportAll(): Record<string, unknown> {
