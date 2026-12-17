@@ -30,6 +30,7 @@
   "projectOf": {"args": {"path": "string?"}, "reply": "projectOf", "fields": {"project": "string?"}},
   "lately": {"args": {"path": "string?", "recent": "array?"}, "reply": "lately", "fields": {"project": "string?", "files": "array"}},
   "pdf": {"args": {"html": "string"}, "reply": "pdf", "fields": {"base64": "string"}},
+  "picture": {"args": {"html": "string"}, "reply": "picture", "fields": {"base64": "string"}},
   "docIcons": {"args": {"path": "string"}, "reply": "docIcons", "fields": {"icons": "object"}},
   "home": {"args": {}, "reply": "home", "fields": {"home": "string"}},
   "finderPlaces": {"args": {}, "reply": "finderPlaces", "fields": {"favourites": "array", "disks": "array"}},

@@ -776,7 +776,35 @@ with mock.patch.dict(os.environ, {'BFB_PRINT_CHROME': chrome}), mock.patch.objec
     r = NH.op_pdf('<h1>Hi</h1>')
     left = subprocess.run(['ps', '-p', open(safe + '/chrome.pid').read().strip()], capture_output=True).returncode == 0
     check(r == {'t': 'error', 'code': 'notes_io', 'message': 'Chrome took too long'} and not left, f'a Chrome that hangs is given up on and stopped: {r}')
-check(NH.op_pdf(' ').get('code') == 'notes_bad_op', 'an empty page is refused')
+check(NH.op_pdf(' ').get('code') == 'notes_bad_op' and NH.op_picture(' ').get('code') == 'notes_bad_op', 'an empty page is refused')
+
+# A tall picture is joined from strips. Each strip's rows are written as differences, in each of PNG's five ways.
+import page_picture, random, struct, zlib
+def _guess(kind, a, b, c):
+    p = a + b - c
+    near = min((abs(p - a), 0, a), (abs(p - b), 1, b), (abs(p - c), 2, c))[2]
+    return (0, a, b, (a + b) >> 1, near)[kind]
+def png_of(rows, px, kinds):
+    body, above = b'', bytes(len(rows[0]))
+    for row, k in zip(rows, kinds):
+        body += bytes([k]) + bytes((v - _guess(k, row[i - px] if i >= px else 0, above[i], above[i - px] if i >= px else 0)) & 255 for i, v in enumerate(row))
+        above = row
+    chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', len(rows[0]) // px, len(rows), 8, 2 if px == 3 else 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(body)) + chunk(b'IEND', b'')
+def rows_of(png):
+    head, raw = page_picture._read(png)
+    px = 3 if head[3] == 2 else 4
+    wide, out, above = head[0] * px, [], bytes(head[0] * px)
+    for y in range(head[1]):
+        k, line, row = raw[y * (wide + 1)], raw[y * (wide + 1) + 1:(y + 1) * (wide + 1)], bytearray()
+        for i, v in enumerate(line): row.append((v + _guess(k, row[i - px] if i >= px else 0, above[i], above[i - px] if i >= px else 0)) & 255)
+        out.append(bytes(row)); above = row
+    return out
+rnd = random.Random(7)
+for px in (3, 4):
+    strips = [[rnd.randbytes(6 * px) for _ in range(3)] for _ in range(5)]
+    joined = page_picture.join([png_of(s, px, [k, (k + 1) % 5, (k + 2) % 5]) for k, s in enumerate(strips)])
+    check(rows_of(joined) == [r for s in strips for r in s], f'strips join into one picture with every pixel as it was, {px} bytes a pixel')
 
 safe_file('proj/report.html', b'<img src="attachments/chart.png">'); safe_file('proj/attachments/chart.png', b'mine'); safe_file('attachments/chart.png', b'other')
 r = call({'op': 'delete', 'root': safe, 'rel': 'proj/report.html'})

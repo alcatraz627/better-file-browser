@@ -194,7 +194,7 @@ export function renderFileContent(): string {
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
         ${KEEP_BTN}
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
-        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
+        <button id="fe-fp-export" class="btn" title="Save or copy in another format" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span class="fe-bar-end">
         <span id="fe-ff" title="Find (/) · Enter next · ⇧Enter previous">
           ${GLYPH.find}

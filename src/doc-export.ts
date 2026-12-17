@@ -1,7 +1,7 @@
 // Taking a markdown document out of bfb. The Export menu on a file page saves
-// the doc as a web page or a Word file, prints it to PDF, or copies it for a
-// new Google Doc; and any table or code block on a page can be saved as an
-// SVG or PNG picture (diagrams carry their own Download menu).
+// the doc as a web page, a Word file, a PDF, one tall picture, or a zip with its
+// pictures, or copies it with its formatting; and any table or code block on a
+// page can be saved as an SVG or PNG picture (diagrams carry their own Download menu).
 //
 // Every export starts from a fresh render of the file, not the page on screen,
 // so a doc view's extras (a directions doc's bar and pills, folded rows) stay
@@ -14,15 +14,22 @@ import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
 import type { Toast } from './toast';
 import { openSite } from './nav';
-import { relativeHref, standalonePage, type PageDoc } from './doc-page';
+import { relativeHref, standalonePage, type PageDoc, type PageUse } from './doc-page';
+import { docAndPictures } from './doc-zip';
+import { zip } from './zip';
 import { notes } from './notes';
 
-type Format = 'html' | 'docx' | 'gdoc' | 'pdf';
+type Format = 'copy' | 'gdoc' | FileFormat;
+/** The formats that are a file of their own. */
+export type FileFormat = 'html' | 'docx' | 'pdf' | 'png' | 'zip';
 const FORMATS: { id: Format; label: string; hint: string; icon: string }[] = [
+  { id: 'copy', label: 'Copy formatted', hint: 'Paste it into a mail, a chat or a document', icon: UI_ICON.copy },
   { id: 'gdoc', label: 'Google Doc', hint: 'Copies the doc and opens a new Google Doc to paste it into', icon: UI_ICON.external },
   { id: 'docx', label: 'Word document', hint: 'A .docx with real headings, lists and tables', icon: UI_ICON.file },
   { id: 'pdf', label: 'PDF', hint: 'Light pages with page numbers and an outline', icon: UI_ICON.export },
   { id: 'html', label: 'Web page', hint: 'One .html file that looks like this page', icon: UI_ICON.fmtCode },
+  { id: 'png', label: 'Long picture', hint: 'The whole doc as one PNG', icon: UI_ICON.image },
+  { id: 'zip', label: 'Zip with pictures', hint: 'The Markdown file and every picture it shows', icon: UI_ICON.archive },
 ];
 
 /** Save a blob under a file name, through the browser's own download. */
@@ -164,7 +171,7 @@ function pictureData(src: string): Promise<string | null> {
 }
 
 /** The doc as bfb draws it, whole and still: controls out, pictures in, links as they read from beside the file. */
-async function styledDoc(text: string, href: string, page: HTMLElement, light: boolean): Promise<PageDoc> {
+async function styledDoc(text: string, href: string, page: HTMLElement, use: PageUse): Promise<PageDoc> {
   const holder = document.createElement('div');
   holder.innerHTML = renderFile(text, 'md', href, 'page');
   const root = holder.querySelector<HTMLElement>('.fe-md') ?? holder;
@@ -174,7 +181,7 @@ async function styledDoc(text: string, href: string, page: HTMLElement, light: b
   const live = [...page.querySelectorAll<HTMLElement>('.fe-md-mermaid')];
   root.querySelectorAll<HTMLElement>('.fe-md-mermaid').forEach((el, i) => {
     const svg = live[i]?.querySelector<SVGSVGElement>('.dl-world > svg');
-    if (svg) el.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg, light).svg}</figure>`; else el.remove();
+    if (svg) el.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg, use === 'paper').svg}</figure>`; else el.remove();
   });
   await Promise.all([...root.querySelectorAll<HTMLImageElement>('img')].map(async img => {
     if (/^(data|https?):/.test(img.src) && new URL(img.src).origin !== new URL(href).origin) return;
@@ -187,7 +194,7 @@ async function styledDoc(text: string, href: string, page: HTMLElement, light: b
   });
   // Line numbers in the source and the file's own address are for the app.
   for (const el of root.querySelectorAll('*')) for (const a of [...el.attributes]) if (a.name === 'data-sl' || a.name.startsWith('data-') && a.value.includes('file:')) el.removeAttribute(a.name);
-  if (light) root.querySelectorAll('details').forEach(d => { d.open = true; });
+  if (use !== 'web') root.querySelectorAll('details').forEach(d => { d.open = true; });
   const meta = new Map([...root.querySelectorAll('.fe-md-fm dt')].map(dt => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? '']));
   const title = root.querySelector('h1')?.textContent?.trim() || meta.get('title') || fileName(href, 'x').slice(0, -2);
   const first = (root.querySelector(':scope > p')?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -209,21 +216,30 @@ function pasteHtml(doc: Clean): string {
 
 const fileName = (href: string, ext: string) => decodeURIComponent(href.split('/').pop() || 'document').replace(/\.[^.]+$/, '') + '.' + ext;
 
-/** Export the doc in one format. Resolves to what to tell the person. */
-export async function exportDoc(fmt: Format, text: string, href: string, page: HTMLElement): Promise<string> {
-  if (fmt === 'html' || fmt === 'pdf') {
-    const app = document.getElementById('fe')!, light = fmt === 'pdf';
-    const html = standalonePage(await styledDoc(text, href, page, light), { app, page }, light);
-    const name = fileName(href, fmt);
-    if (fmt === 'html') { saveBlob(new Blob([html], { type: 'text/html' }), name); return `Saved ${name}`; }
-    let pdf: string;
-    // With no helper to make the file, the browser's own print dialog still can.
-    try { pdf = await notes.pdf(html); } catch { window.print(); return 'Choose Save as PDF in the print window'; }
-    saveBlob(new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: 'application/pdf' }), name);
-    return `Saved ${name}`;
-  }
-  const doc = cleanDoc(text, href, page);
-  // Word and Google Docs take pictures, not SVG.
+const bytesOf = (base64: string) => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+
+/** The doc as a whole web page, drawn for a browser, for paper or for a picture. */
+export async function docPage(text: string, href: string, page: HTMLElement, use: PageUse): Promise<string> {
+  return standalonePage(await styledDoc(text, href, page, use), { app: document.getElementById('fe')!, page }, use);
+}
+
+/** The doc's text and the pictures it shows, zipped, with how many of those were not there. */
+export async function docZip(text: string, href: string): Promise<{ blob: Blob; missing: number }> {
+  const holder = document.createElement('div');
+  holder.innerHTML = renderFile(text, 'md', href, 'page');
+  const shown = new Set([...holder.querySelectorAll('img')].map(i => i.src));
+  const { files, missing } = await docAndPictures(text, href, shown, async url => { const d = await pictureData(url); return d === null ? null : bytesOf(d.slice(d.indexOf(',') + 1)); });
+  return { blob: zip(files), missing };
+}
+
+/** The doc as a Word file. */
+export async function docWord(text: string, href: string, page: HTMLElement): Promise<Blob> {
+  const doc = await pictured(cleanDoc(text, href, page));
+  return toDocx(doc.root, doc.title);
+}
+
+/** Word, and whatever formatted text is pasted into, takes pictures and not SVG. */
+async function pictured(doc: Clean): Promise<Clean> {
   for (const d of doc.diagrams) {
     const img = document.createElement('img');
     img.src = await svgToPng(d.svg, d.w, d.h);
@@ -232,16 +248,36 @@ export async function exportDoc(fmt: Format, text: string, href: string, page: H
     img.setAttribute('height', String(d.h));
     d.el.replaceWith(img);
   }
-  if (fmt === 'docx') {
-    const name = fileName(href, 'docx');
-    saveBlob(toDocx(doc.root, doc.title), name);
-    return `Saved ${name}`;
+  return doc;
+}
+
+/** Export the doc in one format. Resolves to what to tell the person. */
+export async function exportDoc(fmt: Format, text: string, href: string, page: HTMLElement): Promise<string> {
+  if (fmt !== 'copy' && fmt !== 'gdoc') {
+    const name = fileName(href, fmt);
+    let blob: Blob, also = '';
+    if (fmt === 'zip') {
+      const z = await docZip(text, href);
+      blob = z.blob;
+      if (z.missing) also = `, without ${z.missing} missing picture${z.missing === 1 ? '' : 's'}`;
+    } else if (fmt === 'docx') blob = await docWord(text, href, page);
+    else if (fmt === 'html') blob = new Blob([await docPage(text, href, page, 'web')], { type: 'text/html' });
+    else if (fmt === 'png') blob = new Blob([bytesOf(await notes.picture(await docPage(text, href, page, 'picture')))], { type: 'image/png' });
+    else {
+      const html = await docPage(text, href, page, 'paper');
+      // With no helper to make the file, the browser's own print dialog still can.
+      try { blob = new Blob([bytesOf(await notes.pdf(html))], { type: 'application/pdf' }); } catch { window.print(); return 'Choose Save as PDF in the print window'; }
+    }
+    saveBlob(blob, name);
+    return `Saved ${name}${also}`;
   }
-  // Google Docs reads pasted rich text faithfully: headings, lists, tables, links and pictures.
+  const doc = await pictured(cleanDoc(text, href, page));
+  // Rich text keeps headings, lists, tables, links and pictures wherever it is pasted.
   await navigator.clipboard.write([new ClipboardItem({
     'text/html': new Blob([pasteHtml(doc)], { type: 'text/html' }),
     'text/plain': new Blob([text], { type: 'text/plain' }),
   })]);
+  if (fmt === 'copy') return 'Copied with its formatting';
   openSite('https://docs.new');
   return 'Copied. Paste it into the new Google Doc with ⌘V';
 }
@@ -258,7 +294,10 @@ export function wireDocExport(btn: HTMLElement, doc: () => { text: string; href:
     if (!item) return;
     layer?.close('pick');
     const { text, href } = doc();
-    void exportDoc(item.dataset.fmt as Format, text, href, page)
+    const fmt = item.dataset.fmt as Format;
+    // An unseen Chrome makes these two, which takes a few seconds.
+    if (fmt === 'pdf' || fmt === 'png') toast(`Making ${fileName(href, fmt)}`, 60_000);
+    void exportDoc(fmt, text, href, page)
       .then(msg => { if (msg) toast(msg, 4000); })
       .catch(err => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5000));
   });

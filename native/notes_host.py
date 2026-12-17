@@ -38,6 +38,7 @@ Ops (request -> reply):
   {op:"sendThread", root, rel, thread, to}   -> {t:"sent", to, thread}   (one comment thread to an agent, through claude-ipc)
   {op:"phone", action:"status"|"on"|"off"}   -> {t:"phone", on, server, served, url, why}   (bfb on the tailnet: web_server.py under pm2, tailscale serve)
   {op:"pdf", html}                           -> {t:"pdf", base64}   (a whole page printed by an unseen Chrome: print_pdf.py)
+  {op:"picture", html}                       -> {t:"picture", base64}   (the same page as one tall PNG: page_picture.py)
   {op:"phoneSeed", kv}                       -> {t:"seeded"}   (the Mac's settings, for the phone to start from)
   {op:"svc_seen", port}                      -> {t:"svc_seen"}   (bfb is running, and this local port's tab is in front; BFB_SVC_TOUCH_DIR overrides where svc reads it)
 Errors: {t:"error", code, message} with code in notes_bad_root, notes_bad_path, notes_bad_args,
@@ -1081,6 +1082,16 @@ def op_pdf(html):
         return {'t': 'error', 'code': 'notes_io', 'message': str(e)}
 
 
+def op_picture(html):
+    if not isinstance(html, str) or not html.strip():
+        return {'t': 'error', 'code': 'notes_bad_op', 'message': 'no page to picture'}
+    import page_picture
+    try:
+        return {'t': 'picture', 'base64': base64.b64encode(page_picture.to_png(html)).decode('ascii')}
+    except (page_picture.PictureError, OSError) as e:
+        return {'t': 'error', 'code': 'notes_io', 'message': str(e)}
+
+
 def op_docs_index():
     """Every document with comments that bfb or the CLI has written, for the Docs lens."""
     rows = []
@@ -1816,6 +1827,7 @@ def handle_unlocked(msg):
     if op == 'find': return op_find(msg)
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))
     if op == 'pdf':     return op_pdf(msg.get('html'))
+    if op == 'picture': return op_picture(msg.get('html'))
     if op == 'docIcons': return op_doc_icons(str(msg.get('path')))
     if op == 'projectOf': return {'t': 'projectOf', 'project': lately.project_root(str(msg.get('path') or '/'))}
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])

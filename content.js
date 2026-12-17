@@ -1322,6 +1322,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
     pdf: { args: { html: "string" }, reply: "pdf", fields: { base64: "string" } },
+    picture: { args: { html: "string" }, reply: "picture", fields: { base64: "string" } },
     docIcons: { args: { path: "string" }, reply: "docIcons", fields: { icons: "object" } },
     home: { args: {}, reply: "home", fields: { home: "string" } },
     finderPlaces: { args: {}, reply: "finderPlaces", fields: { favourites: "array", disks: "array" } },
@@ -1703,9 +1704,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
     lately: (path, recent) => call({ op: "lately", path, recent }),
     /// Every document with comments, for the Docs lens.
-    /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
     /// A whole web page printed to a PDF on this Mac, as base64.
     pdf: (html) => call({ op: "pdf", html, parts: true }).then((f) => f.base64),
+    /// The same page as one tall PNG, as base64.
+    picture: (html) => call({ op: "picture", html, parts: true }).then((f) => f.base64),
+    /// The front matter lines that pick an icon, for each Markdown file in a folder that has one.
     docIcons: (path) => call({ op: "docIcons", path }).then((f) => f.icons ?? {}),
     docsIndex: () => call({ op: "docsIndex" }).then((f) => f.docs ?? []),
     /// Agent sessions claude-ipc sees as live or idle, for offering @claude:<alias>.
@@ -30743,6 +30746,15 @@ ${inner}}
   #fe-page a{color:var(--ac)}
   .fe-md-anchor{display:none}
 }`;
+  var PICTURE = `
+#fe{min-height:0;background-attachment:scroll}
+.bfb-toc{display:none}
+.bfb-wrap.bfb-wrap{display:block}
+#fe-page :is(.fe-md-pre,.fe-md-l){white-space:pre-wrap!important;overflow:visible!important;overflow-wrap:anywhere;max-height:none!important;width:auto!important;min-width:0!important}
+#fe-page .fe-md-l{padding-left:3.2em;text-indent:-3.2em}#fe-page .fe-md-l::before{text-indent:0}
+#fe-page .fe-md-tablewrap{overflow:visible!important}
+#fe-page .fe-md-table{width:100%!important}
+#fe-page .fe-md-table :is(th,td){white-space:normal;position:static;overflow-wrap:anywhere}`;
   var FRAME = (theme, ground, sky) => `
 *{box-sizing:border-box}
 html{color-scheme:${theme};background:${ground};-webkit-text-size-adjust:100%;scroll-behavior:smooth}
@@ -30761,7 +30773,8 @@ body{margin:0}
 .bfb-toc a:hover{color:var(--tx)}
 @media (min-width:1100px){.bfb-wrap.toc{grid-template-columns:200px minmax(0,1fr);max-width:1340px}
   .bfb-toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}}`;
-  function standalonePage(d, live3, light = false) {
+  function standalonePage(d, live3, use = "web") {
+    const light = use === "paper";
     const doc = document.implementation.createHTMLDocument(d.title);
     const app2 = doc.importNode(live3.app.cloneNode(false)), page = doc.importNode(live3.page.cloneNode(false));
     const theme = light ? "light" : live3.app.dataset.theme ?? "dark";
@@ -30784,7 +30797,7 @@ body{margin:0}
     doc.body.append(app2);
     const seen2 = getComputedStyle(live3.app);
     const sky = light ? "#fff" : `${seen2.backgroundImage === "none" ? "" : seen2.backgroundImage + " "}${seen2.backgroundColor}`;
-    const css = usedCss(doc) + FRAME(theme, light ? "#fff" : seen2.backgroundColor, sky) + paper(d.title);
+    const css = usedCss(doc) + FRAME(theme, light ? "#fff" : seen2.backgroundColor, sky) + (use === "picture" ? PICTURE : paper(d.title));
     return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -30804,12 +30817,47 @@ ${app2.outerHTML}
 `;
   }
 
+  // src/doc-zip.ts
+  var NAMED3 = /(!\[[^\]]*\]\()([^)\s]+)(?=\))|(<img\b[^>]*?\ssrc=["'])([^"']+)/gi;
+  var baseOf3 = (path) => path.split("/").pop();
+  async function docAndPictures(text, href, shown3, bytes) {
+    const folder2 = href.slice(0, href.lastIndexOf("/") + 1);
+    const held3 = /* @__PURE__ */ new Map();
+    const taken = /* @__PURE__ */ new Set();
+    for (const m of text.matchAll(NAMED3)) {
+      const url = resolveMdUrl(href, m[2] ?? m[4]);
+      if (held3.has(url) || !shown3.has(url) || new URL(url).origin !== new URL(href).origin || /^data:/.test(url)) continue;
+      const data = await bytes(url);
+      if (!data) {
+        held3.set(url, null);
+        continue;
+      }
+      const clean2 = url.replace(/[?#].*$/, "");
+      let path = clean2.startsWith(folder2) ? decodeURIComponent(clean2.slice(folder2.length)) : `pictures/${decodeURIComponent(baseOf3(clean2))}`;
+      for (let n = 2; taken.has(path); n++) path = path.replace(/( \d+)?(\.[^./]+)?$/, ` ${n}$2`);
+      taken.add(path);
+      held3.set(url, { data, path });
+    }
+    const doc = text.replace(NAMED3, (all2, md2, a, tag, b) => {
+      const got = held3.get(resolveMdUrl(href, a ?? b));
+      return got ? (md2 ?? tag) + got.path.split("/").map(encodeURIComponent).join("/") : all2;
+    });
+    const pictures = [...held3.values()];
+    return {
+      files: [{ name: decodeURIComponent(baseOf3(href)), data: doc }, ...pictures.flatMap((p) => p ? [{ name: p.path, data: p.data }] : [])],
+      missing: pictures.filter((p) => !p).length
+    };
+  }
+
   // src/doc-export.ts
   var FORMATS2 = [
+    { id: "copy", label: "Copy formatted", hint: "Paste it into a mail, a chat or a document", icon: UI_ICON.copy },
     { id: "gdoc", label: "Google Doc", hint: "Copies the doc and opens a new Google Doc to paste it into", icon: UI_ICON.external },
     { id: "docx", label: "Word document", hint: "A .docx with real headings, lists and tables", icon: UI_ICON.file },
     { id: "pdf", label: "PDF", hint: "Light pages with page numbers and an outline", icon: UI_ICON.export },
-    { id: "html", label: "Web page", hint: "One .html file that looks like this page", icon: UI_ICON.fmtCode }
+    { id: "html", label: "Web page", hint: "One .html file that looks like this page", icon: UI_ICON.fmtCode },
+    { id: "png", label: "Long picture", hint: "The whole doc as one PNG", icon: UI_ICON.image },
+    { id: "zip", label: "Zip with pictures", hint: "The Markdown file and every picture it shows", icon: UI_ICON.archive }
   ];
   function saveBlob(blob, name2) {
     const a = document.createElement("a");
@@ -30978,7 +31026,7 @@ ${app2.outerHTML}
       }
     });
   }
-  async function styledDoc(text, href, page, light) {
+  async function styledDoc(text, href, page, use) {
     const holder = document.createElement("div");
     holder.innerHTML = renderFile(text, "md", href, "page");
     const root2 = holder.querySelector(".fe-md") ?? holder;
@@ -30995,7 +31043,7 @@ ${app2.outerHTML}
     const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
     root2.querySelectorAll(".fe-md-mermaid").forEach((el3, i3) => {
       const svg2 = live3[i3]?.querySelector(".dl-world > svg");
-      if (svg2) el3.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg2, light).svg}</figure>`;
+      if (svg2) el3.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg2, use === "paper").svg}</figure>`;
       else el3.remove();
     });
     await Promise.all([...root2.querySelectorAll("img")].map(async (img) => {
@@ -31008,7 +31056,7 @@ ${app2.outerHTML}
       if (a.getAttribute("href").startsWith("#")) a.removeAttribute("target");
     });
     for (const el3 of root2.querySelectorAll("*")) for (const a of [...el3.attributes]) if (a.name === "data-sl" || a.name.startsWith("data-") && a.value.includes("file:")) el3.removeAttribute(a.name);
-    if (light) root2.querySelectorAll("details").forEach((d) => {
+    if (use !== "web") root2.querySelectorAll("details").forEach((d) => {
       d.open = true;
     });
     const meta = new Map([...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? ""]));
@@ -31035,26 +31083,25 @@ ${app2.outerHTML}
     return `<meta charset="utf-8">${box2.innerHTML}`;
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
-  async function exportDoc(fmt, text, href, page) {
-    if (fmt === "html" || fmt === "pdf") {
-      const app2 = document.getElementById("fe"), light = fmt === "pdf";
-      const html = standalonePage(await styledDoc(text, href, page, light), { app: app2, page }, light);
-      const name2 = fileName2(href, fmt);
-      if (fmt === "html") {
-        saveBlob(new Blob([html], { type: "text/html" }), name2);
-        return `Saved ${name2}`;
-      }
-      let pdf;
-      try {
-        pdf = await notes.pdf(html);
-      } catch {
-        window.print();
-        return "Choose Save as PDF in the print window";
-      }
-      saveBlob(new Blob([Uint8Array.from(atob(pdf), (c) => c.charCodeAt(0))], { type: "application/pdf" }), name2);
-      return `Saved ${name2}`;
-    }
-    const doc = cleanDoc(text, href, page);
+  var bytesOf = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  async function docPage(text, href, page, use) {
+    return standalonePage(await styledDoc(text, href, page, use), { app: document.getElementById("fe"), page }, use);
+  }
+  async function docZip(text, href) {
+    const holder = document.createElement("div");
+    holder.innerHTML = renderFile(text, "md", href, "page");
+    const shown3 = new Set([...holder.querySelectorAll("img")].map((i3) => i3.src));
+    const { files: files2, missing } = await docAndPictures(text, href, shown3, async (url) => {
+      const d = await pictureData(url);
+      return d === null ? null : bytesOf(d.slice(d.indexOf(",") + 1));
+    });
+    return { blob: zip(files2), missing };
+  }
+  async function docWord(text, href, page) {
+    const doc = await pictured(cleanDoc(text, href, page));
+    return toDocx(doc.root, doc.title);
+  }
+  async function pictured(doc) {
     for (const d of doc.diagrams) {
       const img = document.createElement("img");
       img.src = await svgToPng(d.svg, d.w, d.h);
@@ -31063,15 +31110,37 @@ ${app2.outerHTML}
       img.setAttribute("height", String(d.h));
       d.el.replaceWith(img);
     }
-    if (fmt === "docx") {
-      const name2 = fileName2(href, "docx");
-      saveBlob(toDocx(doc.root, doc.title), name2);
-      return `Saved ${name2}`;
+    return doc;
+  }
+  async function exportDoc(fmt, text, href, page) {
+    if (fmt !== "copy" && fmt !== "gdoc") {
+      const name2 = fileName2(href, fmt);
+      let blob, also = "";
+      if (fmt === "zip") {
+        const z = await docZip(text, href);
+        blob = z.blob;
+        if (z.missing) also = `, without ${z.missing} missing picture${z.missing === 1 ? "" : "s"}`;
+      } else if (fmt === "docx") blob = await docWord(text, href, page);
+      else if (fmt === "html") blob = new Blob([await docPage(text, href, page, "web")], { type: "text/html" });
+      else if (fmt === "png") blob = new Blob([bytesOf(await notes.picture(await docPage(text, href, page, "picture")))], { type: "image/png" });
+      else {
+        const html = await docPage(text, href, page, "paper");
+        try {
+          blob = new Blob([bytesOf(await notes.pdf(html))], { type: "application/pdf" });
+        } catch {
+          window.print();
+          return "Choose Save as PDF in the print window";
+        }
+      }
+      saveBlob(blob, name2);
+      return `Saved ${name2}${also}`;
     }
+    const doc = await pictured(cleanDoc(text, href, page));
     await navigator.clipboard.write([new ClipboardItem({
       "text/html": new Blob([pasteHtml(doc)], { type: "text/html" }),
       "text/plain": new Blob([text], { type: "text/plain" })
     })]);
+    if (fmt === "copy") return "Copied with its formatting";
     openSite("https://docs.new");
     return "Copied. Paste it into the new Google Doc with \u2318V";
   }
@@ -31088,7 +31157,9 @@ ${app2.outerHTML}
       if (!item2) return;
       layer2?.close("pick");
       const { text, href } = doc();
-      void exportDoc(item2.dataset.fmt, text, href, page).then((msg) => {
+      const fmt = item2.dataset.fmt;
+      if (fmt === "pdf" || fmt === "png") toast(`Making ${fileName2(href, fmt)}`, 6e4);
+      void exportDoc(fmt, text, href, page).then((msg) => {
         if (msg) toast(msg, 4e3);
       }).catch((err) => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5e3));
     });
@@ -31367,7 +31438,7 @@ ${d.message}` : d.message;
         <button id="fe-fp-wrap" class="btn" title="Wrap long lines in raw text and code">${GLYPH.wrap}<span>Wrap</span></button>
         ${KEEP_BTN}
         <button id="fe-fp-copy" class="btn" title="Copy the file">${GLYPH.copyPage}<span>Copy</span></button>
-        <button id="fe-fp-export" class="btn" title="Google Doc, Word, PDF or web page" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
+        <button id="fe-fp-export" class="btn" title="Save or copy in another format" aria-haspopup="menu" hidden>${UI_ICON.export}<span>Export</span></button>
         <span class="fe-bar-end">
         <span id="fe-ff" title="Find (/) \xB7 Enter next \xB7 \u21E7Enter previous">
           ${GLYPH.find}

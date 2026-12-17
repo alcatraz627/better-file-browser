@@ -1,5 +1,6 @@
 // Taking a doc out of bfb: the browser's print gives the document alone, the
-// Export menu saves a web page and a Word file a real reader opens, and a
+// Export menu saves files a real reader opens (a web page, Word, a PDF, one tall
+// picture, a zip with the doc's pictures), and a
 // table or code block saves as an SVG or PNG. Runs on a doc holding every
 // kind of block.
 //
@@ -117,7 +118,7 @@ try {
   await page.click('#fe-fp-export');
   await sleep(200);
   const items = await page.$$eval('.fe-export-menu [data-fmt]', els => els.map(e => e.textContent.trim()));
-  check(items.join() === 'Google Doc,Word document,PDF,Web page', `Export offers four formats: ${items.join(', ')}`);
+  check(items.join() === 'Copy formatted,Google Doc,Word document,PDF,Web page,Long picture,Zip with pictures', `Export offers its seven formats: ${items.join(', ')}`);
   await shot(page, 'export-menu');
 
   // Web page: the document as bfb shows it.
@@ -169,6 +170,33 @@ try {
     copyFileSync(made, join(SHOTS, 'export-sample.pdf'));
   }
 
+  // One tall picture, in the theme on screen, from the first heading to the last line.
+  await page.click('#fe-fp-export'); await sleep(200);
+  before = readdirSync(h.downloads);
+  await page.click('.fe-export-menu [data-fmt="png"]');
+  let tall = null;
+  for (let i = 0; i < 6 && !tall; i++) tall = await download(h, '.png', before);
+  check(!!tall, `the long picture downloads: ${tall} ${await page.$eval('#fe-toast', t => t.textContent)}`);
+  if (tall) {
+    await sleep(400);
+    const b = readFileSync(tall);
+    check(b.readUInt32BE(16) === 1800 && b.readUInt32BE(20) > 2400, `it holds the whole doc at twice its size: ${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`);
+    copyFileSync(tall, join(SHOTS, `export-long-picture${THEME === 'light' ? '-light' : ''}.png`));
+  }
+
+  // The doc and its pictures.
+  await page.click('#fe-fp-export'); await sleep(200);
+  before = readdirSync(h.downloads);
+  await page.click('.fe-export-menu [data-fmt="zip"]');
+  const zipped = await download(h, '.zip', before);
+  check(!!zipped, `the zip downloads: ${zipped}`);
+  if (zipped) {
+    execFileSync('unzip', ['-tq', zipped]);
+    const names = execFileSync('unzip', ['-Z1', zipped]).toString().trim().split('\n');
+    const same = execFileSync('unzip', ['-p', zipped, 'dot.png']).equals(readFileSync(join(h.fixture, 'dot.png')));
+    check(names.join() === 'export-sample.md,dot.png' && same && execFileSync('unzip', ['-p', zipped, 'export-sample.md']).toString() === DOC, `it holds the doc as written and its picture, byte for byte: ${names}`);
+  }
+
   // Word.
   await page.click('#fe-fp-export'); await sleep(200);
   before = readdirSync(h.downloads);
@@ -211,6 +239,15 @@ try {
   const toastText = await page.$eval('#fe-toast', t => t.textContent);
   check(/Paste it into the new Google Doc/.test(toastText), `the toast says what to do next: "${toastText}"`);
   for (const p of await h.browser.pages()) if (/docs\.new|google/.test(p.url())) await p.close();
+
+  // Copy formatted: the same rich text, and nothing opens.
+  await page.evaluate(() => navigator.clipboard.writeText('before'));
+  const tabs = (await h.browser.pages()).length;
+  await page.click('#fe-fp-export'); await sleep(200);
+  await page.click('.fe-export-menu [data-fmt="copy"]');
+  await sleep(900);
+  const copied = await page.evaluate(async () => { const [i] = await navigator.clipboard.read(); return i.types.includes('text/html') ? /<h1[^>]*>Export sample<\/h1>/.test(await (await i.getType('text/html')).text()) : false; });
+  check(copied && (await h.browser.pages()).length === tabs, 'Copy formatted puts the doc on the clipboard as rich text and opens nothing');
 
   // A table and a code block as pictures.
   await page.hover('.fe-md-tablewrap');

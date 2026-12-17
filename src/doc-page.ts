@@ -106,6 +106,17 @@ const paper = (title: string) => `
   .fe-md-anchor{display:none}
 }`;
 
+// A picture scrolls nowhere: the sky spans the whole page, and what would sit past an edge wraps.
+const PICTURE = `
+#fe{min-height:0;background-attachment:scroll}
+.bfb-toc{display:none}
+.bfb-wrap.bfb-wrap{display:block}
+#fe-page :is(.fe-md-pre,.fe-md-l){white-space:pre-wrap!important;overflow:visible!important;overflow-wrap:anywhere;max-height:none!important;width:auto!important;min-width:0!important}
+#fe-page .fe-md-l{padding-left:3.2em;text-indent:-3.2em}#fe-page .fe-md-l::before{text-indent:0}
+#fe-page .fe-md-tablewrap{overflow:visible!important}
+#fe-page .fe-md-table{width:100%!important}
+#fe-page .fe-md-table :is(th,td){white-space:normal;position:static;overflow-wrap:anywhere}`;
+
 // The document's narrow layout asks a container called fe-main for its width, so the card answers to that name.
 const FRAME = (theme: string, ground: string, sky: string) => `
 *{box-sizing:border-box}
@@ -128,8 +139,12 @@ body{margin:0}
 
 export interface PageDoc { root: HTMLElement; title: string; description: string }
 
-/** The whole page as HTML. With `light`, it is drawn on white whatever the theme, for paper. */
-export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLElement }, light = false): string {
+/** What the page is for: a browser, paper (drawn on white whatever the theme), or one picture of all of it. */
+export type PageUse = 'web' | 'paper' | 'picture';
+
+/** The whole page as HTML. */
+export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLElement }, use: PageUse = 'web'): string {
+  const light = use === 'paper';
   const doc = document.implementation.createHTMLDocument(d.title);
   const app = doc.importNode(live.app.cloneNode(false) as HTMLElement), page = doc.importNode(live.page.cloneNode(false) as HTMLElement);
   const theme = light ? 'light' : live.app.dataset.theme ?? 'dark';
@@ -152,7 +167,7 @@ export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLE
   doc.body.append(app);
   const seen = getComputedStyle(live.app);
   const sky = light ? '#fff' : `${seen.backgroundImage === 'none' ? '' : seen.backgroundImage + ' '}${seen.backgroundColor}`;
-  const css = usedCss(doc) + FRAME(theme, light ? '#fff' : seen.backgroundColor, sky) + paper(d.title);
+  const css = usedCss(doc) + FRAME(theme, light ? '#fff' : seen.backgroundColor, sky) + (use === 'picture' ? PICTURE : paper(d.title));
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
