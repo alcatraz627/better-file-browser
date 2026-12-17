@@ -52,7 +52,7 @@ import { initDpLens } from './dp-lens';
 import { initHomeLens, initHomePage } from './home-lens';
 import { initFeedback } from './feedback-file';
 import { emptyHtml } from './empty-state';
-import { go, reload } from './nav';
+import { go, markPlace, reload } from './nav';
 import { jsonPref } from './storage';
 import { folderView } from './folder-views';
 import { setLinkHome } from './renderers';
@@ -115,7 +115,7 @@ loadKv().catch(() => {}).then(function () {
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
   // ~/#decisions is Home with the Decisions tab open, the address other tools link to.
   const toDecisions = !fileMode && location.hash === '#decisions';
-  if (toDecisions) history.replaceState(history.state, '', '#home');
+  if (toDecisions) markPlace('#home');
   // ~/#home is Home: the shell as usual, with Home in the main pane instead of the listing.
   const homeMode = !fileMode && location.hash === '#home';
   if (!fileMode && !document.title.startsWith('Index of')) {

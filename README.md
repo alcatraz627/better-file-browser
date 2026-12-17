@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="banner.svg" alt="Better File Browser" width="860"/>
+  <img src="banner.svg" alt="Better File Browser: a clerk pulls a lamp cord and a grey file room turns into glass drawers that show what each file holds" width="100%"/>
   <br/><br/>
   <img src="chrome-badge.svg" alt="Chrome Extension v2.12" height="48"/>
   &nbsp;&nbsp;

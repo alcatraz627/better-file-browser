@@ -24206,7 +24206,7 @@ body{opacity:1!important}
 .fe-dpl-goal>summary::-webkit-details-marker{display:none}
 .fe-dpl-goal[open] .fe-dpl-ask{-webkit-line-clamp:unset}
 .fe-dpl-still{cursor:default}
-.fe-dpl-do{margin:0 calc(var(--gut) + var(--row-px)) var(--sp-4);padding-left:calc(16px + var(--sp-4));font-size:var(--fs-sm);line-height:1.5;color:var(--mt);overflow-wrap:anywhere;user-select:text}
+.fe-dpl-do{margin:0 calc(var(--gut) + var(--row-px)) var(--sp-4);padding-left:calc(var(--sp-6) + var(--sp-4));font-size:var(--fs-sm);line-height:1.5;color:var(--mt);overflow-wrap:anywhere;user-select:text}
 .fe-dpl-arch{flex:none;opacity:0}
 .fe-dpl-row:hover .fe-dpl-arch,.fe-dpl-row:focus-visible .fe-dpl-arch{opacity:1}
 .fe-dpl-row.unseen{background:color-mix(in srgb,var(--gold) 9%,transparent)}
@@ -41932,7 +41932,7 @@ ${rows2.join("\n")}`, name: name2 };
     const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
     const toDecisions = !fileMode && location.hash === "#decisions";
-    if (toDecisions) history.replaceState(history.state, "", "#home");
+    if (toDecisions) markPlace("#home");
     const homeMode = !fileMode && location.hash === "#home";
     if (!fileMode && !document.title.startsWith("Index of")) {
       preload?.remove();
