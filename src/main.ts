@@ -20,7 +20,9 @@ import { SHELL_CSS } from './styles-shell';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, dressWindow } from './theme';
-import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
+import { mountArchive } from './archive-view';
+import { isMapped } from './file-view';
+import { ARCHIVE_EXTS, esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
 import { PI, icoPath } from './icons';
 import { learnDoc, learnFolder } from './doc-icons';
@@ -115,7 +117,8 @@ loadKv().catch(() => {}).then(function () {
   // folder/#view=name shows a file Chrome would otherwise download (see pageHref).
   const viewName = viewOf(location.hash);
   const viewHref = viewName ? location.href.split('#')[0] + viewName : '';
-  const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
+  const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname, document.contentType === 'text/plain');
+  const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
   // ~/#decisions is Home with the Decisions tab open, the address other tools link to.
   const toDecisions = !fileMode && location.hash === '#decisions';
@@ -128,7 +131,7 @@ loadKv().catch(() => {}).then(function () {
     return;
   }
   const isHtmlSource = fileMode && (fileExt === 'html' || fileExt === 'htm');
-  const fetchSource = isHtmlSource || !!viewName;
+  const fetchSource = isHtmlSource || (!!viewName && !archive);
   const fileText = fileMode ? (fetchSource ? 'Loading…' : (document.body.textContent || '')) : '';
 
   const rawPath  = decodeURIComponent(window.location.pathname + viewName);
@@ -312,7 +315,11 @@ loadKv().catch(() => {}).then(function () {
         .catch(err => app.toast(errorText(err, 'Putting the file back')));
     } });
   }
-  if (fileMode) {
+  if (fileMode && archive) {
+    fe.classList.add('fe-archive-page');
+    void mountArchive(el('fe-page'), rawPath);
+  } else if (fileMode) {
+    if (!isMapped(fileExt!)) void notes.unmapped(rawPath);
     const href = viewHref || location.href;
     app.filePage = mountFileContent({ ext: fileExt!, text: fileText, rawPath, href, column: settings.readerColumn,
       openAt: (path, line) => goTab(path, `#L${line}`),

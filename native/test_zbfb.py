@@ -101,6 +101,14 @@ verdict([r['name'] for r in rows] == ['other', 'ui', 'api'] and [r['exists'] for
 rc, out, _ = run('session')
 verdict(rc == 0 and len(out.strip().split('\n')) == 3 and '\033' not in out, 'with no terminal, session prints the list and does not wait', out)
 
+# File types bfb opened without knowing them
+env['BFB_UNMAPPED'] = os.path.join(work, 'unmapped.json')
+verdict('had a reader' in run('feedback', 'types')[2], 'with none kept, feedback types says so')
+json.dump({'zig': ['/a/b.zig'], 'nim': ['/a/c.nim', '/a/d.nim']}, open(env['BFB_UNMAPPED'], 'w'))
+verdict([l.split() for l in run('feedback', 'types')[1].splitlines()] == [['.nim', '2', '/a/c.nim'], ['.zig', '1', '/a/b.zig']], 'feedback types lists them, the most opened first', run('feedback', 'types'))
+run('feedback', 'types', 'nim')
+verdict(json.loads(run('feedback', 'types', '--json')[1]) == {'zig': ['/a/b.zig']}, 'and one can be cleared once it has a reader')
+
 # A checkpoint in a worktree starts in the project it belongs to
 tree = os.path.join(work, '_wt', 'proj-fix')
 main = os.path.join(work, 'main')

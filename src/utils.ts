@@ -22,9 +22,14 @@ export function fileHref(path: string): string {
   return base + path.split('/').map(encodeURIComponent).join('/');
 }
 
+/** Files that hold other files: zips, also by another name, then what bsdtar reads (native/file_peek.py). */
+export const ARCHIVE_EXTS = new Set(['zip', 'jar', 'war', 'apk', 'aab', 'ipa', 'crx', 'xpi', 'whl', 'vsix', 'nupkg', 'epub',
+  'docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'odt', 'ods', 'odp', 'pages', 'numbers', 'key',
+  'tar', 'tgz', 'tbz', 'txz', 'gz', 'bz2', 'xz', 'pkg', 'xar', '7z', 'rar', 'iso', 'deb', 'rpm', 'cpio']);
+
 // Chrome downloads these instead of showing them, so the explorer opens them
 // inside their folder's page (folder/#view=name) and renders them there.
-export const DOWNLOAD_EXTS = new Set(['yaml', 'yml', 'sql', 'csv', 'tsv', 'xml']);
+export const DOWNLOAD_EXTS = new Set(['yaml', 'yml', 'sql', 'csv', 'tsv', 'xml', ...ARCHIVE_EXTS]);
 
 /** The address that shows a file in the explorer: its own URL, or its folder's view route for a download type. */
 export function pageHref(href: string): string {

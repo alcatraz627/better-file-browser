@@ -155,7 +155,7 @@ th.sorted{color:var(--tx)}
 @container fe-main (min-width:721px){
   #fe-tb-right{display:contents}
   #fe-view-group{order:1}#fe-keep-view{order:2}
-  #fe-density-wrap{order:3;margin-left:var(--sp-4)}
+  :is(#fe-density-wrap,.fe-view-tools){order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}

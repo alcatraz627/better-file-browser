@@ -70,6 +70,8 @@ let wired = false;
 // click has run, or by the next key or press.
 let anchorClosed: HTMLElement | null = null;
 let pressTarget: EventTarget | null = null;
+// Set while a right click on an open menu is on its way to Chrome's own menu.
+let chromesTurn = false;
 // Counts layer openings, so a raised part knows when something has opened over it.
 let opened = 0;
 
@@ -255,7 +257,11 @@ function wire(): void {
     const t = e.target as Node;
     const top = stack[stack.length - 1];
     if (!top) { parts.forEach(p => { if (p.isOpen() && !p.el.contains(t)) p.close(); }); return; }
-    if (top.el.contains(t)) return;
+    if (top.el.contains(t)) {
+      // A second right click, on the menu the first one opened, gives way to Chrome's menu for what is under it.
+      if (top.opts.role === 'menu' && top.opts.place === 'point' && (e.button === 2 || (e.button === 0 && e.ctrlKey))) { top.close('replaced'); chromesTurn = true; }
+      return;
+    }
     const anchor = top.opts.anchor;
     if (anchor?.contains(t)) {
       if (CLOSES[top.kind].anchor) { top.close('anchor'); anchorClosed = anchor; }
@@ -263,6 +269,11 @@ function wire(): void {
     }
     anchorClosed = null;
     if (CLOSES[top.kind].outside) top.close('outside');
+  }, true);
+  document.addEventListener('contextmenu', e => {
+    if (!chromesTurn) return;
+    chromesTurn = false;
+    e.stopImmediatePropagation();
   }, true);
   document.addEventListener('click', e => {
     if (anchorClosed) setTimeout(() => { anchorClosed = null; });

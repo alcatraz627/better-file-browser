@@ -5,7 +5,7 @@ import { fadeAway } from './motion';
 import { resizable } from './resize';
 import { barLead, barEnd, showState, wireSplit } from './editor-bar';
 import type { Entry, IconRule, PreviewLayout } from './types';
-import { esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
+import { ARCHIVE_EXTS, esc, fmtSize, getExt, copyToClipboard, fileHref, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { onKvChange } from './kv';
 import { PREVIEW_LAYOUT_KEY, getPreviewLayout, savePreviewLayout, getSettings, isSaved, toggleSavedWithUndo } from './storage';
@@ -17,7 +17,7 @@ import { getIcon, IMG_EXTS, PI } from './icons';
 import { UI_ICON, GLYPH } from './control-icons';
 import { SIZE_BTN, wireSize } from './panel-size';
 import { kindName } from './file-meta';
-import { CODE_EXTS, TABLE_EXTS, JSONL_EXTS, renderMarkdown, sniffBinary } from './renderers';
+import { renderMarkdown, sniffBinary } from './renderers';
 import { fetchFileText } from './file-fetch';
 import { hasClash, isoNow } from './notefmt';
 import { formatButtons, fileButtons, wireBar, formatEdit, formatKey, tableAt, mountVersions, wirePictures } from './note-tools';
@@ -42,11 +42,7 @@ import { KEYMAP } from './keymap';
 
 export function canPreview(e: Entry): boolean {
   if (e.isDir || e.isParent) return false;
-  const ext = getExt(e);
-  return IMG_EXTS.has(ext) || PDF_EXTS.has(ext) || VIDEO_EXTS.has(ext)
-    || AUDIO_EXTS.has(ext) || FONT_EXTS.has(ext)
-    || TABLE_EXTS.has(ext) || JSONL_EXTS.has(ext)
-    || ext === 'json' || CODE_EXTS.has(ext) || ext === '';
+  return true;   // a type bfb does not know still shows its text, or what its bytes say
 }
 
 interface PreviewDeps {
@@ -79,7 +75,7 @@ function previewedPath(): string | null {
 // film, sound, font or PDF.
 export function hasText(e: Entry): boolean {
   const ext = getExt(e);
-  return !e.isDir && canPreview(e) && !IMG_EXTS.has(ext) && !PDF_EXTS.has(ext) && !VIDEO_EXTS.has(ext) && !AUDIO_EXTS.has(ext) && !FONT_EXTS.has(ext);
+  return canPreview(e) && !ARCHIVE_EXTS.has(ext) && !IMG_EXTS.has(ext) && !PDF_EXTS.has(ext) && !VIDEO_EXTS.has(ext) && !AUDIO_EXTS.has(ext) && !FONT_EXTS.has(ext);
 }
 // Images take Ask too: the vision model reads them.
 export function canAsk(e: Entry): boolean { return hasText(e) || (!e.isDir && IMG_EXTS.has(getExt(e))); }

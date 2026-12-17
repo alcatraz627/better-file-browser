@@ -493,6 +493,9 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-in-box{position:relative;display:inline-flex;align-items:center;flex:none}
 .fe-in-box input[type="text"]{width:100%;margin:0}
 
+/* Buttons that only one view has, beside the view switch while that view is on. */
+.fe-view-tools{display:none;align-items:center}
+#fe[data-view="tree"] .fe-view-tools[data-for="tree"]{display:flex}
 .fe-tb-box{width:170px;margin-left:var(--sp-2)}
 .fe-in-name{width:220px}
 .fe-in-name input[type="text"]{padding-right:40px}
@@ -1544,6 +1547,31 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
+/* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
+:is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
+.fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
+.fe-ar-side{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-4) var(--sp-3);border-right:1px solid var(--bd)}
+.fe-ar-side>.tb{flex:none;width:auto;margin:0 var(--gut)}
+.fe-ar-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);padding:0 var(--row-px) 0 calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--mt)}
+.fe-ar-h b{font-weight:600;color:var(--tx)}
+.fe-ar-about{flex:none;margin:0;padding:var(--sp-3) calc(var(--gut) + var(--row-px)) 0;border-top:1px solid var(--bd);font-size:var(--fs-sm);line-height:1.5;color:var(--mt)}
+.fe-ar-list{flex:1;min-height:0;overflow:auto}
+:where(.fe-ar-list .row){background:none}
+.fe-ar-list .row{width:100%;border:0;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;padding-left:calc(var(--row-px) + var(--depth,0) * var(--sp-6))}
+.fe-ar-row>span:not(.fe-ar-chev){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ar-row em{flex:none;font-style:normal;font-size:var(--fs-sm);color:var(--dm);font-variant-numeric:tabular-nums}
+.fe-ar-chev{flex:none;display:grid;width:12px}
+.fe-ar-main{min-width:0;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-5)}
+.fe-ar-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4);margin-bottom:var(--sp-4);overflow-wrap:anywhere}
+.fe-ar-name span{font-size:var(--fs-sm);color:var(--dm)}
+.fe-ar-pic img{display:block;max-width:100%;border-radius:var(--r-sm)}
+.fe-hex{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)}
+.fe-ar-main .fe-hex{padding:0}
+.fe-hex pre{margin:0 0 var(--sp-5);padding:var(--sp-4);overflow:auto;border-radius:var(--r-md);background:var(--wash);font:var(--fs-md)/1.6 var(--mono)}
+.fe-hex-s{max-height:40vh}
+#fe.fe-archive-page :is(#fe-fp-bar,#fe-toc,#fe-cm){display:none}
+#fe.fe-archive-page #fe-page{padding:0;overflow:hidden}
+@container fe-ar (max-width:480px){.fe-ar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,3fr)}.fe-ar-side{border-right:0;border-bottom:1px solid var(--bd)}}
 /* Sessions to resume. */
 [data-docview="resumes"][data-rs-layout="list"]>:not(.fe-rs,h1,h2,h3:first-of-type,.fe-md-fm){display:none}
 .fe-rs-bar{flex-wrap:wrap}
@@ -1945,6 +1973,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd-search-wrap{border-bottom:1px solid var(--bd);padding:0 0 var(--sp-3);margin-bottom:var(--sp-2)}
 
 .fe-dd-items{max-height:288px;overflow-y:auto;padding:0}
+/* The icon buttons along a menu's top. */
+.fe-ctx-bar{display:flex;align-items:center;gap:var(--sp-1);padding-bottom:var(--sp-2);margin-bottom:var(--sp-2);border-bottom:1px solid var(--bd)}
 .fe-ctx-sep{height:1px;background:var(--bd);margin:var(--sp-2) var(--sp-2)}
 .fe-toast-act{background:none;border:none;cursor:pointer;font:inherit;padding:0;text-decoration:underline;color:var(--ac)}
 /* Contents is a quiet card, with a faint rail per heading level so the
@@ -3617,7 +3647,7 @@ th.sorted{color:var(--tx)}
 @container fe-main (min-width:721px){
   #fe-tb-right{display:contents}
   #fe-view-group{order:1}#fe-keep-view{order:2}
-  #fe-density-wrap{order:3;margin-left:var(--sp-4)}
+  :is(#fe-density-wrap,.fe-view-tools){order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
@@ -3710,6 +3740,47 @@ th.sorted{color:var(--tx)}
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
+  var ARCHIVE_EXTS = /* @__PURE__ */ new Set([
+    "zip",
+    "jar",
+    "war",
+    "apk",
+    "aab",
+    "ipa",
+    "crx",
+    "xpi",
+    "whl",
+    "vsix",
+    "nupkg",
+    "epub",
+    "docx",
+    "xlsx",
+    "pptx",
+    "docm",
+    "xlsm",
+    "odt",
+    "ods",
+    "odp",
+    "pages",
+    "numbers",
+    "key",
+    "tar",
+    "tgz",
+    "tbz",
+    "txz",
+    "gz",
+    "bz2",
+    "xz",
+    "pkg",
+    "xar",
+    "7z",
+    "rar",
+    "iso",
+    "deb",
+    "rpm",
+    "cpio"
+  ]);
+  var DOWNLOAD_EXTS = /* @__PURE__ */ new Set(["yaml", "yml", "sql", "csv", "tsv", "xml", ...ARCHIVE_EXTS]);
   var TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
   var WEEKDAY_FMT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
   var MONTH_DAY_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -4099,6 +4170,7 @@ th.sorted{color:var(--tx)}
   var wired = false;
   var anchorClosed = null;
   var pressTarget = null;
+  var chromesTurn = false;
   var opened = 0;
   var FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
   function openLayer(el2, opts) {
@@ -4232,7 +4304,13 @@ th.sorted{color:var(--tx)}
         });
         return;
       }
-      if (top.el.contains(t)) return;
+      if (top.el.contains(t)) {
+        if (top.opts.role === "menu" && top.opts.place === "point" && (e.button === 2 || e.button === 0 && e.ctrlKey)) {
+          top.close("replaced");
+          chromesTurn = true;
+        }
+        return;
+      }
       const anchor = top.opts.anchor;
       if (anchor?.contains(t)) {
         if (CLOSES[top.kind].anchor) {
@@ -4243,6 +4321,11 @@ th.sorted{color:var(--tx)}
       }
       anchorClosed = null;
       if (CLOSES[top.kind].outside) top.close("outside");
+    }, true);
+    document.addEventListener("contextmenu", (e) => {
+      if (!chromesTurn) return;
+      chromesTurn = false;
+      e.stopImmediatePropagation();
     }, true);
     document.addEventListener("click", (e) => {
       if (anchorClosed) setTimeout(() => {

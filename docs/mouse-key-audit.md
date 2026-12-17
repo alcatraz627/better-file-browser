@@ -29,7 +29,11 @@ Conventions that hold everywhere:
 | middle-click (name or whitespace) | keep as a background strip tab ✓ | same ✓ |
 | ⇧-click, ⌘-click | toggle the row in the selection ✓ | same |
 | ⇧⌘-click | range from the anchor ✓ | same |
-| right-click | context menu: Preview, Copy path, Copy name, Open in terminal | same, no Preview |
+| click, in Tree | look | open or shut it in place ✓ |
+| double-click, in Tree | go | go, its fold left as it was ✓ |
+| right-click | context menu: Preview, Copy path, Copy name, Open in terminal; in Tree, its buttons along the top ✓ | same, no Preview; the buttons act inside it ✓ |
+| right-click on the empty part | | the folder's own menu, with the views along the top ✓ |
+| right-click on the open menu | Chrome's menu ✓ | same ✓ |
 | hover | tip: path, type, size, modified, the gesture line | same |
 | hover, eye button | preview | none |
 | hover, copy buttons | copy path, copy name | same |
@@ -167,6 +171,9 @@ bar, the sidebar, the strip and the status bar sit in the same place on both
 
 ## Changed 2026-12-18
 
+- Right-click on a link to a file or folder anywhere (sidebar, path bar, Home, a
+  document) opens the row menu for it. Selected words, text boxes and web links
+  keep Chrome's.
 - Middle-click means one thing everywhere: a background strip tab. It used to
   open a Chrome tab from rows, the sidebar and crumbs, and a strip tab only
   from links inside a file. ⌘-click is still Chrome's.

@@ -3,17 +3,19 @@
 // looks and works the same in each. The panel owns its own bar; the viewer
 // owns the body and the Page and Source switch.
 import type { Entry } from './types';
-import { esc, fmtSize, getExt } from './utils';
+import { ARCHIVE_EXTS, esc, fmtSize, getExt } from './utils';
 import { IMG_EXTS } from './icons';
 import { UI_ICON } from './control-icons';
 import { segHtml, upgradeControls, type ValuedEl } from './controls';
-import { TABLE_EXTS, renderCode, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
+import { TABLE_EXTS, JSONL_EXTS, CODE_EXTS, renderCode, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
 import { fetchFileText, FileFetchError } from './file-fetch';
 import { fileMeta, metaSummary } from './file-meta';
 import { mountImageTools } from './image-tools';
 import { openWithMenu, ownCommands } from './open-with';
 import { getSettings } from './storage';
 import { formatFor, renderFile } from './formats';
+import { bytesHtml, bytesOf, mountArchive } from './archive-view';
+import { notes } from './notes';
 import { keyToken } from './commands';
 import { FRAME_KEY } from './frame-keys';
 import { reload } from './nav';
@@ -27,6 +29,9 @@ export const VIDEO_EXTS = new Set(['mp4', 'm4v', 'webm', 'ogv', 'mov']);
 export const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
 export const FONT_EXTS  = new Set(['ttf', 'otf', 'woff', 'woff2']);
 export const isMedia = (ext: string) => IMG_EXTS.has(ext) || PDF_EXTS.has(ext) || VIDEO_EXTS.has(ext) || AUDIO_EXTS.has(ext) || FONT_EXTS.has(ext);
+
+/** Whether bfb has a way of its own to show this kind of file. */
+export const isMapped = (ext: string) => isMedia(ext) || ARCHIVE_EXTS.has(ext) || CODE_EXTS.has(ext) || TABLE_EXTS.has(ext) || JSONL_EXTS.has(ext) || ext === 'json';
 
 /** Hand a file to its default app. The Ghostty host does this too; a missing host answers not-ok. */
 export const openNative = (path: string) => new Promise<boolean>(res => chrome.runtime.sendMessage(
@@ -137,6 +142,26 @@ export function mountFileView(p: FileViewParts): FileView {
     if (VIDEO_EXTS.has(ext)) { body.innerHTML = `<div class="fe-ql-media-wrap"><video class="fe-ql-media" src="${esc(e.href)}" controls autoplay muted></video></div>`; return; }
     if (AUDIO_EXTS.has(ext)) { body.innerHTML = `<div class="fe-ql-center"><audio src="${esc(e.href)}" controls></audio></div>`; return; }
     if (FONT_EXTS.has(ext))  { body.innerHTML = fontSpecimen(e.href); return; }
+    const path = decodeURIComponent(new URL(e.href, location.href).pathname);
+    if (ARCHIVE_EXTS.has(ext)) { void mountArchive(body, path); return; }
+    if (!isMapped(ext)) { void readUnknown(e, ext, path, mine); return; }
+    readText(e, ext, mine);
+  }
+
+  // A type bfb does not know: its first bytes say whether it is text, which is coloured as well as can be guessed, or
+  // data, which shows the words in it. Either way the type is noted, so a reader for it can be weighed later.
+  async function readUnknown(e: Entry, ext: string, path: string, mine: number): Promise<void> {
+    if (ext) void notes.unmapped(path);
+    note('Loading…');
+    const head = await notes.fileHead(path).catch(() => null);
+    if (mine !== seq) return;
+    const bytes = head && bytesOf(head.base64);
+    if (!bytes?.length || !sniffBinary(new TextDecoder().decode(bytes))) { readText(e, ext, mine); return; }
+    p.onBinary?.();
+    body.innerHTML = bytesHtml(bytes);
+  }
+
+  function readText(e: Entry, ext: string, mine: number): void {
     if (e.rawBytes > FETCH_WARN_BYTES) {
       note(`This file is ${fmtSize(e.rawBytes)}, so it may render slowly.`, { act: 'force', title: 'Render despite the size', icon: UI_ICON.eye, label: 'Load anyway' })!
         .addEventListener('click', () => void read(e, ext, mine));

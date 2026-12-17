@@ -73,6 +73,9 @@ export interface ServiceState { name: string; label: string; about: string; up: 
 /// One saved version of a note, from the folder's git log: short hash, epoch ms, the commit's reason.
 export interface NoteVersion { sha: string; when: number; reason: string }
 
+/** One thing inside an archive: its path there, its size, its size while packed, and when it was changed (seconds). */
+export interface ArchiveEntry { name: string; size: number; packed: number | null; when: number; dir: boolean }
+
 /// A document written lately, the project it is in, and when (seconds).
 export interface LateFile { path: string; mtime: number; project: string }
 
@@ -177,6 +180,14 @@ export const notes = {
   /// The text about one line of a file, for the preview beside search results.
   around: (path: string, line: number) => call<{ from: number; total: number; lines: string[] }>({ op: 'around', path, line }),
   /// The repo a folder is in, or null.
+  /** What an archive holds; a long list comes in parts. */
+  archive: (path: string) => call<{ kind: string; bytes: number; capped: boolean; entries: ArchiveEntry[] }>({ op: 'archive', path, parts: true }),
+  /** One file from inside an archive, or its first part. */
+  archiveFile: (path: string, name: string) => call<{ size: number; cut: boolean; base64: string }>({ op: 'archiveFile', path, name, parts: true }),
+  /** The first 64 KB of any file. */
+  fileHead: (path: string) => call<{ size: number; base64: string }>({ op: 'fileHead', path }),
+  /** Remember that a file of a type bfb has no reader for was opened, for the next feedback round. */
+  unmapped: (path: string) => call({ op: 'unmapped', path }).then(() => {}, () => { /* nothing is lost without it */ }),
   projectOf: (path: string) => call<{ project: string | null }>({ op: 'projectOf', path }).then(f => f.project),
   /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
   lately: (path: string, recent: string[]) => call<{ project: string | null; files: LateFile[] }>({ op: 'lately', path, recent }),

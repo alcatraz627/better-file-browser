@@ -971,5 +971,44 @@ check(disk('remove', address='127.0.0.1', share='media files')['disks'] == [], '
 import net_disks
 check(list(net_disks.mounted()) == ['/', '/Volumes/Backup Two', '/Volumes/media files'], 'the table of joined disks is read whole, spaces and all')
 
+# A look inside archives and at files nobody can read.
+import base64, gzip, io, tarfile, zipfile
+import file_peek
+inside = tempfile.mkdtemp(prefix='bfb-peek-')
+at = lambda n: os.path.join(inside, n)
+os.environ['BFB_UNMAPPED'] = at('unmapped.json')   # the host runs apart, so this is how it hears
+file_peek.STORE = at('unmapped.json')
+with zipfile.ZipFile(at('a.docx'), 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('word/document.xml', '<w:p>hello</w:p>' * 400)
+    z.writestr('word/media/', '')
+    z.writestr('odd [1]*.txt', 'starred')
+    z.writestr('big.bin', b'x' * (file_peek.MEMBER + 5))
+with tarfile.open(at('b.tar.gz'), 'w:gz') as t:
+    for n, body in (('./src/one.py', b'print(1)\n'), ('./src/two[1].py', b'print(2)\n')):
+        i = tarfile.TarInfo(n); i.size = len(body); i.mtime = 1700000000
+        t.addfile(i, io.BytesIO(body))
+with gzip.open(at('c.log.gz'), 'wb') as fh: fh.write(b'one line\n')
+open(at('src.txt'), 'w').write('packed by bsdtar')
+subprocess.run([file_peek.BSDTAR, '-cf', at('d.7z'), '--format', '7zip', '-C', inside, 'src.txt'], check=True)
+open(at('not.zip'), 'w').write('plain words')
+look = lambda n: call({'op': 'archive', 'path': at(n), 'parts': True})
+take = lambda n, name: call({'op': 'archiveFile', 'path': at(n), 'name': name, 'parts': True})
+said = lambda r: base64.b64decode(r['base64'])
+r = look('a.docx')
+check(r['kind'] == 'zip' and [(e['name'], e['dir']) for e in r['entries']] == [('word/document.xml', False), ('word/media', True), ('odd [1]*.txt', False), ('big.bin', False)] and r['entries'][0]['size'] == 6400 > r['entries'][0]['packed'], f'a Word file lists its parts, with both sizes: {r["entries"][:1]}')
+check(said(take('a.docx', 'odd [1]*.txt')) == b'starred', 'one of them reads, whatever is in its name')
+r = look('b.tar.gz')
+check(r['kind'] == 'tar' and [(e['name'], e['when']) for e in r['entries']] == [('src/one.py', 1700000000), ('src/two[1].py', 1700000000)] and said(take('b.tar.gz', 'src/two[1].py')) == b'print(2)\n', f'so does a pressed tar: {r["entries"]}')
+check(look('c.log.gz')['kind'] == 'single' and said(take('c.log.gz', 'c.log')) == b'one line\n', 'a lone .gz is the one file in it')
+r = look('d.7z')
+check(r['kind'] == 'other' and [e['name'] for e in r['entries']] == ['src.txt'] and said(take('d.7z', 'src.txt')) == b'packed by bsdtar', f'others go through bsdtar: {r["entries"]}')
+check(look('not.zip').get('code') == 'notes_bad_path' and take('a.docx', 'nope').get('code') == 'notes_missing' and call({'op': 'archive', 'path': at('gone.zip')}).get('code') == 'notes_missing', 'what is not one, or not there, says so')
+r = file_peek.member(at('a.docx'), 'big.bin')   # it leaves the host in pieces, as a large note does above
+check(r['cut'] and len(said(r)) == file_peek.MEMBER and r['size'] == file_peek.MEMBER + 5, 'a large file comes cut, with its whole size')
+check(said(call({'op': 'fileHead', 'path': at('not.zip')})) == b'plain words', 'any file gives its first bytes')
+open(at('x.zig'), 'w').write('a'); open(at('y.zig'), 'w').write('b')
+for n in ('x.zig', 'y.zig', 'x.zig', 'not.zip'): call({'op': 'unmapped', 'path': at(n)})
+check(file_peek.unmapped() == {'zig': [at('x.zig'), at('y.zig')], 'zip': [at('not.zip')]}, f'a type opened without a reader is kept once per file, the latest first: {file_peek.unmapped()}')
+
 print(f'\n{"all checks passed" if not fails else str(fails) + " check(s) failed"}')
 sys.exit(1 if fails else 0)

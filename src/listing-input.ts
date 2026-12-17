@@ -21,6 +21,10 @@ import type { GroupMode } from './types';
 import { go, reload } from './nav';
 import { listingShown } from './main-surface';
 import { placeOf } from './file-links';
+import { runTreeTool, treeMenuHtml } from './tree-tools';
+import { resolvePath } from './goto';
+import { fileHref } from './utils';
+import { VIEW_ICONS } from './control-icons';
 
 export function initListingInput(app: App, listing: Listing): void {
   const { fe, toast, rawPath } = app;
@@ -62,6 +66,7 @@ export function initListingInput(app: App, listing: Listing): void {
     const holder = (e.target as HTMLElement).closest<HTMLElement>('[data-idx]');
     return holder ? ls.visible[parseInt(holder.dataset.idx!)] ?? null : null;
   };
+  const inTree = (en: Entry) => en.isDir && !en.isParent && fe.dataset.view === 'tree';
   scroll.addEventListener('click', e => {
     const pv = (e.target as HTMLElement).closest<HTMLElement>('.fe-act-pv');
     if (pv) {
@@ -94,6 +99,8 @@ export function initListingInput(app: App, listing: Listing): void {
     }
     // In the Gallery a click picks the thumbnail for the stage, folders too; a double-click opens it.
     const gallery = fe.dataset.view === 'gallery';
+    // In the Tree a folder opens in place; a double-click goes there.
+    if (inTree(en)) { if (e.detail < 2) { sel.setSel(i); listing.tree.toggle(en); } return; }
     if (en.isDir && !gallery) { go(en.href); return; }
     if (!sel.selectable(i)) return;
     sel.setSel(i);
@@ -107,14 +114,16 @@ export function initListingInput(app: App, listing: Listing): void {
   });
   scroll.addEventListener('dblclick', e => {
     const en = entryAt(e);
-    if (!en || (en.isDir && fe.dataset.view !== 'gallery') || en.isParent || e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
+    if ((e.target as HTMLElement).closest('.fe-tree-toggle')) return;
+    if (!en || (en.isDir && fe.dataset.view !== 'gallery' && !inTree(en)) || en.isParent || e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
     if (lookTimer) { clearTimeout(lookTimer); lookTimer = null; }
+    if (inTree(en)) listing.tree.toggle(en);   // the first click of the pair had turned it
     go(en.href);
   });
   scroll.addEventListener('auxclick', e => {
     if (e.button !== 1) return;
-    const en = entryAt(e), to = en && placeOf(en.href);
+    const en = entryAt(e), to = en && placeOf(new URL(en.href, location.href).href);
     if (!to) return;
     e.preventDefault();
     app.strip.open(to.path, true);
@@ -168,20 +177,35 @@ export function initListingInput(app: App, listing: Listing): void {
   scroll.addEventListener('contextmenu', e => {
     const en = entryAt(e);
     hideTip();
-    if (!en || en.isParent) return;
+    if (en?.isParent) return;
     e.preventDefault();
-    openEntryMenu(en, { x: e.clientX, y: e.clientY }, (e.target as HTMLElement).closest<HTMLElement>('[data-idx]')!);
+    const point = { x: e.clientX, y: e.clientY };
+    if (en) openEntryMenu(en, point, (e.target as HTMLElement).closest<HTMLElement>('[data-idx]')!);
+    else openFolderMenu(point);
   });
+  // A link to a file or folder anywhere else (the sidebar, the path bar, Home, a document) has the same menu.
+  // Selected words, text boxes and web links keep Chrome's.
+  fe.addEventListener('contextmenu', async e => {
+    const t = e.target as HTMLElement, a = t.closest<HTMLAnchorElement>('a[href]'), to = a && placeOf(a.href);
+    if (e.defaultPrevented || !to || t.closest('input,textarea,[contenteditable="true"]') || getSelection()?.containsNode(a, true) && !getSelection()!.isCollapsed) return;
+    e.preventDefault();
+    const point = { x: e.clientX, y: e.clientY };
+    // A document can name a folder without its slash; a name with an ending is taken as a file.
+    const path = to.path.endsWith('/') || /\.[^./]+$/.test(to.path) ? to.path : await resolvePath(to.path) ?? to.path;
+    openLinkMenu(path, point, a);
+  });
+  const leafOf = (path: string) => path.replace(/\/+$/, '').split('/').pop() || '/';
+  const pathOf = (en: Entry) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
   // One row of the file menu, or '' where it does not fit this file. Settings decides the order and what is hidden.
   const ROW = new Map(MENU_ROWS.map(r => [r.id, r]));
   const MENU_KEY: Record<string, string> = { pv: 'Space', 'cp-path': 'y', 'cp-name': '⇧Y', keep: '⌥↩', rename: 'F2' };
-  const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir };
+  const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir && ls.visible.includes(en) };
   const APP_ROWS = new Set(['finder', 'zed', 'vscode']);
   const menuRow = (id: string, en: Entry): string => {
     if (id === 'own') return ownItems(ownCommands(app.settings), en.isDir);
     if (FITS[id] && !FITS[id](en)) return '';
-    const r = ROW.get(id)!, label = id === 'save' && isSaved(fullPath(rawPath, en)) ? 'Unsave' : r.label;
-    return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? 'ow:' : ''}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ''}</div>`;
+    const r = ROW.get(id)!, label = id === 'save' && isSaved(pathOf(en)) ? 'Unsave' : r.label;
+    return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? 'ow:' : ''}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] && ls.visible.includes(en) ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ''}</div>`;
   };
   function openEntryMenu(en: Entry, point: { x: number; y: number }, origin: HTMLElement): void {
     const idx = ls.visible.indexOf(en);
@@ -192,21 +216,46 @@ export function initListingInput(app: App, listing: Listing): void {
     const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
     if (!multi) sel.setSel(idx);
     about = multi ? [...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i]) : [en];
-    ctxMenu.innerHTML = multi
+    const inTreeView = fe.dataset.view === 'tree' && !multi;
+    ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : '') + (multi
       ? [
           `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
           `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`,
         ].join('')
-      : fileMenuHtml(app.settings, id => menuRow(id, en));
+      : fileMenuHtml(app.settings, id => menuRow(id, en)));
     ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
   }
+  const menuBar = (html: string) => `<div class="fe-ctx-bar">${html}</div>`;
+  /** The same menu for a path with no row here. */
+  function openLinkMenu(path: string, point: { x: number; y: number }, origin: HTMLElement | null, top = ''): void {
+    const en: Entry = { name: leafOf(path), href: fileHref(path), isDir: path.endsWith('/'), isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: '' };
+    about = [en];
+    ctxMenu.innerHTML = top + fileMenuHtml(app.settings, id => menuRow(id, en));
+    ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
+  }
+  /** On the empty part of a folder: how it is shown, then what can be done with the folder itself. */
+  function openFolderMenu(point: { x: number; y: number }): void {
+    const view = fe.dataset.view;
+    const views = VIEW_ICONS.map(v => `<button type="button" class="btn" data-icon data-view-to="${v.id}" aria-pressed="${v.id === view}" title="${v.label}" aria-label="${v.label}">${v.ico}</button>`).join('');
+    openLinkMenu(app.folderPath.replace(/\/*$/, '/'), point, null,
+      `<div class="sect fe-ctx-h" data-level="group">${esc(leafOf(app.folderPath))}</div>` + menuBar(views) + (view === 'tree' ? menuBar(treeMenuHtml(listing.tree.reach(), false)) : ''));
+  }
   ctxMenu.addEventListener('click', e => {
+    const tool = (e.target as HTMLElement).closest<HTMLElement>('[data-tree],[data-view-to]');
+    if (tool) {
+      const en = about[0];
+      if (tool.dataset.tree === 'reach') { runTreeTool(listing, tool); return; }
+      ctx?.close('pick');
+      if (tool.dataset.viewTo) listing.setView(tool.dataset.viewTo);
+      else runTreeTool(listing, tool, en?.isDir && ls.visible.includes(en) ? en : undefined);
+      return;
+    }
     const item = (e.target as HTMLElement).closest<HTMLElement>('.fe-ctx-item');
     if (!item) return;
     const en = about[0];
     ctx?.close('pick');
     if (!en) return;
-    const fp = fullPath(rawPath, en);
+    const fp = pathOf(en);
     if      (item.dataset.act === 'pv')      openPreview(en);
     else if (item.dataset.act === 'cp-path') copyText(fp);
     else if (item.dataset.act === 'cp-phone') void copyPhoneLink(fp, app.toast);
@@ -214,7 +263,7 @@ export function initListingInput(app: App, listing: Listing): void {
     else if (item.dataset.act === 'cp-text') copyContents(en, toast);
     else if (item.dataset.act === 'keep')    { app.strip.open(fp, true); toast(`Kept ${en.name} as a tab`); }
     else if (item.dataset.act === 'ask')     askAbout(en);
-    else if (item.dataset.act === 'term')    app.openInTerminal(en.isDir ? fp : rawPath);
+    else if (item.dataset.act === 'term')    app.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf('/')) || '/');
     else if (item.dataset.act === 'rename')  renameRow(en);
     else if (item.dataset.act?.startsWith('ow:')) runOpenWith(item.dataset.act, fp, ownCommands(app.settings), toast);
     else if (item.dataset.act === 'save') toggleSavedWithUndo(fp, en.name, toast, () => app.refreshSaved());
@@ -293,6 +342,13 @@ export function initListingInput(app: App, listing: Listing): void {
   };
   bind('tree-open', () => treeToggle(true), () => onListing() && fe.dataset.view === 'tree' && !!lead()?.isDir);
   bind('tree-close', () => treeToggle(false), () => onListing() && fe.dataset.view === 'tree' && !!lead()?.isDir);
+  const inTreeView = () => onListing() && fe.dataset.view === 'tree';
+  bind('tree-all', () => listing.tree.openAll(), inTreeView);
+  bind('tree-none', () => listing.tree.closeAll(), inTreeView);
+  bind('tree-levels', key => listing.tree.openLevels(Number(key?.slice(-1) ?? 1)), inTreeView);
+  const bar = fe.querySelector<HTMLElement>('.fe-view-tools[data-for="tree"]')!;
+  bind('tree-reach', () => runTreeTool(listing, bar.querySelector<HTMLElement>('[data-tree="reach"]')!), inTreeView);
+  bar.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-tree]'); if (!b) return; if (e.detail) b.blur(); runTreeTool(listing, b); });   // a mouse press leaves the keys with the rows
   bind('filter', () => {
     if (app.fileMode) return;
     const s = el<HTMLInputElement>('fe-search');

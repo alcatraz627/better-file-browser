@@ -29,6 +29,10 @@ Ops (request -> reply):
   {op:"commentsWrite", root, rel, ops}       -> the same, plus results   (writes the companion only, as the owner)
   {op:"suggestAccept", root, rel, thread, comment, start, end, expectMtime} -> the same, plus text and mtime   (a suggested edit: the document and the decision together)
   {op:"find", q, stream}                     -> {t:"found", files, names}… then {t:"end"}; without stream, one {t:"found", files, names, end}
+  {op:"archive", path}                       -> {t:"archive", kind, bytes, capped, entries}   (what is inside; file_peek.py)
+  {op:"archiveFile", path, name}             -> {t:"archiveFile", size, cut, base64}   (one file from inside)
+  {op:"fileHead", path}                      -> {t:"fileHead", size, base64}   (the first 64 KB)
+  {op:"unmapped", path}                      -> {t:"unmapped", kept}   (a file type bfb has no reader for was opened)
   {op:"around", path, line}                  -> {t:"around", from, total, lines}   (the text about one match)
   {op:"projectOf", path}                     -> {t:"projectOf", project}
   {op:"lately", path, recent}                -> {t:"lately", project, files}   (what was written in a project lately)
@@ -1829,6 +1833,13 @@ def handle_unlocked(msg):
         return {'t': 'terminalAsks', 'list': terminal_asks.settle(msg.get('filed'), msg.get('localOnly'))}
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
+    if op in ('archive', 'archiveFile', 'fileHead', 'unmapped'):
+        import file_peek
+        try:
+            if op == 'archiveFile': return file_peek.member(msg.get('path'), msg.get('name'))
+            return {'archive': file_peek.archive, 'fileHead': file_peek.head, 'unmapped': file_peek.note_unmapped}[op](msg.get('path'))
+        except file_peek.PeekError as e:
+            raise NotesError(e.code, str(e))
     if op == 'around': return find_files.around(str(msg.get('path')), need_number(msg.get('line') or 1, 'line'))
     if op == 'pdf':     return op_pdf(msg.get('html'))
     if op == 'picture': return op_picture(msg.get('html'))

@@ -99,8 +99,9 @@ export const helpTabs = (): DialogTab[] => [
       card(POINTER, T.teal, 'Double-click', 'Open the file page.', '<span class="fe-hc-tag">2×</span>') +
       card(UI_ICON.tab, T.green, '⌥-click', 'Keep as a background tab.', '<kbd>⌥</kbd>') +
       card(UI_ICON.tab, T.orange, 'Middle-click', 'The same, on any link or row.', '<span class="fe-hc-tag">middle</span>') +
+      card(UI_ICON.folderOpen, T.blue, 'A folder in Tree', 'Click unfolds, double-click opens.', keyFor('tree-all')) +
       card(UI_ICON.link, T.teal, 'A link in a file', '⌥-click for a tab, then back.', keyFor('tab-back')) +
-      card(UI_ICON.list, T.purple, 'Right-click', 'The item menu.', keyFor('menu')) +
+      card(UI_ICON.list, T.purple, 'Right-click', 'The item menu. Again on it: Chrome\'s.', keyFor('menu')) +
       card(UI_ICON.check, T.pink, '⇧ or ⌘-click', 'Pick several.', '<kbd>⇧</kbd><kbd>⌘</kbd>') +
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +
       card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keyFor('side-rename'))) +
@@ -123,6 +124,7 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.search, T.teal, 'Find', 'Inside this file.', keyFor('filter')) +
       card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
       card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width')) +
+      card(UI_ICON.stack, T.teal, 'Archives', 'Zip, Word, apk: look inside.') +
       card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy.')) },
 
   { key: 'notes', label: 'Notes and AI', hint: 'Write, ask, comment', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Plain Markdown on your disk, and models that read it.', body:

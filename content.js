@@ -93,7 +93,47 @@
   function fileHref(path) {
     return base + path.split("/").map(encodeURIComponent).join("/");
   }
-  var DOWNLOAD_EXTS = /* @__PURE__ */ new Set(["yaml", "yml", "sql", "csv", "tsv", "xml"]);
+  var ARCHIVE_EXTS = /* @__PURE__ */ new Set([
+    "zip",
+    "jar",
+    "war",
+    "apk",
+    "aab",
+    "ipa",
+    "crx",
+    "xpi",
+    "whl",
+    "vsix",
+    "nupkg",
+    "epub",
+    "docx",
+    "xlsx",
+    "pptx",
+    "docm",
+    "xlsm",
+    "odt",
+    "ods",
+    "odp",
+    "pages",
+    "numbers",
+    "key",
+    "tar",
+    "tgz",
+    "tbz",
+    "txz",
+    "gz",
+    "bz2",
+    "xz",
+    "pkg",
+    "xar",
+    "7z",
+    "rar",
+    "iso",
+    "deb",
+    "rpm",
+    "cpio"
+  ]);
+  var DOWNLOAD_EXTS = /* @__PURE__ */ new Set(["yaml", "yml", "sql", "csv", "tsv", "xml", ...ARCHIVE_EXTS]);
   function pageHref(href) {
     if (!/^[a-z]+:/i.test(href) && typeof location !== "undefined") {
       try {
@@ -1339,6 +1379,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     sendThread: { args: { thread: "string", to: "string" }, reply: "sent", fields: { to: "string", thread: "string" } },
     find: { args: { q: "object" }, reply: "found", fields: { files: "array", names: "array", end: "object" } },
     around: { args: { path: "string", line: "number?" }, reply: "around", fields: { from: "number", total: "number", lines: "array" } },
+    archive: { args: { path: "string" }, reply: "archive", fields: { kind: "string", bytes: "number", capped: "boolean", entries: "array" } },
+    archiveFile: { args: { path: "string", name: "string" }, reply: "archiveFile", fields: { size: "number", cut: "boolean", base64: "string" } },
+    fileHead: { args: { path: "string" }, reply: "fileHead", fields: { size: "number", base64: "string" } },
+    unmapped: { args: { path: "string" }, reply: "unmapped", fields: { kept: "boolean" }, desk: true },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
     pdf: { args: { html: "string" }, reply: "pdf", fields: { base64: "string" } },
@@ -1721,6 +1765,16 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// The text about one line of a file, for the preview beside search results.
     around: (path, line2) => call({ op: "around", path, line: line2 }),
     /// The repo a folder is in, or null.
+    /** What an archive holds; a long list comes in parts. */
+    archive: (path) => call({ op: "archive", path, parts: true }),
+    /** One file from inside an archive, or its first part. */
+    archiveFile: (path, name2) => call({ op: "archiveFile", path, name: name2, parts: true }),
+    /** The first 64 KB of any file. */
+    fileHead: (path) => call({ op: "fileHead", path }),
+    /** Remember that a file of a type bfb has no reader for was opened, for the next feedback round. */
+    unmapped: (path) => call({ op: "unmapped", path }).then(() => {
+    }, () => {
+    }),
     projectOf: (path) => call({ op: "projectOf", path }).then((f) => f.project),
     /// The project the folder on screen is in, and the documents written there lately (or in the projects opened last, outside one).
     lately: (path, recent) => call({ op: "lately", path, recent }),
@@ -2974,6 +3028,7 @@ ${v}
   var wired = false;
   var anchorClosed = null;
   var pressTarget = null;
+  var chromesTurn = false;
   var opened = 0;
   var FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
   function openLayer(el3, opts) {
@@ -3139,7 +3194,13 @@ ${v}
         });
         return;
       }
-      if (top2.el.contains(t)) return;
+      if (top2.el.contains(t)) {
+        if (top2.opts.role === "menu" && top2.opts.place === "point" && (e.button === 2 || e.button === 0 && e.ctrlKey)) {
+          top2.close("replaced");
+          chromesTurn = true;
+        }
+        return;
+      }
       const anchor = top2.opts.anchor;
       if (anchor?.contains(t)) {
         if (CLOSES[top2.kind].anchor) {
@@ -3150,6 +3211,11 @@ ${v}
       }
       anchorClosed = null;
       if (CLOSES[top2.kind].outside) top2.close("outside");
+    }, true);
+    document.addEventListener("contextmenu", (e) => {
+      if (!chromesTurn) return;
+      chromesTurn = false;
+      e.stopImmediatePropagation();
     }, true);
     document.addEventListener("click", (e) => {
       if (anchorClosed) setTimeout(() => {
@@ -3367,7 +3433,7 @@ ${v}
   var list = null;
   var closeList = null;
   function upgradeDd(host2) {
-    const btn = host2.querySelector(".fe-dd-btn");
+    const btn2 = host2.querySelector(".fe-dd-btn");
     const curEl = host2.querySelector(".fe-dd-cur");
     let opts = JSON.parse(host2.dataset.opts || "[]");
     let cur = "";
@@ -3398,8 +3464,8 @@ ${v}
         return g ? `<div role="group" aria-label="${esc(g)}"><div class="fe-dd-g" aria-hidden="true">${esc(g)}</div>${inner}</div>` : inner;
       }).join("");
       drawFonts(list);
-      list.style.minWidth = `${btn.getBoundingClientRect().width}px`;
-      const layer2 = openLayer(list, { kind: "popover", anchor: btn, align: "end", role: "listbox", group: "menu", onClose: () => {
+      list.style.minWidth = `${btn2.getBoundingClientRect().width}px`;
+      const layer2 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
         keys2 = null;
         list = null;
         closeList = null;
@@ -3417,7 +3483,7 @@ ${v}
         cur = v;
         paint3();
         layer2.close("pick");
-        btn.focus();
+        btn2.focus();
         if (changed) fire(host2);
       };
       list.addEventListener("click", (e) => {
@@ -3458,11 +3524,11 @@ ${v}
       };
       closeList = () => layer2.close("api");
     }
-    btn.addEventListener("click", () => {
-      if (btn.getAttribute("aria-expanded") === "true") closeList?.();
+    btn2.addEventListener("click", () => {
+      if (btn2.getAttribute("aria-expanded") === "true") closeList?.();
       else open2();
     });
-    btn.addEventListener("keydown", (e) => {
+    btn2.addEventListener("keydown", (e) => {
       if (keys2) keys2(e);
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -3589,8 +3655,8 @@ ${v}
   // src/copy-done.ts
   var SHOWN_MS = 3e3;
   var held = /* @__PURE__ */ new WeakMap();
-  function swapIcon(btn, html) {
-    const old = btn.querySelector("svg");
+  function swapIcon(btn2, html) {
+    const old = btn2.querySelector("svg");
     if (!old) return;
     const t = document.createElement("template");
     t.innerHTML = html.trim();
@@ -3603,26 +3669,26 @@ ${v}
     next.setAttribute("aria-hidden", "true");
     old.replaceWith(next);
   }
-  function flashCopied(btn) {
-    if (!btn) return;
-    let st = held.get(btn);
+  function flashCopied(btn2) {
+    if (!btn2) return;
+    let st = held.get(btn2);
     if (!st) {
-      st = { icon: btn.querySelector("svg")?.outerHTML ?? "", timer: 0 };
-      held.set(btn, st);
-      if (st.icon) swapIcon(btn, UI_ICON.check);
+      st = { icon: btn2.querySelector("svg")?.outerHTML ?? "", timer: 0 };
+      held.set(btn2, st);
+      if (st.icon) swapIcon(btn2, UI_ICON.check);
     }
     clearTimeout(st.timer);
-    btn.dataset.done = "";
+    btn2.dataset.done = "";
     const s = st;
     s.timer = window.setTimeout(() => {
-      delete btn.dataset.done;
-      if (s.icon) swapIcon(btn, s.icon);
-      held.delete(btn);
+      delete btn2.dataset.done;
+      if (s.icon) swapIcon(btn2, s.icon);
+      held.delete(btn2);
     }, SHOWN_MS);
   }
-  async function copyWithCheck(btn, text) {
+  async function copyWithCheck(btn2, text) {
     const ok = await copyToClipboard(text);
-    if (ok) flashCopied(btn);
+    if (ok) flashCopied(btn2);
     return ok;
   }
 
@@ -3784,6 +3850,10 @@ ${v}
     { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true },
     { id: "tree-open", group: "Listing", title: "Expand folder (Tree)", keys: ["\u2192"], scope: "tree", own: true },
     { id: "tree-close", group: "Listing", title: "Collapse folder (Tree)", keys: ["\u2190"], scope: "tree", own: true },
+    { id: "tree-all", group: "Listing", title: "Expand all (Tree)", keys: ["\u21E7\u2192"], scope: "tree", own: true },
+    { id: "tree-none", group: "Listing", title: "Collapse all (Tree)", keys: ["\u21E7\u2190"], scope: "tree", own: true },
+    { id: "tree-levels", group: "Listing", title: "Expand 1 to 9 levels (Tree)", keys: ["v 1\u20269"], scope: "tree", own: true, slots: ["Levels"] },
+    { id: "tree-reach", group: "Listing", title: "Filter opens folders (Tree)", keys: ["v f"], scope: "tree", own: true },
     { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true },
     { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true },
     { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true },
@@ -4547,16 +4617,16 @@ ${v}
     return ORDER.includes(v) ? v : "md";
   }
   var SIZE_BTN = (id) => `<button id="${id}" class="btn" data-icon title="Size">${UI_ICON.size}</button>`;
-  function wireSize(btn, panel, key, onChange) {
+  function wireSize(btn2, panel, key, onChange) {
     const set3 = (s) => {
       if (s === "md") delete panel.dataset.size;
       else panel.dataset.size = s;
       const next = ORDER[(ORDER.indexOf(s) + 1) % ORDER.length];
-      btn.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
-      btn.classList.toggle("on", s !== "md");
+      btn2.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
+      btn2.classList.toggle("on", s !== "md");
     };
     set3(panelSize(key));
-    btn.addEventListener("click", () => {
+    btn2.addEventListener("click", () => {
       const s = ORDER[(ORDER.indexOf(panelSize(key)) + 1) % ORDER.length];
       set3(s);
       savePanelSize(key, s);
@@ -5131,6 +5201,32 @@ ${v}
     },
     plain: { strings: [], kw: [] }
   };
+  var SHARED = {
+    ctrl: sp("if then else elif elsif elseif fi end endif for foreach while until do done loop repeat break continue return yield try catch except finally raise throw rescue ensure case switch when match with async await begin goto in is not and or where"),
+    type: sp("function func fn fun def define defun defn defmodule defmacro proc sub procedure method lambda let var val const local global mut static public private protected internal export import include require use using module package namespace from as class struct enum interface trait impl type typedef record union object extends implements new inline extern pub"),
+    lit: sp("true false nil null none undefined True False None NULL TRUE FALSE self this super")
+  };
+  var MARKS = [["//", /^\s*\/\//], ["#", /^\s*#(?:\s|#|!|$)/], ["--", /^\s*--(?:\s|$)/], [";", /^\s*;/], ["%", /^\s*%/], ["!", /^\s*!\s/], ["'", /^\s*'\s/], ['"', /^\s*"\s[^"]*$/]];
+  function guessLang(src) {
+    const text = src.slice(0, 6e4), lines = text.split("\n").filter((l) => l.trim());
+    if (/^\s*<[?!A-Za-z]/.test(text) && /<\/[A-Za-z]/.test(text)) return LANGS.html;
+    const marks = MARKS.map(([mark, re]) => ({ mark, n: lines.filter((l) => re.test(l)).length })).filter((m) => m.n).sort((a, b) => b.n - a.n);
+    const line2 = marks.length ? [marks[0].mark] : [], block = [["/*", "*/"], ["{-", "-}"], ["(*", "*)"], ["<!--", "-->"]].find(([a, b]) => text.includes(a) && text.includes(b));
+    const ticks = lines.filter((l) => l.includes("'")), paired = ticks.filter((l) => l.split("'").length % 2 === 1).length;
+    const strings = ['"', ...ticks.length && paired / ticks.length > 0.8 ? ["'"] : []].filter((q) => !line2.includes(q));
+    const keyed = lines.filter((l) => /^\s*[\w.-]+\s*[:=](?![:=])/.test(l)).length > lines.length * 0.4;
+    return {
+      line: line2,
+      block,
+      strings,
+      vars: /\$\{?\w/.test(text),
+      deco: true,
+      namedTypes: true,
+      kw: [],
+      kwCats: SHARED,
+      special: [...line2.includes("#") ? [] : [{ kind: "meta", pattern: "^[ \\t]*#[A-Za-z]\\w*" }], ...keyed ? [{ kind: "key", pattern: "^[ \\t]*[A-Za-z_][\\w.-]*(?=[ \\t]*[:=](?![:=]))" }] : [], { kind: "section", pattern: "^\\[[^\\]\\n]+\\][ \\t]*$" }]
+    };
+  }
   var EXT_LANG = {
     sh: "shell",
     bash: "shell",
@@ -5343,7 +5439,8 @@ ${v}
       src = src.slice(0, RENDER_CAPS.codeChars);
       truncNote = `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>`;
     }
-    const rows2 = splitHighlighted(highlightCode(src, ext2));
+    const own3 = !ext2 || CODE_EXTS.has(ext2) || ext2 in EXT_LANG;
+    const rows2 = splitHighlighted(own3 ? highlightCode(src, ext2) : highlightMarkup(src, guessLang(src)));
     const gut = String(rows2.length).length + 1;
     const blocks = [];
     for (let s = 0; s < rows2.length; s += CODE_BLOCK) {
@@ -6730,8 +6827,8 @@ ${body}
       <button class="btn fe-chip-btn fe-chip-exp${p.expires ? " active" : ""}${p.expires && Date.parse(p.expires) <= Date.now() ? " expired" : ""}" data-size="sm" data-m="expires" title="${p.expires ? "After this time the note is listed under Expired. It is never deleted. Click to change." : "Set a time after which the note is listed under Expired"}">${UI_ICON.clock}<span>${p.expires ? `${Date.parse(p.expires) <= Date.now() ? "Expired" : "Expires"} ${esc(whenShort(p.expires))}` : "Expiry"}</span></button>
       ${p.expires ? `<button class="btn" data-icon data-size="xs" data-tone="danger" data-m="expires-clear" title="Remove the expiry" aria-label="Remove the expiry">${UI_ICON.close}</button>` : ""}
       ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}`;
-      const btn = host2.querySelector("#fe-meta-title");
-      btn?.addEventListener("click", () => {
+      const btn2 = host2.querySelector("#fe-meta-title");
+      btn2?.addEventListener("click", () => {
         const box2 = document.createElement("textarea");
         box2.id = "fe-meta-title-edit";
         box2.className = "tb fe-chip-title";
@@ -6741,8 +6838,8 @@ ${body}
         box2.maxLength = 200;
         box2.spellcheck = true;
         box2.setAttribute("aria-label", "Note title");
-        const h0 = btn.offsetHeight;
-        btn.replaceWith(box2);
+        const h0 = btn2.offsetHeight;
+        btn2.replaceWith(box2);
         const fit = () => {
           box2.style.height = "auto";
           box2.style.height = Math.max(h0, box2.scrollHeight + 2) + "px";
@@ -7452,7 +7549,7 @@ ${body}
     const tail = before.length - q, shift = after.length - before.length;
     return (o) => o < p ? o : o >= tail ? o + shift : p;
   }
-  var MARKS = "*_~`";
+  var MARKS2 = "*_~`";
   var runs2 = (s, c) => s.match(new RegExp(`\\${c}+`, "g"))?.length ?? 0;
   function widen(text, start, end) {
     for (let guard = 0; guard < 50; guard++) {
@@ -7470,7 +7567,7 @@ ${body}
         start = lb;
         continue;
       }
-      const mark = (i3) => MARKS.includes(text[i3] ?? "\0") && !(text[i3] === "_" && /\w/.test(text[i3 - 1] ?? "") && /\w/.test(text[i3 + 1] ?? ""));
+      const mark = (i3) => MARKS2.includes(text[i3] ?? "\0") && !(text[i3] === "_" && /\w/.test(text[i3 - 1] ?? "") && /\w/.test(text[i3 + 1] ?? ""));
       const after = text[end], before = text[start - 1];
       if (mark(end) && runs2(span2, after) % 2) {
         while (text[end] === after) end++;
@@ -7969,7 +8066,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         });
       }
     };
-    const openSendMenu = async (btn, t) => {
+    const openSendMenu = async (btn2, t) => {
       if (!peers?.length) peers = await notes.people().catch(() => []);
       const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
       const all2 = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
@@ -7977,8 +8074,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       menu2.className = "fe-ctx fe-cm-send";
       menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu2);
-      const r = btn.getBoundingClientRect();
-      const layer2 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: "menu", group: "menu", onClose: () => menu2.remove() });
+      const r = btn2.getBoundingClientRect();
+      const layer2 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
       menu2.addEventListener("click", (e) => {
         if (e.target.closest("[data-fresh]")) {
           layer2.close("pick");
@@ -8556,11 +8653,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint3();
       }
     };
-    const copy = (text, said3, btn) => copyWithCheck(btn, text).then((ok) => o.status(ok ? said3 : "copy failed"));
+    const copy = (text, said3, btn2) => copyWithCheck(btn2, text).then((ok) => o.status(ok ? said3 : "copy failed"));
     const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
-    const copyBrief = (btn) => {
+    const copyBrief = (btn2) => {
       const ts = visible2();
-      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn);
+      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn2);
     };
     const openDue = () => {
       dueOpen = active;
@@ -10259,12 +10356,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
     if (text.length <= endStep)
       return text;
-    const folds2 = [];
+    const folds3 = [];
     const escapedFolds = {};
     let end = lineWidth - indent.length;
     if (typeof indentAtStart === "number") {
       if (indentAtStart > lineWidth - Math.max(2, minContentWidth))
-        folds2.push(0);
+        folds3.push(0);
       else
         end = lineWidth - indentAtStart;
     }
@@ -10310,7 +10407,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
         if (i3 >= end) {
           if (split2) {
-            folds2.push(split2);
+            folds3.push(split2);
             end = split2 + endStep;
             split2 = void 0;
           } else if (mode === FOLD_QUOTED) {
@@ -10322,7 +10419,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             const j = i3 > escEnd + 1 ? i3 - 2 : escStart - 1;
             if (escapedFolds[j])
               return text;
-            folds2.push(j);
+            folds3.push(j);
             escapedFolds[j] = true;
             end = j + endStep;
             split2 = void 0;
@@ -10335,14 +10432,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     if (overflow && onOverflow)
       onOverflow();
-    if (folds2.length === 0)
+    if (folds3.length === 0)
       return text;
     if (onFold)
       onFold();
-    let res = text.slice(0, folds2[0]);
-    for (let i4 = 0; i4 < folds2.length; ++i4) {
-      const fold = folds2[i4];
-      const end2 = folds2[i4 + 1] || text.length;
+    let res = text.slice(0, folds3[0]);
+    for (let i4 = 0; i4 < folds3.length; ++i4) {
+      const fold = folds3[i4];
+      const end2 = folds3[i4 + 1] || text.length;
       if (fold === 0)
         res = `
 ${indent}${text.slice(0, end2)}`;
@@ -17618,7 +17715,7 @@ and ${diags.length - 12} more` : "");
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (\u21E7C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
   <div class="fe-cm-host"></div></aside>`;
   function mountPreviewComments(o) {
-    const btn = document.getElementById("fe-ql-cm"), n = btn.querySelector(".fe-cm-btn-n");
+    const btn2 = document.getElementById("fe-ql-cm"), n = btn2.querySelector(".fe-cm-btn-n");
     const pane = document.getElementById("fe-ql-cm-pane"), host2 = pane.querySelector(".fe-cm-host");
     let on = null;
     const frame = () => o.body.querySelector("iframe.fe-ql-html");
@@ -17628,8 +17725,8 @@ and ${diags.length - 12} more` : "");
     const paintShown = () => {
       const is = !!on && shownPref.get();
       pane.hidden = !is;
-      btn.classList.toggle("on", is);
-      btn.setAttribute("aria-pressed", String(is));
+      btn2.classList.toggle("on", is);
+      btn2.setAttribute("aria-pressed", String(is));
     };
     const setShown = (v) => {
       if (v) o.onShow();
@@ -17640,7 +17737,7 @@ and ${diags.length - 12} more` : "");
       on?.ends.abort();
       on = null;
       host2.innerHTML = "";
-      btn.hidden = true;
+      btn2.hidden = true;
       n.textContent = "";
       paintShown();
     };
@@ -17664,7 +17761,7 @@ and ${diags.length - 12} more` : "");
         root: root2,
         rel: () => path.slice((root2() ?? "").length + 1),
         text: () => text,
-        allow: async () => !!await askToAllow(path, home, btn, { title: "Allow comments here?", note: "The page itself is never changed." }),
+        allow: async () => !!await askToAllow(path, home, btn2, { title: "Allow comments here?", note: "The page itself is never changed." }),
         status: say,
         toast: (m, ms, a) => o.toast()?.(m, ms, a),
         changed: () => {
@@ -17683,10 +17780,10 @@ and ${diags.length - 12} more` : "");
         }
       });
       on = { panel, ends };
-      btn.hidden = false;
+      btn2.hidden = false;
       paintShown();
     };
-    btn.addEventListener("click", () => setShown(!shownPref.get()));
+    btn2.addEventListener("click", () => setShown(!shownPref.get()));
     pane.addEventListener("click", (ev) => {
       const act2 = ev.target.closest("[data-cm-do]")?.dataset.cmDo;
       if (act2 === "hide") setShown(false);
@@ -17706,12 +17803,12 @@ and ${diags.length - 12} more` : "");
   var MIN2 = 280;
   var width = numberPref("bfb-preview-ask-w-v1", 0, (n) => n === 0 || n >= MIN2);
   function mountPreviewAsk(o) {
-    const btn = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
+    const btn2 = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
     let chat = null;
     const paint3 = (on) => {
       pane.hidden = !on;
-      btn.classList.toggle("on", on);
-      btn.setAttribute("aria-pressed", String(on));
+      btn2.classList.toggle("on", on);
+      btn2.setAttribute("aria-pressed", String(on));
     };
     const size = () => {
       const w = width.get();
@@ -18024,10 +18121,10 @@ and ${diags.length - 12} more` : "");
     paintOpen();
   }
   function paintOpen() {
-    const on = open.get(), btn = el2("fe-ql-list");
-    btn.classList.toggle("on", on);
-    btn.setAttribute("aria-pressed", String(on));
-    el2("fe-ql-files").hidden = btn.hidden || !on;
+    const on = open.get(), btn2 = el2("fe-ql-list");
+    btn2.classList.toggle("on", on);
+    btn2.setAttribute("aria-pressed", String(on));
+    el2("fe-ql-files").hidden = btn2.hidden || !on;
   }
   var marked = (name2, words5) => {
     const at = words5.map((w) => [name2.toLowerCase().indexOf(w), w.length]).filter(([i3]) => i3 >= 0).sort((a, b) => a[0] - b[0])[0];
@@ -18405,6 +18502,195 @@ and ${diags.length - 12} more` : "");
     return { state: () => ({ view: { ...v }, left: stage2.scrollLeft, top: stage2.scrollTop }) };
   }
 
+  // src/archive-view.ts
+  var ABOUT = [
+    [/^docx|^docm/, "A zip of XML. The text is word/document.xml, pictures are in word/media."],
+    [/^xlsx|^xlsm/, "A zip of XML. Each sheet is in xl/worksheets, shared text in xl/sharedStrings.xml."],
+    [/^pptx/, "A zip of XML. Each slide is in ppt/slides, pictures in ppt/media."],
+    [/^od[tsp]/, "A zip of XML. The text is content.xml."],
+    [/^apk|^aab/, "A zip. classes.dex is the code, res the layouts and pictures, AndroidManifest.xml the permissions."],
+    [/^ipa/, "A zip. The app is the folder in Payload."],
+    [/^jar|^war/, "A zip of compiled Java classes. META-INF/MANIFEST.MF names the one that starts."],
+    [/^crx|^xpi|^vsix/, "A zip. manifest.json or package.json says what it adds."],
+    [/^epub/, "A zip of web pages. The .opf file lists them in order."],
+    [/^whl/, "A zip of Python files. METADATA names what it needs."],
+    [/^pkg|^xar/, "A macOS installer. Distribution says what it asks, each .pkg folder holds a Payload."],
+    [/^deb/, "An ar file. control.tar is about the package, data.tar is what it installs."]
+  ];
+  var FIRST = [/^word\/document\.xml$/, /^xl\/workbook\.xml$/, /^ppt\/presentation\.xml$/, /^content\.xml$/, /^AndroidManifest\.xml$/, /^META-INF\/MANIFEST\.MF$/, /^Distribution$/, /^(package|manifest)\.json$/, /\.opf$/, /^[^/]*\/?readme(\.\w+)?$/i];
+  var ROWS_MAX = 2e3;
+  var STRINGS_MAX = 300;
+  var HEX_ROWS = 64;
+  var extOf2 = (name2) => /\.([^./]+)$/.exec(name2)?.[1].toLowerCase() ?? "";
+  var bytesOf = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  function layXml(text) {
+    if (text.length > 15e5 || (text.match(/\n/g)?.length ?? 0) > text.length / 400) return text;
+    let depth2 = 0;
+    return text.replace(/>\s*</g, ">\n<").split("\n").map((l) => {
+      if (/^<\//.test(l)) depth2 = Math.max(0, depth2 - 1);
+      const out = "  ".repeat(depth2) + l;
+      if (/^<[^!?/]/.test(l) && !/\/>$/.test(l) && !/<\/[^<>]+>$/.test(l)) depth2++;
+      return out;
+    }).join("\n");
+  }
+  function stringsIn(bytes, min = 6) {
+    const found = /* @__PURE__ */ new Set();
+    for (const step2 of [1, 2]) for (let start = 0; start < step2; start++) {
+      let run = "";
+      for (let i3 = start; i3 <= bytes.length; i3 += step2) {
+        const c = bytes[i3];
+        if (c >= 32 && c < 127 && (step2 === 1 || bytes[i3 + 1] === 0)) {
+          run += String.fromCharCode(c);
+          continue;
+        }
+        if (run.length >= min) found.add(run);
+        run = "";
+        if (found.size >= STRINGS_MAX) return [...found];
+      }
+    }
+    return [...found];
+  }
+  function hexRows(bytes, rows2 = HEX_ROWS) {
+    const out = [];
+    for (let at = 0; at < bytes.length && out.length < rows2; at += 16) {
+      const part2 = [...bytes.subarray(at, at + 16)];
+      out.push(`${at.toString(16).padStart(6, "0")}  ${part2.map((b) => b.toString(16).padStart(2, "0")).join(" ").padEnd(47)}  ${part2.map((b) => b >= 32 && b < 127 ? String.fromCharCode(b) : "\xB7").join("")}`);
+    }
+    return out.join("\n");
+  }
+  function bytesHtml(bytes) {
+    const said2 = stringsIn(bytes);
+    return `<div class="fe-hex">${said2.length ? `<div class="sect" data-level="group">Text inside</div><pre class="fe-hex-s">${esc(said2.join("\n"))}</pre>` : ""}<div class="sect" data-level="group">First bytes</div><pre class="fe-hex-b">${esc(hexRows(bytes))}</pre></div>`;
+  }
+  function treeOf(entries) {
+    const top2 = { name: "", path: "", kids: /* @__PURE__ */ new Map(), size: 0, n: 0 };
+    for (const e of entries) {
+      let at = top2;
+      const parts2 = e.name.split("/");
+      if (!e.dir) {
+        top2.size += e.size;
+        top2.n++;
+      }
+      parts2.forEach((part2, i3) => {
+        let next = at.kids.get(part2);
+        if (!next) at.kids.set(part2, next = { name: part2, path: parts2.slice(0, i3 + 1).join("/"), kids: /* @__PURE__ */ new Map(), size: 0, n: 0 });
+        if (!e.dir) {
+          next.size += e.size;
+          next.n++;
+        }
+        at = next;
+      });
+      if (!e.dir) at.file = e;
+    }
+    return top2;
+  }
+  async function mountArchive(host2, path) {
+    host2.innerHTML = emptyHtml("loading", "Reading\u2026");
+    const still = () => host2.isConnected && host2.firstElementChild === box2;
+    const box2 = document.createElement("div");
+    box2.className = "fe-ar";
+    let got;
+    const mark = host2.firstElementChild;
+    try {
+      got = await notes.archive(path);
+    } catch (err) {
+      if (host2.firstElementChild === mark) host2.innerHTML = emptyHtml("failed", errorText(err, "Opening it"));
+      return;
+    }
+    if (host2.firstElementChild !== mark) return;
+    const ext2 = extOf2(path), about = ABOUT.find(([re]) => re.test(ext2))?.[1] ?? "";
+    const entries = got.entries.filter((e) => !/(^|\/)(\._[^/]*|__MACOSX(\/.*)?)$/.test(e.name));
+    const top2 = treeOf(entries);
+    box2.innerHTML = `<div class="fe-ar-side">
+      <div class="fe-ar-h"><b>${top2.n.toLocaleString("en")} file${top2.n === 1 ? "" : "s"}</b>${top2.size ? `<span>${fmtSize(top2.size)} unpacked</span>` : ""}${got.capped ? "<span>first 20,000</span>" : ""}</div>
+      ${top2.n > 12 ? '<input type="search" class="tb" data-size="sm" data-lead="search" placeholder="Filter" spellcheck="false" autocomplete="off" aria-label="Filter the files inside">' : ""}
+      <div class="fe-ar-list"></div>
+      ${about ? `<p class="fe-ar-about">${esc(about)}</p>` : ""}
+    </div><div class="fe-ar-main"></div>`;
+    host2.replaceChildren(box2);
+    const list3 = box2.querySelector(".fe-ar-list"), main = box2.querySelector(".fe-ar-main"), q = box2.querySelector("input");
+    const open2 = /* @__PURE__ */ new Set();
+    const unfold = (n) => {
+      for (const k of n.kids.values()) if (k.kids.size) {
+        open2.add(k.path);
+        unfold(k);
+      }
+    };
+    const lone = (n) => {
+      const k = [...n.kids.values()];
+      if (k.length === 1 && k[0].kids.size) {
+        open2.add(k[0].path);
+        lone(k[0]);
+      }
+    };
+    if (top2.n <= 40) unfold(top2);
+    else lone(top2);
+    let picked2 = "";
+    const paint3 = () => {
+      const words5 = (q?.value ?? "").trim().toLowerCase();
+      const rows2 = [];
+      const file2 = (n, depth2, name2) => `<button type="button" class="row fe-ar-row${n.path === picked2 ? " on" : ""}" data-file="${esc(n.path)}" style="--depth:${depth2}" title="${esc(n.path)}"><span class="fe-ar-chev"></span>${icoPath(n.path)}<span>${esc(name2)}</span><em>${n.size ? fmtSize(n.size) : ""}</em></button>`;
+      const add2 = (n, depth2) => {
+        for (const k of [...n.kids.values()].sort((a, b) => Number(!a.kids.size) - Number(!b.kids.size) || a.name.localeCompare(b.name))) {
+          if (rows2.length > ROWS_MAX) return;
+          if (k.file) {
+            rows2.push(file2(k, depth2, k.name));
+            continue;
+          }
+          const on = open2.has(k.path);
+          rows2.push(`<button type="button" class="row fe-ar-row" data-dir="${esc(k.path)}" aria-expanded="${on}" style="--depth:${depth2}" title="${esc(k.path)}"><span class="fe-ar-chev">${DISCLOSE}</span>${icoFolder(k.name)}<span>${esc(k.name)}</span><em>${k.n || ""}</em></button>`);
+          if (on) add2(k, depth2 + 1);
+        }
+      };
+      if (words5) for (const e of entries) {
+        if (!e.dir && e.name.toLowerCase().includes(words5)) rows2.push(file2({ name: e.name, path: e.name, kids: /* @__PURE__ */ new Map(), size: e.size, n: 1 }, 0, e.name));
+        if (rows2.length > ROWS_MAX) break;
+      }
+      else add2(top2, 0);
+      list3.innerHTML = rows2.slice(0, ROWS_MAX).join("") + (rows2.length > ROWS_MAX ? '<div class="fe-hint">More, with a filter</div>' : "") || emptyHtml("filtered", "Nothing matches", { inline: true });
+    };
+    async function show(name2) {
+      picked2 = name2;
+      list3.querySelectorAll("[data-file]").forEach((r) => r.classList.toggle("on", r.dataset.file === name2));
+      const kind = extOf2(name2), head = `<div class="fe-ar-name"><b>${esc(name2.split("/").pop())}</b><span>${esc(name2)}</span></div>`;
+      main.innerHTML = head + emptyHtml("loading", "Reading\u2026");
+      let body;
+      try {
+        const f = await notes.archiveFile(path, name2);
+        if (picked2 !== name2 || !still()) return;
+        const bytes = bytesOf(f.base64), text = new TextDecoder().decode(bytes);
+        const cut2 = f.cut ? `<div class="notice fe-ql-note">The first ${fmtSize(bytes.length)} of ${fmtSize(f.size)}</div>` : "";
+        if (IMG_EXTS.has(kind) && kind !== "svg" && !f.cut) body = `<div class="fe-ar-pic"><img alt="" src="data:image/${kind === "jpg" ? "jpeg" : kind === "ico" ? "x-icon" : kind};base64,${f.base64}"></div>`;
+        else if (bytes.length && sniffBinary(text)) body = cut2 + bytesHtml(bytes);
+        else body = cut2 + renderFile(/^(xml|rels|opf|plist|xhtml|svg|vml|ncx)$/.test(kind) || /^\s*<\?xml/.test(text) ? layXml(text) : text, /^(md|html?|xhtml)$/.test(kind) ? "xml" : /^\s*<\?xml/.test(text) ? "xml" : kind, "", "preview");
+      } catch (err) {
+        if (picked2 !== name2 || !still()) return;
+        body = emptyHtml("failed", errorText(err, "Reading it"));
+      }
+      main.innerHTML = head + body;
+      main.scrollTop = 0;
+    }
+    list3.addEventListener("click", (e) => {
+      const row3 = e.target.closest(".fe-ar-row");
+      if (!row3) return;
+      if (row3.dataset.file) {
+        void show(row3.dataset.file);
+        return;
+      }
+      const dir = row3.dataset.dir;
+      if (!open2.delete(dir)) open2.add(dir);
+      paint3();
+      list3.querySelector(`[data-dir="${CSS.escape(dir)}"]`)?.focus({ preventScroll: true });
+    });
+    rovingFocus(list3, ".fe-ar-row", { wrap: false });
+    q?.addEventListener("input", paint3);
+    const first = FIRST.map((re) => entries.find((e) => !e.dir && re.test(e.name))).find(Boolean) ?? (top2.n === 1 ? entries.find((e) => !e.dir) : void 0);
+    if (first) for (let cut2 = first.name.indexOf("/"); cut2 > 0; cut2 = first.name.indexOf("/", cut2 + 1)) open2.add(first.name.slice(0, cut2));
+    paint3();
+    if (first) void show(first.name);
+    else main.innerHTML = emptyHtml("empty", "Pick a file");
+  }
+
   // src/frame-keys.ts
   var FRAME_KEY = "bfb-frame-key";
   if (window !== top && parent === top) {
@@ -18425,6 +18711,7 @@ and ${diags.length - 12} more` : "");
   var AUDIO_EXTS = /* @__PURE__ */ new Set(["mp3", "wav", "ogg", "m4a", "aac", "flac"]);
   var FONT_EXTS = /* @__PURE__ */ new Set(["ttf", "otf", "woff", "woff2"]);
   var isMedia = (ext2) => IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2);
+  var isMapped = (ext2) => isMedia(ext2) || ARCHIVE_EXTS.has(ext2) || CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json";
   var openNative = (path) => new Promise((res) => chrome.runtime.sendMessage(
     { type: "bfb-native-oneshot", host: "com.better_file_browser.ghostty", payload: { action: "open_file", path } },
     (r) => res(!chrome.runtime.lastError && !!r?.ok && r.response?.success === true)
@@ -18496,15 +18783,15 @@ and ${diags.length - 12} more` : "");
       entry = e;
       const mine2 = seq2, ext2 = getExt(e);
       if (IMG_EXTS.has(ext2)) {
-        const path = decodeURIComponent(new URL(e.href, location.href).pathname);
+        const path2 = decodeURIComponent(new URL(e.href, location.href).pathname);
         body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
         mountImageTools(body.querySelector(".fe-ql-imgwrap"), {
           href: e.href,
           name: e.name,
-          path,
+          path: path2,
           notify: p.notify,
           openNative,
-          openMore: (anchor) => openWithMenu(anchor, path, false, ownCommands(getSettings()), p.notify)
+          openMore: (anchor) => openWithMenu(anchor, path2, false, ownCommands(getSettings()), p.notify)
         });
         return;
       }
@@ -18524,6 +18811,31 @@ and ${diags.length - 12} more` : "");
         body.innerHTML = fontSpecimen(e.href);
         return;
       }
+      const path = decodeURIComponent(new URL(e.href, location.href).pathname);
+      if (ARCHIVE_EXTS.has(ext2)) {
+        void mountArchive(body, path);
+        return;
+      }
+      if (!isMapped(ext2)) {
+        void readUnknown(e, ext2, path, mine2);
+        return;
+      }
+      readText(e, ext2, mine2);
+    }
+    async function readUnknown(e, ext2, path, mine2) {
+      if (ext2) void notes.unmapped(path);
+      note2("Loading\u2026");
+      const head = await notes.fileHead(path).catch(() => null);
+      if (mine2 !== seq2) return;
+      const bytes = head && bytesOf(head.base64);
+      if (!bytes?.length || !sniffBinary(new TextDecoder().decode(bytes))) {
+        readText(e, ext2, mine2);
+        return;
+      }
+      p.onBinary?.();
+      body.innerHTML = bytesHtml(bytes);
+    }
+    function readText(e, ext2, mine2) {
       if (e.rawBytes > FETCH_WARN_BYTES) {
         note2(`This file is ${fmtSize(e.rawBytes)}, so it may render slowly.`, { act: "force", title: "Render despite the size", icon: UI_ICON.eye, label: "Load anyway" }).addEventListener("click", () => void read3(e, ext2, mine2));
         return;
@@ -18588,8 +18900,7 @@ and ${diags.length - 12} more` : "");
   // src/preview.ts
   function canPreview(e) {
     if (e.isDir || e.isParent) return false;
-    const ext2 = getExt(e);
-    return IMG_EXTS.has(ext2) || PDF_EXTS.has(ext2) || VIDEO_EXTS.has(ext2) || AUDIO_EXTS.has(ext2) || FONT_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || CODE_EXTS.has(ext2) || ext2 === "";
+    return true;
   }
   function previewEntry() {
     return currentEntry;
@@ -18610,7 +18921,7 @@ and ${diags.length - 12} more` : "");
   }
   function hasText(e) {
     const ext2 = getExt(e);
-    return !e.isDir && canPreview(e) && !IMG_EXTS.has(ext2) && !PDF_EXTS.has(ext2) && !VIDEO_EXTS.has(ext2) && !AUDIO_EXTS.has(ext2) && !FONT_EXTS.has(ext2);
+    return canPreview(e) && !ARCHIVE_EXTS.has(ext2) && !IMG_EXTS.has(ext2) && !PDF_EXTS.has(ext2) && !VIDEO_EXTS.has(ext2) && !AUDIO_EXTS.has(ext2) && !FONT_EXTS.has(ext2);
   }
   function canAsk(e) {
     return hasText(e) || !e.isDir && IMG_EXTS.has(getExt(e));
@@ -19655,11 +19966,11 @@ and ${diags.length - 12} more` : "");
   }
   var KEEP_BTN = `<button id="fe-fp-keep" class="btn" title="Name, Saved and Notes for this file">${PI.bm}<span>Keep</span></button>`;
   function mountKeep(app2) {
-    const btn = document.getElementById("fe-fp-keep");
-    if (!btn) return;
+    const btn2 = document.getElementById("fe-fp-keep");
+    if (!btn2) return;
     const path = app2.rawPath;
     let layer2 = null;
-    const paintBtn = () => btn.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
+    const paintBtn = () => btn2.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
     const open2 = async () => {
       const note2 = noteOf(path);
@@ -19788,7 +20099,7 @@ ${t}`)) say("Note title saved");
       });
       layer2 = openLayer(box2, {
         kind: "popover",
-        anchor: btn,
+        anchor: btn2,
         align: "end",
         offset: 8,
         role: "dialog",
@@ -19796,7 +20107,7 @@ ${t}`)) say("Note title saved");
         focus: field("name"),
         onClose: () => {
           layer2 = null;
-          btn.classList.remove("open");
+          btn2.classList.remove("open");
           paintBtn();
         }
       });
@@ -19804,12 +20115,12 @@ ${t}`)) say("Note title saved");
         layer2 = null;
         return;
       }
-      btn.classList.add("open");
+      btn2.classList.add("open");
       const name2 = field("name");
       const dot2 = name2.value.lastIndexOf(".");
       name2.setSelectionRange(0, dot2 > 0 ? dot2 : name2.value.length);
     };
-    btn.addEventListener("click", () => {
+    btn2.addEventListener("click", () => {
       if (layer2) layer2.close("api");
       else void open2();
     });
@@ -19958,7 +20269,7 @@ ${t}`)) say("Note title saved");
     const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const inline = (s) => esc2(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
     const reduced2 = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ICON = {
+    const ICON2 = {
       find: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
       out: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 8h9"/></svg>',
       in: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg>',
@@ -19970,7 +20281,7 @@ ${t}`)) say("Note title saved");
       reset: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5"/></svg>'
     };
     const svg16 = (d) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-    Object.assign(ICON, {
+    Object.assign(ICON2, {
       tidy: svg16('<rect x="1.5" y="2" width="5.5" height="3.5" rx="1"/><rect x="9" y="10.5" width="5.5" height="3.5" rx="1"/><path d="M4.25 5.5v2.75h7.5v2.25"/>'),
       packed: svg16('<rect x="5.25" y="2" width="5.5" height="3.5" rx="1"/><rect x="1.5" y="10.5" width="5" height="3.5" rx="1"/><rect x="9.5" y="10.5" width="5" height="3.5" rx="1"/><path d="M6.8 5.5 4.2 10.5M9.2 5.5l2.6 5"/>'),
       down: svg16('<path d="M8 2.5v11M4 9.5l4 4 4-4"/>'),
@@ -20125,10 +20436,10 @@ ${t}`)) say("Note title saved");
       const doc = readDoc(opts.md);
       const seg = (opt, label2, items) => `<div class="dl-seg" data-opt="${opt}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(label2 + ": " + title2)}" aria-label="${esc2(title2)}">${icon3}</button>`).join("")}</div>`;
       const actBtn2 = (a, icon3, title2, text = "", extra = "") => `<button type="button" class="dl-act${text ? "" : " dl-icon"}" data-act="${a}" title="${esc2(title2)}" aria-label="${esc2(title2)}"${extra}>${icon3}${text}</button>`;
-      const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
+      const menu2 = (id, icon3, title2, body) => `<div class="dl-menu" data-menu="${id}"><button type="button" class="dl-act dl-menu-btn" aria-haspopup="menu" aria-expanded="false" title="${esc2(title2)}" aria-label="${esc2(title2)}">${icon3}${ICON2.caret}</button><div class="dl-menu-list" role="menu" hidden>${body}</div></div>`;
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs} title="${esc2(note2)}">${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt, label2, items) => `<div class="dl-menu-sec" data-opt="${opt}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}" title="${esc2(note2)}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
-      const EXPORTS = [["svg", ICON.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON.fpdf, "PDF", "One page holding the picture"], ["md", ICON.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON.ftxt, "Text", "The mermaid source alone"]];
+      const EXPORTS = [["svg", ICON2.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON2.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON2.fpdf, "PDF", "One page holding the picture"], ["md", ICON2.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON2.ftxt, "Text", "The mermaid source alone"]];
       const host2 = opts.themeHost ?? document.documentElement;
       const tone = () => {
         root2.dataset.tone = host2.dataset.theme === "light" ? "light" : "dark";
@@ -20141,44 +20452,44 @@ ${t}`)) say("Note title saved");
       const modeBtn = (m, icon3, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(name2 + ": " + note2)}">${icon3}<b>${name2}</b></button>`;
       root2.innerHTML = `
       <div class="dl-top">
-        ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON.diagram}</span><div><b>${esc2(opts.title)}</b><small class="dl-subtitle">${esc2(opts.subtitle ?? "")}</small></div></div>` : ""}
+        ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON2.diagram}</span><div><b>${esc2(opts.title)}</b><small class="dl-subtitle">${esc2(opts.subtitle ?? "")}</small></div></div>` : ""}
         ${compact ? "" : `<div class="dl-modes" role="tablist" aria-label="How to read the diagram">
-          ${modeBtn("navigate", ICON.navigate, "Navigate", "hover and click steps")}
-          ${modeBtn("focus", ICON.focus, "Focus", "one step's part of the flow")}
-          ${modeBtn("walkthrough", ICON.walk, "Walk", "step through the flow")}
+          ${modeBtn("navigate", ICON2.navigate, "Navigate", "hover and click steps")}
+          ${modeBtn("focus", ICON2.focus, "Focus", "one step's part of the flow")}
+          ${modeBtn("walkthrough", ICON2.walk, "Walk", "step through the flow")}
         </div>`}
         <div class="dl-opts">
-          ${seg("layout", "Layout", [["elk", ICON.tidy, "Tidy, fewer crossing lines and steps in clear lanes"], ["dagre", ICON.packed, "Compact, mermaid's usual layout: tighter, more lines cross"]])}
-          ${seg("dir", "Flow", [["TD", ICON.down, "Top to bottom"], ["LR", ICON.right, "Left to right"]])}
-          ${seg("edges", "Lines", [["curved", ICON.curved, "Curved"], ["rounded", ICON.square, "Square, right angles with rounded corners"]])}
+          ${seg("layout", "Layout", [["elk", ICON2.tidy, "Tidy, fewer crossing lines and steps in clear lanes"], ["dagre", ICON2.packed, "Compact, mermaid's usual layout: tighter, more lines cross"]])}
+          ${seg("dir", "Flow", [["TD", ICON2.down, "Top to bottom"], ["LR", ICON2.right, "Left to right"]])}
+          ${seg("edges", "Lines", [["curved", ICON2.curved, "Curved"], ["rounded", ICON2.square, "Square, right angles with rounded corners"]])}
           ${compact ? "" : menu2(
         "look",
-        ICON.look,
+        ICON2.look,
         "Colour and shapes",
         choices("style", "Colour", [["soft", "Soft", "A pale wash of each kind"], ["outline", "Outline", "Plain cards, coloured lines"], ["bold", "Bold", "Solid colours, like sticky notes"]]) + choices("look", "Shapes", [["classic", "Classic", "Mermaid's classic shapes"], ["neo", "Neo", "Mermaid's newer, rounder shapes"]])
       )}
         </div>
         <div class="dl-acts">
-          ${actBtn2("reset", ICON.reset, "Put moved boxes back", "", " disabled")}
+          ${actBtn2("reset", ICON2.reset, "Put moved boxes back", "", " disabled")}
           ${(opts.tools ?? []).map((t) => actBtn2(t.act, t.icon, t.title, t.label ?? "", t.pressed != null ? ` aria-pressed="${t.pressed}"` : "")).join("")}
-          ${compact || opts.panel === false ? "" : actBtn2("panel", ICON.panel, "Show or hide the side panel", "", ' aria-pressed="true"')}
-          ${actBtn2("raw", ICON.code, "Show the mermaid text", "", ' aria-pressed="false"')}
-          ${actBtn2("copy", ICON.copy, "Copy the mermaid source")}
-          ${menu2("export", ICON.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
-          ${opts.expand ? actBtn2("expand", ICON.expand, "Open large, with the side panel") : ""}
-          ${opts.onClose ? actBtn2("close", ICON.close, "Close (Esc)") : ""}
+          ${compact || opts.panel === false ? "" : actBtn2("panel", ICON2.panel, "Show or hide the side panel", "", ' aria-pressed="true"')}
+          ${actBtn2("raw", ICON2.code, "Show the mermaid text", "", ' aria-pressed="false"')}
+          ${actBtn2("copy", ICON2.copy, "Copy the mermaid source")}
+          ${menu2("export", ICON2.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
+          ${opts.expand ? actBtn2("expand", ICON2.expand, "Open large, with the side panel") : ""}
+          ${opts.onClose ? actBtn2("close", ICON2.close, "Close (Esc)") : ""}
         </div>
       </div>
       <div class="dl-main">
         <div class="dl-stage" aria-label="Diagram">
           <div class="dl-world"></div>
-          <div class="dl-float dl-find">${ICON.find}<input type="search" placeholder="Find a step" aria-label="Find a step" autocomplete="off"><kbd>/</kbd><ul role="listbox"></ul></div>
+          <div class="dl-float dl-find">${ICON2.find}<input type="search" placeholder="Find a step" aria-label="Find a step" autocomplete="off"><kbd>/</kbd><ul role="listbox"></ul></div>
           <div class="dl-float dl-zoom" role="group" aria-label="Zoom">
-            <button type="button" data-z="out" title="Zoom out (-)" aria-label="Zoom out">${ICON.out}</button>
+            <button type="button" data-z="out" title="Zoom out (-)" aria-label="Zoom out">${ICON2.out}</button>
             <button type="button" data-z="one" class="dl-pct" title="Back to 100%">100%</button>
-            <button type="button" data-z="in" title="Zoom in (+)" aria-label="Zoom in">${ICON.in}</button><i></i>
-            <button type="button" data-z="width" title="Fit the width, text stays readable (w)" aria-label="Fit width">${ICON.width}</button>
-            <button type="button" data-z="all" title="See it all (f)" aria-label="See it all">${ICON.all}</button>
+            <button type="button" data-z="in" title="Zoom in (+)" aria-label="Zoom in">${ICON2.in}</button><i></i>
+            <button type="button" data-z="width" title="Fit the width, text stays readable (w)" aria-label="Fit width">${ICON2.width}</button>
+            <button type="button" data-z="all" title="See it all (f)" aria-label="See it all">${ICON2.all}</button>
           </div>
           <div class="dl-float dl-legend" aria-label="Kinds of step"></div>
           <div class="dl-float dl-mini" title="Minimap: click or drag to move"><div class="dl-mini-svg"></div><div class="dl-mini-view"></div></div>
@@ -21116,14 +21427,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         });
       }
       root2.addEventListener("click", (e) => {
-        const btn = e.target.closest(".dl-menu-btn");
-        if (btn) {
-          const m = btn.closest(".dl-menu"), list3 = m.querySelector(".dl-menu-list");
+        const btn2 = e.target.closest(".dl-menu-btn");
+        if (btn2) {
+          const m = btn2.closest(".dl-menu"), list3 = m.querySelector(".dl-menu-list");
           closeMenus(m);
           list3.hidden = !list3.hidden;
-          btn.setAttribute("aria-expanded", String(!list3.hidden));
+          btn2.setAttribute("aria-expanded", String(!list3.hidden));
           if (!list3.hidden) {
-            const r = btn.getBoundingClientRect(), w = list3.offsetWidth, below = innerHeight - r.bottom > list3.offsetHeight + 12;
+            const r = btn2.getBoundingClientRect(), w = list3.offsetWidth, below = innerHeight - r.bottom > list3.offsetHeight + 12;
             Object.assign(list3.style, { position: "fixed", top: (below ? r.bottom + 6 : Math.max(8, r.top - 6 - list3.offsetHeight)) + "px", left: Math.max(8, Math.min(innerWidth - w - 8, m.closest(".dl-opts") ? r.left : r.right - w)) + "px", right: "auto" });
           }
           return;
@@ -22659,9 +22970,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (i3) edge.tabIndex = -1;
       });
     }
-    const btn = box2.querySelector("#fe-dp-look");
+    const btn2 = box2.querySelector("#fe-dp-look");
     let card5 = null;
-    btn.addEventListener("click", () => {
+    btn2.addEventListener("click", () => {
       if (card5?.open) {
         card5.close();
         return;
@@ -22670,7 +22981,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       el3.className = "fe-ctx fe-dp-look";
       el3.innerHTML = `<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
-      card5 = openLayer(el3, { kind: "popover", anchor: btn, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
+      card5 = openLayer(el3, { kind: "popover", anchor: btn2, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
       upgradeControls(el3);
       const paint3 = wireLookControls("fe-dp-lk");
       el3.querySelector(".btn:last-child").addEventListener("click", () => {
@@ -23168,9 +23479,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (l[0] ?? cards2()[0]) setCurrent(l[0] ?? cards2()[0]);
       }
       box2.classList.toggle("one", on);
-      const btn = box2.querySelector("#fe-dp-one");
-      btn.setAttribute("aria-pressed", String(on));
-      btn.title = on ? "Every card in a list (o)" : "One card at a time (o)";
+      const btn2 = box2.querySelector("#fe-dp-one");
+      btn2.setAttribute("aria-pressed", String(on));
+      btn2.title = on ? "Every card in a list (o)" : "One card at a time (o)";
       const g = current4?.closest("details");
       if (on && g && !g.open) g.open = true;
       paintStep();
@@ -24401,8 +24712,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   function initFeedback(a) {
     app = a;
-    const btn = document.getElementById("fe-bug-btn");
-    btn?.addEventListener("click", () => openFeedback(btn));
+    const btn2 = document.getElementById("fe-bug-btn");
+    btn2?.addEventListener("click", () => openFeedback(btn2));
   }
 
   // src/feedback-view.ts
@@ -25627,6 +25938,9 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-in-box{position:relative;display:inline-flex;align-items:center;flex:none}
 .fe-in-box input[type="text"]{width:100%;margin:0}
 
+/* Buttons that only one view has, beside the view switch while that view is on. */
+.fe-view-tools{display:none;align-items:center}
+#fe[data-view="tree"] .fe-view-tools[data-for="tree"]{display:flex}
 .fe-tb-box{width:170px;margin-left:var(--sp-2)}
 .fe-in-name{width:220px}
 .fe-in-name input[type="text"]{padding-right:40px}
@@ -26678,6 +26992,31 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
+/* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
+:is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
+.fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
+.fe-ar-side{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-4) var(--sp-3);border-right:1px solid var(--bd)}
+.fe-ar-side>.tb{flex:none;width:auto;margin:0 var(--gut)}
+.fe-ar-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);padding:0 var(--row-px) 0 calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--mt)}
+.fe-ar-h b{font-weight:600;color:var(--tx)}
+.fe-ar-about{flex:none;margin:0;padding:var(--sp-3) calc(var(--gut) + var(--row-px)) 0;border-top:1px solid var(--bd);font-size:var(--fs-sm);line-height:1.5;color:var(--mt)}
+.fe-ar-list{flex:1;min-height:0;overflow:auto}
+:where(.fe-ar-list .row){background:none}
+.fe-ar-list .row{width:100%;border:0;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer;padding-left:calc(var(--row-px) + var(--depth,0) * var(--sp-6))}
+.fe-ar-row>span:not(.fe-ar-chev){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ar-row em{flex:none;font-style:normal;font-size:var(--fs-sm);color:var(--dm);font-variant-numeric:tabular-nums}
+.fe-ar-chev{flex:none;display:grid;width:12px}
+.fe-ar-main{min-width:0;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-5)}
+.fe-ar-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4);margin-bottom:var(--sp-4);overflow-wrap:anywhere}
+.fe-ar-name span{font-size:var(--fs-sm);color:var(--dm)}
+.fe-ar-pic img{display:block;max-width:100%;border-radius:var(--r-sm)}
+.fe-hex{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)}
+.fe-ar-main .fe-hex{padding:0}
+.fe-hex pre{margin:0 0 var(--sp-5);padding:var(--sp-4);overflow:auto;border-radius:var(--r-md);background:var(--wash);font:var(--fs-md)/1.6 var(--mono)}
+.fe-hex-s{max-height:40vh}
+#fe.fe-archive-page :is(#fe-fp-bar,#fe-toc,#fe-cm){display:none}
+#fe.fe-archive-page #fe-page{padding:0;overflow:hidden}
+@container fe-ar (max-width:480px){.fe-ar{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,3fr)}.fe-ar-side{border-right:0;border-bottom:1px solid var(--bd)}}
 /* Sessions to resume. */
 [data-docview="resumes"][data-rs-layout="list"]>:not(.fe-rs,h1,h2,h3:first-of-type,.fe-md-fm){display:none}
 .fe-rs-bar{flex-wrap:wrap}
@@ -27079,6 +27418,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dd-search-wrap{border-bottom:1px solid var(--bd);padding:0 0 var(--sp-3);margin-bottom:var(--sp-2)}
 
 .fe-dd-items{max-height:288px;overflow-y:auto;padding:0}
+/* The icon buttons along a menu's top. */
+.fe-ctx-bar{display:flex;align-items:center;gap:var(--sp-1);padding-bottom:var(--sp-2);margin-bottom:var(--sp-2);border-bottom:1px solid var(--bd)}
 .fe-ctx-sep{height:1px;background:var(--bd);margin:var(--sp-2) var(--sp-2)}
 .fe-toast-act{background:none;border:none;cursor:pointer;font:inherit;padding:0;text-decoration:underline;color:var(--ac)}
 /* Contents is a quiet card, with a faint rail per heading level so the
@@ -28683,7 +29024,7 @@ th.sorted{color:var(--tx)}
 @container fe-main (min-width:721px){
   #fe-tb-right{display:contents}
   #fe-view-group{order:1}#fe-keep-view{order:2}
-  #fe-density-wrap{order:3;margin-left:var(--sp-4)}
+  :is(#fe-density-wrap,.fe-view-tools){order:3;margin-left:var(--sp-4)}
   #fe-count{order:4;flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #fe-count[data-twice]{display:block;visibility:hidden}
   #fe-sg-btn{order:5}#fe-filter-btn{order:6}#fe-deep-btn{order:7}#fe-hidden-btn{order:8}
@@ -28923,7 +29264,7 @@ th.sorted{color:var(--tx)}
     submitOpen(true);
     return true;
   }
-  function mountGoto(btn, home, go2) {
+  function mountGoto(btn2, home, go2) {
     let box2 = null;
     let layer2 = null;
     const close = () => layer2?.close("api");
@@ -28940,7 +29281,7 @@ th.sorted{color:var(--tx)}
       suggestPaths(input, box2.querySelector("datalist"), home);
       layer2 = openLayer(box2, {
         kind: "popover",
-        anchor: btn,
+        anchor: btn2,
         offset: 6,
         role: "dialog",
         label: "Go to a path",
@@ -28951,7 +29292,7 @@ th.sorted{color:var(--tx)}
             box2 = null;
             submitOpen = null;
           }
-          btn.classList.remove("on");
+          btn2.classList.remove("on");
         }
       });
       if (!layer2.open) {
@@ -28959,7 +29300,7 @@ th.sorted{color:var(--tx)}
         return;
       }
       input.select();
-      btn.classList.add("on");
+      btn2.classList.add("on");
       const say = (text) => {
         const msg = box2.querySelector(".fe-goto-msg");
         msg.hidden = false;
@@ -28994,7 +29335,7 @@ th.sorted{color:var(--tx)}
       });
       input.addEventListener("input", () => lastPref.set(input.value));
     };
-    btn.addEventListener("click", (e) => {
+    btn2.addEventListener("click", (e) => {
       e.preventDefault();
       if (box2) close();
       else open2();
@@ -29172,9 +29513,9 @@ th.sorted{color:var(--tx)}
       crumbLayer?.close("api");
     }
     const bc = el("fe-bc"), more = el("fe-crumb-more");
-    const openCrumbMenu = (btn, key, html) => {
+    const openCrumbMenu = (btn2, key, html) => {
       crumbMenu.innerHTML = html;
-      crumbLayer = openLayer(crumbMenu, { kind: "popover", anchor: btn, role: "menu", group: "menu", onClose: () => {
+      crumbLayer = openLayer(crumbMenu, { kind: "popover", anchor: btn2, role: "menu", group: "menu", onClose: () => {
         crumbMenuUrl = null;
       } });
       if (!crumbLayer.open) return false;
@@ -29288,16 +29629,16 @@ th.sorted{color:var(--tx)}
         }).join("")}</div>`);
         return;
       }
-      const btn = e.target.closest(".fe-crumb-dd");
-      if (!btn) return;
+      const btn2 = e.target.closest(".fe-crumb-dd");
+      if (!btn2) return;
       e.preventDefault();
       e.stopPropagation();
-      const url = btn.dataset.url;
+      const url = btn2.dataset.url;
       if (crumbLayer?.open && crumbMenuUrl === url) {
         closeCrumbMenu();
         return;
       }
-      if (!openCrumbMenu(btn, url, emptyHtml("loading", "Loading\u2026", { inline: true }))) return;
+      if (!openCrumbMenu(btn2, url, emptyHtml("loading", "Loading\u2026", { inline: true }))) return;
       const text = await fetchFileText(url).catch((err) => {
         console.error("[BFB] crumb dropdown failed:", url, err);
         return null;
@@ -29372,15 +29713,15 @@ th.sorted{color:var(--tx)}
     return (msg, ms = 2400, action) => {
       el3.textContent = msg;
       if (action) {
-        const btn = document.createElement("button");
-        btn.className = "fe-toast-act";
-        btn.textContent = action.label;
-        btn.title = action.label;
-        btn.addEventListener("click", () => {
+        const btn2 = document.createElement("button");
+        btn2.className = "fe-toast-act";
+        btn2.textContent = action.label;
+        btn2.title = action.label;
+        btn2.addEventListener("click", () => {
           action.run();
           el3.classList.remove("show");
         });
-        el3.append(" \xB7 ", btn);
+        el3.append(" \xB7 ", btn2);
         ms = Math.max(ms, 6e3);
       }
       el3.classList.toggle("act", !!action);
@@ -29395,14 +29736,14 @@ th.sorted{color:var(--tx)}
   var withMark = (text, m) => setField(setField(text, "bfb-icon", m.icon || null), "bfb-color", m.color || null);
   var SHAPES = Object.keys(RULE_GLYPHS).filter((g) => !DOC_KINDS[g] && !Object.values(DOC_KINDS).some(([used]) => used === g));
   var word2 = (s) => s[0].toUpperCase() + s.slice(1);
-  function showMark(btn, path) {
-    btn.innerHTML = icoPath(path);
+  function showMark(btn2, path) {
+    btn2.innerHTML = icoPath(path);
     const link = document.querySelector('link[rel="icon"]'), mark = markOf(path);
     if (link) link.href = mark && markIconUrl(mark) || appIconUrl();
   }
-  function wireMarkPicker(btn) {
+  function wireMarkPicker(btn2) {
     let pop = null;
-    btn.addEventListener("click", () => {
+    btn2.addEventListener("click", () => {
       if (pop?.open) {
         pop.close();
         return;
@@ -29428,7 +29769,7 @@ th.sorted{color:var(--tx)}
         });
       });
       paint3();
-      pop = openLayer(box2, { kind: "popover", anchor: btn, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box2.remove() });
+      pop = openLayer(box2, { kind: "popover", anchor: btn2, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box2.remove() });
     });
   }
 
@@ -31313,7 +31654,7 @@ ${app2.outerHTML}
     return `<meta charset="utf-8">${box2.innerHTML}`;
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
-  var bytesOf = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  var bytesOf2 = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   async function docPage(text, href, page, use) {
     return standalonePage(await styledDoc(text, href, page, use), { app: document.getElementById("fe"), page }, use);
   }
@@ -31323,7 +31664,7 @@ ${app2.outerHTML}
     const shown3 = new Set([...holder.querySelectorAll("img")].map((i3) => i3.src));
     const { files: files2, missing } = await docAndPictures(text, href, shown3, async (url) => {
       const d = await pictureData(url);
-      return d === null ? null : bytesOf(d.slice(d.indexOf(",") + 1));
+      return d === null ? null : bytesOf2(d.slice(d.indexOf(",") + 1));
     });
     return { blob: zip(files2), missing };
   }
@@ -31352,11 +31693,11 @@ ${app2.outerHTML}
         if (z.missing) also = `, without ${z.missing} missing picture${z.missing === 1 ? "" : "s"}`;
       } else if (fmt === "docx") blob = await docWord(text, href, page);
       else if (fmt === "html") blob = new Blob([await docPage(text, href, page, "web")], { type: "text/html" });
-      else if (fmt === "png") blob = new Blob([bytesOf(await notes.picture(await docPage(text, href, page, "picture")))], { type: "image/png" });
+      else if (fmt === "png") blob = new Blob([bytesOf2(await notes.picture(await docPage(text, href, page, "picture")))], { type: "image/png" });
       else {
         const html = await docPage(text, href, page, "paper");
         try {
-          blob = new Blob([bytesOf(await notes.pdf(html))], { type: "application/pdf" });
+          blob = new Blob([bytesOf2(await notes.pdf(html))], { type: "application/pdf" });
         } catch {
           window.print();
           return "Choose Save as PDF in the print window";
@@ -31374,13 +31715,13 @@ ${app2.outerHTML}
     openSite("https://docs.new");
     return "Copied. Paste it into the new Google Doc with \u2318V";
   }
-  function wireDocExport(btn, doc, page, toast) {
+  function wireDocExport(btn2, doc, page, toast) {
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
     let layer2 = null;
-    btn.addEventListener("click", () => {
-      layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Export" });
+    btn2.addEventListener("click", () => {
+      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
     });
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt]");
@@ -31507,8 +31848,8 @@ ${app2.outerHTML}
     else saveBlob(await (await fetch(await svgToPng(svg2, w, h))).blob(), name2);
     return `Saved ${name2}`;
   }
-  function openBlockMenu(btn, toast) {
-    const block = btn.closest(".fe-md-code, .fe-md-tablewrap");
+  function openBlockMenu(btn2, toast) {
+    const block = btn2.closest(".fe-md-code, .fe-md-tablewrap");
     if (!block) return;
     const target = block.matches(".fe-md-tablewrap") ? block.querySelector("table") ?? block : block;
     const kind = block.matches(".fe-md-tablewrap") ? "table" : "code";
@@ -31517,7 +31858,7 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu", label: "Save or copy this block" });
+    const layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
     menu2.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
@@ -31556,14 +31897,14 @@ ${app2.outerHTML}
   function parseExcludedExtensions(value) {
     return [...new Set(value.split(/[\s,]+/).map((x2) => x2.replace(/^\*?\./, "").toLowerCase()).filter((x2) => /^[a-z0-9][a-z0-9_-]*$/.test(x2)))];
   }
-  function filePageExt(pathname) {
+  function filePageExt(pathname, text = false) {
     if (pathname.endsWith("/")) return null;
     const name2 = decodeURIComponent(pathname.split("/").pop() || "");
     const bare3 = name2.toLowerCase();
     const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3) ? bare3 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
-    if (!ext2) return null;
-    if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json") return ext2;
-    return null;
+    if (!ext2) return text ? "txt" : null;
+    if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || ARCHIVE_EXTS.has(ext2)) return ext2;
+    return text && /^[a-z0-9][\w+-]*$/.test(ext2) ? ext2 : null;
   }
   var renderBody = (text, ext2, href) => renderFile(text, ext2, href, "page");
   var diagRow = (d) => `<button type="button" class="fe-diag-row ${d.severity}" data-line="${d.line}" title="Show line ${d.line} in the source"><span class="fe-diag-ln">${d.line}</span><span>${esc(d.message)}</span></button>`;
@@ -32755,20 +33096,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           drag = null;
         });
       });
-      el3.querySelectorAll(".fe-tab-x").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+      el3.querySelectorAll(".fe-tab-x").forEach((btn2) => {
+        btn2.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (btn.dataset.id) closeById(btn.dataset.id);
+          if (btn2.dataset.id) closeById(btn2.dataset.id);
           else closeHere();
         });
       });
-      el3.querySelectorAll(".fe-tab-more").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+      el3.querySelectorAll(".fe-tab-more").forEach((btn2) => {
+        btn2.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const t = state2.list.find((x2) => x2.id === btn.dataset.id);
-          if (t) openMenu3(t, btn);
+          const t = state2.list.find((x2) => x2.id === btn2.dataset.id);
+          if (t) openMenu3(t, btn2);
         });
       });
     }
@@ -32912,10 +33253,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         addCard(plus, toast, changed);
         return;
       }
-      const btn = t.closest(".fe-nd-rm, .fe-nd-join");
-      if (!btn || btn.dataset.busy) return;
-      const at = { address: btn.dataset.address, share: btn.dataset.share };
-      if (btn.matches(".fe-nd-rm")) {
+      const btn2 = t.closest(".fe-nd-rm, .fe-nd-join");
+      if (!btn2 || btn2.dataset.busy) return;
+      const at = { address: btn2.dataset.address, share: btn2.dataset.share };
+      if (btn2.matches(".fe-nd-rm")) {
         try {
           changed((await notes.netDisk({ action: "remove", ...at })).disks);
         } catch (err) {
@@ -32923,8 +33264,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
         return;
       }
-      btn.dataset.busy = "";
-      btn.querySelector(".fe-nd-on").textContent = "joining";
+      btn2.dataset.busy = "";
+      btn2.querySelector(".fe-nd-on").textContent = "joining";
       try {
         go(fileHref((await notes.netDisk({ action: "connect", ...at })).path + "/"));
       } catch (err) {
@@ -33096,7 +33437,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -33106,7 +33447,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
-      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy.")
+      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy.")
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
@@ -34149,245 +34490,36 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return out;
   }
 
-  // src/page.ts
-  var PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
-  var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
-  function renderPage(p) {
-    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files: files2, extOpts, recentsHTML } = p;
-    const VIEW_MODES = VIEW_ICONS;
-    const VIEW_LABELS = {
-      details: "Full table: name, type, size, modified",
-      list: "Compact single-column rows",
-      tree: "Expand folders without leaving this page",
-      tiles: "Medium icon grid with filename below",
-      icons: "Large icon grid",
-      gallery: "A large preview above a strip of thumbnails"
-    };
-    const kept2 = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
-    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept2}" title="${kept2 ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
-    const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
-    const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
-    const SETTINGS_DIALOG = settingsDialog();
-    const HELP_DIALOG = {
-      id: "fe-help-modal",
-      mark: PI.help,
-      title: "Help",
-      subtitle: "What is here and how to use it",
-      tabs: helpTabs()
-    };
-    const PAGE_HTML = `
-<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${getSky()}" data-glow="${getGlow()}" data-motion="${getMotion()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
-
-  <div id="fe-bar" class="bar">
-    <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
-    <div id="fe-bc">${renderCrumbs(folderPath2, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
-    <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
-    <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
-    <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
-    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
-    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
-      ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
-    </button>
-    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
-    <span class="bar-sep" aria-hidden="true"></span>
-    <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
-      ${withId(UI_ICON.appearance, "fe-sun")}
-      ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), "fe-moon")}
-    </button>
-    <button id="fe-help-btn" class="btn" data-icon title="Help (?)">
-      ${PI.help}
-    </button>
-    <button id="fe-settings-btn" class="btn" data-icon title="Settings (press ,), theme, views, terminal, icon rules">
-      ${PI.gear}
-    </button>
-  </div>
-
-  <div id="fe-body">
-    <nav id="fe-side">
-      <div id="fe-rail" role="tablist" aria-label="Sidebar" aria-orientation="horizontal">
-        ${lensOrder(settings).map((l) => railBtn(l.id, l.label, l.icon, l.hint, !lensShown(settings, l.id))).join("")}
-      </div>
-      <div id="fe-lenses">
-      <div class="fe-lens" id="fe-lens-home" data-lens="home" role="tabpanel" aria-labelledby="fe-rail-home" hidden>
-        <div id="fe-home"></div>
-      </div>
-      <div class="fe-lens" id="fe-lens-places" data-lens="places" role="tabpanel" aria-labelledby="fe-rail-places" hidden>
-        <div class="fe-sec" data-sec="places">
-        ${placesHTML(homeDir(rawPath), rawPath)}
-        </div>
-      </div>
-      <div class="fe-lens" id="fe-lens-saved" data-lens="saved" role="tabpanel" aria-labelledby="fe-rail-saved" hidden>
-      <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-sv-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="Save this ${fileMode ? "file" : "folder"} and name it" aria-label="Save this ${fileMode ? "file" : "folder"}">${UI_ICON.add}</button>
-        <label class="fe-lens-box">
-          <input id="fe-lens-filter" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Names and tags; #work for tags only">
-          <button type="button" id="fe-lens-depth" class="btn fe-lens-depth" data-size="sm" data-variant="outline" aria-pressed="false" title="Names only. Click to search inside too">${UI_ICON.file}Names</button>
-        </label>
-      </div>
-      <div id="fe-lens-tags" class="fe-lens-tags" hidden></div>
-      <div id="fe-lens-colours" class="fe-lens-tags" role="group" aria-label="Colour" hidden></div>
-      <div id="fe-sv-where" class="fe-where" hidden></div>
-      <div class="fe-sec" data-sec="saved">
-        <div id="fe-sv-list">${renderSavedList(getSaved(), getTags(), rawPath, "", getFoldedGroups())}</div>
-      </div>
-      </div>
-      <div class="fe-lens" id="fe-lens-notes" data-lens="notes" role="tabpanel" aria-labelledby="fe-rail-notes" hidden>
-      <div class="bar fe-lens-tools" data-inset>
-        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
-        <a id="fe-notes-root" class="btn fe-lens-ib" data-icon title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
-        <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
-      </div>
-      <div id="fe-nt-where" class="fe-where" hidden></div>
-      <div class="fe-sec" id="fe-notes-sec" data-sec="notes">
-        <div id="fe-nt-list"></div>
-      </div>
-      </div>
-      <div class="fe-lens" id="fe-lens-history" data-lens="history" role="tabpanel" aria-labelledby="fe-rail-history" hidden>
-        ${recentsHTML}
-      </div>
-      <div class="fe-lens" id="fe-lens-search" data-lens="search" role="tabpanel" aria-labelledby="fe-rail-search" hidden>
-        <div id="fe-srch"></div>
-      </div>
-      <div class="fe-lens" id="fe-lens-ask" data-lens="ask" role="tabpanel" aria-labelledby="fe-rail-ask" hidden>
-        <div id="fe-ask"></div>
-      </div>
-      <div class="fe-lens" id="fe-lens-comments" data-lens="comments" role="tabpanel" aria-labelledby="fe-rail-comments" hidden>
-        <div id="fe-docs-list"></div>
-      </div>
-      <div class="fe-lens" id="fe-lens-decisions" data-lens="decisions" role="tabpanel" aria-labelledby="fe-rail-decisions" hidden>
-        <div id="fe-dpl-list"></div>
-      </div>
-      </div>
-    </nav>
-    <div id="fe-side-rz" title="Drag to resize the sidebar"></div>
-
-    <div id="fe-main">
-      <div id="fe-tabbar">
-        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home (g h)" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
-        <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
-        <div id="fe-tabs-end">
-          <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
-          <button id="fe-open-pick" class="btn" data-icon title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
-          <button id="fe-open-path" class="btn" data-icon title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
-        </div>
-      </div>
-      ${fileMode ? renderFileContent() : '<div id="fe-dp" hidden></div><div id="fe-home-page" hidden></div>'}
-      <div id="fe-listing">
-      <div id="fe-toolbar" class="bar">
-        <span id="fe-count">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
-        <div id="fe-tb-right">
-          <button id="fe-sg-btn" class="btn" title="Sort and group" aria-expanded="false">
-            ${SORT_ICON}<span id="fe-sg-cur">Sort</span>
-          </button>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <button id="fe-filter-btn" class="btn" data-icon title="Filter by name, type or text inside files" aria-expanded="false">
-            ${FILTER_ICON}
-          </button>
-          <button id="fe-deep-btn" class="btn" data-icon title="Subfolders: filter every folder under this one too">
-            ${line('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path d="M2 10h20"/>', 14)}
-          </button>
-          <button id="fe-hidden-btn" data-icon class="btn ${initHidden ? "on" : ""}" title="Hidden files: ${initHidden ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle">
-            ${line(`<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3" fill="${initHidden ? "currentColor" : "none"}"/>`, 14)}
-          </button>
-          <span class="bar-sep" aria-hidden="true"></span>
-          <div id="fe-density-wrap" title="Detail: left bigger, right more facts (- =)">
-            <span class="fe-density-end" aria-hidden="true">${line('<rect width="16" height="16" x="4" y="4" rx="2"/>', 13)}</span>
-            ${sliderHtml("fe-density", [1, 2, 3, 4, 5], "", "Detail", DENSITY_NAMES)}
-            <span class="fe-density-end" aria-hidden="true">${line('<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>', 13)}</span>
-          </div>
-          <span class="bar-sep" aria-hidden="true"></span>
-          ${viewSeg}
-          ${keepBtn}
-          <label class="fe-in-box fe-tb-box"><input id="fe-search" class="tb" data-lead="search" type="text" placeholder="Filter" autocomplete="off" spellcheck="false" title="Filter this folder by name"/></label>
-        </div>
-      </div>
-
-      <div id="fe-sg-panel" hidden>
-        <div class="fe-panel-row">
-          <span class="fe-panel-lbl">Sort by</span>
-          ${ddHtml("fe-sort-cols", SORT_OPTS, "Sort this folder by")}
-          ${segHtml("fe-sort-dir", SORT_DIR_OPTS, "Direction")}
-          ${checkHtml("fe-sort-dirs", "Folders on top", "Keep folders above files in every sort, without group headers")}
-          <span class="fe-panel-lbl fe-panel-gap">Group by</span>
-          ${ddHtml("fe-group-btns", GROUP_OPTS, "Group this folder by")}
-        </div>
-      </div>
-
-      <div id="fe-filter-bar" hidden>
-        <div class="fe-panel-row">
-          <span class="fe-panel-lbl">Name</span>
-          <label class="fe-in-box fe-in-name">
-            <input id="fe-filter-q" class="tb" data-lead="search" type="text" placeholder="Pattern" autocomplete="off" spellcheck="false" title="Filter by name; .* for a pattern"/>
-            <span class="fe-in-chips"><button type="button" id="fe-regex-btn" class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono aria-pressed="false" title="Treat the pattern as a regular expression">.*</button></span>
-          </label>
-          <span class="fe-panel-lbl">Type</span>
-          ${ddHtml("fe-type-filter", [
-      { value: "all", label: "All types", icon: line('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>', 14) },
-      { value: "folders", label: "Folders only", icon: line(PI_FOLDER, 14) },
-      { value: "files", label: "Files only", icon: UI_ICON.file },
-      ...extOpts.map((x2) => ({ value: x2, label: "." + x2 }))
-    ], "Show only folders, files or one extension")}
-        </div>
-        <div class="fe-panel-row">
-          <span class="fe-panel-lbl">Text</span>
-          <label class="fe-in-box fe-in-text">
-            <input id="fe-find-text" class="tb" data-lead="search" type="text" placeholder="Find text" autocomplete="off" spellcheck="false" title="Searches text files under 2 MB. Enter runs."/>
-            <span class="fe-in-chips">
-              <label class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono title="Match case"><input type="checkbox" id="fe-find-case" title="Match case">Aa</label>
-              <label class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono title="Use a regular expression for the text"><input type="checkbox" id="fe-find-text-regex" title="Use a regular expression for the text">.*</label>
-            </span>
-          </label>
-          <span id="fe-find-depth-wrap" class="fe-panel-sub" hidden title="How many levels of subfolders to look in">
-            <span class="fe-panel-lbl">Depth</span>
-            ${ddHtml("fe-find-depth", [1, 2, 4, 8].map((n) => ({ value: String(n), label: n === 1 ? "1 level" : `${n} levels` })), "Maximum subfolder depth")}
-          </span>
-          <button id="fe-find-run" class="btn" data-variant="outline" title="Run the text search (Enter)">${line('<path d="M6 4l13 8-13 8z"/>', 12)}Run</button>
-          <button id="fe-find-cancel" class="btn" data-variant="outline" hidden title="Stop scanning">${UI_ICON.close}Cancel</button>
-          <span id="fe-find-status"></span>
-          <span id="fe-find-error" role="alert"></span>
-          <button id="fe-find-save" class="btn" data-variant="outline" title="Keep this search as a Saved view">${line(STAR, 13)}Save view</button>
-        </div>
-      </div>
-
-      <div id="fe-gal" hidden><div class="fe-gal-card" hidden></div></div>
-      <div id="fe-gal-rz" title="Drag to resize \xB7 double-click to reset" role="separator" aria-orientation="horizontal" aria-label="Resize the gallery" tabindex="0" hidden></div>
-      <div id="fe-scroll">
-        <table id="fe-table">
-          <thead>
-            <tr>
-              <th class="c-nm" data-ck="nm" data-sort="name" title="Sort by name \xB7 again flips">Name <span class="si">\u2195</span><span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
-              <th class="c-tp" data-ck="tp" title="Type \xB7 drag the edge to resize">Type<span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
-              <th class="c-tg" data-ck="tg" title="Tags of saved items \xB7 drag to resize">Tags<span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
-              <th class="c-sz" data-ck="sz" data-sort="size" title="Sort by size \xB7 again flips">Size <span class="si">\u2195</span><span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
-              <th class="c-dt" data-ck="dt" data-sort="date" title="Sort by modified date \xB7 again flips">Modified <span class="si">\u2195</span></th>
-              <th class="c-match" title="Number of content matches">Matches</th>
-            </tr>
-          </thead>
-          <tbody id="fe-tbody"></tbody>
-        </table>
-        <div id="fe-tiles"></div>
-        <div id="fe-tree"></div>
-        <div id="fe-empty" hidden></div>
-      </div>
-      </div>
-
-      <div id="fe-statusbar" class="bar">
-        ${fileMode ? '<span id="fe-status-meta"></span><span class="bar-sep" aria-hidden="true"></span>' : ""}
-        <span id="fe-status-text">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
-        <span class="fe-status-grow"></span>
-        ${fileMode ? '<span id="fe-fp-reload" hidden></span>' : ""}
-      </div>
-    </div>
-  </div>
-
-  <div id="fe-crumb-menu"></div>
-  <div id="fe-tip"></div>
-  <div id="fe-toast"></div>
-
-  ${renderDialog(SETTINGS_DIALOG)}
-  ${renderDialog(HELP_DIALOG)}
-</div>`;
-    return PAGE_HTML;
+  // src/tree-tools.ts
+  var ICON = {
+    open: line('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>'),
+    close: line('<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>'),
+    levels: line('<path d="M8 5h13M13 12h8M13 19h8"/><path d="M3 10a2 2 0 0 0 2 2h3"/><path d="M3 5v12a2 2 0 0 0 2 2h3"/>'),
+    reach: line('<path d="M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1"/><path d="m21 21-1.9-1.9"/><circle cx="17" cy="17" r="3"/>')
+  };
+  var REACH3 = "Filter opens the folders that hold a match (v f)";
+  var btn = (tool, face2, title2, more = "") => `<button type="button" class="btn" data-icon data-tree="${tool}" title="${title2}" aria-label="${title2}"${more}>${face2}</button>`;
+  var treeBarHtml = (reach) => btn("open", ICON.open, "Expand all (\u21E7\u2192)") + btn("close", ICON.close, "Collapse all (\u21E7\u2190)") + btn("levels", ICON.levels, "Expand to a level (v 1 to 9)", ' aria-haspopup="menu" aria-expanded="false"') + btn("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
+  var treeMenuHtml = (reach, inside2) => btn("open", ICON.open, inside2 ? "Expand everything in it" : "Expand all") + btn("close", ICON.close, inside2 ? "Collapse everything in it" : "Collapse all") + '<span class="bar-sep" aria-hidden="true"></span>' + [1, 2, 3].map((n) => btn(`l${n}`, String(n), `Expand ${n} level${n > 1 ? "s" : ""}`)).join("") + '<span class="bar-sep" aria-hidden="true"></span>' + btn("reach", ICON.reach, REACH3, ` aria-pressed="${reach}"`);
+  function runTreeTool(listing, from, under) {
+    const { tree } = listing, tool = from.dataset.tree;
+    if (tool === "open") tree.openAll(under);
+    else if (tool === "close") tree.closeAll(under);
+    else if (tool === "reach") {
+      tree.setReach(!tree.reach());
+      document.querySelectorAll('[data-tree="reach"]').forEach((b) => b.setAttribute("aria-pressed", String(tree.reach())));
+    } else if (tool === "levels") {
+      const menu2 = document.createElement("div");
+      menu2.className = "fe-ctx";
+      menu2.innerHTML = [1, 2, 3, 4, 5].map((n) => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? "s" : ""}</span><span class="fe-ctx-key">v ${n}</span></div>`).join("");
+      const layer2 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
+      menu2.addEventListener("click", (e) => {
+        const n = e.target.closest("[data-n]")?.dataset.n;
+        if (!n) return;
+        layer2.close("pick");
+        tree.openLevels(Number(n), under);
+      });
+    } else tree.openLevels(Number(tool.slice(1)), under);
   }
 
   // src/main-surface.ts
@@ -34554,7 +34686,145 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
   };
 
+  // src/tree.ts
+  var KEEP = 4e3;
+  var folds2 = setPref("bfb-tree-open-v1");
+  var ROW_CAP = 3e3;
+  var AT_ONCE2 = 6;
+  var leaf2 = (e) => e.name.slice(e.name.lastIndexOf("/") + 1);
+  function nestMatches(matches2, all2) {
+    const byName = new Map(all2.map((e) => [e.name, e]));
+    const out = /* @__PURE__ */ new Map(), placed = /* @__PURE__ */ new Set();
+    const place = (e) => {
+      if (placed.has(e.name)) return;
+      placed.add(e.name);
+      const cut2 = e.name.lastIndexOf("/"), up = cut2 < 0 ? "" : e.name.slice(0, cut2);
+      out.set(up, [...out.get(up) ?? [], e]);
+      const parent2 = byName.get(up);
+      if (parent2) place(parent2);
+    };
+    matches2.forEach(place);
+    return out;
+  }
+  function initTree(o) {
+    const kids = /* @__PURE__ */ new Map(), failed2 = /* @__PURE__ */ new Set(), reading = /* @__PURE__ */ new Map();
+    let reader = null, run = 0, drawing = 0;
+    const url = (en) => new URL(en.href, location.href).href;
+    const pathOf = (href) => {
+      try {
+        return decodeURIComponent(href.slice(fileBase().length));
+      } catch {
+        return href;
+      }
+    };
+    const draw2 = () => {
+      if (!drawing) drawing = requestAnimationFrame(() => {
+        drawing = 0;
+        o.redraw();
+      });
+    };
+    let open2 = null;
+    const opened3 = () => open2 ??= folds2.get();
+    const keep = (next) => {
+      open2 = new Set([...next].slice(-KEEP));
+      folds2.set(open2);
+    };
+    folds2.onChange(() => {
+      open2 = null;
+    });
+    const isOpen = (en) => opened3().has(pathOf(url(en)));
+    function load(en) {
+      const at = url(en), now2 = reading.get(at);
+      if (now2) return now2;
+      if (kids.has(at)) return Promise.resolve();
+      failed2.delete(at);
+      reader ??= new SearchFileReader();
+      const using = reader;
+      const job = using.read(at).then((html) => {
+        kids.set(at, parseListing(html, at).filter((c) => !c.isParent).map((c) => {
+          const name2 = c.href.startsWith(o.rootUrl) ? decodeURIComponent(c.href.slice(o.rootUrl.length)).replace(/\/$/, "") : c.name;
+          return { ...c, name: name2, isHidden: name2.split("/").some((p) => p.startsWith(".")) };
+        }));
+        o.read();
+      }).catch(() => {
+        failed2.add(at);
+        if (reader === using) {
+          using.close();
+          reader = null;
+        }
+      }).finally(() => {
+        reading.delete(at);
+        draw2();
+      });
+      reading.set(at, job);
+      return job;
+    }
+    const walkable = (en) => en.isDir && !en.isParent && !DEFAULT_SKIP_DIRS.has(leaf2(en)) && (o.hiddenShown() || !en.isHidden);
+    const below = (under) => under ? pathOf(url(under)) : pathOf(o.rootUrl);
+    return {
+      isOpen,
+      inside(en) {
+        const at = url(en), have = kids.get(at);
+        if (have) return have;
+        if (failed2.has(at)) return "failed";
+        void load(en);
+        return "loading";
+      },
+      toggle(en) {
+        const next = new Set(opened3()), path = pathOf(url(en));
+        if (!next.delete(path)) {
+          next.add(path);
+          failed2.delete(url(en));
+        }
+        keep(next);
+        o.redraw();
+      },
+      async openLevels(levels, under) {
+        const mine2 = ++run;
+        let level2 = under ? [under] : o.top.filter(walkable), rows2 = o.top.length;
+        for (let d = 0; d < levels && level2.length; d++) {
+          const queue = [...level2];
+          await Promise.all(Array.from({ length: AT_ONCE2 }, async () => {
+            while (queue.length && mine2 === run) await load(queue.shift());
+          }));
+          if (mine2 !== run) return true;
+          const next = [], now2 = [];
+          let full = false;
+          for (const en of level2) {
+            const in_ = kids.get(url(en)) ?? [];
+            if (rows2 + in_.length > ROW_CAP) {
+              full = true;
+              continue;
+            }
+            rows2 += in_.length;
+            now2.push(pathOf(url(en)));
+            next.push(...in_.filter(walkable));
+          }
+          const at = below(under);
+          keep(/* @__PURE__ */ new Set([...[...opened3()].filter((p) => d || !p.startsWith(at)), ...now2]));
+          draw2();
+          if (full) return false;
+          level2 = next;
+        }
+        return true;
+      },
+      closeAll(under) {
+        run++;
+        const at = below(under);
+        keep([...opened3()].filter((p) => !p.startsWith(at)));
+        o.redraw();
+      },
+      known: () => [...kids.values()].flat(),
+      stop() {
+        run++;
+        reader?.close();
+        reader = null;
+      }
+    };
+  }
+
   // src/listing.ts
+  var treeReachPref = flagPref("bfb-tree-reach-v1", true);
   function initListing(app2, all2, init) {
     const { fe, toast, rawPath } = app2;
     const here = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
@@ -34601,11 +34871,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const dirs = nonPar.filter((e) => e.isDir).length;
     const files2 = nonPar.filter((e) => !e.isDir).length;
     const hidden = nonPar.filter((e) => e.isHidden).length;
-    const treeExpanded = /* @__PURE__ */ new Set();
-    const treeChildren = /* @__PURE__ */ new Map();
-    const treeLoading = /* @__PURE__ */ new Set();
-    const treeErrors = /* @__PURE__ */ new Set();
-    const treeReaders = /* @__PURE__ */ new Map();
     const treeRootUrl = new URL("./", location.href).href;
     let findSession = null;
     let deepReader = null;
@@ -34621,37 +34886,64 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       return `${parts2.length ? parts2.join(", ") : "Empty"}${!showHidden && hidden ? `${parts2.length ? " \xB7 " : ": "}${hidden} hidden` : ""}`;
     };
     ls.baseStatus = countText();
+    const tree = initTree({
+      rootUrl: treeRootUrl,
+      top: nonPar,
+      hiddenShown: () => fe.classList.contains("show-hidden"),
+      redraw: () => {
+        if (fe.dataset.view === "tree") redrawTree();
+      },
+      read: () => {
+        if (ls.filter.regex && ls.filter.q) refreshNameMatches();
+      }
+    });
+    const filtering = () => !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
+    let found = null;
+    const turned = /* @__PURE__ */ new Set();
+    const foldOpen = (en) => found?.has(en.name) ? !turned.has(en.href) : found ? turned.has(en.href) : tree.isOpen(en);
+    function redrawTree() {
+      const lead = ls.visible[ls.selIdx]?.href, top2 = el("fe-scroll").scrollTop;
+      applyAll();
+      el("fe-scroll").scrollTop = top2;
+      const i3 = lead ? ls.visible.findIndex((e) => e.href === lead) : -1;
+      if (i3 < 0) return;
+      ls.selSet = /* @__PURE__ */ new Set([i3]);
+      ls.selIdx = ls.anchor = i3;
+      paintSel();
+    }
     function renderTree(entries, parent2) {
       const rows2 = [];
       const add2 = (en, depth2) => {
         const idx = ls.visible.length;
         ls.visible.push(en);
         const name2 = en.isParent ? "Parent Directory" : en.name.split("/").pop();
-        const expanded = treeExpanded.has(en.href);
+        const expanded = foldOpen(en);
         const hit = ls.contentHits?.get(en.href);
         rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
-        ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" data-url="${esc(en.href)}" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
+        ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
         if (!en.isDir || !expanded) return;
-        if (treeLoading.has(en.href)) {
+        const inFound = found?.get(en.name);
+        const children = inFound ?? tree.inside(en);
+        if (children === "loading") {
           rows2.push(emptyHtml("loading", "Loading\u2026", { inline: true, indent: depth2 + 1 }));
           return;
         }
-        if (treeErrors.has(en.href)) {
+        if (children === "failed") {
           rows2.push(emptyHtml("failed", "This folder could not be read", { inline: true, hint: "Collapse and expand it to try again", indent: depth2 + 1 }));
           return;
         }
-        const children = treeChildren.get(en.href);
-        if (!children) return;
         if (!children.length) rows2.push(emptyHtml("empty", "Empty folder", { inline: true, indent: depth2 + 1 }));
-        for (const child of applySort(applyFilter(children, ls.filter, nameMatches ?? void 0), ls.sort, dirsFirstPref.get())) {
-          if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth2 + 1);
+        for (const child of applySort(inFound || found ? children : applyFilter(children, ls.filter, nameMatches ?? void 0), ls.sort, dirsFirstPref.get())) {
+          if (found || !ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth2 + 1);
         }
       };
       parent2.forEach((en) => add2(en, 0));
-      entries.forEach((en) => add2(en, 0));
-      el("fe-tree").innerHTML = rows2.join("");
+      (found ? applySort(found.get("") ?? [], ls.sort, dirsFirstPref.get()) : entries).forEach((en) => add2(en, 0));
+      flow(el("fe-tree"), ".fe-tree-row", (r) => r.querySelector("a")?.href, () => {
+        el("fe-tree").innerHTML = rows2.join("");
+      });
     }
     const WINDOW_MIN = 300, OVERSCAN = 40;
     let win2 = null;
@@ -34752,7 +35044,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     let lastSetKey = "";
     function applyAll() {
       const parent2 = all2.filter((e) => e.isParent);
-      let entries = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
+      const deep = ls.deepOn && ls.deepEntries && (fe.dataset.view !== "tree" || filtering()) ? ls.deepEntries : null;
+      let entries = deep ?? nonPar;
       entries = applyFilter(entries, ls.filter, nameMatches ?? void 0);
       if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
       entries = applySort(entries, ls.sort, dirsFirstPref.get());
@@ -34801,14 +35094,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
       if (fe.dataset.view === "tree") {
         ls.visible = [];
+        found = deep ? nestMatches(entries, deep) : null;
+        if (!found) turned.clear();
         renderTree(entries, parent2);
       }
       fe.classList.toggle("fe-no-tags", !entries.some((e) => c.tagsOf(fullPath(rawPath, e)).length));
       const shown3 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
-      const filtered = !!ls.filter.q || ls.filter.type !== "all";
+      const filtered = filtering();
       if (ls.contentHits) {
         ls.baseStatus = `${shown3} file${shown3 !== 1 ? "s" : ""} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ""}`;
-      } else if (ls.deepOn) {
+      } else if (ls.deepOn && (deep || ls.deepScanning)) {
         ls.baseStatus = ls.deepScanning ? `Scanning\u2026 ${ls.deepFolders} folder${ls.deepFolders !== 1 ? "s" : ""}` : `${shown3} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ""}`;
       } else {
         ls.baseStatus = filtered ? `${shown3} of ${nonPar.length} item${nonPar.length !== 1 ? "s" : ""} shown` : countText();
@@ -34883,7 +35178,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       nameFilterAbort = controller;
       nameMatches = /* @__PURE__ */ new Set();
       applyAll();
-      const entries = [...nonPar, ...ls.deepEntries ?? [], ...[...treeChildren.values()].flat()];
+      const entries = [...nonPar, ...ls.deepEntries ?? [], ...tree.known()];
       nameFilterReady = filterNames(entries, ls.filter.q, controller.signal).then((matches2) => {
         if (nameFilterAbort !== controller) return;
         nameMatches = matches2;
@@ -35023,7 +35318,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const setView = (v) => {
       showView(v);
       saveView(v);
-      applyAll();
+      if (!reachForFilter()) applyAll();
     };
     viewGroup.addEventListener("change", () => setView(viewGroup.value));
     const keepBtn = document.getElementById("fe-keep-view");
@@ -35050,45 +35345,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     el("fe-tree").addEventListener("click", (e) => {
       const toggle = e.target.closest(".fe-tree-toggle");
-      if (!toggle) return;
+      const en = toggle && ls.visible[Number(toggle.closest("[data-idx]").dataset.idx)];
+      if (!en) return;
       e.preventDefault();
       e.stopPropagation();
-      const url = toggle.dataset.url;
-      if (treeExpanded.delete(url)) {
-        treeReaders.get(url)?.close();
-        treeReaders.delete(url);
-        treeLoading.delete(url);
-        applyAll();
-        return;
-      }
-      treeExpanded.add(url);
-      if (treeChildren.has(url) || treeLoading.has(url)) {
-        applyAll();
-        return;
-      }
-      treeErrors.delete(url);
-      treeLoading.add(url);
-      applyAll();
-      const absoluteUrl = new URL(url, location.href).href;
-      const reader = new SearchFileReader();
-      treeReaders.set(url, reader);
-      reader.read(absoluteUrl).then((html) => {
-        if (treeReaders.get(url) !== reader) return;
-        const children = parseListing(html, absoluteUrl).map((child) => {
-          const rel = child.href.startsWith(treeRootUrl) ? decodeURIComponent(child.href.slice(treeRootUrl.length)).replace(/\/$/, "") : child.name;
-          return { ...child, name: rel, isHidden: rel.split("/").some((part2) => part2.startsWith(".")) };
-        });
-        treeChildren.set(url, children);
-        if (ls.filter.regex && ls.filter.q) refreshNameMatches();
-      }).catch(() => {
-        if (treeReaders.get(url) === reader) treeErrors.add(url);
-      }).finally(() => {
-        reader.close();
-        if (treeReaders.get(url) !== reader) return;
-        treeReaders.delete(url);
-        treeLoading.delete(url);
-        if (fe.dataset.view === "tree") applyAll();
-      });
+      folds3.toggle(en);
     });
     const hiddenBtn = el("fe-hidden-btn");
     if (init.hidden) fe.classList.add("show-hidden");
@@ -35236,16 +35497,16 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !listingShown() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || filterBar.contains(document.activeElement)) return;
-      const btn = !filterBar.hidden ? el("fe-filter-btn") : !el("fe-sg-panel").hidden ? el("fe-sg-btn") : null;
-      if (!btn) return;
+      const btn2 = !filterBar.hidden ? el("fe-filter-btn") : !el("fe-sg-panel").hidden ? el("fe-sg-btn") : null;
+      if (!btn2) return;
       e.preventDefault();
       e.stopPropagation();
-      btn.click();
+      btn2.click();
     }, true);
     el("fe-filter-q").addEventListener("input", function() {
       stopFind();
       ls.filter.q = this.value;
-      refreshNameMatches();
+      if (!reachForFilter()) refreshNameMatches();
     });
     el("fe-regex-btn").addEventListener("click", function() {
       stopFind();
@@ -35453,6 +35714,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-filter-btn").classList.add("on");
       }
       if (q.scope === "deep" !== ls.deepOn) deepBtn.click();
+      reached = ls.deepOn && reaches();
       ls.contentHits = null;
       refreshNameMatches();
       if (q.text) {
@@ -35523,24 +35785,35 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       });
     }
+    let reached = false;
+    const reaches = () => fe.dataset.view === "tree" && treeReachPref.get();
+    function reachForFilter() {
+      const want = reaches() && !!ls.filter.q;
+      if (want ? ls.deepOn : !reached) return false;
+      setDeep(want);
+      reached = want;
+      return true;
+    }
     deepBtn.addEventListener("click", () => {
+      reached = false;
+      setDeep(!ls.deepOn);
+      if (ls.deepOn) searchEl.focus();
+    });
+    function setDeep(on) {
       stopFind();
-      ls.deepOn = !ls.deepOn;
+      ls.deepOn = on;
       deepBtn.classList.toggle("on", ls.deepOn);
       el("fe-find-depth-wrap").hidden = !ls.deepOn;
       searchEl.placeholder = ls.deepOn ? "Search subfolders" : "Filter";
-      if (ls.deepOn) {
-        if (!ls.deepEntries) startDeepCrawl();
-        else refreshNameMatches();
-        searchEl.focus();
-      } else {
+      if (ls.deepOn && !ls.deepEntries) startDeepCrawl();
+      if (!ls.deepOn) {
         ls.deepSeq++;
         deepReader?.close();
         deepReader = null;
         ls.deepScanning = false;
-        refreshNameMatches();
       }
-    });
+      refreshNameMatches();
+    }
     findDepth.addEventListener("change", () => {
       stopFind();
       ls.deepEntries = null;
@@ -35551,7 +35824,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       stopFind();
       ls.filter.q = this.value;
       el("fe-filter-q").value = this.value;
-      refreshNameMatches();
+      if (!reachForFilter()) refreshNameMatches();
     });
     searchEl.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -35560,7 +35833,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         searchEl.value = "";
         ls.filter.q = "";
         el("fe-filter-q").value = "";
-        refreshNameMatches();
+        if (!reachForFilter()) refreshNameMatches();
       }
       searchEl.blur();
     });
@@ -35572,19 +35845,41 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       el("fe-filter-q").value = "";
       ls.filter.type = "all";
       el("fe-type-filter").value = "all";
-      refreshNameMatches();
+      if (!reachForFilter()) refreshNameMatches();
       searchEl.focus();
     });
     window.addEventListener("pagehide", () => {
       nameFilterAbort?.abort();
       findSession?.close();
       deepReader?.close();
-      for (const reader of treeReaders.values()) reader.close();
-      treeReaders.clear();
+      tree.stop();
     });
+    const capped = (whole) => {
+      if (!whole) toast(`Stopped at ${ROW_CAP.toLocaleString("en")} rows`);
+    };
+    const folds3 = {
+      isOpen: foldOpen,
+      toggle(en) {
+        if (!found) {
+          tree.toggle(en);
+          return;
+        }
+        if (!turned.delete(en.href)) turned.add(en.href);
+        redrawTree();
+      },
+      openAll: (under) => void tree.openLevels(Infinity, under).then(capped),
+      closeAll: (under) => tree.closeAll(under),
+      openLevels: (n, under) => void tree.openLevels(n, under).then(capped),
+      reach: () => treeReachPref.get(),
+      setReach(on) {
+        treeReachPref.set(on);
+        if (!reachForFilter()) applyAll();
+      }
+    };
     return {
       ls,
       sel,
+      tree: folds3,
       applyAll,
       applyFindFromHash,
       setView,
@@ -35598,6 +35893,248 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       density: () => Number(density.value),
       keptHere: () => keptHere
     };
+  }
+
+  // src/page.ts
+  var PI_FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>';
+  var STAR = '<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>';
+  function renderPage(p) {
+    const { initTheme, initPalette, initView, initDensity, initHidden, fileMode, rawPath, folderPath: folderPath2, fileName: fileName3, segments, settings, curIsBookmarked, dirs, files: files2, extOpts, recentsHTML } = p;
+    const VIEW_MODES = VIEW_ICONS;
+    const VIEW_LABELS = {
+      details: "Full table: name, type, size, modified",
+      list: "Compact single-column rows",
+      tree: "Expand folders without leaving this page",
+      tiles: "Medium icon grid with filename below",
+      icons: "Large icon grid",
+      gallery: "A large preview above a strip of thumbnails"
+    };
+    const kept2 = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
+    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept2}" title="${kept2 ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
+    const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
+    const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
+    const SETTINGS_DIALOG = settingsDialog();
+    const HELP_DIALOG = {
+      id: "fe-help-modal",
+      mark: PI.help,
+      title: "Help",
+      subtitle: "What is here and how to use it",
+      tabs: helpTabs()
+    };
+    const PAGE_HTML = `
+<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${getSky()}" data-glow="${getGlow()}" data-motion="${getMotion()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
+
+  <div id="fe-bar" class="bar">
+    <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
+    <div id="fe-bc">${renderCrumbs(folderPath2, segments, fileMode, homeDir(rawPath))}${fileMode ? `<span class="fe-crumb fe-crumb-file cur">${esc(fileName3)}</span>` : ""}<button id="fe-crumb-more" class="btn fe-crumb-more" title="Folders hidden for room" aria-label="Folders hidden for room" hidden>\u2026</button></div>
+    <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
+    <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
+    <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
+    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
+    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
+      ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
+    </button>
+    <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
+    <span class="bar-sep" aria-hidden="true"></span>
+    <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
+      ${withId(UI_ICON.appearance, "fe-sun")}
+      ${withId(line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), "fe-moon")}
+    </button>
+    <button id="fe-help-btn" class="btn" data-icon title="Help (?)">
+      ${PI.help}
+    </button>
+    <button id="fe-settings-btn" class="btn" data-icon title="Settings (press ,), theme, views, terminal, icon rules">
+      ${PI.gear}
+    </button>
+  </div>
+
+  <div id="fe-body">
+    <nav id="fe-side">
+      <div id="fe-rail" role="tablist" aria-label="Sidebar" aria-orientation="horizontal">
+        ${lensOrder(settings).map((l) => railBtn(l.id, l.label, l.icon, l.hint, !lensShown(settings, l.id))).join("")}
+      </div>
+      <div id="fe-lenses">
+      <div class="fe-lens" id="fe-lens-home" data-lens="home" role="tabpanel" aria-labelledby="fe-rail-home" hidden>
+        <div id="fe-home"></div>
+      </div>
+      <div class="fe-lens" id="fe-lens-places" data-lens="places" role="tabpanel" aria-labelledby="fe-rail-places" hidden>
+        <div class="fe-sec" data-sec="places">
+        ${placesHTML(homeDir(rawPath), rawPath)}
+        </div>
+      </div>
+      <div class="fe-lens" id="fe-lens-saved" data-lens="saved" role="tabpanel" aria-labelledby="fe-rail-saved" hidden>
+      <div class="bar fe-lens-tools" data-inset>
+        <button id="fe-sv-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="Save this ${fileMode ? "file" : "folder"} and name it" aria-label="Save this ${fileMode ? "file" : "folder"}">${UI_ICON.add}</button>
+        <label class="fe-lens-box">
+          <input id="fe-lens-filter" class="tb" data-lead="search" type="text" placeholder="Filter" spellcheck="false" autocomplete="off" title="Names and tags; #work for tags only">
+          <button type="button" id="fe-lens-depth" class="btn fe-lens-depth" data-size="sm" data-variant="outline" aria-pressed="false" title="Names only. Click to search inside too">${UI_ICON.file}Names</button>
+        </label>
+      </div>
+      <div id="fe-lens-tags" class="fe-lens-tags" hidden></div>
+      <div id="fe-lens-colours" class="fe-lens-tags" role="group" aria-label="Colour" hidden></div>
+      <div id="fe-sv-where" class="fe-where" hidden></div>
+      <div class="fe-sec" data-sec="saved">
+        <div id="fe-sv-list">${renderSavedList(getSaved(), getTags(), rawPath, "", getFoldedGroups())}</div>
+      </div>
+      </div>
+      <div class="fe-lens" id="fe-lens-notes" data-lens="notes" role="tabpanel" aria-labelledby="fe-rail-notes" hidden>
+      <div class="bar fe-lens-tools" data-inset>
+        <button id="fe-nt-add" class="btn fe-lens-ib" data-icon data-tone="accent" title="New note (n)" aria-label="New note">${UI_ICON.add}</button>
+        <a id="fe-notes-root" class="btn fe-lens-ib" data-icon title="Open the notes folder" aria-label="Open the notes folder">${UI_ICON.folderOpen}</a>
+        <button id="fe-nt-trash" class="btn fe-lens-ib" data-icon aria-pressed="false" title="Trash: notes you deleted" aria-label="Trash: notes you deleted">${UI_ICON.trash}</button>
+      </div>
+      <div id="fe-nt-where" class="fe-where" hidden></div>
+      <div class="fe-sec" id="fe-notes-sec" data-sec="notes">
+        <div id="fe-nt-list"></div>
+      </div>
+      </div>
+      <div class="fe-lens" id="fe-lens-history" data-lens="history" role="tabpanel" aria-labelledby="fe-rail-history" hidden>
+        ${recentsHTML}
+      </div>
+      <div class="fe-lens" id="fe-lens-search" data-lens="search" role="tabpanel" aria-labelledby="fe-rail-search" hidden>
+        <div id="fe-srch"></div>
+      </div>
+      <div class="fe-lens" id="fe-lens-ask" data-lens="ask" role="tabpanel" aria-labelledby="fe-rail-ask" hidden>
+        <div id="fe-ask"></div>
+      </div>
+      <div class="fe-lens" id="fe-lens-comments" data-lens="comments" role="tabpanel" aria-labelledby="fe-rail-comments" hidden>
+        <div id="fe-docs-list"></div>
+      </div>
+      <div class="fe-lens" id="fe-lens-decisions" data-lens="decisions" role="tabpanel" aria-labelledby="fe-rail-decisions" hidden>
+        <div id="fe-dpl-list"></div>
+      </div>
+      </div>
+    </nav>
+    <div id="fe-side-rz" title="Drag to resize the sidebar"></div>
+
+    <div id="fe-main">
+      <div id="fe-tabbar">
+        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home (g h)" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
+        <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
+        <div id="fe-tabs-end">
+          <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
+          <button id="fe-open-pick" class="btn" data-icon title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
+          <button id="fe-open-path" class="btn" data-icon title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
+        </div>
+      </div>
+      ${fileMode ? renderFileContent() : '<div id="fe-dp" hidden></div><div id="fe-home-page" hidden></div>'}
+      <div id="fe-listing">
+      <div id="fe-toolbar" class="bar">
+        <span id="fe-count">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
+        <div id="fe-tb-right">
+          <button id="fe-sg-btn" class="btn" title="Sort and group" aria-expanded="false">
+            ${SORT_ICON}<span id="fe-sg-cur">Sort</span>
+          </button>
+          <span class="bar-sep" aria-hidden="true"></span>
+          <button id="fe-filter-btn" class="btn" data-icon title="Filter by name, type or text inside files" aria-expanded="false">
+            ${FILTER_ICON}
+          </button>
+          <button id="fe-deep-btn" class="btn" data-icon title="Subfolders: filter every folder under this one too">
+            ${line('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path d="M2 10h20"/>', 14)}
+          </button>
+          <button id="fe-hidden-btn" data-icon class="btn ${initHidden ? "on" : ""}" title="Hidden files: ${initHidden ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle">
+            ${line(`<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3" fill="${initHidden ? "currentColor" : "none"}"/>`, 14)}
+          </button>
+          <span class="bar-sep" aria-hidden="true"></span>
+          <div id="fe-density-wrap" title="Detail: left bigger, right more facts (- =)">
+            <span class="fe-density-end" aria-hidden="true">${line('<rect width="16" height="16" x="4" y="4" rx="2"/>', 13)}</span>
+            ${sliderHtml("fe-density", [1, 2, 3, 4, 5], "", "Detail", DENSITY_NAMES)}
+            <span class="fe-density-end" aria-hidden="true">${line('<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>', 13)}</span>
+          </div>
+          <span class="bar-sep" aria-hidden="true"></span>
+          ${viewSeg}
+          <span class="fe-view-tools" data-for="tree">${treeBarHtml(treeReachPref.get())}</span>
+          ${keepBtn}
+          <label class="fe-in-box fe-tb-box"><input id="fe-search" class="tb" data-lead="search" type="text" placeholder="Filter" autocomplete="off" spellcheck="false" title="Filter this folder by name"/></label>
+        </div>
+      </div>
+
+      <div id="fe-sg-panel" hidden>
+        <div class="fe-panel-row">
+          <span class="fe-panel-lbl">Sort by</span>
+          ${ddHtml("fe-sort-cols", SORT_OPTS, "Sort this folder by")}
+          ${segHtml("fe-sort-dir", SORT_DIR_OPTS, "Direction")}
+          ${checkHtml("fe-sort-dirs", "Folders on top", "Keep folders above files in every sort, without group headers")}
+          <span class="fe-panel-lbl fe-panel-gap">Group by</span>
+          ${ddHtml("fe-group-btns", GROUP_OPTS, "Group this folder by")}
+        </div>
+      </div>
+
+      <div id="fe-filter-bar" hidden>
+        <div class="fe-panel-row">
+          <span class="fe-panel-lbl">Name</span>
+          <label class="fe-in-box fe-in-name">
+            <input id="fe-filter-q" class="tb" data-lead="search" type="text" placeholder="Pattern" autocomplete="off" spellcheck="false" title="Filter by name; .* for a pattern"/>
+            <span class="fe-in-chips"><button type="button" id="fe-regex-btn" class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono aria-pressed="false" title="Treat the pattern as a regular expression">.*</button></span>
+          </label>
+          <span class="fe-panel-lbl">Type</span>
+          ${ddHtml("fe-type-filter", [
+      { value: "all", label: "All types", icon: line('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>', 14) },
+      { value: "folders", label: "Folders only", icon: line(PI_FOLDER, 14) },
+      { value: "files", label: "Files only", icon: UI_ICON.file },
+      ...extOpts.map((x2) => ({ value: x2, label: "." + x2 }))
+    ], "Show only folders, files or one extension")}
+        </div>
+        <div class="fe-panel-row">
+          <span class="fe-panel-lbl">Text</span>
+          <label class="fe-in-box fe-in-text">
+            <input id="fe-find-text" class="tb" data-lead="search" type="text" placeholder="Find text" autocomplete="off" spellcheck="false" title="Searches text files under 2 MB. Enter runs."/>
+            <span class="fe-in-chips">
+              <label class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono title="Match case"><input type="checkbox" id="fe-find-case" title="Match case">Aa</label>
+              <label class="btn fe-in-chip" data-size="sm" data-variant="outline" data-mono title="Use a regular expression for the text"><input type="checkbox" id="fe-find-text-regex" title="Use a regular expression for the text">.*</label>
+            </span>
+          </label>
+          <span id="fe-find-depth-wrap" class="fe-panel-sub" hidden title="How many levels of subfolders to look in">
+            <span class="fe-panel-lbl">Depth</span>
+            ${ddHtml("fe-find-depth", [1, 2, 4, 8].map((n) => ({ value: String(n), label: n === 1 ? "1 level" : `${n} levels` })), "Maximum subfolder depth")}
+          </span>
+          <button id="fe-find-run" class="btn" data-variant="outline" title="Run the text search (Enter)">${line('<path d="M6 4l13 8-13 8z"/>', 12)}Run</button>
+          <button id="fe-find-cancel" class="btn" data-variant="outline" hidden title="Stop scanning">${UI_ICON.close}Cancel</button>
+          <span id="fe-find-status"></span>
+          <span id="fe-find-error" role="alert"></span>
+          <button id="fe-find-save" class="btn" data-variant="outline" title="Keep this search as a Saved view">${line(STAR, 13)}Save view</button>
+        </div>
+      </div>
+
+      <div id="fe-gal" hidden><div class="fe-gal-card" hidden></div></div>
+      <div id="fe-gal-rz" title="Drag to resize \xB7 double-click to reset" role="separator" aria-orientation="horizontal" aria-label="Resize the gallery" tabindex="0" hidden></div>
+      <div id="fe-scroll">
+        <table id="fe-table">
+          <thead>
+            <tr>
+              <th class="c-nm" data-ck="nm" data-sort="name" title="Sort by name \xB7 again flips">Name <span class="si">\u2195</span><span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
+              <th class="c-tp" data-ck="tp" title="Type \xB7 drag the edge to resize">Type<span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
+              <th class="c-tg" data-ck="tg" title="Tags of saved items \xB7 drag to resize">Tags<span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
+              <th class="c-sz" data-ck="sz" data-sort="size" title="Sort by size \xB7 again flips">Size <span class="si">\u2195</span><span class="fe-col-rz" title="Drag to resize \xB7 double-click to reset"></span></th>
+              <th class="c-dt" data-ck="dt" data-sort="date" title="Sort by modified date \xB7 again flips">Modified <span class="si">\u2195</span></th>
+              <th class="c-match" title="Number of content matches">Matches</th>
+            </tr>
+          </thead>
+          <tbody id="fe-tbody"></tbody>
+        </table>
+        <div id="fe-tiles"></div>
+        <div id="fe-tree"></div>
+        <div id="fe-empty" hidden></div>
+      </div>
+      </div>
+
+      <div id="fe-statusbar" class="bar">
+        ${fileMode ? '<span id="fe-status-meta"></span><span class="bar-sep" aria-hidden="true"></span>' : ""}
+        <span id="fe-status-text">${fileMode ? "" : `${dirs} folder${dirs !== 1 ? "s" : ""}, ${files2} file${files2 !== 1 ? "s" : ""}`}</span>
+        <span class="fe-status-grow"></span>
+        ${fileMode ? '<span id="fe-fp-reload" hidden></span>' : ""}
+      </div>
+    </div>
+  </div>
+
+  <div id="fe-crumb-menu"></div>
+  <div id="fe-tip"></div>
+  <div id="fe-toast"></div>
+
+  ${renderDialog(SETTINGS_DIALOG)}
+  ${renderDialog(HELP_DIALOG)}
+</div>`;
+    return PAGE_HTML;
   }
 
   // src/file-menu.ts
@@ -35684,8 +36221,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const scroll = el("fe-scroll");
     const onHome = () => fe.classList.contains("fe-home-mode");
     const onListing = () => listingShown();
-    const copyText = (val, btn) => {
-      void copyWithCheck(btn, val).then((ok) => toast(ok ? `Copied: ${val}` : "Copy failed"));
+    const copyText = (val, btn2) => {
+      void copyWithCheck(btn2, val).then((ok) => toast(ok ? `Copied: ${val}` : "Copy failed"));
     };
     const rowBtn = (en, cls) => scroll.querySelector(`[data-idx="${ls.visible.indexOf(en)}"] .${cls}`);
     const renameRow = (en) => {
@@ -35713,6 +36250,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const holder = e.target.closest("[data-idx]");
       return holder ? ls.visible[parseInt(holder.dataset.idx)] ?? null : null;
     };
+    const inTree = (en) => en.isDir && !en.isParent && fe.dataset.view === "tree";
     scroll.addEventListener("click", (e) => {
       const pv = e.target.closest(".fe-act-pv");
       if (pv) {
@@ -35733,11 +36271,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (en2) openEntryMenu(en2, { x: r.left, y: r.bottom }, more.closest("[data-idx]"));
         return;
       }
-      const btn = e.target.closest(".fe-act-btn");
-      if (btn) {
+      const btn2 = e.target.closest(".fe-act-btn");
+      if (btn2) {
         e.preventDefault();
         e.stopPropagation();
-        copyText(btn.dataset.copy || "", btn);
+        copyText(btn2.dataset.copy || "", btn2);
         return;
       }
       const en = entryAt(e);
@@ -35766,6 +36304,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       const gallery = fe.dataset.view === "gallery";
+      if (inTree(en)) {
+        if (e.detail < 2) {
+          sel.setSel(i3);
+          listing.tree.toggle(en);
+        }
+        return;
+      }
       if (en.isDir && !gallery) {
         go(en.href);
         return;
@@ -35786,17 +36331,19 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     scroll.addEventListener("dblclick", (e) => {
       const en = entryAt(e);
-      if (!en || en.isDir && fe.dataset.view !== "gallery" || en.isParent || e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
+      if (e.target.closest(".fe-tree-toggle")) return;
+      if (!en || en.isDir && fe.dataset.view !== "gallery" && !inTree(en) || en.isParent || e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       if (lookTimer) {
         clearTimeout(lookTimer);
         lookTimer = null;
       }
+      if (inTree(en)) listing.tree.toggle(en);
       go(en.href);
     });
     scroll.addEventListener("auxclick", (e) => {
       if (e.button !== 1) return;
-      const en = entryAt(e), to = en && placeOf(en.href);
+      const en = entryAt(e), to = en && placeOf(new URL(en.href, location.href).href);
       if (!to) return;
       e.preventDefault();
       app2.strip.open(to.path, true);
@@ -35851,19 +36398,31 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     scroll.addEventListener("contextmenu", (e) => {
       const en = entryAt(e);
       hideTip();
-      if (!en || en.isParent) return;
+      if (en?.isParent) return;
       e.preventDefault();
-      openEntryMenu(en, { x: e.clientX, y: e.clientY }, e.target.closest("[data-idx]"));
+      const point = { x: e.clientX, y: e.clientY };
+      if (en) openEntryMenu(en, point, e.target.closest("[data-idx]"));
+      else openFolderMenu(point);
     });
+    fe.addEventListener("contextmenu", async (e) => {
+      const t = e.target, a = t.closest("a[href]"), to = a && placeOf(a.href);
+      if (e.defaultPrevented || !to || t.closest('input,textarea,[contenteditable="true"]') || getSelection()?.containsNode(a, true) && !getSelection().isCollapsed) return;
+      e.preventDefault();
+      const point = { x: e.clientX, y: e.clientY };
+      const path = to.path.endsWith("/") || /\.[^./]+$/.test(to.path) ? to.path : await resolvePath(to.path) ?? to.path;
+      openLinkMenu(path, point, a);
+    });
+    const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
+    const pathOf = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
     const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
     const MENU_KEY = { pv: "Space", "cp-path": "y", "cp-name": "\u21E7Y", keep: "\u2325\u21A9", rename: "F2" };
-    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir };
+    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en) };
     const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
     const menuRow = (id, en) => {
       if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
       if (FITS[id] && !FITS[id](en)) return "";
-      const r = ROW.get(id), label = id === "save" && isSaved(fullPath(rawPath, en)) ? "Unsave" : r.label;
-      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ""}</div>`;
+      const r = ROW.get(id), label = id === "save" && isSaved(pathOf(en)) ? "Unsave" : r.label;
+      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${MENU_KEY[id] && ls.visible.includes(en) ? `<span class="fe-ctx-key">${MENU_KEY[id]}</span>` : ""}</div>`;
     };
     function openEntryMenu(en, point, origin) {
       const idx = ls.visible.indexOf(en);
@@ -35872,19 +36431,49 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
       if (!multi) sel.setSel(idx);
       about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
-      ctxMenu.innerHTML = multi ? [
+      const inTreeView2 = fe.dataset.view === "tree" && !multi;
+      ctxMenu.innerHTML = (inTreeView2 ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? [
         `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
-      ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en));
+      ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
       ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
     }
+    const menuBar = (html) => `<div class="fe-ctx-bar">${html}</div>`;
+    function openLinkMenu(path, point, origin, top2 = "") {
+      const en = { name: leafOf(path), href: fileHref(path), isDir: path.endsWith("/"), isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" };
+      about = [en];
+      ctxMenu.innerHTML = top2 + fileMenuHtml(app2.settings, (id) => menuRow(id, en));
+      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
+    }
+    function openFolderMenu(point) {
+      const view = fe.dataset.view;
+      const views2 = VIEW_ICONS.map((v) => `<button type="button" class="btn" data-icon data-view-to="${v.id}" aria-pressed="${v.id === view}" title="${v.label}" aria-label="${v.label}">${v.ico}</button>`).join("");
+      openLinkMenu(
+        app2.folderPath.replace(/\/*$/, "/"),
+        point,
+        null,
+        `<div class="sect fe-ctx-h" data-level="group">${esc(leafOf(app2.folderPath))}</div>` + menuBar(views2) + (view === "tree" ? menuBar(treeMenuHtml(listing.tree.reach(), false)) : "")
+      );
+    }
     ctxMenu.addEventListener("click", (e) => {
+      const tool = e.target.closest("[data-tree],[data-view-to]");
+      if (tool) {
+        const en2 = about[0];
+        if (tool.dataset.tree === "reach") {
+          runTreeTool(listing, tool);
+          return;
+        }
+        ctx2?.close("pick");
+        if (tool.dataset.viewTo) listing.setView(tool.dataset.viewTo);
+        else runTreeTool(listing, tool, en2?.isDir && ls.visible.includes(en2) ? en2 : void 0);
+        return;
+      }
       const item2 = e.target.closest(".fe-ctx-item");
       if (!item2) return;
       const en = about[0];
       ctx2?.close("pick");
       if (!en) return;
-      const fp = fullPath(rawPath, en);
+      const fp = pathOf(en);
       if (item2.dataset.act === "pv") openPreview(en);
       else if (item2.dataset.act === "cp-path") copyText(fp);
       else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app2.toast);
@@ -35894,7 +36483,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         app2.strip.open(fp, true);
         toast(`Kept ${en.name} as a tab`);
       } else if (item2.dataset.act === "ask") askAbout(en);
-      else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : rawPath);
+      else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf("/")) || "/");
       else if (item2.dataset.act === "rename") renameRow(en);
       else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
       else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
@@ -36006,6 +36595,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     bind("tree-open", () => treeToggle(true), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
     bind("tree-close", () => treeToggle(false), () => onListing() && fe.dataset.view === "tree" && !!lead()?.isDir);
+    const inTreeView = () => onListing() && fe.dataset.view === "tree";
+    bind("tree-all", () => listing.tree.openAll(), inTreeView);
+    bind("tree-none", () => listing.tree.closeAll(), inTreeView);
+    bind("tree-levels", (key) => listing.tree.openLevels(Number(key?.slice(-1) ?? 1)), inTreeView);
+    const bar = fe.querySelector('.fe-view-tools[data-for="tree"]');
+    bind("tree-reach", () => runTreeTool(listing, bar.querySelector('[data-tree="reach"]')), inTreeView);
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tree]");
+      if (!b) return;
+      if (e.detail) b.blur();
+      runTreeTool(listing, b);
+    });
     bind("filter", () => {
       if (app2.fileMode) return;
       const s = el("fe-search");
@@ -37504,10 +38105,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     let noteTags = [];
     function syncStar() {
       const on = getSaved().some((p) => samePlace(p.path, rawPath));
-      const btn = el("fe-bm-btn");
-      btn.classList.toggle("on", on);
+      const btn2 = el("fe-bm-btn");
+      btn2.classList.toggle("on", on);
       const what = app2.fileMode ? "file" : "folder";
-      btn.title = on ? `Remove this ${what} from Saved` : `Save this ${what} (sidebar)`;
+      btn2.title = on ? `Remove this ${what} from Saved` : `Save this ${what} (sidebar)`;
       el("fe-bm-path").setAttribute("fill", on ? "currentColor" : "none");
     }
     function refreshSaved() {
@@ -37596,11 +38197,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           d.open = o;
         });
       }));
-      els(".fe-rm-btn", svList).forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+      els(".fe-rm-btn", svList).forEach((btn2) => {
+        btn2.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          removeSavedWithUndo(btn.dataset.path, toast, refreshSaved);
+          removeSavedWithUndo(btn2.dataset.path, toast, refreshSaved);
         });
       });
       els(".fe-pl-label", svList).forEach((lbl) => {
@@ -37617,23 +38218,23 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           });
         });
       });
-      els(".fe-tag-btn", svList).forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+      els(".fe-tag-btn", svList).forEach((btn2) => {
+        btn2.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          const item2 = btn.closest(".fe-pl-item");
+          const item2 = btn2.closest(".fe-pl-item");
           const path = item2.dataset.path;
-          openTagsMenu(btn, getSaved().find((p) => p.path === path)?.tags ?? [], (tags) => {
+          openTagsMenu(btn2, getSaved().find((p) => p.path === path)?.tags ?? [], (tags) => {
             saveSaved(setTags(getSaved(), path, tags));
             app2.refreshSaved();
           });
         });
       });
-      els(".fe-clash-btn", svList).forEach((btn) => {
-        btn.addEventListener("click", (e) => {
+      els(".fe-clash-btn", svList).forEach((btn2) => {
+        btn2.addEventListener("click", (e) => {
           e.stopPropagation();
           e.preventDefault();
-          const key = btn.dataset.key;
+          const key = btn2.dataset.key;
           const menu2 = document.createElement("div");
           menu2.className = "fe-pmenu fe-clash-menu";
           menu2.innerHTML = `<div class="fe-pm-lbl">Keep</div>
@@ -37647,7 +38248,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             layer2?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer2 = openLayer(menu2, { kind: "popover", anchor: btn, role: "menu", group: "menu" });
+          layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -37818,13 +38419,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const g = e.target.closest(".fe-nt-grp");
       if (!g) return;
       const body = g.nextElementSibling;
-      const folds2 = noteFolds(), key = g.dataset.grp;
-      if (folds2.has(key)) folds2.delete(key);
-      else folds2.add(key);
-      const open2 = LANES_FOLDED.has(key) ? folds2.has(key) : !folds2.has(key);
+      const folds3 = noteFolds(), key = g.dataset.grp;
+      if (folds3.has(key)) folds3.delete(key);
+      else folds3.add(key);
+      const open2 = LANES_FOLDED.has(key) ? folds3.has(key) : !folds3.has(key);
       g.setAttribute("aria-expanded", String(open2));
       g.title = `${open2 ? "Fold" : "Show"} ${g.dataset.label}`;
-      noteFoldsPref.set(folds2);
+      noteFoldsPref.set(folds3);
       foldTo(body, open2, (o) => {
         body.hidden = !o;
       });
@@ -40101,8 +40702,8 @@ ${rows2.join("\n")}`, name: name2 };
       blkBar.hidden = true;
     });
     const fromName = () => app2.fileMode ? app2.fileName : subject;
-    const copyText = (text, btn) => {
-      void copyWithCheck(btn, text).then((ok) => {
+    const copyText = (text, btn2) => {
+      void copyWithCheck(btn2, text).then((ok) => {
         if (!ok) app2.toast("Copy failed");
       });
     };
@@ -40139,11 +40740,11 @@ ${rows2.join("\n")}`, name: name2 };
       menu2.querySelector(".fe-ctx-item")?.classList.add("kb");
     };
     thread.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-act]");
-      if (!btn) return;
-      const inBar = blkBar.contains(btn);
-      const turn = btn.closest(".fe-ask-turn");
-      if (btn.dataset.act === "retry") {
+      const btn2 = e.target.closest("[data-act]");
+      if (!btn2) return;
+      const inBar = blkBar.contains(btn2);
+      const turn = btn2.closest(".fe-ask-turn");
+      if (btn2.dataset.act === "retry") {
         const a = turn && asks2.get(turn), t = turn && turnData.get(turn);
         if (!a) return;
         if (t && !t.a) {
@@ -40154,13 +40755,13 @@ ${rows2.join("\n")}`, name: name2 };
         void ask(a.intent, a.question, a);
         return;
       }
-      if (btn.dataset.act === "other" && turn) {
-        askOther(turn, btn);
+      if (btn2.dataset.act === "other" && turn) {
+        askOther(turn, btn2);
         return;
       }
       const text = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn ? answers.get(turn) ?? "" : "");
-      if (btn.dataset.act === "copy") copyText(text, btn);
-      else quote(text, btn);
+      if (btn2.dataset.act === "copy") copyText(text, btn2);
+      else quote(text, btn2);
     });
     const chatSubject = () => key;
     const turnOf = (turn) => turnData.get(turn);
@@ -42854,13 +43455,13 @@ ${rows2.join("\n")}`, name: name2 };
       renderEditList();
     });
     editList.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-act]");
-      const row3 = btn?.closest(".fe-st-folder");
-      if (!btn || !row3) return;
+      const btn2 = e.target.closest("[data-act]");
+      const row3 = btn2?.closest(".fe-st-folder");
+      if (!btn2 || !row3) return;
       const i3 = Number(row3.dataset.i), list3 = [...settings.editableFolders ?? []], p = list3[i3];
-      if (btn.dataset.act === "copy") void copyWithCheck(btn, fullPath2(p));
-      else if (btn.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
-      else if (btn.dataset.act === "remove") {
+      if (btn2.dataset.act === "copy") void copyWithCheck(btn2, fullPath2(p));
+      else if (btn2.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
+      else if (btn2.dataset.act === "remove") {
         list3.splice(i3, 1);
         saveEdit(list3);
         renderEditList();
@@ -43851,8 +44452,8 @@ ${rows2.join("\n")}`, name: name2 };
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-hp-menu";
     let layer2 = null;
-    function openMenu3(btn) {
-      const kind = btn.dataset.kind;
+    function openMenu3(btn2) {
+      const kind = btn2.dataset.kind;
       const item2 = (act2, icon3, text) => `<div class="row fe-ctx-item" data-act="${act2}">${icon3}<span>${text}</span></div>`;
       menu2.innerHTML = [
         item2("open", UI_ICON.files, "Open"),
@@ -43862,9 +44463,9 @@ ${rows2.join("\n")}`, name: name2 };
         kind === "saved" ? item2("edit", UI_ICON.tag, "Name and tags\u2026") : item2("props", UI_ICON.palette, "Colour, pin and tags\u2026"),
         kind === "saved" ? item2("unsave", UI_ICON.trash, "Remove from Saved") : ""
       ].join("");
-      menu2.dataset.path = btn.dataset.menu;
+      menu2.dataset.path = btn2.dataset.menu;
       menu2.dataset.kind = kind;
-      layer2 = openLayer(menu2, { kind: "popover", anchor: btn, align: "end", role: "menu", group: "menu" });
+      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const act2 = e.target.closest(".fe-ctx-item")?.dataset.act;
@@ -44329,7 +44930,8 @@ ${rows2.join("\n")}`, name: name2 };
     syncHtmlGuard(settings);
     const viewName = viewOf(location.hash);
     const viewHref = viewName ? location.href.split("#")[0] + viewName : "";
-    const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname);
+    const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname, document.contentType === "text/plain");
+    const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
     const toDecisions = !fileMode && location.hash === "#decisions";
     if (toDecisions) markPlace("#home");
@@ -44339,7 +44941,7 @@ ${rows2.join("\n")}`, name: name2 };
       return;
     }
     const isHtmlSource = fileMode && (fileExt === "html" || fileExt === "htm");
-    const fetchSource = isHtmlSource || !!viewName;
+    const fetchSource = isHtmlSource || !!viewName && !archive;
     const fileText = fileMode ? fetchSource ? "Loading\u2026" : document.body.textContent || "" : "";
     const rawPath = decodeURIComponent(window.location.pathname + viewName);
     setLinkHome(homeDir(rawPath));
@@ -44567,7 +45169,11 @@ ${rows2.join("\n")}`, name: name2 };
         notes.restoreFile(left.root, left.trashed, left.rel).then(() => go(fileHref(left.path))).catch((err) => app2.toast(errorText(err, "Putting the file back")));
       } });
     }
-    if (fileMode) {
+    if (fileMode && archive) {
+      fe.classList.add("fe-archive-page");
+      void mountArchive(el("fe-page"), rawPath);
+    } else if (fileMode) {
+      if (!isMapped(fileExt)) void notes.unmapped(rawPath);
       const href = viewHref || location.href;
       app2.filePage = mountFileContent({
         ext: fileExt,

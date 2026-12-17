@@ -141,6 +141,8 @@ help_feedback() {
   z_row 'zbfb feedback add --dry-run "x"' 'show where it would go'
   z_row 'zbfb feedback list'            'open and answered (ls; --all, --json, --plain)'
   z_row 'zbfb feedback open'            'the note in bfb'
+  z_row 'zbfb feedback types'           'file types opened with no reader (--json)'
+  z_row 'zbfb feedback types EXT'       'clear one that now has a reader'
   printf '\n'
   z_note '"answered" means an agent replied and it waits for you to tick it.'
 }
@@ -456,6 +458,7 @@ feedback() {
     help|-h|--help) help_feedback ;;
     add)  take 'feedback add' '--dry-run -y' "$@"; feedback_add ;;
     open) take 'feedback open' '' "$@"; no_words 'feedback open'; open_note feedback ;;
+    types) take 'feedback types' '--json' "$@"; lists unmapped ${JSON:+--json} ${WORDS[@]:+--clear "${WORDS[0]}"} ;;
     -*)   usage "feedback: unknown option: $verb" 'zbfb feedback -h' ;;
     *)    usage "feedback: no verb \"$verb\"" 'zbfb feedback add "your words"' ;;
   esac

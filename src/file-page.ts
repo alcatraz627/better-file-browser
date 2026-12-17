@@ -10,7 +10,7 @@ import { learnDoc } from './doc-icons';
 import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { errorText } from './errors';
 import { askYesNo } from './ask-yes-no';
-import { esc, whenText, fileHref } from './utils';
+import { ARCHIVE_EXTS, esc, whenText, fileHref } from './utils';
 import { holdScroll } from './scroll-hold';
 import {
   CODE_EXTS, TABLE_EXTS, JSONL_EXTS,
@@ -71,15 +71,16 @@ export function parseExcludedExtensions(value: string): string[] {
     .filter(x => /^[a-z0-9][a-z0-9_-]*$/.test(x)))];
 }
 
-export function filePageExt(pathname: string): string | null {
+/** The kind of file a page shows, or null when Chrome keeps it. `text` is set when Chrome has already shown it as plain text. */
+export function filePageExt(pathname: string, text = false): string | null {
   if (pathname.endsWith('/')) return null;
   const name = decodeURIComponent(pathname.split('/').pop() || '');
   const bare = name.toLowerCase();
   const ext = ['dockerfile', 'containerfile', 'makefile', 'gitignore'].includes(bare)
     ? bare : name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';
-  if (!ext) return null;
-  if (CODE_EXTS.has(ext) || TABLE_EXTS.has(ext) || JSONL_EXTS.has(ext) || ext === 'json') return ext;
-  return null;
+  if (!ext) return text ? 'txt' : null;
+  if (CODE_EXTS.has(ext) || TABLE_EXTS.has(ext) || JSONL_EXTS.has(ext) || ext === 'json' || ARCHIVE_EXTS.has(ext)) return ext;
+  return text && /^[a-z0-9][\w+-]*$/.test(ext) ? ext : null;
 }
 
 // HTML reads as its source here; its rendered page is Chrome's own, or the editor's Rich view.

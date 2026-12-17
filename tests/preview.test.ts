@@ -19,10 +19,11 @@ describe('canPreview', () => {
     ['data.tsv', 'log.jsonl', 'app.json', 'run.sh', 'README.md', 'pic.png']
       .forEach(n => expect(canPreview(file(n)), n).toBe(true));
   });
-  it('rejects folders, parent, and unhandled binary types', () => {
+  it('takes every file, a type bfb does not know too, and no folder', () => {
     expect(canPreview(dir('src'))).toBe(false);
     expect(canPreview({ ...file('..'), isParent: true })).toBe(false);
-    expect(canPreview(file('archive.zip'))).toBe(false);
+    expect(canPreview(file('archive.zip'))).toBe(true);
+    expect(canPreview(file('tool.zig'))).toBe(true);
   });
 });
 

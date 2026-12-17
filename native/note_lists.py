@@ -570,6 +570,24 @@ def v_items(a):
         print('zbfb: nothing left in your feedback', file=sys.stderr)
 
 
+def v_unmapped(a):
+    import file_peek
+    kept = file_peek.unmapped()
+    if a.clear:
+        gone = kept.pop(a.clear.lower().lstrip('.'), None)
+        if gone is None:
+            raise Problem(f'nothing kept for {a.clear}')
+        file_peek.keep_unmapped(kept)
+        print(f'cleared {a.clear}')
+    elif a.json:
+        print(json.dumps(kept, indent=2, ensure_ascii=False))
+    else:
+        for ext, paths in sorted(kept.items(), key=lambda kv: -len(kv[1])):
+            print(f"{'.' + ext:<10} {len(paths):<4} {short(paths[0])}")
+        if not kept:
+            print('zbfb: every file opened so far had a reader', file=sys.stderr)
+
+
 def v_feedback(a):
     typed = sys.stdin.read() if a.text == ['-'] else ' '.join(a.text)
     if not typed.strip():
@@ -586,7 +604,7 @@ def v_feedback(a):
 def main():
     ap = argparse.ArgumentParser(prog='zbfb', add_help=False)
     sub = ap.add_subparsers(dest='verb', required=True)
-    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('name', v_name), ('note', v_note), ('items', v_items), ('feedback', v_feedback)):
+    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('name', v_name), ('note', v_note), ('items', v_items), ('unmapped', v_unmapped), ('feedback', v_feedback)):
         s = sub.add_parser(name, add_help=False)
         s.set_defaults(fn=fn)
         if name in ('detail', 'shell', 'command', 'edit', 'drop', 'name'):
@@ -595,7 +613,9 @@ def main():
             s.add_argument('text', nargs='*')
             s.add_argument('--dry-run', action='store_true')
             s.add_argument('--yes', action='store_true')
-        if name in ('list', 'items'):
+        if name == 'unmapped':
+            s.add_argument('--clear', default='')
+        if name in ('list', 'items', 'unmapped'):
             s.add_argument('--json', action='store_true')
         if name == 'items':
             s.add_argument('--all', action='store_true')

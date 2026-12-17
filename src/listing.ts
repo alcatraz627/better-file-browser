@@ -12,7 +12,7 @@ import { fileHref, esc, fmtSize, fullPath, copyToClipboard } from './utils';
 import { holdScroll } from './scroll-hold';
 import {
   viewPref, densityPref, hiddenPref, textPref, getColWidths, saveColWidths, getSaved, getTags, saveSaved,
-  getSortConfig, saveSortConfig, getGroupMode, saveGroupMode, dirsFirstPref, getView,
+  getSortConfig, saveSortConfig, getGroupMode, saveGroupMode, dirsFirstPref, getView, flagPref,
 } from './storage';
 import { upsertPlace } from './places';
 import { listingShown } from './main-surface';
@@ -24,6 +24,7 @@ import { loadOpenCounts } from './doc-comments';
 import { isTextCandidate, searchContents, findToHash, findFromHash, folderHash, lookFromHash, describeFind, textPatternError } from './find';
 import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
+import { initTree, nestMatches, ROW_CAP } from './tree';
 import { flow } from './motion';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
 import { getIcon, DISCLOSE } from './icons';
@@ -33,6 +34,9 @@ import { upgradeControls, type ValuedEl, type DropdownEl, type Opt } from './con
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
 import { go, markPlace } from './nav';
+
+/** Whether a filter typed in the Tree view looks in every folder below and opens the ones that hold a match. */
+export const treeReachPref = flagPref('bfb-tree-reach-v1', true);
 
 export interface ListingState {
   all: Entry[];
@@ -62,10 +66,22 @@ export interface Selection {
   around(en: Entry): Around;
 }
 
+/** Opening and shutting folders in the Tree view, for its toolbar buttons, keys and right-click menu. */
+export interface TreeFolds {
+  toggle(en: Entry): void;
+  isOpen(en: Entry): boolean;
+  /** Below one folder, or everywhere. */
+  openAll(under?: Entry): void;
+  closeAll(under?: Entry): void;
+  openLevels(n: number, under?: Entry): void;
+  reach(): boolean;
+  setReach(on: boolean): void;
+}
+
 /** The listing as the rest of the page works it. Its toolbar shows what these do; each change by the person is stored
  *  too, with the folder when it keeps its own view and as the default otherwise. */
 export interface Listing {
-  ls: ListingState; sel: Selection;
+  ls: ListingState; sel: Selection; tree: TreeFolds;
   /** Draw the rows again from what is set now. */
   applyAll(): void;
   applyFindFromHash(): void;
@@ -113,11 +129,6 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   const dirs   = nonPar.filter(e => e.isDir).length;
   const files  = nonPar.filter(e => !e.isDir).length;
   const hidden = nonPar.filter(e => e.isHidden).length;
-  const treeExpanded = new Set<string>();
-  const treeChildren = new Map<string, Entry[]>();
-  const treeLoading = new Set<string>();
-  const treeErrors = new Set<string>();
-  const treeReaders = new Map<string, SearchFileReader>();
   const treeRootUrl = new URL('./', location.href).href;
   let findSession: SearchSession | null = null;
   let deepReader: SearchFileReader | null = null;
@@ -136,31 +147,53 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   };
   ls.baseStatus = countText();
 
+  const tree = initTree({
+    rootUrl: treeRootUrl, top: nonPar, hiddenShown: () => fe.classList.contains('show-hidden'),
+    redraw: () => { if (fe.dataset.view === 'tree') redrawTree(); },
+    read: () => { if (ls.filter.regex && ls.filter.q) refreshNameMatches(); },
+  });
+  const filtering = () => !!ls.filter.q || ls.filter.type !== 'all' || !!ls.contentHits;
+  // While a search of the folders below is on, the tree shows its matches under the folders that lead to them. Those
+  // stand open whatever was folded; a click turns one round for as long as the search lasts.
+  let found: Map<string, Entry[]> | null = null;
+  const turned = new Set<string>();
+  const foldOpen = (en: Entry) => found?.has(en.name) ? !turned.has(en.href) : found ? turned.has(en.href) : tree.isOpen(en);
+  // The same rows with a folder opened or shut: the selected row stays selected, and nothing scrolls.
+  function redrawTree(): void {
+    const lead = ls.visible[ls.selIdx]?.href, top = el('fe-scroll').scrollTop;
+    applyAll();
+    el('fe-scroll').scrollTop = top;
+    const i = lead ? ls.visible.findIndex(e => e.href === lead) : -1;
+    if (i < 0) return;
+    ls.selSet = new Set([i]); ls.selIdx = ls.anchor = i;
+    paintSel();
+  }
+
   function renderTree(entries: Entry[], parent: Entry[]): void {
     const rows: string[] = [];
     const add = (en: Entry, depth: number) => {
       const idx = ls.visible.length;
       ls.visible.push(en);
       const name = en.isParent ? 'Parent Directory' : en.name.split('/').pop()!;
-      const expanded = treeExpanded.has(en.href);
+      const expanded = foldOpen(en);
       const hit = ls.contentHits?.get(en.href);
       rows.push(`<div class="row fe-tree-row${en.isHidden ? ' dotfile' : ''}${en.isDir ? ' dir' : ''}" data-idx="${idx}" style="--depth:${depth}">
-        ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" data-url="${esc(en.href)}" aria-label="${expanded ? 'Collapse' : 'Expand'} ${esc(name)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name)}">${getIcon(en, app.iconRules)}<span class="fe-nm">${esc(name)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
+        ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? 'Collapse' : 'Expand'} ${esc(name)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name)}${en.isDir && !en.isParent ? ' · double-click opens it' : ''}">${getIcon(en, app.iconRules)}<span class="fe-nm">${esc(name)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
       </div>`);
       if (!en.isDir || !expanded) return;
-      if (treeLoading.has(en.href)) { rows.push(emptyHtml('loading', 'Loading…', { inline: true, indent: depth + 1 })); return; }
-      if (treeErrors.has(en.href)) { rows.push(emptyHtml('failed', 'This folder could not be read', { inline: true, hint: 'Collapse and expand it to try again', indent: depth + 1 })); return; }
-      const children = treeChildren.get(en.href);
-      if (!children) return;
+      const inFound = found?.get(en.name);
+      const children = inFound ?? tree.inside(en);
+      if (children === 'loading') { rows.push(emptyHtml('loading', 'Loading…', { inline: true, indent: depth + 1 })); return; }
+      if (children === 'failed') { rows.push(emptyHtml('failed', 'This folder could not be read', { inline: true, hint: 'Collapse and expand it to try again', indent: depth + 1 })); return; }
       if (!children.length) rows.push(emptyHtml('empty', 'Empty folder', { inline: true, indent: depth + 1 }));
-      for (const child of applySort(applyFilter(children, ls.filter, nameMatches ?? undefined), ls.sort, dirsFirstPref.get())) {
-        if (!ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add(child, depth + 1);
+      for (const child of applySort(inFound || found ? children : applyFilter(children, ls.filter, nameMatches ?? undefined), ls.sort, dirsFirstPref.get())) {
+        if (found || !ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add(child, depth + 1);
       }
     };
     parent.forEach(en => add(en, 0));
-    entries.forEach(en => add(en, 0));
-    el('fe-tree').innerHTML = rows.join('');
+    (found ? applySort(found.get('') ?? [], ls.sort, dirsFirstPref.get()) : entries).forEach(en => add(en, 0));
+    flow(el('fe-tree'), '.fe-tree-row', r => r.querySelector<HTMLAnchorElement>('a')?.href, () => { el('fe-tree').innerHTML = rows.join(''); });
   }
 
   // A big list draws only the rows near the viewport; one spacer row above
@@ -264,7 +297,9 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   let lastSetKey = '';
   function applyAll(): void {
     const parent  = all.filter(e => e.isParent);
-    let entries   = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
+    // A tree already holds the folders below, so a search of them matters to it only while something is looked for.
+    const deep = ls.deepOn && ls.deepEntries && (fe.dataset.view !== 'tree' || filtering()) ? ls.deepEntries : null;
+    let entries   = deep ?? nonPar;
     entries = applyFilter(entries, ls.filter, nameMatches ?? undefined);
     if (ls.contentHits) entries = entries.filter(e => ls.contentHits!.has(e.href));
     entries = applySort(entries, ls.sort, dirsFirstPref.get());
@@ -309,15 +344,17 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     fe.classList.toggle('fe-has-find-hits', !!ls.contentHits);
     if (fe.dataset.view === 'tree') {
       ls.visible = [];
+      found = deep ? nestMatches(entries, deep) : null;
+      if (!found) turned.clear();
       renderTree(entries, parent);
     }
     fe.classList.toggle('fe-no-tags', !entries.some(e => c.tagsOf!(fullPath(rawPath, e)).length));
 
     const shown = fe.dataset.view === 'tree' ? entries.length : ls.visible.filter(en => !en.isParent).length;
-    const filtered = !!ls.filter.q || ls.filter.type !== 'all';
+    const filtered = filtering();
     if (ls.contentHits) {
       ls.baseStatus = `${shown} file${shown !== 1 ? 's' : ''} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ''}`;
-    } else if (ls.deepOn) {
+    } else if (ls.deepOn && (deep || ls.deepScanning)) {
       ls.baseStatus = ls.deepScanning
         ? `Scanning… ${ls.deepFolders} folder${ls.deepFolders !== 1 ? 's' : ''}`
         : `${shown} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ''}`;
@@ -400,7 +437,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     nameFilterAbort = controller;   // set first, so the paint below knows a filter is still running
     nameMatches = new Set();
     applyAll();
-    const entries = [...nonPar, ...(ls.deepEntries ?? []), ...[...treeChildren.values()].flat()];
+    const entries = [...nonPar, ...(ls.deepEntries ?? []), ...tree.known()];
     nameFilterReady = filterNames(entries, ls.filter.q, controller.signal).then(matches => {
       if (nameFilterAbort !== controller) return;
       nameMatches = matches;
@@ -523,7 +560,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   // The view switch, hidden files, zoom.
   const viewGroup = el<ValuedEl>('fe-view-group');
   const showView = (v: string) => { viewGroup.value = v; fe.dataset.view = v; };
-  const setView = (v: string) => { showView(v); saveView(v); applyAll(); };
+  const setView = (v: string) => { showView(v); saveView(v); if (!reachForFilter()) applyAll(); };
   viewGroup.addEventListener('change', () => setView(viewGroup.value));
   // Keep for this folder: on, it saves the view, sort and grouping shown now for
   // this folder alone; off, the folder goes back to the default ones.
@@ -550,40 +587,10 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   }
   el('fe-tree').addEventListener('click', e => {
     const toggle = (e.target as HTMLElement).closest<HTMLButtonElement>('.fe-tree-toggle');
-    if (!toggle) return;
+    const en = toggle && ls.visible[Number(toggle.closest<HTMLElement>('[data-idx]')!.dataset.idx)];
+    if (!en) return;
     e.preventDefault(); e.stopPropagation();
-    const url = toggle.dataset.url!;
-    if (treeExpanded.delete(url)) {
-      treeReaders.get(url)?.close();
-      treeReaders.delete(url);
-      treeLoading.delete(url);
-      applyAll(); return;
-    }
-    treeExpanded.add(url);
-    if (treeChildren.has(url) || treeLoading.has(url)) { applyAll(); return; }
-    treeErrors.delete(url);
-    treeLoading.add(url);
-    applyAll();
-    const absoluteUrl = new URL(url, location.href).href;
-    const reader = new SearchFileReader();
-    treeReaders.set(url, reader);
-    reader.read(absoluteUrl).then(html => {
-      if (treeReaders.get(url) !== reader) return;
-      const children = parseListing(html, absoluteUrl).map(child => {
-        const rel = child.href.startsWith(treeRootUrl)
-          ? decodeURIComponent(child.href.slice(treeRootUrl.length)).replace(/\/$/, '')
-          : child.name;
-        return { ...child, name: rel, isHidden: rel.split('/').some(part => part.startsWith('.')) };
-      });
-      treeChildren.set(url, children);
-      if (ls.filter.regex && ls.filter.q) refreshNameMatches();
-    }).catch(() => { if (treeReaders.get(url) === reader) treeErrors.add(url); }).finally(() => {
-      reader.close();
-      if (treeReaders.get(url) !== reader) return;
-      treeReaders.delete(url);
-      treeLoading.delete(url);
-      if (fe.dataset.view === 'tree') applyAll();
-    });
+    folds.toggle(en);
   });
   const hiddenBtn = el('fe-hidden-btn');
   if (init.hidden) fe.classList.add('show-hidden');
@@ -718,7 +725,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     e.preventDefault(); e.stopPropagation();
     btn.click();
   }, true);
-  el<HTMLInputElement>('fe-filter-q').addEventListener('input', function () { stopFind(); ls.filter.q = this.value; refreshNameMatches(); });
+  el<HTMLInputElement>('fe-filter-q').addEventListener('input', function () { stopFind(); ls.filter.q = this.value; if (!reachForFilter()) refreshNameMatches(); });
   el('fe-regex-btn').addEventListener('click', function () {
     stopFind();
     ls.filter.regex = !ls.filter.regex;
@@ -861,6 +868,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     // The box in the toolbar already shows a plain name, so the filter bar opens only for more than that.
     if (q.kind || q.exts.length || q.text) { filterBar.hidden = false; el('fe-filter-btn').classList.add('on'); }
     if ((q.scope === 'deep') !== ls.deepOn) deepBtn.click();
+    reached = ls.deepOn && reaches();
     ls.contentHits = null;
     refreshNameMatches();
     if (q.text) { if (ls.deepOn && (ls.deepScanning || !ls.deepEntries)) ls.pendingFindText = q.text; else void runFind(q.text); }
@@ -917,15 +925,28 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       if (ls.pendingFindText !== null) { const t = ls.pendingFindText; ls.pendingFindText = null; void runFind(t); }
     });
   }
-  deepBtn.addEventListener('click', () => {
+  // In the Tree view a typed filter turns the search of the folders below on by itself, and off again once it is cleared.
+  let reached = false;
+  const reaches = () => fe.dataset.view === 'tree' && treeReachPref.get();
+  /** True when that drew the rows again. */
+  function reachForFilter(): boolean {
+    const want = reaches() && !!ls.filter.q;
+    if (want ? ls.deepOn : !reached) return false;
+    setDeep(want);
+    reached = want;
+    return true;
+  }
+  deepBtn.addEventListener('click', () => { reached = false; setDeep(!ls.deepOn); if (ls.deepOn) searchEl.focus(); });
+  function setDeep(on: boolean): void {
     stopFind();
-    ls.deepOn = !ls.deepOn;
+    ls.deepOn = on;
     deepBtn.classList.toggle('on', ls.deepOn);
     el('fe-find-depth-wrap').hidden = !ls.deepOn;
     searchEl.placeholder = ls.deepOn ? 'Search subfolders' : 'Filter';
-    if (ls.deepOn) { if (!ls.deepEntries) startDeepCrawl(); else refreshNameMatches(); searchEl.focus(); }
-    else { ls.deepSeq++; deepReader?.close(); deepReader = null; ls.deepScanning = false; refreshNameMatches(); }
-  });
+    if (ls.deepOn && !ls.deepEntries) startDeepCrawl();
+    if (!ls.deepOn) { ls.deepSeq++; deepReader?.close(); deepReader = null; ls.deepScanning = false; }
+    refreshNameMatches();
+  }
   findDepth.addEventListener('change', () => {
     stopFind();
     ls.deepEntries = null;
@@ -938,7 +959,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     stopFind();
     ls.filter.q = this.value;
     el<HTMLInputElement>('fe-filter-q').value = this.value;
-    refreshNameMatches();
+    if (!reachForFilter()) refreshNameMatches();
   });
   searchEl.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -947,7 +968,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       searchEl.value = '';
       ls.filter.q = '';
       el<HTMLInputElement>('fe-filter-q').value = '';
-      refreshNameMatches();
+      if (!reachForFilter()) refreshNameMatches();
     }
     searchEl.blur();
   });
@@ -960,19 +981,34 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     el<HTMLInputElement>('fe-filter-q').value = '';
     ls.filter.type = 'all';
     el<DropdownEl>('fe-type-filter').value = 'all';
-    refreshNameMatches();
+    if (!reachForFilter()) refreshNameMatches();
     searchEl.focus();
   });
   window.addEventListener('pagehide', () => {
     nameFilterAbort?.abort();
     findSession?.close();
     deepReader?.close();
-    for (const reader of treeReaders.values()) reader.close();
-    treeReaders.clear();
+    tree.stop();
   });
 
+  // The Tree view's own buttons, in the toolbar beside the view switch.
+  const capped = (whole: boolean) => { if (!whole) toast(`Stopped at ${ROW_CAP.toLocaleString('en')} rows`); };
+  const folds: TreeFolds = {
+    isOpen: foldOpen,
+    toggle(en) {
+      if (!found) { tree.toggle(en); return; }
+      if (!turned.delete(en.href)) turned.add(en.href);
+      redrawTree();
+    },
+    openAll: under => void tree.openLevels(Infinity, under).then(capped),
+    closeAll: under => tree.closeAll(under),
+    openLevels: (n, under) => void tree.openLevels(n, under).then(capped),
+    reach: () => treeReachPref.get(),
+    setReach(on) { treeReachPref.set(on); if (!reachForFilter()) applyAll(); },
+  };
+
   return {
-    ls, sel, applyAll, applyFindFromHash, setView, setOrder, sortBy, setDirsFirst, setHidden, setDensity, syncKept,
+    ls, sel, tree: folds, applyAll, applyFindFromHash, setView, setOrder, sortBy, setDirsFirst, setHidden, setDensity, syncKept,
     order: () => ({ sort: { ...ls.sort }, group: ls.group }), density: () => Number(density.value), keptHere: () => keptHere,
   };
 }

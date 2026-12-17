@@ -197,6 +197,27 @@ const LANGS: Record<string, LangDef> = {
   plain:  { strings: [], kw: [] },
 };
 
+// A language with no entry here is read from the file itself: which marks start its comments, whether a
+// quote pairs up, and whether its lines are settings. Its words are the ones most languages share.
+const SHARED = {
+  ctrl: sp('if then else elif elsif elseif fi end endif for foreach while until do done loop repeat break continue return yield try catch except finally raise throw rescue ensure case switch when match with async await begin goto in is not and or where'),
+  type: sp('function func fn fun def define defun defn defmodule defmacro proc sub procedure method lambda let var val const local global mut static public private protected internal export import include require use using module package namespace from as class struct enum interface trait impl type typedef record union object extends implements new inline extern pub'),
+  lit: sp('true false nil null none undefined True False None NULL TRUE FALSE self this super'),
+};
+const MARKS: [string, RegExp][] = [['//', /^\s*\/\//], ['#', /^\s*#(?:\s|#|!|$)/], ['--', /^\s*--(?:\s|$)/], [';', /^\s*;/], ['%', /^\s*%/], ['!', /^\s*!\s/], ["'", /^\s*'\s/], ['"', /^\s*"\s[^"]*$/]];
+export function guessLang(src: string): LangDef {
+  const text = src.slice(0, 60_000), lines = text.split('\n').filter(l => l.trim());
+  if (/^\s*<[?!A-Za-z]/.test(text) && /<\/[A-Za-z]/.test(text)) return LANGS.html;
+  const marks = MARKS.map(([mark, re]) => ({ mark, n: lines.filter(l => re.test(l)).length })).filter(m => m.n).sort((a, b) => b.n - a.n);
+  const line = marks.length ? [marks[0].mark] : [], block = ([['/*', '*/'], ['{-', '-}'], ['(*', '*)'], ['<!--', '-->']] as [string, string][]).find(([a, b]) => text.includes(a) && text.includes(b));
+  // An apostrophe is a quote only where it mostly comes in twos.
+  const ticks = lines.filter(l => l.includes("'")), paired = ticks.filter(l => l.split("'").length % 2 === 1).length;
+  const strings = ['"', ...(ticks.length && paired / ticks.length > 0.8 ? ["'"] : [])].filter(q => !line.includes(q));
+  const keyed = lines.filter(l => /^\s*[\w.-]+\s*[:=](?![:=])/.test(l)).length > lines.length * 0.4;
+  return { line, block, strings, vars: /\$\{?\w/.test(text), deco: true, namedTypes: true, kw: [], kwCats: SHARED,
+    special: [...(line.includes('#') ? [] : [{ kind: 'meta' as const, pattern: '^[ \\t]*#[A-Za-z]\\w*' }]), ...(keyed ? [{ kind: 'key' as const, pattern: '^[ \\t]*[A-Za-z_][\\w.-]*(?=[ \\t]*[:=](?![:=]))' }] : []), { kind: 'section', pattern: '^\\[[^\\]\\n]+\\][ \\t]*$' }] };
+}
+
 const EXT_LANG: Record<string, string> = {
   sh: 'shell', bash: 'shell', zsh: 'shell', fish: 'shell',
   js: 'js', mjs: 'js', cjs: 'js', ts: 'js', tsx: 'js', jsx: 'js', mts: 'js', cts: 'js',
@@ -361,7 +382,8 @@ export function renderCode(src: string, ext: string): string {
   // (wrapping is a setting: #fe[data-wrap="on"]).
   // Lines come in blocks the browser skips laying out while they are off
   // screen, so a long file scrolls as lightly as a short one.
-  const rows = splitHighlighted(highlightCode(src, ext));
+  const own = !ext || CODE_EXTS.has(ext) || ext in EXT_LANG;
+  const rows = splitHighlighted(own ? highlightCode(src, ext) : highlightMarkup(src, guessLang(src)));
   const gut = String(rows.length).length + 1;
   const blocks: string[] = [];
   for (let s = 0; s < rows.length; s += CODE_BLOCK) {
