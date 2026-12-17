@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # zbfb: bfb from the terminal. Every command is a thing then what to do with it
 # (`zbfb session add`, `zbfb feedback list`). Sessions and feedback are kept here;
-# comments and notes are handed to the commands that own them (bfb-docs, note).
+# finding, saving, tasks and decision pages are in zbfb_tools.py; comments and notes
+# are handed to the commands that own them (bfb-docs, note).
 set -u
 set -o pipefail
 
-VERSION=0.2.0
+VERSION=0.3.0
 PY="${ZBFB_PY:-/usr/bin/python3}"
 TUI="$HOME/.claude/scripts/tui"
 case "$0" in
@@ -79,14 +80,16 @@ trap 'exit 129' HUP
 # Help
 
 help() {
-  z_title "bfb from the terminal: sessions, feedback, comments and notes"
-  z_usage_line "THING [VERB] [ARGS]   (s f c n are short for the four things)"
-  z_sec "EXAMPLES"
-  z_row 'zbfb session'                  'pick a Claude session and start it'
-  z_row 'zbfb session add'              'add the /catchup line you just copied'
-  z_row 'zbfb session start api'        'start one by name'
-  z_row 'zbfb feedback add "it jumps"'  'file feedback under today'
-  z_row 'zbfb feedback list'            'what is still open'
+  z_title "bfb from the terminal: files, tasks, sessions, feedback and notes"
+  z_usage_line "THING [VERB] [ARGS]   (s f c n: session, feedback, comment, note)"
+  z_sec "FILES"
+  z_row 'zbfb find WORDS'               'the sidebar search, from this folder down'
+  z_row 'zbfb open [PATH]'              'a file or folder in bfb, or this one'
+  z_row 'zbfb save [PATH] [#TAG]'       'put it in Saved'
+  z_sec "TASKS AND DECISIONS"
+  z_row 'zbfb task'                     'the open rows of this repo'"'"'s DIRECTIONS.md'
+  z_row 'zbfb task link ID URL'         'attach a page, report or pull request'
+  z_row 'zbfb decide'                   'decision pages waiting on you'
   z_sec "SESSION" "Claude sessions to pick up again"
   z_row 'zbfb session'                  'the list, on one screen'
   z_row 'zbfb session add [LINE]'       'add a /catchup line or checkpoint path'
@@ -96,21 +99,17 @@ help() {
   z_sec "FEEDBACK" "your notes to the agent that builds bfb"
   z_row 'zbfb feedback add [TEXT]'      'file it; with no text your editor opens'
   z_row 'zbfb feedback list'            'what is left (ls; --all adds done)'
-  z_row 'zbfb feedback open'            'the note itself, in bfb'
-  z_sec "COMMENT, NOTE AND OPEN"
+  z_sec "COMMENTS AND NOTES"
   z_row 'zbfb comment [VERB]'           'comments on files (bfb-docs comments)'
   z_row 'zbfb note [VERB]'              'your notes (note)'
-  z_row 'zbfb open [PATH]'              'a file or folder in bfb, or this one'
   z_sec "AI" "the models and prompts Ask uses"
   z_row 'zbfb ai'                       'models by family, the default, what is off'
-  z_row 'zbfb ai prompt set FOR TEXT'   'a prompt for a family, model or folder'
   z_sec "OPTIONS"
-  z_row '-y, --yes'                     'skip the confirmation'
-  z_row '--dry-run'                     'say what would happen, change nothing'
+  z_row '-y, --dry-run'                 'skip the question; only say what would happen'
   z_row '--json, --plain'               'lists for scripts'
   z_row '-h, -V'                        'this page or a thing'"'"'s own; the version'
   printf '\n'
-  z_note 'More: zbfb examples, zbfb help session. Notes folder: BFB_NOTES, else ~/Notes.'
+  z_note 'More: zbfb examples, zbfb help find. For agents: zbfb help agent.'
 }
 
 help_session() {
@@ -171,6 +170,52 @@ help_open() {
   z_row 'zbfb open PATH'                'that file or folder'
 }
 
+help_find() {
+  z_title "find, the sidebar's search (names and text, this folder and below)"
+  z_sec "USE"
+  z_row 'zbfb find winter berths'       'files holding both words'
+  z_row 'zbfb find "pump room" -draft'  'exact words, and a word to leave out'
+  z_row 'zbfb find /fee\w+/ in:project' 'a pattern, in the whole project'
+  z_sec "FILTERS" "typed among the words, as in the sidebar"
+  z_row 'in:everywhere, in:notes, in:~/Code' 'where to look (--in)'
+  z_row 'kind:docs, kind:md, -kind:csv' 'docs, code, data, images or an ending (--kind)'
+  z_row 'changed:7d, changed:today'     'when it changed (--changed)'
+  z_row 'path:src, -path:test'          'words in the path'
+  z_row '--names, --text, --json'       'only names, only text, or for a script'
+}
+
+help_save() {
+  z_title "save, put a file, folder or link in Saved"
+  z_sec "USE"
+  z_row 'zbfb save'                     'this folder'
+  z_row 'zbfb save PATH #work'          'a file or folder, with a tag'
+  z_row 'zbfb save URL --name "Title"'  'a web link, with a name of its own'
+  printf '\n'
+  z_note 'Saving it again adds the tags and keeps the name.'
+}
+
+help_task() {
+  z_title "task, the rows of a repo's DIRECTIONS.md"
+  z_sec "VERBS"
+  z_row 'zbfb task'                     'open rows (--all adds done; --json)'
+  z_row 'zbfb task link ID URL'         'attach a link to a row (--as NAME)'
+  z_row 'zbfb task link ID PATH'        'a file, a folder, or a decision page by name'
+  z_row 'zbfb task state ID STATE'      'needs, waiting, ready, parked or done'
+  z_row '--in FILE'                     'another directions doc, or another repo'
+  printf '\n'
+  z_note 'bfb shows each link as a chip on the row and at the top of the page. A task'
+  z_note 'linking an unanswered decision page counts as waiting on the owner.'
+}
+
+help_decide() {
+  z_title "decide, the decision pages waiting on the owner"
+  z_sec "VERBS"
+  z_row 'zbfb decide'                   'what waits (--all, --json)'
+  z_row 'zbfb decide answer NAME'       'read an answer; exit 1 while there is none'
+  z_row 'zbfb decide answer NAME --consume' 'and clear it, so the next one is new'
+  z_row 'zbfb decide path NAME'         'its folder, for zbfb open or a link'
+}
+
 examples() {
   z_ex_title
   z_sec "SESSIONS"
@@ -183,6 +228,9 @@ examples() {
   z_row 'zbfb feedback add --dry-run "x"' 'where feedback would go'
   z_sec "FILES"
   z_row 'zbfb open'                     'this folder in bfb'
+  z_row 'zbfb find TODO kind:md changed:7d' 'a word in recent Markdown files'
+  z_row 'zbfb task --json'              'this repo'"'"'s open tasks, for a script'
+  z_row 'zbfb decide'                   'decision pages that wait'
   z_row 'zbfb comment index'            'every file with comments'
   z_row 'zbfb note list'                'your notes'
 }
@@ -406,6 +454,14 @@ open_cmd() {
   open_in_bfb "${WORDS[0]:-}"
 }
 
+# A verb of zbfb_tools.py, with its own help page in front.
+tool_cmd() {
+  local verb="$1" word
+  shift
+  for word in "$@"; do case "$word" in -h|--help) "help_$verb"; return ;; --) break ;; esac; done
+  exec "$PY" "$HERE/zbfb_tools.py" "$verb" "$@"
+}
+
 case "${1:-}" in
   --__rows|--__detail|--__edit|--__rm|--__copy|--__keys) callback "${1#--__}" "${2:-}" ;;
   ''|-h|--help) help ;;
@@ -417,6 +473,11 @@ case "${1:-}" in
       c|comment|comments) help_comment ;;
       n|note|notes) help_note ;;
       open) help_open ;;
+      find) help_find ;;
+      save) help_save ;;
+      task|tasks) help_task ;;
+      decide|decision|decisions) help_decide ;;
+      agent|agents) shift 2; exec "$PY" "$HERE/zbfb_tools.py" agent "$@" ;;
       ai) exec "$PY" "$HERE/ai_config.py" -h ;;
       *) usage "no help on \"$2\"" ;;
     esac ;;
@@ -429,6 +490,8 @@ case "${1:-}" in
   ai) shift; exec "$PY" "$HERE/ai_config.py" "$@" ;;
   docs) shift; exec "$HERE/bfb_docs.py" "$@" ;;
   open) shift; open_cmd "$@" ;;
+  find|save|decide) tool_cmd "$@" ;;
+  task|tasks) shift; tool_cmd task "$@" ;;
   *)
     case "$*" in *.claude.md*) session add "$@"; exit $? ;; esac
     case "$1" in -*) usage "unknown option: $1" ;; *) usage "no command \"$1\"" ;; esac ;;

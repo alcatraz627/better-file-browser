@@ -1,0 +1,8 @@
+[
+  { "line": "winter \"pump room\" -draft", "terms": [{ "text": "winter" }, { "text": "pump room" }, { "text": "draft", "not": true }] },
+  { "line": "/fee\\w+/ -\"old plan\" \"half", "terms": [{ "text": "fee\\w+", "regex": true }, { "text": "old plan", "not": true }, { "text": "half" }] },
+  { "line": "src/app/ - \"", "terms": [{ "text": "src/app/" }] },
+  { "line": "berth kind:md,.html -path:test changed:7d in:~/Code/ tail", "terms": [{ "text": "berth" }, { "text": "tail" }], "kinds": ["md", "html"], "notPaths": ["test"], "changed": "7d", "in": "~/Code" },
+  { "line": "x in:everywhere case:yes ignored:yes -kind:csv path:\"a b\"", "terms": [{ "text": "x" }], "notKinds": ["csv"], "paths": ["a b"], "in": "home", "case": true, "ignored": true },
+  { "line": "http://x.com changed:soon a:b", "terms": [{ "text": "http://x.com" }, { "text": "changed:soon" }, { "text": "a:b" }] }
+]

@@ -69,13 +69,13 @@ read = lambda: open(note).read()
 # Front door
 a, b, c = run('-h'), run('--help'), run('help')
 verdict(a == b == c and a[0] == 0 and a[1].startswith('zbfb: ') and len(a[1].split('\n')) <= 41 and '\033' not in a[1], 'help answers three ways, fits a screen, plain in a pipe', len(a[1].split('\n')))
-verdict(run('-V')[1] == 'zbfb 0.2.0\n', 'the version')
+verdict(run('-V')[1] == 'zbfb 0.3.0\n', 'the version')
 for args in (['--nope'], ['frobnicate'], ['session', 'frob'], ['session', '--nope'], ['feedback', 'typo'], ['open', '-x'],
              *[['session', v, '-x'] for v in ('add', 'list', 'start', 'copy', 'edit', 'rm', 'open')],
              ['session', 'start', 'api', '--json-ish'], *[['feedback', v, '-x'] for v in ('add', 'list', 'open')]):
     rc, out, err = run(*args)
     verdict(rc == 2 and not out and err.startswith('zbfb: '), f'{" ".join(args)} is refused with 2', (rc, out, err))
-for args in (['session', '-h'], ['session', 'rm', '-h'], ['feedback', '-h'], ['feedback', 'add', '-h'], ['help', 'session'], ['comment', '-h'], ['note', '-h'], ['open', '-h'], ['docs', '-h'], ['examples']):
+for args in (['session', '-h'], ['session', 'rm', '-h'], ['feedback', '-h'], ['feedback', 'add', '-h'], ['help', 'session'], ['comment', '-h'], ['note', '-h'], ['open', '-h'], ['find', '-h'], ['decide', '-h'], ['task', 'link', '-h'], ['save', '-h'], ['docs', '-h'], ['examples']):
     verdict(run(*args)[0] == 0, f'{" ".join(args)} answers')
 
 rc, out, _ = run('nope', '--json')
@@ -144,6 +144,83 @@ verdict(run('open', 'nope')[0] == 1, 'open says when there is nothing there')
 bad = dict(env, BFB_NOTES=os.path.join(work, 'none'))
 p = subprocess.run(['zbfb', 'session', 'list'], capture_output=True, text=True, env=bad)
 verdict(p.returncode == 1 and 'BFB_NOTES' in p.stderr and 'Traceback' not in p.stderr, 'a missing notes folder is one plain line', p.stderr)
+
+
+# Files: the same words as the sidebar's search, in this folder unless told otherwise.
+import zbfb_tools as tools   # noqa: E402
+for c in fx('search-words.json'):
+    g = tools.parse_query(c['line'])
+    want = {'terms': c['terms'], 'kinds': c.get('kinds', []), 'not_kinds': c.get('notKinds', []), 'path': c.get('paths', []), 'not_path': c.get('notPaths', []),
+            'changed': c.get('changed', ''), 'in': c.get('in', 'here'), 'case': c.get('case', False), 'ignored': c.get('ignored', False)}
+    verdict(g == want, f'reads the search {c["line"]}', g)
+os.makedirs(os.path.join(proj, 'docs', 'plan'))
+os.makedirs(os.path.join(proj, '.git'))
+open(os.path.join(proj, 'docs', 'berths.md'), 'w').write('# Berths\nThe winter berths open.\n')
+open(os.path.join(proj, 'docs', 'winter.txt'), 'w').write('nothing\n')
+rc, out, err = run('find', 'winter')
+verdict(rc == 0 and 'docs/berths.md:2: The winter berths open.' in out and 'docs/winter.txt' in out, 'find gives names, and each line with its number', (rc, out, err))
+got = json.loads(run('find', 'winter berths', '--kind', 'md', '--json')[1])
+verdict([os.path.basename(f['path']) for f in got['files']] == ['berths.md'] and got['files'][0]['lines'][-1] == {'n': 2, 'text': 'The winter berths open.'}, 'find --json gives files and lines', got)
+verdict(run('find', 'zzqqxx')[0] == 1 and run('find')[0] == 2 and run('find', 'x', '--frob')[0] == 2, 'find says when there is nothing, and refuses no words')
+
+# Saved
+rc, out, err = run('save', 'docs/berths.md', '#Dock', '#dock', '--name', 'Berth list')
+saves = os.path.join(notes, '.saved')
+first = os.listdir(saves)
+text = open(os.path.join(saves, first[0])).read()
+verdict((rc, out) == (0, 'saved: Berth list #dock\n') and len(first) == 1 and f'url: "file://{proj}/docs/berths.md"' in text and 'device: "mac"' in text, 'save writes one save file', (rc, out, err, text))
+run('save', 'docs')
+run('save', 'docs/')
+run('save', 'docs/berths.md', '#winter')
+text = open(os.path.join(saves, first[0])).read()
+verdict(len(os.listdir(saves)) == 2 and 'title: "Berth list"' in text and 'tags: "dock, winter"' in text, 'saving it again adds the tag and keeps the name, and one folder makes one file', text)
+verdict(run('save', 'nowhere')[0] == 1 and run('save', 'a', 'b')[0] == 2, 'save says when there is nothing there')
+
+# Tasks
+plan = os.path.join(proj, 'docs', 'plan', 'DIRECTIONS.md')
+open(plan, 'w', encoding='utf-8').write(open(os.path.join(HERE, '..', 'tests', 'fixtures', 'directions', 'standard.md'), encoding='utf-8').read())
+got = {t['id']: t for t in json.loads(run('task', '--json')[1])['tasks']}
+verdict(list(got) == ['W1', 'W2', 'S2', 'S3', 'S4', 'A1', 'A2', 'A3'] and got['S2'] == {'id': 'S2', 'state': 'ready', 'title': 'Parse the fourth feed ⏩', 'links': []}, "task lists the open rows of this repo's directions doc", got)
+lines = lambda: open(plan, encoding='utf-8').read().split('\n')
+changed = lambda was: [(a, b) for a, b in zip(was, lines()) if a != b]
+was = lines()
+rc, out, err = run('task', 'link', 'S2', 'https://github.com/o/r/pull/41')
+verdict(rc == 0 and changed(was) == [('| S2 | 🟢 ready | Parse the fourth feed ⏩ |', '| S2 | 🟢 ready | Parse the fourth feed ⏩ [PR 41](https://github.com/o/r/pull/41) |')], 'task link adds a link to that row and touches nothing else', (out, err, changed(was)))
+was = lines()
+verdict('already' in run('task', 'link', 's2', 'https://github.com/o/r/pull/41')[1] and lines() == was, 'the same link twice changes nothing')
+run('task', 'link', 'W1', 'docs/berths.md', '--as', 'The | list')
+verdict([b for a, b in changed(was)] == ['| W1 | Pick the moisture sensor [The   list](../berths.md) | A yes on model B, or another model | I order model B on Friday |'], 'a file in the repo is linked from where the doc is', changed(was))
+was = lines()
+rc, out, err = run('task', 'state', 'A2', 'ready')
+verdict((rc, out) == (0, 'A2 is ready\n') and changed(was) == [('| A2 | 🟠 waiting | Sensor delivery |', '| A2 | 🟢 ready | Sensor delivery |')], 'task state changes the mark and its word', (out, err, changed(was)))
+was = lines()
+verdict(run('task', 'state', 'Z9', 'done')[0] == 1 and run('task', 'state', 'A2', 'wonderful')[0] == 2 and run('task', 'state', 'W2', 'done')[0] == 1 and lines() == was, 'a row or state that is not there changes nothing')
+open(plan, 'a', encoding='utf-8').write('\n| id | task |\n|---|---|\n| S2 | again |\n')
+rc, out, err = run('task', 'link', 'S2', 'https://example.com')
+verdict(rc == 1 and 'names 2 rows' in err, 'an id on two rows is refused, with where they are', err)
+
+# Decision pages, from a registry of its own
+pages = os.path.join(work, 'pages')
+for slug, title in (('colours', 'Pick colours'), ('old', 'Long answered')):
+    os.makedirs(os.path.join(pages, slug))
+    json.dump({'title': title, 'decisions': []}, open(os.path.join(pages, slug, 'config.json'), 'w'))
+open(os.path.join(pages, 'old', '.answer.json'), 'w').write('{}')
+stub = os.path.join(link, 'dp')
+open(stub, 'w').write('#!/bin/sh\necho "dp $*"\n')
+os.chmod(stub, 0o755)
+env.update(BFB_DP_REGISTRY=pages, BFB_DP_BIN=stub)
+rc, out, err = run('decide')
+verdict(rc == 0 and 'Pick colours' in out and 'Long answered' not in out and 'Long answered' in run('decide', '--all')[1], 'decide lists what waits, and --all the rest', (out, err))
+verdict(json.loads(run('decide', '--json')[1])['pages'][0]['slug'] == 'colours', 'decide --json names the page')
+verdict(run('decide', 'answer', 'colours', '--consume')[1] == 'dp answer colours --consume\n', 'decide answer hands over to the decision page command')
+run('task', 'link', 'S3', 'colours')
+verdict(f'[Decision](file://{os.path.realpath(pages)}/colours/)' in open(plan, encoding='utf-8').read(), 'a decision page is linked by its name')
+
+# One page for agents
+out = run('help', 'agent')[1]
+verdict(all(f'zbfb {v}' in out for v in ('find', 'decide', 'task link', 'task state', 'save', 'session', 'feedback', 'comment', 'note', 'ai')), 'help agent names every command', out[:300])
+spec = json.loads(run('help', 'agent', '--json')[1])
+verdict(all({'run', 'does'} <= set(c) for c in spec['commands']), 'and has the same as JSON')
 
 
 def typed(args, keys, until, secs=12):

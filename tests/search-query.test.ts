@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EMPTY_QUERY, isIdle, lift, patternFault, sinceOf, termsOf, toRequest, toText, type SearchQuery } from '../src/search-query';
@@ -18,6 +18,13 @@ describe('what a search asks for', () => {
     const l = lift(q({ words: 'berth kind:md,.html -path:test changed:7d in:~/Code/ tail' }));
     expect(l).toEqual(q({ words: 'berth tail', kinds: ['md', 'html'], notPaths: ['test'], changed: '7d', scope: 'folder', folder: '~/Code' }));
     for (const words of ['http://x.com', 'changed:soon', 'in:the middle', 'a:b']) expect(lift(q({ words })).words).toBe(words);
+  });
+  it('reads the same words as zbfb find, which native/test_zbfb.py holds to this file too', () => {
+    for (const c of JSON.parse(readFileSync(join(__dirname, 'fixtures/search-words.json'), 'utf8'))) {
+      const l = lift(q({ words: c.line }));
+      expect({ terms: termsOf(l), kinds: l.kinds, notKinds: l.notKinds, paths: l.paths, notPaths: l.notPaths, changed: l.changed, in: l.scope === 'folder' ? l.folder : l.scope, case: l.matchCase, ignored: l.ignored })
+        .toEqual({ terms: c.terms, kinds: c.kinds ?? [], notKinds: c.notKinds ?? [], paths: c.paths ?? [], notPaths: c.notPaths ?? [], changed: c.changed ?? '', in: c.in ?? 'here', case: !!c.case, ignored: !!c.ignored });
+    }
   });
   it('writes a search as one line that reads back the same', () => {
     for (const s of [q({ words: 'two "exact words"', kinds: ['docs'], notKinds: ['csv'], changed: 'today', paths: ['a b'], scope: 'home' }), q({ words: 'x', scope: 'folder', folder: '/tmp/a b', matchCase: true, ignored: true })])
