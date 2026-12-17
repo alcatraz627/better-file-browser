@@ -17,7 +17,7 @@ seed = os.path.join(work, 'seed.json')
 with open(seed, 'w') as fh:
     json.dump({'kv': {'bfb-settings-v1': json.dumps({'notesRoot': f' file://{urllib.parse.quote(ok_dir)}/', 'editableFolders': [os.path.join(other, 'one.txt')]})}}, fh)
 env = {**os.environ, 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs')}
-server = subprocess.Popen([sys.executable, os.path.join(HERE, 'web_server.py'), '--port', '0'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+server = subprocess.Popen([sys.executable, os.path.join(HERE, 'web_server.py'), '--port', '0', '--also', '100.64.0.9:5123'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
 port = int(re.search(r'127\.0\.0\.1:(\d+)', server.stdout.readline()).group(1))
 
 fails = 0
@@ -44,6 +44,10 @@ try:
     check('Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/')[1] and 'Content-Security-Policy' not in ask('GET', urllib.parse.quote(ok_dir) + '/a.md')[1],
           'the app keeps its own origin on a folder and a text file')
     check(native(origin='null', op='home')[0] == 403, 'a page kept apart cannot reach the Mac')
+
+    # csync relays the tailnet address and rewrites Host, so the page's own address is all that names it.
+    check(native(origin='http://100.64.0.9:5123', op='read', root=ok_dir, rel='a.md')[0] == 200 and native(origin='http://100.64.0.8:5123', op='home')[0] == 403,
+          "a page opened through csync reaches the Mac, and another device's page does not")
 
     note = urllib.parse.quote(ok_dir) + '/a.md'
     check(ask('GET', note, X_Bfb_Raw='1', X_Bfb_Max='3')[0] == 413 and ask('GET', note, X_Bfb_Raw='1', X_Bfb_Max='4')[2] == b'# a\n', 'a read that names a limit is refused past it')

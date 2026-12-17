@@ -1278,13 +1278,13 @@ def op_directions_docs():
     return {'t': 'directionsDocs', 'docs': docs}
 
 # ---- Phone access: bfb as web pages on the tailnet (native/web_server.py).
-# The server runs under pm2 as bfb-phone on its tier-2 port, and also answers
-# on this Mac's tailnet IP, which only tailnet devices can reach. The phone
+# The server runs under pm2 as bfb-phone on its tier-2 port, and is reached on
+# the same port at this Mac's tailnet IP, which only tailnet devices can reach.
+# csync relays that address when it runs; otherwise the server answers there itself. The phone
 # opens it by that IP over plain http, so it needs no Tailscale DNS and no
 # certificate. The bfb setting "Open on my phone" turns it on or off;
 # phoneSeed hands the phone the Mac's settings.
 PHONE_PORT = phone_places.PORT
-PHONE_TS_PORT = 8446
 PHONE_NAME = 'bfb-phone'
 PHONE_SEED = phone_places.SEED
 
@@ -1346,9 +1346,9 @@ def _seed_lock():
 
 def _phone_status():
     ip, why = _tailnet_ip(_tailscale())
-    up, served = _listening('127.0.0.1', PHONE_PORT), _listening(ip, PHONE_TS_PORT)
+    up, served = _listening('127.0.0.1', PHONE_PORT), _listening(ip, PHONE_PORT)
     return {'t': 'phone', 'on': up and served, 'server': up, 'served': served,
-            'url': f'http://{ip}:{PHONE_TS_PORT}' if ip else '', 'why': why}
+            'url': f'http://{ip}:{PHONE_PORT}' if ip else '', 'why': why}
 
 
 def op_phone(action):
@@ -1357,11 +1357,6 @@ def op_phone(action):
         pm2, ts = _exe('pm2'), _tailscale()
         if not pm2:
             raise NotesError('notes_io', 'pm2 is not installed, so the phone server cannot run')
-        # An older setup published the port through `tailscale serve`, which
-        # holds it; clear that either way so the server can answer there itself.
-        if ts:
-            _run([ts, 'serve', f'--http={PHONE_TS_PORT}', 'off'])
-            _run([ts, 'serve', f'--https={PHONE_TS_PORT}', 'off'])
         if action == 'on':
             ip, why = _tailnet_ip(ts)
             if not ip:
@@ -1370,9 +1365,9 @@ def op_phone(action):
             # Start fresh so the tailnet address is current (pm2 restart keeps old arguments).
             _run([pm2, 'delete', PHONE_NAME])
             _run([pm2, 'start', server, '--name', PHONE_NAME, '--interpreter', sys.executable, '--',
-                  '--port', str(PHONE_PORT), '--also', f'{ip}:{PHONE_TS_PORT}'])
+                  '--port', str(PHONE_PORT), '--also', f'{ip}:{PHONE_PORT}'])
             _run([pm2, 'save'])
-            _wait_for(lambda: _listening('127.0.0.1', PHONE_PORT) and _listening(ip, PHONE_TS_PORT))
+            _wait_for(lambda: _listening('127.0.0.1', PHONE_PORT) and _listening(ip, PHONE_PORT))
         else:
             _run([pm2, 'stop', PHONE_NAME])
             _run([pm2, 'save'])

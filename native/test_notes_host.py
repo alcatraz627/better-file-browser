@@ -547,6 +547,16 @@ with mock.patch.object(nh, '_listening', return_value=False):
     check([s['name'] for s in r['services']] == ['ghostty-settings'] and r['services'][0]['up'] is False,
           f'services lists each local tool and whether it is up: {r}')
 
+# Phone access uses its own port only: it never clears what another app serves on the tailnet.
+with mock.patch.object(nh, '_exe', return_value='/bin/tool'), \
+     mock.patch.object(nh, '_tailnet_ip', return_value=('100.64.0.9', '')), \
+     mock.patch.object(nh, '_run', return_value=mock.Mock(returncode=0, stdout='', stderr='')) as run, \
+     mock.patch.object(nh, '_listening', return_value=True):
+    r = nh.handle({'op': 'phone', 'action': 'on'})
+    ran = [c[0][0] for c in run.call_args_list]
+    check(r['on'] and r['url'] == f'http://100.64.0.9:{nh.PHONE_PORT}' and not any('serve' in a for a in ran),
+          f'phone access turns on at its own port and leaves other apps alone: {r}')
+
 touch_dir = os.environ['BFB_SVC_TOUCH_DIR']
 check(call({'op': 'svc_seen', 'port': None})['t'] == 'svc_seen' and os.listdir(touch_dir) == ['.browser'],
       'with no service tab in front, svc only hears that bfb is running')

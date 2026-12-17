@@ -13,7 +13,9 @@ there are more of them than its X-Bfb-Max.
 It listens on 127.0.0.1 only. `tailscale serve` puts it on the tailnet; the
 bfb setting "Open on my phone" runs both (see phone_ctl in notes_host.py).
 Requests must name localhost or a *.ts.net host, and a POST must come from a
-page this server served (Origin matches Host), which also stops DNS rebinding.
+page this server served (Origin matches Host, or is one of this server's own
+--also addresses, since csync relays those and rewrites Host), which also stops
+DNS rebinding.
 A document from the disk is served with an origin of its own, so it is no such page.
 The notes host is asked only what protocol.json lists, and writes only in folders
 the Mac allows.
@@ -277,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok():
             return
         origin = urllib.parse.urlsplit(self.headers.get('Origin', '')).netloc
-        if origin != self.headers.get('Host', '') or self.headers.get('X-Bfb-Web') != '1':
+        if origin not in (self.headers.get('Host', ''), *OWN_ADDRESSES) or self.headers.get('X-Bfb-Web') != '1':
             return self.send(403, b'Only a page this server served may send.\n')
         if self.path not in ('/_bfb/native', '/_bfb/llm'):
             return self.send(404, b'Not found\n')
@@ -301,12 +303,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, json.dumps(reply).encode('utf-8'), 'application/json')
 
 
+# The tailnet addresses this server's pages are opened at, as HOST:PORT.
+OWN_ADDRESSES = set()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--port', type=int, default=PORT)
     ap.add_argument('--also', action='append', default=[], metavar='HOST:PORT',
                     help="another address to answer on, such as this Mac's tailnet IP")
     a = ap.parse_args()
+    OWN_ADDRESSES.update(a.also)
     srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
     srv.daemon_threads = True
     print(f'bfb phone server on http://127.0.0.1:{srv.server_address[1]}', flush=True)
