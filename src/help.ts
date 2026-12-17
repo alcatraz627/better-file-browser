@@ -97,6 +97,7 @@ export const helpTabs = (): DialogTab[] => [
       card(POINTER, T.teal, 'Double-click', 'Open the file page.', '<span class="fe-hc-tag">2×</span>') +
       card(UI_ICON.tab, T.green, '⌥-click', 'Keep as a background tab.', '<kbd>⌥</kbd>') +
       card(UI_ICON.external, T.orange, 'Middle-click', 'A new Chrome tab.', '<span class="fe-hc-tag">middle</span>') +
+      card(UI_ICON.link, T.teal, 'A link in a file', '⌥-click for a tab, then back.', keyFor('tab-back')) +
       card(UI_ICON.list, T.purple, 'Right-click', 'The item menu.', keyFor('menu')) +
       card(UI_ICON.check, T.pink, '⇧ or ⌘-click', 'Pick several.', '<kbd>⇧</kbd><kbd>⌘</kbd>') +
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +

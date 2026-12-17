@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  EMPTY, openTab, closeTab, closeOthers, activate, togglePin, step, moveTab, labelFor, kindOf, isTabState, normalize,
+  EMPTY, openTab, openFrom, parentOf, retargetTabs, closeTab, closeOthers, activate, togglePin, step, moveTab, labelFor, kindOf, isTabState, normalize,
   isStale, insertTab, displayLabels, splitLabel, closeToRight, distinctKeeps, restoreClosed, type RecoveryEntry, joinStrips } from '../src/tabs';
 
 describe('tabs', () => {
@@ -182,5 +182,38 @@ describe('crowded strips', () => {
     let back = state;
     for (const id of added) back = closeTab(back, id);
     expect(back.list).toEqual(open.list);
+  });
+});
+
+describe('tabs opened from links', () => {
+  const up = (s: ReturnType<typeof openTab>, p: string) => parentOf(s, p)?.path ?? null;
+  const paths = (s: ReturnType<typeof openTab>) => s.list.map(t => t.path).join(' ');
+  // a opened b and c; b opened d. z was there before.
+  const tree = () => {
+    let s = openTab(openTab(EMPTY, 'a'), 'z');
+    s = openFrom(s, 'a', 'b'); s = openFrom(s, 'a', 'c', '#x');
+    return openFrom(s, 'b', 'd');
+  };
+  it('go after their siblings, under the page they came from, and leave the active tab alone', () => {
+    const s = tree();
+    expect(s.list.find(t => t.id === s.active)?.path).toBe('z');
+    expect(paths(s)).toBe('a b d c z');
+    expect([up(s, 'b'), up(s, 'c'), up(s, 'd'), up(s, 'a'), up(s, 'z')]).toEqual(['a', 'a', 'b', null, null]);
+    expect(s.list.find(t => t.path === 'c')?.spot).toBe('#x');
+  });
+  it('never go round in a circle, and an open tab goes back to the page whose link was used last', () => {
+    let s = openFrom(tree(), 'd', 'a');   // a link back up
+    expect(up(s, 'a')).toBeNull();
+    s = openFrom(s, 'c', 'd');
+    expect([up(s, 'd'), up(s, 'c'), up(s, 'a')]).toEqual(['c', 'a', null]);
+    expect(paths(s)).toBe('a b d c z');
+  });
+  it('pass to the page above when theirs closes, and closing one lands on its parent', () => {
+    const s = tree(), id = (p: string) => s.list.find(t => t.path === p)!.id;
+    expect(up(closeTab(s, id('b')), 'd')).toBe('a');
+    const shut = closeTab(activate(s, id('d')), id('d'));
+    expect(shut.list.find(t => t.id === shut.active)?.path).toBe('b');
+    expect(up(closeOthers(s, id('d')), 'd')).toBeNull();
+    expect(up(retargetTabs(s, 'b', 'b2'), 'd')).toBe('b2');
   });
 });

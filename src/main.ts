@@ -40,6 +40,7 @@ import { initSidebar } from './sidebar';
 import { initToolLenses } from './tool-lenses';
 import { watchConnection } from './connection';
 import { initSettingsUi } from './settings-ui';
+import { initFileLinks } from './file-links';
 import { initMarkdownUi } from './md-ui';
 import { initTabs } from './doc-tabs';
 import { loadKv, onKvChange } from './kv';
@@ -341,6 +342,7 @@ loadKv().catch(() => {}).then(function () {
 
   initChrome(app);
   initMarkdownUi(app.toast);
+  initFileLinks(app);
   initTabs();
   initPrint();
   installColumnResize();

@@ -3,7 +3,8 @@
 // A key is written as it is pressed: modifiers then the key ("⌘K", "⇧T"), a
 // sequence with a space ("g h"). `own` marks the keys the command layer
 // binds itself; the rest are answered by the surface that owns them.
-export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'comment' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision' | 'list-find';
+export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' | 'comment' | 'sidebar' | 'tabs' | 'menu' | 'dialog' | 'goto' | 'bar' | 'decision' | 'list-find' | 'child';
+/// `child` is a page opened from a link in another tab, while nothing else on it has a use for Esc.
 /// `comment` is the box a comment or reply is typed in, wherever the panel is.
 /// `field`: the key is a chord no text box types (such as ⌥↩), so it runs while typing too.
 /// `over`: an anywhere key that also works over the open preview; true for all its keys, or the ones listed.
@@ -219,6 +220,9 @@ export const KEYMAP: KeyDef[] = [
   { id: 'dlg-tabs', group: 'Menus and dialogs', title: 'Dialog pages', keys: ['[', ']'], scope: 'dialog', own: true, slots: ['Previous', 'Next'] },
   { id: 'dlg-fields', group: 'Menus and dialogs', title: 'Next control', keys: ['⇥'], scope: 'dialog', fixed: true },
   { id: 'dlg-choice', group: 'Menus and dialogs', title: 'Change a choice', keys: ['←', '→'], scope: 'dialog', fixed: true },
+
+  // Last, so whatever else a page does with these keys comes first.
+  { id: 'tab-back', group: 'Tabs', title: 'Back to the tab it was opened from', keys: ['Esc', '⌫'], scope: 'child', own: true },
 ];
 
 /// The physical keys a written key presses, for lighting them on the map:

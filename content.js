@@ -2833,9 +2833,9 @@ ${text}
         y = r.top;
       } else {
         x2 = o.align === "end" ? r.right - w : r.left;
-        const below = r.bottom + gap, above = r.top - gap - h;
-        y = place === "above" ? above >= pad2 ? above : below : below + h <= innerHeight - pad2 || above < pad2 ? below : above;
-        up = y === above;
+        const below = r.bottom + gap, above2 = r.top - gap - h;
+        y = place === "above" ? above2 >= pad2 ? above2 : below : below + h <= innerHeight - pad2 || above2 < pad2 ? below : above2;
+        up = y === above2;
       }
     }
     const left = Math.max(pad2, Math.min(x2, innerWidth - w - pad2));
@@ -3647,7 +3647,9 @@ ${text}
     { id: "menu-pick", group: "Menus and dialogs", title: "Pick", keys: ["\u21A9"], scope: "menu", own: true, fixed: true },
     { id: "dlg-tabs", group: "Menus and dialogs", title: "Dialog pages", keys: ["[", "]"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
     { id: "dlg-fields", group: "Menus and dialogs", title: "Next control", keys: ["\u21E5"], scope: "dialog", fixed: true },
-    { id: "dlg-choice", group: "Menus and dialogs", title: "Change a choice", keys: ["\u2190", "\u2192"], scope: "dialog", fixed: true }
+    { id: "dlg-choice", group: "Menus and dialogs", title: "Change a choice", keys: ["\u2190", "\u2192"], scope: "dialog", fixed: true },
+    // Last, so whatever else a page does with these keys comes first.
+    { id: "tab-back", group: "Tabs", title: "Back to the tab it was opened from", keys: ["Esc", "\u232B"], scope: "child", own: true }
   ];
   var SHIFTED = { "?": "/", "{": "[", "}": "]", "#": "3", "~": "`", "_": "-", "+": "=", "<": ",", ">": ".", '"': "'", ":": ";", "|": "\\" };
   var NAMED = {
@@ -7683,7 +7685,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const typed = /* @__PURE__ */ new Map();
     const roomy = /* @__PURE__ */ new Map();
     const spot = /* @__PURE__ */ new Map();
-    const placeOf = (t) => {
+    const placeOf2 = (t) => {
       const i3 = spot.get(t.id), p = t.place;
       return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
     };
@@ -7940,7 +7942,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       </div>`;
       }).join("");
       const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
-      const many = t.place.places?.length ?? 0, at = many ? placeOf(t).offset : 0;
+      const many = t.place.places?.length ?? 0, at = many ? placeOf2(t).offset : 0;
       const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : "Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
@@ -8041,14 +8043,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const H = window.Highlight;
     const redraw = () => {
       if (link) {
-        link.draw(threads.map((t) => ({ t: { ...t, place: placeOf(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
+        link.draw(threads.map((t) => ({ t: { ...t, place: placeOf2(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
         return;
       }
       ranges.clear();
       o.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
       const all = [], closed = [];
       for (const t of threads) {
-        const p = placeOf(t);
+        const p = placeOf2(t);
         if (p.offset === null || p.line === null) continue;
         const r = rangeOfSpan(p.offset, p.length);
         if (!r) continue;
@@ -8394,7 +8396,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const stepSpot = (t, by) => {
       const all = t.place.places ?? [];
       if (!all.length) return;
-      spot.set(t.id, (all.indexOf(placeOf(t).offset) + by + all.length) % all.length);
+      spot.set(t.id, (all.indexOf(placeOf2(t).offset) + by + all.length) % all.length);
       paint2();
       redraw();
       showPlace(t);
@@ -8710,7 +8712,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "spot-keep" && t) {
-          const p = placeOf(t);
+          const p = placeOf2(t);
           void putOn(t.id, { start: p.offset, end: p.offset + p.length, block: false });
           return;
         }
@@ -16663,11 +16665,11 @@ and ${diags.length - 12} more` : "");
             put2(r);
           }
         } else if (e.key === "ArrowUp" && flat && !e.shiftKey && !ed.value.slice(0, ed.selectionStart).includes("\n")) {
-          const above = a - 1;
-          if (above >= 1) {
+          const above2 = a - 1;
+          if (above2 >= 1) {
             e.preventDefault();
             closeBlock();
-            const prev = blockAt(above, -1);
+            const prev = blockAt(above2, -1);
             if (prev && prev.dataset.sl !== `${a}-${b}`) openBlock(prev, "end");
           }
         } else if (e.key === "ArrowDown" && flat && !e.shiftKey && !ed.value.slice(ed.selectionEnd).includes("\n")) {
@@ -31360,27 +31362,53 @@ ${d.message}` : d.message;
     list3.splice(Math.max(i3 < 0 ? list3.length : i3 + 1, pinnedCount(s)), 0, tab);
     return { list: list3, active: background ? s.active : tab.id };
   }
+  function above(s, path) {
+    const out = [];
+    let at = s.list.find((t) => t.path === path);
+    while (at?.from) {
+      const up = s.list.find((t) => t.path === at.from);
+      if (!up || up.path === path || out.includes(up)) break;
+      out.push(up);
+      at = up;
+    }
+    return out;
+  }
+  var parentOf = (s, path) => above(s, path)[0] ?? null;
+  function openFrom(s, from, path, spot = "") {
+    if (from === path) return s;
+    if (s.list.some((t) => t.path === path)) {
+      const over = above(s, from).some((t) => t.path === path);
+      return { ...s, list: s.list.map((t) => t.path !== path ? t : { ...t, spot, from: over ? t.from : from }) };
+    }
+    const last = s.list.reduce((at, t, i3) => t.path === from || above(s, t.path).some((u) => u.path === from) ? i3 : at, -1);
+    const list3 = [...s.list];
+    list3.splice(Math.max(last < 0 ? list3.length : last + 1, pinnedCount(s)), 0, { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false, from, spot });
+    return { ...s, list: list3 };
+  }
+  function adopt(s, list3) {
+    return list3.map((t) => !t.from || list3.some((x2) => x2.path === t.from) ? t : { ...t, from: above(s, t.path).find((u) => list3.some((x2) => x2.path === u.path))?.path });
+  }
   function retargetTabs(s, from, to) {
     if (!s.list.some((t) => t.path === from)) return s;
-    return { ...s, list: s.list.map((t) => t.path !== from ? t : { ...t, path: to, label: t.label === labelFor(from) ? labelFor(to) : t.label }) };
+    return { ...s, list: s.list.map((t) => t.from === from ? { ...t, from: to } : t.path !== from ? t : { ...t, path: to, label: t.label === labelFor(from) ? labelFor(to) : t.label }) };
   }
   function closeTab(s, id) {
     const i3 = s.list.findIndex((t) => t.id === id);
     if (i3 < 0) return s;
     const list3 = s.list.filter((t) => t.id !== id);
     let active = s.active;
-    if (active === id) active = list3[Math.min(i3, list3.length - 1)]?.id ?? null;
-    return { list: list3, active };
+    if (active === id) active = parentOf(s, s.list[i3].path)?.id ?? list3[Math.min(i3, list3.length - 1)]?.id ?? null;
+    return { list: adopt(s, list3), active };
   }
   function closeToRight(s, id) {
     const at = s.list.findIndex((t) => t.id === id);
     if (at < 0) return s;
-    const list3 = s.list.filter((t, i3) => i3 <= at || t.pinned);
+    const list3 = adopt(s, s.list.filter((t, i3) => i3 <= at || t.pinned));
     return { list: list3, active: list3.some((t) => t.id === s.active) ? s.active : id };
   }
   function closeOthers(s, id) {
     if (!s.list.some((t) => t.id === id)) return s;
-    const list3 = s.list.filter((t) => t.pinned || t.id === id);
+    const list3 = adopt(s, s.list.filter((t) => t.pinned || t.id === id));
     return { list: list3, active: list3.some((t) => t.id === s.active) ? s.active : id };
   }
   function activate(s, id) {
@@ -31565,8 +31593,9 @@ ${d.message}` : d.message;
       const t = state2.list.find((x2) => x2.id === id);
       if (!t) return;
       const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state2) ? openTab(state2, rawPath, true) : state2;
-      commit(activate(s, id));
-      if (homeMode || t.path !== rawPath) go(fileHref(t.path));
+      commit(activate({ ...s, list: s.list.map((x2) => x2.id === id && x2.spot ? { ...x2, spot: "" } : x2) }, id));
+      if (homeMode || t.path !== rawPath) go(fileHref(t.path), "here", { hash: t.spot });
+      else if (t.spot) goSpot(withSpot(location.hash, t.spot));
     }
     function closeHere(pinnedToo = false) {
       const here = hereIn(state2);
@@ -31660,8 +31689,9 @@ ${d.message}` : d.message;
     }
     function tabHtml(t, i3, on, label, keep) {
       const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoFile(t.label.includes(".") ? t.label.split(".").pop().toLowerCase() : "")}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
+      const up = on ? parentOf(state2, t.path) : null;
       const tip = `${t.path}
-${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
+${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
       return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico2}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
@@ -31875,6 +31905,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const to = state2.list[i3 + dir];
         if (i3 >= 0 && to) commit(moveTab(state2, id, to.id));
       },
+      openLink(path, spot, focus) {
+        let s = homeMode || hereIn(state2) ? state2 : openTab(state2, rawPath, true);
+        s = homeMode ? openTab(s, path, true) : openFrom(s, rawPath, path, spot);
+        commit(activateHere(s));
+        const t = s.list.find((x2) => x2.path === path);
+        if (focus && t) goTab(t.id);
+      },
+      parent: () => homeMode ? null : parentOf(state2, rawPath),
+      back() {
+        const up = homeMode ? null : parentOf(state2, rawPath);
+        if (up) goTab(up.id);
+      },
       open: (path, background = false) => commit(openTab(state2, path, background)),
       go: (path, hash = "") => {
         let s = state2;
@@ -31996,7 +32038,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.external, T.orange, "Middle-click", "A new Chrome tab.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.list, T.purple, "Right-click", "The item menu.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.external, T.orange, "Middle-click", "A new Chrome tab.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -33561,9 +33603,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (!force && a >= win2.a && b <= win2.b) return;
       win2.a = Math.max(0, a - OVERSCAN);
       win2.b = Math.min(n, b + OVERSCAN);
-      const above = win2.tops[win2.a] ?? 0, below = win2.total - (win2.b < n ? win2.tops[win2.b] : win2.total);
+      const above2 = win2.tops[win2.a] ?? 0, below = win2.total - (win2.b < n ? win2.tops[win2.b] : win2.total);
       const spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : "";
-      tbody.innerHTML = spacer(above) + win2.parts.slice(win2.a, win2.b).join("") + spacer(below);
+      tbody.innerHTML = spacer(above2) + win2.parts.slice(win2.a, win2.b).join("") + spacer(below);
       paintSel();
     }
     function measureWindow() {
@@ -35248,6 +35290,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (fe.dataset.view === "tree") scopes.add("tree");
       }
       if (openMenu2()) scopes.add("menu");
+      const filtering = !app2.fileMode && (["fe-filter-bar", "fe-sg-panel"].some((id) => visible(document.getElementById(id))) || !!document.querySelector("#fe-filter-q")?.value);
+      if (!preview && !area2?.widget && !isTyping(ae2) && !scopes.has("editor") && !filtering && !ae2?.closest("#fe-side-pane") && !document.querySelector("#fe-side.open") && app2.strip.parent()) scopes.add("child");
       return { scopes, typing: isTyping(ae2), widget: !!area2?.widget, docked, blocked };
     });
     listenForKeys(menuKeys);
@@ -35319,6 +35363,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       void box2.offsetWidth;
       box2.classList.add("fe-area-flash");
     }
+    bind("tab-back", () => app2.strip.back(), () => !!app2.strip.parent());
     bind("area-next", () => cycle(1));
     bind("area-prev", () => cycle(-1));
     const goArea = (name2) => {
@@ -35933,7 +35978,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     setWhere("folder");
     return { written: batch.written, stamps: batch.stamps ?? {}, removed: batch.removed.length };
   }
-  function adopt(r, got) {
+  function adopt2(r, got) {
     if (savedUnsent()) return;
     const next = placesFromFiles(got.items);
     const before = JSON.stringify(getSaved()), regBefore = kvGet(TAGS_KEY);
@@ -35969,24 +36014,24 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
         if (savedUnsent()) await pushSaved(r, true);
         markMoved(r);
-        adopt(r, await notes.savedList(r));
+        adopt2(r, await notes.savedList(r));
         return "pulled";
       }
       return firstMove(r, got);
     }
     if (savedUnsent()) {
       await pushSaved(r);
-      adopt(r, await notes.savedList(r));
+      adopt2(r, await notes.savedList(r));
       return "pushed";
     }
-    adopt(r, got);
+    adopt2(r, got);
     return "pulled";
   }
   async function firstMove(r, got) {
     const rows2 = getSaved();
     if (!rows2.length) {
       markMoved(r);
-      adopt(r, got);
+      adopt2(r, got);
       return "pulled";
     }
     if (kvGet(SAVED_BACKUP_KEY) === null) {
@@ -35998,7 +36043,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     kvSet(SAVED_CREATED_KEY, JSON.stringify({ root: r, files: Object.fromEntries(done.written.map((k) => [k, done.stamps[k] ?? ""])) }));
     markMoved(r);
     const after = await notes.savedList(r);
-    adopt(r, after);
+    adopt2(r, after);
     hooks?.refresh();
     const joined = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
     hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
@@ -41610,6 +41655,39 @@ ${rows2.join("\n")}`, name: name2 };
     });
   }
 
+  // src/file-links.ts
+  function placeOf(href) {
+    if (!isFileUrl(href)) return null;
+    const at = href.indexOf("#"), hash = at < 0 ? "" : href.slice(at);
+    const address = (at < 0 ? href : href.slice(0, at)).replace(/\?.*$/, "").slice(fileBase().length);
+    try {
+      return { path: decodeURIComponent(address + viewOf(hash)), spot: spotOf(hash) };
+    } catch {
+      return null;
+    }
+  }
+  function initFileLinks(app2) {
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 1) return;
+      const a = e.target.closest("a[href]");
+      const to = a?.closest(".fe-md, #fe-page, #fe-ql-body") ? placeOf(a.href) : null;
+      if (!to || to.path === app2.rawPath) return;
+      const middle = e.button === 1, open2 = app2.strip.state().list.find((t) => t.path.replace(/\/$/, "") === to.path.replace(/\/$/, ""));
+      if (!middle && !e.altKey && !open2) return;
+      e.preventDefault();
+      if (open2) {
+        app2.strip.openLink(open2.path, to.spot, !middle);
+        return;
+      }
+      void resolvePath(to.path).then((path) => {
+        if (path) app2.strip.openLink(path, to.spot, !middle);
+        else app2.toast(`${to.path.split("/").filter(Boolean).pop()} is not there`);
+      });
+    };
+    app2.fe.addEventListener("click", onClick);
+    app2.fe.addEventListener("auxclick", onClick);
+  }
+
   // src/gcc-refs.ts
   var DIRS = { skills: "skill", rules: "rule", features: "feature", conventions: "convention", personas: "persona" };
   var SCRIPT = /^scripts\/[\w.-]+(?:\/[\w.-]+)*\.(?:sh|bash|zsh|py|ts|mjs|js)$/;
@@ -42978,6 +43056,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
     initChrome(app2);
     initMarkdownUi(app2.toast);
+    initFileLinks(app2);
     initTabs();
     initPrint();
     installColumnResize();

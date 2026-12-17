@@ -2,7 +2,8 @@
 // list operations here; strip.ts keeps the record in sessionStorage with a
 // recovery copy in chrome.storage.local.
 export type TabKind = 'folder' | 'file';
-export interface Tab { id: string; path: string; kind: TabKind; label: string; pinned: boolean }
+/** `from` is the path of the page whose link opened it; `spot` is where in the file that link pointed, until the tab is first visited. */
+export interface Tab { id: string; path: string; kind: TabKind; label: string; pinned: boolean; from?: string; spot?: string }
 export interface TabState { list: Tab[]; active: string | null }
 
 export const EMPTY: TabState = { list: [], active: null };
@@ -32,11 +33,46 @@ export function openTab(s: TabState, path: string, background = false): TabState
   return { list, active: background ? s.active : tab.id };
 }
 
+// The tabs above this one, nearest first: the page its link was on, the page that one came from, and so on.
+function above(s: TabState, path: string): Tab[] {
+  const out: Tab[] = [];
+  let at = s.list.find(t => t.path === path);
+  while (at?.from) {
+    const up = s.list.find(t => t.path === at!.from);
+    if (!up || up.path === path || out.includes(up)) break;
+    out.push(up);
+    at = up;
+  }
+  return out;
+}
+/// The tab a place was opened from, while it is still open.
+export const parentOf = (s: TabState, path: string): Tab | null => above(s, path)[0] ?? null;
+
+/// Open the place a link on `from` names, in the background. It lands after
+/// the tabs already opened from that page. One already open stays where it is
+/// and now goes back to this page, unless this page came from it.
+export function openFrom(s: TabState, from: string, path: string, spot = ''): TabState {
+  if (from === path) return s;
+  if (s.list.some(t => t.path === path)) {
+    const over = above(s, from).some(t => t.path === path);
+    return { ...s, list: s.list.map(t => t.path !== path ? t : { ...t, spot, from: over ? t.from : from }) };
+  }
+  const last = s.list.reduce((at, t, i) => t.path === from || above(s, t.path).some(u => u.path === from) ? i : at, -1);
+  const list = [...s.list];
+  list.splice(Math.max(last < 0 ? list.length : last + 1, pinnedCount(s)), 0, { id: newId(), path, kind: kindOf(path), label: labelFor(path), pinned: false, from, spot });
+  return { ...s, list };
+}
+
+// A tab whose parent closed goes back to the one above that instead.
+function adopt(s: TabState, list: Tab[]): Tab[] {
+  return list.map(t => !t.from || list.some(x => x.path === t.from) ? t : { ...t, from: above(s, t.path).find(u => list.some(x => x.path === u.path))?.path });
+}
+
 /// The tabs after a file was renamed on disk: its tab follows it, and keeps a
 /// label the person gave it.
 export function retargetTabs(s: TabState, from: string, to: string): TabState {
   if (!s.list.some(t => t.path === from)) return s;
-  return { ...s, list: s.list.map(t => t.path !== from ? t : { ...t, path: to, label: t.label === labelFor(from) ? labelFor(to) : t.label }) };
+  return { ...s, list: s.list.map(t => t.from === from ? { ...t, from: to } : t.path !== from ? t : { ...t, path: to, label: t.label === labelFor(from) ? labelFor(to) : t.label }) };
 }
 
 export function closeTab(s: TabState, id: string): TabState {
@@ -44,22 +80,22 @@ export function closeTab(s: TabState, id: string): TabState {
   if (i < 0) return s;
   const list = s.list.filter(t => t.id !== id);
   let active = s.active;
-  if (active === id) active = list[Math.min(i, list.length - 1)]?.id ?? null;
-  return { list, active };
+  if (active === id) active = parentOf(s, s.list[i].path)?.id ?? list[Math.min(i, list.length - 1)]?.id ?? null;
+  return { list: adopt(s, list), active };
 }
 
 // Every tab right of the one named goes, pinned ones aside.
 export function closeToRight(s: TabState, id: string): TabState {
   const at = s.list.findIndex(t => t.id === id);
   if (at < 0) return s;
-  const list = s.list.filter((t, i) => i <= at || t.pinned);
+  const list = adopt(s, s.list.filter((t, i) => i <= at || t.pinned));
   return { list, active: list.some(t => t.id === s.active) ? s.active : id };
 }
 
 // Pinned tabs survive; so does the one named.
 export function closeOthers(s: TabState, id: string): TabState {
   if (!s.list.some(t => t.id === id)) return s;
-  const list = s.list.filter(t => t.pinned || t.id === id);
+  const list = adopt(s, s.list.filter(t => t.pinned || t.id === id));
   return { list, active: list.some(t => t.id === s.active) ? s.active : id };
 }
 

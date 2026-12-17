@@ -82,6 +82,8 @@ export function initFocusNav(app: App): void {
       if (fe.dataset.view === 'tree') scopes.add('tree');
     }
     if (openMenu()) scopes.add('menu');
+    const filtering = !app.fileMode && (['fe-filter-bar', 'fe-sg-panel'].some(id => visible(document.getElementById(id))) || !!document.querySelector<HTMLInputElement>('#fe-filter-q')?.value);
+    if (!preview && !area?.widget && !isTyping(ae) && !scopes.has('editor') && !filtering && !ae?.closest('#fe-side-pane') && !document.querySelector('#fe-side.open') && app.strip.parent()) scopes.add('child');
     return { scopes, typing: isTyping(ae), widget: !!area?.widget, docked, blocked };
   });
 
@@ -124,6 +126,7 @@ export function initFocusNav(app: App): void {
     void box.offsetWidth;
     box.classList.add('fe-area-flash');
   }
+  bind('tab-back', () => app.strip.back(), () => !!app.strip.parent());
   bind('area-next', () => cycle(1));
   bind('area-prev', () => cycle(-1));
   const goArea = (name: string) => { areaNamed(name)?.enter(); flash(document.activeElement as HTMLElement); };

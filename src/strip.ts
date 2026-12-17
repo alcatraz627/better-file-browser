@@ -10,7 +10,7 @@ import { icoFile, icoFolder, PI } from './icons';
 import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
 import { UI_ICON } from './control-icons';
 import {
-  EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs,
+  EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs, openFrom, parentOf,
   isTabState, normalize, isStale, type TabState, type Tab, type RecoveryEntry,
 } from './tabs';
 import type { Toast } from './toast';
@@ -49,6 +49,11 @@ export interface Strip {
   // A bookmark's click: switch to the tab that already holds the path, or
   // keep a new one, then navigate there.
   go(path: string, hash?: string): void;
+  // Open the place a link on this page names; with `focus`, go there too.
+  openLink(path: string, spot: string, focus: boolean): void;
+  // The tab this page was opened from, and the way back to it.
+  parent(): Tab | null;
+  back(): void;
   state(): TabState;
   // Every tab the strip shows, the current page included while it is not kept
   // yet (its id is empty).
@@ -174,8 +179,9 @@ export function mountStrip(host: StripHost): Strip {
     const t = state.list.find(x => x.id === id);
     if (!t) return;
     const s = !homeMode && t.path !== rawPath && rawPath && !hereIn(state) ? openTab(state, rawPath, true) : state;
-    commit(activate(s, id));
-    if (homeMode || t.path !== rawPath) go(fileHref(t.path));
+    commit(activate({ ...s, list: s.list.map(x => x.id === id && x.spot ? { ...x, spot: '' } : x) }, id));
+    if (homeMode || t.path !== rawPath) go(fileHref(t.path), 'here', { hash: t.spot });
+    else if (t.spot) goSpot(withSpot(location.hash, t.spot));
   }
   // Close the page you are on, kept or not, and go to the tab that takes its
   // place; with no tab left, Home is where you land.
@@ -278,7 +284,8 @@ export function mountStrip(host: StripHost): Strip {
     const ico = t.kind === 'file'
       ? `<span class="fe-tab-ico">${icoFile(t.label.includes('.') ? t.label.split('.').pop()!.toLowerCase() : '')}</span>`
       : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
-    const tip = `${t.path}\n${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
+    const up = on ? parentOf(state, t.path) : null;
+    const tip = `${t.path}\n${up ? `Esc goes back to ${up.label} · ` : ''}${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
     return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
@@ -474,6 +481,16 @@ export function mountStrip(host: StripHost): Strip {
       const to = state.list[i + dir];
       if (i >= 0 && to) commit(moveTab(state, id, to.id));
     },
+    openLink(path, spot, focus) {
+      // The page a link is on becomes a tab, so there is one to come back to.
+      let s = homeMode || hereIn(state) ? state : openTab(state, rawPath, true);
+      s = homeMode ? openTab(s, path, true) : openFrom(s, rawPath, path, spot);
+      commit(activateHere(s));
+      const t = s.list.find(x => x.path === path);
+      if (focus && t) goTab(t.id);
+    },
+    parent: () => homeMode ? null : parentOf(state, rawPath),
+    back() { const up = homeMode ? null : parentOf(state, rawPath); if (up) goTab(up.id); },
     open: (path, background = false) => commit(openTab(state, path, background)),
     go: (path, hash = '') => {
       // Keep the current place: if this folder or file was only a temp tab,
