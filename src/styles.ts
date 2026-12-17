@@ -2306,7 +2306,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
 .fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
 /* With no glows there is nothing to colour. */
-#fe[data-sky="plain"] .fe-set[data-for="glow"]{display:none}
+#fe[data-sky="plain"] .fe-set:is([data-for="glow"],[data-for="motion"]){display:none}
+.fe-set-thumb[data-random]{display:grid;place-items:center;color:var(--tx)}
+.fe-die{width:50%;height:auto;fill:currentColor;filter:drop-shadow(0 1px 2px rgb(var(--ink) / .3))}
+/* A movement's swatch is the sky in a hurry. */
+.fe-set-thumb.fe-sky[data-motion]{background:var(--ground)}
+.fe-set-thumb[data-motion] i{--g:var(--g1);left:-20%;top:-60%;width:90%;height:130%;background:radial-gradient(closest-side,var(--g),transparent);transform-origin:78% 85%}
+.fe-set-thumb[data-motion] i:nth-child(2){--g:var(--g2);left:45%;top:-50%;transform-origin:6% 77%}
+.fe-set-thumb[data-motion] i:nth-child(3){--g:var(--g3);left:15%;top:45%;transform-origin:39% 4%}
+.fe-set-thumb[data-motion="drift"] i{animation:fe-mo-drift calc(var(--t-pulse) * 3) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="drift"] i:nth-child(2){animation-direction:alternate-reverse;animation-duration:calc(var(--t-pulse) * 4)}
+.fe-set-thumb[data-motion="breathe"] i{animation:fe-mo-breathe calc(var(--t-pulse) * 1.5) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="breathe"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1.5)}
+.fe-set-thumb[data-motion="turn"] i{animation:fe-mo-turn calc(var(--t-pulse) * 8) linear infinite}
+@keyframes fe-mo-drift{from{transform:translate(-14%,-6%)}to{transform:translate(18%,12%)}}
+@keyframes fe-mo-breathe{from{scale:.7;opacity:.3}to{scale:1.15;opacity:1}}
+@keyframes fe-mo-turn{to{transform:rotate(1turn)}}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}

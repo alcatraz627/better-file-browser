@@ -5,13 +5,14 @@
 import { lookControls } from './dp-look';
 import type { DialogSpec } from './dialog';
 import { PI } from './icons';
-import { UI_ICON, VIEW_ICONS, line } from './control-icons';
+import { UI_ICON, VIEW_ICONS, line, DIE } from './control-icons';
 import { segHtml, sliderHtml, ddHtml, chipsHtml, switchHtml, type Opt } from './controls';
 import { APP_ICONS, TEXT_FONTS, HEAD_FONTS, CODE_FONTS, type FontChoice } from './theme';
 import { MODE_OPTS } from './settings-web';
 import { EXPORT_PARTS } from './export-parts';
 import { DENSITY_NAMES } from './storage';
-import { SKIES, GLOWS } from './sky';
+import { SKIES, GLOWS, MOTIONS } from './sky';
+import { RANDOM } from './random-look';
 import { keysPane } from './settings-keys';
 
 // A view drawn small: bars for rows, boxes for tiles.
@@ -44,11 +45,14 @@ const note = (text: string, id = '') => `<p class="fe-set-note"${id ? ` id="${id
 // A small window drawn in the colours it picks and the ones already on, which
 // shows what the choice will look like. System is dark with a light half over it.
 const WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
-const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p' | 'sky' | 'glow') =>
+const thumb = (group: string, value: string, name: string, kind: 'mode' | 'p' | 'sky' | 'glow' | 'motion') =>
   `<label class="fe-set-sw" title="${name}"><input type="radio" name="${group}" value="${value}" title="${name}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${
-    kind === 'mode' || kind === 'p' ? WINDOW : ''}${value === 'system' ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ''}</span><span>${name}</span></label>`;
-const swatches = (group: string, kind: 'p' | 'sky' | 'glow', list: string[][]) =>
-  `<div class="fe-set-sws grid8">${list.map(([v, n]) => thumb(group, v, n, kind)).join('')}</div>`;
+    kind === 'mode' || kind === 'p' ? WINDOW : kind === 'motion' ? '<i></i><i></i><i></i>' : ''}${value === 'system' ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ''}</span><span>${name}</span></label>`;
+// Random comes first in each: a die, on the look that is on.
+const random = (group: string) =>
+  `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
+const swatches = (group: string, kind: 'p' | 'sky' | 'glow' | 'motion', list: string[][]) =>
+  `<div class="fe-set-sws grid8">${random(group)}${list.map(([v, n]) => thumb(group, v, n, kind)).join('')}</div>`;
 
 export const PALETTE_NAMES: [string, string][] = [
   ['slate', 'Slate'], ['pine', 'Pine'], ['rose', 'Rose'], ['copper', 'Copper'], ['teal', 'Teal'], ['violet', 'Violet'], ['sand', 'Sand'], ['ink', 'Ink'],
@@ -100,7 +104,8 @@ export function settingsDialog(): DialogSpec {
           wide('Palette', '', swatches('bfb-palette', 'p', PALETTE_NAMES))) +
         card('Gradient',
           wide('Shape', '', swatches('bfb-sky', 'sky', SKIES)) +
-          wide('Colours', '', swatches('bfb-glow', 'glow', GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"')) +
+          wide('Colours', '', swatches('bfb-glow', 'glow', GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"') +
+          wide('Movement', 'Still while another window is in front', swatches('bfb-motion', 'motion', MOTIONS), ' data-for="motion"')) +
         card('Fonts',
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` +
           row('Headings', '', ddHtml('fe-st-font-head', fontOpts(HEAD_FONTS), 'Font for titles in pages and notes', 'lg')) +

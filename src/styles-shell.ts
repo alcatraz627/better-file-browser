@@ -204,6 +204,19 @@ th.sorted{color:var(--tx)}
 :has(> .fe-old-sky){isolation:isolate}
 .fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #fe > .fe-old-sky{position:fixed}
+/* The sky when it moves (live-sky.ts): a small canvas stretched under everything, with the grain over it. */
+#fe[data-live]{isolation:isolate;background:var(--ground)}
+.fe-live{z-index:-1;pointer-events:none;overflow:hidden}
+#fe-live{position:fixed;inset:0}
+.fe-live canvas{display:block;width:100%;height:100%}
+.fe-live::after{content:'';position:absolute;inset:0;background:var(--grain)}
+/* What stays put while rows slide under it cannot wear a copy of a sky that moves, so it is given a piece of the real one. */
+#fe[data-live] :is(#fe-table thead,.fe-dp-bar){background:none;isolation:isolate}
+:is(th,.fe-dp-bar) > .fe-live{position:absolute;left:0;top:0;height:100%;border-radius:inherit}
+/* Line numbers are many, so the page that scrolls sideways sets one colour for all of them. */
+#fe[data-live] :is(#fe-page,#fe-ql-body){animation:fe-gutter linear both;animation-timeline:scroll(self inline);animation-range:0 6px}
+@keyframes fe-gutter{from{--gutter:none}1%,to{--gutter:linear-gradient(var(--glass),var(--glass)),var(--ground)}}
+#fe[data-live] :is(#fe-page,#fe-qlook.side) .fe-cl-n{background:var(--gutter,none)}
 /* One motion set (docs/system/motion.md). What floats grows out of what opened it and fades when it goes (layer.ts). */
 [data-layer]:is([data-layer="popover"],[data-layer="hovercard"]):where(:not(#fe-side)){animation:fe-drop var(--t-base) var(--ease);transform-origin:var(--from,50% 0)}
 .fe-leaving{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:visible;background:none;pointer-events:none}

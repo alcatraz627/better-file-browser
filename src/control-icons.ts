@@ -160,3 +160,13 @@ export const GLYPH = {
 /** Sort and Filter, in the folder toolbar and the preview's list. */
 export const SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
 export const FILTER_ICON = line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14);
+
+// A die seen from one corner, cut out like a stencil: what is behind shows through the pips and between the faces.
+const PIPS: Record<number, [number, number][]> = {
+  1: [[.5, .5]], 3: [[.25, .25], [.5, .5], [.75, .75]], 5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]],
+};
+const pip = ([x, y]: [number, number]) => `M${x - .1} ${y}a.1 .1 0 1 0 .2 0a.1 .1 0 1 0 -.2 0z`;
+const face = (pips: number, matrix: string, opacity: number) =>
+  `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join('')}"/>`;
+export const DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${
+  face(5, '17 9.5 -17 9.5 24 5', .95) + face(3, '17 9.5 0 19 7 14.5', .6) + face(1, '17 -9.5 0 19 24 24', .78)}</svg>`;

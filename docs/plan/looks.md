@@ -73,3 +73,16 @@ fixed background there against the part, which is why it has `--side-sky`.
 | `src/styles.ts` | Colours, sizes and shadows as named values, then the main parts |
 | `src/styles-ui.ts` | The other palettes, chips, fields, menus and dialogs |
 | `src/styles-shell.ts` | The frame: sidebar, pane, top line and foot, and raised states |
+
+## The sky moves (17 December 2026)
+
+The owner saw four movements on a decision page and picked Drift as the default, with Breathe and Turn kept as choices. Settings, Look, Gradient, Movement holds them, and Still.
+
+It is one canvas 144 pixels wide, stretched under the window and drawn ten times a second (`src/live-sky.ts`). Ten seconds of it costs the page about 50 ms of work, against 10 when still. A CSS animation would have kept the whole screen redrawing at full speed all day.
+
+- **Where the glows are comes from the clock**, so the next page or tab finds the sky where it was left.
+- **It stands still** when another window is in front, in a hidden tab, on the phone and under Reduce Motion. Coming back, the glows glide to where the clock has them.
+- **What stays put while rows slide under it** (the column names, a decision page's bar) gets a piece of the same sky drawn for it. A blur left grey smudges there, and a tint left a band.
+- **Line numbers** in a file scrolled sideways take one flat colour, since there can be thousands of them.
+
+**Random** comes first in Palette, Shape, Colours and Movement. The day picks (`src/random-look.ts`), so every tab agrees, the same one never comes two days running, and a list is worn through before any of it repeats. It never picks no gradient or no movement.

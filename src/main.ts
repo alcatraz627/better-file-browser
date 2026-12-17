@@ -5,7 +5,7 @@ import { parseEntries } from './parse';
 import { getExt } from './utils';
 import {
   getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
-  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY,
+  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, MOTION_KEY,
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
@@ -55,6 +55,8 @@ import { initHomeLens, initHomePage } from './home-lens';
 import { initFeedback } from './feedback-file';
 import { emptyHtml } from './empty-state';
 import { go, markPlace, reload } from './nav';
+import { mountLiveSky } from './live-sky';
+import { onPhone } from './phone';
 import { jsonPref } from './storage';
 import { folderView } from './folder-views';
 import { setLinkHome } from './renderers';
@@ -249,6 +251,8 @@ loadKv().catch(() => {}).then(function () {
     dressWindow(fe, settings);
   };
   applyLook();
+  // A phone keeps its sky still, for the battery.
+  if (!onPhone()) mountLiveSky(fe);
   onKvChange(k => {
     if (k === SETTINGS_KEY) refreshSettings(settings);
     // A folder opened in another tab joins this one's History, unless the keyboard is in the list.
@@ -256,7 +260,7 @@ loadKv().catch(() => {}).then(function () {
       const box = document.getElementById(`fe-rc-${kind}`);
       if (box && !box.contains(document.activeElement)) box.innerHTML = recentRows(placesOpened(), kind);
     }
-    if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === THEME_KEY || k.startsWith('bfb-font-')) applyLook();
+    if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === MOTION_KEY || k === THEME_KEY || k.startsWith('bfb-font-')) applyLook();
   });
 
   const app: App = {

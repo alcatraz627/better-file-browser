@@ -28,7 +28,7 @@ try {
   await page.click('input[name="bfb-palette"][value="ocean"] + .fe-set-thumb'); await sleep(450);
   check(await page.$eval('#fe', e => e.dataset.palette) === 'ocean', 'Ocean palette applies');
   // The gradient: its shape and its colours are picked like the palette, show at once, and are kept.
-  const sky = () => page.evaluate(() => { const fe = document.getElementById('fe'), cs = getComputedStyle(fe); return { sky: fe.dataset.sky, glow: fe.dataset.glow, at: cs.getPropertyValue('--at1').trim(), paint: cs.backgroundImage }; });
+  const sky = () => page.evaluate(() => { const fe = document.getElementById('fe'), cs = getComputedStyle(fe); return { sky: fe.dataset.sky, glow: fe.dataset.glow, at: cs.getPropertyValue('--at1').trim(), paint: cs.backgroundImage + document.querySelector('#fe-live canvas')?.toDataURL() }; });
   const before = await sky();
   check(before.sky === 'aurora' && before.glow === 'palette', `the gradient starts as Aurora in the palette's colours: ${before.sky}, ${before.glow}`);
   await page.click('input[name="bfb-sky"][value="horizon"] + .fe-set-thumb'); await sleep(450);
@@ -54,6 +54,24 @@ try {
   const other = await h.open();
   check(await other.$eval('#fe', e => `${e.dataset.sky} ${e.dataset.glow}`) === 'horizon sunset', 'a new tab opens with the same gradient');
   await other.close(); await page.bringToFront();
+  // How it moves, and Random: a die that comes first in each picker and takes its pick from the day.
+  const moving = () => page.evaluate(() => { const fe = document.getElementById('fe'); return { motion: fe.dataset.motion, live: 'live' in fe.dataset }; });
+  check(JSON.stringify(await moving()) === '{"motion":"drift","live":true}', `the gradient drifts unless told otherwise: ${JSON.stringify(await moving())}`);
+  const firsts = await page.$$eval('#fe-settings-modal .grid8', g => g.map(x => x.querySelector('input').value + (x.querySelector('.fe-set-sw:first-child .fe-die') ? ' die' : '')));
+  check(firsts.length === 4 && firsts.every(f => f === 'random die'), `Random is first in all four pickers: ${firsts}`);
+  await page.$eval('input[name="bfb-motion"]', e => e.scrollIntoView({ block: 'center' })); await sleep(300);
+  await shot(page, 'settings-movement');
+  for (const k of ['palette', 'sky', 'glow', 'motion']) { await page.click(`input[name="bfb-${k}"][value="random"] + .fe-set-thumb`); await sleep(120); }
+  const luck = await page.$eval('#fe', e => [e.dataset.palette, e.dataset.sky, e.dataset.glow, e.dataset.motion]);
+  const again = await h.open();
+  const same = await again.$eval('#fe', e => [e.dataset.palette, e.dataset.sky, e.dataset.glow, e.dataset.motion]);
+  await again.close(); await page.bringToFront();
+  check(luck.join() === same.join() && !luck.includes('random') && luck[1] !== 'plain' && luck[3] !== 'still' && await h.store.get('bfb-palette') === 'random', `Random wears a real look, the same one in every tab: ${luck}`);
+  await page.click('input[name="bfb-motion"][value="still"] + .fe-set-thumb');
+  const stopped = await page.waitForFunction(() => !('live' in document.getElementById('fe').dataset), { timeout: 6000 }).then(() => true, () => false);
+  check(stopped && await page.$eval('#fe', e => getComputedStyle(e).backgroundImage.includes('radial-gradient')), 'Still glides to a stop and leaves the plain drawn sky');
+  await page.click('input[name="bfb-motion"][value="drift"] + .fe-set-thumb');
+  for (const [k, v] of [['palette', 'ocean'], ['sky', 'horizon'], ['glow', 'sunset']]) await page.click(`input[name="bfb-${k}"][value="${v}"] + .fe-set-thumb`);
   await page.click('input[name="bfb-theme"][value="system"] + .fe-set-thumb'); await sleep(450);
   const mode = await page.$eval('#fe', e => [e.dataset.mode, e.dataset.theme]);
   check(mode[0] === 'system' && ['dark', 'light'].includes(mode[1]), `System mode resolves: ${mode}`);

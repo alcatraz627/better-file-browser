@@ -6,7 +6,7 @@ import type { Settings } from './types';
 import { esc } from './utils';
 import { PI, CHEVRON_DOWN } from './icons';
 import { UI_ICON, LINE_ICON, FILTER_ICON, SORT_ICON, line, VIEW_ICONS, withId } from './control-icons';
-import { getSaved, getTags, homeDir, getFoldedGroups, skyPref, glowPref } from './storage';
+import { getSaved, getTags, homeDir, getFoldedGroups, getSky, getGlow, getMotion } from './storage';
 import { helpTabs } from './help';
 import { renderDialog, type DialogSpec } from './dialog';
 import { settingsDialog, SORT_OPTS, SORT_DIR_OPTS, GROUP_OPTS } from './settings-page';
@@ -55,7 +55,7 @@ export function renderPage(p: PageParams): string {
   };
 
   const PAGE_HTML = `
-<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${skyPref.get()}" data-glow="${glowPref.get()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ''}>
+<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${getSky()}" data-glow="${getGlow()}" data-motion="${getMotion()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ''}>
 
   <div id="fe-bar" class="bar">
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>

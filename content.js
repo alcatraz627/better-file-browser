@@ -601,9 +601,11 @@
     sand: [300, 15, 340],
     plum: [325, 285, 310]
   };
+  var MOTIONS = [["drift", "Drift"], ["breathe", "Breathe"], ["turn", "Turn"], ["still", "Still"]];
   var SKY_IDS = SKIES.map((s) => s[0]);
   var GLOW_IDS = GLOWS.map((g) => g[0]);
   var FADE = [[1, 0], [0.74, 18], [0.44, 36], [0.18, 54], [0.05, 70]];
+  var POWER = [62, 66, 52];
   var glow = (n, strength) => `--glow${n}:radial-gradient(var(--at${n}) in oklab,${FADE.map(([share, at]) => `color-mix(in oklab,var(--g${n}) ${Math.round(strength * share)}%,transparent) ${at}%`).join(",")},transparent 84%)`;
   var TONE = { dark: [[0.5, 0.08], [0.46, 0.095], [0.42, 0.08]], light: [[0.86, 0.075], [0.85, 0.075], [0.86, 0.065]] };
   var TURN = [-74, 38, -8];
@@ -620,10 +622,19 @@ ${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.
 ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"],#fe${t}[data-glow="palette"] .fe-sky.fe-sky[data-p="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
 #fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set("dark")}}
 #fe[data-theme="light"][data-glow]:not([data-glow="palette"]),#fe[data-theme="light"] .fe-sky[data-glow]:not([data-glow="palette"]){${set("light")}}
-:root,#fe,#fe .fe-sky{${glow(1, 62)};${glow(2, 66)};${glow(3, 52)};
+:root,#fe,#fe .fe-sky{${POWER.map((p, n) => glow(n + 1, p)).join(";")};
   --ground:color-mix(in oklab,var(--bg) 90%,var(--g3))}
 #fe[data-theme="light"],#fe[data-theme="light"] .fe-sky{--ground:oklch(from var(--bg) max(l,.94) c h)}
 `;
+
+  // src/random-look.ts
+  var RANDOM = "random";
+  var dayNumber = (now2 = /* @__PURE__ */ new Date()) => Math.floor((now2.getTime() - now2.getTimezoneOffset() * 6e4) / 864e5);
+  var gcd = (a, b) => b ? gcd(b, a % b) : a;
+  function ofTheDay(list3, stride, day = dayNumber()) {
+    while (gcd(stride, list3.length) !== 1) stride++;
+    return list3[day * stride % list3.length];
+  }
 
   // src/storage.ts
   var BM_KEY = "bfb-bookmarks-v2";
@@ -657,6 +668,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   ];
   var SKY_KEY = "bfb-sky";
   var GLOW_KEY = "bfb-glow";
+  var MOTION_KEY = "bfb-motion";
   var DENSITY_KEY = "bfb-density";
   var HIDDEN_KEY = "bfb-show-hidden";
   var ICON_RULES_KEY = "bfb-icon-rules-v1";
@@ -900,9 +912,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function renameTagColour(old, next) {
     const had = getTags().find((t) => t.name === old);
     const x2 = readExtra();
-    const colour = x2[old] ?? had?.color;
+    const colour2 = x2[old] ?? had?.color;
     delete x2[old];
-    if (colour && !x2[next]) x2[next] = colour;
+    if (colour2 && !x2[next]) x2[next] = colour2;
     kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
@@ -1032,9 +1044,14 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function getView() {
     return viewPref.get();
   }
-  function getPalette() {
-    return palettePref.get();
-  }
+  var picked = (pref3, list3, stride) => {
+    const v = pref3.get();
+    return v === RANDOM ? ofTheDay(list3, stride) : v;
+  };
+  var getPalette = () => picked(palettePref, PALETTES, 7);
+  var getSky = () => picked(skyPref, SKY_IDS.filter((s) => s !== "plain"), 3);
+  var getGlow = () => picked(glowPref, GLOW_IDS, 5);
+  var getMotion = () => picked(motionPref, MOTIONS.map((m) => m[0]).filter((m) => m !== "still"), 2);
   var DENSITY_NAMES = ["Overview", "Large", "Standard", "Detailed", "Full detail"];
   function getDensity() {
     return densityPref.get();
@@ -1117,9 +1134,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     return ok(n) ? n : init;
   }, (v) => String(v));
   var viewPref = textPref(VIEW_KEY, "details");
-  var palettePref = choicePref(PALETTE_KEY, PALETTES, "slate");
-  var skyPref = choicePref(SKY_KEY, SKY_IDS, "aurora");
-  var glowPref = choicePref(GLOW_KEY, GLOW_IDS, "palette");
+  var palettePref = choicePref(PALETTE_KEY, [RANDOM, ...PALETTES], "slate");
+  var skyPref = choicePref(SKY_KEY, [RANDOM, ...SKY_IDS], "aurora");
+  var glowPref = choicePref(GLOW_KEY, [RANDOM, ...GLOW_IDS], "palette");
+  var motionPref = choicePref(MOTION_KEY, [RANDOM, ...MOTIONS.map((m) => m[0])], "drift");
   var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
   function takeCompactMode(s) {
     if (!("compactMode" in s)) return false;
@@ -1908,8 +1926,8 @@ ${body}`;
     for (let i3 = 0; i3 < 64; i3++) {
       const lc = i3 < lo.length ? lo.charCodeAt(i3) : 47;
       const hc = hi !== null && i3 < hi.length ? hi.charCodeAt(i3) : 123;
-      const between = [...PICK].filter((d) => d.charCodeAt(0) > lc && d.charCodeAt(0) < hc);
-      if (between.length) return out + between[Math.floor(between.length / 2)];
+      const between2 = [...PICK].filter((d) => d.charCodeAt(0) > lc && d.charCodeAt(0) < hc);
+      if (between2.length) return out + between2[Math.floor(between2.length / 2)];
       const c = i3 < lo.length ? lo[i3] : "0";
       if (c.charCodeAt(0) < hc) hi = null;
       out += c;
@@ -2087,15 +2105,15 @@ ${text}
     };
     const was = beds.map(painted);
     apply2();
-    beds.forEach((bed, n) => {
-      const now2 = painted(bed), old = was[n];
+    beds.forEach((bed2, n) => {
+      const now2 = painted(bed2), old = was[n];
       if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
-      bed.querySelector(":scope > .fe-old-sky")?.remove();
+      bed2.querySelector(":scope > .fe-old-sky")?.remove();
       const layer2 = document.createElement("div");
       layer2.className = "fe-old-sky";
       layer2.style.backgroundImage = old.image;
       layer2.style.backgroundColor = old.colour;
-      bed.append(layer2);
+      bed2.append(layer2);
       const gone = () => layer2.remove();
       layer2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
     });
@@ -2421,6 +2439,14 @@ ${text}
   };
   var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
   var FILTER_ICON = line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14);
+  var PIPS = {
+    1: [[0.5, 0.5]],
+    3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]],
+    5: [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]]
+  };
+  var pip = ([x2, y]) => `M${x2 - 0.1} ${y}a.1 .1 0 1 0 .2 0a.1 .1 0 1 0 -.2 0z`;
+  var face = (pips, matrix, opacity) => `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join("")}"/>`;
+  var DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${face(5, "17 9.5 -17 9.5 24 5", 0.95) + face(3, "17 9.5 0 19 7 14.5", 0.6) + face(1, "17 -9.5 0 19 24 24", 0.78)}</svg>`;
 
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
@@ -3282,7 +3308,7 @@ ${v}
   function upgradeSeg(host2) {
     const btns = [...host2.querySelectorAll(".fe-seg-b")];
     let cur = "";
-    const paint2 = () => btns.forEach((b) => {
+    const paint3 = () => btns.forEach((b) => {
       const on = b.dataset.v === cur;
       b.classList.toggle("on", on);
       b.setAttribute("aria-checked", String(on));
@@ -3290,17 +3316,17 @@ ${v}
     });
     Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
-      paint2();
+      paint3();
     } });
     btns.forEach((b) => b.addEventListener("click", () => {
       if (cur !== b.dataset.v) {
         cur = b.dataset.v;
-        paint2();
+        paint3();
         fire(host2);
       }
     }));
     rovingFocus(host2, ".fe-seg-b", { axis: "both", onMove: (b) => b.click() });
-    paint2();
+    paint3();
   }
   function upgradeSlider(host2) {
     const values = host2.dataset.values.split(",").map(Number);
@@ -3343,7 +3369,7 @@ ${v}
     const curEl = host2.querySelector(".fe-dd-cur");
     let opts = JSON.parse(host2.dataset.opts || "[]");
     let cur = "";
-    const paint2 = () => {
+    const paint3 = () => {
       host2.dataset.value = cur;
       const o = opts.find((x2) => x2.value === cur);
       curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
@@ -3351,12 +3377,12 @@ ${v}
     };
     Object.defineProperty(host2, "value", { get: () => cur, set: (v) => {
       cur = String(v);
-      paint2();
+      paint3();
     } });
     host2.setOptions = (o) => {
       opts = o;
       host2.dataset.opts = JSON.stringify(o);
-      paint2();
+      paint3();
     };
     let keys2 = null;
     function open2() {
@@ -3387,7 +3413,7 @@ ${v}
       const pick = (v) => {
         const changed = v !== cur;
         cur = v;
-        paint2();
+        paint3();
         layer2.close("pick");
         btn.focus();
         if (changed) fire(host2);
@@ -3441,12 +3467,12 @@ ${v}
         open2();
       }
     });
-    paint2();
+    paint3();
   }
   function upgradeChips(host2) {
     const input = host2.querySelector(".fe-chipin-in");
     let items = [];
-    const paint2 = () => {
+    const paint3 = () => {
       host2.dataset.value = items.join(", ");
       host2.querySelectorAll(".chip").forEach((c) => c.remove());
       input.insertAdjacentHTML("beforebegin", items.map((t, i3) => `<span class="chip" data-fill data-mono><span>${esc(t)}</span><button type="button" class="btn" data-icon data-size="xs" data-tone="danger" data-i="${i3}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">${UI_ICON.close}</button></span>`).join(""));
@@ -3456,14 +3482,14 @@ ${v}
       input.value = "";
       if (!add2.length) return;
       items = [...items, ...add2.filter((a) => !items.includes(a))];
-      paint2();
+      paint3();
       fire(host2);
     };
     Object.defineProperty(host2, "value", {
       get: () => items.join(", "),
       set: (v) => {
         items = String(v).split(",").map((x2) => x2.trim()).filter(Boolean);
-        paint2();
+        paint3();
       }
     });
     input.addEventListener("keydown", (e) => {
@@ -3472,7 +3498,7 @@ ${v}
         commit();
       } else if (e.key === "Backspace" && !input.value && items.length) {
         items.pop();
-        paint2();
+        paint3();
         fire(host2);
       }
     });
@@ -3482,7 +3508,7 @@ ${v}
       const b = e.target.closest(".chip button");
       if (b) {
         items.splice(Number(b.dataset.i), 1);
-        paint2();
+        paint3();
         fire(host2);
         input.focus();
       } else if (e.target === host2) input.focus();
@@ -4160,14 +4186,14 @@ ${v}
   var MOVING = /* @__PURE__ */ new Set(["\u2191", "\u2193", "\u2190", "\u2192", "\u21A9", "Space", "\u232B", "Home", "End"]);
   var previewHas = (tok) => KEYMAP.some((d) => d.scope === "preview" && !!ranAs(d, tok));
   var baseOf = (tok) => tok.replace(/^[⌘⌃⌥⇧]+/, "");
-  var live = (d, ctx, tok = "") => {
+  var live = (d, ctx2, tok = "") => {
     const scope = d.scope ?? "any";
-    if (scope === "preview" && ctx.widget && MOVING.has(baseOf(tok))) return false;
-    if (scope !== "any") return ctx.scopes.has(scope);
-    if (!ctx.scopes.has("any")) return false;
-    if (ctx.widget && MOVING.has(baseOf(tok))) return false;
-    if (!ctx.scopes.has("preview") || d.over === true || !!tok && !!d.over?.includes(ranAs(d, tok))) return true;
-    return !!ctx.docked && !!tok && !previewHas(tok);
+    if (scope === "preview" && ctx2.widget && MOVING.has(baseOf(tok))) return false;
+    if (scope !== "any") return ctx2.scopes.has(scope);
+    if (!ctx2.scopes.has("any")) return false;
+    if (ctx2.widget && MOVING.has(baseOf(tok))) return false;
+    if (!ctx2.scopes.has("preview") || d.over === true || !!tok && !!d.over?.includes(ranAs(d, tok))) return true;
+    return !!ctx2.docked && !!tok && !previewHas(tok);
   };
   var pending2 = "";
   var pendingTimer = null;
@@ -4191,25 +4217,25 @@ ${v}
     pill.innerHTML = `<kbd>${esc(p)}</kbd><span>then</span>${next.slice(0, 8).map((d) => `<span class="fe-chord-o"><kbd>${esc(d.keys.find((k) => k.startsWith(p + " ")).slice(p.length + 1))}</kbd>${esc(d.title)}</span>`).join("")}`;
   }
   function dispatch(e) {
-    const ctx = contextOf();
+    const ctx2 = contextOf();
     const tok = keyToken(e);
     const ae = document.activeElement;
-    const palette = currentKeys("palette").includes(tok) && (/^[⌘⌃⌥]/.test(tok) || !ctx.typing);
+    const palette = currentKeys("palette").includes(tok) && (/^[⌘⌃⌥]/.test(tok) || !ctx2.typing);
     if (palette && !(ae?.id === "fe-ed-src" || ae?.isContentEditable)) {
       e.preventDefault();
       return runCommand("palette");
     }
-    if (ctx.blocked || tok === "Esc" && escTaken()) {
+    if (ctx2.blocked || tok === "Esc" && escTaken()) {
       setPending("");
       return false;
     }
-    if (sendMoved(e, tok, (d2) => ctx.scopes.has(d2.scope ?? "any"))) {
+    if (sendMoved(e, tok, (d2) => ctx2.scopes.has(d2.scope ?? "any"))) {
       setPending("");
       return true;
     }
-    if (ctx.typing) {
+    if (ctx2.typing) {
       setPending("");
-      const d2 = OWN.find((x2) => x2.field && ranAs(x2, tok) && live(x2, ctx, tok) && canRun(x2.id));
+      const d2 = OWN.find((x2) => x2.field && ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
       if (d2) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -4221,7 +4247,7 @@ ${v}
     if (pending2) {
       const want = `${pending2} ${tok}`;
       setPending("");
-      const seq2 = OWN.filter((x2) => ranAs(x2, want) && live(x2, ctx, want) && canRun(x2.id));
+      const seq2 = OWN.filter((x2) => ranAs(x2, want) && live(x2, ctx2, want) && canRun(x2.id));
       const d2 = seq2.find((x2) => (x2.scope ?? "any") !== "any") ?? seq2[0];
       if (d2 && runCommand(d2.id, ranAs(d2, want))) {
         e.preventDefault();
@@ -4230,7 +4256,7 @@ ${v}
       }
       return false;
     }
-    const all2 = OWN.filter((x2) => ranAs(x2, tok) && live(x2, ctx, tok) && canRun(x2.id));
+    const all2 = OWN.filter((x2) => ranAs(x2, tok) && live(x2, ctx2, tok) && canRun(x2.id));
     const d = all2.find((x2) => (x2.scope ?? "any") !== "any") ?? all2[0];
     if (d) {
       e.preventDefault();
@@ -4238,7 +4264,7 @@ ${v}
       runCommand(d.id, ranAs(d, tok));
       return true;
     }
-    if (OWN.some((x2) => live(x2, ctx, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
+    if (OWN.some((x2) => live(x2, ctx2, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
       e.preventDefault();
       e.stopImmediatePropagation();
       setPending(tok);
@@ -4393,8 +4419,8 @@ ${v}
       paletteEl.querySelector("input")?.focus();
       return;
     }
-    const ctx = contextOf();
-    const cmds = KEYMAP.filter((d) => d.id !== "palette" && canRun(d.id) && (d.scope === void 0 || d.scope === "any" || ctx.scopes.has(d.scope))).map((d) => ({ title: d.title, keys: d.keys, group: d.group, tab: "actions", icon: iconFor(d), run: () => runCommand(d.id) }));
+    const ctx2 = contextOf();
+    const cmds = KEYMAP.filter((d) => d.id !== "palette" && canRun(d.id) && (d.scope === void 0 || d.scope === "any" || ctx2.scopes.has(d.scope))).map((d) => ({ title: d.title, keys: d.keys, group: d.group, tab: "actions", icon: iconFor(d), run: () => runCommand(d.id) }));
     const items = [...cmds];
     const late = [];
     for (const f of sources) {
@@ -4422,7 +4448,7 @@ ${v}
     let at = 0;
     let tab = "all";
     const matches2 = (it, q) => Math.max(score(it.title, q), score(it.sub ?? "", q) * 0.6, q ? score((it.keys ?? []).join(" "), q) * 0.9 : 0);
-    const paint2 = () => {
+    const paint3 = () => {
       const q = input.value.trim();
       const counts = /* @__PURE__ */ new Map();
       for (const it of items) if (matches2(it, q) > 0) {
@@ -4445,7 +4471,7 @@ ${v}
     const setTab = (t) => {
       tab = t;
       at = 0;
-      paint2();
+      paint3();
     };
     const fire2 = (i3, alt = false) => {
       const it = shown3[i3];
@@ -4456,13 +4482,13 @@ ${v}
     };
     input.addEventListener("input", () => {
       at = 0;
-      paint2();
+      paint3();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         at = (at + (e.key === "ArrowDown" ? 1 : -1) + shown3.length) % Math.max(1, shown3.length);
-        paint2();
+        paint3();
       } else if (e.key === "Enter") {
         e.preventDefault();
         fire2(at, e.altKey);
@@ -4497,11 +4523,11 @@ ${v}
       if (row3) fire2(Number(row3.dataset.i), e.altKey);
     });
     input.value = prefill;
-    paint2();
+    paint3();
     for (const p of late) p.then((r) => {
       if (paletteEl !== box2) return;
       items.push(...r);
-      paint2();
+      paint3();
     }).catch(() => {
     });
     const layer2 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
@@ -4737,11 +4763,11 @@ ${v}
     const ths = cellsOf(table2);
     if (ths.length < 2) return;
     const rows2 = [...table2.querySelectorAll("tbody tr")].slice(0, 200);
-    const ctx = document.createElement("canvas").getContext("2d");
+    const ctx2 = document.createElement("canvas").getContext("2d");
     const textW = (el3) => {
       if (!el3) return 0;
-      ctx.font = getComputedStyle(el3).font;
-      return ctx.measureText((el3.textContent ?? "").trim()).width;
+      ctx2.font = getComputedStyle(el3).font;
+      return ctx2.measureText((el3.textContent ?? "").trim()).width;
     };
     const pad2 = (el3) => {
       if (!el3) return 0;
@@ -7079,8 +7105,8 @@ ${body}
     }
     md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
   }
-  function split(md2, blocks, picked, path) {
-    const made = picked === "off" ? null : splitParts(blocks, Number(picked[1]));
+  function split(md2, blocks, picked2, path) {
+    const made = picked2 === "off" ? null : splitParts(blocks, Number(picked2[1]));
     if (!made) return;
     const { top: top2, parts: parts2 } = made;
     const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
@@ -7484,9 +7510,9 @@ ${body}
     words5.setEnd(...last);
     return words5;
   }
-  function sourceSpan(page, text, picked) {
-    if (picked.collapsed) return null;
-    const range = wordsOf2(page, picked) ?? picked;
+  function sourceSpan(page, text, picked2) {
+    if (picked2.collapsed) return null;
+    const range = wordsOf2(page, picked2) ?? picked2;
     const holder = (n) => n.nodeType === 1 ? n : n.parentElement;
     if (holder(range.startContainer)?.closest(".fe-md-fm") || holder(range.endContainer)?.closest(".fe-md-fm")) return null;
     const touched = [...page.querySelectorAll("[data-sl]")].filter((b) => range.intersectsNode(b));
@@ -7996,7 +8022,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const root2 = o.root();
       if (!root2) {
         loaded = true;
-        paint2();
+        paint3();
         return;
       }
       lastText = o.text();
@@ -8011,7 +8037,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         failed2 = errorText(e, "Reading the comments");
         loaded = true;
       }
-      paint2();
+      paint3();
       redraw();
       o.changed();
       const hit = linked && threads.find((t) => t.id.startsWith(linked));
@@ -8050,7 +8076,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return null;
       } finally {
         busy2 = false;
-        paint2();
+        paint3();
         redraw();
         o.changed();
       }
@@ -8058,7 +8084,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const sugSay = (commentId, text) => {
       sugMsg = { id: commentId, text };
       o.status(text);
-      paint2();
+      paint3();
     };
     const accept = async (t, commentId) => {
       const root2 = o.root();
@@ -8096,7 +8122,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } finally {
         busy2 = false;
       }
-      paint2();
+      paint3();
       redraw();
       o.changed();
     };
@@ -8199,7 +8225,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     </form>` : "";
     const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing === id.slice(5) : true;
-    const paint2 = () => {
+    const paint3 = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
@@ -8326,12 +8352,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       active = id;
       dueOpen = "";
       editing = "";
-      paint2();
+      paint3();
       redraw();
       const card5 = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
       if (!card5) {
         filter = "all";
-        paint2();
+        paint3();
         redraw();
       }
       const th = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
@@ -8352,11 +8378,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const selected = () => {
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-      const picked = sel.getRangeAt(0);
+      const picked2 = sel.getRangeAt(0);
       const view = o.view?.();
-      const root2 = view?.contains(picked.startContainer) ? view : o.page;
-      if (root2 === o.page && (o.page.style.display === "none" || !o.page.contains(picked.startContainer))) return null;
-      const range = wordsOf2(root2, picked) ?? picked;
+      const root2 = view?.contains(picked2.startContainer) ? view : o.page;
+      if (root2 === o.page && (o.page.style.display === "none" || !o.page.contains(picked2.startContainer))) return null;
+      const range = wordsOf2(root2, picked2) ?? picked2;
       const span2 = sourceSpan(root2, o.text(), range);
       return span2 ? { span: span2, range } : null;
     };
@@ -8416,7 +8442,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       window.getSelection()?.removeAllRanges();
       addBtn.hidden = true;
       o.reveal();
-      paint2();
+      paint3();
       redraw();
       o.box.querySelector(".fe-cm-new")?.scrollIntoView({ block: "nearest" });
       focusDraft();
@@ -8435,7 +8461,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       draft2 = null;
       typed.delete("new");
       stopPick();
-      paint2();
+      paint3();
       redraw();
     };
     const post = async () => {
@@ -8455,7 +8481,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (id) {
         if (filter === "done") filter = "open";
         focusThread(id);
-      } else paint2();
+      } else paint3();
     };
     const reply = async (id, close = false) => {
       const t = threads.find((x2) => x2.id === id);
@@ -8477,7 +8503,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (leaving) await collapseOut(leaving);
       if (!await write3(ops, "Reply")) {
         typed.set(id, text);
-        paint2();
+        paint3();
         return;
       }
       const fresh = threads.find((x2) => x2.id === id)?.comments.filter((c) => !seen3.has(c.id)) ?? [];
@@ -8487,7 +8513,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (close && wasOpen && (filter === "open" || filter === "me")) {
         active = "";
-        paint2();
+        paint3();
         redraw();
         o.box.querySelector(".fe-cm-list > .fe-cm-th, .fe-cm-done > summary")?.focus({ preventScroll: true });
         o.toast?.("Marked done", 6e3, { label: "Undo", run: () => {
@@ -8503,7 +8529,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const startEdit = (cid) => {
       editing = cid;
-      paint2();
+      paint3();
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
       if (ta) {
         ta.focus();
@@ -8513,7 +8539,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const cancelEdit = () => {
       typed.delete("edit:" + editing);
       editing = "";
-      paint2();
+      paint3();
     };
     const saveEdit = async (cid) => {
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
@@ -8525,7 +8551,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (await write3([{ op: "edit", thread: active, comment: cid, text }], "Edit")) {
         typed.delete("edit:" + cid);
         editing = "";
-        paint2();
+        paint3();
       }
     };
     const copy = (text, said3, btn) => copyWithCheck(btn, text).then((ok) => o.status(ok ? said3 : "copy failed"));
@@ -8536,7 +8562,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const openDue = () => {
       dueOpen = active;
-      paint2();
+      paint3();
       const inp = o.box.querySelector(".fe-cm-date");
       inp?.focus();
       try {
@@ -8561,13 +8587,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     pickBar.querySelector("button").addEventListener("click", () => {
       stopPick();
-      paint2();
+      paint3();
     });
     const startPick = (what) => {
       picking = what;
       held3 = null;
       if (link) {
-        paint2();
+        paint3();
         link.take();
         return;
       }
@@ -8578,7 +8604,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       pickBar.style.top = `${pg.top + 12}px`;
       riseIn(pickBar);
       drawAdd();
-      paint2();
+      paint3();
       o.page.focus({ preventScroll: true });
     };
     const putOn = async (what, span2) => {
@@ -8588,7 +8614,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (what === "new") {
         if (!draft2) return;
         draft2 = { ...span2, quote: quoteOf(span2) };
-        paint2();
+        paint3();
         redraw();
         focusDraft();
         return;
@@ -8612,7 +8638,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!what) return;
       if (picking) {
         stopPick();
-        paint2();
+        paint3();
         return;
       }
       const span2 = held3 ?? selected()?.span;
@@ -8623,7 +8649,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const all2 = t.place.places ?? [];
       if (!all2.length) return;
       spot.set(t.id, (all2.indexOf(placeOf2(t).offset) + by + all2.length) % all2.length);
-      paint2();
+      paint3();
       redraw();
       showPlace(t);
     };
@@ -8806,7 +8832,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         e.preventDefault();
         e.stopPropagation();
         active = "";
-        paint2();
+        paint3();
         redraw();
         o.page.focus({ preventScroll: true });
       }
@@ -8827,7 +8853,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const f = el3.closest("[data-f]")?.dataset.f;
       if (f) {
         filter = f;
-        paint2();
+        paint3();
         redraw();
         return;
       }
@@ -8836,7 +8862,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "allow") {
         if (await o.allow()) {
           loaded = false;
-          paint2();
+          paint3();
           void load();
         }
         return;
@@ -8844,13 +8870,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "retry") {
         failed2 = "";
         loaded = false;
-        paint2();
+        paint3();
         void load();
         return;
       }
       if (a === "show-all") {
         filter = "all";
-        paint2();
+        paint3();
         redraw();
         return;
       }
@@ -9062,7 +9088,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if ([...o.box.querySelectorAll("textarea[data-for]")].some((ta) => ta.value.trim())) return;
       if (draft2) cancelDraft();
       active = "";
-      paint2();
+      paint3();
       redraw();
     });
     const unwatch = watch(async (live3) => {
@@ -9098,13 +9124,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (a === "clear") {
         if (picking) {
           stopPick();
-          paint2();
+          paint3();
           return true;
         }
         if (!active && !draft2) return false;
         if (draft2) cancelDraft(true);
         active = "";
-        paint2();
+        paint3();
         redraw();
         return true;
       }
@@ -9191,7 +9217,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         target: o.remote,
         text: o.text,
         comment: onPlace,
-        seen: () => paint2(),
+        seen: () => paint3(),
         open: (id) => {
           o.reveal();
           focusThread(id, false);
@@ -9204,7 +9230,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             setTimeout(() => {
               if (picking === was) {
                 picking = "";
-                paint2();
+                paint3();
               }
             }, 80);
           }
@@ -9217,7 +9243,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       link?.close();
       [pickBar, addBtn, peekEl].forEach((e) => e.remove());
     }, { once: true });
-    paint2();
+    paint3();
     void load();
     return {
       act: act2,
@@ -9234,7 +9260,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       show: (id) => {
         if (id) focusThread(id);
-        else paint2();
+        else paint3();
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
       held: () => !!active || !!draft2 || !!picking
@@ -9264,18 +9290,18 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       return null;
     }
   }
-  function routeLink(href, ctx) {
-    if (ctx.onPhone) {
+  function routeLink(href, ctx2) {
+    if (ctx2.onPhone) {
       const p2 = filePathOf(href);
       if (p2 === null) return { to: null };
       const at = p2.indexOf("#");
-      return { to: ctx.origin + (at < 0 ? p2 : p2.slice(0, at)).split("/").map(encodeURIComponent).join("/") + (at < 0 ? "" : p2.slice(at)) };
+      return { to: ctx2.origin + (at < 0 ? p2 : p2.slice(0, at)).split("/").map(encodeURIComponent).join("/") + (at < 0 ? "" : p2.slice(at)) };
     }
-    const p = pathOnPhoneBase(href, ctx.phoneBase);
+    const p = pathOnPhoneBase(href, ctx2.phoneBase);
     return p === null ? { to: null } : { to: fileHrefOf(p) };
   }
-  function copyTarget(path, ctx) {
-    if (ctx.phoneLink) return { text: ctx.phoneLink, say: ctx.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
+  function copyTarget(path, ctx2) {
+    if (ctx2.phoneLink) return { text: ctx2.phoneLink, say: ctx2.onPhone ? "Link copied" : "Link copied. It opens on this Mac and on your phone." };
     return { text: "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent), say: "Link copied. Phone access is off, so it opens only on this Mac. Turn it on in Settings, Data." };
   }
 
@@ -9846,24 +9872,24 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
 
   // node_modules/yaml/browser/dist/nodes/toJS.js
-  function toJS(value, arg, ctx) {
+  function toJS(value, arg, ctx2) {
     if (Array.isArray(value))
-      return value.map((v, i3) => toJS(v, String(i3), ctx));
+      return value.map((v, i3) => toJS(v, String(i3), ctx2));
     if (value && typeof value.toJSON === "function") {
-      if (!ctx || !hasAnchor(value))
-        return value.toJSON(arg, ctx);
+      if (!ctx2 || !hasAnchor(value))
+        return value.toJSON(arg, ctx2);
       const data = { aliasCount: 0, count: 1, res: void 0 };
-      ctx.anchors.set(value, data);
-      ctx.onCreate = (res2) => {
+      ctx2.anchors.set(value, data);
+      ctx2.onCreate = (res2) => {
         data.res = res2;
-        delete ctx.onCreate;
+        delete ctx2.onCreate;
       };
-      const res = value.toJSON(arg, ctx);
-      if (ctx.onCreate)
-        ctx.onCreate(res);
+      const res = value.toJSON(arg, ctx2);
+      if (ctx2.onCreate)
+        ctx2.onCreate(res);
       return res;
     }
-    if (typeof value === "bigint" && !ctx?.keep)
+    if (typeof value === "bigint" && !ctx2?.keep)
       return Number(value);
     return value;
   }
@@ -9884,7 +9910,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     toJS(doc, { mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
       if (!isDocument(doc))
         throw new TypeError("A document argument is required");
-      const ctx = {
+      const ctx2 = {
         anchors: /* @__PURE__ */ new Map(),
         doc,
         keep: true,
@@ -9892,9 +9918,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         mapKeyWarned: false,
         maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
       };
-      const res = toJS(this, "", ctx);
+      const res = toJS(this, "", ctx2);
       if (typeof onAnchor === "function")
-        for (const { count: count2, res: res2 } of ctx.anchors.values())
+        for (const { count: count2, res: res2 } of ctx2.anchors.values())
           onAnchor(res2, count2);
       return typeof reviver === "function" ? applyReviver(reviver, { "": res }, "", res) : res;
     }
@@ -9927,10 +9953,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       });
       return found;
     }
-    toJSON(_arg, ctx) {
-      if (!ctx)
+    toJSON(_arg, ctx2) {
+      if (!ctx2)
         return { source: this.source };
-      const { anchors, doc, maxAliasCount } = ctx;
+      const { anchors, doc, maxAliasCount } = ctx2;
       const source2 = this.resolve(doc);
       if (!source2) {
         const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
@@ -9938,7 +9964,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       let data = anchors.get(source2);
       if (!data) {
-        toJS(source2, null, ctx);
+        toJS(source2, null, ctx2);
         data = anchors.get(source2);
       }
       if (!data || data.res === void 0) {
@@ -9956,15 +9982,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       return data.res;
     }
-    toString(ctx, _onComment, _onChompKeep) {
+    toString(ctx2, _onComment, _onChompKeep) {
       const src = `*${this.source}`;
-      if (ctx) {
+      if (ctx2) {
         anchorIsValid(this.source);
-        if (ctx.options.verifyAliasOrder && !ctx.anchors.has(this.source)) {
+        if (ctx2.options.verifyAliasOrder && !ctx2.anchors.has(this.source)) {
           const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
           throw new Error(msg);
         }
-        if (ctx.implicitKey)
+        if (ctx2.implicitKey)
           return `${src} `;
       }
       return src;
@@ -9998,8 +10024,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       super(SCALAR);
       this.value = value;
     }
-    toJSON(arg, ctx) {
-      return ctx?.keep ? this.value : toJS(this.value, arg, ctx);
+    toJSON(arg, ctx2) {
+      return ctx2?.keep ? this.value : toJS(this.value, arg, ctx2);
     }
     toString() {
       return String(this.value);
@@ -10023,20 +10049,20 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     return tags.find((t) => t.identify?.(value) && !t.format);
   }
-  function createNode(value, tagName, ctx) {
+  function createNode(value, tagName, ctx2) {
     if (isDocument(value))
       value = value.contents;
     if (isNode(value))
       return value;
     if (isPair(value)) {
-      const map2 = ctx.schema[MAP].createNode?.(ctx.schema, null, ctx);
+      const map2 = ctx2.schema[MAP].createNode?.(ctx2.schema, null, ctx2);
       map2.items.push(value);
       return map2;
     }
     if (value instanceof String || value instanceof Number || value instanceof Boolean || typeof BigInt !== "undefined" && value instanceof BigInt) {
       value = value.valueOf();
     }
-    const { aliasDuplicateObjects, onAnchor, onTagObj, schema: schema4, sourceObjects } = ctx;
+    const { aliasDuplicateObjects, onAnchor, onTagObj, schema: schema4, sourceObjects } = ctx2;
     let ref = void 0;
     if (aliasDuplicateObjects && value && typeof value === "object") {
       ref = sourceObjects.get(value);
@@ -10066,9 +10092,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     if (onTagObj) {
       onTagObj(tagObj);
-      delete ctx.onTagObj;
+      delete ctx2.onTagObj;
     }
-    const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar(value);
+    const node = tagObj?.createNode ? tagObj.createNode(ctx2.schema, value, ctx2) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx2.schema, value, ctx2) : new Scalar(value);
     if (tagName)
       node.tag = tagName;
     else if (!tagObj.default)
@@ -10347,10 +10373,10 @@ ${indent}${text.slice(fold + 1, end2)}`;
   }
 
   // node_modules/yaml/browser/dist/stringify/stringifyString.js
-  var getFoldOptions = (ctx, isBlock2) => ({
-    indentAtStart: isBlock2 ? ctx.indent.length : ctx.indentAtStart,
-    lineWidth: ctx.options.lineWidth,
-    minContentWidth: ctx.options.minContentWidth
+  var getFoldOptions = (ctx2, isBlock2) => ({
+    indentAtStart: isBlock2 ? ctx2.indent.length : ctx2.indentAtStart,
+    lineWidth: ctx2.options.lineWidth,
+    minContentWidth: ctx2.options.minContentWidth
   });
   var containsDocumentMarker = (str) => /^(%|---|\.\.\.)/m.test(str);
   function lineLengthOverLimit(str, lineWidth, indentLength) {
@@ -10371,13 +10397,13 @@ ${indent}${text.slice(fold + 1, end2)}`;
     }
     return true;
   }
-  function doubleQuotedString(value, ctx) {
+  function doubleQuotedString(value, ctx2) {
     const json2 = JSON.stringify(value);
-    if (ctx.options.doubleQuotedAsJSON)
+    if (ctx2.options.doubleQuotedAsJSON)
       return json2;
-    const { implicitKey } = ctx;
-    const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
-    const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
+    const { implicitKey } = ctx2;
+    const minMultiLineLength = ctx2.options.doubleQuotedMinMultiLineLength;
+    const indent = ctx2.indent || (containsDocumentMarker(value) ? "  " : "");
     let str = "";
     let start = 0;
     for (let i3 = 0, ch = json2[i3]; ch; ch = json2[++i3]) {
@@ -10449,18 +10475,18 @@ ${indent}${text.slice(fold + 1, end2)}`;
         }
     }
     str = start ? str + json2.slice(start) : json2;
-    return implicitKey ? str : foldFlowLines(str, indent, FOLD_QUOTED, getFoldOptions(ctx, false));
+    return implicitKey ? str : foldFlowLines(str, indent, FOLD_QUOTED, getFoldOptions(ctx2, false));
   }
-  function singleQuotedString(value, ctx) {
-    if (ctx.options.singleQuote === false || ctx.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value))
-      return doubleQuotedString(value, ctx);
-    const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
+  function singleQuotedString(value, ctx2) {
+    if (ctx2.options.singleQuote === false || ctx2.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value))
+      return doubleQuotedString(value, ctx2);
+    const indent = ctx2.indent || (containsDocumentMarker(value) ? "  " : "");
     const res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&
 ${indent}`) + "'";
-    return ctx.implicitKey ? res : foldFlowLines(res, indent, FOLD_FLOW, getFoldOptions(ctx, false));
+    return ctx2.implicitKey ? res : foldFlowLines(res, indent, FOLD_FLOW, getFoldOptions(ctx2, false));
   }
-  function quotedString(value, ctx) {
-    const { singleQuote } = ctx.options;
+  function quotedString(value, ctx2) {
+    const { singleQuote } = ctx2.options;
     let qs;
     if (singleQuote === false)
       qs = doubleQuotedString;
@@ -10474,7 +10500,7 @@ ${indent}`) + "'";
       else
         qs = singleQuote ? singleQuotedString : doubleQuotedString;
     }
-    return qs(value, ctx);
+    return qs(value, ctx2);
   }
   var blockEndNewlines;
   try {
@@ -10482,12 +10508,12 @@ ${indent}`) + "'";
   } catch {
     blockEndNewlines = /\n+(?!\n|$)/g;
   }
-  function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
-    const { blockQuote, commentString, lineWidth } = ctx.options;
+  function blockString({ comment, type, value }, ctx2, onComment, onChompKeep) {
+    const { blockQuote, commentString, lineWidth } = ctx2.options;
     if (!blockQuote || /\n[\t ]+$/.test(value) || /^\s*$/.test(value)) {
-      return quotedString(value, ctx);
+      return quotedString(value, ctx2);
     }
-    const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
+    const indent = ctx2.indent || (ctx2.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
     const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.BLOCK_FOLDED ? false : type === Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
     if (!value)
       return literal ? "|\n" : ">\n";
@@ -10542,7 +10568,7 @@ ${indent}`) + "'";
     if (!literal) {
       const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
       let literalFallback = false;
-      const foldOptions = getFoldOptions(ctx, true);
+      const foldOptions = getFoldOptions(ctx2, true);
       if (blockQuote !== "folded" && type !== Scalar.BLOCK_FOLDED) {
         foldOptions.onOverflow = () => {
           literalFallback = true;
@@ -10557,38 +10583,38 @@ ${indent}${body}`;
     return `|${header2}
 ${indent}${start}${value}${end}`;
   }
-  function plainString(item2, ctx, onComment, onChompKeep) {
+  function plainString(item2, ctx2, onComment, onChompKeep) {
     const { type, value } = item2;
-    const { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
+    const { actualString, implicitKey, indent, indentStep, inFlow } = ctx2;
     if (implicitKey && value.includes("\n") || inFlow && /[[\]{},]/.test(value)) {
-      return quotedString(value, ctx);
+      return quotedString(value, ctx2);
     }
     if (!value || /^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
-      return implicitKey || inFlow || !value.includes("\n") ? quotedString(value, ctx) : blockString(item2, ctx, onComment, onChompKeep);
+      return implicitKey || inFlow || !value.includes("\n") ? quotedString(value, ctx2) : blockString(item2, ctx2, onComment, onChompKeep);
     }
     if (!implicitKey && !inFlow && type !== Scalar.PLAIN && value.includes("\n")) {
-      return blockString(item2, ctx, onComment, onChompKeep);
+      return blockString(item2, ctx2, onComment, onChompKeep);
     }
     if (containsDocumentMarker(value)) {
       if (indent === "") {
-        ctx.forceBlockIndent = true;
-        return blockString(item2, ctx, onComment, onChompKeep);
+        ctx2.forceBlockIndent = true;
+        return blockString(item2, ctx2, onComment, onChompKeep);
       } else if (implicitKey && indent === indentStep) {
-        return quotedString(value, ctx);
+        return quotedString(value, ctx2);
       }
     }
     const str = value.replace(/\n+/g, `$&
 ${indent}`);
     if (actualString) {
       const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
-      const { compat, tags } = ctx.doc.schema;
+      const { compat, tags } = ctx2.doc.schema;
       if (tags.some(test) || compat?.some(test))
-        return quotedString(value, ctx);
+        return quotedString(value, ctx2);
     }
-    return implicitKey ? str : foldFlowLines(str, indent, FOLD_FLOW, getFoldOptions(ctx, false));
+    return implicitKey ? str : foldFlowLines(str, indent, FOLD_FLOW, getFoldOptions(ctx2, false));
   }
-  function stringifyString(item2, ctx, onComment, onChompKeep) {
-    const { implicitKey, inFlow } = ctx;
+  function stringifyString(item2, ctx2, onComment, onChompKeep) {
+    const { implicitKey, inFlow } = ctx2;
     const ss = typeof item2.value === "string" ? item2 : Object.assign({}, item2, { value: String(item2.value) });
     let { type } = item2;
     if (type !== Scalar.QUOTE_DOUBLE) {
@@ -10599,20 +10625,20 @@ ${indent}`);
       switch (_type) {
         case Scalar.BLOCK_FOLDED:
         case Scalar.BLOCK_LITERAL:
-          return implicitKey || inFlow ? quotedString(ss.value, ctx) : blockString(ss, ctx, onComment, onChompKeep);
+          return implicitKey || inFlow ? quotedString(ss.value, ctx2) : blockString(ss, ctx2, onComment, onChompKeep);
         case Scalar.QUOTE_DOUBLE:
-          return doubleQuotedString(ss.value, ctx);
+          return doubleQuotedString(ss.value, ctx2);
         case Scalar.QUOTE_SINGLE:
-          return singleQuotedString(ss.value, ctx);
+          return singleQuotedString(ss.value, ctx2);
         case Scalar.PLAIN:
-          return plainString(ss, ctx, onComment, onChompKeep);
+          return plainString(ss, ctx2, onComment, onChompKeep);
         default:
           return null;
       }
     };
     let res = _stringify(type);
     if (res === null) {
-      const { defaultKeyType, defaultStringType } = ctx.options;
+      const { defaultKeyType, defaultStringType } = ctx2.options;
       const t = implicitKey && defaultKeyType || defaultStringType;
       res = _stringify(t);
       if (res === null)
@@ -10704,39 +10730,39 @@ ${indent}`);
       props.push(doc.directives.tagString(tag));
     return props.join(" ");
   }
-  function stringify(item2, ctx, onComment, onChompKeep) {
+  function stringify(item2, ctx2, onComment, onChompKeep) {
     if (isPair(item2))
-      return item2.toString(ctx, onComment, onChompKeep);
+      return item2.toString(ctx2, onComment, onChompKeep);
     if (isAlias(item2)) {
-      if (ctx.doc.directives)
-        return item2.toString(ctx);
-      if (ctx.resolvedAliases?.has(item2)) {
+      if (ctx2.doc.directives)
+        return item2.toString(ctx2);
+      if (ctx2.resolvedAliases?.has(item2)) {
         throw new TypeError(`Cannot stringify circular structure without alias nodes`);
       } else {
-        if (ctx.resolvedAliases)
-          ctx.resolvedAliases.add(item2);
+        if (ctx2.resolvedAliases)
+          ctx2.resolvedAliases.add(item2);
         else
-          ctx.resolvedAliases = /* @__PURE__ */ new Set([item2]);
-        item2 = item2.resolve(ctx.doc);
+          ctx2.resolvedAliases = /* @__PURE__ */ new Set([item2]);
+        item2 = item2.resolve(ctx2.doc);
       }
     }
     let tagObj = void 0;
-    const node = isNode(item2) ? item2 : ctx.doc.createNode(item2, { onTagObj: (o) => tagObj = o });
+    const node = isNode(item2) ? item2 : ctx2.doc.createNode(item2, { onTagObj: (o) => tagObj = o });
     if (!tagObj)
-      tagObj = getTagObject(ctx.doc.schema.tags, node);
-    const props = stringifyProps(node, tagObj, ctx);
+      tagObj = getTagObject(ctx2.doc.schema.tags, node);
+    const props = stringifyProps(node, tagObj, ctx2);
     if (props.length > 0)
-      ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
-    const str = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : isScalar(node) ? stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
+      ctx2.indentAtStart = (ctx2.indentAtStart ?? 0) + props.length + 1;
+    const str = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx2, onComment, onChompKeep) : isScalar(node) ? stringifyString(node, ctx2, onComment, onChompKeep) : node.toString(ctx2, onComment, onChompKeep);
     if (!props)
       return str;
     return isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}
-${ctx.indent}${str}`;
+${ctx2.indent}${str}`;
   }
 
   // node_modules/yaml/browser/dist/stringify/stringifyPair.js
-  function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
-    const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
+  function stringifyPair({ key, value }, ctx2, onComment, onChompKeep) {
+    const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx2;
     let keyComment = isNode(key) && key.comment || null;
     if (simpleKeys) {
       if (keyComment) {
@@ -10747,21 +10773,21 @@ ${ctx.indent}${str}`;
         throw new Error(msg);
       }
     }
-    let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || isCollection(key) || (isScalar(key) ? key.type === Scalar.BLOCK_FOLDED || key.type === Scalar.BLOCK_LITERAL : typeof key === "object"));
-    ctx = Object.assign({}, ctx, {
+    let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx2.inFlow || isCollection(key) || (isScalar(key) ? key.type === Scalar.BLOCK_FOLDED || key.type === Scalar.BLOCK_LITERAL : typeof key === "object"));
+    ctx2 = Object.assign({}, ctx2, {
       allNullValues: false,
       implicitKey: !explicitKey && (simpleKeys || !allNullValues),
       indent: indent + indentStep
     });
     let keyCommentDone = false;
     let chompKeep = false;
-    let str = stringify(key, ctx, () => keyCommentDone = true, () => chompKeep = true);
-    if (!explicitKey && !ctx.inFlow && str.length > 1024) {
+    let str = stringify(key, ctx2, () => keyCommentDone = true, () => chompKeep = true);
+    if (!explicitKey && !ctx2.inFlow && str.length > 1024) {
       if (simpleKeys)
         throw new Error("With simple keys, single line scalar must not span more than 1024 characters");
       explicitKey = true;
     }
-    if (ctx.inFlow) {
+    if (ctx2.inFlow) {
       if (allNullValues || value == null) {
         if (keyCommentDone && onComment)
           onComment();
@@ -10770,7 +10796,7 @@ ${ctx.indent}${str}`;
     } else if (allNullValues && !simpleKeys || value == null && explicitKey) {
       str = `? ${str}`;
       if (keyComment && !keyCommentDone) {
-        str += lineComment(str, ctx.indent, commentString(keyComment));
+        str += lineComment(str, ctx2.indent, commentString(keyComment));
       } else if (chompKeep && onChompKeep)
         onChompKeep();
       return str;
@@ -10779,13 +10805,13 @@ ${ctx.indent}${str}`;
       keyComment = null;
     if (explicitKey) {
       if (keyComment)
-        str += lineComment(str, ctx.indent, commentString(keyComment));
+        str += lineComment(str, ctx2.indent, commentString(keyComment));
       str = `? ${str}
 ${indent}:`;
     } else {
       str = `${str}:`;
       if (keyComment)
-        str += lineComment(str, ctx.indent, commentString(keyComment));
+        str += lineComment(str, ctx2.indent, commentString(keyComment));
     }
     let vsb, vcb, valueComment;
     if (isNode(value)) {
@@ -10799,35 +10825,35 @@ ${indent}:`;
       if (value && typeof value === "object")
         value = doc.createNode(value);
     }
-    ctx.implicitKey = false;
+    ctx2.implicitKey = false;
     if (!explicitKey && !keyComment && isScalar(value))
-      ctx.indentAtStart = str.length + 1;
+      ctx2.indentAtStart = str.length + 1;
     chompKeep = false;
-    if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && isSeq(value) && !value.flow && !value.tag && !value.anchor) {
-      ctx.indent = ctx.indent.substring(2);
+    if (!indentSeq && indentStep.length >= 2 && !ctx2.inFlow && !explicitKey && isSeq(value) && !value.flow && !value.tag && !value.anchor) {
+      ctx2.indent = ctx2.indent.substring(2);
     }
     let valueCommentDone = false;
-    const valueStr = stringify(value, ctx, () => valueCommentDone = true, () => chompKeep = true);
+    const valueStr = stringify(value, ctx2, () => valueCommentDone = true, () => chompKeep = true);
     let ws = " ";
     if (keyComment || vsb || vcb) {
       ws = vsb ? "\n" : "";
       if (vcb) {
         const cs = commentString(vcb);
         ws += `
-${indentComment(cs, ctx.indent)}`;
+${indentComment(cs, ctx2.indent)}`;
       }
-      if (valueStr === "" && !ctx.inFlow) {
+      if (valueStr === "" && !ctx2.inFlow) {
         if (ws === "\n")
           ws = "\n\n";
       } else {
         ws += `
-${ctx.indent}`;
+${ctx2.indent}`;
       }
     } else if (!explicitKey && isCollection(value)) {
       const vs0 = valueStr[0];
       const nl0 = valueStr.indexOf("\n");
       const hasNewline = nl0 !== -1;
-      const flow2 = ctx.inFlow ?? value.flow ?? value.items.length === 0;
+      const flow2 = ctx2.inFlow ?? value.flow ?? value.items.length === 0;
       if (hasNewline || !flow2) {
         let hasPropsLine = false;
         if (hasNewline && (vs0 === "&" || vs0 === "!")) {
@@ -10840,17 +10866,17 @@ ${ctx.indent}`;
         }
         if (!hasPropsLine)
           ws = `
-${ctx.indent}`;
+${ctx2.indent}`;
       }
     } else if (valueStr === "" || valueStr[0] === "\n") {
       ws = "";
     }
     str += ws + valueStr;
-    if (ctx.inFlow) {
+    if (ctx2.inFlow) {
       if (valueCommentDone && onComment)
         onComment();
     } else if (valueComment && !valueCommentDone) {
-      str += lineComment(str, ctx.indent, commentString(valueComment));
+      str += lineComment(str, ctx2.indent, commentString(valueComment));
     } else if (chompKeep && onChompKeep) {
       onChompKeep();
     }
@@ -10879,23 +10905,23 @@ ${ctx.indent}`;
     }),
     stringify: () => MERGE_KEY
   };
-  var isMergeKey = (ctx, key) => (merge.identify(key) || isScalar(key) && (!key.type || key.type === Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
-  function addMergeToJSMap(ctx, map2, value) {
-    value = ctx && isAlias(value) ? value.resolve(ctx.doc) : value;
+  var isMergeKey = (ctx2, key) => (merge.identify(key) || isScalar(key) && (!key.type || key.type === Scalar.PLAIN) && merge.identify(key.value)) && ctx2?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+  function addMergeToJSMap(ctx2, map2, value) {
+    value = ctx2 && isAlias(value) ? value.resolve(ctx2.doc) : value;
     if (isSeq(value))
       for (const it of value.items)
-        mergeValue(ctx, map2, it);
+        mergeValue(ctx2, map2, it);
     else if (Array.isArray(value))
       for (const it of value)
-        mergeValue(ctx, map2, it);
+        mergeValue(ctx2, map2, it);
     else
-      mergeValue(ctx, map2, value);
+      mergeValue(ctx2, map2, value);
   }
-  function mergeValue(ctx, map2, value) {
-    const source2 = ctx && isAlias(value) ? value.resolve(ctx.doc) : value;
+  function mergeValue(ctx2, map2, value) {
+    const source2 = ctx2 && isAlias(value) ? value.resolve(ctx2.doc) : value;
     if (!isMap(source2))
       throw new Error("Merge sources must be maps or map aliases");
-    const srcMap = source2.toJSON(null, ctx, Map);
+    const srcMap = source2.toJSON(null, ctx2, Map);
     for (const [key, value2] of srcMap) {
       if (map2 instanceof Map) {
         if (!map2.has(key))
@@ -10915,20 +10941,20 @@ ${ctx.indent}`;
   }
 
   // node_modules/yaml/browser/dist/nodes/addPairToJSMap.js
-  function addPairToJSMap(ctx, map2, { key, value }) {
+  function addPairToJSMap(ctx2, map2, { key, value }) {
     if (isNode(key) && key.addToJSMap)
-      key.addToJSMap(ctx, map2, value);
-    else if (isMergeKey(ctx, key))
-      addMergeToJSMap(ctx, map2, value);
+      key.addToJSMap(ctx2, map2, value);
+    else if (isMergeKey(ctx2, key))
+      addMergeToJSMap(ctx2, map2, value);
     else {
-      const jsKey = toJS(key, "", ctx);
+      const jsKey = toJS(key, "", ctx2);
       if (map2 instanceof Map) {
-        map2.set(jsKey, toJS(value, jsKey, ctx));
+        map2.set(jsKey, toJS(value, jsKey, ctx2));
       } else if (map2 instanceof Set) {
         map2.add(jsKey);
       } else {
-        const stringKey = stringifyKey(key, jsKey, ctx);
-        const jsValue = toJS(value, stringKey, ctx);
+        const stringKey = stringifyKey(key, jsKey, ctx2);
+        const jsValue = toJS(value, stringKey, ctx2);
         if (stringKey in map2)
           Object.defineProperty(map2, stringKey, {
             value: jsValue,
@@ -10942,25 +10968,25 @@ ${ctx.indent}`;
     }
     return map2;
   }
-  function stringifyKey(key, jsKey, ctx) {
+  function stringifyKey(key, jsKey, ctx2) {
     if (jsKey === null)
       return "";
     if (typeof jsKey !== "object")
       return String(jsKey);
-    if (isNode(key) && ctx?.doc) {
-      const strCtx = createStringifyContext(ctx.doc, {});
+    if (isNode(key) && ctx2?.doc) {
+      const strCtx = createStringifyContext(ctx2.doc, {});
       strCtx.anchors = /* @__PURE__ */ new Set();
-      for (const node of ctx.anchors.keys())
+      for (const node of ctx2.anchors.keys())
         strCtx.anchors.add(node.anchor);
       strCtx.inFlow = true;
       strCtx.inStringifyKey = true;
       const strKey = key.toString(strCtx);
-      if (!ctx.mapKeyWarned) {
+      if (!ctx2.mapKeyWarned) {
         let jsonStr = JSON.stringify(strKey);
         if (jsonStr.length > 40)
           jsonStr = jsonStr.substring(0, 36) + '..."';
-        warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
-        ctx.mapKeyWarned = true;
+        warn(ctx2.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
+        ctx2.mapKeyWarned = true;
       }
       return strKey;
     }
@@ -10968,9 +10994,9 @@ ${ctx.indent}`;
   }
 
   // node_modules/yaml/browser/dist/nodes/Pair.js
-  function createPair(key, value, ctx) {
-    const k = createNode(key, void 0, ctx);
-    const v = createNode(value, void 0, ctx);
+  function createPair(key, value, ctx2) {
+    const k = createNode(key, void 0, ctx2);
+    const v = createNode(value, void 0, ctx2);
     return new Pair(k, v);
   }
   var Pair = class _Pair {
@@ -10987,24 +11013,24 @@ ${ctx.indent}`;
         value = value.clone(schema4);
       return new _Pair(key, value);
     }
-    toJSON(_, ctx) {
-      const pair = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
-      return addPairToJSMap(ctx, pair, this);
+    toJSON(_, ctx2) {
+      const pair = ctx2?.mapAsMap ? /* @__PURE__ */ new Map() : {};
+      return addPairToJSMap(ctx2, pair, this);
     }
-    toString(ctx, onComment, onChompKeep) {
-      return ctx?.doc ? stringifyPair(this, ctx, onComment, onChompKeep) : JSON.stringify(this);
+    toString(ctx2, onComment, onChompKeep) {
+      return ctx2?.doc ? stringifyPair(this, ctx2, onComment, onChompKeep) : JSON.stringify(this);
     }
   };
 
   // node_modules/yaml/browser/dist/stringify/stringifyCollection.js
-  function stringifyCollection(collection, ctx, options) {
-    const flow2 = ctx.inFlow ?? collection.flow;
+  function stringifyCollection(collection, ctx2, options) {
+    const flow2 = ctx2.inFlow ?? collection.flow;
     const stringify4 = flow2 ? stringifyFlowCollection : stringifyBlockCollection;
-    return stringify4(collection, ctx, options);
+    return stringify4(collection, ctx2, options);
   }
-  function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
-    const { indent, options: { commentString } } = ctx;
-    const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
+  function stringifyBlockCollection({ comment, items }, ctx2, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
+    const { indent, options: { commentString } } = ctx2;
+    const itemCtx = Object.assign({}, ctx2, { indent: itemIndent, type: null });
     let chompKeep = false;
     const lines = [];
     for (let i3 = 0; i3 < items.length; ++i3) {
@@ -11013,7 +11039,7 @@ ${ctx.indent}`;
       if (isNode(item2)) {
         if (!chompKeep && item2.spaceBefore)
           lines.push("");
-        addCommentBefore(ctx, lines, item2.commentBefore, chompKeep);
+        addCommentBefore(ctx2, lines, item2.commentBefore, chompKeep);
         if (item2.comment)
           comment2 = item2.comment;
       } else if (isPair(item2)) {
@@ -11021,7 +11047,7 @@ ${ctx.indent}`;
         if (ik) {
           if (!chompKeep && ik.spaceBefore)
             lines.push("");
-          addCommentBefore(ctx, lines, ik.commentBefore, chompKeep);
+          addCommentBefore(ctx2, lines, ik.commentBefore, chompKeep);
         }
       }
       chompKeep = false;
@@ -11051,10 +11077,10 @@ ${indent}${line2}` : "\n";
       onChompKeep();
     return str;
   }
-  function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
-    const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
+  function stringifyFlowCollection({ items }, ctx2, { flowChars, itemIndent }) {
+    const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx2;
     itemIndent += indentStep;
-    const itemCtx = Object.assign({}, ctx, {
+    const itemCtx = Object.assign({}, ctx2, {
       indent: itemIndent,
       inFlow: true,
       type: null
@@ -11068,7 +11094,7 @@ ${indent}${line2}` : "\n";
       if (isNode(item2)) {
         if (item2.spaceBefore)
           lines.push("");
-        addCommentBefore(ctx, lines, item2.commentBefore, false);
+        addCommentBefore(ctx2, lines, item2.commentBefore, false);
         if (item2.comment)
           comment = item2.comment;
       } else if (isPair(item2)) {
@@ -11076,7 +11102,7 @@ ${indent}${line2}` : "\n";
         if (ik) {
           if (ik.spaceBefore)
             lines.push("");
-          addCommentBefore(ctx, lines, ik.commentBefore, false);
+          addCommentBefore(ctx2, lines, ik.commentBefore, false);
           if (ik.comment)
             reqNewline = true;
         }
@@ -11108,7 +11134,7 @@ ${indent}${line2}` : "\n";
     } else {
       if (!reqNewline) {
         const len = lines.reduce((sum, line2) => sum + line2.length + 2, 2);
-        reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
+        reqNewline = ctx2.options.lineWidth > 0 && len > ctx2.options.lineWidth;
       }
       if (reqNewline) {
         let str = start;
@@ -11156,8 +11182,8 @@ ${indent}${end}`;
      * A generic collection parsing method that can be extended
      * to other node classes that inherit from YAMLMap
      */
-    static from(schema4, obj, ctx) {
-      const { keepUndefined, replacer } = ctx;
+    static from(schema4, obj, ctx2) {
+      const { keepUndefined, replacer } = ctx2;
       const map2 = new this(schema4);
       const add2 = (key, value) => {
         if (typeof replacer === "function")
@@ -11165,7 +11191,7 @@ ${indent}${end}`;
         else if (Array.isArray(replacer) && !replacer.includes(key))
           return;
         if (value !== void 0 || keepUndefined)
-          map2.items.push(createPair(key, value, ctx));
+          map2.items.push(createPair(key, value, ctx2));
       };
       if (obj instanceof Map) {
         for (const [key, value] of obj)
@@ -11235,27 +11261,27 @@ ${indent}${end}`;
      * @param {Class} Type - If set, forces the returned collection type
      * @returns Instance of Type, Map, or Object
      */
-    toJSON(_, ctx, Type) {
-      const map2 = Type ? new Type() : ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
-      if (ctx?.onCreate)
-        ctx.onCreate(map2);
+    toJSON(_, ctx2, Type) {
+      const map2 = Type ? new Type() : ctx2?.mapAsMap ? /* @__PURE__ */ new Map() : {};
+      if (ctx2?.onCreate)
+        ctx2.onCreate(map2);
       for (const item2 of this.items)
-        addPairToJSMap(ctx, map2, item2);
+        addPairToJSMap(ctx2, map2, item2);
       return map2;
     }
-    toString(ctx, onComment, onChompKeep) {
-      if (!ctx)
+    toString(ctx2, onComment, onChompKeep) {
+      if (!ctx2)
         return JSON.stringify(this);
       for (const item2 of this.items) {
         if (!isPair(item2))
           throw new Error(`Map items must all be pairs; found ${JSON.stringify(item2)} instead`);
       }
-      if (!ctx.allNullValues && this.hasAllNullValues(false))
-        ctx = Object.assign({}, ctx, { allNullValues: true });
-      return stringifyCollection(this, ctx, {
+      if (!ctx2.allNullValues && this.hasAllNullValues(false))
+        ctx2 = Object.assign({}, ctx2, { allNullValues: true });
+      return stringifyCollection(this, ctx2, {
         blockItemPrefix: "",
         flowChars: { start: "{", end: "}" },
-        itemIndent: ctx.indent || "",
+        itemIndent: ctx2.indent || "",
         onChompKeep,
         onComment
       });
@@ -11273,7 +11299,7 @@ ${indent}${end}`;
         onError("Expected a mapping for this tag");
       return map2;
     },
-    createNode: (schema4, obj, ctx) => YAMLMap.from(schema4, obj, ctx)
+    createNode: (schema4, obj, ctx2) => YAMLMap.from(schema4, obj, ctx2)
   };
 
   // node_modules/yaml/browser/dist/nodes/YAMLSeq.js
@@ -11337,28 +11363,28 @@ ${indent}${end}`;
       else
         this.items[idx] = value;
     }
-    toJSON(_, ctx) {
+    toJSON(_, ctx2) {
       const seq2 = [];
-      if (ctx?.onCreate)
-        ctx.onCreate(seq2);
+      if (ctx2?.onCreate)
+        ctx2.onCreate(seq2);
       let i3 = 0;
       for (const item2 of this.items)
-        seq2.push(toJS(item2, String(i3++), ctx));
+        seq2.push(toJS(item2, String(i3++), ctx2));
       return seq2;
     }
-    toString(ctx, onComment, onChompKeep) {
-      if (!ctx)
+    toString(ctx2, onComment, onChompKeep) {
+      if (!ctx2)
         return JSON.stringify(this);
-      return stringifyCollection(this, ctx, {
+      return stringifyCollection(this, ctx2, {
         blockItemPrefix: "- ",
         flowChars: { start: "[", end: "]" },
-        itemIndent: (ctx.indent || "") + "  ",
+        itemIndent: (ctx2.indent || "") + "  ",
         onChompKeep,
         onComment
       });
     }
-    static from(schema4, obj, ctx) {
-      const { replacer } = ctx;
+    static from(schema4, obj, ctx2) {
+      const { replacer } = ctx2;
       const seq2 = new this(schema4);
       if (obj && Symbol.iterator in Object(obj)) {
         let i3 = 0;
@@ -11367,7 +11393,7 @@ ${indent}${end}`;
             const key = obj instanceof Set ? it : String(i3++);
             it = replacer.call(obj, key, it);
           }
-          seq2.items.push(createNode(it, void 0, ctx));
+          seq2.items.push(createNode(it, void 0, ctx2));
         }
       }
       return seq2;
@@ -11391,7 +11417,7 @@ ${indent}${end}`;
         onError("Expected a sequence for this tag");
       return seq2;
     },
-    createNode: (schema4, obj, ctx) => YAMLSeq.from(schema4, obj, ctx)
+    createNode: (schema4, obj, ctx2) => YAMLSeq.from(schema4, obj, ctx2)
   };
 
   // node_modules/yaml/browser/dist/schema/common/string.js
@@ -11400,9 +11426,9 @@ ${indent}${end}`;
     default: true,
     tag: "tag:yaml.org,2002:str",
     resolve: (str) => str,
-    stringify(item2, ctx, onComment, onChompKeep) {
-      ctx = Object.assign({ actualString: true }, ctx);
-      return stringifyString(item2, ctx, onComment, onChompKeep);
+    stringify(item2, ctx2, onComment, onChompKeep) {
+      ctx2 = Object.assign({ actualString: true }, ctx2);
+      return stringifyString(item2, ctx2, onComment, onChompKeep);
     }
   };
 
@@ -11414,7 +11440,7 @@ ${indent}${end}`;
     tag: "tag:yaml.org,2002:null",
     test: /^(?:~|[Nn]ull|NULL)?$/,
     resolve: () => new Scalar(null),
-    stringify: ({ source: source2 }, ctx) => typeof source2 === "string" && nullTag.test.test(source2) ? source2 : ctx.options.nullStr
+    stringify: ({ source: source2 }, ctx2) => typeof source2 === "string" && nullTag.test.test(source2) ? source2 : ctx2.options.nullStr
   };
 
   // node_modules/yaml/browser/dist/schema/core/bool.js
@@ -11424,13 +11450,13 @@ ${indent}${end}`;
     tag: "tag:yaml.org,2002:bool",
     test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
     resolve: (str) => new Scalar(str[0] === "t" || str[0] === "T"),
-    stringify({ source: source2, value }, ctx) {
+    stringify({ source: source2, value }, ctx2) {
       if (source2 && boolTag.test.test(source2)) {
         const sv = source2[0] === "t" || source2[0] === "T";
         if (value === sv)
           return source2;
       }
-      return value ? ctx.options.trueStr : ctx.options.falseStr;
+      return value ? ctx2.options.trueStr : ctx2.options.falseStr;
     }
   };
 
@@ -11628,7 +11654,7 @@ ${indent}${end}`;
         return src;
       }
     },
-    stringify({ comment, type, value }, ctx, onComment, onChompKeep) {
+    stringify({ comment, type, value }, ctx2, onComment, onChompKeep) {
       const buf = value;
       let str;
       if (typeof Buffer === "function") {
@@ -11644,7 +11670,7 @@ ${indent}${end}`;
       if (!type)
         type = Scalar.BLOCK_LITERAL;
       if (type !== Scalar.QUOTE_DOUBLE) {
-        const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
+        const lineWidth = Math.max(ctx2.options.lineWidth - ctx2.indent.length, ctx2.options.minContentWidth);
         const n = Math.ceil(str.length / lineWidth);
         const lines = new Array(n);
         for (let i3 = 0, o = 0; i3 < n; ++i3, o += lineWidth) {
@@ -11652,7 +11678,7 @@ ${indent}${end}`;
         }
         str = lines.join(type === Scalar.BLOCK_LITERAL ? "\n" : " ");
       }
-      return stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
+      return stringifyString({ comment, type, value: str }, ctx2, onComment, onChompKeep);
     }
   };
 
@@ -11683,8 +11709,8 @@ ${cn.comment}` : item2.comment;
       onError("Expected a sequence for this tag");
     return seq2;
   }
-  function createPairs(schema4, iterable, ctx) {
-    const { replacer } = ctx;
+  function createPairs(schema4, iterable, ctx2) {
+    const { replacer } = ctx2;
     const pairs2 = new YAMLSeq(schema4);
     pairs2.tag = "tag:yaml.org,2002:pairs";
     let i3 = 0;
@@ -11710,7 +11736,7 @@ ${cn.comment}` : item2.comment;
         } else {
           key = it;
         }
-        pairs2.items.push(createPair(key, value, ctx));
+        pairs2.items.push(createPair(key, value, ctx2));
       }
     return pairs2;
   }
@@ -11737,19 +11763,19 @@ ${cn.comment}` : item2.comment;
      * If `ctx` is given, the return type is actually `Map<unknown, unknown>`,
      * but TypeScript won't allow widening the signature of a child method.
      */
-    toJSON(_, ctx) {
-      if (!ctx)
+    toJSON(_, ctx2) {
+      if (!ctx2)
         return super.toJSON(_);
       const map2 = /* @__PURE__ */ new Map();
-      if (ctx?.onCreate)
-        ctx.onCreate(map2);
+      if (ctx2?.onCreate)
+        ctx2.onCreate(map2);
       for (const pair of this.items) {
         let key, value;
         if (isPair(pair)) {
-          key = toJS(pair.key, "", ctx);
-          value = toJS(pair.value, key, ctx);
+          key = toJS(pair.key, "", ctx2);
+          value = toJS(pair.value, key, ctx2);
         } else {
-          key = toJS(pair, "", ctx);
+          key = toJS(pair, "", ctx2);
         }
         if (map2.has(key))
           throw new Error("Ordered maps must not include duplicate keys");
@@ -11757,8 +11783,8 @@ ${cn.comment}` : item2.comment;
       }
       return map2;
     }
-    static from(schema4, iterable, ctx) {
-      const pairs2 = createPairs(schema4, iterable, ctx);
+    static from(schema4, iterable, ctx2) {
+      const pairs2 = createPairs(schema4, iterable, ctx2);
       const omap2 = new this();
       omap2.items = pairs2.items;
       return omap2;
@@ -11785,15 +11811,15 @@ ${cn.comment}` : item2.comment;
       }
       return Object.assign(new YAMLOMap(), pairs2);
     },
-    createNode: (schema4, iterable, ctx) => YAMLOMap.from(schema4, iterable, ctx)
+    createNode: (schema4, iterable, ctx2) => YAMLOMap.from(schema4, iterable, ctx2)
   };
 
   // node_modules/yaml/browser/dist/schema/yaml-1.1/bool.js
-  function boolStringify({ value, source: source2 }, ctx) {
+  function boolStringify({ value, source: source2 }, ctx2) {
     const boolObj = value ? trueTag : falseTag;
     if (source2 && boolObj.test.test(source2))
       return source2;
-    return value ? ctx.options.trueStr : ctx.options.falseStr;
+    return value ? ctx2.options.trueStr : ctx2.options.falseStr;
   }
   var trueTag = {
     identify: (value) => value === true,
@@ -11956,25 +11982,25 @@ ${cn.comment}` : item2.comment;
         this.items.push(new Pair(key));
       }
     }
-    toJSON(_, ctx) {
-      return super.toJSON(_, ctx, Set);
+    toJSON(_, ctx2) {
+      return super.toJSON(_, ctx2, Set);
     }
-    toString(ctx, onComment, onChompKeep) {
-      if (!ctx)
+    toString(ctx2, onComment, onChompKeep) {
+      if (!ctx2)
         return JSON.stringify(this);
       if (this.hasAllNullValues(true))
-        return super.toString(Object.assign({}, ctx, { allNullValues: true }), onComment, onChompKeep);
+        return super.toString(Object.assign({}, ctx2, { allNullValues: true }), onComment, onChompKeep);
       else
         throw new Error("Set items must all have null values");
     }
-    static from(schema4, iterable, ctx) {
-      const { replacer } = ctx;
+    static from(schema4, iterable, ctx2) {
+      const { replacer } = ctx2;
       const set3 = new this(schema4);
       if (iterable && Symbol.iterator in Object(iterable))
         for (let value of iterable) {
           if (typeof replacer === "function")
             value = replacer.call(iterable, value, value);
-          set3.items.push(createPair(value, null, ctx));
+          set3.items.push(createPair(value, null, ctx2));
         }
       return set3;
     }
@@ -11986,7 +12012,7 @@ ${cn.comment}` : item2.comment;
     nodeClass: YAMLSet,
     default: false,
     tag: "tag:yaml.org,2002:set",
-    createNode: (schema4, iterable, ctx) => YAMLSet.from(schema4, iterable, ctx),
+    createNode: (schema4, iterable, ctx2) => YAMLSet.from(schema4, iterable, ctx2),
     resolve(map2, onError) {
       if (isMap(map2)) {
         if (map2.hasAllNullValues(true))
@@ -12209,8 +12235,8 @@ ${cn.comment}` : item2.comment;
     }
     if (hasDirectives)
       lines.push("---");
-    const ctx = createStringifyContext(doc, options);
-    const { commentString } = ctx.options;
+    const ctx2 = createStringifyContext(doc, options);
+    const { commentString } = ctx2.options;
     if (doc.commentBefore) {
       if (lines.length !== 1)
         lines.unshift("");
@@ -12227,11 +12253,11 @@ ${cn.comment}` : item2.comment;
           const cs = commentString(doc.contents.commentBefore);
           lines.push(indentComment(cs, ""));
         }
-        ctx.forceBlockIndent = !!doc.comment;
+        ctx2.forceBlockIndent = !!doc.comment;
         contentComment = doc.contents.comment;
       }
       const onChompKeep = contentComment ? void 0 : () => chompKeep = true;
-      let body = stringify(doc.contents, ctx, () => contentComment = null, onChompKeep);
+      let body = stringify(doc.contents, ctx2, () => contentComment = null, onChompKeep);
       if (contentComment)
         body += lineComment(body, "", commentString(contentComment));
       if ((body[0] === "|" || body[0] === ">") && lines[lines.length - 1] === "---") {
@@ -12239,7 +12265,7 @@ ${cn.comment}` : item2.comment;
       } else
         lines.push(body);
     } else {
-      lines.push(stringify(doc.contents, ctx));
+      lines.push(stringify(doc.contents, ctx2));
     }
     if (doc.directives?.docEnd) {
       if (doc.comment) {
@@ -12372,7 +12398,7 @@ ${cn.comment}` : item2.comment;
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         anchorPrefix || "a"
       );
-      const ctx = {
+      const ctx2 = {
         aliasDuplicateObjects: aliasDuplicateObjects ?? true,
         keepUndefined: keepUndefined ?? false,
         onAnchor,
@@ -12381,7 +12407,7 @@ ${cn.comment}` : item2.comment;
         schema: this.schema,
         sourceObjects
       };
-      const node = createNode(value, tag, ctx);
+      const node = createNode(value, tag, ctx2);
       if (flow2 && isCollection(node))
         node.flow = true;
       setAnchors();
@@ -12518,7 +12544,7 @@ ${cn.comment}` : item2.comment;
     }
     // json & jsonArg are only used from toJSON()
     toJS({ json: json2, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
-      const ctx = {
+      const ctx2 = {
         anchors: /* @__PURE__ */ new Map(),
         doc: this,
         keep: !json2,
@@ -12526,9 +12552,9 @@ ${cn.comment}` : item2.comment;
         mapKeyWarned: false,
         maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
       };
-      const res = toJS(this.contents, jsonArg ?? "", ctx);
+      const res = toJS(this.contents, jsonArg ?? "", ctx2);
       if (typeof onAnchor === "function")
-        for (const { count: count2, res: res2 } of ctx.anchors.values())
+        for (const { count: count2, res: res2 } of ctx2.anchors.values())
           onAnchor(res2, count2);
       return typeof reviver === "function" ? applyReviver(reviver, { "": res }, "", res) : res;
     }
@@ -12792,8 +12818,8 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/util-map-includes.js
-  function mapIncludes(ctx, items, search2) {
-    const { uniqueKeys } = ctx.options;
+  function mapIncludes(ctx2, items, search2) {
+    const { uniqueKeys } = ctx2.options;
     if (uniqueKeys === false)
       return false;
     const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || isScalar(a) && isScalar(b) && a.value === b.value;
@@ -12802,11 +12828,11 @@ ${pointer}
 
   // node_modules/yaml/browser/dist/compose/resolve-block-map.js
   var startColMsg = "All mapping items must start at the same column";
-  function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bm, onError, tag) {
+  function resolveBlockMap({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx2, bm, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLMap;
-    const map2 = new NodeClass(ctx.schema);
-    if (ctx.atRoot)
-      ctx.atRoot = false;
+    const map2 = new NodeClass(ctx2.schema);
+    if (ctx2.atRoot)
+      ctx2.atRoot = false;
     let offset = bm.offset;
     let commentEnd = null;
     for (const collItem of bm.items) {
@@ -12843,13 +12869,13 @@ ${pointer}
       } else if (keyProps.found?.indent !== bm.indent) {
         onError(offset, "BAD_INDENT", startColMsg);
       }
-      ctx.atKey = true;
+      ctx2.atKey = true;
       const keyStart = keyProps.end;
-      const keyNode = key ? composeNode2(ctx, key, keyProps, onError) : composeEmptyNode2(ctx, keyStart, start, null, keyProps, onError);
-      if (ctx.schema.compat)
+      const keyNode = key ? composeNode2(ctx2, key, keyProps, onError) : composeEmptyNode2(ctx2, keyStart, start, null, keyProps, onError);
+      if (ctx2.schema.compat)
         flowIndentCheck(bm.indent, key, onError);
-      ctx.atKey = false;
-      if (mapIncludes(ctx, map2.items, keyNode))
+      ctx2.atKey = false;
+      if (mapIncludes(ctx2, map2.items, keyNode))
         onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
       const valueProps = resolveProps(sep ?? [], {
         indicator: "map-value-ind",
@@ -12864,15 +12890,15 @@ ${pointer}
         if (implicitKey) {
           if (value?.type === "block-map" && !valueProps.hasNewline)
             onError(offset, "BLOCK_AS_IMPLICIT_KEY", "Nested mappings are not allowed in compact mappings");
-          if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
+          if (ctx2.options.strict && keyProps.start < valueProps.found.offset - 1024)
             onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
         }
-        const valueNode = value ? composeNode2(ctx, value, valueProps, onError) : composeEmptyNode2(ctx, offset, sep, null, valueProps, onError);
-        if (ctx.schema.compat)
+        const valueNode = value ? composeNode2(ctx2, value, valueProps, onError) : composeEmptyNode2(ctx2, offset, sep, null, valueProps, onError);
+        if (ctx2.schema.compat)
           flowIndentCheck(bm.indent, value, onError);
         offset = valueNode.range[2];
         const pair = new Pair(keyNode, valueNode);
-        if (ctx.options.keepSourceTokens)
+        if (ctx2.options.keepSourceTokens)
           pair.srcToken = collItem;
         map2.items.push(pair);
       } else {
@@ -12885,7 +12911,7 @@ ${pointer}
             keyNode.comment = valueProps.comment;
         }
         const pair = new Pair(keyNode);
-        if (ctx.options.keepSourceTokens)
+        if (ctx2.options.keepSourceTokens)
           pair.srcToken = collItem;
         map2.items.push(pair);
       }
@@ -12897,13 +12923,13 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/resolve-block-seq.js
-  function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, bs, onError, tag) {
+  function resolveBlockSeq({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx2, bs, onError, tag) {
     const NodeClass = tag?.nodeClass ?? YAMLSeq;
-    const seq2 = new NodeClass(ctx.schema);
-    if (ctx.atRoot)
-      ctx.atRoot = false;
-    if (ctx.atKey)
-      ctx.atKey = false;
+    const seq2 = new NodeClass(ctx2.schema);
+    if (ctx2.atRoot)
+      ctx2.atRoot = false;
+    if (ctx2.atKey)
+      ctx2.atKey = false;
     let offset = bs.offset;
     let commentEnd = null;
     for (const { start, value } of bs.items) {
@@ -12928,8 +12954,8 @@ ${pointer}
           continue;
         }
       }
-      const node = value ? composeNode2(ctx, value, props, onError) : composeEmptyNode2(ctx, props.end, start, null, props, onError);
-      if (ctx.schema.compat)
+      const node = value ? composeNode2(ctx2, value, props, onError) : composeEmptyNode2(ctx2, props.end, start, null, props, onError);
+      if (ctx2.schema.compat)
         flowIndentCheck(bs.indent, value, onError);
       offset = node.range[2];
       seq2.items.push(node);
@@ -12978,17 +13004,17 @@ ${pointer}
   // node_modules/yaml/browser/dist/compose/resolve-flow-collection.js
   var blockMsg = "Block collections are not allowed within flow collections";
   var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
-  function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx, fc, onError, tag) {
+  function resolveFlowCollection({ composeNode: composeNode2, composeEmptyNode: composeEmptyNode2 }, ctx2, fc, onError, tag) {
     const isMap2 = fc.start.source === "{";
     const fcName = isMap2 ? "flow map" : "flow sequence";
     const NodeClass = tag?.nodeClass ?? (isMap2 ? YAMLMap : YAMLSeq);
-    const coll = new NodeClass(ctx.schema);
+    const coll = new NodeClass(ctx2.schema);
     coll.flow = true;
-    const atRoot = ctx.atRoot;
+    const atRoot = ctx2.atRoot;
     if (atRoot)
-      ctx.atRoot = false;
-    if (ctx.atKey)
-      ctx.atKey = false;
+      ctx2.atRoot = false;
+    if (ctx2.atKey)
+      ctx2.atKey = false;
     let offset = fc.offset + fc.start.source.length;
     for (let i3 = 0; i3 < fc.items.length; ++i3) {
       const collItem = fc.items[i3];
@@ -13017,7 +13043,7 @@ ${pointer}
           offset = props.end;
           continue;
         }
-        if (!isMap2 && ctx.options.strict && containsNewline(key))
+        if (!isMap2 && ctx2.options.strict && containsNewline(key))
           onError(
             key,
             // checked by containsNewline()
@@ -13058,18 +13084,18 @@ ${pointer}
         }
       }
       if (!isMap2 && !sep && !props.found) {
-        const valueNode = value ? composeNode2(ctx, value, props, onError) : composeEmptyNode2(ctx, props.end, sep, null, props, onError);
+        const valueNode = value ? composeNode2(ctx2, value, props, onError) : composeEmptyNode2(ctx2, props.end, sep, null, props, onError);
         coll.items.push(valueNode);
         offset = valueNode.range[2];
         if (isBlock(value))
           onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
       } else {
-        ctx.atKey = true;
+        ctx2.atKey = true;
         const keyStart = props.end;
-        const keyNode = key ? composeNode2(ctx, key, props, onError) : composeEmptyNode2(ctx, keyStart, start, null, props, onError);
+        const keyNode = key ? composeNode2(ctx2, key, props, onError) : composeEmptyNode2(ctx2, keyStart, start, null, props, onError);
         if (isBlock(key))
           onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
-        ctx.atKey = false;
+        ctx2.atKey = false;
         const valueProps = resolveProps(sep ?? [], {
           flow: fcName,
           indicator: "map-value-ind",
@@ -13080,7 +13106,7 @@ ${pointer}
           startOnNewline: false
         });
         if (valueProps.found) {
-          if (!isMap2 && !props.found && ctx.options.strict) {
+          if (!isMap2 && !props.found && ctx2.options.strict) {
             if (sep)
               for (const st of sep) {
                 if (st === valueProps.found)
@@ -13099,7 +13125,7 @@ ${pointer}
           else
             onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
         }
-        const valueNode = value ? composeNode2(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode2(ctx, valueProps.end, sep, null, valueProps, onError) : null;
+        const valueNode = value ? composeNode2(ctx2, value, valueProps, onError) : valueProps.found ? composeEmptyNode2(ctx2, valueProps.end, sep, null, valueProps, onError) : null;
         if (valueNode) {
           if (isBlock(value))
             onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -13110,15 +13136,15 @@ ${pointer}
             keyNode.comment = valueProps.comment;
         }
         const pair = new Pair(keyNode, valueNode);
-        if (ctx.options.keepSourceTokens)
+        if (ctx2.options.keepSourceTokens)
           pair.srcToken = collItem;
         if (isMap2) {
           const map2 = coll;
-          if (mapIncludes(ctx, map2.items, keyNode))
+          if (mapIncludes(ctx2, map2.items, keyNode))
             onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
           map2.items.push(pair);
         } else {
-          const map2 = new YAMLMap(ctx.schema);
+          const map2 = new YAMLMap(ctx2.schema);
           map2.flow = true;
           map2.items.push(pair);
           const endRange = (valueNode ?? keyNode).range;
@@ -13141,7 +13167,7 @@ ${pointer}
         ee.unshift(ce);
     }
     if (ee.length > 0) {
-      const end = resolveEnd(ee, cePos, ctx.options.strict, onError);
+      const end = resolveEnd(ee, cePos, ctx2.options.strict, onError);
       if (end.comment) {
         if (coll.comment)
           coll.comment += "\n" + end.comment;
@@ -13156,8 +13182,8 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/compose-collection.js
-  function resolveCollection(CN2, ctx, token, onError, tagName, tag) {
-    const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx, token, onError, tag) : resolveFlowCollection(CN2, ctx, token, onError, tag);
+  function resolveCollection(CN2, ctx2, token, onError, tagName, tag) {
+    const coll = token.type === "block-map" ? resolveBlockMap(CN2, ctx2, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq(CN2, ctx2, token, onError, tag) : resolveFlowCollection(CN2, ctx2, token, onError, tag);
     const Coll = coll.constructor;
     if (tagName === "!" || tagName === Coll.tagName) {
       coll.tag = Coll.tagName;
@@ -13167,9 +13193,9 @@ ${pointer}
       coll.tag = tagName;
     return coll;
   }
-  function composeCollection(CN2, ctx, token, props, onError) {
+  function composeCollection(CN2, ctx2, token, props, onError) {
     const tagToken = props.tag;
-    const tagName = !tagToken ? null : ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
+    const tagName = !tagToken ? null : ctx2.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
     if (token.type === "block-seq") {
       const { anchor, newlineAfterProp: nl } = props;
       const lastProp = anchor && tagToken ? anchor.offset > tagToken.offset ? anchor : tagToken : anchor ?? tagToken;
@@ -13180,13 +13206,13 @@ ${pointer}
     }
     const expType = token.type === "block-map" ? "map" : token.type === "block-seq" ? "seq" : token.start.source === "{" ? "map" : "seq";
     if (!tagToken || !tagName || tagName === "!" || tagName === YAMLMap.tagName && expType === "map" || tagName === YAMLSeq.tagName && expType === "seq") {
-      return resolveCollection(CN2, ctx, token, onError, tagName);
+      return resolveCollection(CN2, ctx2, token, onError, tagName);
     }
-    let tag = ctx.schema.tags.find((t) => t.tag === tagName && t.collection === expType);
+    let tag = ctx2.schema.tags.find((t) => t.tag === tagName && t.collection === expType);
     if (!tag) {
-      const kt = ctx.schema.knownTags[tagName];
+      const kt = ctx2.schema.knownTags[tagName];
       if (kt && kt.collection === expType) {
-        ctx.schema.tags.push(Object.assign({}, kt, { default: false }));
+        ctx2.schema.tags.push(Object.assign({}, kt, { default: false }));
         tag = kt;
       } else {
         if (kt?.collection) {
@@ -13194,11 +13220,11 @@ ${pointer}
         } else {
           onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, true);
         }
-        return resolveCollection(CN2, ctx, token, onError, tagName);
+        return resolveCollection(CN2, ctx2, token, onError, tagName);
       }
     }
-    const coll = resolveCollection(CN2, ctx, token, onError, tagName, tag);
-    const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll;
+    const coll = resolveCollection(CN2, ctx2, token, onError, tagName, tag);
+    const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx2.options) ?? coll;
     const node = isNode(res) ? res : new Scalar(res);
     node.range = coll.range;
     node.tag = tagName;
@@ -13208,9 +13234,9 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/resolve-block-scalar.js
-  function resolveBlockScalar(ctx, scalar, onError) {
+  function resolveBlockScalar(ctx2, scalar, onError) {
     const start = scalar.offset;
-    const header2 = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
+    const header2 = parseBlockScalarHeader(scalar, ctx2.options.strict, onError);
     if (!header2)
       return { value: "", type: null, comment: "", range: [start, start, start] };
     const type = header2.mode === ">" ? Scalar.BLOCK_FOLDED : Scalar.BLOCK_LITERAL;
@@ -13246,7 +13272,7 @@ ${pointer}
         if (header2.indent === 0)
           trimIndent = indent.length;
         contentStart = i3;
-        if (trimIndent === 0 && !ctx.atRoot) {
+        if (trimIndent === 0 && !ctx2.atRoot) {
           const message = "Block scalar values in collections must be indented";
           onError(offset, "BAD_INDENT", message);
         }
@@ -13595,21 +13621,21 @@ ${pointer}
   }
 
   // node_modules/yaml/browser/dist/compose/compose-scalar.js
-  function composeScalar(ctx, token, tagToken, onError) {
-    const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx, token, onError) : resolveFlowScalar(token, ctx.options.strict, onError);
-    const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
+  function composeScalar(ctx2, token, tagToken, onError) {
+    const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar(ctx2, token, onError) : resolveFlowScalar(token, ctx2.options.strict, onError);
+    const tagName = tagToken ? ctx2.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
     let tag;
-    if (ctx.options.stringKeys && ctx.atKey) {
-      tag = ctx.schema[SCALAR];
+    if (ctx2.options.stringKeys && ctx2.atKey) {
+      tag = ctx2.schema[SCALAR];
     } else if (tagName)
-      tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
+      tag = findScalarTagByName(ctx2.schema, value, tagName, tagToken, onError);
     else if (token.type === "scalar")
-      tag = findScalarTagByTest(ctx, value, token, onError);
+      tag = findScalarTagByTest(ctx2, value, token, onError);
     else
-      tag = ctx.schema[SCALAR];
+      tag = ctx2.schema[SCALAR];
     let scalar;
     try {
-      const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
+      const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx2.options);
       scalar = isScalar(res) ? res : new Scalar(res);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -13692,14 +13718,14 @@ ${pointer}
 
   // node_modules/yaml/browser/dist/compose/compose-node.js
   var CN = { composeNode, composeEmptyNode };
-  function composeNode(ctx, token, props, onError) {
-    const atKey = ctx.atKey;
+  function composeNode(ctx2, token, props, onError) {
+    const atKey = ctx2.atKey;
     const { spaceBefore, comment, anchor, tag } = props;
     let node;
     let isSrcToken = true;
     switch (token.type) {
       case "alias":
-        node = composeAlias(ctx, token, onError);
+        node = composeAlias(ctx2, token, onError);
         if (anchor || tag)
           onError(token, "ALIAS_PROPS", "An alias node must not specify any properties");
         break;
@@ -13707,27 +13733,27 @@ ${pointer}
       case "single-quoted-scalar":
       case "double-quoted-scalar":
       case "block-scalar":
-        node = composeScalar(ctx, token, tag, onError);
+        node = composeScalar(ctx2, token, tag, onError);
         if (anchor)
           node.anchor = anchor.source.substring(1);
         break;
       case "block-map":
       case "block-seq":
       case "flow-collection":
-        node = composeCollection(CN, ctx, token, props, onError);
+        node = composeCollection(CN, ctx2, token, props, onError);
         if (anchor)
           node.anchor = anchor.source.substring(1);
         break;
       default: {
         const message = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
         onError(token, "UNEXPECTED_TOKEN", message);
-        node = composeEmptyNode(ctx, token.offset, void 0, null, props, onError);
+        node = composeEmptyNode(ctx2, token.offset, void 0, null, props, onError);
         isSrcToken = false;
       }
     }
     if (anchor && node.anchor === "")
       onError(anchor, "BAD_ALIAS", "Anchor cannot be an empty string");
-    if (atKey && ctx.options.stringKeys && (!isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
+    if (atKey && ctx2.options.stringKeys && (!isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
       const msg = "With stringKeys, all keys must be strings";
       onError(tag ?? token, "NON_STRING_KEY", msg);
     }
@@ -13739,18 +13765,18 @@ ${pointer}
       else
         node.commentBefore = comment;
     }
-    if (ctx.options.keepSourceTokens && isSrcToken)
+    if (ctx2.options.keepSourceTokens && isSrcToken)
       node.srcToken = token;
     return node;
   }
-  function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor, tag, end }, onError) {
+  function composeEmptyNode(ctx2, offset, before, pos, { spaceBefore, comment, anchor, tag, end }, onError) {
     const token = {
       type: "scalar",
       offset: emptyScalarPosition(offset, before, pos),
       indent: -1,
       source: ""
     };
-    const node = composeScalar(ctx, token, tag, onError);
+    const node = composeScalar(ctx2, token, tag, onError);
     if (anchor) {
       node.anchor = anchor.source.substring(1);
       if (node.anchor === "")
@@ -13782,7 +13808,7 @@ ${pointer}
   function composeDoc(options, directives, { offset, start, value, end }, onError) {
     const opts = Object.assign({ _directives: directives }, options);
     const doc = new Document(void 0, opts);
-    const ctx = {
+    const ctx2 = {
       atKey: false,
       atRoot: true,
       directives: doc.directives,
@@ -13802,7 +13828,7 @@ ${pointer}
       if (value && (value.type === "block-map" || value.type === "block-seq") && !props.hasNewline)
         onError(props.end, "MISSING_CHAR", "Block collection cannot start on same line with directives-end marker");
     }
-    doc.contents = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, start, null, props, onError);
+    doc.contents = value ? composeNode(ctx2, value, props, onError) : composeEmptyNode(ctx2, props.end, start, null, props, onError);
     const contentEnd = doc.contents.range[2];
     const re = resolveEnd(end, contentEnd, false, onError);
     if (re.comment)
@@ -16764,7 +16790,7 @@ and ${diags.length - 12} more` : "");
       clearTimeout(checkTimer);
       checkTimer = window.setTimeout(check, CHECK_MS);
     };
-    const paint2 = () => {
+    const paint3 = () => {
       const dirty = isDirty();
       showState(state2, saving ? "busy" : failed2 && dirty ? "failed" : dirty ? "dirty" : "saved", failed2);
       renderView();
@@ -16962,11 +16988,11 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false) {
         failed2 = NOT_ALLOWED;
         host2.status(failed2);
-        paint2();
+        paint3();
         return;
       }
       saving = true;
-      paint2();
+      paint3();
       let retryAt = 0;
       try {
         const text = tw.text();
@@ -16998,7 +17024,7 @@ and ${diags.length - 12} more` : "");
         }
       } finally {
         saving = false;
-        paint2();
+        paint3();
       }
       if (retryAt) return write3(retryAt);
       if (saveAgain) {
@@ -17024,7 +17050,7 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false) {
         failed2 = NOT_ALLOWED;
         host2.status(failed2);
-        paint2();
+        paint3();
         if (asked) void host2.allow?.().then((ok) => {
           if (ok) save();
         });
@@ -17086,7 +17112,7 @@ and ${diags.length - 12} more` : "");
           takeFromDisk(now2.text);
           buf.snap();
           check();
-          paint2();
+          paint3();
         } else showConflict();
       } catch (err) {
         if (live3() && err.code === "notes_missing") {
@@ -17175,7 +17201,7 @@ and ${diags.length - 12} more` : "");
         takeFromDisk(now2.text);
         banner.hidden = true;
         diffBox.hidden = true;
-        paint2();
+        paint3();
         host2.typed?.(now2.text);
       } else if (act2 === "copy-all") {
         await navigator.clipboard.writeText(tw.text());
@@ -17196,7 +17222,7 @@ and ${diags.length - 12} more` : "");
       if (host2.allowed?.() === false && !await host2.allow?.()) return;
       const text = tw.text();
       saving = true;
-      paint2();
+      paint3();
       try {
         const r = await notes.fileCreate(host2.root, host2.rel, text);
         doc = { text, mtime: r.mtime };
@@ -17219,12 +17245,12 @@ and ${diags.length - 12} more` : "");
         doc = now2;
       } finally {
         saving = false;
-        paint2();
+        paint3();
       }
       gone = false;
       failed2 = "";
       banner.hidden = true;
-      paint2();
+      paint3();
       save(false);
     };
     const keepCaretClear = () => {
@@ -17235,7 +17261,7 @@ and ${diags.length - 12} more` : "");
     };
     ta.addEventListener("input", () => {
       paintSource();
-      paint2();
+      paint3();
       later();
       checkLater();
       if (!big) keepCaretClear();
@@ -17321,7 +17347,7 @@ and ${diags.length - 12} more` : "");
       ta.value = r.text;
       ta.setSelectionRange(r.start, r.end);
       paintSource();
-      paint2();
+      paint3();
       later();
       checkLater();
     };
@@ -17369,7 +17395,7 @@ and ${diags.length - 12} more` : "");
         tw.set(text);
         leaveVersion();
         paintSource();
-        paint2();
+        paint3();
         later();
         checkLater();
         host2.typed?.(text);
@@ -17478,7 +17504,7 @@ and ${diags.length - 12} more` : "");
         ta.value = r.text;
         ta.setSelectionRange(r.start, r.end);
         paintSource();
-        paint2();
+        paint3();
         later();
       } else if (listy && e.key === "Enter" && !mod && !e.shiftKey && !e.altKey) {
         const r = continueList(ta.value, { start: ta.selectionStart, end: ta.selectionEnd });
@@ -17505,7 +17531,7 @@ and ${diags.length - 12} more` : "");
     window.addEventListener("keydown", strayKey, { capture: true, signal });
     diags = findings(doc.text);
     paintSource();
-    paint2();
+    paint3();
     if (fmt) setMode(mode);
     ta.focus({ preventScroll: true });
     const startAt = Math.min(host2.startAt?.(doc.text) ?? 0, tw.text().length);
@@ -17680,7 +17706,7 @@ and ${diags.length - 12} more` : "");
   function mountPreviewAsk(o) {
     const btn = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
     let chat = null;
-    const paint2 = (on) => {
+    const paint3 = (on) => {
       pane.hidden = !on;
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", String(on));
@@ -17708,7 +17734,7 @@ and ${diags.length - 12} more` : "");
       const was = chat;
       chat = null;
       was.end();
-      paint2(false);
+      paint3(false);
     };
     return {
       isOpen: () => !!chat,
@@ -17718,9 +17744,9 @@ and ${diags.length - 12} more` : "");
           return;
         }
         o.onOpen();
-        paint2(true);
+        paint3(true);
         chat = o.start(e, pane, close) ?? null;
-        if (!chat) paint2(false);
+        if (!chat) paint3(false);
       },
       close,
       follow(e) {
@@ -18300,11 +18326,11 @@ and ${diags.length - 12} more` : "");
         const cv = document.createElement("canvas");
         cv.width = t.w;
         cv.height = t.h;
-        const ctx = cv.getContext("2d");
-        ctx.translate(t.w / 2, t.h / 2);
-        ctx.scale(v.flip ? -1 : 1, 1);
-        ctx.rotate(v.rot * Math.PI / 180);
-        ctx.drawImage(pic, -n.w / 2, -n.h / 2);
+        const ctx2 = cv.getContext("2d");
+        ctx2.translate(t.w / 2, t.h / 2);
+        ctx2.scale(v.flip ? -1 : 1, 1);
+        ctx2.rotate(v.rot * Math.PI / 180);
+        ctx2.drawImage(pic, -n.w / 2, -n.h / 2);
         URL.revokeObjectURL(src);
         const png = await new Promise((res) => cv.toBlob(res, "image/png"));
         if (!png) throw new Error("could not encode the image");
@@ -20965,9 +20991,9 @@ ${t}`)) say("Note title saved");
             const cv = document.createElement("canvas");
             cv.width = Math.round(els2.W * scale);
             cv.height = Math.round(els2.H * scale);
-            const ctx = cv.getContext("2d");
-            ctx.scale(scale, scale);
-            ctx.drawImage(img, 0, 0, els2.W, els2.H);
+            const ctx2 = cv.getContext("2d");
+            ctx2.scale(scale, scale);
+            ctx2.drawImage(img, 0, 0, els2.W, els2.H);
             res(cv);
           };
           img.onerror = () => rej(new Error("the picture would not draw"));
@@ -22364,7 +22390,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         ${arch}${r.items ? `<span class="badge fe-dpl-n" data-tone="${r.state === "waiting" ? "solid" : "quiet"}" title="${r.items} item${r.items === 1 ? "" : "s"}">${r.items}</span>` : ""}
       </button>`;
     };
-    const paint2 = () => {
+    const paint3 = () => {
       top2.hidden = !all2.length && !goals.length;
       if (!all2.length && !goals.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No decision pages yet", { icon: UI_ICON.opinion, hintHtml: "Pages an agent asks you<br>to answer show up here" });
@@ -22396,7 +22422,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (mine2 === seq2) {
           all2 = r.pages;
           goals = r.goals;
-          paint2();
+          paint3();
         }
       }).catch((err) => {
         if (mine2 !== seq2) return;
@@ -22406,7 +22432,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     input.addEventListener("input", () => {
       q = input.value;
-      paint2();
+      paint3();
     });
     rowsBox.addEventListener("toggle", (e) => {
       const d = e.target;
@@ -22425,7 +22451,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         e.stopPropagation();
         const slug = arch.dataset.arch, now2 = archivedPref.get();
         archivedPref.set(now2.includes(slug) ? now2.filter((s) => s !== slug) : [...now2, slug]);
-        paint2();
+        paint3();
         return;
       }
       const b = e.target.closest(".fe-dpl-row[data-path]");
@@ -22437,7 +22463,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (a === "clear") {
         input.value = "";
         q = "";
-        paint2();
+        paint3();
         input.focus();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
@@ -22459,7 +22485,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       row3.state = "answered";
       row3.answered = Date.now() / 1e3;
       row3.seen = true;
-      paint2();
+      paint3();
       if (timer3) void load();
     });
     document.addEventListener("bfb-lens", (e) => {
@@ -22564,7 +22590,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var nearest3 = (list3, n) => list3.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
   function wireLookControls(id) {
     const at = (k) => document.getElementById(`${id}-${k}`);
-    const paint2 = () => {
+    const paint3 = () => {
       const l = getLook();
       at("pic").value = String(nearest3(PICS, l.pic));
       at("crop").value = l.crop;
@@ -22573,8 +22599,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     at("pic").addEventListener("change", () => setLook({ pic: Number(at("pic").value) }));
     at("crop").addEventListener("change", () => setLook({ crop: at("crop").value }));
     at("text").addEventListener("change", () => setLook({ text: Number(at("text").value) }));
-    paint2();
-    return paint2;
+    paint3();
+    return paint3;
   }
   var clamp = (n) => Math.round(Math.min(250, Math.max(25, n)));
   function wireLook(box2, key) {
@@ -22641,12 +22667,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
       card5 = openLayer(el3, { kind: "popover", anchor: btn, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
       upgradeControls(el3);
-      const paint2 = wireLookControls("fe-dp-lk");
+      const paint3 = wireLookControls("fe-dp-lk");
       el3.querySelector(".btn:last-child").addEventListener("click", () => {
         mine2 = {};
         own3.set(mine2);
         setLook(PLAIN);
-        paint2();
+        paint3();
       });
     });
     bind("dp-size", (k) => {
@@ -22994,7 +23020,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ], "", itemsWord(p.items));
       box2.querySelector("#fe-dp-progress").textContent = p.asDrafted ? `${itemsWord(p.items)} \xB7 all as drafted` : `${itemsWord(p.items)} \xB7 ${p.flagged} flagged`;
     };
-    const paint2 = () => {
+    const paint3 = () => {
       for (const c of cards2()) {
         const id = c.dataset.id;
         if (c.dataset.kind === "decision") for (const r of c.querySelectorAll('input[type="radio"]')) r.checked = r.value === state2.picks[id];
@@ -23177,7 +23203,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       state2 = draftedState(cfg);
       saved.set(null);
       editedAt.set(Date.now());
-      paint2();
+      paint3();
     });
     answer2 = wireAnswer(cfg, box2, slug, base5, {
       state: () => state2,
@@ -23185,7 +23211,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       replace: (s) => {
         state2 = s;
         saved.set(state2);
-        paint2();
+        paint3();
       },
       editedAt: () => editedAt.get()
     }, toast);
@@ -23239,7 +23265,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       document.activeElement?.blur();
       if (c) focusCard(c, false);
     }, () => live3() && (typingNote() || !!box2.querySelector(".zoomed")));
-    paint2();
+    paint3();
     const heavy = [...box2.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
     setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box2.parentElement?.clientWidth ?? 0) >= 1e3);
   }
@@ -23722,7 +23748,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const groups = groupRows(m);
     const open2 = /* @__PURE__ */ new Set();
     let last = null, states;
-    const paint2 = (f) => {
+    const paint3 = (f) => {
       last = f;
       box2.hidden = f.layout !== "list";
       if (!box2.hidden) box2.innerHTML = cardsHtml(groups) + listHtml(m, groups, f.depth === "overview" && !isFiltered(f), open2, states);
@@ -23736,7 +23762,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const key = card5.dataset.goto;
         if (brief(last)) open2.add(key);
         else open2.delete("-" + key);
-        paint2(last);
+        paint3(last);
         box2.querySelector(`tbody[data-group="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
       }
@@ -23746,7 +23772,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const k = brief(last) ? key : "-" + key;
         if (open2.has(k)) open2.delete(k);
         else open2.add(k);
-        paint2(last);
+        paint3(last);
         return;
       }
       const sec = t.closest("[data-sec]");
@@ -23757,7 +23783,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const row3 = m.rows[Number(t.closest("tr[data-row]")?.dataset.row)]?.el;
       if (row3) hooks2.row(row3);
     });
-    return { paint: paint2, known: (s) => {
+    return { paint: paint3, known: (s) => {
       states = s;
     } };
   }
@@ -24276,7 +24302,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const ta = box2.querySelector("textarea"), pics = box2.querySelector(".fe-bug-pics"), say = box2.querySelector(".fe-bug-say");
     const go2 = box2.querySelector('[data-a="file"]'), pick = box2.querySelector('input[type="file"]');
     ta.value = draft.get();
-    const paint2 = () => {
+    const paint3 = () => {
       ta.style.height = "auto";
       ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + "px";
       go2.disabled = !ta.value.trim();
@@ -24309,7 +24335,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
     ta.addEventListener("input", () => {
       draft.set(ta.value);
-      paint2();
+      paint3();
     });
     let busy2 = false, mine2 = null;
     const send = async () => {
@@ -24331,7 +24357,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         say.textContent = errorText(err, "Filing it");
       } finally {
         busy2 = false;
-        paint2();
+        paint3();
       }
     };
     ta.addEventListener("keydown", (e) => {
@@ -24365,7 +24391,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
     });
     mine2 = layer = openLayer(box2, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
-    paint2();
+    paint3();
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
   function initFeedback(a) {
@@ -24625,7 +24651,7 @@ ${i3.text}`;
     else root2.prepend(bar);
     const q = bar.querySelector("input"), status = bar.querySelector(".fe-dir-status");
     q.value = words2;
-    const paint2 = () => {
+    const paint3 = () => {
       const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       for (const [it, li] of els2) {
@@ -24654,21 +24680,21 @@ ${i3.text}`;
         const s = ORDER2.find((x2) => TONE2[x2] === c.dataset.state);
         if (shown.has(s)) shown.delete(s);
         else shown.add(s);
-        paint2();
+        paint3();
       } else if (e.target.closest(".fe-fb-new")) openFeedback(e.target.closest(".fe-fb-new"));
     });
     q.addEventListener("input", () => {
       words2 = q.value;
-      paint2();
+      paint3();
     });
     onKeys(q, (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words2 = "";
-        paint2();
+        paint3();
       }
     });
-    paint2();
+    paint3();
     return true;
   }
   var feedbackView = {
@@ -24858,7 +24884,7 @@ ${i3.text}`;
     const rows2 = [...list3.querySelectorAll(".fe-rs-row")];
     const status = box2.querySelector(".fe-dir-status"), q = box2.querySelector(".fe-dir-q input");
     q.value = words3;
-    const paint2 = () => {
+    const paint3 = () => {
       const w = words3.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
       rows2.forEach((r) => {
@@ -24870,16 +24896,16 @@ ${i3.text}`;
       });
       status.textContent = w.length ? `${n} of ${all2.length}` : `${all2.length} session${all2.length === 1 ? "" : "s"}`;
     };
-    paint2();
+    paint3();
     q.addEventListener("input", () => {
       words3 = q.value;
-      paint2();
+      paint3();
     });
     q.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && q.value) {
         e.stopPropagation();
         q.value = words3 = "";
-        paint2();
+        paint3();
       }
     });
     rows2.forEach((r) => void fileExists(fileHref(all2[Number(r.dataset.i)].path)).then((ok) => {
@@ -27309,7 +27335,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
 .fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
 /* With no glows there is nothing to colour. */
-#fe[data-sky="plain"] .fe-set[data-for="glow"]{display:none}
+#fe[data-sky="plain"] .fe-set:is([data-for="glow"],[data-for="motion"]){display:none}
+.fe-set-thumb[data-random]{display:grid;place-items:center;color:var(--tx)}
+.fe-die{width:50%;height:auto;fill:currentColor;filter:drop-shadow(0 1px 2px rgb(var(--ink) / .3))}
+/* A movement's swatch is the sky in a hurry. */
+.fe-set-thumb.fe-sky[data-motion]{background:var(--ground)}
+.fe-set-thumb[data-motion] i{--g:var(--g1);left:-20%;top:-60%;width:90%;height:130%;background:radial-gradient(closest-side,var(--g),transparent);transform-origin:78% 85%}
+.fe-set-thumb[data-motion] i:nth-child(2){--g:var(--g2);left:45%;top:-50%;transform-origin:6% 77%}
+.fe-set-thumb[data-motion] i:nth-child(3){--g:var(--g3);left:15%;top:45%;transform-origin:39% 4%}
+.fe-set-thumb[data-motion="drift"] i{animation:fe-mo-drift calc(var(--t-pulse) * 3) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="drift"] i:nth-child(2){animation-direction:alternate-reverse;animation-duration:calc(var(--t-pulse) * 4)}
+.fe-set-thumb[data-motion="breathe"] i{animation:fe-mo-breathe calc(var(--t-pulse) * 1.5) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="breathe"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1.5)}
+.fe-set-thumb[data-motion="turn"] i{animation:fe-mo-turn calc(var(--t-pulse) * 8) linear infinite}
+@keyframes fe-mo-drift{from{transform:translate(-14%,-6%)}to{transform:translate(18%,12%)}}
+@keyframes fe-mo-breathe{from{scale:.7;opacity:.3}to{scale:1.15;opacity:1}}
+@keyframes fe-mo-turn{to{transform:rotate(1turn)}}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
@@ -28565,6 +28606,19 @@ th.sorted{color:var(--tx)}
 :has(> .fe-old-sky){isolation:isolate}
 .fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #fe > .fe-old-sky{position:fixed}
+/* The sky when it moves (live-sky.ts): a small canvas stretched under everything, with the grain over it. */
+#fe[data-live]{isolation:isolate;background:var(--ground)}
+.fe-live{z-index:-1;pointer-events:none;overflow:hidden}
+#fe-live{position:fixed;inset:0}
+.fe-live canvas{display:block;width:100%;height:100%}
+.fe-live::after{content:'';position:absolute;inset:0;background:var(--grain)}
+/* What stays put while rows slide under it cannot wear a copy of a sky that moves, so it is given a piece of the real one. */
+#fe[data-live] :is(#fe-table thead,.fe-dp-bar){background:none;isolation:isolate}
+:is(th,.fe-dp-bar) > .fe-live{position:absolute;left:0;top:0;height:100%;border-radius:inherit}
+/* Line numbers are many, so the page that scrolls sideways sets one colour for all of them. */
+#fe[data-live] :is(#fe-page,#fe-ql-body){animation:fe-gutter linear both;animation-timeline:scroll(self inline);animation-range:0 6px}
+@keyframes fe-gutter{from{--gutter:none}1%,to{--gutter:linear-gradient(var(--glass),var(--glass)),var(--ground)}}
+#fe[data-live] :is(#fe-page,#fe-qlook.side) .fe-cl-n{background:var(--gutter,none)}
 /* One motion set (docs/system/motion.md). What floats grows out of what opened it and fades when it goes (layer.ts). */
 [data-layer]:is([data-layer="popover"],[data-layer="hovercard"]):where(:not(#fe-side)){animation:fe-drop var(--t-base) var(--ease);transform-origin:var(--from,50% 0)}
 .fe-leaving{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:visible;background:none;pointer-events:none}
@@ -28921,14 +28975,18 @@ th.sorted{color:var(--tx)}
   };
   var FONT_LISTS = { text: TEXT_FONTS, head: HEAD_FONTS, code: CODE_FONTS };
   var FONT_VARS = { text: "--font-text", head: "--font-head", code: "--mono" };
+  function wearLook(fe) {
+    fe.dataset.palette = getPalette();
+    fe.dataset.sky = getSky();
+    fe.dataset.glow = getGlow();
+    fe.dataset.motion = getMotion();
+  }
   function dressWindow(fe, settings) {
     document.documentElement.style.setProperty("--ui-text-scale", String((settings.readerSize || 15) / 15));
     fe.style.setProperty("--rd-lh", String(settings.readerLineHeight || 1.65));
     fe.style.setProperty("--rd-code", `${settings.readerCodeSize || 13}px`);
     applyFonts(fe);
-    fe.dataset.palette = getPalette();
-    fe.dataset.sky = skyPref.get();
-    fe.dataset.glow = glowPref.get();
+    wearLook(fe);
     fe.dataset.mode = themeMode();
     fe.dataset.theme = resolveTheme(themeMode());
   }
@@ -29226,7 +29284,7 @@ th.sorted{color:var(--tx)}
       const box2 = document.createElement("div");
       box2.className = "fe-rule-pop fe-mark-pop";
       const now2 = () => readMark(pageDoc()?.text() ?? "") ?? { icon: "", color: "" };
-      const paint2 = () => {
+      const paint3 = () => {
         const m = now2();
         const cell = (name2, tip) => `<button type="button" class="fe-rp-g${m.icon === name2 ? " on" : ""}" data-g="${name2}" title="${esc(tip)}" aria-label="${esc(word2(name2))}">${icoMark({ icon: name2, color: m.color })}</button>`;
         box2.innerHTML = `
@@ -29240,10 +29298,10 @@ th.sorted{color:var(--tx)}
         if (!t) return;
         const next = "none" in t.dataset ? { icon: "", color: "" } : t.dataset.g ? { ...m, icon: t.dataset.g } : { ...m, color: t.dataset.c === m.color ? "" : t.dataset.c };
         void pageDoc()?.save((text) => withMark(text, next)).then(() => {
-          if (box2.isConnected) paint2();
+          if (box2.isConnected) paint3();
         });
       });
-      paint2();
+      paint3();
       pop = openLayer(box2, { kind: "popover", anchor: btn, place: "below", align: "start", role: "dialog", label: "Icon and colour", onClose: () => box2.remove() });
     });
   }
@@ -30468,8 +30526,8 @@ th.sorted{color:var(--tx)}
       return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Picture ${n}" descr="${x(img.alt || "")}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${name2}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
     }
     /** Write each block of a container, in order. */
-    blocks(box2, ctx = {}) {
-      const quote = ctx.quote ? '<w:pStyle w:val="Quote"/>' : "";
+    blocks(box2, ctx2 = {}) {
+      const quote = ctx2.quote ? '<w:pStyle w:val="Quote"/>' : "";
       let loose = "";
       const flush = () => {
         if (loose.trim()) this.para(loose, quote);
@@ -30494,7 +30552,7 @@ th.sorted{color:var(--tx)}
         }
         if (t === "UL" || t === "OL") {
           flush();
-          this.list(n, t === "OL", (ctx.list?.level ?? -1) + 1, ctx.quote);
+          this.list(n, t === "OL", (ctx2.list?.level ?? -1) + 1, ctx2.quote);
           continue;
         }
         if (t === "BLOCKQUOTE") {
@@ -30529,7 +30587,7 @@ th.sorted{color:var(--tx)}
           continue;
         }
         flush();
-        this.blocks(n, ctx);
+        this.blocks(n, ctx2);
       }
       flush();
     }
@@ -30641,6 +30699,22 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       { name: "docProps/core.xml", data: core },
       ...w.media.map((m) => ({ name: `word/media/${m.name}`, data: m.data }))
     ], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  }
+
+  // src/plain-colour.ts
+  var ctx = null;
+  function rgbaOf(c) {
+    if (!c || c === "transparent") return null;
+    ctx ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return a ? [r, g, b, Math.round(a / 255 * 100) / 100] : null;
+  }
+  function plainColour(c) {
+    const p = rgbaOf(c);
+    return p && { hex: `#${p.slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`, alpha: p[3] };
   }
 
   // src/doc-page.ts
@@ -30811,7 +30885,12 @@ body{margin:0}
     app2.append(wrap2);
     doc.body.append(app2);
     const seen2 = getComputedStyle(live3.app);
-    const sky = light ? "#fff" : `${seen2.backgroundImage === "none" ? "" : seen2.backgroundImage + " "}${seen2.backgroundColor}`;
+    const still = Object.assign(document.createElement("i"), { hidden: true });
+    still.style.background = "var(--sky)";
+    live3.app.append(still);
+    const image = getComputedStyle(still).backgroundImage;
+    still.remove();
+    const sky = light ? "#fff" : `${image === "none" ? "" : image + " "}${seen2.backgroundColor}`;
     const css = usedCss(doc) + FRAME(theme, light ? "#fff" : seen2.backgroundColor, sky) + (use === "picture" ? PICTURE : paper(d.title));
     return `<!doctype html>
 <html lang="en"><head>
@@ -30949,9 +31028,9 @@ ${app2.outerHTML}
         const cv = document.createElement("canvas");
         cv.width = Math.round(w * scale);
         cv.height = Math.round(h * scale);
-        const ctx = cv.getContext("2d");
-        ctx.scale(scale, scale);
-        ctx.drawImage(img, 0, 0, w, h);
+        const ctx2 = cv.getContext("2d");
+        ctx2.scale(scale, scale);
+        ctx2.drawImage(img, 0, 0, w, h);
         try {
           res(cv.toDataURL("image/png"));
         } catch (e) {
@@ -31179,17 +31258,6 @@ ${app2.outerHTML}
       }).catch((err) => toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 5e3));
     });
   }
-  var colourCtx = null;
-  function plainColour(c) {
-    if (!c || c === "transparent") return null;
-    colourCtx ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-    colourCtx.clearRect(0, 0, 1, 1);
-    colourCtx.fillStyle = c;
-    colourCtx.fillRect(0, 0, 1, 1);
-    const [r, g, bl, a] = colourCtx.getImageData(0, 0, 1, 1).data;
-    if (!a) return null;
-    return { hex: `#${[r, g, bl].map((n) => n.toString(16).padStart(2, "0")).join("")}`, alpha: Math.round(a / 255 * 100) / 100 };
-  }
   var fillOf = (c) => `fill="${c.hex}"${c.alpha < 1 ? ` fill-opacity="${c.alpha}"` : ""}`;
   var num2 = (n) => String(Math.round(n * 10) / 10);
   var xmlText = (t) => t.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
@@ -31220,13 +31288,13 @@ ${app2.outerHTML}
         const size = parseFloat(cs2.fontSize);
         const ink = plainColour(cs2.color);
         if (!ink) return;
-        const face = cs2.fontFamily.replace(/"/g, "'");
+        const face2 = cs2.fontFamily.replace(/"/g, "'");
         const weight = cs2.fontWeight !== "400" ? ` font-weight="${cs2.fontWeight}"` : "";
         const slant = cs2.fontStyle === "italic" ? ' font-style="italic"' : "";
         for (const line2 of textLines(n)) {
           if (!line2.text.trim()) continue;
           const y = line2.bottom - (line2.bottom - line2.top - size) / 2 - size * 0.2 - dy;
-          shapes.push(`<text x="${num2(line2.x - dx)}" y="${num2(y)}" font-family="${xmlText(face)}" font-size="${num2(size)}"${weight}${slant} ${fillOf(ink)} xml:space="preserve">${xmlText(line2.text)}</text>`);
+          shapes.push(`<text x="${num2(line2.x - dx)}" y="${num2(y)}" font-family="${xmlText(face2)}" font-size="${num2(size)}"${weight}${slant} ${fillOf(ink)} xml:space="preserve">${xmlText(line2.text)}</text>`);
         }
         return;
       }
@@ -31414,10 +31482,10 @@ ${d.message}` : d.message;
       else break;
     }
     if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current4 = heads[heads.length - 1];
-    const picked = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
-    if (picked) {
-      const r = picked.getBoundingClientRect(), p = page.getBoundingClientRect();
-      if (r.top >= p.top - 1 && r.top < p.bottom) current4 = picked;
+    const picked2 = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
+    if (picked2) {
+      const r = picked2.getBoundingClientRect(), p = page.getBoundingClientRect();
+      if (r.top >= p.top - 1 && r.top < p.bottom) current4 = picked2;
     }
     let on = null;
     toc.querySelectorAll("a").forEach((a) => {
@@ -31555,7 +31623,7 @@ ${d.message}` : d.message;
       if (count2) count2.textContent = metaSummary(fm);
     };
     paintMeta();
-    const paint2 = () => {
+    const paint3 = () => {
       for (const mode of COLUMN_MODES) fe.classList.toggle(`fe-column-${mode}`, column === mode);
       colBtn.classList.toggle("on", column !== "unset");
       colBtn.querySelector(".fe-fp-column-label").textContent = `${COLUMN_NAMES[column]} width`;
@@ -31611,7 +31679,7 @@ ${d.message}` : d.message;
       headings = code ? code.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
       page.scrollTop = top2;
       rawBtn.classList.toggle("on", raw);
-      paint2();
+      paint3();
       if (code) code.spy(toc);
       else spy(page, toc);
       find.refresh();
@@ -31639,7 +31707,7 @@ ${d.message}` : d.message;
         tocOpen = true;
         tocPref.set(true);
       }
-      paint2();
+      paint3();
       if (t === "toc") spy(page, toc);
     };
     const togglePane = (t) => {
@@ -31653,7 +31721,7 @@ ${d.message}` : d.message;
         tocOpen = false;
         tocPref.set(false);
       }
-      paint2();
+      paint3();
     };
     const fp = document.getElementById("fe-fp");
     const measureTight = () => {
@@ -31669,7 +31737,7 @@ ${d.message}` : d.message;
       tight = measureTight();
       if (tight !== was) {
         peek = tight && asked;
-        paint2();
+        paint3();
       }
     };
     const railBox = wireRailBox(rail, () => refit());
@@ -31681,14 +31749,14 @@ ${d.message}` : d.message;
       if (tight && e.target.closest("a")) {
         peek = false;
         setAsked(false);
-        paint2();
+        paint3();
       }
     });
     columnHeard = () => {
       const next = savedColumnMode(columnPref.get());
       if (next !== column) {
         column = next;
-        paint2();
+        paint3();
         refit();
       }
     };
@@ -31696,7 +31764,7 @@ ${d.message}` : d.message;
     colBtn.addEventListener("click", () => {
       column = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length];
       columnPref.set(column);
-      paint2();
+      paint3();
       refit();
     });
     page.addEventListener("scroll", () => {
@@ -31901,7 +31969,7 @@ ${d.message}` : d.message;
       });
       editBtn.classList.remove("busy");
       if (editor) oneBar(true);
-      paint2();
+      paint3();
       if (!editor) {
         editBox.hidden = true;
         restore();
@@ -31955,7 +32023,7 @@ ${d.message}` : d.message;
       status,
       toast,
       changed: () => {
-        paint2();
+        paint3();
         editor?.marks();
       },
       reveal: showComments,
@@ -32076,7 +32144,7 @@ ${d.message}` : d.message;
       closePeek: () => {
         peek = false;
         setAsked(false);
-        paint2();
+        paint3();
       },
       editing: () => !!editor,
       unsaved: () => !!editor?.dirty(),
@@ -32738,13 +32806,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const layer2 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
     if (!layer2.open) return;
     const body = box2.querySelector(".fe-nd-body");
-    let picked = null;
+    let picked2 = null;
     const typed = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
     const showDevices = (found) => {
       body.innerHTML = (found.length ? found.map((d) => `<button type="button" class="row fe-si fe-nd-dev" data-address="${esc(d.address)}" data-device="${esc(d.device)}" title="${esc(d.address)}">${PI.root}<span class="fe-sl">${esc(d.device)}</span></button>`).join("") : '<p class="fe-nd-say">No device found</p>') + typed;
     };
     const openDevice = async (d) => {
-      picked = d;
+      picked2 = d;
       body.innerHTML = `<p class="fe-nd-say">Asking ${esc(d.device)}</p>`;
       let shares = [], failed2 = "";
       try {
@@ -32759,7 +32827,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     notes.netDisk({ action: "devices" }).then(
       (r) => {
-        if (box2.isConnected && !picked) showDevices(r.devices ?? []);
+        if (box2.isConnected && !picked2) showDevices(r.devices ?? []);
       },
       (err) => {
         if (box2.isConnected) {
@@ -32774,7 +32842,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     box2.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!picked) {
+      if (!picked2) {
         const a = new FormData(box2).get("address")?.toString().trim().replace(/^smb:\/\//i, "").replace(/\/.*$/, "") ?? "";
         if (a) void openDevice({ device: a, address: a });
         return;
@@ -32787,7 +32855,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         return;
       }
       try {
-        changed((await notes.netDisk({ action: "add", ...picked, shares })).disks);
+        changed((await notes.netDisk({ action: "add", ...picked2, shares })).disks);
         layer2.close("pick");
       } catch (err) {
         toast(errorText(err, "Adding the disk"));
@@ -33195,8 +33263,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const place = d.slots?.[slot] ?? "";
       const on = rec?.id === d.id && rec.slot === slot;
       const name2 = place ? `${d.title}, ${place}` : d.title;
-      const face = on ? rec.first ? `${caps(rec.first)}<i>then</i>` : "<i>Press a key</i>" : key ? caps(key) : "<i>None</i>";
-      return `<span class="fe-key-slot">${place ? `<span class="fe-key-place">${esc(place)}</span>` : ""}<button type="button" class="fe-key-k${on ? " on" : ""}" data-slot="${slot}" title="Change the key" aria-label="Change the key: ${esc(name2)}">${face}</button>${on ? `<button type="button" class="btn fe-key-none" data-icon data-size="sm" title="Remove this key" aria-label="Remove this key">${UI_ICON.trash}</button>` : ""}</span>`;
+      const face2 = on ? rec.first ? `${caps(rec.first)}<i>then</i>` : "<i>Press a key</i>" : key ? caps(key) : "<i>None</i>";
+      return `<span class="fe-key-slot">${place ? `<span class="fe-key-place">${esc(place)}</span>` : ""}<button type="button" class="fe-key-k${on ? " on" : ""}" data-slot="${slot}" title="Change the key" aria-label="Change the key: ${esc(name2)}">${face2}</button>${on ? `<button type="button" class="btn fe-key-none" data-icon data-size="sm" title="Remove this key" aria-label="Remove this key">${UI_ICON.trash}</button>` : ""}</span>`;
     }
     function rowHtml2(d) {
       const keys2 = currentKeys(d.id), changed = isChanged(d.id);
@@ -33395,8 +33463,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var fontOpts = (list3) => list3.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text}</p>`;
   var WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
-  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${kind === "mode" || kind === "p" ? WINDOW : ""}${value === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}</span></label>`;
-  var swatches = (group, kind, list3) => `<div class="fe-set-sws grid8">${list3.map(([v, n]) => thumb(group, v, n, kind)).join("")}</div>`;
+  var thumb = (group, value, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}</span></label>`;
+  var random = (group) => `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
+  var swatches = (group, kind, list3) => `<div class="fe-set-sws grid8">${random(group)}${list3.map(([v, n]) => thumb(group, v, n, kind)).join("")}</div>`;
   var PALETTE_NAMES = [
     ["slate", "Slate"],
     ["pine", "Pine"],
@@ -33473,7 +33542,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           row("Mode", "", `<div class="fe-set-sws fe-set-modes">${thumb("bfb-theme", "dark", "Dark", "mode") + thumb("bfb-theme", "light", "Light", "mode") + thumb("bfb-theme", "system", "System", "mode")}</div>`) + wide("Palette", "", swatches("bfb-palette", "p", PALETTE_NAMES))
         ) + card2(
           "Gradient",
-          wide("Shape", "", swatches("bfb-sky", "sky", SKIES)) + wide("Colours", "", swatches("bfb-glow", "glow", GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"')
+          wide("Shape", "", swatches("bfb-sky", "sky", SKIES)) + wide("Colours", "", swatches("bfb-glow", "glow", GLOWS.map(([v, n]) => [v, n])), ' data-for="glow"') + wide("Movement", "Still while another window is in front", swatches("bfb-motion", "motion", MOTIONS), ' data-for="motion"')
         ) + card2(
           "Fonts",
           `<div class="fe-st-fontsample" id="fe-st-fontsample" aria-hidden="true"><b>A heading looks like this</b><span>Text reads like this, in lists and pages.</span><code>code_looks("like this")</code></div>` + row("Headings", "", ddHtml("fe-st-font-head", fontOpts(HEAD_FONTS), "Font for titles in pages and notes", "lg")) + row("Text", "", ddHtml("fe-st-font-text", fontOpts(TEXT_FONTS), "Font for everything else", "lg")) + row("Code", "", ddHtml("fe-st-font-code", fontOpts(CODE_FONTS), "Font for code, raw files and paths", "lg"))
@@ -33730,31 +33799,31 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/render.ts
-  function commentBadge(e, ctx) {
-    const n = e.isDir || e.isParent ? 0 : ctx.openComments?.(e.name) ?? 0;
+  function commentBadge(e, ctx2) {
+    const n = e.isDir || e.isParent ? 0 : ctx2.openComments?.(e.name) ?? 0;
     return n ? `<span class="badge fe-row-cm" title="${n} open comment${n === 1 ? "" : "s"}">${UI_ICON.comment}${n}</span>` : "";
   }
   var CHIPS_SHOWN = 2;
-  function tagChips(e, ctx) {
-    if (e.isParent || !ctx.tagsOf) return "";
-    const tags = ctx.tagsOf(fullPath(ctx.rawPath, e));
+  function tagChips(e, ctx2) {
+    if (e.isParent || !ctx2.tagsOf) return "";
+    const tags = ctx2.tagsOf(fullPath(ctx2.rawPath, e));
     const shown3 = tags.length > CHIPS_SHOWN + 1 ? tags.slice(0, CHIPS_SHOWN) : tags;
     const rest = tags.slice(shown3.length);
     if (!tags.length) return "";
     return '<div class="fe-chips">' + shown3.map((t) => `<span class="chip" data-size="sm" style="--chip:${esc(t.color)}" title="Tag: ${esc(t.name)}"><span>${esc(t.name)}</span></span>`).join("") + (rest.length ? `<span class="chip fe-chip-more" data-size="sm" title="Also tagged: ${esc(rest.map((t) => t.name).join(", "))}">+${rest.length}</span>` : "") + "</div>";
   }
-  function buildTipData(e, ctx) {
+  function buildTipData(e, ctx2) {
     if (e.isParent) {
       return JSON.stringify({ icon: "", name: "Parent Directory", lines: ["Navigate up one level"] });
     }
-    const fp = fullPath(ctx.rawPath, e);
+    const fp = fullPath(ctx2.rawPath, e);
     const lines = [`Path: ${fp}`, `Type: ${fmtType(e)}`];
     if (!e.isDir) lines.push(`Size: ${fmtSize(e.rawBytes)}`);
-    lines.push(`Modified: ${fmtDate(e.dateMs, ctx.settings, e.dateStr)}`);
+    lines.push(`Modified: ${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}`);
     if (e.isHidden) lines.push(e.name.startsWith(".") ? "Hidden file (dotfile)" : "Comments on " + e.name.replace(/\.bfb[^./]*\.json$/, ""));
     lines.push(e.isDir ? "Click opens \xB7 \u2325-click keeps a tab \xB7 middle-click: Chrome tab" : "Click looks \xB7 double-click opens \xB7 \u2325-click keeps a tab \xB7 middle-click: Chrome tab");
     const tip = {
-      icon: getIcon(e, ctx.iconRules),
+      icon: getIcon(e, ctx2.iconRules),
       name: e.name,
       lines
     };
@@ -33781,24 +33850,24 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   function renderHitSnippet(hit) {
     return `<span class="fe-find-snippet" title="First match on line ${hit.lineNumber}">${esc(hit.line.slice(0, hit.start))}<mark>${esc(hit.line.slice(hit.start, hit.end))}</mark>${esc(hit.line.slice(hit.end))}</span>`;
   }
-  function renderRow(e, ctx, idx = -1, hit) {
-    const tipData = buildTipData(e, ctx);
+  function renderRow(e, ctx2, idx = -1, hit) {
+    const tipData = buildTipData(e, ctx2);
     return `<tr class="fe-row${e.isDir ? " dir" : ""}${e.isParent ? " par" : ""}${e.isHidden ? " dotfile" : ""}"
              data-name="${esc(e.name.toLowerCase())}"
              data-idx="${idx}"
              ${e.isParent ? "" : `data-tip="${esc(tipData)}"`}>
-    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx.iconRules)}<span class="fe-nm">${esc(e.isParent ? "Parent Directory" : e.name)}</span>${commentBadge(e, ctx)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ""}${itemActions(e, ctx.rawPath)}</td>
+    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx2.iconRules)}<span class="fe-nm">${esc(e.isParent ? "Parent Directory" : e.name)}</span>${commentBadge(e, ctx2)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ""}${itemActions(e, ctx2.rawPath)}</td>
     <td class="c-tp">${fmtType(e)}</td>
-    <td class="c-tg">${tagChips(e, ctx)}</td>
+    <td class="c-tg">${tagChips(e, ctx2)}</td>
     <td class="c-sz">${e.isDir ? "\u2014" : fmtSize(e.rawBytes)}</td>
-    <td class="c-dt">${fmtDate(e.dateMs, ctx.settings, e.dateStr)}</td>
+    <td class="c-dt">${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}</td>
     <td class="c-match">${hit ? hit.count : ""}</td>
   </tr>`;
   }
-  function renderTile(e, ctx, idx = -1, hit) {
-    const tipData = buildTipData(e, ctx);
+  function renderTile(e, ctx2, idx = -1, hit) {
+    const tipData = buildTipData(e, ctx2);
     const isImg = !e.isDir && !e.isParent && IMG_EXTS.has(getExt(e));
-    const iconHtml = isImg ? `<span class="fe-tile-img-wrap"><img class="fe-tile-thumb" data-src="${esc(e.href)}" decoding="async" alt="" onerror="this.closest('.fe-tile-img-wrap').classList.add('err')">${getIcon(e, ctx.iconRules)}</span>` : getIcon(e, ctx.iconRules);
+    const iconHtml = isImg ? `<span class="fe-tile-img-wrap"><img class="fe-tile-thumb" data-src="${esc(e.href)}" decoding="async" alt="" onerror="this.closest('.fe-tile-img-wrap').classList.add('err')">${getIcon(e, ctx2.iconRules)}</span>` : getIcon(e, ctx2.iconRules);
     return `<a href="${esc(e.href)}" class="fe-tile${e.isDir ? " dir" : ""}${e.isParent ? " par" : ""}${e.isHidden ? " dotfile" : ""}"
             data-name="${esc(e.name.toLowerCase())}"
             data-idx="${idx}"
@@ -33807,8 +33876,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     <span class="fe-tile-nm">${esc(e.isParent ? ".." : e.name)}</span>
     ${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
     ${!e.isDir && !e.isParent ? `<span class="fe-tile-sz">${fmtSize(e.rawBytes)}</span>` : ""}
-    ${e.isParent ? "" : `<span class="fe-tile-meta"><span class="fe-tile-tp">${fmtType(e)}</span><span class="fe-tile-dt">${fmtDate(e.dateMs, ctx.settings, e.dateStr)}</span><span class="fe-tile-tags">${tagChips(e, ctx)}${commentBadge(e, ctx)}</span></span>`}
-    ${itemActions(e, ctx.rawPath)}
+    ${e.isParent ? "" : `<span class="fe-tile-meta"><span class="fe-tile-tp">${fmtType(e)}</span><span class="fe-tile-dt">${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}</span><span class="fe-tile-tags">${tagChips(e, ctx2)}${commentBadge(e, ctx2)}</span></span>`}
+    ${itemActions(e, ctx2.rawPath)}
   </a>`;
   }
   var savedFileExt = (path) => path.endsWith("/") ? "" : path.split("/").pop().match(/\.([^.]+)$/)?.[1].toLowerCase() ?? "";
@@ -33965,7 +34034,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       tabs: helpTabs()
     };
     const PAGE_HTML = `
-<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${skyPref.get()}" data-glow="${glowPref.get()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
+<div id="fe" data-theme="${initTheme}" data-palette="${initPalette}" data-sky="${getSky()}" data-glow="${getGlow()}" data-motion="${getMotion()}" data-view="${initView}" data-density="${initDensity}"${fileMode ? ' class="fe-file-page"' : ""}>
 
   <div id="fe-bar" class="bar">
     <button id="fe-side-toggle" class="btn" data-icon title="Show or hide the sidebar">${line('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>', 15)}</button>
@@ -34375,14 +34444,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       anchor: -1
     };
     let openComments = /* @__PURE__ */ new Map();
-    const ctx = () => {
-      const colour = new Map(getTags().map((t) => [t.name, t.color]));
+    const ctx2 = () => {
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
       const byPath = new Map(getSaved().filter((p) => p.tags?.length).map((p) => [p.path.replace(/\/+$/, ""), p.tags]));
       return {
         rawPath,
         iconRules: app2.iconRules,
         settings: app2.settings,
-        tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour.get(name2) ?? "#8b949e" })),
+        tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour2.get(name2) ?? "#8b949e" })),
         openComments: (name2) => openComments.get(name2) ?? 0
       };
     };
@@ -34545,7 +34614,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       entries = applyFilter(entries, ls.filter, nameMatches ?? void 0);
       if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
       entries = applySort(entries, ls.sort, dirsFirstPref.get());
-      const c = ctx();
+      const c = ctx2();
       const tbody = el("fe-tbody");
       ls.visible = [];
       const setKey = rowSetKey(entries.map((e) => e.href), `${ls.group}|${ls.deepOn}`);
@@ -35595,7 +35664,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const ctxMenu = document.createElement("div");
     ctxMenu.id = "fe-ctx";
-    let ctx = null;
+    let ctx2 = null;
     let about = [];
     scroll.addEventListener("contextmenu", (e) => {
       const en = entryAt(e);
@@ -35625,13 +35694,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span></div>`,
         `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
       ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en));
-      ctx = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
+      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
     }
     ctxMenu.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
       if (!item2) return;
       const en = about[0];
-      ctx?.close("pick");
+      ctx2?.close("pick");
       if (!en) return;
       const fp = fullPath(rawPath, en);
       if (item2.dataset.act === "pv") openPreview(en);
@@ -37025,7 +37094,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const rail = el("fe-rail");
     const btns = els("#fe-rail .fe-rail-btn");
     const lenses = els("#fe-lenses .fe-lens");
-    const show = (lens, paint2 = (f) => f(), quiet = false, named = false) => {
+    const show = (lens, paint3 = (f) => f(), quiet = false, named = false) => {
       const usable = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
       const pick2 = usable.includes(lens) || named && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
       for (const b of btns) {
@@ -37034,7 +37103,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         b.tabIndex = on ? 0 : -1;
       }
       for (const l of lenses) l.hidden = l.dataset.lens !== pick2;
-      paint2(() => {
+      paint3(() => {
         for (const b of btns) {
           const on = b.dataset.lens === pick2;
           b.classList.toggle("on", on);
@@ -37204,10 +37273,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function showCard(item2) {
       const p = getSaved().find((x2) => x2.path === item2.dataset.path);
       if (!p) return;
-      const colour = new Map(getTags().map((t) => [t.name, t.color]));
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
       const home = homeDir(rawPath);
       const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
-      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
+      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour2.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
       const r = item2.getBoundingClientRect();
       card5.hidden = false;
       raise(card5);
@@ -37273,7 +37342,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const row3 = document.getElementById("fe-lens-tags");
       if (!box2 || !row3) return;
       const inNotes = openLens() === "notes";
-      const colour = new Map(getTags().map((t) => [t.name, t.color]));
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
       const names = [...new Set(inNotes ? noteTags : getSaved().flatMap((p) => p.tags ?? []))].sort();
       const on = box2.value.trim().toLowerCase();
       row3.hidden = !names.length;
@@ -37283,7 +37352,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const cur = /^colour:(\w+)$/.exec(on)?.[1] ?? "";
         cr.innerHTML = inNotes ? [["", "All", "var(--dm)"], ...NOTE_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1), `var(--nc-${c})`])].map(([c, label, dot2]) => `<button type="button" class="chip fe-lens-tag fe-lens-colour${cur === c ? " on" : ""}" aria-pressed="${cur === c}" data-colour="${c}" style="--chip:${dot2}" title="${c ? `Show only ${c} notes` : "Show every colour"}"><i style="--dot:${dot2}"></i>${label}</button>`).join("") : "";
       }
-      row3.innerHTML = names.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour.get(n) ? ` style="--chip:${esc(colour.get(n))}"` : ""} title="Show only items tagged ${esc(n)}">${colour.get(n) ? `<i style="--dot:${esc(colour.get(n))}"></i>` : ""}${esc(n)}</button>`).join("");
+      row3.innerHTML = names.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour2.get(n) ? ` style="--chip:${esc(colour2.get(n))}"` : ""} title="Show only items tagged ${esc(n)}">${colour2.get(n) ? `<i style="--dot:${esc(colour2.get(n))}"></i>` : ""}${esc(n)}</button>`).join("");
     }
     const foldedGroups = getFoldedGroups;
     app2.refreshSaved = refreshSaved;
@@ -37871,9 +37940,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     app2.refreshNotes = refreshNotes;
     function noteRowText(n) {
-      const colour = new Map(getTags().map((t) => [t.name, t.color]));
-      const hued = (n.tags ?? []).filter((t) => colour.has(t));
-      const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags.map((t) => "#" + t).join("  "))}">${hued.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour.get(t))}"></i><b>${esc(t)}</b></span>`).join("")}</span>` : "";
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+      const hued = (n.tags ?? []).filter((t) => colour2.has(t));
+      const tags = (n.tags ?? []).length ? `<span class="fe-nt-tags" title="${esc(n.tags.map((t) => "#" + t).join("  "))}">${hued.map((t) => `<span class="fe-nt-tag"><i style="--dot:${esc(colour2.get(t))}"></i><b>${esc(t)}</b></span>`).join("")}</span>` : "";
       const pin = n.pinned ? `<span class="fe-nt-pin" title="Pinned">${UI_ICON.pin}</span>` : "";
       const rs = reminderState(n);
       const marks = [
@@ -38883,7 +38952,7 @@ ${body}
     const which = seg;
     const find = host2.querySelector(".fe-ask-find");
     const rows2 = host2.querySelector(".fe-ask-rows");
-    function paint2() {
+    function paint3() {
       which.value = everywhere.get() ? "all" : "here";
       const name2 = p.hereName();
       hereBtn.querySelector("span").textContent = name2;
@@ -38908,15 +38977,15 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     }
     seg.addEventListener("change", () => {
       everywhere.set(which.value === "all");
-      paint2();
+      paint3();
     });
-    find.addEventListener("input", paint2);
+    find.addEventListener("input", paint3);
     find.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape" && find.value) {
         e.preventDefault();
         find.value = "";
-        paint2();
+        paint3();
       }
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -38932,7 +39001,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           if (!yes) return;
           deleteChat(subject, id);
           p.changed(subject, id, "deleted");
-          paint2();
+          paint3();
         });
       } else if (t.closest(".fe-ask-h-name")) {
         const open2 = row3.querySelector(".fe-ask-h-open");
@@ -38941,11 +39010,11 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
             renameChat(subject, id, title2);
             p.changed(subject, id, "renamed");
           }
-          paint2();
+          paint3();
         });
       } else if (t.closest(".fe-ask-h-open")) p.open(subject, id);
     });
-    return { paint: paint2 };
+    return { paint: paint3 };
   }
 
   // src/ask-window.ts
@@ -39362,7 +39431,7 @@ ${rows2.join("\n")}`, name: name2 };
       syncEmpty();
       return turn;
     };
-    const paint2 = (turn, text, done) => {
+    const paint3 = (turn, text, done) => {
       const out = turn.querySelector(".fe-ask-a");
       const { thinking, answer: answer2, open: open2 } = splitThinking(text);
       answers.set(turn, answer2);
@@ -39475,7 +39544,7 @@ ${rows2.join("\n")}`, name: name2 };
           el3.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
           continue;
         }
-        paint2(el3, t.a, true);
+        paint3(el3, t.a, true);
         if (t.error) {
           paintError(el3, t.error, "", true);
           continue;
@@ -39658,7 +39727,7 @@ ${rows2.join("\n")}`, name: name2 };
           save({ ...base5, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
-        paint2(turn, full, true);
+        paint3(turn, full, true);
         const t = { ...base5, a: full, ms: Date.now() - started, stopped: true };
         meta.textContent = turnMeta(t);
         save(t);
@@ -39678,13 +39747,13 @@ ${rows2.join("\n")}`, name: name2 };
             if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
             frame ||= requestAnimationFrame(() => {
               frame = 0;
-              paint2(turn, full, false);
+              paint3(turn, full, false);
             });
           },
           onDone: (info) => {
             over = true;
             done();
-            paint2(turn, full, true);
+            paint3(turn, full, true);
             const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
             if (read3.length === 1) out.insertAdjacentHTML("afterbegin", `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>`);
             else if (read3.length) out.insertAdjacentHTML("afterbegin", `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>`);
@@ -39700,7 +39769,7 @@ ${rows2.join("\n")}`, name: name2 };
             over = true;
             done();
             const kept2 = !!full.trim();
-            if (kept2) paint2(turn, full, true);
+            if (kept2) paint3(turn, full, true);
             paintError(turn, code, message, kept2);
             save({ ...base5, a: full, ms: Date.now() - started, error: code });
           }
@@ -39709,7 +39778,7 @@ ${rows2.join("\n")}`, name: name2 };
           replay: (text, had) => {
             steps.push(...had);
             full = text;
-            if (full) paint2(turn, full, false);
+            if (full) paint3(turn, full, false);
             else showSteps();
           },
           // It ended between the check and the pick-up; it is parked, so file it and show the chat.
@@ -40504,8 +40573,8 @@ ${rows2.join("\n")}`, name: name2 };
           set3({ scope: dd.value, ...dd.value === "folder" ? {} : { folder: "" } });
           return;
         }
-        const picked = await notes.pick(rootsOf()[0]).catch(() => "");
-        if (picked) set3({ scope: "folder", folder: picked.replace(/(.)\/+$/, "$1") });
+        const picked2 = await notes.pick(rootsOf()[0]).catch(() => "");
+        if (picked2) set3({ scope: "folder", folder: picked2.replace(/(.)\/+$/, "$1") });
         else paintScope();
       });
     }
@@ -40565,7 +40634,7 @@ ${rows2.join("\n")}`, name: name2 };
     const paintSoon = () => {
       if (!painting) painting = requestAnimationFrame(() => {
         painting = 0;
-        paint2();
+        paint3();
       });
     };
     async function search2() {
@@ -40583,7 +40652,7 @@ ${rows2.join("\n")}`, name: name2 };
       running2 = false;
       unfolded.clear();
       if (isIdle(q) || patternFault(q)) {
-        paint2();
+        paint3();
         keep();
         return;
       }
@@ -40598,13 +40667,13 @@ ${rows2.join("\n")}`, name: name2 };
         end: (e) => {
           end = e;
           running2 = false;
-          paint2();
+          paint3();
           keep();
         },
         fail: (code, message) => {
           running2 = false;
           fault = code === "bad_pattern" ? message : code === "no_rg" ? "Needs ripgrep: brew install ripgrep" : code === "no_folder" ? "That folder is not there" : "Search could not start. Reload the extension.";
-          paint2();
+          paint3();
           paintForm();
         }
       });
@@ -40662,7 +40731,7 @@ ${rows2.join("\n")}`, name: name2 };
       const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
       return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
     }
-    function paint2() {
+    function paint3() {
       paintStatus();
       if (isIdle(q)) {
         list3.innerHTML = paintIdle();
@@ -40853,7 +40922,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (hit("[data-stop]")) {
         stop();
         running2 = false;
-        paint2();
+        paint3();
         keep();
         return;
       }
@@ -40896,17 +40965,17 @@ ${rows2.join("\n")}`, name: name2 };
       const un = hit("[data-unfold]");
       if (un) {
         unfolded.add(un.dataset.unfold);
-        paint2();
+        paint3();
         return;
       }
       if (hit("[data-names]")) {
         allNames = true;
-        paint2();
+        paint3();
         return;
       }
       if (hit("[data-next]")) {
         shown3 += PAGE;
-        paint2();
+        paint3();
         return;
       }
       const again = hit("[data-again]");
@@ -40923,7 +40992,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (gone) {
         const s = gone.dataset.unstar ?? gone.dataset.unrecent, pref3 = gone.dataset.unstar !== void 0 ? starPref : recentPref;
         pref3.set(pref3.get().filter((x2) => x2 !== s));
-        paint2();
+        paint3();
         return;
       }
       const add2 = hit("[data-add]");
@@ -40937,7 +41006,7 @@ ${rows2.join("\n")}`, name: name2 };
     where2.addEventListener("change", () => set3({ where: where2.value }));
     sort.addEventListener("change", () => {
       sortPref2.set(sort.value);
-      paint2();
+      paint3();
     });
     pv("[data-open]").addEventListener("click", () => {
       if (pvRow) openRow(pvRow);
@@ -40956,7 +41025,7 @@ ${rows2.join("\n")}`, name: name2 };
       opened3 = back.open ?? "";
     }
     paintForm();
-    paint2();
+    paint3();
     let asked = false;
     document.addEventListener("bfb-lens", (e) => {
       if (e.detail !== "search") return;
@@ -41071,24 +41140,24 @@ ${rows2.join("\n")}`, name: name2 };
       const nameBox = row3.querySelector(".fe-ow-name");
       const blank2 = !c.name.trim() && !c.cmd.trim();
       const problem = blank2 ? "" : commandProblem(c, rows2.filter((_, j) => j !== i3));
-      const paint2 = (text, tone) => {
+      const paint3 = (text, tone) => {
         st.textContent = text;
         st.dataset.tone = tone;
         row3.classList.toggle("bad", tone === "bad");
       };
       nameBox.toggleAttribute("aria-invalid", /name/i.test(problem));
       cmdBox.toggleAttribute("aria-invalid", !!problem && !/name/i.test(problem));
-      if (blank2) return paint2("", "");
-      if (problem) return paint2(problem, "bad");
-      paint2("", "");
+      if (blank2) return paint3("", "");
+      if (problem) return paint3(problem, "bad");
+      paint3("", "");
       const cmd = c.cmd;
       clearTimeout(waits.get(i3));
       waits.set(i3, window.setTimeout(() => void lookUp(cmd).then((f) => {
         if (rows2[i3]?.cmd !== cmd || !f) return;
-        if (f.problem) paint2(f.problem, "bad");
-        else if (f.found) paint2(`Found ${f.where}`, "ok");
+        if (f.problem) paint3(f.problem, "bad");
+        else if (f.found) paint3(`Found ${f.where}`, "ok");
         else {
-          paint2(`${f.program} is not installed, or not on the PATH`, "bad");
+          paint3(`${f.program} is not installed, or not on the PATH`, "bad");
           cmdBox.setAttribute("aria-invalid", "true");
         }
       }), 350));
@@ -41858,8 +41927,8 @@ ${rows2.join("\n")}`, name: name2 };
     for (const tags of noteTags) for (const t of new Set(tags)) count2.set(t, (count2.get(t) ?? 0) + 1);
     for (const p of saved) for (const t of new Set(p.tags ?? [])) count2.set(t, (count2.get(t) ?? 0) + 1);
     for (const c of colours) if (!count2.has(c.name)) count2.set(c.name, 0);
-    const colour = new Map(colours.map((c) => [c.name, c.color]));
-    return [...count2].map(([tag, n]) => ({ tag, count: n, color: colour.get(tag) ?? null })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    const colour2 = new Map(colours.map((c) => [c.name, c.color]));
+    return [...count2].map(([tag, n]) => ({ tag, count: n, color: colour2.get(tag) ?? null })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }
   function swapTag(tags, old, next) {
     const out = [];
@@ -41992,6 +42061,7 @@ ${rows2.join("\n")}`, name: name2 };
       else say("Chrome did not store every change. Nothing was reloaded, and this page still has them.");
     });
   };
+  var LOOKS = [["bfb-palette", palettePref], ["bfb-sky", skyPref], ["bfb-glow", glowPref], ["bfb-motion", motionPref]];
   var KEY_NAMES = {
     "bfb-settings-v1": "Settings",
     "bfb-saved-v1": "Saved",
@@ -42003,6 +42073,7 @@ ${rows2.join("\n")}`, name: name2 };
     "bfb-palette": "Palette",
     "bfb-sky": "Gradient shape",
     "bfb-glow": "Gradient colours",
+    "bfb-motion": "Gradient movement",
     "bfb-theme": "Mode",
     "bfb-view": "View",
     "bfb-sort-v1": "Sort",
@@ -42199,7 +42270,7 @@ ${rows2.join("\n")}`, name: name2 };
       box2.className = "fe-rule-pop";
       box2.setAttribute("role", "dialog");
       box2.setAttribute("aria-label", "Icon and colour");
-      const paint2 = () => {
+      const paint3 = () => {
         box2.innerHTML = `
         <div class="fe-rp-sec"><span class="fe-rp-l">Picture</span>
           <div class="fe-rp-glyphs">
@@ -42211,7 +42282,7 @@ ${rows2.join("\n")}`, name: name2 };
           <div class="fe-rp-sw">${SWATCHES.map((c) => `<button type="button" class="fe-rp-c${c === rule.color ? " on" : ""}" data-c="${c}" style="--c:${c}" title="${c}" aria-label="${c}"></button>`).join("")}
           <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color)}" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
       };
-      paint2();
+      paint3();
       const apply2 = () => {
         saveRules();
         const ico2 = rulesList.querySelector(`.fe-rule[data-idx="${idx}"] .fe-rule-ico`);
@@ -42224,7 +42295,7 @@ ${rows2.join("\n")}`, name: name2 };
         else if (c) rule.color = c.dataset.c;
         else return;
         apply2();
-        paint2();
+        paint3();
         box2.querySelector(g ? `.fe-rp-g[data-g="${g.dataset.g}"]` : `.fe-rp-c[data-c="${c.dataset.c}"]`)?.focus();
       });
       box2.addEventListener("input", (e) => {
@@ -42276,14 +42347,8 @@ ${rows2.join("\n")}`, name: name2 };
       els('input[name="bfb-theme"]').forEach((r) => {
         r.checked = r.value === (fe.dataset.mode || "dark");
       });
-      els('input[name="bfb-palette"]').forEach((r) => {
-        r.checked = r.value === (fe.dataset.palette || "slate");
-      });
-      els('input[name="bfb-sky"]').forEach((r) => {
-        r.checked = r.value === skyPref.get();
-      });
-      els('input[name="bfb-glow"]').forEach((r) => {
-        r.checked = r.value === glowPref.get();
+      for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
+        r.checked = r.value === pref3.get();
       });
       const icon3 = appIconPref.get();
       els('input[name="bfb-appicon"]').forEach((r) => {
@@ -42370,17 +42435,9 @@ ${rows2.join("\n")}`, name: name2 };
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
-    els('input[name="bfb-palette"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
-      fe.dataset.palette = r.value;
-      palettePref.set(r.value);
-    })));
-    els('input[name="bfb-sky"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
-      fe.dataset.sky = r.value;
-      skyPref.set(r.value);
-    })));
-    els('input[name="bfb-glow"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => {
-      fe.dataset.glow = r.value;
-      glowPref.set(r.value);
+    for (const [name2, pref3] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
+      pref3.set(r.value);
+      wearLook(fe);
     })));
     for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
       fontPrefs[k].set(v(`fe-st-font-${k}`).value);
@@ -43076,7 +43133,7 @@ ${rows2.join("\n")}`, name: name2 };
     const input = box2.querySelector("#fe-docs-q");
     const short = (p) => (home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p).replace(/\/[^/]+$/, "") || "/";
     const due = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const paint2 = () => {
+    const paint3 = () => {
       const usable = docRows(all2);
       top2.hidden = !usable.length;
       for (const c of top2.querySelectorAll("[data-f]")) {
@@ -43111,21 +43168,21 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const load = () => notes.docsIndex().then((rows2) => {
       all2 = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
-      paint2();
+      paint3();
     }).catch((err) => {
       top2.hidden = true;
       rowsBox.innerHTML = emptyHtml("failed", "Comments could not be listed", { hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "List the commented documents again" }] });
     });
     input.addEventListener("input", () => {
       f.q = input.value;
-      paint2();
+      paint3();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && input.value) {
         e.preventDefault();
         input.value = "";
         f.q = "";
-        paint2();
+        paint3();
       }
       e.stopPropagation();
     });
@@ -43133,14 +43190,14 @@ ${rows2.join("\n")}`, name: name2 };
       const tg = e.target.closest("[data-tag]");
       if (tg) {
         f.tag = f.tag === tg.dataset.tag ? "" : tg.dataset.tag;
-        paint2();
+        paint3();
         return;
       }
       const c = e.target.closest("[data-f]");
       if (!c) return;
       const k = c.dataset.f;
       f[k] = !f[k];
-      paint2();
+      paint3();
     });
     rowsBox.addEventListener("click", (e) => {
       const b = e.target.closest(".fe-doc-row");
@@ -43154,11 +43211,11 @@ ${rows2.join("\n")}`, name: name2 };
         f.q = "";
         f.tag = "";
         f.me = f.due = f.here = false;
-        paint2();
+        paint3();
         input.focus();
       } else if (a === "all") {
         f.here = false;
-        paint2();
+        paint3();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
         void load();
@@ -43840,6 +43897,216 @@ ${rows2.join("\n")}`, name: name2 };
   var initHomeLens = (box2, go2, app2, here) => mountHome(box2, go2, "side", app2, here);
   var initHomePage = (box2, go2, app2) => mountHome(box2, go2, "page", app2);
 
+  // src/live-sky.ts
+  var WIDE = 144;
+  var EVERY = 100;
+  var GLIDE = 3500;
+  var TINT = 450;
+  function glowsOf(shape) {
+    const s = SKIES.find((k) => k[0] === shape) ?? SKIES[0];
+    return s.slice(2).map((at) => {
+      const [w, h, x2, y] = at.match(/-?[\d.]+/g).map((n) => Number(n) / 100);
+      return { x: x2, y, w, h, r: 0, a: 1 };
+    });
+  }
+  var sway = (t, secs, start = 0) => (1 - Math.cos(Math.PI * (t + start) / secs)) / 2;
+  var DRIFT = [[90, -0.09, -0.03, 0.2, 0.09], [112, 0.07, 0.1, -0.22, -0.06], [134, -0.18, 0.04, 0.16, -0.09]];
+  var BREATH = [[45, 0], [58, 58], [71, 30]];
+  var TURN_S = 360;
+  function glowsAt(motion, still, t, aspect) {
+    if (motion === "drift") return still.map((g, n) => {
+      const [s, x0, y0, x1, y1] = DRIFT[n], k = sway(t, s);
+      return { ...g, x: g.x + x0 + (x1 - x0) * k, y: g.y + y0 + (y1 - y0) * k };
+    });
+    if (motion === "breathe") return still.map((g, n) => {
+      const k = sway(t, BREATH[n][0], BREATH[n][1]);
+      return { ...g, w: g.w * (0.78 + 0.42 * k), h: g.h * (0.78 + 0.42 * k), a: 0.45 + 0.55 * k };
+    });
+    if (motion === "turn") {
+      const r = t % TURN_S / TURN_S * Math.PI * 2, c = Math.cos(r), s = Math.sin(r);
+      return still.map((g) => {
+        const x2 = g.x - 0.5, y = (g.y - 0.5) * aspect;
+        return { ...g, x: 0.5 + x2 * c - y * s, y: 0.5 + (x2 * s + y * c) / aspect, r };
+      });
+    }
+    return still;
+  }
+  var mix = (a, b, k) => a + (b - a) * k;
+  var between = (a, b, k) => a.map((p, n) => {
+    const q = b[n], far = ((q.r - p.r) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    return { x: mix(p.x, q.x, k), y: mix(p.y, q.y, k), w: mix(p.w, q.w, k), h: mix(p.h, q.h, k), a: mix(p.a, q.a, k), r: p.r + far * k };
+  });
+  var inkPref = jsonPref("bfb-live-ink", null, (v) => v === null || Array.isArray(v.ink), "tab");
+  var lookOf = (fe) => [fe.dataset.theme, fe.dataset.palette, fe.dataset.glow].join();
+  function readInk(fe) {
+    const probe = document.createElement("i");
+    fe.append(probe);
+    const ink = ["--g1", "--g2", "--g3", "--ground", "--glass"].map((v) => {
+      probe.style.color = `var(${v})`;
+      return [...rgbaOf(getComputedStyle(probe).color) ?? [0, 0, 0, 0]];
+    });
+    probe.remove();
+    return ink;
+  }
+  var colour = (c, a = c[3]) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
+  function paint2(ctx2, at, glows, ink) {
+    const { width: cw, height: ch } = ctx2.canvas;
+    ctx2.setTransform(1, 0, 0, 1, 0, 0);
+    ctx2.fillStyle = colour(ink[3], 1);
+    ctx2.fillRect(0, 0, cw, ch);
+    const sx = cw / at.width, sy = ch / at.height;
+    for (const n of [2, 1, 0]) {
+      const g = glows[n];
+      ctx2.setTransform(sx, 0, 0, sy, -at.x * sx, -at.y * sy);
+      ctx2.translate(g.x * innerWidth, g.y * innerHeight);
+      ctx2.rotate(g.r);
+      ctx2.scale(g.w * innerWidth, g.h * innerHeight);
+      const fill = ctx2.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (const [share, stop] of FADE) fill.addColorStop(stop / 100, colour(ink[n], POWER[n] / 100 * share * g.a));
+      fill.addColorStop(0.84, colour(ink[n], 0));
+      ctx2.fillStyle = fill;
+      ctx2.fillRect(-1, -1, 2, 2);
+    }
+  }
+  function bed(id, w, h) {
+    const box2 = document.createElement("div"), canvas = document.createElement("canvas");
+    box2.className = "fe-live";
+    if (id) box2.id = id;
+    box2.setAttribute("aria-hidden", "true");
+    canvas.width = w;
+    canvas.height = h;
+    box2.append(canvas);
+    return { box: box2, ctx: canvas.getContext("2d", { alpha: false, colorType: "float16" }) };
+  }
+  var COVERS = "#fe-table thead,.fe-dp-bar";
+  function mountLiveSky(fe) {
+    let box2 = null, ctx2 = null;
+    let now2 = [], from = null, since = 0;
+    let ink = [], old = null, tinted = 0, worn = "";
+    let timer3 = 0;
+    const pieces2 = /* @__PURE__ */ new Map();
+    const motion = () => fe.dataset.motion ?? "still";
+    const wanted = () => motion() !== "still" && fe.dataset.sky !== "plain" && !reduced();
+    const awake = () => !document.hidden && document.hasFocus();
+    const ease = (k) => k * k * (3 - 2 * k);
+    function draw2() {
+      if (!ctx2) return;
+      const at = performance.now(), aspect = innerHeight / Math.max(1, innerWidth);
+      const goal = glowsAt(wanted() ? motion() : "still", glowsOf(fe.dataset.sky ?? ""), Date.now() / 1e3, aspect);
+      const k = from ? Math.min(1, (at - since) / GLIDE) : 1;
+      now2 = from ? between(from, goal, ease(k)) : goal;
+      if (k === 1) {
+        from = null;
+        if (!wanted()) {
+          unmount();
+          return;
+        }
+      }
+      const c = old ? Math.min(1, (at - tinted) / TINT) : 1;
+      const shade = ink.map((p, n) => old ? p.map((v, i3) => mix(old[n][i3], v, c)) : p);
+      if (c === 1) old = null;
+      const h = Math.max(1, Math.round(WIDE * aspect));
+      if (ctx2.canvas.height !== h) ctx2.canvas.height = h;
+      paint2(ctx2, { x: 0, y: 0, width: innerWidth, height: innerHeight }, now2, shade);
+      const covers = fe.querySelectorAll(COVERS);
+      for (const [part, p] of pieces2) if (!p.box.isConnected) pieces2.delete(part);
+      for (const part of covers) {
+        const at2 = part.getBoundingClientRect();
+        if (!at2.width || !at2.height) continue;
+        let p = pieces2.get(part);
+        if (!p) {
+          p = bed("", WIDE, 12);
+          (part.querySelector("th") ?? part).append(p.box);
+          pieces2.set(part, p);
+        }
+        p.box.style.width = `${at2.width}px`;
+        paint2(p.ctx, at2, now2, shade);
+        p.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        p.ctx.fillStyle = colour(shade[4]);
+        p.ctx.fillRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
+      }
+    }
+    function tick2() {
+      clearTimeout(timer3);
+      timer3 = 0;
+      draw2();
+      if (box2 && (awake() || old)) timer3 = window.setTimeout(() => requestAnimationFrame(tick2), old ? 0 : EVERY);
+    }
+    function mount() {
+      ({ box: box2, ctx: ctx2 } = bed("fe-live", WIDE, 1));
+      fe.prepend(box2);
+      fe.dataset.live = "";
+    }
+    function unmount() {
+      clearTimeout(timer3);
+      timer3 = 0;
+      box2?.remove();
+      for (const p of pieces2.values()) p.box.remove();
+      pieces2.clear();
+      box2 = ctx2 = from = old = null;
+      delete fe.dataset.live;
+    }
+    function wear() {
+      const look = lookOf(fe);
+      if (look === worn) return;
+      const next = readInk(fe);
+      if (ink.length && box2) {
+        old = ink;
+        tinted = performance.now();
+      }
+      ink = next;
+      worn = look;
+      inkPref.set({ of: look, ink });
+    }
+    const glide = () => {
+      from = now2.length ? now2 : glowsOf(fe.dataset.sky ?? "");
+      since = performance.now();
+    };
+    let seen2 = "";
+    function refresh() {
+      const is = [lookOf(fe), fe.dataset.sky, motion(), reduced()].join();
+      if (is === seen2) return;
+      seen2 = is;
+      if (reduced()) {
+        unmount();
+        return;
+      }
+      if (!box2) {
+        if (!wanted()) return;
+        wear();
+        mount();
+        now2 = [];
+        glide();
+      } else {
+        wear();
+        glide();
+      }
+      tick2();
+    }
+    if (wanted()) {
+      const kept2 = inkPref.get(), look = lookOf(fe);
+      if (kept2?.of === look) {
+        ink = kept2.ink;
+        worn = look;
+        mount();
+        tick2();
+      } else requestAnimationFrame(() => setTimeout(refresh, 0));
+    }
+    new MutationObserver(refresh).observe(fe, { attributes: true, attributeFilter: ["data-theme", "data-palette", "data-glow", "data-sky", "data-motion"] });
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", refresh);
+    const wake = () => {
+      if (box2 && awake() && !timer3) {
+        glide();
+        tick2();
+      }
+    };
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("resize", () => {
+      if (box2) draw2();
+    });
+  }
+
   // src/main.ts
   var afterGo = jsonPref("bfb-after-go-v1", null, () => true, "tab");
   async function showClosedSets(strip, visible2) {
@@ -43853,9 +44120,9 @@ ${rows2.join("\n")}`, name: name2 };
     let timer3 = 0;
     const later = (ms) => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => void paint2(), ms);
+      timer3 = window.setTimeout(() => void paint3(), ms);
     };
-    async function paint2() {
+    async function paint3() {
       const all2 = await strip.closedSets();
       const settle2 = 2500;
       const young = all2.filter((s) => Date.now() - s.at < settle2);
@@ -43876,7 +44143,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const b = e.target.closest(".fe-rc-set");
-      if (b) void strip.restoreSet(b.dataset.set).then(paint2);
+      if (b) void strip.restoreSet(b.dataset.set).then(paint3);
     });
     try {
       chrome.storage.onChanged.addListener((changes, name2) => {
@@ -43884,8 +44151,8 @@ ${rows2.join("\n")}`, name: name2 };
       });
     } catch {
     }
-    strip.onChange(() => void paint2());
-    await paint2();
+    strip.onChange(() => void paint3());
+    await paint3();
   }
   loadKv().catch(() => {
   }).then(function() {
@@ -44028,13 +44295,14 @@ ${rows2.join("\n")}`, name: name2 };
       dressWindow(fe, settings);
     };
     applyLook();
+    if (!onPhone()) mountLiveSky(fe);
     onKvChange((k) => {
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {
         const box2 = document.getElementById(`fe-rc-${kind}`);
         if (box2 && !box2.contains(document.activeElement)) box2.innerHTML = recentRows(placesOpened(), kind);
       }
-      if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
+      if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === MOTION_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });
     const app2 = {
       fileMode,

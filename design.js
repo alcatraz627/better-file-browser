@@ -2313,7 +2313,22 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-thumb.fe-sky{background:var(--glow1),var(--glow2),var(--glow3),var(--ground)}
 .fe-set-thumb[data-p]{--ac:var(--a);--bg:var(--b)}
 /* With no glows there is nothing to colour. */
-#fe[data-sky="plain"] .fe-set[data-for="glow"]{display:none}
+#fe[data-sky="plain"] .fe-set:is([data-for="glow"],[data-for="motion"]){display:none}
+.fe-set-thumb[data-random]{display:grid;place-items:center;color:var(--tx)}
+.fe-die{width:50%;height:auto;fill:currentColor;filter:drop-shadow(0 1px 2px rgb(var(--ink) / .3))}
+/* A movement's swatch is the sky in a hurry. */
+.fe-set-thumb.fe-sky[data-motion]{background:var(--ground)}
+.fe-set-thumb[data-motion] i{--g:var(--g1);left:-20%;top:-60%;width:90%;height:130%;background:radial-gradient(closest-side,var(--g),transparent);transform-origin:78% 85%}
+.fe-set-thumb[data-motion] i:nth-child(2){--g:var(--g2);left:45%;top:-50%;transform-origin:6% 77%}
+.fe-set-thumb[data-motion] i:nth-child(3){--g:var(--g3);left:15%;top:45%;transform-origin:39% 4%}
+.fe-set-thumb[data-motion="drift"] i{animation:fe-mo-drift calc(var(--t-pulse) * 3) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="drift"] i:nth-child(2){animation-direction:alternate-reverse;animation-duration:calc(var(--t-pulse) * 4)}
+.fe-set-thumb[data-motion="breathe"] i{animation:fe-mo-breathe calc(var(--t-pulse) * 1.5) ease-in-out infinite alternate}
+.fe-set-thumb[data-motion="breathe"] i:nth-child(2){animation-delay:calc(var(--t-pulse) * -1.5)}
+.fe-set-thumb[data-motion="turn"] i{animation:fe-mo-turn calc(var(--t-pulse) * 8) linear infinite}
+@keyframes fe-mo-drift{from{transform:translate(-14%,-6%)}to{transform:translate(18%,12%)}}
+@keyframes fe-mo-breathe{from{scale:.7;opacity:.3}to{scale:1.15;opacity:1}}
+@keyframes fe-mo-turn{to{transform:rotate(1turn)}}
 .fe-set-thumb[data-p="slate"]{--a:oklch(.80 .095 262);--b:oklch(.242 .016 255)}
 .fe-set-thumb[data-p="violet"]{--a:#9d7cff;--b:#1f1f27}
 .fe-set-thumb[data-p="sand"]{--a:#e8789a;--b:#24201c}
@@ -3411,9 +3426,11 @@ button.chip:disabled{opacity:.45;cursor:default}
     sand: [300, 15, 340],
     plum: [325, 285, 310]
   };
+  var MOTIONS = [["drift", "Drift"], ["breathe", "Breathe"], ["turn", "Turn"], ["still", "Still"]];
   var SKY_IDS = SKIES.map((s) => s[0]);
   var GLOW_IDS = GLOWS.map((g) => g[0]);
   var FADE = [[1, 0], [0.74, 18], [0.44, 36], [0.18, 54], [0.05, 70]];
+  var POWER = [62, 66, 52];
   var glow = (n, strength) => `--glow${n}:radial-gradient(var(--at${n}) in oklab,${FADE.map(([share, at]) => `color-mix(in oklab,var(--g${n}) ${Math.round(strength * share)}%,transparent) ${at}%`).join(",")},transparent 84%)`;
   var TONE = { dark: [[0.5, 0.08], [0.46, 0.095], [0.42, 0.08]], light: [[0.86, 0.075], [0.85, 0.075], [0.86, 0.065]] };
   var TURN = [-74, 38, -8];
@@ -3430,7 +3447,7 @@ ${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.
 ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"],#fe${t}[data-glow="palette"] .fe-sky.fe-sky[data-p="${id}"]{${h.map((x, n) => `--h${n + 1}:${x}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
 #fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set("dark")}}
 #fe[data-theme="light"][data-glow]:not([data-glow="palette"]),#fe[data-theme="light"] .fe-sky[data-glow]:not([data-glow="palette"]){${set("light")}}
-:root,#fe,#fe .fe-sky{${glow(1, 62)};${glow(2, 66)};${glow(3, 52)};
+:root,#fe,#fe .fe-sky{${POWER.map((p, n) => glow(n + 1, p)).join(";")};
   --ground:color-mix(in oklab,var(--bg) 90%,var(--g3))}
 #fe[data-theme="light"],#fe[data-theme="light"] .fe-sky{--ground:oklch(from var(--bg) max(l,.94) c h)}
 `;
@@ -3635,6 +3652,19 @@ th.sorted{color:var(--tx)}
 :has(> .fe-old-sky){isolation:isolate}
 .fe-old-sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #fe > .fe-old-sky{position:fixed}
+/* The sky when it moves (live-sky.ts): a small canvas stretched under everything, with the grain over it. */
+#fe[data-live]{isolation:isolate;background:var(--ground)}
+.fe-live{z-index:-1;pointer-events:none;overflow:hidden}
+#fe-live{position:fixed;inset:0}
+.fe-live canvas{display:block;width:100%;height:100%}
+.fe-live::after{content:'';position:absolute;inset:0;background:var(--grain)}
+/* What stays put while rows slide under it cannot wear a copy of a sky that moves, so it is given a piece of the real one. */
+#fe[data-live] :is(#fe-table thead,.fe-dp-bar){background:none;isolation:isolate}
+:is(th,.fe-dp-bar) > .fe-live{position:absolute;left:0;top:0;height:100%;border-radius:inherit}
+/* Line numbers are many, so the page that scrolls sideways sets one colour for all of them. */
+#fe[data-live] :is(#fe-page,#fe-ql-body){animation:fe-gutter linear both;animation-timeline:scroll(self inline);animation-range:0 6px}
+@keyframes fe-gutter{from{--gutter:none}1%,to{--gutter:linear-gradient(var(--glass),var(--glass)),var(--ground)}}
+#fe[data-live] :is(#fe-page,#fe-qlook.side) .fe-cl-n{background:var(--gutter,none)}
 /* One motion set (docs/system/motion.md). What floats grows out of what opened it and fades when it goes (layer.ts). */
 [data-layer]:is([data-layer="popover"],[data-layer="hovercard"]):where(:not(#fe-side)){animation:fe-drop var(--t-base) var(--ease);transform-origin:var(--from,50% 0)}
 .fe-leaving{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:visible;background:none;pointer-events:none}
@@ -3786,6 +3816,14 @@ th.sorted{color:var(--tx)}
   };
   var SORT_ICON = line('<path d="m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>', 14);
   var FILTER_ICON = line('<path d="M10 20a1 1 0 0 0 .55.9l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>', 14);
+  var PIPS = {
+    1: [[0.5, 0.5]],
+    3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]],
+    5: [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]]
+  };
+  var pip = ([x, y]) => `M${x - 0.1} ${y}a.1 .1 0 1 0 .2 0a.1 .1 0 1 0 -.2 0z`;
+  var face = (pips, matrix, opacity) => `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join("")}"/>`;
+  var DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${face(5, "17 9.5 -17 9.5 24 5", 0.95) + face(3, "17 9.5 0 19 7 14.5", 0.6) + face(1, "17 -9.5 0 19 24 24", 0.78)}</svg>`;
 
   // src/kv.ts
   var MIGRATED = "bfb-kv-migrated";
@@ -3860,6 +3898,9 @@ th.sorted{color:var(--tx)}
     void p.finally(() => inFlight.delete(p));
   }
 
+  // src/random-look.ts
+  var RANDOM = "random";
+
   // src/storage.ts
   var VIEW_KEY = "bfb-view";
   var PALETTE_KEY = "bfb-palette";
@@ -3887,6 +3928,7 @@ th.sorted{color:var(--tx)}
   ];
   var SKY_KEY = "bfb-sky";
   var GLOW_KEY = "bfb-glow";
+  var MOTION_KEY = "bfb-motion";
   var DENSITY_KEY = "bfb-density";
   var HIDDEN_KEY = "bfb-show-hidden";
   function sessionGet(id) {
@@ -3938,9 +3980,10 @@ th.sorted{color:var(--tx)}
     return ok(n) ? n : init;
   }, (v) => String(v));
   var viewPref = textPref(VIEW_KEY, "details");
-  var palettePref = choicePref(PALETTE_KEY, PALETTES, "slate");
-  var skyPref = choicePref(SKY_KEY, SKY_IDS, "aurora");
-  var glowPref = choicePref(GLOW_KEY, GLOW_IDS, "palette");
+  var palettePref = choicePref(PALETTE_KEY, [RANDOM, ...PALETTES], "slate");
+  var skyPref = choicePref(SKY_KEY, [RANDOM, ...SKY_IDS], "aurora");
+  var glowPref = choicePref(GLOW_KEY, [RANDOM, ...GLOW_IDS], "palette");
+  var motionPref = choicePref(MOTION_KEY, [RANDOM, ...MOTIONS.map((m) => m[0])], "drift");
   var densityPref = numberPref(DENSITY_KEY, 3, (n) => n >= 1 && n <= 5);
   var hiddenPref = flagPref(HIDDEN_KEY, false, "true", "false");
   var dirsFirstPref = flagPref("bfb-dirs-first-v1", false);

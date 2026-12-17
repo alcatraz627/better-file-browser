@@ -1,6 +1,6 @@
 // How bfb looks overall: dark, light, or following the system, which app
 // icon the tab (and an installed app window) shows, and the fonts.
-import { THEME_KEY, choicePref, textPref, getPalette, skyPref, glowPref } from './storage';
+import { THEME_KEY, choicePref, textPref, getPalette, getSky, getGlow, getMotion } from './storage';
 import type { Settings } from './types';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -115,15 +115,20 @@ export const fontPrefs = {
 };
 const FONT_LISTS = { text: TEXT_FONTS, head: HEAD_FONTS, code: CODE_FONTS };
 const FONT_VARS = { text: '--font-text', head: '--font-head', code: '--mono' };
+/// The palette and the gradient that are on, and how it moves.
+export function wearLook(fe: HTMLElement): void {
+  fe.dataset.palette = getPalette();
+  fe.dataset.sky = getSky();
+  fe.dataset.glow = getGlow();
+  fe.dataset.motion = getMotion();
+}
 /// Put the whole remembered look on a window: text size, fonts, palette, sky and theme.
 export function dressWindow(fe: HTMLElement, settings: Settings): void {
   document.documentElement.style.setProperty('--ui-text-scale', String((settings.readerSize || 15) / 15));
   fe.style.setProperty('--rd-lh', String(settings.readerLineHeight || 1.65));
   fe.style.setProperty('--rd-code', `${settings.readerCodeSize || 13}px`);
   applyFonts(fe);
-  fe.dataset.palette = getPalette();
-  fe.dataset.sky = skyPref.get();
-  fe.dataset.glow = glowPref.get();
+  wearLook(fe);
   fe.dataset.mode = themeMode();
   fe.dataset.theme = resolveTheme(themeMode());
 }

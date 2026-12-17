@@ -14,6 +14,7 @@ import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
 import type { Toast } from './toast';
 import { openSite } from './nav';
+import { plainColour } from './plain-colour';
 import { relativeHref, standalonePage, type PageDoc, type PageUse } from './doc-page';
 import { docAndPictures } from './doc-zip';
 import { zip } from './zip';
@@ -303,19 +304,6 @@ export function wireDocExport(btn: HTMLElement, doc: () => { text: string; href:
   });
 }
 
-// One pixel of canvas turns any colour the browser can compute (oklch, color-mix)
-// into plain numbers that every program reading the SVG understands.
-let colourCtx: CanvasRenderingContext2D | null = null;
-function plainColour(c: string): { hex: string; alpha: number } | null {
-  if (!c || c === 'transparent') return null;
-  colourCtx ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
-  colourCtx.clearRect(0, 0, 1, 1);
-  colourCtx.fillStyle = c;
-  colourCtx.fillRect(0, 0, 1, 1);
-  const [r, g, bl, a] = colourCtx.getImageData(0, 0, 1, 1).data;
-  if (!a) return null;
-  return { hex: `#${[r, g, bl].map(n => n.toString(16).padStart(2, '0')).join('')}`, alpha: Math.round(a / 255 * 100) / 100 };
-}
 const fillOf = (c: { hex: string; alpha: number }) => `fill="${c.hex}"${c.alpha < 1 ? ` fill-opacity="${c.alpha}"` : ''}`;
 const num = (n: number) => String(Math.round(n * 10) / 10);
 const xmlText = (t: string) => t.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]!));

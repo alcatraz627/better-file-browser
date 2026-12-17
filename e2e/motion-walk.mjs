@@ -143,6 +143,30 @@ try {
   await sleep(20);
   const snapped = await page.$eval(grp, d => d.getBoundingClientRect().height);
   check(Math.abs(snapped - shut) < 2, `with reduced motion a group folds at once: ${Math.round(snapped)}px`);
+
+  // The sky behind the window moves by itself, and stands still behind another window or when the system asks for less motion.
+  {
+    const p = await h.open();
+    await p.waitForFunction(() => document.querySelector('#fe-live canvas'), { timeout: 8000 });
+    await new Promise(r => setTimeout(r, 5000));
+    const sky = () => p.evaluate(() => document.querySelector('#fe-live canvas').toDataURL());
+    const moved = async ms => { const was = await sky(); await new Promise(r => setTimeout(r, ms)); return await sky() !== was; };
+    check(await moved(2500), 'the sky moves while the window is in front');
+    // A headless window always counts as the one in front, so bfb's own script is told that this one is not.
+    const cdp = await p.createCDPSession(), worlds = [];
+    cdp.on('Runtime.executionContextCreated', e => worlds.push(e.context));
+    await cdp.send('Runtime.enable');
+    const own = worlds.find(w => w.origin.startsWith('chrome-extension://'));
+    const front = on => cdp.send('Runtime.evaluate', { contextId: own.id, expression: `document.hasFocus = () => ${on}; window.dispatchEvent(new Event('${on ? 'focus' : 'blur'}'))` });
+    await front(false); await new Promise(r => setTimeout(r, 400));
+    check(!await moved(2500), 'it stands still behind another window');
+    await front(true); await new Promise(r => setTimeout(r, 400));
+    check(await moved(2500), 'and moves again in front');
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await new Promise(r => setTimeout(r, 400));
+    check(await p.evaluate(() => !document.getElementById('fe-live') && getComputedStyle(document.getElementById('fe')).backgroundImage.includes('radial-gradient')), 'with Reduce Motion on, it is the still sky');
+    await p.close();
+  }
 } finally {
   console.log(results.join('\n'));
   await h.close();

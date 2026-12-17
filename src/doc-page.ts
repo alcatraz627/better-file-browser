@@ -166,7 +166,13 @@ export function standalonePage(d: PageDoc, live: { app: HTMLElement; page: HTMLE
   app.append(wrap);
   doc.body.append(app);
   const seen = getComputedStyle(live.app);
-  const sky = light ? '#fff' : `${seen.backgroundImage === 'none' ? '' : seen.backgroundImage + ' '}${seen.backgroundColor}`;
+  // The window's own sky may be moving, so it is read off something standing still.
+  const still = Object.assign(document.createElement('i'), { hidden: true });
+  still.style.background = 'var(--sky)';
+  live.app.append(still);
+  const image = getComputedStyle(still).backgroundImage;
+  still.remove();
+  const sky = light ? '#fff' : `${image === 'none' ? '' : image + ' '}${seen.backgroundColor}`;
   const css = usedCss(doc) + FRAME(theme, light ? '#fff' : seen.backgroundColor, sky) + (use === 'picture' ? PICTURE : paper(d.title));
   return `<!doctype html>
 <html lang="en"><head>
