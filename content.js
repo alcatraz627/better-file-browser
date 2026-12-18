@@ -25147,23 +25147,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     return [];
   }
-  async function pickedFiles(shots) {
-    const files2 = await Promise.all(shots.map((s) => new Promise((res) => {
-      try {
-        chrome.runtime.sendMessage({ type: "bfb-fetch-image", url: fileHref(s.path) }, (r) => {
-          if (chrome.runtime.lastError || !r?.ok || !r.base64) {
-            res(null);
-            return;
-          }
-          const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
-          res(new File([bytes], s.name, { type: r.type || "image/png" }));
-        });
-      } catch {
-        res(null);
-      }
-    })));
-    return files2.filter((f) => !!f);
-  }
+  var shotFile = (s) => new Promise((res) => {
+    try {
+      chrome.runtime.sendMessage({ type: "bfb-fetch-image", url: fileHref(s.path) }, (r) => {
+        if (chrome.runtime.lastError || !r?.ok || !r.base64) {
+          res(null);
+          return;
+        }
+        const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
+        res(new File([bytes], s.name, { type: r.type || "image/png" }));
+      });
+    } catch {
+      res(null);
+    }
+  });
   function mountShots(host3, o) {
     let shots = [];
     const paint3 = () => {
@@ -25178,14 +25175,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const now2 = o.picks.get();
       o.picks.set(now2.includes(path) ? now2.filter((p) => p !== path) : [...now2, path]);
       paint3();
+      o.changed();
     };
-    void loadShots(o.home).then((found) => {
+    const ready = loadShots(o.home).then((found) => {
       shots = found;
       host3.hidden = !found.length;
       if (!found.length) return;
       o.picks.set(o.picks.get().filter((p) => found.some((s) => s.path === p)));
       host3.innerHTML = found.map((s, i3) => `<div class="fe-shot" data-path="${esc(s.path)}"><button type="button" class="fe-shot-pick" aria-pressed="false" title="${esc(s.name)}" aria-label="${esc(s.name)}"><img src="${esc(fileHref(s.path))}" alt="" draggable="false"><span class="fe-shot-tick">${UI_ICON.check}</span></button><button type="button" class="btn fe-shot-eye" data-icon data-size="xs" data-variant="surface" data-at="${i3}" title="View larger" aria-label="View larger">${UI_ICON.eye}</button></div>`).join("");
       paint3();
+      o.changed();
     });
     host3.addEventListener("click", (e) => {
       const t = e.target, shot = t.closest(".fe-shot");
@@ -25197,6 +25196,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       } else set3(shot.dataset.path);
     });
     return {
+      ready,
       picked: () => o.picks.get().map((p) => shots.find((s) => s.path === p)).filter((s) => !!s),
       clear: () => {
         o.picks.set([]);
@@ -25265,11 +25265,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const ta = el3.querySelector("textarea"), pics = el3.querySelector(".fe-bug-pics"), say = el3.querySelector(".fe-bug-say");
     const go2 = el3.querySelector('[data-a="file"]'), pick = el3.querySelector('input[type="file"]');
     ta.value = draft.get();
-    const shots = mountShots(el3.querySelector(".fe-bug-shots"), { home: homeDir(""), picks, notify: a.toast });
+    const shots = mountShots(el3.querySelector(".fe-bug-shots"), { home: homeDir(""), picks, notify: a.toast, changed: () => ready() });
+    let busy2 = false;
+    const ready = () => {
+      go2.disabled = busy2 || !(ta.value.trim() || shots.picked().length);
+    };
     const paint3 = () => {
       ta.style.height = "auto";
       ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + "px";
-      go2.disabled = !ta.value.trim();
+      ready();
       const refs = [...ta.value.matchAll(/!\[[^\]]*\]\((attachments\/[^)\s]+)\)/g)].map((m) => m[1]);
       if (pics.dataset.refs !== refs.join("|")) {
         pics.dataset.refs = refs.join("|");
@@ -25302,24 +25306,36 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       draft.set(ta.value);
       paint3();
     });
+    const added = /* @__PURE__ */ new Map();
     const pickedLinks = async () => {
-      const links = [];
-      for (const f of await pickedFiles(shots.picked())) await addPicture(f, { ...host3, insert: (t) => {
-        links.push(t);
-      } });
-      return links.length ? ` ${links.join(" ")}` : "";
+      const all2 = shots.picked();
+      for (const s of all2) {
+        if (added.has(s.path)) continue;
+        const f = await shotFile(s);
+        if (!f) throw new Error(`${s.name} could not be read`);
+        let why = "";
+        await addPicture(f, { ...host3, insert: (t) => {
+          added.set(s.path, t);
+        }, failed: (t) => {
+          why = t;
+        } });
+        if (!added.has(s.path)) throw new Error(why || `${s.name} could not be added`);
+      }
+      return all2.map((s) => added.get(s.path));
     };
-    let busy2 = false;
     const send = async () => {
       const typed = ta.value;
-      if (busy2 || !typed.trim()) return;
+      if (busy2) return;
       busy2 = true;
       go2.disabled = true;
       say.textContent = "";
       try {
+        await shots.ready;
+        if (!typed.trim() && !shots.picked().length) return;
         await editorSettled();
-        await file(typed.trimEnd() + await pickedLinks());
+        await file([typed.trimEnd(), ...await pickedLinks()].filter(Boolean).join(" "));
         shots.clear();
+        added.clear();
         const rest = ta.value === typed ? "" : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
         if (rest) ta.value = rest;
         draft.set(rest);
@@ -27960,7 +27976,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
 .fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-bug-pics[hidden]{display:none}
-.fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
+.fe-bug-body .fe-bug-pics img{margin:0;height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
 /* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */
@@ -38860,6 +38876,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
     }
     root2.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "touch") return;
       const el3 = e.target.closest("[title]");
       if (!el3 || el3 === target || !root2.contains(el3)) return;
       hide();

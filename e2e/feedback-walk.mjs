@@ -6,7 +6,7 @@
 //
 //   node e2e/feedback-walk.mjs [folder for screenshots]   (BFB_THEME=light for the light theme)
 import { join } from 'node:path';
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync, utimesSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync, unlinkSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { deflateSync } from 'node:zlib';
 import { launch, THEME } from './harness.mjs';
@@ -224,6 +224,23 @@ try {
   await sleep(300);
   await bugOpen();
   check((await picked()).length === 0, 'once filed, the picks are let go');
+  // A picked screenshot needs no words, and one that is gone by then is named, with the pick and the words kept.
+  const fileOff = () => page.$eval('.fe-bug [data-a="file"]', b => b.disabled);
+  check(await fileOff(), 'with no words and no pick there is nothing to file');
+  const gone = join(HOME, 'Pictures', 'Screenshots', NEWEST[4]), bytes = readFileSync(gone);
+  await page.click(thumb(5));
+  check(!await fileOff(), 'a pick alone can be filed');
+  unlinkSync(gone);
+  const unfiled = read(FB);
+  await page.click('.fe-bug [data-a="file"]');
+  check(await until(() => page.$eval('.fe-bug-say', s => s.textContent.includes('could not be read'))), 'a screenshot that is gone is named', await page.$eval('.fe-bug-say', s => s.textContent));
+  check(read(FB) === unfiled && (await picked()).length === 1, 'and nothing is filed without it');
+  writeFileSync(gone, bytes);
+  utimesSync(gone, new Date(2026, 11, 2, 10), new Date(2026, 11, 2, 10));
+  await page.click('.fe-bug [data-a="file"]');
+  check(await until(() => /- !\[Screenshot 2026-12-02 at 10\.00\.00\]\(attachments/.test(read(FB))), 'once it is back, it is filed on its own', read(FB).slice(0, 400));
+  await sleep(300);
+  await bugOpen();
   await page.keyboard.press('Escape');
   await sleep(200);
 

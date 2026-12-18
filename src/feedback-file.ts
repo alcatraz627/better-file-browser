@@ -14,7 +14,7 @@ import { textPref, jsonPref, notesFolder, feedbackDocPath, homeDir } from './sto
 import { addPicture, formatEdit, formatKey, wirePictures, type PictureHost } from './note-tools';
 import { insertAtCursor, continueList } from './editor';
 import { addFeedback, NEW_FEEDBACK_DOC, dayName } from './feedback-model';
-import { mountShots, pickedFiles } from './feedback-shots';
+import { mountShots, shotFile } from './feedback-shots';
 import { esc, fileHref } from './utils';
 
 const draft = textPref('bfb-feedback-draft-v1');
@@ -94,12 +94,15 @@ export function feedbackForm(o: FormHost): FeedbackForm | null {
   const ta = el.querySelector('textarea')!, pics = el.querySelector<HTMLElement>('.fe-bug-pics')!, say = el.querySelector<HTMLElement>('.fe-bug-say')!;
   const go = el.querySelector<HTMLButtonElement>('[data-a="file"]')!, pick = el.querySelector<HTMLInputElement>('input[type="file"]')!;
   ta.value = draft.get();
-  const shots = mountShots(el.querySelector<HTMLElement>('.fe-bug-shots')!, { home: homeDir(''), picks, notify: a.toast });
+  const shots = mountShots(el.querySelector<HTMLElement>('.fe-bug-shots')!, { home: homeDir(''), picks, notify: a.toast, changed: () => ready() });
 
+  let busy = false;
+  // Words or a picked screenshot are enough to file.
+  const ready = () => { go.disabled = busy || !(ta.value.trim() || shots.picked().length); };
   const paint = () => {
     ta.style.height = 'auto';
     ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + 'px';
-    go.disabled = !ta.value.trim();
+    ready();
     const refs = [...ta.value.matchAll(/!\[[^\]]*\]\((attachments\/[^)\s]+)\)/g)].map(m => m[1]);
     if (pics.dataset.refs !== refs.join('|')) {
       pics.dataset.refs = refs.join('|');
@@ -123,21 +126,31 @@ export function feedbackForm(o: FormHost): FeedbackForm | null {
   });
   ta.addEventListener('input', () => { draft.set(ta.value); paint(); });
 
-  // The screenshots picked go in as pictures after the words, the same way a pasted one does.
-  const pickedLinks = async (): Promise<string> => {
-    const links: string[] = [];
-    for (const f of await pickedFiles(shots.picked())) await addPicture(f, { ...host, insert: t => { links.push(t); } });
-    return links.length ? ` ${links.join(' ')}` : '';
+  // The screenshots picked go in as pictures after the words, the same way a pasted one does. One that cannot be
+  // added stops the filing, with its name, so it is never left out unseen; a second try does not copy the others again.
+  const added = new Map<string, string>();
+  const pickedLinks = async (): Promise<string[]> => {
+    const all = shots.picked();
+    for (const s of all) {
+      if (added.has(s.path)) continue;
+      const f = await shotFile(s);
+      if (!f) throw new Error(`${s.name} could not be read`);
+      let why = '';
+      await addPicture(f, { ...host, insert: t => { added.set(s.path, t); }, failed: t => { why = t; } });
+      if (!added.has(s.path)) throw new Error(why || `${s.name} could not be added`);
+    }
+    return all.map(s => added.get(s.path)!);
   };
-  let busy = false;
   const send = async () => {
     const typed = ta.value;
-    if (busy || !typed.trim()) return;
+    if (busy) return;
     busy = true; go.disabled = true; say.textContent = '';
     try {
+      await shots.ready;
+      if (!typed.trim() && !shots.picked().length) return;
       await editorSettled();
-      await file(typed.trimEnd() + await pickedLinks());
-      shots.clear();
+      await file([typed.trimEnd(), ...await pickedLinks()].filter(Boolean).join(' '));
+      shots.clear(); added.clear();
       // Words added while it was being filed are not filed yet, so they stay.
       const rest = ta.value === typed ? '' : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
       if (rest) ta.value = rest;

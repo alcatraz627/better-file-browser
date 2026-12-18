@@ -75,6 +75,8 @@ export function initTooltips(root: HTMLElement): void {
   }
 
   root.addEventListener('pointerover', e => {
+    // A finger does not rest on a control, so its tip would only sit over the page after a tap.
+    if (e.pointerType === 'touch') return;
     const el = (e.target as Element).closest<HTMLElement>('[title]');
     if (!el || el === target || !root.contains(el)) return;
     hide();
