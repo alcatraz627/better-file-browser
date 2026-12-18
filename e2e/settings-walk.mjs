@@ -162,6 +162,75 @@ try {
   await page.click('.fe-rule:last-child .fe-st-rule-pattern', { clickCount: 3 });
   await page.keyboard.type('(');
   check(await page.$eval('.fe-rule:last-child .fe-st-rule-pattern', e => e.getAttribute('aria-invalid') === 'true'), 'a broken pattern is marked');
+
+  // The live preview: a window in blocks above Look, Browse and Reading that follows their settings.
+  const pv = () => page.evaluate(() => {
+    const p = document.getElementById('fe-set-pv'), r = p?.getBoundingClientRect();
+    // Docked, the box moves into the side pane, so the open page is found through the box.
+    const boxEl = p?.closest('.fe-dlg-box'), box = boxEl?.getBoundingClientRect(), pane = boxEl?.querySelector('.fe-dlg-pane.on')?.getBoundingClientRect();
+    return {
+      shown: !!p && p.checkVisibility() && !p.hasAttribute('data-folded'), h: Math.round(r?.height ?? 0), focus: p?.dataset.focus,
+      rows: [...(p?.querySelectorAll('.fe-pv-row') ?? [])].map(x => x.dataset.kind).join(' '),
+      place: p?.querySelector('.fe-pv-peek')?.dataset.place, col: p?.querySelector('.fe-pv-page')?.dataset.col, doc: p?.querySelector('.fe-pv-doc h3')?.textContent,
+      stops: p?.querySelectorAll('.fe-pv-win [tabindex], .fe-pv-win button, .fe-pv-win a').length, ariaHidden: p?.querySelector('.fe-pv-win')?.getAttribute('aria-hidden'),
+      inBox: !!r && !!box && r.top >= box.top && r.bottom <= box.bottom, clear: !!r && !!pane && (!p.checkVisibility() || pane.top >= r.bottom - 1),
+      dim: p ? getComputedStyle(p.querySelector('.fe-pv-side')).opacity : '', paneTop: Math.round(pane?.top ?? 0),
+    };
+  });
+  // Controls are driven by clicks: their values live in the extension's world, not the page's.
+  const setCtl = async (id, value) => {
+    if (await page.$(`#${id}.fe-dd`)) { await page.click(`#${id} .fe-dd-btn`); await page.waitForSelector('.fe-dd-list'); await page.click(`.fe-dd-list [data-v="${value}"]`); }
+    else await page.click(`#${id} [data-v="${value}"]`);
+    await sleep(150);
+  };
+  const tab = async t => { await page.click(`#fe-settings-modal .fe-dlg-tab[data-tab="${t}"]`); await sleep(400); };
+  // Earlier steps leave the mode on System; the frames below are of the theme this run is for.
+  await tab('look');
+  await page.click(`input[name="bfb-theme"][value="${process.env.BFB_THEME === 'light' ? 'light' : 'dark'}"] + .fe-set-thumb`); await sleep(300);
+  await tab('tools');
+  check(!(await pv()).shown, 'the preview folds away on a page it is not about: Tools');
+  await tab('look');
+  const look = await pv();
+  check(look.shown && look.focus === 'look' && look.h > 100 && look.h <= 184 && look.inBox && look.clear, `on Look the preview shows, at most 184 tall, above the page and clear of it: ${JSON.stringify({ h: look.h, inBox: look.inBox, clear: look.clear })}`);
+  check(look.stops === 0 && look.ariaHidden === 'true', 'the window it draws is hidden from screen readers and takes no Tab stop');
+  await page.click('input[name="bfb-motion"][value="drift"] + .fe-set-thumb'); await sleep(400);
+  check(await page.$eval('#fe-set-pv .fe-pv-sky', e => e.dataset.motion) === 'drift', 'its sky moves the way Movement says');
+  await shot(page, 'settings-preview-look');
+  await tab('folders');
+  const b1 = await pv();
+  check(b1.focus === 'browse' && b1.dim === '0.35', `on Browse the listing comes forward and the rest dims: ${b1.dim}`);
+  await setCtl('fe-st-sort', 'size'); await setCtl('fe-st-sort-dir', 'desc'); await sleep(200);
+  const b2 = await pv();
+  check(b2.rows !== b1.rows && b2.rows.split(' ')[0] === 'zip', `Sort reorders its rows: ${b1.rows} to ${b2.rows}`);
+  const hiddenWas = (await pv()).rows.split(' ').length;
+  await page.click('#fe-st-hidden'); await sleep(200);
+  check((await pv()).rows.split(' ').length !== hiddenWas, 'Hidden files adds or drops the dotfile row');
+  await page.click('#fe-st-hidden'); await sleep(200);
+  await setCtl('fe-st-panel', 'side'); await sleep(200);
+  check((await pv()).place === 'side', 'Preview: Dock moves its preview to the side');
+  await shot(page, 'settings-preview-browse');
+  await setCtl('fe-st-panel', 'modal'); await setCtl('fe-st-sort', 'name'); await setCtl('fe-st-sort-dir', 'asc');
+  await tab('files');
+  await setCtl('fe-st-rd-column', 'md'); await sleep(200);
+  const r1 = await pv();
+  check(r1.focus === 'reading' && r1.col === 'md' && !!r1.doc, `on Reading it shows a page, as wide as Width says: ${r1.col}, "${r1.doc}"`);
+  await page.click('#fe-set-pv .fe-pv-next'); await sleep(200);
+  check((await pv()).doc !== r1.doc, 'the die shows another sample');
+  await shot(page, 'settings-preview-reading');
+  await setCtl('fe-st-rd-column', 'unset');
+  await page.click('#fe-settings-modal .fe-pv-eye'); await sleep(450);
+  const folded = await pv();
+  const kept = await read('bfb-set-preview-v1');
+  const open = r1;
+  check(!folded.shown && folded.paneTop < open.paneTop - 100 && String(kept) === '0', `the eye folds it, the page moves back up, and the fold is kept: ${JSON.stringify({ shown: folded.shown, from: open.paneTop, to: folded.paneTop, kept })}`);
+  await page.click('#fe-settings-modal .fe-pv-eye'); await sleep(450);
+  check((await pv()).shown, 'and the eye brings it back');
+  // Docked, it is a row of its own, smaller.
+  await page.click('#fe-settings-modal .fe-dlg-place'); await sleep(600);
+  const docked = await pv();
+  check(docked.shown && docked.h <= 148 && docked.clear, `docked, it is at most 148 tall and clear of the page: ${JSON.stringify({ shown: docked.shown, h: docked.h, clear: docked.clear })}`);
+  await shot(page, 'settings-preview-docked');
+  await page.click('#fe-settings-modal .fe-dlg-place, #fe-side-pane .fe-dlg-place'); await sleep(600);
 } finally {
   await h.close();
   process.exitCode = fails.length ? 1 : 0;

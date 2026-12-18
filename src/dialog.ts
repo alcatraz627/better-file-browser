@@ -18,7 +18,8 @@ const openOne = () => mounted.find(d => d.isOpen());
 bind('dlg-tabs', key => openOne()?.step(key === '[' ? -1 : 1), () => !!openOne());
 
 export interface DialogTab { key: string; label: string; hint?: string; icon?: string; tone?: string; desc?: string; body: string }
-export interface DialogSpec { id: string; mark: string; title: string; subtitle: string; tabs: DialogTab[] }
+// `acts` are more header buttons, before the dock button; `top` sits above the open page (Settings' live preview).
+export interface DialogSpec { id: string; mark: string; title: string; subtitle: string; tabs: DialogTab[]; acts?: string; top?: string }
 
 const tile = (t: DialogTab, size = '') =>
   `<span class="fe-dlg-tile ${size}" style="--tone:${t.tone ?? 'var(--ac)'}" aria-hidden="true">${t.icon}</span>`;
@@ -32,10 +33,11 @@ export function renderDialog(d: DialogSpec): string {
         <span class="fe-dlg-mark">${d.mark}</span>
         <span class="sect-tx"><b id="${esc(d.id)}-title">${esc(d.title)}</b><i>${esc(d.subtitle)}</i></span>
       </div>
-      <div class="fe-dlg-acts"><button class="btn fe-dlg-place" data-icon title="Dock to the side">${GLYPH.dock}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
+      <div class="fe-dlg-acts">${d.acts ?? ''}<button class="btn fe-dlg-place" data-icon title="Dock to the side">${GLYPH.dock}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
       <div class="fe-dlg-tabs" role="tablist">
         ${d.tabs.map(t => `<button class="fe-dlg-tab" role="tab" data-tab="${esc(t.key)}" title="${esc(t.label)} · [ ] switch tabs · Esc closes"><span class="fe-dlg-tab-main">${t.icon ? tile(t) : ''}<b>${esc(t.label)}</b></span>${t.hint ? `<i>${esc(t.hint)}</i>` : ''}</button>`).join('')}
       </div>
+      ${d.top ?? ''}
       ${d.tabs.map(t => `<div class="fe-dlg-pane" role="tabpanel" data-tab="${esc(t.key)}">${t.icon ? `<header class="sect fe-dlg-ph" data-level="page">${tile(t, 'lg')}<div class="sect-tx"><h2>${esc(t.label)}</h2>${t.desc || t.hint ? `<p>${esc(t.desc || t.hint!)}</p>` : ''}</div></header>` : ''}${t.body}</div>`).join('')}
     </div>
   </div>`;
@@ -94,7 +96,7 @@ export function closeSideDialog(): boolean {
 // tab is remembered per dialog), Esc, and focus in and out. It opens as a
 // window over the page or docked at its right, from the same markup,
 // and remembers which (docs/system/dialog.md).
-export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: () => void } = {}): Dialog {
+export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: () => void; onTab?: (tab: string) => void } = {}): Dialog {
   const root = document.getElementById(id)!;
   const box = root.querySelector<HTMLElement>('.fe-dlg-box')!;
   const tabs = [...root.querySelectorAll<HTMLElement>('.fe-dlg-tab')];
@@ -111,6 +113,7 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
     tabs.forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
     panes.forEach(p => { p.classList.toggle('on', p.dataset.tab === tab); if (p.dataset.tab === tab) p.scrollTop = 0; });
     lastTab.set(tab);
+    hooks.onTab?.(tab);
   }
   const paintPlace = () => {
     placeBtn.title = place === 'side' ? 'Open as a window' : 'Dock to the side';

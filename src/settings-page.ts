@@ -2,6 +2,7 @@
 // keeps its control on the right; a choice between a few values is a row of
 // buttons, a range is a slider, a longer list is a dropdown with icons. Control
 // ids are what settings-ui.ts binds to.
+import { previewHtml, previewToggleHtml } from './settings-preview';
 import { lookControls } from './dp-look';
 import type { DialogSpec } from './dialog';
 import { PI } from './icons';
@@ -102,6 +103,7 @@ export function settingsDialog(): DialogSpec {
   const look = lookControls('fe-st-dp', 'lg');
   return {
     id: 'fe-settings-modal', mark: PI.gear, title: 'Settings', subtitle: 'Changes apply at once',
+    acts: previewToggleHtml(), top: previewHtml(),
     tabs: [
       { key: 'look', label: 'Look', hint: 'Theme, fonts, size', icon: UI_ICON.appearance, tone: 'var(--nc-pink)', desc: 'Theme, fonts, size and icon.', body:
         card('Theme',

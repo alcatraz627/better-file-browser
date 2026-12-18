@@ -40,5 +40,6 @@ export const colourWord = (c: ColorName): string => c[0].toUpperCase() + c.slice
  */
 export function swatchesHtml(cur: string | null | undefined, as: 'name' | 'hex' = 'name'): string {
   const on = nameOf(cur);
-  return COLORS.map(c => `<button type="button" class="fe-rp-c${c === on ? ' on' : ''}" data-c="${esc(as === 'hex' ? COLOR_HEX[c] : c)}" style="--c:var(--nc-${c})" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join('');
+  // A swatch draws exactly what a pick saves: the theme's colour for a name, the fixed hex for a hex.
+  return COLORS.map(c => `<button type="button" class="fe-rp-c${c === on ? ' on' : ''}" data-c="${esc(as === 'hex' ? COLOR_HEX[c] : c)}" style="--c:${as === 'hex' ? COLOR_HEX[c] : `var(--nc-${c})`}" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join('');
 }

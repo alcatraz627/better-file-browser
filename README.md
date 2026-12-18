@@ -106,6 +106,8 @@ An archive opens to look around in: its folders and files with their sizes at th
 ### Keyboard
 Every action has a key. **⌘K** opens the command palette (any action, tab, saved place, note or file here). **?** opens a keyboard map you can hover. Holding **⌥** shows each button's key on screen. **F6** walks the areas (sidebar, tabs, path bar, toolbar, listing), and sequences like **g h** (home), **v t** (tree view) and **s m** (sort by modified) cover the rest. The full list is [`docs/keyboard.md`](docs/keyboard.md), generated from `src/keymap.ts`. **Settings, Keyboard** changes any of them.
 
+**Settings preview.** Look, Browse and Reading show a small bfb window at the top. It changes as you change their settings. Look shows the sky and colours. Browse shows the listing's order, hidden files and where the preview opens. Reading shows a sample page; the die picks another. The eye button in the header folds the window away.
+
 ### Context menu
 Right-click any row or tile for **Preview · Copy path · Copy name · Open in terminal**.
 

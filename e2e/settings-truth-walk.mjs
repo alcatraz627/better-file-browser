@@ -107,11 +107,13 @@ try {
   await page.click('.fe-tc-sw');
   await page.waitForSelector('.fe-tc-pop');
   if (shots) await page.screenshot({ path: join(shots, `set-tagpop-${THEME}.png`) });
+  // Compared with the swatch itself, so the check holds whatever order the shared colours come in.
+  const shown = await page.$eval('.fe-tc-pop .fe-rp-c:nth-child(2)', e => getComputedStyle(e).backgroundColor);
   await page.click('.fe-tc-pop .fe-rp-c:nth-child(2)');
   await sleep(200);
   const dot = () => page.$eval('.fe-tc-sw i', e => getComputedStyle(e).backgroundColor);
   const picked = await dot();
-  check(picked === 'rgb(63, 185, 80)', `a swatch sets the colour it shows: ${picked}`);
+  check(picked === shown && picked !== 'rgba(0, 0, 0, 0)', `a swatch sets the colour it shows: ${shown} gives ${picked}`);
   await page.click('.fe-tc-sw');
   await page.waitForSelector('.fe-tc-pop');
   await page.click('.fe-tc-pop [data-c=""]');

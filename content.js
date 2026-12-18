@@ -149,8 +149,8 @@
   var SPOT = /&(?=L=\d|c=|ask=|comments$)/;
   var cut = (hash) => {
     if (!hash.startsWith("#view=")) return ["", hash];
-    const at = hash.search(SPOT);
-    return at < 0 ? [hash, ""] : [hash.slice(0, at), hash.slice(at + 1)];
+    const at2 = hash.search(SPOT);
+    return at2 < 0 ? [hash, ""] : [hash.slice(0, at2), hash.slice(at2 + 1)];
   };
   var viewOf = (hash) => cut(hash)[0].slice(6);
   function spotOf(hash) {
@@ -158,7 +158,7 @@
     return view ? spot && "#" + spot.replace(/^L=/, "L") : spot;
   }
   function withSpot(address, spot) {
-    const at = address.indexOf("#"), [view] = cut(at < 0 ? "" : address.slice(at)), base5 = at < 0 ? address : address.slice(0, at);
+    const at2 = address.indexOf("#"), [view] = cut(at2 < 0 ? "" : address.slice(at2)), base5 = at2 < 0 ? address : address.slice(0, at2);
     return base5 + (view ? view + (spot && "&" + spot.slice(1).replace(/^L(?=\d)/, "L=")) : spot);
   }
   function fmtSize(b) {
@@ -182,8 +182,8 @@
     return DATE_FMT[settings?.dateFormat === "full" ? "full" : "short"].format(d);
   }
   var TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
-  function whenText(at, now2 = /* @__PURE__ */ new Date()) {
-    const d = new Date(typeof at === "string" ? Date.parse(at) : at);
+  function whenText(at2, now2 = /* @__PURE__ */ new Date()) {
+    const d = new Date(typeof at2 === "string" ? Date.parse(at2) : at2);
     if (isNaN(d.getTime())) return "";
     const t = TIME_FMT.format(d);
     const day = (x2) => new Date(x2.getFullYear(), x2.getMonth(), x2.getDate()).getTime();
@@ -546,8 +546,8 @@
     let rest = m[2];
     const a = /^\/\/([^/?#]*)([\s\S]*)$/.exec(rest);
     if (a) {
-      const auth = a[1], at = auth.lastIndexOf("@");
-      const user = at >= 0 ? auth.slice(0, at + 1) : "", host2 = at >= 0 ? auth.slice(at + 1) : auth;
+      const auth = a[1], at2 = auth.lastIndexOf("@");
+      const user = at2 >= 0 ? auth.slice(0, at2 + 1) : "", host2 = at2 >= 0 ? auth.slice(at2 + 1) : auth;
       rest = "//" + user + host2.toLowerCase() + a[2];
     }
     return scheme + ":" + rest;
@@ -611,7 +611,7 @@
   var colourWord = (c) => c[0].toUpperCase() + c.slice(1);
   function swatchesHtml(cur, as = "name") {
     const on = nameOf2(cur);
-    return COLORS.map((c) => `<button type="button" class="fe-rp-c${c === on ? " on" : ""}" data-c="${esc(as === "hex" ? COLOR_HEX[c] : c)}" style="--c:var(--nc-${c})" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join("");
+    return COLORS.map((c) => `<button type="button" class="fe-rp-c${c === on ? " on" : ""}" data-c="${esc(as === "hex" ? COLOR_HEX[c] : c)}" style="--c:${as === "hex" ? COLOR_HEX[c] : `var(--nc-${c})`}" title="${colourWord(c)}" aria-label="${colourWord(c)}"></button>`).join("");
   }
 
   // src/places.ts
@@ -784,9 +784,9 @@
         if (!isKvKey(k)) continue;
         refused.delete(k);
         const mine2 = pending.get(k);
-        const at = mine2?.indexOf(c.newValue) ?? -1;
-        if (mine2 && at >= 0) {
-          mine2.splice(0, at + 1);
+        const at2 = mine2?.indexOf(c.newValue) ?? -1;
+        if (mine2 && at2 >= 0) {
+          mine2.splice(0, at2 + 1);
           if (!mine2.length) {
             pending.delete(k);
             if (cache.get(k) !== c.newValue) {
@@ -933,18 +933,18 @@
   var GLOW_IDS = GLOWS.map((g) => g[0]);
   var FADE = [[1, 0], [0.74, 18], [0.44, 36], [0.18, 54], [0.05, 70]];
   var POWER = [62, 66, 52];
-  var glow = (n, strength) => `--glow${n}:radial-gradient(var(--at${n}) in oklab,${FADE.map(([share, at]) => `color-mix(in oklab,var(--g${n}) ${Math.round(strength * share)}%,transparent) ${at}%`).join(",")},transparent 84%)`;
+  var glow = (n, strength) => `--glow${n}:radial-gradient(var(--at${n}) in oklab,${FADE.map(([share, at2]) => `color-mix(in oklab,var(--g${n}) ${Math.round(strength * share)}%,transparent) ${at2}%`).join(",")},transparent 84%)`;
   var TONE = { dark: [[0.5, 0.08], [0.46, 0.095], [0.42, 0.08]], light: [[0.86, 0.075], [0.85, 0.075], [0.86, 0.065]] };
   var TURN = [-74, 38, -8];
   var own = (t) => TONE[t].map(([l, c], n) => `--g${n + 1}:oklch(from var(--ac) ${l} min(${c},c) calc(h + ${TURN[n]}))`).join(";");
   var set = (t) => TONE[t].map(([l, c], n) => `--g${n + 1}:oklch(${l} ${c} var(--h${n + 1}))`).join(";");
   var SKY_CSS = `
-:root,#fe{${SKIES[0].slice(2).map((at, n) => `--at${n + 1}:${at}`).join(";")}}
+:root,#fe{${SKIES[0].slice(2).map((at2, n) => `--at${n + 1}:${at2}`).join(";")}}
 :root,#fe,#fe .fe-sky[data-glow="palette"]{${own("dark")}}
 #fe[data-theme="light"],#fe[data-theme="light"] .fe-sky[data-glow="palette"]{${own("light")}}
 #fe[data-glow="palette"] .fe-sky[data-p]{${own("dark")}}
 #fe[data-theme="light"][data-glow="palette"] .fe-sky[data-p]{${own("light")}}
-${SKIES.map(([id, , ...at]) => `:is(#fe,.fe-sky)[data-sky="${id}"]{${at.map((a, n) => `--at${n + 1}:${a}`).join(";")}}`).join("\n")}
+${SKIES.map(([id, , ...at2]) => `:is(#fe,.fe-sky)[data-sky="${id}"]{${at2.map((a, n) => `--at${n + 1}:${a}`).join(";")}}`).join("\n")}
 ${GLOWS.slice(1).map(([id, , ...h]) => `:is(#fe,.fe-sky)[data-glow="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")}}`).join("\n")}
 ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map((t) => `#fe[data-palette="${id}"]${t}[data-glow="palette"],#fe[data-palette="${id}"]${t} .fe-sky[data-glow="palette"],#fe${t}[data-glow="palette"] .fe-sky.fe-sky[data-p="${id}"]{${h.map((x2, n) => `--h${n + 1}:${x2}`).join(";")};${set(t ? "light" : "dark")}}`).join("\n")).join("\n")}
 #fe[data-glow]:not([data-glow="palette"]),#fe .fe-sky[data-glow]:not([data-glow="palette"]){${set("dark")}}
@@ -1227,10 +1227,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     if (color) x2[name2] = color;
     else delete x2[name2];
     kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
-    const reg = readList(TAGS_KEY), at = reg.findIndex((t) => t.name === name2);
-    if (at >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i3) => i3 === at ? { ...t, color: color ?? TAG_COLORS[at % TAG_COLORS.length] } : t)));
+    const reg = readList(TAGS_KEY), at2 = reg.findIndex((t) => t.name === name2);
+    if (at2 >= 0) kvSet(TAGS_KEY, JSON.stringify(reg.map((t, i3) => i3 === at2 ? { ...t, color: color ?? TAG_COLORS[at2 % TAG_COLORS.length] } : t)));
     const forgot = forgottenColours().filter((n) => n !== name2);
-    if (!color && at < 0) forgot.push(name2);
+    if (!color && at2 < 0) forgot.push(name2);
     if (forgot.length) kvSet(TAG_FORGOT_KEY, JSON.stringify(forgot));
     else kvRemove(TAG_FORGOT_KEY);
     kvSet(SAVED_DIRTY_KEY, "1");
@@ -1791,7 +1791,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// Apply comment operations as the owner; the document itself is never written.
     commentsWrite: (root2, rel, ops) => call({ op: "commentsWrite", root: root2, rel, ops }),
     /// Put a suggested edit into the document and mark it accepted, both or neither; the spans are in the text as of `expectMtime`.
-    suggestAccept: (root2, rel, at) => call({ op: "suggestAccept", root: root2, rel, ...at }),
+    suggestAccept: (root2, rel, at2) => call({ op: "suggestAccept", root: root2, rel, ...at2 }),
     /// Finder's sidebar as it is now: favourites in their order, then mounted disks.
     finderPlaces: () => call({ op: "finderPlaces" }).then(({ favourites, disks, network = [] }) => ({ favourites, disks, network })),
     /** Add, remove, find or join a network disk. Joining may open macOS's own sign-in window. */
@@ -1927,16 +1927,16 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var KEY_ORDER = KNOWN_KEYS;
   function splitNote(text) {
     if (!text.startsWith("---\n") || hasClash(text)) return { head: "", body: text };
-    let at = 4;
+    let at2 = 4;
     for (; ; ) {
-      const nl = text.indexOf("\n", at);
-      const line2 = nl < 0 ? text.slice(at) : text.slice(at, nl);
+      const nl = text.indexOf("\n", at2);
+      const line2 = nl < 0 ? text.slice(at2) : text.slice(at2, nl);
       if (line2 === "---") {
         const end = nl < 0 ? text.length : nl + 1;
         return { head: text.slice(0, end), body: text.slice(end) };
       }
       if (nl < 0) return { head: "", body: text };
-      at = nl + 1;
+      at2 = nl + 1;
     }
   }
   function fmLines(head) {
@@ -1970,10 +1970,10 @@ ${line2}
 ---
 ${text}`;
     const lines = fmLines(head);
-    const at = lines.findIndex((l) => l.slice(0, Math.max(l.indexOf(":"), 0)) === key);
-    if (at >= 0) {
-      if (line2 === null) lines.splice(at, 1);
-      else lines[at] = line2;
+    const at2 = lines.findIndex((l) => l.slice(0, Math.max(l.indexOf(":"), 0)) === key);
+    if (at2 >= 0) {
+      if (line2 === null) lines.splice(at2, 1);
+      else lines[at2] = line2;
     } else if (line2 !== null) {
       const rank = KEY_ORDER.indexOf(key);
       let pos = lines.length;
@@ -1986,7 +1986,7 @@ ${text}`;
       }
       lines.splice(pos, 0, line2);
     }
-    if (!lines.length && at >= 0) return body;
+    if (!lines.length && at2 >= 0) return body;
     return `---
 ${lines.length ? lines.join("\n") + "\n" : ""}---
 ${body}`;
@@ -2097,8 +2097,8 @@ created: ${now2.toISOString().replace(/\.\d{3}Z$/, "Z")}
 ${text}
 ` };
   }
-  function nextRing(at, repeat, now2 = /* @__PURE__ */ new Date()) {
-    const d = new Date(at);
+  function nextRing(at2, repeat, now2 = /* @__PURE__ */ new Date()) {
+    const d = new Date(at2);
     const step2 = () => {
       if (repeat === "daily") d.setUTCDate(d.getUTCDate() + 1);
       else if (repeat === "weekly") d.setUTCDate(d.getUTCDate() + 7);
@@ -2240,8 +2240,8 @@ ${text}
     return sheet;
   }
   function fadeCopy(box2, fe) {
-    const at = box2.getBoundingClientRect();
-    if (!at.width || !at.height) return;
+    const at2 = box2.getBoundingClientRect();
+    if (!at2.width || !at2.height) return;
     const pairs2 = [];
     const still = (from) => {
       if (pairs2.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) return null;
@@ -2257,7 +2257,7 @@ ${text}
     const copy = still(box2);
     if (!copy) return;
     copy.removeAttribute("popover");
-    Object.assign(copy.style, { position: "fixed", inset: "auto", left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px", maxWidth: "none", maxHeight: "none", margin: "0" });
+    Object.assign(copy.style, { position: "fixed", inset: "auto", left: at2.left + "px", top: at2.top + "px", width: at2.width + "px", height: at2.height + "px", maxWidth: "none", maxHeight: "none", margin: "0" });
     const host2 = document.createElement("div");
     host2.className = "fe-leaving";
     host2.inert = true;
@@ -2706,8 +2706,8 @@ ${text}
   function rowState(text) {
     let best = null;
     for (const s of DIR_STATES) {
-      const at = text.indexOf(s.mark);
-      if (at >= 0 && (!best || at < best.at)) best = { at, id: s.id };
+      const at2 = text.indexOf(s.mark);
+      if (at2 >= 0 && (!best || at2 < best.at)) best = { at: at2, id: s.id };
     }
     return best?.id ?? null;
   }
@@ -2787,17 +2787,17 @@ ${text}
     return put({ [path]: m && pack(m) });
   };
   async function learnFolder(dir) {
-    const at = dir.replace(/\/?$/, "/");
-    const icons = await notes.docIcons(at).catch(() => null);
+    const at2 = dir.replace(/\/?$/, "/");
+    const icons = await notes.docIcons(at2).catch(() => null);
     if (!icons) return false;
     const changes = {};
-    for (const p of Object.keys(all())) if (p.startsWith(at) && !p.slice(at.length).includes("/")) changes[p] = null;
+    for (const p of Object.keys(all())) if (p.startsWith(at2) && !p.slice(at2.length).includes("/")) changes[p] = null;
     for (const [name2, v] of Object.entries(icons)) {
       const m = readMark(`---
 ${v}
 ---
 `);
-      if (m) changes[at + name2] = pack(m);
+      if (m) changes[at2 + name2] = pack(m);
     }
     return put(changes);
   }
@@ -3505,10 +3505,10 @@ ${v}
       } });
       if (!layer2.open) return;
       const items = [...list.querySelectorAll(".fe-dd-opt")];
-      let at = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
+      let at2 = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
       const mark = () => {
-        items.forEach((it, i3) => it.classList.toggle("kb", i3 === at));
-        items[at]?.scrollIntoView({ block: "nearest" });
+        items.forEach((it, i3) => it.classList.toggle("kb", i3 === at2));
+        items[at2]?.scrollIntoView({ block: "nearest" });
       };
       mark();
       const pick = (v) => {
@@ -3526,20 +3526,20 @@ ${v}
       list.addEventListener("mousemove", (e) => {
         const it = e.target.closest(".fe-dd-opt");
         if (it) {
-          at = items.indexOf(it);
+          at2 = items.indexOf(it);
           mark();
         }
       });
       let typed = "", typedAt = 0;
       keys2 = (e) => {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          at = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+          at2 = (at2 + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
           mark();
         } else if (e.key === "Home" || e.key === "End") {
-          at = e.key === "Home" ? 0 : items.length - 1;
+          at2 = e.key === "Home" ? 0 : items.length - 1;
           mark();
         } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
-          if (items[at]) pick(items[at].dataset.v);
+          if (items[at2]) pick(items[at2].dataset.v);
         } else if (e.key === "Tab") {
           layer2.close("blur");
           return;
@@ -3548,7 +3548,7 @@ ${v}
           typedAt = Date.now();
           const hit = items.findIndex((it) => (it.querySelector(".fe-dd-l")?.textContent ?? "").toLowerCase().startsWith(typed));
           if (hit >= 0) {
-            at = hit;
+            at2 = hit;
             mark();
           }
         } else return;
@@ -3735,12 +3735,12 @@ ${v}
   var OLD_DEFAULT = "Show contents: cat\nRun with bash: bash\nAdd to VS Code: & code --add";
   function parseCommands(text) {
     return (typeof text !== "string" || text === OLD_DEFAULT ? DEFAULT_COMMANDS : text).split("\n").map((l) => l.trim()).filter(Boolean).flatMap((l) => {
-      const at = l.indexOf(":");
-      if (at < 1) return [];
-      const label = l.slice(0, at).trim();
+      const at2 = l.indexOf(":");
+      if (at2 < 1) return [];
+      const label = l.slice(0, at2).trim();
       const filesOnly = /\s*\(files\)$/i.test(label);
       const name2 = label.replace(/\s*\(files\)$/i, "");
-      let cmd = l.slice(at + 1).trim();
+      let cmd = l.slice(at2 + 1).trim();
       const terminal = !cmd.startsWith("&");
       if (!terminal) cmd = cmd.slice(1).trim();
       return name2 && cmd ? [{ name: name2, cmd, terminal, ...filesOnly ? { filesOnly } : {} }] : [];
@@ -4194,8 +4194,8 @@ ${v}
     const key = written.replace("\u21B5", "\u21A9");
     for (const d of KEYMAP) {
       if (d.scope !== "editor" && d.scope !== "file" && d.scope !== "comment") continue;
-      const at = defaultKeys(d.id).indexOf(key);
-      if (at >= 0 && isChanged(d.id)) return currentKeys(d.id)[at] || "";
+      const at2 = defaultKeys(d.id).indexOf(key);
+      if (at2 >= 0 && isChanged(d.id)) return currentKeys(d.id)[at2] || "";
     }
     return written;
   }
@@ -4488,8 +4488,8 @@ ${v}
   function score(text, q) {
     if (!q) return 1;
     const t = text.toLowerCase(), s = q.toLowerCase();
-    const at = t.indexOf(s);
-    if (at >= 0) return 1e3 - at - (t.length - s.length) * 0.1 + (at === 0 || t[at - 1] === " " ? 200 : 0);
+    const at2 = t.indexOf(s);
+    if (at2 >= 0) return 1e3 - at2 - (t.length - s.length) * 0.1 + (at2 === 0 || t[at2 - 1] === " " ? 200 : 0);
     let i3 = 0, gaps = 0, last = -1, initials = true;
     for (const ch of s) {
       const j = t.indexOf(ch, last + 1);
@@ -4544,7 +4544,7 @@ ${v}
     const tabsEl = box2.querySelector(".fe-pal-tabs");
     const list3 = box2.querySelector(".fe-pal-list");
     let shown3 = [];
-    let at = 0;
+    let at2 = 0;
     let tab = "all";
     const matches2 = (it, q) => Math.max(score(it.title, q), score(it.sub ?? "", q) * 0.6, q ? score((it.keys ?? []).join(" "), q) * 0.9 : 0);
     const paint3 = () => {
@@ -4558,18 +4558,18 @@ ${v}
       tabsEl.innerHTML = TABS.map((t) => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? " on" : ""}${counts.get(t.id) ? "" : " is-empty"}" data-tab="${t.id}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ""}</button>`).join("");
       tabsEl.querySelector(".on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
       shown3 = items.filter((it) => tab === "all" || tabOf(it) === tab).map((it) => ({ it, s: matches2(it, q) })).filter((x2) => x2.s > 0).sort((a, b) => q ? b.s - a.s : 0).slice(0, 80).map((x2) => x2.it);
-      at = Math.min(at, Math.max(0, shown3.length - 1));
+      at2 = Math.min(at2, Math.max(0, shown3.length - 1));
       let lastGroup = "";
       list3.innerHTML = shown3.length ? shown3.map((it, i3) => {
         const head = !q && it.group !== lastGroup ? `<div class="fe-pal-g sect" data-level="group">${esc(it.group)}</div>` : "";
         lastGroup = it.group;
-        return `${head}<div class="row fe-pal-i${i3 === at ? " on" : ""}" role="option" aria-selected="${i3 === at}" data-i="${i3}" data-tab="${tabOf(it)}">${it.icon ?? ""}<span class="fe-pal-t">${esc(it.title)}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ""}${(it.keys ?? []).slice(0, 1).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</div>`;
+        return `${head}<div class="row fe-pal-i${i3 === at2 ? " on" : ""}" role="option" aria-selected="${i3 === at2}" data-i="${i3}" data-tab="${tabOf(it)}">${it.icon ?? ""}<span class="fe-pal-t">${esc(it.title)}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ""}${(it.keys ?? []).slice(0, 1).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</div>`;
       }).join("") : late.length && tab !== "all" && !counts.get(tab) ? emptyHtml("loading", "Loading\u2026") : emptyHtml("filtered", "Nothing matches", { hint: "Try fewer letters, or another tab" });
       list3.querySelector(".on")?.scrollIntoView({ block: "nearest" });
     };
     const setTab = (t) => {
       tab = t;
-      at = 0;
+      at2 = 0;
       paint3();
     };
     const fire2 = (i3, alt = false) => {
@@ -4580,17 +4580,17 @@ ${v}
       else it.run();
     };
     input.addEventListener("input", () => {
-      at = 0;
+      at2 = 0;
       paint3();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        at = (at + (e.key === "ArrowDown" ? 1 : -1) + shown3.length) % Math.max(1, shown3.length);
+        at2 = (at2 + (e.key === "ArrowDown" ? 1 : -1) + shown3.length) % Math.max(1, shown3.length);
         paint3();
       } else if (e.key === "Enter") {
         e.preventDefault();
-        fire2(at, e.altKey);
+        fire2(at2, e.altKey);
       } else if (e.key === "Tab") {
         e.preventDefault();
         const ids = TABS.map((t) => t.id);
@@ -4609,8 +4609,8 @@ ${v}
     });
     list3.addEventListener("mousemove", (e) => {
       const row3 = e.target.closest(".fe-pal-i");
-      if (row3 && Number(row3.dataset.i) !== at) {
-        at = Number(row3.dataset.i);
+      if (row3 && Number(row3.dataset.i) !== at2) {
+        at2 = Number(row3.dataset.i);
         list3.querySelectorAll(".fe-pal-i").forEach((r) => {
           r.classList.toggle("on", r === row3);
           r.setAttribute("aria-selected", String(r === row3));
@@ -4679,10 +4679,11 @@ ${v}
         <span class="fe-dlg-mark">${d.mark}</span>
         <span class="sect-tx"><b id="${esc(d.id)}-title">${esc(d.title)}</b><i>${esc(d.subtitle)}</i></span>
       </div>
-      <div class="fe-dlg-acts"><button class="btn fe-dlg-place" data-icon title="Dock to the side">${GLYPH.dock}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
+      <div class="fe-dlg-acts">${d.acts ?? ""}<button class="btn fe-dlg-place" data-icon title="Dock to the side">${GLYPH.dock}</button>${SIZE_BTN(`${esc(d.id)}-size`)}<button class="btn fe-dlg-close" data-icon title="Close (Esc)">${UI_ICON.close}</button></div>
       <div class="fe-dlg-tabs" role="tablist">
         ${d.tabs.map((t) => `<button class="fe-dlg-tab" role="tab" data-tab="${esc(t.key)}" title="${esc(t.label)} \xB7 [ ] switch tabs \xB7 Esc closes"><span class="fe-dlg-tab-main">${t.icon ? tile(t) : ""}<b>${esc(t.label)}</b></span>${t.hint ? `<i>${esc(t.hint)}</i>` : ""}</button>`).join("")}
       </div>
+      ${d.top ?? ""}
       ${d.tabs.map((t) => `<div class="fe-dlg-pane" role="tabpanel" data-tab="${esc(t.key)}">${t.icon ? `<header class="sect fe-dlg-ph" data-level="page">${tile(t, "lg")}<div class="sect-tx"><h2>${esc(t.label)}</h2>${t.desc || t.hint ? `<p>${esc(t.desc || t.hint)}</p>` : ""}</div></header>` : ""}${t.body}</div>`).join("")}
     </div>
   </div>`;
@@ -4750,6 +4751,7 @@ ${v}
         if (p.dataset.tab === tab) p.scrollTop = 0;
       });
       lastTab.set(tab);
+      hooks2.onTab?.(tab);
     }
     const paintPlace = () => {
       placeBtn.title = place === "side" ? "Open as a window" : "Dock to the side";
@@ -6299,8 +6301,8 @@ ${v}
   function insertAtCursor(el3, text) {
     const a = el3.selectionStart ?? el3.value.length, b = el3.selectionEnd ?? a;
     el3.value = el3.value.slice(0, a) + text + el3.value.slice(b);
-    const at = a + text.length;
-    el3.setSelectionRange(at, at);
+    const at2 = a + text.length;
+    el3.setSelectionRange(at2, at2);
     el3.dispatchEvent(new Event("input", { bubbles: true }));
     el3.focus();
   }
@@ -6367,8 +6369,8 @@ ${v}
       const gap = from === 0 || /\n\n$/.test(text.slice(0, from)) ? "" : "\n";
       const below = text.slice(sel.end).replace(/^\n+/, "");
       const out2 = text.slice(0, from) + gap + (below ? (gap ? "" : "\n") + below : "");
-      const at = below ? from : from + gap.length;
-      return { text: out2, start: at, end: at };
+      const at2 = below ? from : from + gap.length;
+      return { text: out2, start: at2, end: at2 };
     }
     const nextMarker = /^\d+/.test(marker) ? String(parseInt(marker) + 1) + marker.slice(-1) : marker;
     const ins = "\n" + ind + nextMarker + " " + (box2 ? "[ ] " : "");
@@ -6414,8 +6416,8 @@ ${body}
       el3.value = v;
     },
     // Focusing again is what makes a textarea scroll its caret into view.
-    caret: (at) => {
-      el3.setSelectionRange(at, at);
+    caret: (at2) => {
+      el3.setSelectionRange(at2, at2);
       if (document.activeElement === el3) {
         el3.blur();
         el3.focus();
@@ -6544,15 +6546,15 @@ ${body}
       }
       case "link": {
         const label = text.slice(sel.start, sel.end) || "text";
-        const at = sel.start + label.length + 3;
-        return { text: text.slice(0, sel.start) + `[${label}](url)` + text.slice(sel.end), start: at, end: at + 3 };
+        const at2 = sel.start + label.length + 3;
+        return { text: text.slice(0, sel.start) + `[${label}](url)` + text.slice(sel.end), start: at2, end: at2 + 3 };
       }
       default:
         return null;
     }
   }
-  function tableAt(text, at) {
-    return (!at || text.slice(0, at).endsWith("\n") ? "" : "\n") + tableSnippet();
+  function tableAt(text, at2) {
+    return (!at2 || text.slice(0, at2).endsWith("\n") ? "" : "\n") + tableSnippet();
   }
   function formatKey(e) {
     if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
@@ -6788,10 +6790,10 @@ ${body}
     });
     menu2.addEventListener("submit", (e) => {
       e.preventDefault();
-      const at = new Date(menu2.querySelector("#fe-rem-at").value);
-      if (!isFinite(+at)) return;
+      const at2 = new Date(menu2.querySelector("#fe-rem-at").value);
+      if (!isFinite(+at2)) return;
       const repeat = repeatEl.value === "none" ? "" : repeatEl.value;
-      const iso = at.toISOString().replace(/\.\d{3}Z$/, "Z");
+      const iso = at2.toISOString().replace(/\.\d{3}Z$/, "Z");
       const alsoExpire = menu2.querySelector("#fe-rem-expire").checked;
       void done({ remind: { at: iso, ...repeat ? { repeat } : {}, on: onEl.value, persist: menu2.querySelector("#fe-rem-persist").checked }, ...alsoExpire ? { expires: iso } : {} });
     });
@@ -6833,9 +6835,9 @@ ${body}
     });
     menu2.addEventListener("submit", (e) => {
       e.preventDefault();
-      const at = new Date(menu2.querySelector("#fe-exp-at").value);
-      if (!isFinite(+at)) return;
-      void done({ expires: at.toISOString().replace(/\.\d{3}Z$/, "Z") });
+      const at2 = new Date(menu2.querySelector("#fe-exp-at").value);
+      if (!isFinite(+at2)) return;
+      void done({ expires: at2.toISOString().replace(/\.\d{3}Z$/, "Z") });
     });
     openMenu = openLayer(menu2, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu2.querySelector("#fe-exp-at") });
   }
@@ -7144,11 +7146,11 @@ ${body}
   var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
   function splitParts(blocks, level2) {
     const count2 = (l) => blocks.filter((b) => levelOf(b) === l).length;
-    const at = level2 ?? [1, 2, 3].find((l) => count2(l) > 1);
-    if (!at) return null;
+    const at2 = level2 ?? [1, 2, 3].find((l) => count2(l) > 1);
+    if (!at2) return null;
     const lead1 = blocks.find(levelOf);
-    const title2 = lead1 && levelOf(lead1) < at && count2(levelOf(lead1)) === 1 ? lead1 : void 0;
-    const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at;
+    const title2 = lead1 && levelOf(lead1) < at2 && count2(levelOf(lead1)) === 1 ? lead1 : void 0;
+    const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at2;
     const first = blocks.findIndex(starts);
     if (first < 0 || blocks.filter(starts).length < 2) return null;
     const before = blocks.slice(0, first);
@@ -7450,11 +7452,11 @@ ${body}
   // src/comment-anchor.ts
   function pass(t, re, pieces2) {
     const out = { s: "", o: [] };
-    let at = 0;
+    let at2 = 0;
     const flags = re.flags.includes("d") ? re.flags : re.flags + "d";
     for (const m of t.s.matchAll(new RegExp(re.source, flags))) {
-      out.s += t.s.slice(at, m.index);
-      out.o.push(...t.o.slice(at, m.index));
+      out.s += t.s.slice(at2, m.index);
+      out.o.push(...t.o.slice(at2, m.index));
       const here = t.o[m.index] ?? t.o[t.o.length - 1] ?? 0;
       for (const p of pieces2) {
         if (typeof p === "string") {
@@ -7467,10 +7469,10 @@ ${body}
         out.s += t.s.slice(span2[0], span2[1]);
         out.o.push(...t.o.slice(span2[0], span2[1]));
       }
-      at = m.index + m[0].length;
+      at2 = m.index + m[0].length;
     }
-    out.s += t.s.slice(at);
-    out.o.push(...t.o.slice(at));
+    out.s += t.s.slice(at2);
+    out.o.push(...t.o.slice(at2));
     return out;
   }
   var PASSES = [
@@ -7505,7 +7507,7 @@ ${body}
   });
   function flatText(blocks) {
     let flat = "";
-    const at = [];
+    const at2 = [];
     let ws = true;
     for (const b of blocks) {
       const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
@@ -7517,26 +7519,26 @@ ${body}
           const sp2 = /\s/.test(t.data[i3]);
           if (sp2 && ws) continue;
           flat += sp2 ? " " : t.data[i3];
-          at.push([t, i3]);
+          at2.push([t, i3]);
           ws = sp2;
         }
       }
-      if (!ws && at.length) {
+      if (!ws && at2.length) {
         flat += " ";
-        at.push(at[at.length - 1]);
+        at2.push(at2[at2.length - 1]);
         ws = true;
       }
     }
-    return { flat, at };
+    return { flat, at: at2 };
   }
   function nthIndex(hay, needle, nth) {
-    let at = hay.indexOf(needle);
-    for (let i3 = 0; i3 < nth && at !== -1; i3++) {
-      const next = hay.indexOf(needle, at + 1);
+    let at2 = hay.indexOf(needle);
+    for (let i3 = 0; i3 < nth && at2 !== -1; i3++) {
+      const next = hay.indexOf(needle, at2 + 1);
       if (next === -1) break;
-      at = next;
+      at2 = next;
     }
-    return at;
+    return at2;
   }
   var timesIn = (hay, needle) => {
     let n = 0;
@@ -7551,7 +7553,7 @@ ${body}
     });
     const blocks = whole.length ? [whole[whole.length - 1]] : all2;
     if (!blocks.length) return null;
-    const { flat, at } = flatText(blocks);
+    const { flat, at: at2 } = flatText(blocks);
     const range = document.createRange();
     const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl.split("-")[0]) - 1) : 0;
     const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
@@ -7561,7 +7563,7 @@ ${body}
       range.selectNodeContents(blocks[0]);
       return range;
     }
-    const [sn, so] = at[s], [en, eo] = at[s + needle.length - 1];
+    const [sn, so] = at2[s], [en, eo] = at2[s + needle.length - 1];
     range.setStart(sn, so);
     range.setEnd(en, eo + 1);
     return range;
@@ -7650,8 +7652,8 @@ ${body}
     let to = lineStart(text, last);
     if (to > from && text[to - 1] === "\n") to--;
     const block = { start: from, end: to, block: true };
-    const { flat, at } = flatText(blocksFor(page, first, last));
-    let s = at.findIndex(([n, o]) => {
+    const { flat, at: at2 } = flatText(blocksFor(page, first, last));
+    let s = at2.findIndex(([n, o]) => {
       try {
         return range.comparePoint(n, o) >= 0;
       } catch {
@@ -7659,9 +7661,9 @@ ${body}
       }
     });
     let e = -1;
-    for (let i3 = at.length - 1; i3 >= 0; i3--) {
+    for (let i3 = at2.length - 1; i3 >= 0; i3--) {
       try {
-        if (range.comparePoint(at[i3][0], at[i3][1] + 1) <= 0) {
+        if (range.comparePoint(at2[i3][0], at2[i3][1] + 1) <= 0) {
           e = i3 + 1;
           break;
         }
@@ -7711,14 +7713,14 @@ ${body}
     let best = null;
     let from = 0;
     for (let found = 0; found < 500; found++) {
-      const at = text.indexOf(q.exact, from);
-      if (at < 0) break;
-      const before = text.slice(Math.max(0, at - CONTEXT), at);
-      const after = text.slice(at + q.exact.length, at + q.exact.length + CONTEXT);
-      const nearness = 1 - Math.min(1, Math.abs(at - q.start) / Math.max(1, text.length));
+      const at2 = text.indexOf(q.exact, from);
+      if (at2 < 0) break;
+      const before = text.slice(Math.max(0, at2 - CONTEXT), at2);
+      const after = text.slice(at2 + q.exact.length, at2 + q.exact.length + CONTEXT);
+      const nearness = 1 - Math.min(1, Math.abs(at2 - q.start) / Math.max(1, text.length));
       const score2 = sharedEnd(before, q.prefix) + sharedStart(after, q.suffix) + nearness;
-      if (!best || score2 > best.score) best = { start: at, score: score2 };
-      from = at + 1;
+      if (!best || score2 > best.score) best = { start: at2, score: score2 };
+      from = at2 + 1;
     }
     return best && { start: best.start, end: best.start + q.exact.length };
   }
@@ -7767,22 +7769,22 @@ ${body}
   }
   function* pieces(src) {
     const tagAt = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<[!?][^>]*>|<(\/?)([a-zA-Z][^\s/>]*)(?:[^>"']|"[^"]*"|'[^']*')*>/g;
-    let at = 0;
+    let at2 = 0;
     for (let m = tagAt.exec(src); m; m = tagAt.exec(src)) {
-      if (m.index > at) yield { text: [at, m.index] };
-      at = tagAt.lastIndex;
+      if (m.index > at2) yield { text: [at2, m.index] };
+      at2 = tagAt.lastIndex;
       if (!m[2] || m[1]) continue;
       const tag = m[2].toLowerCase();
-      yield { tag: { tag, start: m.index, end: at } };
+      yield { tag: { tag, start: m.index, end: at2 } };
       if (HIDDEN.has(tag)) {
         const close = new RegExp(`</${tag}\\s*>`, "ig");
-        close.lastIndex = at;
+        close.lastIndex = at2;
         const end = close.exec(src);
-        at = end ? close.lastIndex : src.length;
-        tagAt.lastIndex = at;
+        at2 = end ? close.lastIndex : src.length;
+        tagAt.lastIndex = at2;
       }
     }
-    if (at < src.length) yield { text: [at, src.length] };
+    if (at2 < src.length) yield { text: [at2, src.length] };
   }
   function squeezeHtml(src) {
     const s = [], o = [], e = [];
@@ -7864,12 +7866,12 @@ ${body}
   // src/page-link.ts
   var SPAN_MAX = 1e3;
   function markOf2(text, map2, t, look2) {
-    const { spot } = t.anchor, at = t.place.offset;
+    const { spot } = t.anchor, at2 = t.place.offset;
     const base5 = { id: t.id, look: look2, ...spot?.hash ? { hash: spot.hash } : {} };
-    if (at !== null) {
-      const quote = spot?.kind === "el" ? null : quoteOfSpan(map2, at, t.place.length);
+    if (at2 !== null) {
+      const quote = spot?.kind === "el" ? null : quoteOfSpan(map2, at2, t.place.length);
       if (quote) return { ...base5, quote };
-      const tag = elementAt(text, at);
+      const tag = elementAt(text, at2);
       return tag && { ...base5, el: { ...tag, path: spot?.path, fx: spot?.fx ?? 0, fy: spot?.fy ?? 0 } };
     }
     if (t.anchor.exact || !spot) return null;
@@ -7897,7 +7899,7 @@ ${body}
     };
     let marks = [], known3 = false;
     let found = /* @__PURE__ */ new Set(), hidden = /* @__PURE__ */ new Set();
-    let at = null, back = null;
+    let at2 = null, back = null;
     const say = (m) => o.target()?.postMessage(wrap(m), "*");
     const ends = new AbortController();
     addEventListener("message", (e) => {
@@ -7914,7 +7916,7 @@ ${body}
       } else if (m.k === "comment" && m.spot) o.comment({ spot: m.spot, span: spanOfSpot(o.text(), squeezed(), m.spot) });
       else if (m.k === "open") o.open(String(m.id));
       else if (m.k === "picking") o.picking(!!m.on);
-      else if (m.k === "scrolled") at = { x: Number(m.x) || 0, y: Number(m.y) || 0 };
+      else if (m.k === "scrolled") at2 = { x: Number(m.x) || 0, y: Number(m.y) || 0 };
       else if (m.k === "seen" && Array.isArray(m.found) && Array.isArray(m.hidden)) {
         found = new Set(m.found);
         hidden = new Set(m.hidden);
@@ -7935,7 +7937,7 @@ ${body}
       state: (id) => !known3 ? "unknown" : hidden.has(id) ? "hidden" : found.has(id) ? "shown" : "gone",
       markFor: ({ spot }) => ({ id: "draft", look: "on", ...spot.kind === "words" && spot.quote ? { quote: spot.quote } : { el: spot } }),
       keepPlace: () => {
-        back = at;
+        back = at2;
       },
       close: () => {
         say({ k: "bye" });
@@ -8320,8 +8322,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       </div>`;
       }).join("");
       const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
-      const many = t.place.places?.length ?? 0, at = many ? placeOf2(t).offset : 0;
-      const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : "Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
+      const many = t.place.places?.length ?? 0, at2 = many ? placeOf2(t).offset : 0;
+      const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : "Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
       const tools = on ? `
@@ -9134,10 +9136,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       peekEl.innerHTML = `<div class="fe-cm-who"><b class="${first.author.kind}">${first.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(first.author))}</b><time>${esc(ago(first.created))}</time></div><div class="fe-cm-peek-tx">${esc((first.text || "").slice(0, 220))}${(first.text || "").length > 220 ? "\u2026" : ""}</div>` + (more > 0 ? `<div class="fe-cm-peek-more">${more} more repl${more === 1 ? "y" : "ies"}</div>` : "");
       peekEl.dataset.id = id;
       peekEl.hidden = false;
-      const at = r.getClientRects()[0] ?? r.getBoundingClientRect();
+      const at2 = r.getClientRects()[0] ?? r.getBoundingClientRect();
       const w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
-      const left = Math.min(Math.max(8, at.left), innerWidth - w - 8);
-      const top2 = at.top - hgt - 8 >= 8 ? at.top - hgt - 8 : at.bottom + 8;
+      const left = Math.min(Math.max(8, at2.left), innerWidth - w - 8);
+      const top2 = at2.top - hgt - 8 >= 8 ? at2.top - hgt - 8 : at2.bottom + 8;
       peekEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
     };
     const leaveSoon = () => {
@@ -9237,8 +9239,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(next.id)}"]`)?.focus({ preventScroll: true });
     };
     const readingBlock = () => {
-      const at = document.activeElement?.closest("[data-sl]");
-      if (at && o.page.contains(at)) return at;
+      const at2 = document.activeElement?.closest("[data-sl]");
+      if (at2 && o.page.contains(at2)) return at2;
       const top2 = o.page.getBoundingClientRect().top + 8;
       return [...o.page.querySelectorAll("[data-sl]")].find((b) => !b.querySelector("[data-sl]") && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
     };
@@ -9404,9 +9406,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
   }
   function fileHrefOf(path) {
-    const at = path.indexOf("#");
-    const base5 = at < 0 ? path : path.slice(0, at);
-    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at < 0 ? "" : path.slice(at));
+    const at2 = path.indexOf("#");
+    const base5 = at2 < 0 ? path : path.slice(0, at2);
+    return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + (at2 < 0 ? "" : path.slice(at2));
   }
   function pathOnPhoneBase(href, phoneBase) {
     if (!phoneBase || !href.startsWith(phoneBase.replace(/\/$/, "") + "/")) return null;
@@ -9420,8 +9422,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     if (ctx2.onPhone) {
       const p2 = filePathOf(href);
       if (p2 === null) return { to: null };
-      const at = p2.indexOf("#");
-      return { to: ctx2.origin + (at < 0 ? p2 : p2.slice(0, at)).split("/").map(encodeURIComponent).join("/") + (at < 0 ? "" : p2.slice(at)) };
+      const at2 = p2.indexOf("#");
+      return { to: ctx2.origin + (at2 < 0 ? p2 : p2.slice(0, at2)).split("/").map(encodeURIComponent).join("/") + (at2 < 0 ? "" : p2.slice(at2)) };
     }
     const p = pathOnPhoneBase(href, ctx2.phoneBase);
     return p === null ? { to: null } : { to: fileHrefOf(p) };
@@ -15841,13 +15843,13 @@ ${end.comment}` : end.comment;
     else return false;
     return true;
   }
-  function readHunk(src, at, h, file2, problems) {
+  function readHunk(src, at2, h, file2, problems) {
     let a = Number(h[1]), b = Number(h[3]);
     const wantA = Number(h[2] ?? 1), wantB = Number(h[4] ?? 1);
     const endA = a + wantA, endB = b + wantB;
     const hunk = { head: h[0].slice(0, h[0].indexOf("@@", 2) + 2), context: h[5], lines: [] };
     file2.hunks.push(hunk);
-    let i3 = at + 1;
+    let i3 = at2 + 1;
     for (; i3 < src.length && (a < endA || b < endB || src[i3].startsWith("\\")); i3++) {
       const c = src[i3][0] ?? " ", t = src[i3].slice(1);
       if (c === " ") hunk.lines.push({ kind: "same", text: t, a: a++, b: b++ });
@@ -15864,22 +15866,22 @@ ${end.comment}` : end.comment;
     }
     if (a !== endA || b !== endB) {
       const got = `${a - Number(h[1])} old and ${b - Number(h[3])} new`;
-      problems.push({ line: at + 1, message: `This hunk promises ${wantA} old and ${wantB} new lines but holds ${got}` });
+      problems.push({ line: at2 + 1, message: `This hunk promises ${wantA} old and ${wantB} new lines but holds ${got}` });
     }
     return i3 - 1;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
-  function wordHunk(src, at) {
+  function wordHunk(src, at2) {
     let bare3 = false, marked3 = false;
-    for (let i3 = at + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
+    for (let i3 = at2 + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
       if (/^[^ +\-\\]/.test(src[i3])) bare3 = true;
       if (src[i3].search(WORDS2) >= 0) marked3 = true;
       if (bare3 && marked3) return true;
     }
     return false;
   }
-  function readWords(src, at, h, file2) {
-    let a = Number(h[1]), b = Number(h[3]), i3 = at + 1;
+  function readWords(src, at2, h, file2) {
+    let a = Number(h[1]), b = Number(h[3]), i3 = at2 + 1;
     const lines = [];
     let fresh = [];
     const flush = () => {
@@ -15908,9 +15910,9 @@ ${end.comment}` : end.comment;
     file2.hunks.push({ head: h[0].slice(0, h[0].indexOf("@@", 2) + 2), context: h[5], lines });
     return i3 - 1;
   }
-  function readLoose(src, at, h, file2) {
+  function readLoose(src, at2, h, file2) {
     const hunk = { head: "", context: h[1], lines: [] };
-    let i3 = at + 1;
+    let i3 = at2 + 1;
     for (; i3 < src.length && !endsHunk(src, i3) && /^([ +\-\\]|$)/.test(src[i3]); i3++) {
       const kind = { "+": "new", "-": "gone" }[src[i3][0]] ?? "same";
       if (src[i3][0] === "\\") continue;
@@ -16122,10 +16124,10 @@ ${end.comment}` : end.comment;
     wire2();
     new MutationObserver(wire2).observe(fe, { childList: true, subtree: true });
     fe.addEventListener("toggle", (e) => {
-      const box2 = e.target, at = box2.matches?.(".fe-df-f") ? of(box2) : null;
-      if (!at?.d) return;
-      if (box2.open) fill(box2, at.d.files, at.root.dataset.layout);
-      paintFold(at.root);
+      const box2 = e.target, at2 = box2.matches?.(".fe-df-f") ? of(box2) : null;
+      if (!at2?.d) return;
+      if (box2.open) fill(box2, at2.d.files, at2.root.dataset.layout);
+      paintFold(at2.root);
     }, true);
     fe.addEventListener("pointerdown", (e) => {
       const cell = e.target.closest(".fe-df-c");
@@ -16133,13 +16135,13 @@ ${end.comment}` : end.comment;
     });
     fe.addEventListener("click", (e) => {
       const t = e.target.closest(".fe-df [data-a], .fe-df [data-go]");
-      const at = t && of(t);
-      if (!t || !at?.d) return;
+      const at2 = t && of(t);
+      if (!t || !at2?.d) return;
       e.preventDefault();
-      const all2 = boxes2(at.root);
+      const all2 = boxes2(at2.root);
       if (t.dataset.go !== void 0) {
         const box2 = all2[Number(t.dataset.go)];
-        fill(box2, at.d.files, at.root.dataset.layout);
+        fill(box2, at2.d.files, at2.root.dataset.layout);
         box2.open = true;
         box2.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return;
@@ -16151,7 +16153,7 @@ ${end.comment}` : end.comment;
         });
         return;
       }
-      const f = at.d.files[Number(t.closest(".fe-df-f").dataset.i)], href = at.d.href;
+      const f = at2.d.files[Number(t.closest(".fe-df-f").dataset.i)], href = at2.d.href;
       if (t.dataset.a === "copy") void copyWithCheck(t, f.to);
       else void findFile(f.to, href || fileBase() + location.pathname).then((url) => {
         if (url) go(url, e.metaKey || e.ctrlKey ? "chrome-tab" : "here");
@@ -16248,13 +16250,13 @@ ${end.comment}` : end.comment;
       ws();
       if (i3 < s.length) fail();
       return -1;
-    } catch (at) {
-      return typeof at === "number" ? Math.min(at, s.length) : 0;
+    } catch (at2) {
+      return typeof at2 === "number" ? Math.min(at2, s.length) : 0;
     }
   }
   function jsonErrorAt(text) {
-    const at = jsonFaultAt(text);
-    return at < 0 ? { line: 1 } : lineCol(text, at);
+    const at2 = jsonFaultAt(text);
+    return at2 < 0 ? { line: 1 } : lineCol(text, at2);
   }
   function stripJsonc(text) {
     return text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? m.replace(/[^\n]/g, " ")).replace(/,(\s*[}\]])/g, " $1");
@@ -16265,14 +16267,14 @@ ${end.comment}` : end.comment;
       JSON.parse(text);
       return [];
     } catch (err) {
-      const at = jsonErrorAt(text);
+      const at2 = jsonErrorAt(text);
       try {
         JSON.parse(stripJsonc(text));
-        return [{ ...at, severity: "warn", message: "Comments or trailing commas: fine for tsconfig and editor settings, not for strict JSON" }];
+        return [{ ...at2, severity: "warn", message: "Comments or trailing commas: fine for tsconfig and editor settings, not for strict JSON" }];
       } catch {
       }
       const message = err.message.replace(/^JSON\.parse: /, "").replace(/,? ?(?:in JSON )?at position \d+.*$/, "").replace(/, "[\s\S]*" is not valid JSON$/, "");
-      return [{ ...at, severity: "error", message }];
+      return [{ ...at2, severity: "error", message }];
     }
   }
   function checkJsonl(text) {
@@ -16370,18 +16372,18 @@ ${end.comment}` : end.comment;
       }
       const name2 = m[3].toLowerCase();
       if (VOID.has(name2) || m[4] === "/") continue;
-      const at = lineCol(text, m.index);
+      const at2 = lineCol(text, m.index);
       if (!m[2]) {
-        stack2.push({ name: name2, line: at.line });
+        stack2.push({ name: name2, line: at2.line });
         continue;
       }
       const i3 = stack2.map((s) => s.name).lastIndexOf(name2);
       if (i3 === -1) {
-        out.push({ ...at, severity: "error", message: `</${name2}> closes nothing that is open` });
+        out.push({ ...at2, severity: "error", message: `</${name2}> closes nothing that is open` });
         continue;
       }
       for (const s of stack2.splice(i3).slice(1)) {
-        if (!OPTIONAL_CLOSE.has(s.name)) out.push({ line: s.line, severity: "warn", message: `<${s.name}> is closed implicitly by </${name2}> on line ${at.line}` });
+        if (!OPTIONAL_CLOSE.has(s.name)) out.push({ line: s.line, severity: "warn", message: `<${s.name}> is closed implicitly by </${name2}> on line ${at2.line}` });
       }
     }
     for (const s of stack2) if (!OPTIONAL_CLOSE.has(s.name)) out.push({ line: s.line, severity: "warn", message: `<${s.name}> is never closed` });
@@ -16443,9 +16445,9 @@ ${end.comment}` : end.comment;
 
   // src/morph-view.ts
   var blocksOf = (root2) => {
-    let at = root2;
-    while (at.children.length === 1 && at.children[0].matches(".fe-md")) at = at.children[0];
-    return at;
+    let at2 = root2;
+    while (at2.children.length === 1 && at2.children[0].matches(".fe-md")) at2 = at2.children[0];
+    return at2;
   };
   var sourceKey = (block) => block.outerHTML.replace(/^(<[^>]*?) data-sl="[^"]*"/, "$1");
   function morphInto(view) {
@@ -16716,8 +16718,8 @@ ${end.comment}` : end.comment;
       markLine();
       rowEl(curRow)?.scrollIntoView({ block: "nearest" });
     });
-    const buf = attachBuffer(ta, `file:${host2.root}/${host2.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at) => {
-      tw.select(at, at);
+    const buf = attachBuffer(ta, `file:${host2.root}/${host2.rel}`, { get: tw.text, set: tw.set, caret: big ? void 0 : (at2) => {
+      tw.select(at2, at2);
       revealCaret();
     } });
     let base5 = doc.text;
@@ -16741,7 +16743,7 @@ ${end.comment}` : end.comment;
       curRow = i3;
     };
     let painted = [];
-    const rowHtml2 = (r, i3) => `<div class="fe-fe-row"><span class="fe-fe-ln">${i3 + 1}</span><span class="fe-fe-code">${r || " "}</span></div>`;
+    const rowHtml3 = (r, i3) => `<div class="fe-fe-row"><span class="fe-fe-ln">${i3 + 1}</span><span class="fe-fe-code">${r || " "}</span></div>`;
     const win2 = box2.querySelector("#fe-fe-win");
     let lines = [];
     let lh = 0, winFirst = 0, winLast = -1;
@@ -16769,7 +16771,7 @@ ${end.comment}` : end.comment;
       for (let b = Math.floor(first / BLOCK); b <= Math.floor(last / BLOCK); b++) {
         const rows2 = blockRows(b);
         const from = Math.max(first, b * BLOCK), to = Math.min(last, b * BLOCK + rows2.length - 1);
-        for (let i3 = from; i3 <= to; i3++) html += rowHtml2(rows2[i3 - b * BLOCK], i3);
+        for (let i3 = from; i3 <= to; i3++) html += rowHtml3(rows2[i3 - b * BLOCK], i3);
       }
       win2.style.transform = `translateY(${first * lh}px)`;
       win2.innerHTML = html;
@@ -16847,7 +16849,7 @@ ${end.comment}` : end.comment;
         c--;
       }
       for (let i3 = b - 1; i3 >= a; i3--) paintEl.children[i3].remove();
-      const html = rows2.slice(a, c).map((r, k) => rowHtml2(r, a + k)).join("");
+      const html = rows2.slice(a, c).map((r, k) => rowHtml3(r, a + k)).join("");
       const next = paintEl.children[a];
       if (next) next.insertAdjacentHTML("beforebegin", html);
       else paintEl.insertAdjacentHTML("beforeend", html);
@@ -16894,9 +16896,9 @@ and ${diags.length - 12} more` : "");
       const ms = host2.comments?.marks() ?? [];
       if (!ms.length) return;
       const t = tw.text();
-      const at = carrier(base5, t);
+      const at2 = carrier(base5, t);
       let line2 = 0, p = -1;
-      for (const m of ms.map((m2) => ({ id: m2.id, o: at(m2.offset) })).sort((a, b) => a.o - b.o)) {
+      for (const m of ms.map((m2) => ({ id: m2.id, o: at2(m2.offset) })).sort((a, b) => a.o - b.o)) {
         for (let nl = t.indexOf("\n", p + 1); nl !== -1 && nl < m.o; nl = t.indexOf("\n", p + 1)) {
           p = nl;
           line2++;
@@ -16996,8 +16998,8 @@ and ${diags.length - 12} more` : "");
       };
       fit();
       ed.focus({ preventScroll: true });
-      const at = caret === "start" ? 0 : caret === "end" ? ed.value.length : Math.min(caret, ed.value.length);
-      ed.setSelectionRange(at, at);
+      const at2 = caret === "start" ? 0 : caret === "end" ? ed.value.length : Math.min(caret, ed.value.length);
+      ed.setSelectionRange(at2, at2);
       const sync = () => {
         if (!block) return;
         const whole = tw.text();
@@ -17452,9 +17454,9 @@ and ${diags.length - 12} more` : "");
       if (mod && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Home" || e.key === "End")) {
         e.preventDefault();
         const toEnd = e.key === "ArrowDown" || e.key === "End";
-        const at = toEnd ? tw.text().length : 0;
+        const at2 = toEnd ? tw.text().length : 0;
         const keep = e.shiftKey ? tw.selection() : null;
-        tw.select(keep ? toEnd ? keep.start : at : at, keep ? toEnd ? at : keep.end : at);
+        tw.select(keep ? toEnd ? keep.start : at2 : at2, keep ? toEnd ? at2 : keep.end : at2);
         placeTa();
         const vp = viewport();
         vp.scrollTop = toEnd ? vp.scrollHeight : 0;
@@ -17610,8 +17612,8 @@ and ${diags.length - 12} more` : "");
         const rows2 = [...paintEl.children];
         let line2 = rows2.findIndex((r) => r.getBoundingClientRect().bottom > y);
         if (line2 < 0) line2 = rows2.length - 1;
-        const at = lineStart(ta.value, line2);
-        ta.setSelectionRange(e.shiftKey ? ta.selectionStart : at, at);
+        const at2 = lineStart(ta.value, line2);
+        ta.setSelectionRange(e.shiftKey ? ta.selectionStart : at2, at2);
         markLine();
       } else if (mod && k === "s") {
         e.preventDefault();
@@ -18154,8 +18156,8 @@ and ${diags.length - 12} more` : "");
     el2("fe-ql-files").hidden = btn2.hidden || !on;
   }
   var marked = (name2, words5) => {
-    const at = words5.map((w) => [name2.toLowerCase().indexOf(w), w.length]).filter(([i3]) => i3 >= 0).sort((a, b) => a[0] - b[0])[0];
-    return at ? `${esc(name2.slice(0, at[0]))}<mark>${esc(name2.slice(at[0], at[0] + at[1]))}</mark>${esc(name2.slice(at[0] + at[1]))}` : esc(name2);
+    const at2 = words5.map((w) => [name2.toLowerCase().indexOf(w), w.length]).filter(([i3]) => i3 >= 0).sort((a, b) => a[0] - b[0])[0];
+    return at2 ? `${esc(name2.slice(0, at2[0]))}<mark>${esc(name2.slice(at2[0], at2[0] + at2[1]))}</mark>${esc(name2.slice(at2[0] + at2[1]))}` : esc(name2);
   };
   var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
   function paintPreviewFiles(e, rules, plain3 = false) {
@@ -18192,16 +18194,16 @@ and ${diags.length - 12} more` : "");
     if (near < win.from || near >= win.to || win.to - win.from < Math.min(rows2.length, REACH)) win = { from: Math.max(0, near - REACH), to: near + REACH };
     const more = (n, way) => n > 0 ? `<button type="button" class="row fe-ql-more" data-more="${way}" tabindex="-1">${n} more</button>` : "";
     const row3 = (r) => {
-      const at = `style="--depth:${r.depth}"`;
+      const at2 = `style="--depth:${r.depth}"`;
       if (r.kind === "loading") return emptyHtml("loading", "Loading\u2026", { inline: true, indent: r.depth });
       if (r.kind === "failed") return emptyHtml("failed", "Could not be read", { inline: true, indent: r.depth });
       if (r.kind === "none") return emptyHtml("empty", "Nothing to preview", { inline: true, indent: r.depth });
       const e = r.e, name2 = leaf(e);
-      if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here.rules)}<span>${esc(name2)}</span></button>`;
+      if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at2} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here.rules)}<span>${esc(name2)}</span></button>`;
       const under = words5.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
       const facts2 = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
       const f = fact(e, sort);
-      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
+      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
     };
     const html = (more(win.from, "up") + rows2.slice(win.from, win.to).map(row3).join("") + more(rows2.length - win.to, "down") || emptyHtml("filtered", crawling ? "Looking in subfolders\u2026" : "No file matches", { inline: true, actions: crawling ? [] : [CLEAR] })) + (crawling && rows2.length ? emptyHtml("loading", "Looking in subfolders\u2026", { inline: true }) : "");
     if (html !== drawn2) {
@@ -18579,9 +18581,9 @@ and ${diags.length - 12} more` : "");
   }
   function hexRows(bytes, rows2 = HEX_ROWS) {
     const out = [];
-    for (let at = 0; at < bytes.length && out.length < rows2; at += 16) {
-      const part2 = [...bytes.subarray(at, at + 16)];
-      out.push(`${at.toString(16).padStart(6, "0")}  ${part2.map((b) => b.toString(16).padStart(2, "0")).join(" ").padEnd(47)}  ${part2.map((b) => b >= 32 && b < 127 ? String.fromCharCode(b) : "\xB7").join("")}`);
+    for (let at2 = 0; at2 < bytes.length && out.length < rows2; at2 += 16) {
+      const part2 = [...bytes.subarray(at2, at2 + 16)];
+      out.push(`${at2.toString(16).padStart(6, "0")}  ${part2.map((b) => b.toString(16).padStart(2, "0")).join(" ").padEnd(47)}  ${part2.map((b) => b >= 32 && b < 127 ? String.fromCharCode(b) : "\xB7").join("")}`);
     }
     return out.join("\n");
   }
@@ -18592,22 +18594,22 @@ and ${diags.length - 12} more` : "");
   function treeOf(entries) {
     const top2 = { name: "", path: "", kids: /* @__PURE__ */ new Map(), size: 0, n: 0 };
     for (const e of entries) {
-      let at = top2;
+      let at2 = top2;
       const parts2 = e.name.split("/");
       if (!e.dir) {
         top2.size += e.size;
         top2.n++;
       }
       parts2.forEach((part2, i3) => {
-        let next = at.kids.get(part2);
-        if (!next) at.kids.set(part2, next = { name: part2, path: parts2.slice(0, i3 + 1).join("/"), kids: /* @__PURE__ */ new Map(), size: 0, n: 0 });
+        let next = at2.kids.get(part2);
+        if (!next) at2.kids.set(part2, next = { name: part2, path: parts2.slice(0, i3 + 1).join("/"), kids: /* @__PURE__ */ new Map(), size: 0, n: 0 });
         if (!e.dir) {
           next.size += e.size;
           next.n++;
         }
-        at = next;
+        at2 = next;
       });
-      if (!e.dir) at.file = e;
+      if (!e.dir) at2.file = e;
     }
     return top2;
   }
@@ -18766,13 +18768,13 @@ and ${diags.length - 12} more` : "");
       if (!modes.querySelector(":focus-visible")) document.activeElement?.blur();
       shownHtml();
     });
-    let entry = null;
+    let entry2 = null;
     let seq2 = 0;
     let table2 = null;
     let sort = null;
     body.classList.add("fe-fv");
     body.addEventListener("scroll", () => {
-      if (entry) scrollMemo.set(entry.href, body.scrollTop);
+      if (entry2) scrollMemo.set(entry2.href, body.scrollTop);
     });
     body.addEventListener("click", (e) => {
       const th = e.target.closest(".fe-ql-table th");
@@ -18799,7 +18801,7 @@ and ${diags.length - 12} more` : "");
     };
     function clear() {
       seq2++;
-      entry = null;
+      entry2 = null;
       table2 = null;
       sort = null;
       modes.hidden = true;
@@ -18807,7 +18809,7 @@ and ${diags.length - 12} more` : "");
     }
     function show(e) {
       clear();
-      entry = e;
+      entry2 = e;
       const mine2 = seq2, ext2 = getExt(e);
       if (IMG_EXTS.has(ext2)) {
         const path2 = decodeURIComponent(new URL(e.href, location.href).pathname);
@@ -20387,10 +20389,10 @@ ${t}`)) say("Note title saved");
         // The step's line in the text path and the branch lines under it, as plain items.
         pathFor(key) {
           if (!key) return [];
-          const re = word4(key), at = textPath.findIndex((x2) => re.test(x2));
-          if (at < 0) return [];
+          const re = word4(key), at2 = textPath.findIndex((x2) => re.test(x2));
+          if (at2 < 0) return [];
           const out = [];
-          for (let j = at + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
+          for (let j = at2 + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
             const t = textPath[j].replace(/[│├└─]+/g, " ").replace(/\s*▶\s*/g, " \u2192 ").replace(/\s+/g, " ").trim();
             if (t) out.push(t);
           }
@@ -20558,7 +20560,7 @@ ${t}`)) say("Note title saved");
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
       const titleOf = (id) => bare3(lines(graph.nodes.get(id)?.text)[0] ?? id);
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
-      const kindOf3 = (n) => n.classes.find((c) => graph.classes[c]);
+      const kindOf4 = (n) => n.classes.find((c) => graph.classes[c]);
       function keyOf2(id, depth2 = 0) {
         const m = plain3(graph.nodes.get(id)?.text).match(/\b([A-Z]\d{1,2})\b/);
         if (m) return { key: m[1], via: null };
@@ -20662,7 +20664,7 @@ ${t}`)) say("Note title saved");
         for (const g of s.querySelectorAll("g.node")) {
           const m = g.id.match(/-flowchart-(.+)-\d+$/);
           if (!m || !graph.nodes.has(m[1])) continue;
-          const id = m[1], n = graph.nodes.get(id), k = kindOf3(n);
+          const id = m[1], n = graph.nodes.get(id), k = kindOf4(n);
           g.dataset.node = id;
           if (k) {
             g.dataset.k = k;
@@ -21028,7 +21030,7 @@ ${t}`)) say("Note title saved");
       function buildLegend() {
         const box2 = $(".dl-legend"), counts = {};
         for (const n of graph.nodes.values()) {
-          const k = kindOf3(n);
+          const k = kindOf4(n);
           if (k) counts[k] = (counts[k] ?? 0) + 1;
         }
         const ks = Object.values(graph.classes);
@@ -21044,7 +21046,7 @@ ${t}`)) say("Note title saved");
           modes[view.mode].refresh();
           return;
         }
-        highlight({ nodes: [...graph.nodes.values()].filter((n) => kindOf3(n) === name2).map((n) => n.id) });
+        highlight({ nodes: [...graph.nodes.values()].filter((n) => kindOf4(n) === name2).map((n) => n.id) });
       }
       $(".dl-legend").addEventListener("click", (e) => {
         const c = e.target.closest(".dl-chip");
@@ -21091,7 +21093,7 @@ ${t}`)) say("Note title saved");
         }
       });
       function card5(id) {
-        const n = graph.nodes.get(id), k = kindOf3(n), sub = subOf(id), mean = k && doc.legend.get(k)?.meaning;
+        const n = graph.nodes.get(id), k = kindOf4(n), sub = subOf(id), mean = k && doc.legend.get(k)?.meaning;
         return `<div class="dl-card" ${k ? `style="--k:${esc2(graph.classes[k].hue)}"` : ""}><div class="dl-card-top">${k ? `<i></i>${esc2(kindName2(k))}` : "Step"}<span class="dl-id">${esc2(label(id))}</span></div><h2>${esc2(titleOf(id))}</h2>${sub ? `<div class="dl-sub">${esc2(sub)}</div>` : ""}${mean ? `<div class="dl-mean">${esc2(mean)}</div>` : ""}</div>`;
       }
       function linkList(edges, dir) {
@@ -22035,11 +22037,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!Array.isArray(v)) return [];
     return v.filter((m) => !!m && [m.x, m.y, m.w, m.h].every(fraction) && m.x + m.w <= 1.001 && m.y + m.h <= 1.001).slice(0, MAX_MARKS).map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h, label: typeof m.label === "string" ? m.label : void 0 }));
   }
-  function mediaOf(base5, entry) {
-    const p = typeof entry === "string" ? entry : entry?.src;
+  function mediaOf(base5, entry2) {
+    const p = typeof entry2 === "string" ? entry2 : entry2?.src;
     if (typeof p !== "string") return null;
     const html = /\.html?$/i.test(p);
-    const marks = typeof entry === "object" && !html ? marksOf(entry.marks) : [];
+    const marks = typeof entry2 === "object" && !html ? marksOf(entry2.marks) : [];
     const withMarks = (m) => marks.length ? { ...m, marks } : m;
     if (/^https?:\/\//.test(p)) return html ? null : withMarks({ src: p, name: p.split("/").pop() || p, kind: "img" });
     if (!p || p.startsWith("/") || p.split(/[\\/]/).includes("..") || /^[a-z]+:/i.test(p)) return null;
@@ -22189,7 +22191,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (document.activeElement !== note2) note2.value = source2.value;
     });
   }
-  function openFocus(set3, at, notify, card5) {
+  function openFocus(set3, at2, notify, card5) {
     viewer?.layer.close("replaced");
     const { root: root2, body, head } = shell("", "Large view");
     const rail = document.createElement("nav");
@@ -22212,7 +22214,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const marksBtn = head.querySelector('[data-media="marks"]');
     root2.classList.toggle("marks-off", !marksShown);
     marksBtn?.setAttribute("aria-pressed", String(marksShown));
-    let i3 = at;
+    let i3 = at2;
     const draw2 = () => {
       const m = set3[i3];
       const place = set3.length > 1 ? `${i3 + 1} of ${set3.length}` : "";
@@ -22380,9 +22382,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const set3 = mediaIn(f.closest("[data-media-set]") ?? f);
         openFocus(set3.map(toMedia), set3.indexOf(f), notify, f.closest(".fe-dp-card"));
       } else if (act2 === "compare") {
-        const at = comparing.indexOf(f);
-        if (at >= 0) {
-          comparing.splice(at, 1);
+        const at2 = comparing.indexOf(f);
+        if (at2 >= 0) {
+          comparing.splice(at2, 1);
           f.querySelector('[data-media="compare"]').setAttribute("aria-pressed", "false");
           return;
         }
@@ -22414,8 +22416,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     let lead = 0;
     while (distinct > 1 && parts2.every((p) => p.rest.length > lead + 1 && p.rest[lead] === parts2[0].rest[lead])) lead++;
     const named = (number) => parts2.map((p) => {
-      const at = number || p.rest.length <= lead + 1 || !/^[a-z]?\d{1,3}$/i.test(p.rest[lead]) ? lead : lead + 1;
-      return { theme: p.theme, size: p.size, screen: word(p.rest.slice(at).join(" ") || "Screen") };
+      const at2 = number || p.rest.length <= lead + 1 || !/^[a-z]?\d{1,3}$/i.test(p.rest[lead]) ? lead : lead + 1;
+      return { theme: p.theme, size: p.size, screen: word(p.rest.slice(at2).join(" ") || "Screen") };
     });
     const short = named(false);
     return new Set(short.map((s) => JSON.stringify(s))).size === names.length ? short : named(true);
@@ -22466,14 +22468,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const now2 = /* @__PURE__ */ new Map();
     const asked = /* @__PURE__ */ new Map();
     let theme = dark() ? "dark" : "light";
-    function show(stage2, at) {
-      const shots = shotsIn.get(stage2), on = shots[at];
-      now2.set(stage2, at);
+    function show(stage2, at2) {
+      const shots = shotsIn.get(stage2), on = shots[at2];
+      now2.set(stage2, at2);
       const figs = [...stage2.querySelectorAll(".fe-dv-stage-view .fe-dv-media")];
-      figs.forEach((f, i3) => f.classList.toggle("on", i3 === at));
+      figs.forEach((f, i3) => f.classList.toggle("on", i3 === at2));
       const mine2 = shots.filter((s) => s.of === on.of), screens = [...new Set(mine2.map((s) => s.screen))];
       const choice = stage2.querySelector(".fe-dv-stage-choice");
-      if (choice) choice.textContent = choice.title = figs[at].closest("[data-media-name]").dataset.mediaName;
+      if (choice) choice.textContent = choice.title = figs[at2].closest("[data-media-name]").dataset.mediaName;
       for (const of of new Set(shots.map((s) => s.of))) if (of !== on.of) {
         const img = figs[nearest2(shots, { ...on, of })]?.querySelector("img");
         if (img) img.loading = "eager";
@@ -22697,10 +22699,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return goals.filter((g) => !n || [g.ask, g.project, g.outcome, g.about, g.do].some((v) => v?.toLowerCase().includes(n)));
   }
   var askHtml = (g) => {
-    const at = Date.parse(g.at);
+    const at2 = Date.parse(g.at);
     const head = `<span class="fe-row-ico">${UI_ICON.circleCheck}</span>
         <span class="fe-dpl-tx"><span class="fe-dpl-ask">${esc(g.ask.replace(/^USER:\s*/, "").replace(/^./, (c) => c.toUpperCase()))}</span><span class="fe-dpl-origin" title="${esc(g.outcome)}">${esc([g.project, g.outcome].filter(Boolean).join(" \xB7 "))}</span></span>
-        ${at ? `<span class="fe-dpl-age" title="${esc(whenText(at))}">${esc(ago2(at / 1e3))}</span>` : ""}`;
+        ${at2 ? `<span class="fe-dpl-age" title="${esc(whenText(at2))}">${esc(ago2(at2 / 1e3))}</span>` : ""}`;
     return g.do ? `<details class="fe-dpl-goal" data-ask="${esc(`${g.goal}/${g.row}`)}"><summary class="row fe-dpl-row" title="Show the steps">${head}</summary><p class="fe-dpl-do">${esc(g.do)}</p></details>` : `<div class="row fe-dpl-row fe-dpl-still">${head}</div>`;
   };
   function ago2(sec, now2 = Date.now() / 1e3) {
@@ -22723,7 +22725,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     </div><div class="fe-dpl-rows"></div>`;
     const top2 = box2.querySelector(".fe-lens-tools"), rowsBox = box2.querySelector(".fe-dpl-rows");
     const input = box2.querySelector("#fe-dpl-q");
-    const rowHtml2 = (r) => {
+    const rowHtml3 = (r) => {
       const unseen = r.state === "waiting" && !r.seen;
       const when2 = r.state === "answered" && r.answered ? r.answered : r.mtime;
       const byHand = archived().has(r.slug);
@@ -22758,7 +22760,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </details>` : "";
       const html = bands.map((b) => `<details class="fe-grp fe-dpl-band" data-band="${b.state}"${q || !folded.has(b.state) ? " open" : ""}>
         <summary class="sect" data-level="group">${DISCLOSE}${esc(b.label)}<span class="fe-grp-n">${b.rows.length}</span></summary>
-        <div class="fe-grp-body">${b.rows.map(rowHtml2).join("")}</div>
+        <div class="fe-grp-body">${b.rows.map(rowHtml3).join("")}</div>
       </details>`);
       html.splice(bands[0]?.state === "waiting" ? 1 : 0, 0, asksHtml);
       rowsBox.innerHTML = html.join("");
@@ -22878,15 +22880,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       table2.dataset.toned = "";
       const cols = [...table2.querySelectorAll("thead th")].flatMap((th, i3) => /^\s*(state|status|left)\s*$/i.test(th.textContent ?? "") ? [i3] : []);
       if (cols.length) for (const tr of table2.querySelectorAll("tbody tr")) for (const i3 of cols) {
-        const td = tr.cells[i3], at = td?.firstChild;
-        if (!(at instanceof Text)) continue;
-        const lead = leadState(at.data.trimStart());
+        const td = tr.cells[i3], at2 = td?.firstChild;
+        if (!(at2 instanceof Text)) continue;
+        const lead = leadState(at2.data.trimStart());
         if (!lead?.state) continue;
         const b = document.createElement("span");
         b.className = "fe-stw";
         b.dataset.state = lead.state;
-        const from = at.data.length - at.data.trimStart().length;
-        const word4 = from ? at.splitText(from) : at;
+        const from = at2.data.length - at2.data.trimStart().length;
+        const word4 = from ? at2.splitText(from) : at2;
         word4.splitText(lead.word.length);
         word4.replaceWith(b);
         b.append(word4);
@@ -22977,16 +22979,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   });
   var nearest3 = (list3, n) => list3.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
   function wireLookControls(id) {
-    const at = (k) => document.getElementById(`${id}-${k}`);
+    const at2 = (k) => document.getElementById(`${id}-${k}`);
     const paint3 = () => {
       const l = getLook();
-      at("pic").value = String(nearest3(PICS, l.pic));
-      at("crop").value = l.crop;
-      at("text").value = String(nearest3(TEXTS, l.text));
+      at2("pic").value = String(nearest3(PICS, l.pic));
+      at2("crop").value = l.crop;
+      at2("text").value = String(nearest3(TEXTS, l.text));
     };
-    at("pic").addEventListener("change", () => setLook({ pic: Number(at("pic").value) }));
-    at("crop").addEventListener("change", () => setLook({ crop: at("crop").value }));
-    at("text").addEventListener("change", () => setLook({ text: Number(at("text").value) }));
+    at2("pic").addEventListener("change", () => setLook({ pic: Number(at2("pic").value) }));
+    at2("crop").addEventListener("change", () => setLook({ crop: at2("crop").value }));
+    at2("text").addEventListener("change", () => setLook({ text: Number(at2("text").value) }));
     paint3();
     return paint3;
   }
@@ -23064,8 +23066,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       });
     });
     bind("dp-size", (k) => {
-      const at = PICS.indexOf(nearest3(PICS, getLook().pic)) + (k === "=" ? 1 : -1);
-      if (PICS[at]) setLook({ pic: PICS[at] });
+      const at2 = PICS.indexOf(nearest3(PICS, getLook().pic)) + (k === "=" ? 1 : -1);
+      if (PICS[at2]) setLook({ pic: PICS[at2] });
     }, () => !box2.hidden && !!box2.querySelector(".fe-dv-media"));
     apply2();
   }
@@ -23274,11 +23276,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const rows2 = [["Project", o.project, ""], ["Session", o.session, ""], ["Goal", o.goal, "goal "], ["Row", o.goal && o.row ? String(o.row).replace(/^#/, "") : void 0, "#"], ["Milestone", o.milestone, ""], ["Card", o.board ? void 0 : o.card, "card "]];
     const out = rows2.filter((r) => !!r[1]).map(([label, v, lead]) => ({ label, value: lead + v, copy: v }));
     if (o.created) {
-      const at = Date.parse(o.created);
-      if (Number.isNaN(at)) out.push({ label: "Asked", value: `asked ${o.created}`, copy: o.created });
+      const at2 = Date.parse(o.created);
+      if (Number.isNaN(at2)) out.push({ label: "Asked", value: `asked ${o.created}`, copy: o.created });
       else {
-        const a = ago2(at / 1e3, now2 / 1e3);
-        out.push({ label: "Asked", value: a === "just now" ? "asked just now" : `asked ${a} ago`, copy: o.created, title: `Asked ${whenText(at)}`, copyName: "the exact time" });
+        const a = ago2(at2 / 1e3, now2 / 1e3);
+        out.push({ label: "Asked", value: a === "just now" ? "asked just now" : `asked ${a} ago`, copy: o.created, title: `Asked ${whenText(at2)}`, copyName: "the exact time" });
       }
     }
     return out;
@@ -23535,16 +23537,16 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const step2 = (by) => {
       const list3 = reachable();
       if (!list3.length) return;
-      const at = current4 ? list3.indexOf(current4) : -1;
-      focusCard(list3[Math.max(0, Math.min(list3.length - 1, at < 0 ? by > 0 ? 0 : list3.length - 1 : at + by))]);
+      const at2 = current4 ? list3.indexOf(current4) : -1;
+      focusCard(list3[Math.max(0, Math.min(list3.length - 1, at2 < 0 ? by > 0 ? 0 : list3.length - 1 : at2 + by))]);
     };
     const one = () => box2.classList.contains("one");
     const paintStep = () => {
-      const list3 = reachable(), at = current4 ? list3.indexOf(current4) : -1;
-      box2.querySelector("#fe-dp-at").textContent = `${at + 1} of ${list3.length}`;
-      box2.querySelector("#fe-dp-prev").disabled = at <= 0;
-      box2.querySelector("#fe-dp-next").disabled = at < 0 || at >= list3.length - 1;
-      box2.classList.toggle("at-end", at === list3.length - 1);
+      const list3 = reachable(), at2 = current4 ? list3.indexOf(current4) : -1;
+      box2.querySelector("#fe-dp-at").textContent = `${at2 + 1} of ${list3.length}`;
+      box2.querySelector("#fe-dp-prev").disabled = at2 <= 0;
+      box2.querySelector("#fe-dp-next").disabled = at2 < 0 || at2 >= list3.length - 1;
+      box2.classList.toggle("at-end", at2 === list3.length - 1);
     };
     const setOne = (on) => {
       if (on && !current4) {
@@ -23933,8 +23935,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var WHEN_ORDER = { now: 0, next: 1, later: 3 };
   var TAB_WORD = { needs: "You", waiting: "Waiting", ready: "Ready", parked: "Parked", done: "Done" };
   var projectOf = (path) => {
-    const dirs = path.split("/").slice(1, -1), at = dirs.findIndex((d) => /^(docs?|plans?|notes|\.claude)$/i.test(d));
-    return dirs[at > 0 ? at - 1 : dirs.length - 1] ?? "";
+    const dirs = path.split("/").slice(1, -1), at2 = dirs.findIndex((d) => /^(docs?|plans?|notes|\.claude)$/i.test(d));
+    return dirs[at2 > 0 ? at2 - 1 : dirs.length - 1] ?? "";
   };
   function tabTitle({ by, share }, path) {
     const open2 = ["needs", "ready", "waiting", "parked"].find((s) => by[s]) ?? (share && share.done === share.of ? "done" : null);
@@ -23951,11 +23953,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var item = (r, i3, under, links) => `<li><button type="button" class="fe-dir-next-i" data-row="${i3}"><span>${r.id ? `<span class="fe-dir-next-id">${esc(r.id)}</span> ` : ""}<span class="fe-dir-next-t">${esc(plain2(r.text || r.section?.title || "Row"))}</span></span>${under.map((u) => `<span class="fe-dir-next-sub">${u}</span>`).join("")}</button>${links}</li>`;
   var askLines = (r) => !r.task ? [esc(plain2(r.silent))].filter(Boolean) : [r.need && esc(plain2(r.need)), r.silent && `<b>No reply</b> ${esc(plain2(r.silent))}`].filter(Boolean);
   function nextHeadHtml(m, h, states) {
-    const at = (r) => m.rows.indexOf(r);
+    const at2 = (r) => m.rows.indexOf(r);
     const group = (key, title2, rows2, under, empty, more) => `
     <div class="fe-dir-next-g" data-g="${key}">
       <div class="sect" data-level="group" role="heading" aria-level="3">${title2}<span class="fe-grp-n">${rows2.length || ""}</span>${rows2.length > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${rows2.length}</button>` : ""}</div>
-      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at(r), under(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
+      ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at2(r), under(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
     </div>`;
     const where2 = (r) => [r.when, r.section && plain2(r.section.title)].filter(Boolean).map((s) => esc(s)).join(" \xB7 ");
     const none2 = m.nextLine ? m.nextLine.innerHTML : "Nothing is ready to pick up.";
@@ -24174,7 +24176,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return cards2 ? `<div class="fe-dc-grid">${cards2}</div>` : "";
   }
   function listHtml(m, groups, brief, open2, known3) {
-    const at = (r) => m.rows.indexOf(r);
+    const at2 = (r) => m.rows.indexOf(r);
     const linked = groups.some((g) => g.rows.some((r) => r.links.length));
     const cols = linked ? 5 : 4, counted = !!countsOf(m).share;
     const body = groups.map((g) => {
@@ -24188,7 +24190,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const head = part2 && part2 !== under ? `<tr class="fe-dl-part"><th colspan="${cols}">${esc(part2)}</th></tr>` : "";
         under = part2;
         const subs2 = [...r.asks ? askLines(r) : [], ...r.note && !inPill(r) ? [esc(plain2(r.note))] : []];
-        return `${head}<tr data-row="${at(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${stateHtml(r)}</td><td class="fe-dl-id">${esc(r.id)}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain2(r.text || "Row"))}</span>${subs2.map((s) => `<span class="fe-dl-sub">${s}</span>`).join("")}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(r.links, known3)}</td>` : "") + `<td class="fe-dl-when">${r.when && r.when !== g.section?.when ? r.when : ""}</td></tr>`;
+        return `${head}<tr data-row="${at2(r)}"${st ? ` data-state="${st}"` : ""}><td class="fe-dl-st">${stateHtml(r)}</td><td class="fe-dl-id">${esc(r.id)}</td><td class="fe-dl-t"><span class="fe-dl-tx">${esc(plain2(r.text || "Row"))}</span>${subs2.map((s) => `<span class="fe-dl-sub">${s}</span>`).join("")}</td>` + (linked ? `<td class="fe-dl-links">${chipsHtml2(r.links, known3)}</td>` : "") + `<td class="fe-dl-when">${r.when && r.when !== g.section?.when ? r.when : ""}</td></tr>`;
       }).join("");
       return `<tbody data-group="${esc(g.key)}" data-kind="${g.section?.kind ?? "plain"}"><tr class="fe-dl-g"><th colspan="${cols}"><span class="fe-dl-gh"><button type="button" class="fe-dl-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} these rows">${esc(g.title)}</button>${g.section?.when ? `<span class="fe-dl-when">${g.section.when}</span>` : ""}${meterOf(g.rows, counted)}${shown3.length !== g.rows.length ? `<span class="fe-dl-n">${shown3.length} shown</span>` : ""}${g.section ? `<button type="button" class="fe-dl-go" data-sec="${esc(g.section.el.id)}" title="Read this section in the doc">In doc</button>` : ""}</span></th></tr>${rows2}</tbody>`;
     }).join("");
@@ -24262,8 +24264,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       states = s;
     } };
   }
-  function listRow(box2, at) {
-    return box2.querySelector(`.fe-dir-list tr[data-row="${at}"]`);
+  function listRow(box2, at2) {
+    return box2.querySelector(`.fe-dir-list tr[data-row="${at2}"]`);
   }
 
   // src/directions.ts
@@ -24307,9 +24309,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        const at = n.data.indexOf(s.mark);
-        if (at < 0) continue;
-        const after = n.splitText(at);
+        const at2 = n.data.indexOf(s.mark);
+        if (at2 < 0) continue;
+        const after = n.splitText(at2);
         const own3 = after.data.slice(s.mark.length).trimStart();
         after.data = " " + (own3.toLowerCase().startsWith(s.label) ? own3.slice(s.label.length).replace(/^[\s,.:;·]+/, "") : own3);
         after.before(document.createRange().createContextualFragment(pillHtml(s.id, s.label)));
@@ -24475,12 +24477,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         set3({ states: /* @__PURE__ */ new Set([more.dataset.more]), q: "" });
         return;
       }
-      const at = Number(t.closest("[data-row]")?.dataset.row);
-      const row3 = model.rows[at]?.el;
+      const at2 = Number(t.closest("[data-row]")?.dataset.row);
+      const row3 = model.rows[at2]?.el;
       if (!row3) return;
       if (f.layout === "list") {
         if (row3.hidden) set3({ states: /* @__PURE__ */ new Set(), q: "", depth: "full" });
-        const hit = listRow(root2, at);
+        const hit = listRow(root2, at2);
         if (hit) {
           hit.scrollIntoView({ block: "center", behavior: "smooth" });
           flashRow(hit);
@@ -24625,14 +24627,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var tickLine = (l, done) => l.replace(/^(\s*[-*+] )(?:\[[ xX]\] ?)?/, `$1[${done ? "x" : " "}] `);
   function setDone(text, item2, done) {
-    const lines = text.split("\n"), at = lineOf(lines, item2);
-    if (at < 0) return null;
-    lines[at] = tickLine(lines[at], done);
+    const lines = text.split("\n"), at2 = lineOf(lines, item2);
+    if (at2 < 0) return null;
+    lines[at2] = tickLine(lines[at2], done);
     return lines.join("\n");
   }
   function setSubDone(text, item2, sub, done) {
-    const lines = text.split("\n"), at = lineOf(lines, item2);
-    const line2 = at + sub.line - item2.from, now2 = at < 0 ? null : SUB.exec((lines[line2] ?? "").replace(/\r$/, ""));
+    const lines = text.split("\n"), at2 = lineOf(lines, item2);
+    const line2 = at2 + sub.line - item2.from, now2 = at2 < 0 ? null : SUB.exec((lines[line2] ?? "").replace(/\r$/, ""));
     if (!now2 || bare(now2[2]) !== sub.text) return null;
     lines[line2] = tickLine(lines[line2], done);
     return lines.join("\n");
@@ -24644,9 +24646,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return [bare(lines[0].replace(/^\s*[-*+] (?:\[[ xX]\] ?)?/, "")), ...lines.slice(1).map((l) => l.slice(Math.min(depth(l), lead)))].join("\n").trimEnd();
   }
   function editSpan(text, item2, span2, old, next) {
-    const lines = text.split("\n"), at = lineOf(lines, item2);
-    if (at < 0 || !next.trim()) return null;
-    const now2 = { from: at + span2.from - item2.from, to: at + span2.to - item2.from };
+    const lines = text.split("\n"), at2 = lineOf(lines, item2);
+    if (at2 < 0 || !next.trim()) return null;
+    const now2 = { from: at2 + span2.from - item2.from, to: at2 + span2.to - item2.from };
     if (now2.to >= lines.length || spanText(text, now2) !== old) return null;
     const first = lines[now2.from].replace(/\r$/, ""), mark = /^\s*[-*+] (?:\[[ xX]\] ?)?/.exec(first)[0], pad2 = " ".repeat(depth(first) + 2);
     const typed = next.replace(/\r\n/g, "\n").trim().split("\n");
@@ -24655,11 +24657,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return lines.join("\n");
   }
   function addSub(text, item2, words5, now2 = /* @__PURE__ */ new Date()) {
-    const lines = text.split("\n"), at = lineOf(lines, item2);
-    if (at < 0 || !words5.trim()) return null;
-    const live3 = readFeedback(text).find((i3) => i3.from === at);
+    const lines = text.split("\n"), at2 = lineOf(lines, item2);
+    if (at2 < 0 || !words5.trim()) return null;
+    const live3 = readFeedback(text).find((i3) => i3.from === at2);
     const nested = lines.slice(live3.from + 1, live3.to + 1).filter((l) => /^\s+[-*+] /.test(l)).map(depth);
-    const cr = lines[at].endsWith("\r") ? "\r" : "";
+    const cr = lines[at2].endsWith("\r") ? "\r" : "";
     lines.splice(live3.to + 1, 0, `${" ".repeat(nested.length ? Math.min(...nested) : 2)}- [ ] ${words5.trim().replace(/\s*\n\s*/g, " ")} <!-- ${stampOf(now2)} -->${cr}`);
     return lines.join("\n");
   }
@@ -24686,28 +24688,28 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const lines = text.replace(/\r\n/g, "\n").split("\n");
     const start = bodyStart(lines);
     const today2 = new RegExp(`^###\\s+${MONTHS[now2.getMonth()]}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
-    let at = lines.findIndex((l, i3) => i3 >= start && today2.test(l));
-    if (at >= 0) {
-      let end = at + 1;
+    let at2 = lines.findIndex((l, i3) => i3 >= start && today2.test(l));
+    if (at2 >= 0) {
+      let end = at2 + 1;
       for (let fence = false; end < lines.length; end++) {
         if (FENCE.test(lines[end])) fence = !fence;
         else if (!fence && /^(#{1,6}\s|---\s*$)/.test(lines[end])) break;
       }
       let last = end;
-      while (last > at + 1 && !lines[last - 1].trim()) last--;
+      while (last > at2 + 1 && !lines[last - 1].trim()) last--;
       lines.splice(last, 0, body);
       return lines.join("\n");
     }
-    at = lines.findIndex((l, i3) => i3 >= start && /^###\s/.test(l));
+    at2 = lines.findIndex((l, i3) => i3 >= start && /^###\s/.test(l));
     const block = [`### ${dayName(now2)}`, ...body.split("\n")];
-    if (at < 0) {
+    if (at2 < 0) {
       const title2 = lines.findIndex((l, i3) => i3 >= start && /^#{1,2}\s/.test(l));
-      at = title2 >= 0 ? title2 + 1 : start;
+      at2 = title2 >= 0 ? title2 + 1 : start;
       if (title2 >= 0) block.unshift("");
-      while (at < lines.length && title2 >= 0 && !lines[at].trim()) lines.splice(at, 1);
+      while (at2 < lines.length && title2 >= 0 && !lines[at2].trim()) lines.splice(at2, 1);
     }
-    if (at < lines.length && lines[at].trim()) block.push("");
-    lines.splice(at, 0, ...block);
+    if (at2 < lines.length && lines[at2].trim()) block.push("");
+    lines.splice(at2, 0, ...block);
     return lines.join("\n").replace(/\n*$/, "\n");
   }
   var NEW_FEEDBACK_DOC = "---\npinned: true\nbfb-view: feedback\n---\n## Feedback\n";
@@ -24755,7 +24757,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       a.openSettings("notes");
       return;
     }
-    const at = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
+    const at2 = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
     const box2 = document.createElement("div");
     box2.className = "fe-bug";
     box2.innerHTML = `
@@ -24860,7 +24862,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
       }
     });
-    mine2 = layer = openLayer(box2, { kind: "popover", anchor: at, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
+    mine2 = layer = openLayer(box2, { kind: "popover", anchor: at2, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
     paint3();
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
@@ -24901,10 +24903,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var typing = null;
   var keyOf = (i3) => `${i3.day}
 ${i3.text}`;
-  function whenOf2(at, day = "") {
-    if (!at) return "";
-    const d = new Date(at.replace(" ", "T")), name2 = dayName(d);
-    return name2 === day ? at.slice(11) : `${name2}, ${at.slice(11)}`;
+  function whenOf2(at2, day = "") {
+    if (!at2) return "";
+    const d = new Date(at2.replace(" ", "T")), name2 = dayName(d);
+    return name2 === day ? at2.slice(11) : `${name2}, ${at2.slice(11)}`;
   }
   var metaOf = (cls, text, title2) => {
     const m = document.createElement("span");
@@ -25274,8 +25276,8 @@ ${i3.text}`;
     const all2 = readResumes(text, home), r = all2.find((x2) => x2.path === path);
     if (!r || all2.some((x2) => x2 !== r && x2.path === (parts2.path ?? path))) return null;
     const lines = text.split("\n");
-    const at = /^\s*(```|~~~)/.test(lines[r.from + 1] ?? "") && r.to > r.from + 1 ? r.from + 1 : r.from;
-    lines.splice(at, r.to - at + 1, resumeLine({ ...r, ...parts2 }));
+    const at2 = /^\s*(```|~~~)/.test(lines[r.from + 1] ?? "") && r.to > r.from + 1 ? r.from + 1 : r.from;
+    lines.splice(at2, r.to - at2 + 1, resumeLine({ ...r, ...parts2 }));
     return lines.join("\n");
   }
   function addResume(text, raw, now2 = /* @__PURE__ */ new Date(), home = "") {
@@ -25289,15 +25291,15 @@ ${i3.text}`;
     const line2 = resumeLine(p);
     const lines = t.split("\n");
     const today2 = new RegExp(`^###\\s+${dayName(now2).slice(0, 3)}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
-    let at = lines.findIndex((l) => today2.test(l));
-    if (at >= 0) {
-      at++;
-      while (at < lines.length && !lines[at].trim()) at++;
-      lines.splice(at, 0, line2);
+    let at2 = lines.findIndex((l) => today2.test(l));
+    if (at2 >= 0) {
+      at2++;
+      while (at2 < lines.length && !lines[at2].trim()) at2++;
+      lines.splice(at2, 0, line2);
     } else {
-      at = lines.findIndex((l) => /^###\s+[A-Z][a-z]{2,8}\.?\s+\d{1,2}\s*$/.test(l));
+      at2 = lines.findIndex((l) => /^###\s+[A-Z][a-z]{2,8}\.?\s+\d{1,2}\s*$/.test(l));
       const block = [`### ${dayName(now2)}`, "", line2, ""];
-      if (at >= 0) lines.splice(at, 0, ...block);
+      if (at2 >= 0) lines.splice(at2, 0, ...block);
       else {
         while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
         lines.push(...lines.length ? [""] : [], ...block);
@@ -26432,6 +26434,67 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);margin:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh)}
 .fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-7);animation:fe-fade var(--t-slow) var(--ease)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
+/* Settings' live preview: a bfb window in blocks over the open page of Look, Browse or Reading.
+   It sits below the header buttons, and the open page moves down to make room. */
+#fe-set-pv{position:absolute;top:calc(var(--sp-9) + var(--sp-8));left:216px;right:var(--sp-4);z-index:2;height:var(--pv-h);transition:height var(--t-base) var(--ease),opacity var(--t-base) var(--ease)}
+#fe-set-pv[hidden],.fe-dlg-box.searching>#fe-set-pv,.fe-pv-eye[hidden]{display:none}
+#fe-set-pv[data-folded]{height:0;opacity:0;pointer-events:none}
+.fe-dlg-box>.fe-dlg-pane{transition:margin-top var(--t-base) var(--ease)}
+.fe-dlg-box[data-pv]:not(.searching)>.fe-dlg-pane{margin-top:calc(var(--sp-9) + var(--sp-8) + var(--pv-h) + var(--sp-4))}
+.fe-pv-win{position:relative;isolation:isolate;height:100%;display:flex;flex-direction:column;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sheet-sh)}
+.fe-pv-win .fe-pv-sky{position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:0}
+.fe-pv-win [data-part]{transition:opacity var(--t-base) var(--ease)}
+#fe-set-pv[data-focus="browse"] [data-part]:not([data-part="browse"]),#fe-set-pv[data-focus="reading"] [data-part]:not([data-part="reading"]){opacity:var(--pv-dim)}
+/* Only the drawn blocks; the Reading sample keeps its own bold, italics and spans. */
+:where(.fe-pv-strip,.fe-pv-side,.fe-pv-bar,.fe-pv-list,.fe-pv-peek,.fe-pv-toc) :is(i,b,span,s){display:block;border-radius:var(--r-xs)}
+.fe-pv-strip{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
+.fe-pv-strip .pv-a{width:var(--sp-5);height:var(--sp-5);border-radius:50%;background:var(--ac)}
+.fe-pv-strip .pv-t{width:18%;height:var(--sp-5);background:rgb(var(--paper) / .3)}
+.fe-pv-strip .pv-t.on{background:var(--raise);box-shadow:var(--lift)}
+.fe-pv-body{flex:1;min-height:0;display:flex;gap:var(--sp-3);padding:0 var(--sp-3) var(--sp-3)}
+.fe-pv-side{width:22%;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-3);border-radius:var(--r-md);background:var(--side)}
+.fe-pv-side .pv-rl{width:60%;height:var(--sp-4);background:var(--ac);opacity:.55}
+.fe-pv-side .pv-ln{height:var(--sp-3);background:var(--tx);opacity:.16}
+.fe-pv-side .pv-ln:nth-child(odd){width:75%}
+.fe-pv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-md);background:var(--glass)}
+.fe-pv-bar{display:flex;gap:var(--sp-2)}
+.fe-pv-bar i{width:12%;height:var(--sp-4);background:var(--tx);opacity:.14}
+.fe-pv-bar i:first-child{width:28%}
+.fe-pv-stage{position:relative;flex:1;min-height:0;display:flex;gap:var(--sp-3)}
+.fe-pv-list{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);overflow:hidden}
+.fe-pv-list .fe-pv-row{display:flex;align-items:center;gap:var(--sp-3);flex:none;height:var(--sp-5)}
+.fe-pv-list[data-density="4"] .fe-pv-row,.fe-pv-list[data-density="5"] .fe-pv-row{height:var(--sp-4)}
+.fe-pv-row b{flex:none;width:var(--sp-4);height:var(--sp-4);background:var(--k)}
+.fe-pv-row span{width:calc(var(--w) * 45%);height:var(--sp-2);background:var(--tx);opacity:.4}
+.fe-pv-row s{margin-left:auto;width:calc(var(--s) * 18%);height:var(--sp-2);background:var(--tx);opacity:.2}
+.fe-pv-row[data-kind="dir"]{--k:var(--mt)}.fe-pv-row[data-kind="md"]{--k:var(--nc-blue)}.fe-pv-row[data-kind="png"]{--k:var(--nc-green)}.fe-pv-row[data-kind="zip"]{--k:var(--nc-orange)}.fe-pv-row[data-kind="env"]{--k:var(--dm)}
+/* Detail 1 and 2 draw the listing as tiles. */
+.fe-pv-list:is([data-density="1"],[data-density="2"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:var(--sp-3)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row{flex-direction:column;height:auto;gap:var(--sp-2)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row b{width:var(--sp-8);height:var(--sp-7)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row span{width:70%}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row s{display:none}
+.fe-pv-peek{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-md);background:var(--raise);box-shadow:var(--lift)}
+.fe-pv-peek[data-place="modal"]{position:absolute;inset:12% 16%}
+.fe-pv-peek[data-place="side"]{flex:none;width:36%}
+.fe-pv-peek[hidden]{display:none}
+.fe-pv-peek i{height:var(--sp-2);background:var(--tx);opacity:.25}
+.fe-pv-peek i:first-child{width:50%;height:var(--sp-4);opacity:.4}
+.fe-pv-peek i:last-child{width:70%}
+#fe-set-pv:not([data-focus="reading"]) .fe-pv-page,#fe-set-pv[data-focus="reading"] :is(.fe-pv-list,.fe-pv-peek){display:none}
+.fe-pv-page{flex:1;min-width:0;display:flex;gap:var(--sp-4);overflow:hidden}
+.fe-pv-doc{flex:1;min-width:0;margin:0 auto;overflow:hidden;font-size:var(--fs-sm);line-height:var(--pv-lh)}
+.fe-pv-doc.fe-md{padding:0}
+.fe-pv-page[data-col="xl"] .fe-pv-doc{max-width:88%}.fe-pv-page[data-col="lg"] .fe-pv-doc{max-width:72%}.fe-pv-page[data-col="md"] .fe-pv-doc{max-width:56%}
+.fe-pv-doc>:first-child{margin-top:0}
+.fe-pv-doc pre code{white-space:pre-wrap}
+.fe-pv-page[data-wrap="false"] .fe-pv-doc pre code{white-space:pre}
+.fe-pv-toc{flex:none;width:16%;display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-2)}
+.fe-pv-toc i{height:var(--sp-2);background:var(--tx);opacity:.2}
+.fe-pv-toc i:first-child{background:var(--ac);opacity:.6}
+.fe-pv-page[data-toc="false"] .fe-pv-toc{display:none}
+.fe-pv-next{position:absolute;right:var(--sp-4);bottom:var(--sp-4);z-index:1}
+#fe-set-pv:not([data-focus="reading"]) .fe-pv-next,#fe-set-pv[data-folded] .fe-pv-next{display:none}
 .fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8)}
 /* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
 .fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
@@ -27426,6 +27489,8 @@ thead{background:var(--card)}
 :root,#fe{
   --sp-1:2px;--sp-2:4px;--sp-3:6px;--sp-4:8px;--sp-5:12px;--sp-6:16px;--sp-7:20px;--sp-8:24px;--sp-9:32px;
   --ctl-xs:18px;--ctl-sm:22px;--ctl-md:28px;--ctl-lg:32px;--bar-h:40px;
+  /* Settings' live preview: its height in a window and when docked or narrow, and how far the parts a page is not about fade. */
+  --pv-h:184px;--pv-h-sm:148px;--pv-dim:.35;
   /* Every bar: its controls start this far from its edge, sit --sp-2 apart, and carry icons this big. */
   --gut:var(--sp-4);--ic:16px;
   /* Corners nest: a sheet is 16, what sits 8 inside it is 8, a tray is 10 and the thumb in it 7. */
@@ -28403,6 +28468,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}
   .fe-dlg-pane{grid-column:1;grid-row:3;margin:0 var(--sp-4) var(--sp-4)}
+  /* In a narrow box, or docked, the preview is a row of its own between the tabs and the page. */
+  .fe-dlg-box:has(>#fe-set-pv:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr)}
+  #fe-set-pv{position:relative;top:auto;left:auto;right:auto;grid-column:1;grid-row:3;height:var(--pv-h-sm);margin:0 var(--sp-4) var(--sp-4)}
+  #fe-set-pv[data-folded]{height:0;margin-bottom:0}
+  .fe-dlg-box:has(>#fe-set-pv:not([hidden]))>.fe-dlg-pane{grid-row:4}
+  .fe-dlg-box[data-pv]:not(.searching)>.fe-dlg-pane{margin-top:0}
   /* Settings rows stack: the label, then the control the full width. Written
      one step more specific than the wide rules in styles-ui.ts, which come later. */
   .fe-set-card .fe-set{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
@@ -30057,11 +30128,11 @@ th.sorted{color:var(--tx)}
       const lower2 = joined.toLowerCase();
       const pieces2 = [];
       let n = 0, found = 0;
-      for (let at = lower2.indexOf(q); at !== -1 && found < MAX_HITS; at = lower2.indexOf(q, at + q.length), found++) {
-        const end = at + q.length;
-        while (starts[n] + nodes[n].data.length <= at) n++;
+      for (let at2 = lower2.indexOf(q); at2 !== -1 && found < MAX_HITS; at2 = lower2.indexOf(q, at2 + q.length), found++) {
+        const end = at2 + q.length;
+        while (starts[n] + nodes[n].data.length <= at2) n++;
         for (let k = n; k < nodes.length && starts[k] < end; k++) {
-          const s = Math.max(at, starts[k]) - starts[k], e = Math.min(end, starts[k] + nodes[k].data.length) - starts[k];
+          const s = Math.max(at2, starts[k]) - starts[k], e = Math.min(end, starts[k] + nodes[k].data.length) - starts[k];
           if (e > s) pieces2.push({ node: k, s, e, hit: found });
         }
       }
@@ -30142,13 +30213,13 @@ th.sorted{color:var(--tx)}
   function holes(text) {
     const out = [];
     for (let i3 = text.indexOf("${"); i3 >= 0; i3 = text.indexOf("${", i3)) {
-      const at = i3 + 2;
-      let depth2 = 1, k = at;
+      const at2 = i3 + 2;
+      let depth2 = 1, k = at2;
       for (; k < text.length && depth2; k++) {
         if (text[k] === "{") depth2++;
         else if (text[k] === "}") depth2--;
       }
-      out.push({ code: text.slice(at, k - 1), at });
+      out.push({ code: text.slice(at2, k - 1), at: at2 });
       i3 = k;
     }
     return out;
@@ -30156,11 +30227,11 @@ th.sorted{color:var(--tx)}
   var lineFinder = (src) => {
     const starts = [0];
     for (let i3 = src.indexOf("\n"); i3 >= 0; i3 = src.indexOf("\n", i3 + 1)) starts.push(i3 + 1);
-    return (at) => {
+    return (at2) => {
       let lo = 0, hi = starts.length - 1;
       while (lo < hi) {
         const mid = lo + hi + 1 >> 1;
-        if (starts[mid] <= at) lo = mid;
+        if (starts[mid] <= at2) lo = mid;
         else hi = mid - 1;
       }
       return lo + 1;
@@ -30173,13 +30244,13 @@ th.sorted{color:var(--tx)}
       const text = code.slice(s, e);
       const open2 = /^\s*(?:(?:public|private|protected|readonly|override)\s+)*(\.\.\.)?\s*([{[])/.exec(text);
       if (open2) {
-        const at = s + open2[0].length;
-        let d = 1, i3 = at;
+        const at2 = s + open2[0].length;
+        let d = 1, i3 = at2;
         for (; i3 < e && d; i3++) {
           if ("{[(".includes(code[i3])) d++;
           else if ("}])".includes(code[i3])) d--;
         }
-        for (const b of bound2(code, at, i3 - 1)) out.push(b);
+        for (const b of bound2(code, at2, i3 - 1)) out.push(b);
         return;
       }
       const renamed = pattern ? /^\s*[\w$]+\s*:\s*([\s\S]*)$/.exec(text) : null;
@@ -30223,67 +30294,67 @@ th.sorted{color:var(--tx)}
       closeOf.set(o, code.length);
     }
     const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
-    const blockOf = (at) => {
+    const blockOf = (at2) => {
       let best = null;
       for (const b of blocks) {
-        if (b.open >= at) break;
-        if (b.close > at) best = b;
+        if (b.open >= at2) break;
+        if (b.close > at2) best = b;
       }
       return best;
     };
     const defs = [];
     const seen2 = /* @__PURE__ */ new Set();
-    const add2 = (name2, kind, at, o = {}) => {
-      if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at}`)) return;
-      seen2.add(`${at}`);
-      const b = o.from === void 0 ? blockOf(at) : null;
-      defs.push({ name: name2, kind, at, line: lineAt(at), from: b?.open ?? 0, to: b?.close ?? src.length, top: !b, ...o });
+    const add2 = (name2, kind, at2, o = {}) => {
+      if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at2}`)) return;
+      seen2.add(`${at2}`);
+      const b = o.from === void 0 ? blockOf(at2) : null;
+      defs.push({ name: name2, kind, at: at2, line: lineAt(at2), from: b?.open ?? 0, to: b?.close ?? src.length, top: !b, ...o });
     };
     const each = (re, fn) => {
       for (const m of code.matchAll(new RegExp(re, "g"))) fn(m, m.index);
     };
-    const tail = (m, at, g) => at + m[0].lastIndexOf(g);
-    each(`\\bfunction\\s*\\*?\\s*(${NAME2})`, (m, at) => add2(m[1], "function", tail(m, at, m[1])));
+    const tail = (m, at2, g) => at2 + m[0].lastIndexOf(g);
+    each(`\\bfunction\\s*\\*?\\s*(${NAME2})`, (m, at2) => add2(m[1], "function", tail(m, at2, m[1])));
     const bodies = [];
-    each(`(?<![.\\w$])(class|interface|enum|namespace)\\s+(${NAME2})(?=[\\s<{])`, (m, at) => {
-      const name2 = tail(m, at, m[2]);
+    each(`(?<![.\\w$])(class|interface|enum|namespace)\\s+(${NAME2})(?=[\\s<{])`, (m, at2) => {
+      const name2 = tail(m, at2, m[2]);
       add2(m[2], m[1] === "namespace" ? "class" : m[1], name2);
       const open2 = code.indexOf("{", name2);
       if (open2 >= 0 && m[1] !== "namespace") bodies.push({ name: m[2], open: open2, close: closeOf.get(open2) ?? code.length, type: m[1] !== "class" });
     });
-    each(`(?<![.\\w$])type\\s+(${NAME2})\\s*(?:<[^=;]*>)?\\s*=`, (m, at) => {
-      add2(m[1], "type", at + m[0].indexOf(m[1], 4));
-      const open2 = /^\s*\{/.exec(code.slice(at + m[0].length));
+    each(`(?<![.\\w$])type\\s+(${NAME2})\\s*(?:<[^=;]*>)?\\s*=`, (m, at2) => {
+      add2(m[1], "type", at2 + m[0].indexOf(m[1], 4));
+      const open2 = /^\s*\{/.exec(code.slice(at2 + m[0].length));
       if (open2) {
-        const o = at + m[0].length + open2[0].length - 1;
+        const o = at2 + m[0].length + open2[0].length - 1;
         bodies.push({ name: m[1], open: o, close: closeOf.get(o) ?? code.length, type: true });
       }
     });
-    each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at) => {
+    each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at2) => {
       if (m[2]) {
-        const open2 = at + m[0].length - 1;
+        const open2 = at2 + m[0].length - 1;
         for (const b of bound2(code, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
         return;
       }
-      const name2 = tail(m, at, m[1]), rest = code.slice(name2 + m[1].length, name2 + m[1].length + 400);
+      const name2 = tail(m, at2, m[1]), rest = code.slice(name2 + m[1].length, name2 + m[1].length + 400);
       const fn = /^\s*(?::[^=]*(?:=>[^=]*)?)?=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>|(?:<[^>]*>\s*)?\()/.test(rest);
       const arrow = fn && isArrow(name2 + m[1].length);
-      add2(m[1], arrow ? "function" : blockOf(at) ? "local" : "const", name2);
+      add2(m[1], arrow ? "function" : blockOf(at2) ? "local" : "const", name2);
       for (let i3 = name2 + m[1].length; i3 < code.length && code[i3] !== ";" && code[i3] !== "\n"; i3++) {
         if (closeOf.has(i3)) {
           i3 = closeOf.get(i3);
           continue;
         }
         const more = code[i3] === "," ? new RegExp(`^,\\s*(${NAME2})\\s*(?=[=,:;\\n]|$)`).exec(code.slice(i3, i3 + 120)) : null;
-        if (more) add2(more[1], blockOf(at) ? "local" : "const", i3 + more[0].indexOf(more[1]));
+        if (more) add2(more[1], blockOf(at2) ? "local" : "const", i3 + more[0].indexOf(more[1]));
       }
     });
-    function scopeAround(at) {
-      const b = blockOf(at);
+    function scopeAround(at2) {
+      const b = blockOf(at2);
       return { from: b?.open ?? 0, to: b?.close ?? src.length, top: !b };
     }
-    function isArrow(at) {
-      const eq = code.indexOf("=", at), open2 = code.indexOf("(", eq);
+    function isArrow(at2) {
+      const eq = code.indexOf("=", at2), open2 = code.indexOf("(", eq);
       const text = code.slice(eq, eq + 120);
       if (/^=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>)/.test(text)) return true;
       const close = closeOf.get(open2);
@@ -30292,10 +30363,10 @@ th.sorted{color:var(--tx)}
     for (const b of bodies) {
       const inside2 = code.slice(b.open + 1, b.close);
       for (const m of inside2.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
-        const at = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
-        const own3 = blockOf(at);
-        if (own3?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at && p.close > at && p.open > b.open)) continue;
-        add2(m[1], m[3] === "(" ? "method" : "field", at, { from: 0, to: src.length, top: false, owner: b.name });
+        const at2 = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
+        const own3 = blockOf(at2);
+        if (own3?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at2 && p.close > at2 && p.open > b.open)) continue;
+        add2(m[1], m[3] === "(" ? "method" : "field", at2, { from: 0, to: src.length, top: false, owner: b.name });
       }
     }
     function bodyAfter(i3) {
@@ -30322,8 +30393,8 @@ th.sorted{color:var(--tx)}
       }
       return code[i3] === "{" ? i3 + 1 : code[i3] === "=" && code[i3 + 1] === ">" ? i3 + 2 : -1;
     }
-    each(`(?<![.\\w$])(?:function\\s*\\*?|class|interface|type)\\s+${NAME2}\\s*<`, (m, at) => {
-      const open2 = at + m[0].length;
+    each(`(?<![.\\w$])(?:function\\s*\\*?|class|interface|type)\\s+${NAME2}\\s*<`, (m, at2) => {
+      const open2 = at2 + m[0].length;
       let d = 1, i3 = open2;
       for (; i3 < code.length && d; i3++) {
         if (code[i3] === "<") d++;
@@ -30331,52 +30402,52 @@ th.sorted{color:var(--tx)}
       }
       const brace = code.indexOf("{", i3), semi = code.indexOf(";", i3);
       const to = brace >= 0 && (semi < 0 || brace < semi) ? closeOf.get(brace) ?? src.length : semi >= 0 ? semi : src.length;
-      for (const b of bound2(code, open2, i3 - 1)) add2(b.name, "type", b.at, { from: at, to, top: false });
+      for (const b of bound2(code, open2, i3 - 1)) add2(b.name, "type", b.at, { from: at2, to, top: false });
     });
     for (const p of pairs2) {
       if (p.ch !== "(") continue;
       const before = code.slice(Math.max(0, p.open - 24), p.open);
       if (/\b(?:if|for|while|switch|with)\s*$/.test(before)) continue;
-      const at = bodyAfter(p.close + 1);
-      if (at < 0) continue;
+      const at2 = bodyAfter(p.close + 1);
+      if (at2 < 0) continue;
       let end;
-      if (code[at - 1] === "{") end = closeOf.get(at - 1) ?? src.length;
+      if (code[at2 - 1] === "{") end = closeOf.get(at2 - 1) ?? src.length;
       else {
-        const o = /^\s*\{/.exec(code.slice(at));
-        end = o ? closeOf.get(at + o[0].length - 1) ?? src.length : pairs2.filter((x2) => x2.open < p.open && x2.close > p.close).sort((x2, y) => y.open - x2.open)[0]?.close ?? src.length;
+        const o = /^\s*\{/.exec(code.slice(at2));
+        end = o ? closeOf.get(at2 + o[0].length - 1) ?? src.length : pairs2.filter((x2) => x2.open < p.open && x2.close > p.close).sort((x2, y) => y.open - x2.open)[0]?.close ?? src.length;
       }
       const params = bound2(code, p.open + 1, p.close);
       for (const b of params) add2(b.name, "param", b.at, { from: p.open, to: end, top: false });
     }
-    each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at) => {
-      const nl = blockOf(at)?.close ?? src.length;
-      add2(m[1], "param", at, { from: at, to: nl, top: false });
+    each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at2) => {
+      const nl = blockOf(at2)?.close ?? src.length;
+      add2(m[1], "param", at2, { from: at2, to: nl, top: false });
     });
     const imports = [], reexports = [], exportedAs = {};
-    const quoted2 = (at) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at, at + 300))?.[2];
-    const list3 = (text, at, fn) => {
+    const quoted2 = (at2) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at2, at2 + 300))?.[2];
+    const list3 = (text, at2, fn) => {
       for (const m of text.matchAll(new RegExp(`(?:\\btype\\s+)?(${NAME2})(?:\\s*(?:as|:)\\s*(${NAME2}))?`, "g"))) {
         const name2 = m[2] ?? m[1];
-        fn(m[1], name2, at + m.index + m[0].lastIndexOf(name2));
+        fn(m[1], name2, at2 + m.index + m[0].lastIndexOf(name2));
       }
     };
-    each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at) => {
-      const module = quoted2(at + m[0].length);
+    each(`(?<![.\\w$])import\\s+(?:type\\s+)?(?:(${NAME2})\\s*,?\\s*)?(?:\\{([^}]*)\\}|\\*\\s*as\\s+(${NAME2}))?\\s*from(?=\\s)`, (m, at2) => {
+      const module = quoted2(at2 + m[0].length);
       if (!module) return;
       const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put3("default", m[1], at + m[0].indexOf(m[1], 7));
-      if (m[2] !== void 0) list3(m[2], at + m[0].indexOf("{") + 1, put3);
-      if (m[3]) put3("*", m[3], at + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
+      if (m[1]) put3("default", m[1], at2 + m[0].indexOf(m[1], 7));
+      if (m[2] !== void 0) list3(m[2], at2 + m[0].indexOf("{") + 1, put3);
+      if (m[3]) put3("*", m[3], at2 + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
     });
-    each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at) => {
-      const module = quoted2(at + m[0].length);
+    each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at2) => {
+      const module = quoted2(at2 + m[0].length);
       if (!module) return;
       const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
-      if (m[1]) put3("*", m[1], at + m[0].indexOf(m[1], 4));
-      else list3(m[2], at + m[0].indexOf("{") + 1, put3);
+      if (m[1]) put3("*", m[1], at2 + m[0].indexOf(m[1], 4));
+      else list3(m[2], at2 + m[0].indexOf("{") + 1, put3);
     });
-    each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at) => {
-      const module = m[3] ? quoted2(at + m[0].length) : void 0;
+    each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at2) => {
+      const module = m[3] ? quoted2(at2 + m[0].length) : void 0;
       if (m[1] === void 0) {
         if (module) reexports.push({ name: m[2] ?? "*", orig: "*", module });
         return;
@@ -30413,10 +30484,10 @@ th.sorted{color:var(--tx)}
       return src.length;
     };
     const known3 = /* @__PURE__ */ new Map();
-    const add2 = (name2, kind, at, o = {}) => {
+    const add2 = (name2, kind, at2, o = {}) => {
       if (PY_WORDS.has(name2)) return;
       const b = open2[open2.length - 1];
-      defs.push({ name: name2, kind, at, line: lineAt(at), from: b && b.kind === "def" ? b.at : 0, to: b && b.kind === "def" ? endOf(b.i, b.indent) : src.length, top: !b, ...b?.kind === "class" ? { owner: b.name } : {}, ...o });
+      defs.push({ name: name2, kind, at: at2, line: lineAt(at2), from: b && b.kind === "def" ? b.at : 0, to: b && b.kind === "def" ? endOf(b.i, b.indent) : src.length, top: !b, ...b?.kind === "class" ? { owner: b.name } : {}, ...o });
     };
     let depth2 = 0;
     lines.forEach((l, i3) => {
@@ -30431,11 +30502,11 @@ th.sorted{color:var(--tx)}
       const b = open2[open2.length - 1];
       const d = /^(\s*(?:async\s+)?(def|class)\s+)([A-Za-z_]\w*)/.exec(l);
       if (d) {
-        const at = starts[i3] + d[1].length;
-        add2(d[3], d[2] === "class" ? "class" : b?.kind === "class" ? "method" : "function", at);
-        open2.push({ indent: ind, at, kind: d[2], name: d[3], i: i3 });
+        const at2 = starts[i3] + d[1].length;
+        add2(d[3], d[2] === "class" ? "class" : b?.kind === "class" ? "method" : "function", at2);
+        open2.push({ indent: ind, at: at2, kind: d[2], name: d[3], i: i3 });
         if (d[2] === "def") {
-          const p = code.indexOf("(", at);
+          const p = code.indexOf("(", at2);
           let e = p, n = 0;
           for (; e < code.length; e++) {
             if ("([{".includes(code[e])) n++;
@@ -30446,12 +30517,12 @@ th.sorted{color:var(--tx)}
         return;
       }
       const scope = b?.kind === "def" ? `${b.at}` : b?.name ?? "";
-      const once = (name2, at, kind2) => {
+      const once = (name2, at2, kind2) => {
         const had = known3.get(scope) ?? /* @__PURE__ */ new Set();
         if (had.has(name2)) return;
         had.add(name2);
         known3.set(scope, had);
-        add2(name2, kind2, at);
+        add2(name2, kind2, at2);
       };
       const kind = b?.kind === "class" ? "field" : b ? "local" : "const";
       const as = /^(\s*)([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?::[^=]+)?=(?!=)/.exec(l) ?? /^(\s*)([A-Za-z_]\w*)\s*:\s*[^=]+$/.exec(b?.kind === "class" ? l : "");
@@ -30468,26 +30539,26 @@ th.sorted{color:var(--tx)}
       if ("([{".includes(code[i3])) up.push(i3);
       else if (")]}".includes(code[i3]) && up.length) brackets.push([up.pop(), i3]);
     }
-    const around = (at) => brackets.filter(([o, c]) => o < at && c > at).sort((a, b) => b[0] - a[0])[0];
-    const inner = (name2, at, kind, from) => {
+    const around = (at2) => brackets.filter(([o, c]) => o < at2 && c > at2).sort((a, b) => b[0] - a[0])[0];
+    const inner = (name2, at2, kind, from) => {
       if (PY_WORDS.has(name2)) return;
-      const b = around(from), nl = code.indexOf("\n", at);
-      defs.push({ name: name2, kind, at, line: lineAt(at), from: b ? b[0] : from, to: b ? b[1] : nl < 0 ? src.length : nl, top: false });
+      const b = around(from), nl = code.indexOf("\n", at2);
+      defs.push({ name: name2, kind, at: at2, line: lineAt(at2), from: b ? b[0] : from, to: b ? b[1] : nl < 0 ? src.length : nl, top: false });
     };
     for (const m of code.matchAll(/\blambda\b([^:\n]*):/g)) for (const b of bound2(code, m.index + 6, m.index + 6 + m[1].length)) inner(b.name, b.at, "param", m.index);
     for (const m of code.matchAll(/\bfor\s+([\w\s,()*]+?)\s+in\b/g)) if (around(m.index)) for (const x2 of m[1].matchAll(/[A-Za-z_]\w*/g)) inner(x2[0], m.index + m[0].indexOf(m[1], 3) + x2.index, "local", m.index);
     const imports = [];
     for (const m of code.matchAll(/^[ \t]*from[ \t]+([.\w]+)[ \t]+import[ \t]+(?:\(([^)]*)\)|([^\n]*))/gm)) {
-      const text = m[2] ?? m[3] ?? "", at = m.index + m[0].length - text.length - (m[2] !== void 0 ? 1 : 0);
+      const text = m[2] ?? m[3] ?? "", at2 = m.index + m[0].length - text.length - (m[2] !== void 0 ? 1 : 0);
       for (const x2 of text.matchAll(/([A-Za-z_]\w*|\*)(?:\s+as\s+([A-Za-z_]\w*))?/g)) {
-        const name2 = x2[2] ?? x2[1], p = at + x2.index + x2[0].lastIndexOf(name2);
+        const name2 = x2[2] ?? x2[1], p = at2 + x2.index + x2[0].lastIndexOf(name2);
         imports.push({ name: name2, orig: x2[1], module: m[1], at: p, line: lineAt(p) });
       }
     }
     for (const m of code.matchAll(/^[ \t]*import[ \t]+([^\n]+)/gm)) {
-      const at = m.index + m[0].length - m[1].length;
+      const at2 = m.index + m[0].length - m[1].length;
       for (const x2 of m[1].matchAll(/([A-Za-z_][\w.]*)(?:\s+as\s+([A-Za-z_]\w*))?/g)) {
-        const name2 = x2[2] ?? x2[1].split(".")[0], p = at + x2.index + (x2[2] ? x2[0].lastIndexOf(x2[2]) : 0);
+        const name2 = x2[2] ?? x2[1].split(".")[0], p = at2 + x2.index + (x2[2] ? x2[0].lastIndexOf(x2[2]) : 0);
         imports.push({ name: name2, orig: "*", module: x2[2] ? x2[1] : x2[1].split(".")[0], at: p, line: lineAt(p) });
       }
     }
@@ -30498,13 +30569,13 @@ th.sorted{color:var(--tx)}
     const lang = codeLang(ext2);
     return lang === "js" ? scanJs(src, ext2) : lang === "py" ? scanPy(src, ext2) : null;
   }
-  function defsFor(s, name2, at, member) {
+  function defsFor(s, name2, at2, member) {
     const all2 = s.defs.filter((d) => d.name === name2);
-    const here = all2.find((d) => d.at === at);
+    const here = all2.find((d) => d.at === at2);
     if (here) return [here];
     const members = all2.filter((d) => d.owner);
     if (member) return members;
-    const inScope = all2.filter((d) => !d.owner && d.from <= at && at <= d.to);
+    const inScope = all2.filter((d) => !d.owner && d.from <= at2 && at2 <= d.to);
     if (!inScope.length) return [];
     const tight = Math.min(...inScope.map((d) => d.to - d.from));
     return inScope.filter((d) => d.to - d.from === tight).slice(0, 4);
@@ -30630,13 +30701,13 @@ th.sorted{color:var(--tx)}
       const parts2 = bare3.split("/"), pkg = parts2.splice(0, bare3.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
       for (const d of ups(from)) {
         if (!(await names(d))?.has("node_modules/")) continue;
-        const at = `${d}node_modules/${pkg}`;
-        if (!spec.startsWith("node:") && await isDir(at)) {
-          const json2 = readJsonc(await files2.text(`${at}/package.json`) ?? "");
+        const at2 = `${d}node_modules/${pkg}`;
+        if (!spec.startsWith("node:") && await isDir(at2)) {
+          const json2 = readJsonc(await files2.text(`${at2}/package.json`) ?? "");
           const tries = [...!sub ? [json2?.types, json2?.typings].filter((x2) => !!x2) : [], ...exported(json2?.exports, sub ? "./" + sub : "."), ...sub ? [sub] : [json2?.module, json2?.main, "index"].filter((x2) => !!x2)];
           const hits = [];
           for (const t of tries) {
-            const hit = await jsFile(join(at, t));
+            const hit = await jsFile(join(at2, t));
             if (hit) hits.push(hit);
           }
           const typed = hits.find((h) => /\.[mc]?tsx?$/.test(h));
@@ -30651,15 +30722,15 @@ th.sorted{color:var(--tx)}
     }
     async function pyFile(from, module) {
       const dots = /^\.*/.exec(module)[0].length, rest = module.slice(dots).split(".").filter(Boolean).join("/");
-      const at = async (root2) => first(rest ? [`${join(root2, rest)}.py`, `${join(root2, rest)}/__init__.py`, `${join(root2, rest)}.pyi`, `${join(root2, rest)}/__init__.pyi`] : [join(root2, "__init__.py")]);
-      if (dots) return at(join(dirOf2(from), "../".repeat(dots - 1)));
+      const at2 = async (root2) => first(rest ? [`${join(root2, rest)}.py`, `${join(root2, rest)}/__init__.py`, `${join(root2, rest)}.pyi`, `${join(root2, rest)}/__init__.pyi`] : [join(root2, "__init__.py")]);
+      if (dots) return at2(join(dirOf2(from), "../".repeat(dots - 1)));
       for (const d of ups(from)) {
-        const hit = await at(d) ?? (await isDir(`${d}src`) ? await at(`${d}src`) : null);
+        const hit = await at2(d) ?? (await isDir(`${d}src`) ? await at2(`${d}src`) : null);
         if (hit) return hit;
         for (const v of [".venv", "venv", "env"]) {
           if (!await isDir(`${d}${v}`)) continue;
           for (const py of await names(`${d}${v}/lib`) ?? []) if (py.startsWith("python")) {
-            const site = await at(`${d}${v}/lib/${py}site-packages`);
+            const site = await at2(`${d}${v}/lib/${py}site-packages`);
             if (site) return site;
           }
         }
@@ -30744,7 +30815,7 @@ th.sorted{color:var(--tx)}
     let modules = null;
     const highlights = typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
     const lineEl = (n) => page.querySelector(`.fe-cl-blk:nth-of-type(${Math.ceil(n / 200)}) > .fe-cl:nth-child(${(n - 1) % 200 + 1})`);
-    const isMember = (at) => src[at - 1] === "." && src[at - 2] !== ".";
+    const isMember = (at2) => src[at2 - 1] === "." && src[at2 - 2] !== ".";
     function meaning(w) {
       if (!s) return null;
       const member = isMember(w.at);
@@ -30773,8 +30844,8 @@ th.sorted{color:var(--tx)}
       const r = document.createRange();
       r.setStart(row3, 0);
       r.setEnd(c.offsetNode, c.offset);
-      const at = starts[line2 - 1] + r.toString().length;
-      const w = s.words.find((v) => v.line === line2 && v.at <= at && at <= v.at + v.name.length);
+      const at2 = starts[line2 - 1] + r.toString().length;
+      const w = s.words.find((v) => v.line === line2 && v.at <= at2 && at2 <= v.at + v.name.length);
       if (!w) return null;
       const box2 = rangeOf(w)?.getBoundingClientRect();
       return box2 && x2 >= box2.left - 1 && x2 <= box2.right + 1 && y >= box2.top && y <= box2.bottom ? w : null;
@@ -30921,10 +30992,10 @@ th.sorted{color:var(--tx)}
         src = p.text();
         lines = src.split("\n");
         starts = [];
-        let at = 0;
+        let at2 = 0;
         for (const l of lines) {
-          starts.push(at);
-          at += l.length + 1;
+          starts.push(at2);
+          at2 += l.length + 1;
         }
         hover = null;
         page.classList.remove("fe-sym-on");
@@ -30989,8 +31060,8 @@ th.sorted{color:var(--tx)}
     const point = () => {
       const from = rail.dataset.moved === void 0 ? button2() : null;
       const r = rail.getBoundingClientRect(), b = from?.getBoundingClientRect();
-      const at = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
-      const right = Math.max(18, at), on = at > 0 && right < rail.offsetWidth - 18;
+      const at2 = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
+      const right = Math.max(18, at2), on = at2 > 0 && right < rail.offsetWidth - 18;
       rail.toggleAttribute("data-point", on);
       if (on) rail.style.setProperty("--point", `${right}px`);
     };
@@ -31049,7 +31120,7 @@ th.sorted{color:var(--tx)}
     const enc = new TextEncoder();
     const parts2 = [];
     const central = [];
-    let at = 0;
+    let at2 = 0;
     for (const e of entries) {
       const name2 = enc.encode(e.name);
       const data = typeof e.data === "string" ? enc.encode(e.data) : e.data;
@@ -31070,10 +31141,10 @@ th.sorted{color:var(--tx)}
       head.setUint32(20, data.length, true);
       head.setUint32(24, data.length, true);
       head.setUint16(28, name2.length, true);
-      head.setUint32(42, at, true);
+      head.setUint32(42, at2, true);
       parts2.push(new Uint8Array(local.buffer), name2, data);
       central.push(new Uint8Array(head.buffer), name2);
-      at += 30 + name2.length + data.length;
+      at2 += 30 + name2.length + data.length;
     }
     const size = central.reduce((n, p) => n + p.length, 0);
     const end = new DataView(new ArrayBuffer(22));
@@ -31081,7 +31152,7 @@ th.sorted{color:var(--tx)}
     end.setUint16(8, entries.length, true);
     end.setUint16(10, entries.length, true);
     end.setUint32(12, size, true);
-    end.setUint32(16, at, true);
+    end.setUint32(16, at2, true);
     return new Blob([...parts2, ...central, new Uint8Array(end.buffer)], { type });
   }
 
@@ -31426,9 +31497,9 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
         if (r instanceof CSSStyleRule) {
           const doc2 = [], frame = [];
           for (const s of splitSelectors(r.selectorText)) {
-            const at = reach(s);
-            if (at === "doc") doc2.push(s);
-            else if (at) frame.push(s);
+            const at2 = reach(s);
+            if (at2 === "doc") doc2.push(s);
+            else if (at2) frame.push(s);
           }
           const body = r.cssText.slice(r.cssText.indexOf("{"));
           if (doc2.length) out += `${doc2.join(",")}${body}
@@ -32360,8 +32431,8 @@ ${d.message}` : d.message;
       if (r.bottom <= top2) continue;
       const words5 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
-        const at = text.indexOf(words5.slice(0, n).join(" "));
-        if (words5[0] && at >= 0) return at;
+        const at2 = text.indexOf(words5.slice(0, n).join(" "));
+        if (words5[0] && at2 >= 0) return at2;
       }
       return 0;
     }
@@ -32959,12 +33030,12 @@ ${d.message}` : d.message;
   }
   function above(s, path) {
     const out = [];
-    let at = s.list.find((t) => t.path === path);
-    while (at?.from) {
-      const up = s.list.find((t) => t.path === at.from);
+    let at2 = s.list.find((t) => t.path === path);
+    while (at2?.from) {
+      const up = s.list.find((t) => t.path === at2.from);
       if (!up || up.path === path || out.includes(up)) break;
       out.push(up);
-      at = up;
+      at2 = up;
     }
     return out;
   }
@@ -32975,7 +33046,7 @@ ${d.message}` : d.message;
       const over = above(s, from).some((t) => t.path === path);
       return { ...s, list: s.list.map((t) => t.path !== path ? t : { ...t, spot, from: over ? t.from : from }) };
     }
-    const last = s.list.reduce((at, t, i3) => t.path === from || above(s, t.path).some((u) => u.path === from) ? i3 : at, -1);
+    const last = s.list.reduce((at2, t, i3) => t.path === from || above(s, t.path).some((u) => u.path === from) ? i3 : at2, -1);
     const list3 = [...s.list];
     list3.splice(Math.max(last < 0 ? list3.length : last + 1, pinnedCount(s)), 0, { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false, from, spot });
     return { ...s, list: list3 };
@@ -32996,9 +33067,9 @@ ${d.message}` : d.message;
     return { list: adopt(s, list3), active };
   }
   function closeToRight(s, id) {
-    const at = s.list.findIndex((t) => t.id === id);
-    if (at < 0) return s;
-    const list3 = adopt(s, s.list.filter((t, i3) => i3 <= at || t.pinned));
+    const at2 = s.list.findIndex((t) => t.id === id);
+    if (at2 < 0) return s;
+    const list3 = adopt(s, s.list.filter((t, i3) => i3 <= at2 || t.pinned));
     return { list: list3, active: list3.some((t) => t.id === s.active) ? s.active : id };
   }
   function closeOthers(s, id) {
@@ -33013,8 +33084,8 @@ ${d.message}` : d.message;
     const t = s.list.find((x2) => x2.id === id);
     if (!t) return s;
     const rest = s.list.filter((x2) => x2.id !== id);
-    const at = rest.filter((x2) => x2.pinned).length;
-    rest.splice(at, 0, { ...t, pinned: !t.pinned });
+    const at2 = rest.filter((x2) => x2.pinned).length;
+    rest.splice(at2, 0, { ...t, pinned: !t.pinned });
     return { ...s, list: rest };
   }
   function step(s, dir) {
@@ -33055,8 +33126,8 @@ ${d.message}` : d.message;
   function insertTab(s, tab, index) {
     if (s.list.some((t) => t.path === tab.path)) return s;
     const list3 = [...s.list];
-    const at = Math.min(Math.max(index, pinnedCount(s)), list3.length);
-    list3.splice(at, 0, { ...tab, pinned: false });
+    const at2 = Math.min(Math.max(index, pinnedCount(s)), list3.length);
+    list3.splice(at2, 0, { ...tab, pinned: false });
     return { ...s, list: list3 };
   }
   function splitLabel(label, keep = 0) {
@@ -33560,10 +33631,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       const btn2 = t.closest(".fe-nd-rm, .fe-nd-join");
       if (!btn2 || btn2.dataset.busy) return;
-      const at = { address: btn2.dataset.address, share: btn2.dataset.share };
+      const at2 = { address: btn2.dataset.address, share: btn2.dataset.share };
       if (btn2.matches(".fe-nd-rm")) {
         try {
-          changed((await notes.netDisk({ action: "remove", ...at })).disks);
+          changed((await notes.netDisk({ action: "remove", ...at2 })).disks);
         } catch (err) {
           toast(errorText(err, "Taking the disk off the list"));
         }
@@ -33572,9 +33643,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       btn2.dataset.busy = "";
       btn2.querySelector(".fe-nd-on").textContent = "joining";
       try {
-        go(fileHref((await notes.netDisk({ action: "connect", ...at })).path + "/"));
+        go(fileHref((await notes.netDisk({ action: "connect", ...at2 })).path + "/"));
       } catch (err) {
-        toast(errorText(err, `Joining ${at.share}`));
+        toast(errorText(err, `Joining ${at2.share}`));
         notes.netDisk({ action: "list" }).then((r) => changed(r.disks), () => {
         });
       }
@@ -33837,6 +33908,137 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
   }
 
+  // src/settings-preview.ts
+  var FOCUS = { look: "look", folders: "browse", files: "reading" };
+  var shownPref2 = flagPref("bfb-set-preview-v1", true);
+  var DAY3 = 864e5;
+  var at = (days) => Date.now() - days * DAY3;
+  var entry = (name2, isDir, rawBytes, dateMs) => ({ name: name2, href: name2, isDir, isParent: false, isHidden: name2.startsWith("."), rawBytes, dateMs, dateStr: "" });
+  var FILES = [
+    entry("docs", true, 0, at(3)),
+    entry("src", true, 0, at(1)),
+    entry("readme.md", false, 2400, at(5)),
+    entry("notes.md", false, 9800, at(0.5)),
+    entry("photo.png", false, 82e4, at(9)),
+    entry("build.zip", false, 42e5, at(2)),
+    entry(".env", false, 180, at(20))
+  ];
+  var kindOf3 = (e) => e.isDir ? "dir" : e.name.split(".").pop() ?? "";
+  var SAMPLES = [
+    `<h3>The first computer bug</h3><p>On 9 September 1947 the Harvard Mark II stopped. The operators found a moth caught in relay 70 and taped it into the logbook under the line <em>first actual case of bug being found</em>.</p>
+   <blockquote>The word was old; the moth made it famous.</blockquote>
+   <pre><code>log.append({ time: "15:45", relay: 70, panel: "F", found: "moth", action: "removed and taped into this book" })</code></pre>`,
+    `<h3>Octopuses taste with their arms</h3><p>Most of an octopus's neurons sit in its arms, not its head, and the suckers carry chemical receptors, so an arm can taste what it touches.</p>
+   <table><tr><th>Part</th><th>Neurons</th></tr><tr><td>Arms</td><td>about two thirds</td></tr><tr><td>Brain</td><td>about one third</td></tr></table>
+   <pre><code>const arm = { suckers: 280, tastes: true, decidesAlone: "often, before the brain hears about it" }</code></pre>`,
+    `<h3>A field guide to clouds</h3><ul><li><b>Cirrus</b>: thin hair at the top of the sky, made of ice</li><li><b>Cumulus</b>: the cotton heaps of a fair day</li><li><b>Cumulonimbus</b>: a whole storm, flat at the top</li></ul>
+   <blockquote>If it looks like an anvil, go inside.</blockquote>
+   <pre><code>forecast = "rain" if cloud.base_km &lt; 2 and cloud.top_km &gt; 10 and cloud.shape == "anvil" else "fair"</code></pre>`,
+    `<h3>Why the sky is blue</h3><p>Air scatters short wavelengths far more than long ones, about five times more for blue than for red, so blue light reaches you from every part of the sky.</p>
+   <ol><li>Sunlight holds every colour</li><li>Molecules scatter the blue end most</li><li>At sunset the light crosses more air, and the blue is spent</li></ol>
+   <pre><code>scatter = lambda wavelength_nm: (1 / wavelength_nm) ** 4   # Rayleigh: blue at 450 beats red at 700 by about 5.9 times</code></pre>`
+  ];
+  var rowHtml2 = (e) => `<i class="fe-pv-row" data-kind="${kindOf3(e)}" style="--w:${Math.min(1, e.name.length / 10).toFixed(2)};--s:${e.isDir ? 0 : Math.min(1, Math.log10(e.rawBytes + 1) / 7).toFixed(2)}"><b></b><span></span><s></s></i>`;
+  function previewHtml() {
+    const strip = '<i class="pv-a"></i><i class="pv-t"></i><i class="pv-t on"></i><i class="pv-t"></i>';
+    return `<div id="fe-set-pv" data-focus="look"${shownPref2.get() ? "" : " data-folded"}>
+    <div class="fe-pv-win" aria-hidden="true">
+      <div class="fe-pv-sky fe-set-thumb fe-sky"><i></i><i></i><i></i></div>
+      <div class="fe-pv-strip" data-part="chrome">${strip}</div>
+      <div class="fe-pv-body">
+        <div class="fe-pv-side" data-part="chrome"><i class="pv-rl"></i>${'<i class="pv-ln"></i>'.repeat(5)}</div>
+        <div class="fe-pv-main">
+          <div class="fe-pv-bar" data-part="browse"><i></i><i></i><i></i></div>
+          <div class="fe-pv-stage">
+            <div class="fe-pv-list" data-part="browse"></div>
+            <div class="fe-pv-peek" data-part="browse"><i></i><i></i><i></i></div>
+            <div class="fe-pv-page" data-part="reading"><div class="fe-pv-doc fe-md"></div><div class="fe-pv-toc"><i></i><i></i><i></i><i></i></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn fe-pv-next" data-icon data-size="sm" title="Another sample" aria-label="Another sample">${DIE}</button>
+  </div>`;
+  }
+  var previewToggleHtml = () => `<button type="button" class="btn fe-pv-eye" data-icon title="Show the preview" aria-label="Show the preview" aria-expanded="${shownPref2.get()}">${UI_ICON.eye}</button>`;
+  function mountPreview(root2) {
+    const pv = root2.querySelector("#fe-set-pv");
+    const box2 = pv.closest(".fe-dlg-box");
+    const fe = root2.closest("#fe") ?? document.getElementById("fe");
+    const eye = root2.querySelector(".fe-pv-eye");
+    const sky = pv.querySelector(".fe-pv-sky");
+    const list3 = pv.querySelector(".fe-pv-list");
+    const peek = pv.querySelector(".fe-pv-peek");
+    const page = pv.querySelector(".fe-pv-page");
+    const doc = pv.querySelector(".fe-pv-doc");
+    let sample = Math.floor(Math.random() * SAMPLES.length);
+    let focus = null;
+    const val = (id) => {
+      const c = root2.querySelector(`#${id}`);
+      return !c ? "" : c.type === "checkbox" ? String(c.checked) : String(c.value ?? "");
+    };
+    function paint3() {
+      sky.dataset.motion = fe.dataset.motion || "still";
+      list3.dataset.density = fe.dataset.density || "3";
+      const col = val("fe-st-sort") || "name";
+      const sorted = applySort(
+        val("fe-st-hidden") === "true" ? FILES : FILES.filter((f) => !f.isHidden),
+        { col, dir: val("fe-st-sort-dir") === "desc" ? "desc" : "asc" },
+        val("fe-st-dirs-first") === "true"
+      );
+      list3.innerHTML = sorted.map(rowHtml2).join("");
+      peek.dataset.place = val("fe-st-panel") || "modal";
+      peek.hidden = val("fe-st-click") === "go";
+      page.dataset.col = val("fe-st-rd-column") || "unset";
+      page.style.setProperty("--pv-lh", val("fe-st-rd-lh") || "1.65");
+      page.dataset.wrap = val("fe-st-wrap") || "true";
+      page.dataset.toc = val("fe-st-toc") || "true";
+      if (!doc.innerHTML) doc.innerHTML = SAMPLES[sample];
+    }
+    const show = () => {
+      const on = shownPref2.get();
+      pv.toggleAttribute("data-folded", !on);
+      pv.hidden = !focus;
+      box2.toggleAttribute("data-pv", !!focus && on);
+      eye.setAttribute("aria-expanded", String(on));
+      eye.title = on ? "Hide the preview" : "Show the preview";
+      eye.setAttribute("aria-label", eye.title);
+      eye.classList.toggle("on", on);
+      eye.hidden = !focus;
+    };
+    let queued = false;
+    const later = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          paint3();
+        });
+      }
+    };
+    root2.addEventListener("change", later);
+    root2.addEventListener("input", later);
+    root2.addEventListener("click", later);
+    new MutationObserver(later).observe(fe, { attributes: true, attributeFilter: ["data-motion", "data-density", "data-sky", "data-theme"] });
+    eye.addEventListener("click", () => {
+      shownPref2.set(!shownPref2.get());
+      show();
+    });
+    pv.querySelector(".fe-pv-next").addEventListener("click", () => {
+      sample = (sample + 1 + Math.floor(Math.random() * (SAMPLES.length - 1))) % SAMPLES.length;
+      doc.innerHTML = SAMPLES[sample];
+    });
+    return {
+      tab(key) {
+        focus = FOCUS[key] ?? null;
+        if (focus) pv.dataset.focus = focus;
+        show();
+        if (focus) paint3();
+      },
+      paint: paint3
+    };
+  }
+
   // src/site-marks-store.ts
   var MARKS_PREFIX = "bfb-marks-v1:";
   var MARKS_INDEX = "bfb-marks-index-v1";
@@ -33980,13 +34182,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const got = await chrome.storage.local.get([MARKS_PREFIX + key, MARKS_INDEX]);
       const marks = got[MARKS_PREFIX + key];
       const index = got[MARKS_INDEX] ?? {};
-      const entry = index[key];
+      const entry2 = index[key];
       delete index[key];
       await chrome.storage.local.remove(MARKS_PREFIX + key);
       await chrome.storage.local.set({ [MARKS_INDEX]: index });
       toast("Marks deleted", 8e3, { label: "Undo", run: async () => {
         const now2 = (await chrome.storage.local.get(MARKS_INDEX))[MARKS_INDEX] ?? {};
-        now2[key] = entry;
+        now2[key] = entry2;
         await chrome.storage.local.set({ [MARKS_PREFIX + key]: marks, [MARKS_INDEX]: now2 });
       } });
     });
@@ -34048,7 +34250,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const face2 = on ? rec.first ? `${caps(rec.first)}<i>then</i>` : "<i>Press a key</i>" : key ? caps(key) : "<i>None</i>";
       return `<span class="fe-key-slot">${place ? `<span class="fe-key-place">${esc(place)}</span>` : ""}<button type="button" class="fe-key-k${on ? " on" : ""}" data-slot="${slot}" title="Change the key" aria-label="Change the key: ${esc(name2)}">${face2}</button>${on ? `<button type="button" class="btn fe-key-none" data-icon data-size="sm" title="Remove this key" aria-label="Remove this key">${UI_ICON.trash}</button>` : ""}</span>`;
     }
-    function rowHtml2(d) {
+    function rowHtml3(d) {
       const keys2 = currentKeys(d.id), changed = isChanged(d.id);
       const adding = rec?.id === d.id && rec.slot >= keys2.length;
       const shown3 = adding ? [...keys2, ""] : keys2;
@@ -34058,7 +34260,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     function oftenHtml(u) {
       const d = KEYMAP.find((x2) => x2.id === u.id);
-      if (d && currentKeys(d.id).some(Boolean)) return rowHtml2(d);
+      if (d && currentKeys(d.id).some(Boolean)) return rowHtml3(d);
       const title2 = d?.title ?? u.title, sel = d?.button ?? u.sel;
       const key = title2 && sel && !d?.fixed ? freeKeyFor(title2, d?.id ?? u.id) : "";
       if (!key) return "";
@@ -34076,18 +34278,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       <button type="button" class="btn" data-size="sm" data-ask="no" title="Leave the keys as they are">${UI_ICON.close}Cancel</button></span></div>`;
     }
     function render() {
-      const at = document.activeElement?.closest(".fe-key")?.dataset.id;
+      const at2 = document.activeElement?.closest(".fe-key")?.dataset.id;
       const q = search2.value.trim().toLowerCase();
       const show = (d) => matches(d, q) && (!only.checked || isChanged(d.id));
       const often = q || only.checked ? [] : clickedOften().map(oftenHtml).filter(Boolean).slice(0, 6);
       host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.join("")}</div></section>` : "") + GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
-        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml2).join("")}</div></section>` : "";
+        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml3).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q ? "No keys changed" : "No action matches"}</p>`;
       const n = changedIds().length;
       count2.textContent = n ? String(n) : "";
       resetAll.disabled = !n;
-      if (at && !host2.contains(document.activeElement)) host2.querySelector(`.fe-key[data-id="${at}"] button:not(:disabled)`)?.focus({ preventScroll: true });
+      if (at2 && !host2.contains(document.activeElement)) host2.querySelector(`.fe-key[data-id="${at2}"] button:not(:disabled)`)?.focus({ preventScroll: true });
     }
     function onPress(e) {
       if (!rec) return;
@@ -34339,6 +34541,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       mark: PI.gear,
       title: "Settings",
       subtitle: "Changes apply at once",
+      acts: previewToggleHtml(),
+      top: previewHtml(),
       tabs: [
         { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card2(
           "Theme",
@@ -34523,9 +34727,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       } else {
         const hay = q.caseSensitive ? line3 : line3.toLowerCase();
-        for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + Math.max(1, needle.length))) {
+        for (let at2 = hay.indexOf(needle); at2 >= 0; at2 = hay.indexOf(needle, at2 + Math.max(1, needle.length))) {
           count2++;
-          if (!first) first = { line: line3, at, length: q.text.length, number: lineNumber };
+          if (!first) first = { line: line3, at: at2, length: q.text.length, number: lineNumber };
         }
       }
       if (breakAt < 0) break;
@@ -35054,29 +35258,29 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     const isOpen = (en) => opened3().has(pathOf(url(en)));
     function load(en) {
-      const at = url(en), now2 = reading.get(at);
+      const at2 = url(en), now2 = reading.get(at2);
       if (now2) return now2;
-      if (kids.has(at)) return Promise.resolve();
-      failed2.delete(at);
+      if (kids.has(at2)) return Promise.resolve();
+      failed2.delete(at2);
       reader ??= new SearchFileReader();
       const using = reader;
-      const job = using.read(at).then((html) => {
-        kids.set(at, parseListing(html, at).filter((c) => !c.isParent).map((c) => {
+      const job = using.read(at2).then((html) => {
+        kids.set(at2, parseListing(html, at2).filter((c) => !c.isParent).map((c) => {
           const name2 = c.href.startsWith(o.rootUrl) ? decodeURIComponent(c.href.slice(o.rootUrl.length)).replace(/\/$/, "") : c.name;
           return { ...c, name: name2, isHidden: name2.split("/").some((p) => p.startsWith(".")) };
         }));
         o.read();
       }).catch(() => {
-        failed2.add(at);
+        failed2.add(at2);
         if (reader === using) {
           using.close();
           reader = null;
         }
       }).finally(() => {
-        reading.delete(at);
+        reading.delete(at2);
         draw2();
       });
-      reading.set(at, job);
+      reading.set(at2, job);
       return job;
     }
     const walkable = (en) => en.isDir && !en.isParent && !DEFAULT_SKIP_DIRS.has(leaf2(en)) && (o.hiddenShown() || !en.isHidden);
@@ -35084,9 +35288,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return {
       isOpen,
       inside(en) {
-        const at = url(en), have = kids.get(at);
+        const at2 = url(en), have = kids.get(at2);
         if (have) return have;
-        if (failed2.has(at)) return "failed";
+        if (failed2.has(at2)) return "failed";
         void load(en);
         return "loading";
       },
@@ -35120,8 +35324,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             now2.push(pathOf(url(en)));
             next.push(...in_.filter(walkable));
           }
-          const at = below(under);
-          keep(/* @__PURE__ */ new Set([...[...opened3()].filter((p) => d || !p.startsWith(at)), ...now2]));
+          const at2 = below(under);
+          keep(/* @__PURE__ */ new Set([...[...opened3()].filter((p) => d || !p.startsWith(at2)), ...now2]));
           draw2();
           if (full) return false;
           level2 = next;
@@ -35130,8 +35334,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       },
       closeAll(under) {
         run2++;
-        const at = below(under);
-        keep([...opened3()].filter((p) => !p.startsWith(at)));
+        const at2 = below(under);
+        keep([...opened3()].filter((p) => !p.startsWith(at2)));
         o.redraw();
       },
       known: () => [...kids.values()].flat(),
@@ -35341,13 +35545,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       tiles.innerHTML = parts2.slice(0, TILES_FIRST).join("");
       tiles.setAttribute("aria-busy", "true");
       watch2();
-      let at = TILES_FIRST;
+      let at2 = TILES_FIRST;
       const more = () => {
         if (run2 !== tileFill) return;
-        tiles.insertAdjacentHTML("beforeend", parts2.slice(at, at + TILES_CHUNK).join(""));
-        at += TILES_CHUNK;
+        tiles.insertAdjacentHTML("beforeend", parts2.slice(at2, at2 + TILES_CHUNK).join(""));
+        at2 += TILES_CHUNK;
         watch2();
-        if (at < parts2.length) requestAnimationFrame(more);
+        if (at2 < parts2.length) requestAnimationFrame(more);
         else {
           tiles.removeAttribute("aria-busy");
           paintSel();
@@ -36497,8 +36701,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   // src/file-links.ts
   function placeOf(href) {
     if (!isFileUrl(href)) return null;
-    const at = href.indexOf("#"), hash = at < 0 ? "" : href.slice(at);
-    const address = (at < 0 ? href : href.slice(0, at)).replace(/\?.*$/, "").slice(fileBase().length);
+    const at2 = href.indexOf("#"), hash = at2 < 0 ? "" : href.slice(at2);
+    const address = (at2 < 0 ? href : href.slice(0, at2)).replace(/\?.*$/, "").slice(fileBase().length);
     try {
       return { path: decodeURIComponent(address + viewOf(hash)), spot: spotOf(hash) };
     } catch {
@@ -37253,10 +37457,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const text = n.data.toLowerCase();
           for (const w of ws) {
-            for (let at = text.indexOf(w); at >= 0; at = text.indexOf(w, at + w.length)) {
+            for (let at2 = text.indexOf(w); at2 >= 0; at2 = text.indexOf(w, at2 + w.length)) {
               const r = new Range();
-              r.setStart(n, at);
-              r.setEnd(n, at + w.length);
+              r.setStart(n, at2);
+              r.setEnd(n, at2 + w.length);
               ranges.push(r);
             }
           }
@@ -37513,17 +37717,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     if (!menu2 || !["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(e.key)) return false;
     const items = [...menu2.querySelectorAll(ITEM_SEL)].filter(visible);
     if (!items.length) return false;
-    let at = items.findIndex((i3) => i3.classList.contains("kb"));
+    let at2 = items.findIndex((i3) => i3.classList.contains("kb"));
     if (e.key === "Enter") {
-      if (at < 0) return false;
+      if (at2 < 0) return false;
       e.preventDefault();
       e.stopImmediatePropagation();
-      items[at].click();
+      items[at2].click();
       return true;
     }
-    at = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : at < 0 ? e.key === "ArrowDown" ? 0 : items.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-    items.forEach((it, i3) => it.classList.toggle("kb", i3 === at));
-    items[at].scrollIntoView({ block: "nearest" });
+    at2 = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : at2 < 0 ? e.key === "ArrowDown" ? 0 : items.length - 1 : (at2 + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((it, i3) => it.classList.toggle("kb", i3 === at2));
+    items[at2].scrollIntoView({ block: "nearest" });
     e.preventDefault();
     e.stopImmediatePropagation();
     return true;
@@ -37663,8 +37867,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     bind("side-remove", () => {
       const row3 = sideRow(), lens = row3.closest(".fe-lens");
       const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible);
-      const at = rows2.indexOf(ae());
-      const next = rows2[at + 1] ?? rows2[at - 1];
+      const at2 = rows2.indexOf(ae());
+      const next = rows2[at2 + 1] ?? rows2[at2 - 1];
       const nextKey = next?.closest("[data-rel]")?.dataset.rel ?? next?.getAttribute("href") ?? "";
       row3.querySelector(".fe-rm-btn").click();
       const refocus = () => {
@@ -37701,8 +37905,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }, () => !!focusedTab()?.dataset.id);
     bind("tab-focus-close", () => {
       const t = focusedTab(), tabs = [...document.querySelectorAll("#fe-tabs .fe-tab")];
-      const at = tabs.indexOf(t);
-      const nextId = (tabs[at + 1] ?? tabs[at - 1])?.dataset.id;
+      const at2 = tabs.indexOf(t);
+      const nextId = (tabs[at2 + 1] ?? tabs[at2 - 1])?.dataset.id;
       t.querySelector(".fe-tab-x").click();
       setTimeout(() => document.querySelector(`#fe-tabs .fe-tab[data-id="${nextId}"]`)?.focus(), 30);
     }, () => !!focusedTab()?.querySelector(".fe-tab-x"));
@@ -37955,10 +38159,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const s = r.state;
     if (!s) return { level: "off", text: "Not syncing", why: "No report from Switchboard for this folder", ...none2 };
     if (s.unreadable) return { level: "trouble", text: "Sync status damaged", why: "The state file Switchboard writes is unreadable", ...none2 };
-    const at = s.at ? Date.parse(s.at) / 1e3 : NaN;
+    const at2 = s.at ? Date.parse(s.at) / 1e3 : NaN;
     const clashes2 = s.clashes ?? 0, cameBack = s.cameBack ?? [];
-    if (!isFinite(at) || r.now - at > STALE_SECONDS) {
-      return { level: "off", text: "Not syncing", why: `${isFinite(at) ? `Last report ${ago4(r.now - at)}. ` : ""}Notes still save on this Mac`, clashes: clashes2, cameBack };
+    if (!isFinite(at2) || r.now - at2 > STALE_SECONDS) {
+      return { level: "off", text: "Not syncing", why: `${isFinite(at2) ? `Last report ${ago4(r.now - at2)}. ` : ""}Notes still save on this Mac`, clashes: clashes2, cameBack };
     }
     if (s.ok === false) return { level: "trouble", text: "Sync failed", why: s.problem || "No reason given", clashes: clashes2, cameBack };
     const parts2 = [
@@ -37968,15 +38172,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       cameBack.length ? `${cameBack.length} restored` : ""
     ].filter(Boolean);
     const why = [clashes2 ? "Same note changed on two devices" : "", cameBack.length ? "Deleted here, edited on another device" : ""].filter(Boolean).join(". ");
-    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at)}`, why, clashes: clashes2, cameBack };
-    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join(" \xB7 "), why: why || `Synced ${ago4(r.now - at)}`, clashes: clashes2, cameBack };
+    if (!parts2.length) return { level: "ok", text: `Synced ${ago4(r.now - at2)}`, why, clashes: clashes2, cameBack };
+    return { level: clashes2 ? "trouble" : "waiting", text: parts2.join(" \xB7 "), why: why || `Synced ${ago4(r.now - at2)}`, clashes: clashes2, cameBack };
   }
 
   // src/saved-files.ts
   function placeUrl(path) {
     if (isWebPath(path)) return path;
-    const at = path.indexOf("#");
-    const base5 = at < 0 ? path : path.slice(0, at), hash = at < 0 ? "" : path.slice(at);
+    const at2 = path.indexOf("#");
+    const base5 = at2 < 0 ? path : path.slice(0, at2), hash = at2 < 0 ? "" : path.slice(at2);
     return "file://" + encodeURI(base5).replace(/\?/g, "%3F").replace(/#/g, "%23") + hash;
   }
   function urlPlace(url) {
@@ -38074,8 +38278,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     if (!moved.size || dragged) return rows2;
     const out = rows2.filter((r) => !moved.has(r));
     for (const m of rows2.filter((r) => moved.has(r))) {
-      const at = out.findIndex((r) => r.pos !== void 0 && r.pos > m.pos);
-      out.splice(at < 0 ? out.length : at, 0, m);
+      const at2 = out.findIndex((r) => r.pos !== void 0 && r.pos > m.pos);
+      out.splice(at2 < 0 ? out.length : at2, 0, m);
     }
     return out;
   }
@@ -38187,8 +38391,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const gone = forgottenColours();
     const tags = Object.fromEntries(getTags().filter((t) => was[t.name] === void 0 ? folderTags[t.name] === void 0 : t.color !== was[t.name]).map((t) => [t.name, t.color]));
     for (const name2 of gone) if (!(name2 in tags)) tags[name2] = null;
-    const at = new Map(cur.items.map((i3) => [i3.key, i3.stamp ?? ""]));
-    const expect = createOnly ? void 0 : Object.fromEntries([...plan.writes.map((w) => w.key), ...plan.removes].map((k) => [k, at.get(k) ?? ""]));
+    const at2 = new Map(cur.items.map((i3) => [i3.key, i3.stamp ?? ""]));
+    const expect = createOnly ? void 0 : Object.fromEntries([...plan.writes.map((w) => w.key), ...plan.removes].map((k) => [k, at2.get(k) ?? ""]));
     const batch = await notes.savedSync(r, { writes: plan.writes, removes: plan.removes, tags, createOnly, expect });
     if (batch.changed?.length) {
       if (tries <= 1) throw new NotesError("notes_busy", "Saved keeps changing in the notes folder");
@@ -38799,9 +39003,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     app2.moveRow = (row3, dir) => {
       if (row3.classList.contains("fe-nt-item")) {
         const root2 = notesRoot(), rel = row3.dataset.rel, pinned = row3.classList.contains("pinned");
-        const group = allNotes.filter((n) => !!n.pinned === pinned), at2 = group.findIndex((n) => n.rel === rel);
-        const next2 = group[at2 + dir];
-        if (!root2 || at2 < 0) return;
+        const group = allNotes.filter((n) => !!n.pinned === pinned), at3 = group.findIndex((n) => n.rel === rel);
+        const next2 = group[at3 + dir];
+        if (!root2 || at3 < 0) return;
         if (!next2) {
           toast(dir > 0 ? "Already last" : "Already first");
           return;
@@ -38810,7 +39014,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel)?.querySelector(".fe-si-link")?.focus();
         return;
       }
-      const sibs = savedSiblings(row3), at = sibs.indexOf(row3), next = sibs[at + dir];
+      const sibs = savedSiblings(row3), at2 = sibs.indexOf(row3), next = sibs[at2 + dir];
       if (!next) {
         toast(dir > 0 ? "Already last" : "Already first");
         return;
@@ -38909,21 +39113,21 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     ntList.addEventListener("dragover", (e) => {
       if (!ntDrag) return;
-      const at = dropAt(e);
+      const at2 = dropAt(e);
       clearDropMarks();
-      if (!at || at.rel === ntDrag) return;
+      if (!at2 || at2.rel === ntDrag) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
-      at.el.classList.add(at.rel ? at.after ? "drop-after" : "drop-before" : "drop-in");
+      at2.el.classList.add(at2.rel ? at2.after ? "drop-after" : "drop-before" : "drop-in");
     });
     ntList.addEventListener("drop", (e) => {
       if (!ntDrag) return;
       e.preventDefault();
-      const at = dropAt(e), rel = ntDrag;
+      const at2 = dropAt(e), rel = ntDrag;
       ntDrag = null;
       clearDropMarks();
       ntList.querySelector(".fe-nt-pinzone")?.remove();
-      if (at && at.rel !== rel) dropNote(notesRoot(), rel, at.pinned, at.rel, at.after);
+      if (at2 && at2.rel !== rel) dropNote(notesRoot(), rel, at2.pinned, at2.rel, at2.after);
     });
     const LANES_FOLDED = /* @__PURE__ */ new Set(["agents", "expired"]);
     const noteFoldsPref = setPref("bfb-notes-folded-v1");
@@ -39254,8 +39458,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function stepNote(root2, rel, dir) {
       const shown3 = shownNotes();
       const pool = shown3.some((n) => n.rel === rel) ? shown3 : allNotes;
-      const at = pool.findIndex((n) => n.rel === rel);
-      const next = at < 0 ? void 0 : pool[at + dir];
+      const at2 = pool.findIndex((n) => n.rel === rel);
+      const next = at2 < 0 ? void 0 : pool[at2 + dir];
       if (!next) {
         toast(dir > 0 ? "That is the last note" : "That is the first note");
         return;
@@ -39681,12 +39885,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const mine2 = out[subject] ?? [];
         for (const chat of list3) {
           if (!chat || typeof chat.id !== "string" || !Array.isArray(chat.turns)) continue;
-          const at = mine2.findIndex((c) => c.id === chat.id);
-          if (at < 0) mine2.push(chat);
+          const at2 = mine2.findIndex((c) => c.id === chat.id);
+          if (at2 < 0) mine2.push(chat);
           else {
-            const was = mine2[at];
+            const was = mine2[at2];
             const named = (chat.namedAt ?? 0) > (was.namedAt ?? 0) ? chat : was;
-            mine2[at] = { ...was, ...chat, at: Math.max(was.at, chat.at), title: named.title, turns: joinTurns(was.turns, chat.turns), ...named.namedAt ? { namedAt: named.namedAt } : {} };
+            mine2[at2] = { ...was, ...chat, at: Math.max(was.at, chat.at), title: named.title, turns: joinTurns(was.turns, chat.turns), ...named.namedAt ? { namedAt: named.namedAt } : {} };
           }
         }
         out[subject] = mine2;
@@ -39801,11 +40005,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     write2(store6, subject, chatId);
     return chat;
   }
-  function dropTurn(subject, chatId, at) {
+  function dropTurn(subject, chatId, at2) {
     const store6 = read2();
     const chat = store6[subject]?.find((c) => c.id === chatId);
     if (!chat) return;
-    chat.turns = chat.turns.filter((t) => t.at !== at || !!t.a);
+    chat.turns = chat.turns.filter((t) => t.at !== at2 || !!t.a);
     write2(store6, subject, chatId);
   }
   function renameChat(subject, chatId, title2) {
@@ -40197,7 +40401,7 @@ ${body}
   // src/ask-list.ts
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);
   var SHOWN = 80;
-  function editTitle(at, value, done) {
+  function editTitle(at2, value, done) {
     const box2 = document.createElement("input");
     box2.className = "tb fe-ask-rename";
     box2.value = value;
@@ -40206,14 +40410,14 @@ ${body}
     box2.title = "Enter saves \xB7 Esc cancels";
     box2.setAttribute("aria-label", "Chat title");
     box2.dataset.ownEsc = "";
-    at.hidden = true;
-    at.after(box2);
+    at2.hidden = true;
+    at2.after(box2);
     let over = false;
     const end = (title2) => {
       if (over) return;
       over = true;
       box2.remove();
-      at.hidden = false;
+      at2.hidden = false;
       done(title2);
     };
     box2.addEventListener("keydown", (e) => {
@@ -40413,9 +40617,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         layer2?.close("api");
         p.goTo(inside2 ?? p.linked().path);
       });
-      const at = () => sideTab.get() === "file" ? "file" : "chats";
+      const at2 = () => sideTab.get() === "file" ? "file" : "chats";
       const size = () => {
-        const want = widths.get()[at()] ?? WIDTH[at()];
+        const want = widths.get()[at2()] ?? WIDTH[at2()];
         side.style.width = `min(${want}px, 60%)`;
       };
       const room = matchMedia("(max-width:760px)");
@@ -40427,10 +40631,10 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         const on = narrow() ? over : sideShown.get();
         side.hidden = !on;
         p.sideBtn.hidden = on;
-        tab.value = side.dataset.tab = at();
+        tab.value = side.dataset.tab = at2();
         size();
         if (!on) return;
-        if (at() === "file") void paintFile();
+        if (at2() === "file") void paintFile();
         else list3.paint();
       };
       tab.addEventListener("change", () => {
@@ -40452,9 +40656,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         apply: (x2) => {
           side.style.width = `${Math.round(Math.min(panel.clientWidth * 0.6, Math.max(220, x2)))}px`;
         },
-        commit: () => widths.set({ ...widths.get(), [at()]: Math.round(side.getBoundingClientRect().width) }),
+        commit: () => widths.set({ ...widths.get(), [at2()]: Math.round(side.getBoundingClientRect().width) }),
         reset: () => {
-          const { [at()]: _, ...rest } = widths.get();
+          const { [at2()]: _, ...rest } = widths.get();
           widths.set(rest);
           size();
         }
@@ -40560,7 +40764,7 @@ ${answer2}`;
     const l = freshPref.get().filter((k) => k !== key);
     freshPref.set(on ? [...l, key].slice(-50) : l);
   };
-  var when = (at) => whenText(at);
+  var when = (at2) => whenText(at2);
   function initAsk(app2) {
     const box2 = document.getElementById("fe-ask");
     if (!box2) return;
@@ -40812,8 +41016,8 @@ ${rows2.join("\n")}`, name: name2 };
       chatChanged();
       q.focus();
     };
-    const dayName2 = (at) => {
-      const d = new Date(at), today2 = /* @__PURE__ */ new Date();
+    const dayName2 = (at2) => {
+      const d = new Date(at2), today2 = /* @__PURE__ */ new Date();
       if (d.toDateString() === today2.toDateString()) return "Today";
       return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
     };
@@ -40984,9 +41188,9 @@ ${rows2.join("\n")}`, name: name2 };
       const save = (t) => {
         turnData.set(turn, t);
         if (chat.subject === key && chat.id === chatId) {
-          const at = turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
-          if (at < 0) turns.push(t);
-          else turns[at] = t;
+          const at2 = turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
+          if (at2 < 0) turns.push(t);
+          else turns[at2] = t;
         }
         addTurn(chat.subject, chat.id, t);
         filed([jobId]);
@@ -41483,8 +41687,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
       q.value = "";
       grow();
-      const at = resolveMention(text, modelOpts());
-      if (at) void ask("qa", at.question, { model: at.model, shown: text });
+      const at2 = resolveMention(text, modelOpts());
+      if (at2) void ask("qa", at2.question, { model: at2.model, shown: text });
       else void ask("qa", text);
     });
     q.addEventListener("keydown", (e) => {
@@ -41782,9 +41986,9 @@ ${rows2.join("\n")}`, name: name2 };
   var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
   var dirOf3 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-  var marked2 = (text, at) => {
+  var marked2 = (text, at2) => {
     let out = "", i3 = 0;
-    for (const [a, b] of at) {
+    for (const [a, b] of at2) {
       if (a < i3) continue;
       out += esc(text.slice(i3, a)) + `<mark>${esc(text.slice(a, b))}</mark>`;
       i3 = b;
@@ -42014,9 +42218,9 @@ ${rows2.join("\n")}`, name: name2 };
       star.setAttribute("aria-label", star.title);
     }
     const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked2(l.text, l.at)}</span></a>`;
-    const fileRow = (path, at, n, mtime) => {
+    const fileRow = (path, at2, n, mtime) => {
       const root2 = rootsOf()[0].replace(/\/$/, ""), dir = dirOf3(path), rel = dir === root2 ? "" : dir.startsWith(root2 + "/") ? dir.slice(root2.length + 1) : short(dir), name2 = base3(path);
-      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked2(name2, at)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
+      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked2(name2, at2)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
     };
     const linesOf = (f) => {
       const all2 = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
@@ -42038,8 +42242,8 @@ ${rows2.join("\n")}`, name: name2 };
       const words5 = q.regex ? [] : termsOf(q).filter((t) => !t.not && !t.regex).map((t) => t.text.toLowerCase());
       const only = onlyNames().sort((a, b) => a.path.split("/").length - b.path.split("/").length || b.mtime - a.mtime);
       const nameRows = only.slice(0, allNames || !files2.length ? 400 : NAMES), ranked = rankFiles(files2, words5, sort.value);
-      const at = (p) => names.find((n) => n.path === p)?.at ?? [];
-      list3.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
+      const at2 = (p) => names.find((n) => n.path === p)?.at ?? [];
+      list3.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at2(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
       if (end && !list3.innerHTML) list3.innerHTML = `<div class="fe-srch-none">${[
         q.scope !== "home" ? `<button type="button" class="btn" data-size="sm" data-wider="scope" title="Search the whole home folder">${line(LINE_ICON.home, 14)}Everywhere</button>` : "",
         hasFilters(q) || q.where !== "all" ? `<button type="button" class="btn" data-size="sm" data-wider="filters" title="Search again without filters">${GLYPH.filter}Clear filters</button>` : "",
@@ -42416,7 +42620,7 @@ ${rows2.join("\n")}`, name: name2 };
       settings.openWith = rows2.map((r) => ({ ...r }));
       saveSettings(settings);
     };
-    function rowHtml2(c, i3) {
+    function rowHtml3(c, i3) {
       return `<div class="fe-ow-row" data-idx="${i3}">
       <button type="button" class="btn fe-ow-color" data-icon data-size="lg" data-variant="outline" title="Colour in the menu" aria-label="Colour in the menu">${ballHtml(c.color)}</button>
       <input type="text" class="tb fe-ow-name" data-size="lg" value="${esc(c.name)}" placeholder="Name" spellcheck="false" title="Shown in the Open with menu" aria-label="Name">
@@ -42459,7 +42663,7 @@ ${rows2.join("\n")}`, name: name2 };
       }), 350));
     }
     function render() {
-      list3.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml2).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
+      list3.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml3).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
       rows2.forEach((_, i3) => check(i3));
     }
     const rowAt = (e) => {
@@ -42688,12 +42892,12 @@ ${rows2.join("\n")}`, name: name2 };
     el("fe-st-menu-line").addEventListener("click", () => {
       const groups = menuSections(settings), last = groups.reduce((a, g) => g.length > a.length ? g : a, groups[0]);
       if (last.length < 2) return;
-      const at = groups.indexOf(last), half = Math.ceil(last.length / 2);
-      groups.splice(at, 1, last.slice(0, half), last.slice(half));
+      const at2 = groups.indexOf(last), half = Math.ceil(last.length / 2);
+      groups.splice(at2, 1, last.slice(0, half), last.slice(half));
       settings.fileMenu = { sections: groups, hidden: [...menuHidden(settings)] };
       saveSettings(settings);
       render();
-      list3.querySelectorAll(".fe-menu-cut .fe-lens-grip")[at]?.focus();
+      list3.querySelectorAll(".fe-menu-cut .fe-lens-grip")[at2]?.focus();
     });
     el("fe-st-menu-reset").addEventListener("click", () => {
       const was = settings.fileMenu;
@@ -42720,7 +42924,7 @@ ${rows2.join("\n")}`, name: name2 };
     const tree = el("fe-st-fv-tree");
     const home = homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home && (p === home || p.startsWith(home + "/")) ? "~" + p.slice(home.length) : p;
-    function rowHtml2(path, view, depth2, tail, inTree) {
+    function rowHtml3(path, view, depth2, tail, inTree) {
       const here = !app2.fileMode && folderKey(app2.folderPath) === path;
       const label = inTree && depth2 ? tail : short(path);
       return `<div class="fe-fv-row${here ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth2 : 0}">
@@ -42744,10 +42948,10 @@ ${rows2.join("\n")}`, name: name2 };
       if (shape.value === "view") {
         list3.innerHTML = VIEW_ICONS.map((v) => {
           const rows2 = laid.filter((r) => viewOf2(r.path) === v.id);
-          return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml2(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
+          return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml3(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
         }).join("");
       } else {
-        list3.innerHTML = laid.map((r) => rowHtml2(r.path, viewOf2(r.path), r.depth, r.tail, inTree)).join("");
+        list3.innerHTML = laid.map((r) => rowHtml3(r.path, viewOf2(r.path), r.depth, r.tail, inTree)).join("");
       }
       upgradeControls(list3);
       list3.querySelectorAll(".fe-fv-row").forEach((row3) => {
@@ -42811,8 +43015,8 @@ ${rows2.join("\n")}`, name: name2 };
     const own3 = () => av && av.kind !== "unavailable" ? bare2(av.status.default_model ?? "") : "";
     const current4 = () => {
       const id = list3 ? answersBy(list3.config, "") : "";
-      const at = list3 && (!id || familyOf(id) === "mac") ? defaultTier(list3.tiers, id || own3()) : -1;
-      return at >= 0 ? list3.tiers[at].alias : id || own3();
+      const at2 = list3 && (!id || familyOf(id) === "mac") ? defaultTier(list3.tiers, id || own3()) : -1;
+      return at2 >= 0 ? list3.tiers[at2].alias : id || own3();
     };
     async function save(change) {
       const r = await aiChange(change);
@@ -42944,8 +43148,8 @@ ${rows2.join("\n")}`, name: name2 };
       });
     });
     pick.addEventListener("change", () => {
-      const at = list3 ? defaultTier(list3.tiers, own3()) : -1;
-      const id = at >= 0 && list3.tiers[at].alias === pick.value ? "" : pick.value;
+      const at2 = list3 ? defaultTier(list3.tiers, own3()) : -1;
+      const id = at2 >= 0 && list3.tiers[at2].alias === pick.value ? "" : pick.value;
       void save({ default: id }).then((ok) => {
         if (ok) {
           if (settings.aiModel) {
@@ -43440,7 +43644,8 @@ ${rows2.join("\n")}`, name: name2 };
       app2.refreshSaved();
       app2.refreshNotes();
     } });
-    const settingsDlg = mountDialog("fe-settings-modal", { onOpen: () => resetKeys(), onClose: () => {
+    const preview = mountPreview(el("fe-settings-modal"));
+    const settingsDlg = mountDialog("fe-settings-modal", { onOpen: () => resetKeys(), onTab: (tab) => preview.tab(tab), onClose: () => {
       closePop();
       resetKeys();
       resetSettingsSearch(el("fe-settings-modal"));
@@ -44053,16 +44258,16 @@ ${rows2.join("\n")}`, name: name2 };
     const ok = await Promise.all(urls.map(existsOnce));
     if (!ok.some(Boolean) || !s.isConnected || s.textContent !== text) return;
     const frag = document.createDocumentFragment();
-    let at = 0;
+    let at2 = 0;
     hits.forEach((h, i3) => {
       if (!ok[i3]) return;
-      frag.append(text.slice(at, h.start));
+      frag.append(text.slice(at2, h.start));
       const a = refLink(h.ref, urls[i3]);
       a.textContent = text.slice(h.start, h.end);
       frag.append(a);
-      at = h.end;
+      at2 = h.end;
     });
-    frag.append(text.slice(at));
+    frag.append(text.slice(at2));
     s.replaceChildren(frag);
   }
   function card3(ref, url) {
@@ -44342,7 +44547,7 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/waiting.ts
   var FADE_DAYS = 7;
-  var DAY3 = 864e5;
+  var DAY4 = 864e5;
   var isUnclaimedCapture = (n) => !!n.source && !(n.tags ?? []).length && !n.pinned && !n.agent;
   var noteTitle2 = (n) => n.title || n.rel.replace(/\.md$/, "");
   var forMe2 = (r) => (r.mentions ?? []).some((m) => m === "user" || m === "owner");
@@ -44352,7 +44557,7 @@ ${rows2.join("\n")}`, name: name2 };
     const add2 = (kind, key, title2, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
-      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY3 });
+      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY4 });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
@@ -44417,9 +44622,9 @@ ${rows2.join("\n")}`, name: name2 };
   var openPages = (rows2, archived = /* @__PURE__ */ new Set()) => dpBands(rows2, "", archived).filter((b) => b.state !== "archived").flatMap((b) => b.rows);
 
   // src/home-side.ts
-  var DAY4 = 864e5;
+  var DAY5 = 864e5;
   var FRESH_DAYS = 14;
-  var FILES = 5;
+  var FILES2 = 5;
   var RECENT = 5;
   var CHATS = 3;
   var CHAT_DAYS = 3;
@@ -44430,12 +44635,12 @@ ${rows2.join("\n")}`, name: name2 };
   var repoOf = (doc) => doc.replace(/\/(docs\/plan\/)?DIRECTIONS\.md$/, "");
   function pickNext(pages, project, home, later, now2 = Date.now()) {
     const rank = (p) => (inside(pageProject(p, home), project) ? 0 : 10) + (p.reach === "hot" ? 0 : p.reach === "absent" ? 2 : 1);
-    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY4 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
+    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY5 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
   }
   function sideModel(i3, allChats2 = false, now2 = Date.now()) {
     const next = pickNext(i3.pages, i3.project, i3.home, i3.later, now2);
     const waitingPages = i3.pages.filter((p) => p.state === "waiting" && p !== next);
-    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY4);
+    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY5);
     const groups = /* @__PURE__ */ new Map();
     const add2 = (project, row3) => {
       const g = groups.get(project);
@@ -44457,9 +44662,9 @@ ${rows2.join("\n")}`, name: name2 };
       add2(roots.find((r) => inside(w.path, r)) ?? w.path.slice(0, w.path.lastIndexOf("/")), { kind: "other", title: w.title, why: w.why, path: w.path, at: w.since });
     const list3 = [...groups].map(([project, rows2]) => ({ project, rows: rows2.sort((a, b) => b.at - a.at) })).sort((a, b) => Number(b.project === i3.project) - Number(a.project === i3.project) || b.rows[0].at - a.rows[0].at);
     const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
-    const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
+    const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES2);
     const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files2.map((f) => f.path)]);
-    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY4);
+    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY5);
     const chats = allChats2 ? i3.chats : near.slice(0, CHATS);
     return {
       next: next && { page: next, project: pageProject(next, i3.home) },
@@ -44579,10 +44784,10 @@ ${rows2.join("\n")}`, name: name2 };
     notes: { icon: UI_ICON.notes, tone: "var(--nc-green)", to: "Open Notes in the sidebar" }
   };
   var tile2 = (icon3, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon3}</span>`;
-  var DAY5 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
+  var DAY6 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
     const top2 = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY5(i3)}: ${v}"></i>`).join("")}</span>`;
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY6(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
@@ -45007,8 +45212,8 @@ ${rows2.join("\n")}`, name: name2 };
   var TINT = 450;
   function glowsOf(shape) {
     const s = SKIES.find((k) => k[0] === shape) ?? SKIES[0];
-    return s.slice(2).map((at) => {
-      const [w, h, x2, y] = at.match(/-?[\d.]+/g).map((n) => Number(n) / 100);
+    return s.slice(2).map((at2) => {
+      const [w, h, x2, y] = at2.match(/-?[\d.]+/g).map((n) => Number(n) / 100);
       return { x: x2, y, w, h, r: 0, a: 1 };
     });
   }
@@ -45064,15 +45269,15 @@ ${rows2.join("\n")}`, name: name2 };
     return ink;
   }
   var colour = (c, a = c[3]) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
-  function paint2(ctx2, at, glows, ink) {
+  function paint2(ctx2, at2, glows, ink) {
     const { width: cw, height: ch } = ctx2.canvas;
     ctx2.setTransform(1, 0, 0, 1, 0, 0);
     ctx2.fillStyle = colour(ink[3], 1);
     ctx2.fillRect(0, 0, cw, ch);
-    const sx = cw / at.width, sy = ch / at.height;
+    const sx = cw / at2.width, sy = ch / at2.height;
     for (const n of [2, 1, 0]) {
       const g = glows[n];
-      ctx2.setTransform(sx, 0, 0, sy, -at.x * sx, -at.y * sy);
+      ctx2.setTransform(sx, 0, 0, sy, -at2.x * sx, -at2.y * sy);
       ctx2.translate(g.x * innerWidth, g.y * innerHeight);
       ctx2.rotate(g.r);
       ctx2.scale(g.w * innerWidth, g.h * innerHeight);
@@ -45106,9 +45311,9 @@ ${rows2.join("\n")}`, name: name2 };
     const ease = (k) => k * k * (3 - 2 * k);
     function draw2() {
       if (!ctx2) return;
-      const at = performance.now(), aspect = innerHeight / Math.max(1, innerWidth);
+      const at2 = performance.now(), aspect = innerHeight / Math.max(1, innerWidth);
       const goal = glowsAt(wanted() ? motion() : "still", glowsOf(fe.dataset.sky ?? ""), Date.now() / 1e3, aspect);
-      const k = from ? Math.min(1, (at - since) / GLIDE) : 1;
+      const k = from ? Math.min(1, (at2 - since) / GLIDE) : 1;
       now2 = from ? between(from, goal, ease(k)) : goal;
       if (k === 1) {
         from = null;
@@ -45117,7 +45322,7 @@ ${rows2.join("\n")}`, name: name2 };
           return;
         }
       }
-      const c = old ? Math.min(1, (at - tinted) / TINT) : 1;
+      const c = old ? Math.min(1, (at2 - tinted) / TINT) : 1;
       const shade = ink.map((p, n) => old ? p.map((v, i3) => mix(old[n][i3], v, c)) : p);
       if (c === 1) old = null;
       const h = Math.max(1, Math.round(WIDE * aspect));
@@ -45126,16 +45331,16 @@ ${rows2.join("\n")}`, name: name2 };
       const covers = fe.querySelectorAll(COVERS);
       for (const [part2, p] of pieces2) if (!p.box.isConnected) pieces2.delete(part2);
       for (const part2 of covers) {
-        const at2 = part2.getBoundingClientRect();
-        if (!at2.width || !at2.height) continue;
+        const at3 = part2.getBoundingClientRect();
+        if (!at3.width || !at3.height) continue;
         let p = pieces2.get(part2);
         if (!p) {
           p = bed("", WIDE, 12);
           (part2.querySelector("th") ?? part2).append(p.box);
           pieces2.set(part2, p);
         }
-        p.box.style.width = `${at2.width}px`;
-        paint2(p.ctx, at2, now2, shade);
+        p.box.style.width = `${at3.width}px`;
+        paint2(p.ctx, at3, now2, shade);
         p.ctx.setTransform(1, 0, 0, 1, 0, 0);
         p.ctx.fillStyle = colour(shade[4]);
         p.ctx.fillRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
@@ -45228,8 +45433,8 @@ ${rows2.join("\n")}`, name: name2 };
     const box2 = document.getElementById("fe-rc-sets");
     if (!box2) return;
     const section2 = box2.closest(".fe-sec");
-    const ago5 = (at) => {
-      const m = Math.round((Date.now() - at) / 6e4);
+    const ago5 = (at2) => {
+      const m = Math.round((Date.now() - at2) / 6e4);
       return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
     };
     let timer3 = 0;

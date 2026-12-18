@@ -1,6 +1,7 @@
 // The Settings and Help dialogs: filling the controls from the live
 // settings, saving every change as it happens, the icon-rule editor, and the
 // AI status.
+import { mountPreview } from './settings-preview';
 import { wireLookControls } from './dp-look';
 import type { App } from './app';
 import type { Listing } from './listing';
@@ -252,7 +253,9 @@ export function initSettingsUi(app: App, listing: Listing): void {
   }
   const refreshPhone = initPhoneSettings(toast);
   const refreshTagColours = mountTagColours(el('fe-st-tags'), { root: () => notesFolder(settings), toast, refresh: () => { app.refreshSaved(); app.refreshNotes(); } });
-  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
+  // Mounted before the dialog, which names the first tab as it mounts.
+  const preview = mountPreview(el('fe-settings-modal'));
+  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onTab: tab => preview.tab(tab), onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
   initSettingsSearch(el('fe-settings-modal'));
   paintSettingKeys(el('fe-settings-modal'));
   // Where Saved and tag colours live right now, in the words the Saved lens uses.

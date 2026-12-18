@@ -826,6 +826,67 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);margin:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh)}
 .fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-7);animation:fe-fade var(--t-slow) var(--ease)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
+/* Settings' live preview: a bfb window in blocks over the open page of Look, Browse or Reading.
+   It sits below the header buttons, and the open page moves down to make room. */
+#fe-set-pv{position:absolute;top:calc(var(--sp-9) + var(--sp-8));left:216px;right:var(--sp-4);z-index:2;height:var(--pv-h);transition:height var(--t-base) var(--ease),opacity var(--t-base) var(--ease)}
+#fe-set-pv[hidden],.fe-dlg-box.searching>#fe-set-pv,.fe-pv-eye[hidden]{display:none}
+#fe-set-pv[data-folded]{height:0;opacity:0;pointer-events:none}
+.fe-dlg-box>.fe-dlg-pane{transition:margin-top var(--t-base) var(--ease)}
+.fe-dlg-box[data-pv]:not(.searching)>.fe-dlg-pane{margin-top:calc(var(--sp-9) + var(--sp-8) + var(--pv-h) + var(--sp-4))}
+.fe-pv-win{position:relative;isolation:isolate;height:100%;display:flex;flex-direction:column;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sheet-sh)}
+.fe-pv-win .fe-pv-sky{position:absolute;inset:0;z-index:-1;width:auto;height:auto;border-radius:0}
+.fe-pv-win [data-part]{transition:opacity var(--t-base) var(--ease)}
+#fe-set-pv[data-focus="browse"] [data-part]:not([data-part="browse"]),#fe-set-pv[data-focus="reading"] [data-part]:not([data-part="reading"]){opacity:var(--pv-dim)}
+/* Only the drawn blocks; the Reading sample keeps its own bold, italics and spans. */
+:where(.fe-pv-strip,.fe-pv-side,.fe-pv-bar,.fe-pv-list,.fe-pv-peek,.fe-pv-toc) :is(i,b,span,s){display:block;border-radius:var(--r-xs)}
+.fe-pv-strip{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
+.fe-pv-strip .pv-a{width:var(--sp-5);height:var(--sp-5);border-radius:50%;background:var(--ac)}
+.fe-pv-strip .pv-t{width:18%;height:var(--sp-5);background:rgb(var(--paper) / .3)}
+.fe-pv-strip .pv-t.on{background:var(--raise);box-shadow:var(--lift)}
+.fe-pv-body{flex:1;min-height:0;display:flex;gap:var(--sp-3);padding:0 var(--sp-3) var(--sp-3)}
+.fe-pv-side{width:22%;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-3);border-radius:var(--r-md);background:var(--side)}
+.fe-pv-side .pv-rl{width:60%;height:var(--sp-4);background:var(--ac);opacity:.55}
+.fe-pv-side .pv-ln{height:var(--sp-3);background:var(--tx);opacity:.16}
+.fe-pv-side .pv-ln:nth-child(odd){width:75%}
+.fe-pv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-md);background:var(--glass)}
+.fe-pv-bar{display:flex;gap:var(--sp-2)}
+.fe-pv-bar i{width:12%;height:var(--sp-4);background:var(--tx);opacity:.14}
+.fe-pv-bar i:first-child{width:28%}
+.fe-pv-stage{position:relative;flex:1;min-height:0;display:flex;gap:var(--sp-3)}
+.fe-pv-list{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);overflow:hidden}
+.fe-pv-list .fe-pv-row{display:flex;align-items:center;gap:var(--sp-3);flex:none;height:var(--sp-5)}
+.fe-pv-list[data-density="4"] .fe-pv-row,.fe-pv-list[data-density="5"] .fe-pv-row{height:var(--sp-4)}
+.fe-pv-row b{flex:none;width:var(--sp-4);height:var(--sp-4);background:var(--k)}
+.fe-pv-row span{width:calc(var(--w) * 45%);height:var(--sp-2);background:var(--tx);opacity:.4}
+.fe-pv-row s{margin-left:auto;width:calc(var(--s) * 18%);height:var(--sp-2);background:var(--tx);opacity:.2}
+.fe-pv-row[data-kind="dir"]{--k:var(--mt)}.fe-pv-row[data-kind="md"]{--k:var(--nc-blue)}.fe-pv-row[data-kind="png"]{--k:var(--nc-green)}.fe-pv-row[data-kind="zip"]{--k:var(--nc-orange)}.fe-pv-row[data-kind="env"]{--k:var(--dm)}
+/* Detail 1 and 2 draw the listing as tiles. */
+.fe-pv-list:is([data-density="1"],[data-density="2"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:var(--sp-3)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row{flex-direction:column;height:auto;gap:var(--sp-2)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row b{width:var(--sp-8);height:var(--sp-7)}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row span{width:70%}
+.fe-pv-list:is([data-density="1"],[data-density="2"]) .fe-pv-row s{display:none}
+.fe-pv-peek{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-md);background:var(--raise);box-shadow:var(--lift)}
+.fe-pv-peek[data-place="modal"]{position:absolute;inset:12% 16%}
+.fe-pv-peek[data-place="side"]{flex:none;width:36%}
+.fe-pv-peek[hidden]{display:none}
+.fe-pv-peek i{height:var(--sp-2);background:var(--tx);opacity:.25}
+.fe-pv-peek i:first-child{width:50%;height:var(--sp-4);opacity:.4}
+.fe-pv-peek i:last-child{width:70%}
+#fe-set-pv:not([data-focus="reading"]) .fe-pv-page,#fe-set-pv[data-focus="reading"] :is(.fe-pv-list,.fe-pv-peek){display:none}
+.fe-pv-page{flex:1;min-width:0;display:flex;gap:var(--sp-4);overflow:hidden}
+.fe-pv-doc{flex:1;min-width:0;margin:0 auto;overflow:hidden;font-size:var(--fs-sm);line-height:var(--pv-lh)}
+.fe-pv-doc.fe-md{padding:0}
+.fe-pv-page[data-col="xl"] .fe-pv-doc{max-width:88%}.fe-pv-page[data-col="lg"] .fe-pv-doc{max-width:72%}.fe-pv-page[data-col="md"] .fe-pv-doc{max-width:56%}
+.fe-pv-doc>:first-child{margin-top:0}
+.fe-pv-doc pre code{white-space:pre-wrap}
+.fe-pv-page[data-wrap="false"] .fe-pv-doc pre code{white-space:pre}
+.fe-pv-toc{flex:none;width:16%;display:flex;flex-direction:column;gap:var(--sp-3);padding-top:var(--sp-2)}
+.fe-pv-toc i{height:var(--sp-2);background:var(--tx);opacity:.2}
+.fe-pv-toc i:first-child{background:var(--ac);opacity:.6}
+.fe-pv-page[data-toc="false"] .fe-pv-toc{display:none}
+.fe-pv-next{position:absolute;right:var(--sp-4);bottom:var(--sp-4);z-index:1}
+#fe-set-pv:not([data-focus="reading"]) .fe-pv-next,#fe-set-pv[data-folded] .fe-pv-next{display:none}
 .fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8)}
 /* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
 .fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
@@ -1820,6 +1881,8 @@ thead{background:var(--card)}
 :root,#fe{
   --sp-1:2px;--sp-2:4px;--sp-3:6px;--sp-4:8px;--sp-5:12px;--sp-6:16px;--sp-7:20px;--sp-8:24px;--sp-9:32px;
   --ctl-xs:18px;--ctl-sm:22px;--ctl-md:28px;--ctl-lg:32px;--bar-h:40px;
+  /* Settings' live preview: its height in a window and when docked or narrow, and how far the parts a page is not about fade. */
+  --pv-h:184px;--pv-h-sm:148px;--pv-dim:.35;
   /* Every bar: its controls start this far from its edge, sit --sp-2 apart, and carry icons this big. */
   --gut:var(--sp-4);--ic:16px;
   /* Corners nest: a sheet is 16, what sits 8 inside it is 8, a tray is 10 and the thumb in it 7. */
@@ -2797,6 +2860,12 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}
   .fe-dlg-pane{grid-column:1;grid-row:3;margin:0 var(--sp-4) var(--sp-4)}
+  /* In a narrow box, or docked, the preview is a row of its own between the tabs and the page. */
+  .fe-dlg-box:has(>#fe-set-pv:not([hidden])){grid-template-rows:auto auto auto minmax(0,1fr)}
+  #fe-set-pv{position:relative;top:auto;left:auto;right:auto;grid-column:1;grid-row:3;height:var(--pv-h-sm);margin:0 var(--sp-4) var(--sp-4)}
+  #fe-set-pv[data-folded]{height:0;margin-bottom:0}
+  .fe-dlg-box:has(>#fe-set-pv:not([hidden]))>.fe-dlg-pane{grid-row:4}
+  .fe-dlg-box[data-pv]:not(.searching)>.fe-dlg-pane{margin-top:0}
   /* Settings rows stack: the label, then the control the full width. Written
      one step more specific than the wide rules in styles-ui.ts, which come later. */
   .fe-set-card .fe-set{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
