@@ -11287,7 +11287,8 @@ ${end.comment}` : end.comment;
       node.parentNode?.replaceChild(replacement, node);
     }
   }
-  var linkText = (text2) => linkLocalPaths(esc(text2));
+  var homeInFull = (text2) => linkHome ? text2.replace(/(^|[\s("'`])~\/(?=[\w.])/g, (_, lead) => `${lead}${linkHome}/`) : text2;
+  var linkText = (text2) => linkLocalPaths(esc(homeInFull(text2)));
   function linkLocalPaths(html) {
     if (!(linkHome && html.includes(linkHome)) && !/(?:https?|file):\/\//i.test(html)) return html;
     const template = document.createElement("template");
@@ -11323,7 +11324,7 @@ ${end.comment}` : end.comment;
           if (!delimited && /\s/.test(char)) {
             const prefix = value.slice(start, end);
             const hasLaterPathPart = /\/|\.[a-zA-Z0-9_-]{1,15}(?=:\d+|\s|$|[),;!?])/.test(value.slice(end + 1, end + 100));
-            if (/\/$/.test(prefix) || /(?:\.[a-zA-Z0-9_-]{1,15}|:\d+(?::\d+)?)$/.test(prefix) || !hasLaterPathPart) break;
+            if (/\/$/.test(prefix) || /(?:\.[a-zA-Z0-9_-]{1,15}|:\d+(?::\d+)?)[.,;!?]*$/.test(prefix) || !hasLaterPathPart) break;
           }
           end++;
         }
@@ -22973,7 +22974,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/dp-cards.ts
-  var md = (text2, base5) => `<div class="fe-dp-md">${renderMarkdown(text2.replace(/([^\n])\n(?!\n)/g, "$1  \n"), base5)}</div>`;
+  var md = (text2, base5) => `<div class="fe-dp-md">${renderMarkdown(homeInFull(text2).replace(/([^\n])\n(?!\n)/g, "$1  \n"), base5)}</div>`;
   var isLaidOut = (text2) => /[─│┌┐└┘├┤═║╭╮╰╯]/.test(text2) || /\S {3,}\S/.test(text2);
   var preHtml = (text2, base5) => {
     const raw = isLaidOut(text2);
@@ -23722,7 +23723,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </div>
       ${topic ? `<p class="fe-dp-topicline"><span class="fe-dp-topic" title="Topic">${esc(topic)}</span></p>` : ""}
       <p class="fe-dp-origin">${boardLinkHtml(cfg.origin)}${originFacts(cfg.origin).map((f) => `<button type="button" class="fe-dp-fact" data-fact="${esc(f.label.toLowerCase())}" data-copy="${esc(f.copy)}"${f.copyName ? ` data-copy-name="${esc(f.copyName)}"` : ""} title="${esc(`${f.title ?? f.label}. Click to copy ${f.copyName ?? f.copy}`)}">${esc(f.value)}</button>`).join("")}<span class="fe-dp-count">${esc(count2)}</span></p>
-      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base5), 6)}</div>` : ""}
+      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(homeInFull(cfg.intro), base5), 6)}</div>` : ""}
     </header>
     ${sentHtml()}
     <div class="bar fe-dp-bar" id="fe-dp-bar">

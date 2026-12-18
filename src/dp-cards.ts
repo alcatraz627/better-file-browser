@@ -5,7 +5,7 @@
 // dp-page.ts wires it to the answers.
 import { noneCode, type DpConfig, type DpDecision, type DpSection, type DpOption } from './dp-form';
 import { esc } from './utils';
-import { renderMarkdown, linkText } from './markdown';
+import { renderMarkdown, linkText, homeInFull } from './markdown';
 import { switchHtml } from './controls';
 import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
@@ -17,7 +17,7 @@ import { choiceParts } from './docview-card';
 
 // Agent-written context keeps its line breaks, as the old page's pre-wrap did.
 const md = (text: string, base: string) =>
-  `<div class="fe-dp-md">${renderMarkdown(text.replace(/([^\n])\n(?!\n)/g, '$1  \n'), base)}</div>`;
+  `<div class="fe-dp-md">${renderMarkdown(homeInFull(text).replace(/([^\n])\n(?!\n)/g, '$1  \n'), base)}</div>`;
 
 /**
  * Whether preformatted text is laid out by its characters, a terminal render

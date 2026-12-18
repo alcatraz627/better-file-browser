@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseDSV, numericCols, sortDSVRows, renderDSVTable, highlightCode, renderCode, sniffBinary, unrenderableNote, renderJsonl, renderJsonTree, RENDER_CAPS } from '../src/renderers';
-import { renderMarkdown, mdInline, sanitizeHtml, resolveMdUrl, setLinkHome } from '../src/markdown';
+import { renderMarkdown, mdInline, sanitizeHtml, resolveMdUrl, setLinkHome, linkText } from '../src/markdown';
 // The page sets home from the path model; these tests write paths under this one.
 setLinkHome('/Users/alcatraz627');
 // Block source lines are checked in data-sl.test.ts; markup checks here ignore them.
@@ -424,6 +424,10 @@ describe('renderMarkdown', () => {
     expect(html).toContain('href="https://a.com/x"');
     expect(html).toContain('>https://en.wikipedia.org/wiki/Foo_(bar)</a>)');
     expect(html).toContain('href="file:///Users/alcatraz627/a%20b.md"');
+  });
+  it('links a ~/ path in plain text by its full place', () => {
+    const html = linkText('Plan: ~/notes/PLAN.md, about ~5 of 10 and a~/b');
+    expect(html).toContain('<a href="file:///Users/alcatraz627/notes/PLAN.md" target="_blank" rel="noopener">/Users/alcatraz627/notes/PLAN.md</a>, about ~5 of 10 and a~/b');
   });
   it('leaves bare URLs in fenced code and explicit links alone', () => {
     const html = renderMarkdown('[site](https://a.com)\n\n```\nhttps://b.com\n```');

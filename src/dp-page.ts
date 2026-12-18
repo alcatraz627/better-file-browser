@@ -8,7 +8,7 @@ import { askYesNo } from './ask-yes-no';
 import { esc, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { UI_ICON, GLYPH } from './control-icons';
-import { renderMarkdown } from './markdown';
+import { renderMarkdown, homeInFull } from './markdown';
 import { jsonPref, flagPref, textPref } from './storage';
 import { dpIo } from './dp-io';
 import { bind, runCommand } from './commands';
@@ -66,7 +66,7 @@ function headHtml(cfg: DpConfig, base: string): string {
       </div>
       ${topic ? `<p class="fe-dp-topicline"><span class="fe-dp-topic" title="Topic">${esc(topic)}</span></p>` : ''}
       <p class="fe-dp-origin">${boardLinkHtml(cfg.origin)}${originFacts(cfg.origin).map(f => `<button type="button" class="fe-dp-fact" data-fact="${esc(f.label.toLowerCase())}" data-copy="${esc(f.copy)}"${f.copyName ? ` data-copy-name="${esc(f.copyName)}"` : ''} title="${esc(`${f.title ?? f.label}. Click to copy ${f.copyName ?? f.copy}`)}">${esc(f.value)}</button>`).join('')}<span class="fe-dp-count">${esc(count)}</span></p>
-      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base), 6)}</div>` : ''}
+      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(homeInFull(cfg.intro), base), 6)}</div>` : ''}
     </header>
     ${sentHtml()}
     <div class="bar fe-dp-bar" id="fe-dp-bar">

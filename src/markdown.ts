@@ -192,8 +192,11 @@ function linkBareUrls(root: DocumentFragment): void {
   }
 }
 
+/** Text with its ~/ paths written out, so they become links as any other path under home does. */
+export const homeInFull = (text: string): string => linkHome ? text.replace(/(^|[\s("'`])~\/(?=[\w.])/g, (_, lead: string) => `${lead}${linkHome}/`) : text;
+
 /** Plain text as HTML, its web and file addresses and paths under home made into links. */
-export const linkText = (text: string): string => linkLocalPaths(esc(text));
+export const linkText = (text: string): string => linkLocalPaths(esc(homeInFull(text)));
 
 function linkLocalPaths(html: string): string {
   if (!(linkHome && html.includes(linkHome)) && !/(?:https?|file):\/\//i.test(html)) return html;
@@ -230,7 +233,7 @@ function linkLocalPaths(html: string): string {
         if (!delimited && /\s/.test(char)) {
           const prefix = value.slice(start, end);
           const hasLaterPathPart = /\/|\.[a-zA-Z0-9_-]{1,15}(?=:\d+|\s|$|[),;!?])/.test(value.slice(end + 1, end + 100));
-          if (/\/$/.test(prefix) || /(?:\.[a-zA-Z0-9_-]{1,15}|:\d+(?::\d+)?)$/.test(prefix) || !hasLaterPathPart) break;
+          if (/\/$/.test(prefix) || /(?:\.[a-zA-Z0-9_-]{1,15}|:\d+(?::\d+)?)[.,;!?]*$/.test(prefix) || !hasLaterPathPart) break;
         }
         end++;
       }
