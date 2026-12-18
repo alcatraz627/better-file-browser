@@ -77,7 +77,7 @@ export function initAsk(app: App): void {
     <div class="fe-ask-form">
       <div class="fe-ask-box">
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
-        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="Enter asks · @gemini asks that model"></textarea>
+        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="⌘↩ asks · @gemini asks that model"></textarea>
         <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app.fileMode ? UI_ICON.file : PI.folder}<span>${esc(subject)}</span></span>
           <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (Enter)" aria-label="Ask">${UI_ICON.send ?? '↑'}</button></div>
@@ -119,6 +119,8 @@ export function initAsk(app: App): void {
   let checked = false;
   let localReady = false;
   let chatId = '';
+  // Set once the box is wired, below; a failed send hands its question back through it.
+  let giveBack: (t: Pick<AskTurn, 'q' | 'intent'>) => void = () => {};
   let turns: AskTurn[] = [];
   // Files sent with every question until removed, as full paths.
   let attached: string[] = [];
@@ -371,6 +373,7 @@ export function initAsk(app: App): void {
       free();
       if (early.how === 'stopped') return;
       const bad: AskTurn = { ...base, a: '', ms: 0, error: 'unreadable' };
+      giveBack(base);
       addTurn(subjectNow, chatNow, bad);
       if (turn.isConnected) { turnData.set(turn, bad); turns = turns.map(t => t === waits ? bad : t); paintError(turn, 'unreadable', ''); }
       return;
@@ -466,6 +469,8 @@ export function initAsk(app: App): void {
           over = true; done();
           // What had arrived stays on screen and in the chat, with the failure under it.
           const kept = !!full.trim();
+          // A question that got no answer at all goes back in the box, so it is not typed again.
+          if (!kept) giveBack(base);
           if (kept) paint(turn, full, true);
           paintError(turn, code, message, kept);
           save({ ...base, a: full, ms: Date.now() - started, error: code });
@@ -773,10 +778,17 @@ export function initAsk(app: App): void {
   q.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' && beside && !win.isOpen()) { e.preventDefault(); beside.leave(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !q.readOnly) { e.preventDefault(); if (q.value.trim()) go.click(); }
+    // Enter is a new line; ⌘↩ (Ctrl+Enter off a Mac) asks, as in the comment boxes.
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !q.readOnly) { e.preventDefault(); if (q.value.trim()) go.click(); }
   });
   // A question being typed and the files attached survive leaving the page and coming back.
   const draftKey = `bfb-ask-draft:${key}`;
+  // A typed question whose send failed, back in the box unless something new is being typed there.
+  giveBack = (t: Pick<AskTurn, 'q' | 'intent'>) => {
+    if (t.intent || q.value.trim()) return;
+    q.value = t.q; grow();
+    q.dispatchEvent(new Event('input'));
+  };
   q.addEventListener('input', () => { try { sessionStorage.setItem(draftKey, q.value); } catch { /* storage blocked */ } });
   try { const was = sessionStorage.getItem(draftKey); if (was && !q.value) { q.value = was; grow(); } } catch { /* storage blocked */ }
   go.addEventListener('click', () => { try { sessionStorage.removeItem(draftKey); } catch { /* storage blocked */ } });

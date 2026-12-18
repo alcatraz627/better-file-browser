@@ -40849,7 +40849,7 @@ ${answer2}`;
     <div class="fe-ask-form">
       <div class="fe-ask-box">
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
-        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="Enter asks \xB7 @gemini asks that model"></textarea>
+        <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${what}" spellcheck="false" title="\u2318\u21A9 asks \xB7 @gemini asks that model"></textarea>
         <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(key)}">${app2.fileMode ? UI_ICON.file : PI.folder}<span>${esc(subject)}</span></span>
           <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (Enter)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
@@ -40892,6 +40892,8 @@ ${answer2}`;
     let checked = false;
     let localReady = false;
     let chatId = "";
+    let giveBack = () => {
+    };
     let turns = [];
     let attached = [];
     let chosen = app2.settings.aiModel ?? "";
@@ -41194,6 +41196,7 @@ ${rows2.join("\n")}`, name: name2 };
         free();
         if (early.how === "stopped") return;
         const bad = { ...base5, a: "", ms: 0, error: "unreadable" };
+        giveBack(base5);
         addTurn(subjectNow, chatNow, bad);
         if (turn.isConnected) {
           turnData.set(turn, bad);
@@ -41321,6 +41324,7 @@ ${rows2.join("\n")}`, name: name2 };
             over = true;
             done();
             const kept2 = !!full.trim();
+            if (!kept2) giveBack(base5);
             if (kept2) paint3(turn, full, true);
             paintError(turn, code2, message, kept2);
             save({ ...base5, a: full, ms: Date.now() - started, error: code2 });
@@ -41750,12 +41754,18 @@ ${rows2.join("\n")}`, name: name2 };
         beside.leave();
         return;
       }
-      if (e.key === "Enter" && !e.shiftKey && !q.readOnly) {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !q.readOnly) {
         e.preventDefault();
         if (q.value.trim()) go2.click();
       }
     });
     const draftKey = `bfb-ask-draft:${key}`;
+    giveBack = (t) => {
+      if (t.intent || q.value.trim()) return;
+      q.value = t.q;
+      grow();
+      q.dispatchEvent(new Event("input"));
+    };
     q.addEventListener("input", () => {
       try {
         sessionStorage.setItem(draftKey, q.value);

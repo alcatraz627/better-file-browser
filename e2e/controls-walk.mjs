@@ -49,7 +49,7 @@ try {
   await at(folder + '#home', 'ask'); seen.homePage = await look(); await page.screenshot({ path: await shot(page, 'controls-home') });
 
   await at(folder + 'readme.md', 'ask');
-  await page.type('#fe-ask-q', 'What is this file?'); await page.keyboard.press('Enter');
+  await page.type('#fe-ask-q', 'What is this file?'); await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await page.waitForFunction(() => document.getElementById('fe-ask-hist-n').textContent === '1', { timeout: 15_000 }).catch(() => null);
   await sleep(400);
   seen.file = await look(); await page.screenshot({ path: await shot(page, 'controls-ask') });

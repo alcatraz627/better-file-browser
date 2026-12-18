@@ -68,7 +68,7 @@ try {
   // 2. The Ask lens reopens its last chat after leaving the page, unless it was put away.
   await phase('Ask lens reopens', async () => {
     await ask.type('#fe-ask-q', 'What is this file?');
-    await ask.keyboard.press('Enter');
+    await ask.keyboard.down('Meta'); await ask.keyboard.press('Enter'); await ask.keyboard.up('Meta');
     await ask.waitForFunction(() => document.querySelector('#fe-ask-thread .fe-ask-meta')?.textContent, { timeout: 15000 });
     await ask.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
     await ask.goto('file://' + h.fixture + '/readme.md', { waitUntil: 'load' });
@@ -99,7 +99,7 @@ try {
     const on = await page.evaluate(() => ({ ctx: document.querySelector('.fe-ask-ctx').textContent, inside: document.getElementById('fe-qlook').contains(document.getElementById('fe-ask-q')), lens: document.querySelector('#fe-rail .fe-rail-btn.on')?.id }));
     check(on.ctx.includes('readme.md') && on.inside && page.url() === url, `a opens Ask on the previewed file, inside the preview window, with no page change: ${JSON.stringify(on)}`);
     await page.keyboard.type('What is it?');
-    await page.keyboard.press('Enter');
+    await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
     await page.waitForFunction(() => /Local answer/.test(document.getElementById('fe-ask-thread')?.textContent ?? ''), { timeout: 15000 });
     const sent = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
     check(/Fixture/.test(sent?.stdin ?? ''), `the question goes with the previewed file's text, not the folder: ${JSON.stringify((sent?.stdin ?? '').slice(0, 60))}`);

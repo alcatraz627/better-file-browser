@@ -100,7 +100,7 @@ try {
     const n = asked().length;
     await page.click('#fe-ask-q');
     await page.type('#fe-ask-q', text);
-    await page.keyboard.press('Enter');
+    await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
     for (let t = 0; t < 100; t++) { if (asked().length > n) return asked().at(-1).args; await sleep(100); }
     throw new Error('no question reached lm');
   };

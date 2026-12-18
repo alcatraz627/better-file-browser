@@ -21,7 +21,7 @@ const pickModel = async (p, v) => {
 };
 const askIt = async (p, text) => {
   await p.type('#fe-ask-q', text);
-  await p.keyboard.press('Enter');
+  await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
   await p.waitForFunction(() => { const m = [...document.querySelectorAll('#fe-ask-thread .fe-ask-meta')].at(-1); return m && m.textContent; }, { timeout: 15000 }).catch(() => null);
   return lastAnswer(p);
 };
@@ -100,7 +100,7 @@ try {
   await page.waitForFunction(() => JSON.parse(document.getElementById('fe-ask-model').dataset.opts || '[]').length > 1, { timeout: 15000 });
   await pickModel(page, 'small');
   await page.type('#fe-ask-q', 'Break midway');
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await page.waitForFunction(() => /took too long/i.test(document.getElementById('fe-ask-thread')?.innerText ?? ''), { timeout: 15000 }).catch(() => null);
   const broke = await page.$eval('#fe-ask-thread', t => t.innerText);
   check(/Words written before the failure/.test(broke) && /took too long/i.test(broke), `a failure keeps the words written so far, with the reason: ${JSON.stringify(broke.slice(-120))}`);

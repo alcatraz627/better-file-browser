@@ -30,7 +30,7 @@ const openAsk = async (url, fresh = true) => {
 const askIt = async (p, text) => {
   const before = (await turns(p)).length;
   await p.type('#fe-ask-q', text);
-  await p.keyboard.press('Enter');
+  await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
   await p.waitForFunction(n => { const m = [...document.querySelectorAll('#fe-ask-thread .fe-ask-meta')]; return m.length > n && m.at(-1).textContent; }, { timeout: 15000 }, before).catch(() => null);
 };
 const pickModel = async (p, v) => {
@@ -57,7 +57,7 @@ try {
   await phase('stopping before any text', async () => {
     const p = await openAsk(readme);
     await p.type('#fe-ask-q', 'Stream code first');
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
     await running(p);
     await p.click('.fe-ask-send.stop');
     await wait(300);
@@ -76,7 +76,7 @@ try {
     await pickModel(p, 'gemini:gemini-3.5-flash');
     writeFileSync(h.lmDown, '');
     await p.type('#fe-ask-q', 'Stream code for me');
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
     await running(p);
     await pickModel(p, 'small');
     await wait(300);
@@ -89,13 +89,24 @@ try {
   await phase('typing the next question', async () => {
     const p = await openAsk(readme);
     await p.type('#fe-ask-q', 'Stream code again');
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
     await running(p);
     await p.type('#fe-ask-q', 'The next question');
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
     await wait(400);
     const asked = await p.$$eval('#fe-ask-thread .fe-ask-q, #fe-ask-thread .fe-ask-turn-q', q => q.map(x => x.textContent));
-    check(asked.some(a => /The next question/.test(a)) && await p.$eval('#fe-ask-q', q => q.value === ''), `Enter mid-answer sends what was typed: ${JSON.stringify(asked)}`);
+    check(asked.some(a => /The next question/.test(a)) && await p.$eval('#fe-ask-q', q => q.value === ''), `⌘Enter mid-answer sends what was typed: ${JSON.stringify(asked)}`);
+    await p.close();
+  });
+
+  await phase('Enter is a new line', async () => {
+    const p = await openAsk(readme);
+    await p.type('#fe-ask-q', 'line one');
+    await p.keyboard.press('Enter');
+    await p.type('#fe-ask-q', 'line two');
+    await wait(300);
+    const st = await p.evaluate(() => ({ v: document.getElementById('fe-ask-q').value, n: document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length }));
+    check(st.v === 'line one\nline two' && st.n === 0, `plain Enter adds a line and sends nothing: ${JSON.stringify(st)}`);
     await p.close();
   });
 
@@ -105,13 +116,15 @@ try {
     await askIt(p, 'Fail please');
     const said = (await turns(p)).at(-1) ?? '';
     check(/too large/i.test(said), `a Gemini failure shows the host's reason: ${said.slice(0, 100)}`);
+    const back = await p.$eval('#fe-ask-q', q => q.value);
+    check(back === 'Fail please', `a question that failed comes back to the box: ${JSON.stringify(back)}`);
     await p.close();
   });
 
   await phase('a long stream', async () => {
     const p = await openAsk(readme);
     await p.type('#fe-ask-q', 'Stream code once more');
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
     await running(p);
     await wait(900);
     const sel = await p.evaluate(async () => {

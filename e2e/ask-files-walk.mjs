@@ -15,7 +15,7 @@ const h = await launch({ lmStub: true });
 const last = '#fe-ask-thread .fe-ask-turn:last-of-type';
 const ready = p => p.waitForFunction(() => JSON.parse(document.getElementById('fe-ask-model')?.dataset.opts || '[]').length > 1, { timeout: 15000 });
 const answered = (p, n) => p.waitForFunction(k => { const ts = document.querySelectorAll('#fe-ask-thread .fe-ask-turn'); return ts.length >= k && ts[ts.length - 1].querySelector('.fe-ask-meta')?.textContent; }, { timeout: 15000 }, n);
-const send = async (p, text) => { await p.type('#fe-ask-q', text); await p.keyboard.press('Enter'); };
+const send = async (p, text) => { await p.type('#fe-ask-q', text); await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta'); };
 const turnsNow = p => p.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length);
 try {
   writeFileSync(join(h.fixture, 'shot.png'), Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201e2f2a6e40000000049454e44ae426082', 'hex'));
@@ -109,7 +109,7 @@ try {
   const seesBefore = h.lmCalls().filter(c => c.args[0] === 'see').length;
   await page.focus('#fe-ask-q');
   await page.keyboard.type('And a follow-up');
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await sleep(1500);
   check(h.lmCalls().filter(c => c.args[0] === 'see').length > seesBefore, 'a follow-up about the image still sends the image');
   // It follows the file, Esc puts it away before the preview, and the sidebar has its chat back.

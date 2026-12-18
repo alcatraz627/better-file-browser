@@ -35,7 +35,7 @@ try {
   check(top.under && top.apart && top.high <= 52, `the model is one small line under the title, beside the buttons: ${JSON.stringify(top)}`);
 
   await page.type('#fe-ask-q', 'What is this file?');
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await page.waitForFunction(() => document.getElementById('fe-ask-title').textContent !== 'New chat', { timeout: 3000 }).catch(() => null);
   const early = await h.store.get('bfb-ask-history-v1').then(v => (typeof v === 'string' ? JSON.parse(v) : v) ?? {}).catch(() => ({}));
   const first = Object.values(early).flat()[0];
@@ -93,7 +93,7 @@ try {
   // Leaving an answer while it comes.
   await page.click('#fe-ask-new');
   await page.type('#fe-ask-q', 'Stream code slowly');
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await page.waitForFunction(() => document.getElementById('fe-ask-title').textContent === 'Stream code slowly', { timeout: 3000 }).catch(() => null);
   await page.click('#fe-ask-new');
   await sleep(200);
@@ -110,7 +110,7 @@ try {
   // Two questions sent before the file has even been read, then New chat: both stay in the chat they were asked in.
   await page.evaluate(() => {
     const q = document.getElementById('fe-ask-q');
-    for (const t of ['Race one', 'Race two']) { q.value = t; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+    for (const t of ['Race one', 'Race two']) { q.value = t; q.dispatchEvent(new Event('input')); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true })); }
     document.getElementById('fe-ask-new').click();
   });
   let race = [];

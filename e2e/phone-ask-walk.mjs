@@ -86,7 +86,7 @@ try {
     await page.tap('#fe-rail-ask');
     await page.waitForFunction(() => JSON.parse(document.getElementById('fe-ask-model')?.dataset.opts || '[]').length > 1, { timeout: 15000 });
   };
-  const ask = async text => { await page.type('#fe-ask-q', text); await page.keyboard.press('Enter'); };
+  const ask = async text => { await page.type('#fe-ask-q', text); await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta'); };
 
   // Ask is on the phone: the model is found through the Mac, a question is answered, and it is filed in the chat history.
   await openAsk();

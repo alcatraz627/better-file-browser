@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sfx = THEME === 'light' ? '-light' : '';
 const h = await launch({ lmStub: true });
 const last = '#fe-ask-thread .fe-ask-turn:last-of-type';
-const send = async (p, text) => { await p.type('#fe-ask-q', text); await p.keyboard.press('Enter'); };
+const send = async (p, text) => { await p.type('#fe-ask-q', text); await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta'); };
 try {
   await h.store.set('bfb-theme', THEME);
   await h.store.set('bfb-lens-v1', 'ask');

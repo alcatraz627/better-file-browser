@@ -28,7 +28,7 @@ try {
   check(st.state.length > 5 && !/Checking/.test(st.state) && st.shown && /bfb-fixture/.test(st.about), `Ask checks the model on open and says what it is about: ${JSON.stringify(st)}`);
   if (/ready|load on first/.test(st.state)) {
     await page.type('#fe-ask-q', 'What is here?');
-    await page.keyboard.press('Enter');
+    await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
     await page.waitForFunction(() => { const a = document.querySelector('.fe-ask-a'); return a && !/Thinking/.test(a.textContent); }, { timeout: 60000 }).catch(() => null);
     const ans = await page.evaluate(() => ({ a: document.querySelector('.fe-ask-a')?.textContent, btn: document.getElementById('fe-ask-go').textContent }));
     check(ans.a && ans.a.length > 5 && ans.btn === 'Ask', `a question gets an answer and the button returns to Ask: ${JSON.stringify(ans)}`);

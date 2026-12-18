@@ -25,7 +25,7 @@ async function askAndWait(page, text) {
   const before = await page.$$eval('.fe-ask-turn', t => t.length);
   await page.click('#fe-ask-q', { clickCount: 3 });
   await page.type('#fe-ask-q', text);
-  await page.keyboard.press('Enter');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
   await page.waitForFunction(n => {
     const turns = document.querySelectorAll('.fe-ask-turn');
     const a = turns[n]?.querySelector('.fe-ask-a');

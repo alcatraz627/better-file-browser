@@ -13,7 +13,7 @@ const ready = p => p.waitForFunction(() => JSON.parse(document.getElementById('f
 const askIt = async (p, text) => {
   const n = await p.$$eval('#fe-ask-thread .fe-ask-turn', ts => ts.length);
   await p.type('#fe-ask-q', text);
-  await p.keyboard.press('Enter');
+  await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
   await p.waitForFunction(k => { const ts = document.querySelectorAll('#fe-ask-thread .fe-ask-turn'); return ts.length > k && ts[ts.length - 1].querySelector('.fe-ask-meta').textContent; }, { timeout: 15000 }, n).catch(() => null);
 };
 const menuRows = p => p.$$eval('.fe-ask-qmenu .fe-ctx-item', rs => rs.map(r => r.querySelector('span span').textContent));
