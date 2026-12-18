@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readFeedback, addFeedback, setDone, setSubDone, addSub, editSpan, spanText, wordsSpan, asItems } from '../src/feedback-model';
 import { bfbKey } from '../src/page-doc';
+import { newestShots } from '../src/feedback-shots';
 
 const DOC = `---
 pinned: true
@@ -128,5 +129,22 @@ describe('bfb keys', () => {
   it('reads a key only from the properties block', () => {
     expect(bfbKey('---\nbfb-view: "feedback"\n---\nbfb-view: no', 'bfb-view')).toBe('feedback');
     expect(bfbKey('bfb-view: feedback\n', 'bfb-view')).toBe('');
+  });
+});
+
+describe('the screenshots offered with feedback', () => {
+  const f = (name: string, dateMs: number, isDir = false) => ({ name, dateMs, isDir });
+  it('are the newest five named Screenshot, newest first, and nothing else in the folder', () => {
+    const files = [
+      f('Screenshot a.png', 10), f('Screenshot b.png', 60), f('Holiday.png', 99), f('Screenshot notes.txt', 98), f('Screenshot d.png', 40),
+      f('Screenshot e.png', 50), f('Screenshot f.png', 20), f('Screenshot g.png', 30), f('Screenshot folder.png', 97, true),
+    ];
+    expect(newestShots(files, '/h/Pictures/Screenshots').map(s => s.name)).toEqual(['Screenshot b.png', 'Screenshot e.png', 'Screenshot d.png', 'Screenshot g.png', 'Screenshot f.png']);
+    expect(newestShots(files, '/h/x')[0].path).toBe('/h/x/Screenshot b.png');
+  });
+  it('go by name where a file has no date, and number fewer when there are fewer', () => {
+    const files = [f('Screenshot 2026-12-01.png', NaN), f('Screenshot 2026-12-03.png', NaN)];
+    expect(newestShots(files, '/h').map(s => s.name)).toEqual(['Screenshot 2026-12-03.png', 'Screenshot 2026-12-01.png']);
+    expect(newestShots([], '/h')).toEqual([]);
   });
 });

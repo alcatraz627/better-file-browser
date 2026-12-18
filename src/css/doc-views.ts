@@ -57,14 +57,32 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 [data-docview="feedback"]>h3{scroll-margin-top:calc(var(--ctl-md) + var(--sp-8))}
 /* The box that files feedback. */
 .fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
-.fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
-.fe-bug-h span{flex:1;font-size:var(--fs-sm);color:var(--dm)}
-.fe-bug textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
+/* The box's head: the bug, "Feedback" over the day in grey, then edit and open. */
+.fe-bug-h{display:flex;align-items:center;gap:var(--sp-2)}
+.fe-bug-ico{display:inline-flex;flex:none;padding-right:var(--sp-2);color:var(--mt)}
+.fe-bug-tt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.fe-bug-tt b{font-weight:600;color:var(--tx)}
+.fe-bug-tt span{font-size:var(--fs-xs);color:var(--dm)}
+/* The form, in the box and inline on the feedback page. */
+.fe-bug-body{display:flex;flex-direction:column;gap:var(--sp-3)}
+.fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
 .fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-bug-pics[hidden]{display:none}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
+/* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */
+.fe-bug-shots{display:flex;gap:var(--sp-2)}
+.fe-bug-shots[hidden]{display:none}
+.fe-shot{position:relative;flex:1 1 0;min-width:0;max-width:calc(var(--sp-9) * 5)}
+.fe-shot-pick{position:relative;display:block;width:100%;aspect-ratio:16 / 10;padding:0;overflow:hidden;cursor:pointer;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-sm)}
+.fe-shot-pick img{display:block;width:100%;height:100%;object-fit:cover}
+.fe-shot.on .fe-shot-pick{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.fe-shot-tick{position:absolute;top:var(--sp-2);left:var(--sp-2);display:none;align-items:center;justify-content:center;width:var(--ctl-xs);height:var(--ctl-xs);border-radius:var(--r-full);background:var(--ac);color:var(--card)}
+.fe-shot-tick svg{width:70%;height:70%}
+.fe-shot.on .fe-shot-tick{display:flex}
+.fe-shot-eye{position:absolute;right:var(--sp-2);bottom:var(--sp-2)}
+.fe-fb-form{margin:var(--sp-4) 0;padding:var(--sp-4)}
 /* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
 :is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
 .fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}

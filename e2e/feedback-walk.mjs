@@ -6,7 +6,9 @@
 //
 //   node e2e/feedback-walk.mjs [folder for screenshots]   (BFB_THEME=light for the light theme)
 import { join } from 'node:path';
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { deflateSync } from 'node:zlib';
 import { launch, THEME } from './harness.mjs';
 
 const h = await launch();
@@ -24,6 +26,37 @@ const read = f => raw(f).replace(/ <!-- \d{4}-\d\d-\d\d \d\d:\d\d -->/g, '');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const now = new Date(), today = `### ${MONTHS[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')}`;
 const OLD = '2026-10-23T22:06:43.616Z';
+
+// A home folder of the walk's own, with screenshots in it. Each picture is a different colour, so the large view shows which is which.
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), n = Buffer.alloc(4), c = Buffer.alloc(4); n.writeUInt32BE(data.length); c.writeUInt32BE(crc32(body)); return Buffer.concat([n, body, c]); };
+const screenshot = hue => {
+  const W = 320, H = 200, rows = [];
+  for (let y = 0; y < H; y++) {
+    const row = [0];
+    for (let x = 0; x < W; x++) {
+      const bar = y < 22, win = x > 40 && x < 280 && y > 40 && y < 170;
+      row.push(...(bar ? [60, 64, 72] : win ? [235, 238, 244] : [hue[0] + (x >> 4), hue[1] + (y >> 4), hue[2]]));
+    }
+    rows.push(Buffer.from(row));
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
+};
+const HOME = join(tmpdir(), `bfb-home-${process.pid}`);
+rmSync(HOME, { recursive: true, force: true });
+mkdirSync(join(HOME, 'Pictures', 'Screenshots'), { recursive: true });
+mkdirSync(join(HOME, 'Desktop'), { recursive: true });
+const HUES = [[30, 90, 160], [160, 60, 60], [50, 140, 70], [150, 110, 30], [110, 50, 150], [30, 130, 140]];
+for (let i = 1; i <= 6; i++) {
+  const f = join(HOME, 'Pictures', 'Screenshots', `Screenshot 2026-12-0${i} at 10.00.00.png`);
+  writeFileSync(f, screenshot(HUES[i - 1]));
+  utimesSync(f, new Date(2026, 11, i), new Date(2026, 11, i));
+}
+writeFileSync(join(HOME, 'Pictures', 'Screenshots', 'Screenshot notes.txt'), 'not a picture');
+writeFileSync(join(HOME, 'Pictures', 'Screenshots', 'Holiday.png'), screenshot(HUES[0]));
+writeFileSync(join(HOME, 'Desktop', 'Screenshot desk.png'), screenshot(HUES[5]));
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';
 
 writeFileSync(FB, `---
@@ -78,6 +111,7 @@ updated: ${OLD}
 try {
   if (THEME === 'light') await h.store.set('bfb-theme', 'light');
   await h.store.edit('bfb-settings-v1', s => { s.notesRoot = h.notesDir; });
+  await h.store.set('bfb-home-v1', HOME);
   page = await h.open();
   page.on('pageerror', e => check(false, `no page error (${e.message})`));
   await page.setViewport({ width: 1300, height: 900 });
@@ -137,6 +171,126 @@ try {
   await page.keyboard.press('Escape');
   await sleep(150);
   writeFileSync(FB, kept);
+
+  // The screenshots, the head, and carrying the box to the feedback page. A Chrome tab of its own keeps its tab strip out of the later checks.
+  const doc0 = raw(FB), main = page;
+  page = await h.open();
+  page.on('pageerror', e => check(false, `no page error (${e.message})`));
+  await page.setViewport({ width: 1300, height: 900 });
+  const listing = `file://${h.fixture}/`;
+  const bugOpen = async () => { await page.click('#fe-bug-btn'); await page.waitForSelector('.fe-bug textarea'); };
+  const shotNames = () => page.$$eval('.fe-bug .fe-shot-pick', b => b.map(x => x.title));
+  const picked = () => page.$$eval('.fe-shot.on .fe-shot-pick', b => b.map(x => x.title));
+  const NEWEST = [6, 5, 4, 3, 2].map(i => `Screenshot 2026-12-0${i} at 10.00.00.png`);
+  await bugOpen();
+  check(await until(async () => (await shotNames()).length === 5), 'five screenshots are offered above the words');
+  check(JSON.stringify(await shotNames()) === JSON.stringify(NEWEST), 'the newest five Screenshot pictures, newest first, and nothing else from that folder', await shotNames());
+  const head = await page.$eval('.fe-bug-h', hd => ({
+    ico: !!hd.querySelector('.fe-bug-ico svg'), title: hd.querySelector('.fe-bug-tt b')?.textContent, sub: hd.querySelector('.fe-bug-tt span')?.textContent,
+    btns: [...hd.querySelectorAll('button')].map(b => [b.title, b.textContent.trim(), !!b.querySelector('svg')]),
+    order: [...hd.children].map(c => c.className.split(' ')[0] || c.tagName.toLowerCase()),
+  }));
+  check(head.ico && head.title === 'Feedback' && /\d/.test(head.sub) && JSON.stringify(head.btns) === JSON.stringify([['Edit in page', '', true], ['Open feedback', '', true]]), 'the head is the bug, Feedback over the day, then Edit in page and Open feedback as icons with tooltips', head);
+  await shot('feedback-shots');
+  const thumb = n => `.fe-bug .fe-shot:nth-child(${n}) .fe-shot-pick`;
+  await page.click(thumb(1));
+  const ring = () => page.$eval('.fe-shot.on', s => ({ tick: getComputedStyle(s.querySelector('.fe-shot-tick')).display !== 'none', ring: getComputedStyle(s.querySelector('.fe-shot-pick')).boxShadow !== 'none', pressed: s.querySelector('.fe-shot-pick').getAttribute('aria-pressed') })).catch(() => null);
+  check(JSON.stringify(await ring()) === JSON.stringify({ tick: true, ring: true, pressed: 'true' }) && (await picked()).length === 1, 'a click picks one, with a ring and a tick', await ring());
+  await shot('feedback-shots-picked');
+  await page.click(thumb(1));
+  check((await picked()).length === 0, 'a second click lets it go');
+  await page.click(thumb(1)); await page.click(thumb(3));
+  check(JSON.stringify(await picked()) === JSON.stringify([NEWEST[0], NEWEST[2]]), 'several can be picked');
+  // The eye opens the picture large with the five to step through, while the box stays open.
+  await page.click('.fe-bug .fe-shot:nth-child(2) .fe-shot-eye');
+  await page.waitForSelector('.fe-dv-view');
+  await sleep(500);
+  check(await page.$eval('.fe-dv-view-at', t => t.textContent) === '2 of 5' && !!await page.$('.fe-bug') && await page.$eval('.fe-bug', b => b.checkVisibility()), 'the eye opens it large, two of five, with the box still open under it');
+  await shot('feedback-shots-large');
+  await page.keyboard.press('ArrowRight');
+  await sleep(250);
+  check(await page.$eval('.fe-dv-view-at', t => t.textContent) === '3 of 5', 'and the arrows step through the five');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  check(!await page.$('.fe-dv-view') && !!await page.$('.fe-bug') && JSON.stringify(await picked()) === JSON.stringify([NEWEST[0], NEWEST[2]]), 'Esc closes the large view and leaves the box, and its picks, as they were');
+  // Filing adds the picked pictures to the item, the same way a pasted one goes in.
+  await page.type('.fe-bug textarea', 'The screenshots ride along');
+  await page.click('.fe-bug [data-a="file"]');
+  await until(() => read(FB).includes('The screenshots ride along'));
+  const filed = read(FB).split('\n').find(l => l.includes('The screenshots ride along')) ?? '';
+  const links = [...filed.matchAll(/!\[(Screenshot [^\]]+)\]\((attachments\/feedback-\w+\.png)\)/g)];
+  check(links.length === 2 && links[0][1] === NEWEST[0].replace('.png', '') && links[1][1] === NEWEST[2].replace('.png', ''), 'the two picked screenshots are filed as pictures after the words', filed);
+  check(links.every(m => existsSync(join(h.notesDir, m[2]))) && links[0] && readFileSync(join(h.notesDir, links[0][2])).equals(readFileSync(join(HOME, 'Pictures', 'Screenshots', NEWEST[0]))), 'and are copied into the notes folder as they were');
+  await sleep(300);
+  await bugOpen();
+  check((await picked()).length === 0, 'once filed, the picks are let go');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+
+  // Open feedback keeps the doc as a bfb tab and goes there.
+  await bugOpen();
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.fe-bug [data-a="open"]')]);
+  await page.waitForSelector('#fe-tabs .fe-tab.on');
+  check(page.url().endsWith('/feedback.md') && await page.$eval('#fe-tabs .fe-tab.on', t => decodeURIComponent(t.getAttribute('href')).endsWith('/feedback.md')), 'Open feedback opens the doc as a tab and goes to it');
+
+  // Edit in page: the words, the picture added and the pick are all there on the feedback page, with the caret in the words.
+  await page.goto(listing, { waitUntil: 'load' });
+  await page.waitForSelector('#fe');
+  await bugOpen();
+  await page.type('.fe-bug textarea', 'Carry these words');
+  await page.evaluate(b64 => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'carried.png', { type: 'image/png' }));
+    document.querySelector('.fe-bug-h').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, PNG);
+  await until(() => page.$('.fe-bug-pics img'));
+  await page.click(thumb(2));
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.fe-bug [data-a="edit"]')]);
+  await page.waitForSelector('.fe-fb-form textarea');
+  await until(async () => (await page.$$('.fe-fb-form .fe-shot')).length === 5);
+  const carried = await page.evaluate(() => {
+    const ta = document.querySelector('.fe-fb-form textarea');
+    return { value: ta.value, focus: document.activeElement === ta, caret: ta.selectionStart === ta.value.length, pics: document.querySelectorAll('.fe-fb-form .fe-bug-pics img').length, picked: [...document.querySelectorAll('.fe-fb-form .fe-shot.on .fe-shot-pick')].map(b => b.title), popover: !!document.querySelector('.fe-bug') };
+  });
+  check(carried.value.startsWith('Carry these words') && /!\[carried\]\(attachments\/feedback-\w+\.png\)/.test(carried.value), 'Edit in page opens the feedback page with the words and the picture in the form', carried.value);
+  check(carried.focus && carried.caret && carried.pics === 1 && JSON.stringify(carried.picked) === JSON.stringify([NEWEST[1]]) && !carried.popover, 'with the caret in the words, the picture shown, the pick kept, and the box gone', carried);
+  await shot('feedback-inline');
+  await page.click('.fe-fb-form [data-a="file"]');
+  await until(() => read(FB).includes('Carry these words'));
+  check(/Carry these words ?!\[carried\]\(attachments\/feedback-\w+\.png\) !\[Screenshot 2026-12-05 at 10\.00\.00\]\(attachments\/feedback-\w+\.png\)/.test(read(FB)), 'filing from there takes the words, the picture and the pick', read(FB).slice(0, 400));
+  check(await until(() => page.evaluate(() => !document.querySelector('.fe-fb-form'))), 'and the form closes');
+
+  // The New button opens the form under the bar, not the box; Esc in the words closes it.
+  await page.click('.fe-fb-new');
+  await page.waitForSelector('.fe-fb-form textarea');
+  check(!await page.$('.fe-bug') && await page.$eval('.fe-fb-form', f => f.previousElementSibling.classList.contains('fe-fb-bar')), 'New opens the form under the bar');
+  await page.type('.fe-fb-form textarea', 'half a thought');
+  await page.keyboard.press('Escape');
+  check(await until(() => page.evaluate(() => !document.querySelector('.fe-fb-form'))), 'Esc closes it');
+  await page.click('.fe-fb-new');
+  await page.waitForSelector('.fe-fb-form textarea');
+  check(await page.$eval('.fe-fb-form textarea', t => t.value) === 'half a thought', 'and the words are kept for the next time');
+  await page.$eval('.fe-fb-form textarea', t => { t.value = ''; t.dispatchEvent(new Event('input')); });
+  await page.click('.fe-fb-new');
+
+  // With no Screenshots folder the Desktop is read, and with neither there is no row at all.
+  rmSync(join(HOME, 'Pictures'), { recursive: true, force: true });
+  await page.goto(listing, { waitUntil: 'load' });
+  await page.waitForSelector('#fe');
+  await bugOpen();
+  check(await until(async () => JSON.stringify(await shotNames()) === JSON.stringify(['Screenshot desk.png'])), 'with no Screenshots folder the Desktop supplies them', await shotNames());
+  await page.keyboard.press('Escape');
+  rmSync(join(HOME, 'Desktop'), { recursive: true, force: true });
+  await page.goto(listing, { waitUntil: 'load' });
+  await page.waitForSelector('#fe');
+  await bugOpen();
+  await sleep(500);
+  check(await page.$eval('.fe-bug-shots', r => r.hidden || !r.checkVisibility()), 'with none at all the row is not drawn');
+  await page.keyboard.press('Escape');
+  writeFileSync(FB, doc0);
+  await page.close();
+  page = main;
+  await page.bringToFront();
 
   // The doc itself.
   await page.goto(`file://${FB}`, { waitUntil: 'load' });
@@ -328,6 +482,7 @@ try {
   failed++;
 } finally {
   await h.close();
+  rmSync(HOME, { recursive: true, force: true });
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

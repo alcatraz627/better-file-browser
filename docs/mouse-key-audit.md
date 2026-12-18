@@ -74,6 +74,18 @@ there; middle click opens a Chrome tab; arrows and Enter work.
 `w` on a pinned or temporary tab does nothing. `p` on a temporary tab keeps
 it and pins it.
 
+## Feedback box
+
+The bug button (or ⇧F) opens the box; the same form sits under the bar of the feedback page, opened by New.
+
+| Gesture or key | Action |
+|---|---|
+| a screenshot | pick it (ring and tick); again lets it go |
+| eye on a screenshot | open it large over the box, with the five to step through (← →); Esc closes only the large view |
+| Edit in page | carry the words, pictures and picks to the form on the feedback page, caret in the words |
+| Open feedback | keep the feedback doc as a tab and go there |
+| ⌘↵ | file it; picked screenshots go in as pictures after the words |
+
 ## Kept preview
 
 A file in a small window over the page that does not block it. It comes from the pin button on a

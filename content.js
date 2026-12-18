@@ -3312,7 +3312,7 @@ ${v}
     }, true);
     document.addEventListener("focusin", (e) => {
       const t = e.target;
-      for (const l of [...stack]) if (CLOSES[l.kind].blur && !l.el.contains(t) && !l.opts.anchor?.contains(t)) l.close("blur");
+      for (const l of [...stack]) if (CLOSES[l.kind].blur && !l.el.contains(t) && !l.opts.anchor?.contains(t) && !stack.slice(stack.indexOf(l) + 1).some((u) => u.el.contains(t))) l.close("blur");
     });
   }
   function hoverCard(anchor, build, o = {}) {
@@ -20625,7 +20625,7 @@ ${t}`)) say("Note title saved");
   }
   function sentSummary(cfg, s) {
     const draft2 = draftedState(cfg);
-    const picks = (cfg.decisions ?? []).map((d) => {
+    const picks2 = (cfg.decisions ?? []).map((d) => {
       const code2 = s.picks[d.id] ?? "";
       const label = d.options.find((o) => o.code === code2)?.label ?? (d.none && code2 === noneCode(d) ? d.noneLabel || "None of these" : code2);
       return { id: d.id, code: code2, label, moved: code2 !== draft2.picks[d.id] };
@@ -20637,7 +20637,7 @@ ${t}`)) say("Note title saved");
       if (s.agree[x2.id] === false) lines.push(`${x2.title || x2.id}: disagreed${note2 ? `, ${note2}` : ""}`);
       else if (note2) lines.push(`${x2.title || x2.id}: ${note2}`);
     }
-    return { picks, lines };
+    return { picks: picks2, lines };
   }
 
   // src/docview-card.ts
@@ -25130,13 +25130,99 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   var NEW_FEEDBACK_DOC = "---\npinned: true\nbfb-view: feedback\n---\n## Feedback\n";
 
+  // src/feedback-shots.ts
+  var SHOT_COUNT = 5;
+  var FOLDERS = ["Pictures/Screenshots", "Desktop"];
+  var NAMED3 = /^Screenshot.*\.png$/i;
+  function newestShots(files2, dir2, n = SHOT_COUNT) {
+    const when2 = (f) => Number.isFinite(f.dateMs) ? f.dateMs : 0;
+    return files2.filter((f) => !f.isDir && NAMED3.test(f.name)).sort((a, b) => when2(b) - when2(a) || b.name.localeCompare(a.name)).slice(0, n).map((f) => ({ path: `${dir2}/${f.name}`, name: f.name }));
+  }
+  async function loadShots(home) {
+    if (!home) return [];
+    for (const sub of FOLDERS) {
+      const dir2 = `${home}/${sub}`, url = fileHref(`${dir2}/`);
+      const found = await fetchFileText(url).then((t) => newestShots(parseListing(t, url), dir2)).catch(() => []);
+      if (found.length) return found;
+    }
+    return [];
+  }
+  async function pickedFiles(shots) {
+    const files2 = await Promise.all(shots.map((s) => new Promise((res) => {
+      try {
+        chrome.runtime.sendMessage({ type: "bfb-fetch-image", url: fileHref(s.path) }, (r) => {
+          if (chrome.runtime.lastError || !r?.ok || !r.base64) {
+            res(null);
+            return;
+          }
+          const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
+          res(new File([bytes], s.name, { type: r.type || "image/png" }));
+        });
+      } catch {
+        res(null);
+      }
+    })));
+    return files2.filter((f) => !!f);
+  }
+  function mountShots(host3, o) {
+    let shots = [];
+    const paint3 = () => {
+      const on = new Set(o.picks.get());
+      host3.querySelectorAll(".fe-shot").forEach((el3) => {
+        const pressed = on.has(el3.dataset.path);
+        el3.classList.toggle("on", pressed);
+        el3.querySelector(".fe-shot-pick").setAttribute("aria-pressed", String(pressed));
+      });
+    };
+    const set3 = (path) => {
+      const now2 = o.picks.get();
+      o.picks.set(now2.includes(path) ? now2.filter((p) => p !== path) : [...now2, path]);
+      paint3();
+    };
+    void loadShots(o.home).then((found) => {
+      shots = found;
+      host3.hidden = !found.length;
+      if (!found.length) return;
+      o.picks.set(o.picks.get().filter((p) => found.some((s) => s.path === p)));
+      host3.innerHTML = found.map((s, i3) => `<div class="fe-shot" data-path="${esc(s.path)}"><button type="button" class="fe-shot-pick" aria-pressed="false" title="${esc(s.name)}" aria-label="${esc(s.name)}"><img src="${esc(fileHref(s.path))}" alt="" draggable="false"><span class="fe-shot-tick">${UI_ICON.check}</span></button><button type="button" class="btn fe-shot-eye" data-icon data-size="xs" data-variant="surface" data-at="${i3}" title="View larger" aria-label="View larger">${UI_ICON.eye}</button></div>`).join("");
+      paint3();
+    });
+    host3.addEventListener("click", (e) => {
+      const t = e.target, shot = t.closest(".fe-shot");
+      if (!shot) return;
+      const eye = t.closest(".fe-shot-eye");
+      if (eye) {
+        const media = shots.map((s) => ({ src: fileHref(s.path), name: s.name, kind: "img" }));
+        openFocus(media, Number(eye.dataset.at), o.notify);
+      } else set3(shot.dataset.path);
+    });
+    return {
+      picked: () => o.picks.get().map((p) => shots.find((s) => s.path === p)).filter((s) => !!s),
+      clear: () => {
+        o.picks.set([]);
+        paint3();
+      }
+    };
+  }
+
   // src/feedback-file.ts
   var draft = textPref("bfb-feedback-draft-v1");
+  var picks = jsonPref("bfb-feedback-picks-v1", [], (v) => Array.isArray(v) && v.every((x2) => typeof x2 === "string"));
+  var carried = textPref("bfb-feedback-carried-v1", "", "tab");
   var TRIES = 4;
   var app = null;
+  var openInline = null;
   var folder = () => notesFolder();
   var fileName = () => feedbackDocPath().slice(folder().length + 1) || "feedback.md";
   var isFeedbackFile = (path) => !!path && path === feedbackDocPath();
+  function onInlineForm(fn) {
+    openInline = fn;
+  }
+  function takeCarried() {
+    const was = carried.get() === "1";
+    if (was) carried.set("");
+    return was;
+  }
   async function file(typed) {
     const root2 = folder(), rel = fileName();
     for (let i3 = 0; ; i3++) {
@@ -25160,24 +25246,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (!app?.filePage || !isFeedbackFile(app.rawPath)) return;
     for (let i3 = 0; i3 < 30 && app.filePage.unsaved(); i3++) await new Promise((r) => setTimeout(r, 100));
   }
-  var layer = null;
-  function openFeedback(anchor) {
-    if (!app) return;
-    if (layer?.open) {
-      layer.close("api");
-      return;
-    }
+  function feedbackForm(o) {
     const a = app;
-    if (!folder()) {
-      a.toast("Feedback goes in your notes folder. Choose one first.");
-      a.openSettings("notes");
-      return;
-    }
-    const at2 = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
-    const box2 = document.createElement("div");
-    box2.className = "fe-bug";
-    box2.innerHTML = `
-    <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(/* @__PURE__ */ new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
+    if (!a) return null;
+    const el3 = document.createElement("div");
+    el3.className = "fe-bug-body";
+    el3.innerHTML = `
+    <div class="fe-bug-shots" hidden></div>
     <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
     <div class="fe-bug-pics" hidden></div>
     <div class="fe-bug-f">
@@ -25187,9 +25262,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="file" title="File it (\u2318\u21B5)">${UI_ICON.check}File</button>
       <input type="file" accept="image/*" multiple hidden>
     </div>`;
-    const ta = box2.querySelector("textarea"), pics = box2.querySelector(".fe-bug-pics"), say = box2.querySelector(".fe-bug-say");
-    const go2 = box2.querySelector('[data-a="file"]'), pick = box2.querySelector('input[type="file"]');
+    const ta = el3.querySelector("textarea"), pics = el3.querySelector(".fe-bug-pics"), say = el3.querySelector(".fe-bug-say");
+    const go2 = el3.querySelector('[data-a="file"]'), pick = el3.querySelector('input[type="file"]');
     ta.value = draft.get();
+    const shots = mountShots(el3.querySelector(".fe-bug-shots"), { home: homeDir(""), picks, notify: a.toast });
     const paint3 = () => {
       ta.style.height = "auto";
       ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + "px";
@@ -25215,8 +25291,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
     };
     wirePictures(ta, pick, host3);
-    box2.addEventListener("dragover", (e) => e.preventDefault());
-    box2.addEventListener("drop", (e) => {
+    const zone = o.zone ?? el3;
+    zone.addEventListener("dragover", (e) => e.preventDefault());
+    zone.addEventListener("drop", (e) => {
       if (e.defaultPrevented) return;
       e.preventDefault();
       [...e.dataTransfer?.files ?? []].filter((f) => f.type.startsWith("image/")).forEach((f) => void addPicture(f, host3));
@@ -25225,7 +25302,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       draft.set(ta.value);
       paint3();
     });
-    let busy2 = false, mine2 = null;
+    const pickedLinks = async () => {
+      const links = [];
+      for (const f of await pickedFiles(shots.picked())) await addPicture(f, { ...host3, insert: (t) => {
+        links.push(t);
+      } });
+      return links.length ? ` ${links.join(" ")}` : "";
+    };
+    let busy2 = false;
     const send = async () => {
       const typed = ta.value;
       if (busy2 || !typed.trim()) return;
@@ -25234,11 +25318,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       say.textContent = "";
       try {
         await editorSettled();
-        await file(typed);
+        await file(typed.trimEnd() + await pickedLinks());
+        shots.clear();
         const rest = ta.value === typed ? "" : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
         if (rest) ta.value = rest;
         draft.set(rest);
-        if (!rest) mine2?.close("pick");
+        if (!rest) o.close();
         const path = `${folder()}/${fileName()}`;
         a.toast(`Filed under ${dayName(/* @__PURE__ */ new Date())}`, 5e3, a.rawPath === path ? void 0 : { label: "Open", run: () => a.strip.go(path) });
       } catch (err) {
@@ -25261,6 +25346,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         void send();
+      } else if (e.key === "Escape" && o.escCloses) {
+        e.preventDefault();
+        e.stopPropagation();
+        o.close();
       } else if (name2) {
         const r = formatEdit(name2, ta.value, sel);
         if (r) put3(r);
@@ -25269,7 +25358,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (r) put3(r);
       }
     });
-    box2.addEventListener("click", (e) => {
+    el3.addEventListener("click", (e) => {
       const act2 = e.target.closest("[data-a]")?.dataset.a;
       if (act2 === "file") void send();
       else if (act2 === "pic") pick.click();
@@ -25278,9 +25367,57 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         insertAtCursor(ta, `${gap}${location.href.split("#")[0]} `);
       }
     });
-    mine2 = layer = openLayer(box2, { kind: "popover", anchor: at2, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: ta });
     paint3();
-    ta.setSelectionRange(ta.value.length, ta.value.length);
+    return { el: el3, focus: () => {
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      paint3();
+    } };
+  }
+  var layer = null;
+  function openFeedback(anchor) {
+    if (!app) return;
+    if (layer?.open) {
+      layer.close("api");
+      return;
+    }
+    const a = app;
+    if (!folder()) {
+      a.toast("Feedback goes in your notes folder. Choose one first.");
+      a.openSettings("notes");
+      return;
+    }
+    const inline = document.querySelector(".fe-fb-form textarea");
+    if (inline) {
+      inline.focus();
+      return;
+    }
+    const at2 = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
+    const path = `${folder()}/${fileName()}`;
+    const box2 = document.createElement("div");
+    box2.className = "fe-bug";
+    box2.innerHTML = `
+    <div class="fe-bug-h"><span class="fe-bug-ico">${UI_ICON.bug}</span><span class="fe-bug-tt"><b>Feedback</b><span>${esc(dayName(/* @__PURE__ */ new Date()))}</span></span><button type="button" class="btn" data-icon data-size="sm" data-a="edit" title="Edit in page" aria-label="Edit in page">${UI_ICON.edit}</button><button type="button" class="btn" data-icon data-size="sm" data-a="open" title="Open feedback" aria-label="Open feedback">${UI_ICON.external}</button></div>`;
+    const form2 = feedbackForm({ close: () => layer?.close("pick"), zone: box2 });
+    if (!form2) return;
+    box2.append(form2.el);
+    box2.querySelector(".fe-bug-h").addEventListener("click", (e) => {
+      const act2 = e.target.closest("[data-a]")?.dataset.a;
+      if (!act2) return;
+      layer?.close("pick");
+      if (act2 === "open") {
+        a.strip.go(path);
+        return;
+      }
+      if (a.rawPath === path && openInline) {
+        openInline();
+        return;
+      }
+      carried.set("1");
+      a.strip.go(path);
+    });
+    layer = openLayer(box2, { kind: "popover", anchor: at2, align: "end", offset: 8, role: "dialog", label: "File feedback", group: "feedback", focus: form2.el.querySelector("textarea") });
+    form2.focus();
   }
   function initFeedback(a) {
     app = a;
@@ -25295,6 +25432,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var shown = /* @__PURE__ */ new Set();
   var words2 = "";
   var opened2 = /* @__PURE__ */ new Set();
+  var form = { open: false, focused: false, caret: 0 };
+  var showForm = () => {
+  };
   function elementsOf(root2, items) {
     const out = /* @__PURE__ */ new Map();
     for (const ul of root2.querySelectorAll(":scope > ul[data-sl]")) {
@@ -25536,6 +25676,45 @@ ${i3.text}`;
     else root2.prepend(bar2);
     const q2 = bar2.querySelector("input"), status = bar2.querySelector(".fe-dir-status");
     q2.value = words2;
+    const mountForm = () => {
+      root2.querySelector(".fe-fb-form")?.remove();
+      if (!form.open) return;
+      const f = feedbackForm({ escCloses: true, close: () => {
+        form.open = false;
+        mountForm();
+      } });
+      if (!f) {
+        form.open = false;
+        return;
+      }
+      f.el.classList.add("fe-fb-form", "card");
+      bar2.after(f.el);
+      const ta = f.el.querySelector("textarea");
+      const track2 = () => {
+        form.caret = ta.selectionStart;
+      };
+      for (const ev of ["input", "keyup", "click", "select"]) ta.addEventListener(ev, track2);
+      ta.addEventListener("focus", () => {
+        form.focused = true;
+      });
+      ta.addEventListener("blur", () => setTimeout(() => {
+        if (ta.isConnected) form.focused = false;
+      }));
+      if (form.focused) {
+        f.focus();
+        ta.setSelectionRange(form.caret || ta.value.length, form.caret || ta.value.length);
+      }
+    };
+    showForm = mountForm;
+    onInlineForm(() => {
+      form.open = form.focused = true;
+      mountForm();
+    });
+    if (takeCarried()) {
+      form.open = form.focused = true;
+      form.caret = 0;
+    }
+    mountForm();
     const paint3 = () => {
       const w = words2.trim().toLowerCase().split(/\s+/).filter(Boolean);
       let n = 0;
@@ -25566,7 +25745,11 @@ ${i3.text}`;
         if (shown.has(s)) shown.delete(s);
         else shown.add(s);
         paint3();
-      } else if (e.target.closest(".fe-fb-new")) openFeedback(e.target.closest(".fe-fb-new"));
+      } else if (e.target.closest(".fe-fb-new")) {
+        form.open = !form.open;
+        form.focused = form.open;
+        showForm();
+      }
     });
     q2.addEventListener("input", () => {
       words2 = q2.value;
@@ -25904,10 +26087,10 @@ ${i3.text}`;
     });
     list3.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const form = e.target, v = editing, r = v && all2.find((x2) => x2.path === v.was);
+      const form2 = e.target, v = editing, r = v && all2.find((x2) => x2.path === v.was);
       if (!v || !r) return;
       const wrong = (name3, why) => {
-        const f = form.querySelector(`[name="${name3}"]`);
+        const f = form2.querySelector(`[name="${name3}"]`);
         f.setAttribute("aria-invalid", "true");
         f.focus();
         toast(why);
@@ -25930,8 +26113,8 @@ ${i3.text}`;
       const ok = await doc.save((t) => editResume(t, r.path, { name: name2, path: to.path, project, note: v.note.replace(/[`\s]+/g, " ").trim() }, home));
       if (!ok) {
         editing = v;
-        if (form.isConnected) form.querySelector("input").focus();
-      } else if (form.isConnected) shutEdit();
+        if (form2.isConnected) form2.querySelector("input").focus();
+      } else if (form2.isConnected) shutEdit();
     });
     list3.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]");
@@ -27766,14 +27949,32 @@ a.fe-fm-path:hover{text-decoration:underline}
 [data-docview="feedback"]>h3{scroll-margin-top:calc(var(--ctl-md) + var(--sp-8))}
 /* The box that files feedback. */
 .fe-bug{position:fixed;display:flex;flex-direction:column;gap:var(--sp-3);width:min(460px,calc(100vw - 24px));padding:var(--sp-4)}
-.fe-bug-h{display:flex;align-items:center;gap:var(--sp-3)}
-.fe-bug-h span{flex:1;font-size:var(--fs-sm);color:var(--dm)}
-.fe-bug textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
+/* The box's head: the bug, "Feedback" over the day in grey, then edit and open. */
+.fe-bug-h{display:flex;align-items:center;gap:var(--sp-2)}
+.fe-bug-ico{display:inline-flex;flex:none;padding-right:var(--sp-2);color:var(--mt)}
+.fe-bug-tt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.fe-bug-tt b{font-weight:600;color:var(--tx)}
+.fe-bug-tt span{font-size:var(--fs-xs);color:var(--dm)}
+/* The form, in the box and inline on the feedback page. */
+.fe-bug-body{display:flex;flex-direction:column;gap:var(--sp-3)}
+.fe-bug-body textarea{width:100%;min-height:104px;max-height:50vh;padding:var(--sp-3) var(--sp-4);line-height:1.5;font-size:var(--fs-lg)}
 .fe-bug-pics{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-bug-pics[hidden]{display:none}
 .fe-bug-pics img{height:56px;max-width:140px;object-fit:cover;border:1px solid var(--bd);border-radius:var(--r-sm)}
 .fe-bug-f{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-bug-say{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--nc-red)}
+/* The last screenshots: a click picks one, which shows a ring and a tick; the eye at the corner opens it large. */
+.fe-bug-shots{display:flex;gap:var(--sp-2)}
+.fe-bug-shots[hidden]{display:none}
+.fe-shot{position:relative;flex:1 1 0;min-width:0;max-width:calc(var(--sp-9) * 5)}
+.fe-shot-pick{position:relative;display:block;width:100%;aspect-ratio:16 / 10;padding:0;overflow:hidden;cursor:pointer;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-sm)}
+.fe-shot-pick img{display:block;width:100%;height:100%;object-fit:cover}
+.fe-shot.on .fe-shot-pick{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.fe-shot-tick{position:absolute;top:var(--sp-2);left:var(--sp-2);display:none;align-items:center;justify-content:center;width:var(--ctl-xs);height:var(--ctl-xs);border-radius:var(--r-full);background:var(--ac);color:var(--card)}
+.fe-shot-tick svg{width:70%;height:70%}
+.fe-shot.on .fe-shot-tick{display:flex}
+.fe-shot-eye{position:absolute;right:var(--sp-2);bottom:var(--sp-2)}
+.fe-fb-form{margin:var(--sp-4) 0;padding:var(--sp-4)}
 /* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
 :is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
 .fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
@@ -30194,7 +30395,7 @@ th.sorted{color:var(--tx)}
       box2.innerHTML = `<input class="tb" data-size="lg" type="text" list="fe-goto-list" spellcheck="false" autocomplete="off" placeholder="Path to a file or folder" aria-label="Path to a file or folder">
       <datalist id="fe-goto-list">${recents.map((r) => `<option value="${esc(r.path)}"></option>`).join("")}</datalist>
       <p class="fe-goto-msg" hidden></p>`;
-      const form = box2;
+      const form2 = box2;
       const input = box2.querySelector("input");
       input.value = lastPref.get();
       suggestPaths(input, box2.querySelector("datalist"), home);
@@ -30207,7 +30408,7 @@ th.sorted{color:var(--tx)}
         focus: input,
         onClose: () => {
           lastPref.set(input.value);
-          if (box2 === form) {
+          if (box2 === form2) {
             box2 = null;
             submitOpen = null;
           }
@@ -32309,13 +32510,13 @@ ${app2.outerHTML}
   }
 
   // src/doc-zip.ts
-  var NAMED3 = /(!\[[^\]]*\]\()([^)\s]+)(?=\))|(<img\b[^>]*?\ssrc=["'])([^"']+)/gi;
+  var NAMED4 = /(!\[[^\]]*\]\()([^)\s]+)(?=\))|(<img\b[^>]*?\ssrc=["'])([^"']+)/gi;
   var baseOf3 = (path) => path.split("/").pop();
   async function docAndPictures(text2, href, shown3, bytes) {
     const folder2 = href.slice(0, href.lastIndexOf("/") + 1);
     const held3 = /* @__PURE__ */ new Map();
     const taken = /* @__PURE__ */ new Set();
-    for (const m of text2.matchAll(NAMED3)) {
+    for (const m of text2.matchAll(NAMED4)) {
       const url = resolveMdUrl(href, m[2] ?? m[4]);
       if (held3.has(url) || !shown3.has(url) || new URL(url).origin !== new URL(href).origin || /^data:/.test(url)) continue;
       const data = await bytes(url);
@@ -32329,7 +32530,7 @@ ${app2.outerHTML}
       taken.add(path);
       held3.set(url, { data, path });
     }
-    const doc = text2.replace(NAMED3, (all2, md2, a, tag, b) => {
+    const doc = text2.replace(NAMED4, (all2, md2, a, tag, b) => {
       const got = held3.get(resolveMdUrl(href, a ?? b));
       return got ? (md2 ?? tag) + got.path.split("/").map(encodeURIComponent).join("/") : all2;
     });
@@ -34639,7 +34840,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
-      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, edit it, add sub-tasks.", keyFor("feedback"))
+      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
       card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
@@ -34726,7 +34927,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var entry = (name2, isDir, rawBytes, ageDays) => ({ name: name2, href: name2, isDir, isParent: false, isHidden: name2.startsWith("."), rawBytes, dateMs: at(ageDays), dateStr: "" });
   var dir = (name2, ageDays) => entry(name2, true, 0, ageDays);
   var file2 = (name2, bytes, ageDays) => entry(name2, false, bytes, ageDays);
-  var FOLDERS = [
+  var FOLDERS2 = [
     {
       name: "project",
       items: [dir("docs", 3), dir("src", 1), file2("readme.md", 2400, 5), file2("notes.md", 9800, 0.5), file2("photo.png", 82e4, 9), file2("build.zip", 42e5, 2), file2(".env", 180, 20)],
@@ -34789,7 +34990,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     browse: ["folder", "peek", "folder", "folder"],
     reading: ["doc", "code", "dp", "doc"]
   };
-  var COUNT = { folder: FOLDERS.length, peek: FOLDERS.length, doc: DOCS.length, code: CODES.length, dp: DPS.length };
+  var COUNT = { folder: FOLDERS2.length, peek: FOLDERS2.length, doc: DOCS.length, code: CODES.length, dp: DPS.length };
   var shownPref2 = flagPref("bfb-set-preview-v1", true);
   var isPic = (e) => !e.isDir && IMG_EXTS.has(getExt(e));
   var tint = (s) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
@@ -34820,7 +35021,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var side = `<div class="pv-side"><i class="pv-rail"></i>${'<i class="pv-ln"></i>'.repeat(5)}</div>`;
   function slotHtml(kind, n, r) {
     if (kind === "folder" || kind === "peek") {
-      const f = FOLDERS[n];
+      const f = FOLDERS2[n];
       const peek = kind === "peek" && !r.go ? `<div class="fe-pv-peek" data-place="${r.place}"><i></i><i></i><i></i><i></i></div>` : "";
       return { tab: f.name, icon: PI.folder, inside: `${side}<div class="pv-main">${bar}<div class="pv-stage"><div class="pv-fold">${folderHtml(f, r)}</div>${peek}</div></div>` };
     }
@@ -46010,9 +46211,9 @@ ${rows2.join("\n")}`, name: name2 };
       }, 15e3);
     };
     function wireGo(typed, focus) {
-      const form = box2.querySelector(".fe-hp-go");
-      if (!form) return;
-      const input = form.querySelector("input");
+      const form2 = box2.querySelector(".fe-hp-go");
+      if (!form2) return;
+      const input = form2.querySelector("input");
       const msg = box2.querySelector(".fe-hp-go-msg");
       const say = (text2) => {
         msg.hidden = !text2;
@@ -46021,9 +46222,9 @@ ${rows2.join("\n")}`, name: name2 };
       const home = () => homeDir(location.pathname ? decodeURIComponent(location.pathname) : "");
       input.value = typed;
       if (focus) input.focus();
-      suggestPaths(input, form.querySelector("datalist"), home);
+      suggestPaths(input, form2.querySelector("datalist"), home);
       input.addEventListener("input", () => say(""));
-      form.addEventListener("submit", async (e) => {
+      form2.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text2 = input.value.trim();
         if (/^https?:\/\//i.test(text2)) {
@@ -46046,7 +46247,7 @@ ${rows2.join("\n")}`, name: name2 };
         }
         go2(found);
       });
-      form.querySelector(".fe-hp-go-link").addEventListener("click", () => {
+      form2.querySelector(".fe-hp-go-link").addEventListener("click", () => {
         const text2 = input.value.trim();
         if (!text2) {
           say("Type or paste a web address first");
@@ -46106,17 +46307,17 @@ ${rows2.join("\n")}`, name: name2 };
     function editSaved(path, anchor) {
       const place2 = getSaved().find((p) => p.path === path);
       if (!place2) return;
-      const form = document.createElement("form");
-      form.className = "fe-hp-edit panel";
-      form.innerHTML = `<label><span>Name</span><input class="tb" data-size="md" name="label" spellcheck="false" title="Name shown for this place"></label>
+      const form2 = document.createElement("form");
+      form2.className = "fe-hp-edit panel";
+      form2.innerHTML = `<label><span>Name</span><input class="tb" data-size="md" name="label" spellcheck="false" title="Name shown for this place"></label>
       <label><span>Tags</span><input class="tb" data-size="md" name="tags" spellcheck="false" placeholder="work, docs" title="Tags, separated by commas"></label>
       <div class="fe-hp-edit-acts"><button type="button" class="btn" data-size="sm" data-cancel title="Close without saving">${UI_ICON.close}Cancel</button><button type="submit" class="btn" data-size="sm" data-tone="accent" title="Save the name and tags">${UI_ICON.check}Save</button></div>`;
-      const label = form.querySelector('[name="label"]'), tags2 = form.querySelector('[name="tags"]');
+      const label = form2.querySelector('[name="label"]'), tags2 = form2.querySelector('[name="tags"]');
       label.value = place2.label || name(path);
       tags2.value = (place2.tags ?? []).join(", ");
-      const l = openLayer(form, { kind: "popover", anchor, align: "end", role: "dialog", label: "Name and tags", focus: label, group: "menu" });
-      form.querySelector("[data-cancel]").addEventListener("click", () => l.close("api"));
-      form.addEventListener("submit", (e) => {
+      const l = openLayer(form2, { kind: "popover", anchor, align: "end", role: "dialog", label: "Name and tags", focus: label, group: "menu" });
+      form2.querySelector("[data-cancel]").addEventListener("click", () => l.close("api"));
+      form2.addEventListener("submit", (e) => {
         e.preventDefault();
         let list3 = getSaved();
         if (label.value.trim()) list3 = renamePlace(list3, path, label.value.trim());

@@ -1,28 +1,45 @@
 // Filing feedback from anywhere: the bug button in the top bar (or ⇧F) opens a
 // small box, and what is typed goes into the feedback doc in the notes folder
-// under today's heading. It takes Markdown and pasted or dropped pictures. The
-// words are kept until they are filed, so closing the box loses nothing.
+// under today's heading. It takes Markdown, pasted or dropped pictures, and the
+// last few screenshots. The words are kept until they are filed, so closing the
+// box loses nothing. The same form also sits inline on the feedback page, and
+// "Edit in page" carries what is in the box there.
 import type { App } from './app';
 import { openLayer, type Layer } from './layer';
 import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { notes, NotesError, stampUpdated } from './notes';
 import { errorText } from './errors';
-import { textPref, notesFolder, feedbackDocPath } from './storage';
+import { textPref, jsonPref, notesFolder, feedbackDocPath, homeDir } from './storage';
 import { addPicture, formatEdit, formatKey, wirePictures, type PictureHost } from './note-tools';
 import { insertAtCursor, continueList } from './editor';
 import { addFeedback, NEW_FEEDBACK_DOC, dayName } from './feedback-model';
+import { mountShots, pickedFiles } from './feedback-shots';
 import { esc, fileHref } from './utils';
 
 const draft = textPref('bfb-feedback-draft-v1');
+/** The screenshots picked for the feedback, kept with the words until it is filed. */
+const picks = jsonPref<string[]>('bfb-feedback-picks-v1', [], v => Array.isArray(v) && v.every(x => typeof x === 'string'));
+/** Set when the box is carried to the feedback page, which opens the form inline on arriving. */
+const carried = textPref('bfb-feedback-carried-v1', '', 'tab');
 const TRIES = 4;
 
 let app: App | null = null;
+let openInline: (() => void) | null = null;
 const folder = (): string => notesFolder();
 const fileName = (): string => feedbackDocPath().slice(folder().length + 1) || 'feedback.md';
 
 /** Whether a page is the feedback doc named in Settings. */
 export const isFeedbackFile = (path: string): boolean => !!path && path === feedbackDocPath();
+
+/** The feedback page says how to open its inline form, for a box carried there while it is on screen. */
+export function onInlineForm(fn: () => void): void { openInline = fn; }
+/** Whether the box was carried here since the page last asked; asking clears it. */
+export function takeCarried(): boolean {
+  const was = carried.get() === '1';
+  if (was) carried.set('');
+  return was;
+}
 
 /** Add to the doc on disk. Another writer in between means reading it again, never writing over it. */
 async function file(typed: string): Promise<void> {
@@ -47,18 +64,24 @@ async function editorSettled(): Promise<void> {
   for (let i = 0; i < 30 && app.filePage.unsaved(); i++) await new Promise(r => setTimeout(r, 100));
 }
 
-let layer: Layer | null = null;
+export interface FeedbackForm { el: HTMLElement; focus(): void }
+interface FormHost {
+  /** Close the surface the form is in, once it has filed. */
+  close(): void;
+  /** Esc in the words closes it too, where nothing else would. */
+  escCloses?: boolean;
+  /** Where a dropped picture is taken: the form, or the box around it. */
+  zone?: HTMLElement;
+}
 
-export function openFeedback(anchor?: HTMLElement | null): void {
-  if (!app) return;
-  if (layer?.open) { layer.close('api'); return; }
+/** The form itself: the screenshots to pick from, the words, their pictures, and the buttons. Null until a notes folder is chosen. */
+export function feedbackForm(o: FormHost): FeedbackForm | null {
   const a = app;
-  if (!folder()) { a.toast('Feedback goes in your notes folder. Choose one first.'); a.openSettings('notes'); return; }
-  const at = anchor?.checkVisibility() ? anchor : document.getElementById('fe-bug-btn')!;
-  const box = document.createElement('div');
-  box.className = 'fe-bug';
-  box.innerHTML = `
-    <div class="fe-bug-h"><b>Feedback</b><span>${esc(dayName(new Date()))}</span><a class="btn" data-size="sm" href="${esc(fileHref(`${folder()}/${fileName()}`))}" title="Open the feedback doc">${UI_ICON.external}Open</a></div>
+  if (!a) return null;
+  const el = document.createElement('div');
+  el.className = 'fe-bug-body';
+  el.innerHTML = `
+    <div class="fe-bug-shots" hidden></div>
     <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
     <div class="fe-bug-pics" hidden></div>
     <div class="fe-bug-f">
@@ -68,9 +91,10 @@ export function openFeedback(anchor?: HTMLElement | null): void {
       <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="file" title="File it (⌘↵)">${UI_ICON.check}File</button>
       <input type="file" accept="image/*" multiple hidden>
     </div>`;
-  const ta = box.querySelector('textarea')!, pics = box.querySelector<HTMLElement>('.fe-bug-pics')!, say = box.querySelector<HTMLElement>('.fe-bug-say')!;
-  const go = box.querySelector<HTMLButtonElement>('[data-a="file"]')!, pick = box.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const ta = el.querySelector('textarea')!, pics = el.querySelector<HTMLElement>('.fe-bug-pics')!, say = el.querySelector<HTMLElement>('.fe-bug-say')!;
+  const go = el.querySelector<HTMLButtonElement>('[data-a="file"]')!, pick = el.querySelector<HTMLInputElement>('input[type="file"]')!;
   ta.value = draft.get();
+  const shots = mountShots(el.querySelector<HTMLElement>('.fe-bug-shots')!, { home: homeDir(''), picks, notify: a.toast });
 
   const paint = () => {
     ta.style.height = 'auto';
@@ -89,28 +113,36 @@ export function openFeedback(anchor?: HTMLElement | null): void {
     insert: t => insertAtCursor(ta, t), failed: t => { say.textContent = t; }, warn: t => { say.textContent = t; },
   };
   wirePictures(ta, pick, host);
-  // A picture let go anywhere on the box is meant for it; Chrome would otherwise open the picture.
-  box.addEventListener('dragover', e => e.preventDefault());
-  box.addEventListener('drop', e => {
+  // A picture let go anywhere on the form is meant for it; Chrome would otherwise open the picture.
+  const zone = o.zone ?? el;
+  zone.addEventListener('dragover', e => e.preventDefault());
+  zone.addEventListener('drop', e => {
     if (e.defaultPrevented) return;
     e.preventDefault();
     [...(e.dataTransfer?.files ?? [])].filter(f => f.type.startsWith('image/')).forEach(f => void addPicture(f, host));
   });
   ta.addEventListener('input', () => { draft.set(ta.value); paint(); });
 
-  let busy = false, mine: Layer | null = null;
+  // The screenshots picked go in as pictures after the words, the same way a pasted one does.
+  const pickedLinks = async (): Promise<string> => {
+    const links: string[] = [];
+    for (const f of await pickedFiles(shots.picked())) await addPicture(f, { ...host, insert: t => { links.push(t); } });
+    return links.length ? ` ${links.join(' ')}` : '';
+  };
+  let busy = false;
   const send = async () => {
     const typed = ta.value;
     if (busy || !typed.trim()) return;
     busy = true; go.disabled = true; say.textContent = '';
     try {
       await editorSettled();
-      await file(typed);
+      await file(typed.trimEnd() + await pickedLinks());
+      shots.clear();
       // Words added while it was being filed are not filed yet, so they stay.
       const rest = ta.value === typed ? '' : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
       if (rest) ta.value = rest;
       draft.set(rest);
-      if (!rest) mine?.close('pick');
+      if (!rest) o.close();
       const path = `${folder()}/${fileName()}`;
       a.toast(`Filed under ${dayName(new Date())}`, 5000, a.rawPath === path ? undefined : { label: 'Open', run: () => a.strip.go(path) });
     } catch (err) { say.textContent = errorText(err, 'Filing it'); }
@@ -122,18 +154,53 @@ export function openFeedback(anchor?: HTMLElement | null): void {
     const put = (r: { text: string; start: number; end: number }) => { e.preventDefault(); ta.value = r.text; ta.setSelectionRange(r.start, r.end); ta.dispatchEvent(new Event('input')); };
     const name = formatKey(e);
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); }
+    else if (e.key === 'Escape' && o.escCloses) { e.preventDefault(); e.stopPropagation(); o.close(); }
     else if (name) { const r = formatEdit(name, ta.value, sel); if (r) put(r); }
     else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) { const r = continueList(ta.value, sel); if (r) put(r); }
   });
-  box.addEventListener('click', e => {
+  el.addEventListener('click', e => {
     const act = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
     if (act === 'file') void send();
     else if (act === 'pic') pick.click();
     else if (act === 'here') { const gap = ta.value && !/\s$/.test(ta.value.slice(0, ta.selectionStart)) ? ' ' : ''; insertAtCursor(ta, `${gap}${location.href.split('#')[0]} `); }
   });
-  mine = layer = openLayer(box, { kind: 'popover', anchor: at, align: 'end', offset: 8, role: 'dialog', label: 'File feedback', group: 'feedback', focus: ta });
   paint();
-  ta.setSelectionRange(ta.value.length, ta.value.length);
+  return { el, focus: () => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); paint(); } };
+}
+
+let layer: Layer | null = null;
+
+export function openFeedback(anchor?: HTMLElement | null): void {
+  if (!app) return;
+  if (layer?.open) { layer.close('api'); return; }
+  const a = app;
+  if (!folder()) { a.toast('Feedback goes in your notes folder. Choose one first.'); a.openSettings('notes'); return; }
+  // On the feedback page the form is already there, under the bar.
+  const inline = document.querySelector<HTMLTextAreaElement>('.fe-fb-form textarea');
+  if (inline) { inline.focus(); return; }
+  const at = anchor?.checkVisibility() ? anchor : document.getElementById('fe-bug-btn')!;
+  const path = `${folder()}/${fileName()}`;
+  const box = document.createElement('div');
+  box.className = 'fe-bug';
+  box.innerHTML = `
+    <div class="fe-bug-h"><span class="fe-bug-ico">${UI_ICON.bug}</span><span class="fe-bug-tt"><b>Feedback</b><span>${esc(dayName(new Date()))}</span></span>`
+    + `<button type="button" class="btn" data-icon data-size="sm" data-a="edit" title="Edit in page" aria-label="Edit in page">${UI_ICON.edit}</button>`
+    + `<button type="button" class="btn" data-icon data-size="sm" data-a="open" title="Open feedback" aria-label="Open feedback">${UI_ICON.external}</button></div>`;
+  const form = feedbackForm({ close: () => layer?.close('pick'), zone: box });
+  if (!form) return;
+  box.append(form.el);
+  box.querySelector('.fe-bug-h')!.addEventListener('click', e => {
+    const act = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
+    if (!act) return;
+    layer?.close('pick');
+    if (act === 'open') { a.strip.go(path); return; }
+    // The words and pictures are already kept, and so are the picks; the page opens its form over them.
+    if (a.rawPath === path && openInline) { openInline(); return; }
+    carried.set('1');
+    a.strip.go(path);
+  });
+  layer = openLayer(box, { kind: 'popover', anchor: at, align: 'end', offset: 8, role: 'dialog', label: 'File feedback', group: 'feedback', focus: form.el.querySelector('textarea')! });
+  form.focus();
 }
 
 export function initFeedback(a: App): void {

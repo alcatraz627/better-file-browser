@@ -298,7 +298,8 @@ function wire(): void {
   }, true);
   document.addEventListener('focusin', e => {
     const t = e.target as Node;
-    for (const l of [...stack]) if (CLOSES[l.kind].blur && !l.el.contains(t) && !l.opts.anchor?.contains(t)) l.close('blur');
+    // Focus going to a layer stacked above one (a picture opened large over a form) leaves it open.
+    for (const l of [...stack]) if (CLOSES[l.kind].blur && !l.el.contains(t) && !l.opts.anchor?.contains(t) && !stack.slice(stack.indexOf(l) + 1).some(u => u.el.contains(t))) l.close('blur');
   });
 }
 

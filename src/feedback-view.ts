@@ -10,7 +10,7 @@ import { wireMedia } from './docview-media';
 import { GLYPH, UI_ICON } from './control-icons';
 import { bfbKey, pageDoc } from './page-doc';
 import { readFeedback, setDone, setSubDone, addSub, editSpan, spanText, wordsSpan, dayName, type FeedbackItem, type Span } from './feedback-model';
-import { openFeedback, isFeedbackFile } from './feedback-file';
+import { feedbackForm, isFeedbackFile, onInlineForm, takeCarried } from './feedback-file';
 
 type State = FeedbackItem['state'];
 // The shared state colours: what waits on the owner, what waits on an agent, what is finished.
@@ -22,6 +22,9 @@ const ORDER: State[] = ['check', 'open', 'done'];
 const shown = new Set<State>();
 let words = '';
 const opened = new Set<string>();
+// The form under the bar: whether it is open, and where the caret was, so a redraw leaves it as it was.
+const form = { open: false, focused: false, caret: 0 };
+let showForm = () => {};
 
 /** The rendered list item for each item, found through the source lines every block carries. */
 function elementsOf(root: HTMLElement, items: FeedbackItem[]): Map<FeedbackItem, HTMLLIElement> {
@@ -235,6 +238,26 @@ export function dressFeedback(root: HTMLElement, text: string): boolean {
   else if (title) title.after(bar); else root.prepend(bar);
   const q = bar.querySelector('input')!, status = bar.querySelector<HTMLElement>('.fe-dir-status')!;
   q.value = words;
+  // The same form as the bug button's box, under the bar; the words, pictures and picks are shared with it.
+  const mountForm = () => {
+    root.querySelector('.fe-fb-form')?.remove();
+    if (!form.open) return;
+    const f = feedbackForm({ escCloses: true, close: () => { form.open = false; mountForm(); } });
+    if (!f) { form.open = false; return; }
+    f.el.classList.add('fe-fb-form', 'card');
+    bar.after(f.el);
+    const ta = f.el.querySelector('textarea')!;
+    const track = () => { form.caret = ta.selectionStart; };
+    for (const ev of ['input', 'keyup', 'click', 'select']) ta.addEventListener(ev, track);
+    ta.addEventListener('focus', () => { form.focused = true; });
+    // A box drawn again is taken off the page, which blurs it; only a blur that leaves it on the page is the owner's.
+    ta.addEventListener('blur', () => setTimeout(() => { if (ta.isConnected) form.focused = false; }));
+    if (form.focused) { f.focus(); ta.setSelectionRange(form.caret || ta.value.length, form.caret || ta.value.length); }
+  };
+  showForm = mountForm;
+  onInlineForm(() => { form.open = form.focused = true; mountForm(); });
+  if (takeCarried()) { form.open = form.focused = true; form.caret = 0; }
+  mountForm();
 
   const paint = () => {
     const w = words.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -258,7 +281,7 @@ export function dressFeedback(root: HTMLElement, text: string): boolean {
   bar.addEventListener('click', e => {
     const c = (e.target as Element).closest<HTMLElement>('.fe-dv-chip');
     if (c) { const s = ORDER.find(x => TONE[x] === c.dataset.state)!; if (shown.has(s)) shown.delete(s); else shown.add(s); paint(); }
-    else if ((e.target as Element).closest('.fe-fb-new')) openFeedback((e.target as Element).closest<HTMLElement>('.fe-fb-new')!);
+    else if ((e.target as Element).closest('.fe-fb-new')) { form.open = !form.open; form.focused = form.open; showForm(); }
   });
   q.addEventListener('input', () => { words = q.value; paint(); });
   onKeys(q, e => { if (e.key === 'Escape' && q.value) { e.stopPropagation(); q.value = words = ''; paint(); } });

@@ -44,6 +44,16 @@ describe('layers', () => {
     expect(p.open).toBe(false);
   });
 
+  it('a popover stays open while focus goes to a layer above it, and closes when focus goes anywhere else', () => {
+    const p = openLayer(mk(), { kind: 'popover' });
+    const above = openLayer(mk(), { kind: 'dialog', focus: 'none' });
+    above.el.querySelector('button')!.focus();
+    expect([p.open, above.open]).toEqual([true, true]);
+    above.close();
+    document.getElementById('other')!.focus();
+    expect(p.open).toBe(false);
+  });
+
   it('a click inside the layer leaves it open; a click on its anchor toggles it shut', () => {
     const anchor = document.getElementById('anchor')!;
     const el = mk();
