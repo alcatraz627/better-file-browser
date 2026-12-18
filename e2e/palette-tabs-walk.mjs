@@ -15,7 +15,7 @@ try {
   const open = async () => { await page.keyboard.down('Meta'); await page.keyboard.press('k'); await page.keyboard.up('Meta'); await page.waitForSelector('.fe-pal input'); await sleep(150); };
   await open();
   const tabs = await page.$$eval('.fe-pal-tab', ts => ts.map(t => ({ id: t.dataset.tab, empty: t.classList.contains('is-empty'), on: t.classList.contains('on') })));
-  check(tabs.length === 9 && tabs[0].id === 'all' && tabs[0].on, `nine tabs, All first and on: ${tabs.map(t => t.id + (t.empty ? '(empty)' : '')).join(' ')}`);
+  check(tabs.length === 11 && tabs[0].id === 'all' && tabs[0].on, `eleven tabs, All first and on: ${tabs.map(t => t.id + (t.empty ? '(empty)' : '')).join(' ')}`);
   const noIcon = await page.$$eval('.fe-pal-i', rows => rows.filter(r => !r.querySelector('svg')).map(r => r.textContent));
   check(noIcon.length === 0, `every entry has an icon (${noIcon.length} without: ${noIcon.slice(0, 3).join(' | ')})`);
   for (const theme of ['dark', 'light']) {
@@ -28,7 +28,7 @@ try {
   check(second === 'actions', `Tab moves to the next tab: ${second}`);
   // Walk forward to Saved, skipping empty tabs.
   let at = second;
-  for (let i = 0; i < 9 && at !== 'saved'; i++) { await page.keyboard.press('Tab'); at = await page.$eval('.fe-pal-tab.on', t => t.dataset.tab); }
+  for (let i = 0; i < 11 && at !== 'saved'; i++) { await page.keyboard.press('Tab'); at = await page.$eval('.fe-pal-tab.on', t => t.dataset.tab); }
   const savedRows = await page.$$eval('.fe-pal-i', rows => rows.map(r => r.dataset.tab));
   check(at === 'saved' && savedRows.length > 0 && savedRows.every(t => t === 'saved'), `the Saved tab lists only saved places: ${savedRows.length}`);
   await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
@@ -42,7 +42,7 @@ try {
   const find = async want => {
     await page.$eval('.fe-pal input', i => { i.value = ''; });
     await page.keyboard.type(want.toLowerCase());
-    return page.$eval('.fe-pal-i .fe-pal-t', t => t.textContent).catch(() => '');
+    return page.$eval('.fe-pal-i[data-tab="actions"] .fe-pal-t', t => t.textContent).catch(() => '');
   };
   for (const want of ['Parent folder', 'Select all']) { const top = await find(want); check(top === want, `typing "${want.toLowerCase()}" finds ${want}: ${top}`); }
   const noLead = await find('Preview');
@@ -56,6 +56,37 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.getElementById('fe-qlook')?.style.display === 'flex', { timeout: 3000 }).catch(() => null);
   check(await page.$eval('#fe-qlook', q => q.style.display === 'flex'), 'running Preview from the palette opens the preview');
+  await page.keyboard.press('Escape');
+
+  // Every Settings row and every Help card is found by its name and opens where it lives.
+  await open();
+  await page.click('.fe-pal-tab[data-tab="settings"]');
+  await page.keyboard.type('glows from');
+  const row = await page.$eval('.fe-pal-i', r => ({ t: r.querySelector('.fe-pal-t').textContent, s: r.querySelector('.fe-pal-s')?.textContent }));
+  check(row.t === 'Glows from' && /Sidebar and Home · Edge peek/.test(row.s), `the Settings tab finds a row by its name, under its tab and card: ${JSON.stringify(row)}`);
+  await page.keyboard.press('Enter');
+  await sleep(500);
+  const opened = await page.evaluate(() => ({ tab: document.querySelector('#fe-settings-modal .fe-dlg-tab[aria-selected="true"], #fe-settings-modal .fe-dlg-tab.on')?.dataset.tab, flash: !!document.querySelector('#fe-settings-modal .fe-sr-flash .fe-set-l, #fe-settings-modal .fe-set.fe-sr-flash') }));
+  check(opened.tab === 'sidebar' && opened.flash, `it opens Settings at that row and marks it: ${JSON.stringify(opened)}`);
+  await page.keyboard.press('Escape'); await sleep(300);
+  await open();
+  await page.click('.fe-pal-tab[data-tab="help"]');
+  await page.keyboard.type('middle-click');
+  const card = await page.$eval('.fe-pal-i .fe-pal-t', t => t.textContent);
+  check(card === 'Middle-click', `the Help tab finds a card by its title: ${card}`);
+  await page.keyboard.press('Enter');
+  await sleep(500);
+  check(await page.$eval('#fe-help-modal', d => d.checkVisibility()), 'and opens Help on it');
+  await page.keyboard.press('Escape'); await sleep(300);
+
+  // Typing stays quick with every source in: one key's repaint, measured in the page.
+  await open();
+  const ms = await page.evaluate(async () => {
+    const i = document.querySelector('.fe-pal input'), t0 = performance.now();
+    for (const ch of 'settings') { i.value += ch; i.dispatchEvent(new Event('input')); }
+    return (performance.now() - t0) / 8;
+  });
+  check(ms < 16, `a key's repaint takes under a frame: ${ms.toFixed(1)} ms`);
   await page.keyboard.press('Escape');
 } finally { await h.close(); }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');

@@ -156,10 +156,11 @@ export function listenForKeys(first?: (e: KeyboardEvent) => boolean): void {
 }
 
 // The palette: every command that can run now with its key, then places to
-// go, in tabs (actions, tabs, saved, recent, notes, this folder, comments,
-// chats), all filtered by what is typed. A source may answer later, as the
+// go, in tabs (actions, tabs, saved, recent, notes, this folder, comments, chats,
+// every Settings row and every Help card), all filtered by what is typed. A
+// source may answer later, as the
 // comments list does; its entries appear when they arrive.
-export type PaletteTab = 'actions' | 'tabs' | 'saved' | 'recent' | 'notes' | 'here' | 'comments' | 'chats';
+export type PaletteTab = 'actions' | 'tabs' | 'saved' | 'recent' | 'notes' | 'here' | 'comments' | 'chats' | 'settings' | 'help';
 export interface PaletteItem { title: string; sub?: string; icon?: string; keys?: string[]; group: string; tab?: PaletteTab; run: () => void; runAlt?: () => void }
 type Source = () => PaletteItem[] | Promise<PaletteItem[]>;
 const sources: Source[] = [];
@@ -175,6 +176,8 @@ const TABS: { id: PaletteTab | 'all'; label: string; icon: string }[] = [
   { id: 'here', label: 'Here', icon: PI.folder },
   { id: 'comments', label: 'Comments', icon: UI_ICON.comment },
   { id: 'chats', label: 'Chats', icon: UI_ICON.ai },
+  { id: 'settings', label: 'Settings', icon: PI.gear },
+  { id: 'help', label: 'Help', icon: PI.help },
 ];
 const TAB_OF_GROUP: Record<string, PaletteTab> = { Tabs: 'tabs', Saved: 'saved', Recent: 'recent', Notes: 'notes', 'This folder': 'here', Comments: 'comments', Chats: 'chats' };
 const tabOf = (it: PaletteItem): PaletteTab => it.tab ?? TAB_OF_GROUP[it.group] ?? 'actions';
@@ -240,14 +243,13 @@ export function openPalette(prefill = ''): void {
   const matches = (it: PaletteItem, q: string) => Math.max(score(it.title, q), score(it.sub ?? '', q) * 0.6, q ? score((it.keys ?? []).join(' '), q) * 0.9 : 0);
   const paint = () => {
     const q = input.value.trim();
-    // Tabs show how many entries match what is typed; an empty one dims.
-    const counts = new Map<string, number>();
-    for (const it of items) if (matches(it, q) > 0) { const t = tabOf(it); counts.set(t, (counts.get(t) ?? 0) + 1); counts.set('all', (counts.get('all') ?? 0) + 1); }
-    tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? ' on' : ''}${counts.get(t.id) ? '' : ' is-empty'}" data-tab="${t.id}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ''}</button>`).join('');
-    tabsEl.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    shown = items.filter(it => tab === 'all' || tabOf(it) === tab)
-      .map(it => ({ it, s: matches(it, q) }))
-      .filter(x => x.s > 0)
+    // Each entry is scored once; the tabs count the matches, and an empty one dims.
+    const hits = items.map(it => ({ it, s: matches(it, q), t: tabOf(it) })).filter(x => x.s > 0);
+    const counts = new Map<string, number>([['all', hits.length]]);
+    for (const x of hits) counts.set(x.t, (counts.get(x.t) ?? 0) + 1);
+    tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? ' on' : ''}${counts.get(t.id) ? '' : ' is-empty'}" data-tab="${t.id}" title="${t.label}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ''}</button>`).join('');
+    if (tab !== 'all') tabsEl.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    shown = hits.filter(x => tab === 'all' || x.t === tab)
       .sort((a, b) => q ? b.s - a.s : 0)
       .slice(0, 80).map(x => x.it);
     at = Math.min(at, Math.max(0, shown.length - 1));
@@ -257,7 +259,7 @@ export function openPalette(prefill = ''): void {
       lastGroup = it.group;
       return `${head}<div class="row fe-pal-i${i === at ? ' on' : ''}" role="option" aria-selected="${i === at}" data-i="${i}" data-tab="${tabOf(it)}">${it.icon ?? ''}<span class="fe-pal-t">${esc(it.title)}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ''}${(it.keys ?? []).slice(0, 1).map(k => `<kbd>${esc(k)}</kbd>`).join('')}</div>`;
     }).join('') : (late.length && tab !== 'all' && !counts.get(tab) ? emptyHtml('loading', 'Loading…') : emptyHtml('filtered', 'Nothing matches', { hint: 'Try fewer letters, or another tab' }));
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    if (at > 0 || list.scrollTop > 0) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   const setTab = (t: PaletteTab | 'all') => { tab = t; at = 0; paint(); };
   const fire = (i: number, alt = false) => {

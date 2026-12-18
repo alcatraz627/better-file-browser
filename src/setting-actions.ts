@@ -34,15 +34,36 @@ export function openSettingAt(open: (tab: string) => void, tab: string, control:
   requestAnimationFrame(() => { const row = document.querySelector(control)?.closest('.fe-set'); if (row) revealSetting(row); });
 }
 
-/** The palette's rows for settings: one to open each in Settings, and one per value it could change to. */
-export function settingItems(fe: HTMLElement, open: (tab: string) => void): PaletteItem[] {
-  return PICKS.flatMap(p => [
-    { title: `Settings: ${p.title}`, group: 'Settings', icon: PI.gear, run: () => openSettingAt(open, p.tab, p.control) },
-    ...p.values.filter(([v]) => v !== p.get()).map(([v, name]) => ({
-      title: `${p.title}: ${name}`, group: 'Settings', icon: UI_ICON.appearance, run: () => softly(fe, () => p.set(fe, v)),
-    })),
-  ]);
+/** The palette's rows for the looks: one per value each could change to, applied at once. */
+export function settingItems(fe: HTMLElement): PaletteItem[] {
+  return PICKS.flatMap(p => p.values.filter(([v]) => v !== p.get()).map(([v, name]) => ({
+    title: `${p.title}: ${name}`, group: 'Change a look', tab: 'settings' as const, icon: UI_ICON.appearance, run: () => softly(fe, () => p.set(fe, v)),
+  })));
 }
+
+const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+/** Every row of a dialog's tabs as a palette row that opens the dialog there and flashes it.
+ *  Read from the dialog itself, so a row added to Settings or Help is found with no list to keep. */
+function dialogRows(id: string, unit: string, group: string, tab: 'settings' | 'help', icon: string, open: (tab: string) => void): PaletteItem[] {
+  const root = document.getElementById(id);
+  if (!root) return [];
+  return [...root.querySelectorAll<HTMLElement>('.fe-dlg-pane[data-tab]')].flatMap(pane => {
+    const where = text(root.querySelector(`.fe-dlg-tab[data-tab="${pane.dataset.tab}"] b`));
+    return [...pane.querySelectorAll<HTMLElement>(unit)].flatMap(row => {
+      const title = text(row.querySelector('.fe-set-l, .fe-hc-tx > b, .fe-hj-h > b'));
+      const card = text(row.closest('section')?.querySelector('h3 > span, h3'));
+      if (!title) return [];
+      return [{ title, sub: [where, card && card !== title ? card : ''].filter(Boolean).join(' · '), group, tab, icon,
+        run: () => { open(pane.dataset.tab!); requestAnimationFrame(() => revealSetting(row)); } }];
+    });
+  });
+}
+
+/** Every Settings row, by its name, under its tab and card. */
+export const settingRows = (open: (tab: string) => void): PaletteItem[] => dialogRows('fe-settings-modal', '.fe-set', 'Settings', 'settings', PI.gear, open);
+/** Every Help card, by its title, under its tab. */
+export const helpRows = (open: (tab: string) => void): PaletteItem[] => dialogRows('fe-help-modal', '.fe-hc, .fe-hj', 'Help', 'help', PI.help, open);
 
 /** Show, beside each Settings row's name, the keys of the actions that change it. */
 export function paintSettingKeys(root: ParentNode): void {

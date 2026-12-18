@@ -5,7 +5,7 @@
 import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
 import { KEYMAP, type Scope } from './keymap';
-import { settingItems } from './setting-actions';
+import { settingItems, settingRows, helpRows } from './setting-actions';
 import { countUse, controlOf } from './key-use';
 import { onKeysChange } from './key-overrides';
 import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource, rowOfButton } from './commands';
@@ -322,7 +322,7 @@ export function initFocusNav(app: App): void {
   addPaletteSource(() => app.strip.shown().map((t, i) => ({
     title: t.label, sub: !t.id ? 'this page, not kept' : i < 9 ? `tab ${i + 1}` : 'tab', group: 'Tabs', icon: placeIcon(t.path), run: () => app.strip.go(t.path),
   })));
-  addPaletteSource(() => settingItems(fe, tab => app.openSettings(tab)));
+  addPaletteSource(() => [...settingItems(fe), ...settingRows(t => app.openSettings(t)), ...helpRows(t => app.openHelp(t))]);
   addPaletteSource(() => getSaved().map(p => ({
     title: p.label || p.path, sub: (p.tags ?? []).map(t => '#' + t).join(' ') || 'saved', group: 'Saved', icon: PI.bm,
     run: () => isWebPath(p.path) ? openSite(p.path) : app.strip.go(p.path), runAlt: () => isWebPath(p.path) ? openSite(p.path) : app.strip.open(p.path, true),

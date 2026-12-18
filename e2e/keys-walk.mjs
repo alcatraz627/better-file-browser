@@ -302,7 +302,7 @@ try {
     const found = await palette(pick);
     const now = await page.$eval('#fe', e => e.dataset.palette);
     check(found && now === pick.slice(9).toLowerCase(), `the palette picks a setting's value by name: ${pick} gives ${now}`);
-    await palette('Settings: Movement');
+    await palette('Movement');
     const flashed = await page.$eval('.fe-set:has(input[name="bfb-motion"])', e => e.classList.contains('fe-sr-flash') && e.checkVisibility()).catch(() => false);
     check(flashed, 'and opens Settings at a setting\'s row');
     await page.keyboard.press('Escape'); await sleep(300);

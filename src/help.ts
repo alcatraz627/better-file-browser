@@ -73,7 +73,7 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.bm, T.orange, 'Save', 'A folder for later.', keyFor('save'))) +
     cards('Find things',
       card(PI.search, T.purple, 'Filter', 'Narrow this folder.', keyFor('filter')) +
-      card(UI_ICON.stack, T.pink, 'Palette', 'Any command or place.', keyFor('palette')) +
+      card(UI_ICON.stack, T.pink, 'Palette', 'Any command, place, setting or help card.', keyFor('palette')) +
       card(UI_ICON.link, T.blue, 'Go to a path', 'Type or paste one.', keyFor('path')) +
       card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent')) +
       card(PI.root, T.green, 'Network disks', 'The + in Places or Settings adds one.') +
