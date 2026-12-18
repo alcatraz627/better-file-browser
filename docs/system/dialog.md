@@ -13,7 +13,7 @@ Settings and Help are Dialogs.
 |---|---|
 | Code | `renderDialog(spec)` and `mountDialog(id)` in `src/dialog.ts` |
 | Parts | `panel` box, `scrim` behind, page-level SectionTitle, side tabs, panes |
-| Title | written once, in the dialog block of `src/styles.ts` |
+| Title | written once, in the dialog block of `src/css/overlays.ts` |
 | Actions | size and close, top right, in `.fe-dlg-acts` |
 | Keys | `[` and `]` change page; Esc closes; Tab stays inside |
 | Memory | the last page and the size, per dialog |

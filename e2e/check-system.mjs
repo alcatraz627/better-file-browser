@@ -156,8 +156,11 @@ function measure(files) {
 const CSS_BLOCK = /const [A-Z_]*CSS\s*=\s*`([\s\S]*?)`/g;
 // The sheets come in the order the page loads them, since a later rule wins.
 const SHEETS = ['styles.ts', 'styles-ui.ts', 'styles-shell.ts'];
+// styles.ts joins its parts from src/css/ in order; they are read as the one sheet they make, so every count stays whole.
+const mainSheet = () => [...readFileSync(join(SRC, 'styles.ts'), 'utf8').matchAll(/from '\.\/css\/([\w-]+)'/g)]
+  .map(m => [...readFileSync(join(SRC, 'css', m[1] + '.ts'), 'utf8').matchAll(CSS_BLOCK)].map(b => b[1]).join('')).join('');
 const srcFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
-  const text = readFileSync(join(SRC, name), 'utf8');
+  const text = name === 'styles.ts' ? mainSheet() : readFileSync(join(SRC, name), 'utf8');
   if (name.startsWith('styles')) return [{ name, text, css: true }];
   const blocks = [...text.matchAll(CSS_BLOCK)].map((m, i) => ({ name: `${name}#css${i}`, text: m[1], css: true }));
   return [{ name, text, css: false }, ...blocks];

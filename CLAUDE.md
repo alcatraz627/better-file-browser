@@ -56,7 +56,7 @@ Walks need Chrome for Testing once: `npx @puppeteer/browsers install chrome@stab
 | Drawing a file | `renderFile` in `formats.ts` |
 | Selects, switches, segmented controls | `controls.ts` |
 | Icons | `control-icons.ts` |
-| Sizes, colours, spacing, layers | the tokens in `styles.ts` |
+| Sizes, colours, spacing, layers | the tokens in `src/css/frame.ts` (palettes in `src/css/base.ts`); `styles.ts` joins the parts in order |
 | Anything that moves | the tokens, or `motion.ts` |
 
 ## How it should look

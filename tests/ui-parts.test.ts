@@ -4,16 +4,17 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CSS } from '../src/styles';
 
 const SRC = join(__dirname, '../src');
 const files = readdirSync(SRC).filter(f => f.endsWith('.ts') && !f.startsWith('styles'));
 const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
-// The variants src/styles.ts gives a look to (docs/system/button.md); plain is the default and takes no attribute.
+// The variants the stylesheet (src/css/parts.ts) gives a look to (docs/system/button.md); plain is the default and takes no attribute.
 const VARIANTS = ['shade', 'surface', 'outline', 'solid'];
 
 describe('surfaces use the shared controls', () => {
   it('every button variant named in markup has a style', () => {
-    const css = read('styles.ts');
+    const css = CSS;
     for (const v of VARIANTS) expect(css, v).toContain(`[data-variant="${v}"]`);
     const unknown: string[] = [];
     for (const f of files) {

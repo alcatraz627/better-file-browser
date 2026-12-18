@@ -25793,8 +25793,8 @@ ${i3.text}`;
     });
   }
 
-  // src/styles.ts
-  var CSS2 = `
+  // src/css/base.ts
+  var BASE_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 /* Palettes: Slate is the default and the rest are picked in Settings. Each palette sets only the surface,
    text and accent colours below, so every rule reads the same tokens.
@@ -25837,7 +25837,10 @@ ${i3.text}`;
   --bd:#e4e4e4;--bd2:#cfcfcf;--tx:#141414;--mt:#5c5c5c;--dm:#777777;
   --ac:#141414;--tx-on-ac:#ffffff;--dir:#666666;
 }
-/* Button, the one button part (docs/system/button.md). Class btn.
+`;
+
+  // src/css/parts.ts
+  var PARTS_CSS = `/* Button, the one button part (docs/system/button.md). Class btn.
    data-variant: plain (the default), shade, surface (a solid fill for a
    button floating over content), outline, solid (the main action: accent
    words on a tint of the accent, never a filled block).
@@ -26015,7 +26018,10 @@ body{opacity:1!important}
 #fe-bc-edit{flex:1;min-width:0;display:flex}
 #fe-bc-edit input{flex:1;min-width:0}
 
-/* A long folder name (a hash, a generated id) shortens so the path around it stays readable. */
+`;
+
+  // src/css/sidebar.ts
+  var SIDEBAR_CSS = `/* A long folder name (a hash, a generated id) shortens so the path around it stays readable. */
 .fe-crumb{color:var(--mt);text-decoration:none;padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);
   font-size:var(--fs-md);flex-shrink:0;transition:background var(--t-fast),color var(--t-fast);
   max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
@@ -26131,7 +26137,10 @@ body{opacity:1!important}
 .fe-hs-proj[open]>summary .fe-hs-peek{display:none}
 .fe-hs-proj[open]>summary .fe-home-t{font-weight:600}
 #fe-home .fe-hs-proj>.fe-home-row:not(summary){margin-left:var(--sp-7);width:calc(100% - var(--sp-7) - var(--sp-3))}
-/* Every part of the listing sits in #fe-listing, which adds no box of its own. A page
+`;
+
+  // src/css/home.ts
+  var HOME_CSS = `/* Every part of the listing sits in #fe-listing, which adds no box of its own. A page
    that replaces the listing joins this one list; main-surface.ts reads the result. */
 #fe-listing{display:contents}
 #fe:is(.fe-home-mode,.fe-file-page,.fe-dp-pending,.fe-dp-page) #fe-listing{display:none}
@@ -26215,7 +26224,10 @@ body{opacity:1!important}
 .fe-sec{margin-bottom:var(--sp-2)}
 .fe-sec.fe-collapsed>:not(.fe-sh){display:none}
 #fe-side .fe-sh{justify-content:flex-start}
-/* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
+`;
+
+  // src/css/listing.ts
+  var LISTING_CSS = `/* A hidden sidebar peeks out over the page from the left edge (side-peek.ts). */
 #fe-side{--side-sky:var(--sky)}
 /* Peeking, the sidebar is drawn above the page, where a fixed background is measured against the panel instead of the
    window. The glows are sized to the window and pulled back by the panel's own place, which leaves the same slice of sky. */
@@ -26555,7 +26567,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
   z-index:var(--z-toast)
 }
 #fe-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-/* The label for anything with a title (tooltip.ts); same surface as the row card #fe-tip. */
+`;
+
+  // src/css/overlays.ts
+  var OVERLAYS_CSS = `/* The label for anything with a title (tooltip.ts); same surface as the row card #fe-tip. */
 #fe-hint.on{opacity:1}
 /* A control's tooltip: icon and title, a lighter line, then its keys. */
 #fe-hint.rich{white-space:normal;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-5)}
@@ -26619,7 +26634,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-dlg-pane{grid-column:2;grid-row:1/span 2;display:none;min-height:0;padding:var(--sp-7) var(--sp-8) var(--sp-8);overflow:auto;scroll-padding-top:calc(var(--sp-9) * 3);margin:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh)}
 .fe-dlg-pane.on{display:flex;flex-direction:column;gap:var(--sp-7);animation:fe-fade var(--t-slow) var(--ease)}
 .fe-dlg-pane:has(> .fe-dlg-ph){padding-top:0}
-/* Settings' live preview: a bfb window in blocks over the open page of Look, Browse or Reading.
+`;
+
+  // src/css/settings-preview.ts
+  var SETTINGS_PREVIEW_CSS = `/* Settings' live preview: a bfb window in blocks over the open page of Look, Browse or Reading.
    It sits below the header buttons, and the open page moves down to make room. */
 #fe-set-pv{container:pv/inline-size;position:absolute;top:calc(var(--sp-9) + var(--sp-8));left:216px;right:var(--sp-4);z-index:2;height:var(--pv-h);transition:height var(--t-base) var(--ease),opacity var(--t-base) var(--ease)}
 #fe-set-pv[hidden],.fe-dlg-box.searching>#fe-set-pv,.fe-pv-eye[hidden]{display:none}
@@ -26711,7 +26729,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-pv-next{position:absolute;right:0;bottom:var(--sp-1);z-index:1}
 #fe-set-pv[data-folded] .fe-pv-next{display:none}
 .fe-dlg-ph{position:sticky;top:0;z-index:3;margin:0 -24px;padding:22px 96px 18px var(--sp-8)}
-/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
+`;
+
+  // src/css/strip-file-bar.ts
+  var STRIP_FILE_BAR_CSS = `/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
 .fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
   animation:fe-fade linear both;animation-timeline:scroll(nearest);animation-range:0 48px}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
@@ -26844,7 +26865,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 :is(#fe-fp-cm,#fe-ql-cm){position:relative}
 :is(#fe-fp-cm-n,.fe-cm-btn-n):empty{display:none}
 :is(.fe-cm-btn-n,#fe-fp-cm-n){position:absolute;top:-3px;right:-4px;min-width:14px;padding:0 var(--sp-2);border-radius:var(--r-full);background:var(--ac);color:var(--tx-on-ac);font-size:var(--fs-xs);line-height:14px;text-align:center}
-/* Comment threads: a quote, then each comment with who and when, then chips. */
+`;
+
+  // src/css/comments.ts
+  var COMMENTS_CSS = `/* Comment threads: a quote, then each comment with who and when, then chips. */
 :is(#fe-cm,.fe-cm-host){flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .fe-cm-top{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}
 .fe-cm-list{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-1) var(--sp-4) var(--sp-5)}
@@ -26966,7 +26990,10 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
   background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--tx);font-size:var(--fs-xs);font-weight:600;line-height:18px;text-align:center;cursor:pointer}
 /* In Raw a commented line's number is its mark, and a click on it opens the thread. */
 .fe-cl[data-cm]>.fe-cl-n{box-shadow:inset 2px 0 0 var(--ac),inset 0 0 0 99px color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx);font-weight:600;cursor:pointer}
-/* Find in file, at the right end of the file bar. */
+`;
+
+  // src/css/editor-preview.ts
+  var EDITOR_PREVIEW_CSS = `/* Find in file, at the right end of the file bar. */
 #fe-ff{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);padding:0 var(--sp-2) 0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--row-r);
   background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
 #fe-ff:focus-within{box-shadow:var(--ring)}
@@ -27234,7 +27261,10 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-cl{display:grid;grid-template-columns:calc(var(--gut,4ch) + 22px) minmax(0,1fr)}
 .fe-cl-n{position:sticky;left:0;padding:0 var(--sp-4) 0 var(--sp-5);text-align:right;color:var(--dm);user-select:none;background:var(--card)}
 .fe-cl-t{white-space:pre;padding-left:var(--sp-4)}
-/* Wrap (Settings, and the file bar toggle): long lines fold inside the page. */
+`;
+
+  // src/css/reading.ts
+  var READING_CSS = `/* Wrap (Settings, and the file bar toggle): long lines fold inside the page. */
 #fe[data-wrap="on"] .fe-code{width:auto}
 #fe[data-wrap="on"] .fe-cl-t{white-space:pre-wrap;overflow-wrap:anywhere}
 .tok-cmt{color:var(--mt);font-style:italic}
@@ -27362,7 +27392,10 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-md-code:is(:hover,:focus-within) .fe-blk-x{opacity:1}
 .fe-md-tablewrap>.fe-blk-x{position:absolute;top:var(--sp-2);right:var(--sp-2);z-index:1;opacity:0;background:var(--card);border:1px solid var(--bd);transition:opacity var(--t-fast) var(--ease)}
 .fe-md-tablewrap:is(:hover,:focus-within)>.fe-blk-x{opacity:1}
-/* A directions doc: one tone per state mark, on the row's edge, the meters and the filter chips. */
+`;
+
+  // src/css/doc-views.ts
+  var DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on the row's edge, the meters and the filter chips. */
 /* A project's tile: two letters on its own colour, the same one frontdesk shows. */
 .fe-ptile{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--r-sm);background:oklch(.62 .13 var(--h) / .2);color:oklch(.82 .09 var(--h));font:600 var(--fs-sm) var(--mono)}
 [data-theme="light"] .fe-ptile{background:oklch(.62 .13 var(--h) / .16);color:oklch(.42 .14 var(--h))}
@@ -27654,7 +27687,10 @@ a.fe-fm-path:hover{text-decoration:underline}
   #fe-count{flex-basis:100%}
   #fe-tb-right{width:100%;flex-wrap:wrap;justify-content:flex-start}
 }
-/* The frame (design-system.md): the sidebar lies on the ground, and the work
+`;
+
+  // src/css/frame.ts
+  var FRAME_CSS = `/* The frame (design-system.md): the sidebar lies on the ground, and the work
    and a docked preview are sheets on it; rows have no lines, and selection is a
    wash with rounded ends, never a ring. The sidebar's resize handle is the gap
    before the sheet and shows a thin line on hover. */
@@ -27991,7 +28027,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-diag-row.warn .fe-diag-ln{color:var(--nc-orange)}
 .fe-diag-more{display:block;padding:var(--sp-2) var(--sp-5) var(--sp-4);color:var(--dm)}
 #fe-page > .fe-diag{margin:var(--sp-6) 48px 0}
-/* Search and Ask lenses: a form at the row inset, results as ordinary rows. */
+`;
+
+  // src/css/search-ask.ts
+  var SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset, results as ordinary rows. */
 .fe-tl-form{display:flex;flex-direction:column;gap:var(--sp-3);margin:0 var(--gut) var(--sp-4)}
 .fe-tl-input{width:100%;resize:vertical}
 
@@ -28192,7 +28231,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-h:hover .fe-ask-h-acts,.fe-ask-h:focus-within .fe-ask-h-acts{display:flex}
 .fe-ask-h:has(.fe-ask-rename) .fe-ask-h-acts{display:none}
 .fe-ask-h > .fe-ask-rename{margin:var(--sp-3)}
-/* Review fixes: Settings follows the page order (panel a step below, cards
+`;
+
+  // src/css/settings.ts
+  var SETTINGS_CSS = `/* Review fixes: Settings follows the page order (panel a step below, cards
    on top), fields share one look, path chevrons show on hover only, and
    the palette swatch previews the theme in use. */
 
@@ -28311,7 +28353,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 #fe-table tbody tr.fe-spacer td{padding:0;border:0;background:none;height:var(--h)}
 .fe-st-ai-head.down .dot,.fe-st-ai-head.off .dot{background:var(--nc-red)}
-/* A decision page takes the listing's place; Files brings the listing back. While the
+`;
+
+  // src/css/decision-pages.ts
+  var DECISION_PAGES_CSS = `/* A decision page takes the listing's place; Files brings the listing back. While the
    config is read, the listing stays out of sight so it never flashes first. */
 #fe-dp{--dp-pad-y:var(--sp-8);flex:1;min-height:0;overflow:auto;padding:var(--dp-pad-y) var(--sp-9)}
 #fe-dp[hidden]{display:none}
@@ -28504,7 +28549,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
-/* The export preview: the settings down the left, the page as it will be saved on the right. */
+`;
+
+  // src/css/windows.ts
+  var WINDOWS_CSS = `/* The export preview: the settings down the left, the page as it will be saved on the right. */
 .fe-xp-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:column;overflow:hidden}
 .fe-xp-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-xp-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
@@ -28647,7 +28695,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-note textarea,.fe-dp-end textarea,.fe-dv-rail-note textarea{width:100%;box-sizing:border-box}
 .fe-dp-end{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-6)}
 #fe-dp.flagged-only .fe-dp-card:not([data-flag]),#fe-dp.flagged-only .fe-dp-grp:not(:has(.fe-dp-card[data-flag])){display:none}
-/* Parts that start hidden and are shown by clearing their hidden attribute. */
+`;
+
+  // src/css/last.ts
+  var LAST_CSS = `/* Parts that start hidden and are shown by clearing their hidden attribute. */
 #fe-ed-hist[hidden],#fe-fe-banner[hidden],#fe-fe[hidden],.fe-dlg[hidden],#fe-rc-tabs-sec[hidden],
 #fe-sg-panel[hidden],#fe-filter-bar[hidden],#fe-find-depth-wrap[hidden],#fe-st-term-custom-row[hidden],#fe-ed-file[hidden],#fe-st-import-file[hidden]{display:none}
 /* Reduced motion, in one place: the motion tokens go to zero and anything left still settles at once. */
@@ -28716,6 +28767,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
   .fe-km-i .fe-km-k{flex-wrap:wrap;margin-left:auto}
 }
 `;
+
+  // src/styles.ts
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + LAST_CSS;
 
   // src/styles-ui.ts
   var UI_CSS = `
