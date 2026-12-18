@@ -2218,13 +2218,13 @@ ${text2}
       const now2 = painted(bed2), old = was[n];
       if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
       bed2.querySelector(":scope > .fe-old-sky")?.remove();
-      const layer2 = document.createElement("div");
-      layer2.className = "fe-old-sky";
-      layer2.style.backgroundImage = old.image;
-      layer2.style.backgroundColor = old.colour;
-      bed2.append(layer2);
-      const gone = () => layer2.remove();
-      layer2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
+      const layer3 = document.createElement("div");
+      layer3.className = "fe-old-sky";
+      layer3.style.backgroundImage = old.image;
+      layer3.style.backgroundColor = old.colour;
+      bed2.append(layer3);
+      const gone = () => layer3.remove();
+      layer3.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
     });
   }
   var COPY_MAX = 2500;
@@ -2348,7 +2348,7 @@ ${text2}
   }
 
   // src/resize.ts
-  function startDrag(e, cursor, move, end) {
+  function startDrag(e, cursor, move, end, slop = 0) {
     e.preventDefault();
     const x0 = e.clientX, y0 = e.clientY;
     const target = e.target;
@@ -2356,12 +2356,18 @@ ${text2}
       target.setPointerCapture?.(e.pointerId);
     } catch {
     }
-    document.body.style.cursor = cursor;
-    document.body.classList.add("fe-resizing");
+    const grab = () => {
+      document.body.style.cursor = cursor;
+      document.body.classList.add("fe-resizing");
+    };
+    if (!slop) grab();
     let moved = false;
     const onMove = (ev) => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < slop) return;
+      if (!moved && slop) grab();
       moved = true;
-      move(ev.clientX - x0, ev.clientY - y0);
+      move(dx, dy);
     };
     const onUp = () => {
       if (moved) {
@@ -2443,6 +2449,7 @@ ${text2}
     ai: svg(SPARKLE),
     keyboard: svg('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>'),
     reset: svg(HISTORY),
+    history: svg(HISTORY),
     add: svg('<path d="M5 12h14M12 5v14"/>'),
     export: svg('<path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'),
     import: svg('<path d="M12 3v12M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/>'),
@@ -3118,7 +3125,7 @@ ${v}
     anchor?.setAttribute("aria-expanded", "true");
     if (anchor && el3.id) anchor.setAttribute("aria-controls", el3.id);
     let open2 = true;
-    const layer2 = {
+    const layer3 = {
       el: el3,
       kind: opts.kind,
       opts,
@@ -3133,7 +3140,7 @@ ${v}
         if (!open2) return;
         open2 = false;
         if (why !== "replaced" && why !== "scroll" && !(opts.kind === "popover" && opts.place === "none")) fadeAway(el3);
-        const i3 = stack.indexOf(layer2);
+        const i3 = stack.indexOf(layer3);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
         const hadFocus = el3.contains(document.activeElement);
@@ -3142,21 +3149,21 @@ ${v}
         delete el3.dataset.layer;
         delete el3.dataset.sheet;
         if (added) el3.remove();
-        if ((hadFocus || document.activeElement === document.body) && layer2.returnTo !== document.body) {
-          const back = anchor ?? layer2.returnTo;
+        if ((hadFocus || document.activeElement === document.body) && layer3.returnTo !== document.body) {
+          const back = anchor ?? layer3.returnTo;
           if (back?.isConnected) back.focus({ preventScroll: true });
         }
         opts.onClose?.(why);
       }
     };
-    stack.push(layer2);
-    layer2.seq = ++opened;
+    stack.push(layer3);
+    layer3.seq = ++opened;
     position(el3, opts);
-    layer2.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
+    layer3.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
     const f = opts.focus ?? (MODAL[opts.kind] ? "first" : "none");
     if (f === "first") el3.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
-    return layer2;
+    return layer3;
   }
   function raise(el3) {
     if (!topLayer) return;
@@ -3309,18 +3316,18 @@ ${v}
     });
   }
   function hoverCard(anchor, build, o = {}) {
-    let timer3 = 0, layer2 = null, dragging = false;
+    let timer3 = 0, layer3 = null, dragging = false;
     const show = () => {
-      if (dragging || layer2?.open) return;
+      if (dragging || layer3?.open) return;
       const el3 = build();
       if (!el3) return;
-      layer2 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
+      layer3 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
       el3.addEventListener("pointerenter", () => clearTimeout(timer3));
       el3.addEventListener("pointerleave", hideSoon);
     };
     const hideSoon = () => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => layer2?.close("api"), o.hide ?? 120);
+      timer3 = window.setTimeout(() => layer3?.close("api"), o.hide ?? 120);
     };
     const onEnter = () => {
       clearTimeout(timer3);
@@ -3329,7 +3336,7 @@ ${v}
     const onDrag = () => {
       dragging = true;
       clearTimeout(timer3);
-      layer2?.close("api");
+      layer3?.close("api");
     };
     const onDragEnd = () => {
       dragging = false;
@@ -3342,7 +3349,7 @@ ${v}
     anchor.addEventListener("dragend", onDragEnd);
     return () => {
       clearTimeout(timer3);
-      layer2?.close("api");
+      layer3?.close("api");
       anchor.removeEventListener("pointerenter", onEnter);
       anchor.removeEventListener("pointerleave", hideSoon);
       anchor.removeEventListener("focus", onEnter);
@@ -3382,8 +3389,8 @@ ${v}
       const ae = document.activeElement;
       if (ae?.closest('textarea, [contenteditable="true"]')) return;
       const inside2 = !!ae && root2.contains(ae);
-      const layer2 = ae?.closest("[data-layer]");
-      if (!inside2 && layer2 && !layer2.contains(root2)) return;
+      const layer3 = ae?.closest("[data-layer]");
+      if (!inside2 && layer3 && !layer3.contains(root2)) return;
       const seen2 = /* @__PURE__ */ new Set();
       const stops = [...root2.querySelectorAll(FOCUSABLE)].filter((x2) => {
         if (x2.offsetParent === null || x2.disabled || x2.tabIndex < 0) return false;
@@ -3529,12 +3536,12 @@ ${v}
       }).join("");
       drawFonts(list);
       list.style.minWidth = `${btn2.getBoundingClientRect().width}px`;
-      const layer2 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
+      const layer3 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
         keys2 = null;
         list = null;
         closeList = null;
       } });
-      if (!layer2.open) return;
+      if (!layer3.open) return;
       const items = [...list.querySelectorAll(".fe-dd-opt")];
       let at2 = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
       const mark = () => {
@@ -3546,7 +3553,7 @@ ${v}
         const changed = v !== cur;
         cur = v;
         paint3();
-        layer2.close("pick");
+        layer3.close("pick");
         btn2.focus();
         if (changed) fire(host3);
       };
@@ -3572,7 +3579,7 @@ ${v}
         } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
           if (items[at2]) pick(items[at2].dataset.v);
         } else if (e.key === "Tab") {
-          layer2.close("blur");
+          layer3.close("blur");
           return;
         } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
           typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
@@ -3586,7 +3593,7 @@ ${v}
         e.preventDefault();
         e.stopPropagation();
       };
-      closeList = () => layer2.close("api");
+      closeList = () => layer3.close("api");
     }
     btn2.addEventListener("click", () => {
       if (btn2.getAttribute("aria-expanded") === "true") closeList?.();
@@ -13334,7 +13341,7 @@ ${end.comment}` : end.comment;
     const fire2 = (i3, alt = false) => {
       const it = shown3[i3];
       if (!it) return;
-      layer2.close("pick");
+      layer3.close("pick");
       if (alt && it.runAlt) it.runAlt();
       else it.run();
     };
@@ -13388,11 +13395,11 @@ ${end.comment}` : end.comment;
       paint3();
     }).catch(() => {
     });
-    const layer2 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
+    const layer3 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
       paletteEl = null;
       closePalette = null;
     } });
-    closePalette = () => layer2.close("api");
+    closePalette = () => layer3.close("api");
   }
 
   // src/frame-keys.ts
@@ -13795,11 +13802,11 @@ ${end.comment}` : end.comment;
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = openWithItems(commands, isDir);
-    const layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
+    const layer3 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
     menu2.addEventListener("click", (e) => {
       const act2 = e.target.closest("[data-act]")?.dataset.act;
       if (!act2) return;
-      layer2.close("pick");
+      layer3.close("pick");
       runOpenWith(act2, path, commands, toast);
     });
   }
@@ -13926,7 +13933,7 @@ ${end.comment}` : end.comment;
       placeBtn.classList.toggle("on", place2 === "side");
     };
     paintPlace();
-    let layer2 = null;
+    let layer3 = null;
     function open2(tab) {
       hooks2.onOpen?.();
       show(tab ?? lastTab.get());
@@ -13940,11 +13947,11 @@ ${end.comment}` : end.comment;
         return;
       }
       root2.hidden = false;
-      if (layer2?.open) {
+      if (layer3?.open) {
         box2.focus();
         return;
       }
-      layer2 = openLayer(root2, { kind: "dialog", place: "none", focus: box2, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
+      layer3 = openLayer(root2, { kind: "dialog", place: "none", focus: box2, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
         root2.hidden = true;
         hooks2.onClose?.();
       } });
@@ -13958,7 +13965,7 @@ ${end.comment}` : end.comment;
         hooks2.onClose?.();
         return;
       }
-      layer2?.close("api");
+      layer3?.close("api");
     }
     placeBtn.addEventListener("click", () => {
       const tab = tabs.find((t) => t.classList.contains("on"))?.dataset.tab;
@@ -14707,7 +14714,7 @@ ${body}
       </div>`;
       (document.getElementById("fe") ?? document.body).append(root2);
       let answer2 = false;
-      const layer2 = openLayer(root2, {
+      const layer3 = openLayer(root2, {
         kind: "dialog",
         place: "none",
         backdrop: root2.querySelector(".fe-dlg-bg"),
@@ -14721,7 +14728,7 @@ ${body}
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (!a) return;
         answer2 = a === "yes";
-        layer2.close("pick");
+        layer3.close("pick");
       });
     });
   }
@@ -15769,16 +15776,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu2);
       const r = btn2.getBoundingClientRect();
-      const layer2 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
+      const layer3 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
       menu2.addEventListener("click", (e) => {
         if (e.target.closest("[data-fresh]")) {
-          layer2.close("pick");
+          layer3.close("pick");
           void newSession(t);
           return;
         }
         const to = e.target.closest("[data-to]")?.dataset.to;
         if (!to) return;
-        layer2.close("pick");
+        layer3.close("pick");
         const root2 = o.root();
         if (!root2) return;
         o.status(`Sending to ${to}\u2026`);
@@ -17075,27 +17082,27 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   var DRAG_MIN = 6;
   var pictureSpot = (x2, y, w, h) => w !== void 0 && h !== void 0 ? { kind: "el", tag: "img", text: "Box on the picture", fx: clamp(x2), fy: clamp(y), fw: clamp(w), fh: clamp(h) } : { kind: "el", tag: "img", text: "Point on the picture", fx: clamp(x2), fy: clamp(y) };
   function linkPicture(o) {
-    let layer2 = null;
+    let layer3 = null;
     let marks = [];
     let pick = null;
     const host3 = () => {
       const s = o.sizer();
       if (!s) return null;
-      if (layer2?.parentElement !== s) {
-        layer2?.remove();
-        layer2 = document.createElement("span");
-        layer2.className = "fe-dv-marks fe-cm-pic";
-        layer2.setAttribute("aria-hidden", "true");
-        layer2.addEventListener("click", (e) => {
+      if (layer3?.parentElement !== s) {
+        layer3?.remove();
+        layer3 = document.createElement("span");
+        layer3.className = "fe-dv-marks fe-cm-pic";
+        layer3.setAttribute("aria-hidden", "true");
+        layer3.addEventListener("click", (e) => {
           const id = e.target.closest("[data-id]")?.dataset.id;
           if (id) {
             e.stopPropagation();
             o.open(id);
           }
         });
-        s.append(layer2);
+        s.append(layer3);
       }
-      return layer2;
+      return layer3;
     };
     const markHtml2 = (m, n) => {
       const el3 = m.el ?? {}, box2 = el3.fw !== void 0 && el3.fh !== void 0;
@@ -17157,7 +17164,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (draft2) marks.push(draft2);
         paint3();
       },
-      reveal: (id) => layer2?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+      reveal: (id) => layer3?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       take,
       stop,
       state: (id) => marks.some((m) => m.id === id) ? "shown" : "unknown",
@@ -17166,8 +17173,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       close: () => {
         stop();
-        layer2?.remove();
-        layer2 = null;
+        layer3?.remove();
+        layer3 = null;
       }
     };
   }
@@ -18585,7 +18592,7 @@ and ${diags.length - 12} more` : "");
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
       <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`}`;
       let got = null;
-      const layer2 = openLayer(pop, {
+      const layer3 = openLayer(pop, {
         kind: "popover",
         anchor,
         align: o.align ?? "end",
@@ -18596,7 +18603,7 @@ and ${diags.length - 12} more` : "");
         focus: pop.querySelector('[data-variant="solid"]'),
         onClose: () => resolve(got)
       });
-      if (!layer2.open) {
+      if (!layer3.open) {
         resolve(null);
         return;
       }
@@ -18609,7 +18616,7 @@ and ${diags.length - 12} more` : "");
           saveSettings(s);
           got = editableRoot(path, editableFoldersOf(s), home);
         }
-        layer2.close("pick");
+        layer3.close("pick");
       });
     });
   }
@@ -19149,11 +19156,11 @@ and ${diags.length - 12} more` : "");
     const m = document.createElement("div");
     m.className = "fe-ctx";
     m.innerHTML = rows2.map((r) => `<div class="row fe-ctx-item${r.on ? " on" : ""}" role="menuitemradio" aria-checked="${r.on}" data-id="${esc(r.id)}">${r.on ? UI_ICON.check : '<span class="fe-qf-nocheck"></span>'}<span>${esc(r.label)}</span>${r.n ? `<span class="fe-ctx-key">${r.n}</span>` : ""}</div>`).join("");
-    const layer2 = openLayer(m, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label });
+    const layer3 = openLayer(m, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label });
     m.addEventListener("click", (ev) => {
       const id = ev.target.closest("[data-id]")?.dataset.id;
       if (id === void 0) return;
-      layer2.close("pick");
+      layer3.close("pick");
       pick(id);
     });
   }
@@ -20122,9 +20129,9 @@ and ${diags.length - 12} more` : "");
     edge.title = "Show the sidebar";
     edge.dataset.size = getSettings().peekEdge ?? "normal";
     fe.append(edge);
-    let layer2 = null;
+    let layer3 = null;
     let timer3 = null;
-    const peeking = () => !!layer2?.open;
+    const peeking = () => !!layer3?.open;
     const typing2 = () => !!side2.querySelector('input:focus, textarea:focus, [contenteditable="true"]:focus');
     const syncEdge = () => {
       edge.hidden = peeking() || sidebarShown();
@@ -20143,7 +20150,7 @@ and ${diags.length - 12} more` : "");
       side2.style.display = "";
       side2.classList.add("peek");
       edge.classList.remove("near");
-      layer2 = openLayer(side2, {
+      layer3 = openLayer(side2, {
         kind: "popover",
         place: "none",
         focus: "none",
@@ -20151,7 +20158,7 @@ and ${diags.length - 12} more` : "");
         keepOnEsc: typing2,
         onClose: () => {
           stay();
-          layer2 = null;
+          layer3 = null;
           const away = () => {
             leaving = null;
             side2.classList.remove("peek");
@@ -20168,7 +20175,7 @@ and ${diags.length - 12} more` : "");
     };
     const close = () => {
       stay();
-      layer2?.close("api");
+      layer3?.close("api");
     };
     const later = () => {
       if (timer3) return;
@@ -20330,7 +20337,7 @@ and ${diags.length - 12} more` : "");
     const btn2 = document.getElementById("fe-fp-keep");
     if (!btn2) return;
     const path = app2.rawPath;
-    let layer2 = null;
+    let layer3 = null;
     const paintBtn = () => btn2.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
     const open2 = async () => {
@@ -20454,11 +20461,11 @@ ${t}`)) say("Note title saved");
         }
         const to = await renameOnDisk(app2, path, field("name").value);
         if (to) {
-          layer2?.close("pick");
+          layer3?.close("pick");
           go(fileHref(to));
         }
       });
-      layer2 = openLayer(box2, {
+      layer3 = openLayer(box2, {
         kind: "popover",
         anchor: btn2,
         align: "end",
@@ -20467,13 +20474,13 @@ ${t}`)) say("Note title saved");
         label: "Keep this file",
         focus: field("name"),
         onClose: () => {
-          layer2 = null;
+          layer3 = null;
           btn2.classList.remove("open");
           paintBtn();
         }
       });
-      if (!layer2.open) {
-        layer2 = null;
+      if (!layer3.open) {
+        layer3 = null;
         return;
       }
       btn2.classList.add("open");
@@ -20482,7 +20489,7 @@ ${t}`)) say("Note title saved");
       name2.setSelectionRange(0, dot2 > 0 ? dot2 : name2.value.length);
     };
     btn2.addEventListener("click", () => {
-      if (layer2) layer2.close("api");
+      if (layer3) layer3.close("api");
       else void open2();
     });
   }
@@ -20493,14 +20500,14 @@ ${t}`)) say("Note title saved");
     box2.innerHTML = `<label class="fe-keep-f"><span class="fe-keep-l">Rename</span>
     <input class="tb" value="${esc(baseOf2(path))}" spellcheck="false" autocomplete="off" aria-label="New name"></label>`;
     const input = box2.querySelector("input");
-    const layer2 = openLayer(box2, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
-    if (!layer2.open) return;
+    const layer3 = openLayer(box2, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
+    if (!layer3.open) return;
     const dot2 = input.value.lastIndexOf(".");
     input.setSelectionRange(0, dot2 > 0 ? dot2 : input.value.length);
     box2.addEventListener("submit", async (e) => {
       e.preventDefault();
       const to = await renameOnDisk(app2, path, input.value);
-      layer2.close("pick");
+      layer3.close("pick");
       if (to) done(to);
     });
   }
@@ -22442,20 +22449,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const inner = (m.caption ? `<span class="fe-dv-caption">${esc(m.caption)}</span>` : "") + (m.marks ? markKeyHtml(m.marks) : "");
     return inner ? `<figcaption>${inner}</figcaption>` : "";
   }
-  function placeMarks(img2, layer2) {
-    const host3 = layer2.offsetParent;
+  function placeMarks(img2, layer3) {
+    const host3 = layer3.offsetParent;
     if (!host3 || !img2.naturalWidth) return;
     const r = img2.getBoundingClientRect(), h = host3.getBoundingClientRect();
     const fit2 = getComputedStyle(img2).objectFit, cut2 = fit2 === "cover";
     const s = Math[cut2 ? "max" : "min"](r.width / img2.naturalWidth, r.height / img2.naturalHeight, ...fit2 === "scale-down" ? [1] : []);
     const w = img2.naturalWidth * s, ht = img2.naturalHeight * s;
-    layer2.style.left = `${r.left - h.left + host3.scrollLeft + (r.width - w) / 2}px`;
-    layer2.style.top = `${r.top - h.top + host3.scrollTop + (cut2 ? 0 : (r.height - ht) / 2)}px`;
-    layer2.style.width = `${w}px`;
-    layer2.style.height = `${ht}px`;
+    layer3.style.left = `${r.left - h.left + host3.scrollLeft + (r.width - w) / 2}px`;
+    layer3.style.top = `${r.top - h.top + host3.scrollTop + (cut2 ? 0 : (r.height - ht) / 2)}px`;
+    layer3.style.width = `${w}px`;
+    layer3.style.height = `${ht}px`;
   }
-  function followMarks(img2, layer2) {
-    const place2 = () => placeMarks(img2, layer2);
+  function followMarks(img2, layer3) {
+    const place2 = () => placeMarks(img2, layer3);
     if (img2.complete) place2();
     else img2.addEventListener("load", place2, { once: true });
     new ResizeObserver(place2).observe(img2);
@@ -22516,7 +22523,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return { root: root2, body: root2.querySelector(".fe-dv-view-body"), head: root2.querySelector(".fe-dv-view-head") };
   }
   function openShell(root2, onClose) {
-    const layer2 = openLayer(root2, {
+    const layer3 = openLayer(root2, {
       kind: "dialog",
       place: "none",
       focus: root2.querySelector(".fe-dv-view-box"),
@@ -22527,8 +22534,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         onClose?.();
       }
     });
-    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer2.close("api"));
-    return layer2;
+    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer3.close("api"));
+    return layer3;
   }
   var railWidth = numberPref("bfb-dv-rail-w", 0);
   function railHtml(set3, pick = false) {
@@ -22656,8 +22663,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const { root: root2, body } = shell(o.name || "Diagram", "Diagram, large");
     root2.classList.add("fe-dv-view-diagram");
     body.innerHTML = '<div class="fe-dv-diagram"></div>';
-    const layer2 = openShell(root2);
-    viewer = { layer: layer2 };
+    const layer3 = openShell(root2);
+    viewer = { layer: layer3 };
     void mountDiagram(body.firstElementChild, {
       ...o,
       compact: false,
@@ -22666,7 +22673,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       height: "100%",
       title: o.name || "Diagram",
       subtitle: o.file ? decodeURIComponent(new URL(o.file).pathname.split("/").pop() ?? "") : void 0,
-      onClose: () => layer2.close("api")
+      onClose: () => layer3.close("api")
     });
   }
   function openCompare(a, b, labels, onClose) {
@@ -22716,8 +22723,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ro.observe(f);
     });
     box2.querySelectorAll(".fe-dv-media[data-marks]").forEach((f) => {
-      const img2 = f.querySelector("img"), layer2 = f.querySelector(".fe-dv-marks");
-      if (img2 && layer2) followMarks(img2, layer2);
+      const img2 = f.querySelector("img"), layer3 = f.querySelector(".fe-dv-marks");
+      if (img2 && layer3) followMarks(img2, layer3);
     });
     for (const img2 of proseImgs(box2)) {
       img2.classList.add("fe-dv-prose-img");
@@ -27083,6 +27090,11 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe-tabs::-webkit-scrollbar{display:none}
 /* The list of every tab: icon, name, and the digit that jumps to it. */
 .fe-tab-menu .fe-ctx-item span:not(.fe-ctx-key){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-recent-menu{min-width:320px;max-width:calc(100vw - var(--sp-9))}
+.fe-recent-menu .fe-rm-name{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
+.fe-recent-menu .fe-rm-dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm);font-size:var(--fs-sm)}
+.fe-recent-menu .fe-rm-ago{flex:none;font-size:var(--fs-xs);color:var(--dm)}
+.fe-rm-none{padding:var(--sp-3) var(--row-px);color:var(--dm)}
 .fe-tab-menu kbd{font:500 var(--fs-xs) var(--mono);color:var(--dm);padding-left:var(--sp-5)}
 /* A pinned tab is its icon, kept at the left edge while the strip scrolls; strip.ts sets its left. */
 .fe-tab.pinned,.fe-tab.pinned.on{justify-content:center;padding:var(--sp-2) var(--sp-3);min-width:var(--ctl-md);flex:none;position:sticky;z-index:1}
@@ -27101,7 +27113,10 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-tab:hover{color:var(--tx);background:var(--hover)}
 .fe-tab.temp{border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm)}
 .fe-tab.temp.on{color:var(--tx);border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
-.fe-tab.drag-over{border-left:2px solid var(--ac)}
+.fe-tab.hl{color:var(--tx);background:var(--hover);box-shadow:inset 0 0 0 1px var(--ac)}
+/* A tab being dragged follows the pointer, so it takes no easing of its own; the others still slide aside. */
+.fe-tab.drag{z-index:3;transition:none;color:var(--tx);background:var(--raise);box-shadow:var(--pop-sh)}
+#fe-tabs.dragging{cursor:grabbing}
 .fe-tab-lbl{display:flex;overflow:hidden;min-width:0}
 .fe-tab-head{overflow:hidden;white-space:pre;min-width:0}
 .fe-tab-tail{white-space:nowrap;flex-shrink:0}
@@ -30170,8 +30185,8 @@ th.sorted{color:var(--tx)}
   }
   function mountGoto(btn2, home, go2) {
     let box2 = null;
-    let layer2 = null;
-    const close = () => layer2?.close("api");
+    let layer3 = null;
+    const close = () => layer3?.close("api");
     const open2 = () => {
       box2 = document.createElement("form");
       box2.id = "fe-goto";
@@ -30183,7 +30198,7 @@ th.sorted{color:var(--tx)}
       const input = box2.querySelector("input");
       input.value = lastPref.get();
       suggestPaths(input, box2.querySelector("datalist"), home);
-      layer2 = openLayer(box2, {
+      layer3 = openLayer(box2, {
         kind: "popover",
         anchor: btn2,
         offset: 6,
@@ -30199,7 +30214,7 @@ th.sorted{color:var(--tx)}
           btn2.classList.remove("on");
         }
       });
-      if (!layer2.open) {
+      if (!layer3.open) {
         box2 = null;
         return;
       }
@@ -32763,11 +32778,11 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
+    const layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
     menu2.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
-      layer2.close("pick");
+      layer3.close("pick");
       if (fmt === "md") {
         void navigator.clipboard.writeText(tableMarkdown(target)).then(() => toast("Copied the table as Markdown"), () => toast("Copy failed"));
         return;
@@ -32847,7 +32862,7 @@ ${app2.outerHTML}
       setExportOpt(sw2.dataset.opt, sw2.checked);
       void paint3();
     });
-    const layer2 = openLayer(root2, {
+    const layer3 = openLayer(root2, {
       kind: "dialog",
       place: "none",
       focus: go2,
@@ -32858,9 +32873,9 @@ ${app2.outerHTML}
         root2.remove();
       }
     });
-    q2("[data-close]").addEventListener("click", () => layer2.close("api"));
+    q2("[data-close]").addEventListener("click", () => layer3.close("api"));
     go2.addEventListener("click", () => {
-      layer2.close("pick");
+      layer3.close("pick");
       void run(fmt, d, page, toast);
     });
     paintSide2();
@@ -32870,14 +32885,14 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-preview title="See it and set it up first">${UI_ICON.eye}<span>Preview</span></div><div class="fe-ctx-sep"></div>` + FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
-    let layer2 = null;
+    let layer3 = null;
     btn2.addEventListener("click", () => {
-      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
+      layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
     });
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt], [data-preview]");
       if (!item2) return;
-      layer2?.close("pick");
+      layer3?.close("pick");
       if ("preview" in item2.dataset) {
         openExportWindow(doc(), page, toast);
         return;
@@ -33343,8 +33358,8 @@ ${d.message}` : d.message;
       pop.id = "fe-allow";
       pop.className = "fe-allow-note";
       pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Cannot edit this file</div><p>${esc(msg)}</p>`;
-      const layer2 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
-      setTimeout(() => layer2.close("api"), 8e3);
+      const layer3 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
+      setTimeout(() => layer3.close("api"), 8e3);
     };
     const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
     const all2 = (q2) => [...fileBar.querySelectorAll(q2)];
@@ -33755,6 +33770,17 @@ ${d.message}` : d.message;
     list3.splice(to, 0, t);
     return { ...s, list: list3 };
   }
+  function dragRange(s, id) {
+    const i3 = s.list.findIndex((t) => t.id === id);
+    if (i3 < 0) return [0, -1];
+    const pins = pinnedCount(s);
+    return s.list[i3].pinned ? [0, pins - 1] : [pins, s.list.length - 1];
+  }
+  function dropIndex(centers, lo, hi, at2) {
+    let best = lo;
+    for (let i3 = lo; i3 <= hi; i3++) if (Math.abs(centers[i3] - at2) < Math.abs(centers[best] - at2)) best = i3;
+    return best;
+  }
   function isTabState(v) {
     const s = v;
     return !!s && Array.isArray(s.list) && s.list.every((t) => t && typeof t.id === "string" && typeof t.path === "string") && (s.active === null || typeof s.active === "string");
@@ -33818,6 +33844,145 @@ ${d.message}` : d.message;
     });
   }
 
+  // src/strip-drag.ts
+  var SLOP = 4;
+  var EDGE3 = 32;
+  var SPEED = 14;
+  var cancelActive = null;
+  function tabDragKeys(e) {
+    if (e.key !== "Escape" || !cancelActive) return false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cancelActive();
+    return true;
+  }
+  function wireTabDrag(strip, host3) {
+    strip.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const target = e.target;
+      const tab = target.closest(".fe-tab[data-id]");
+      if (!tab?.dataset.id || target.closest("button")) return;
+      const tabs = [...strip.querySelectorAll(".fe-tab[data-id]")].filter((t) => t.dataset.id);
+      const list3 = host3.state().list, from = tabs.indexOf(tab);
+      if (from < 0 || tabs.length !== list3.length || list3[from].id !== tab.dataset.id) return;
+      const [lo, hi] = dragRange(host3.state(), tab.dataset.id);
+      const rects = tabs.map((t) => t.getBoundingClientRect());
+      const centers = rects.map((r) => r.left + r.width / 2);
+      const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+      const step2 = rects[from].width + gap;
+      const scroll0 = strip.scrollLeft, mine2 = rects[from];
+      const pinned = list3[from].pinned;
+      let dx = 0, to = from, started = false, cancelled = false, frame = 0, push = 0;
+      const place2 = () => {
+        const ds = pinned ? 0 : strip.scrollLeft - scroll0;
+        tab.style.transform = `translateX(${dx + ds}px)`;
+        to = dropIndex(centers, lo, hi, centers[from] + dx + ds);
+        tabs.forEach((t, i3) => {
+          if (i3 === from) return;
+          const by = to > from && i3 > from && i3 <= to ? -step2 : to < from && i3 >= to && i3 < from ? step2 : 0;
+          t.style.transform = by ? `translateX(${by}px)` : "";
+        });
+      };
+      const scrolling = () => {
+        if (!push || cancelled) {
+          frame = 0;
+          return;
+        }
+        strip.scrollLeft += push;
+        place2();
+        frame = requestAnimationFrame(scrolling);
+      };
+      const reset = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        push = 0;
+        tabs.forEach((t) => {
+          t.style.transform = "";
+          t.classList.remove("drag");
+        });
+        strip.classList.remove("dragging");
+        cancelActive = null;
+      };
+      const begin = () => {
+        started = true;
+        tab.classList.add("drag");
+        strip.classList.add("dragging");
+        cancelActive = () => {
+          cancelled = true;
+          reset();
+        };
+      };
+      startDrag(e, "grabbing", (mx, _my) => {
+        if (cancelled) return;
+        if (!started) begin();
+        dx = mx;
+        place2();
+        const box2 = strip.getBoundingClientRect(), x2 = mine2.left + mine2.width / 2 + dx;
+        push = pinned ? 0 : x2 < box2.left + EDGE3 ? -SPEED * Math.min(1, (box2.left + EDGE3 - x2) / EDGE3) : x2 > box2.right - EDGE3 ? SPEED * Math.min(1, (x2 - (box2.right - EDGE3)) / EDGE3) : 0;
+        if (push && !frame) frame = requestAnimationFrame(scrolling);
+      }, () => {
+        if (!started) return;
+        const drop2 = !cancelled && to !== from;
+        const id = tab.dataset.id, toId = list3[to].id;
+        reset();
+        if (drop2) host3.move(id, toId);
+      }, SLOP);
+    });
+    strip.addEventListener("dragstart", (e) => e.preventDefault());
+  }
+
+  // src/strip-wheel.ts
+  var NOTCH = 40;
+  var GAP = 70;
+  var REST = 200;
+  var LINE = 16;
+  function wheelStepper() {
+    let sum = 0, last = -Infinity;
+    return ({ dy, mode, at: at2 }) => {
+      sum += mode === 1 ? dy * LINE : mode === 2 ? dy * NOTCH * 3 : dy;
+      if (Math.abs(sum) < NOTCH || at2 - last < GAP) {
+        sum = Math.max(-NOTCH * 2, Math.min(NOTCH * 2, sum));
+        return 0;
+      }
+      const dir2 = sum > 0 ? 1 : -1;
+      sum = 0;
+      last = at2;
+      return dir2;
+    };
+  }
+  var stepIndex = (from, dir2, n) => ((from + dir2) % n + n) % n;
+  var sideways = (e) => Math.abs(e.deltaX) > Math.abs(e.deltaY);
+  function wireTabWheel(area2, host3) {
+    const stepper = wheelStepper();
+    let at2 = -1, timer3 = 0;
+    const show = (tab) => {
+      area2.querySelectorAll(".fe-tab.hl").forEach((t) => t.classList.remove("hl"));
+      if (!tab) return;
+      tab.classList.add("hl");
+      tab.scrollIntoView({ inline: "nearest", block: "nearest" });
+    };
+    area2.addEventListener("wheel", (e) => {
+      if (e.ctrlKey || e.metaKey || sideways(e)) return;
+      e.preventDefault();
+      const tabs = host3.tabs();
+      if (!tabs.length) return;
+      const dir2 = stepper({ dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode, at: e.timeStamp });
+      if (dir2) {
+        const here = tabs.findIndex((t) => t.classList.contains("on"));
+        const from = at2 >= 0 && at2 < tabs.length ? at2 : here >= 0 ? here : dir2 > 0 ? -1 : tabs.length;
+        at2 = stepIndex(from, dir2, tabs.length);
+        show(tabs[at2]);
+      }
+      clearTimeout(timer3);
+      timer3 = window.setTimeout(() => {
+        const tab = host3.tabs()[at2];
+        at2 = -1;
+        show(void 0);
+        if (tab?.isConnected && !tab.classList.contains("on")) host3.go(tab);
+      }, REST);
+    }, { passive: false });
+  }
+
   // src/strip.ts
   var SESSION_KEY = "bfb-strip-v2";
   var RECOVERY_PREFIX = "bfb-strip-v2:";
@@ -33869,7 +34034,6 @@ ${d.message}` : d.message;
     let sid = "";
     let state2 = EMPTY;
     let closed = [];
-    let drag = null;
     const listeners = [];
     function commit(next) {
       state2.list.forEach((t, i3) => {
@@ -33942,8 +34106,8 @@ ${d.message}` : d.message;
     const listBtn = document.getElementById("fe-tab-list");
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-tab-menu";
-    let layer2 = null;
-    const closeMenu = () => layer2?.close("pick");
+    let layer3 = null;
+    const closeMenu = () => layer3?.close("pick");
     el3.addEventListener("contextmenu", (e) => {
       const a = e.target.closest(".fe-tab[data-id]");
       const t = a && state2.list.find((x2) => x2.id === a.dataset.id);
@@ -33965,7 +34129,7 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
       ].join("");
       menu2.dataset.id = t.id;
-      layer2 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
+      layer3 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
@@ -34011,7 +34175,7 @@ ${d.message}` : d.message;
       const up = on ? parentOf(state2, t.path) : null;
       const tip = `${t.path}
 ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
-      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
+      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico2}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
       ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
@@ -34089,7 +34253,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
           menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu2.dataset.id = "";
-          layer2 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
+          layer3 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
       }
       el3.querySelectorAll(".fe-tab").forEach((a) => {
@@ -34109,20 +34273,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           e.preventDefault();
           const t = state2.list.find((x2) => x2.id === a.dataset.id);
           if (t && !t.pinned) closeById(t.id);
-        });
-        a.addEventListener("dragstart", () => {
-          drag = a.dataset.id || null;
-        });
-        a.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          a.classList.add("drag-over");
-        });
-        a.addEventListener("dragleave", () => a.classList.remove("drag-over"));
-        a.addEventListener("drop", (e) => {
-          e.preventDefault();
-          a.classList.remove("drag-over");
-          if (drag && a.dataset.id && drag !== a.dataset.id) commit(moveTab(state2, drag, a.dataset.id));
-          drag = null;
         });
       });
       el3.querySelectorAll(".fe-tab-x").forEach((btn2) => {
@@ -34194,6 +34344,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       render();
     }
     window.addEventListener("pagehide", () => writeRecovery(sid, state2, true));
+    wireTabDrag(el3, { state: () => state2, move: (id, toId) => commit(moveTab(state2, id, toId)) });
+    wireTabWheel(el3.closest("#fe-tabbar") ?? el3, { tabs: () => [...el3.querySelectorAll(".fe-tab")], go: (t) => {
+      if (t.dataset.id) goTab(t.dataset.id);
+    } });
     return {
       keepHere() {
         if (!homeMode) commit(openTab(state2, rawPath));
@@ -34309,8 +34463,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     box2.id = "fe-nd-card";
     box2.className = "fe-ctx";
     box2.innerHTML = '<div class="fe-allow-title">' + UI_ICON.add + 'Add a network disk</div><div class="fe-nd-body"><p class="fe-nd-say">Looking for devices</p></div>';
-    const layer2 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
-    if (!layer2.open) return;
+    const layer3 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
+    if (!layer3.open) return;
     const body = box2.querySelector(".fe-nd-body");
     let picked2 = null;
     const typed = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
@@ -34362,7 +34516,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       try {
         changed((await notes.netDisk({ action: "add", ...picked2, shares })).disks);
-        layer2.close("pick");
+        layer3.close("pick");
       } catch (err) {
         toast(errorText(err, "Adding the disk"));
       }
@@ -34471,7 +34625,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.pin, T.yellow, "Kept preview", "Pin a hover card. Esc closes it.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -35875,11 +36029,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx";
       menu2.innerHTML = [1, 2, 3, 4, 5].map((n) => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? "s" : ""}</span>${keyCap("tree-levels", "fe-ctx-key", "span", n)}</div>`).join("");
-      const layer2 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
+      const layer3 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
       menu2.addEventListener("click", (e) => {
         const n = e.target.closest("[data-n]")?.dataset.n;
         if (!n) return;
-        layer2.close("pick");
+        layer3.close("pick");
         tree.openLevels(Number(n), under);
       });
     } else tree.openLevels(Number(tool.slice(1)), under);
@@ -37376,6 +37530,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
         <div id="fe-tabs-end">
           <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
+          <button id="fe-tab-recent" class="btn" data-icon title="Recent pages" aria-label="Recent pages" aria-haspopup="menu">${UI_ICON.history}</button>
           <button id="fe-open-pick" class="btn" data-icon title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
           <button id="fe-open-path" class="btn" data-icon title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
         </div>
@@ -38617,7 +38772,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (!preview && !area2?.widget && !isTyping(ae2) && !scopes.has("editor") && !filtering && !ae2?.closest("#fe-side-pane") && !document.querySelector("#fe-side.open") && app2.strip.parent()) scopes.add("child");
       return { scopes, typing: isTyping(ae2) || peekHolds(ae2), widget: !!area2?.widget, docked, blocked };
     });
-    listenForKeys((e) => menuKeys(e) || peekKeys(e));
+    listenForKeys((e) => menuKeys(e) || peekKeys(e) || tabDragKeys(e));
     let lastSide = null;
     document.addEventListener("focusin", (e) => {
       const t = e.target;
@@ -39815,14 +39970,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           <button class="btn" data-size="sm" data-keep="first" role="menuitem">${UI_ICON.file}The first version</button>
           <button class="btn" data-size="sm" data-keep="second" role="menuitem">${UI_ICON.file}The second version</button>
           <button class="btn" data-size="sm" data-keep="both" role="menuitem">${UI_ICON.copy}Both</button>`;
-          let layer2 = null;
+          let layer3 = null;
           menu2.addEventListener("click", (ev) => {
             const k = ev.target.closest("[data-keep]")?.dataset.keep;
             if (!k) return;
-            layer2?.close("pick");
+            layer3?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
+          layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -41386,7 +41541,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
   var widths = jsonPref("bfb-ask-side-w-v1", {}, (v) => !!v && typeof v === "object");
   var entryOf2 = (path) => ({ name: path.split("/").pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
   function chatWindow(p) {
-    let layer2 = null;
+    let layer3 = null;
     let wrap2 = null;
     let refresh = () => {
     };
@@ -41432,7 +41587,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           facts2.textContent = line2;
         },
         onKey: (tok) => {
-          if (tok === "Esc") layer2?.close("esc");
+          if (tok === "Esc") layer3?.close("esc");
         }
       });
       wireSize(p.sizeBtn, panel, "ask");
@@ -41462,7 +41617,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         const row3 = e.target.closest(".fe-ask-files-in .row");
         if (!row3) return;
         if ("dir" in row3.dataset) {
-          layer2?.close("api");
+          layer3?.close("api");
           p.goTo(row3.dataset.path + "/");
           return;
         }
@@ -41476,7 +41631,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       name2.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.button) return;
         e.preventDefault();
-        layer2?.close("api");
+        layer3?.close("api");
         p.goTo(inside2 ?? p.linked().path);
       });
       const at2 = () => sideTab.get() === "file" ? "file" : "chats";
@@ -41487,7 +41642,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const room = matchMedia("(max-width:760px)");
       const narrow = () => room.matches;
       room.addEventListener("change", () => {
-        if (layer2) paintSide2();
+        if (layer3) paintSide2();
       });
       const paintSide2 = () => {
         const on = narrow() ? over : sideShown.get();
@@ -41532,7 +41687,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       return w;
     }
     function open2() {
-      if (layer2) return;
+      if (layer3) return;
       const { box: box2 } = p;
       const home = box2.parentElement, next = box2.nextSibling;
       wrap2 ??= build();
@@ -41540,7 +41695,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       wrap2.querySelector(".fe-ask-large-box").append(box2);
       over = false;
       refresh();
-      layer2 = openLayer(wrap2, {
+      layer3 = openLayer(wrap2, {
         kind: "dialog",
         place: "none",
         focus: p.focus,
@@ -41549,13 +41704,13 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         onClose: () => {
           home.insertBefore(box2, next);
           wrap2.remove();
-          layer2 = null;
+          layer3 = null;
           p.onClose();
         }
       });
     }
-    return { isOpen: () => !!layer2, open: open2, close: () => layer2?.close("api"), refresh: () => {
-      if (layer2) refresh();
+    return { isOpen: () => !!layer3, open: open2, close: () => layer3?.close("api"), refresh: () => {
+      if (layer3) refresh();
     } };
   }
 
@@ -42418,15 +42573,15 @@ ${rows2.join("\n")}`, name: name2 };
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx fe-ask-qmenu";
       menu2.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
-      let layer2 = null;
+      let layer3 = null;
       menu2.addEventListener("click", (e) => {
         const row3 = e.target.closest(".fe-ctx-item");
         if (!row3) return;
-        if (!keepOpen) layer2?.close("pick");
+        if (!keepOpen) layer3?.close("pick");
         onPick(Number(row3.dataset.i));
         if (keepOpen) row3.classList.toggle("on");
       });
-      layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
+      layer3 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
       return menu2;
     };
     const askOther = (turn, anchor) => {
@@ -42900,7 +43055,7 @@ ${rows2.join("\n")}`, name: name2 };
     let project = null, q2 = { ...EMPTY_QUERY }, from = here;
     let files2 = [], names = [], end = null, fault = null;
     let running2 = false, stop = () => {
-    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer2 = null;
+    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer3 = null;
     const unfolded = /* @__PURE__ */ new Set();
     box2.innerHTML = `
     <div class="fe-sq">
@@ -43072,7 +43227,7 @@ ${rows2.join("\n")}`, name: name2 };
     const remember = () => {
       if (!isIdle(q2)) recentPref.set([toText(q2), ...recentPref.get().filter((t) => t !== toText(q2))].slice(0, 12));
     };
-    const scroller2 = () => layer2 ? list3 : document.getElementById("fe-lenses") ?? list3;
+    const scroller2 = () => layer3 ? list3 : document.getElementById("fe-lenses") ?? list3;
     const onlyNames = () => {
       const inText = new Set(files2.map((f) => f.path));
       return names.filter((n) => !inText.has(n.path));
@@ -43134,7 +43289,7 @@ ${rows2.join("\n")}`, name: name2 };
     const pv = (s) => win2.querySelector(s);
     const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
     }, onKey: (t) => {
-      if (t === "Esc") layer2?.close("esc");
+      if (t === "Esc") layer3?.close("esc");
     } });
     wireSize($("[data-sizes]"), pv(".fe-srch-box"), "search");
     let pvRow = null, pvSeq = 0;
@@ -43179,11 +43334,11 @@ ${rows2.join("\n")}`, name: name2 };
       body.querySelector(".at")?.scrollIntoView({ block: "center" });
     }
     function openLarge() {
-      if (layer2) return;
+      if (layer3) return;
       const back2 = box2.parentElement, next = box2.nextSibling;
       (document.getElementById("fe") ?? document.body).append(win2);
       pv(".fe-srch-left").append(box2);
-      layer2 = openLayer(win2, {
+      layer3 = openLayer(win2, {
         kind: "dialog",
         place: "none",
         focus: input,
@@ -43192,7 +43347,7 @@ ${rows2.join("\n")}`, name: name2 };
         onClose: () => {
           back2.insertBefore(box2, next);
           win2.remove();
-          layer2 = null;
+          layer3 = null;
           pvRow = null;
           view.clear();
           pv(".fe-srch-pv-h").hidden = true;
@@ -43214,7 +43369,7 @@ ${rows2.join("\n")}`, name: name2 };
         go(path, "chrome-tab");
         return;
       }
-      layer2?.close("api");
+      layer3?.close("api");
       app2.strip.go(path, ln2 ? `#L${ln2}` : "");
     }
     input.addEventListener("input", () => {
@@ -43250,7 +43405,7 @@ ${rows2.join("\n")}`, name: name2 };
           e.preventDefault();
           input.value = "";
           set3({ words: "", ...NO_FILTERS });
-        } else if (e.key === "Escape") layer2?.close("esc");
+        } else if (e.key === "Escape") layer3?.close("esc");
         return;
       }
       const all2 = rows2(), i3 = all2.indexOf(document.activeElement);
@@ -43262,11 +43417,11 @@ ${rows2.join("\n")}`, name: name2 };
     });
     list3.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
-      if (layer2 && r) void preview(r);
+      if (layer3 && r) void preview(r);
     });
     list3.addEventListener("dblclick", (e) => {
       const r = e.target.closest("a.row");
-      if (layer2 && r) openRow(r);
+      if (layer3 && r) openRow(r);
     });
     box2.addEventListener("click", (e) => {
       const t = e.target;
@@ -43284,7 +43439,7 @@ ${rows2.join("\n")}`, name: name2 };
           app2.toast("Kept as a tab");
           return;
         }
-        if (layer2 && e.detail > 0) {
+        if (layer3 && e.detail > 0) {
           row3.focus();
           void preview(row3);
         } else openRow(row3);
@@ -43307,7 +43462,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       if (hit("[data-shut]")) {
-        layer2?.close("api");
+        layer3?.close("api");
         return;
       }
       const f = hit("[data-filter]");
@@ -45903,7 +46058,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-hp-menu";
-    let layer2 = null;
+    let layer3 = null;
     function openMenu3(btn2) {
       const kind = btn2.dataset.kind;
       const item2 = (act2, icon3, text2) => `<div class="row fe-ctx-item" data-act="${act2}">${icon3}<span>${text2}</span></div>`;
@@ -45917,13 +46072,13 @@ ${rows2.join("\n")}`, name: name2 };
       ].join("");
       menu2.dataset.path = btn2.dataset.menu;
       menu2.dataset.kind = kind;
-      layer2 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
+      layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const act2 = e.target.closest(".fe-ctx-item")?.dataset.act;
       const path = menu2.dataset.path, kind = menu2.dataset.kind;
       const anchor = box2.querySelector(`[data-menu="${CSS.escape(path)}"]`);
-      layer2?.close("pick");
+      layer3?.close("pick");
       if (!act2) return;
       if (act2 === "open") go2(path);
       else if (act2 === "chrome") go(pageHref(fileHref(path)), "chrome-tab");
@@ -46116,6 +46271,73 @@ ${rows2.join("\n")}`, name: name2 };
   }
   var initHomeLens = (box2, go2, app2, here) => mountHome(box2, go2, "side", app2, here);
   var initHomePage = (box2, go2, app2) => mountHome(box2, go2, "page", app2);
+
+  // src/recent-menu.ts
+  var RECENT_SHOWN = 20;
+  function agoText(at2, now2 = Date.now()) {
+    const s = Math.max(0, Math.round((now2 - at2) / 1e3));
+    if (s < 60) return "now";
+    if (s < 3600) return `${Math.floor(s / 60)}m`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h`;
+    if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
+    return `${Math.floor(s / (7 * 86400))}w`;
+  }
+  function recentRows(list3, here, home = "", now2 = Date.now()) {
+    const seen2 = /* @__PURE__ */ new Set();
+    return list3.filter((r) => r.path !== here && !seen2.has(r.path) && !!seen2.add(r.path)).slice(0, RECENT_SHOWN).map((r) => {
+      const bare3 = r.path.replace(/\/+$/, ""), cut2 = bare3.lastIndexOf("/");
+      const dir2 = cut2 > 0 ? bare3.slice(0, cut2) : "";
+      return {
+        path: r.path,
+        name: bare3.slice(cut2 + 1) || "/",
+        folder: home && (dir2 === home || dir2.startsWith(home + "/")) ? "~" + dir2.slice(home.length) : dir2 || "/",
+        ago: agoText(r.ts, now2)
+      };
+    });
+  }
+  var focusOpenTab = (path) => new Promise((res) => {
+    try {
+      chrome.runtime.sendMessage({ type: "bfb-focus-tab", url: fileHref(path) }, (r) => res(!chrome.runtime.lastError && !!r?.found));
+    } catch {
+      res(false);
+    }
+  });
+  var layer2 = null;
+  function openRecentMenu(anchor, host3) {
+    const rows2 = recentRows(getRecents(), host3.here(), homeDir(host3.here()));
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-recent-menu";
+    menu2.innerHTML = rows2.length ? rows2.map((r) => `<div class="row fe-ctx-item" data-path="${esc(r.path)}" title="${esc(r.path)}">${r.path.endsWith("/") ? icoFolder(r.name) : icoPath(r.path)}<span class="fe-rm-name">${esc(r.name)}</span><span class="fe-rm-dir">${esc(r.folder)}</span><span class="fe-rm-ago">${r.ago}</span></div>`).join("") : '<div class="fe-rm-none">No recent pages</div>';
+    layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Recent pages" });
+    const row3 = (e) => e.target.closest(".fe-ctx-item");
+    menu2.addEventListener("click", (e) => {
+      const path = row3(e)?.dataset.path;
+      if (!path) return;
+      layer2?.close("pick");
+      if (host3.inStrip(path)) {
+        host3.go(path);
+        return;
+      }
+      void focusOpenTab(path).then((found) => {
+        if (!found) host3.go(path);
+      });
+    });
+    menu2.addEventListener("auxclick", (e) => {
+      const path = e.button === 1 ? row3(e)?.dataset.path : null;
+      if (!path) return;
+      e.preventDefault();
+      layer2?.close("pick");
+      go(fileHref(path), "chrome-tab");
+    });
+  }
+  function initRecentMenu(app2) {
+    const btn2 = document.getElementById("fe-tab-recent");
+    btn2?.addEventListener("click", () => openRecentMenu(btn2, {
+      here: () => app2.rawPath,
+      inStrip: (p) => app2.strip.state().list.some((t) => t.path === p),
+      go: (p) => app2.strip.go(p)
+    }));
+  }
 
   // src/live-sky.ts
   var WIDE = 144;
@@ -46439,15 +46661,15 @@ ${rows2.join("\n")}`, name: name2 };
       const isDir = r.path.endsWith("/");
       return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoPath(r.path)}<span class="fe-sl">${esc(name2)}</span><span class="fe-rc-ago">${ago5(r.ts)}</span></a>`;
     };
-    const recentRows = (list3, kind) => list3.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
+    const recentRows2 = (list3, kind) => list3.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
     const recentsHTML = `
       <div class="fe-sec" data-sec="recent" data-collapse="recent">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Folders</span></div>
-        <div id="fe-rc-dirs">${recentRows(recents, "dirs")}</div>
+        <div id="fe-rc-dirs">${recentRows2(recents, "dirs")}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-files">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Files</span></div>
-        <div id="fe-rc-files">${recentRows(recents, "files")}</div>
+        <div id="fe-rc-files">${recentRows2(recents, "files")}</div>
       </div>
       <div class="fe-sec" data-collapse="recent-tabs" id="fe-rc-tabs-sec" hidden>
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Closed tabs</span></div>
@@ -46521,7 +46743,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (k === SETTINGS_KEY) refreshSettings(settings);
       if (k === RECENTS_KEY) for (const kind of ["dirs", "files"]) {
         const box2 = document.getElementById(`fe-rc-${kind}`);
-        if (box2 && !box2.contains(document.activeElement)) box2.innerHTML = recentRows(placesOpened(), kind);
+        if (box2 && !box2.contains(document.activeElement)) box2.innerHTML = recentRows2(placesOpened(), kind);
       }
       if (k === SETTINGS_KEY || k === PALETTE_KEY || k === SKY_KEY || k === GLOW_KEY || k === MOTION_KEY || k === THEME_KEY || k.startsWith("bfb-font-")) applyLook();
     });
@@ -46677,6 +46899,7 @@ ${rows2.join("\n")}`, name: name2 };
     initPhoneSeed();
     initFeedback(app2);
     initPeek({ notify: app2.toast, openTab: (p) => app2.strip.go(p) });
+    initRecentMenu(app2);
     initPhoneButtons(rawPath, app2.toast);
     initAddressRouting();
     initToolLenses(app2);

@@ -7,10 +7,10 @@ import { runInNewContext } from 'node:vm';
 type Reply = { ok: boolean; error?: string; text?: string };
 const EXT = 'chrome-extension://abc/';
 
-function load() {
+function load(open: { id: number; windowId: number; url: string }[] = []) {
   let onMessage: (msg: unknown, sender: { url?: string }, reply: (r: Reply) => void) => unknown = () => {};
   let onConnect: (port: unknown) => void = () => {};
-  const fetched: string[] = [], natives: string[] = [];
+  const fetched: string[] = [], natives: string[] = [], brought: unknown[] = [];
   const chrome = {
     runtime: {
       getURL: (p: string) => EXT + p,
@@ -23,17 +23,18 @@ function load() {
     },
     action: { onClicked: { addListener: () => {} }, setIcon: () => Promise.resolve() },
     storage: { local: { get: async () => ({}) } },
-    tabs: { onCreated: { addListener: () => {} } },
+    tabs: { onCreated: { addListener: () => {} }, query: async () => open, update: async (id: number, p: unknown) => { brought.push(['tab', id, p]); } },
+    windows: { update: async (id: number, p: unknown) => { brought.push(['window', id, p]); } },
   };
   const fetch = async (url: string) => { fetched.push(url); return { text: async () => 'file text' }; };
-  runInNewContext(readFileSync('background.js', 'utf8'), { chrome, fetch, AbortController, TextDecoder, Uint8Array, setTimeout });
+  runInNewContext(readFileSync('background.js', 'utf8'), { chrome, fetch, AbortController, TextDecoder, Uint8Array, setTimeout, URL });
   const ask = (msg: unknown, url: string) => new Promise<Reply>(resolve => { onMessage(msg, { url }, resolve); });
   const connect = (name: string, url: string) => {
     let closed = false, listening = false;
     onConnect({ name, sender: { url }, disconnect: () => { closed = true; }, onMessage: { addListener: () => { listening = true; } }, onDisconnect: { addListener: () => {} }, postMessage: () => {} });
     return { closed, listening };
   };
-  return { ask, connect, fetched, natives };
+  return { ask, connect, fetched, natives, brought };
 }
 
 describe('who may ask the worker for files and helpers', () => {
@@ -58,6 +59,15 @@ describe('who may ask the worker for files and helpers', () => {
     expect(w.natives).toEqual([]);
     expect((await w.ask({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.notes', payload: {} }, FILE)).ok).toBe(true);
     expect(w.natives).toEqual(['com.better_file_browser.notes']);
+  });
+  it('brings forward the Chrome tab already showing a file, for bfb\'s own pages only', async () => {
+    const w = load([{ id: 3, windowId: 9, url: 'https://example.com/' }, { id: 4, windowId: 8, url: 'file:///Users/sam/notes.md#top' }]);
+    const reply = (await w.ask({ type: 'bfb-focus-tab', url: FILE }, 'file:///Users/sam/')) as unknown as { found: boolean };
+    expect(reply.found).toBe(true);
+    expect(w.brought).toEqual([['tab', 4, { active: true }], ['window', 8, { focused: true }]]);
+    expect(((await w.ask({ type: 'bfb-focus-tab', url: 'file:///Users/sam/other.md' }, 'file:///Users/sam/')) as unknown as { found: boolean }).found).toBe(false);
+    expect((await w.ask({ type: 'bfb-focus-tab', url: FILE }, SITE)).ok).toBe(false);
+    expect(w.brought).toHaveLength(2);
   });
   it('closes the search and model ports for a website, and keeps them for a file:// page', () => {
     const w = load();

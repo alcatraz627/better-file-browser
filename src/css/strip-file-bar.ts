@@ -52,6 +52,11 @@ export const STRIP_FILE_BAR_CSS = `/* Rows sliding under the page's name go behi
 #fe-tabs::-webkit-scrollbar{display:none}
 /* The list of every tab: icon, name, and the digit that jumps to it. */
 .fe-tab-menu .fe-ctx-item span:not(.fe-ctx-key){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-recent-menu{min-width:320px;max-width:calc(100vw - var(--sp-9))}
+.fe-recent-menu .fe-rm-name{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
+.fe-recent-menu .fe-rm-dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dm);font-size:var(--fs-sm)}
+.fe-recent-menu .fe-rm-ago{flex:none;font-size:var(--fs-xs);color:var(--dm)}
+.fe-rm-none{padding:var(--sp-3) var(--row-px);color:var(--dm)}
 .fe-tab-menu kbd{font:500 var(--fs-xs) var(--mono);color:var(--dm);padding-left:var(--sp-5)}
 /* A pinned tab is its icon, kept at the left edge while the strip scrolls; strip.ts sets its left. */
 .fe-tab.pinned,.fe-tab.pinned.on{justify-content:center;padding:var(--sp-2) var(--sp-3);min-width:var(--ctl-md);flex:none;position:sticky;z-index:1}
@@ -70,7 +75,10 @@ export const STRIP_FILE_BAR_CSS = `/* Rows sliding under the page's name go behi
 .fe-tab:hover{color:var(--tx);background:var(--hover)}
 .fe-tab.temp{border:0;background:none;top:0;border-bottom:1px solid transparent;border-radius:var(--r-sm)}
 .fe-tab.temp.on{color:var(--tx);border-color:transparent;background:var(--raise);box-shadow:var(--lift)}
-.fe-tab.drag-over{border-left:2px solid var(--ac)}
+.fe-tab.hl{color:var(--tx);background:var(--hover);box-shadow:inset 0 0 0 1px var(--ac)}
+/* A tab being dragged follows the pointer, so it takes no easing of its own; the others still slide aside. */
+.fe-tab.drag{z-index:3;transition:none;color:var(--tx);background:var(--raise);box-shadow:var(--pop-sh)}
+#fe-tabs.dragging{cursor:grabbing}
 .fe-tab-lbl{display:flex;overflow:hidden;min-width:0}
 .fe-tab-head{overflow:hidden;white-space:pre;min-width:0}
 .fe-tab-tail{white-space:nowrap;flex-shrink:0}

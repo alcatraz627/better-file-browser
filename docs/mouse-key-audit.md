@@ -62,9 +62,14 @@ Conventions that hold everywhere:
 | double-click | nothing beyond the first click ✓ | keep ✓ | nothing |
 | middle-click | close, URL unchanged ✓ | nothing | nothing ✓ |
 | ⌘-click, ⇧-click | Chrome's own new tab or window (⌘ checked) ✓ | same | same |
-| drag | reorder within the pinned or unpinned block ✓ | none | reorder among pinned |
+| drag | follows the pointer after 4px, the others slide aside, the strip scrolls at its ends, Esc puts it back; stays within the pinned or unpinned block ✓ | none | reorder among pinned |
+| wheel over the strip | a highlight steps one tab per notch, wrapping, and the page goes there once the wheel rests (200 ms); a sideways gesture scrolls the strip ✓ | same | same |
 | hover, … | menu: copy path, save or unsave, pin or unpin, close, close others ✓ | none | same |
 | hover, ✕ | close | none | no ✕ |
+
+**Recent pages** (the clock button after the tabs) lists the 20 places opened most lately, without this page.
+Click goes to the tab here, else brings forward the Chrome tab that shows it, else keeps a new tab and goes
+there; middle click opens a Chrome tab; arrows and Enter work.
 
 `w` on a pinned or temporary tab does nothing. `p` on a temporary tab keeps
 it and pins it.

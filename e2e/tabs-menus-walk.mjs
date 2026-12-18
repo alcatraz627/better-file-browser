@@ -197,6 +197,180 @@ try {
     await page.keyboard.press('Escape');
     await sleep(150);
   }
-} finally { await h2.close(); rmSync(dir, { recursive: true, force: true }); }
+} finally { await h2.close(); }
+
+// A short strip: the wheel steps through its tabs, a tab drags along it, and Recent pages lists where you have been.
+const short = '/tmp/bfb-tabs-wheel';
+rmSync(short, { recursive: true, force: true });
+mkdirSync(short, { recursive: true });
+for (const n of ['one', 'two', 'three', 'four', 'five', 'six', 'seven']) writeFileSync(`${short}/${n}.txt`, `${n}\n`);
+const h3 = await launch();
+try {
+  const page = await h3.open(short);
+  await applyTheme(page);
+  const tabs = () => page.$$eval('#fe-tabs .fe-tab', t => t.map(x => decodeURIComponent(x.getAttribute('href')).split('/').filter(Boolean).pop()));
+  const box = async sel => (await page.$(sel)).boundingBox();
+  const tabBox = i => box(`#fe-tabs .fe-tab:nth-child(${i + 1})`);
+  const url = () => decodeURIComponent(page.url()).split('#')[0].split('/').filter(Boolean).pop();
+  const on = () => page.$$eval('#fe-tabs .fe-tab', t => t.findIndex(x => x.classList.contains('on')));
+  const hl = () => page.$$eval('#fe-tabs .fe-tab', t => t.findIndex(x => x.classList.contains('hl')));
+  // The page follows a wheel that has rested; wait for it to land, whichever tab it lands on.
+  const landed = async () => { await page.waitForNavigation({ waitUntil: 'load', timeout: 2500 }).catch(() => null); await page.waitForSelector('#fe-tabs .fe-tab.on'); await sleep(350); };
+  await page.keyboard.press('Home');
+  await sleep(300);
+  for (let i = 0; i < 6; i++) { await page.keyboard.down('Alt'); await page.keyboard.press('Enter'); await page.keyboard.up('Alt'); await sleep(120); await page.keyboard.press('ArrowDown'); await sleep(120); }
+  await sleep(300);
+  const start = await tabs(), n = start.length;
+  check(n === 6 && start[n - 1] === 'bfb-tabs-wheel', `five kept tabs and this folder: ${start.join(' | ')}`);
+
+  // The wheel moves a highlight one tab per notch, wrapping, and the page follows once it rests.
+  const strip = await box('#fe-tabs');
+  await page.mouse.move(strip.x + 40, strip.y + strip.height / 2);
+  await page.mouse.wheel({ deltaY: 100 });
+  await sleep(60);
+  check(await hl() === 0 && url() === 'bfb-tabs-wheel', `a notch forward from the last tab wraps to the first, and the page waits: highlight ${await hl()}`);
+  await page.mouse.wheel({ deltaY: 100 });
+  await sleep(110);
+  check(await hl() === 1, `the next notch moves one tab: highlight ${await hl()}`);
+  await shot(page, 'tabs-wheel');
+  await landed();
+  check(await hl() === -1 && url() === start[1] && await on() === 1, `the page goes to the highlighted tab once the wheel rests: ${url()}`);
+  await page.mouse.move((await tabBox(2)).x + 20, (await tabBox(2)).y + 12);
+  await page.mouse.wheel({ deltaY: -100 });
+  await sleep(60);
+  check(await hl() === 0, `a notch back moves the other way: highlight ${await hl()}`);
+  await page.mouse.wheel({ deltaY: -100 });
+  await sleep(110);
+  check(await hl() === n - 1, `and wraps to the last: highlight ${await hl()}`);
+  await page.mouse.wheel({ deltaY: 100 });
+  await sleep(110);
+  await landed();
+  check(await on() === 0, `back on the first tab: ${await on()}`);
+  await page.mouse.wheel({ deltaX: 200, deltaY: 60 });
+  await sleep(100);
+  check(await hl() === -1, 'a mostly sideways gesture leaves the tabs alone');
+  for (let i = 0; i < 4; i++) await page.mouse.wheel({ deltaY: 12 });
+  await sleep(60);
+  check(await hl() === 1, `small trackpad movements add up to one step: ${await hl()}`);
+  await landed();
+
+  // A press that does not move is a click, and a middle click still closes.
+  const c = await tabBox(3);
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(c.x + c.width / 2 + 2, c.y + c.height / 2 + 1);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.mouse.up()]);
+  await page.waitForSelector('#fe-tabs .fe-tab.on');
+  check(url() === start[3], `a press that moves 2px is still a click: ${url()}`);
+  const m = await tabBox(4);
+  await page.mouse.click(m.x + m.width / 2, m.y + m.height / 2, { button: 'middle' });
+  await sleep(400);
+  check((await tabs()).length === n - 1 && !(await tabs()).includes(start[4]), `and a middle click still closes a tab: ${(await tabs()).join(' | ')}`);
+
+  // Dragging: after a few pixels the tab follows the pointer and the ones it passes slide aside.
+  const order0 = await tabs();
+  const a = await tabBox(0), b = await tabBox(2);
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 3, a.y + a.height / 2);
+  check(await page.$$eval('#fe-tabs .fe-tab.drag', t => t.length) === 0, 'under four pixels nothing is dragged yet');
+  await page.mouse.move(b.x + b.width / 2 + 10, b.y + b.height / 2, { steps: 10 });
+  await sleep(300);
+  const mid = await page.$$eval('#fe-tabs .fe-tab', t => t.map(x => ({ drag: x.classList.contains('drag'), tx: new DOMMatrix(getComputedStyle(x).transform).m41 })));
+  check(mid[0].drag && mid[0].tx > 100 && mid[1].tx < -50 && mid[2].tx < -50 && mid[3].tx === 0, `the tab follows the pointer and the two it passed slide aside: ${JSON.stringify(mid.map(x => Math.round(x.tx)))}`);
+  await shot(page, 'tabs-drag');
+  await page.keyboard.press('Escape');
+  await sleep(350);
+  check(await page.$$eval('#fe-tabs .fe-tab', t => t.every(x => !x.classList.contains('drag') && x.style.transform === '')), 'Esc puts it back and the others settle');
+  const where = page.url();
+  await page.mouse.up();
+  await sleep(300);
+  check(JSON.stringify(await tabs()) === JSON.stringify(order0) && page.url() === where, 'and letting go after Esc changes nothing, not even a click');
+
+  const a2 = await tabBox(0), b2 = await tabBox(2);
+  await page.mouse.move(a2.x + a2.width / 2, a2.y + a2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b2.x + b2.width / 2 + 10, b2.y + b2.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await sleep(400);
+  const order1 = await tabs();
+  check(JSON.stringify(order1) === JSON.stringify([order0[1], order0[2], order0[0], ...order0.slice(3)]) && page.url() === where, `letting go drops it in its new place: ${order1.join(' | ')}`);
+
+  // A pinned tab stays among the pinned, and an unpinned one stays out of them.
+  const first = await tabBox(0);
+  await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2, { button: 'right' });
+  await page.click('.fe-tab-menu [data-act="pin"]');
+  await sleep(300);
+  const p0 = await tabBox(0), u3 = await tabBox(3);
+  await page.mouse.move(u3.x + u3.width / 2, u3.y + u3.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(p0.x + 2, p0.y + p0.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await sleep(400);
+  const order2 = await tabs();
+  check(order2[0] === order1[0] && order2[1] === order1[3], `an unpinned tab dragged over a pinned one lands after it: ${order2.join(' | ')}`);
+  const pin = await tabBox(0), far = await tabBox(3);
+  await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(far.x + far.width / 2, far.y + far.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await sleep(400);
+  check((await tabs())[0] === order1[0], 'and the pinned one cannot be dragged past the unpinned');
+
+  // Recent pages: the newest twenty, without this page; the tab here, then a Chrome tab that shows it, then a new tab.
+  const there = n => `${short}/${n}.txt`;
+  await page.goto('file://' + there('seven'), { waitUntil: 'load' });
+  await page.waitForSelector('#fe-tabs .fe-tab.on');
+  await page.click('#fe-tab-recent');
+  await page.waitForSelector('.fe-recent-menu .fe-ctx-item');
+  const menu = await page.$$eval('.fe-recent-menu .fe-ctx-item', r => r.map(x => ({ path: x.dataset.path, ico: !!x.querySelector('svg'), name: x.querySelector('.fe-rm-name')?.textContent, dir: x.querySelector('.fe-rm-dir')?.textContent, ago: x.querySelector('.fe-rm-ago')?.textContent })));
+  check(menu.length >= 3 && menu.length <= 20 && !menu.some(r => r.path === there('seven')) && menu.every(r => r.ico && r.name && r.dir && r.ago), `Recent pages lists icon, name, folder and age, without this page: ${menu.length} rows`);
+  await sleep(500);
+  await shot(page, 'tabs-recent');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  check(await page.$$eval('.fe-recent-menu .fe-ctx-item', r => r.findIndex(x => x.classList.contains('kb'))) === 1, 'the arrow keys move through it');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  const hrefs = await page.$$eval('#fe-tabs .fe-tab', t => t.map(x => decodeURIComponent(x.getAttribute('href')).replace('file://', '')));
+  const kept = menu.find(r => hrefs.includes(r.path) && r.path !== there('seven'));
+  await page.click('#fe-tab-recent');
+  await page.waitForSelector('.fe-recent-menu .fe-ctx-item');
+  const pagesBefore = (await h3.browser.pages()).length;
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(p => document.querySelector(`.fe-recent-menu [data-path="${CSS.escape(p)}"]`).click(), kept.path)]);
+  check(decodeURIComponent(page.url()).split('#')[0].endsWith(kept.path) && (await h3.browser.pages()).length === pagesBefore, 'a place with a tab here goes to that tab');
+
+  // Not in this strip but open in another Chrome tab: that tab comes forward and nothing new opens.
+  writeFileSync(`${short}/eight.txt`, 'eight\n');
+  const other = await h3.browser.newPage();
+  await other.goto('file://' + there('eight'), { waitUntil: 'load' });
+  await other.waitForSelector('#fe');
+  await sleep(300);
+  await page.bringToFront();
+  await page.click('#fe-tab-recent');
+  await page.waitForSelector(`.fe-recent-menu [data-path="${there('eight')}"]`);
+  const count = (await h3.browser.pages()).length;
+  await page.click(`.fe-recent-menu [data-path="${there('eight')}"]`);
+  await sleep(600);
+  const active = await h3.sw.evaluate(() => chrome.tabs.query({ active: true }).then(ts => ts.map(t => t.url)));
+  check(active.some(u => decodeURIComponent(u).endsWith('/eight.txt')) && (await h3.browser.pages()).length === count, 'a place already open in another Chrome tab brings that tab forward');
+  await other.close();
+  await page.bringToFront();
+
+  // Open nowhere: a middle click opens a Chrome tab and leaves this page; a click opens a bfb tab here and goes there.
+  await page.click('#fe-tab-recent');
+  await page.waitForSelector(`.fe-recent-menu [data-path="${there('eight')}"]`);
+  const pages1 = (await h3.browser.pages()).length, here = url();
+  await page.click(`.fe-recent-menu [data-path="${there('eight')}"]`, { button: 'middle' });
+  await sleep(800);
+  check((await h3.browser.pages()).length === pages1 + 1 && url() === here, 'a middle click opens a Chrome tab and leaves this page where it is');
+  for (const p of (await h3.browser.pages()).slice(2)) await p.close().catch(() => null);
+  await page.bringToFront();
+  await sleep(300);
+  await page.click('#fe-tab-recent');
+  await page.waitForSelector(`.fe-recent-menu [data-path="${there('eight')}"]`);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click(`.fe-recent-menu [data-path="${there('eight')}"]`)]);
+  check(url() === 'eight.txt' && (await tabs()).includes('eight.txt'), 'a place open nowhere opens as a tab here and the page goes to it');
+} finally { await h3.close(); rmSync(short, { recursive: true, force: true }); rmSync(dir, { recursive: true, force: true }); }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
 process.exitCode = failed ? 1 : 0;

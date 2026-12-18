@@ -22,16 +22,23 @@ export interface ResizeSpec {
 
 /// A drag that follows the pointer until it lets go, with the resize cursor
 /// held on the page meanwhile. Shared by handles and by column edges, which
-/// start a drag from any cell.
-export function startDrag(e: PointerEvent, cursor: string, move: (dx: number, dy: number) => void, end: () => void): void {
+/// start a drag from any cell. With `slop`, a press that moves less than that
+/// many pixels is no drag: nothing is held or called, and its click goes through.
+export function startDrag(e: PointerEvent, cursor: string, move: (dx: number, dy: number) => void, end: () => void, slop = 0): void {
   e.preventDefault();
   const x0 = e.clientX, y0 = e.clientY;
   const target = e.target as Element;
   try { target.setPointerCapture?.(e.pointerId); } catch { /* the pointer is gone */ }
-  document.body.style.cursor = cursor;
-  document.body.classList.add('fe-resizing');
+  const grab = () => { document.body.style.cursor = cursor; document.body.classList.add('fe-resizing'); };
+  if (!slop) grab();
   let moved = false;
-  const onMove = (ev: PointerEvent) => { moved = true; move(ev.clientX - x0, ev.clientY - y0); };
+  const onMove = (ev: PointerEvent) => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if (!moved && Math.hypot(dx, dy) < slop) return;
+    if (!moved && slop) grab();
+    moved = true;
+    move(dx, dy);
+  };
   const onUp = () => {
     // Letting go over something else clicks what is under both ends, which grew the very picture being sized.
     if (moved) {

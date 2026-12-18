@@ -61,8 +61,23 @@ var ownPage = (sender) => {
   const url = sender?.url || "";
   return url.startsWith("file://") || url.startsWith(chrome.runtime.getURL(""));
 };
-var OWN_PAGES_ONLY = /* @__PURE__ */ new Set(["bfb-fetch", "bfb-fetch-image", "bfb-native-oneshot"]);
+var OWN_PAGES_ONLY = /* @__PURE__ */ new Set(["bfb-fetch", "bfb-fetch-image", "bfb-native-oneshot", "bfb-focus-tab"]);
 var NATIVE_HOSTS = /* @__PURE__ */ new Set(["com.better_file_browser.notes", "com.better_file_browser.ghostty", "com.better_file_browser.llm"]);
+async function focusTabShowing(url) {
+  const same = (u) => {
+    try {
+      const a = new URL(u), b = new URL(url);
+      return a.pathname === b.pathname && a.protocol === b.protocol;
+    } catch {
+      return false;
+    }
+  };
+  const tab = (await chrome.tabs.query({})).find((t) => t.url && same(t.url));
+  if (!tab) return false;
+  await chrome.tabs.update(tab.id, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+  return true;
+}
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg) return;
   if (OWN_PAGES_ONLY.has(msg.type) && !ownPage(_sender)) {
@@ -79,6 +94,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg.type === "bfb-fetch-image") {
     fetch(msg.url).then(imageReply).then(sendResponse).catch((err) => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
+  if (msg.type === "bfb-focus-tab") {
+    focusTabShowing(msg.url).then((found) => sendResponse({ ok: true, found }), (err) => sendResponse({ ok: false, found: false, error: String(err) }));
     return true;
   }
   if (msg.type === "bfb-app-icon") {

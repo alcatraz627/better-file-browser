@@ -132,6 +132,21 @@ export function moveTab(s: TabState, id: string, toId: string): TabState {
   return { ...s, list };
 }
 
+/// The places a tab can be dragged to: the block it is in, pinned or not, as first and last index.
+export function dragRange(s: TabState, id: string): [number, number] {
+  const i = s.list.findIndex(t => t.id === id);
+  if (i < 0) return [0, -1];
+  const pins = pinnedCount(s);
+  return s.list[i].pinned ? [0, pins - 1] : [pins, s.list.length - 1];
+}
+
+/// Which place from `lo` to `hi` a dragged tab centred at `at` is nearest, given where every tab's centre sits at rest.
+export function dropIndex(centers: number[], lo: number, hi: number, at: number): number {
+  let best = lo;
+  for (let i = lo; i <= hi; i++) if (Math.abs(centers[i] - at) < Math.abs(centers[best] - at)) best = i;
+  return best;
+}
+
 export function isTabState(v: unknown): v is TabState {
   const s = v as TabState;
   return !!s && Array.isArray(s.list) && s.list.every(t => t && typeof t.id === 'string' && typeof t.path === 'string')

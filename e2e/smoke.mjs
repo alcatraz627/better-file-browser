@@ -155,7 +155,8 @@ try {
   // Click model: a plain click on a file looks and leaves the URL alone,
   // ⇧ toggles rows, ⌥ keeps a background strip tab, a double-click goes.
   const urlHere = page.url();
-  const stripLabels = () => page.$$eval('#fe-tabs .fe-tab', els => els.map(e => (e.classList.contains('temp') ? '~' : '') + e.querySelector('.fe-tab-lbl').textContent));
+  // A label cut short to fit the strip is read whole, from the full text the strip keeps for it.
+  const stripLabels = () => page.$$eval('#fe-tabs .fe-tab', els => els.map(e => (e.classList.contains('temp') ? '~' : '') + (e => { const h = e.querySelector('.fe-tab-head'), t = e.querySelector('.fe-tab-tail'); return (h?.dataset.full ?? h?.textContent ?? '') + (t?.textContent ?? ''); })(e.querySelector('.fe-tab-lbl'))));
   await (await page.$('#fe-tbody a[href$="readme.md"]')).click();
   await page.waitForFunction(() => document.getElementById('fe-qlook').style.display !== 'none' && document.getElementById('fe-ql-name').textContent === 'readme.md', { timeout: 3_000 }).catch(() => null);
   const looked = { name: await page.$eval('#fe-ql-name', el => el.textContent), url: page.url() };
@@ -900,7 +901,7 @@ try {
   // the active tab's URL after every action. A closed Chrome tab's strip
   // comes back in a fresh one with an undo.
   const tabLabels = p => p.$$eval('#fe-tabs .fe-tab', els => els.map(e =>
-    (e.classList.contains('temp') ? '~' : '') + (e.classList.contains('pinned') ? '*' : '') + e.querySelector('.fe-tab-lbl').textContent));
+    (e.classList.contains('temp') ? '~' : '') + (e.classList.contains('pinned') ? '*' : '') + (e => { const h = e.querySelector('.fe-tab-head'), t = e.querySelector('.fe-tab-tail'); return (h?.dataset.full ?? h?.textContent ?? '') + (t?.textContent ?? ''); })(e.querySelector('.fe-tab-lbl'))));
   const keptCount = n => `document.querySelectorAll('#fe-tabs .fe-tab:not(.temp)').length === ${n}`;
   const barIsActiveTab = p => p.evaluate(() => {
     const on = document.querySelector('#fe-tabs .fe-tab.on');
@@ -924,7 +925,15 @@ try {
   tabsA = await tabLabels(page);
   check(tabsA.length === 2 && tabsA[1] === 'nested' && await barIsActiveTab(page), `two tabs survive a refresh of this Chrome tab: ${JSON.stringify(tabsA)}`);
   // Drag reorders the strip; ⌘-click on a tab is Chrome's own new tab.
-  await dragTo('#fe-tabs .fe-tab:nth-child(2)', '#fe-tabs .fe-tab:nth-child(1)');
+  const dragTab = async (from, to) => {
+    const a = await (await page.$(from)).boundingBox(), b = await (await page.$(to)).boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await new Promise(r => setTimeout(r, 300));
+  };
+  await dragTab('#fe-tabs .fe-tab:nth-child(2)', '#fe-tabs .fe-tab:nth-child(1)');
   tabsA = await tabLabels(page);
   check(tabsA.join('|') === 'nested|' + h.fixture.split('/').pop(), `drag reorders the strip: ${JSON.stringify(tabsA)}`);
   const pagesPreCmd = (await h.browser.pages()).length;
@@ -935,7 +944,7 @@ try {
   const pagesPostCmd = (await h.browser.pages()).length;
   check(pagesPostCmd === pagesPreCmd + 1 && page.url().endsWith('/nested/'), `⌘-click on a tab opens a Chrome tab and leaves this one (${pagesPreCmd} → ${pagesPostCmd})`);
   await page.bringToFront();
-  await dragTo('#fe-tabs .fe-tab:nth-child(2)', '#fe-tabs .fe-tab:nth-child(1)');   // back to the original order for the steps below
+  await dragTab('#fe-tabs .fe-tab:nth-child(2)', '#fe-tabs .fe-tab:nth-child(1)');   // back to the original order for the steps below
 
   await page.goto('file://' + h.fixture + '/readme.md', { waitUntil: 'load' });
   await page.waitForSelector('#fe.fe-file-page');

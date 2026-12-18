@@ -17,6 +17,8 @@ import {
 import type { Toast } from './toast';
 import { openLayer, type Layer } from './layer';
 import { go, goSpot } from './nav';
+import { wireTabDrag } from './strip-drag';
+import { wireTabWheel } from './strip-wheel';
 
 const SESSION_KEY = 'bfb-strip-v2';
 const RECOVERY_PREFIX = 'bfb-strip-v2:';
@@ -133,7 +135,6 @@ export function mountStrip(host: StripHost): Strip {
   let sid = '';
   let state: TabState = EMPTY;
   let closed: Closed[] = [];   // the reopen stack, newest last
-  let drag: string | null = null;
   const listeners: (() => void)[] = [];
 
   function commit(next: TabState): void {
@@ -289,7 +290,7 @@ export function mountStrip(host: StripHost): Strip {
       : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
     const up = on ? parentOf(state, t.path) : null;
     const tip = `${t.path}\n${up ? `Esc goes back to ${up.label} · ` : ''}${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
-    return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="true" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
+    return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
       ${ico}${lblHtml(label, keep)}
       <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
       ${t.pinned ? '' : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close (w)">${UI_ICON.close}</button>`}
@@ -395,14 +396,6 @@ export function mountStrip(host: StripHost): Strip {
         const t = state.list.find(x => x.id === a.dataset.id);
         if (t && !t.pinned) closeById(t.id);
       });
-      a.addEventListener('dragstart', () => { drag = a.dataset.id || null; });
-      a.addEventListener('dragover', e => { e.preventDefault(); a.classList.add('drag-over'); });
-      a.addEventListener('dragleave', () => a.classList.remove('drag-over'));
-      a.addEventListener('drop', e => {
-        e.preventDefault(); a.classList.remove('drag-over');
-        if (drag && a.dataset.id && drag !== a.dataset.id) commit(moveTab(state, drag, a.dataset.id));
-        drag = null;
-      });
     });
     el.querySelectorAll<HTMLElement>('.fe-tab-x').forEach(btn => {
       btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (btn.dataset.id) closeById(btn.dataset.id); else closeHere(); });
@@ -464,6 +457,8 @@ export function mountStrip(host: StripHost): Strip {
     render();
   }
   window.addEventListener('pagehide', () => writeRecovery(sid, state, true));
+  wireTabDrag(el, { state: () => state, move: (id, toId) => commit(moveTab(state, id, toId)) });
+  wireTabWheel(el.closest<HTMLElement>('#fe-tabbar') ?? el, { tabs: () => [...el.querySelectorAll<HTMLElement>('.fe-tab')], go: t => { if (t.dataset.id) goTab(t.dataset.id); } });
 
   return {
     keepHere() { if (!homeMode) commit(openTab(state, rawPath)); },

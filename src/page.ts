@@ -148,6 +148,7 @@ export function renderPage(p: PageParams): string {
         <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
         <div id="fe-tabs-end">
           <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
+          <button id="fe-tab-recent" class="btn" data-icon title="Recent pages" aria-label="Recent pages" aria-haspopup="menu">${UI_ICON.history}</button>
           <button id="fe-open-pick" class="btn" data-icon title="Open a file or folder" aria-label="Open a file or folder">${UI_ICON.add}</button>
           <button id="fe-open-path" class="btn" data-icon title="Go to a path you paste or type" aria-label="Go to a path">${UI_ICON.link}</button>
         </div>

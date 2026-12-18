@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   EMPTY, openTab, openFrom, parentOf, retargetTabs, closeTab, closeOthers, activate, togglePin, step, moveTab, labelFor, kindOf, isTabState, normalize,
-  isStale, insertTab, displayLabels, splitLabel, closeToRight, distinctKeeps, restoreClosed, type RecoveryEntry, joinStrips } from '../src/tabs';
+  isStale, insertTab, displayLabels, splitLabel, closeToRight, distinctKeeps, restoreClosed, type RecoveryEntry, joinStrips, dragRange, dropIndex } from '../src/tabs';
+import { wheelStepper, stepIndex, sideways, NOTCH, GAP } from '../src/strip-wheel';
+import { recentRows, agoText } from '../src/recent-menu';
 
 describe('tabs', () => {
   it('opens a tab after the active one and activates it; reopening focuses instead of duplicating', () => {
@@ -215,5 +217,60 @@ describe('tabs opened from links', () => {
     expect(shut.list.find(t => t.id === shut.active)?.path).toBe('b');
     expect(up(closeOthers(s, id('d')), 'd')).toBeNull();
     expect(up(retargetTabs(s, 'b', 'b2'), 'd')).toBe('b2');
+  });
+});
+
+describe('dragging a tab', () => {
+  const pinned = (() => { let t = openTab(openTab(openTab(openTab(EMPTY, '/a'), '/b'), '/c'), '/d'); t = togglePin(t, t.list[0].id); return togglePin(t, t.list[1].id); })();
+  it('may go only to the places in its own block, pinned or not', () => {
+    expect(dragRange(pinned, pinned.list[0].id)).toEqual([0, 1]);
+    expect(dragRange(pinned, pinned.list[3].id)).toEqual([2, 3]);
+    expect(dragRange(pinned, 'nope')[1]).toBeLessThan(dragRange(pinned, 'nope')[0]);
+  });
+  it('lands on the place whose tab it is nearest, inside the range it is given', () => {
+    const centers = [50, 150, 250, 350];
+    expect(dropIndex(centers, 0, 3, 40)).toBe(0);
+    expect(dropIndex(centers, 0, 3, 210)).toBe(2);
+    expect(dropIndex(centers, 2, 3, 20)).toBe(2);
+    expect(dropIndex(centers, 0, 1, 900)).toBe(1);
+  });
+});
+
+describe('the wheel over the strip', () => {
+  const feed = (st: ReturnType<typeof wheelStepper>, dy: number, at: number, mode = 0) => st({ dx: 0, dy, mode, at });
+  it('takes one step for a notch of a mouse wheel, whatever the notch is worth', () => {
+    const st = wheelStepper();
+    expect([feed(st, 100, 1000), feed(st, -120, 1000 + GAP + 1)]).toEqual([1, -1]);
+    expect(feed(wheelStepper(), 3, 5, 1)).toBe(1);
+  });
+  it('adds a trackpad\'s small movements up to a notch, and waits a moment between steps', () => {
+    const st = wheelStepper();
+    const got: number[] = [];
+    for (let i = 0; i < 12; i++) got.push(feed(st, 12, 2000 + i * 10));
+    // The notch is travelled at the fourth movement; the next step waits for the gap, though the notch is travelled again by then.
+    expect(got).toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0]);
+    expect(NOTCH).toBe(40);
+  });
+  it('wraps at both ends, and leaves a mostly sideways gesture to scroll the strip', () => {
+    expect([stepIndex(2, 1, 3), stepIndex(0, -1, 3), stepIndex(-1, 1, 4), stepIndex(4, -1, 4)]).toEqual([0, 2, 0, 3]);
+    expect(sideways({ deltaX: 30, deltaY: 5 })).toBe(true);
+    expect(sideways({ deltaX: 3, deltaY: 30 })).toBe(false);
+  });
+});
+
+describe('recent pages', () => {
+  const at = 1_000_000_000;
+  it('says how long ago in the shortest words', () => {
+    expect([30, 90, 3 * 3600, 2 * 86400, 20 * 86400].map(s => agoText(at - s * 1000, at))).toEqual(['now', '1m', '3h', '2d', '2w']);
+  });
+  it('lists the newest twenty, once each, without the page you are on, with the folder in grey', () => {
+    const list = Array.from({ length: 30 }, (_, i) => ({ path: `/Users/me/work/file-${i}.md`, ts: at - i * 60_000 }));
+    list.splice(1, 0, { path: '/Users/me/work/file-0.md', ts: at - 5 }, { path: '/Users/me/Code/app/', ts: at - 90_000 });
+    const rows = recentRows(list, '/Users/me/work/file-2.md', '/Users/me', at);
+    expect(rows).toHaveLength(20);
+    expect(rows.map(r => r.path)).not.toContain('/Users/me/work/file-2.md');
+    expect(new Set(rows.map(r => r.path)).size).toBe(20);
+    expect(rows[0]).toEqual({ path: '/Users/me/work/file-0.md', name: 'file-0.md', folder: '~/work', ago: 'now' });
+    expect(rows.find(r => r.path.endsWith('app/'))).toMatchObject({ name: 'app', folder: '~/Code' });
   });
 });

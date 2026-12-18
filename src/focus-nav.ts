@@ -20,6 +20,7 @@ import { closeSideDialog } from './dialog';
 import { gotoBackground } from './goto';
 import { openFeedback } from './feedback-file';
 import { peekHolds, peekKeys } from './peek-window';
+import { tabDragKeys } from './strip-drag';
 import { homeDir, getSaved, getRecents } from './storage';
 import { PI } from './icons';
 import { fileHref, esc } from './utils';
@@ -92,7 +93,7 @@ export function initFocusNav(app: App): void {
   });
 
   // An open menu takes its own keys before any command.
-  listenForKeys(e => menuKeys(e) || peekKeys(e));
+  listenForKeys(e => menuKeys(e) || peekKeys(e) || tabDragKeys(e));
 
   // Where focus last was in the sidebar, so coming back lands on that row.
   let lastSide: HTMLElement | null = null;

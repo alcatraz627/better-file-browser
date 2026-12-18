@@ -35,8 +35,19 @@ const ownPage = sender => {
   const url = sender?.url || '';
   return url.startsWith('file://') || url.startsWith(chrome.runtime.getURL(''));
 };
-const OWN_PAGES_ONLY = new Set(['bfb-fetch', 'bfb-fetch-image', 'bfb-native-oneshot']);
+const OWN_PAGES_ONLY = new Set(['bfb-fetch', 'bfb-fetch-image', 'bfb-native-oneshot', 'bfb-focus-tab']);
 const NATIVE_HOSTS = new Set(['com.better_file_browser.notes', 'com.better_file_browser.ghostty', 'com.better_file_browser.llm']);
+
+// The tab already open on this address, ignoring where in the page it is looking. It is made the
+// active tab of its window, and the window comes to the front.
+async function focusTabShowing(url) {
+  const same = u => { try { const a = new URL(u), b = new URL(url); return a.pathname === b.pathname && a.protocol === b.protocol; } catch { return false; } };
+  const tab = (await chrome.tabs.query({})).find(t => t.url && same(t.url));
+  if (!tab) return false;
+  await chrome.tabs.update(tab.id, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+  return true;
+}
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg) return;
@@ -61,6 +72,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     fetch(msg.url)
       .then(imageReply).then(sendResponse)
       .catch(err => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
+  // The Chrome tab that already shows a file or folder, brought forward with its window, for the
+  // Recent pages menu. Answers whether there was one.
+  if (msg.type === 'bfb-focus-tab') {
+    focusTabShowing(msg.url).then(found => sendResponse({ ok: true, found }), err => sendResponse({ ok: false, found: false, error: String(err) }));
     return true;
   }
   // The app icon picked in Settings also becomes the toolbar button's icon.

@@ -57,6 +57,7 @@ import { initDpLens } from './dp-lens';
 import { initHomeLens, initHomePage } from './home-lens';
 import { initFeedback } from './feedback-file';
 import { initPeek } from './peek-window';
+import { initRecentMenu } from './recent-menu';
 import { emptyHtml } from './empty-state';
 import { go, markPlace, reload } from './nav';
 import { mountLiveSky } from './live-sky';
@@ -348,6 +349,7 @@ loadKv().catch(() => {}).then(function () {
   initPhoneSeed();
   initFeedback(app);
   initPeek({ notify: app.toast, openTab: p => app.strip.go(p) });
+  initRecentMenu(app);
   initPhoneButtons(rawPath, app.toast);
   initAddressRouting();
   initToolLenses(app);

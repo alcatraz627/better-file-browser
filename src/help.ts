@@ -104,6 +104,8 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.list, T.purple, 'Right-click', 'The item menu. Again on it: Chrome\'s.', keyFor('menu')) +
       card(UI_ICON.check, T.pink, '⇧ or ⌘-click', 'Pick several.', '<kbd>⇧</kbd><kbd>⌘</kbd>') +
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +
+      card(UI_ICON.tab, T.teal, 'Wheel on tabs', 'Steps through, wrapping.', '<span class="fe-hc-tag">wheel</span>') +
+      card(UI_ICON.history, T.purple, 'Recent pages', 'The clock after the tabs.') +
       card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keyFor('side-rename'))) +
     cards('Panels',
       card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keyFor('pv-dock')) +
