@@ -104,15 +104,16 @@ export function agentBrief(path: string, href: string, threads: DocThread[]): st
   const head = [
     `${one ? 'Comment' : `${threads.length} comments`} on ${path}`,
     `Answer: bfb-docs comments reply|done ${path} <thread> "text"`,
+    'The owner reads the drawn page, which has no line numbers: quote the words you mean.',
   ];
   const body = threads.map(t => {
-    const where = t.place.line !== null ? `line ${t.place.line}` : t.place.state === 'page' ? 'drawn by a script on the page' : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : 'not found in the file';
+    const where = t.place.state === 'doc' ? 'the whole document' : t.place.line !== null ? `line ${t.place.line}` : t.place.state === 'page' ? 'drawn by a script on the page' : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : 'not found in the file';
     const spot = t.anchor.spot, said = spot?.text || t.anchor.exact;
     const meta = [short(t.id), where, t.status, ...(t.tags ?? []).map(g => '#' + g), t.due ? `due ${t.due}` : ''].filter(Boolean).join(' · ');
     const quote = said.length > 200 ? said.slice(0, 199) + '…' : said;
     return [
       '', meta,
-      ...quote.split('\n').map(l => '> ' + l),
+      ...(t.anchor.whole ? [] : quote.split('\n').map(l => '> ' + l)),
       ...(spot?.kind === 'el' && spot.tag ? [`On <${spot.tag}>${spot.path ? ` at ${spot.path}` : ''}`] : []),
       ...t.comments.filter(c => !c.deleted).map(c => `${name(c.author)}: ${(c.text || '').trim()}`),
     ].join('\n');
@@ -141,7 +142,7 @@ export interface CommentsPanel {
 export type CommentAction = 'comment' | 'reply' | 'panel' | 'next' | 'prev' | 'clear' | 'link' | 'brief' | 'send' | 'due' | 'attach';
 
 /** What a comment is put on: a span of the file, a spot on a web page drawn from it, or both. No span is a start of -1. */
-type Place = SourceSpan & { spot?: PageSpot };
+type Place = SourceSpan & { spot?: PageSpot; whole?: boolean };
 type Draft = Place & { quote: string };
 
 export function mountComments(o: {
@@ -205,7 +206,7 @@ export function mountComments(o: {
   let link: PageLink | null = null;
   // A thread stands on the words of the file or on a spot of the page drawn from it.
   const said = (src: string) => link ? readable(src) || src : visibleOf(src) || src;
-  const placeOp = (p: Pick<Place, 'start' | 'end' | 'spot'>) => ({ ...(p.start >= 0 ? { start: p.start, end: p.end } : {}), ...(p.spot ? { spot: p.spot } : {}) });
+  const placeOp = (p: Pick<Place, 'start' | 'end' | 'spot' | 'whole'>) => p.whole ? { whole: true } : ({ ...(p.start >= 0 ? { start: p.start, end: p.end } : {}), ...(p.spot ? { spot: p.spot } : {}) });
   // Agents claude-ipc sees, asked for once the first time someone types @.
   let peers: { alias: string; cwd: string; status: string; seen?: number }[] | null = null;
   const loadPeers = () => { if (peers === null) { peers = []; notes.people().then(p => { peers = p; }).catch(() => {}); } };
@@ -389,6 +390,8 @@ export function mountComments(o: {
   const quoteHtml = (q: string) => `<blockquote class="fe-cm-q">${esc(q.length > 140 ? q.slice(0, 139) + '…' : q)}</blockquote>`;
   // The words a comment sits on, with the way to change them beside them.
   const repick = (q: string) => `<div class="fe-cm-on">${quoteHtml(q)}${iconBtn('attach', UI_ICON.pickText, 'Change these words')}</div>`;
+  // A thread about the whole document has no words to show; it says so in their place.
+  const wholeHtml = '<blockquote class="fe-cm-q" data-whole>Whole document</blockquote>';
 
   const threadHtml = (t: DocThread) => {
     const on = t.id === active;
@@ -423,7 +426,7 @@ export function mountComments(o: {
     const many = t.place.places?.length ?? 0, at = many ? placeOf(t).offset! : 0;
     const where = applied ? '' : t.place.state === 'moved' ? notice('Words edited', 'This is how they read now')
       : t.place.state === 'ambiguous' ? (on && many ? notice(`Place ${t.place.places!.indexOf(at) + 1} of ${many}`, '', `<span class="fe-cm-spots">${iconBtn('spot', UI_ICON.prev, 'Previous place', '-1')}${iconBtn('spot', UI_ICON.next, 'Next place', '1')}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : 'In several places'))
-      : t.place.state === 'detached' ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : 'Words gone')
+      : t.place.state === 'detached' ? notice('Words gone')
       : link?.state(t.id) === 'gone' ? notice('Not on the page now') : link?.state(t.id) === 'hidden' ? notice('Hidden on the page', 'In a closed tab, menu or section') : '';
     const done = t.status === 'done';
     // Open or done, as an icon in its colour: in the corner of a folded card, left of the toggle in an open one.
@@ -444,13 +447,14 @@ export function mountComments(o: {
         </span>
         <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (⌘↵)" aria-label="Reply">${UI_ICON.send}</button>
       </div>` : '';
-    return `<article class="fe-cm-th card${on ? ' on' : ''}${picking === t.id ? ' picking' : ''}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(quote.slice(0, 80))}">
-      ${on ? (applied ? quoteHtml(quote) : repick(quote)) : status + quoteHtml(quote)}${where}${cs}
+    const whole = !!t.anchor.whole;
+    return `<article class="fe-cm-th card${on ? ' on' : ''}${picking === t.id ? ' picking' : ''}" data-id="${esc(t.id)}" tabindex="0" aria-label="${whole ? 'Comment on the whole document' : `Comment on: ${esc(quote.slice(0, 80))}`}">
+      ${whole ? (on ? '' : status) + wholeHtml : on ? (applied ? quoteHtml(quote) : repick(quote)) : status + quoteHtml(quote)}${where}${cs}
       ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ''}${tools}</article>`;
   };
 
   const draftHtml = () => draft ? `<form class="fe-cm-th card fe-cm-new on${picking === 'new' ? ' picking' : ''}" data-new aria-label="New comment">
-      ${repick(draft.quote)}
+      ${draft.whole ? wholeHtml : repick(draft.quote)}
       ${draft.block ? notice('On the whole block', 'These words could not be placed exactly, so the comment covers the whole block.') : ''}
       ${box('new', 'New comment', 'Comment… @ to mention, # to tag')}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
@@ -485,7 +489,7 @@ export function mountComments(o: {
     const list = visible();
     const groups: [string, DocThread[]][] = filter === 'done' || filter === 'all'
       ? [['', list]]
-      : [['', list.filter(t => t.place.state === 'anchored' || t.place.state === 'ambiguous' || t.place.state === 'page')],
+      : [['', list.filter(t => t.place.state === 'anchored' || t.place.state === 'ambiguous' || t.place.state === 'page' || t.place.state === 'doc')],
          ['Moved', list.filter(t => t.place.state === 'moved')],
          ['Words gone', list.filter(t => t.place.state === 'detached')]];
     const done = filter === 'open' ? threads.filter(t => t.status === 'done') : [];
@@ -493,6 +497,7 @@ export function mountComments(o: {
     o.box.innerHTML = `
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${FILTERS.map(f => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === filter ? 'on' : ''}" aria-selected="${f.id === filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count(f.id) || ''}</span></button>`).join('')}</div>
+        ${iconBtn('whole', UI_ICON.file, 'Comment on the whole document')}
         ${list.length ? iconBtn('brief-all', UI_ICON.bot, 'Copy the threads shown as a brief') : ''}
       </div>
       <div class="fe-cm-list">
@@ -668,8 +673,8 @@ export function mountComments(o: {
   // same words again brings it back, even after commenting on other words in
   // between. Cancel discards it.
   const parked = new Map<string, string>();
-  const spanKey = (s: Place) => `${s.start}:${s.end}${s.spot ? `:${s.spot.kind}:${s.spot.path ?? s.spot.text}` : ''}`;
-  const quoteOf = (s: Place) => s.spot?.text || said(o.text().slice(s.start, s.end));
+  const spanKey = (s: Place) => s.whole ? 'whole' : `${s.start}:${s.end}${s.spot ? `:${s.spot.kind}:${s.spot.path ?? s.spot.text}` : ''}`;
+  const quoteOf = (s: Place) => s.whole ? '' : s.spot?.text || said(o.text().slice(s.start, s.end));
   const cancelDraft = (keep = false) => {
     // The box's own value: what was typed may not have been copied out yet.
     const raw = o.box.querySelector<HTMLTextAreaElement>('textarea[data-for="new"]')?.value ?? typed.get('new') ?? '';
@@ -962,6 +967,7 @@ export function mountComments(o: {
     if (a === 'cancel') { cancelDraft(); return; }
     if (a === 'post') { e.preventDefault(); void post(); return; }
     if (a === 'brief-all') { void copyBrief(act); return; }
+    if (a === 'whole') { void startDraft({ start: -1, end: -1, block: false, whole: true }); return; }
     if (a === 'attach') { changeWords(); return; }
     if (a && active) {
       const v = act!.dataset.v ?? '';

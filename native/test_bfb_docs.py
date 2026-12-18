@@ -228,6 +228,11 @@ bad = cli('comments', 'due', plan, tid[:10], 'friday', ok=False)
 check(had == '2026-11-02' and r and 'due' not in r[0] and bad.returncode == 1, f'due sets and clears a date and refuses anything else: {had} {r and r[0].get("due")} {bad.stderr.strip()}')
 r = cli('comments', 'new', plan, '--quote', 'smoke run', 'which one?', ok=False)
 check(r.returncode == 1 and 'lines 5, 9' in r.stderr, f'an ambiguous quote is refused with its lines: {r.stderr.strip()}')
+jcli('comments', 'new', plan, '--whole', 'Too long overall')
+whole = next((t for t in jcli('comments', 'list', plan) or [] if t['comments'][0]['text'] == 'Too long overall'), None)
+shown = cli('comments', 'show', plan, whole['id'][:10]).stdout if whole else ''
+check(whole and whole['place']['state'] == 'doc' and whole['place']['line'] is None and 'on: the whole document' in shown,
+      f'a thread can be about the whole document, with no words and no line: {whole and whole["place"]} {shown[:120]!r}')
 r = jcli('comments', 'suggest', plan, '--quote', 'could slip', '--replace', 'might slip', 'softer')
 v = jcli('comments', 'list', plan)
 sug = [c for t in (v or []) for c in t['comments'] if c.get('suggestion')]

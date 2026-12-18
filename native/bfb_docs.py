@@ -40,11 +40,12 @@ def _short(s, n=60):
 def _thread_line(rel, t):
     p = t['place']
     where = f"{rel}:{p['line']}" if p['line'] else f'{rel}:-'
-    state = '' if p['state'] == 'anchored' else f" [{p['state']}, was near line {p['nearLine']}]" if 'nearLine' in p else f" [{p['state']}]"
+    state = '' if p['state'] in ('anchored', 'doc') else f" [{p['state']}, was near line {p['nearLine']}]" if 'nearLine' in p else f" [{p['state']}]"
     first = t['comments'][0] if t['comments'] else {}
     extra = ''.join(f' #{g}' for g in t.get('tags', [])) + (f" due {t['due']}" if t.get('due') else '')
     status = 'done ' if t.get('status') == 'done' else ''
-    return f"{where}  {t['id'][:10]}  {status}{_name(first.get('author', {}))}  \"{_short(t['anchor']['exact'], 40)}\"  {_short(first.get('text', ''))}{extra}{state}"
+    on = 'the whole document' if p['state'] == 'doc' else f"\"{_short(t['anchor']['exact'], 40)}\""
+    return f"{where}  {t['id'][:10]}  {status}{_name(first.get('author', {}))}  {on}  {_short(first.get('text', ''))}{extra}{state}"
 
 
 def _docs_under(target):
@@ -124,7 +125,7 @@ def cmd_show(args):
     if not t:
         raise S.DocsError('docs_missing_thread', f'no thread {args.thread}')
     lines = [_thread_line(os.path.relpath(args.file), t).split('  ')[0] + f"  {t['id']}  {t.get('status')}",
-             f"  on: \"{(t['anchor'].get('spot') or {}).get('text') or t['anchor']['exact']}\""]
+             '  on: the whole document' if t['anchor'].get('whole') else f"  on: \"{(t['anchor'].get('spot') or {}).get('text') or t['anchor']['exact']}\""]
     lines += ['  ' + l for l in S.P.about(os.path.abspath(args.file), S.read_doc(args.file), t)]
     for c in t['comments']:
         tag = ' (deleted)' if c.get('deleted') else (' (edited)' if c.get('edited') else '')
@@ -171,8 +172,10 @@ def _write(args, ops, say):
 
 
 def cmd_new(args):
-    s, e = _span(S.read_doc(args.file), args.quote, args.nth)
-    _write(args, [{'op': 'new', 'start': s, 'end': e, 'text': args.text}], lambda r: f"new thread {r[0]['thread'][:10]}")
+    if args.whole == bool(args.quote):
+        raise S.DocsError('docs_bad_args', 'give --quote for words, or --whole for the whole document')
+    place = {'whole': True} if args.whole else dict(zip(('start', 'end'), _span(S.read_doc(args.file), args.quote, args.nth)))
+    _write(args, [{'op': 'new', **place, 'text': args.text}], lambda r: f"new thread {r[0]['thread'][:10]}")
 
 
 def cmd_reply(args):
@@ -333,7 +336,7 @@ def main(argv=None):
     cm.add_parser('inbox', help='threads waiting on me, everywhere').set_defaults(func=cmd_inbox)
     x = cm.add_parser('show'); x.add_argument('file'); x.add_argument('thread'); x.set_defaults(func=cmd_show)
     x = cm.add_parser('picture', help='photograph the spot a comment on an HTML page sits on'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('--out'); x.set_defaults(func=cmd_picture)
-    x = cm.add_parser('new'); x.add_argument('file'); x.add_argument('--quote', required=True); x.add_argument('--nth', type=int); x.add_argument('text'); x.set_defaults(func=cmd_new)
+    x = cm.add_parser('new'); x.add_argument('file'); x.add_argument('--quote'); x.add_argument('--whole', action='store_true', help='a thread about the whole document, with no quote'); x.add_argument('--nth', type=int); x.add_argument('text'); x.set_defaults(func=cmd_new)
     x = cm.add_parser('reply'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('text'); x.set_defaults(func=cmd_reply)
     for name, fn in (('done', cmd_done), ('reopen', cmd_reopen)):
         x = cm.add_parser(name); x.add_argument('file'); x.add_argument('thread'); x.add_argument('text', nargs='?', default=''); x.set_defaults(func=fn)

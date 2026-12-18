@@ -519,7 +519,9 @@ def apply_adopt(data, op, text, author, base_text):
 
 def _anchor(op, text, ts):
     """The anchor an operation asks for: a span of the text, a spot on the page
-    drawn from it, or both."""
+    drawn from it, or both; or the whole document, with no words at all."""
+    if op.get('whole') is True:
+        return {'exact': '', 'whole': True, 'confirmedAt': ts}
     spot = P.clean(op.get('spot')) if op.get('spot') else None
     if op.get('start') is None and not spot:
         raise DocsError('docs_bad_args', 'a comment needs words in the file or a spot on the page')

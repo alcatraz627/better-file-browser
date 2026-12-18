@@ -123,6 +123,17 @@ This sentence will be removed before the page opens.
   check(done.folded && done.count === '4' && done.expanded === 0 && !done.tip, `marking open threads done, down to the last, folds the Done group and leaves nothing expanded or hovered: ${JSON.stringify(done)}`);
   await page.screenshot({ path: join(SHOTS, `comments-done-folded${THEME === 'light' ? '-light' : ''}.png`) });
 
+  // A comment about the whole document, with no words picked.
+  await page.click('#fe-cm [data-a="whole"]');
+  await page.waitForSelector('#fe-cm textarea[data-for="new"]', { timeout: 6000 });
+  await page.type('#fe-cm textarea[data-for="new"]', 'Shorter overall');
+  await page.click('#fe-cm .fe-cm-new [data-a="post"]');
+  await page.waitForFunction(() => !document.querySelector('#fe-cm .fe-cm-new'), { timeout: 8000 }).catch(() => null);
+  const whole = cli('comments', 'list', doc).find(t => t.comments[0].text === 'Shorter overall');
+  const card = await page.evaluate(() => { const c = [...document.querySelectorAll('#fe-cm .fe-cm-th')].find(x => x.textContent.includes('Shorter overall')); return c && { label: c.querySelector('.fe-cm-q[data-whole]')?.textContent, quote: !!c.querySelector('.fe-cm-q:not([data-whole])'), line: /line \d/.test(c.textContent) }; });
+  check(whole?.place.state === 'doc' && card?.label === 'Whole document' && !card.quote && !card.line, `a thread can be about the whole document, with no quote and no line: ${JSON.stringify({ place: whole?.place, card })}`);
+  await page.screenshot({ path: join(SHOTS, `comments-whole-doc${THEME === 'light' ? '-light' : ''}.png`) });
+
   // Contents is still one tab away and works.
   const toc = await page.evaluate(() => { document.getElementById('fe-fp-toc').click(); return { links: document.querySelectorAll('#fe-toc a').length, cmHidden: document.getElementById('fe-cm').hidden }; });
   check(toc.links === 3 && toc.cmHidden, `Contents is the other tab and still lists the headings: ${JSON.stringify(toc)}`);

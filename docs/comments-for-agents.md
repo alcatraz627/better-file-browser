@@ -27,8 +27,12 @@ bfb-docs comments reply plan.md <thread> "..."  # #tag, @mention, @due 2026-11-0
 bfb-docs comments done plan.md <thread> "what you did"
 bfb-docs comments tag plan.md <thread> risk     # untag removes one
 bfb-docs comments new plan.md --quote "exact words in the file" "your comment"
+bfb-docs comments new plan.md --whole "your comment"   # about the whole doc, no quote
 bfb-docs comments suggest plan.md --quote "exact words" --replace "new words" "why"
 ```
+
+The owner reads the drawn page, which shows no line numbers. In a reply, quote
+the words you mean; never write "on line N".
 
 Add `--json` to any command for machine-readable output. A thread id can be
 shortened to its first 6 or more characters. `bfb-docs whoami` shows who you

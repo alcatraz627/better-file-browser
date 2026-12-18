@@ -206,6 +206,7 @@ describe('agentBrief', () => {
     expect(b).toBe([
       'Comment on /x/plan.md',
       'Answer: bfb-docs comments reply|done /x/plan.md <thread> "text"',
+      'The owner reads the drawn page, which has no line numbers: quote the words you mean.',
       '',
       't-abc · line 5 · open · #schedule · due 2026-11-03',
       '> ship on **Friday**',

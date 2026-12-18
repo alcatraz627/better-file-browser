@@ -1566,10 +1566,11 @@ def op_send_thread(root, rel, thread_id, to):
     spot = (t.get('anchor') or {}).get('spot') or {}
     msg = (f"A comment thread from bfb.\n"
            f"Doc: {full}{f' (line {line})' if line else ''}\n"
-           f"On: \"{(spot.get('text') or quote)[:300]}\"\n" + ''.join(l + '\n' for l in page) + f"{said}\n\n"
+           + ("On: the whole document\n" if (t.get('anchor') or {}).get('whole') else f"On: \"{(spot.get('text') or quote)[:300]}\"\n") + ''.join(l + '\n' for l in page) + f"{said}\n\n"
            f"Read it with: bfb-docs comments show {full} {thread_id}\n"
            + (f"See it with: bfb-docs comments picture {full} {thread_id}\n" if S.P.is_page(full) else '') +
-           f"Answer in the thread with: bfb-docs comments reply {full} {thread_id} \"<your reply>\"")
+           f"Answer in the thread with: bfb-docs comments reply {full} {thread_id} \"<your reply>\"\n"
+           f"The owner reads the drawn page, which has no line numbers: quote the words you mean.")
     exe = os.environ.get('BFB_CLAUDE_IPC') or _exe('claude-ipc')
     if not exe:
         raise NotesError('notes_io', 'claude-ipc is not installed')

@@ -24,10 +24,10 @@ export interface CommentAuthor { kind: 'human' | 'agent'; name?: string; ipc?: s
 export interface DocComment { id: string; author: CommentAuthor; created: string; updated?: string; text: string; edited?: string; deleted?: boolean; suggestion?: { replace: string; state: string; decidedAt?: string; was?: string } }
 /// Where a thread sits now: anchored where it was, moved (its words were edited), ambiguous (its words
 /// stand in several `places`), or detached (gone; `near` is where they used to be).
-export interface ThreadPlace { state: 'anchored' | 'moved' | 'ambiguous' | 'detached' | 'page'; offset: number | null; length: number; line: number | null; places?: number[]; near?: number; nearLine?: number }
+export interface ThreadPlace { state: 'anchored' | 'moved' | 'ambiguous' | 'detached' | 'page' | 'doc'; offset: number | null; length: number; line: number | null; places?: number[]; near?: number; nearLine?: number }
 export interface DocThread {
   id: string; status: 'open' | 'done'; tags?: string[]; mentions?: string[]; due?: string; created: string; updated?: string;
-  anchor: { exact: string; line: number; offset: number; headings?: string[]; spot?: import('./page-anchor').PageSpot };
+  anchor: { exact: string; line: number; offset: number; headings?: string[]; spot?: import('./page-anchor').PageSpot; whole?: boolean };
   comments: DocComment[]; place: ThreadPlace; doneBy?: CommentAuthor; doneAt?: string;
   /// The agent it was last handed to, and when.
   sent?: { to: string; at: string };

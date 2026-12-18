@@ -8040,17 +8040,18 @@ ${body}
     const short = (id) => id.slice(0, 10);
     const head = [
       `${one ? "Comment" : `${threads.length} comments`} on ${path}`,
-      `Answer: bfb-docs comments reply|done ${path} <thread> "text"`
+      `Answer: bfb-docs comments reply|done ${path} <thread> "text"`,
+      "The owner reads the drawn page, which has no line numbers: quote the words you mean."
     ];
     const body = threads.map((t) => {
-      const where2 = t.place.line !== null ? `line ${t.place.line}` : t.place.state === "page" ? "drawn by a script on the page" : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : "not found in the file";
+      const where2 = t.place.state === "doc" ? "the whole document" : t.place.line !== null ? `line ${t.place.line}` : t.place.state === "page" ? "drawn by a script on the page" : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : "not found in the file";
       const spot = t.anchor.spot, said2 = spot?.text || t.anchor.exact;
       const meta = [short(t.id), where2, t.status, ...(t.tags ?? []).map((g) => "#" + g), t.due ? `due ${t.due}` : ""].filter(Boolean).join(" \xB7 ");
       const quote = said2.length > 200 ? said2.slice(0, 199) + "\u2026" : said2;
       return [
         "",
         meta,
-        ...quote.split("\n").map((l) => "> " + l),
+        ...t.anchor.whole ? [] : quote.split("\n").map((l) => "> " + l),
         ...spot?.kind === "el" && spot.tag ? [`On <${spot.tag}>${spot.path ? ` at ${spot.path}` : ""}`] : [],
         ...t.comments.filter((c) => !c.deleted).map((c) => `${name2(c.author)}: ${(c.text || "").trim()}`)
       ].join("\n");
@@ -8097,7 +8098,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }, { signal });
     let link = null;
     const said2 = (src) => link ? readable(src) || src : visibleOf(src) || src;
-    const placeOp = (p) => ({ ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} });
+    const placeOp = (p) => p.whole ? { whole: true } : { ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} };
     let peers = null;
     const loadPeers = () => {
       if (peers === null) {
@@ -8310,6 +8311,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const quoteHtml = (q) => `<blockquote class="fe-cm-q">${esc(q.length > 140 ? q.slice(0, 139) + "\u2026" : q)}</blockquote>`;
     const repick = (q) => `<div class="fe-cm-on">${quoteHtml(q)}${iconBtn2("attach", UI_ICON.pickText, "Change these words")}</div>`;
+    const wholeHtml = '<blockquote class="fe-cm-q" data-whole>Whole document</blockquote>';
     const threadHtml = (t) => {
       const on = t.id === active;
       const spotted = t.anchor.spot, moved = t.place.state === "moved" && t.place.offset !== null;
@@ -8336,7 +8338,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }).join("");
       const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
       const many = t.place.places?.length ?? 0, at2 = many ? placeOf2(t).offset : 0;
-      const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice(t.place.nearLine ? `Words gone, was near line ${t.place.nearLine}` : "Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
+      const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice("Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
       const tools = on ? `
@@ -8352,12 +8354,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         </span>
         <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (\u2318\u21B5)" aria-label="Reply">${UI_ICON.send}</button>
       </div>` : "";
-      return `<article class="fe-cm-th card${on ? " on" : ""}${picking === t.id ? " picking" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="Comment on: ${esc(quote.slice(0, 80))}">
-      ${on ? applied ? quoteHtml(quote) : repick(quote) : status + quoteHtml(quote)}${where2}${cs}
+      const whole = !!t.anchor.whole;
+      return `<article class="fe-cm-th card${on ? " on" : ""}${picking === t.id ? " picking" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="${whole ? "Comment on the whole document" : `Comment on: ${esc(quote.slice(0, 80))}`}">
+      ${whole ? (on ? "" : status) + wholeHtml : on ? applied ? quoteHtml(quote) : repick(quote) : status + quoteHtml(quote)}${where2}${cs}
       ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ""}${tools}</article>`;
     };
     const draftHtml = () => draft2 ? `<form class="fe-cm-th card fe-cm-new on${picking === "new" ? " picking" : ""}" data-new aria-label="New comment">
-      ${repick(draft2.quote)}
+      ${draft2.whole ? wholeHtml : repick(draft2.quote)}
       ${draft2.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
       ${box3("new", "New comment", "Comment\u2026 @ to mention, # to tag")}
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
@@ -8392,7 +8395,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const list3 = visible2();
       const groups = filter === "done" || filter === "all" ? [["", list3]] : [
-        ["", list3.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page")],
+        ["", list3.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page" || t.place.state === "doc")],
         ["Moved", list3.filter((t) => t.place.state === "moved")],
         ["Words gone", list3.filter((t) => t.place.state === "detached")]
       ];
@@ -8401,6 +8404,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.innerHTML = `
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${FILTERS.map((f) => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === filter ? "on" : ""}" aria-selected="${f.id === filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count2(f.id) || ""}</span></button>`).join("")}</div>
+        ${iconBtn2("whole", UI_ICON.file, "Comment on the whole document")}
         ${list3.length ? iconBtn2("brief-all", UI_ICON.bot, "Copy the threads shown as a brief") : ""}
       </div>
       <div class="fe-cm-list">
@@ -8589,8 +8593,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       focusDraft();
     };
     const parked = /* @__PURE__ */ new Map();
-    const spanKey = (s) => `${s.start}:${s.end}${s.spot ? `:${s.spot.kind}:${s.spot.path ?? s.spot.text}` : ""}`;
-    const quoteOf = (s) => s.spot?.text || said2(o.text().slice(s.start, s.end));
+    const spanKey = (s) => s.whole ? "whole" : `${s.start}:${s.end}${s.spot ? `:${s.spot.kind}:${s.spot.path ?? s.spot.text}` : ""}`;
+    const quoteOf = (s) => s.whole ? "" : s.spot?.text || said2(o.text().slice(s.start, s.end));
     const cancelDraft = (keep = false) => {
       const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed.get("new") ?? "";
       if (draft2) {
@@ -9032,6 +9036,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (a === "brief-all") {
         void copyBrief(act3);
+        return;
+      }
+      if (a === "whole") {
+        void startDraft({ start: -1, end: -1, block: false, whole: true });
         return;
       }
       if (a === "attach") {

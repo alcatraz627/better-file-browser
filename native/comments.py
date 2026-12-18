@@ -277,6 +277,8 @@ def resolve(anchor, text, base=None, segs=None):
     off, exact, seen = anchor.get('offset'), anchor.get('exact', ''), anchor.get('lastSeen') or {}
     def out(state, at, n=0, **more):
         return {'state': state, 'offset': at, 'length': n, 'line': line_of(text, at) if at is not None else None, **more}
+    if anchor.get('whole'):
+        return out('doc', None)
     if not exact and anchor.get('spot'):
         return out('page', None)
     same = base is None or base == text
