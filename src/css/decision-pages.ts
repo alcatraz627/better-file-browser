@@ -34,11 +34,14 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 .fe-dp-fact:hover{color:var(--tx);text-decoration:underline}
 .fe-dp-fact:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:var(--r-xs)}
 .fe-dp-fact[data-done]{color:var(--tone-ok)}
-.fe-dp-intro{color:var(--mt)}
-.fe-dp-intro .fe-md{padding:0;max-width:none;color:inherit}
+/* The opening words read as a Markdown page does: its size, its line and its colour. */
+.fe-dp-intro{max-width:80ch}
+.fe-dp-intro .fe-md{padding:0;max-width:none;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe-dp-back{margin-left:var(--sp-4)}
 .fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);flex-wrap:wrap;background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
+/* One group, so a narrow bar moves the buttons to a new line together. */
+.fe-dp-bar-tools{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-dp-bar-gap{flex:1}
 .fe-dp-bar-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-left:auto}
 .fe-dp-answer{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
@@ -96,6 +99,13 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 .fe-dp-opt-row{display:flex;align-items:baseline;gap:var(--sp-4)}
 .fe-dp-opt-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
 .fe-dp-opt-lbl{font-size:var(--fs-lg);font-weight:500;color:var(--tx)}
+/* What a choice is called stands out from what is said about it. */
+.fe-dp-opt-lbl:has(>b){font-weight:400;color:var(--mt)}
+.fe-dp-opt-lbl>b{font-weight:600;color:var(--tx)}
+/* Under a picture the words take the whole width, and the mark goes below them. */
+.fe-dp-opt.tile>.fe-dp-opt-row{flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
+.fe-dp-opt.tile .fe-dp-opt-tx{flex-basis:calc(100% - var(--ctl-md) - var(--sp-4))}
+.fe-dp-opt.tile .fe-dp-rec{margin-left:auto}
 /* The option's key: quiet until its card is the one the keys act on, filled when picked. */
 .fe-dp-num{flex:none;min-width:var(--ctl-xs);padding:0 var(--sp-2);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--r-xs);font:500 var(--fs-sm)/1.5 var(--mono);text-align:center;color:var(--dm)}
 .fe-dp-card.current .fe-dp-num{color:var(--tx)}
@@ -106,7 +116,10 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 .fe-dv-strip>.fe-dv-media.zoomed,.fe-dp-opts.gallery>.fe-dp-opt.zoomed{grid-column:1 / -1}
 /* An option's first picture leads and the rest sit small beneath it, so one option never runs to several screens. */
 .fe-dp-tile-img{display:grid;grid-template-columns:repeat(var(--rest,1),minmax(0,1fr));gap:var(--sp-2)}
-.fe-dp-tile-img>:first-child,.fe-dp-tile-img>.zoomed{grid-column:1 / -1}
+.fe-dp-tile-img>[data-lead],.fe-dp-tile-img>.zoomed{grid-column:1 / -1}
+/* Of a picture in light and dark, the one asked for shows. */
+#fe-dp[data-tone="light"] .fe-dv-media[data-tone="dark"],#fe-dp[data-tone="dark"] .fe-dv-media[data-tone="light"]{display:none}
+.fe-dv-tone{flex:none}
 .fe-dv-media{position:relative;margin:0;border:1px solid var(--bd);border-radius:var(--row-r);overflow:hidden;background:var(--s2)}
 .fe-dv-media img{display:block;width:100%;aspect-ratio:16 / 10;object-fit:contain;cursor:zoom-in}
 .fe-dv-stage{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;min-height:0}
@@ -131,32 +144,41 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 .fe-dv-stage-pick:hover{color:var(--tx)}
 .fe-dv-stage-pick[aria-current]{color:var(--tx);font-weight:600}
 .fe-dv-stage-pick[aria-current] :is(img,.fe-dv-thumb-mock){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-/* One card at a time: the list of cards runs along the top, and a card with pictures puts them beside its words and options. */
-.fe-dp-steps{display:none;align-items:center;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
-#fe-dp.one .fe-dp-steps{display:inline-flex}
+/* One card at a time: the list of cards becomes tabs along the top, between Back and Next, and a card with pictures puts them beside its words and options. */
+.fe-dp-step{display:none;flex:none}
+#fe-dp.one .fe-dp-step{display:inline-flex;align-items:center}
+#fe-dp-at{font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
 #fe-dp.one{--dp-pad-y:var(--sp-6);padding-left:var(--sp-8);padding-right:var(--sp-8)}
 #fe-dp.one .fe-dp-layout{display:flex;flex-direction:column;gap:var(--sp-4);max-width:1720px;min-height:100%}
 #fe-dp.one .fe-dp-col{flex:1;display:flex;flex-direction:column;min-height:0}
 #fe-dp.one .fe-dp-head{margin-bottom:var(--sp-4);gap:var(--sp-1)}
 #fe-dp.one :is(.fe-dp-topicline,.fe-dp-origin,.fe-dp-grp>summary,.fe-dp-grp-ctx){display:none}
 #fe-dp.one .fe-dp-title{font-size:calc(var(--fs-xl) * 1.2)}
-#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open){--lines:1!important;display:flex;align-items:baseline;gap:var(--sp-3)}
-#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open)>.fe-dv-clamp-in{flex:1;min-width:0}
-#fe-dp.one .fe-dp-bar{margin-bottom:var(--sp-4)}
-#fe-dp.one .fe-dp-side{position:static;align-self:stretch;order:-1}
+/* The pictures need the height here, so the opening words start folded shorter. */
+#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open){--lines:2!important}
+#fe-dp.one .fe-dp-bar{position:relative;top:auto;margin-bottom:var(--sp-4)}
+#fe-dp.one .fe-dp-side{display:flex;align-items:center;gap:var(--sp-3);align-self:stretch;order:-1;z-index:2;top:calc(var(--dp-pad-y) * -1);padding:var(--sp-2) var(--sp-3);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r)}
+/* What was sent keeps its picks here; its notes are in the full answer. */
+#fe-dp.one .fe-dp-sent-lines{display:none}
 #fe-dp.one .fe-dp-grp:not(:has(.fe-dp-card.current)),#fe-dp.one .fe-dp-card:not(.current),#fe-dp.one:not(.at-end) .fe-dp-end{display:none}
 #fe-dp.one .fe-dp-card{box-shadow:none;outline:none}
 #fe-dp.one #fe-dp-body{flex:1}
 /* Words alone keep a line length that reads. */
 #fe-dp.one :is(.fe-dp-card:not(:has(.fe-dv-media,.fe-dp-preview)),.fe-dp-end){width:100%;max-width:920px;margin-left:auto;margin-right:auto;box-sizing:border-box}
-#fe-dp.one .fe-dv-outline{max-height:none;padding:var(--sp-2);flex-direction:row}
+#fe-dp.one .fe-dv-outline{flex:1;min-width:0;max-height:none;padding:0;flex-direction:row;border:0;background:none}
 #fe-dp.one :is(.fe-dv-outline-h,.fe-dv-outline-grp){display:none}
 #fe-dp.one .fe-dv-outline ol{display:flex;gap:var(--sp-1);padding:0;min-width:0;overflow-x:auto}
-#fe-dp.one .fe-dv-outline li{flex:0 1 auto;min-width:64px;max-width:260px}
+#fe-dp.one .fe-dv-outline li{flex:1 1 0;min-width:64px;max-width:260px}
+#fe-dp.one .fe-dv-outline-lbl{display:block;white-space:nowrap;text-overflow:ellipsis}
+#fe-dp.one .fe-dv-outline-row{align-items:center}
 /* Nine questions or more leave no room to read every title along the top, so only the open one keeps its words. */
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) .fe-dv-outline-row:not(.active) .fe-dv-outline-id+.fe-dv-outline-lbl{display:none}
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex-shrink:0}
 #fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
+@container fe-main (max-width:720px){
+  #fe-dp.one .fe-dv-outline{display:none}
+  #fe-dp.one .fe-dp-side{justify-content:space-between}
+}
 @container fe-main (min-width:900px){
   #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}

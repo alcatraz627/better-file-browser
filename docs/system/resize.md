@@ -19,6 +19,8 @@ listing's columns, and every rendered table.
 | Keys | Left and Right move 16px; Shift moves 64px |
 | Corner keys | Up and Down too, on a corner grip |
 | Reset | double-click |
+| After a drag | the click that ends it is dropped, so nothing under the pointer is pressed |
+| A centred box | measure its edge after each step and correct, as `src/dp-look.ts` does, so the edge stays under the pointer |
 | Look | class `rz`: a 2px accent line that grows in on hover, drag or focus |
 | Corner look | `data-axis="xy"` keeps two faint lines at rest |
 | Screen readers | `role="separator"`, one Tab stop, a label |

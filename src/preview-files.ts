@@ -11,7 +11,7 @@ import { fetchFileText } from './file-fetch';
 import { DISCLOSE, getIcon } from './icons';
 import { openLayer } from './layer';
 import { parseListing } from './parse';
-import { resizable } from './resize';
+import { sidePane, PANE_EDGE } from './side-pane';
 import { applySort } from './sort-filter';
 import { choicePref, flagPref, numberPref } from './storage';
 import { esc, fmtSize, getExt, kindName, whenText } from './utils';
@@ -109,7 +109,7 @@ export const FILES_NAV = `<nav id="fe-ql-files" aria-label="Files in this folder
       <button type="button" id="fe-qf-type" class="btn" data-icon title="Kind of file" aria-label="Kind of file" aria-haspopup="menu">${FILTER_ICON}</button>
     </form>
     <div id="fe-qf-rows"></div>
-    <div class="fe-qf-rz"></div>
+    ${PANE_EDGE}
   </nav>`;
 
 const el = (id: string) => document.getElementById(id)!;
@@ -282,14 +282,5 @@ export function initPreviewFiles(now: () => Entry | null): void {
     const f = href && files.find(x => x.href === href);
     if (f) { ev.preventDefault(); source?.show(f); }
   });
-  const nav = el('fe-ql-files');
-  const size = (w: number) => { if (w) nav.style.setProperty('--files-w', `${Math.round(Math.max(MIN_W, w))}px`); else nav.style.removeProperty('--files-w'); };
-  size(widthPref.get());
-  resizable(nav.querySelector<HTMLElement>('.fe-qf-rz')!, {
-    axis: 'x', label: 'Resize the list',
-    size: () => ({ w: nav.getBoundingClientRect().width, h: 0 }),
-    apply: w => size(Math.min(w, nav.parentElement!.clientWidth * .5)),
-    commit: () => widthPref.set(nav.style.getPropertyValue('--files-w') ? Math.round(nav.getBoundingClientRect().width) : 0),
-    reset: () => size(0),
-  });
+  sidePane(el('fe-ql-files'), { width: widthPref, min: MIN_W, label: 'Resize the list' });
 }

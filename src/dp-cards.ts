@@ -5,14 +5,15 @@
 // dp-page.ts wires it to the answers.
 import { noneCode, type DpConfig, type DpDecision, type DpSection, type DpOption } from './dp-form';
 import { esc } from './utils';
-import { renderMarkdown } from './markdown';
+import { renderMarkdown, linkText } from './markdown';
 import { switchHtml } from './controls';
 import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { mediaOf, mediaHtml, type Media, type ImageEntry } from './docview-media';
-import { stageHtml, choiceStageHtml, flips } from './docview-stage';
+import { stageHtml, choiceStageHtml, flips, shotsOf, tonesOf, toneHtml } from './docview-stage';
 import { clampHtml } from './docview-clamp';
+import { choiceParts } from './docview-card';
 
 // Agent-written context keeps its line breaks, as the old page's pre-wrap did.
 const md = (text: string, base: string) =>
@@ -49,14 +50,31 @@ const noteHtml = (id: string, notes: boolean) => notes ? `
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : '';
 
+// An option's name in bold, then the rest of its label as it was written.
+const labelHtml = (label: string): string => {
+  const { key, rest } = choiceParts(label);
+  return rest ? `<b>${esc(key)}</b>${linkText(label.slice(key.length))}` : linkText(label);
+};
+
+/** The place of a picture's light or dark twin in its set. */
+const twinOf = (imgs: Media[], i: number): number => {
+  const shots = shotsOf(imgs.map(m => m.name)), s = shots[i];
+  return shots.findIndex(o => o.theme && o.theme !== s.theme && o.screen === s.screen && o.size === s.size);
+};
+/** Whether any of these sets holds a picture in both light and dark, so the card needs the switch. */
+const twins = (...sets: Media[][]): boolean => sets.some(ms => tonesOf(ms.map(m => m.name)).some(Boolean));
+
 function optionHtml(d: DpDecision, o: DpOption, n: number, base: string, none = false, words = false): string {
-  const imgs = words ? [] : mediaList(o.images, base);
-  return `<label class="fe-dp-opt${imgs.length ? ' tile' : ''}${none ? ' none' : ''}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} · ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}"${o.rec ? ' data-media-rec' : ''} title="Answer code ${esc(o.code)}">
+  const imgs = words ? [] : mediaList(o.images, base), tones = tonesOf(imgs.map(m => m.name));
+  // A picture and its light or dark twin take one place between them; the first one leads, and so does its twin.
+  const spots = imgs.length - tones.filter(t => t).length / 2;
+  const twin = tones[0] ? twinOf(imgs, 0) : -1;
+  return `<label class="fe-dp-opt${imgs.length ? ' tile' : ''}${none ? ' none' : ''}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} · ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}" data-media-num="${n}"${o.rec ? ' data-media-rec' : ''} title="Answer code ${esc(o.code)}">
       <input type="radio" name="dp-${esc(d.id)}" value="${esc(o.code)}">
-      ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, imgs.length - 1))}">${imgs.map(m => mediaHtml(m, true)).join('')}</span>` : ''}
+      ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, spots - 1))}">${imgs.map((m, i) => mediaHtml(m, { compare: true, tone: tones[i], lead: i === 0 || i === twin })).join('')}</span>` : ''}
       <span class="fe-dp-opt-row">
         <kbd class="fe-dp-num">${n}</kbd>
-        <span class="fe-dp-opt-tx"><span class="fe-dp-opt-lbl">${esc(o.label)}</span>${o.why ? `<span class="fe-dp-why">${esc(o.why)}</span>` : ''}</span>
+        <span class="fe-dp-opt-tx"><span class="fe-dp-opt-lbl">${labelHtml(o.label)}</span>${o.why ? `<span class="fe-dp-why">${linkText(o.why)}</span>` : ''}</span>
         ${o.rec ? '<span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ''}
       </span>
     </label>`;
@@ -80,7 +98,7 @@ function decisionHtml(d: DpDecision, cfg: DpConfig, base: string, notes: boolean
   const tiles = flip ? 0 : d.options.filter(o => o.images?.length).length;
   const none: DpOption | null = d.none ? { code: noneCode(d), label: d.noneLabel || 'None of these' } : null;
   return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
-    <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
+    <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}${twins(pics, ...choices.map(c => c.media)) ? toneHtml() : ''}</header>
     ${d.context ? clampHtml(md(d.context, base), pics.length > 1 || flip ? 6 : 3) : ''}
     ${flip ? choiceStageHtml(choices) : stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? ' gallery' : ''}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ''} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
@@ -92,18 +110,19 @@ function decisionHtml(d: DpDecision, cfg: DpConfig, base: string, notes: boolean
 }
 
 function sectionHtml(x: DpSection, base: string, notes: boolean): string {
-  const slots = Object.entries(x.slots ?? {});
+  const slots = Object.entries(x.slots ?? {}), pics = mediaList(x.images, base);
   return `<article class="card fe-dp-card" data-id="${esc(x.id)}" data-kind="section" tabindex="-1">
     <header class="fe-dp-card-head">
       <span class="badge fe-dp-id" data-tone="quiet">${esc(x.id)}</span>
       <h3 class="fe-dp-q">${esc(x.title || x.id)}</h3>
       ${x.prio ? `<span class="badge fe-dp-prio" data-prio="${esc(x.prio.toLowerCase())}">${esc(x.prio)}</span>` : ''}
+      ${twins(pics) ? toneHtml() : ''}
       <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: 'Agree with this as drafted (a)', label: `Agree with ${x.id}`, checked: true, small: true, cls: 'fe-dp-agree-sw' })}</label>
     </header>
     ${x.read ? clampHtml(md(x.read, base), 4) : ''}
     ${x.pre ? preHtml(x.pre, base) : ''}
-    ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-    ${stageHtml(mediaList(x.images, base))}
+    ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${linkText(String(v))}</dd></div>`).join('')}</dl>` : ''}
+    ${stageHtml(pics)}
     ${noteHtml(x.id, notes)}
   </article>`;
 }

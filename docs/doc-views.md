@@ -83,7 +83,12 @@ gcc and is described in `~/.claude/features/decision-pages.md`.
 - **One by one** (`o`) shows one card at a time. A card with a stage puts its
   words and options beside the picture. Pages where two or more cards have
   three or more pictures open this way when there is room, until it is
-  switched off.
+  switched off. Back, a tab per card, the count and Next run along the top.
+- A picture with a light and a dark shot shows once, and follows the theme. The
+  sun and moon in the card's head switch every such picture in that card.
+- The large view has the question as its title, the whole text of the choice
+  above the picture, the card's note under it, and a list whose edge drags.
+- File and web addresses in a card's text are links.
 - Pictures that grow in place, open large with ← → through their set, or
   compare two side by side. An `.html` entry is a live mock in a sandboxed
   frame. An agent can draw labelled boxes ("marks") on a picture; the Marks
@@ -154,9 +159,10 @@ tells gcc it was seen.
 `assets/dp-web/dp-web.js`, with a one-line shell beside it. gcc's page server
 serves them at `/dp-assets/dp-web.js` and `/dp/<slug>/`, so a page opens over
 http on another device on the tailnet. It uses the same cards, panel and keys,
-reads files and posts answers by same-origin URLs, and has three controls by
-the title: **All decisions** (back to `/dp/`, which answers on both of gcc's
-listeners), **?** for a card of the page's keys, and a dark and light switch.
+and reads files and posts answers by same-origin URLs. bfb's title row sits
+over it: **All decisions** (back to `/dp/`, which answers on both of gcc's
+listeners), the page's link, the theme, its keys (**?**) and its settings. On
+this Mac it also files feedback, through gcc's `POST /api/bfb-feedback`.
 At phone width the bar wraps so Copy and Submit stay on screen. Opening the file in the app and copying a picture need the
 extension, so the web build hides those two buttons.
 

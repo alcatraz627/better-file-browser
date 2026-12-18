@@ -77,7 +77,7 @@ try {
   await page.evaluate(() => document.querySelector('.fe-md img[alt="First"]').scrollIntoView({ block: 'center' }));
   await page.click('.fe-md img[alt="First"]');
   await page.waitForSelector('.fe-dv-view .fe-dv-view-title', { timeout: 5000 });
-  const title = () => page.$eval('.fe-dv-view-title', e => e.textContent);
+  const title = () => page.evaluate(() => `${document.querySelector('.fe-dv-view-title').textContent} ${document.querySelector('.fe-dv-view-at').textContent}`);
   const t1 = await title();
   await page.keyboard.press('ArrowRight');
   const t2 = await title();

@@ -129,12 +129,12 @@ try {
 
   // Dark and light from the page's own switch.
   const t0 = await tab.$eval('#fe', e => e.dataset.theme);
-  await tab.click('#fe-dp-web-theme');
-  const t1 = await tab.evaluate(() => ({ theme: document.getElementById('fe').dataset.theme, bg: getComputedStyle(document.getElementById('fe-dp')).backgroundColor, label: document.getElementById('fe-dp-web-theme').title }));
-  check(t0 !== t1.theme && /Switch to/.test(t1.label), `the switch by the title flips dark and light: ${JSON.stringify([t0, t1])}`);
+  await tab.click('#fe-theme-btn');
+  const t1 = await tab.evaluate(() => ({ theme: document.getElementById('fe').dataset.theme, label: document.getElementById('fe-theme-btn').getAttribute('aria-label') }));
+  check(t0 !== t1.theme && /Dark or light/.test(t1.label), `the switch by the title flips dark and light: ${JSON.stringify([t0, t1])}`);
   const kept = await tab.evaluate(() => localStorage.getItem('kanban-theme'));
   check(kept === t1.theme, `the switch keeps the choice where gcc's pages read it: ${JSON.stringify([kept, t1.theme])}`);
-  await tab.click('#fe-dp-web-theme');
+  await tab.click('#fe-theme-btn');
 
   // A theme picked on gcc's own pages carries over, both ways.
   for (const want of ['light', 'dark']) {
@@ -169,7 +169,7 @@ try {
   await tab.keyboard.press('Escape');
   const keysGone = await tab.evaluate(() => !document.querySelector('.fe-dp-web-keys'));
   check(!!keysCard && keysCard.rows >= 14 && keysCard.has.every(Boolean) && keysGone, `B12 ? opens a card of the page's keys from the key map, and Esc closes it: ${JSON.stringify({ keysCard, keysGone })}`);
-  await tab.click('#fe-dp-web-help');
+  await tab.click('#fe-help-btn');
   const byButton = await tab.evaluate(() => !!document.querySelector('.fe-dp-web-keys'));
   await tab.keyboard.press('Escape');
   check(byButton, 'B12 the ? button by the title opens the same card');

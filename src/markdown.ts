@@ -192,6 +192,9 @@ function linkBareUrls(root: DocumentFragment): void {
   }
 }
 
+/** Plain text as HTML, its web and file addresses and paths under home made into links. */
+export const linkText = (text: string): string => linkLocalPaths(esc(text));
+
 function linkLocalPaths(html: string): string {
   if (!(linkHome && html.includes(linkHome)) && !/(?:https?|file):\/\//i.test(html)) return html;
   const template = document.createElement('template');

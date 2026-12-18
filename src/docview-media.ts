@@ -6,10 +6,11 @@
 // prose (markdown images) open large the same way.
 import { esc, midHtml } from './utils';
 import { UI_ICON, GLYPH } from './control-icons';
-import { gripHtml } from './grow-box';
+import { choiceBoxHtml, choiceName, choiceParts, cardTitle, linkToCard } from './docview-card';
+import { sidePane, PANE_EDGE } from './side-pane';
 import { openLayer, type Layer } from './layer';
 import { openWithMenu, ownCommands } from './open-with';
-import { getSettings } from './storage';
+import { getSettings, numberPref } from './storage';
 import { mountImageTools, type ViewState } from './image-tools';
 import { bind } from './commands';
 import { mountDiagram, type LabOptions } from './diagram-lab';
@@ -21,8 +22,8 @@ const MOCK_TALL = 2400;
 
 /** A box drawn on a picture to say "look here": its place as fractions (0 to 1) of the picture, and a short label. */
 export interface Mark { x: number; y: number; w: number; h: number; label?: string }
-/** The choice a picture belongs to: the answer's code, what it is called, and whether it is the recommended one. */
-export interface MediaCategory { code: string; label: string; rec: boolean }
+/** The choice a picture belongs to: the answer's code, the number the page shows for it, what it says, and whether it is the recommended one. */
+export interface MediaCategory { code: string; num: string; label: string; rec: boolean }
 export interface Media { src: string; name: string; kind: 'img' | 'html'; marks?: Mark[]; caption?: string; cat?: MediaCategory }
 /** An `images` entry: a path, or a path with a caption and the marks to draw on it. */
 export type ImageEntry = string | { src: string; caption?: string; marks?: Mark[] };
@@ -95,12 +96,12 @@ function followMarks(img: HTMLImageElement, layer: HTMLElement): void {
 const actBtn = (act: string, icon: string, title: string, extra = '') =>
   `<button type="button" class="btn" data-icon data-size="sm" data-media="${act}" title="${esc(title)}" aria-label="${esc(title)}"${extra}>${icon}</button>`;
 
-/** One picture or mock page with its grow, open-large and (when `compare`) compare buttons. */
-export function mediaHtml(m: Media, compare = false): string {
+/** One picture or mock page with its grow, open-large and (when `compare`) compare buttons. `tone` is the light or dark of a picture that has a twin in the other; only the one asked for shows. `lead` gives it the full row of its choice. */
+export function mediaHtml(m: Media, { compare = false, tone = '', lead = false }: { compare?: boolean; tone?: string; lead?: boolean } = {}): string {
   const body = m.kind === 'html'
     ? `<div class="fe-dv-frame"><iframe sandbox="allow-scripts" src="${esc(m.src)}" title="${esc(m.name)}" loading="lazy" tabindex="-1"></iframe></div>`
     : `<img src="${esc(m.src)}" alt="${esc(m.name)}" loading="lazy">${m.marks ? marksHtml(m.marks) : ''}`;
-  return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ''}>
+  return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${tone ? ` data-tone="${tone}"` : ''}${lead ? ' data-lead' : ''}${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ''}>
     ${body}
     <span class="fe-dv-media-acts">
       ${m.marks ? actBtn('marks', UI_ICON.eye, 'Show or hide the marks', ' aria-pressed="true"') : ''}
@@ -119,16 +120,10 @@ export function stripHtml(ms: Media[]): string {
 
 const mediaIn = (scope: Element) => [...scope.querySelectorAll<HTMLElement>('.fe-dv-media')];
 
-/** A choice's name without its answer code, which shows beside it: "C. Answer first" with code c reads "Answer first". */
-export function choiceName(code: string, label: string): string {
-  const lead = label.slice(0, code.length).toLowerCase() === code.toLowerCase() ? label.slice(code.length) : '';
-  return /^[.):]\s+\S/.test(lead) ? lead.replace(/^[.):]\s+/, '') : label;
-}
-
 const toMedia = (f: HTMLElement): Media => {
   const marks = f.dataset.marks ? marksOf(JSON.parse(f.dataset.marks)) : [];
   const opt = f.closest<HTMLElement>('[data-media-choice]');
-  const cat = opt ? { code: opt.dataset.mediaChoice!, label: choiceName(opt.dataset.mediaChoice!, opt.dataset.mediaName ?? ''), rec: 'mediaRec' in opt.dataset } : undefined;
+  const cat = opt ? { code: opt.dataset.mediaChoice!, num: opt.dataset.mediaNum ?? opt.dataset.mediaChoice!, label: choiceName(opt.dataset.mediaChoice!, opt.dataset.mediaName ?? ''), rec: 'mediaRec' in opt.dataset } : undefined;
   return { src: f.dataset.src!, name: f.dataset.name!, kind: f.dataset.kind as Media['kind'], ...(marks.length ? { marks } : {}), ...(cat ? { cat } : {}) };
 };
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -185,6 +180,9 @@ function openShell(root: HTMLElement, onClose?: () => void): Layer {
   return layer;
 }
 
+// How wide the rail was left; 0 is its own width.
+const railWidth = numberPref('bfb-dv-rail-w', 0);
+
 /** The side rail of a large view: a small copy of every item in the set, under the choice each belongs to. */
 function railHtml(set: Media[], pick = false): string {
   const groups: { cat?: MediaCategory; at: number[] }[] = [];
@@ -201,46 +199,10 @@ function railHtml(set: Media[], pick = false): string {
   };
   return groups.map(g => `<section class="fe-dv-rail-grp"${g.cat ? ` data-code="${esc(g.cat.code)}"` : ''}>
       ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick
-        ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><i></i><span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span></button>`
-        : `<span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span>`}</header>` : ''}
+        ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span></button>`
+        : `<kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span>`}</header>` : ''}
       <div class="fe-dv-rail-thumbs">${g.at.map(thumb).join('')}</div>
     </section>`).join('');
-}
-
-/**
- * Let the large view's rail choose an option and write the note of the card it came
- * from. The card's own controls stay the one record: the rail presses them and
- * follows them, so what is saved, counted and sent is what the page already does.
- */
-function linkRailToCard(rail: HTMLElement, card: HTMLElement): void {
-  const radios = [...card.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-  const paintPicks = () => {
-    const on = radios.find(r => r.checked)?.value;
-    rail.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.pick === on)));
-  };
-  rail.addEventListener('click', e => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
-    if (!b) return;
-    radios.find(r => r.value === b.dataset.pick)?.click();
-    paintPicks();
-  });
-  card.addEventListener('change', paintPicks);
-  paintPicks();
-  const source = card.querySelector<HTMLTextAreaElement>('textarea[data-note]');
-  if (!source) return;
-  const box = document.createElement('label');
-  box.className = 'fe-dv-rail-note';
-  box.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
-  rail.append(box);
-  const note = box.querySelector('textarea')!;
-  note.value = source.value;
-  note.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });
-  note.addEventListener('input', () => {
-    source.value = note.value;
-    if (note.value.trim()) card.querySelector<HTMLElement>('.fe-dp-note')?.removeAttribute('hidden');
-    source.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  source.addEventListener('input', () => { if (document.activeElement !== note) note.value = source.value; });
 }
 
 /**
@@ -253,37 +215,52 @@ export function openFocus(set: Media[], at: number, notify: (m: string) => void,
   viewer?.layer.close('replaced');
   const { root, body, head } = shell('', 'Large view');
   const rail = document.createElement('nav');
+  // The set at the left; the choice a picture belongs to, the picture and the note at the right.
+  const row = document.createElement('div'), main = document.createElement('div'), choice = document.createElement('div');
+  row.className = 'fe-dv-view-row';
+  main.className = 'fe-dv-view-main';
+  choice.className = 'fe-dv-choice';
+  body.replaceWith(row);
   if (set.length > 1) {
-    const row = document.createElement('div');
-    row.className = 'fe-dv-view-row';
+    const pane = document.createElement('div');
+    pane.className = 'fe-dv-rail-pane';
     rail.className = 'fe-dv-rail';
     rail.setAttribute('aria-label', 'Everything in this set');
     rail.innerHTML = railHtml(set, !!card?.querySelector('input[type="radio"]'));
-    body.replaceWith(row);
-    row.append(rail, body);
-    if (card) linkRailToCard(rail, card);
+    pane.innerHTML = PANE_EDGE;
+    pane.prepend(rail);
+    row.append(pane);
+    sidePane(pane, { width: railWidth, min: 120, label: 'Resize the pictures' });
   }
+  main.append(choice, body);
+  row.append(main);
+  if (card) linkToCard(rail, main, card);
+  const asked = card ? cardTitle(card) : null;
   const titleEl = head.querySelector<HTMLElement>('.fe-dv-view-title')!;
   const subEl = head.querySelector<HTMLElement>('.fe-dv-view-sub')!;
+  if (asked) {
+    titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(asked.id)}</span> <span class="fe-dv-view-name">${esc(asked.title)}</span>`;
+    titleEl.title = asked.title;
+    subEl.textContent = subEl.title = asked.sub;
+    subEl.hidden = !asked.sub;
+  }
   let tools: { state: () => ViewState } | null = null;
   let left: ViewState | undefined;
   const anyMarks = set.some(m => m.marks);
   head.querySelector('.fe-dv-view-tools')!.innerHTML = (anyMarks ? actBtn('marks', UI_ICON.eye, 'Show or hide the marks', ' aria-pressed="true"') : '')
-    + (set.length > 1 ? actBtn('prev', UI_ICON.prev, 'Previous (←)') + actBtn('next', UI_ICON.next, 'Next (→)') : '');
+    + (set.length > 1 ? `${actBtn('prev', UI_ICON.prev, 'Previous (←)')}<span class="fe-dv-view-at"></span>${actBtn('next', UI_ICON.next, 'Next (→)')}` : '');
+  const atEl = head.querySelector<HTMLElement>('.fe-dv-view-at');
   const marksBtn = head.querySelector<HTMLElement>('[data-media="marks"]');
   root.classList.toggle('marks-off', !marksShown);
   marksBtn?.setAttribute('aria-pressed', String(marksShown));
   let i = at;
   const draw = () => {
     const m = set[i];
-    const place = set.length > 1 ? `${i + 1} of ${set.length}` : '';
-    if (m.cat) {
-      const same = set.filter(x => x.cat?.code === m.cat!.code);
-      titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(m.cat.code)}</span> <span class="fe-dv-view-name">${esc(m.cat.label)}</span>${m.cat.rec ? ' <span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ''}`;
-      titleEl.title = m.cat.label;
-      subEl.textContent = [m.name, same.length > 1 ? `${same.indexOf(m) + 1} of ${same.length} in this choice` : '', place].filter(Boolean).join(' · ');
-      subEl.hidden = false;
-    } else titleEl.textContent = place ? `${m.name} · ${place}` : m.name;
+    if (atEl) atEl.textContent = `${i + 1} of ${set.length}`;
+    choice.hidden = !m.cat && !asked;
+    if (m.cat) choice.innerHTML = choiceBoxHtml(m.cat, m.name);
+    else if (asked) choice.innerHTML = `<p class="fe-dv-choice-tx">${esc(m.name)}</p>`;
+    else titleEl.textContent = m.name;
     rail.querySelectorAll<HTMLElement>('.fe-dv-thumb').forEach(t => {
       const on = t.dataset.at === String(i);
       if (on) { t.setAttribute('aria-current', 'true'); t.scrollIntoView({ block: 'nearest' }); }

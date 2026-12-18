@@ -10,27 +10,35 @@ import { decisionPageView } from './dp-page';
 import { setDpIo, type DpVerb } from './dp-io';
 import { NotesError } from './notes';
 import { makeToast } from './toast';
-import { bind, listenForKeys, setContext, runCommand } from './commands';
+import { bind, listenForKeys, setContext } from './commands';
 import { setThemeMode, followSystem } from './theme';
 import { textPref } from './storage';
 import { markDocView } from './docview';
 import { esc } from './utils';
-import { UI_ICON, line } from './control-icons';
 import { KEYMAP } from './keymap';
 import { openLayer } from './layer';
-
-// The same moon the bfb toolbar draws for "switch to dark".
-const MOON = line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>');
+import { webBarHtml, wireWebBar } from './dp-web-bar';
+import { initTooltips } from './tooltip';
+import { initGrips } from './grow-box';
+import { dressWindow } from './theme';
+import { getSettings } from './storage';
+import { placeOf } from './file-links';
+import { openSite } from './nav';
 
 /** The keys a decision page answers, as the key map lists them, plus the help and theme keys. */
 export const pageKeys = () => KEYMAP.filter(d => d.group === 'Decision page' || d.id === 'keys');
 
-// Only what this page needs beyond the shared styles: a full-window page with
-// no shell around it, and no buttons for things only the extension can do.
-const WEB_CSS = `html,body{margin:0;height:100%;background:var(--bg)}#fe.fe-dp-web{position:fixed;inset:0;display:flex}
-.fe-dp-web #fe-main{flex:1;min-width:0}
+// Only what this page needs beyond the shared styles: bfb's title row over the
+// page in its sheet, with no sidebar or foot, and no buttons for things only
+// the extension can do.
+const WEB_CSS = `html,body{margin:0;height:100%;background:var(--bg)}#fe.fe-dp-web{container:web/inline-size;position:fixed;inset:0;display:flex;flex-direction:column}
+.fe-dp-web #fe-main{flex:1;min-width:0;min-height:0;margin:0 var(--sp-4) var(--sp-4)}
+.fe-dp-web #fe-main::before{inset:0;background:var(--glass)}
+.fe-dp-web #fe-bar{display:flex;flex:none;margin:0;min-height:var(--head-h);padding:0 calc(var(--sp-4) + var(--gut));gap:var(--sp-2)}
+.fe-dp-web #fe-bc{width:auto;height:auto;padding:0;gap:var(--sp-3);cursor:default}
+.fe-dp-web #fe-bc>b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--tx)}
+@container web (max-width:720px){.fe-dp-web #fe-dp-web-all>span{display:none}.fe-dp-web #fe-main{margin:0}}
 .fe-dp-web [data-docview-files],.fe-dp-web [data-img="open"],.fe-dp-web [data-img="copy"]{display:none}
-.fe-dp-web .fe-dp-titlebar .fe-dp-title{flex:1}
 .fe-dp-web-keys{min-width:300px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-sm)}
 .fe-dp-web-keys-h{margin:0 0 var(--sp-3);font-weight:600;color:var(--tx)}
 .fe-dp-web-key{display:flex;justify-content:space-between;gap:var(--sp-6);padding:var(--sp-1) 0;color:var(--mt)}
@@ -83,11 +91,14 @@ async function start(): Promise<void> {
   const style = document.createElement('style');
   style.textContent = CSS + UI_CSS + SHELL_CSS + WEB_CSS;
   document.head.appendChild(style);
-  document.body.innerHTML = '<div id="fe" class="fe-dp-page fe-dp-web"><main id="fe-main"><div id="fe-dp"></div></main><div id="fe-toast"></div></div>';
+  document.body.innerHTML = `<div id="fe" class="fe-dp-page fe-dp-web">${webBarHtml()}<main id="fe-main"><div id="fe-dp"></div></main><div id="fe-toast"></div></div>`;
   const fe = document.getElementById('fe')!, box = document.getElementById('fe-dp')!;
   // gcc's pages share one dark and light choice under kanban-theme; this page follows it and keeps it.
   const kanbanPref = textPref('kanban-theme');
   const kanbanTheme = (): 'dark' | 'light' | null => { const t = kanbanPref.get(); return t === 'dark' || t === 'light' ? t : null; };
+  dressWindow(fe, getSettings());
+  initTooltips(document.body);
+  initGrips(fe);
   // Nothing chosen yet: follow the system, as a page met for the first time should.
   setThemeMode(fe, kanbanTheme() ?? 'system', false);
   followSystem(fe);
@@ -120,30 +131,8 @@ async function start(): Promise<void> {
   if (!ok) { fail('This page could not be drawn: its config.json is missing or is not a decision page.'); return; }
   markDocView(box, decisionPageView.id);
   document.title = box.querySelector('.fe-dp-title')?.textContent || 'Decision page';
-  // There is no bfb toolbar here, so the dark and light switch sits by the title.
-  const sw = document.createElement('button');
-  sw.type = 'button'; sw.id = 'fe-dp-web-theme'; sw.className = 'btn';
-  Object.assign(sw.dataset, { size: 'sm', icon: '' });
-  const paintSw = () => {
-    const dark = fe.dataset.theme === 'dark';
-    sw.innerHTML = dark ? UI_ICON.appearance : MOON;
-    sw.title = sw.ariaLabel = `Switch to ${dark ? 'light' : 'dark'} (t)`;
-  };
-  sw.addEventListener('click', () => { runCommand('theme'); paintSw(); });
-  new MutationObserver(paintSw).observe(fe, { attributes: true, attributeFilter: ['data-theme'] });
-  paintSw();
-  // Back to every page: /dp/ answers on both of gcc's listeners, where / does not.
-  const all = document.createElement('a');
-  all.id = 'fe-dp-web-all'; all.className = 'btn'; all.href = '/dp/';
-  Object.assign(all.dataset, { size: 'sm' });
-  all.title = 'Every decision page, waiting ones first';
-  all.innerHTML = `${UI_ICON.opinion}All decisions`;
   // The page's keys, read from the key map, on ? or the button.
-  const help = document.createElement('button');
-  help.type = 'button'; help.id = 'fe-dp-web-help'; help.className = 'btn';
-  Object.assign(help.dataset, { size: 'sm', icon: '' });
-  help.textContent = '?';
-  help.title = help.ariaLabel = 'Keys on this page (?)';
+  const help = document.getElementById('fe-help-btn')!;
   let card: ReturnType<typeof openLayer> | null = null;
   const toggleKeys = () => {
     if (card?.open) { card.close(); return; }
@@ -155,7 +144,18 @@ async function start(): Promise<void> {
   };
   help.addEventListener('click', toggleKeys);
   bind('keys', toggleKeys);
-  box.querySelector('.fe-dp-titlebar')?.append(all, help, sw);
+  wireWebBar(fe, { title: document.title, toast, theme: mode => { setThemeMode(fe, mode); if (mode === 'system') kanbanPref.set(''); else kanbanPref.set(mode); } });
+  // A browser does not follow a link from the web to a file on disk. One to
+  // another decision page opens it here; any other copies its path.
+  box.addEventListener('click', e => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="file:"]');
+    const to = a && !e.defaultPrevented ? placeOf(a.href) : null;
+    if (!to) return;
+    e.preventDefault();
+    const page = /\/decision-pages\/([^/]+)\/?$/.exec(to.path)?.[1];
+    if (page) openSite(`/dp/${page}/`);
+    else void navigator.clipboard.writeText(to.path).then(() => toast('Copied the path. Open it in bfb.'), () => toast('Copy failed'));
+  });
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => void start());

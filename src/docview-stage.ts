@@ -46,6 +46,16 @@ export function shotsOf(names: string[]): Shot[] {
   return new Set(short.map(s => JSON.stringify(s))).size === names.length ? short : named(true);
 }
 
+/** Each picture's light or dark, when the same screen is there in the other one too; '' for a picture with no such twin. */
+export function tonesOf(names: string[]): Shot['theme'][] {
+  const shots = shotsOf(names);
+  return shots.map(s => (s.theme && shots.some(o => o.theme && o.theme !== s.theme && o.screen === s.screen && o.size === s.size) ? s.theme : ''));
+}
+
+/** Light or dark for the pictures of one card. Every card's switch is the same one: pressing it turns them all. */
+export const toneHtml = (): string => `<span class="fe-dv-stage-vars fe-dv-tone" role="group" aria-label="Light or dark pictures">
+    <button type="button" class="btn" data-icon data-size="sm" data-tone-set="light" aria-pressed="false" title="Light pictures" aria-label="Light pictures">${UI_ICON.appearance}</button><button type="button" class="btn" data-icon data-size="sm" data-tone-set="dark" aria-pressed="false" title="Dark pictures" aria-label="Dark pictures">${UI_ICON.moon}</button></span>`;
+
 /** The picture of a screen nearest to what is wanted: its theme first, then its width, then the first there is. An answer that has no such screen shows its first. */
 export function nearest(shots: Shot[], want: Shot): number {
   const mine = shots.map((s, i) => ({ s, i })).filter(x => x.s.of === want.of);
@@ -75,7 +85,7 @@ export function flips(choices: Choice[]): boolean {
 export function choiceStageHtml(choices: Choice[]): string {
   const with_ = choices.filter(c => c.media.length);
   return stage(with_.flatMap(c => c.media), with_.flatMap(c => shotsOf(c.media.map(m => m.name)).map(s => ({ ...s, of: c.code }))),
-    with_.map(c => `<div class="fe-dv-stage-of" data-media-label="${esc(`${c.code} · ${c.label}`)}" data-media-choice="${esc(c.code)}" data-media-name="${esc(c.label)}"${c.rec ? ' data-media-rec' : ''}>${c.media.map(m => mediaHtml(m, true)).join('')}</div>`).join(''));
+    with_.map(c => `<div class="fe-dv-stage-of" data-media-label="${esc(`${c.code} · ${c.label}`)}" data-media-choice="${esc(c.code)}" data-media-name="${esc(c.label)}" data-media-num="${choices.indexOf(c) + 1}"${c.rec ? ' data-media-rec' : ''}>${c.media.map(m => mediaHtml(m, { compare: true })).join('')}</div>`).join(''));
 }
 
 function stage(ms: Media[], shots: Shot[], figures: string): string {
@@ -85,7 +95,6 @@ function stage(ms: Media[], shots: Shot[], figures: string): string {
     <div class="fe-dv-stage-cap">
       ${shots[0].of ? '<span class="fe-dv-stage-choice"></span>' : ''}
       <b class="fe-dv-stage-name"></b><span class="fe-dv-stage-at"></span>
-      <span class="fe-dv-stage-vars" data-var="theme" role="group" aria-label="Light or dark"></span>
       <span class="fe-dv-stage-vars" data-var="size" role="group" aria-label="Width"></span>
       ${screens.length > 1 ? `<button type="button" class="btn" data-icon data-size="sm" data-stage="-1" title="Previous screen (←)" aria-label="Previous screen">${UI_ICON.prev}</button><button type="button" class="btn" data-icon data-size="sm" data-stage="1" title="Next screen (→)" aria-label="Next screen">${UI_ICON.next}</button>` : ''}
     </div>
@@ -96,13 +105,14 @@ function stage(ms: Media[], shots: Shot[], figures: string): string {
   </div>`;
 }
 
-/** Make every stage in a view work. Light or dark holds for all of them, starting as the page is. */
-export function wireStages(box: HTMLElement, dark: () => boolean): { step(within: Element, by: 1 | -1): boolean; choose(within: Element, of: string): void } {
+/** Make every stage and light-or-dark switch in a view work. Light or dark holds for every picture, and follows `themed`, the page's own. */
+export function wireStages(box: HTMLElement, themed: HTMLElement): { step(within: Element, by: 1 | -1): boolean; choose(within: Element, of: string): void } {
   const stages = [...box.querySelectorAll<HTMLElement>('.fe-dv-stage')];
   const shotsIn = new Map(stages.map(s => [s, JSON.parse(s.dataset.shots!) as Shot[]]));
   const now = new Map<HTMLElement, number>();
   const asked = new Map<HTMLElement, string>();   // the screen last asked for, kept while an answer without it is shown
-  let theme: Shot['theme'] = dark() ? 'dark' : 'light';
+  const pageTone = (): Shot['theme'] => (themed.dataset.theme === 'light' ? 'light' : 'dark');
+  let theme = pageTone();
 
   function show(stage: HTMLElement, at: number): void {
     const shots = shotsIn.get(stage)!, on = shots[at];
@@ -116,16 +126,13 @@ export function wireStages(box: HTMLElement, dark: () => boolean): { step(within
     for (const of of new Set(shots.map(s => s.of))) if (of !== on.of) { const img = figs[nearest(shots, { ...on, of })]?.querySelector('img'); if (img) img.loading = 'eager'; }
     stage.querySelector('.fe-dv-stage-name')!.textContent = on.screen;
     stage.querySelector('.fe-dv-stage-at')!.textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : '';
-    for (const part of ['theme', 'size'] as const) {
-      const host = stage.querySelector<HTMLElement>(`[data-var="${part}"]`)!;
-      const other = part === 'theme' ? 'size' : 'theme';
-      const values = [...new Set(mine.filter(s => s.screen === on.screen).map(s => s[part]).filter(Boolean))];
-      host.hidden = values.length < 2;
-      host.innerHTML = values.length < 2 ? '' : values.map(v => {
-        const there = mine.some(s => s.screen === on.screen && s[part] === v && s[other] === on[other]);
-        return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part]}" title="${there ? word(v) : `${word(v)}, in another ${other === 'size' ? 'width' : 'theme'}`}">${word(v)}</button>`;
-      }).join('');
-    }
+    const widths = stage.querySelector<HTMLElement>('[data-var="size"]')!;
+    const values = [...new Set(mine.filter(s => s.screen === on.screen).map(s => s.size).filter(Boolean))];
+    widths.hidden = values.length < 2;
+    widths.innerHTML = values.length < 2 ? '' : values.map(v => {
+      const there = mine.some(s => s.screen === on.screen && s.size === v && s.theme === on.theme);
+      return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on.size}" title="${there ? word(v) : `${word(v)}, in another theme`}">${word(v)}</button>`;
+    }).join('');
     stage.querySelectorAll<HTMLElement>('.fe-dv-stage-pick').forEach(b => {
       const is = b.dataset.screen === on.screen;
       b.hidden = !screens.includes(b.dataset.screen!);
@@ -148,12 +155,22 @@ export function wireStages(box: HTMLElement, dark: () => boolean): { step(within
     const i = screens.indexOf(on.screen);
     go(stage, screens[(i + by + screens.length) % screens.length]);
   }
+  const setTone = (t: Shot['theme']) => {
+    theme = t;
+    box.dataset.tone = t;
+    box.querySelectorAll<HTMLElement>('[data-tone-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.toneSet === t)));
+    for (const s of stages) if (now.has(s)) go(s, shotsIn.get(s)![now.get(s)!].screen);
+  };
+  setTone(theme);
+  new MutationObserver(() => { if (pageTone() !== theme) setTone(pageTone()); }).observe(themed, { attributes: true, attributeFilter: ['data-theme'] });
   for (const s of stages) {
     const shots = shotsIn.get(s)!;
     show(s, nearest(shots, { ...shots[0], theme }));
   }
   box.addEventListener('click', e => {
     const t = e.target as Element, stage = t.closest<HTMLElement>('.fe-dv-stage');
+    const tone = t.closest<HTMLElement>('[data-tone-set]');
+    if (tone) { setTone(tone.dataset.toneSet as Shot['theme']); return; }
     if (!stage) return;
     const by = t.closest<HTMLElement>('[data-stage]'), pick = t.closest<HTMLElement>('.fe-dv-stage-pick'), v = t.closest<HTMLElement>('.fe-dv-stage-vars [data-value]');
     if (by) step(stage, Number(by.dataset.stage) as 1 | -1);
@@ -161,17 +178,11 @@ export function wireStages(box: HTMLElement, dark: () => boolean): { step(within
     else if (v) {
       const shots = shotsIn.get(stage)!, on = shots[now.get(stage)!];
       // The buttons are drawn again below, so what was pressed is read first.
-      const part = v.parentElement!.dataset.var!, value = v.dataset.value!;
-      if (part === 'theme') {
-        theme = value as Shot['theme'];
-        show(stage, nearest(shots, { ...on, theme }));
-        for (const other of stages) if (other !== stage) go(other, shotsIn.get(other)![now.get(other)!].screen);
-      } else {
-        // The width asked for wins here, even when it was only shot in the other theme.
-        const same = shots.findIndex(x => x.of === on.of && x.screen === on.screen && x.size === value && x.theme === on.theme);
-        show(stage, same >= 0 ? same : shots.findIndex(x => x.of === on.of && x.screen === on.screen && x.size === value));
-      }
-      stage.querySelector<HTMLElement>(`[data-var="${part}"] [data-value="${CSS.escape(value)}"]`)?.focus();
+      const value = v.dataset.value!;
+      // The width asked for wins here, even when it was only shot in the other theme.
+      const same = shots.findIndex(x => x.of === on.of && x.screen === on.screen && x.size === value && x.theme === on.theme);
+      show(stage, same >= 0 ? same : shots.findIndex(x => x.of === on.of && x.screen === on.screen && x.size === value));
+      stage.querySelector<HTMLElement>(`[data-var="size"] [data-value="${CSS.escape(value)}"]`)?.focus();
     }
   });
   return {

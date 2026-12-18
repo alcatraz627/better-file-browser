@@ -2358,8 +2358,20 @@ ${text2}
     }
     document.body.style.cursor = cursor;
     document.body.classList.add("fe-resizing");
-    const onMove = (ev) => move(ev.clientX - x0, ev.clientY - y0);
+    let moved = false;
+    const onMove = (ev) => {
+      moved = true;
+      move(ev.clientX - x0, ev.clientY - y0);
+    };
     const onUp = () => {
+      if (moved) {
+        const eat = (c) => {
+          c.preventDefault();
+          c.stopImmediatePropagation();
+        };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, true), 0);
+      }
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
@@ -2418,6 +2430,7 @@ ${text2}
   var FILE_TEXT = '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/>';
   var UI_ICON = {
     appearance: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+    moon: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'),
     preview: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>'),
     files: svg(FILE_TEXT),
     exclusions: svg('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M9 12h6"/>'),
@@ -5909,6 +5922,7 @@ ${v}
       node.parentNode?.replaceChild(replacement, node);
     }
   }
+  var linkText = (text2) => linkLocalPaths(esc(text2));
   function linkLocalPaths(html) {
     if (!(linkHome && html.includes(linkHome)) && !/(?:https?|file):\/\//i.test(html)) return html;
     const template = document.createElement("template");
@@ -18130,6 +18144,24 @@ and ${diags.length - 12} more` : "");
     return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
   }
 
+  // src/side-pane.ts
+  var PANE_EDGE = '<div class="fe-pane-rz"></div>';
+  function sidePane2(pane, o) {
+    const size = (w) => {
+      if (w) pane.style.setProperty("--pane-w", `${Math.round(Math.max(o.min, w))}px`);
+      else pane.style.removeProperty("--pane-w");
+    };
+    size(o.width.get());
+    resizable(pane.querySelector(".fe-pane-rz"), {
+      axis: "x",
+      label: o.label,
+      size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
+      apply: (w) => size(Math.min(w, pane.parentElement.clientWidth * 0.5)),
+      commit: () => o.width.set(pane.style.getPropertyValue("--pane-w") ? Math.round(pane.getBoundingClientRect().width) : 0),
+      reset: () => size(0)
+    });
+  }
+
   // src/sort-filter.ts
   function applyFilter(entries, config, regexMatches = /* @__PURE__ */ new Set()) {
     return entries.filter((e) => {
@@ -18304,7 +18336,7 @@ and ${diags.length - 12} more` : "");
       <button type="button" id="fe-qf-type" class="btn" data-icon title="Kind of file" aria-label="Kind of file" aria-haspopup="menu">${FILTER_ICON}</button>
     </form>
     <div id="fe-qf-rows"></div>
-    <div class="fe-qf-rz"></div>
+    ${PANE_EDGE}
   </nav>`;
   var el2 = (id) => document.getElementById(id);
   var box = () => el2("fe-qf-q");
@@ -18514,20 +18546,7 @@ and ${diags.length - 12} more` : "");
         source?.show(f);
       }
     });
-    const nav = el2("fe-ql-files");
-    const size = (w) => {
-      if (w) nav.style.setProperty("--files-w", `${Math.round(Math.max(MIN_W2, w))}px`);
-      else nav.style.removeProperty("--files-w");
-    };
-    size(widthPref.get());
-    resizable(nav.querySelector(".fe-qf-rz"), {
-      axis: "x",
-      label: "Resize the list",
-      size: () => ({ w: nav.getBoundingClientRect().width, h: 0 }),
-      apply: (w) => size(Math.min(w, nav.parentElement.clientWidth * 0.5)),
-      commit: () => widthPref.set(nav.style.getPropertyValue("--files-w") ? Math.round(nav.getBoundingClientRect().width) : 0),
-      reset: () => size(0)
-    });
+    sidePane2(el2("fe-ql-files"), { width: widthPref, min: MIN_W2, label: "Resize the list" });
   }
 
   // src/image-tools.ts
@@ -20500,6 +20519,62 @@ ${t}`)) say("Note title saved");
     return { picks, lines };
   }
 
+  // src/docview-card.ts
+  var KEY_MAX = 32;
+  function choiceName(code2, label) {
+    const lead = label.slice(0, code2.length).toLowerCase() === code2.toLowerCase() ? label.slice(code2.length) : "";
+    return /^[.):]\s+\S/.test(lead) ? lead.replace(/^[.):]\s+/, "") : label;
+  }
+  function choiceParts(label) {
+    const m = /^(.{2,}?)(?::\s+|;\s+|\s+[-–—]\s+|\.\s+(?=\S)|,\s+)(\S.*)$/s.exec(label);
+    return m && m[1].length <= KEY_MAX ? { key: m[1], rest: m[2] } : { key: label, rest: "" };
+  }
+  function choiceBoxHtml(cat, name2) {
+    const { key, rest } = choiceParts(cat.label);
+    return `<kbd class="fe-dp-num">${esc(cat.num)}</kbd>
+    <p class="fe-dv-choice-tx"><b>${esc(key)}</b>${rest ? ` <span>${esc(rest)}</span>` : ""}</p>
+    ${cat.rec ? '<span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}
+    <span class="fe-dv-choice-file">${esc(name2)}</span>`;
+  }
+  function cardTitle(card6) {
+    const first = card6.querySelector(".fe-dv-clamp-in .fe-md > :first-child")?.textContent ?? "";
+    return { id: card6.dataset.id ?? "", title: card6.querySelector(".fe-dp-q")?.textContent?.trim() ?? "", sub: first.replace(/\s+/g, " ").trim() };
+  }
+  function linkToCard(rail, main, card6) {
+    const radios = [...card6.querySelectorAll('input[type="radio"]')];
+    const paintPicks = () => {
+      const on = radios.find((r) => r.checked)?.value;
+      rail.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.pick === on)));
+    };
+    rail.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b) return;
+      radios.find((r) => r.value === b.dataset.pick)?.click();
+      paintPicks();
+    });
+    card6.addEventListener("change", paintPicks);
+    paintPicks();
+    const source2 = card6.querySelector("textarea[data-note]");
+    if (!source2) return;
+    const box2 = document.createElement("label");
+    box2.className = "fe-dv-view-note";
+    box2.innerHTML = `<textarea class="tb" rows="1" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
+    main.append(box2);
+    const note2 = box2.querySelector("textarea");
+    note2.value = source2.value;
+    onKeys(note2, (e) => {
+      if (e.key !== "Escape") e.stopPropagation();
+    });
+    note2.addEventListener("input", () => {
+      source2.value = note2.value;
+      if (note2.value.trim()) card6.querySelector(".fe-dp-note")?.removeAttribute("hidden");
+      source2.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    source2.addEventListener("input", () => {
+      if (document.activeElement !== note2) note2.value = source2.value;
+    });
+  }
+
   // src/vendor/diagram-lab.js
   (() => {
     const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -22272,9 +22347,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     new ResizeObserver(place).observe(img2);
   }
   var actBtn = (act2, icon3, title2, extra = "") => `<button type="button" class="btn" data-icon data-size="sm" data-media="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}"${extra}>${icon3}</button>`;
-  function mediaHtml(m, compare = false) {
+  function mediaHtml(m, { compare = false, tone = "", lead = false } = {}) {
     const body = m.kind === "html" ? `<div class="fe-dv-frame"><iframe sandbox="allow-scripts" src="${esc(m.src)}" title="${esc(m.name)}" loading="lazy" tabindex="-1"></iframe></div>` : `<img src="${esc(m.src)}" alt="${esc(m.name)}" loading="lazy">${m.marks ? marksHtml(m.marks) : ""}`;
-    return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ""}>
+    return `<figure class="fe-dv-media" data-kind="${m.kind}" data-src="${esc(m.src)}" data-name="${esc(m.name)}"${tone ? ` data-tone="${tone}"` : ""}${lead ? " data-lead" : ""}${m.marks ? ` data-marks="${esc(JSON.stringify(m.marks))}"` : ""}>
     ${body}
     <span class="fe-dv-media-acts">
       ${m.marks ? actBtn("marks", UI_ICON.eye, "Show or hide the marks", ' aria-pressed="true"') : ""}
@@ -22289,14 +22364,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return ms.length ? `<div class="fe-dv-strip" data-media-set>${ms.map((m) => mediaHtml(m)).join("")}</div>` : "";
   }
   var mediaIn = (scope) => [...scope.querySelectorAll(".fe-dv-media")];
-  function choiceName(code2, label) {
-    const lead = label.slice(0, code2.length).toLowerCase() === code2.toLowerCase() ? label.slice(code2.length) : "";
-    return /^[.):]\s+\S/.test(lead) ? lead.replace(/^[.):]\s+/, "") : label;
-  }
   var toMedia = (f) => {
     const marks = f.dataset.marks ? marksOf(JSON.parse(f.dataset.marks)) : [];
     const opt2 = f.closest("[data-media-choice]");
-    const cat = opt2 ? { code: opt2.dataset.mediaChoice, label: choiceName(opt2.dataset.mediaChoice, opt2.dataset.mediaName ?? ""), rec: "mediaRec" in opt2.dataset } : void 0;
+    const cat = opt2 ? { code: opt2.dataset.mediaChoice, num: opt2.dataset.mediaNum ?? opt2.dataset.mediaChoice, label: choiceName(opt2.dataset.mediaChoice, opt2.dataset.mediaName ?? ""), rec: "mediaRec" in opt2.dataset } : void 0;
     return { src: f.dataset.src, name: f.dataset.name, kind: f.dataset.kind, ...marks.length ? { marks } : {}, ...cat ? { cat } : {} };
   };
   var smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -22345,6 +22416,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     root2.querySelector('[data-media="close"]').addEventListener("click", () => layer2.close("api"));
     return layer2;
   }
+  var railWidth = numberPref("bfb-dv-rail-w", 0);
   function railHtml(set3, pick = false) {
     const groups = [];
     set3.forEach((m, i3) => {
@@ -22357,78 +22429,58 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       return `<button type="button" class="fe-dv-thumb" data-at="${i3}" title="${esc(m.name)}" aria-label="${esc(`${m.cat ? `${m.cat.label}: ` : ""}${m.name}`)}">${m.kind === "img" ? `<img src="${esc(m.src)}" alt="" loading="lazy" draggable="false">` : `<span class="fe-dv-thumb-mock">${esc(m.name)}</span>`}</button>`;
     };
     return groups.map((g) => `<section class="fe-dv-rail-grp"${g.cat ? ` data-code="${esc(g.cat.code)}"` : ""}>
-      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><i></i><span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span></button>` : `<span class="badge" data-size="sm" data-tone="quiet">${esc(g.cat.code)}</span><span class="fe-dv-rail-name">${midHtml(g.cat.label)}</span>`}</header>` : ""}
+      ${g.cat ? `<header class="fe-dv-rail-head" title="${esc(g.cat.label)}">${pick ? `<button type="button" class="fe-dv-rail-pick" role="radio" aria-checked="false" data-pick="${esc(g.cat.code)}" title="Choose ${esc(g.cat.label)}"><kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span></button>` : `<kbd class="fe-dp-num">${esc(g.cat.num)}</kbd><span class="fe-dv-rail-name">${midHtml(choiceParts(g.cat.label).key)}</span>`}</header>` : ""}
       <div class="fe-dv-rail-thumbs">${g.at.map(thumb2).join("")}</div>
     </section>`).join("");
-  }
-  function linkRailToCard(rail, card6) {
-    const radios = [...card6.querySelectorAll('input[type="radio"]')];
-    const paintPicks = () => {
-      const on = radios.find((r) => r.checked)?.value;
-      rail.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.pick === on)));
-    };
-    rail.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-pick]");
-      if (!b) return;
-      radios.find((r) => r.value === b.dataset.pick)?.click();
-      paintPicks();
-    });
-    card6.addEventListener("change", paintPicks);
-    paintPicks();
-    const source2 = card6.querySelector("textarea[data-note]");
-    if (!source2) return;
-    const box2 = document.createElement("label");
-    box2.className = "fe-dv-rail-note";
-    box2.innerHTML = `<textarea class="tb" rows="2" placeholder="A note for Claude" aria-label="Note on this question"></textarea>${gripHtml}`;
-    rail.append(box2);
-    const note2 = box2.querySelector("textarea");
-    note2.value = source2.value;
-    note2.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") e.stopPropagation();
-    });
-    note2.addEventListener("input", () => {
-      source2.value = note2.value;
-      if (note2.value.trim()) card6.querySelector(".fe-dp-note")?.removeAttribute("hidden");
-      source2.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    source2.addEventListener("input", () => {
-      if (document.activeElement !== note2) note2.value = source2.value;
-    });
   }
   function openFocus(set3, at2, notify, card6) {
     viewer?.layer.close("replaced");
     const { root: root2, body, head } = shell("", "Large view");
     const rail = document.createElement("nav");
+    const row3 = document.createElement("div"), main = document.createElement("div"), choice = document.createElement("div");
+    row3.className = "fe-dv-view-row";
+    main.className = "fe-dv-view-main";
+    choice.className = "fe-dv-choice";
+    body.replaceWith(row3);
     if (set3.length > 1) {
-      const row3 = document.createElement("div");
-      row3.className = "fe-dv-view-row";
+      const pane = document.createElement("div");
+      pane.className = "fe-dv-rail-pane";
       rail.className = "fe-dv-rail";
       rail.setAttribute("aria-label", "Everything in this set");
       rail.innerHTML = railHtml(set3, !!card6?.querySelector('input[type="radio"]'));
-      body.replaceWith(row3);
-      row3.append(rail, body);
-      if (card6) linkRailToCard(rail, card6);
+      pane.innerHTML = PANE_EDGE;
+      pane.prepend(rail);
+      row3.append(pane);
+      sidePane2(pane, { width: railWidth, min: 120, label: "Resize the pictures" });
     }
+    main.append(choice, body);
+    row3.append(main);
+    if (card6) linkToCard(rail, main, card6);
+    const asked = card6 ? cardTitle(card6) : null;
     const titleEl = head.querySelector(".fe-dv-view-title");
     const subEl = head.querySelector(".fe-dv-view-sub");
+    if (asked) {
+      titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(asked.id)}</span> <span class="fe-dv-view-name">${esc(asked.title)}</span>`;
+      titleEl.title = asked.title;
+      subEl.textContent = subEl.title = asked.sub;
+      subEl.hidden = !asked.sub;
+    }
     let tools = null;
     let left;
     const anyMarks = set3.some((m) => m.marks);
-    head.querySelector(".fe-dv-view-tools").innerHTML = (anyMarks ? actBtn("marks", UI_ICON.eye, "Show or hide the marks", ' aria-pressed="true"') : "") + (set3.length > 1 ? actBtn("prev", UI_ICON.prev, "Previous (\u2190)") + actBtn("next", UI_ICON.next, "Next (\u2192)") : "");
+    head.querySelector(".fe-dv-view-tools").innerHTML = (anyMarks ? actBtn("marks", UI_ICON.eye, "Show or hide the marks", ' aria-pressed="true"') : "") + (set3.length > 1 ? `${actBtn("prev", UI_ICON.prev, "Previous (\u2190)")}<span class="fe-dv-view-at"></span>${actBtn("next", UI_ICON.next, "Next (\u2192)")}` : "");
+    const atEl = head.querySelector(".fe-dv-view-at");
     const marksBtn = head.querySelector('[data-media="marks"]');
     root2.classList.toggle("marks-off", !marksShown);
     marksBtn?.setAttribute("aria-pressed", String(marksShown));
     let i3 = at2;
     const draw2 = () => {
       const m = set3[i3];
-      const place = set3.length > 1 ? `${i3 + 1} of ${set3.length}` : "";
-      if (m.cat) {
-        const same = set3.filter((x2) => x2.cat?.code === m.cat.code);
-        titleEl.innerHTML = `<span class="badge" data-size="sm" data-tone="quiet">${esc(m.cat.code)}</span> <span class="fe-dv-view-name">${esc(m.cat.label)}</span>${m.cat.rec ? ' <span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}`;
-        titleEl.title = m.cat.label;
-        subEl.textContent = [m.name, same.length > 1 ? `${same.indexOf(m) + 1} of ${same.length} in this choice` : "", place].filter(Boolean).join(" \xB7 ");
-        subEl.hidden = false;
-      } else titleEl.textContent = place ? `${m.name} \xB7 ${place}` : m.name;
+      if (atEl) atEl.textContent = `${i3 + 1} of ${set3.length}`;
+      choice.hidden = !m.cat && !asked;
+      if (m.cat) choice.innerHTML = choiceBoxHtml(m.cat, m.name);
+      else if (asked) choice.innerHTML = `<p class="fe-dv-choice-tx">${esc(m.name)}</p>`;
+      else titleEl.textContent = m.name;
       rail.querySelectorAll(".fe-dv-thumb").forEach((t) => {
         const on = t.dataset.at === String(i3);
         if (on) {
@@ -22626,6 +22678,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const short = named(false);
     return new Set(short.map((s) => JSON.stringify(s))).size === names.length ? short : named(true);
   }
+  function tonesOf(names) {
+    const shots = shotsOf(names);
+    return shots.map((s) => s.theme && shots.some((o) => o.theme && o.theme !== s.theme && o.screen === s.screen && o.size === s.size) ? s.theme : "");
+  }
+  var toneHtml = () => `<span class="fe-dv-stage-vars fe-dv-tone" role="group" aria-label="Light or dark pictures">
+    <button type="button" class="btn" data-icon data-size="sm" data-tone-set="light" aria-pressed="false" title="Light pictures" aria-label="Light pictures">${UI_ICON.appearance}</button><button type="button" class="btn" data-icon data-size="sm" data-tone-set="dark" aria-pressed="false" title="Dark pictures" aria-label="Dark pictures">${UI_ICON.moon}</button></span>`;
   function nearest2(shots, want) {
     const mine2 = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
     const same = mine2.filter((x2) => x2.s.screen === want.screen), of = same.length || !want.of ? same : mine2;
@@ -22646,7 +22704,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return stage(
       with_.flatMap((c) => c.media),
       with_.flatMap((c) => shotsOf(c.media.map((m) => m.name)).map((s) => ({ ...s, of: c.code }))),
-      with_.map((c) => `<div class="fe-dv-stage-of" data-media-label="${esc(`${c.code} \xB7 ${c.label}`)}" data-media-choice="${esc(c.code)}" data-media-name="${esc(c.label)}"${c.rec ? " data-media-rec" : ""}>${c.media.map((m) => mediaHtml(m, true)).join("")}</div>`).join("")
+      with_.map((c) => `<div class="fe-dv-stage-of" data-media-label="${esc(`${c.code} \xB7 ${c.label}`)}" data-media-choice="${esc(c.code)}" data-media-name="${esc(c.label)}" data-media-num="${choices.indexOf(c) + 1}"${c.rec ? " data-media-rec" : ""}>${c.media.map((m) => mediaHtml(m, { compare: true })).join("")}</div>`).join("")
     );
   }
   function stage(ms, shots, figures) {
@@ -22656,7 +22714,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <div class="fe-dv-stage-cap">
       ${shots[0].of ? '<span class="fe-dv-stage-choice"></span>' : ""}
       <b class="fe-dv-stage-name"></b><span class="fe-dv-stage-at"></span>
-      <span class="fe-dv-stage-vars" data-var="theme" role="group" aria-label="Light or dark"></span>
       <span class="fe-dv-stage-vars" data-var="size" role="group" aria-label="Width"></span>
       ${screens.length > 1 ? `<button type="button" class="btn" data-icon data-size="sm" data-stage="-1" title="Previous screen (\u2190)" aria-label="Previous screen">${UI_ICON.prev}</button><button type="button" class="btn" data-icon data-size="sm" data-stage="1" title="Next screen (\u2192)" aria-label="Next screen">${UI_ICON.next}</button>` : ""}
     </div>
@@ -22666,12 +22723,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }).join("")}</div>` : ""}
   </div>`;
   }
-  function wireStages(box2, dark) {
+  function wireStages(box2, themed) {
     const stages = [...box2.querySelectorAll(".fe-dv-stage")];
     const shotsIn = new Map(stages.map((s) => [s, JSON.parse(s.dataset.shots)]));
     const now2 = /* @__PURE__ */ new Map();
     const asked = /* @__PURE__ */ new Map();
-    let theme = dark() ? "dark" : "light";
+    const pageTone = () => themed.dataset.theme === "light" ? "light" : "dark";
+    let theme = pageTone();
     function show(stage2, at2) {
       const shots = shotsIn.get(stage2), on = shots[at2];
       now2.set(stage2, at2);
@@ -22686,16 +22744,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       }
       stage2.querySelector(".fe-dv-stage-name").textContent = on.screen;
       stage2.querySelector(".fe-dv-stage-at").textContent = screens.length > 1 ? `${screens.indexOf(on.screen) + 1} of ${screens.length}` : "";
-      for (const part2 of ["theme", "size"]) {
-        const host2 = stage2.querySelector(`[data-var="${part2}"]`);
-        const other = part2 === "theme" ? "size" : "theme";
-        const values = [...new Set(mine2.filter((s) => s.screen === on.screen).map((s) => s[part2]).filter(Boolean))];
-        host2.hidden = values.length < 2;
-        host2.innerHTML = values.length < 2 ? "" : values.map((v) => {
-          const there = mine2.some((s) => s.screen === on.screen && s[part2] === v && s[other] === on[other]);
-          return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on[part2]}" title="${there ? word(v) : `${word(v)}, in another ${other === "size" ? "width" : "theme"}`}">${word(v)}</button>`;
-        }).join("");
-      }
+      const widths2 = stage2.querySelector('[data-var="size"]');
+      const values = [...new Set(mine2.filter((s) => s.screen === on.screen).map((s) => s.size).filter(Boolean))];
+      widths2.hidden = values.length < 2;
+      widths2.innerHTML = values.length < 2 ? "" : values.map((v) => {
+        const there = mine2.some((s) => s.screen === on.screen && s.size === v && s.theme === on.theme);
+        return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on.size}" title="${there ? word(v) : `${word(v)}, in another theme`}">${word(v)}</button>`;
+      }).join("");
       stage2.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
         const is = b.dataset.screen === on.screen;
         b.hidden = !screens.includes(b.dataset.screen);
@@ -22717,28 +22772,37 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const i3 = screens.indexOf(on.screen);
       go2(stage2, screens[(i3 + by + screens.length) % screens.length]);
     }
+    const setTone = (t) => {
+      theme = t;
+      box2.dataset.tone = t;
+      box2.querySelectorAll("[data-tone-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.toneSet === t)));
+      for (const s of stages) if (now2.has(s)) go2(s, shotsIn.get(s)[now2.get(s)].screen);
+    };
+    setTone(theme);
+    new MutationObserver(() => {
+      if (pageTone() !== theme) setTone(pageTone());
+    }).observe(themed, { attributes: true, attributeFilter: ["data-theme"] });
     for (const s of stages) {
       const shots = shotsIn.get(s);
       show(s, nearest2(shots, { ...shots[0], theme }));
     }
     box2.addEventListener("click", (e) => {
       const t = e.target, stage2 = t.closest(".fe-dv-stage");
+      const tone = t.closest("[data-tone-set]");
+      if (tone) {
+        setTone(tone.dataset.toneSet);
+        return;
+      }
       if (!stage2) return;
       const by = t.closest("[data-stage]"), pick = t.closest(".fe-dv-stage-pick"), v = t.closest(".fe-dv-stage-vars [data-value]");
       if (by) step2(stage2, Number(by.dataset.stage));
       else if (pick) go2(stage2, pick.dataset.screen);
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
-        const part2 = v.parentElement.dataset.var, value = v.dataset.value;
-        if (part2 === "theme") {
-          theme = value;
-          show(stage2, nearest2(shots, { ...on, theme }));
-          for (const other of stages) if (other !== stage2) go2(other, shotsIn.get(other)[now2.get(other)].screen);
-        } else {
-          const same = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
-          show(stage2, same >= 0 ? same : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
-        }
-        stage2.querySelector(`[data-var="${part2}"] [data-value="${CSS.escape(value)}"]`)?.focus();
+        const value = v.dataset.value;
+        const same = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value && x2.theme === on.theme);
+        show(stage2, same >= 0 ? same : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value));
+        stage2.querySelector(`[data-var="size"] [data-value="${CSS.escape(value)}"]`)?.focus();
       }
     });
     return {
@@ -22758,13 +22822,17 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
 
   // src/docview-clamp.ts
+  var SLACK = 2;
   var clampHtml = (inner, lines = 3) => `<div class="fe-dv-clamp" style="--lines:${lines}"><div class="fe-dv-clamp-in">${inner}</div><button type="button" class="btn fe-dv-more" data-size="sm" aria-expanded="false" hidden>${UI_ICON.chevronDown}More</button></div>`;
   function wireClamps(root2) {
     const check = (c) => {
       if (c.classList.contains("open")) return;
       const inner = c.querySelector(".fe-dv-clamp-in");
+      c.classList.remove("whole");
       if (!inner.clientHeight) return;
-      c.querySelector(".fe-dv-more").hidden = inner.scrollHeight <= inner.clientHeight + 1;
+      const over = inner.scrollHeight - inner.clientHeight, line2 = parseFloat(getComputedStyle(inner.querySelector("p, li") ?? inner).lineHeight) || 20;
+      c.classList.toggle("whole", over > 1 && over <= line2 * (SLACK + 0.5));
+      c.querySelector(".fe-dv-more").hidden = over <= line2 * (SLACK + 0.5);
     };
     const ro = new ResizeObserver((entries) => entries.forEach((e) => check(e.target.parentElement)));
     root2.querySelectorAll(".fe-dv-clamp-in").forEach((i3) => ro.observe(i3));
@@ -22798,14 +22866,25 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   <div class="fe-dp-notefoot">
     <button type="button" class="btn fe-dp-addnote" data-size="sm" data-note-for="${esc(id)}" aria-expanded="false" title="Add a note (n)" aria-label="Note on ${esc(id)}">${UI_ICON.comment}<span>Note</span>${UI_ICON.chevronDown}</button>
   </div>` : "";
+  var labelHtml = (label) => {
+    const { key, rest } = choiceParts(label);
+    return rest ? `<b>${esc(key)}</b>${linkText(label.slice(key.length))}` : linkText(label);
+  };
+  var twinOf = (imgs, i3) => {
+    const shots = shotsOf(imgs.map((m) => m.name)), s = shots[i3];
+    return shots.findIndex((o) => o.theme && o.theme !== s.theme && o.screen === s.screen && o.size === s.size);
+  };
+  var twins = (...sets) => sets.some((ms) => tonesOf(ms.map((m) => m.name)).some(Boolean));
   function optionHtml(d, o, n, base5, none2 = false, words5 = false) {
-    const imgs = words5 ? [] : mediaList(o.images, base5);
-    return `<label class="fe-dp-opt${imgs.length ? " tile" : ""}${none2 ? " none" : ""}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} \xB7 ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}"${o.rec ? " data-media-rec" : ""} title="Answer code ${esc(o.code)}">
+    const imgs = words5 ? [] : mediaList(o.images, base5), tones = tonesOf(imgs.map((m) => m.name));
+    const spots = imgs.length - tones.filter((t) => t).length / 2;
+    const twin = tones[0] ? twinOf(imgs, 0) : -1;
+    return `<label class="fe-dp-opt${imgs.length ? " tile" : ""}${none2 ? " none" : ""}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} \xB7 ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}" data-media-num="${n}"${o.rec ? " data-media-rec" : ""} title="Answer code ${esc(o.code)}">
       <input type="radio" name="dp-${esc(d.id)}" value="${esc(o.code)}">
-      ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, imgs.length - 1))}">${imgs.map((m) => mediaHtml(m, true)).join("")}</span>` : ""}
+      ${imgs.length ? `<span class="fe-dp-tile-img" style="--rest:${Math.min(3, Math.max(1, spots - 1))}">${imgs.map((m, i3) => mediaHtml(m, { compare: true, tone: tones[i3], lead: i3 === 0 || i3 === twin })).join("")}</span>` : ""}
       <span class="fe-dp-opt-row">
         <kbd class="fe-dp-num">${n}</kbd>
-        <span class="fe-dp-opt-tx"><span class="fe-dp-opt-lbl">${esc(o.label)}</span>${o.why ? `<span class="fe-dp-why">${esc(o.why)}</span>` : ""}</span>
+        <span class="fe-dp-opt-tx"><span class="fe-dp-opt-lbl">${labelHtml(o.label)}</span>${o.why ? `<span class="fe-dp-why">${linkText(o.why)}</span>` : ""}</span>
         ${o.rec ? '<span class="badge fe-dp-rec" data-size="sm" data-tone="quiet">Recommended</span>' : ""}
       </span>
     </label>`;
@@ -22823,7 +22902,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const tiles = flip ? 0 : d.options.filter((o) => o.images?.length).length;
     const none2 = d.none ? { code: noneCode(d), label: d.noneLabel || "None of these" } : null;
     return `<article class="card fe-dp-card" data-id="${esc(d.id)}" data-kind="decision" tabindex="-1">
-    <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}</header>
+    <header class="fe-dp-card-head"><span class="badge fe-dp-id" data-tone="quiet">${esc(d.id)}</span><h3 class="fe-dp-q">${esc(d.question)}</h3>${decisionGroupHtml(d, cfg)}${twins(pics, ...choices.map((c) => c.media)) ? toneHtml() : ""}</header>
     ${d.context ? clampHtml(md(d.context, base5), pics.length > 1 || flip ? 6 : 3) : ""}
     ${flip ? choiceStageHtml(choices) : stageHtml(pics)}
     <div class="fe-dp-opts${tiles ? " gallery" : ""}"${tiles ? ` style="--cols:${tileCols(tiles)}"` : ""} role="radiogroup" aria-label="${esc(d.question)}" data-media-set>
@@ -22834,18 +22913,19 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   </article>`;
   }
   function sectionHtml(x2, base5, notes2) {
-    const slots = Object.entries(x2.slots ?? {});
+    const slots = Object.entries(x2.slots ?? {}), pics = mediaList(x2.images, base5);
     return `<article class="card fe-dp-card" data-id="${esc(x2.id)}" data-kind="section" tabindex="-1">
     <header class="fe-dp-card-head">
       <span class="badge fe-dp-id" data-tone="quiet">${esc(x2.id)}</span>
       <h3 class="fe-dp-q">${esc(x2.title || x2.id)}</h3>
       ${x2.prio ? `<span class="badge fe-dp-prio" data-prio="${esc(x2.prio.toLowerCase())}">${esc(x2.prio)}</span>` : ""}
+      ${twins(pics) ? toneHtml() : ""}
       <label class="fe-dp-agree"><span class="fe-dp-agree-lbl">Agree</span>${switchHtml({ title: "Agree with this as drafted (a)", label: `Agree with ${x2.id}`, checked: true, small: true, cls: "fe-dp-agree-sw" })}</label>
     </header>
     ${x2.read ? clampHtml(md(x2.read, base5), 4) : ""}
     ${x2.pre ? preHtml(x2.pre, base5) : ""}
-    ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
-    ${stageHtml(mediaList(x2.images, base5))}
+    ${slots.length ? `<dl class="fe-dp-slots">${slots.map(([k, v]) => `<div class="fe-dp-slot" data-slot="${esc(k.toLowerCase())}"><dt>${esc(k)}</dt><dd>${linkText(String(v))}</dd></div>`).join("")}</dl>` : ""}
+    ${stageHtml(pics)}
     ${noteHtml(x2.id, notes2)}
   </article>`;
   }
@@ -23172,6 +23252,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var getLook = () => ({ ...PLAIN, ...pref.get() });
   var follow = () => {
   };
+  var lookCard = { open: () => {
+  } };
   function setLook(change) {
     pref.set({ ...getLook(), ...change });
     follow();
@@ -23216,7 +23298,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (box2.isConnected) apply2();
     };
     pref.onChange(follow);
-    let full = 0;
+    let from = 0, right = 0, was = 100, full = 0;
     for (const c of box2.querySelectorAll(".fe-dp-card")) {
       const id = c.dataset.id;
       c.querySelectorAll(".fe-dv-media").forEach((m, i3) => {
@@ -23229,15 +23311,22 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           axis: "x",
           label: "Size of this question\u2019s pictures",
           size: () => {
-            const w = m.getBoundingClientRect().width;
-            full = w / (mine2[id] ?? getLook().pic);
-            return { w, h: 0 };
+            const r = m.getBoundingClientRect();
+            from = r.width;
+            right = r.right;
+            was = mine2[id] ?? getLook().pic;
+            full = from / was;
+            return { w: from, h: 0 };
           },
           apply: (w) => {
-            if (full > 0) {
-              mine2[id] = clamp2(w / full);
+            if (full <= 0) return;
+            const set3 = (n) => {
+              mine2[id] = clamp2(n);
               apply2();
-            }
+              return m.getBoundingClientRect().right - right;
+            };
+            const by = w - from, first = clamp2(w / full), moved = set3(first);
+            if (Math.abs(moved - by) > 2 && moved * by > 0 && Math.abs(set3(was + (first - was) * by / moved) - by) > Math.abs(moved - by)) set3(first);
           },
           commit: () => own3.set(mine2),
           reset: () => {
@@ -23250,17 +23339,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }
     const btn2 = box2.querySelector("#fe-dp-look");
     let card6 = null;
-    btn2.addEventListener("click", () => {
+    lookCard.open = (anchor, lead) => {
       if (card6?.open) {
         card6.close();
         return;
       }
       const el3 = document.createElement("div"), ctl = lookControls("fe-dp-lk");
       el3.className = "fe-ctx fe-dp-look";
-      el3.innerHTML = `<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
+      el3.innerHTML = `${lead?.html ?? ""}<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
-      card6 = openLayer(el3, { kind: "popover", anchor: btn2, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
+      card6 = openLayer(el3, { kind: "popover", anchor, place: "below", align: "end", label: "Picture and text size", onClose: () => el3.remove() });
       upgradeControls(el3);
+      lead?.wire(el3);
       const paint3 = wireLookControls("fe-dp-lk");
       el3.querySelector(".btn:last-child").addEventListener("click", () => {
         mine2 = {};
@@ -23268,7 +23358,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         setLook(PLAIN);
         paint3();
       });
-    });
+    };
+    btn2.addEventListener("click", () => lookCard.open(btn2));
     bind("dp-size", (k) => {
       const at2 = PICS.indexOf(nearest3(PICS, getLook().pic)) + (k === "=" ? 1 : -1);
       if (PICS[at2]) setLook({ pic: PICS[at2] });
@@ -23506,23 +23597,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       </div>
       ${topic ? `<p class="fe-dp-topicline"><span class="fe-dp-topic" title="Topic">${esc(topic)}</span></p>` : ""}
       <p class="fe-dp-origin">${boardLinkHtml(cfg.origin)}${originFacts(cfg.origin).map((f) => `<button type="button" class="fe-dp-fact" data-fact="${esc(f.label.toLowerCase())}" data-copy="${esc(f.copy)}"${f.copyName ? ` data-copy-name="${esc(f.copyName)}"` : ""} title="${esc(`${f.title ?? f.label}. Click to copy ${f.copyName ?? f.copy}`)}">${esc(f.value)}</button>`).join("")}<span class="fe-dp-count">${esc(count2)}</span></p>
-      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base5), 2)}</div>` : ""}
+      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base5), 6)}</div>` : ""}
     </header>
     ${sentHtml()}
     <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
-      <span class="fe-dp-steps" role="group" aria-label="Cards">
-        <button type="button" class="btn" data-icon id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
-        <span id="fe-dp-at"></span>
-        <button type="button" class="btn" data-icon id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
-      </span>
-      <button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}</button>
+      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.docTabs}</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ""}
       <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
       <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
-      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
       <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
     </div>
     ${answerPanelHtml()}`;
@@ -23550,7 +23636,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       });
       box2.innerHTML = `<div class="fe-dp-layout">
         <div class="fe-dp-col">${headHtml(cfg, base5)}<div id="fe-dp-body">${bodyHtml2(cfg, base5)}</div></div>
-        <aside class="fe-dp-side">${outlineHtml(outlineItems(cfg), "On this page")}</aside>
+        <aside class="fe-dp-side">
+          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card (k)">${UI_ICON.prev}Back</button>
+          ${outlineHtml(outlineItems(cfg), "On this page")}
+          <span class="fe-dp-step" id="fe-dp-at" aria-live="polite"></span>
+          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card (j)"><span>Next</span>${UI_ICON.next}</button>
+        </aside>
       </div>`;
       if (cfg.accent) box2.style.setProperty("--ac", cfg.accent);
       wireAnswers(cfg, box2, slug, base5, toast);
@@ -23775,7 +23866,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     box2.querySelector("#fe-dp-one").addEventListener("click", toggleOne);
     box2.querySelector("#fe-dp-prev").addEventListener("click", () => step2(-1));
     box2.querySelector("#fe-dp-next").addEventListener("click", () => step2(1));
-    const stages = wireStages(box2, () => (box2.closest("[data-theme]") ?? document.documentElement).dataset.theme !== "light");
+    const stages = wireStages(box2, box2.closest("[data-theme]") ?? document.documentElement);
     const flaggedOnly = (on) => {
       box2.classList.toggle("flagged-only", on);
       box2.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
@@ -27308,7 +27399,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe.fe-cm-page{height:100vh}
 #fe-cmp-say{flex:none;min-height:var(--ctl-sm);margin:0;padding:var(--sp-2) var(--sp-5);color:var(--mt);font-size:var(--fs-sm)}
 #fe-cmp-say:empty{display:none}
-#fe-ql-files{position:relative;flex:none;width:var(--files-w,clamp(190px,24%,280px));max-width:50%;display:flex;flex-direction:column;border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+#fe-ql-files{position:relative;flex:none;width:var(--pane-w,clamp(190px,24%,280px));max-width:50%;display:flex;flex-direction:column;border-right:0;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 .fe-qf-top{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-3)}
 .fe-qf-top > .tb{flex:1;width:auto;min-width:0;margin-right:var(--sp-1)}
 #fe-qf-rows{flex:1;min-height:0;overflow-y:auto;padding:0 var(--sp-3) var(--sp-3)}
@@ -27320,7 +27411,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qf-rows mark{background:none;color:var(--ac);font-weight:600}
 #fe-qf-rows .fe-ql-more{justify-content:center;font-size:var(--fs-sm)}
 .fe-qf-nocheck{width:16px;flex:none}
-.fe-qf-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
+.fe-pane-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -27748,7 +27839,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dv-bar i{flex:1;background:var(--st)}
 .fe-dv-meter-n:empty{display:none}
 .fe-dv-clamp-in{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden}
-.fe-dv-clamp.open>.fe-dv-clamp-in{display:block}
+.fe-dv-clamp:is(.open,.whole)>.fe-dv-clamp-in{display:block}
 .fe-dv-more{margin-top:var(--sp-1);color:var(--ac)}
 .fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:100%;border-radius:var(--r-sm)}
 .fe-md blockquote{border-left:3px solid var(--bd2);padding:0 1em;color:var(--mt)}
@@ -28496,11 +28587,14 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-fact:hover{color:var(--tx);text-decoration:underline}
 .fe-dp-fact:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:var(--r-xs)}
 .fe-dp-fact[data-done]{color:var(--tone-ok)}
-.fe-dp-intro{color:var(--mt)}
-.fe-dp-intro .fe-md{padding:0;max-width:none;color:inherit}
+/* The opening words read as a Markdown page does: its size, its line and its colour. */
+.fe-dp-intro{max-width:80ch}
+.fe-dp-intro .fe-md{padding:0;max-width:none;font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe-dp-back{margin-left:var(--sp-4)}
 .fe-dp-bar{position:sticky;top:calc(var(--dp-pad-y) * -1);z-index:1;margin:0 0 var(--sp-6);flex-wrap:wrap;background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r);box-shadow:0 var(--sp-2) var(--sp-5) rgb(var(--ink) / .08)}
 .fe-dp-bar .fe-dv-meter{margin-left:0}
+/* One group, so a narrow bar moves the buttons to a new line together. */
+.fe-dp-bar-tools{display:flex;align-items:center;gap:var(--sp-2)}
 .fe-dp-bar-gap{flex:1}
 .fe-dp-bar-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-left:auto}
 .fe-dp-answer{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
@@ -28558,6 +28652,13 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-opt-row{display:flex;align-items:baseline;gap:var(--sp-4)}
 .fe-dp-opt-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-4)}
 .fe-dp-opt-lbl{font-size:var(--fs-lg);font-weight:500;color:var(--tx)}
+/* What a choice is called stands out from what is said about it. */
+.fe-dp-opt-lbl:has(>b){font-weight:400;color:var(--mt)}
+.fe-dp-opt-lbl>b{font-weight:600;color:var(--tx)}
+/* Under a picture the words take the whole width, and the mark goes below them. */
+.fe-dp-opt.tile>.fe-dp-opt-row{flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
+.fe-dp-opt.tile .fe-dp-opt-tx{flex-basis:calc(100% - var(--ctl-md) - var(--sp-4))}
+.fe-dp-opt.tile .fe-dp-rec{margin-left:auto}
 /* The option's key: quiet until its card is the one the keys act on, filled when picked. */
 .fe-dp-num{flex:none;min-width:var(--ctl-xs);padding:0 var(--sp-2);box-sizing:border-box;border:1px solid var(--bd2);border-radius:var(--r-xs);font:500 var(--fs-sm)/1.5 var(--mono);text-align:center;color:var(--dm)}
 .fe-dp-card.current .fe-dp-num{color:var(--tx)}
@@ -28568,7 +28669,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-strip>.fe-dv-media.zoomed,.fe-dp-opts.gallery>.fe-dp-opt.zoomed{grid-column:1 / -1}
 /* An option's first picture leads and the rest sit small beneath it, so one option never runs to several screens. */
 .fe-dp-tile-img{display:grid;grid-template-columns:repeat(var(--rest,1),minmax(0,1fr));gap:var(--sp-2)}
-.fe-dp-tile-img>:first-child,.fe-dp-tile-img>.zoomed{grid-column:1 / -1}
+.fe-dp-tile-img>[data-lead],.fe-dp-tile-img>.zoomed{grid-column:1 / -1}
+/* Of a picture in light and dark, the one asked for shows. */
+#fe-dp[data-tone="light"] .fe-dv-media[data-tone="dark"],#fe-dp[data-tone="dark"] .fe-dv-media[data-tone="light"]{display:none}
+.fe-dv-tone{flex:none}
 .fe-dv-media{position:relative;margin:0;border:1px solid var(--bd);border-radius:var(--row-r);overflow:hidden;background:var(--s2)}
 .fe-dv-media img{display:block;width:100%;aspect-ratio:16 / 10;object-fit:contain;cursor:zoom-in}
 .fe-dv-stage{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;min-height:0}
@@ -28593,32 +28697,41 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-stage-pick:hover{color:var(--tx)}
 .fe-dv-stage-pick[aria-current]{color:var(--tx);font-weight:600}
 .fe-dv-stage-pick[aria-current] :is(img,.fe-dv-thumb-mock){border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-/* One card at a time: the list of cards runs along the top, and a card with pictures puts them beside its words and options. */
-.fe-dp-steps{display:none;align-items:center;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
-#fe-dp.one .fe-dp-steps{display:inline-flex}
+/* One card at a time: the list of cards becomes tabs along the top, between Back and Next, and a card with pictures puts them beside its words and options. */
+.fe-dp-step{display:none;flex:none}
+#fe-dp.one .fe-dp-step{display:inline-flex;align-items:center}
+#fe-dp-at{font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
 #fe-dp.one{--dp-pad-y:var(--sp-6);padding-left:var(--sp-8);padding-right:var(--sp-8)}
 #fe-dp.one .fe-dp-layout{display:flex;flex-direction:column;gap:var(--sp-4);max-width:1720px;min-height:100%}
 #fe-dp.one .fe-dp-col{flex:1;display:flex;flex-direction:column;min-height:0}
 #fe-dp.one .fe-dp-head{margin-bottom:var(--sp-4);gap:var(--sp-1)}
 #fe-dp.one :is(.fe-dp-topicline,.fe-dp-origin,.fe-dp-grp>summary,.fe-dp-grp-ctx){display:none}
 #fe-dp.one .fe-dp-title{font-size:calc(var(--fs-xl) * 1.2)}
-#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open){--lines:1!important;display:flex;align-items:baseline;gap:var(--sp-3)}
-#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open)>.fe-dv-clamp-in{flex:1;min-width:0}
-#fe-dp.one .fe-dp-bar{margin-bottom:var(--sp-4)}
-#fe-dp.one .fe-dp-side{position:static;align-self:stretch;order:-1}
+/* The pictures need the height here, so the opening words start folded shorter. */
+#fe-dp.one .fe-dp-intro .fe-dv-clamp:not(.open){--lines:2!important}
+#fe-dp.one .fe-dp-bar{position:relative;top:auto;margin-bottom:var(--sp-4)}
+#fe-dp.one .fe-dp-side{display:flex;align-items:center;gap:var(--sp-3);align-self:stretch;order:-1;z-index:2;top:calc(var(--dp-pad-y) * -1);padding:var(--sp-2) var(--sp-3);background:var(--pane);border:1px solid var(--bd);border-radius:var(--row-r)}
+/* What was sent keeps its picks here; its notes are in the full answer. */
+#fe-dp.one .fe-dp-sent-lines{display:none}
 #fe-dp.one .fe-dp-grp:not(:has(.fe-dp-card.current)),#fe-dp.one .fe-dp-card:not(.current),#fe-dp.one:not(.at-end) .fe-dp-end{display:none}
 #fe-dp.one .fe-dp-card{box-shadow:none;outline:none}
 #fe-dp.one #fe-dp-body{flex:1}
 /* Words alone keep a line length that reads. */
 #fe-dp.one :is(.fe-dp-card:not(:has(.fe-dv-media,.fe-dp-preview)),.fe-dp-end){width:100%;max-width:920px;margin-left:auto;margin-right:auto;box-sizing:border-box}
-#fe-dp.one .fe-dv-outline{max-height:none;padding:var(--sp-2);flex-direction:row}
+#fe-dp.one .fe-dv-outline{flex:1;min-width:0;max-height:none;padding:0;flex-direction:row;border:0;background:none}
 #fe-dp.one :is(.fe-dv-outline-h,.fe-dv-outline-grp){display:none}
 #fe-dp.one .fe-dv-outline ol{display:flex;gap:var(--sp-1);padding:0;min-width:0;overflow-x:auto}
-#fe-dp.one .fe-dv-outline li{flex:0 1 auto;min-width:64px;max-width:260px}
+#fe-dp.one .fe-dv-outline li{flex:1 1 0;min-width:64px;max-width:260px}
+#fe-dp.one .fe-dv-outline-lbl{display:block;white-space:nowrap;text-overflow:ellipsis}
+#fe-dp.one .fe-dv-outline-row{align-items:center}
 /* Nine questions or more leave no room to read every title along the top, so only the open one keeps its words. */
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) .fe-dv-outline-row:not(.active) .fe-dv-outline-id+.fe-dv-outline-lbl{display:none}
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex-shrink:0}
 #fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
+@container fe-main (max-width:720px){
+  #fe-dp.one .fe-dv-outline{display:none}
+  #fe-dp.one .fe-dp-side{justify-content:space-between}
+}
 @container fe-main (min-width:900px){
   #fe-dp.one .fe-dp-card.current:has(>.fe-dv-stage){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27%,420px);grid-template-rows:repeat(4,auto) 1fr;gap:var(--sp-4) var(--sp-7);align-content:start}
   #fe-dp.one .fe-dp-card:has(>.fe-dv-stage)>*{grid-column:2}
@@ -28728,8 +28841,19 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-view-tools{display:flex;gap:var(--sp-1)}
 .fe-dv-view-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .fe-dv-view-row{flex:1;min-height:0;display:flex}
-/* The set's rail: two small copies a row under each choice's name, so a whole set fits to skim. */
-.fe-dv-rail{flex:none;width:calc(var(--sp-9) * 6.5);box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-3);border-right:1px solid var(--bd);background:var(--s1)}
+/* The set's rail: small copies under each choice's name, so a whole set fits to skim; more to a row as it is made wider. */
+.fe-dv-rail-pane{position:relative;flex:none;display:flex;width:var(--pane-w,calc(var(--sp-9) * 6.5));max-width:50%;box-sizing:border-box;border-right:1px solid var(--bd);background:var(--s1)}
+.fe-dv-rail{flex:1;min-width:0;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
+/* Right of it: which choice this is, in full, then the picture, then the note. */
+.fe-dv-view-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.fe-dv-choice{flex:none;display:flex;align-items:baseline;gap:var(--sp-3);max-height:30%;overflow:auto;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd)}
+.fe-dv-choice[hidden]{display:none}
+.fe-dv-choice-tx{flex:1;min-width:0;margin:0;line-height:1.5;color:var(--mt);overflow-wrap:anywhere}
+.fe-dv-choice-tx>b{font-weight:600;color:var(--tx)}
+.fe-dv-choice-tx>b+span{margin-left:var(--sp-2)}
+.fe-dv-choice-file{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--dm)}
+.fe-dv-view-note{flex:none;padding:var(--sp-3) var(--sp-5) var(--sp-2);border-top:1px solid var(--bd);background:var(--s1)}
+.fe-dv-view-at{align-self:center;min-width:4.5em;text-align:center;font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
 .fe-dv-rail-grp{display:flex;flex-direction:column;gap:var(--sp-2)}
 .fe-dv-rail-head{display:flex;align-items:baseline;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dv-rail-name{min-width:0;flex:1 1 auto}
@@ -28737,11 +28861,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-rail-pick{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-width:0;padding:var(--sp-1) var(--sp-2);background:none;border:1px solid transparent;border-radius:var(--r-sm);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fe-dv-rail-pick:hover{background:var(--hover)}
 .fe-dv-rail-pick[aria-checked="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx)}
-.fe-dv-rail-pick i{flex:none;width:12px;height:12px;border:1.5px solid var(--dm);border-radius:50%;box-sizing:border-box}
-.fe-dv-rail-pick[aria-checked="true"] i{border:4px solid var(--ac)}
-.fe-dv-rail-note{position:sticky;bottom:calc(var(--sp-3) * -1);margin-top:auto;padding:var(--sp-3) 0;background:var(--s1)}
+.fe-dv-rail-pick[aria-checked="true"] .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
 .fe-dv-rail-grp:has([aria-current]) .fe-dv-rail-head{color:var(--tx)}
-.fe-dv-rail-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.fe-dv-rail-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:var(--sp-2)}
 .fe-dv-thumb{display:block;padding:0;aspect-ratio:16 / 10;overflow:hidden;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-xs);cursor:pointer}
 .fe-dv-thumb:hover{border-color:var(--bd2)}
 .fe-dv-thumb[aria-current]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
@@ -28751,7 +28873,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ql-imgstage.panning{cursor:grabbing;user-select:none}
 @media (max-width:720px){
   .fe-dv-view-row{flex-direction:column-reverse}
-  .fe-dv-rail{width:auto;max-height:calc(var(--sp-9) * 3);flex-direction:row;overflow:auto hidden;border-right:0;border-top:1px solid var(--bd)}
+  .fe-dv-rail-pane{width:auto;max-width:none;border-right:0;border-top:1px solid var(--bd)}
+  .fe-dv-rail-pane>.fe-pane-rz,.fe-dv-choice-file{display:none}
+  .fe-dv-rail{max-height:calc(var(--sp-9) * 3);flex-direction:row;overflow:auto hidden}
   .fe-dv-rail-grp{flex:none}
   .fe-dv-rail-name{max-width:calc(var(--sp-9) * 4)}
   .fe-dv-rail-thumbs{display:flex}
@@ -28799,9 +28923,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-addnote[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
 .fe-dp-card.has-note .fe-dp-addnote{color:var(--ac)}
 .fe-dp-note{margin-top:var(--sp-4)}
-.fe-dp-note textarea,.fe-dv-rail-note textarea{field-sizing:content;min-height:calc(var(--sp-9) * 2);max-height:40vh;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
-.fe-dp-note textarea:focus,.fe-dv-rail-note textarea:focus{border-color:var(--ac)}
-.fe-dp-note textarea,.fe-dp-end textarea,.fe-dv-rail-note textarea{width:100%;box-sizing:border-box}
+.fe-dp-note textarea{min-height:calc(var(--sp-9) * 2);max-height:40vh}
+.fe-dv-view-note textarea{max-height:30vh}
+:is(.fe-dp-note,.fe-dv-view-note) textarea{field-sizing:content;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
+.fe-dp-note textarea:focus,.fe-dv-view-note textarea:focus{border-color:var(--ac)}
+.fe-dp-end textarea,:is(.fe-dp-note,.fe-dv-view-note)>textarea{width:100%;box-sizing:border-box}
 .fe-dp-end{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-6)}
 #fe-dp.flagged-only .fe-dp-card:not([data-flag]),#fe-dp.flagged-only .fe-dp-grp:not(:has(.fe-dp-card[data-flag])){display:none}
 `;
@@ -37927,9 +38053,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return parts2.join(" ").toLowerCase();
   }
   var hasAll = (hay, ws) => ws.every((w) => hay.includes(w));
-  function nameOf3(unit, cardTitle) {
+  function nameOf3(unit, cardTitle2) {
     const l = unit.querySelector(".fe-set-l")?.textContent?.trim();
-    return l || cardTitle;
+    return l || cardTitle2;
   }
   function revealSetting(el3) {
     el3.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

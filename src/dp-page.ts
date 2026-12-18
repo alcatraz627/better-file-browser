@@ -66,23 +66,18 @@ function headHtml(cfg: DpConfig, base: string): string {
       </div>
       ${topic ? `<p class="fe-dp-topicline"><span class="fe-dp-topic" title="Topic">${esc(topic)}</span></p>` : ''}
       <p class="fe-dp-origin">${boardLinkHtml(cfg.origin)}${originFacts(cfg.origin).map(f => `<button type="button" class="fe-dp-fact" data-fact="${esc(f.label.toLowerCase())}" data-copy="${esc(f.copy)}"${f.copyName ? ` data-copy-name="${esc(f.copyName)}"` : ''} title="${esc(`${f.title ?? f.label}. Click to copy ${f.copyName ?? f.copy}`)}">${esc(f.value)}</button>`).join('')}<span class="fe-dp-count">${esc(count)}</span></p>
-      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base), 2)}</div>` : ''}
+      ${cfg.intro ? `<div class="fe-dp-intro">${clampHtml(renderMarkdown(cfg.intro, base), 6)}</div>` : ''}
     </header>
     ${sentHtml()}
     <div class="bar fe-dp-bar" id="fe-dp-bar">
       <span id="fe-dp-meter"></span>
       <span class="fe-dp-progress" id="fe-dp-progress" aria-live="polite"></span>
-      <span class="fe-dp-steps" role="group" aria-label="Cards">
-        <button type="button" class="btn" data-icon id="fe-dp-prev" title="Previous card (k)" aria-label="Previous card">${UI_ICON.prev}</button>
-        <span id="fe-dp-at"></span>
-        <button type="button" class="btn" data-icon id="fe-dp-next" title="Next card (j)" aria-label="Next card">${UI_ICON.next}</button>
-      </span>
-      <button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.image}</button>
+      <span class="fe-dp-bar-tools"><button type="button" class="btn" data-icon id="fe-dp-one" aria-label="One by one" aria-pressed="false" title="One card at a time (o)">${UI_ICON.docTabs}</button>
       ${cfg.notes !== false ? `<button type="button" class="btn" data-icon id="fe-dp-notes" aria-label="Notes" aria-pressed="false" title="Show a note field on every card (m)">${UI_ICON.notes}</button>` : ''}
       <button type="button" class="btn" data-icon id="fe-dp-look" aria-label="Size" title="Picture and text size (- =)">${UI_ICON.size}</button>
       <button type="button" class="btn" data-icon id="fe-dp-marks" aria-label="Marks" aria-pressed="true" title="Show or hide the marks on every picture" hidden>${UI_ICON.tag}</button>
       <button type="button" class="btn" data-icon id="fe-dp-flagged" aria-label="Flagged" aria-pressed="false" title="Only cards you changed or noted (f)">${UI_ICON.pin}</button>
-      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button>
+      <button type="button" class="btn" data-icon id="fe-dp-reset" aria-label="Reset" title="Put every answer back as drafted">${UI_ICON.reset}</button></span>
       <span class="fe-dp-bar-gap"></span>${answerBarHtml()}
     </div>
     ${answerPanelHtml()}`;
@@ -115,7 +110,12 @@ export const decisionPageView: DocView<DpCtx> = {
 
     box.innerHTML = `<div class="fe-dp-layout">
         <div class="fe-dp-col">${headHtml(cfg, base)}<div id="fe-dp-body">${bodyHtml(cfg, base)}</div></div>
-        <aside class="fe-dp-side">${outlineHtml(outlineItems(cfg), 'On this page')}</aside>
+        <aside class="fe-dp-side">
+          <button type="button" class="btn fe-dp-step" data-size="sm" id="fe-dp-prev" title="Previous card (k)">${UI_ICON.prev}Back</button>
+          ${outlineHtml(outlineItems(cfg), 'On this page')}
+          <span class="fe-dp-step" id="fe-dp-at" aria-live="polite"></span>
+          <button type="button" class="btn fe-dp-step" data-size="sm" data-variant="outline" id="fe-dp-next" title="Next card (j)"><span>Next</span>${UI_ICON.next}</button>
+        </aside>
       </div>`;
     if (cfg.accent) box.style.setProperty('--ac', cfg.accent);
     wireAnswers(cfg, box, slug, base, toast);
@@ -322,7 +322,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   box.querySelector('#fe-dp-one')!.addEventListener('click', toggleOne);
   box.querySelector('#fe-dp-prev')!.addEventListener('click', () => step(-1));
   box.querySelector('#fe-dp-next')!.addEventListener('click', () => step(1));
-  const stages = wireStages(box, () => (box.closest<HTMLElement>('[data-theme]') ?? document.documentElement).dataset.theme !== 'light');
+  const stages = wireStages(box, box.closest<HTMLElement>('[data-theme]') ?? document.documentElement);
   const flaggedOnly = (on: boolean) => {
     box.classList.toggle('flagged-only', on);
     box.querySelector('#fe-dp-flagged')!.setAttribute('aria-pressed', String(on));

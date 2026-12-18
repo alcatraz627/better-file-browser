@@ -121,7 +121,9 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   const pre = await pics();
   await page.mouse.move(edge.x, edge.y); await page.mouse.down(); await page.mouse.move(edge.x - 60, edge.y, { steps: 6 }); await page.mouse.up(); await wait(200);
   const dragged = await pics();
-  check(near(dragged.D2, pre.D2 - 60, 8) && dragged.D1 === pre.D1 && dragged.picked === pre.picked, `dragging a picture's edge sizes that question only and picks nothing: ${JSON.stringify([pre.D2, dragged.D2, pre.D1, dragged.D1])}`);
+  const left = await page.evaluate(() => { const r = document.querySelector('.fe-dp-card[data-id="D2"] .fe-dp-opt[data-code="b"] .fe-dp-edge').getBoundingClientRect(); return Math.round(r.left + r.width / 2); });
+  check(near(left, edge.x - 60, 8) && await page.$('.fe-dp-card[data-id="D2"] .zoomed') === null, `the edge of a picture in the second column stays under the pointer, and letting go does not grow it: ${JSON.stringify([edge.x - 60, left])}`);
+  check(dragged.D2 < pre.D2 - 10 && dragged.D1 === pre.D1 && dragged.picked === pre.picked, `dragging a picture's edge sizes that question only and picks nothing: ${JSON.stringify([pre.D2, dragged.D2, pre.D1, dragged.D1])}`);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#fe-dp:not([hidden]) .fe-dv-media'); await wait(800);
   const kept = await pics();
@@ -229,7 +231,7 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.hover('.fe-dp-card[data-id="s1"] .fe-dv-media');
   await page.click('.fe-dp-card[data-id="s1"] .fe-dv-media [data-media="focus"]');
   await page.waitForSelector('.fe-dv-view .fe-ql-img', { timeout: 4000 });
-  const title = () => page.$eval('.fe-dv-view-title', t => t.textContent);
+  const title = () => page.evaluate(() => `${document.querySelector('.fe-dv-choice').textContent.trim()} · ${document.querySelector('.fe-dv-view-at').textContent}`);
   const t1 = await title();
   await page.keyboard.press('ArrowRight');
   const t2 = await title();
@@ -257,8 +259,8 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.hover('.fe-dp-card[data-id="D1"] .fe-dv-media');
   await page.click('.fe-dp-card[data-id="D1"] .fe-dv-media [data-media="focus"]');
   await page.waitForSelector('.fe-dv-view iframe.fe-dv-view-frame', { timeout: 4000 });
-  const bigMock = await page.evaluate(() => ({ title: document.querySelector('.fe-dv-view-title').textContent, sandbox: document.querySelector('.fe-dv-view-frame').getAttribute('sandbox'), w: Math.round(document.querySelector('.fe-dv-view-frame').getBoundingClientRect().width) }));
-  check(/^a Mock 1/.test(bigMock.title) && bigMock.sandbox === 'allow-scripts' && bigMock.w > 700, `a mock page opens large, live and sandboxed, under its choice's name: ${JSON.stringify(bigMock)}`);
+  const bigMock = await page.evaluate(() => ({ title: document.querySelector('.fe-dv-choice').textContent.trim().replace(/\s+/g, ' '), sandbox: document.querySelector('.fe-dv-view-frame').getAttribute('sandbox'), w: Math.round(document.querySelector('.fe-dv-view-frame').getBoundingClientRect().width) }));
+  check(/^\S+ Mock 1/.test(bigMock.title) && bigMock.sandbox === 'allow-scripts' && bigMock.w > 700, `a mock page opens large, live and sandboxed, under its choice's name: ${JSON.stringify(bigMock)}`);
   await page.keyboard.press('Escape');
   await wait(200);
 
@@ -300,10 +302,10 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.click(`${lead} [data-media="focus"]`);
   await page.waitForSelector('.fe-dv-view .fe-dv-rail', { timeout: 4000 });
   await wait(600);
-  const heading = () => page.evaluate(() => ({ title: document.querySelector('.fe-dv-view-title').textContent.trim().replace(/\s+/g, ' '), sub: document.querySelector('.fe-dv-view-sub').textContent }));
+  const heading = () => page.evaluate(() => ({ asked: document.querySelector('.fe-dv-view-title').textContent.trim().replace(/\s+/g, ' '), title: document.querySelector('.fe-dv-choice').textContent.trim().replace(/\s+/g, ' '), at: document.querySelector('.fe-dv-view-at').textContent }));
   const cat = await heading();
-  check(cat.title === 'c Answer first. One line says whether to read it. Recommended' && cat.sub === 'b.png · 1 of 4 in this choice · 5 of 8',
-    `the large view names the choice, whether it is recommended, and the place in the set: ${JSON.stringify(cat)}`);
+  check(cat.asked === 'D3 Which arrangement?' && /^\S+ Answer first One line says whether to read it\. Recommended b\.png$/.test(cat.title) && cat.at === '5 of 8',
+    `the large view asks the question, and names the whole choice, whether it is recommended, and the place in the set: ${JSON.stringify(cat)}`);
   const rail = await page.evaluate(() => ({
     groups: [...document.querySelectorAll('.fe-dv-rail-grp')].map(g => [g.querySelector('.fe-dv-rail-name').textContent, g.querySelectorAll('.fe-dv-thumb img').length]),
     current: document.querySelector('.fe-dv-thumb[aria-current]').dataset.at,
@@ -313,13 +315,13 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
     `the rail shows every picture under its choice with the open one marked: ${JSON.stringify(rail)}`);
   await shot(page, 'dp-focus-rail');
 
-  // The rail names an option on one line, cut in the middle, with all of it in the tooltip.
+  // The rail names an option by the words before its first break, with all of it in the tooltip.
   const name = await page.evaluate(() => {
     const head = [...document.querySelectorAll('.fe-dv-rail-head')].find(h => h.textContent.includes('Answer first'));
     const n = head.querySelector('.fe-dv-rail-name');
-    return { tip: head.title, mid: !!n.querySelector('.fe-mid'), oneLine: n.getBoundingClientRect().height < 30, tail: n.querySelector('.fe-mid-t')?.getBoundingClientRect().width > 0 };
+    return { tip: head.title, says: n.textContent, oneLine: n.getBoundingClientRect().height < 30 };
   });
-  check(name.tip === 'Answer first. One line says whether to read it.' && name.mid && name.oneLine && name.tail, `a long option name is cut in the middle, whole in its tooltip: ${JSON.stringify(name)}`);
+  check(name.tip === 'Answer first. One line says whether to read it.' && name.says === 'Answer first' && name.oneLine, `the rail names an option by its key on one line, whole in its tooltip: ${JSON.stringify(name)}`);
 
   // Choosing and noting from the large view is the page's own choice and note.
   const pagePick = () => page.evaluate(() => document.querySelector('.fe-dp-card[data-id="D3"] input:checked')?.value ?? null);
@@ -331,20 +333,20 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await page.evaluate(() => { const r = document.querySelector('.fe-dp-card[data-id="D3"] input[value="c"]'); r.click(); });
   await wait(150);
   check(await page.$eval('.fe-dv-rail-pick[data-pick="c"]', b => b.getAttribute('aria-checked') === 'true'), 'a choice made on the page shows in the rail at once');
-  await page.click('.fe-dv-rail-note textarea');
+  await page.click('.fe-dv-view-note textarea');
   await page.keyboard.type('Prefer this one');
   await wait(150);
   const noted = await page.evaluate(() => { const c = document.querySelector('.fe-dp-card[data-id="D3"]'); return { text: c.querySelector('textarea[data-note]').value, shown: !c.querySelector('.fe-dp-note').hidden, marked: c.classList.contains('has-note'), meter: document.getElementById('fe-dp-progress').textContent }; });
-  check(noted.text === 'Prefer this one' && noted.shown && noted.marked, `a note typed in the rail is the card's note: ${JSON.stringify(noted)}`);
+  check(noted.text === 'Prefer this one' && noted.shown && noted.marked, `a note typed under the picture is the card's note: ${JSON.stringify(noted)}`);
   await shot(page, 'dp-focus-pick');
-  await page.evaluate(() => { const t = document.querySelector('.fe-dv-rail-note textarea'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.evaluate(() => { const t = document.querySelector('.fe-dv-view-note textarea'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('.fe-dv-thumb[data-at="1"]');
   await wait(300);
   const jumped = await heading();
   await page.keyboard.press('ArrowRight');
   await wait(300);
   const afterKey = await heading();
-  check(jumped.title.startsWith('a Calm table') && jumped.sub.endsWith('2 of 8') && afterKey.sub.endsWith('3 of 8'), `a click on the rail jumps there and ← → carry on from it: ${JSON.stringify([jumped, afterKey])}`);
+  check(/^\S+ Calm table/.test(jumped.title) && jumped.at === '2 of 8' && afterKey.at === '3 of 8', `a click on the rail jumps there and ← → carry on from it: ${JSON.stringify([jumped, afterKey])}`);
 
   // Zooming: a pinch moves smoothly, keeps the spot under the pointer, the picture drags, and the next picture opens at the same place.
   const zoomed = () => page.evaluate(() => {
@@ -463,9 +465,9 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   check(o1.picks.join() === 'List,Panel open,Edge' && o1.shown === `01-list-${dark ? 'dark' : 'light'}-1440.png`, `six pictures are three named screens, starting in the page's own theme: ${JSON.stringify([o1.picks, o1.shown])}`);
   await shot(page, 'dp-one');
   const to = dark ? 'light' : 'dark';
-  await page.click(`.fe-dp-card.current .fe-dv-stage-vars [data-value="${to}"]`);
+  await page.click(`.fe-dp-card.current [data-tone-set="${to}"]`);
   await wait(250);
-  check((await look()).shown === `01-list-${to}-1440.png` && await page.evaluate(t => document.activeElement?.dataset.value === t, to), `${to} swaps the picture in its place and keeps the keyboard`);
+  check((await look()).shown === `01-list-${to}-1440.png` && await page.evaluate(t => document.activeElement?.dataset.toneSet === t, to), `${to} swaps the picture in its place and keeps the keyboard`);
   if (to === 'light') {
     await page.click('.fe-dp-card.current .fe-dv-stage-vars [data-value="1024"]');
     await wait(250);

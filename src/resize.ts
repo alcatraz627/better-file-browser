@@ -30,8 +30,15 @@ export function startDrag(e: PointerEvent, cursor: string, move: (dx: number, dy
   try { target.setPointerCapture?.(e.pointerId); } catch { /* the pointer is gone */ }
   document.body.style.cursor = cursor;
   document.body.classList.add('fe-resizing');
-  const onMove = (ev: PointerEvent) => move(ev.clientX - x0, ev.clientY - y0);
+  let moved = false;
+  const onMove = (ev: PointerEvent) => { moved = true; move(ev.clientX - x0, ev.clientY - y0); };
   const onUp = () => {
+    // Letting go over something else clicks what is under both ends, which grew the very picture being sized.
+    if (moved) {
+      const eat = (c: Event) => { c.preventDefault(); c.stopImmediatePropagation(); };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', eat, true), 0);
+    }
     document.removeEventListener('pointermove', onMove);
     document.removeEventListener('pointerup', onUp);
     document.removeEventListener('pointercancel', onUp);

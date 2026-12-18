@@ -21,6 +21,10 @@ const pref = jsonPref<DpLook>('bfb-decision-look-v1', PLAIN, v => !!v && typeof 
 export const getLook = (): DpLook => ({ ...PLAIN, ...pref.get() });
 // The page on screen follows a change made in Settings over it.
 let follow = () => {};
+/** Rows a caller adds above the sizes. */
+interface LookLead { html: string; wire(card: HTMLElement): void }
+/** Open the sizes of the page on screen under a control. */
+export const lookCard: { open(anchor: HTMLElement, lead?: LookLead): void } = { open: () => {} };
 export function setLook(change: Partial<DpLook>): void { pref.set({ ...getLook(), ...change }); follow(); }
 
 /** The three controls, the same ones on a page and in Settings. */
@@ -61,7 +65,8 @@ export function wireLook(box: HTMLElement, key: string): void {
   follow = () => { if (box.isConnected) apply(); };
   pref.onChange(follow);
 
-  let full = 0;   // how wide the picture being dragged is at 100%, taken when the drag starts
+  // The picture being dragged, as it was when the drag started: its width, its right edge, its size, and its width at 100%.
+  let from = 0, right = 0, was = 100, full = 0;
   for (const c of box.querySelectorAll<HTMLElement>('.fe-dp-card')) {
     const id = c.dataset.id!;
     c.querySelectorAll<HTMLElement>('.fe-dv-media').forEach((m, i) => {
@@ -72,8 +77,14 @@ export function wireLook(box: HTMLElement, key: string): void {
       m.append(edge);
       resizable(edge, {
         axis: 'x', label: 'Size of this question’s pictures',
-        size: () => { const w = m.getBoundingClientRect().width; full = w / (mine[id] ?? getLook().pic); return { w, h: 0 }; },
-        apply: w => { if (full > 0) { mine[id] = clamp(w / full); apply(); } },
+        size: () => { const r = m.getBoundingClientRect(); from = r.width; right = r.right; was = mine[id] ?? getLook().pic; full = from / was; return { w: from, h: 0 }; },
+        apply: w => {
+          if (full <= 0) return;
+          const set = (n: number) => { mine[id] = clamp(n); apply(); return m.getBoundingClientRect().right - right; };
+          const by = w - from, first = clamp(w / full), moved = set(first);
+          // Pictures before it in the row may grow with it and push its edge along, so the edge is measured and set again to stay under the pointer.
+          if (Math.abs(moved - by) > 2 && moved * by > 0 && Math.abs(set(was + (first - was) * by / moved) - by) > Math.abs(moved - by)) set(first);
+        },
         commit: () => own.set(mine),
         reset: () => { delete mine[id]; apply(); },
       });
@@ -83,17 +94,19 @@ export function wireLook(box: HTMLElement, key: string): void {
 
   const btn = box.querySelector<HTMLElement>('#fe-dp-look')!;
   let card: Layer | null = null;
-  btn.addEventListener('click', () => {
+  lookCard.open = (anchor, lead) => {
     if (card?.open) { card.close(); return; }
     const el = document.createElement('div'), ctl = lookControls('fe-dp-lk');
     el.className = 'fe-ctx fe-dp-look';
-    el.innerHTML = `<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
+    el.innerHTML = `${lead?.html ?? ''}<span>Pictures</span>${ctl.pic}<span>Crop</span>${ctl.crop}<span>Text</span>${ctl.text}
       <button type="button" class="btn" data-size="sm" title="Everything back to 100%, dragged sizes too">${UI_ICON.reset}Reset</button>`;
-    card = openLayer(el, { kind: 'popover', anchor: btn, place: 'below', align: 'end', label: 'Picture and text size', onClose: () => el.remove() });
+    card = openLayer(el, { kind: 'popover', anchor, place: 'below', align: 'end', label: 'Picture and text size', onClose: () => el.remove() });
     upgradeControls(el);
+    lead?.wire(el);
     const paint = wireLookControls('fe-dp-lk');
     el.querySelector('.btn:last-child')!.addEventListener('click', () => { mine = {}; own.set(mine); setLook(PLAIN); paint(); });
-  });
+  };
+  btn.addEventListener('click', () => lookCard.open(btn));
   bind('dp-size', k => {
     const at = PICS.indexOf(nearest(PICS, getLook().pic)) + (k === '=' ? 1 : -1);
     if (PICS[at]) setLook({ pic: PICS[at] });

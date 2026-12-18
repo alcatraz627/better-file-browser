@@ -70,8 +70,19 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-dv-view-tools{display:flex;gap:var(--sp-1)}
 .fe-dv-view-body{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .fe-dv-view-row{flex:1;min-height:0;display:flex}
-/* The set's rail: two small copies a row under each choice's name, so a whole set fits to skim. */
-.fe-dv-rail{flex:none;width:calc(var(--sp-9) * 6.5);box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-3);border-right:1px solid var(--bd);background:var(--s1)}
+/* The set's rail: small copies under each choice's name, so a whole set fits to skim; more to a row as it is made wider. */
+.fe-dv-rail-pane{position:relative;flex:none;display:flex;width:var(--pane-w,calc(var(--sp-9) * 6.5));max-width:50%;box-sizing:border-box;border-right:1px solid var(--bd);background:var(--s1)}
+.fe-dv-rail{flex:1;min-width:0;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4)}
+/* Right of it: which choice this is, in full, then the picture, then the note. */
+.fe-dv-view-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.fe-dv-choice{flex:none;display:flex;align-items:baseline;gap:var(--sp-3);max-height:30%;overflow:auto;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd)}
+.fe-dv-choice[hidden]{display:none}
+.fe-dv-choice-tx{flex:1;min-width:0;margin:0;line-height:1.5;color:var(--mt);overflow-wrap:anywhere}
+.fe-dv-choice-tx>b{font-weight:600;color:var(--tx)}
+.fe-dv-choice-tx>b+span{margin-left:var(--sp-2)}
+.fe-dv-choice-file{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm);color:var(--dm)}
+.fe-dv-view-note{flex:none;padding:var(--sp-3) var(--sp-5) var(--sp-2);border-top:1px solid var(--bd);background:var(--s1)}
+.fe-dv-view-at{align-self:center;min-width:4.5em;text-align:center;font-size:var(--fs-sm);color:var(--mt);font-variant-numeric:tabular-nums}
 .fe-dv-rail-grp{display:flex;flex-direction:column;gap:var(--sp-2)}
 .fe-dv-rail-head{display:flex;align-items:baseline;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dv-rail-name{min-width:0;flex:1 1 auto}
@@ -79,11 +90,9 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-dv-rail-pick{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-width:0;padding:var(--sp-1) var(--sp-2);background:none;border:1px solid transparent;border-radius:var(--r-sm);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fe-dv-rail-pick:hover{background:var(--hover)}
 .fe-dv-rail-pick[aria-checked="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--tx)}
-.fe-dv-rail-pick i{flex:none;width:12px;height:12px;border:1.5px solid var(--dm);border-radius:50%;box-sizing:border-box}
-.fe-dv-rail-pick[aria-checked="true"] i{border:4px solid var(--ac)}
-.fe-dv-rail-note{position:sticky;bottom:calc(var(--sp-3) * -1);margin-top:auto;padding:var(--sp-3) 0;background:var(--s1)}
+.fe-dv-rail-pick[aria-checked="true"] .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
 .fe-dv-rail-grp:has([aria-current]) .fe-dv-rail-head{color:var(--tx)}
-.fe-dv-rail-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.fe-dv-rail-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:var(--sp-2)}
 .fe-dv-thumb{display:block;padding:0;aspect-ratio:16 / 10;overflow:hidden;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-xs);cursor:pointer}
 .fe-dv-thumb:hover{border-color:var(--bd2)}
 .fe-dv-thumb[aria-current]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
@@ -93,7 +102,9 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-ql-imgstage.panning{cursor:grabbing;user-select:none}
 @media (max-width:720px){
   .fe-dv-view-row{flex-direction:column-reverse}
-  .fe-dv-rail{width:auto;max-height:calc(var(--sp-9) * 3);flex-direction:row;overflow:auto hidden;border-right:0;border-top:1px solid var(--bd)}
+  .fe-dv-rail-pane{width:auto;max-width:none;border-right:0;border-top:1px solid var(--bd)}
+  .fe-dv-rail-pane>.fe-pane-rz,.fe-dv-choice-file{display:none}
+  .fe-dv-rail{max-height:calc(var(--sp-9) * 3);flex-direction:row;overflow:auto hidden}
   .fe-dv-rail-grp{flex:none}
   .fe-dv-rail-name{max-width:calc(var(--sp-9) * 4)}
   .fe-dv-rail-thumbs{display:flex}
@@ -141,9 +152,11 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-dp-addnote[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
 .fe-dp-card.has-note .fe-dp-addnote{color:var(--ac)}
 .fe-dp-note{margin-top:var(--sp-4)}
-.fe-dp-note textarea,.fe-dv-rail-note textarea{field-sizing:content;min-height:calc(var(--sp-9) * 2);max-height:40vh;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
-.fe-dp-note textarea:focus,.fe-dv-rail-note textarea:focus{border-color:var(--ac)}
-.fe-dp-note textarea,.fe-dp-end textarea,.fe-dv-rail-note textarea{width:100%;box-sizing:border-box}
+.fe-dp-note textarea{min-height:calc(var(--sp-9) * 2);max-height:40vh}
+.fe-dv-view-note textarea{max-height:30vh}
+:is(.fe-dp-note,.fe-dv-view-note) textarea{field-sizing:content;padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5;color:var(--tx)}
+.fe-dp-note textarea:focus,.fe-dv-view-note textarea:focus{border-color:var(--ac)}
+.fe-dp-end textarea,:is(.fe-dp-note,.fe-dv-view-note)>textarea{width:100%;box-sizing:border-box}
 .fe-dp-end{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-6)}
 #fe-dp.flagged-only .fe-dp-card:not([data-flag]),#fe-dp.flagged-only .fe-dp-grp:not(:has(.fe-dp-card[data-flag])){display:none}
 `;
