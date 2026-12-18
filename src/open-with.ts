@@ -3,6 +3,8 @@
 // `bash` or `code --add`. The commands come only from Settings, as rows of a
 // name, a command and an optional colour; the path is added, quoted, as the last
 // argument. A command runs in a new Ghostty window, or in the background.
+// For a file the menu also offers Show contents, which opens the file in a floating
+// window of bfb's own instead of running `cat` in a terminal.
 // Older settings kept them as text, one per line as `Name: command` with `&` for
 // the background; that text is still read until the rows are first saved.
 import { esc } from './utils';
@@ -10,6 +12,7 @@ import { safeColor } from './icons';
 import type { Settings } from './types';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
+import { openPeek } from './peek-window';
 
 export interface OwnCommand { name: string; cmd: string; terminal: boolean; filesOnly?: boolean; color?: string }
 export const APPS = [
@@ -17,13 +20,18 @@ export const APPS = [
   { id: 'vscode', label: 'Open in VS Code' },
   { id: 'finder', label: 'Open in Finder' },
 ];
-export const DEFAULT_COMMANDS = 'Show contents (files): cat\nRun with bash (files): bash\nAdd to VS Code: & code --add';
+export const DEFAULT_COMMANDS = 'Run with bash (files): bash\nAdd to VS Code: & code --add';
 /// What Settings used to offer: read as today's, so nobody who kept it sees bash offered on a folder.
 const OLD_DEFAULT = 'Show contents: cat\nRun with bash: bash\nAdd to VS Code: & code --add';
+/// The line the defaults used to open with. Show contents is built in now, so this exact line, and no
+/// other, is dropped wherever it was kept; a line the person changed (another name or another command) stays.
+const SHIPPED_SHOW = 'Show contents (files): cat';
+export const isShippedShow = (c: { name?: unknown; cmd?: unknown; terminal?: unknown; filesOnly?: unknown; color?: unknown }): boolean =>
+  c.name === 'Show contents' && c.cmd === 'cat' && c.terminal !== false && c.filesOnly === true && c.color === undefined;
 
 /** The commands written in Settings; a line without a name or a command is skipped. */
 export function parseCommands(text: unknown): OwnCommand[] {
-  return (typeof text !== 'string' || text === OLD_DEFAULT ? DEFAULT_COMMANDS : text).split('\n').map(l => l.trim()).filter(Boolean).flatMap(l => {
+  return (typeof text !== 'string' || text === OLD_DEFAULT ? DEFAULT_COMMANDS : text).split('\n').map(l => l.trim()).filter(l => l && l !== SHIPPED_SHOW).flatMap(l => {
     const at = l.indexOf(':');
     if (at < 1) return [];
     const label = l.slice(0, at).trim();
@@ -43,7 +51,8 @@ export function ownCommands(s: Pick<Settings, 'openWith' | 'openWithCmds'>): Own
   const seen = new Set<string>();
   return s.openWith.filter(c => !!c && typeof c.name === 'string' && typeof c.cmd === 'string' && !commandProblem(c))
     .filter(c => { const k = c.name.trim().toLowerCase(); return !seen.has(k) && !!seen.add(k); })
-    .map(c => ({ name: c.name, cmd: c.cmd, terminal: c.terminal !== false, ...(c.filesOnly ? { filesOnly: true } : {}), ...(typeof c.color === 'string' ? { color: c.color } : {}) }));
+    .map(c => ({ name: c.name, cmd: c.cmd, terminal: c.terminal !== false, ...(c.filesOnly ? { filesOnly: true } : {}), ...(typeof c.color === 'string' ? { color: c.color } : {}) }))
+    .filter(c => !isShippedShow(c));
 }
 
 /** What is wrong with a command row, in a few words, or '' when it can run.
@@ -81,14 +90,25 @@ export function openWithItems(commands: OwnCommand[], isDir = false): string {
   return APPS.map(a => `<div class="row fe-ctx-item" data-act="ow:${a.id}">${UI_ICON.external}<span>${a.label}</span></div>`).join('') + ownItems(commands, isDir);
 }
 
-/** The rows for the person's own commands alone. */
+const SHOW_NAME = 'Show contents';
+/** Whether Show contents is offered: for a file, unless one of the person's own commands already goes by that name. */
+export const offersShow = (commands: Pick<OwnCommand, 'name'>[], isDir: boolean): boolean =>
+  !isDir && !commands.some(c => c.name.trim().toLowerCase() === SHOW_NAME.toLowerCase());
+
+/** Show contents as a palette entry, when it is offered. */
+export const showContentsRow = (commands: OwnCommand[], path: string, isDir: boolean, toast: (m: string) => void) => offersShow(commands, isDir)
+  ? [{ title: SHOW_NAME, sub: 'this page', group: 'Open with', icon: UI_ICON.eye, run: () => runOpenWith('ow:peek', path, commands, toast) }] : [];
+
+/** The rows for the person's own commands alone, after Show contents when it is offered. */
 export function ownItems(commands: OwnCommand[], isDir = false): string {
-  return commands.map((c, i) => isDir && c.filesOnly ? '' : `<div class="row fe-ctx-item" data-act="ow:#${i}" title="${esc(c.cmd)} <path>${c.terminal ? ', in Ghostty' : ', in the background'}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join('');
+  const show = offersShow(commands, isDir) ? `<div class="row fe-ctx-item" data-act="ow:peek">${UI_ICON.eye}<span>${SHOW_NAME}</span></div>` : '';
+  return show + commands.map((c, i) => isDir && c.filesOnly ? '' : `<div class="row fe-ctx-item" data-act="ow:#${i}" title="${esc(c.cmd)} <path>${c.terminal ? ', in Ghostty' : ', in the background'}">${c.color ? dot(c.color) : UI_ICON.terminal}<span>${esc(c.name)}</span></div>`).join('');
 }
 
-/** Run a menu pick on `path`, saying so in a toast when it could not be done. */
+/** Run a menu pick on `path`, saying so in a toast when it could not be done. Show contents opens a window here. */
 export function runOpenWith(act: string, path: string, commands: OwnCommand[], toast: (m: string) => void): void {
   const pick = act.replace(/^ow:/, '');
+  if (pick === 'peek') { openPeek(path); return; }
   const own = pick.startsWith('#') ? commands[Number(pick.slice(1))] : null;
   const payload = own ? { action: 'run_with', path, cmd: own.cmd, terminal: own.terminal } : { action: 'open_with', path, target: pick };
   chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload }, res => {

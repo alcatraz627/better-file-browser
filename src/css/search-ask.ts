@@ -154,6 +154,7 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ref-card{width:320px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
 .fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)}
 .fe-ref-name,.fe-ref-path{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ref-head [data-keep]{margin-left:auto;flex:none}
 .fe-ref-about{margin:0 0 var(--sp-3);color:var(--mt)}
 .fe-ref-hint{margin:0 0 var(--sp-3);font-family:var(--mono);font-size:var(--fs-sm);color:var(--dm)}
 .fe-ref-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)}

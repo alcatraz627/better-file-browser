@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { refOf, refsIn, cardFacts, scriptFacts } from '../src/gcc-refs';
+import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('../src/file-fetch', () => ({ fetchFileText: async () => '---\nname: shell\ndescription: One command per call.\n---\n# Shell\n', fileExists: async () => true, FileFetchError: class extends Error {} }));
+import { refOf, refsIn, cardFacts, scriptFacts, refCard } from '../src/gcc-refs';
 
 const skills = new Set(['probe', 'plan']);
 
@@ -48,5 +50,21 @@ describe('gcc references', () => {
     const rule = '---\nbrief: One command per call\ntriggers:\n  - topic:shell\n  - tool:rm\n---\n# Shell\n';
     expect(cardFacts(rule)).toMatchObject({ name: 'Shell', about: 'One command per call', triggers: ['topic:shell', 'tool:rm'] });
     expect(cardFacts('# Title\n\nFirst line\nof the intro.\n\nMore.')).toMatchObject({ name: 'Title', about: 'First line of the intro.' });
+  });
+});
+
+describe('the card on a reference', () => {
+  it('keeps the file open in a window of its own, at the card\'s spot, from the button in its head', async () => {
+    history.pushState({}, '', '/Users/me/.claude/rules/');
+    document.body.innerHTML = '<div id="fe"></div>';
+    const card = refCard({ kind: 'rule', rel: 'rules/shell.md' }, 'file:///Users/me/.claude/rules/shell.md');
+    document.body.append(card);
+    // The button is there while the card is still reading, and after.
+    expect(card.querySelector('.fe-ref-head [data-keep]')).not.toBeNull();
+    await new Promise(r => setTimeout(r));
+    expect(card.querySelector('.fe-ref-name')?.textContent).toBe('shell');
+    card.querySelector<HTMLElement>('[data-keep]')!.click();
+    const win = document.querySelector<HTMLElement>('.fe-peek');
+    expect(win?.dataset.path).toBe('/Users/me/.claude/rules/shell.md');
   });
 });

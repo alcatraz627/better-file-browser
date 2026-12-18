@@ -2473,6 +2473,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ref-card{width:320px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
 .fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)}
 .fe-ref-name,.fe-ref-path{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ref-head [data-keep]{margin-left:auto;flex:none}
 .fe-ref-about{margin:0 0 var(--sp-3);color:var(--mt)}
 .fe-ref-hint{margin:0 0 var(--sp-3);font-family:var(--mono);font-size:var(--fs-sm);color:var(--dm)}
 .fe-ref-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)}
@@ -3036,6 +3037,18 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-dp.flagged-only .fe-dp-card:not([data-flag]),#fe-dp.flagged-only .fe-dp-grp:not(:has(.fe-dp-card[data-flag])){display:none}
 `;
 
+  // src/css/peek.ts
+  var PEEK_CSS = `/* Each window carries its place in the stack in --peek-n, which src/peek-window.ts raises on a press. */
+.fe-peek{position:fixed;z-index:calc(var(--z-overlay) + var(--peek-n,0));display:flex;flex-direction:column}
+.fe-peek-head{display:flex;flex:none;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border-bottom:1px solid var(--bd);cursor:grab;user-select:none}
+.fe-peek-ico{display:inline-flex;flex:none}
+.fe-peek-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);font-weight:600}
+.fe-peek-head [data-modes]{flex:none}
+.fe-peek-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
+.fe-peek-body .fe-md{font-size:var(--fs-lg)}
+.fe-peek-rz{position:absolute;right:0;bottom:0;width:var(--ctl-xs);height:var(--ctl-xs);z-index:2}
+`;
+
   // src/css/last.ts
   var LAST_CSS = `/* Parts that start hidden and are shown by clearing their hidden attribute. */
 #fe-ed-hist[hidden],#fe-fe-banner[hidden],#fe-fe[hidden],.fe-dlg[hidden],#fe-rc-tabs-sec[hidden],
@@ -3108,7 +3121,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 `;
 
   // src/styles.ts
-  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + LAST_CSS;
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
 
   // src/styles-ui.ts
   var UI_CSS = `

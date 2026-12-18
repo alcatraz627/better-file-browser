@@ -108,6 +108,7 @@ export const helpTabs = (): DialogTab[] => [
     cards('Panels',
       card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keyFor('pv-dock')) +
       card(UI_ICON.fit, T.teal, 'Resize', 'Drag any edge or corner.', '<span class="fe-hc-tag">drag</span>') +
+      card(UI_ICON.pin, T.yellow, 'Kept preview', 'Pin a hover card. Esc closes it.', '<span class="fe-hc-tag">drag</span>') +
       card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, 'Sidebar', 'Toggle, or drag its edge.', keyFor('sidebar'))) },
 
   { key: 'files', label: 'Files', hint: 'What opens as what', icon: UI_ICON.files, tone: 'var(--nc-teal)', desc: 'Files show as pages, with the sidebar and tabs still there.', body:

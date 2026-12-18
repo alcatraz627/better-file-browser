@@ -71,6 +71,16 @@ the sidebar's own chat, moved, so nothing restarts. It follows the file as you
 step through the folder, and goes back to the sidebar when it or the preview
 closes. Comments on a web page use the same place, one at a time.
 
+## The kept preview
+
+`src/peek-window.ts` shows one file in a Panel that floats without a Scrim, so
+the page stays usable behind it. Its title bar drags (`startDrag`), its corner
+sizes (`resizable`, the size kept in `bfb-peek-size-v1`), a press brings it to
+the front, and several can be open at once. It is not a Layer: it takes no
+outside press and Esc closes only the window the keyboard is in
+(`peekKeys`, tried before the page's own keys). While focus is in one, only
+keys that work in a text field run. Its body is `mountFileView`.
+
 ## Docked preview and the sidebar
 
 A docked preview folds the sidebar away while it shows. Closing it, or

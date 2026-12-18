@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { parseCommands, openWithItems, ownCommands, commandProblem, DEFAULT_COMMANDS } from '../src/open-with';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('../src/file-fetch', () => ({ fetchFileText: async () => 'plain words', fileExists: async () => true, FileFetchError: class extends Error {} }));
+import { parseCommands, openWithItems, ownCommands, commandProblem, runOpenWith, DEFAULT_COMMANDS } from '../src/open-with';
 
 describe('open with: the person\'s own commands', () => {
   it('reads Name: command lines; & runs one without a window', () => {
@@ -19,11 +20,11 @@ describe('open with: the person\'s own commands', () => {
     expect(openWithItems(cmds, false)).toContain('Print');
   });
   it('reads the old default as today\'s', () => {
-    expect(parseCommands('Show contents: cat\nRun with bash: bash\nAdd to VS Code: & code --add').map(c => !!c.filesOnly)).toEqual([true, true, false]);
+    expect(parseCommands('Show contents: cat\nRun with bash: bash\nAdd to VS Code: & code --add').map(c => !!c.filesOnly)).toEqual([true, false]);
   });
-  it('offers cat, bash and code --add until Settings says otherwise', () => {
-    expect(parseCommands(undefined).map(c => c.cmd)).toEqual(['cat', 'bash', 'code --add']);
-    expect(parseCommands(DEFAULT_COMMANDS)).toHaveLength(3);
+  it('offers bash and code --add until Settings says otherwise', () => {
+    expect(parseCommands(undefined).map(c => c.cmd)).toEqual(['bash', 'code --add']);
+    expect(parseCommands(DEFAULT_COMMANDS)).toHaveLength(2);
     expect(parseCommands('')).toEqual([]);
   });
 });
@@ -70,6 +71,31 @@ describe('open with: commands as Settings rows', () => {
   it('lists a repeated name once, and reads a damaged older setting as missing', () => {
     const rows = [{ name: 'Go', cmd: 'cat', terminal: true }, { name: 'go ', cmd: 'ls', terminal: true }];
     expect(ownCommands({ openWith: rows }).map(c => c.cmd)).toEqual(['cat']);
-    expect(parseCommands(5).map(c => c.cmd)).toEqual(['cat', 'bash', 'code --add']);
+    expect(parseCommands(5).map(c => c.cmd)).toEqual(['bash', 'code --add']);
+  });
+});
+
+describe('open with: Show contents', () => {
+  const shipped = { name: 'Show contents', cmd: 'cat', terminal: true, filesOnly: true };
+  beforeEach(() => { document.body.innerHTML = ''; });
+  it('is a row of its own for a file, never for a folder', () => {
+    expect(openWithItems([], false)).toContain('data-act="ow:peek"');
+    expect(openWithItems([], true)).not.toContain('data-act="ow:peek"');
+  });
+  it('replaces the shipped line, and only that line, wherever it was kept', () => {
+    expect(ownCommands({ openWith: [shipped, { name: 'Bash', cmd: 'bash', terminal: true }] }).map(c => c.name)).toEqual(['Bash']);
+    expect(parseCommands('Show contents (files): cat\nAdd: & code').map(c => c.name)).toEqual(['Add']);
+    // A line the person changed stays as written, and then stands in for the built-in row.
+    const mine = { ...shipped, cmd: 'bat' };
+    expect(ownCommands({ openWith: [mine] })).toEqual([mine]);
+    expect(openWithItems([mine], false)).not.toContain('ow:peek');
+    expect(ownCommands({ openWith: [{ ...shipped, color: '#ff6b6b' }] })).toHaveLength(1);
+  });
+  it('opens the file in a window of its own instead of a terminal', () => {
+    const send = vi.fn();
+    (globalThis as unknown as { chrome: unknown }).chrome = { runtime: { sendMessage: send } };
+    runOpenWith('ow:peek', '/tmp/x/notes.txt', [], () => {});
+    expect(document.querySelectorAll('.fe-peek')).toHaveLength(1);
+    expect(send).not.toHaveBeenCalled();
   });
 });

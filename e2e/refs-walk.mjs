@@ -1,0 +1,137 @@
+// The references between the files of ~/.claude, and the kept preview they open into: a hover card
+// whose Keep open button turns it into a window that can be dragged, sized, stacked beside others,
+// closed with Esc and opened as a tab; and Show contents in the Open with menu, which opens that
+// window and not a terminal.
+//
+// References only link on a page under /Users/<name>/.claude, which a throwaway profile cannot
+// have, so the pages sit in /Users/Shared/.claude (writable by every account and never anyone's
+// notes). The walk refuses to run if that folder already exists, and removes it when it ends.
+//
+//   node e2e/refs-walk.mjs   (BFB_THEME=light for the light theme)
+import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { launch, applyTheme, shot } from './harness.mjs';
+
+const ROOT = '/Users/Shared/.claude';
+if (existsSync(ROOT)) { console.error(`FAIL ${ROOT} is already there; the walk will not touch it`); process.exit(1); }
+
+let failed = 0;
+const check = (ok, msg, got) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}${ok || got === undefined ? '' : `  got: ${JSON.stringify(got)}`}`); if (!ok) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await sleep(80); } };
+
+const doc = (name, about, body) => `---\nname: ${name}\ndescription: ${about}\ntriggers:\n  - topic:${name}\n---\n# ${name}\n\n${body}\n`;
+const filler = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long page that scrolls inside its window.`).join('\n\n');
+mkdirSync(`${ROOT}/rules`, { recursive: true });
+mkdirSync(`${ROOT}/features`, { recursive: true });
+mkdirSync(`${ROOT}/skills`, { recursive: true });
+writeFileSync(`${ROOT}/rules/shell.md`, doc('Shell', 'One command per call, nothing chained.', `Ask a tool for less output.\n\n| Do | Run |\n|---|---|\n| list | \`ls\` |\n\n${filler}`));
+writeFileSync(`${ROOT}/rules/testing.md`, doc('Testing', 'Run the change before calling it done.', 'Collect is not run.'));
+writeFileSync(`${ROOT}/features/guide.md`, doc('Guide', 'How the rules fit.', 'See `rules/shell.md` and `rules/testing.md`.\n\nA path that is not there: `rules/missing.md`.'));
+
+const SHIPPED = { name: 'Show contents', cmd: 'cat', terminal: true, filesOnly: true };
+const h = await launch();
+try {
+  // Settings as an older profile kept them: the shipped line is still among the rows.
+  await h.store.edit('bfb-settings-v1', s => { s.openWith = [SHIPPED, { name: 'Run with bash', cmd: 'bash', terminal: true, filesOnly: true }]; });
+  const page = await h.open(`${ROOT}/features`);
+  page.on('pageerror', e => check(false, `no page error (${e.message})`));
+  await applyTheme(page);
+  await page.setViewport({ width: 1300, height: 900 });
+  await page.goto(`file://${ROOT}/features/guide.md`, { waitUntil: 'load' });
+  await page.waitForSelector('.fe-md');
+
+  // The references are links, and a path that names nothing stays plain.
+  check(await until(async () => (await page.$$('.fe-ref')).length === 2), 'two references on the page are links');
+  check(await page.$$eval('.fe-md code', c => c.filter(x => !x.closest('.fe-ref')).map(x => x.textContent).join()) === 'rules/missing.md', 'a path to a file that is not there stays text');
+
+  const peeks = () => page.$$eval('.fe-peek', l => l.map(w => ({ path: w.dataset.path, z: Number(getComputedStyle(w).zIndex), r: { left: w.offsetLeft, top: w.offsetTop, width: w.offsetWidth, height: w.offsetHeight } })));
+  const keepFrom = async nth => {
+    const link = (await page.$$('.fe-ref'))[nth];
+    await link.hover();
+    await page.waitForSelector('.fe-ref-card [data-keep]', { visible: true });
+    await until(() => page.$eval('.fe-ref-card .fe-ref-name', n => n.textContent !== '').catch(() => false));
+    await sleep(500);   // the card has finished rising
+    const at = await page.$eval('.fe-ref-card', c => { const r = c.getBoundingClientRect(); return { left: r.left, top: r.top }; });
+    return at;
+  };
+
+  // The card has the button, and the button turns it into a window at its own spot.
+  const at = await keepFrom(0);
+  await shot(page, 'refs-card');
+  check(await page.$eval('.fe-ref-card [data-keep]', b => b.title === 'Keep open' && b.querySelector('svg') !== null), 'the card has a Keep open button, an icon with its tooltip');
+  await page.click('.fe-ref-card [data-keep]');
+  await page.waitForSelector('.fe-peek');
+  check(!await page.$('.fe-ref-card'), 'the card is gone');
+  let w = await peeks();
+  check(w.length === 1 && w[0].path === `${ROOT}/rules/shell.md`, 'the file opens in a window', w);
+  check(Math.abs(w[0].r.left - at.left) <= 2 && Math.abs(w[0].r.top - at.top) <= 2, 'at the card\'s own spot', [w[0].r, at]);
+  check(await until(() => page.$eval('.fe-peek .fe-md', m => m.textContent.includes('Ask a tool for less output') && !!m.querySelector('table')).catch(() => false)), 'drawn as Markdown, with its table');
+  await sleep(600);
+  await shot(page, 'refs-peek');
+
+  // It does not block the page, and drags by its title bar.
+  await page.mouse.click(40, 700);
+  check((await peeks()).length === 1, 'a press on the page leaves it open');
+  const head = await (await page.$('.fe-peek-head')).boundingBox();
+  await page.mouse.move(head.x + head.width / 2, head.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(head.x + head.width / 2 - 120, head.y + 12 + 90, { steps: 8 });
+  await page.mouse.up();
+  const moved = (await peeks())[0].r;
+  check(Math.abs(moved.left - (w[0].r.left - 120)) <= 3 && Math.abs(moved.top - (w[0].r.top + 90)) <= 3, 'the title bar drags it', [moved, w[0].r]);
+  check(!!await page.$('.fe-peek') && page.url().endsWith('guide.md'), 'letting go leaves the page and the window as they are');
+
+  // Sized from the corner, and the size is kept for the next one.
+  const rz = await (await page.$('.fe-peek-rz')).boundingBox();
+  await page.mouse.move(rz.x + 8, rz.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(rz.x + 8 + 90, rz.y + 8 + 60, { steps: 8 });
+  await page.mouse.up();
+  const grown = (await peeks())[0].r;
+  check(Math.abs(grown.width - (moved.width + 90)) <= 3 && Math.abs(grown.height - (moved.height + 60)) <= 3, 'the corner sizes it', [grown, moved]);
+
+  // Several at once; a press brings one up; Esc closes the one the keyboard is in.
+  await page.mouse.click(40, 700);
+  await keepFrom(1);
+  await page.click('.fe-ref-card [data-keep]');
+  await until(async () => (await peeks()).length === 2);
+  w = await peeks();
+  const [one, two] = ['shell', 'testing'].map(n => w.find(x => x.path.endsWith(`${n}.md`)));
+  check(w.length === 2 && two.z > one.z, 'a second file opens beside the first, in front of it', w);
+  check(Math.abs(two.r.width - grown.width) <= 3 && Math.abs(two.r.height - grown.height) <= 3, 'at the size the last one was left at', [two.r, grown]);
+  await sleep(600);
+  await shot(page, 'refs-two');
+  await page.mouse.click(one.r.left + 60, one.r.top + one.r.height / 2);
+  w = await peeks();
+  check(w.find(x => x.path.endsWith('shell.md')).z > w.find(x => x.path.endsWith('testing.md')).z, 'a press on the first brings it to the front', w);
+  await page.keyboard.press('Escape');
+  await sleep(150);
+  w = await peeks();
+  check(w.length === 1 && w[0].path.endsWith('testing.md') && page.url().endsWith('guide.md'), 'Esc closes the window the keyboard is in, and nothing else', w);
+
+  // Open as a tab: the file becomes a tab here and the page goes to it.
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.fe-peek [data-act="tab"]')]);
+  await page.waitForSelector('#fe-tabs .fe-tab.on');
+  check(page.url().endsWith('/rules/testing.md') && await page.$$eval('#fe-tabs .fe-tab', t => t.length) === 2, 'its own button opens the file as a tab and goes there');
+
+  // Show contents opens the window and not a terminal; the old default line shows once, as the built-in row.
+  await page.click('#fe-open-with');
+  await page.waitForSelector('.fe-ctx-item[data-act="ow:peek"]');
+  const items = await page.$$eval('.fe-ctx-item', r => r.map(x => x.textContent.trim()));
+  check(items.filter(t => t === 'Show contents').length === 1 && items.includes('Run with bash'), 'Open with lists Show contents once and keeps the other commands', items);
+  await page.click('.fe-ctx-item[data-act="ow:peek"]');
+  await page.waitForSelector('.fe-peek');
+  await sleep(300);
+  check(await page.$eval('#fe-toast', t => !t.classList.contains('show')), 'and no launcher is asked for');
+  check((await peeks()).length === 1 && (await peeks())[0].path.endsWith('/rules/testing.md'), 'the file opens in a window of its own');
+  await sleep(600);
+  await shot(page, 'refs-show-contents');
+} catch (err) {
+  console.error(err);
+  failed++;
+} finally {
+  await h.close();
+  rmSync(ROOT, { recursive: true, force: true });
+}
+console.log(failed ? `${failed} FAILED` : 'all passed');
+process.exit(failed ? 1 : 0);

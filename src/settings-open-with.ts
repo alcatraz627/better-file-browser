@@ -15,7 +15,7 @@ import { swatchesHtml } from './colours';
 import { openLayer, type Layer } from './layer';
 import { saveSettings, SETTINGS_KEY } from './storage';
 import { onKvChange } from './kv';
-import { commandProblem, parseCommands, type OwnCommand } from './open-with';
+import { commandProblem, isShippedShow, parseCommands, type OwnCommand } from './open-with';
 import type { Settings } from './types';
 
 type Toast = (msg: string, ms?: number, action?: { label: string; run: () => void }) => void;
@@ -179,7 +179,7 @@ export function initOpenWithSettings(settings: Settings, toast: Toast): () => vo
 
   const load = () => {
     // The older text is carried over as rows the first time; it is saved as rows only on a change.
-    const saved = Array.isArray(settings.openWith) ? settings.openWith.filter(r => !!r && typeof r === 'object') : null;
+    const saved = Array.isArray(settings.openWith) ? settings.openWith.filter(r => !!r && typeof r === 'object' && !isShippedShow(r)) : null;
     rows = (saved ?? parseCommands(settings.openWithCmds)).map(r => ({ name: String(r.name ?? ''), cmd: String(r.cmd ?? ''), terminal: r.terminal !== false, ...(r.filesOnly ? { filesOnly: true } : {}), ...(typeof r.color === 'string' ? { color: r.color } : {}) }));
     render();
   };

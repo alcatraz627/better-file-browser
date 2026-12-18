@@ -19,6 +19,7 @@ import { sidebarShown } from './side-shown';
 import { closeSideDialog } from './dialog';
 import { gotoBackground } from './goto';
 import { openFeedback } from './feedback-file';
+import { peekHolds, peekKeys } from './peek-window';
 import { homeDir, getSaved, getRecents } from './storage';
 import { PI } from './icons';
 import { fileHref, esc } from './utils';
@@ -87,11 +88,11 @@ export function initFocusNav(app: App): void {
     if (openMenu()) scopes.add('menu');
     const filtering = !app.fileMode && (['fe-filter-bar', 'fe-sg-panel'].some(id => visible(document.getElementById(id))) || !!document.querySelector<HTMLInputElement>('#fe-filter-q')?.value);
     if (!preview && !area?.widget && !isTyping(ae) && !scopes.has('editor') && !filtering && !ae?.closest('#fe-side-pane') && !document.querySelector('#fe-side.open') && app.strip.parent()) scopes.add('child');
-    return { scopes, typing: isTyping(ae), widget: !!area?.widget, docked, blocked };
+    return { scopes, typing: isTyping(ae) || peekHolds(ae), widget: !!area?.widget, docked, blocked };
   });
 
   // An open menu takes its own keys before any command.
-  listenForKeys(menuKeys);
+  listenForKeys(e => menuKeys(e) || peekKeys(e));
 
   // Where focus last was in the sidebar, so coming back lands on that row.
   let lastSide: HTMLElement | null = null;

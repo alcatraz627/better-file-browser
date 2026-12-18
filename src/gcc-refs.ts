@@ -5,7 +5,9 @@
 import { fetchFileText, fileExists } from './file-fetch';
 import { parseListing } from './parse';
 import { frontMatterRows } from './markdown';
-import { hoverCard } from './layer';
+import { closeLayer, hoverCard } from './layer';
+import { UI_ICON } from './control-icons';
+import { openPeek } from './peek-window';
 import { esc, isIsoStamp, whenText, fileBase } from './utils';
 
 export type RefKind = 'skill' | 'rule' | 'feature' | 'convention' | 'persona' | 'script';
@@ -93,7 +95,7 @@ function refLink(ref: GccRef, url: string): HTMLAnchorElement {
   a.className = 'fe-ref';
   a.href = url;
   a.dataset.kind = ref.kind;
-  hoverCard(a, () => card(ref, url), { place: 'below', align: 'start' });
+  hoverCard(a, () => refCard(ref, url), { place: 'below', align: 'start' });
   return a;
 }
 
@@ -147,16 +149,25 @@ async function linkInString(s: HTMLElement, root: string, skills: Set<string>): 
   s.replaceChildren(frag);
 }
 
+const KEEP_BTN = `<button type="button" class="btn" data-icon data-size="xs" data-keep title="Keep open" aria-label="Keep open">${UI_ICON.pin}</button>`;
+
 // The card draws at once and fills in when the file has been read.
-function card(ref: GccRef, url: string): HTMLElement {
+export function refCard(ref: GccRef, url: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'fe-ctx fe-ref-card';
-  el.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-path">${esc(ref.rel)}</span></div><p class="fe-ref-about">Reading…</p>`;
+  el.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-path">${esc(ref.rel)}</span>${KEEP_BTN}</div><p class="fe-ref-about">Reading…</p>`;
+  // The card becomes a window of its own at the same spot, and the page keeps working beside it.
+  el.addEventListener('click', e => {
+    if (!(e.target as Element).closest('[data-keep]')) return;
+    const at = el.getBoundingClientRect();
+    closeLayer(el);
+    openPeek(`${claudeRoot()}/${ref.rel}`, { x: at.left, y: at.top });
+  });
   const read = ref.kind === 'script' ? (t: string) => scriptFacts(t, ref.rel) : cardFacts;
   if (!facts.has(url)) facts.set(url, fetchFileText(url).then(read).catch(() => null));
   void facts.get(url)!.then(f => {
     if (!f) { el.querySelector('.fe-ref-about')!.textContent = 'Could not read this file.'; return; }
-    el.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(f.name ?? ref.rel)}</span></div>`
+    el.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(f.name ?? ref.rel)}</span>${KEEP_BTN}</div>`
       + (f.about ? `<p class="fe-ref-about">${esc(f.about)}</p>` : '')
       + (f.hint ? `<p class="fe-ref-hint">${esc(f.hint)}</p>` : '')
       + (f.triggers.length ? `<div class="fe-ref-chips">${f.triggers.slice(0, 8).map(t => `<span class="chip" data-size="sm">${esc(t)}</span>`).join('')}</div>` : '')

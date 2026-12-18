@@ -4,7 +4,7 @@
 import type { App } from './app';
 import type { Listing } from './listing';
 import { el } from './el';
-import { APPS, ownCommands, ownItems, runOpenWith } from './open-with';
+import { APPS, ownCommands, ownItems, runOpenWith, showContentsRow } from './open-with';
 import { MENU_ROWS, fileMenuHtml } from './file-menu';
 import { esc, fullPath, copyToClipboard } from './utils';
 import { copyPhoneLink } from './phone';
@@ -382,7 +382,7 @@ export function initListingInput(app: App, listing: Listing): void {
     const path = app.fileMode ? app.rawPath : app.folderPath;
     const cmds = ownCommands(app.settings);
     return [
-      ...APPS.map(a => ({ title: a.label, sub: 'this page', group: 'Open with', icon: UI_ICON.external, run: () => runOpenWith('ow:' + a.id, path, cmds, toast) })),
+      ...showContentsRow(cmds, path, !app.fileMode, toast), ...APPS.map(a => ({ title: a.label, sub: 'this page', group: 'Open with', icon: UI_ICON.external, run: () => runOpenWith('ow:' + a.id, path, cmds, toast) })),
       ...cmds.flatMap((c, i) => !app.fileMode && c.filesOnly ? [] : [{ title: c.name, sub: `${c.cmd} on this page`, group: 'Open with', icon: UI_ICON.terminal, run: () => runOpenWith('ow:#' + i, path, cmds, toast) }]),
     ];
   });

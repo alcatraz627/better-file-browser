@@ -69,6 +69,20 @@ Conventions that hold everywhere:
 `w` on a pinned or temporary tab does nothing. `p` on a temporary tab keeps
 it and pins it.
 
+## Kept preview
+
+A file in a small window over the page that does not block it. It comes from the pin button on a
+`~/.claude` reference's hover card, or from Show contents in the Open with menu.
+
+| Gesture or key | Action |
+|---|---|
+| title bar | drag |
+| corner grip | resize; the size is kept for the next window |
+| press anywhere on it | bring it to the front |
+| Esc | close the window the keyboard is in |
+| open-as-tab button | keep the file as a tab and go there |
+| ✕ | close |
+
 ## Preview panel
 
 | Gesture or key | Action |
