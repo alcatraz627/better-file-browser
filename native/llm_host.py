@@ -3,7 +3,8 @@
 
 One Chrome port = one host process = at most one lm subprocess. Ops:
   {op:"status"}                          -> {"t":"status","data":{...lm status --json}}
-  {op:"models"}                          -> {"t":"models","tiers":[{alias,model}],"gemini":[{name,default}],"config":{...}}
+  {op:"models"}                          -> {"t":"models","tiers":[{alias,model}],"gemini":[{name,default}],"installed":[name],"config":{...}}
+`installed` is read from Ollama's model folder; BFB_OLLAMA_MODELS overrides where that is.
   {op:"aiSet", change}                   -> {"t":"aiConfig","config":{...}}   (see ai_config.change)
   {op:"query", ctx, ctxName?, intent?,
    question?, model?, maxCtx?, timeout?,
@@ -80,8 +81,26 @@ def parse_models(text):
     gemini = [{'name': g['name'], 'default': bool(g.get('default'))} for g in data.get('gemini') or [] if g.get('name')]
     return tiers, gemini
 
+def ollama_installed(root=None):
+    """The chat models Ollama keeps on this Mac, as name:tag (the bare name for
+    :latest). Read from its manifests on disk, so a stopped server, which is lm's
+    normal resting state, does not hide them. Embedding models cannot answer a
+    question, so they are left out."""
+    root = root or os.environ.get('BFB_OLLAMA_MODELS') or os.path.expanduser('~/.ollama/models')
+    lib = os.path.join(root, 'manifests', 'registry.ollama.ai', 'library')
+    out = []
+    try:
+        for name in sorted(os.listdir(lib)):
+            folder = os.path.join(lib, name)
+            if name.startswith('.') or 'embed' in name or not os.path.isdir(folder):
+                continue
+            out += [name if tag == 'latest' else f'{name}:{tag}' for tag in sorted(os.listdir(folder)) if not tag.startswith('.')]
+    except OSError:
+        return []
+    return out
+
 def model_list(lm):
-    """Every model Ask could use, by family."""
+    """Every model Ask could use, by family, and every local one installed."""
     text = ''
     if lm:
         try:
@@ -91,7 +110,7 @@ def model_list(lm):
             pass
     tiers, gemini = parse_models(text)
     gpt = codex_models(codex_home()) if find_codex() else []
-    return {'tiers': tiers, 'gemini': gemini, 'gpt': gpt}
+    return {'tiers': tiers, 'gemini': gemini, 'gpt': gpt, 'installed': ollama_installed()}
 
 def own_default(lm, tiers):
     """The model lm answers with when none is named, by its alias when it has one, or ''."""

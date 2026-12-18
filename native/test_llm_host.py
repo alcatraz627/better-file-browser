@@ -28,6 +28,16 @@ assert h.parse_models('') == ([], [])
 assert h.parse_models('{"default": "x"}') == ([], [])
 assert set(h.GEMINI_PROMPTS) == {'summarize', 'explain-code', 'qa'}
 
+# Installed local models come from Ollama's folder on disk, so a stopped server does not hide them.
+import tempfile
+olla = tempfile.mkdtemp()
+for name, tag in (('qwen4', '35b-a3b'), ('gemma4-e4b-warm', 'latest'), ('nomic-embed-text', 'latest'), ('qwen3.6', '35b-a3b-mtp-q4_K_M')):
+    os.makedirs(os.path.join(olla, 'manifests', 'registry.ollama.ai', 'library', name), exist_ok=True)
+    open(os.path.join(olla, 'manifests', 'registry.ollama.ai', 'library', name, tag), 'w').write('{}')
+open(os.path.join(olla, 'manifests', 'registry.ollama.ai', 'library', 'qwen4', '.DS_Store'), 'w').write('')
+assert h.ollama_installed(olla) == ['gemma4-e4b-warm', 'qwen3.6:35b-a3b-mtp-q4_K_M', 'qwen4:35b-a3b'], h.ollama_installed(olla)
+assert h.ollama_installed(os.path.join(olla, 'nowhere')) == []
+
 # Attached files: text under its name, binaries left out, images through see.
 import tempfile
 d = tempfile.mkdtemp()

@@ -40,7 +40,7 @@ export type NativeFrame =
   | { t: 'step'; text: string }
   | { t: 'error'; code: string; message: string }
   | { t: 'warm'; ok: boolean; on: boolean }
-  | { t: 'models'; tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; config?: AiConfig; configError?: string }
+  | { t: 'models'; tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; installed?: string[]; config?: AiConfig; configError?: string }
   | { t: 'aiConfig'; config: AiConfig }
   | { t: 'native-gone'; message?: string };
 
@@ -108,7 +108,14 @@ export interface AiConfig { default: string; off: string[]; prompts: Record<stri
 export type AiFamily = 'mac' | 'gemini' | 'gpt';
 export type AiChange = { default: string } | { on: string } | { off: string }
   | { prompt: { for: string; text: string } } | { folder: { path: string; text?: string; depth?: number | null } };
-export interface ModelList { tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; config: AiConfig; configError?: string }
+/** `installed` is every local model on this Mac by its Ollama name, read from disk, so it is there while lm's server sleeps. */
+export interface ModelList { tiers: ModelTier[]; gemini: GeminiModel[]; gpt: GptModel[]; installed: string[]; config: AiConfig; configError?: string }
+/** The local models a list offers besides its named tiers: installed, not already a tier, and not turned off. */
+export function otherLocal(list: ModelList, extra: string[] = []): string[] {
+  const bare = (m: string) => m.replace(/:latest$/, '');
+  const taken = new Set(list.tiers.flatMap(t => [t.alias, bare(t.model)]));
+  return [...new Set([...list.installed, ...extra].map(bare))].filter(m => !taken.has(m) && !isOff(list.config, m)).sort();
+}
 export const familyOf = (id: string): AiFamily => (REMOTE.exec(id)?.[1] as AiFamily | undefined) ?? 'mac';
 export const isOff = (c: AiConfig, id: string): boolean => c.off.includes(id) || c.off.includes(familyOf(id));
 /** The chosen default, or `own` when none is chosen or it may not be used now. A choice made before the shared file existed still counts. */
@@ -148,7 +155,7 @@ export function llmModels(all = false): Promise<ModelList> {
     const settle = (r: Partial<ModelList>) => {
       if (done) return;
       done = true;
-      const l: ModelList = { tiers: [], gemini: [], gpt: [], config: { default: '', off: [], prompts: {}, folders: [] }, ...r };
+      const l: ModelList = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: '', off: [], prompts: {}, folders: [] }, ...r };
       const on = (id: string) => all || (!isOff(l.config, id) && !(localOnly() && isRemote(id)));
       resolve({ ...l, tiers: l.tiers.filter(t => on(t.alias)), gemini: l.gemini.filter(g => on(`gemini:${g.name}`)), gpt: l.gpt.filter(g => on(`gpt:${g.name}`)) });
     };
@@ -159,7 +166,7 @@ export function llmModels(all = false): Promise<ModelList> {
       if (msg?.t !== 'models' && msg?.t !== 'error' && msg?.t !== 'native-gone') return;
       clearTimeout(timer);
       try { port.disconnect(); } catch { /* gone */ }
-      settle(msg.t === 'models' ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], ...(msg.config ? { config: msg.config } : {}), configError: msg.configError } : {});
+      settle(msg.t === 'models' ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...(msg.config ? { config: msg.config } : {}), configError: msg.configError } : {});
     });
     port.onDisconnect.addListener(() => { clearTimeout(timer); settle({}); });
     port.postMessage({ op: 'models' });

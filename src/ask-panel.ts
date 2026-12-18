@@ -13,7 +13,7 @@ import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
-import { answersBy, onAiChange, llmAvailability, llmModels, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type FinishedAnswer, type LlmCallbacks, type LlmQueryOpts } from './llm';
+import { answersBy, onAiChange, llmAvailability, llmModels, otherLocal, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type ModelList, type FinishedAnswer, type LlmCallbacks, type LlmQueryOpts } from './llm';
 import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
 import { createFree, notes } from './notes';
 import { onPhone } from './phone';
@@ -39,6 +39,17 @@ export const askModelPref = textPref('bfb-ask-model-v1');
 const freshPref = jsonPref<string[]>('bfb-ask-fresh-v1', [], Array.isArray, 'tab');
 const markFresh = (key: string, on: boolean) => { const l = freshPref.get().filter(k => k !== key); freshPref.set(on ? [...l, key].slice(-50) : l); };
 const when = (at: number) => whenText(at);
+
+/** Ask's model choices: lm's own default first, then this Mac's models, then the online ones by where they send the page. */
+function pickerOpts(models: ModelList, def: string, chosen: string): Opt[] {
+  return [
+    { value: '', label: def ? `${def} (default)` : 'Default model', ...(isRemote(chosen) ? { hint: 'remote' } : {}) },
+    ...models.tiers.map(t => ({ value: t.alias, label: t.alias, hint: t.model, group: 'On this machine' })),
+    ...otherLocal(models).map(m => ({ value: m, label: m, group: 'Also on this machine' })),
+    ...models.gemini.map(g => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? ' (Gemini default)' : ''), hint: 'remote', group: "Remote: Gemini, on Google's servers" })),
+    ...models.gpt.map(g => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? ' (Codex default)' : ''), hint: 'remote', group: 'Remote: GPT, through your Codex sign-in' })),
+  ];
+}
 
 export function initAsk(app: App): void {
   const box = document.getElementById('fe-ask');
@@ -174,12 +185,7 @@ export function initAsk(app: App): void {
     // claim "default": Gemini's own pick is tagged as Gemini's.
     chosen = answersBy(models.config, '');
     const def = bareModel(chosen) || (a.kind === 'unavailable' ? '' : (a.status.default_model ?? '').replace(/:latest$/, ''));
-    const opts: Opt[] = [
-      { value: '', label: def ? `${def} (default)` : 'Default model', ...(isRemote(chosen) ? { hint: 'remote' } : {}) },
-      ...models.tiers.map(t => ({ value: t.alias, label: t.alias, hint: t.model, group: 'On this machine' })),
-      ...models.gemini.map(g => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? ' (Gemini default)' : ''), hint: 'remote', group: "Remote: Gemini, on Google's servers" })),
-      ...models.gpt.map(g => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? ' (Codex default)' : ''), hint: 'remote', group: 'Remote: GPT, through your Codex sign-in' })),
-    ];
+    const opts = pickerOpts(models, def, chosen);
     pick.setOptions(opts);
     defaultName = a.kind === 'ready' ? def : '';
     pick.value = opts.some(o => o.value === saved) ? saved : '';

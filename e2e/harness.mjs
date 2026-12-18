@@ -247,6 +247,12 @@ print(json.dumps({'ok': True, 'text': 'A screenshot with a blue Save button.', '
   // A stand-in for `codex exec --json` and the model cache in its home folder,
   // so the GPT lane is walked without a sign-in. A file named codex-fail in the
   // profile makes it report a failed turn.
+  // Ollama's model folder, as the host reads it: one tier model and two others installed.
+  const ollama = join(profile, 'ollama');
+  for (const [name, tag] of [['gemma4-e4b-warm', 'latest'], ['qwen4', '35b-a3b'], ['minicpm-v4.6', 'latest']]) {
+    mkdirSync(join(ollama, 'manifests', 'registry.ollama.ai', 'library', name), { recursive: true });
+    writeFileSync(join(ollama, 'manifests', 'registry.ollama.ai', 'library', name, tag), '{}');
+  }
   const fakeCodex = join(profile, 'fake_codex.py');
   const codexHome = join(profile, 'codex-home');
   mkdirSync(codexHome, { recursive: true });
@@ -280,6 +286,7 @@ os.environ['BFB_SEE_BIN'] = ${JSON.stringify(fakeSee)}
 os.environ['BFB_CODEX_BIN'] = ${JSON.stringify(fakeCodex)}
 os.environ['BFB_CODEX_HOME'] = ${JSON.stringify(codexHome)}
 os.environ['BFB_AI_CONFIG'] = ${JSON.stringify(join(profile, 'ai.json'))}
+os.environ['BFB_OLLAMA_MODELS'] = ${JSON.stringify(join(profile, 'ollama'))}
 runpy.run_path(${JSON.stringify(join(ROOT, 'native', 'llm_host.py'))}, run_name='__main__')
 `, { mode: 0o755 });
   writeFileSync(join(dir, 'com.better_file_browser.llm.json'), JSON.stringify({

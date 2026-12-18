@@ -3,7 +3,7 @@
 // what `zbfb ai` changes has to show up here, since both use one file.
 // BFB_THEME=light runs it on the light theme.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, applyTheme, shot } from './harness.mjs';
 
@@ -119,6 +119,20 @@ try {
   await openAi();
   const told = await page.evaluate(() => ({ gpt: document.querySelectorAll('[data-fam="gpt"] .fe-ai-m').length, said: document.querySelector('[data-said="gemini"]').textContent }));
   check(told.gpt === 2 && told.said === 'From a terminal.', `a change made in a terminal shows in Settings: ${JSON.stringify(told)}`);
+
+  // Every model installed on this Mac can be the default, read from disk even while lm's server sleeps.
+  writeFileSync(h.lmDown, '');
+  await page.click('#fe-st-ai-refresh'); await sleep(800);
+  await page.click('#fe-st-ai-model .fe-dd-btn');
+  await page.waitForSelector('.fe-dd-list');
+  const offered = await page.$$eval('.fe-dd-list [role="option"]', o => o.map(x => x.textContent.trim()));
+  check(offered.some(t => t.startsWith('qwen4:35b-a3b')) && offered.some(t => t.startsWith('minicpm-v4.6')) && !offered.some(t => t.startsWith('gemma4-e4b-warm')),
+    `installed models are offered beside the named ones, with lm asleep, and a named one is not offered twice: ${JSON.stringify(offered)}`);
+  await shot(page, 'ai-settings-installed');
+  await page.$$eval('.fe-dd-list [role="option"]', o => o.find(x => x.textContent.trim().startsWith('qwen4:35b-a3b')).click());
+  check((await until(s => s.default === 'qwen4:35b-a3b'))?.default === 'qwen4:35b-a3b', 'picking one makes it the default');
+  rmSync(h.lmDown, { force: true });
+  await page.click('#fe-st-ai-refresh'); await sleep(800);
 
   // Choosing an online default says where questions go, and moves which model is held on.
   await page.click('#fe-st-ai-model .fe-dd-btn');

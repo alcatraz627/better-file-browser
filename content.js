@@ -40586,6 +40586,11 @@ ${body}
   var REMOTE = /^(gemini|gpt):/;
   var isRemote = (value) => REMOTE.test(value);
   var bareModel = (value) => value.replace(REMOTE, "");
+  function otherLocal(list3, extra = []) {
+    const bare3 = (m) => m.replace(/:latest$/, "");
+    const taken = new Set(list3.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
+    return [...new Set([...list3.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list3.config, m)).sort();
+  }
   var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
   var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
   function answersBy(c, own3) {
@@ -40637,7 +40642,7 @@ ${body}
       const settle2 = (r) => {
         if (done) return;
         done = true;
-        const l = { tiers: [], gemini: [], gpt: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
+        const l = { tiers: [], gemini: [], gpt: [], installed: [], config: { default: "", off: [], prompts: {}, folders: [] }, ...r };
         const on = (id) => all2 || !isOff(l.config, id) && !(localOnly() && isRemote(id));
         resolve({ ...l, tiers: l.tiers.filter((t) => on(t.alias)), gemini: l.gemini.filter((g) => on(`gemini:${g.name}`)), gpt: l.gpt.filter((g) => on(`gpt:${g.name}`)) });
       };
@@ -40660,7 +40665,7 @@ ${body}
           port.disconnect();
         } catch {
         }
-        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
+        settle2(msg.t === "models" ? { tiers: msg.tiers ?? [], gemini: msg.gemini ?? [], gpt: msg.gpt ?? [], installed: msg.installed ?? [], ...msg.config ? { config: msg.config } : {}, configError: msg.configError } : {});
       });
       port.onDisconnect.addListener(() => {
         clearTimeout(timer3);
@@ -41226,6 +41231,15 @@ ${answer2}`;
     freshPref.set(on ? [...l, key].slice(-50) : l);
   };
   var when = (at2) => whenText(at2);
+  function pickerOpts(models, def, chosen) {
+    return [
+      { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
+      ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
+      ...otherLocal(models).map((m) => ({ value: m, label: m, group: "Also on this machine" })),
+      ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
+      ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
+    ];
+  }
   function initAsk(app2) {
     const box2 = document.getElementById("fe-ask");
     if (!box2) return;
@@ -41346,12 +41360,7 @@ ${answer2}`;
       const saved = askModelPref.get();
       chosen = answersBy(models.config, "");
       const def = bareModel(chosen) || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
-      const opts = [
-        { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
-        ...models.tiers.map((t) => ({ value: t.alias, label: t.alias, hint: t.model, group: "On this machine" })),
-        ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
-        ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
-      ];
+      const opts = pickerOpts(models, def, chosen);
       pick.setOptions(opts);
       defaultName = a.kind === "ready" ? def : "";
       pick.value = opts.some((o) => o.value === saved) ? saved : "";
@@ -43540,8 +43549,8 @@ ${rows2.join("\n")}`, name: name2 };
     }
     function drawPick() {
       if (!list3) return;
-      const cfg = list3.config, known3 = new Set(list3.tiers.map((t) => bare2(t.model)));
-      const extra = av?.kind === "ready" ? (av.status.available_models ?? []).filter((m) => !known3.has(bare2(m)) && !list3.tiers.some((t) => t.alias === bare2(m))) : [];
+      const cfg = list3.config;
+      const extra = otherLocal(list3, av?.kind === "ready" ? av.status.available_models ?? [] : []);
       const opts = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
       opts.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
       pick.setOptions(opts);

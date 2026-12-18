@@ -21,7 +21,7 @@
   "js-inline-svg": 2,
   "js-message-shown": 5,
   "js-home-literal": 0,
-  "js-long-function ask-panel.ts:initAsk": 542,
+  "js-long-function ask-panel.ts:initAsk": 537,
   "js-long-function comments-ui.ts:mountComments": 765,
   "js-long-function file-editor.ts:openFileEditor": 538,
   "js-long-function file-page.ts:mountFileContent": 153,

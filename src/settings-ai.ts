@@ -7,7 +7,7 @@ import { ddHtml, switchHtml, upgradeControls, type DropdownEl, type Opt, type Va
 import { el } from './el';
 import { errorText } from './errors';
 import { DISCLOSE } from './icons';
-import { aiChange, answersBy, bareModel, defaultTier, familyOf, isOff, llmAvailability, llmModels, llmWarm, type AiChange, type AiFamily, type AiFolder, type LlmAvailability, type ModelList } from './llm';
+import { aiChange, answersBy, bareModel, defaultTier, familyOf, isOff, llmAvailability, llmModels, llmWarm, otherLocal, type AiChange, type AiFamily, type AiFolder, type LlmAvailability, type ModelList } from './llm';
 import { notes } from './notes';
 import { homeDir, saveSettings } from './storage';
 import type { Settings } from './types';
@@ -96,8 +96,9 @@ export function initAiSettings(settings: Settings, toast: (msg: string) => void)
 
   function drawPick(): void {
     if (!list) return;
-    const cfg = list.config, known = new Set(list.tiers.map(t => bare(t.model)));
-    const extra = av?.kind === 'ready' ? (av.status.available_models ?? []).filter(m => !known.has(bare(m)) && !list!.tiers.some(t => t.alias === bare(m))) : [];
+    const cfg = list.config;
+    // Every model on this Mac, read from disk, so lm's sleeping server does not hide them.
+    const extra = otherLocal(list, av?.kind === 'ready' ? av.status.available_models ?? [] : []);
     const opts: Opt[] = FAMILIES.flatMap(f => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter(r => !isOff(cfg, r.id))
       .map(r => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
     opts.push(...extra.map(m => ({ value: m, label: bare(m), icon: UI_ICON.bot, group: 'Also installed' })));
