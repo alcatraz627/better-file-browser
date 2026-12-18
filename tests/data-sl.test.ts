@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderMarkdown } from '../src/renderers';
+import { renderMarkdown } from '../src/markdown';
 
 const lines = (html: string) => [...html.matchAll(/<([a-z0-9]+)[^>]* data-sl="(\d+)-(\d+)"/g)].map(m => `${m[1]}:${m[2]}-${m[3]}`);
 

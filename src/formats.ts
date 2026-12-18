@@ -8,7 +8,8 @@
 // can be read, and only falls back to plain source when nothing can.
 import { parseAllDocuments, LineCounter } from 'yaml';
 import { esc, MARKDOWN_EXTS } from './utils';
-import { renderMarkdown, renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, renderDSVTable, TABLE_EXTS, readTable } from './renderers';
+import { renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, renderDSVTable, TABLE_EXTS, readTable } from './renderers';
+import { renderMarkdown } from './markdown';
 import { detailOf } from './errors';
 import { parseDiff } from './diff-model';
 import { renderDiff } from './diff-view';

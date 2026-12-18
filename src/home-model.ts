@@ -4,7 +4,7 @@
 // much an agent can pick up now. The counts come from the same reader the
 // directions page uses, so Home and the doc always agree; the asks themselves
 // are never copied out of the doc.
-import { renderMarkdown } from './renderers';
+import { renderMarkdown } from './markdown';
 import { readDirections, applyLinks } from './directions-model';
 import { rowLinks, type LinkStates, type RowLink } from './directions-links';
 import { nextHead } from './directions-head';

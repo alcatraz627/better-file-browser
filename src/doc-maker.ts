@@ -9,7 +9,7 @@ import { renderFile } from './formats';
 import { mountDiagram } from './diagram-lab';
 import { dressWindow } from './theme';
 import { getSettings, importPlan, planImport } from './storage';
-import { setLinkHome } from './renderers';
+import { setLinkHome } from './markdown';
 import { docPage, docWord, docZip, type FileFormat } from './doc-export';
 
 interface Order {

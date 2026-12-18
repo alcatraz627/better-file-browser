@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { renderMarkdown } from '../src/renderers';
+import { renderMarkdown } from '../src/markdown';
 import { visibleMap, visibleOf, sourceSpan, wordsOf, widen, rangeFor, carrier } from '../src/comment-anchor';
 import { completions, commentHtml, agentBrief } from '../src/comments-ui';
 import type { DocThread } from '../src/notes';

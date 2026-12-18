@@ -28,8 +28,8 @@ describe('surfaces use the shared controls', () => {
     expect(found).toEqual([]);
   });
   it('a checkbox is built by the shared control, a task list, or the page toggle', () => {
-    // controls.ts builds them; renderers.ts draws Markdown task lists; page.ts holds the one toggle wrapper.
-    const allowed = new Set(['controls.ts', 'renderers.ts', 'page.ts']);
+    // controls.ts builds them; markdown.ts draws Markdown task lists; page.ts holds the one toggle wrapper.
+    const allowed = new Set(['controls.ts', 'markdown.ts', 'page.ts']);
     const found = files.filter(f => !allowed.has(f) && /<input\b[^>]*type="checkbox"/.test(read(f)));
     expect(found).toEqual([]);
   });

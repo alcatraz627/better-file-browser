@@ -51,7 +51,7 @@ const RULES = [
   { id: 'js-outside-click', code: /document\.addEventListener\(\s*['"](mousedown|pointerdown|click)['"]/g, skip: ['layer.ts'] },
   { id: 'js-navigation', code: /location\.(href\s*=|hash\s*=(?!=)|assign|replace|reload)|history\.(push|replace)State|window\.open\(/g, skip: ['nav.ts'] },
   { id: 'js-storage', code: /\bkv(Get|Set)\(|\b(local|session)Storage\./g, skip: ['kv.ts', 'storage.ts'] },
-  { id: 'js-native-control', code: /<select\b|type="checkbox"/g, skip: ['renderers.ts', 'controls.ts'] },
+  { id: 'js-native-control', code: /<select\b|type="checkbox"/g, skip: ['markdown.ts', 'controls.ts'] },
   // The design-system page draws each token by setting it inline; that is its job.
   // Handing a per-element value to CSS as a custom property (style="--depth:2")
   // is how markup passes data to the stylesheet; a real property inline is not.

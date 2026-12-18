@@ -2,7 +2,7 @@
 // any machine. A picture beside the doc or below it keeps its place. One kept
 // elsewhere goes into a pictures folder, and the copy of the doc points there.
 // Pictures from the web stay links.
-import { resolveMdUrl } from './renderers';
+import { resolveMdUrl } from './markdown';
 import type { ZipEntry } from './zip';
 
 // The two ways a doc names a picture: ![alt](where) and <img src="where">.

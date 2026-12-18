@@ -8,7 +8,7 @@ import { askYesNo } from './ask-yes-no';
 import { esc, whenText } from './utils';
 import { copyWithCheck } from './copy-done';
 import { UI_ICON, GLYPH } from './control-icons';
-import { renderMarkdown } from './renderers';
+import { renderMarkdown } from './markdown';
 import { jsonPref, flagPref, textPref } from './storage';
 import { dpIo } from './dp-io';
 import { bind, runCommand } from './commands';

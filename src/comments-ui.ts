@@ -12,7 +12,7 @@ import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse, reduced } from './motion';
 import { gripHtml } from './grow-box';
 import { revealInTab } from './doc-tabs';
-import { mdInline } from './renderers';
+import { mdInline } from './markdown';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
 import { fetchFileText } from './file-fetch';

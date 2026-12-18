@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderMarkdown } from '../src/renderers';
+import { renderMarkdown } from '../src/markdown';
 import { countsOf, readDirections, stateWord, whenOf, sectionKind, lastUpdatedOf } from '../src/directions-model';
 
 const doc = (name: string) => {

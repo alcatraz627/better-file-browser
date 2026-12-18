@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseDSV, numericCols, sortDSVRows, renderDSVTable,
-  highlightCode, renderCode, sniffBinary, unrenderableNote,
-  renderJsonl, renderJsonTree, RENDER_CAPS,
-  renderMarkdown, mdInline, sanitizeHtml, resolveMdUrl, setLinkHome,
-} from '../src/renderers';
+import { parseDSV, numericCols, sortDSVRows, renderDSVTable, highlightCode, renderCode, sniffBinary, unrenderableNote, renderJsonl, renderJsonTree, RENDER_CAPS } from '../src/renderers';
+import { renderMarkdown, mdInline, sanitizeHtml, resolveMdUrl, setLinkHome } from '../src/markdown';
 // The page sets home from the path model; these tests write paths under this one.
 setLinkHome('/Users/alcatraz627');
 // Block source lines are checked in data-sl.test.ts; markup checks here ignore them.

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { renderMarkdown } from '../src/renderers';
+import { renderMarkdown } from '../src/markdown';
 import { toDocx } from '../src/docx';
 import { zip } from '../src/zip';
 

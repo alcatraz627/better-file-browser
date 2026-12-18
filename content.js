@@ -4983,7 +4983,6 @@ ${v}
   }
 
   // src/renderers.ts
-  var BLOCK_SHOT_BTN = `<button type="button" class="btn fe-blk-x" data-icon data-size="sm" title="Save as a picture (SVG or PNG)" aria-label="Save as a picture">${UI_ICON.image}</button>`;
   var CODE_EXTS = /* @__PURE__ */ new Set([
     "sh",
     "bash",
@@ -5513,10 +5512,6 @@ ${v}
     out.push(line2);
     return out;
   }
-  function codeLines(html) {
-    const rows2 = splitHighlighted(html);
-    return rows2.map((r, i3) => `<span class="fe-md-l">${r}${i3 < rows2.length - 1 ? "\n" : ""}</span>`).join("");
-  }
   function parseDSV(text, delim) {
     const rows2 = [];
     let row3 = [];
@@ -5596,6 +5591,126 @@ ${v}
       (r) => `<tr>${cols.map((_, i3) => `<td class="${numCols.has(i3) ? "num" : ""}">${esc(r[i3] ?? "")}</td>`).join("")}</tr>`
     ).join("");
     return `${truncNote}<table class="fe-ql-table fe-rz"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  }
+  function jsonLeaf(v) {
+    if (v === null) return `<span class="tok-lit">null</span>`;
+    switch (typeof v) {
+      case "string": {
+        const s = v.length > 500 ? v.slice(0, 500) + "\u2026" : v;
+        return `<span class="tok-str">"${esc(s)}"</span>`;
+      }
+      case "number":
+        return `<span class="tok-num">${v}</span>`;
+      case "boolean":
+        return `<span class="tok-lit">${v}</span>`;
+      default:
+        return esc(String(v));
+    }
+  }
+  function jsonNode(key, v, depth2, budget) {
+    if (budget.n-- <= 0) return `<div class="fe-jt-row">\u2026</div>`;
+    const keyHtml = key !== null ? `<span class="fe-jt-key">${esc(key)}</span><span class="fe-jt-colon">: </span>` : "";
+    if (v !== null && typeof v === "object") {
+      const isArr = Array.isArray(v);
+      const entries = isArr ? v.map((x2, i3) => [String(i3), x2]) : Object.entries(v);
+      const badge2 = isArr ? `[${entries.length}]` : `{${entries.length}}`;
+      if (!entries.length) return `<div class="fe-jt-row">${keyHtml}<span class="fe-jt-badge">${isArr ? "[]" : "{}"}</span></div>`;
+      const open2 = depth2 < 2 ? " open" : "";
+      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge2}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth2 + 1, budget)).join("")}</div></details>`;
+    }
+    return `<div class="fe-jt-row">${keyHtml}${jsonLeaf(v)}</div>`;
+  }
+  function renderJsonTree(text) {
+    let v;
+    try {
+      v = JSON.parse(text);
+    } catch (err) {
+      return `<div class="notice fe-ql-note">Not strict JSON, shown as text: ${esc(detailOf(err))}</div>${renderCode(text, "jsonc")}`;
+    }
+    return `<div class="fe-jt-root">${jsonNode(null, v, 0, { n: RENDER_CAPS.treeNodes })}</div>`;
+  }
+  function renderValueTree(v) {
+    return `<div class="fe-jt-root">${jsonNode(null, v, 0, { n: RENDER_CAPS.treeNodes })}</div>`;
+  }
+  function renderJsonl(text) {
+    const lines = text.split("\n").map((l, i3) => ({ l, n: i3 + 1 })).filter((x2) => x2.l.trim() !== "");
+    let truncNote = "";
+    let shown3 = lines;
+    if (lines.length > RENDER_CAPS.jsonlLines) {
+      shown3 = lines.slice(0, RENDER_CAPS.jsonlLines);
+      truncNote = `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.jsonlLines.toLocaleString()} of ${lines.length.toLocaleString()} lines.</div>`;
+    }
+    const body = shown3.map(({ l: line2, n }) => {
+      try {
+        const v = JSON.parse(line2);
+        const compact = JSON.stringify(v);
+        const preview = compact.length > 140 ? compact.slice(0, 140) + "\u2026" : compact;
+        return `<details class="fe-jl-line"><summary>${DISCLOSE}<span class="fe-jl-n">${n}</span><span class="fe-jl-prev">${esc(preview)}</span></summary><div class="fe-jt-kids">${jsonNode(null, v, 1, { n: 2e3 })}</div></details>`;
+      } catch {
+        return `<div class="fe-jl-line bad"><span class="fe-jl-n">${n}</span><span class="fe-jl-err">not JSON</span><span class="fe-jl-prev">${esc(line2.slice(0, 200))}</span></div>`;
+      }
+    }).join("");
+    return `${truncNote}<div class="fe-jl-root">${body}</div>`;
+  }
+
+  // src/file-meta.ts
+  var plural = (n, one, many = one + "s") => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  function fileMeta(text, ext2, path, bytes = new Blob([text]).size) {
+    const e = ext2.toLowerCase();
+    const lines = text ? text.split("\n").length - (text.endsWith("\n") ? 1 : 0) : 0;
+    const words5 = (text.match(/\S+/g) || []).length;
+    const items = [
+      { key: "size", label: "Size", value: fmtSize(bytes) },
+      { key: "lines", label: "Lines", value: plural(lines, "line") }
+    ];
+    if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words5, "word") });
+    if (isMarkdownExt(e)) {
+      let fenced = false, heads = 0;
+      for (const l of text.split("\n")) {
+        if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
+        else if (!fenced && /^#{1,6}\s/.test(l)) heads++;
+      }
+      items.push({ key: "headings", label: "Headings", value: plural(heads, "heading") });
+    }
+    if (e === "csv" || e === "tsv") {
+      const rows2 = parseDSV(text, e === "tsv" ? "	" : ",").filter((r) => r.some((c) => c.trim()));
+      const cols = rows2.reduce((w, r) => Math.max(w, r.length), 0);
+      items.push({ key: "rows", label: "Rows", value: plural(Math.max(0, rows2.length - 1), "row") }, { key: "cols", label: "Columns", value: plural(cols, "column") });
+    }
+    if (e === "json" || e === "jsonc") {
+      try {
+        const v = JSON.parse(text);
+        if (Array.isArray(v)) items.push({ key: "items", label: "Items", value: plural(v.length, "item") });
+        else if (v && typeof v === "object") items.push({ key: "keys", label: "Keys", value: plural(Object.keys(v).length, "top-level key") });
+      } catch {
+      }
+    }
+    return { kind: kindName(e), path, items };
+  }
+  function metaSummary(m) {
+    const pick = (k) => m.items.find((i3) => i3.key === k)?.value;
+    return [m.kind, pick("size"), pick("lines")].filter(Boolean).join(" \xB7 ");
+  }
+  var ICONS = {
+    size: '<path d="M2.5 4.5 7 2l4.5 2.5v5L7 12l-4.5-2.5z"/><path d="M2.5 4.5 7 7l4.5-2.5M7 7v5"/>',
+    lines: '<path d="M2 3.5h10M2 7h10M2 10.5h6"/>',
+    words: '<path d="M2 4h4M2 7h7M2 10h5M10 9.5l1.5 1.5 2-3"/>',
+    headings: '<path d="M3 2.5v9M9 2.5v9M3 7h6M11.5 6.5l1.5-1v6"/>',
+    rows: '<rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M1.5 5.5h11M1.5 8.5h11"/>',
+    cols: '<rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M5.2 2.5v9M8.8 2.5v9"/>',
+    items: '<path d="M4 2.5H2.5v9H4M10 2.5h1.5v9H10"/>',
+    keys: '<path d="M4.5 2.5c-1.5 0-1.5 1-1.5 2s-1 2-1.5 2.5c.5.5 1.5 1 1.5 2.5s0 2 1.5 2M9.5 2.5c1.5 0 1.5 1 1.5 2s1 2 1.5 2.5c-.5.5-1.5 1-1.5 2.5s0 2-1.5 2"/>'
+  };
+  var icon = (k) => factIcon(ICONS[k] ?? "");
+  function metaChips(m) {
+    return `<span class="fe-meta-item" title="Kind">${esc(m.kind)}</span>` + m.items.map((i3) => `<span class="fe-meta-item" title="${esc(i3.label)}">${icon(i3.key)}${esc(i3.value)}</span>`).join("");
+  }
+
+  // src/markdown.ts
+  var BLOCK_SHOT_BTN = `<button type="button" class="btn fe-blk-x" data-icon data-size="sm" title="Save as a picture (SVG or PNG)" aria-label="Save as a picture">${UI_ICON.image}</button>`;
+  function codeLines(html) {
+    const rows2 = splitHighlighted(html);
+    return rows2.map((r, i3) => `<span class="fe-md-l">${r}${i3 < rows2.length - 1 ? "\n" : ""}</span>`).join("");
   }
   function badUrl(url) {
     return /^\s*(javascript|data|vbscript):/i.test(url);
@@ -6113,119 +6228,6 @@ ${v}
       html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes2.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
     }
     return linkLocalPaths(`<div class="fe-md">${html}</div>`);
-  }
-  function jsonLeaf(v) {
-    if (v === null) return `<span class="tok-lit">null</span>`;
-    switch (typeof v) {
-      case "string": {
-        const s = v.length > 500 ? v.slice(0, 500) + "\u2026" : v;
-        return `<span class="tok-str">"${esc(s)}"</span>`;
-      }
-      case "number":
-        return `<span class="tok-num">${v}</span>`;
-      case "boolean":
-        return `<span class="tok-lit">${v}</span>`;
-      default:
-        return esc(String(v));
-    }
-  }
-  function jsonNode(key, v, depth2, budget) {
-    if (budget.n-- <= 0) return `<div class="fe-jt-row">\u2026</div>`;
-    const keyHtml = key !== null ? `<span class="fe-jt-key">${esc(key)}</span><span class="fe-jt-colon">: </span>` : "";
-    if (v !== null && typeof v === "object") {
-      const isArr = Array.isArray(v);
-      const entries = isArr ? v.map((x2, i3) => [String(i3), x2]) : Object.entries(v);
-      const badge2 = isArr ? `[${entries.length}]` : `{${entries.length}}`;
-      if (!entries.length) return `<div class="fe-jt-row">${keyHtml}<span class="fe-jt-badge">${isArr ? "[]" : "{}"}</span></div>`;
-      const open2 = depth2 < 2 ? " open" : "";
-      return `<details class="fe-jt"${open2}><summary>${DISCLOSE}${keyHtml}<span class="fe-jt-badge">${badge2}</span></summary><div class="fe-jt-kids">${entries.map(([k, x2]) => jsonNode(k, x2, depth2 + 1, budget)).join("")}</div></details>`;
-    }
-    return `<div class="fe-jt-row">${keyHtml}${jsonLeaf(v)}</div>`;
-  }
-  function renderJsonTree(text) {
-    let v;
-    try {
-      v = JSON.parse(text);
-    } catch (err) {
-      return `<div class="notice fe-ql-note">Not strict JSON, shown as text: ${esc(detailOf(err))}</div>${renderCode(text, "jsonc")}`;
-    }
-    return `<div class="fe-jt-root">${jsonNode(null, v, 0, { n: RENDER_CAPS.treeNodes })}</div>`;
-  }
-  function renderValueTree(v) {
-    return `<div class="fe-jt-root">${jsonNode(null, v, 0, { n: RENDER_CAPS.treeNodes })}</div>`;
-  }
-  function renderJsonl(text) {
-    const lines = text.split("\n").map((l, i3) => ({ l, n: i3 + 1 })).filter((x2) => x2.l.trim() !== "");
-    let truncNote = "";
-    let shown3 = lines;
-    if (lines.length > RENDER_CAPS.jsonlLines) {
-      shown3 = lines.slice(0, RENDER_CAPS.jsonlLines);
-      truncNote = `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.jsonlLines.toLocaleString()} of ${lines.length.toLocaleString()} lines.</div>`;
-    }
-    const body = shown3.map(({ l: line2, n }) => {
-      try {
-        const v = JSON.parse(line2);
-        const compact = JSON.stringify(v);
-        const preview = compact.length > 140 ? compact.slice(0, 140) + "\u2026" : compact;
-        return `<details class="fe-jl-line"><summary>${DISCLOSE}<span class="fe-jl-n">${n}</span><span class="fe-jl-prev">${esc(preview)}</span></summary><div class="fe-jt-kids">${jsonNode(null, v, 1, { n: 2e3 })}</div></details>`;
-      } catch {
-        return `<div class="fe-jl-line bad"><span class="fe-jl-n">${n}</span><span class="fe-jl-err">not JSON</span><span class="fe-jl-prev">${esc(line2.slice(0, 200))}</span></div>`;
-      }
-    }).join("");
-    return `${truncNote}<div class="fe-jl-root">${body}</div>`;
-  }
-
-  // src/file-meta.ts
-  var plural = (n, one, many = one + "s") => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-  function fileMeta(text, ext2, path, bytes = new Blob([text]).size) {
-    const e = ext2.toLowerCase();
-    const lines = text ? text.split("\n").length - (text.endsWith("\n") ? 1 : 0) : 0;
-    const words5 = (text.match(/\S+/g) || []).length;
-    const items = [
-      { key: "size", label: "Size", value: fmtSize(bytes) },
-      { key: "lines", label: "Lines", value: plural(lines, "line") }
-    ];
-    if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words5, "word") });
-    if (isMarkdownExt(e)) {
-      let fenced = false, heads = 0;
-      for (const l of text.split("\n")) {
-        if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
-        else if (!fenced && /^#{1,6}\s/.test(l)) heads++;
-      }
-      items.push({ key: "headings", label: "Headings", value: plural(heads, "heading") });
-    }
-    if (e === "csv" || e === "tsv") {
-      const rows2 = parseDSV(text, e === "tsv" ? "	" : ",").filter((r) => r.some((c) => c.trim()));
-      const cols = rows2.reduce((w, r) => Math.max(w, r.length), 0);
-      items.push({ key: "rows", label: "Rows", value: plural(Math.max(0, rows2.length - 1), "row") }, { key: "cols", label: "Columns", value: plural(cols, "column") });
-    }
-    if (e === "json" || e === "jsonc") {
-      try {
-        const v = JSON.parse(text);
-        if (Array.isArray(v)) items.push({ key: "items", label: "Items", value: plural(v.length, "item") });
-        else if (v && typeof v === "object") items.push({ key: "keys", label: "Keys", value: plural(Object.keys(v).length, "top-level key") });
-      } catch {
-      }
-    }
-    return { kind: kindName(e), path, items };
-  }
-  function metaSummary(m) {
-    const pick = (k) => m.items.find((i3) => i3.key === k)?.value;
-    return [m.kind, pick("size"), pick("lines")].filter(Boolean).join(" \xB7 ");
-  }
-  var ICONS = {
-    size: '<path d="M2.5 4.5 7 2l4.5 2.5v5L7 12l-4.5-2.5z"/><path d="M2.5 4.5 7 7l4.5-2.5M7 7v5"/>',
-    lines: '<path d="M2 3.5h10M2 7h10M2 10.5h6"/>',
-    words: '<path d="M2 4h4M2 7h7M2 10h5M10 9.5l1.5 1.5 2-3"/>',
-    headings: '<path d="M3 2.5v9M9 2.5v9M3 7h6M11.5 6.5l1.5-1v6"/>',
-    rows: '<rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M1.5 5.5h11M1.5 8.5h11"/>',
-    cols: '<rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M5.2 2.5v9M8.8 2.5v9"/>',
-    items: '<path d="M4 2.5H2.5v9H4M10 2.5h1.5v9H10"/>',
-    keys: '<path d="M4.5 2.5c-1.5 0-1.5 1-1.5 2s-1 2-1.5 2.5c.5.5 1.5 1 1.5 2.5s0 2 1.5 2M9.5 2.5c1.5 0 1.5 1 1.5 2s1 2 1.5 2.5c-.5.5-1.5 1-1.5 2.5s0 2-1.5 2"/>'
-  };
-  var icon = (k) => factIcon(ICONS[k] ?? "");
-  function metaChips(m) {
-    return `<span class="fe-meta-item" title="Kind">${esc(m.kind)}</span>` + m.items.map((i3) => `<span class="fe-meta-item" title="${esc(i3.label)}">${icon(i3.key)}${esc(i3.value)}</span>`).join("");
   }
 
   // src/file-fetch.ts

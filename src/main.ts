@@ -62,7 +62,7 @@ import { mountLiveSky } from './live-sky';
 import { onPhone } from './phone';
 import { jsonPref } from './storage';
 import { folderView } from './folder-views';
-import { setLinkHome } from './renderers';
+import { setLinkHome } from './markdown';
 import { errorText } from './errors';
 import { initPhoneSeed, initPhoneButtons, initAddressRouting } from './phone';
 

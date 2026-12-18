@@ -4,7 +4,7 @@
 // ~/.claude look for them, and a name that matches nothing stays plain text.
 import { fetchFileText, fileExists } from './file-fetch';
 import { parseListing } from './parse';
-import { frontMatterRows } from './renderers';
+import { frontMatterRows } from './markdown';
 import { hoverCard } from './layer';
 import { esc, isIsoStamp, whenText, fileBase } from './utils';
 

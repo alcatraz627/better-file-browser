@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderMarkdown } from '../src/renderers';
+import { renderMarkdown } from '../src/markdown';
 import { readDirections } from '../src/directions-model';
 import { nextHead, nextHeadHtml, tabTitle } from '../src/directions-head';
 import { countsOf } from '../src/directions-model';

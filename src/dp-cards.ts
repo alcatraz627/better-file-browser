@@ -5,7 +5,7 @@
 // dp-page.ts wires it to the answers.
 import { noneCode, type DpConfig, type DpDecision, type DpSection, type DpOption } from './dp-form';
 import { esc } from './utils';
-import { renderMarkdown } from './renderers';
+import { renderMarkdown } from './markdown';
 import { switchHtml } from './controls';
 import { DISCLOSE } from './icons';
 import { UI_ICON } from './control-icons';

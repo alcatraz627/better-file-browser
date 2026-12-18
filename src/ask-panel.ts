@@ -25,7 +25,7 @@ import { openLayer, type Layer } from './layer';
 import { jsonPref, textPref, notesFolder } from './storage';
 import { UI_ICON, line } from './control-icons';
 import { ddHtml, upgradeControls, type DropdownEl, type Opt } from './controls';
-import { renderMarkdown } from './renderers';
+import { renderMarkdown } from './markdown';
 
 const listDir = async (url: string): Promise<Entry[]> => parseListing(await fetchFileText(url), url);
 
