@@ -74,15 +74,17 @@ export function openPeek(path: string, at?: { x: number; y: number }): HTMLEleme
     + '<div class="fe-peek-body"></div><div class="fe-peek-rz"></div>';
   (document.getElementById('fe') ?? document.body).append(el);
 
+  const gone = new AbortController();
   const close = () => {
     const held = el.contains(document.activeElement);
+    gone.abort();
     windows.delete(path);
     el.remove();
     if (held && opener?.isConnected) opener.focus({ preventScroll: true });
   };
   const view = mountFileView({
     body: el.querySelector<HTMLElement>('.fe-peek-body')!, modes: el.querySelector<HTMLElement>('[data-modes]')!, notify: host.notify,
-    onKey: tok => { if (tok === 'Esc') close(); },
+    onKey: tok => { if (tok === 'Esc') close(); }, signal: gone.signal,
   });
   view.show(entryOf(path));
 

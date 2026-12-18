@@ -47,12 +47,16 @@ describe('kept preview windows', () => {
     await new Promise(r => setTimeout(r));
   });
 
-  it('closes with its button, and opens its file as a tab with the other', () => {
+  it('closes with its button, stops listening to the page, and opens its file as a tab with the other', () => {
+    const on = vi.spyOn(window, 'addEventListener');
     const a = openPeek('/n/a.txt');
+    const ends = on.mock.calls.filter(c => c[0] === 'message' || c[0] === 'blur').map(c => (c[2] as AddEventListenerOptions).signal!);
+    on.mockRestore();
     a.querySelector<HTMLElement>('[data-act="tab"]')!.click();
     expect(tab).toHaveBeenCalledWith('/n/a.txt');
     a.querySelector<HTMLElement>('[data-act="close"]')!.click();
     expect(all()).toHaveLength(0);
+    expect(ends.length === 2 && ends.every(s => s.aborted)).toBe(true);
   });
 
   it('closes on Esc only the window the keyboard is in, and leaves Esc alone elsewhere', () => {

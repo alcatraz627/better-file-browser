@@ -61,6 +61,8 @@ export interface FileViewParts {
   onPicture?(): void;
   /** A key pressed inside a web page shown here that the page had no use for. */
   onKey?(token: string): void;
+  /** Ends what the viewer listens for on the page, for a viewer that goes away before the page does. */
+  signal?: AbortSignal;
 }
 export interface FileView { show(e: Entry): void; clear(): void }
 
@@ -108,11 +110,11 @@ export function mountFileView(p: FileViewParts): FileView {
     window.addEventListener('blur', () => setTimeout(() => {
       const on = document.activeElement;
       if (on?.matches('.fe-ql-pdf') && body.contains(on)) body.focus({ preventScroll: true });
-    }));
+    }), { signal: p.signal });
     window.addEventListener('message', e => {
       const frame = body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
       if (frame && e.source === frame.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data as KeyboardEvent));
-    });
+    }, { signal: p.signal });
   }
 
   const note = (text: string, o: { tone?: string; act?: string; title?: string; icon?: string; label?: string } = {}) => {

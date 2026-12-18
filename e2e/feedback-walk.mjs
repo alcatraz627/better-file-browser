@@ -274,7 +274,7 @@ try {
   await shot('feedback-inline');
   await page.click('.fe-fb-form [data-a="file"]');
   await until(() => read(FB).includes('Carry these words'));
-  check(/Carry these words ?!\[carried\]\(attachments\/feedback-\w+\.png\) !\[Screenshot 2026-12-05 at 10\.00\.00\]\(attachments\/feedback-\w+\.png\)/.test(read(FB)), 'filing from there takes the words, the picture and the pick', read(FB).slice(0, 400));
+  check(/Carry these words !\[carried\]\(attachments\/feedback-\w+\.png\) !\[Screenshot 2026-12-05 at 10\.00\.00\]\(attachments\/feedback-\w+\.png\)/.test(read(FB)), 'filing from there takes the words, the picture and the pick', read(FB).slice(0, 400));
   check(await until(() => page.evaluate(() => !document.querySelector('.fe-fb-form'))), 'and the form closes');
 
   // The New button opens the form under the bar, not the box; Esc in the words closes it.

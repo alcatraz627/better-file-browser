@@ -111,9 +111,11 @@ export function feedbackForm(o: FormHost): FeedbackForm | null {
       pics.innerHTML = refs.map(r => `<img src="${esc(fileHref(`${folder()}/${dir}${r}`))}" alt="">`).join('');
     }
   };
+  // What is put in at the caret stands clear of the word before it.
+  const put = (t: string) => insertAtCursor(ta, (/\S$/.test(ta.value.slice(0, ta.selectionStart)) ? ' ' : '') + t);
   const host: PictureHost = {
     root: folder, rel: fileName, notesRoot: folder,
-    insert: t => insertAtCursor(ta, t), failed: t => { say.textContent = t; }, warn: t => { say.textContent = t; },
+    insert: put, failed: t => { say.textContent = t; }, warn: t => { say.textContent = t; },
   };
   wirePictures(ta, pick, host);
   // A picture let go anywhere on the form is meant for it; Chrome would otherwise open the picture.
@@ -164,18 +166,18 @@ export function feedbackForm(o: FormHost): FeedbackForm | null {
   ta.addEventListener('keydown', e => {
     if (e.isComposing) return;
     const sel = { start: ta.selectionStart, end: ta.selectionEnd };
-    const put = (r: { text: string; start: number; end: number }) => { e.preventDefault(); ta.value = r.text; ta.setSelectionRange(r.start, r.end); ta.dispatchEvent(new Event('input')); };
+    const write = (r: { text: string; start: number; end: number }) => { e.preventDefault(); ta.value = r.text; ta.setSelectionRange(r.start, r.end); ta.dispatchEvent(new Event('input')); };
     const name = formatKey(e);
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); }
     else if (e.key === 'Escape' && o.escCloses) { e.preventDefault(); e.stopPropagation(); o.close(); }
-    else if (name) { const r = formatEdit(name, ta.value, sel); if (r) put(r); }
-    else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) { const r = continueList(ta.value, sel); if (r) put(r); }
+    else if (name) { const r = formatEdit(name, ta.value, sel); if (r) write(r); }
+    else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) { const r = continueList(ta.value, sel); if (r) write(r); }
   });
   el.addEventListener('click', e => {
     const act = (e.target as Element).closest<HTMLElement>('[data-a]')?.dataset.a;
     if (act === 'file') void send();
     else if (act === 'pic') pick.click();
-    else if (act === 'here') { const gap = ta.value && !/\s$/.test(ta.value.slice(0, ta.selectionStart)) ? ' ' : ''; insertAtCursor(ta, `${gap}${location.href.split('#')[0]} `); }
+    else if (act === 'here') put(`${location.href.split('#')[0]} `);
   });
   paint();
   return { el, focus: () => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); paint(); } };
