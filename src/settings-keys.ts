@@ -2,6 +2,8 @@
 // press a new one, or two in a row for a pair such as "g h". A key another
 // action has is never taken silently: the row says which, and asks.
 import { el } from './el';
+import { PI } from './icons';
+import { stackHeadings } from './heading-stack';
 import { esc } from './utils';
 import { UI_ICON } from './control-icons';
 import { KEYMAP, GROUPS, type KeyDef } from './keymap';
@@ -20,6 +22,7 @@ interface Asking { id: string; slot: number; key: string; found: Clash[] }
 
 export function initKeySettings(toast: Toast): () => void {
   const host = el('fe-st-keys-list');
+  const restack = stackHeadings(host.closest<HTMLElement>('.fe-dlg-pane')!, host);
   const search = el<HTMLInputElement>('fe-st-keys-q');
   const only = el<HTMLInputElement>('fe-st-keys-changed');
   const resetAll = el<HTMLButtonElement>('fe-st-keys-reset');
@@ -80,14 +83,15 @@ export function initKeySettings(toast: Toast): () => void {
     const show = (d: KeyDef) => matches(d, q) && (!only.checked || isChanged(d.id));
     // The keys of what is clicked most, first, while nothing narrows the list.
     const often = q || only.checked ? [] : clickedOften().map(oftenHtml).filter(Boolean).slice(0, 6);
-    host.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.join('')}</div></section>` : '') + GROUPS.map(g => {
+    host.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group">${PI.recent}<span>Clicked often</span></h3><div class="fe-set-card card">${often.join('')}</div></section>` : '') + GROUPS.map(g => {
       const defs = KEYMAP.filter(d => d.group === g.name && show(d));
-      return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml).join('')}</div></section>` : '';
+      return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group">${PI[g.icon] ?? ''}<span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml).join('')}</div></section>` : '';
     }).join('') || `<p class="fe-set-note">${only.checked && !q ? 'No keys changed' : 'No action matches'}</p>`;
     const n = changedIds().length;
     count.textContent = n ? String(n) : '';
     resetAll.disabled = !n;
     if (at && !host.contains(document.activeElement)) host.querySelector<HTMLElement>(`.fe-key[data-id="${at}"] button:not(:disabled)`)?.focus({ preventScroll: true });
+    restack();
   }
 
   // While a key is being recorded every press belongs to it, before any command.

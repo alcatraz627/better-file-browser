@@ -28348,7 +28348,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 
 
 .fe-set-group{display:flex;flex-direction:column;gap:var(--sp-4)}
-.fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3)}
+.fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
 .fe-set-card > .fe-set-note:first-child{padding-top:var(--sp-5)}
@@ -28448,6 +28448,18 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 #fe-table tbody tr.fe-spacer td{padding:0;border:0;background:none;height:var(--h)}
 .fe-st-ai-head.down .dot,.fe-st-ai-head.off .dot{background:var(--nc-red)}
+/* A group heading carries its group's icon. */
+.fe-set-group > .fe-set-h > svg,.fe-hstack-p > svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--ac)}
+/* The groups scrolled past, stacked under the pane's heading (heading-stack.ts): the last three as
+   plates on a band a step off the pane, older ones behind "+N more". The stack takes no room in the list. */
+.fe-hstack{position:sticky;top:var(--hstack-top,0);z-index:2;height:0}
+.fe-hstack-in{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;border-radius:var(--r-md);overflow:hidden;box-shadow:var(--lift);backdrop-filter:var(--pop-blur)}
+.fe-hstack-in:empty{display:none}
+.fe-hstack-p,.fe-hstack-more{display:flex;align-items:center;justify-content:var(--hs-justify,flex-start);gap:var(--sp-3);height:var(--ctl-md);padding:0 var(--sp-5);border:0;background:color-mix(in srgb,var(--raise) 88%,transparent);color:var(--mt);font:inherit;font-size:var(--fs-sm);font-weight:600;text-align:left;cursor:pointer;transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.fe-hstack-p + .fe-hstack-p{box-shadow:inset 0 1px 0 rgb(var(--ink) / .08)}
+.fe-hstack-p:hover,.fe-hstack-more:hover{background:color-mix(in srgb,var(--raise) 88%,var(--ac) 12%);color:var(--tx)}
+.fe-hstack-in > .fe-hstack-more{--hs-justify:center;color:var(--ac);font-size:var(--fs-xs)}
+.fe-hstack.open .fe-hstack-p{animation:fe-up var(--t-base) var(--ease) both}
 `;
 
   // src/css/decision-pages.ts
@@ -34712,12 +34724,84 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return !!part2 && partOn(saved, part2);
   }
 
+  // src/heading-stack.ts
+  var SHOWN = 3;
+  function stackHeadings(scroller2, host2) {
+    const stack2 = document.createElement("nav");
+    stack2.className = "fe-hstack";
+    stack2.setAttribute("aria-label", "Groups above");
+    stack2.innerHTML = '<div class="fe-hstack-in"></div>';
+    host2.before(stack2);
+    const inner = stack2.firstElementChild;
+    let open2 = false;
+    let passed = [];
+    let drawn3 = "";
+    const line2 = () => scroller2.getBoundingClientRect().top + (scroller2.querySelector(".fe-dlg-ph")?.offsetHeight ?? 0);
+    const plate = (h, i3) => `<button type="button" class="fe-hstack-p" data-i="${i3}" title="Back to ${h.textContent?.trim() ?? ""}">${h.innerHTML}</button>`;
+    const plateH = () => parseFloat(getComputedStyle(stack2).getPropertyValue("--ctl-md")) || 28;
+    const depth2 = (n) => (Math.min(n, SHOWN) + (n > SHOWN ? 1 : 0)) * plateH();
+    function paint3() {
+      const at2 = line2();
+      stack2.style.setProperty("--hstack-top", `${at2 - scroller2.getBoundingClientRect().top}px`);
+      passed = [];
+      for (const h of host2.querySelectorAll(":scope > section > h3")) {
+        if (h.getBoundingClientRect().top >= at2 + depth2(passed.length)) break;
+        passed.push(h);
+      }
+      if (!passed.length) open2 = false;
+      const hidden = open2 ? 0 : Math.max(0, passed.length - SHOWN);
+      const key = `${passed.length}:${hidden}:${open2}`;
+      if (key === drawn3) return;
+      drawn3 = key;
+      stack2.classList.toggle("open", open2);
+      inner.innerHTML = (hidden ? `<button type="button" class="fe-hstack-more" title="Show every group above">+${hidden} more</button>` : "") + passed.slice(hidden).map((h, i3) => plate(h, i3 + hidden)).join("");
+    }
+    let queued = false;
+    const later = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          paint3();
+        });
+      }
+    };
+    scroller2.addEventListener("scroll", () => {
+      if (open2) {
+        open2 = false;
+        drawn3 = "";
+      }
+      later();
+    }, { passive: true });
+    stack2.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.closest(".fe-hstack-more")) {
+        open2 = true;
+        drawn3 = "";
+        paint3();
+        return;
+      }
+      const b = t.closest(".fe-hstack-p");
+      const h = b && passed[Number(b.dataset.i)];
+      if (!h) return;
+      open2 = false;
+      const above2 = [...host2.querySelectorAll(":scope > section > h3")].indexOf(h);
+      const top2 = scroller2.scrollTop + h.getBoundingClientRect().top - line2() - depth2(above2) - 1;
+      scroller2.scrollTo({ top: Math.max(0, top2), behavior: reduced() ? "auto" : "smooth" });
+    });
+    return () => {
+      drawn3 = "";
+      paint3();
+    };
+  }
+
   // src/settings-keys.ts
   var PAIR_MS = 900;
   var caps = (k) => k.split(" ").map((p) => `<kbd>${esc(p)}</kbd>`).join("");
   var matches = (d, q2) => !q2 || `${d.title} ${d.group} ${currentKeys(d.id).join(" ")}`.toLowerCase().includes(q2);
   function initKeySettings(toast) {
     const host2 = el("fe-st-keys-list");
+    const restack = stackHeadings(host2.closest(".fe-dlg-pane"), host2);
     const search2 = el("fe-st-keys-q");
     const only = el("fe-st-keys-changed");
     const resetAll = el("fe-st-keys-reset");
@@ -34764,14 +34848,15 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const q2 = search2.value.trim().toLowerCase();
       const show = (d) => matches(d, q2) && (!only.checked || isChanged(d.id));
       const often = q2 || only.checked ? [] : clickedOften().map(oftenHtml).filter(Boolean).slice(0, 6);
-      host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>Clicked often</span></h3><div class="fe-set-card card">${often.join("")}</div></section>` : "") + GROUPS.map((g) => {
+      host2.innerHTML = (often.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group">${PI.recent}<span>Clicked often</span></h3><div class="fe-set-card card">${often.join("")}</div></section>` : "") + GROUPS.map((g) => {
         const defs = KEYMAP.filter((d) => d.group === g.name && show(d));
-        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml3).join("")}</div></section>` : "";
+        return defs.length ? `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group">${PI[g.icon] ?? ""}<span>${esc(g.name)}</span></h3><div class="fe-set-card card">${defs.map(rowHtml3).join("")}</div></section>` : "";
       }).join("") || `<p class="fe-set-note">${only.checked && !q2 ? "No keys changed" : "No action matches"}</p>`;
       const n = changedIds().length;
       count2.textContent = n ? String(n) : "";
       resetAll.disabled = !n;
       if (at2 && !host2.contains(document.activeElement)) host2.querySelector(`.fe-key[data-id="${at2}"] button:not(:disabled)`)?.focus({ preventScroll: true });
+      restack();
     }
     function onPress(e) {
       if (!rec) return;
@@ -40923,7 +41008,7 @@ ${body}
 
   // src/ask-list.ts
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);
-  var SHOWN = 80;
+  var SHOWN2 = 80;
   function editTitle(at2, value, done) {
     const box2 = document.createElement("input");
     box2.className = "tb fe-ask-rename";
@@ -40985,14 +41070,14 @@ ${body}
 ${subject}
 ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const now2 = p.current();
-      rows2.innerHTML = list3.length ? list3.slice(0, SHOWN).map(({ subject, chat: c }) => {
+      rows2.innerHTML = list3.length ? list3.slice(0, SHOWN2).map(({ subject, chat: c }) => {
         const place = p.place(subject), model = chatModel(c), n = c.turns.length;
         const facts2 = [place, model, `${n} question${n === 1 ? "" : "s"}`, whenText(c.at)].filter(Boolean);
         return `<div class="row fe-ask-h${c.id === now2 ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
         <button type="button" class="fe-ask-h-open" title="${esc(c.title)}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts2.map(esc).join(" \xB7 ")}</span></button>
         <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
       </div>`;
-      }).join("") + (list3.length > SHOWN ? `<div class="fe-hint">${list3.length - SHOWN} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
+      }).join("") + (list3.length > SHOWN2 ? `<div class="fe-hint">${list3.length - SHOWN2} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
       void llmRunning().then((jobs) => {
         const live3 = new Set(jobs.map((j) => j.job.chatId));
         rows2.querySelectorAll(".fe-ask-h").forEach((r) => r.classList.toggle("live", live3.has(r.dataset.chat)));

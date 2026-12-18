@@ -5,7 +5,7 @@
 //   node e2e/keys-walk.mjs      (BFB_THEME=light for the light theme)
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { launch, applyTheme, THEME, SHOTS } from './harness.mjs';
+import { launch, applyTheme, THEME, SHOTS, shot } from './harness.mjs';
 
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
@@ -313,6 +313,32 @@ try {
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="keys"]'); await sleep(400);
     const often = await page.$$eval('#fe-settings-modal .fe-set-group', gs => { const g = gs.find(x => x.querySelector('.fe-set-h')?.textContent.trim() === 'Clicked often'); return g ? g.textContent : ''; });
     check(/Wrap long lines/.test(often) && /z/.test(often), `Settings, Keyboard lists a control clicked often, with its key: ${often.replace(/\s+/g, ' ').slice(0, 80)}`);
+
+    // The groups scrolled past stack under the pane's heading: the last three, older ones behind "+N more".
+    const stackNow = () => page.evaluate(() => {
+      const pane = document.querySelector('#fe-settings-modal .fe-dlg-pane.on'), s = pane.querySelector('.fe-hstack');
+      const heads = [...pane.querySelectorAll('#fe-st-keys-list > section > h3')];
+      return { plates: [...s.querySelectorAll('.fe-hstack-p')].map(p => p.textContent.trim()), more: s.querySelector('.fe-hstack-more')?.textContent ?? '',
+        icons: [...s.querySelectorAll('.fe-hstack-p')].every(p => p.querySelector('svg')), headIcons: heads.every(h => h.querySelector('svg')), heads: heads.map(h => h.textContent.trim()), top: pane.scrollTop };
+    });
+    check((await stackNow()).headIcons, 'every key group heading has its icon');
+    await page.$eval('#fe-settings-modal .fe-dlg-pane.on', p => { p.scrollTop = p.scrollHeight * 0.7; }); await sleep(400);
+    const deep = await stackNow();
+    check(deep.plates.length === 3 && /^\+\d+ more$/.test(deep.more) && deep.icons, `scrolled far, three groups stack with their icons and the rest fold into +N more: ${JSON.stringify({ plates: deep.plates, more: deep.more })}`);
+    await shot(page, 'keys-stack');
+    await page.click('#fe-settings-modal .fe-hstack-more'); await sleep(350);
+    const opened = await stackNow();
+    check(opened.plates.length === 3 + Number(deep.more.match(/\d+/)[0]) && !opened.more, `+N more opens every group above: ${opened.plates.length}`);
+    await shot(page, 'keys-stack-open');
+    const target = opened.plates[0];
+    const before = (await stackNow()).top;
+    await page.click('#fe-settings-modal .fe-hstack-p'); await sleep(1600);
+    const back = await page.evaluate(t => {
+      const pane = document.querySelector('#fe-settings-modal .fe-dlg-pane.on'), h = [...pane.querySelectorAll('#fe-st-keys-list > section > h3')].find(x => x.textContent.trim() === t);
+      const s = pane.querySelector('.fe-hstack-in').getBoundingClientRect(), r = h.getBoundingClientRect(), p = pane.getBoundingClientRect();
+      return { shown: r.top >= (s.height ? s.bottom : p.top) - 1 && r.bottom <= p.bottom, stacked: [...pane.querySelectorAll('.fe-hstack-p')].some(x => x.textContent.trim() === t), top: pane.scrollTop, head: Math.round(r.top - p.top) };
+    }, target);
+    check(back.shown && !back.stacked, `a click on a stacked group eases back to it, in view below the stack: ${target} from ${before} ${JSON.stringify(back)}`);
     await page.screenshot({ path: join(SHOTS, `keys-clicked-often${THEME === 'light' ? '-light' : ''}.png`) });
     await page.keyboard.press('Escape'); await sleep(300);
 
