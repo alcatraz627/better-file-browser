@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { draftedState, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary, parseDpConfig, type DpConfig } from '../src/dp-form';
 import { originFacts } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
-import { mediaOf, marksOf } from '../src/docview-media';
+import { mediaOf, marksOf, mediaHtml } from '../src/docview-media';
 import { shotsOf, nearest, flips } from '../src/docview-stage';
 
 describe('what a picture shows, read from its file name', () => {
@@ -44,6 +44,8 @@ describe('marks on a picture', () => {
     expect(mediaOf('file:///p/', { src: 'a.png', marks: [{ x: 0, y: 0, w: 1, h: 1 }] })?.marks).toHaveLength(1);
     expect(mediaOf('file:///p/', { src: 'm.html', marks: [{ x: 0, y: 0, w: 1, h: 1 }] })?.marks).toBeUndefined();
     expect(mediaOf('file:///p/', { src: '../x.png' })).toBeNull();
+    expect(mediaOf('file:///p/', { src: 'a.png', caption: ' Design system page, dark ' })?.caption).toBe('Design system page, dark');
+    expect(mediaHtml(mediaOf('file:///p/', { src: 'a.png', caption: 'Dark <b>' })!)).toContain('<span class="fe-dv-caption">Dark &lt;b&gt;</span>');
   });
 });
 

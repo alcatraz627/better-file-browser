@@ -87,7 +87,8 @@ gcc and is described in `~/.claude/features/decision-pages.md`.
 - Pictures that grow in place, open large with ← → through their set, or
   compare two side by side. An `.html` entry is a live mock in a sandboxed
   frame. An agent can draw labelled boxes ("marks") on a picture; the Marks
-  button hides them all.
+  button hides them all. An entry written as `{src, caption, marks}` shows its
+  caption under the picture, above the key to its marks.
 
 Every pick, agree and note is saved in the browser as it changes and comes back
 on reload. Keys: `j` `k` move, `1`-`9` pick, `a` agree, `n` note, `m` notes on

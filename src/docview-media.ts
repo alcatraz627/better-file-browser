@@ -23,9 +23,9 @@ const MOCK_TALL = 2400;
 export interface Mark { x: number; y: number; w: number; h: number; label?: string }
 /** The choice a picture belongs to: the answer's code, what it is called, and whether it is the recommended one. */
 export interface MediaCategory { code: string; label: string; rec: boolean }
-export interface Media { src: string; name: string; kind: 'img' | 'html'; marks?: Mark[]; cat?: MediaCategory }
-/** An `images` entry: a path, or a path with the marks to draw on it. */
-export type ImageEntry = string | { src: string; marks?: Mark[] };
+export interface Media { src: string; name: string; kind: 'img' | 'html'; marks?: Mark[]; caption?: string; cat?: MediaCategory }
+/** An `images` entry: a path, or a path with a caption and the marks to draw on it. */
+export type ImageEntry = string | { src: string; caption?: string; marks?: Mark[] };
 
 /** The most marks drawn on one picture; past this they stop helping. */
 const MAX_MARKS = 12;
@@ -44,7 +44,8 @@ export function mediaOf(base: string, entry: ImageEntry): Media | null {
   if (typeof p !== 'string') return null;
   const html = /\.html?$/i.test(p);
   const marks = typeof entry === 'object' && !html ? marksOf(entry.marks) : [];
-  const withMarks = (m: Media): Media => marks.length ? { ...m, marks } : m;
+  const caption = typeof entry === 'object' && typeof entry.caption === 'string' ? entry.caption.trim() : '';
+  const withMarks = (m: Media): Media => ({ ...m, ...(marks.length ? { marks } : {}), ...(caption ? { caption } : {}) });
   if (/^https?:\/\//.test(p)) return html ? null : withMarks({ src: p, name: p.split('/').pop() || p, kind: 'img' });
   if (!p || p.startsWith('/') || p.split(/[\\/]/).includes('..') || /^[a-z]+:/i.test(p)) return null;
   return withMarks({ src: base + p.split('/').map(encodeURIComponent).join('/'), name: p, kind: html ? 'html' : 'img' });
@@ -56,8 +57,14 @@ const marksHtml = (marks: Mark[]) => `<span class="fe-dv-marks" aria-hidden="tru
 
 /** The key under a marked picture: each mark's number and label. */
 const markKeyHtml = (marks: Mark[]) => marks.some(m => m.label)
-  ? `<figcaption class="fe-dv-mark-key">${marks.map((m, i) => `<span><b>${i + 1}</b>${esc(m.label ?? '')}</span>`).join('')}</figcaption>`
+  ? `<div class="fe-dv-mark-key">${marks.map((m, i) => `<span><b>${i + 1}</b>${esc(m.label ?? '')}</span>`).join('')}</div>`
   : '';
+
+/** What shows under a picture: its caption, then the key to its marks. */
+function captionHtml(m: Media): string {
+  const inner = (m.caption ? `<span class="fe-dv-caption">${esc(m.caption)}</span>` : '') + (m.marks ? markKeyHtml(m.marks) : '');
+  return inner ? `<figcaption>${inner}</figcaption>` : '';
+}
 
 /**
  * Lay a picture's marks over the part of the box the picture is drawn in.
@@ -101,7 +108,7 @@ export function mediaHtml(m: Media, compare = false): string {
       ${actBtn('focus', UI_ICON.size, 'Open large; ← → go to the next')}
       ${compare ? actBtn('compare', GLYPH.column, 'Compare with another side by side', ' aria-pressed="false"') : ''}
     </span>
-    ${m.marks ? markKeyHtml(m.marks) : ''}
+    ${captionHtml(m)}
   </figure>`;
 }
 

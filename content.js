@@ -22227,13 +22227,18 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     if (typeof p !== "string") return null;
     const html = /\.html?$/i.test(p);
     const marks = typeof entry2 === "object" && !html ? marksOf(entry2.marks) : [];
-    const withMarks = (m) => marks.length ? { ...m, marks } : m;
+    const caption = typeof entry2 === "object" && typeof entry2.caption === "string" ? entry2.caption.trim() : "";
+    const withMarks = (m) => ({ ...m, ...marks.length ? { marks } : {}, ...caption ? { caption } : {} });
     if (/^https?:\/\//.test(p)) return html ? null : withMarks({ src: p, name: p.split("/").pop() || p, kind: "img" });
     if (!p || p.startsWith("/") || p.split(/[\\/]/).includes("..") || /^[a-z]+:/i.test(p)) return null;
     return withMarks({ src: base5 + p.split("/").map(encodeURIComponent).join("/"), name: p, kind: html ? "html" : "img" });
   }
   var marksHtml = (marks) => `<span class="fe-dv-marks" aria-hidden="true">${marks.map((m, i3) => `<span class="fe-dv-mark" style="--x:${m.x};--y:${m.y};--w:${m.w};--h:${m.h}"${m.label ? ` title="${esc(m.label)}"` : ""}><b>${i3 + 1}</b></span>`).join("")}</span>`;
-  var markKeyHtml = (marks) => marks.some((m) => m.label) ? `<figcaption class="fe-dv-mark-key">${marks.map((m, i3) => `<span><b>${i3 + 1}</b>${esc(m.label ?? "")}</span>`).join("")}</figcaption>` : "";
+  var markKeyHtml = (marks) => marks.some((m) => m.label) ? `<div class="fe-dv-mark-key">${marks.map((m, i3) => `<span><b>${i3 + 1}</b>${esc(m.label ?? "")}</span>`).join("")}</div>` : "";
+  function captionHtml(m) {
+    const inner = (m.caption ? `<span class="fe-dv-caption">${esc(m.caption)}</span>` : "") + (m.marks ? markKeyHtml(m.marks) : "");
+    return inner ? `<figcaption>${inner}</figcaption>` : "";
+  }
   function placeMarks(img, layer2) {
     const host2 = layer2.offsetParent;
     if (!host2 || !img.naturalWidth) return;
@@ -22263,7 +22268,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ${actBtn("focus", UI_ICON.size, "Open large; \u2190 \u2192 go to the next")}
       ${compare ? actBtn("compare", GLYPH.column, "Compare with another side by side", ' aria-pressed="false"') : ""}
     </span>
-    ${m.marks ? markKeyHtml(m.marks) : ""}
+    ${captionHtml(m)}
   </figure>`;
   }
   function stripHtml(ms) {
@@ -28673,6 +28678,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ql-imgsizer.fe-cm-picking,.fe-ql-imgsizer.fe-cm-picking img{cursor:crosshair}
 .fe-dv-mark-key{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dv-mark-key>span{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.fe-dv-caption{display:block;padding:var(--sp-3) var(--sp-4) 0;font-size:var(--fs-sm)}
+.fe-dv-caption:last-child{padding-bottom:var(--sp-3)}
 .marks-off .fe-dv-marks,.marks-off .fe-dv-mark-key,.fe-ql-imgwrap:is([data-rot="90"],[data-rot="180"],[data-rot="270"],[data-flip="1"]) .fe-dv-marks{display:none}
 .fe-dv-cmp-scroll iframe{display:block;width:100%;height:var(--mock-tall);border:0;background:rgb(var(--paper))}
 .fe-dp-preview{position:relative;padding:var(--sp-4) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--row-r)}

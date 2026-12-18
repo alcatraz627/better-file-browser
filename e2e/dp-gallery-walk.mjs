@@ -40,7 +40,7 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
     sections: [
       { id: 's1', title: 'Two shots', images: ['a.png', 'b.png', '../escape.png'] },
       { id: 's2', title: 'Marked', images: [
-        { src: 'a.png', marks: [{ x: 0.1, y: 0.1, w: 0.3, h: 0.2, label: 'Crumb padding' }, { x: 0.6, y: 0.5, w: 0.2, h: 0.2, label: 'Menu button' }, { x: 0.9, y: 0.9, w: 0.5, h: 0.5, label: 'Off the picture' }] },
+        { src: 'a.png', caption: 'Design system page, dark', marks: [{ x: 0.1, y: 0.1, w: 0.3, h: 0.2, label: 'Crumb padding' }, { x: 0.6, y: 0.5, w: 0.2, h: 0.2, label: 'Menu button' }, { x: 0.9, y: 0.9, w: 0.5, h: 0.5, label: 'Off the picture' }] },
         { src: 'b.png', marks: 'not a list' },
       ] },
     ],
@@ -156,12 +156,14 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
       first: boxes[0] && near(boxes[0].left, drawn.left + 0.1 * drawn.w) && near(boxes[0].top, drawn.top + 0.1 * drawn.h) && near(boxes[0].width, 0.3 * drawn.w),
       second: boxes[1] && near(boxes[1].left, drawn.left + 0.6 * drawn.w) && near(boxes[1].height, 0.2 * drawn.h),
       key: [...f.querySelectorAll('.fe-dv-mark-key > span')].map(s => s.textContent),
+      caption: f.querySelector('figcaption .fe-dv-caption')?.textContent,
       plain: !document.querySelectorAll('.fe-dp-card[data-id="s2"] .fe-dv-media')[1].dataset.marks,
     };
   });
   const mk = await markGeo();
   check(mk.n === 2 && mk.first && mk.second && mk.visible, `marks sit on the picture's drawn area, the off-picture box dropped: ${JSON.stringify(mk)}`);
   check(mk.key.join('|') === '1Crumb padding|2Menu button' && mk.plain, `the key lists each mark's number and label; bad marks leave a plain picture: ${JSON.stringify(mk.key)}`);
+  check(mk.caption === 'Design system page, dark', `the caption shows under the picture: ${mk.caption}`);
   await shot(page, 'dp-marks');
   await page.click('.fe-dp-card[data-id="s2"] .fe-dv-media [data-media="marks"]');
   const hidden = await page.$eval('.fe-dp-card[data-id="s2"] .fe-dv-marks', l => getComputedStyle(l).display);
