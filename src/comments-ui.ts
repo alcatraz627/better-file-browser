@@ -616,7 +616,7 @@ export function mountComments(o: {
   // A selection seen just before a click in the panel, which may clear it. It
   // goes stale as soon as the reader is back on the page.
   let held: SourceSpan | null = null;
-  o.page.addEventListener('pointerdown', () => { held = null; });
+  o.page.addEventListener('pointerdown', () => { held = null; }, { signal });
 
   // Words typed in a comment box survive leaving the doc and coming back with Back.
   const typedKey = `bfb-cm-typed:${o.path}`;
@@ -852,7 +852,7 @@ export function mountComments(o: {
   };
   document.addEventListener('selectionchange', placeAdd, { signal });
   // Out of the way while the page moves, then back over the words.
-  o.page.addEventListener('scroll', () => { addBtn.hidden = true; placeAdd(); }, { passive: true });
+  o.page.addEventListener('scroll', () => { addBtn.hidden = true; placeAdd(); }, { passive: true, signal });
 
   // ── Mention and tag completion in every box ──────────────────────────────
   // One list for the panel, placed under (or over) the box being typed in,
@@ -1035,7 +1035,7 @@ export function mountComments(o: {
   peekEl.addEventListener('click', () => { const id = peekEl.dataset.id; hidePeek(); if (id) { o.reveal(); focusThread(id, false); o.changed(); } });
   peekEl.addEventListener('mouseenter', () => clearTimeout(peekGrace));
   peekEl.addEventListener('mouseleave', leaveSoon);
-  o.page.addEventListener('scroll', hidePeek, { passive: true });
+  o.page.addEventListener('scroll', hidePeek, { passive: true, signal });
 
   let hovered = '', hoverFrame = 0;
   // Where the pointer last was over the page; a repaint can forget what was
@@ -1056,11 +1056,11 @@ export function mountComments(o: {
       if (r) { clearTimeout(peekGrace); if (peekEl.dataset.id !== id) { peekEl.hidden = true; peekTimer = window.setTimeout(() => { if (pt && threadAt(pt.x, pt.y) === id) showPeek(id); }, PEEK_MS); } }
       else if (!peekEl.hidden) leaveSoon();
     });
-  });
+  }, { signal });
   o.page.addEventListener('mouseleave', () => {
     hovered = ''; pt = null; o.page.classList.remove('fe-cm-pointing'); clearTimeout(peekTimer);
     if (!peekEl.hidden) leaveSoon();
-  });
+  }, { signal });
 
   // A click on highlighted words, or on a block's count, opens that thread.
   o.page.addEventListener('click', e => {
@@ -1078,7 +1078,7 @@ export function mountComments(o: {
     if ([...o.box.querySelectorAll<HTMLTextAreaElement>('textarea[data-for]')].some(ta => ta.value.trim())) return;
     if (draft) cancelDraft();
     active = ''; paint(); redraw();
-  });
+  }, { signal });
 
   // Watch the companion by its file URL (no host process) and ask the host
   // to re-anchor only when it or the document changed; runs while editing too.

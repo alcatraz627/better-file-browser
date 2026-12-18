@@ -29,6 +29,8 @@ const cli = (...a) => spawnSync('python3', [CLI, ...a], { env, encoding: 'utf8' 
 try {
   const file = join(h.fixture, 'tides.html');
   writeFileSync(file, PAGE(''));
+  const md = join(h.fixture, 'berths.md');
+  writeFileSync(md, '# Berths\n\nThe east berth takes the long boats.\n');
   await h.store.edit('bfb-settings-v1', s => ({ ...s, editableFolders: [h.fixture] }));
   const saved = () => JSON.parse(readFileSync(file + '.bfb.json', 'utf8')).comments.threads;
   const page = await h.open();
@@ -104,6 +106,23 @@ try {
   const pic = cli('--json', 'comments', 'picture', file, el);
   const made = pic.status === 0 ? JSON.parse(pic.stdout) : null;
   check(made?.found && existsSync(made.picture) && statSync(made.picture).size > 2000, `and can have a picture of the spot: ${pic.stdout.trim()}${pic.stderr.trim().slice(-200)}`);
+
+  // Markdown opened from a row takes comments in the preview too, on the drawn words.
+
+
+  await page.evaluate(() => [...document.querySelectorAll('#fe-tbody a')].find(a => a.textContent.includes('berths.md')).click());
+  await page.waitForFunction(() => document.querySelector('#fe-ql-body .fe-md')?.textContent.includes('east berth'), { timeout: 8000 });
+  check(await until(() => page.$eval('#fe-ql-cm', b => !b.hidden)), 'a Markdown file in the preview has the Comments button');
+  await page.evaluate(() => {
+    const walk = document.createTreeWalker(document.querySelector('#fe-ql-body .fe-md'), NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const i = walk.currentNode.data.indexOf('long boats'); if (i >= 0) { const r = document.createRange(); r.setStart(walk.currentNode, i); r.setEnd(walk.currentNode, i + 10); getSelection().removeAllRanges(); getSelection().addRange(r); return; } }
+  });
+  await page.click('[data-cm-do="pick"]');
+  check(await write(page, 'Which boats?') === 'long boats', 'it quotes the words selected in the preview');
+  const mdThreads = () => JSON.parse(readFileSync(md + '.bfb.json', 'utf8')).comments.threads;
+  check(mdThreads()[0]?.anchor.exact === 'long boats', 'and keeps them in the file beside it');
+  check(!!await until(() => page.evaluate(() => (CSS.highlights.get('bfb-cm')?.size ?? 0) + (CSS.highlights.get('bfb-cm-on')?.size ?? 0) >= 1)), 'the words are tinted in the preview');
+  await shot(page, 'page-comments-md-preview');
 
   // The page opened on its own.
   const alone = await h.browser.newPage();

@@ -8530,7 +8530,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     let held3 = null;
     o.page.addEventListener("pointerdown", () => {
       held3 = null;
-    });
+    }, { signal });
     const typedKey = `bfb-cm-typed:${o.path}`;
     let restored = false;
     const restoreTyped = () => {
@@ -8844,7 +8844,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     o.page.addEventListener("scroll", () => {
       addBtn.hidden = true;
       placeAdd();
-    }, { passive: true });
+    }, { passive: true, signal });
     let acFor = null, acAt = 0;
     const acList = () => o.box.querySelector(".fe-cm-ac");
     const acClose = () => {
@@ -9172,7 +9172,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     });
     peekEl.addEventListener("mouseenter", () => clearTimeout(peekGrace));
     peekEl.addEventListener("mouseleave", leaveSoon);
-    o.page.addEventListener("scroll", hidePeek, { passive: true });
+    o.page.addEventListener("scroll", hidePeek, { passive: true, signal });
     let hovered = "", hoverFrame = 0;
     let pt = null;
     o.page.addEventListener("mousemove", (e) => {
@@ -9197,14 +9197,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           }
         } else if (!peekEl.hidden) leaveSoon();
       });
-    });
+    }, { signal });
     o.page.addEventListener("mouseleave", () => {
       hovered = "";
       pt = null;
       o.page.classList.remove("fe-cm-pointing");
       clearTimeout(peekTimer);
       if (!peekEl.hidden) leaveSoon();
-    });
+    }, { signal });
     o.page.addEventListener("click", (e) => {
       const me = e;
       const block = me.target.closest("[data-cm]");
@@ -9231,7 +9231,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       active = "";
       paint3();
       redraw();
-    });
+    }, { signal });
     const unwatch = watch(async (live3) => {
       if (link && o.reread) {
         link.keepPlace();
@@ -17749,6 +17749,7 @@ and ${diags.length - 12} more` : "");
 
   // src/preview-comments.ts
   var PAGES = /* @__PURE__ */ new Set(["html", "htm", "xhtml"]);
+  var DOCS = /* @__PURE__ */ new Set(["md", "mdx"]);
   var shownPref = flagPref("bfb-preview-comments-v1", false);
   var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
@@ -17785,7 +17786,8 @@ and ${diags.length - 12} more` : "");
     };
     const show = (e, text = "") => {
       end();
-      if (!e || !PAGES.has(getExt(e))) return;
+      const doc = !!e && DOCS.has(getExt(e));
+      if (!e || !(doc || PAGES.has(getExt(e)))) return;
       const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
       const root2 = () => editableRoot(path, editableFoldersOf(getSettings()), home);
       const ends = new AbortController();
@@ -17795,7 +17797,7 @@ and ${diags.length - 12} more` : "");
         if (f) f.src = href;
       };
       const panel = mountComments({
-        page: document.createElement("div"),
+        page: doc ? o.body : document.createElement("div"),
         box: host2,
         href,
         path,
@@ -17814,11 +17816,13 @@ and ${diags.length - 12} more` : "");
         },
         reveal: () => setShown(true),
         toggle: () => setShown(!shownPref.get()),
-        edited: showAgain,
-        remote: () => frame()?.contentWindow,
-        reread: async () => {
-          const fresh = await fetchFileText(href).catch(() => text);
-          if (fresh !== text) showAgain(fresh);
+        ...doc ? { edited: () => o.reshow() } : {
+          edited: showAgain,
+          remote: () => frame()?.contentWindow,
+          reread: async () => {
+            const fresh = await fetchFileText(href).catch(() => text);
+            if (fresh !== text) showAgain(fresh);
+          }
         }
       });
       on = { panel, ends };
@@ -19094,7 +19098,9 @@ and ${diags.length - 12} more` : "");
     });
     const bodyEl = document.getElementById("fe-ql-body");
     initPreviewFiles(() => currentEntry);
-    pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close() });
+    pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close(), reshow: () => {
+      if (currentEntry) fileView.show(currentEntry);
+    } });
     askPane = mountPreviewAsk({ start: (e, host2, left) => deps.askBeside?.(e, host2, left), onOpen: () => pageComments.hide() });
     fileView = mountFileView({
       body: bodyEl,
@@ -33972,7 +33978,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var code = (rows2) => `<i class="d-code">${rows2.map((r) => `<i class="c-r">${toks(r)}</i>`).join("")}</i>`;
   var li = (w) => `<i class="d-li"><b></b>${ln(w)}</i>`;
   var table2 = (rows2) => `<i class="d-table">${"<b></b>".repeat(rows2 * 3)}</i>`;
-  var DOCS = [
+  var DOCS2 = [
     { name: "plan.md", body: ln(0.62, "d-h1") + '<i class="d-tags"><b></b><b></b><b></b></i>' + ln(1) + ln(0.94) + ln(0.7) + ln(0.4, "d-h2") + li(0.8) + li(0.66) + li(0.74) + ln(0.4, "d-h2") + table2(3) + ln(0.88) },
     { name: "trip-notes.md", body: ln(0.5, "d-h1") + '<i class="d-img"></i>' + ln(1) + ln(0.82) + `<i class="d-quote">${ln(0.9)}${ln(0.6)}</i>` + ln(0.36, "d-h2") + li(0.7) + li(0.5) + ln(0.96) + ln(0.74) },
     { name: "report.md", body: ln(0.7, "d-h1") + ln(1) + ln(0.9) + '<i class="d-call"></i>' + ln(0.42, "d-h2") + code([[["k", 12], ["f", 22], ["p", 8], ["s", 30]], [["k", 10], ["v", 18], ["p", 6], ["n", 8]]]) + ln(0.42, "d-h2") + table2(2) + ln(0.8) }
@@ -33997,7 +34003,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return `<div id="fe-set-pv" data-focus="look"${shownPref2.get() ? "" : " data-folded"}>
     <div class="fe-pv-set" aria-hidden="true">
       ${box2("browse", "list", "project", PI.folder, list3)}
-      ${box2("reading", "doc", DOCS[0].name, icoPath("a.md"), doc)}
+      ${box2("reading", "doc", DOCS2[0].name, icoPath("a.md"), doc)}
       ${box2("reading", "code", CODES[0].name, icoPath("a.ts"), src)}
     </div>
     <button type="button" class="btn fe-pv-next" data-icon data-size="sm" title="Other pages" aria-label="Other pages">${DIE}</button>
@@ -34025,8 +34031,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function show(n) {
       sample = n;
       pv.dataset.sample = String(n);
-      doc.innerHTML = DOCS[n].body;
-      docTab.textContent = DOCS[n].name;
+      doc.innerHTML = DOCS2[n].body;
+      docTab.textContent = DOCS2[n].name;
       src.innerHTML = CODES[n].rows.map((r) => `<i class="c-r"><u></u>${toks(r)}</i>`).join("");
       srcTab.textContent = CODES[n].name;
     }
@@ -34079,7 +34085,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       shownPref2.set(!shownPref2.get());
       fold();
     });
-    pv.querySelector(".fe-pv-next").addEventListener("click", () => show((sample + 1) % DOCS.length));
+    pv.querySelector(".fe-pv-next").addEventListener("click", () => show((sample + 1) % DOCS2.length));
     return {
       tab(key) {
         focus = FOCUS[key] ?? null;

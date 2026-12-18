@@ -202,7 +202,7 @@ export function initPreview(d: PreviewDeps): void {
   const bodyEl = document.getElementById('fe-ql-body')!;
   initPreviewFiles(() => currentEntry);
   // One pane at a time stands beside the file: its comments or the chat.
-  pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close() });
+  pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close(), reshow: () => { if (currentEntry) fileView.show(currentEntry); } });
   askPane = mountPreviewAsk({ start: (e, host, left) => deps.askBeside?.(e, host, left), onOpen: () => pageComments.hide() });
   fileView = mountFileView({
     body: bodyEl, modes: document.getElementById('fe-ql-modes')!,

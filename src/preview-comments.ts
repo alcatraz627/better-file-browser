@@ -13,6 +13,7 @@ import { flagPref, getSettings, homeDir } from './storage';
 import type { Toast } from './toast';
 
 const PAGES = new Set(['html', 'htm', 'xhtml']);
+const DOCS = new Set(['md', 'mdx']);
 const shownPref = flagPref('bfb-preview-comments-v1', false);
 
 export const COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
@@ -31,7 +32,11 @@ export interface PreviewComments {
   comment(): void;
 }
 
-export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast | undefined; onShow: () => void }): PreviewComments {
+export function mountPreviewComments(o: {
+  body: HTMLElement; toast: () => Toast | undefined; onShow: () => void;
+  /** Read the shown file again and draw it anew, after a comment's suggestion rewrote it. */
+  reshow: () => void;
+}): PreviewComments {
   const btn = document.getElementById('fe-ql-cm')!, n = btn.querySelector<HTMLElement>('.fe-cm-btn-n')!;
   const pane = document.getElementById('fe-ql-cm-pane')!, host = pane.querySelector<HTMLElement>('.fe-cm-host')!;
   let on: { panel: CommentsPanel; ends: AbortController } | null = null;
@@ -44,21 +49,27 @@ export function mountPreviewComments(o: { body: HTMLElement; toast: () => Toast 
   const end = () => { on?.ends.abort(); on = null; host.innerHTML = ''; btn.hidden = true; n.textContent = ''; paintShown(); };
   const show = (e: Entry | null, text = '') => {
     end();
-    if (!e || !PAGES.has(getExt(e))) return;
+    // A web page sits in its own frame; Markdown is drawn straight into the preview's body.
+    const doc = !!e && DOCS.has(getExt(e));
+    if (!e || !(doc || PAGES.has(getExt(e)))) return;
     const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
     const root = () => editableRoot(path, editableFoldersOf(getSettings()), home);
     const ends = new AbortController();
     const showAgain = (fresh: string) => { text = fresh; const f = frame(); if (f) f.src = href; };
     const panel = mountComments({
-      page: document.createElement('div'), box: host, href, path, signal: ends.signal,
+      page: doc ? o.body : document.createElement('div'), box: host, href, path, signal: ends.signal,
       root, rel: () => path.slice((root() ?? '').length + 1), text: () => text,
       allow: async () => !!(await askToAllow(path, home, btn, { title: 'Allow comments here?', note: 'The page itself is never changed.' })),
       status: say, toast: (m, ms, a) => o.toast()?.(m, ms, a),
       changed: () => { if (on?.ends === ends) { const open = panel.open(); n.textContent = open ? String(open) : ''; } },
       reveal: () => setShown(true), toggle: () => setShown(!shownPref.get()),
-      edited: showAgain,
-      remote: () => frame()?.contentWindow,
-      reread: async () => { const fresh = await fetchFileText(href).catch(() => text); if (fresh !== text) showAgain(fresh); },
+      ...(doc
+        ? { edited: () => o.reshow() }
+        : {
+          edited: showAgain,
+          remote: () => frame()?.contentWindow,
+          reread: async () => { const fresh = await fetchFileText(href).catch(() => text); if (fresh !== text) showAgain(fresh); },
+        }),
     });
     on = { panel, ends };
     btn.hidden = false;
