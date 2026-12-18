@@ -1,17 +1,20 @@
-// The live preview at the top of Settings: a small bfb window drawn in
-// blocks, shared by the Look, Browse and Reading pages, that changes as their
-// settings change. Each page brings its part of the window forward and dims
-// the rest; the other pages fold it away. The eye button in the header folds
-// it by hand, and that is remembered.
+// The live preview at the top of Settings: two or three small bfb windows, side
+// by side, each showing a different kind of page (a folder, a Markdown doc, a
+// code file), drawn in blocks that change as the Look, Browse and Reading
+// settings change. The page a settings tab is about comes forward and the rest
+// dims; the other tabs fold the preview away. The eye button in the header
+// folds it by hand, and that is remembered.
 //
-// It reads the Settings controls themselves, so it always shows what the
-// page shows, and the look (mode, palette, sky) by sitting inside #fe.
+// It reads the Settings controls themselves, so it always shows what the page
+// shows, and takes the look (mode, palette, sky) from sitting inside #fe.
 import { applySort } from './sort-filter';
 import { flagPref } from './storage';
 import { DIE, UI_ICON } from './control-icons';
+import { icoPath, PI } from './icons';
+import { esc } from './utils';
 import type { Entry, SortConfig } from './types';
 
-/** Which Settings tab shows which part of the window; the rest fold it away. */
+/** Which Settings tab brings which window forward; the other tabs fold the preview away. */
 const FOCUS: Record<string, 'look' | 'browse' | 'reading'> = { look: 'look', folders: 'browse', files: 'reading' };
 export const shownPref = flagPref('bfb-set-preview-v1', true);
 
@@ -27,45 +30,50 @@ const FILES: Entry[] = [
 ];
 const kindOf = (e: Entry) => e.isDir ? 'dir' : e.name.split('.').pop() ?? '';
 
-// Things worth reading, each with a heading, a list or table, a quote and one long line of code.
-const SAMPLES = [
-  `<h3>The first computer bug</h3><p>On 9 September 1947 the Harvard Mark II stopped. The operators found a moth caught in relay 70 and taped it into the logbook under the line <em>first actual case of bug being found</em>.</p>
-   <blockquote>The word was old; the moth made it famous.</blockquote>
-   <pre><code>log.append({ time: "15:45", relay: 70, panel: "F", found: "moth", action: "removed and taped into this book" })</code></pre>`,
-  `<h3>Octopuses taste with their arms</h3><p>Most of an octopus's neurons sit in its arms, not its head, and the suckers carry chemical receptors, so an arm can taste what it touches.</p>
-   <table><tr><th>Part</th><th>Neurons</th></tr><tr><td>Arms</td><td>about two thirds</td></tr><tr><td>Brain</td><td>about one third</td></tr></table>
-   <pre><code>const arm = { suckers: 280, tastes: true, decidesAlone: "often, before the brain hears about it" }</code></pre>`,
-  `<h3>A field guide to clouds</h3><ul><li><b>Cirrus</b>: thin hair at the top of the sky, made of ice</li><li><b>Cumulus</b>: the cotton heaps of a fair day</li><li><b>Cumulonimbus</b>: a whole storm, flat at the top</li></ul>
-   <blockquote>If it looks like an anvil, go inside.</blockquote>
-   <pre><code>forecast = "rain" if cloud.base_km &lt; 2 and cloud.top_km &gt; 10 and cloud.shape == "anvil" else "fair"</code></pre>`,
-  `<h3>Why the sky is blue</h3><p>Air scatters short wavelengths far more than long ones, about five times more for blue than for red, so blue light reaches you from every part of the sky.</p>
-   <ol><li>Sunlight holds every colour</li><li>Molecules scatter the blue end most</li><li>At sunset the light crosses more air, and the blue is spent</li></ol>
-   <pre><code>scatter = lambda wavelength_nm: (1 / wavelength_nm) ** 4   # Rayleigh: blue at 450 beats red at 700 by about 5.9 times</code></pre>`,
+// Block shorthands: a line of a given share of its row, a run of code tokens.
+const ln = (w: number, cls = 'd-p') => `<i class="${cls}" style="--w:${w}"></i>`;
+const toks = (list: [string, number][]) => list.map(([k, w]) => `<b class="t-${k}" style="--w:${w}"></b>`).join('');
+const code = (rows: [string, number][][]) => `<i class="d-code">${rows.map(r => `<i class="c-r">${toks(r)}</i>`).join('')}</i>`;
+const li = (w: number) => `<i class="d-li"><b></b>${ln(w)}</i>`;
+const table = (rows: number) => `<i class="d-table">${'<b></b>'.repeat(rows * 3)}</i>`;
+
+/** Three documents, each its own mix of parts, under the name its tab shows. */
+const DOCS: { name: string; body: string }[] = [
+  { name: 'plan.md', body: ln(.62, 'd-h1') + '<i class="d-tags"><b></b><b></b><b></b></i>' + ln(1) + ln(.94) + ln(.7) + ln(.4, 'd-h2') + li(.8) + li(.66) + li(.74) + ln(.4, 'd-h2') + table(3) + ln(.88) },
+  { name: 'trip-notes.md', body: ln(.5, 'd-h1') + '<i class="d-img"></i>' + ln(1) + ln(.82) + `<i class="d-quote">${ln(.9)}${ln(.6)}</i>` + ln(.36, 'd-h2') + li(.7) + li(.5) + ln(.96) + ln(.74) },
+  { name: 'report.md', body: ln(.7, 'd-h1') + ln(1) + ln(.9) + '<i class="d-call"></i>' + ln(.42, 'd-h2') + code([[['k', 12], ['f', 22], ['p', 8], ['s', 30]], [['k', 10], ['v', 18], ['p', 6], ['n', 8]]]) + ln(.42, 'd-h2') + table(2) + ln(.8) },
+];
+/** Three code files, the long line of each showing Wrap lines. */
+const CODES: { name: string; rows: [string, number][][] }[] = [
+  { name: 'app.ts', rows: [[['c', 46]], [['k', 12], ['v', 14], ['p', 4], ['f', 20], ['p', 6]], [['p', 4], ['k', 10], ['f', 16], ['p', 4], ['s', 34], ['p', 4]], [['p', 8], ['v', 12], ['p', 4], ['s', 58], ['p', 6], ['v', 30], ['p', 4], ['n', 10], ['p', 4]], [['p', 4], ['k', 12], ['v', 10]], [['p', 4]], [], [['k', 14], ['f', 18], ['p', 8]], [['p', 6], ['f', 14], ['p', 4], ['s', 24], ['p', 4]], [['p', 4]]] },
+  { name: 'build.py', rows: [[['k', 12], ['v', 18]], [['k', 12], ['v', 10], ['k', 12], ['v', 14]], [], [['k', 8], ['f', 20], ['p', 10]], [['p', 6], ['c', 40]], [['p', 6], ['v', 14], ['p', 4], ['f', 18], ['p', 4], ['s', 56], ['p', 4], ['v', 22], ['p', 4], ['n', 6], ['p', 4]], [['p', 6], ['k', 12], ['v', 16]], [], [['k', 4], ['v', 10], ['p', 4], ['s', 18]]] },
+  { name: 'theme.css', rows: [[['f', 18], ['p', 4]], [['p', 6], ['v', 20], ['p', 4], ['n', 12]], [['p', 6], ['v', 26], ['p', 4], ['f', 14], ['p', 4], ['n', 10], ['p', 4], ['s', 48], ['p', 4], ['n', 14], ['p', 6]], [['p', 6], ['v', 14], ['p', 4], ['s', 18]], [['p', 4]], [], [['f', 24], ['p', 4]], [['p', 6], ['v', 16], ['p', 4], ['n', 10]], [['p', 4]]] },
 ];
 
 const rowHtml = (e: Entry) =>
-  `<i class="fe-pv-row" data-kind="${kindOf(e)}" style="--w:${Math.min(1, e.name.length / 10).toFixed(2)};--s:${e.isDir ? 0 : Math.min(1, Math.log10(e.rawBytes + 1) / 7).toFixed(2)}"><b></b><span></span><s></s></i>`;
+  `<i class="fe-pv-row" data-kind="${kindOf(e)}" style="--w:${Math.min(1, e.name.length / 10).toFixed(2)};--s:${e.isDir ? 0 : Math.min(1, Math.log10(e.rawBytes + 1) / 7).toFixed(2)}">${e.isDir ? PI.folder : icoPath(e.name)}<span></span><u></u><s></s></i>`;
+
+// One small window: its sky, its tab strip with this page's name, and what it holds.
+const box = (part: string, kind: string, tab: string, icon: string, inside: string) =>
+  `<div class="fe-pv-box" data-part="${part}" data-kind="${kind}">
+    <span class="fe-pv-sky fe-set-thumb fe-sky"><i></i><i></i><i></i></span>
+    <div class="fe-pv-tabs"><i class="pv-app"></i><span class="pv-tab on">${icon}<em>${esc(tab)}</em></span><span class="pv-tab"></span></div>
+    <div class="fe-pv-in">${inside}</div>
+  </div>`;
+const bar = '<div class="pv-bar"><i></i><i></i><i></i><b></b></div>';
 
 export function previewHtml(): string {
-  // Short class names of their own: bfb's .row and .tab would restyle these blocks.
-  const strip = '<i class="pv-a"></i><i class="pv-t"></i><i class="pv-t on"></i><i class="pv-t"></i>';
+  const list = `<div class="pv-side"><i class="pv-rail"></i>${'<i class="pv-ln"></i>'.repeat(5)}</div>
+    <div class="pv-main">${bar}<div class="pv-stage"><div class="fe-pv-list"></div><div class="fe-pv-peek"><i></i><i></i><i></i><i></i></div></div></div>`;
+  const doc = `<div class="pv-main">${bar}<div class="fe-pv-page"><div class="fe-pv-doc"></div><div class="fe-pv-toc"><i></i><i></i><i></i><i></i></div></div></div>`;
+  const src = `<div class="pv-main">${bar}<div class="fe-pv-code"></div></div>`;
   return `<div id="fe-set-pv" data-focus="look"${shownPref.get() ? '' : ' data-folded'}>
-    <div class="fe-pv-win" aria-hidden="true">
-      <div class="fe-pv-sky fe-set-thumb fe-sky"><i></i><i></i><i></i></div>
-      <div class="fe-pv-strip" data-part="chrome">${strip}</div>
-      <div class="fe-pv-body">
-        <div class="fe-pv-side" data-part="chrome"><i class="pv-rl"></i>${'<i class="pv-ln"></i>'.repeat(5)}</div>
-        <div class="fe-pv-main">
-          <div class="fe-pv-bar" data-part="browse"><i></i><i></i><i></i></div>
-          <div class="fe-pv-stage">
-            <div class="fe-pv-list" data-part="browse"></div>
-            <div class="fe-pv-peek" data-part="browse"><i></i><i></i><i></i></div>
-            <div class="fe-pv-page" data-part="reading"><div class="fe-pv-doc fe-md"></div><div class="fe-pv-toc"><i></i><i></i><i></i><i></i></div></div>
-          </div>
-        </div>
-      </div>
+    <div class="fe-pv-set" aria-hidden="true">
+      ${box('browse', 'list', 'project', PI.folder, list)}
+      ${box('reading', 'doc', DOCS[0].name, icoPath('a.md'), doc)}
+      ${box('reading', 'code', CODES[0].name, icoPath('a.ts'), src)}
     </div>
-    <button type="button" class="btn fe-pv-next" data-icon data-size="sm" title="Another sample" aria-label="Another sample">${DIE}</button>
+    <button type="button" class="btn fe-pv-next" data-icon data-size="sm" title="Other pages" aria-label="Other pages">${DIE}</button>
   </div>`;
 }
 
@@ -78,15 +86,17 @@ export interface Preview { tab(key: string): void; paint(): void }
 /** Bring the preview to life inside the Settings dialog `root`. */
 export function mountPreview(root: HTMLElement): Preview {
   const pv = root.querySelector<HTMLElement>('#fe-set-pv')!;
-  const box = pv.closest<HTMLElement>('.fe-dlg-box')!;
+  const dlgBox = pv.closest<HTMLElement>('.fe-dlg-box')!;
   const fe = (root.closest('#fe') ?? document.getElementById('fe')) as HTMLElement;
   const eye = root.querySelector<HTMLButtonElement>('.fe-pv-eye')!;
-  const sky = pv.querySelector<HTMLElement>('.fe-pv-sky')!;
   const list = pv.querySelector<HTMLElement>('.fe-pv-list')!;
   const peek = pv.querySelector<HTMLElement>('.fe-pv-peek')!;
   const page = pv.querySelector<HTMLElement>('.fe-pv-page')!;
   const doc = pv.querySelector<HTMLElement>('.fe-pv-doc')!;
-  let sample = Math.floor(Math.random() * SAMPLES.length);
+  const src = pv.querySelector<HTMLElement>('.fe-pv-code')!;
+  const docTab = pv.querySelector<HTMLElement>('[data-kind="doc"] .pv-tab em')!;
+  const srcTab = pv.querySelector<HTMLElement>('[data-kind="code"] .pv-tab em')!;
+  let sample = -1;
   let focus: string | null = null;
 
   // A control's value as the page shows it: a switch's state, or a picker's value.
@@ -95,9 +105,18 @@ export function mountPreview(root: HTMLElement): Preview {
     return !c ? '' : c.type === 'checkbox' ? String(c.checked) : String(c.value ?? '');
   };
 
+  function show(n: number): void {
+    sample = n;
+    pv.dataset.sample = String(n);
+    doc.innerHTML = DOCS[n].body;
+    docTab.textContent = DOCS[n].name;
+    src.innerHTML = CODES[n].rows.map(r => `<i class="c-r"><u></u>${toks(r)}</i>`).join('');
+    srcTab.textContent = CODES[n].name;
+  }
+
   function paint(): void {
-    // The look comes from #fe; only the movement is copied, since the sky here is a swatch.
-    sky.dataset.motion = fe.dataset.motion || 'still';
+    // The look comes from #fe; only the movement is copied, since each sky here is a swatch.
+    pv.querySelectorAll<HTMLElement>('.fe-pv-sky').forEach(s => { s.dataset.motion = fe.dataset.motion || 'still'; });
     list.dataset.density = fe.dataset.density || '3';
     const col = (val('fe-st-sort') || 'name') as SortConfig['col'];
     const sorted = applySort(val('fe-st-hidden') === 'true' ? FILES : FILES.filter(f => !f.isHidden),
@@ -107,16 +126,16 @@ export function mountPreview(root: HTMLElement): Preview {
     peek.hidden = val('fe-st-click') === 'go';
     page.dataset.col = val('fe-st-rd-column') || 'unset';
     page.style.setProperty('--pv-lh', val('fe-st-rd-lh') || '1.65');
-    page.dataset.wrap = val('fe-st-wrap') || 'true';
     page.dataset.toc = val('fe-st-toc') || 'true';
-    if (!doc.innerHTML) doc.innerHTML = SAMPLES[sample];
+    src.dataset.wrap = val('fe-st-wrap') || 'true';
+    if (sample < 0) show(0);
   }
 
-  const show = () => {
+  const fold = () => {
     const on = shownPref.get();
     pv.toggleAttribute('data-folded', !on);
     pv.hidden = !focus;
-    box.toggleAttribute('data-pv', !!focus && on);
+    dlgBox.toggleAttribute('data-pv', !!focus && on);
     eye.setAttribute('aria-expanded', String(on));
     eye.title = on ? 'Hide the preview' : 'Show the preview';
     eye.setAttribute('aria-label', eye.title);
@@ -130,17 +149,14 @@ export function mountPreview(root: HTMLElement): Preview {
   root.addEventListener('input', later);
   root.addEventListener('click', later);
   new MutationObserver(later).observe(fe, { attributes: true, attributeFilter: ['data-motion', 'data-density', 'data-sky', 'data-theme'] });
-  eye.addEventListener('click', () => { shownPref.set(!shownPref.get()); show(); });
-  pv.querySelector('.fe-pv-next')!.addEventListener('click', () => {
-    sample = (sample + 1 + Math.floor(Math.random() * (SAMPLES.length - 1))) % SAMPLES.length;
-    doc.innerHTML = SAMPLES[sample];
-  });
+  eye.addEventListener('click', () => { shownPref.set(!shownPref.get()); fold(); });
+  pv.querySelector('.fe-pv-next')!.addEventListener('click', () => show((sample + 1) % DOCS.length));
 
   return {
     tab(key: string) {
       focus = FOCUS[key] ?? null;
       if (focus) pv.dataset.focus = focus;
-      show();
+      fold();
       if (focus) paint();
     },
     paint,
