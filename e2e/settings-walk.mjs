@@ -170,12 +170,15 @@ try {
     const boxEl = p?.closest('.fe-dlg-box'), box = boxEl?.getBoundingClientRect(), pane = boxEl?.querySelector('.fe-dlg-pane.on')?.getBoundingClientRect();
     return {
       shown: !!p && p.checkVisibility() && !p.hasAttribute('data-folded'), h: Math.round(r?.height ?? 0), focus: p?.dataset.focus,
-      rows: [...(p?.querySelectorAll('.fe-pv-row') ?? [])].map(x => x.dataset.kind).join(' '),
+      rows: [...(p?.querySelectorAll('.fe-pv-box:first-child .fe-pv-row') ?? [])].map(x => x.dataset.kind).join(' '),
+      kinds: [...(p?.querySelectorAll('.fe-pv-box') ?? [])].map(b => b.dataset.kind).join(' '),
+      view: p?.querySelector('.fe-pv-list')?.dataset.view, shot: (() => { const s = p?.querySelector('.dp-shot')?.getBoundingClientRect(); return s ? +(s.width / s.height).toFixed(2) : 0; })(),
+      tabs: [...(p?.querySelectorAll('.pv-tab.on em') ?? [])].map(e => e.textContent).join(' '),
       place: p?.querySelector('.fe-pv-peek')?.dataset.place, col: p?.querySelector('.fe-pv-page')?.dataset.col, doc: p?.querySelector('[data-kind="doc"] .pv-tab em')?.textContent,
       boxes: [...(p?.querySelectorAll('.fe-pv-box') ?? [])].filter(b => b.checkVisibility()).map(b => { const q = b.getBoundingClientRect(); return +(q.width / q.height).toFixed(2); }),
       stops: p?.querySelectorAll('.fe-pv-set [tabindex], .fe-pv-set button, .fe-pv-set a').length, ariaHidden: p?.querySelector('.fe-pv-set')?.getAttribute('aria-hidden'),
       inBox: !!r && !!box && r.top >= box.top && r.bottom <= box.bottom, clear: !!r && !!pane && (!p.checkVisibility() || pane.top >= r.bottom - 1),
-      dim: p ? getComputedStyle(p.querySelector('.fe-pv-box[data-kind="doc"]')).opacity : '', paneTop: Math.round(pane?.top ?? 0),
+      paneTop: Math.round(pane?.top ?? 0),
     };
   });
   // Controls are driven by clicks: their values live in the extension's world, not the page's.
@@ -194,17 +197,28 @@ try {
   const look = await pv();
   check(look.shown && look.focus === 'look' && look.h > 100 && look.h <= 184 && look.inBox && look.clear, `on Look the preview shows, at most 184 tall, above the page and clear of it: ${JSON.stringify({ h: look.h, inBox: look.inBox, clear: look.clear })}`);
   check(look.stops === 0 && look.ariaHidden === 'true', 'the windows it draws are hidden from screen readers and take no Tab stop');
-  // Each window is about 1500 by 1300, give or take a fifth on its width; a floating dialog has room for three.
-  check(look.boxes.length === 3 && look.boxes.every(r => r >= 0.92 && r <= 1.39), `three windows of about 15:13: ${look.boxes.join(', ')}`);
+  // Each window is about 1500 by 1300, give or take a fifth on its width; a floating dialog has room for four.
+  check(look.boxes.length === 4 && look.boxes.every(r => r >= 0.92 && r <= 1.39), `four windows of about 15:13: ${look.boxes.join(', ')}`);
+  check(look.kinds === 'folder doc code dp', `Look shows a folder, a document, code and a decision page: ${look.kinds}`);
   await page.click('input[name="bfb-motion"][value="drift"] + .fe-set-thumb'); await sleep(400);
   check(await page.$eval('#fe-set-pv .fe-pv-sky', e => e.dataset.motion) === 'drift', 'its sky moves the way Movement says');
   await shot(page, 'settings-preview-look');
   await tab('folders');
   const b1 = await pv();
-  check(b1.focus === 'browse' && b1.dim === '0.35', `on Browse the folder comes forward and the pages dim: ${b1.dim}`);
+  check(b1.focus === 'browse' && b1.kinds === 'folder folder folder folder' && new Set(b1.tabs.split(' ')).size === 4, `on Browse every window is a different folder: ${b1.kinds}, ${b1.tabs}`);
+  await setCtl('fe-st-defview', 'icons');
+  check((await pv()).view === 'icons', 'View draws the folders as it says');
+  await shot(page, 'settings-preview-browse-icons');
+  for (const v of ['list', 'tree', 'tiles', 'gallery']) {
+    await setCtl('fe-st-defview', v);
+    check((await pv()).view === v, `View ${v} draws the folders that way`);
+    await shot(page, `settings-preview-browse-${v}`);
+  }
+  await setCtl('fe-st-defview', 'details');
   await setCtl('fe-st-sort', 'size'); await setCtl('fe-st-sort-dir', 'desc'); await sleep(200);
   const b2 = await pv();
-  check(b2.rows !== b1.rows && b2.rows.split(' ')[0] === 'zip', `Sort reorders its rows: ${b1.rows} to ${b2.rows}`);
+  // Group is folders-first from an earlier step, so the biggest file leads the files.
+  check(b2.rows !== b1.rows && b2.rows.split(' ').filter(k => k !== 'dir').join(' ') === 'zip png md md', `Sort reorders its rows, biggest file first: ${b1.rows} to ${b2.rows}`);
   const hiddenWas = (await pv()).rows.split(' ').length;
   await page.click('#fe-st-hidden'); await sleep(200);
   check((await pv()).rows.split(' ').length !== hiddenWas, 'Hidden files adds or drops the dotfile row');
@@ -216,7 +230,10 @@ try {
   await tab('files');
   await setCtl('fe-st-rd-column', 'md'); await sleep(200);
   const r1 = await pv();
-  check(r1.focus === 'reading' && r1.col === 'md' && !!r1.doc && r1.dim === '1', `on Reading the pages come forward, as wide as Width says: ${r1.col}, "${r1.doc}"`);
+  check(r1.focus === 'reading' && r1.col === 'md' && !!r1.doc && r1.kinds === 'doc code dp doc', `on Reading the pages show, as wide as Width says: ${r1.kinds}, ${r1.col}, "${r1.doc}"`);
+  await setCtl('fe-st-dp-crop', '1');
+  check(Math.abs((await pv()).shot - 1) < 0.05, `Crop cuts the decision page's pictures to its shape: ${(await pv()).shot}`);
+  await setCtl('fe-st-dp-crop', '');
   await page.click('#fe-set-pv .fe-pv-next'); await sleep(200);
   check((await pv()).doc !== r1.doc, 'the die shows other pages');
   await shot(page, 'settings-preview-reading');
