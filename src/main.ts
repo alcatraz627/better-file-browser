@@ -5,7 +5,7 @@ import { parseEntries } from './parse';
 import { getExt } from './utils';
 import {
   getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
-  homeDir, setHomeDir, filePagesEnabled, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, MOTION_KEY,
+  homeDir, setHomeDir, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, MOTION_KEY,
 } from './storage';
 import { notes } from './notes';
 import { initPreview, closePreview } from './preview';
@@ -22,11 +22,12 @@ import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, dressWindow } from './theme';
 import { mountArchive } from './archive-view';
 import { isMapped } from './file-view';
-import { ARCHIVE_EXTS, esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
+import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
 import { PI, icoPath } from './icons';
 import { learnDoc, learnFolder } from './doc-icons';
-import { filePageExt, mountFileContent } from './file-page';
+import { mountFileContent } from './file-page';
+import { readPage } from './page-mode';
 import { fetchFileText } from './file-fetch';
 import { mountStrip, type Strip } from './strip';
 import { makeToast } from './toast';
@@ -114,33 +115,17 @@ loadKv().catch(() => {}).then(function () {
   const settings = getSettings();
   loadKeys();
   syncHtmlGuard(settings);   // a change made in another browser window reaches the loader too
-  // folder/#view=name shows a file Chrome would otherwise download (see pageHref).
-  const viewName = viewOf(location.hash);
-  const viewHref = viewName ? location.href.split('#')[0] + viewName : '';
-  const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname, document.contentType === 'text/plain');
-  const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
-  const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
-  // ~/#decisions is Home with the Decisions tab open, the address other tools link to.
-  const toDecisions = !fileMode && location.hash === '#decisions';
+  const { viewName, viewHref, fileExt, fileMode, archive, homeMode, toDecisions, fetchSource, rawPath, fileName, folderPath, segments } =
+    readPage({ pathname: location.pathname, hash: location.hash, href: location.href, contentType: document.contentType }, settings);
   if (toDecisions) markPlace('#home');
-  // ~/#home is Home: the shell as usual, with Home in the main pane instead of the listing.
-  const homeMode = !fileMode && location.hash === '#home';
   // An SVG opened by itself has no body to take over; Chrome's own view of it stays.
   if (!document.body || (!fileMode && !document.title.startsWith('Index of'))) {
     preload?.remove();
     return;
   }
-  const isHtmlSource = fileMode && (fileExt === 'html' || fileExt === 'htm');
-  const fetchSource = isHtmlSource || (!!viewName && !archive);
   const fileText = fileMode ? (fetchSource ? 'Loading…' : (document.body.textContent || '')) : '';
-
-  const rawPath  = decodeURIComponent(window.location.pathname + viewName);
   // Bare paths under home in rendered text become file links.
   setLinkHome(homeDir(rawPath));
-  const segments = rawPath.split('/').filter(Boolean);
-  const fileName = fileMode ? (segments.pop() || '') : '';
-  // The folder this page belongs to: the path itself for a listing.
-  const folderPath = fileMode ? '/' + segments.join('/') + (segments.length ? '/' : '') : rawPath;
 
   const entries = fileMode ? [] : parseEntries();
   // Chrome's listing no longer includes a "../" table row (the parent link

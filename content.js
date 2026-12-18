@@ -32494,15 +32494,6 @@ ${app2.outerHTML}
   function parseExcludedExtensions(value) {
     return [...new Set(value.split(/[\s,]+/).map((x2) => x2.replace(/^\*?\./, "").toLowerCase()).filter((x2) => /^[a-z0-9][a-z0-9_-]*$/.test(x2)))];
   }
-  function filePageExt(pathname, text = false) {
-    if (pathname.endsWith("/")) return null;
-    const name2 = decodeURIComponent(pathname.split("/").pop() || "");
-    const bare3 = name2.toLowerCase();
-    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3) ? bare3 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
-    if (!ext2) return text ? "txt" : null;
-    if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || ARCHIVE_EXTS.has(ext2)) return ext2;
-    return text && /^[a-z0-9][\w+-]*$/.test(ext2) ? ext2 : null;
-  }
   var renderBody = (text, ext2, href) => renderFile(text, ext2, href, "page");
   var diagRow = (d) => `<button type="button" class="fe-diag-row ${d.severity}" data-line="${d.line}" title="Show line ${d.line} in the source"><span class="fe-diag-ln">${d.line}</span><span>${esc(d.message)}</span></button>`;
   function diagStrip(diags) {
@@ -33224,6 +33215,33 @@ ${d.message}` : d.message;
         toLine();
       }
     };
+  }
+
+  // src/page-mode.ts
+  function filePageExt(pathname, text = false) {
+    if (pathname.endsWith("/")) return null;
+    const name2 = decodeURIComponent(pathname.split("/").pop() || "");
+    const bare3 = name2.toLowerCase();
+    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3) ? bare3 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
+    if (!ext2) return text ? "txt" : null;
+    if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || ARCHIVE_EXTS.has(ext2)) return ext2;
+    return text && /^[a-z0-9][\w+-]*$/.test(ext2) ? ext2 : null;
+  }
+  function readPage(at2, settings) {
+    const viewName = viewOf(at2.hash);
+    const viewHref = viewName ? at2.href.split("#")[0] + viewName : "";
+    const fileExt = filePageExt(viewName ? at2.pathname + viewName : at2.pathname, at2.contentType === "text/plain");
+    const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
+    const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
+    const toDecisions = !fileMode && at2.hash === "#decisions";
+    const homeMode = !fileMode && at2.hash === "#home";
+    const isHtmlSource = fileMode && (fileExt === "html" || fileExt === "htm");
+    const fetchSource = isHtmlSource || !!viewName && !archive;
+    const rawPath = decodeURIComponent(at2.pathname + viewName);
+    const segments = rawPath.split("/").filter(Boolean);
+    const fileName3 = fileMode ? segments.pop() || "" : "";
+    const folderPath2 = fileMode ? "/" + segments.join("/") + (segments.length ? "/" : "") : rawPath;
+    return { viewName, viewHref, fileExt, fileMode, archive, homeMode, toDecisions, isHtmlSource, fetchSource, rawPath, fileName: fileName3, folderPath: folderPath2, segments };
   }
 
   // src/tabs.ts
@@ -45716,26 +45734,14 @@ ${rows2.join("\n")}`, name: name2 };
     const settings = getSettings();
     loadKeys();
     syncHtmlGuard(settings);
-    const viewName = viewOf(location.hash);
-    const viewHref = viewName ? location.href.split("#")[0] + viewName : "";
-    const fileExt = filePageExt(viewName ? location.pathname + viewName : location.pathname, document.contentType === "text/plain");
-    const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
-    const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
-    const toDecisions = !fileMode && location.hash === "#decisions";
+    const { viewName, viewHref, fileExt, fileMode, archive, homeMode, toDecisions, fetchSource, rawPath, fileName: fileName3, folderPath: folderPath2, segments } = readPage({ pathname: location.pathname, hash: location.hash, href: location.href, contentType: document.contentType }, settings);
     if (toDecisions) markPlace("#home");
-    const homeMode = !fileMode && location.hash === "#home";
     if (!document.body || !fileMode && !document.title.startsWith("Index of")) {
       preload?.remove();
       return;
     }
-    const isHtmlSource = fileMode && (fileExt === "html" || fileExt === "htm");
-    const fetchSource = isHtmlSource || !!viewName && !archive;
     const fileText = fileMode ? fetchSource ? "Loading\u2026" : document.body.textContent || "" : "";
-    const rawPath = decodeURIComponent(window.location.pathname + viewName);
     setLinkHome(homeDir(rawPath));
-    const segments = rawPath.split("/").filter(Boolean);
-    const fileName3 = fileMode ? segments.pop() || "" : "";
-    const folderPath2 = fileMode ? "/" + segments.join("/") + (segments.length ? "/" : "") : rawPath;
     const entries = fileMode ? [] : parseEntries();
     if (!fileMode && segments.length && !entries.some((e) => e.isParent)) {
       const parentSegs = segments.slice(0, -1);
