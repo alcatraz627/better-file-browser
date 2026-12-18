@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { measureSrc } from './long-functions.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
@@ -179,6 +180,10 @@ if (args.includes('--self-test')) {
 }
 
 const now = measure(srcFiles());
+// Lines past the length limit over every top-level function (e2e/long-functions.mjs); --long lists who counts.
+const long = measureSrc(ROOT);
+now['js-long-function'] = long.excess;
+if (args.includes('--long')) for (const f of long.counted) console.log(`long ${f.key} (line ${f.start}): ${f.lines} lines, ${f.reason}`);
 const base = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : null;
 if (args.includes('--update')) {
   // Lowering is always allowed; raising needs the reason in the commit and --force.

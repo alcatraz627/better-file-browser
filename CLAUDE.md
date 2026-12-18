@@ -39,6 +39,7 @@ Walks need Chrome for Testing once: `npx @puppeteer/browsers install chrome@stab
 - **Work on `main` and push it directly.** No feature branches (owner, 2026-12-18). Run the checks under "Before calling work done" before each push, since main is what Chrome loads.
 - **This repo is public.** No real notes, decision pages, customer names or tokens in code, tests or docs.
 - **Tests never touch the owner's real files.** Walks use the harness's folders, never `~/Notes` or the real Chrome profile.
+- **New code goes in its own module, not into a long `initX()`/`mountX()` closure.** `check-system` fails when any top-level function past 300 lines grows. Excusing one takes a `long-on-purpose:` comment and a capped entry in `e2e/long-functions.json`, and is only for a single algorithm read top to bottom. `docs/code-shape.md` has the rules and how to split.
 - **The content script cannot read files or reach native hosts itself.** On `file://` pages it asks `src/background.js`, which can.
 
 ## One owner for each job

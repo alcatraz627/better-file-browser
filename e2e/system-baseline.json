@@ -20,5 +20,6 @@
   "js-inline-style": 7,
   "js-inline-svg": 2,
   "js-message-shown": 5,
-  "js-home-literal": 0
+  "js-home-literal": 0,
+  "js-long-function": 4176
 }
