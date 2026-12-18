@@ -174,6 +174,15 @@ try {
   await tab.keyboard.press('Escape');
   check(byButton, 'B12 the ? button by the title opens the same card');
 
+  // The bug button's box is laid out as bfb's own: a title over the day, and words that fill its width.
+  await tab.click('#fe-bug-btn');
+  await tab.waitForSelector('.fe-bug textarea');
+  await new Promise(r => setTimeout(r, 300));
+  const bug = await tab.evaluate(() => { const b = document.querySelector('.fe-bug'), w = e => e.getBoundingClientRect().width; return { head: b.querySelector('.fe-bug-tt')?.innerText, fills: w(b.querySelector('textarea')) / w(b) }; });
+  check(/^Feedback\n\S+ \d\d$/.test(bug.head ?? '') && bug.fills > 0.9, `the feedback box has its title over the day, and the words fill it: ${JSON.stringify(bug)}`);
+  await tab.screenshot({ path: join(SHOTS, `dp-web-feedback${THEME === 'light' ? '-light' : ''}.png`) });
+  await tab.keyboard.press('Escape');
+
   // At phone width every bar button stays on screen.
   await tab.setViewport({ width: 390, height: 844 });
   await new Promise(r => setTimeout(r, 300));

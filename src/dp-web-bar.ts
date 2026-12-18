@@ -11,6 +11,8 @@ import { runCommand } from './commands';
 import { openLayer, type Layer } from './layer';
 import { onKeys } from './docview';
 import { gripHtml } from './grow-box';
+import { dayName } from './feedback-model';
+import { esc } from './utils';
 import type { ThemeMode } from './theme';
 
 /** Filing feedback goes through gcc's server, which listens for it on this Mac only. */
@@ -51,9 +53,9 @@ function fileFeedback(anchor: HTMLElement, o: { title: string; toast: (m: string
   if (open?.open) { open.close('api'); return; }
   const box = document.createElement('div');
   box.className = 'fe-bug';
-  box.innerHTML = `<div class="fe-bug-h"><b>Feedback</b></div>
-    <textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
-    <div class="fe-bug-f"><span class="fe-bug-say" role="status"></span><button type="button" class="btn" data-size="sm" data-variant="solid" title="File it (⌘↵)">${UI_ICON.check}File</button></div>`;
+  box.innerHTML = `<div class="fe-bug-h"><span class="fe-bug-ico">${UI_ICON.bug}</span><span class="fe-bug-tt"><b>Feedback</b><span>${esc(dayName(new Date()))}</span></span></div>
+    <div class="fe-bug-body"><textarea class="tb" aria-label="Feedback" placeholder="What is wrong, or what would help" spellcheck="true"></textarea>${gripHtml}
+    <div class="fe-bug-f"><span class="fe-bug-say" role="status"></span><button type="button" class="btn" data-size="sm" data-variant="solid" title="File it (⌘↵)">${UI_ICON.check}File</button></div></div>`;
   const ta = box.querySelector('textarea')!, go = box.querySelector('button')!, say = box.querySelector<HTMLElement>('.fe-bug-say')!;
   const send = async () => {
     if (!ta.value.trim() || go.disabled) return;
