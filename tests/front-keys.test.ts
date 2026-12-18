@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readMark, DOC_KINDS } from '../src/doc-icons';
+import { readMark, markOf, DOC_KINDS } from '../src/doc-icons';
+import { getSettings, saveSettings } from '../src/storage';
 import { withMark } from '../src/doc-icon-ui';
 import { RULE_GLYPHS } from '../src/icons';
 import { COLORS } from '../src/notefmt';
@@ -65,6 +66,19 @@ describe('a file\'s own icon', () => {
     for (const [k, [glyph, color]] of Object.entries(DOC_KINDS)) { expect(RULE_GLYPHS[glyph], k).toBeTruthy(); expect(COLORS, k).toContain(color); }
     expect(slipIn('bfb-icon', 'plann', false)).toMatchObject({ say: 'No icon by that name', fix: 'plan' });
     expect(slipIn('bfb-icon', 'star', false)).toBeNull();
+  });
+  it('checkpoints and directions docs have their kind without picking one', () => {
+    expect(markOf('/r/.claude/_20261218-bfb-feed-4c.claude.md')).toEqual({ icon: 'checkpoint', color: '' });
+    expect(markOf('/r/_checkpoint.claude.md')).toEqual({ icon: 'checkpoint', color: '' });
+    expect(markOf('/r/docs/plan/DIRECTIONS.md')).toEqual({ icon: 'directions', color: '' });
+    expect(markOf('/r/_decisions.claude.md')).toBeNull();
+    expect(markOf('/r/notes.md')).toBeNull();
+    // The feedback doc named in Settings, in the notes folder, is a feedback kind.
+    const was = getSettings();
+    saveSettings({ ...was, notesRoot: '/Users/me/Notes' });
+    expect(markOf('/Users/me/Notes/feedback.md')).toEqual({ icon: 'feedback', color: '' });
+    expect(markOf('/Users/me/Other/feedback.md')).toBeNull();
+    saveSettings(was);
   });
   it('a pick is written to the file, and taken out again whole', () => {
     const was = '# Title\n', on = withMark(was, { icon: 'report', color: 'red' });

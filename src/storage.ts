@@ -352,6 +352,11 @@ export function homeDir(path: string): string {
 }
 /** The Notes folder as a plain path, or '' when none is chosen. */
 export const notesFolder = (s: Pick<Settings, 'notesRoot'> = getSettings()): string => folderPath(s.notesRoot, homeDir(''));
+/** The feedback doc named in Settings, inside the notes folder; '' when no notes folder is chosen. */
+export function feedbackDocPath(s: Settings = getSettings()): string {
+  const folder = notesFolder(s);
+  return folder ? `${folder}/${(s.feedbackFile ?? '').trim().replace(/^\/+/, '') || 'feedback.md'}` : '';
+}
 // Saved tag groups the person folded, by tag name.
 const FOLDED_KEY = 'bfb-saved-folded-v1';
 export function getFoldedGroups(): Set<string> {

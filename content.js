@@ -1309,6 +1309,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     return kvGet(HOME_KEY) ?? "";
   }
   var notesFolder = (s = getSettings()) => folderPath(s.notesRoot, homeDir(""));
+  function feedbackDocPath(s = getSettings()) {
+    const folder2 = notesFolder(s);
+    return folder2 ? `${folder2}/${(s.feedbackFile ?? "").trim().replace(/^\/+/, "") || "feedback.md"}` : "";
+  }
   var FOLDED_KEY = "bfb-saved-folded-v1";
   function getFoldedGroups() {
     try {
@@ -2760,9 +2764,18 @@ ${text}
     const color = isColor(own3) ? own3 : icon3 && isColor(bfbKey(text, "color")) ? bfbKey(text, "color") : "";
     return icon3 || color ? { icon: icon3, color } : null;
   }
+  var CHECKPOINT = /\/_(?:\d{8}-[^/]+|checkpoint|precompact-checkpoint)\.claude\.md$/;
+  function ownKind(path) {
+    if (isDirectionsDoc(path)) return "directions";
+    if (path === feedbackDocPath()) return "feedback";
+    return CHECKPOINT.test(path) ? "checkpoint" : "";
+  }
   function markOf(path) {
     const v = all()[path];
-    if (!v) return isDirectionsDoc(path) ? { icon: "directions", color: "" } : null;
+    if (!v) {
+      const k = ownKind(path);
+      return k ? { icon: k, color: "" } : null;
+    }
     const [icon3, color = ""] = v.split(" ");
     return { icon: icon3 === "-" ? "" : icon3, color };
   }
@@ -24719,8 +24732,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var TRIES = 4;
   var app = null;
   var folder = () => notesFolder();
-  var fileName = () => (getSettings().feedbackFile ?? "").trim().replace(/^\/+/, "") || "feedback.md";
-  var isFeedbackFile = (path) => !!folder() && path === `${folder()}/${fileName()}`;
+  var fileName = () => feedbackDocPath().slice(folder().length + 1) || "feedback.md";
+  var isFeedbackFile = (path) => !!path && path === feedbackDocPath();
   async function file(typed) {
     const root2 = folder(), rel = fileName();
     for (let i3 = 0; ; i3++) {

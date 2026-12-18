@@ -8,7 +8,7 @@ import { UI_ICON } from './control-icons';
 import { gripHtml } from './grow-box';
 import { notes, NotesError, stampUpdated } from './notes';
 import { errorText } from './errors';
-import { textPref, getSettings, notesFolder } from './storage';
+import { textPref, notesFolder, feedbackDocPath } from './storage';
 import { addPicture, formatEdit, formatKey, wirePictures, type PictureHost } from './note-tools';
 import { insertAtCursor, continueList } from './editor';
 import { addFeedback, NEW_FEEDBACK_DOC, dayName } from './feedback-model';
@@ -19,10 +19,10 @@ const TRIES = 4;
 
 let app: App | null = null;
 const folder = (): string => notesFolder();
-const fileName = (): string => (getSettings().feedbackFile ?? '').trim().replace(/^\/+/, '') || 'feedback.md';
+const fileName = (): string => feedbackDocPath().slice(folder().length + 1) || 'feedback.md';
 
 /** Whether a page is the feedback doc named in Settings. */
-export const isFeedbackFile = (path: string): boolean => !!folder() && path === `${folder()}/${fileName()}`;
+export const isFeedbackFile = (path: string): boolean => !!path && path === feedbackDocPath();
 
 /** Add to the doc on disk. Another writer in between means reading it again, never writing over it. */
 async function file(typed: string): Promise<void> {

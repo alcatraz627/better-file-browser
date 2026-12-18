@@ -4,7 +4,7 @@
 // opening the file. A folder's files are asked for together when it is listed.
 import KINDS from '../native/doc-kinds.json';
 import { COLORS } from './notefmt';
-import { jsonPref } from './storage';
+import { feedbackDocPath, jsonPref } from './storage';
 import { notes } from './notes';
 import { bfbKey } from './page-doc';
 import { isDirectionsDoc } from './directions-state';
@@ -29,10 +29,19 @@ export function readMark(text: string): DocMark | null {
   return icon || color ? { icon, color } : null;
 }
 
-/** The icon a file is known to have picked. A directions doc has one without picking, so its tab is always found the same way. */
+// Docs bfb and the agents keep have a kind without picking one, so they are always found the same way:
+// directions docs, the feedback doc, and session checkpoints (`_20261218-name.claude.md`).
+const CHECKPOINT = /\/_(?:\d{8}-[^/]+|checkpoint|precompact-checkpoint)\.claude\.md$/;
+function ownKind(path: string): string {
+  if (isDirectionsDoc(path)) return 'directions';
+  if (path === feedbackDocPath()) return 'feedback';
+  return CHECKPOINT.test(path) ? 'checkpoint' : '';
+}
+
+/** The icon a file is known to have picked, or the one its kind has. */
 export function markOf(path: string): DocMark | null {
   const v = all()[path];
-  if (!v) return isDirectionsDoc(path) ? { icon: 'directions', color: '' } : null;
+  if (!v) { const k = ownKind(path); return k ? { icon: k, color: '' } : null; }
   const [icon, color = ''] = v.split(' ');
   return { icon: icon === '-' ? '' : icon, color };
 }

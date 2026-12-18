@@ -67,6 +67,9 @@ try {
   writeFileSync(join(icons, 'move.md'), '---\nbfb-icon: plan\n---\n# Move\n\n[other](other.md)\n');
   writeFileSync(join(icons, 'other.md'), '# Other\n');
   ['report', 'review', 'audit', 'checkpoint', 'guide', 'design', 'bug', 'research'].forEach(k => writeFileSync(join(icons, `${k}.md`), `---\nbfb-icon: ${k}\n---\n# ${k}\n`));
+  // A session checkpoint picks nothing, and still shows its kind.
+  const CHECKPOINT = '_' + '20261218-demo.claude.md';
+  writeFileSync(join(icons, CHECKPOINT), '# Quick Summary\n');
   await h.store.edit('bfb-settings-v1', s => { s.editableFolders = [h.fixture]; });
   await page.goto('file://' + icons + '/', { waitUntil: 'load' });
   await page.waitForSelector('#fe-tbody tr[data-idx]');
@@ -75,6 +78,9 @@ try {
   const listed = [await rowIcon('move.md'), await rowIcon('other.md')];
   const blue = await page.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--nc-blue)'; document.getElementById('fe').append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
   check(listed[0]?.own && listed[0].color === blue && !listed[1]?.own, `the folder shows the icon a file picked, in its kind's colour, and the usual one otherwise: ${JSON.stringify({ listed, blue })}`);
+  const green = await page.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--nc-green)'; document.getElementById('fe').append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  const cp = await rowIcon(CHECKPOINT);
+  check(cp?.own && cp.color === green, `a checkpoint shows the green flag without picking it: ${JSON.stringify(cp)}`);
   await page.screenshot({ path: await shot(page, 'doc-icons-folder') });
   await page.goto('file://' + join(icons, 'move.md'), { waitUntil: 'load' });
   await page.waitForSelector('#fe-fp-icon svg');
