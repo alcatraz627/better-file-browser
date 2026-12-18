@@ -2158,7 +2158,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-page.fe-sym-on{cursor:pointer}
 ::highlight(bfb-sym-hover){text-decoration:underline;text-decoration-color:var(--ac);text-underline-offset:3px}
 ::highlight(bfb-sym-uses){background-color:color-mix(in srgb,var(--ac) 22%,transparent)}
-.fe-sym-k{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:var(--r-xs);font:600 10px/1 var(--mono);font-style:normal;color:var(--k,var(--mt));background:color-mix(in srgb,var(--k,var(--mt)) 16%,transparent)}
+.fe-sym-k{flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:var(--r-xs);font:600 10px/1 var(--mono);font-style:normal;color:color-mix(in srgb,var(--k,var(--mt)) 62%,var(--tx));background:color-mix(in srgb,var(--k,var(--mt)) 16%,transparent)}
 .fe-sym-k:is([data-k="function"],[data-k="method"]){--k:var(--nc-purple)}
 .fe-sym-k:is([data-k="class"],[data-k="enum"]){--k:var(--nc-orange)}
 .fe-sym-k:is([data-k="interface"],[data-k="type"]){--k:var(--nc-blue)}
