@@ -23,6 +23,7 @@ import { notes } from './notes';
 import { copyWithCheck } from './copy-done';
 import { aiChanged } from './llm';
 import { initAiSettings } from './settings-ai';
+import { initSidebarSettings } from './settings-sidebar';
 import { mountDialog } from './dialog';
 import { openLayer, type Layer } from './layer';
 import { wireKeyboardMap, drawHelp } from './help';
@@ -244,6 +245,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   }
 
   const refreshAi = initAiSettings(settings, toast);
+  const paintSidebar = initSidebarSettings(settings, toast);
 
   // Open.
   function updateTermHint(): void {
@@ -312,7 +314,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     v('fe-st-panel').value = getPreviewLayout().mode;
     el<HTMLInputElement>('fe-st-sidebar').checked = settings.showSidebar !== false;
     el<HTMLInputElement>('fe-st-dock-fold').checked = settings.dockFoldsSidebar !== false;
-    v('fe-st-peek-close').value = String(settings.peekCloseMs ?? 1);
+    paintSidebar();
     v('fe-st-pan').value = settings.panKey ?? 'Shift';
     refreshOpenWith();
     refreshLenses();
@@ -447,7 +449,6 @@ export function initSettingsUi(app: App, listing: Listing): void {
     void copyWithCheck(this, homeAddress()).then(ok => { if (!ok) toast('Copy failed'); });
   });
   el<HTMLInputElement>('fe-st-home-url').addEventListener('focus', function () { this.select(); });
-  v('fe-st-peek-close').addEventListener('change', () => { settings.peekCloseMs = Number(v('fe-st-peek-close').value); saveSettings(settings); });
   v('fe-st-pan').addEventListener('change', () => { settings.panKey = v('fe-st-pan').value as typeof settings.panKey; saveSettings(settings); });
   v('fe-st-terminal').addEventListener('change', () => {
     settings.terminalApp = v('fe-st-terminal').value; saveSettings(settings);

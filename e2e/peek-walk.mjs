@@ -106,6 +106,24 @@ try {
   const closed = await state();
   check(!hiddenAtLoad.shown && hiddenAtLoad.edge && peeked.peek && !closed.peek && !closed.shown && closed.edge,
     `opened hidden, a peek closes again and the edge still works: ${JSON.stringify({ hiddenAtLoad, peeked, closed })}`);
+
+  // Settings, Sidebar, Edge peek: a wide edge that never glows and opens only after a rest on it.
+  await h.store.set('bfb-settings-v1', { showSidebar: false, editableFolders: [h.fixture], peekEdge: 'wide', peekNearPx: 0, peekOpenMs: 300 });
+  await page.goto('file://' + h.fixture + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-edge', { timeout: 8000 });
+  await sleep(300);
+  const wide = await page.$eval('#fe-edge', e => e.getBoundingClientRect().width);
+  await page.mouse.move(700, 400);
+  await page.mouse.move(10, 400, { steps: 4 });
+  const quiet = await state();
+  await page.mouse.move(700, 400, { steps: 2 });
+  await sleep(400);
+  const passed = await state();
+  await page.mouse.move(10, 400, { steps: 2 });
+  await sleep(450);
+  const rested = await state();
+  check(wide > 30 && !quiet.near && !quiet.peek && !passed.peek && rested.peek,
+    `Wide, never glowing and a pause: passing over opens nothing, resting opens it: ${JSON.stringify({ wide, quiet, passed, rested })}`);
 } finally {
   console.log(results.join('\n'));
   await h.close();

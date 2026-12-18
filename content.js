@@ -19979,14 +19979,16 @@ and ${diags.length - 12} more` : "");
   }
 
   // src/side-peek.ts
-  var NEAR_PX = 48;
   var SLACK_PX = 10;
   var AT_ONCE = 1;
+  var nearPx = () => getSettings().peekNearPx ?? 48;
+  var openMs = () => getSettings().peekOpenMs ?? 0;
   function initSidePeek() {
     const fe = el("fe"), side2 = el("fe-side");
     const edge = document.createElement("div");
     edge.id = "fe-edge";
     edge.title = "Show the sidebar";
+    edge.dataset.size = getSettings().peekEdge ?? "normal";
     fe.append(edge);
     let layer2 = null;
     let timer3 = null;
@@ -20052,7 +20054,21 @@ and ${diags.length - 12} more` : "");
       if (on || over && over !== side2) stay();
       else later();
     };
-    edge.addEventListener("pointerenter", open2);
+    let opening = null;
+    edge.addEventListener("pointerenter", () => {
+      const ms = openMs();
+      if (!ms) open2();
+      else opening = setTimeout(() => {
+        opening = null;
+        open2();
+      }, ms);
+    });
+    edge.addEventListener("pointerleave", () => {
+      if (opening) {
+        clearTimeout(opening);
+        opening = null;
+      }
+    });
     side2.addEventListener("pointerenter", () => {
       if (leaving) open2();
     });
@@ -20063,7 +20079,7 @@ and ${diags.length - 12} more` : "");
     });
     document.addEventListener("pointermove", (e) => {
       if (edge.hidden) return;
-      edge.classList.toggle("near", e.clientX < NEAR_PX);
+      edge.classList.toggle("near", e.clientX < nearPx());
     }, { passive: true });
     document.addEventListener("pointerleave", () => edge.classList.remove("near"));
     new MutationObserver(() => {
@@ -26245,6 +26261,7 @@ body{opacity:1!important}
 html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-select:none}
 #fe-edge.near::after{opacity:.55}
 #fe-edge[hidden]{display:none}
+#fe-edge[data-size="thin"]{width:var(--sp-3)}#fe-edge[data-size="wide"]{width:calc(var(--sp-9) + var(--sp-6))}
 .fe-sh-collapse{min-height:24px;min-width:0;display:flex;align-items:center;gap:var(--sp-3);padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left}
 .fe-sh-collapse:hover{color:var(--tx)}
 .fe-si{display:flex;align-items:center;color:var(--mt);text-decoration:none}
@@ -34103,13 +34120,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     return places.map((p) => row3(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks${onPhone() ? "" : `<button type="button" class="btn fe-nd-add" data-icon data-size="xs" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`}</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row3(p, PI.root)).join("") + (finder?.network ?? []).map((d) => diskRow(d, d.path === here)).join("");
   }
+  var redrawNetwork = (network) => {
+    pref3.set({ ...pref3.get() ?? { favourites: [], disks: [] }, network });
+  };
+  var networkChanged = (network) => redrawNetwork(network);
   function followFinder(list3, home, rawPath, toast) {
     let asked = 0;
-    wireDisks(list3, toast, (network) => {
+    redrawNetwork = (network) => {
       const now2 = { ...pref3.get() ?? { favourites: [], disks: [] }, network };
       pref3.set(now2);
       list3.innerHTML = placesHTML(home(), rawPath, now2);
-    });
+    };
+    wireDisks(list3, toast, redrawNetwork);
     const ask = () => {
       if (document.hidden || Date.now() - asked < 5e3) return;
       asked = Date.now();
@@ -34175,7 +34197,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(PI.folder, T.blue, "Browse", "Folders open in place.", keyFor("open", "up")) + card(UI_ICON.eye, T.teal, "Preview", "Look without leaving.", keyFor("look")) + card(UI_ICON.tab, T.green, "Tabs", "Keep places open.", keyFor("tab-keep", "tab-close")) + card(PI.bm, T.orange, "Save", "A folder for later.", keyFor("save"))
     ) + cards(
       "Find things",
-      card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command or place.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent")) + card(PI.root, T.green, "Network disks", "The + in Places adds one.") + card(UI_ICON.terminal, T.orange, "In a terminal", "Type zbfb help.")
+      card(PI.search, T.purple, "Filter", "Narrow this folder.", keyFor("filter")) + card(UI_ICON.stack, T.pink, "Palette", "Any command or place.", keyFor("palette")) + card(UI_ICON.link, T.blue, "Go to a path", "Type or paste one.", keyFor("path")) + card(PI.recent, T.teal, "History", "Where you have been.", keyFor("lens-recent")) + card(PI.root, T.green, "Network disks", "The + in Places or Settings adds one.") + card(UI_ICON.terminal, T.orange, "In a terminal", "Type zbfb help.")
     ) + cards(
       "Make things",
       card(UI_ICON.notes, T.orange, "Notes", "Markdown, saved as you type.", keyFor("new-note")) + card(UI_ICON.edit, T.green, "Edit", "Any text file you allow.", keyFor("fp-edit")) + card(UI_ICON.comment, T.yellow, "Comment", "On a selection in a doc.", keyFor("fp-comment")) + card(UI_ICON.ai, T.purple, "Ask", "A model reads the file.", keyFor("lens-ask"))
@@ -34981,6 +35003,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { value: "1000", label: "1 second" },
     { value: "0", label: "Never", hint: "Esc or a click away" }
   ];
+  var PEEK_OPEN_OPTS = [
+    { value: "0", label: "At once" },
+    { value: "150", label: "After a moment", hint: "0.15 s" },
+    { value: "300", label: "After a pause", hint: "0.3 s" },
+    { value: "600", label: "After a rest", hint: "0.6 s" }
+  ];
+  var PEEK_NEAR_OPTS = [
+    { value: "0", label: "Never", hint: "only when on it" },
+    { value: "24", label: "Close" },
+    { value: "48", label: "Normal" },
+    { value: "96", label: "Far" }
+  ];
   var PAN_OPTS = [
     { value: "Shift", label: "Shift" },
     { value: "Alt", label: "Option" },
@@ -35063,7 +35097,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         ) },
         { key: "sidebar", label: "Sidebar and Home", hint: "Sidebar, new tabs", icon: i2('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'), tone: "var(--nc-yellow)", desc: "The sidebar, and what a new tab shows.", body: card3(
           "Sidebar",
-          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for docked preview", "", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + row("Peek closes", "", ddHtml("fe-st-peek-close", PEEK_OPTS, "How long after the pointer leaves it closes", "lg")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
+          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for docked preview", "", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
+        ) + card3(
+          "Edge peek",
+          row("Edge", "The strip at the left that opens a hidden sidebar", segHtml("fe-st-peek-edge", [{ value: "thin", label: "Thin" }, { value: "normal", label: "Normal" }, { value: "wide", label: "Wide" }], "How wide the edge is", "lg")) + row("Opens", "", ddHtml("fe-st-peek-open", PEEK_OPEN_OPTS, "How long the pointer rests on the edge before it opens", "lg")) + row("Glows from", "", ddHtml("fe-st-peek-near", PEEK_NEAR_OPTS, "How near the pointer comes before the edge shows", "lg")) + row("Closes", "", ddHtml("fe-st-peek-close", PEEK_OPTS, "How long after the pointer leaves it closes", "lg"))
+        ) + card3(
+          "Network places",
+          wide("", "Shared folders on other devices. They stay in Places while the device is off.", '<div id="fe-st-disks" class="fe-st-disks"></div>'),
+          `<button type="button" class="btn fe-nd-add" data-icon data-size="sm" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`
         ) + card3(
           "Home",
           row("New tabs open Home", "", sw("fe-st-newtab-home", "Every new Chrome tab shows Home instead of Chrome\u2019s own page")) + row("Home address", "", `<input type="text" id="fe-st-home-url" class="tb fe-st-input" data-size="lg" readonly spellcheck="false" title="For Chrome\u2019s start-up page or Home button">${iconBtn("fe-st-home-copy", UI_ICON.copy, "Copy the Home address")}`)
@@ -43718,6 +43759,38 @@ ${rows2.join("\n")}`, name: name2 };
     return refresh;
   }
 
+  // src/settings-sidebar.ts
+  function initSidebarSettings(settings, toast) {
+    const v = (id) => el(id);
+    const list3 = el("fe-st-disks");
+    const draw2 = (disks) => {
+      list3.innerHTML = disks.length ? disks.map((d) => diskRow(d)).join("") : '<p class="fe-set-note">None yet</p>';
+    };
+    wireDisks(list3.closest(".fe-set-group"), toast, (disks) => {
+      draw2(disks);
+      networkChanged(disks);
+    });
+    const NUM = [["fe-st-peek-close", "peekCloseMs"], ["fe-st-peek-open", "peekOpenMs"], ["fe-st-peek-near", "peekNearPx"]];
+    for (const [id, key] of NUM) v(id).addEventListener("change", () => {
+      settings[key] = Number(v(id).value);
+      saveSettings(settings);
+    });
+    v("fe-st-peek-edge").addEventListener("change", () => {
+      settings.peekEdge = v("fe-st-peek-edge").value;
+      saveSettings(settings);
+      document.getElementById("fe-edge")?.setAttribute("data-size", settings.peekEdge ?? "normal");
+    });
+    return () => {
+      v("fe-st-peek-close").value = String(settings.peekCloseMs ?? 1);
+      v("fe-st-peek-open").value = String(settings.peekOpenMs ?? 0);
+      v("fe-st-peek-near").value = String(settings.peekNearPx ?? 48);
+      v("fe-st-peek-edge").value = settings.peekEdge ?? "normal";
+      notes.netDisk({ action: "list" }).then((r) => draw2(r.disks), () => {
+        list3.innerHTML = '<p class="fe-set-note">Needs the notes helper</p>';
+      });
+    };
+  }
+
   // src/tag-colours.ts
   function tagRows(noteTags, saved, colours) {
     const count2 = /* @__PURE__ */ new Map();
@@ -44114,6 +44187,7 @@ ${rows2.join("\n")}`, name: name2 };
       pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-g.on") ?? "first" });
     }
     const refreshAi = initAiSettings(settings, toast);
+    const paintSidebar = initSidebarSettings(settings, toast);
     function updateTermHint() {
       const term = settings.terminalApp || "ghostty";
       const cmd = term === "custom" ? settings.terminalCmd || "" : TERMINAL_CMDS[term] || "";
@@ -44188,7 +44262,7 @@ ${rows2.join("\n")}`, name: name2 };
       v("fe-st-panel").value = getPreviewLayout().mode;
       el("fe-st-sidebar").checked = settings.showSidebar !== false;
       el("fe-st-dock-fold").checked = settings.dockFoldsSidebar !== false;
-      v("fe-st-peek-close").value = String(settings.peekCloseMs ?? 1);
+      paintSidebar();
       v("fe-st-pan").value = settings.panKey ?? "Shift";
       refreshOpenWith();
       refreshLenses();
@@ -44365,10 +44439,6 @@ ${rows2.join("\n")}`, name: name2 };
     });
     el("fe-st-home-url").addEventListener("focus", function() {
       this.select();
-    });
-    v("fe-st-peek-close").addEventListener("change", () => {
-      settings.peekCloseMs = Number(v("fe-st-peek-close").value);
-      saveSettings(settings);
     });
     v("fe-st-pan").addEventListener("change", () => {
       settings.panKey = v("fe-st-pan").value;

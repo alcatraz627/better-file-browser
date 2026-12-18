@@ -76,7 +76,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.stack, T.pink, 'Palette', 'Any command or place.', keyFor('palette')) +
       card(UI_ICON.link, T.blue, 'Go to a path', 'Type or paste one.', keyFor('path')) +
       card(PI.recent, T.teal, 'History', 'Where you have been.', keyFor('lens-recent')) +
-      card(PI.root, T.green, 'Network disks', 'The + in Places adds one.') +
+      card(PI.root, T.green, 'Network disks', 'The + in Places or Settings adds one.') +
       card(UI_ICON.terminal, T.orange, 'In a terminal', 'Type zbfb help.')) +
     cards('Make things',
       card(UI_ICON.notes, T.orange, 'Notes', 'Markdown, saved as you type.', keyFor('new-note')) +

@@ -11,16 +11,19 @@ import { slidePeek } from './motion';
 import { sidebarShown } from './side-shown';
 import { openLayer, type Layer } from './layer';
 
-const NEAR_PX = 48;
 /// How far past its own edge the pointer still counts as on the sidebar.
 const SLACK_PX = 10;
 const AT_ONCE = 1;
+// Settings, Sidebar, Edge peek tunes these; each is read when it is used, so a change applies at once.
+const nearPx = () => getSettings().peekNearPx ?? 48;
+const openMs = () => getSettings().peekOpenMs ?? 0;
 
 export function initSidePeek(): void {
   const fe = el('fe'), side = el('fe-side');
   const edge = document.createElement('div');
   edge.id = 'fe-edge';
   edge.title = 'Show the sidebar';
+  edge.dataset.size = getSettings().peekEdge ?? 'normal';
   fe.append(edge);
   let layer: Layer | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -70,7 +73,10 @@ export function initSidePeek(): void {
     if (on || (over && over !== side)) stay(); else later();
   };
 
-  edge.addEventListener('pointerenter', open);
+  // With a delay set, the pointer has to rest on the edge; passing over it opens nothing.
+  let opening: ReturnType<typeof setTimeout> | null = null;
+  edge.addEventListener('pointerenter', () => { const ms = openMs(); if (!ms) open(); else opening = setTimeout(() => { opening = null; open(); }, ms); });
+  edge.addEventListener('pointerleave', () => { if (opening) { clearTimeout(opening); opening = null; } });
   side.addEventListener('pointerenter', () => { if (leaving) open(); });
   document.addEventListener('pointermove', follow, { passive: true });
   document.documentElement.addEventListener('pointerleave', follow);
@@ -78,7 +84,7 @@ export function initSidePeek(): void {
   // The zone shows itself only as the pointer nears the edge.
   document.addEventListener('pointermove', e => {
     if (edge.hidden) return;
-    edge.classList.toggle('near', e.clientX < NEAR_PX);
+    edge.classList.toggle('near', e.clientX < nearPx());
   }, { passive: true });
   document.addEventListener('pointerleave', () => edge.classList.remove('near'));
   // The sidebar shown or hidden for good (the toolbar button, Settings, editing) ends a peek.

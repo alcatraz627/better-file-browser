@@ -15,6 +15,7 @@ export const LISTING_CSS = `/* A hidden sidebar peeks out over the page from the
 html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-select:none}
 #fe-edge.near::after{opacity:.55}
 #fe-edge[hidden]{display:none}
+#fe-edge[data-size="thin"]{width:var(--sp-3)}#fe-edge[data-size="wide"]{width:calc(var(--sp-9) + var(--sp-6))}
 .fe-sh-collapse{min-height:24px;min-width:0;display:flex;align-items:center;gap:var(--sp-3);padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left}
 .fe-sh-collapse:hover{color:var(--tx)}
 .fe-si{display:flex;align-items:center;color:var(--mt);text-decoration:none}

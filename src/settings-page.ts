@@ -91,6 +91,13 @@ const PEEK_OPTS: Opt[] = [
   { value: '1', label: 'At once' }, { value: '250', label: '¼ second' }, { value: '500', label: '½ second' },
   { value: '1000', label: '1 second' }, { value: '0', label: 'Never', hint: 'Esc or a click away' },
 ];
+const PEEK_OPEN_OPTS: Opt[] = [
+  { value: '0', label: 'At once' }, { value: '150', label: 'After a moment', hint: '0.15 s' },
+  { value: '300', label: 'After a pause', hint: '0.3 s' }, { value: '600', label: 'After a rest', hint: '0.6 s' },
+];
+const PEEK_NEAR_OPTS: Opt[] = [
+  { value: '0', label: 'Never', hint: 'only when on it' }, { value: '24', label: 'Close' }, { value: '48', label: 'Normal' }, { value: '96', label: 'Far' },
+];
 const PAN_OPTS: Opt[] = [
   { value: 'Shift', label: 'Shift' }, { value: 'Alt', label: 'Option' }, { value: 'Meta', label: 'Command' }, { value: 'off', label: 'Off' },
 ];
@@ -175,8 +182,15 @@ export function settingsDialog(): DialogSpec {
         card('Sidebar',
           row('Sidebar', '', sw('fe-st-sidebar', 'Show the sidebar')) +
           row('Fold for docked preview', '', sw('fe-st-dock-fold', 'Fold the sidebar while a docked preview is open')) +
-          row('Peek closes', '', ddHtml('fe-st-peek-close', PEEK_OPTS, 'How long after the pointer leaves it closes', 'lg')) +
           wide('Sections', 'Switch one off to take it off the sidebar. Drag to reorder.', '<div id="fe-st-lenses" class="fe-st-lenses"></div>')) +
+        card('Edge peek',
+          row('Edge', 'The strip at the left that opens a hidden sidebar', segHtml('fe-st-peek-edge', [{ value: 'thin', label: 'Thin' }, { value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }], 'How wide the edge is', 'lg')) +
+          row('Opens', '', ddHtml('fe-st-peek-open', PEEK_OPEN_OPTS, 'How long the pointer rests on the edge before it opens', 'lg')) +
+          row('Glows from', '', ddHtml('fe-st-peek-near', PEEK_NEAR_OPTS, 'How near the pointer comes before the edge shows', 'lg')) +
+          row('Closes', '', ddHtml('fe-st-peek-close', PEEK_OPTS, 'How long after the pointer leaves it closes', 'lg'))) +
+        card('Network places',
+          wide('', 'Shared folders on other devices. They stay in Places while the device is off.', '<div id="fe-st-disks" class="fe-st-disks"></div>'),
+          `<button type="button" class="btn fe-nd-add" data-icon data-size="sm" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`) +
         card('Home',
           row('New tabs open Home', '', sw('fe-st-newtab-home', 'Every new Chrome tab shows Home instead of Chrome’s own page')) +
           row('Home address', '', `<input type="text" id="fe-st-home-url" class="tb fe-st-input" data-size="lg" readonly spellcheck="false" title="For Chrome’s start-up page or Home button">${iconBtn('fe-st-home-copy', UI_ICON.copy, 'Copy the Home address')}`)) },

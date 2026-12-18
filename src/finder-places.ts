@@ -37,15 +37,21 @@ export function placesHTML(home: string, rawPath: string, finder: FinderPlaces |
     + (finder?.network ?? []).map(d => diskRow(d, d.path === here)).join('');
 }
 
+// Draws the Places list again with new network disks; a page with no Places list only keeps them.
+let redrawNetwork = (network: NetDisk[]) => { pref.set({ ...(pref.get() ?? { favourites: [], disks: [] }), network }); };
+/** Network disks added or taken off elsewhere (Settings) show in Places at once. */
+export const networkChanged = (network: NetDisk[]): void => redrawNetwork(network);
+
 /** Keep a drawn Places list in step with Finder: asked when the page opens, when the
  *  person comes back to it, and every so often while the list is on screen. */
 export function followFinder(list: HTMLElement, home: () => string, rawPath: string, toast: (m: string) => void): void {
   let asked = 0;
-  wireDisks(list, toast, network => {
+  redrawNetwork = network => {
     const now = { ...(pref.get() ?? { favourites: [], disks: [] }), network };
     pref.set(now);
     list.innerHTML = placesHTML(home(), rawPath, now);
-  });
+  };
+  wireDisks(list, toast, redrawNetwork);
   const ask = () => {
     if (document.hidden || Date.now() - asked < 5000) return;
     asked = Date.now();

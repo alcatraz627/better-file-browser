@@ -73,6 +73,19 @@ try {
   await page.type('#fe-nd-card input[name=address]', 'smb://nas.local/stuff');
   await page.keyboard.press('Enter');
   check(await until(() => document.querySelectorAll('#fe-nd-card input[type=checkbox]').length === 2), 'a typed address, pasted whole, leads to its folders too');
+  await page.keyboard.press('Escape');
+
+  // Settings, Sidebar lists the same places, and taking one off there takes it out of Places at once.
+  await page.click('#fe-settings-btn');
+  await page.waitForSelector('#fe-settings-modal .fe-dlg-box');
+  await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="sidebar"]');
+  check(await until(() => document.querySelector('#fe-st-disks .fe-nd .fe-sl')?.textContent === 'media'), 'Settings lists the network place');
+  await page.$eval('#fe-st-disks', e => e.scrollIntoView({ block: 'center' }));
+  await new Promise(r => setTimeout(r, 600));
+  await shot(page, 'network-disks-settings');
+  await page.$eval('#fe-st-disks .fe-nd-rm', b => b.click());
+  check(await until(() => !document.querySelector('#fe-st-disks .fe-nd') && !document.querySelector('#fe-lens-places .fe-nd')), 'taking it off in Settings empties both lists');
+  check(!!await page.$('#fe-settings-modal .fe-set-group .fe-nd-add'), 'the card has its own + to add one');
 } finally {
   console.log(results.join('\n'));
   box.close();
