@@ -21,5 +21,16 @@
   "js-inline-svg": 2,
   "js-message-shown": 5,
   "js-home-literal": 0,
-  "js-long-function": 4176
+  "js-long-function ask-panel.ts:initAsk": 542,
+  "js-long-function comments-ui.ts:mountComments": 765,
+  "js-long-function file-editor.ts:openFileEditor": 538,
+  "js-long-function file-page.ts:mountFileContent": 153,
+  "js-long-function focus-nav.ts:initFocusNav": 40,
+  "js-long-function listing-input.ts:initListingInput": 66,
+  "js-long-function listing.ts:initListing": 610,
+  "js-long-function search-lens.ts:initSearch": 68,
+  "js-long-function settings-ui.ts:initSettingsUi": 265,
+  "js-long-function sidebar.ts:initSidebar": 720,
+  "js-long-function site-metro.ts:attach": 303,
+  "js-long-function strip.ts:mountStrip": 106
 }

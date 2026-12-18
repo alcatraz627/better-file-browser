@@ -23,7 +23,7 @@ import time
 HTML = ('.html', '.htm', '.xhtml')
 SHOT_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'assets', 'page-shot.js')
 CHROMES = ('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium')
-SOURCES = ('.md', '.mdx', '.docx', '.ipynb', '.rst', '.typ')
+SOURCES = ('.md', '.mdx', '.markdown', '.docx', '.ipynb', '.rst', '.typ')
 
 
 def is_page(path):

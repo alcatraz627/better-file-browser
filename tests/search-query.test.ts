@@ -3,11 +3,19 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { EMPTY_QUERY, isIdle, lift, patternFault, sinceOf, termsOf, toRequest, toText, type SearchQuery } from '../src/search-query';
+import { EMPTY_QUERY, KINDS, isIdle, lift, patternFault, sinceOf, termsOf, toRequest, toText, type SearchQuery } from '../src/search-query';
+import { IMG_EXTS } from '../src/icons';
+import { MARKDOWN_EXTS } from '../src/utils';
 
 const q = (o: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...o });
 
 describe('what a search asks for', () => {
+  it('finds every picture and Markdown file bfb draws, here and in the native search', () => {
+    expect([...IMG_EXTS].filter(x => !KINDS.images.ext.includes(x))).toEqual([]);
+    expect([...MARKDOWN_EXTS].filter(x => !KINDS.docs.ext.includes(x))).toEqual([]);
+    const py = readFileSync(join(__dirname, '../native/zbfb_tools.py'), 'utf8');
+    for (const k of Object.keys(KINDS)) expect(py, k).toContain(`'${k}': [${KINDS[k].ext.map(x => `'${x}'`).join(', ')}]`);
+  });
   it('reads words, exact words, words to leave out and patterns', () => {
     expect(termsOf(q({ words: 'winter "pump room" -draft /fee\\w+/ -"old plan" "half' }))).toEqual([
       { text: 'winter' }, { text: 'pump room' }, { text: 'draft', not: true }, { text: 'fee\\w+', regex: true }, { text: 'old plan', not: true }, { text: 'half' }]);

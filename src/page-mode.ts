@@ -44,7 +44,7 @@ export function readPage(at: Where, settings: Settings): PageMode {
   const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
   const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
   const toDecisions = !fileMode && at.hash === '#decisions';
-  const homeMode = !fileMode && at.hash === '#home';
+  const homeMode = !fileMode && (at.hash === '#home' || toDecisions);
   const isHtmlSource = fileMode && (fileExt === 'html' || fileExt === 'htm');
   const fetchSource = isHtmlSource || (!!viewName && !archive);
   const rawPath = decodeURIComponent(at.pathname + viewName);

@@ -14,13 +14,13 @@ This page covers the check that stops closures growing, how to audit, and when a
 
 ## The fence: `js-long-function`
 
-`node e2e/check-system.mjs` counts the lines by which each top-level function runs past 300, summed over `src/`. Like every rule in that check, the number may only go down. Growing any long closure by one line fails it.
+`node e2e/check-system.mjs` counts, for each function in `src/` (subfolders included), the lines it runs past 300. Each long function is its own entry in the baseline and may only go down, so growing one by a line fails even if another shrank, and a new long function fails at once.
 
 | Command | What it does |
 |---|---|
-| `node e2e/check-system.mjs` | Fails when the total rose |
+| `node e2e/check-system.mjs` | Fails when any count rose |
 | `node e2e/check-system.mjs --long` | Lists every function that counts, its length and why it is not excused |
-| `node e2e/check-system.mjs --update` | Locks in a lower total after a split |
+| `node e2e/check-system.mjs --update` | Locks in the lower counts after a split |
 
 When the check fails on your change, the fix is almost always to put the new code in its own module (see "How to split" below), not to excuse the function.
 
@@ -35,7 +35,7 @@ Some functions are one algorithm read top to bottom, and cutting them scatters o
 Those may step out. Stepping out is cumbersome on purpose, so it is used only when true. It needs both of:
 
 1. A comment directly above the function, starting `long-on-purpose:`, with a reason of at least 12 words.
-2. An entry in `e2e/long-functions.json`, keyed `file.ts:functionName`, with a `cap` (the most lines it may grow to) and the same reason:
+2. An entry in `e2e/long-functions.json`, keyed by the name `--long` prints (`file.ts:name`, `file.ts:Class.method`, `file.ts:obj.member`), with a whole-number `cap` (the most lines it may grow to) and the same reason, word for word:
 
    ```json
    { "parser.ts:parseBlocks": { "cap": 360, "why": "one block parser that walks the document in order; cutting it scatters the state machine" } }

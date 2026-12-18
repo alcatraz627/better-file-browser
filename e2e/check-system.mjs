@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { measureSrc } from './long-functions.mjs';
+import { measureSrc, longFunctions, LIMIT } from './long-functions.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
@@ -157,9 +157,21 @@ function measure(files) {
 const CSS_BLOCK = /const [A-Z_]*CSS\s*=\s*`([\s\S]*?)`/g;
 // The sheets come in the order the page loads them, since a later rule wins.
 const SHEETS = ['styles.ts', 'styles-ui.ts', 'styles-shell.ts'];
-// styles.ts joins its parts from src/css/ in order; they are read as the one sheet they make, so every count stays whole.
-const mainSheet = () => [...readFileSync(join(SRC, 'styles.ts'), 'utf8').matchAll(/from '\.\/css\/([\w-]+)'/g)]
-  .map(m => [...readFileSync(join(SRC, 'css', m[1] + '.ts'), 'utf8').matchAll(CSS_BLOCK)].map(b => b[1]).join('')).join('');
+// styles.ts joins its parts from src/css/; they are read as the one sheet they make, in the order
+// its `CSS = A + B + ...` line joins them, so every count stays whole. A part it cannot find is an error.
+function mainSheet() {
+  const text = readFileSync(join(SRC, 'styles.ts'), 'utf8');
+  const from = Object.fromEntries([...text.matchAll(/import \{ (\w+) \} from ['"]\.\/css\/([\w-]+)['"]/g)].map(m => [m[1], m[2]]));
+  const order = (text.match(/export const CSS = ([\w\s+]+);/)?.[1] ?? '').split('+').map(s => s.trim()).filter(Boolean);
+  const lost = order.filter(n => !from[n]);
+  if (!order.length || lost.length || order.length !== Object.keys(from).length)
+    throw new Error(`styles.ts: cannot read its parts in order (${lost.join(', ') || 'the CSS = A + B line and the imports disagree'})`);
+  return order.map(n => {
+    const blocks = [...readFileSync(join(SRC, 'css', from[n] + '.ts'), 'utf8').matchAll(CSS_BLOCK)];
+    if (!blocks.length) throw new Error(`src/css/${from[n]}.ts holds no stylesheet`);
+    return blocks.map(b => b[1]).join('');
+  }).join('');
+}
 const srcFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
   const text = name === 'styles.ts' ? mainSheet() : readFileSync(join(SRC, name), 'utf8');
   if (name.startsWith('styles')) return [{ name, text, css: true }];
@@ -174,16 +186,19 @@ if (args.includes('--self-test')) {
   const files = readdirSync(FIXTURES).map(name => ({ name, text: readFileSync(join(FIXTURES, name), 'utf8'), css: name.endsWith('.css') }));
   const got = measure(files);
   const dead = RULES.filter(r => !got[r.id]).map(r => r.id);
+  const planted = longFunctions([{ name: 'planted.ts', text: 'function big() {\n' + 'call();\n'.repeat(LIMIT) + '}\n' }], {});
+  if (!planted.length) dead.push('js-long-function');
   if (dead.length) { console.log(`FAIL rules that did not fire on a planted violation: ${dead.join(', ')}`); process.exit(1); }
-  console.log(`ok   self-test: all ${RULES.length} rules fire on planted violations`);
+  console.log(`ok   self-test: all ${RULES.length + 1} rules fire on planted violations`);
   process.exit(0);
 }
 
 const now = measure(srcFiles());
-// Lines past the length limit over every top-level function (e2e/long-functions.mjs); --long lists who counts.
-const long = measureSrc(ROOT);
-now['js-long-function'] = long.excess;
-if (args.includes('--long')) for (const f of long.counted) console.log(`long ${f.key} (line ${f.start}): ${f.lines} lines, ${f.reason}`);
+// Each function past the length limit is its own count, by name (e2e/long-functions.mjs); --long lists them.
+for (const f of measureSrc(ROOT)) {
+  now[`js-long-function ${f.key}`] = f.excess;
+  if (args.includes('--long')) console.log(`long ${f.key} (line ${f.start}): ${f.lines} lines, ${f.reason}`);
+}
 const base = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : null;
 if (args.includes('--update')) {
   // Lowering is always allowed; raising needs the reason in the commit and --force.

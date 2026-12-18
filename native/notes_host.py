@@ -1059,7 +1059,7 @@ def op_doc_icons(path):
     icons = {}
     try:
         with os.scandir(path) as rows:
-            files = [e for e in rows if e.name.lower().endswith(('.md', '.mdx')) and e.is_file()]
+            files = [e for e in rows if e.name.lower().endswith(('.md', '.mdx', '.markdown')) and e.is_file()]
     except OSError:
         return {'t': 'docIcons', 'icons': {}}
     for e in files[:5000]:

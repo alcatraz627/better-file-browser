@@ -359,12 +359,16 @@ def _base(doc_id):
 
 
 def read_doc(doc):
-    """The document's text (read only). A picture has none: its comments stand on spots."""
-    if P.is_picture(doc):
+    """The document's text (read only). A binary picture has none: its comments stand on spots.
+    An SVG is text too, so it takes quotes from its source as well as spots on the picture."""
+    if P.is_picture(doc) and not doc.lower().endswith('.svg'):
         return ''
     with open(doc, 'rb') as fh:
         raw = fh.read()
-    return raw.decode('utf-8').replace('\r\n', '\n')
+    try:
+        return raw.decode('utf-8').replace('\r\n', '\n')
+    except UnicodeDecodeError:
+        return ''
 
 
 def _same_document(data, other, doc):

@@ -3038,7 +3038,7 @@ ${v}
   }
   function getIcon(e, iconRules) {
     if (e.isParent) return icoParent();
-    if (!e.isDir && /\.mdx?$/i.test(e.name)) {
+    if (!e.isDir && e.name.includes(".") && isMarkdownExt(e.name.split(".").pop())) {
       let path = e.href;
       try {
         path = decodeURIComponent(path.startsWith(fileBase()) ? path.slice(fileBase().length) : path);
@@ -5022,8 +5022,7 @@ ${v}
     "conf",
     "env",
     "sql",
-    "md",
-    "mdx",
+    ...MARKDOWN_EXTS,
     "txt",
     "log",
     "rst",
@@ -33372,7 +33371,7 @@ ${d.message}` : d.message;
     const archive = !!fileExt && ARCHIVE_EXTS.has(fileExt);
     const fileMode = !!fileExt && (!!viewName || filePagesEnabled(fileExt, settings));
     const toDecisions = !fileMode && at2.hash === "#decisions";
-    const homeMode = !fileMode && at2.hash === "#home";
+    const homeMode = !fileMode && (at2.hash === "#home" || toDecisions);
     const isHtmlSource = fileMode && (fileExt === "html" || fileExt === "htm");
     const fetchSource = isHtmlSource || !!viewName && !archive;
     const rawPath = decodeURIComponent(at2.pathname + viewName);
@@ -42352,7 +42351,7 @@ ${rows2.join("\n")}`, name: name2 };
     docs: { label: "Documents", ext: ["md", "mdx", "markdown", "txt", "html", "htm", "pdf", "docx", "doc", "rtf", "pages"] },
     code: { label: "Code", ext: ["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "sh", "zsh", "bash", "css", "scss", "go", "rs", "swift", "kt", "java", "rb", "c", "h", "cpp", "sql", "vue", "svelte", "lua", "php"] },
     data: { label: "Data", ext: ["json", "jsonl", "yaml", "yml", "toml", "csv", "tsv", "xml", "xlsx", "numbers", "env", "ini", "plist"] },
-    images: { label: "Images", ext: ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif", "ico"] }
+    images: { label: "Images", ext: ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif", "ico", "bmp"] }
   };
   var kindLabel = (k) => KINDS2[k]?.label ?? "." + k;
   var CHANGED = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["1y", "A year"]];
@@ -46148,7 +46147,7 @@ ${rows2.join("\n")}`, name: name2 };
       // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
       dockRoom: (docked) => askSidebar("dock", docked && settings.dockFoldsSidebar !== false ? false : null)
     });
-    if (fileMode && !fetchSource && /^mdx?$/i.test(fileExt ?? "")) learnDoc(rawPath, fileText);
+    if (fileMode && !fetchSource && isMarkdownExt(fileExt ?? "")) learnDoc(rawPath, fileText);
     app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });
     void showClosedSets(app2.strip, !settings.hideRecent);
     const goTab = (path, hash = "") => app2.strip.go(path, hash);
@@ -46261,7 +46260,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     listing.applyAll();
     listing.applyFindFromHash();
-    if (!fileMode && !homeMode && app2.entryNames.some((n) => /\.mdx?$/i.test(n))) void learnFolder(rawPath).then((news) => {
+    if (!fileMode && !homeMode && app2.entryNames.some((n) => n.includes(".") && isMarkdownExt(n.split(".").pop()))) void learnFolder(rawPath).then((news) => {
       if (news) {
         listing.applyAll();
         app2.strip.redraw();

@@ -2,7 +2,7 @@
 // or a file to render, build the shell once, then hand each part to its
 // module. One shell serves both pages, so nothing moves when a file opens.
 import { parseEntries } from './parse';
-import { getExt } from './utils';
+import { getExt, isMarkdownExt } from './utils';
 import {
   getView, getPalette, getDensity, takeCompactMode, getShowHidden, getIconRules, getSettings, refreshSettings, saveSettings, getRecents, RECENTS_KEY, pushRecent, getSaved,
   homeDir, setHomeDir, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, MOTION_KEY,
@@ -273,7 +273,7 @@ loadKv().catch(() => {}).then(function () {
     // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
     dockRoom: docked => askSidebar('dock', docked && settings.dockFoldsSidebar !== false ? false : null) });
   // What this page says its icon is, before the strip draws its tab.
-  if (fileMode && !fetchSource && /^mdx?$/i.test(fileExt ?? '')) learnDoc(rawPath, fileText);
+  if (fileMode && !fetchSource && isMarkdownExt(fileExt ?? '')) learnDoc(rawPath, fileText);
   // The strip: this Chrome tab's working set. Navigation is real, so the
   // address bar is always the active tab's location.
   app.strip = mountStrip({ el: el('fe-tabs'), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app.toast, onSavedChange: () => app.refreshSaved(), openInTerminal: p => app.openInTerminal(p) });
@@ -372,7 +372,7 @@ loadKv().catch(() => {}).then(function () {
   listing.applyAll();
   listing.applyFindFromHash();
   // The folder is on screen first; files that picked an icon get it a moment later, and at once next time.
-  if (!fileMode && !homeMode && app.entryNames.some(n => /\.mdx?$/i.test(n))) void learnFolder(rawPath).then(news => { if (news) { listing.applyAll(); app.strip.redraw(); app.refreshSaved(); } });
+  if (!fileMode && !homeMode && app.entryNames.some(n => n.includes('.') && isMarkdownExt(n.split('.').pop()!))) void learnFolder(rawPath).then(news => { if (news) { listing.applyAll(); app.strip.redraw(); app.refreshSaved(); } });
   setTooltips(settings.tooltips !== false);
   initTooltips(document.body);
 });

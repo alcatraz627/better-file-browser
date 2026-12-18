@@ -13,10 +13,10 @@ import { startSearch } from './search-client';
 import type { FoundFile, FoundName } from './notes';
 import { icoPath } from './icons';
 import { applyFonts, resolveTheme, wearLook } from './theme';
-import { esc, fileHref, pageHref } from './utils';
+import { esc, fileHref, pageHref, MARKDOWN_EXTS } from './utils';
 import { rovingFocus } from './layer';
 
-const EXT = ['md', 'mdx', 'markdown', 'html', 'htm'];
+const EXT = [...MARKDOWN_EXTS, 'html', 'htm'];
 const RECENT_MS = 4 * 24 * 3600 * 1000;
 const WAIT_MS = 250, SHOW = 30;
 // The words stay for the next time the panel opens, on any site.

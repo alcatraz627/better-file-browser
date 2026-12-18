@@ -28,7 +28,7 @@ export const KINDS: Record<string, { label: string; ext: string[] }> = {
   docs: { label: 'Documents', ext: ['md', 'mdx', 'markdown', 'txt', 'html', 'htm', 'pdf', 'docx', 'doc', 'rtf', 'pages'] },
   code: { label: 'Code', ext: ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'py', 'sh', 'zsh', 'bash', 'css', 'scss', 'go', 'rs', 'swift', 'kt', 'java', 'rb', 'c', 'h', 'cpp', 'sql', 'vue', 'svelte', 'lua', 'php'] },
   data: { label: 'Data', ext: ['json', 'jsonl', 'yaml', 'yml', 'toml', 'csv', 'tsv', 'xml', 'xlsx', 'numbers', 'env', 'ini', 'plist'] },
-  images: { label: 'Images', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic', 'avif', 'ico'] },
+  images: { label: 'Images', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic', 'avif', 'ico', 'bmp'] },
 };
 export const kindLabel = (k: string) => KINDS[k]?.label ?? '.' + k;
 export const CHANGED: [string, string][] = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['1y', 'A year']];

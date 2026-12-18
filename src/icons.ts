@@ -3,7 +3,7 @@ import { line, LINE_ICON } from './control-icons';
 import { slowRegex } from './slow-regex';
 import { DOC_KINDS, markOf, type DocMark } from './doc-icons';
 import { COLOR_HEX, nameOf, paintOf } from './colours';
-import { fileBase } from './utils';
+import { fileBase, isMarkdownExt } from './utils';
 
 export const EXT_COLORS: Record<string, string> = {
   js:'#f0db4f',mjs:'#f0db4f',cjs:'#f0db4f',
@@ -191,7 +191,7 @@ export function ruleFor(name: string, isDir: boolean, rules: IconRule[]): number
 export function getIcon(e: Entry, iconRules: IconRule[] | null): string {
   if (e.isParent) return icoParent();
   // What a file says about itself comes before a rule about its name.
-  if (!e.isDir && /\.mdx?$/i.test(e.name)) {
+  if (!e.isDir && e.name.includes('.') && isMarkdownExt(e.name.split('.').pop()!)) {
     let path = e.href;
     try { path = decodeURIComponent(path.startsWith(fileBase()) ? path.slice(fileBase().length) : path); } catch { /* an odd address */ }
     const mark = markOf(path);

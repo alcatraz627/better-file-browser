@@ -21,7 +21,8 @@ describe('readPage', () => {
   });
   it('#home and #decisions are Home, and only on a folder', () => {
     expect(readPage(at('/Users/me/', '#home'), settings()).homeMode).toBe(true);
-    expect(readPage(at('/Users/me/', '#decisions'), settings()).toDecisions).toBe(true);
+    const d = readPage(at('/Users/me/', '#decisions'), settings());
+    expect([d.toDecisions, d.homeMode]).toEqual([true, true]);
     expect(readPage(at('/Users/me/a.ts', '#home', 'text/plain'), settings()).homeMode).toBe(false);
   });
   it('file pages switched off leave the file to Chrome', () => {

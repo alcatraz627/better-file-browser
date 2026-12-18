@@ -70,7 +70,7 @@ KINDS = {
     'docs': ['md', 'mdx', 'markdown', 'txt', 'html', 'htm', 'pdf', 'docx', 'doc', 'rtf', 'pages'],
     'code': ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'py', 'sh', 'zsh', 'bash', 'css', 'scss', 'go', 'rs', 'swift', 'kt', 'java', 'rb', 'c', 'h', 'cpp', 'sql', 'vue', 'svelte', 'lua', 'php'],
     'data': ['json', 'jsonl', 'yaml', 'yml', 'toml', 'csv', 'tsv', 'xml', 'xlsx', 'numbers', 'env', 'ini', 'plist'],
-    'images': ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic', 'avif', 'ico'],
+    'images': ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic', 'avif', 'ico', 'bmp'],
 }
 FILTER = re.compile(r'(^|\s)(-?)(kind|type|changed|path|in|case|ignored):("[^"]*"|\S+)(?=\s|$)')
 WHEN = re.compile(r'^(?:today|\d+[dwmy]|\d{4}-\d{2}-\d{2})$')

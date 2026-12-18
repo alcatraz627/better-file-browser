@@ -1,7 +1,7 @@
 // The renderers for code, CSV and TSV tables, and JSON. Each takes raw file text
 // and returns an HTML string, so each is unit-testable alone. Markdown has its
 // own file, markdown.ts.
-import { esc } from './utils';
+import { esc, MARKDOWN_EXTS } from './utils';
 import { DISCLOSE } from './icons';
 import { COL_HANDLE } from './col-resize';
 import { detailOf } from './errors';
@@ -12,7 +12,7 @@ export const CODE_EXTS = new Set([
   'py', 'rb', 'go', 'rs', 'java', 'kt', 'swift', 'c', 'cpp', 'h', 'cs', 'php',
   'css', 'scss', 'less', 'html', 'htm', 'xml', 'svg', 'vue', 'svelte',
   'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'sql',
-  'md', 'mdx', 'txt', 'log', 'rst', 'lock', 'gitignore', 'csv',
+  ...MARKDOWN_EXTS, 'txt', 'log', 'rst', 'lock', 'gitignore', 'csv',
   'diff', 'patch', 'dockerfile', 'containerfile', 'makefile', 'jsonc', 'graphql', 'gql', 'proto',
 ]);
 export const TABLE_EXTS = new Set(['tsv', 'csv']);

@@ -243,6 +243,14 @@ shown = cli('comments', 'show', pic, box['id'][:10]).stdout if box else ''
 check(box and box['anchor']['spot'] == {'kind': 'el', 'text': 'Box on the picture', 'tag': 'img', 'fx': 0.1, 'fy': 0.2, 'fw': 0.3, 'fh': 0.4} and len(on_pic) == 2
       and 'a box from 10% across and 20% down, 30% wide and 40% tall' in shown,
       f'a picture takes a box and a point, and show describes the box: {box and box["anchor"]} {shown[:200]!r}')
+svg = os.path.join(os.path.dirname(plan), 'drawing.svg')
+with open(svg, 'w') as fh: fh.write('<svg xmlns="http://www.w3.org/2000/svg"><rect fill="red" width="4" height="4"/></svg>\n')
+jcli('comments', 'new', svg, '--quote', 'fill="red"', 'Use the theme colour')
+jcli('comments', 'new', svg, '--at', '20,20', 'This corner')
+on_svg = jcli('comments', 'list', svg) or []
+quoted = next((t for t in on_svg if t['comments'][0]['text'] == 'Use the theme colour'), None)
+check(len(on_svg) == 2 and quoted and quoted['place']['state'] != 'lost',
+      f'an SVG takes a quote from its source and a spot on the picture: {[t["place"] for t in on_svg]}')
 bad = cli('comments', 'new', plan, '--box', '1,2,3,4', 'no', ok=False)
 check(bad.returncode == 1 and 'pictures' in bad.stderr, f'a box on a text document is refused: {bad.stderr.strip()}')
 r = jcli('comments', 'suggest', plan, '--quote', 'could slip', '--replace', 'might slip', 'softer')
