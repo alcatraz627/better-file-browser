@@ -77,6 +77,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2);
   display: flex; align-items: center; gap: 6px; }
 .panel .scroll { flex: 1; overflow: auto; }
+.panel .rest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel .find iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
 .seg { display: flex; padding: 2px; background: var(--bg-2); border-radius: 8px; }
 .seg button { flex: 1; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); font-size: 12px; }
 .seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 600; }

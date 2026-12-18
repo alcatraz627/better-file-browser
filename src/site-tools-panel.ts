@@ -1,5 +1,7 @@
 // The page panel: Lights' mode for this site and the list of this page's marks,
-// opened from the toolbar button, the right-click menu or Alt+Shift+K.
+// opened from the toolbar button, the right-click menu or Alt+Shift+K. Its find
+// box is a page of the extension in a frame (panel-search.ts), so the site never
+// sees what is searched or found.
 
 import { LIGHTS_MODES, lightsState, onLightsChange, setLightsMode, type LightsMode } from './site-lights';
 import { MODE_LABEL, MODE_TIP } from './site-lights-settings';
@@ -7,6 +9,7 @@ import { allPages, deleteMark, isFound, marksMarkdown, onMarksChange, pageMarks,
 import { ICON, esc, hint, overlay, syncTheme, when } from './site-tools-overlay';
 
 let panel: HTMLElement | null = null;
+const isDark = () => overlay().classList.contains('dark');
 let showAll = false;
 let unsub: (() => void)[] = [];
 
@@ -15,7 +18,13 @@ export function togglePanel() {
   if (panel) closePanel(); else openPanel();
 }
 
-function closePanel() {
+/** The find box's frame grows with its results, up to a share of the window. */
+export function sizeFind(h: number): void {
+  const f = panel?.querySelector<HTMLIFrameElement>('.find iframe');
+  if (f && Number.isFinite(h)) f.style.height = `${Math.max(40, Math.min(h, 340, innerHeight * 0.45))}px`;
+}
+
+export function closePanel() {
   panel?.remove();
   panel = null;
   for (const u of unsub) u();
@@ -35,7 +44,16 @@ function openPanel() {
   panel.className = 'panel';
   panel.setAttribute('aria-label', 'bfb page tools');
   overlay().append(panel);
-  unsub.push(onLightsChange(() => { syncTheme(); render(); }), onMarksChange(render));
+  // The header and the find box are drawn once, so typing in the find box never loses its place when the rest redraws.
+  panel.innerHTML = `
+    <header><h2 title="${esc(location.hostname)}">${esc(location.hostname)}</h2>
+      <button class="icon-btn" data-act="home" title="Open bfb Home" aria-label="Home">${ICON.home}</button>
+      <button class="icon-btn" data-act="settings" title="All dark mode and marks settings" aria-label="Settings">${ICON.gear}</button>
+      <button class="icon-btn" data-act="close" title="Close (Esc)" aria-label="Close">${ICON.close}</button></header>
+    <section class="find"><iframe title="Find a doc" height="48" src="${chrome.runtime.getURL('panel-search.html')}?dark=${isDark() ? 1 : 0}"></iframe></section>
+    <div class="rest"></div>`;
+  const frame = panel.querySelector('iframe')!;
+  unsub.push(onLightsChange(() => { syncTheme(); frame.contentWindow?.postMessage({ bfbDark: isDark() }, '*'); render(); }), onMarksChange(render));
   addEventListener('keydown', onKey, true);
   panel.addEventListener('keydown', e => {
     e.stopPropagation();
@@ -64,12 +82,9 @@ async function render() {
       ? `<ul class="list">${list.map(p => `<li><a href="${esc(p.key)}" target="_blank" rel="noopener" class="text"><div class="n">${esc(p.title)}</div><div class="q">${p.count} mark${p.count === 1 ? '' : 's'} · ${when(p.updated)} · ${esc(new URL(p.key).hostname)}</div></a></li>`).join('')}</ul>`
       : '<p class="empty">No marks on any page yet.</p>';
   }
-  if (!panel) return;
-  panel.innerHTML = `
-    <header><h2 title="${esc(location.hostname)}">${esc(location.hostname)}</h2>
-      <button class="icon-btn" data-act="home" title="Open bfb Home" aria-label="Home">${ICON.home}</button>
-      <button class="icon-btn" data-act="settings" title="All dark mode and marks settings" aria-label="Settings">${ICON.gear}</button>
-      <button class="icon-btn" data-act="close" title="Close (Esc)" aria-label="Close">${ICON.close}</button></header>
+  const rest = panel?.querySelector('.rest');
+  if (!rest) return;
+  rest.innerHTML = `
     <section>
       <h3>${ICON.moon}Dark mode</h3>
       <div class="seg" role="group" aria-label="Dark mode for this site">${seg}</div>

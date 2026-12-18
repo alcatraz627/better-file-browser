@@ -439,6 +439,63 @@ try {
   await page.keyboard.press('Escape');
   await sleep(100);
 
+  // ---- Find a doc, in its own frame inside the panel ----
+  // Recent files are made up and the home folder is left unset, so nothing on this Mac is searched.
+  const day = 24 * 3600 * 1000;
+  await sw.evaluate(d => chrome.storage.local.set({ 'bfb-recents-v1': JSON.stringify([
+    { path: '/Users/x/notes/plan-today.md', ts: Date.now() - d },
+    { path: '/Users/x/notes/old-plan.md', ts: Date.now() - 6 * d },
+    { path: '/Users/x/code/plan.py', ts: Date.now() - d },
+    { path: '/Users/x/site/plan-page.html', ts: Date.now() - 2 * d },
+  ]), 'bfb-pop-find-v1': '' }), day);
+  await send('panel');
+  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel .find iframe'));
+  const findFrame = async () => { for (let i = 0; i < 40; i++) { const f = page.frames().find(x => x.url().includes('panel-search.html')); if (f && await f.$('.fe-pf-list').catch(() => null)) return f; await sleep(100); } return null; };
+  let ff = await findFrame();
+  check('the panel holds the find box in a frame of the extension', !!ff && ff.url().startsWith('chrome-extension://'), ff?.url());
+  if (ff) {
+    await ff.waitForFunction(() => document.querySelectorAll('.fe-pf-list a').length > 0, { timeout: 4000 }).catch(() => {});
+    const empty = await ff.$$eval('.fe-pf-list a', as => as.map(a => a.dataset.path.split('/').pop()));
+    check('empty, it lists Markdown and HTML opened in the last four days', empty.join() === 'plan-today.md,plan-page.html', empty);
+    check('the page cannot read the find box', await page.evaluate(() => { try { return !document.getElementById('bfb-site-tools').shadowRoot.querySelector('iframe').contentDocument; } catch { return true; } }), null);
+    await ff.type('input', 'page');
+    await ff.waitForFunction(() => document.querySelectorAll('.fe-pf-list a').length === 1, { timeout: 3000 }).catch(() => {});
+    const hit = await ff.$$eval('.fe-pf-list a', as => as.map(a => ({ name: a.querySelector('.fe-sl').innerHTML, href: a.href })));
+    check('typing narrows by name and marks the match', hit.length === 1 && hit[0].name === 'plan-<mark>page</mark>.html', hit);
+    await sleep(300);
+    const grown = await shadow(page, `return Math.round(root.querySelector('.find iframe').getBoundingClientRect().height)`);
+    const tabId = await ff.evaluate(async () => (await chrome.tabs.getCurrent())?.id ?? null).catch(e => String(e));
+    check('the find box grows to show its results', grown > 80, { grown, tabId });
+    // With the site dark, the panel and the find box inside it go dark together.
+    await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
+    await waitLights(page, 'smart'); await sleep(400);
+    const findDark = await ff.evaluate(() => document.getElementById('fe').dataset.mode);
+    check('the find box turns dark with the panel', findDark === 'dark', findDark);
+    await shot(page, 'site-tools-panel-find-dark');
+    await shadow(page, `root.querySelector('.seg [data-mode="off"]').click()`);
+    await waitLights(page, 'off');
+    await shot(page, 'site-tools-panel-find');
+    const opened = browser.waitForTarget(t => t.type() === 'page' && t.url().includes('plan-page.html'), { timeout: 5000 }).catch(() => null);
+    await ff.focus('input'); await page.keyboard.press('Enter');
+    const docTab = await opened;
+    check('Enter opens the first result in a new tab', !!docTab, hit[0]?.href);
+    if (docTab) await (await docTab.page())?.close();
+    await page.bringToFront();
+    // The words stay for the next time the panel opens.
+    await send('panel'); await sleep(200); await send('panel');
+    ff = await findFrame();
+    const kept = ff ? await ff.$eval('input', i => i.value) : '';
+    check('the find words are kept for next time', kept === 'page', kept);
+    if (ff) {
+      await ff.focus('input'); await page.keyboard.press('Escape'); await sleep(300);
+      const cleared = await ff.$eval('input', i => i.value).catch(() => 'gone');
+      check('a first Esc clears the find words and keeps the panel', cleared === '' && await shadow(page, `return !!root.querySelector('.panel')`), cleared);
+      await page.keyboard.press('Escape'); await sleep(300);
+    }
+    check('Esc in an empty find box closes the panel', await shadow(page, `return !root.querySelector('.panel')`), null);
+  }
+  await sw.evaluate(() => chrome.storage.local.remove(['bfb-recents-v1', 'bfb-pop-find-v1']));
+
   // ---- Settings, Web pages ----
   await send('panel');
   await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
