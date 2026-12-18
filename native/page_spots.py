@@ -31,7 +31,7 @@ def is_page(path):
 
 
 # Pictures take comments on a point or a box of them, and have no text to quote.
-PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp')
+PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.avif', '.bmp')  # icons.ts IMG_EXTS
 
 
 def is_picture(path):

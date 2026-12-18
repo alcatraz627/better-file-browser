@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, spotOf, viewOf, withSpot, whenText, isIsoStamp } from '../src/utils';
+import { esc, fmtSize, fmtDate, fmtType, getExt, fullPath, splitMiddle, midHtml, pageHref, spotOf, viewOf, withSpot, whenText, isIsoStamp, isMarkdownExt } from '../src/utils';
+import { formatFor } from '../src/formats';
 import type { Entry } from '../src/types';
 
 const file = (name: string, rawBytes = 0, dateStr = ''): Entry =>
@@ -170,5 +171,12 @@ describe('the spot in an address', () => {
   it('reads a name that looks like a spot as the name', () => {
     const hash = pageHref('file:///a/x&ask=y.csv').slice('file:///a/'.length);
     expect([decodeURIComponent(viewOf(hash)), spotOf(hash)]).toEqual(['x&ask=y.csv', '']);
+  });
+});
+
+describe('isMarkdownExt', () => {
+  it('agrees with the Markdown reader on every name, so .markdown files take comments too', () => {
+    for (const e of ['md', 'mdx', 'markdown', 'MD']) expect([isMarkdownExt(e), formatFor(e)?.id]).toEqual([true, 'markdown']);
+    expect(isMarkdownExt('txt')).toBe(false);
   });
 });

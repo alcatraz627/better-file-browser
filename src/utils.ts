@@ -27,6 +27,10 @@ export const ARCHIVE_EXTS = new Set(['zip', 'jar', 'war', 'apk', 'aab', 'ipa', '
   'docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'odt', 'ods', 'odp', 'pages', 'numbers', 'key',
   'tar', 'tgz', 'tbz', 'txz', 'gz', 'bz2', 'xz', 'pkg', 'xar', '7z', 'rar', 'iso', 'deb', 'rpm', 'cpio']);
 
+/** Markdown by any of its names: drawn as a page, and takes comments on its words. */
+export const MARKDOWN_EXTS = new Set(['md', 'mdx', 'markdown']);
+export const isMarkdownExt = (ext: string) => MARKDOWN_EXTS.has(ext.toLowerCase());
+
 // Chrome downloads these instead of showing them, so the explorer opens them
 // inside their folder's page (folder/#view=name) and renders them there.
 export const DOWNLOAD_EXTS = new Set(['yaml', 'yml', 'sql', 'csv', 'tsv', 'xml', ...ARCHIVE_EXTS]);

@@ -2,7 +2,7 @@
 // the preview header, the file bar and the status bar: generic facts for any
 // file (kind, size, lines, words, path) plus a few that only make sense for
 // its type (headings in markdown, rows and columns in a table, keys in JSON).
-import { esc, fmtSize, kindName } from './utils';
+import { esc, fmtSize, kindName, isMarkdownExt } from './utils';
 import { parseDSV } from './renderers';
 import { factIcon } from './control-icons';
 
@@ -20,8 +20,8 @@ export function fileMeta(text: string, ext: string, path: string, bytes = new Bl
     { key: 'size', label: 'Size', value: fmtSize(bytes) },
     { key: 'lines', label: 'Lines', value: plural(lines, 'line') },
   ];
-  if (e === 'md' || e === 'mdx' || e === 'txt') items.push({ key: 'words', label: 'Words', value: plural(words, 'word') });
-  if (e === 'md' || e === 'mdx') {
+  if (isMarkdownExt(e) || e === 'txt') items.push({ key: 'words', label: 'Words', value: plural(words, 'word') });
+  if (isMarkdownExt(e)) {
     // Headings outside fenced code only.
     let fenced = false, heads = 0;
     for (const l of text.split('\n')) {

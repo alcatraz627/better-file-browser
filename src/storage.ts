@@ -1,6 +1,7 @@
 import { SAVED_KEY, TAGS_KEY, TAG_COLOURS_KEY, SAVED_DIRTY_KEY, TAG_FORGOT_KEY, SAVED_MOVED_KEY, SAVED_KNOWN_KEY, SAVED_COLOURS_KEY, SAVED_CREATED_KEY, SAVED_OFF_KEY, SAVED_BACKUP_KEY, TAGS_BACKUP_KEY } from './saved-keys';
 export { SAVED_KEY, TAGS_KEY } from './saved-keys';
 import type { Bookmark, IconRule, Place, RecentDir, Settings, SortConfig, GroupMode, PreviewLayout, Tag } from './types';
+import { isMarkdownExt } from './utils';
 import { dedupePlaces, mergeLegacy, reconcileTags, samePlace, upsertPlace, removePlace, TAG_COLORS, folderPath } from './places';
 import { kvGet, kvSet, kvRemove, kvKeys, onKvChange } from './kv';
 import type { Toast } from './toast';
@@ -120,7 +121,7 @@ export function saveSettings(s: Settings): void {
 export function filePagesEnabled(ext: string, settings: Settings): boolean {
   const mode = settings.renderFilePages || 'all';
   const excluded = Array.isArray(settings.excludedFileExtensions) ? settings.excludedFileExtensions : ['pdf', 'html', 'htm'];
-  return !(excluded.includes(ext.toLowerCase()) || mode === 'off' || (mode === 'not-md' && (ext === 'md' || ext === 'mdx')));
+  return !(excluded.includes(ext.toLowerCase()) || mode === 'off' || (mode === 'not-md' && isMarkdownExt(ext)));
 }
 
 // An HTML file the explorer takes over must not run its own scripts first.

@@ -133,6 +133,8 @@
     "rpm",
     "cpio"
   ]);
+  var MARKDOWN_EXTS = /* @__PURE__ */ new Set(["md", "mdx", "markdown"]);
+  var isMarkdownExt = (ext2) => MARKDOWN_EXTS.has(ext2.toLowerCase());
   var DOWNLOAD_EXTS = /* @__PURE__ */ new Set(["yaml", "yml", "sql", "csv", "tsv", "xml", ...ARCHIVE_EXTS]);
   function pageHref(href) {
     if (!/^[a-z]+:/i.test(href) && typeof location !== "undefined") {
@@ -1093,7 +1095,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function filePagesEnabled(ext2, settings) {
     const mode = settings.renderFilePages || "all";
     const excluded = Array.isArray(settings.excludedFileExtensions) ? settings.excludedFileExtensions : ["pdf", "html", "htm"];
-    return !(excluded.includes(ext2.toLowerCase()) || mode === "off" || mode === "not-md" && (ext2 === "md" || ext2 === "mdx"));
+    return !(excluded.includes(ext2.toLowerCase()) || mode === "off" || mode === "not-md" && isMarkdownExt(ext2));
   }
   var HTML_GUARD_KEY = "bfbHtmlTakeover";
   var PAGE_BG_KEY = "bfbPageBg";
@@ -6183,8 +6185,8 @@ ${v}
       { key: "size", label: "Size", value: fmtSize(bytes) },
       { key: "lines", label: "Lines", value: plural(lines, "line") }
     ];
-    if (e === "md" || e === "mdx" || e === "txt") items.push({ key: "words", label: "Words", value: plural(words5, "word") });
-    if (e === "md" || e === "mdx") {
+    if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words5, "word") });
+    if (isMarkdownExt(e)) {
       let fenced = false, heads = 0;
       for (const l of text.split("\n")) {
         if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
@@ -16576,7 +16578,7 @@ ${end.comment}` : end.comment;
     }
   };
   var FORMATS = [
-    { id: "markdown", label: "Markdown", exts: ["md", "mdx", "markdown"], rich: safely((t, h) => renderMarkdown(t, h), "md"), check: checkMarkdown },
+    { id: "markdown", label: "Markdown", exts: [...MARKDOWN_EXTS], rich: safely((t, h) => renderMarkdown(t, h), "md"), check: checkMarkdown },
     // A file that is not strict JSON shows as text; the problems strip says why.
     { id: "json", label: "JSON", exts: ["json", "jsonc", "json5"], rich: safely((t) => {
       try {
@@ -17910,8 +17912,6 @@ and ${diags.length - 12} more` : "");
 
   // src/preview-comments.ts
   var PAGES = /* @__PURE__ */ new Set(["html", "htm", "xhtml"]);
-  var DOCS = /* @__PURE__ */ new Set(["md", "mdx"]);
-  var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"]);
   var shownPref = flagPref("bfb-preview-comments-v1", false);
   var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
@@ -17948,7 +17948,7 @@ and ${diags.length - 12} more` : "");
     };
     const show = (e, text = "") => {
       end();
-      const doc = !!e && DOCS.has(getExt(e)), pic = !!e && PICTURES.has(getExt(e));
+      const doc = !!e && isMarkdownExt(getExt(e)), pic = !!e && IMG_EXTS.has(getExt(e));
       if (!e || !(doc || pic || PAGES.has(getExt(e)))) return;
       const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
       const root2 = () => editableRoot(path, editableFoldersOf(getSettings()), home);
@@ -32681,7 +32681,7 @@ ${d.message}` : d.message;
       document.getElementById("fe-ff-prev"),
       document.getElementById("fe-ff-next")
     );
-    const isMd = ext2 === "md" || ext2 === "mdx";
+    const isMd = isMarkdownExt(ext2);
     const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => text, open: (path, line2) => opts.openAt?.(path, line2) });
     let raw = false;
     let headings = 0;
@@ -34146,7 +34146,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var code = (rows2) => `<i class="d-code">${rows2.map((r) => `<i class="c-r">${toks(r)}</i>`).join("")}</i>`;
   var li = (w) => `<i class="d-li"><b></b>${ln(w)}</i>`;
   var table2 = (rows2) => `<i class="d-table">${"<b></b>".repeat(rows2 * 3)}</i>`;
-  var DOCS2 = [
+  var DOCS = [
     { name: "plan.md", body: ln(0.62, "d-h1") + '<i class="d-tags"><b></b><b></b><b></b></i>' + ln(1) + ln(0.94) + ln(0.7) + ln(0.4, "d-h2") + li(0.8) + li(0.66) + li(0.74) + ln(0.4, "d-h2") + table2(3) + ln(0.88) },
     { name: "trip-notes.md", body: ln(0.5, "d-h1") + '<i class="d-img"></i>' + ln(1) + ln(0.82) + `<i class="d-quote">${ln(0.9)}${ln(0.6)}</i>` + ln(0.36, "d-h2") + li(0.7) + li(0.5) + ln(0.96) + ln(0.74) },
     { name: "report.md", body: ln(0.7, "d-h1") + ln(1) + ln(0.9) + '<i class="d-call"></i>' + ln(0.42, "d-h2") + code([[["k", 12], ["f", 22], ["p", 8], ["s", 30]], [["k", 10], ["v", 18], ["p", 6], ["n", 8]]]) + ln(0.42, "d-h2") + table2(2) + ln(0.8) }
@@ -34171,7 +34171,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     return `<div id="fe-set-pv" data-focus="look"${shownPref2.get() ? "" : " data-folded"}>
     <div class="fe-pv-set" aria-hidden="true">
       ${box2("browse", "list", "project", PI.folder, list3)}
-      ${box2("reading", "doc", DOCS2[0].name, icoPath("a.md"), doc)}
+      ${box2("reading", "doc", DOCS[0].name, icoPath("a.md"), doc)}
       ${box2("reading", "code", CODES[0].name, icoPath("a.ts"), src)}
     </div>
     <button type="button" class="btn fe-pv-next" data-icon data-size="sm" title="Other pages" aria-label="Other pages">${DIE}</button>
@@ -34199,8 +34199,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function show(n) {
       sample = n;
       pv.dataset.sample = String(n);
-      doc.innerHTML = DOCS2[n].body;
-      docTab.textContent = DOCS2[n].name;
+      doc.innerHTML = DOCS[n].body;
+      docTab.textContent = DOCS[n].name;
       src.innerHTML = CODES[n].rows.map((r) => `<i class="c-r"><u></u>${toks(r)}</i>`).join("");
       srcTab.textContent = CODES[n].name;
     }
@@ -34253,7 +34253,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       shownPref2.set(!shownPref2.get());
       fold();
     });
-    pv.querySelector(".fe-pv-next").addEventListener("click", () => show((sample + 1) % DOCS2.length));
+    pv.querySelector(".fe-pv-next").addEventListener("click", () => show((sample + 1) % DOCS.length));
     return {
       tab(key) {
         focus = FOCUS[key] ?? null;

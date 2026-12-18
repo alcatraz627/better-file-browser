@@ -10,7 +10,7 @@ import { learnDoc } from './doc-icons';
 import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { errorText } from './errors';
 import { askYesNo } from './ask-yes-no';
-import { ARCHIVE_EXTS, esc, whenText, fileHref } from './utils';
+import { ARCHIVE_EXTS, esc, whenText, fileHref, isMarkdownExt } from './utils';
 import { holdScroll } from './scroll-hold';
 import {
   CODE_EXTS, TABLE_EXTS, JSONL_EXTS,
@@ -298,7 +298,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const findBox = document.getElementById('fe-ff')!;
   const find = attachFind(page, document.getElementById('fe-ff-q') as HTMLInputElement, document.getElementById('fe-ff-n')!,
     document.getElementById('fe-ff-prev')!, document.getElementById('fe-ff-next')!);
-  const isMd = ext === 'md' || ext === 'mdx';
+  const isMd = isMarkdownExt(ext);
   // In code the side card lists the file's symbols, and a click on a name looks it up.
   const code = mountCodeNav({ page, path: rawPath, ext, text: () => text, open: (path, line) => opts.openAt?.(path, line) });
   let raw = false;

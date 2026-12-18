@@ -7,7 +7,7 @@
 // Rich views are best effort: a file with mistakes still renders whatever
 // can be read, and only falls back to plain source when nothing can.
 import { parseAllDocuments, LineCounter } from 'yaml';
-import { esc } from './utils';
+import { esc, MARKDOWN_EXTS } from './utils';
 import { renderMarkdown, renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, renderDSVTable, TABLE_EXTS, readTable } from './renderers';
 import { detailOf } from './errors';
 import { parseDiff } from './diff-model';
@@ -221,7 +221,7 @@ const safely = (f: Format['rich'], ext: string): Format['rich'] => (text, href) 
 };
 
 export const FORMATS: Format[] = [
-  { id: 'markdown', label: 'Markdown', exts: ['md', 'mdx', 'markdown'], rich: safely((t, h) => renderMarkdown(t, h), 'md'), check: checkMarkdown },
+  { id: 'markdown', label: 'Markdown', exts: [...MARKDOWN_EXTS], rich: safely((t, h) => renderMarkdown(t, h), 'md'), check: checkMarkdown },
   // A file that is not strict JSON shows as text; the problems strip says why.
   { id: 'json', label: 'JSON', exts: ['json', 'jsonc', 'json5'], rich: safely(t => { try { JSON.parse(t); return renderJsonTree(t); } catch { return renderCode(t, 'jsonc'); } }, 'json'), check: checkJson },
   { id: 'jsonl', label: 'JSON Lines', exts: ['jsonl', 'ndjson'], rich: safely(t => renderJsonl(t), 'json'), check: checkJsonl },
