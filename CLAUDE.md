@@ -36,7 +36,7 @@ Walks need Chrome for Testing once: `npx @puppeteer/browsers install chrome@stab
 
 - **Build after every `src/` change and commit the bundles with it.** Chrome, the phone and decision pages load the built files as they are. `tests/bundles.test.ts` fails on a stale one. Never edit a built file.
 - **No file or folder starting with `_` in the root.** Chrome then refuses to load the extension. Scratch files go under `.claude/`, which git ignores.
-- **Never push `main`.** Work on a feature branch. The owner decides when to merge.
+- **Work on `main` and push it directly.** No feature branches (owner, 2026-12-18). Run the checks under "Before calling work done" before each push, since main is what Chrome loads.
 - **This repo is public.** No real notes, decision pages, customer names or tokens in code, tests or docs.
 - **Tests never touch the owner's real files.** Walks use the harness's folders, never `~/Notes` or the real Chrome profile.
 - **The content script cannot read files or reach native hosts itself.** On `file://` pages it asks `src/background.js`, which can.
