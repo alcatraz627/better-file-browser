@@ -359,7 +359,9 @@ def _base(doc_id):
 
 
 def read_doc(doc):
-    """The document's text (read only)."""
+    """The document's text (read only). A picture has none: its comments stand on spots."""
+    if P.is_picture(doc):
+        return ''
     with open(doc, 'rb') as fh:
         raw = fh.read()
     return raw.decode('utf-8').replace('\r\n', '\n')

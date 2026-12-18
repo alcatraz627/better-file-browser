@@ -233,6 +233,18 @@ whole = next((t for t in jcli('comments', 'list', plan) or [] if t['comments'][0
 shown = cli('comments', 'show', plan, whole['id'][:10]).stdout if whole else ''
 check(whole and whole['place']['state'] == 'doc' and whole['place']['line'] is None and 'on: the whole document' in shown,
       f'a thread can be about the whole document, with no words and no line: {whole and whole["place"]} {shown[:120]!r}')
+pic = os.path.join(os.path.dirname(plan), 'shot.png')
+with open(pic, 'wb') as fh: fh.write(b'\x89PNG\r\n\x1a\n' + bytes(range(256)))
+jcli('comments', 'new', pic, '--box', '10,20,30,40', 'Move this button')
+jcli('comments', 'new', pic, '--at', '50,50', 'Too dark here')
+on_pic = jcli('comments', 'list', pic) or []
+box = next((t for t in on_pic if t['comments'][0]['text'] == 'Move this button'), None)
+shown = cli('comments', 'show', pic, box['id'][:10]).stdout if box else ''
+check(box and box['anchor']['spot'] == {'kind': 'el', 'text': 'Box on the picture', 'tag': 'img', 'fx': 0.1, 'fy': 0.2, 'fw': 0.3, 'fh': 0.4} and len(on_pic) == 2
+      and 'a box from 10% across and 20% down, 30% wide and 40% tall' in shown,
+      f'a picture takes a box and a point, and show describes the box: {box and box["anchor"]} {shown[:200]!r}')
+bad = cli('comments', 'new', plan, '--box', '1,2,3,4', 'no', ok=False)
+check(bad.returncode == 1 and 'pictures' in bad.stderr, f'a box on a text document is refused: {bad.stderr.strip()}')
 r = jcli('comments', 'suggest', plan, '--quote', 'could slip', '--replace', 'might slip', 'softer')
 v = jcli('comments', 'list', plan)
 sug = [c for t in (v or []) for c in t['comments'] if c.get('suggestion')]

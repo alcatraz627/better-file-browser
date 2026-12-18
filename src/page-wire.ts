@@ -12,7 +12,7 @@ export interface PageMark {
   id: string;
   look: 'open' | 'done' | 'on';
   quote?: Quote;
-  el?: Pick<PageSpot, 'tag' | 'nth' | 'of' | 'path' | 'fx' | 'fy'>;
+  el?: Pick<PageSpot, 'tag' | 'nth' | 'of' | 'path' | 'fx' | 'fy' | 'fw' | 'fh'>;
   hash?: string;
 }
 

@@ -171,10 +171,25 @@ def _write(args, ops, say):
     _out(args, {'results': results, 'companion': path, 'notes': notes}, text)
 
 
+def _picture_place(args):
+    """A point (--at X,Y) or a box (--box X,Y,W,H) on a picture, in percent of its width and height."""
+    raw = args.box or args.at
+    try:
+        nums = [float(v) for v in raw.split(',')]
+    except ValueError:
+        nums = []
+    if len(nums) != (4 if args.box else 2):
+        raise S.DocsError('docs_bad_args', '--at takes X,Y and --box takes X,Y,W,H, in percent of the picture')
+    if not S.P.is_picture(args.file):
+        raise S.DocsError('docs_bad_args', '--at and --box are for pictures; quote words in a document')
+    return {'spot': S.P.picture_spot(*nums)}
+
+
 def cmd_new(args):
-    if args.whole == bool(args.quote):
-        raise S.DocsError('docs_bad_args', 'give --quote for words, or --whole for the whole document')
-    place = {'whole': True} if args.whole else dict(zip(('start', 'end'), _span(S.read_doc(args.file), args.quote, args.nth)))
+    if sum(map(bool, (args.quote, args.whole, args.at, args.box))) != 1:
+        raise S.DocsError('docs_bad_args', 'give one of --quote for words, --whole for the whole document, or --at / --box for a spot on a picture')
+    place = {'whole': True} if args.whole else _picture_place(args) if args.at or args.box \
+        else dict(zip(('start', 'end'), _span(S.read_doc(args.file), args.quote, args.nth)))
     _write(args, [{'op': 'new', **place, 'text': args.text}], lambda r: f"new thread {r[0]['thread'][:10]}")
 
 
@@ -336,7 +351,7 @@ def main(argv=None):
     cm.add_parser('inbox', help='threads waiting on me, everywhere').set_defaults(func=cmd_inbox)
     x = cm.add_parser('show'); x.add_argument('file'); x.add_argument('thread'); x.set_defaults(func=cmd_show)
     x = cm.add_parser('picture', help='photograph the spot a comment on an HTML page sits on'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('--out'); x.set_defaults(func=cmd_picture)
-    x = cm.add_parser('new'); x.add_argument('file'); x.add_argument('--quote'); x.add_argument('--whole', action='store_true', help='a thread about the whole document, with no quote'); x.add_argument('--nth', type=int); x.add_argument('text'); x.set_defaults(func=cmd_new)
+    x = cm.add_parser('new'); x.add_argument('file'); x.add_argument('--quote'); x.add_argument('--whole', action='store_true', help='a thread about the whole document, with no quote'); x.add_argument('--at', metavar='X,Y', help='a point on a picture, in percent'); x.add_argument('--box', metavar='X,Y,W,H', help='a box drawn on a picture, in percent'); x.add_argument('--nth', type=int); x.add_argument('text'); x.set_defaults(func=cmd_new)
     x = cm.add_parser('reply'); x.add_argument('file'); x.add_argument('thread'); x.add_argument('text'); x.set_defaults(func=cmd_reply)
     for name, fn in (('done', cmd_done), ('reopen', cmd_reopen)):
         x = cm.add_parser(name); x.add_argument('file'); x.add_argument('thread'); x.add_argument('text', nargs='?', default=''); x.set_defaults(func=fn)

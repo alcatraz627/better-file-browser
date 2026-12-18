@@ -24,6 +24,9 @@ import { watch } from './watch';
 import { linkPage, type PageLink, type PagePlace } from './page-link';
 import { readable, type PageSpot } from './page-anchor';
 
+/** What a page link calls back with: a place to comment on, a thread to open, and picking starting or stopping. */
+export interface LinkHands { comment: (p: PagePlace) => void; open: (id: string) => void; picking: (on: boolean) => void }
+
 export { visibleOf };
 
 type Filter = 'open' | 'me' | 'done' | 'all';
@@ -169,6 +172,8 @@ export function mountComments(o: {
   signal?: AbortSignal;
   /** Whether the page shows the file as it is (Raw), one row a line, rather than drawn. */
   raw?: () => boolean;
+  /** Marks drawn by this page itself rather than a web page, such as pins on a picture (picture-link.ts). */
+  local?: (h: LinkHands) => PageLink;
 }): CommentsPanel {
   const { signal } = o;
   // What a comment's marks hang on: a drawn block, or a line in Raw.
@@ -1182,17 +1187,18 @@ export function mountComments(o: {
     return true;
   };
 
-  if (o.remote) {
+  if (o.remote || o.local) {
     const onPlace = (p: PagePlace) => {
       const place: Place = { start: p.span?.start ?? -1, end: p.span?.end ?? -1, block: false, spot: p.spot };
       if (picking) void putOn(picking, place); else void startDraft(place);
     };
-    link = linkPage({
-      target: o.remote, text: o.text, comment: onPlace, seen: () => paint(),
+    const hands: LinkHands = {
+      comment: onPlace,
       open: id => { o.reveal(); focusThread(id, false); o.changed(); },
       // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
       picking: on => { if (!on && picking) { const was = picking; setTimeout(() => { if (picking === was) { picking = ''; paint(); } }, 80); } },
-    });
+    };
+    link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint(), ...hands }) : o.local!(hands);
   }
   signal?.addEventListener('abort', () => { stow(); unwatch(); link?.close(); [pickBar, addBtn, peekEl].forEach(e => e.remove()); }, { once: true });
   paint();

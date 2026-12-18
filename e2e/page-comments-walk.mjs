@@ -31,6 +31,13 @@ try {
   writeFileSync(file, PAGE(''));
   const md = join(h.fixture, 'berths.md');
   writeFileSync(md, '# Berths\n\nThe east berth takes the long boats.\n');
+  // A real picture to comment on, drawn by the browser itself.
+  const quay = join(h.fixture, 'quay.png');
+  const painter = await h.browser.newPage();
+  await painter.setViewport({ width: 600, height: 400 });
+  await painter.setContent('<body style="margin:0"><div style="width:600px;height:400px;background:linear-gradient(135deg,#2b6f9e,#d9a441)"></div></body>');
+  await painter.screenshot({ path: quay });
+  await painter.close();
   await h.store.edit('bfb-settings-v1', s => ({ ...s, editableFolders: [h.fixture] }));
   const saved = () => JSON.parse(readFileSync(file + '.bfb.json', 'utf8')).comments.threads;
   const page = await h.open();
@@ -123,6 +130,28 @@ try {
   check(mdThreads()[0]?.anchor.exact === 'long boats', 'and keeps them in the file beside it');
   check(!!await until(() => page.evaluate(() => (CSS.highlights.get('bfb-cm')?.size ?? 0) + (CSS.highlights.get('bfb-cm-on')?.size ?? 0) >= 1)), 'the words are tinted in the preview');
   await shot(page, 'page-comments-md-preview');
+
+  // A picture: drag a box on it to comment there, and a point an agent adds shows beside it.
+  await page.evaluate(() => [...document.querySelectorAll('#fe-tbody a')].find(a => a.textContent.includes('quay.png')).click());
+  await page.waitForFunction(() => document.querySelector('#fe-ql-body .fe-ql-imgsizer img')?.naturalWidth > 0, { timeout: 8000 });
+  check(await until(() => page.$eval('#fe-ql-cm', b => !b.hidden)), 'a picture in the preview has the Comments button');
+  await page.click('[data-cm-do="pick"]');
+  const area = await (await page.$('#fe-ql-body .fe-ql-imgsizer')).boundingBox();
+  await page.mouse.move(area.x + area.width * .25, area.y + area.height * .25);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * .45, area.y + area.height * .4, { steps: 4 });
+  await page.mouse.move(area.x + area.width * .6, area.y + area.height * .55, { steps: 4 });
+  await page.mouse.up();
+  check(await write(page, 'Crop this corner') === 'Box on the picture', 'dragging on a picture makes a box to comment on');
+  const picThreads = () => JSON.parse(readFileSync(quay + '.bfb.json', 'utf8')).comments.threads;
+  const boxSpot = picThreads()[0]?.anchor.spot ?? {};
+  check(Math.abs(boxSpot.fx - .25) < .03 && Math.abs(boxSpot.fy - .25) < .03 && Math.abs(boxSpot.fw - .35) < .03 && Math.abs(boxSpot.fh - .3) < .03,
+    `the box is kept as fractions of the picture: ${JSON.stringify(boxSpot)}`);
+  cli('comments', 'new', quay, '--at', '80,20', 'The light is off here');
+  const drawnMarks = () => page.$$eval('#fe-ql-body .fe-cm-pic [data-id]', ms => ms.map(m => ({ pin: m.classList.contains('pin'), look: m.dataset.look })));
+  const both = await until(async () => { const m = await drawnMarks(); return m.length === 2 && m; }, 12000);
+  check(both && both.some(m => !m.pin) && both.some(m => m.pin), `the box and an agent's point are drawn on the picture: ${JSON.stringify(both || await drawnMarks())}`);
+  await shot(page, 'page-comments-picture');
 
   // The page opened on its own.
   const alone = await h.browser.newPage();

@@ -57,6 +57,8 @@ export interface FileViewParts {
   onText?(text: string, facts: string): void;
   /** The text turned out to be binary, so there is nothing for a model to read. */
   onBinary?(): void;
+  /** A picture is up, ready to take comments on its spots. */
+  onPicture?(): void;
   /** A key pressed inside a web page shown here that the page had no use for. */
   onKey?(token: string): void;
 }
@@ -136,6 +138,7 @@ export function mountFileView(p: FileViewParts): FileView {
         href: e.href, name: e.name, path, notify: p.notify, openNative,
         openMore: anchor => openWithMenu(anchor, path, false, ownCommands(getSettings()), p.notify),
       });
+      p.onPicture?.();
       return;
     }
     if (PDF_EXTS.has(ext))   { body.innerHTML = `<embed class="fe-ql-pdf" src="${esc(e.href)}" type="application/pdf">`; return; }

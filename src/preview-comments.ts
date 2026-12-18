@@ -6,6 +6,7 @@ import type { Entry } from './types';
 import { getExt } from './utils';
 import { UI_ICON } from './control-icons';
 import { mountComments, type CommentsPanel } from './comments-ui';
+import { linkPicture } from './picture-link';
 import { askToAllow } from './allow-folder';
 import { editableFoldersOf, editableRoot } from './file-editor';
 import { fetchFileText } from './file-fetch';
@@ -14,6 +15,8 @@ import type { Toast } from './toast';
 
 const PAGES = new Set(['html', 'htm', 'xhtml']);
 const DOCS = new Set(['md', 'mdx']);
+// Matches page_spots.PICTURES on the host: comments on these stand on a point or a box.
+const PICTURES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp']);
 const shownPref = flagPref('bfb-preview-comments-v1', false);
 
 export const COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
@@ -50,8 +53,8 @@ export function mountPreviewComments(o: {
   const show = (e: Entry | null, text = '') => {
     end();
     // A web page sits in its own frame; Markdown is drawn straight into the preview's body.
-    const doc = !!e && DOCS.has(getExt(e));
-    if (!e || !(doc || PAGES.has(getExt(e)))) return;
+    const doc = !!e && DOCS.has(getExt(e)), pic = !!e && PICTURES.has(getExt(e));
+    if (!e || !(doc || pic || PAGES.has(getExt(e)))) return;
     const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
     const root = () => editableRoot(path, editableFoldersOf(getSettings()), home);
     const ends = new AbortController();
@@ -65,6 +68,8 @@ export function mountPreviewComments(o: {
       reveal: () => setShown(true), toggle: () => setShown(!shownPref.get()),
       ...(doc
         ? { edited: () => o.reshow() }
+        : pic
+        ? { local: h => linkPicture({ sizer: () => o.body.querySelector<HTMLElement>('.fe-ql-imgsizer'), ...h }) }
         : {
           edited: showAgain,
           remote: () => frame()?.contentWindow,

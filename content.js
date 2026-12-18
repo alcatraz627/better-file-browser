@@ -7389,8 +7389,8 @@ ${body}
       ta.value = t.slice(a, b);
       held3 = Math.min(lines, total - first);
       after = total - first - held3;
-      const clamp2 = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
-      ta.setSelectionRange(clamp2(selStart), clamp2(selEnd));
+      const clamp3 = (x2) => Math.max(0, Math.min(ta.value.length, x2 - a));
+      ta.setSelectionRange(clamp3(selStart), clamp3(selEnd));
     };
     const lineOf2 = (t, offset) => {
       let n = 0;
@@ -9409,17 +9409,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       ta?.scrollIntoView({ block: "nearest" });
       return true;
     };
-    if (o.remote) {
+    if (o.remote || o.local) {
       const onPlace = (p) => {
         const place = { start: p.span?.start ?? -1, end: p.span?.end ?? -1, block: false, spot: p.spot };
         if (picking) void putOn(picking, place);
         else void startDraft(place);
       };
-      link = linkPage({
-        target: o.remote,
-        text: o.text,
+      const hands = {
         comment: onPlace,
-        seen: () => paint3(),
         open: (id) => {
           o.reveal();
           focusThread(id, false);
@@ -9437,7 +9434,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
             }, 80);
           }
         }
-      });
+      };
+      link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint3(), ...hands }) : o.local(hands);
     }
     signal?.addEventListener("abort", () => {
       stow();
@@ -9466,6 +9464,108 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
       held: () => !!active || !!draft2 || !!picking
+    };
+  }
+
+  // src/picture-link.ts
+  var clamp = (v = 0) => Math.round(Math.min(Math.max(v, 0), 1) * 1e4) / 1e4;
+  var DRAG_MIN = 6;
+  var pictureSpot = (x2, y, w, h) => w !== void 0 && h !== void 0 ? { kind: "el", tag: "img", text: "Box on the picture", fx: clamp(x2), fy: clamp(y), fw: clamp(w), fh: clamp(h) } : { kind: "el", tag: "img", text: "Point on the picture", fx: clamp(x2), fy: clamp(y) };
+  function linkPicture(o) {
+    let layer2 = null;
+    let marks = [];
+    let pick = null;
+    const host2 = () => {
+      const s = o.sizer();
+      if (!s) return null;
+      if (layer2?.parentElement !== s) {
+        layer2?.remove();
+        layer2 = document.createElement("span");
+        layer2.className = "fe-dv-marks fe-cm-pic";
+        layer2.setAttribute("aria-hidden", "true");
+        layer2.addEventListener("click", (e) => {
+          const id = e.target.closest("[data-id]")?.dataset.id;
+          if (id) {
+            e.stopPropagation();
+            o.open(id);
+          }
+        });
+        s.append(layer2);
+      }
+      return layer2;
+    };
+    const markHtml2 = (m, n) => {
+      const el3 = m.el ?? {}, box3 = el3.fw !== void 0 && el3.fh !== void 0;
+      return `<span class="fe-dv-mark${box3 ? "" : " pin"}" data-look="${m.look}"${m.id ? ` data-id="${m.id}"` : ""} style="--x:${clamp(el3.fx)};--y:${clamp(el3.fy)};--w:${box3 ? clamp(el3.fw) : 0};--h:${box3 ? clamp(el3.fh) : 0}"><b>${n}</b></span>`;
+    };
+    const paint3 = () => {
+      const l = host2();
+      if (l) l.innerHTML = marks.map((m, i3) => markHtml2(m, m.id ? String(i3 + 1) : "+")).join("");
+    };
+    const stop = () => {
+      if (!pick) return;
+      pick.abort();
+      pick = null;
+      o.sizer()?.classList.remove("fe-cm-picking");
+      o.picking(false);
+    };
+    const take = () => {
+      const s = o.sizer();
+      if (!s) return;
+      stop();
+      pick = new AbortController();
+      const signal = pick.signal, opts = { capture: true, signal };
+      s.classList.add("fe-cm-picking");
+      o.picking(true);
+      let from = null, ghost = null;
+      const at2 = (e) => {
+        const r = s.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r };
+      };
+      s.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        from = at2(e);
+        s.setPointerCapture(e.pointerId);
+        ghost = document.createElement("span");
+        ghost.className = "fe-dv-mark";
+        ghost.dataset.look = "on";
+        host2()?.append(ghost);
+      }, opts);
+      s.addEventListener("pointermove", (e) => {
+        if (!from || !ghost) return;
+        e.stopPropagation();
+        const p = at2(e);
+        ghost.style.cssText = `--x:${clamp(Math.min(from.x, p.x))};--y:${clamp(Math.min(from.y, p.y))};--w:${clamp(Math.abs(p.x - from.x))};--h:${clamp(Math.abs(p.y - from.y))}`;
+      }, opts);
+      s.addEventListener("pointerup", (e) => {
+        if (!from) return;
+        e.stopPropagation();
+        const p = at2(e), a = from;
+        const box3 = Math.abs(p.x - a.x) * p.r.width > DRAG_MIN && Math.abs(p.y - a.y) * p.r.height > DRAG_MIN;
+        ghost?.remove();
+        stop();
+        o.comment({ spot: box3 ? pictureSpot(Math.min(a.x, p.x), Math.min(a.y, p.y), Math.abs(p.x - a.x), Math.abs(p.y - a.y)) : pictureSpot(a.x, a.y), span: null });
+      }, opts);
+    };
+    return {
+      draw: (threads, draft2) => {
+        marks = threads.filter(({ t }) => t.anchor.spot?.fx !== void 0).map(({ t, look: look2 }) => ({ id: t.id, look: look2, el: t.anchor.spot }));
+        if (draft2) marks.push(draft2);
+        paint3();
+      },
+      reveal: (id) => layer2?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+      take,
+      stop,
+      state: (id) => marks.some((m) => m.id === id) ? "shown" : "unknown",
+      markFor: (p) => ({ id: "", look: "on", el: p.spot }),
+      keepPlace: () => {
+      },
+      close: () => {
+        stop();
+        layer2?.remove();
+        layer2 = null;
+      }
     };
   }
 
@@ -17811,6 +17911,7 @@ and ${diags.length - 12} more` : "");
   // src/preview-comments.ts
   var PAGES = /* @__PURE__ */ new Set(["html", "htm", "xhtml"]);
   var DOCS = /* @__PURE__ */ new Set(["md", "mdx"]);
+  var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"]);
   var shownPref = flagPref("bfb-preview-comments-v1", false);
   var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
@@ -17847,8 +17948,8 @@ and ${diags.length - 12} more` : "");
     };
     const show = (e, text = "") => {
       end();
-      const doc = !!e && DOCS.has(getExt(e));
-      if (!e || !(doc || PAGES.has(getExt(e)))) return;
+      const doc = !!e && DOCS.has(getExt(e)), pic = !!e && PICTURES.has(getExt(e));
+      if (!e || !(doc || pic || PAGES.has(getExt(e)))) return;
       const href = e.href.split(/[?#]/)[0], path = decodeURIComponent(new URL(href, location.href).pathname), home = homeDir(path);
       const root2 = () => editableRoot(path, editableFoldersOf(getSettings()), home);
       const ends = new AbortController();
@@ -17877,7 +17978,7 @@ and ${diags.length - 12} more` : "");
         },
         reveal: () => setShown(true),
         toggle: () => setShown(!shownPref.get()),
-        ...doc ? { edited: () => o.reshow() } : {
+        ...doc ? { edited: () => o.reshow() } : pic ? { local: (h) => linkPicture({ sizer: () => o.body.querySelector(".fe-ql-imgsizer"), ...h }) } : {
           edited: showAgain,
           remote: () => frame()?.contentWindow,
           reread: async () => {
@@ -18900,6 +19001,7 @@ and ${diags.length - 12} more` : "");
           openNative,
           openMore: (anchor) => openWithMenu(anchor, path2, false, ownCommands(getSettings()), p.notify)
         });
+        p.onPicture?.();
         return;
       }
       if (PDF_EXTS.has(ext2)) {
@@ -19177,6 +19279,7 @@ and ${diags.length - 12} more` : "");
         document.getElementById("fe-ql-ai-btn").hidden = true;
         askPane.follow(null);
       },
+      onPicture: () => pageComments.show(currentEntry),
       onKey: (tok) => {
         if (tok === "c") {
           pageComments.comment();
@@ -23072,7 +23175,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     paint3();
     return paint3;
   }
-  var clamp = (n) => Math.round(Math.min(250, Math.max(25, n)));
+  var clamp2 = (n) => Math.round(Math.min(250, Math.max(25, n)));
   function wireLook(box3, key) {
     const own3 = jsonPref(`bfb-dp-pics:${key}`, {}, (v) => !!v && typeof v === "object");
     let mine2 = { ...own3.get() };
@@ -23111,7 +23214,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           },
           apply: (w) => {
             if (full > 0) {
-              mine2[id] = clamp(w / full);
+              mine2[id] = clamp2(w / full);
               apply2();
             }
           },
@@ -28510,6 +28613,14 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-mark{position:absolute;left:calc(var(--x) * 100%);top:calc(var(--y) * 100%);width:calc(var(--w) * 100%);height:calc(var(--h) * 100%);box-sizing:border-box;border:2px solid var(--nc-orange);border-radius:var(--r-xs);box-shadow:0 0 0 1px rgb(var(--ink) / .45)}
 .fe-dv-mark>b,.fe-dv-mark-key b{display:inline-grid;place-items:center;min-width:var(--ctl-xs);height:var(--ctl-xs);padding:0 var(--sp-1);box-sizing:border-box;border-radius:var(--r-xs);background:var(--nc-orange);color:rgb(var(--ink));font:700 var(--fs-xs)/1 var(--mono)}
 .fe-dv-marks b{position:absolute;top:0;left:0}
+/* Comments on a picture: the same box, in the accent, a pin for a point, and a crosshair while picking. */
+.fe-cm-pic .fe-dv-mark{pointer-events:auto;cursor:pointer;border-color:var(--ac)}
+.fe-cm-pic .fe-dv-mark>b{background:var(--ac);color:rgb(var(--ink))}
+.fe-cm-pic .fe-dv-mark[data-look="on"]{border-width:3px;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.fe-cm-pic .fe-dv-mark[data-look="done"]{border-style:dashed;opacity:.55}
+.fe-cm-pic .fe-dv-mark.pin{border:none;box-shadow:none}
+.fe-cm-pic .fe-dv-mark.pin>b{transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2px rgb(var(--ink) / .45)}
+.fe-ql-imgsizer.fe-cm-picking,.fe-ql-imgsizer.fe-cm-picking img{cursor:crosshair}
 .fe-dv-mark-key{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dv-mark-key>span{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .marks-off .fe-dv-marks,.marks-off .fe-dv-mark-key,.fe-ql-imgwrap:is([data-rot="90"],[data-rot="180"],[data-rot="270"],[data-flip="1"]) .fe-dv-marks{display:none}

@@ -28,6 +28,8 @@ bfb-docs comments done plan.md <thread> "what you did"
 bfb-docs comments tag plan.md <thread> risk     # untag removes one
 bfb-docs comments new plan.md --quote "exact words in the file" "your comment"
 bfb-docs comments new plan.md --whole "your comment"   # about the whole doc, no quote
+bfb-docs comments new shot.png --box 10,20,30,40 "..." # a box on a picture: x,y,w,h in percent
+bfb-docs comments new shot.png --at 50,50 "..."        # a point on a picture
 bfb-docs comments suggest plan.md --quote "exact words" --replace "new words" "why"
 ```
 

@@ -214,6 +214,7 @@ export function initPreview(d: PreviewDeps): void {
       pageComments.show(currentEntry, text);
     },
     onBinary: () => { document.getElementById('fe-ql-ai-btn')!.hidden = true; askPane.follow(null); },
+    onPicture: () => pageComments.show(currentEntry),
     onKey: tok => {
       // A page with the keyboard takes a comment on c, as a file page does.
       if (tok === 'c') { pageComments.comment(); return; }

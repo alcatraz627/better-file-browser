@@ -25,6 +25,8 @@ export interface PageSpot {
   path?: string;
   /** Where on the element, as fractions of its width and height. */
   fx?: number; fy?: number;
+  /** A box drawn on a picture: its width and height as fractions of the picture's. */
+  fw?: number; fh?: number;
   /** What had to be open to see it: the page's hash, and the ids of open panels. */
   hash?: string; panels?: string[];
   /** The window it was seen in, so a picture can be taken the same way. */

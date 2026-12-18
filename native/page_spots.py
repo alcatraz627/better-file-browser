@@ -30,6 +30,24 @@ def is_page(path):
     return path.lower().endswith(HTML)
 
 
+# Pictures take comments on a point or a box of them, and have no text to quote.
+PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp')
+
+
+def is_picture(path):
+    return path.lower().endswith(PICTURES)
+
+
+def picture_spot(x, y, w=None, h=None):
+    """A spot on a picture from percentages of its width and height: a point, or a box when w and h are given."""
+    frac = lambda v: round(min(max(float(v), 0.0), 100.0) / 100, 4)
+    box = w is not None and h is not None
+    spot = {'kind': 'el', 'tag': 'img', 'text': 'Box on the picture' if box else 'Point on the picture', 'fx': frac(x), 'fy': frac(y)}
+    if box:
+        spot.update(fw=frac(w), fh=frac(h))
+    return spot
+
+
 def clean(spot):
     """A spot with only the fields a thread keeps, each of the right kind and
     length; None when it is not one. It comes from a web page, so nothing in it
@@ -40,7 +58,7 @@ def clean(spot):
     num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e7 else None
     out = {'kind': spot['kind'], 'text': text(spot.get('text'), 300)}
     if re.fullmatch(r'[a-z][a-z0-9-]{0,40}', text(spot.get('tag'), 50)): out['tag'] = spot['tag']
-    for k in ('nth', 'of', 'fx', 'fy'):
+    for k in ('nth', 'of', 'fx', 'fy', 'fw', 'fh'):
         if num(spot.get(k)) is not None: out[k] = spot[k]
     for k, n in (('path', 600), ('hash', 300)):
         if text(spot.get(k), n): out[k] = text(spot[k], n)
@@ -86,10 +104,16 @@ def made_note(doc, text):
 
 
 def about(doc, text, thread):
-    """What an agent needs to know about a comment on a page, a line each."""
+    """What an agent needs to know about a comment on a page or a picture, a line each."""
+    anchor = thread.get('anchor') or {}
+    if is_picture(doc):
+        s = anchor.get('spot') or {}
+        pc = lambda k: f"{round(s.get(k, 0) * 100)}%"
+        if 'fw' in s:
+            return [f"On the picture: a box from {pc('fx')} across and {pc('fy')} down, {pc('fw')} wide and {pc('fh')} tall"]
+        return [f"On the picture: a point {pc('fx')} across and {pc('fy')} down"] if 'fx' in s else []
     if not is_page(doc):
         return []
-    anchor = thread.get('anchor') or {}
     s, out = anchor.get('spot') or {}, []
     if s.get('kind') == 'el':
         which = f", number {int(s['nth']) + 1} of {int(s['of'])}" if 'nth' in s and 'of' in s else ''
