@@ -7651,6 +7651,53 @@ ${body}
     words5.setEnd(...last);
     return words5;
   }
+  var rawRows = (page) => [...page.querySelectorAll(".fe-cl")];
+  var lineEnd = (text, i3) => {
+    const s = lineStart(text, i3), n = text.indexOf("\n", s);
+    return n === -1 ? text.length : n;
+  };
+  function rawRange(page, text, start, end) {
+    const rows2 = rawRows(page);
+    const point = (off) => {
+      let line2 = 0;
+      for (let p = text.indexOf("\n"); p !== -1 && p < off; p = text.indexOf("\n", p + 1)) line2++;
+      const cell = rows2[line2]?.querySelector(".fe-cl-t");
+      if (!cell) return null;
+      let col = Math.min(off - lineStart(text, line2), lineEnd(text, line2) - lineStart(text, line2));
+      const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let last = null;
+      while (walk.nextNode()) {
+        last = walk.currentNode;
+        if (col <= last.data.length) return [last, col];
+        col -= last.data.length;
+      }
+      return last ? [last, last.data.length] : [cell, 0];
+    };
+    const a = point(start), z = point(end);
+    if (!a || !z) return null;
+    const r = document.createRange();
+    r.setStart(...a);
+    r.setEnd(...z);
+    return r;
+  }
+  function rawSpan(page, text, picked2) {
+    if (picked2.collapsed) return null;
+    const rows2 = rawRows(page), touched = rows2.filter((r) => picked2.intersectsNode(r));
+    if (!touched.length) return null;
+    const at2 = (row3, node, off, end2) => {
+      const i3 = rows2.indexOf(row3), s = lineStart(text, i3), len = lineEnd(text, i3) - s;
+      const cell = row3.querySelector(".fe-cl-t");
+      if (!cell || !cell.contains(node)) return s + (end2 ? len : 0);
+      const r = document.createRange();
+      r.setStart(cell, 0);
+      r.setEnd(node, off);
+      return s + Math.min(r.toString().length, len);
+    };
+    const a = touched[0], z = touched[touched.length - 1];
+    const start = at2(a, picked2.startContainer, picked2.startOffset, false);
+    const end = at2(z, picked2.endContainer, picked2.endOffset, true);
+    return end > start ? { start, end, block: false } : null;
+  }
   function sourceSpan(page, text, picked2) {
     if (picked2.collapsed) return null;
     const range = wordsOf2(page, picked2) ?? picked2;
@@ -8062,6 +8109,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   }
   function mountComments(o) {
     const { signal } = o;
+    const blockSel = () => o.raw?.() ? ".fe-cl" : "[data-sl]";
     const hash = () => signal ? "" : spotOf(location.hash);
     let threads = [];
     let notesLine = [];
@@ -8432,6 +8480,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const rangeOfSpan = (offset, length) => {
       const text = o.text();
+      if (o.raw?.()) return rawRange(o.page, text, offset, offset + length);
       const src = text.slice(offset, offset + length);
       const line2 = lineOf2(text, offset);
       return rangeFor(o.page, line2, line2 + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
@@ -8457,7 +8506,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           continue;
         }
         all2.push(r);
-        const block = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest("[data-sl]");
+        const block = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest(blockSel());
         if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
       }
       if (reg && H) {
@@ -8484,7 +8533,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (box4.top < pg.top + 40 || box4.bottom > pg.bottom - 40) {
         o.page.scrollBy({ top: box4.top - pg.top - pg.height / 3, behavior: glide() });
       }
-      const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest("[data-sl]");
+      const el3 = block && (block.startContainer.nodeType === 1 ? block.startContainer : block.startContainer.parentElement)?.closest(blockSel());
       if (el3) pulse(el3);
     };
     const glide = () => reduced() ? "auto" : "smooth";
@@ -8527,6 +8576,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       const view = o.view?.();
       const root2 = view?.contains(picked2.startContainer) ? view : o.page;
       if (root2 === o.page && (o.page.style.display === "none" || !o.page.contains(picked2.startContainer))) return null;
+      if (root2 === o.page && o.raw?.()) {
+        const span3 = rawSpan(o.page, o.text(), picked2);
+        return span3 ? { span: span3, range: picked2 } : null;
+      }
       const range = wordsOf2(root2, picked2) ?? picked2;
       const span2 = sourceSpan(root2, o.text(), range);
       return span2 ? { span: span2, range } : null;
@@ -9216,7 +9269,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     o.page.addEventListener("click", (e) => {
       const me = e;
       const block = me.target.closest("[data-cm]");
-      if (block && me.clientX > block.getBoundingClientRect().right - 4) {
+      if (block && (me.clientX > block.getBoundingClientRect().right - 4 || me.target.closest(".fe-cl-n"))) {
         const id2 = [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0];
         if (id2) {
           o.reveal();
@@ -9260,10 +9313,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(next.id)}"]`)?.focus({ preventScroll: true });
     };
     const readingBlock = () => {
-      const at2 = document.activeElement?.closest("[data-sl]");
+      const at2 = document.activeElement?.closest(blockSel());
       if (at2 && o.page.contains(at2)) return at2;
       const top2 = o.page.getBoundingClientRect().top + 8;
-      return [...o.page.querySelectorAll("[data-sl]")].find((b) => !b.querySelector("[data-sl]") && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
+      return [...o.page.querySelectorAll(blockSel())].find((b) => !b.querySelector(blockSel()) && b.getBoundingClientRect().bottom > top2 && b.textContent.trim()) ?? null;
     };
     const act2 = (a) => {
       if (a === "panel") {
@@ -9335,7 +9388,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (!block) return false;
         const r = document.createRange();
         r.selectNodeContents(block);
-        const span2 = sourceSpan(o.page, o.text(), r);
+        const span2 = o.raw?.() ? rawSpan(o.page, o.text(), r) : sourceSpan(o.page, o.text(), r);
         if (!span2) {
           o.status("This part of the page cannot take a comment");
           return true;
@@ -26806,6 +26859,8 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 .fe-md [data-cm]{position:relative}
 .fe-md [data-cm]::after{content:attr(data-cm);position:absolute;top:2px;right:-30px;min-width:20px;height:var(--ctl-xs);padding:0 var(--sp-2);border-radius:9px 9px 9px 2px;
   background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--tx);font-size:var(--fs-xs);font-weight:600;line-height:18px;text-align:center;cursor:pointer}
+/* In Raw a commented line's number is its mark, and a click on it opens the thread. */
+.fe-cl[data-cm]>.fe-cl-n{box-shadow:inset 2px 0 0 var(--ac),inset 0 0 0 99px color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx);font-weight:600;cursor:pointer}
 /* Find in file, at the right end of the file bar. */
 #fe-ff{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-md);padding:0 var(--sp-2) 0 var(--sp-4);border:1px solid var(--bd);border-radius:var(--row-r);
   background:color-mix(in srgb,var(--tx) 3%,var(--card));color:var(--dm);transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease);border-color:transparent;background-color:var(--field);box-shadow:var(--field-sh)}
@@ -32544,7 +32599,7 @@ ${d.message}` : d.message;
       const hasToc = headings >= 2 && !editor;
       const tab = code2 ? "toc" : railTab === "toc" && !hasToc ? "cm" : railTab;
       const open2 = tight ? peek : tocOpen;
-      rail.hidden = !(isMd || code2) || raw && isMd || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
+      rail.hidden = !(isMd || code2) || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
       rail.dataset.tab = tab;
       toc.hidden = tab !== "toc";
       cmBox.hidden = tab !== "cm";
@@ -32553,8 +32608,7 @@ ${d.message}` : d.message;
       cmN.textContent = tab === "cm" && cmOpen ? String(cmOpen) : "";
       cmBtn.hidden = !isMd;
       tocBtn.hidden = !hasToc;
-      cmBtn.disabled = tocBtn.disabled = raw && isMd;
-      cmBtn.title = raw ? "Comments sit on the rendered page; leave Raw to see them" : "Comments";
+      tocBtn.disabled = raw && isMd;
       for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
         const on = !rail.hidden && tab === t;
         b.classList.toggle("on", on);
@@ -32944,7 +32998,8 @@ ${d.message}` : d.message;
         text = fresh;
         paintMeta();
         render();
-      }
+      },
+      raw: () => raw
     });
     cmBtn.addEventListener("click", toggleComments);
     tocBtn.addEventListener("click", () => togglePane("toc"));
@@ -33040,15 +33095,9 @@ ${d.message}` : d.message;
     return {
       toggleRaw,
       edit: () => void edit2(),
-      comment: (a) => {
-        if (raw && !editor && comments) {
-          toast("Comments sit on the rendered page; leave Raw to use them");
-          return true;
-        }
-        return !editor && !!comments?.act(a);
-      },
+      comment: (a) => !editor && !!comments?.act(a),
       commentable: () => !editor && !!comments,
-      commentHeld: () => !editor && !raw && !!comments?.held(),
+      commentHeld: () => !editor && !!comments?.held(),
       peeking: () => tight && peek && !rail.hidden && !comments?.held(),
       closePeek: () => {
         peek = false;

@@ -195,6 +195,54 @@ export function wordsOf(page: HTMLElement, range: Range): Range | null {
   return words;
 }
 
+// Raw view shows the file as it is, one `.fe-cl` row per line, so a place in
+// the file is a row and a column with nothing to translate.
+const rawRows = (page: HTMLElement) => [...page.querySelectorAll<HTMLElement>('.fe-cl')];
+const lineEnd = (text: string, i: number) => { const s = lineStart(text, i), n = text.indexOf('\n', s); return n === -1 ? text.length : n; };
+
+/** The words of `text` from `start` to `end`, as they stand in Raw view. */
+export function rawRange(page: HTMLElement, text: string, start: number, end: number): Range | null {
+  const rows = rawRows(page);
+  const point = (off: number): [Node, number] | null => {
+    let line = 0;
+    for (let p = text.indexOf('\n'); p !== -1 && p < off; p = text.indexOf('\n', p + 1)) line++;
+    const cell = rows[line]?.querySelector('.fe-cl-t');
+    if (!cell) return null;
+    let col = Math.min(off - lineStart(text, line), lineEnd(text, line) - lineStart(text, line));
+    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    let last: Text | null = null;
+    while (walk.nextNode()) {
+      last = walk.currentNode as Text;
+      if (col <= last.data.length) return [last, col];
+      col -= last.data.length;
+    }
+    return last ? [last, last.data.length] : [cell, 0];
+  };
+  const a = point(start), z = point(end);
+  if (!a || !z) return null;
+  const r = document.createRange();
+  r.setStart(...a); r.setEnd(...z);
+  return r;
+}
+
+/** The span of `text` a selection in Raw view covers, or null when it covers nothing. */
+export function rawSpan(page: HTMLElement, text: string, picked: Range): SourceSpan | null {
+  if (picked.collapsed) return null;
+  const rows = rawRows(page), touched = rows.filter(r => picked.intersectsNode(r));
+  if (!touched.length) return null;
+  const at = (row: HTMLElement, node: Node, off: number, end: boolean) => {
+    const i = rows.indexOf(row), s = lineStart(text, i), len = lineEnd(text, i) - s;
+    const cell = row.querySelector('.fe-cl-t');
+    if (!cell || !cell.contains(node)) return s + (end ? len : 0);
+    const r = document.createRange(); r.setStart(cell, 0); r.setEnd(node, off);
+    return s + Math.min(r.toString().length, len);
+  };
+  const a = touched[0], z = touched[touched.length - 1];
+  const start = at(a, picked.startContainer, picked.startOffset, false);
+  const end = at(z, picked.endContainer, picked.endOffset, true);
+  return end > start ? { start, end, block: false } : null;
+}
+
 /** The source span a selection on the rendered page stands for, or null when
  *  it cannot carry a comment (empty, outside the page, in front matter). */
 export function sourceSpan(page: HTMLElement, text: string, picked: Range): SourceSpan | null {

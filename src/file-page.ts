@@ -339,7 +339,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     const hasToc = headings >= 2 && !editor;
     const tab = code ? 'toc' : railTab === 'toc' && !hasToc ? 'cm' : railTab;
     const open = tight ? peek : tocOpen;
-    rail.hidden = !(isMd || code) || (raw && isMd) || !open || (tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
+    rail.hidden = !(isMd || code) || !open ||(tab === 'cm' ? railTab !== 'cm' && !cmOpen : !hasToc);
     rail.dataset.tab = tab;
     toc.hidden = tab !== 'toc';
     cmBox.hidden = tab !== 'cm';
@@ -348,8 +348,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     cmN.textContent = tab === 'cm' && cmOpen ? String(cmOpen) : '';
     cmBtn.hidden = !isMd;
     tocBtn.hidden = !hasToc;
-    (cmBtn as HTMLButtonElement).disabled = (tocBtn as HTMLButtonElement).disabled = raw && isMd;
-    cmBtn.title = raw ? 'Comments sit on the rendered page; leave Raw to see them' : 'Comments';
+    (tocBtn as HTMLButtonElement).disabled = raw && isMd;
     for (const [b, t] of [[tocBtn, 'toc'], [cmBtn, 'cm']] as const) {
       const on = !rail.hidden && tab === t;
       b.classList.toggle('on', on);
@@ -627,6 +626,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     view: () => (editor && !editor.dirty() ? document.querySelector<HTMLElement>('#fe-fe-view:not([hidden])') : null),
     editing: () => !!editor,
     edited: fresh => { text = fresh; paintMeta(); render(); },
+    raw: () => raw,
   });
   cmBtn.addEventListener('click', toggleComments);
   tocBtn.addEventListener('click', () => togglePane('toc'));
@@ -710,12 +710,9 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   return {
     toggleRaw,
     edit: () => void edit(),
-    comment: a => {
-      if (raw && !editor && comments) { toast('Comments sit on the rendered page; leave Raw to use them'); return true; }
-      return !editor && !!comments?.act(a);
-    },
+    comment: a => !editor && !!comments?.act(a),
     commentable: () => !editor && !!comments,
-    commentHeld: () => !editor && !raw && !!comments?.held(),
+    commentHeld: () => !editor && !!comments?.held(),
     peeking: () => tight && peek && !rail.hidden && !comments?.held(),
     closePeek: () => { peek = false; setAsked(false); paint(); },
     editing: () => !!editor,

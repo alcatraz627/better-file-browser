@@ -134,6 +134,34 @@ This sentence will be removed before the page opens.
   check(whole?.place.state === 'doc' && card?.label === 'Whole document' && !card.quote && !card.line, `a thread can be about the whole document, with no quote and no line: ${JSON.stringify({ place: whole?.place, card })}`);
   await page.screenshot({ path: join(SHOTS, `comments-whole-doc${THEME === 'light' ? '-light' : ''}.png`) });
 
+  // Raw shows the comments too, each on its line, and takes new ones.
+  await page.click('#fe-fp-raw');
+  await page.waitForSelector('#fe-fp-page .fe-cl, .fe-cl', { timeout: 6000 });
+  await page.mouse.click(700, 500);
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('.fe-cl-t')].find(r => r.textContent.includes('lens rail'));
+    const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const i = walk.currentNode.data.indexOf('lens rail'); if (i >= 0) { const r = document.createRange(); r.setStart(walk.currentNode, i); r.setEnd(walk.currentNode, i + 9); getSelection().removeAllRanges(); getSelection().addRange(r); return; } }
+  });
+  await page.keyboard.press('c');
+  await page.waitForSelector('#fe-cm textarea[data-for="new"]', { timeout: 6000 });
+  await page.type('#fe-cm textarea[data-for="new"]', 'Which rail?');
+  await page.click('#fe-cm .fe-cm-new [data-a="post"]');
+  await page.waitForFunction(() => !document.querySelector('#fe-cm .fe-cm-new'), { timeout: 8000 }).catch(() => null);
+  const onRaw = cli('comments', 'list', doc).find(t => t.comments[0].text === 'Which rail?');
+  await sleep(300);
+  const rawMarks = await page.evaluate(() => ({
+    rows: [...document.querySelectorAll('.fe-cl[data-cm]')].map(r => r.querySelector('.fe-cl-n').textContent),
+    lit: [...(CSS.highlights.get('bfb-cm-on') ?? [])].map(r => r.toString()),
+  }));
+  check(onRaw?.anchor.exact === 'lens rail' && rawMarks.rows.includes(String(onRaw.place.line)) && rawMarks.lit.includes('lens rail'),
+    `in Raw a comment takes the words selected, and its line is marked: ${JSON.stringify({ exact: onRaw?.anchor.exact, line: onRaw?.place.line, ...rawMarks })}`);
+  await page.screenshot({ path: join(SHOTS, `comments-raw${THEME === 'light' ? '-light' : ''}.png`) });
+  await page.click('#fe-fp-raw');
+  await sleep(300);
+  const drawn = await page.evaluate(() => ({ lit: [...(CSS.highlights.get('bfb-cm-on') ?? []), ...(CSS.highlights.get('bfb-cm') ?? [])].map(r => r.toString()), raw: !!document.querySelector('.fe-cl') }));
+  check(drawn.lit.includes('lens rail') && !drawn.raw, `back on the drawn page, the comment made in Raw marks the same words: ${JSON.stringify(drawn)}`);
+
   // Contents is still one tab away and works.
   const toc = await page.evaluate(() => { document.getElementById('fe-fp-toc').click(); return { links: document.querySelectorAll('#fe-toc a').length, cmHidden: document.getElementById('fe-cm').hidden }; });
   check(toc.links === 3 && toc.cmHidden, `Contents is the other tab and still lists the headings: ${JSON.stringify(toc)}`);

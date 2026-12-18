@@ -16,7 +16,7 @@ import { mdInline } from './renderers';
 import { UI_ICON } from './control-icons';
 import { openLayer } from './layer';
 import { fetchFileText } from './file-fetch';
-import { visibleOf, rangeFor, sourceSpan, wordsOf, type SourceSpan } from './comment-anchor';
+import { visibleOf, rangeFor, sourceSpan, rawRange, rawSpan, wordsOf, type SourceSpan } from './comment-anchor';
 import { emptyHtml } from './empty-state';
 import { DISCLOSE } from './icons';
 import { errorText } from './errors';
@@ -167,8 +167,12 @@ export function mountComments(o: {
   reread?: () => Promise<unknown>;
   /** Ends the panel. Given when it sits in a preview, whose address is not this file's. */
   signal?: AbortSignal;
+  /** Whether the page shows the file as it is (Raw), one row a line, rather than drawn. */
+  raw?: () => boolean;
 }): CommentsPanel {
   const { signal } = o;
+  // What a comment's marks hang on: a drawn block, or a line in Raw.
+  const blockSel = () => o.raw?.() ? '.fe-cl' : '[data-sl]';
   const hash = () => signal ? '' : spotOf(location.hash);
   let threads: DocThread[] = [];
   let notesLine: string[] = [];
@@ -519,6 +523,7 @@ export function mountComments(o: {
   const lineOf = (text: string, off: number) => { let n = 1; for (let p = text.indexOf('\n'); p !== -1 && p < off; p = text.indexOf('\n', p + 1)) n++; return n; };
   const rangeOfSpan = (offset: number, length: number) => {
     const text = o.text();
+    if (o.raw?.()) return rawRange(o.page, text, offset, offset + length);
     const src = text.slice(offset, offset + length);
     const line = lineOf(text, offset);
     return rangeFor(o.page, line, line + (src.match(/\n/g)?.length ?? 0), visibleOf(src), { text, start: offset });
@@ -545,7 +550,7 @@ export function mountComments(o: {
       ranges.set(t.id, r);
       if (t.status === 'done') { closed.push(r); continue; }
       all.push(r);
-      const block = (r.startContainer.nodeType === 1 ? r.startContainer as Element : r.startContainer.parentElement)?.closest<HTMLElement>('[data-sl]');
+      const block = (r.startContainer.nodeType === 1 ? r.startContainer as Element : r.startContainer.parentElement)?.closest<HTMLElement>(blockSel());
       if (block) block.dataset.cm = String(Number(block.dataset.cm || 0) + 1);
     }
     if (reg && H) {
@@ -570,7 +575,7 @@ export function mountComments(o: {
     if (box.top < pg.top + 40 || box.bottom > pg.bottom - 40) {
       o.page.scrollBy({ top: box.top - pg.top - pg.height / 3, behavior: glide() });
     }
-    const el = block && (block.startContainer.nodeType === 1 ? block.startContainer as Element : block.startContainer.parentElement)?.closest<HTMLElement>('[data-sl]');
+    const el = block && (block.startContainer.nodeType === 1 ? block.startContainer as Element : block.startContainer.parentElement)?.closest<HTMLElement>(blockSel());
     if (el) pulse(el);
   };
 
@@ -614,6 +619,7 @@ export function mountComments(o: {
     // Where it starts decides: a triple click on the last block ends outside the page.
     const root = view?.contains(picked.startContainer) ? view : o.page;
     if (root === o.page && (o.page.style.display === 'none' || !o.page.contains(picked.startContainer))) return null;
+    if (root === o.page && o.raw?.()) { const span = rawSpan(o.page, o.text(), picked); return span ? { span, range: picked } : null; }
     const range = wordsOf(root, picked) ?? picked;
     const span = sourceSpan(root, o.text(), range);
     return span ? { span, range } : null;
@@ -1072,7 +1078,8 @@ export function mountComments(o: {
   o.page.addEventListener('click', e => {
     const me = e as MouseEvent;
     const block = (me.target as Element).closest<HTMLElement>('[data-cm]');
-    if (block && me.clientX > block.getBoundingClientRect().right - 4) {
+    // In Raw the count is the line's number, at the row's left.
+    if (block && (me.clientX > block.getBoundingClientRect().right - 4 || (me.target as Element).closest('.fe-cl-n'))) {
       const id = [...ranges].find(([k, r]) => !isDone(k) && block.contains(r.startContainer))?.[0];
       if (id) { o.reveal(); focusThread(id, false); o.changed(); return; }
     }
@@ -1110,11 +1117,11 @@ export function mountComments(o: {
   // With no words selected, a comment goes on the paragraph being read: the
   // one holding focus, else the first one showing at the top of the page.
   const readingBlock = (): HTMLElement | null => {
-    const at = document.activeElement?.closest<HTMLElement>('[data-sl]');
+    const at = document.activeElement?.closest<HTMLElement>(blockSel());
     if (at && o.page.contains(at)) return at;
     const top = o.page.getBoundingClientRect().top + 8;
-    return [...o.page.querySelectorAll<HTMLElement>('[data-sl]')]
-      .find(b => !b.querySelector('[data-sl]') && b.getBoundingClientRect().bottom > top && b.textContent!.trim()) ?? null;
+    return [...o.page.querySelectorAll<HTMLElement>(blockSel())]
+      .find(b => !b.querySelector(blockSel()) && b.getBoundingClientRect().bottom > top && b.textContent!.trim()) ?? null;
   };
   const act = (a: CommentAction): boolean => {
     if (a === 'panel') { o.toggle(); return true; }
@@ -1158,7 +1165,7 @@ export function mountComments(o: {
       if (!block) return false;
       const r = document.createRange();
       r.selectNodeContents(block);
-      const span = sourceSpan(o.page, o.text(), r);
+      const span = o.raw?.() ? rawSpan(o.page, o.text(), r) : sourceSpan(o.page, o.text(), r);
       if (!span) { o.status('This part of the page cannot take a comment'); return true; }
       void startDraft(span);
       return true;
