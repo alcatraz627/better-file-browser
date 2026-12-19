@@ -12,7 +12,8 @@ import { NotesError } from './notes';
 import { makeToast } from './toast';
 import { bind, listenForKeys, setContext } from './commands';
 import { setThemeMode, followSystem } from './theme';
-import { textPref } from './storage';
+import { homeDir, textPref } from './storage';
+import { setLinkHome } from './markdown';
 import { markDocView } from './docview';
 import { esc } from './utils';
 import { KEYMAP } from './keymap';
@@ -107,8 +108,10 @@ async function start(): Promise<void> {
 
   const slug = slugFromPath(location.pathname);
   if (!slug) { fail('This address is not a decision page. Pages live at /dp/<name>/.'); return; }
+  // Paths under home become links, as in bfb. Home is read from the page's own text, and remembered for a page that only writes ~/.
+  const learnHome = (text: string) => { setLinkHome(homeDir(text.match(/\/Users\/(?!Shared\b)[^/\s"'\\]+/)?.[0] ?? '')); return text; };
   setDpIo({
-    text: url => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.text(); }),
+    text: url => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.text(); }).then(learnHome),
     exists: url => fetch(url, { cache: 'no-store' }).then(r => r.ok, () => false),
     dp,
     // gcc's boards are served on its loopback listener only, so over the tailnet there is nothing to link to.

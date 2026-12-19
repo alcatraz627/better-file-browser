@@ -28,7 +28,7 @@ const CFG = {
     { id: 'D1', question: 'Which layout?', none: true, options: [{ code: 'a', label: 'Grid', rec: true, images: ['grid.svg'] }, { code: 'b', label: 'List', images: ['list.svg'] }] },
     { id: 'D2', question: 'Ship when?', none: true, options: [{ code: 'a', label: 'Today', rec: true }, { code: 'b', label: 'Friday' }] },
   ],
-  sections: [{ id: 's1', title: 'Spacing', read: 'Rows are 8px apart.' }],
+  sections: [{ id: 's1', title: 'Spacing', read: 'Rows are 8px apart. Plan: /Users/walker/notes/plan.md and ~/notes/b.md' }],
 };
 const page = join(scratch, SLUG);
 mkdirSync(page);
@@ -81,7 +81,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--window-size=1400,900', '--host-resolver-rules=MAP tailnet.test 127.0.0.1'], defaultViewport: { width: 1400, height: 900 } });
+const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-gpu', '--window-size=1400,900', '--host-resolver-rules=MAP tailnet.test 127.0.0.1'], defaultViewport: { width: 1400, height: 900 } });
 try {
   const tab = await browser.newPage();
   const errors = [], bad = [];
@@ -108,6 +108,8 @@ try {
   check(!bad.length, `it loads with no 404 and asks only its own origin: ${JSON.stringify(bad)}`);
   check(!errors.length, `no errors in the console: ${JSON.stringify(errors)}`);
   await tab.screenshot({ path: join(SHOTS, `dp-web${THEME === 'light' ? '-light' : ''}.png`) });
+  const paths = await tab.evaluate(() => [...document.querySelectorAll('.fe-dp-card[data-id="s1"] a')].map(a => a.getAttribute('href')));
+  check(paths.join() === 'file:///Users/walker/notes/plan.md,file:///Users/walker/notes/b.md', `paths under home in a card are links, ~/ ones too: ${JSON.stringify(paths)}`);
   const classes = p => p.evaluate(() => [...new Set([...document.querySelectorAll('#fe-dp *')].flatMap(e => [...e.classList]))].sort());
   const web = await classes(tab);
 
