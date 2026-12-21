@@ -11,18 +11,21 @@ import { linkPicture } from './picture-link';
 import { askToAllow } from './allow-folder';
 import { editableFoldersOf, editableRoot } from './file-editor';
 import { fetchFileText } from './file-fetch';
-import { flagPref, getSettings, homeDir } from './storage';
+import { PANE_EDGE, sidePane } from './side-pane';
+import { flagPref, getSettings, homeDir, numberPref } from './storage';
 import type { Toast } from './toast';
 
 const PAGES = new Set(['html', 'htm', 'xhtml']);
 const shownPref = flagPref('bfb-preview-comments-v1', false);
+const MIN = 260;
+const width = numberPref('bfb-preview-comments-w-v1', 0, n => n === 0 || n >= MIN);
 
 export const COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
 export const COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
   <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (⇧C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
-  <div class="fe-cm-host"></div></aside>`;
+  <div class="fe-cm-host"></div>${PANE_EDGE}</aside>`;
 
 export interface PreviewComments {
   /** The file now in the preview and its text; null when the preview closed or holds something else. */
@@ -40,6 +43,7 @@ export function mountPreviewComments(o: {
 }): PreviewComments {
   const btn = document.getElementById('fe-ql-cm')!, n = btn.querySelector<HTMLElement>('.fe-cm-btn-n')!;
   const pane = document.getElementById('fe-ql-cm-pane')!, host = pane.querySelector<HTMLElement>('.fe-cm-host')!;
+  sidePane(pane, { width, min: MIN, label: 'Resize the comments', at: 'right' });
   let on: { panel: CommentsPanel; ends: AbortController } | null = null;
   const frame = () => o.body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
   // A file page keeps the store's notes about git in its foot; here they would pop up over the page.

@@ -2,10 +2,10 @@
 // pane there, follows the file as you step through the folder, and goes back
 // to the sidebar when the pane or the preview closes.
 import type { Entry } from './types';
-import { resizable } from './resize';
+import { PANE_EDGE, sidePane } from './side-pane';
 import { numberPref } from './storage';
 
-export const ASK_PANE = '<aside id="fe-ql-ask-pane" aria-label="Chat about this file" hidden><div class="fe-ql-ask-rz"></div></aside>';
+export const ASK_PANE = `<aside id="fe-ql-ask-pane" aria-label="Chat about this file" hidden>${PANE_EDGE}</aside>`;
 
 /** The chat while it stands outside the sidebar. */
 export interface AskBeside { about(e: Entry): void; end(): void }
@@ -24,15 +24,7 @@ export function mountPreviewAsk(o: { start: (e: Entry, host: HTMLElement, close:
   const btn = document.getElementById('fe-ql-ai-btn')!, pane = document.getElementById('fe-ql-ask-pane')!;
   let chat: AskBeside | null = null;
   const paint = (on: boolean) => { pane.hidden = !on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); };
-  const size = () => { const w = width.get(); if (w) pane.style.setProperty('--ask-w', `${w}px`); else pane.style.removeProperty('--ask-w'); };
-  size();
-  resizable(pane.querySelector<HTMLElement>('.fe-ql-ask-rz')!, {
-    axis: 'x', dir: -1, label: 'Resize the chat',
-    size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
-    apply: w => pane.style.setProperty('--ask-w', `${Math.round(Math.max(MIN, Math.min(pane.parentElement!.clientWidth * .6, w)))}px`),
-    commit: () => width.set(Math.round(pane.getBoundingClientRect().width)),
-    reset: () => { width.set(0); size(); },
-  });
+  sidePane(pane, { width, min: MIN, label: 'Resize the chat', at: 'right' });
   const close = () => {
     if (!chat) return;
     const was = chat;

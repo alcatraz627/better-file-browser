@@ -45,13 +45,15 @@ try {
   await wait(100);
 
   await peek('pic.png');
-  const imgBad = await iconOnly('.fe-ql-imgbar');
+  const imgBad = await iconOnly('#fe-ql-pic');
   check(imgBad.length === 0, `the picture bar is icons with tooltips: ${JSON.stringify(imgBad)}`);
-  check(await seps('.fe-ql-imgbar') === 3, 'dividers set apart zoom, transform, copy and open');
-  check(!(await page.$eval('#fe-ql-app-group', g => g.checkVisibility())), 'a picture has one Open button, in its own bar');
-  await page.click('[data-img="open-more"]');
+  check(await seps('#fe-ql-pic') === 2, 'dividers set apart zoom, transform and copy');
+  const row = await page.evaluate(() => { const at = s => document.querySelector(s).getBoundingClientRect(); return { h: at('#fe-ql-hdr').height, in: at('#fe-ql-pic').top >= at('#fe-ql-hdr').top && at('#fe-ql-pic').bottom <= at('#fe-ql-hdr').bottom, bars: [...document.querySelectorAll('#fe-ql-body .bar')].length }; });
+  check(row.in && row.h <= 44 && row.bars === 0, `a picture's tools share the header's one row: ${JSON.stringify(row)}`);
+  check(await page.$$eval('#fe-qlook :is(#fe-ql-app,[data-img="open"])', b => b.filter(x => x.checkVisibility()).length) === 1, 'a picture has one Open button');
+  await page.click('#fe-ql-app-more');
   await page.waitForSelector('.fe-export-menu [data-act="ow:finder"]');
-  check(true, 'the picture bar\'s arrow lists the other ways to open it');
+  check(true, 'its arrow lists the other ways to open it');
   await snap('preview-image');
   await page.keyboard.press('Escape');
   await wait(100);

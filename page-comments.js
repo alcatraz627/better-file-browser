@@ -168,11 +168,14 @@
 #fe-conn{flex:none;border-bottom:1px solid var(--bd);background:var(--s1)}
 /* Resize handle (docs/system/resize.md). Class rz, set by resizable(). A
    thin hit area whose 2px accent line grows in on hover, drag or focus, the
-   sidebar's look everywhere. data-axis="xy" is a corner grip, which keeps
+   sidebar's look everywhere. data-axis="y" lies flat, between two rows, and
+   keeps a short grip at rest. data-axis="xy" is a corner grip, which keeps
    two faint lines at rest so it can be found. */
 .rz{flex-shrink:0;cursor:col-resize;user-select:none;touch-action:none;outline:0;
   background:linear-gradient(var(--ac),var(--ac)) center/0 100% no-repeat;transition:background-size var(--t-fast) var(--ease)}
 .rz:hover,.rz.drag,.rz:focus-visible{background-size:2px 100%}
+.rz[data-axis="y"]{cursor:row-resize;background:linear-gradient(var(--ac),var(--ac)) center/0 2px no-repeat,linear-gradient(var(--bd2),var(--bd2)) center/48px 4px no-repeat}
+.rz[data-axis="y"]:is(:hover,.drag,:focus-visible){background:linear-gradient(var(--ac),var(--ac)) center/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) center/48px 4px no-repeat}
 .rz[data-axis="xy"]{cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--bd) 50%,var(--bd) 60%,transparent 60%,transparent 75%,var(--bd) 75%,var(--bd) 85%,transparent 85%)}
 .rz[data-axis="xy"]:hover,.rz[data-axis="xy"].drag,.rz[data-axis="xy"]:focus-visible{background:linear-gradient(var(--ac),var(--ac)) right bottom/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) right bottom/2px 100% no-repeat}
 body.fe-resizing{user-select:none}
@@ -615,15 +618,11 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-gal-vid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #fe[data-view="gallery"] .fe-tile-ic .fe-gal-snip{background:var(--s1);border:1px solid var(--bd);text-align:left}
 .fe-gal-snip>span{display:block;padding:6px 7px;font:9px/1.35 var(--mono);color:var(--mt);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;height:100%}
-#fe-gal-rz{display:none;flex:none;height:9px;cursor:row-resize;position:relative;touch-action:none}
+#fe-gal-rz{display:none;flex:none;height:12px}
 #fe[data-view="gallery"] #fe-gal-rz{display:block}
-#fe-gal-rz::after{content:'';position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:var(--r-full);background:var(--bd2);transition:background var(--t-fast)}
-#fe-gal-rz:is(:hover,:focus-visible)::after,.fe-gal-dragging #fe-gal-rz::after{background:var(--ac)}
-#fe-gal-rz:focus-visible{outline:none}
-.fe-gal-dragging,.fe-gal-dragging *{cursor:row-resize!important;user-select:none}
 #fe #fe-qlook.gal{flex:1;width:auto!important;max-width:none;margin:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;animation:none}
 #fe #fe-qlook.gal #fe-ql-body > .fe-md{margin:0 auto}
-#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size){display:none}
+#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size)){display:none}
 .fe-gal-card{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:var(--card);border-bottom:1px solid var(--bd)}
 .fe-gal-card[hidden]{display:none}
 .fe-gal-card-in{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center;padding:var(--sp-7)}
@@ -1433,14 +1432,21 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qlook.side #fe-ql-hdr > *{flex-shrink:0}
 #fe-qlook.side #fe-ql-name,#fe-qlook.side #fe-ql-meta{flex-shrink:1;min-width:0}
 /* A narrow docked pane cannot hold every button on one line, so the name, Dock and Close keep the first and the rest go under it. */
-@container ql-docked (max-width:600px){
+@container ql-docked (max-width:720px){
   #fe-qlook.side #fe-ql-hdr{flex-wrap:wrap;row-gap:0}
   #fe-qlook.side #fe-ql-name{flex:0 1 auto;max-width:calc(100% - 104px);margin:0 var(--sp-2)}
   #fe-qlook.side #fe-ql-meta{flex:1 1 0}
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-close){order:1}
   #fe-qlook.side #fe-ql-hdr::before{content:"";order:2;flex:0 0 100%}
-  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-copy,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
+  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-pic,#fe-ql-copy,#fe-ql-cm,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
   #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ :is(#fe-ql-size,#fe-ql-copy)){display:none}
+}
+/* A picture's tools need the room of a wide header. In a narrower one they take a row of their own. */
+@container ql (max-width:980px){
+  #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])){flex-wrap:wrap;row-gap:0}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-name{flex:1 1 80px;max-width:max-content}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
+  #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
 #fe-qlook.side #fe-ed-bar > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
@@ -1449,26 +1455,20 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1;font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
 #fe-ql-main{flex:1;min-height:0;display:flex}
 #fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
-/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
-/* Comments on a web page stand beside it; in a docked preview, under it. */
-#fe-ql-cm-pane{flex:none;display:flex;flex-direction:column;width:clamp(260px,32%,340px);min-height:0}
+/* Comments and the chat stand beside the file wherever the preview has the width for both, and under it otherwise. */
+#fe-ql-cm-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(260px,32%,340px));max-width:60%;min-height:0}
 :is(#fe-ql-cm-pane,#fe-ql-ask-pane)[hidden]{display:none}
-/* So does the chat about it. */
-#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--ask-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
+#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
 #fe-ql-ask-pane > #fe-ask{padding-top:var(--sp-3)}
-.fe-ql-ask-rz{position:absolute;left:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 #fe-ask-shut{display:none}
 #fe-ql-ask-pane #fe-ask-shut{display:inline-flex}
 .fe-ask-away{flex:1;display:grid;place-items:center}
 #fe-ql-cm-pane>header,.fe-cm-page>header{flex:none;padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
-#fe-qlook.side #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
-#fe-qlook.side #fe-ql-cm-pane{width:auto;height:46%}
-#fe-qlook.side #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-#fe-qlook.side .fe-ql-ask-rz{display:none}
 @container ql (max-width:720px){
-  #fe-ql-main:has(> #fe-ql-ask-pane:not([hidden])){flex-direction:column}
+  #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
+  #fe-ql-cm-pane{width:auto;max-width:none;height:46%}
   #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-  .fe-ql-ask-rz{display:none}
+  :is(#fe-ql-cm-pane,#fe-ql-ask-pane) > .fe-pane-rz{display:none}
 }
 /* The same panel over a web page opened on its own (page-comments.html). */
 #fe.fe-cm-page{height:100vh}
@@ -1487,11 +1487,15 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qf-rows .fe-ql-more{justify-content:center;font-size:var(--fs-sm)}
 .fe-qf-nocheck{width:16px;flex:none}
 .fe-pane-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
+.fe-pane-rz[data-left]{right:auto;left:0}
+/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
-#fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
+#fe-ql-modes[hidden],#fe-ql-pic[hidden]{display:none}
+#fe-ql-pic,#fe-ql-pic > .fe-ql-imgbar{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none}
+#fe-ql-pic .fe-ql-dim{min-width:4ch;text-align:right}
 #fe-ql-app-group{display:inline-flex;align-items:center}
 /* Two buttons that read as one: the action, and the arrow listing the others. */
 .fe-split{display:inline-flex;align-items:center;flex:none;gap:1px}
@@ -1504,7 +1508,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
 .fe-ql-imgwrap{display:flex;flex-direction:column;height:100%}
-.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
+.bar.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
 .fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex}
 .fe-ql-imgsizer{position:relative;margin:auto;flex:none}
 .fe-ql-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;border-radius:var(--r-xs);transform-origin:center}
@@ -4209,7 +4213,7 @@ ${t.split("#")[0]}#c=${r[0].id}`]:[];return[...o,...s,...l].join(`
       <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${$.close}Cancel</button>
         <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${$.comment}Comment</button></div>
-    </form>`:"",Jd=()=>a.length?$t("filtered","Nothing here",{icon:$.comment,actions:[{a:"show-all",label:"Show all",title:"Show every thread, open and done"}]}):$t("empty","No comments yet",{icon:$.comment,hintHtml:D?"Select words on the page,<br>or pick a spot":"Select some text,<br>then press <kbd>c</kbd>"}),Zi=d=>d==="new"?!!f:d.startsWith("edit:")?u===d.slice(5):!0,W=()=>{let d=document.activeElement,g=d&&e.box.contains(d)&&d.dataset.for?{id:d.dataset.for,s:d.selectionStart,e:d.selectionEnd}:null;e.box.querySelectorAll("textarea[data-for]").forEach(C=>{let J=C.dataset.for;C.value&&Zi(J)?T.set(J,C.value):T.delete(J),C.style.minHeight&&Zi(J)?A.set(J,C.style.minHeight):A.delete(J)});let v=e.box.querySelector(".fe-cm-list")?.scrollTop??0;if(!e.root()){e.box.innerHTML=$t("empty","Comments are saved beside this file",{icon:$.lock,actions:[{a:"allow",label:"Allow this folder",title:"Let comments be written in this folder"}]});return}if(!l){e.box.innerHTML=$t("loading","Loading comments\u2026");return}if(c){e.box.innerHTML=$t("failed","Comments could not be read",{icon:$.info,hint:c,actions:[{a:"retry",label:"Try again",title:"Read the comments again"}]});return}let y=ia(),N=o==="done"||o==="all"?[["",y]]:[["",y.filter(C=>C.place.state==="anchored"||C.place.state==="ambiguous"||C.place.state==="page"||C.place.state==="doc")],["Moved",y.filter(C=>C.place.state==="moved")],["Words gone",y.filter(C=>C.place.state==="detached")]],R=o==="open"?a.filter(C=>C.status==="done"):[],_=C=>a.filter(J=>C==="all"?!0:C==="done"?J.status==="done":C==="me"?jd(J):J.status!=="done").length;if(e.box.innerHTML=`
+    </form>`:"",Jd=()=>a.length?$t("filtered","Nothing here",{icon:$.comment,actions:[{a:"show-all",label:"Show all",title:"Show every thread, open and done"}]}):$t("empty","No comments yet",{icon:$.comment,hintHtml:e.local?"Pick a spot,<br>then click or drag a box":D?"Select words on the page,<br>or pick a spot":"Select some text,<br>then press <kbd>c</kbd>"}),Zi=d=>d==="new"?!!f:d.startsWith("edit:")?u===d.slice(5):!0,W=()=>{let d=document.activeElement,g=d&&e.box.contains(d)&&d.dataset.for?{id:d.dataset.for,s:d.selectionStart,e:d.selectionEnd}:null;e.box.querySelectorAll("textarea[data-for]").forEach(C=>{let J=C.dataset.for;C.value&&Zi(J)?T.set(J,C.value):T.delete(J),C.style.minHeight&&Zi(J)?A.set(J,C.style.minHeight):A.delete(J)});let v=e.box.querySelector(".fe-cm-list")?.scrollTop??0;if(!e.root()){e.box.innerHTML=$t("empty","Comments are saved beside this file",{icon:$.lock,actions:[{a:"allow",label:"Allow this folder",title:"Let comments be written in this folder"}]});return}if(!l){e.box.innerHTML=$t("loading","Loading comments\u2026");return}if(c){e.box.innerHTML=$t("failed","Comments could not be read",{icon:$.info,hint:c,actions:[{a:"retry",label:"Try again",title:"Read the comments again"}]});return}let y=ia(),N=o==="done"||o==="all"?[["",y]]:[["",y.filter(C=>C.place.state==="anchored"||C.place.state==="ambiguous"||C.place.state==="page"||C.place.state==="doc")],["Moved",y.filter(C=>C.place.state==="moved")],["Words gone",y.filter(C=>C.place.state==="detached")]],R=o==="open"?a.filter(C=>C.status==="done"):[],_=C=>a.filter(J=>C==="all"?!0:C==="done"?J.status==="done":C==="me"?jd(J):J.status!=="done").length;if(e.box.innerHTML=`
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${Zh.map(C=>`<button type="button" role="tab" data-f="${C.id}" class="${C.id===o?"on":""}" aria-selected="${C.id===o}" title="${C.hint}">${C.icon}<span class="fe-cm-fl">${C.label}</span><span class="fe-cm-fn">${_(C.id)||""}</span></button>`).join("")}</div>
         ${he("whole",$.file,"Comment on the whole document")}

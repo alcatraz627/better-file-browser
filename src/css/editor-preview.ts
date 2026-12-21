@@ -180,14 +180,21 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qlook.side #fe-ql-hdr > *{flex-shrink:0}
 #fe-qlook.side #fe-ql-name,#fe-qlook.side #fe-ql-meta{flex-shrink:1;min-width:0}
 /* A narrow docked pane cannot hold every button on one line, so the name, Dock and Close keep the first and the rest go under it. */
-@container ql-docked (max-width:600px){
+@container ql-docked (max-width:720px){
   #fe-qlook.side #fe-ql-hdr{flex-wrap:wrap;row-gap:0}
   #fe-qlook.side #fe-ql-name{flex:0 1 auto;max-width:calc(100% - 104px);margin:0 var(--sp-2)}
   #fe-qlook.side #fe-ql-meta{flex:1 1 0}
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-close){order:1}
   #fe-qlook.side #fe-ql-hdr::before{content:"";order:2;flex:0 0 100%}
-  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-copy,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
+  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-pic,#fe-ql-copy,#fe-ql-cm,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
   #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ :is(#fe-ql-size,#fe-ql-copy)){display:none}
+}
+/* A picture's tools need the room of a wide header. In a narrower one they take a row of their own. */
+@container ql (max-width:980px){
+  #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])){flex-wrap:wrap;row-gap:0}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-name{flex:1 1 80px;max-width:max-content}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
+  #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
 #fe-qlook.side #fe-ed-bar > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
@@ -196,26 +203,20 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1;font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
 #fe-ql-main{flex:1;min-height:0;display:flex}
 #fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
-/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
-/* Comments on a web page stand beside it; in a docked preview, under it. */
-#fe-ql-cm-pane{flex:none;display:flex;flex-direction:column;width:clamp(260px,32%,340px);min-height:0}
+/* Comments and the chat stand beside the file wherever the preview has the width for both, and under it otherwise. */
+#fe-ql-cm-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(260px,32%,340px));max-width:60%;min-height:0}
 :is(#fe-ql-cm-pane,#fe-ql-ask-pane)[hidden]{display:none}
-/* So does the chat about it. */
-#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--ask-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
+#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
 #fe-ql-ask-pane > #fe-ask{padding-top:var(--sp-3)}
-.fe-ql-ask-rz{position:absolute;left:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 #fe-ask-shut{display:none}
 #fe-ql-ask-pane #fe-ask-shut{display:inline-flex}
 .fe-ask-away{flex:1;display:grid;place-items:center}
 #fe-ql-cm-pane>header,.fe-cm-page>header{flex:none;padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
-#fe-qlook.side #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
-#fe-qlook.side #fe-ql-cm-pane{width:auto;height:46%}
-#fe-qlook.side #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-#fe-qlook.side .fe-ql-ask-rz{display:none}
 @container ql (max-width:720px){
-  #fe-ql-main:has(> #fe-ql-ask-pane:not([hidden])){flex-direction:column}
+  #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
+  #fe-ql-cm-pane{width:auto;max-width:none;height:46%}
   #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-  .fe-ql-ask-rz{display:none}
+  :is(#fe-ql-cm-pane,#fe-ql-ask-pane) > .fe-pane-rz{display:none}
 }
 /* The same panel over a web page opened on its own (page-comments.html). */
 #fe.fe-cm-page{height:100vh}
@@ -234,11 +235,15 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qf-rows .fe-ql-more{justify-content:center;font-size:var(--fs-sm)}
 .fe-qf-nocheck{width:16px;flex:none}
 .fe-pane-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
+.fe-pane-rz[data-left]{right:auto;left:0}
+/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
-#fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
+#fe-ql-modes[hidden],#fe-ql-pic[hidden]{display:none}
+#fe-ql-pic,#fe-ql-pic > .fe-ql-imgbar{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none}
+#fe-ql-pic .fe-ql-dim{min-width:4ch;text-align:right}
 #fe-ql-app-group{display:inline-flex;align-items:center}
 /* Two buttons that read as one: the action, and the arrow listing the others. */
 .fe-split{display:inline-flex;align-items:center;flex:none;gap:1px}
@@ -251,7 +256,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
 .fe-ql-imgwrap{display:flex;flex-direction:column;height:100%}
-.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
+.bar.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
 .fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex}
 .fe-ql-imgsizer{position:relative;margin:auto;flex:none}
 .fe-ql-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;border-radius:var(--r-xs);transform-origin:center}

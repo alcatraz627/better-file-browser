@@ -4,8 +4,8 @@
 // look and answer alike (docs/system/resize.md).
 
 export interface ResizeSpec {
-  /** Which way the handle moves: x for a vertical edge, xy for a corner. */
-  axis: 'x' | 'xy';
+  /** Which way the handle moves: x for a vertical edge, y for a horizontal one, xy for a corner. */
+  axis: 'x' | 'y' | 'xy';
   /** The size when a drag or key press starts. */
   size(): { w: number; h: number };
   /** Show a new size; called on every pointer move and key press. */
@@ -14,7 +14,7 @@ export interface ResizeSpec {
   commit?(): void;
   /** Double-click: back to the natural size. */
   reset?(): void;
-  /** -1 for a handle on the left edge, where dragging left grows the box. */
+  /** -1 for a handle on the left or top edge, where dragging left or up grows the box. */
   dir?: 1 | -1;
   /** What a screen reader calls the handle. */
   label: string;
@@ -61,31 +61,32 @@ export function startDrag(e: PointerEvent, cursor: string, move: (dx: number, dy
 /// Wire a handle element: class rz, a separator for assistive tech, one Tab
 /// stop, arrows (Shift for a bigger step), drag, and double-click to reset.
 export function resizable(handle: HTMLElement, s: ResizeSpec): void {
-  const dir = s.dir ?? 1;
+  const dir = s.dir ?? 1, flat = s.axis === 'y';
+  const dirY = flat ? dir : 1;
   handle.classList.add('rz');
   handle.dataset.axis = s.axis;
   handle.tabIndex = 0;
   handle.setAttribute('role', 'separator');
-  handle.setAttribute('aria-orientation', 'vertical');
+  handle.setAttribute('aria-orientation', flat ? 'horizontal' : 'vertical');
   handle.setAttribute('aria-label', s.label);
-  const cursor = s.axis === 'xy' ? 'nwse-resize' : 'col-resize';
+  const cursor = s.axis === 'xy' ? 'nwse-resize' : flat ? 'row-resize' : 'col-resize';
   handle.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     e.stopPropagation();
     const { w, h } = s.size();
     handle.classList.add('drag');
-    startDrag(e, cursor, (dx, dy) => s.apply(w + dx * dir, h + dy), () => { handle.classList.remove('drag'); s.commit?.(); });
+    startDrag(e, cursor, (dx, dy) => s.apply(w + dx * dir, h + dy * dirY), () => { handle.classList.remove('drag'); s.commit?.(); });
   });
   handle.addEventListener('click', e => e.stopPropagation());
   handle.addEventListener('dblclick', e => { e.stopPropagation(); s.reset?.(); s.commit?.(); });
   handle.addEventListener('keydown', e => {
     const step = e.shiftKey ? 64 : 16;
-    const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
-    const dy = s.axis === 'xy' ? (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0) : 0;
+    const dx = flat ? 0 : e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
+    const dy = s.axis !== 'x' ? (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0) : 0;
     if (!dx && !dy) return;
     e.preventDefault(); e.stopPropagation();
     const { w, h } = s.size();
-    s.apply(w + dx * dir, h + dy);
+    s.apply(w + dx * dir, h + dy * dirY);
     s.commit?.();
   });
 }

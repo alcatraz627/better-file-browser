@@ -50,31 +50,42 @@ const SEP = '<span class="bar-sep" aria-hidden="true"></span>';
 export function mountImageTools(wrap: HTMLElement, o: {
   href: string; name: string; path: string;
   notify: (m: string) => void;
+  /** The window's own bar, for one that has room and its own Open button: the tools stand there, and no second bar is drawn. */
+  bar?: HTMLElement;
+  /** The picture's size in pixels, once it is known, for a window that says it in its bar. */
+  onSize?: (words: string) => void;
   openNative: (path: string) => Promise<boolean>;
   /** The other ways to open the file, listed under the arrow beside Open. */
   openMore?: (anchor: HTMLElement) => void;
   start?: ViewState;
 }): { state: () => ViewState } {
-  wrap.innerHTML = `
-    <div class="bar fe-ql-imgbar" role="toolbar" aria-label="Image tools">
+  const tools = `
       ${BTN('in', UI_ICON.zoomIn, 'Zoom in')}
       ${BTN('out', UI_ICON.zoomOut, 'Zoom out')}
       ${BTN('fit', UI_ICON.fit, 'Fit the picture in the panel')}
       ${BTN('actual', UI_ICON.actualSize, 'Show at 100%')}
+      ${o.bar ? '<span class="fe-ql-dim" title="Zoom"></span>' : ''}
       ${SEP}
       ${BTN('rotate', UI_ICON.rotate, 'Turn a quarter clockwise')}
       ${BTN('flip', UI_ICON.flip, 'Mirror left to right')}
       ${SEP}
-      ${BTN('copy', UI_ICON.copyImage, 'Copy the picture as shown')}
-      ${SEP}
-      ${o.openMore ? openSplitHtml('data-img="open"', 'data-img="open-more"') : BTN('open', UI_ICON.external, 'Open in the default app')}
-    </div>
+      ${BTN('copy', UI_ICON.copyImage, 'Copy the picture as shown')}`;
+  const open = o.openMore ? openSplitHtml('data-img="open"', 'data-img="open-more"') : BTN('open', UI_ICON.external, 'Open in the default app');
+  wrap.innerHTML = `${o.bar ? '' : `<div class="bar fe-ql-imgbar" role="toolbar" aria-label="Image tools">${tools}${SEP}${open}</div>`}
     <div class="fe-ql-imgstage"><div class="fe-ql-imgsizer"><img class="fe-ql-img" src="${esc(o.href)}" alt="${esc(o.name)}" draggable="false"></div></div>
-    <div class="fe-ql-dim"></div>`;
+    ${o.bar ? '' : '<div class="fe-ql-dim"></div>'}`;
+  // A window keeps its bar from picture to picture, so each one brings a fresh box whose clicks are its own.
+  const box = document.createElement('span');
+  box.className = 'fe-ql-imgbar';
+  box.setAttribute('role', 'toolbar');
+  box.setAttribute('aria-label', 'Image tools');
+  box.innerHTML = tools;
+  o.bar?.replaceChildren(box);
+  const bar = o.bar ? box : wrap.querySelector<HTMLElement>('.fe-ql-imgbar')!;
   const stage = wrap.querySelector<HTMLElement>('.fe-ql-imgstage')!;
   const sizer = wrap.querySelector<HTMLElement>('.fe-ql-imgsizer')!;
   const img = wrap.querySelector<HTMLImageElement>('img.fe-ql-img')!;
-  const dim = wrap.querySelector<HTMLElement>('.fe-ql-dim')!;
+  const dim = (o.bar ? box : wrap).querySelector<HTMLElement>('.fe-ql-dim')!;
   let v: View = { ...(o.start?.view ?? START_VIEW) };
 
   const natural = () => ({ w: img.naturalWidth, h: img.naturalHeight });
@@ -87,7 +98,7 @@ export function mountImageTools(wrap: HTMLElement, o: {
     sizer.style.width = `${t.w}px`; sizer.style.height = `${t.h}px`;
     img.style.width = `${n.w * z}px`; img.style.height = `${n.h * z}px`;
     img.style.transform = viewTransform(v);
-    dim.textContent = `${n.w} × ${n.h} · ${Math.round(z * 100)}%`;
+    dim.textContent = `${o.bar ? '' : `${n.w} × ${n.h} · `}${Math.round(z * 100)}%`;
     wrap.dataset.zoom = String(Math.round(z * 100));
     wrap.dataset.rot = String(v.rot);
     wrap.dataset.flip = v.flip ? '1' : '0';
@@ -95,6 +106,7 @@ export function mountImageTools(wrap: HTMLElement, o: {
   };
   const first = () => {
     draw();
+    if (natural().w) o.onSize?.(`${natural().w} × ${natural().h}`);
     if (o.start) { stage.scrollLeft = o.start.left; stage.scrollTop = o.start.top; }
   };
   if (img.complete) first(); else img.addEventListener('load', first, { once: true });
@@ -137,7 +149,7 @@ export function mountImageTools(wrap: HTMLElement, o: {
       const png = await new Promise<Blob | null>(res => cv.toBlob(res, 'image/png'));
       if (!png) throw new Error('could not encode the image');
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      flashCopied(wrap.querySelector<HTMLElement>('[data-img="copy"]'));
+      flashCopied(bar.querySelector<HTMLElement>('[data-img="copy"]'));
     } catch (e) { o.notify(errorText(e, 'Copying the image')); }
   };
 
@@ -151,7 +163,7 @@ export function mountImageTools(wrap: HTMLElement, o: {
     else if (a === 'open') { void o.openNative(o.path).then(ok => { if (!ok) o.notify('Open in app needs the native host: run native/install.sh'); }); return; }
     draw();
   };
-  wrap.querySelector('.fe-ql-imgbar')!.addEventListener('click', e => {
+  bar.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-img]');
     if (b?.dataset.img === 'open-more') o.openMore?.(b);
     else if (b) act(b.dataset.img!);

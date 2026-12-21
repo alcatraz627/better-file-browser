@@ -233,7 +233,7 @@ export function renderPage(p: PageParams): string {
       </div>
 
       <div id="fe-gal" hidden><div class="fe-gal-card" hidden></div></div>
-      <div id="fe-gal-rz" title="Drag to resize · double-click to reset" role="separator" aria-orientation="horizontal" aria-label="Resize the gallery" tabindex="0" hidden></div>
+      <div id="fe-gal-rz" title="Drag to size the thumbnails" hidden></div>
       <div id="fe-scroll">
         <table id="fe-table">
           <thead>

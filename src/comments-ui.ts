@@ -473,7 +473,7 @@ export function mountComments(o: {
 
   const noneHtml = () => threads.length
     ? emptyHtml('filtered', 'Nothing here', { icon: UI_ICON.comment, actions: [{ a: 'show-all', label: 'Show all', title: 'Show every thread, open and done' }] })
-    : emptyHtml('empty', 'No comments yet', { icon: UI_ICON.comment, hintHtml: link ? 'Select words on the page,<br>or pick a spot' : 'Select some text,<br>then press <kbd>c</kbd>' });
+    : emptyHtml('empty', 'No comments yet', { icon: UI_ICON.comment, hintHtml: o.local ? 'Pick a spot,<br>then click or drag a box' : link ? 'Select words on the page,<br>or pick a spot' : 'Select some text,<br>then press <kbd>c</kbd>' });
 
   // Which boxes are on screen now; text typed in a box that is going away is not kept.
   const wanted = (id: string) => id === 'new' ? !!draft : id.startsWith('edit:') ? editing === id.slice(5) : true;   // a reply waits for its thread to reopen

@@ -137,6 +137,7 @@ export function initPreview(d: PreviewDeps): void {
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
         <span id="fe-ql-modes" hidden></span>
+        <span id="fe-ql-pic" hidden></span>
         <span class="bar-sep" aria-hidden="true"></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
@@ -206,7 +207,8 @@ export function initPreview(d: PreviewDeps): void {
   pageComments = mountPreviewComments({ body: bodyEl, toast: () => deps.toast, onShow: () => askPane.close(), reshow: () => { if (currentEntry) fileView.show(currentEntry); } });
   askPane = mountPreviewAsk({ start: (e, host, left) => deps.askBeside?.(e, host, left), onOpen: () => pageComments.hide() });
   fileView = mountFileView({
-    body: bodyEl, modes: document.getElementById('fe-ql-modes')!,
+    body: bodyEl, modes: document.getElementById('fe-ql-modes')!, pic: document.getElementById('fe-ql-pic')!,
+    onSize: words => { if (currentEntry) document.getElementById('fe-ql-meta')!.textContent = `${factsOf(currentEntry)} · ${words}`; },
     notify: m => deps.toast?.(m),
     onText: (text, facts) => {
       currentText = text;
@@ -289,7 +291,6 @@ export function setPreviewHost(host: HTMLElement | null): void {
   galleryHost = host;
   if (overlay) applyLayout();
 }
-/** Whether the preview lives in the Gallery view's stage. */
 
 // Modal: a fixed overlay under #fe with a scrim. Side: the same element moved
 // into #fe-body as a flex sibling of the listing, no scrim, owner-set width.
@@ -790,6 +791,8 @@ async function writeNote(st: EditState): Promise<void> {
   }
 }
 
+const factsOf = (e: Entry) => [kindName(getExt(e)), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ''].filter(Boolean).join(' · ');
+
 export function openPreview(e: Entry): void {
   if (!canPreview(e)) return;
   if (edit) { if (edit.timer) clearTimeout(edit.timer); if (edit.dirty) void saveNote(); leaveNote(edit); edit = null; document.getElementById('fe-ed-conflict')?.remove(); }
@@ -804,8 +807,7 @@ export function openPreview(e: Entry): void {
   nameEl.hidden = false;
   nameEl.textContent = e.name;
   nameEl.href = e.href;
-  document.getElementById('fe-ql-meta')!.textContent =
-    [kindName(ext), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ''].filter(Boolean).join(' · ');
+  document.getElementById('fe-ql-meta')!.textContent = factsOf(e);
   (document.getElementById('fe-ql-open') as HTMLAnchorElement).href = e.href;
   paintPreviewFiles(galleryHost ? null : e, deps.iconRules(), layout.mode === 'side');
   if (overlay.style.display === 'none') rememberFocus();
@@ -818,8 +820,6 @@ export function openPreview(e: Entry): void {
   askPane.follow(canAsk(e) ? e : null);
   const copyBtn = document.getElementById('fe-ql-copy') as HTMLButtonElement;
   copyBtn.disabled = true;
-  // A picture has this button in its own bar; every other file has it here.
-  document.getElementById('fe-ql-app-group')!.hidden = IMG_EXTS.has(ext);
   copyBtn.style.display = isMedia(ext) ? 'none' : '';
   fileView.show(e);
   onLook();

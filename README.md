@@ -56,7 +56,7 @@ Chrome navigates to a file:// folder or supported file
 | **Tree** | Folder rows expand in place; children load on demand |
 | **Tiles** | Medium icon grid with name below |
 | **Large Icons** | Oversized icon grid |
-| **Gallery** | A large preview of the selected file over a strip of thumbnails; drag the edge to resize the strip (keys `v s`) |
+| **Gallery** | A large preview of the selected file over a strip of thumbnails; drag the line between them to size the thumbnails (keys `v s`) |
 
 Switch with the toolbar buttons. Preference persists across sessions.
 

@@ -105,6 +105,8 @@ try {
   spawnSync('python3', [CLI, '--json', '--as', 'bfb', 'comments', 'new', doc, '--quote', 'words to comment', 'A note #tag @due 2026-11-03'], { env, encoding: 'utf8' });
   await page.goto('file://' + doc, { waitUntil: 'load' });
   await page.waitForSelector('#fe-cm .fe-cm-th', { timeout: 8000 });
+  // The comments start hidden on a file page; their button in the bar shows them.
+  if (!await page.$eval('#fe-cm', e => e.checkVisibility())) { await page.click('#fe-fp-cm'); await sleep(400); }
   await page.click('#fe-cm .fe-cm-th[data-id]'); await sleep(300);
   await clip('buttons-comment', '#fe-cm');
   const sizes2 = await audit();

@@ -2390,20 +2390,21 @@ ${text2}
     document.addEventListener("pointercancel", onUp);
   }
   function resizable(handle, s) {
-    const dir2 = s.dir ?? 1;
+    const dir2 = s.dir ?? 1, flat = s.axis === "y";
+    const dirY = flat ? dir2 : 1;
     handle.classList.add("rz");
     handle.dataset.axis = s.axis;
     handle.tabIndex = 0;
     handle.setAttribute("role", "separator");
-    handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-orientation", flat ? "horizontal" : "vertical");
     handle.setAttribute("aria-label", s.label);
-    const cursor = s.axis === "xy" ? "nwse-resize" : "col-resize";
+    const cursor = s.axis === "xy" ? "nwse-resize" : flat ? "row-resize" : "col-resize";
     handle.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.stopPropagation();
       const { w, h } = s.size();
       handle.classList.add("drag");
-      startDrag(e, cursor, (dx, dy) => s.apply(w + dx * dir2, h + dy), () => {
+      startDrag(e, cursor, (dx, dy) => s.apply(w + dx * dir2, h + dy * dirY), () => {
         handle.classList.remove("drag");
         s.commit?.();
       });
@@ -2416,13 +2417,13 @@ ${text2}
     });
     handle.addEventListener("keydown", (e) => {
       const step2 = e.shiftKey ? 64 : 16;
-      const dx = e.key === "ArrowRight" ? step2 : e.key === "ArrowLeft" ? -step2 : 0;
-      const dy = s.axis === "xy" ? e.key === "ArrowDown" ? step2 : e.key === "ArrowUp" ? -step2 : 0 : 0;
+      const dx = flat ? 0 : e.key === "ArrowRight" ? step2 : e.key === "ArrowLeft" ? -step2 : 0;
+      const dy = s.axis !== "x" ? e.key === "ArrowDown" ? step2 : e.key === "ArrowUp" ? -step2 : 0 : 0;
       if (!dx && !dy) return;
       e.preventDefault();
       e.stopPropagation();
       const { w, h } = s.size();
-      s.apply(w + dx * dir2, h + dy);
+      s.apply(w + dx * dir2, h + dy * dirY);
       s.commit?.();
     });
   }
@@ -4485,8 +4486,8 @@ ${v}
   function numericCols(rows2) {
     const out = /* @__PURE__ */ new Set();
     if (rows2.length < 2) return out;
-    const width2 = rows2[0].length;
-    for (let c = 0; c < width2; c++) {
+    const width3 = rows2[0].length;
+    for (let c = 0; c < width3; c++) {
       let seen2 = 0, num3 = 0;
       for (let r = 1; r < Math.min(rows2.length, 200); r++) {
         const v = (rows2[r][c] ?? "").trim();
@@ -4517,8 +4518,8 @@ ${v}
       rows2 = rows2.slice(0, RENDER_CAPS.tableRows);
       truncNote = `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.tableRows.toLocaleString()} of ${dataRows.length.toLocaleString()} rows.</div>`;
     }
-    const width2 = rows2.reduce((w, r) => Math.max(w, r.length), header2.length);
-    const cols = Array.from({ length: width2 }, (_, i3) => header2[i3] ?? `(${i3 + 1})`);
+    const width3 = rows2.reduce((w, r) => Math.max(w, r.length), header2.length);
+    const cols = Array.from({ length: width3 }, (_, i3) => header2[i3] ?? `(${i3 + 1})`);
     const ths = cols.map((h, i3) => {
       const arrow = sort?.col === i3 ? sort.dir === "asc" ? " \u2191" : " \u2193" : "";
       return `<th data-col="${i3}" class="${numCols.has(i3) ? "num" : ""}${sort?.col === i3 ? " sorted" : ""}" title="Click to sort">${esc(h)}${arrow}${COL_HANDLE}</th>`;
@@ -4729,26 +4730,32 @@ ${v}
   var BTN = (act2, icon3, title2) => `<button class="btn" data-icon data-img="${act2}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
   var SEP = '<span class="bar-sep" aria-hidden="true"></span>';
   function mountImageTools(wrap2, o) {
-    wrap2.innerHTML = `
-    <div class="bar fe-ql-imgbar" role="toolbar" aria-label="Image tools">
+    const tools = `
       ${BTN("in", UI_ICON.zoomIn, "Zoom in")}
       ${BTN("out", UI_ICON.zoomOut, "Zoom out")}
       ${BTN("fit", UI_ICON.fit, "Fit the picture in the panel")}
       ${BTN("actual", UI_ICON.actualSize, "Show at 100%")}
+      ${o.bar ? '<span class="fe-ql-dim" title="Zoom"></span>' : ""}
       ${SEP}
       ${BTN("rotate", UI_ICON.rotate, "Turn a quarter clockwise")}
       ${BTN("flip", UI_ICON.flip, "Mirror left to right")}
       ${SEP}
-      ${BTN("copy", UI_ICON.copyImage, "Copy the picture as shown")}
-      ${SEP}
-      ${o.openMore ? openSplitHtml('data-img="open"', 'data-img="open-more"') : BTN("open", UI_ICON.external, "Open in the default app")}
-    </div>
+      ${BTN("copy", UI_ICON.copyImage, "Copy the picture as shown")}`;
+    const open2 = o.openMore ? openSplitHtml('data-img="open"', 'data-img="open-more"') : BTN("open", UI_ICON.external, "Open in the default app");
+    wrap2.innerHTML = `${o.bar ? "" : `<div class="bar fe-ql-imgbar" role="toolbar" aria-label="Image tools">${tools}${SEP}${open2}</div>`}
     <div class="fe-ql-imgstage"><div class="fe-ql-imgsizer"><img class="fe-ql-img" src="${esc(o.href)}" alt="${esc(o.name)}" draggable="false"></div></div>
-    <div class="fe-ql-dim"></div>`;
+    ${o.bar ? "" : '<div class="fe-ql-dim"></div>'}`;
+    const box2 = document.createElement("span");
+    box2.className = "fe-ql-imgbar";
+    box2.setAttribute("role", "toolbar");
+    box2.setAttribute("aria-label", "Image tools");
+    box2.innerHTML = tools;
+    o.bar?.replaceChildren(box2);
+    const bar2 = o.bar ? box2 : wrap2.querySelector(".fe-ql-imgbar");
     const stage2 = wrap2.querySelector(".fe-ql-imgstage");
     const sizer = wrap2.querySelector(".fe-ql-imgsizer");
     const img2 = wrap2.querySelector("img.fe-ql-img");
-    const dim = wrap2.querySelector(".fe-ql-dim");
+    const dim = (o.bar ? box2 : wrap2).querySelector(".fe-ql-dim");
     let v = { ...o.start?.view ?? START_VIEW };
     const natural = () => ({ w: img2.naturalWidth, h: img2.naturalHeight });
     const zoomNow = () => v.fit ? fitZoom(natural().w, natural().h, v.rot, stage2.clientWidth, stage2.clientHeight) : v.zoom;
@@ -4762,7 +4769,7 @@ ${v}
       img2.style.width = `${n.w * z}px`;
       img2.style.height = `${n.h * z}px`;
       img2.style.transform = viewTransform(v);
-      dim.textContent = `${n.w} \xD7 ${n.h} \xB7 ${Math.round(z * 100)}%`;
+      dim.textContent = `${o.bar ? "" : `${n.w} \xD7 ${n.h} \xB7 `}${Math.round(z * 100)}%`;
       wrap2.dataset.zoom = String(Math.round(z * 100));
       wrap2.dataset.rot = String(v.rot);
       wrap2.dataset.flip = v.flip ? "1" : "0";
@@ -4770,6 +4777,7 @@ ${v}
     };
     const first = () => {
       draw2();
+      if (natural().w) o.onSize?.(`${natural().w} \xD7 ${natural().h}`);
       if (o.start) {
         stage2.scrollLeft = o.start.left;
         stage2.scrollTop = o.start.top;
@@ -4819,7 +4827,7 @@ ${v}
         const png = await new Promise((res) => cv.toBlob(res, "image/png"));
         if (!png) throw new Error("could not encode the image");
         await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-        flashCopied(wrap2.querySelector('[data-img="copy"]'));
+        flashCopied(bar2.querySelector('[data-img="copy"]'));
       } catch (e) {
         o.notify(errorText(e, "Copying the image"));
       }
@@ -4845,7 +4853,7 @@ ${v}
       }
       draw2();
     };
-    wrap2.querySelector(".fe-ql-imgbar").addEventListener("click", (e) => {
+    bar2.addEventListener("click", (e) => {
       const b = e.target.closest("[data-img]");
       if (b?.dataset.img === "open-more") o.openMore?.(b);
       else if (b) act2(b.dataset.img);
@@ -11432,8 +11440,8 @@ ${end.comment}` : end.comment;
         flush();
         const buf = [];
         i3++;
-        const marker = fence[2][0], width2 = fence[2].length, indent = fence[1].length;
-        const close = new RegExp(`^ {0,3}${marker === "`" ? "`" : "~"}{${width2},}\\s*$`);
+        const marker = fence[2][0], width3 = fence[2].length, indent = fence[1].length;
+        const close = new RegExp(`^ {0,3}${marker === "`" ? "`" : "~"}{${width3},}\\s*$`);
         while (i3 < lines.length && !close.test(lines[i3])) {
           buf.push(lines[i3++].replace(new RegExp(`^ {0,${indent}}`), ""));
         }
@@ -13489,6 +13497,10 @@ ${end.comment}` : end.comment;
       table3 = null;
       sort = null;
       modes.hidden = true;
+      if (p.pic) {
+        p.pic.hidden = true;
+        p.pic.replaceChildren();
+      }
       body.innerHTML = "";
     }
     function show(e) {
@@ -13504,8 +13516,13 @@ ${end.comment}` : end.comment;
           path: path2,
           notify: p.notify,
           openNative,
+          bar: p.pic,
+          onSize: (words5) => {
+            if (mine2 === seq2) p.onSize?.(words5);
+          },
           openMore: (anchor) => openWithMenu(anchor, path2, false, ownCommands(getSettings()), p.notify)
         });
+        if (p.pic) p.pic.hidden = false;
         p.onPicture?.();
         return;
       }
@@ -16030,7 +16047,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
         <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
     </form>` : "";
-    const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
+    const noneHtml = () => threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing2 === id.slice(5) : true;
     const paint3 = () => {
       const ae = document.activeElement;
@@ -18626,18 +18643,43 @@ and ${diags.length - 12} more` : "");
     });
   }
 
+  // src/side-pane.ts
+  var PANE_EDGE = '<div class="fe-pane-rz"></div>';
+  function sidePane2(pane, o) {
+    const right = o.at === "right";
+    const size = (w) => {
+      if (w) pane.style.setProperty("--pane-w", `${Math.round(Math.max(o.min, w))}px`);
+      else pane.style.removeProperty("--pane-w");
+    };
+    size(o.width.get());
+    const edge = pane.querySelector(".fe-pane-rz");
+    edge.toggleAttribute("data-left", right);
+    resizable(edge, {
+      axis: "x",
+      dir: right ? -1 : 1,
+      label: o.label,
+      size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
+      apply: (w) => size(Math.min(w, pane.parentElement.clientWidth * (right ? 0.6 : 0.5))),
+      commit: () => o.width.set(pane.style.getPropertyValue("--pane-w") ? Math.round(pane.getBoundingClientRect().width) : 0),
+      reset: () => size(0)
+    });
+  }
+
   // src/preview-comments.ts
   var PAGES = /* @__PURE__ */ new Set(["html", "htm", "xhtml"]);
   var shownPref = flagPref("bfb-preview-comments-v1", false);
+  var MIN3 = 260;
+  var width = numberPref("bfb-preview-comments-w-v1", 0, (n) => n === 0 || n >= MIN3);
   var COMMENTS_BTN = `<button id="fe-ql-cm" class="btn" data-icon title="Comments" aria-label="Comments" hidden>${UI_ICON.comment}<span class="fe-cm-btn-n"></span></button>`;
   var COMMENTS_PANE = `<aside id="fe-ql-cm-pane" aria-label="Comments" hidden>
   <header class="bar" data-inset><h3 class="sect" data-level="panel">Comments</h3><span class="fe-cm-grow"></span>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="pick" title="Pick a spot to comment on" aria-label="Pick a spot">${UI_ICON.pickText}</button>
     <button type="button" class="btn" data-icon data-size="sm" data-cm-do="hide" title="Hide comments (\u21E7C)" aria-label="Hide comments">${UI_ICON.close}</button></header>
-  <div class="fe-cm-host"></div></aside>`;
+  <div class="fe-cm-host"></div>${PANE_EDGE}</aside>`;
   function mountPreviewComments(o) {
     const btn2 = document.getElementById("fe-ql-cm"), n = btn2.querySelector(".fe-cm-btn-n");
     const pane = document.getElementById("fe-ql-cm-pane"), host3 = pane.querySelector(".fe-cm-host");
+    sidePane2(pane, { width, min: MIN3, label: "Resize the comments", at: "right" });
     let on = null;
     const frame = () => o.body.querySelector("iframe.fe-ql-html");
     const say = (t) => {
@@ -18723,9 +18765,9 @@ and ${diags.length - 12} more` : "");
   }
 
   // src/preview-ask.ts
-  var ASK_PANE = '<aside id="fe-ql-ask-pane" aria-label="Chat about this file" hidden><div class="fe-ql-ask-rz"></div></aside>';
-  var MIN3 = 280;
-  var width = numberPref("bfb-preview-ask-w-v1", 0, (n) => n === 0 || n >= MIN3);
+  var ASK_PANE = `<aside id="fe-ql-ask-pane" aria-label="Chat about this file" hidden>${PANE_EDGE}</aside>`;
+  var MIN4 = 280;
+  var width2 = numberPref("bfb-preview-ask-w-v1", 0, (n) => n === 0 || n >= MIN4);
   function mountPreviewAsk(o) {
     const btn2 = document.getElementById("fe-ql-ai-btn"), pane = document.getElementById("fe-ql-ask-pane");
     let chat = null;
@@ -18734,24 +18776,7 @@ and ${diags.length - 12} more` : "");
       btn2.classList.toggle("on", on);
       btn2.setAttribute("aria-pressed", String(on));
     };
-    const size = () => {
-      const w = width.get();
-      if (w) pane.style.setProperty("--ask-w", `${w}px`);
-      else pane.style.removeProperty("--ask-w");
-    };
-    size();
-    resizable(pane.querySelector(".fe-ql-ask-rz"), {
-      axis: "x",
-      dir: -1,
-      label: "Resize the chat",
-      size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
-      apply: (w) => pane.style.setProperty("--ask-w", `${Math.round(Math.max(MIN3, Math.min(pane.parentElement.clientWidth * 0.6, w)))}px`),
-      commit: () => width.set(Math.round(pane.getBoundingClientRect().width)),
-      reset: () => {
-        width.set(0);
-        size();
-      }
-    });
+    sidePane2(pane, { width: width2, min: MIN4, label: "Resize the chat", at: "right" });
     const close = () => {
       if (!chat) return;
       const was = chat;
@@ -18844,24 +18869,6 @@ and ${diags.length - 12} more` : "");
       if (heldBack.length > room) entryCapped = true;
     }
     return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
-  }
-
-  // src/side-pane.ts
-  var PANE_EDGE = '<div class="fe-pane-rz"></div>';
-  function sidePane2(pane, o) {
-    const size = (w) => {
-      if (w) pane.style.setProperty("--pane-w", `${Math.round(Math.max(o.min, w))}px`);
-      else pane.style.removeProperty("--pane-w");
-    };
-    size(o.width.get());
-    resizable(pane.querySelector(".fe-pane-rz"), {
-      axis: "x",
-      label: o.label,
-      size: () => ({ w: pane.getBoundingClientRect().width, h: 0 }),
-      apply: (w) => size(Math.min(w, pane.parentElement.clientWidth * 0.5)),
-      commit: () => o.width.set(pane.style.getPropertyValue("--pane-w") ? Math.round(pane.getBoundingClientRect().width) : 0),
-      reset: () => size(0)
-    });
   }
 
   // src/sort-filter.ts
@@ -19334,6 +19341,7 @@ and ${diags.length - 12} more` : "");
         <span id="fe-ql-meta"></span>
         ${STEP_HTML}
         <span id="fe-ql-modes" hidden></span>
+        <span id="fe-ql-pic" hidden></span>
         <span class="bar-sep" aria-hidden="true"></span>
         <button id="fe-ql-copy" class="btn" data-icon title="Copy the file" aria-label="Copy the file" disabled>${GLYPH.copySmall}</button>
         <button id="fe-ql-rename" class="btn" data-icon title="Rename this file (F2 in the list)">${UI_ICON.rename}</button>
@@ -19413,6 +19421,10 @@ and ${diags.length - 12} more` : "");
     fileView = mountFileView({
       body: bodyEl,
       modes: document.getElementById("fe-ql-modes"),
+      pic: document.getElementById("fe-ql-pic"),
+      onSize: (words5) => {
+        if (currentEntry) document.getElementById("fe-ql-meta").textContent = `${factsOf(currentEntry)} \xB7 ${words5}`;
+      },
       notify: (m) => deps.toast?.(m),
       onText: (text2, facts2) => {
         currentText = text2;
@@ -20053,6 +20065,7 @@ and ${diags.length - 12} more` : "");
       if (wrote && st.dirty) void saveNote(st);
     }
   }
+  var factsOf = (e) => [kindName(getExt(e)), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
   function openPreview(e) {
     if (!canPreview(e)) return;
     if (edit) {
@@ -20072,7 +20085,7 @@ and ${diags.length - 12} more` : "");
     nameEl.hidden = false;
     nameEl.textContent = e.name;
     nameEl.href = e.href;
-    document.getElementById("fe-ql-meta").textContent = [kindName(ext2), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
+    document.getElementById("fe-ql-meta").textContent = factsOf(e);
     document.getElementById("fe-ql-open").href = e.href;
     paintPreviewFiles(galleryHost ? null : e, deps.iconRules(), layout.mode === "side");
     if (overlay.style.display === "none") rememberFocus();
@@ -20085,7 +20098,6 @@ and ${diags.length - 12} more` : "");
     askPane.follow(canAsk(e) ? e : null);
     const copyBtn = document.getElementById("fe-ql-copy");
     copyBtn.disabled = true;
-    document.getElementById("fe-ql-app-group").hidden = IMG_EXTS.has(ext2);
     copyBtn.style.display = isMedia(ext2) ? "none" : "";
     fileView.show(e);
     onLook();
@@ -26400,11 +26412,14 @@ ${i3.text}`;
 #fe-conn{flex:none;border-bottom:1px solid var(--bd);background:var(--s1)}
 /* Resize handle (docs/system/resize.md). Class rz, set by resizable(). A
    thin hit area whose 2px accent line grows in on hover, drag or focus, the
-   sidebar's look everywhere. data-axis="xy" is a corner grip, which keeps
+   sidebar's look everywhere. data-axis="y" lies flat, between two rows, and
+   keeps a short grip at rest. data-axis="xy" is a corner grip, which keeps
    two faint lines at rest so it can be found. */
 .rz{flex-shrink:0;cursor:col-resize;user-select:none;touch-action:none;outline:0;
   background:linear-gradient(var(--ac),var(--ac)) center/0 100% no-repeat;transition:background-size var(--t-fast) var(--ease)}
 .rz:hover,.rz.drag,.rz:focus-visible{background-size:2px 100%}
+.rz[data-axis="y"]{cursor:row-resize;background:linear-gradient(var(--ac),var(--ac)) center/0 2px no-repeat,linear-gradient(var(--bd2),var(--bd2)) center/48px 4px no-repeat}
+.rz[data-axis="y"]:is(:hover,.drag,:focus-visible){background:linear-gradient(var(--ac),var(--ac)) center/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) center/48px 4px no-repeat}
 .rz[data-axis="xy"]{cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--bd) 50%,var(--bd) 60%,transparent 60%,transparent 75%,var(--bd) 75%,var(--bd) 85%,transparent 85%)}
 .rz[data-axis="xy"]:hover,.rz[data-axis="xy"].drag,.rz[data-axis="xy"]:focus-visible{background:linear-gradient(var(--ac),var(--ac)) right bottom/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) right bottom/2px 100% no-repeat}
 body.fe-resizing{user-select:none}
@@ -26856,15 +26871,11 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-gal-vid video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #fe[data-view="gallery"] .fe-tile-ic .fe-gal-snip{background:var(--s1);border:1px solid var(--bd);text-align:left}
 .fe-gal-snip>span{display:block;padding:6px 7px;font:9px/1.35 var(--mono);color:var(--mt);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;height:100%}
-#fe-gal-rz{display:none;flex:none;height:9px;cursor:row-resize;position:relative;touch-action:none}
+#fe-gal-rz{display:none;flex:none;height:12px}
 #fe[data-view="gallery"] #fe-gal-rz{display:block}
-#fe-gal-rz::after{content:'';position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:var(--r-full);background:var(--bd2);transition:background var(--t-fast)}
-#fe-gal-rz:is(:hover,:focus-visible)::after,.fe-gal-dragging #fe-gal-rz::after{background:var(--ac)}
-#fe-gal-rz:focus-visible{outline:none}
-.fe-gal-dragging,.fe-gal-dragging *{cursor:row-resize!important;user-select:none}
 #fe #fe-qlook.gal{flex:1;width:auto!important;max-width:none;margin:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;animation:none}
 #fe #fe-qlook.gal #fe-ql-body > .fe-md{margin:0 auto}
-#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size){display:none}
+#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size)){display:none}
 .fe-gal-card{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:var(--card);border-bottom:1px solid var(--bd)}
 .fe-gal-card[hidden]{display:none}
 .fe-gal-card-in{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center;padding:var(--sp-7)}
@@ -27689,14 +27700,21 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qlook.side #fe-ql-hdr > *{flex-shrink:0}
 #fe-qlook.side #fe-ql-name,#fe-qlook.side #fe-ql-meta{flex-shrink:1;min-width:0}
 /* A narrow docked pane cannot hold every button on one line, so the name, Dock and Close keep the first and the rest go under it. */
-@container ql-docked (max-width:600px){
+@container ql-docked (max-width:720px){
   #fe-qlook.side #fe-ql-hdr{flex-wrap:wrap;row-gap:0}
   #fe-qlook.side #fe-ql-name{flex:0 1 auto;max-width:calc(100% - 104px);margin:0 var(--sp-2)}
   #fe-qlook.side #fe-ql-meta{flex:1 1 0}
   #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-dock,#fe-ql-close){order:1}
   #fe-qlook.side #fe-ql-hdr::before{content:"";order:2;flex:0 0 100%}
-  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-copy,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
+  #fe-qlook.side #fe-ql-hdr > :is(#fe-ql-modes,#fe-ql-pic,#fe-ql-copy,#fe-ql-cm,#fe-ql-open,#fe-ql-go,#fe-ql-tab,#fe-ql-app-group,#fe-ql-rename,#fe-ql-save,#fe-ql-term,#fe-ql-ai-btn,.bar-sep){order:3}
   #fe-qlook.side #fe-ql-hdr > .bar-sep:has(+ :is(#fe-ql-size,#fe-ql-copy)){display:none}
+}
+/* A picture's tools need the room of a wide header. In a narrower one they take a row of their own. */
+@container ql (max-width:980px){
+  #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])){flex-wrap:wrap;row-gap:0}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-name{flex:1 1 80px;max-width:max-content}
+  #fe-qlook #fe-ql-hdr:has(> #fe-ql-pic:not([hidden])) > #fe-ql-meta{flex:4 1 0}
+  #fe-qlook #fe-ql-pic{order:2;flex:1 0 100%}
 }
 #fe-qlook.side #fe-ed-bar > button > span{display:none}
 #fe-qlook.side .fe-ed-hint{display:none}
@@ -27705,26 +27723,20 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-ql-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:none;min-width:0;flex-shrink:1;font-family:var(--font-head);font-size:calc(var(--fs-lg) * 1.08);font-weight:650}
 #fe-ql-main{flex:1;min-height:0;display:flex}
 #fe-ql-body{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);outline:none}
-/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
-/* Comments on a web page stand beside it; in a docked preview, under it. */
-#fe-ql-cm-pane{flex:none;display:flex;flex-direction:column;width:clamp(260px,32%,340px);min-height:0}
+/* Comments and the chat stand beside the file wherever the preview has the width for both, and under it otherwise. */
+#fe-ql-cm-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(260px,32%,340px));max-width:60%;min-height:0}
 :is(#fe-ql-cm-pane,#fe-ql-ask-pane)[hidden]{display:none}
-/* So does the chat about it. */
-#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--ask-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
+#fe-ql-ask-pane{position:relative;flex:none;display:flex;flex-direction:column;width:var(--pane-w,clamp(300px,36%,420px));max-width:60%;min-height:0}
 #fe-ql-ask-pane > #fe-ask{padding-top:var(--sp-3)}
-.fe-ql-ask-rz{position:absolute;left:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
 #fe-ask-shut{display:none}
 #fe-ql-ask-pane #fe-ask-shut{display:inline-flex}
 .fe-ask-away{flex:1;display:grid;place-items:center}
 #fe-ql-cm-pane>header,.fe-cm-page>header{flex:none;padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
-#fe-qlook.side #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
-#fe-qlook.side #fe-ql-cm-pane{width:auto;height:46%}
-#fe-qlook.side #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-#fe-qlook.side .fe-ql-ask-rz{display:none}
 @container ql (max-width:720px){
-  #fe-ql-main:has(> #fe-ql-ask-pane:not([hidden])){flex-direction:column}
+  #fe-ql-main:has(> aside:not([hidden])){flex-direction:column}
+  #fe-ql-cm-pane{width:auto;max-width:none;height:46%}
   #fe-ql-ask-pane{width:auto;max-width:none;height:54%}
-  .fe-ql-ask-rz{display:none}
+  :is(#fe-ql-cm-pane,#fe-ql-ask-pane) > .fe-pane-rz{display:none}
 }
 /* The same panel over a web page opened on its own (page-comments.html). */
 #fe.fe-cm-page{height:100vh}
@@ -27743,11 +27755,15 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 #fe-qf-rows .fe-ql-more{justify-content:center;font-size:var(--fs-sm)}
 .fe-qf-nocheck{width:16px;flex:none}
 .fe-pane-rz{position:absolute;right:0;top:0;width:8px;height:100%;z-index:var(--z-sticky)}
+.fe-pane-rz[data-left]{right:auto;left:0}
+/* The folder's files beside a floating preview; docked or in the gallery, the folder is in view already. */
 #fe-ql-files[hidden],#fe-qlook:is(.side,.gal) #fe-ql-files,#fe-qlook:is(.side,.gal) #fe-ql-list,#fe-qlook:is(.side,.gal) #fe-ql-step,#fe-ql-step[hidden],#fe-ql-list[hidden]{display:none}
 #fe-ql-step{display:inline-flex;align-items:center;gap:var(--sp-1);flex-shrink:0}
 #fe-ql-at{color:var(--dm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 #fe-ql-body:has(> iframe.fe-ql-html),.fe-fv:has(> iframe.fe-ql-html){display:flex;flex-direction:column}
-#fe-ql-modes[hidden],#fe-ql-app-group[hidden]{display:none}
+#fe-ql-modes[hidden],#fe-ql-pic[hidden]{display:none}
+#fe-ql-pic,#fe-ql-pic > .fe-ql-imgbar{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none}
+#fe-ql-pic .fe-ql-dim{min-width:4ch;text-align:right}
 #fe-ql-app-group{display:inline-flex;align-items:center}
 /* Two buttons that read as one: the action, and the arrow listing the others. */
 .fe-split{display:inline-flex;align-items:center;flex:none;gap:1px}
@@ -27760,7 +27776,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 
 .fe-ql-center{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:var(--sp-4)}
 .fe-ql-imgwrap{display:flex;flex-direction:column;height:100%}
-.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
+.bar.fe-ql-imgbar{background:var(--s2);flex-shrink:0;flex-wrap:wrap;border:0}
 .fe-ql-imgstage{flex:1;min-height:0;overflow:auto;display:flex}
 .fe-ql-imgsizer{position:relative;margin:auto;flex:none}
 .fe-ql-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;border-radius:var(--r-xs);transform-origin:center}
@@ -32930,9 +32946,9 @@ ${app2.outerHTML}
         ["Right", r.right, r.top, r.right, r.bottom]
       ];
       for (const [side2, x1, y1, x2, y2] of edges) {
-        const width2 = parseFloat(cs.getPropertyValue(`border-${side2.toLowerCase()}-width`));
-        const ink = width2 && cs.getPropertyValue(`border-${side2.toLowerCase()}-style`) !== "none" ? plainColour(cs.getPropertyValue(`border-${side2.toLowerCase()}-color`)) : null;
-        if (ink) shapes.push(`<line x1="${num2(x1 - dx)}" y1="${num2(y1 - dy)}" x2="${num2(x2 - dx)}" y2="${num2(y2 - dy)}" stroke="${ink.hex}"${ink.alpha < 1 ? ` stroke-opacity="${ink.alpha}"` : ""} stroke-width="${num2(width2)}"/>`);
+        const width3 = parseFloat(cs.getPropertyValue(`border-${side2.toLowerCase()}-width`));
+        const ink = width3 && cs.getPropertyValue(`border-${side2.toLowerCase()}-style`) !== "none" ? plainColour(cs.getPropertyValue(`border-${side2.toLowerCase()}-color`)) : null;
+        if (ink) shapes.push(`<line x1="${num2(x1 - dx)}" y1="${num2(y1 - dy)}" x2="${num2(x2 - dx)}" y2="${num2(y2 - dy)}" stroke="${ink.hex}"${ink.alpha < 1 ? ` stroke-opacity="${ink.alpha}"` : ""} stroke-width="${num2(width3)}"/>`);
       }
       e.childNodes.forEach(draw2);
     };
@@ -37835,7 +37851,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       </div>
 
       <div id="fe-gal" hidden><div class="fe-gal-card" hidden></div></div>
-      <div id="fe-gal-rz" title="Drag to resize \xB7 double-click to reset" role="separator" aria-orientation="horizontal" aria-label="Resize the gallery" tabindex="0" hidden></div>
+      <div id="fe-gal-rz" title="Drag to size the thumbnails" hidden></div>
       <div id="fe-scroll">
         <table id="fe-table">
           <thead>
@@ -38417,7 +38433,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const room = (document.getElementById("fe-main")?.clientHeight ?? 600) - 160;
       const v = Math.round(Math.max(MIN_STRIP, Math.min(room, h)));
       fe.style.setProperty("--gal-strip", `${v}px`);
-      return v;
     };
     setStrip(stripPref.get().h);
     const seen2 = new IntersectionObserver((items) => items.forEach((it) => {
@@ -38489,28 +38504,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       scroll.scrollLeft += e.deltaY;
       e.preventDefault();
     }, { passive: false });
-    grip2.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      const y0 = e.clientY, h0 = scroll.getBoundingClientRect().height;
-      grip2.setPointerCapture(e.pointerId);
-      fe.classList.add("fe-gal-dragging");
-      const move = (ev) => setStrip(h0 - (ev.clientY - y0));
-      const up = (ev) => {
-        grip2.removeEventListener("pointermove", move);
-        grip2.removeEventListener("pointerup", up);
-        fe.classList.remove("fe-gal-dragging");
-        stripPref.set({ h: setStrip(h0 - (ev.clientY - y0)) });
-      };
-      grip2.addEventListener("pointermove", move);
-      grip2.addEventListener("pointerup", up);
-    });
-    grip2.addEventListener("dblclick", () => stripPref.set({ h: setStrip(168) }));
-    grip2.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      const h = scroll.getBoundingClientRect().height + (e.key === "ArrowUp" ? 24 : -24);
-      stripPref.set({ h: setStrip(h) });
+    resizable(grip2, {
+      axis: "y",
+      dir: -1,
+      label: "Resize the thumbnails",
+      size: () => ({ w: 0, h: scroll.getBoundingClientRect().height }),
+      apply: (_w, h) => {
+        setStrip(h);
+      },
+      commit: () => stripPref.set({ h: Math.round(scroll.getBoundingClientRect().height) }),
+      reset: () => {
+        setStrip(168);
+      }
     });
     new MutationObserver(() => {
       if (on()) {

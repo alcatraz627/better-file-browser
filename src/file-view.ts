@@ -52,6 +52,10 @@ export interface FileViewParts {
   body: HTMLElement;
   /** Holds the Page and Source switch of an HTML file; hidden for everything else. */
   modes: HTMLElement;
+  /** Holds a picture's zoom, turn and copy, in a window whose bar has room for them; without it they get a bar of their own. */
+  pic?: HTMLElement;
+  /** A picture's size in pixels. */
+  onSize?(words: string): void;
   notify(message: string): void;
   /** The file's text has been read: what it says, and its size, lines and words in one line. */
   onText?(text: string, facts: string): void;
@@ -126,6 +130,7 @@ export function mountFileView(p: FileViewParts): FileView {
     seq++; entry = null;
     table = null; sort = null;
     modes.hidden = true;
+    if (p.pic) { p.pic.hidden = true; p.pic.replaceChildren(); }
     body.innerHTML = '';
   }
 
@@ -137,9 +142,10 @@ export function mountFileView(p: FileViewParts): FileView {
       const path = decodeURIComponent(new URL(e.href, location.href).pathname);
       body.innerHTML = '<div class="fe-ql-imgwrap"></div>';
       mountImageTools(body.querySelector<HTMLElement>('.fe-ql-imgwrap')!, {
-        href: e.href, name: e.name, path, notify: p.notify, openNative,
+        href: e.href, name: e.name, path, notify: p.notify, openNative, bar: p.pic, onSize: words => { if (mine === seq) p.onSize?.(words); },
         openMore: anchor => openWithMenu(anchor, path, false, ownCommands(getSettings()), p.notify),
       });
+      if (p.pic) p.pic.hidden = false;
       p.onPicture?.();
       return;
     }

@@ -128,11 +128,14 @@ export const PARTS_CSS = `/* Button, the one button part (docs/system/button.md)
 #fe-conn{flex:none;border-bottom:1px solid var(--bd);background:var(--s1)}
 /* Resize handle (docs/system/resize.md). Class rz, set by resizable(). A
    thin hit area whose 2px accent line grows in on hover, drag or focus, the
-   sidebar's look everywhere. data-axis="xy" is a corner grip, which keeps
+   sidebar's look everywhere. data-axis="y" lies flat, between two rows, and
+   keeps a short grip at rest. data-axis="xy" is a corner grip, which keeps
    two faint lines at rest so it can be found. */
 .rz{flex-shrink:0;cursor:col-resize;user-select:none;touch-action:none;outline:0;
   background:linear-gradient(var(--ac),var(--ac)) center/0 100% no-repeat;transition:background-size var(--t-fast) var(--ease)}
 .rz:hover,.rz.drag,.rz:focus-visible{background-size:2px 100%}
+.rz[data-axis="y"]{cursor:row-resize;background:linear-gradient(var(--ac),var(--ac)) center/0 2px no-repeat,linear-gradient(var(--bd2),var(--bd2)) center/48px 4px no-repeat}
+.rz[data-axis="y"]:is(:hover,.drag,:focus-visible){background:linear-gradient(var(--ac),var(--ac)) center/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) center/48px 4px no-repeat}
 .rz[data-axis="xy"]{cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--bd) 50%,var(--bd) 60%,transparent 60%,transparent 75%,var(--bd) 75%,var(--bd) 85%,transparent 85%)}
 .rz[data-axis="xy"]:hover,.rz[data-axis="xy"].drag,.rz[data-axis="xy"]:focus-visible{background:linear-gradient(var(--ac),var(--ac)) right bottom/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) right bottom/2px 100% no-repeat}
 body.fe-resizing{user-select:none}

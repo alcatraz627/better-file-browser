@@ -58,15 +58,15 @@ try {
   const state = () => page.evaluate(() => {
     const w = document.querySelector('.fe-ql-imgwrap'), i = w.querySelector('img'), s = w.querySelector('.fe-ql-imgsizer');
     const r = i.getBoundingClientRect();
-    return { zoom: +w.dataset.zoom, rot: +w.dataset.rot, flip: w.dataset.flip, dim: w.querySelector('.fe-ql-dim').textContent,
+    return { zoom: +w.dataset.zoom, rot: +w.dataset.rot, flip: w.dataset.flip, dim: document.getElementById('fe-ql-meta').textContent + ' · ' + document.querySelector('#fe-ql-pic .fe-ql-dim').textContent,
       sizerW: s.offsetWidth, sizerH: s.offsetHeight, boxW: Math.round(r.width), boxH: Math.round(r.height), nat: [i.naturalWidth, i.naturalHeight] };
   });
-  const press = async act => { await page.click(`.fe-ql-imgbar [data-img="${act}"]`); await sleep(150); };
+  const press = async act => { await page.click(act === 'open' ? '#fe-ql-app' : `#fe-ql-pic [data-img="${act}"]`); await sleep(150); };
 
   await preview('wide-400x120.svg');
   // 1. Every button is an icon with a tooltip.
   const bar = await page.$$eval('.fe-ql-imgbar button', bs => bs.map(b => ({ act: b.dataset.img, tip: b.title, iconFirst: b.firstElementChild?.tagName === 'svg' })));
-  check(bar.length === 9 && bar.every(b => b.iconFirst && b.tip), `the toolbar has nine buttons, each an icon with a tooltip: ${JSON.stringify(bar.map(b => b.act))}`);
+  check(bar.length === 7 && bar.every(b => b.iconFirst && b.tip), `the toolbar has seven buttons, each an icon with a tooltip: ${JSON.stringify(bar.map(b => b.act))}`);
   let s = await state();
   check(s.nat[0] === 400 && s.zoom === 100 && /400 × 120 · 100%/.test(s.dim), `a small picture opens at 100%: ${JSON.stringify(s)}`);
   await shot(page, 'image-toolbar');

@@ -60,6 +60,21 @@ try {
 
   // A picture previews large.
   await page.$eval('#fe-tiles .fe-tile[data-name="a-icon.png"]', t => t.click()); await sleep(700);
+  // Its tools, name and comments share one row, and the comments stand beside it with an edge that drags.
+  const beside = await page.evaluate(async () => {
+    const at = s => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height }; };
+    document.getElementById('fe-ql-cm').click();
+    await new Promise(r => setTimeout(r, 300));
+    return { pic: at('#fe-ql-body'), cm: at('#fe-ql-cm-pane'), hdr: at('#fe-ql-hdr'), tools: at('#fe-ql-pic') };
+  });
+  check(beside.cm.l >= beside.pic.r - 1 && Math.abs(beside.cm.t - beside.pic.t) < 2 && beside.pic.h > 150, `comments open beside the picture: ${JSON.stringify(beside)}`);
+  check(beside.hdr.h <= 44 && beside.tools.t >= beside.hdr.t && beside.tools.b <= beside.hdr.b, 'one row holds the name, the picture tools and the comments button');
+  await shot(page, 'gallery-comments');
+  const cmW = () => page.$eval('#fe-ql-cm-pane', p => Math.round(p.getBoundingClientRect().width));
+  const w0 = await cmW();
+  await page.mouse.move(beside.cm.l + 3, beside.cm.t + 200); await page.mouse.down(); await page.mouse.move(beside.cm.l - 77, beside.cm.t + 200, { steps: 5 }); await page.mouse.up(); await sleep(200);
+  check(Math.abs(await cmW() - w0 - 80) <= 3, `its edge drags: ${w0} to ${await cmW()}`);
+  await page.click('#fe-ql-cm'); await sleep(200);
   const img = await page.evaluate(() => { const i = document.querySelector('#fe-ql-body img'); return i ? Math.round(i.getBoundingClientRect().height) : 0; });
   check(img > 150, `a picture shows large in the stage: ${img}px tall`);
   await shot(page, 'gallery-image');
@@ -85,6 +100,8 @@ try {
 
   // The grip resizes, and the height is remembered.
   const before = s.strip;
+  const thumb = () => page.$eval('#fe-tiles .fe-tile[data-name="a-icon.png"] img', i => Math.round(i.getBoundingClientRect().height));
+  const small = await thumb();
   const grip = await page.$eval('#fe-gal-rz', g => { const r = g.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.move(grip.x, grip.y);
   await page.mouse.down();
@@ -93,6 +110,7 @@ try {
   await sleep(300);
   s = await state();
   check(Math.abs(s.strip - (before + 90)) <= 3, `dragging the grip up grows the strip: ${before} → ${s.strip}`);
+  check(await thumb() > small + 60, `and the thumbnails with it: ${small} → ${await thumb()}`);
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#fe'); await sleep(800);
   const kept = await state();
   check(Math.abs(kept.strip - s.strip) <= 3 && kept.inStage, `the strip height and the view survive a reload: ${kept.strip}`);

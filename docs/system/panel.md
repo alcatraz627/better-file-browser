@@ -66,10 +66,19 @@ from it; typing a page number works only with the PDF opened on its own.
 ## The chat beside a preview
 
 Ask in a preview opens the chat in a pane of the preview itself
-(`src/preview-ask.ts`): beside the file in a window, under it when docked. It is
+(`src/preview-ask.ts`): beside the file, or under it when the preview is 720px
+wide or less. That holds in a window, docked and in the Gallery. Its edge drags. It is
 the sidebar's own chat, moved, so nothing restarts. It follows the file as you
 step through the folder, and goes back to the sidebar when it or the preview
-closes. Comments on a web page use the same place, one at a time.
+closes. Comments use the same place, one at a time.
+
+## A picture's tools
+
+Zoom, turn, mirror and copy stand in the preview's own header (`#fe-ql-pic`), so
+a picture adds no second bar. A header under 720px docked, or 980px otherwise,
+gives them a row of their own. The floating window, the chat window and the
+search window are too narrow for that and keep the tools in a bar over the
+picture: `mountFileView` draws one when it is given no `pic`.
 
 ## The kept preview
 

@@ -20,6 +20,7 @@ import { fetchFileText } from './file-fetch';
 import { jsonPref } from './storage';
 import { go } from './nav';
 import { listingShown } from './main-surface';
+import { resizable } from './resize';
 
 const stripPref = jsonPref<{ h: number }>('bfb-gallery-v1', { h: 168 }, v => !!v && typeof v === 'object' && typeof (v as { h: unknown }).h === 'number');
 const MIN_STRIP = 96;
@@ -43,7 +44,6 @@ export function initGallery(app: App, listing: Listing): void {
     const room = (document.getElementById('fe-main')?.clientHeight ?? 600) - 160;
     const v = Math.round(Math.max(MIN_STRIP, Math.min(room, h)));
     fe.style.setProperty('--gal-strip', `${v}px`);
-    return v;
   };
   setStrip(stripPref.get().h);
 
@@ -120,29 +120,13 @@ export function initGallery(app: App, listing: Listing): void {
     e.preventDefault();
   }, { passive: false });
 
-  // The grip: drag to share the height between stage and strip, double-click to reset.
-  grip.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const y0 = e.clientY, h0 = scroll.getBoundingClientRect().height;
-    grip.setPointerCapture(e.pointerId);
-    fe.classList.add('fe-gal-dragging');
-    const move = (ev: PointerEvent) => setStrip(h0 - (ev.clientY - y0));
-    const up = (ev: PointerEvent) => {
-      grip.removeEventListener('pointermove', move);
-      grip.removeEventListener('pointerup', up);
-      fe.classList.remove('fe-gal-dragging');
-      stripPref.set({ h: setStrip(h0 - (ev.clientY - y0)) });
-    };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', up);
-  });
-  grip.addEventListener('dblclick', () => stripPref.set({ h: setStrip(168) }));
-  grip.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    const h = scroll.getBoundingClientRect().height + (e.key === 'ArrowUp' ? 24 : -24);
-    stripPref.set({ h: setStrip(h) });
+  // The grip shares the height between the stage and the strip, and the pictures in the strip grow with it.
+  resizable(grip, {
+    axis: 'y', dir: -1, label: 'Resize the thumbnails',
+    size: () => ({ w: 0, h: scroll.getBoundingClientRect().height }),
+    apply: (_w, h) => { setStrip(h); },
+    commit: () => stripPref.set({ h: Math.round(scroll.getBoundingClientRect().height) }),
+    reset: () => { setStrip(168); },
   });
 
   // The tiles are drawn again on every sort, filter or refresh.
