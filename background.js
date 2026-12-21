@@ -132,6 +132,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     openSettingsPage(typeof msg.tab === "string" ? msg.tab : "web", msg.inTab ? _sender.tab?.id : void 0).then(() => sendResponse({ ok: true }), (err) => sendResponse({ ok: false, error: String(err) }));
     return true;
   }
+  if (msg.type === "bfb-site-keys") {
+    chrome.commands.getAll().then((list) => sendResponse({ keys: list.map(({ name, shortcut }) => ({ name, shortcut })) }), () => sendResponse({ keys: [] }));
+    return true;
+  }
   if (msg.type === "bfb-open-shortcuts") {
     chrome.tabs.create({ url: "chrome://extensions/shortcuts" }).then(() => sendResponse({ ok: true }), (err) => sendResponse({ ok: false, error: String(err) }));
     return true;

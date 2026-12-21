@@ -3,7 +3,8 @@
 // box is a page of the extension in a frame (panel-search.ts), so the site never
 // sees what is searched or found.
 
-import { LIGHTS_MODES, lightsState, onLightsChange, setLightsMode, type LightsMode } from './site-lights';
+import { siteKeys, type SiteKey } from './site-keys';
+import { LIGHTS_MODES, lightsState, onLightsChange, setLightsMode, toggleLights, type LightsMode } from './site-lights';
 import { MODE_LABEL, MODE_TIP } from './site-lights-settings';
 import { allPages, deleteMark, isFound, marksMarkdown, onMarksChange, pageMarks, reveal, startPinDrop, commentOnSelection } from './site-marks';
 import { ICON, esc, hint, overlay, syncTheme, when } from './site-tools-overlay';
@@ -11,6 +12,9 @@ import { ICON, esc, hint, overlay, syncTheme, when } from './site-tools-overlay'
 let panel: HTMLElement | null = null;
 const isDark = () => overlay().classList.contains('dark');
 let showAll = false;
+let keys: SiteKey[] = [];
+/** Read the keys again: they may have been changed in another tab while this panel was open. */
+const readKeys = () => { void siteKeys().then(k => { if (JSON.stringify(k) !== JSON.stringify(keys)) { keys = k; void render(); } }); };
 let unsub: (() => void)[] = [];
 
 
@@ -54,6 +58,9 @@ function openPanel() {
     <div class="rest"></div>`;
   const frame = panel.querySelector('iframe')!;
   unsub.push(onLightsChange(() => { syncTheme(); frame.contentWindow?.postMessage({ bfbDark: isDark() }, '*'); render(); }), onMarksChange(render));
+  readKeys();
+  addEventListener('focus', readKeys);
+  unsub.push(() => removeEventListener('focus', readKeys));
   addEventListener('keydown', onKey, true);
   panel.addEventListener('keydown', e => {
     e.stopPropagation();
@@ -82,6 +89,8 @@ async function render() {
       ? `<ul class="list">${list.map(p => `<li><a href="${esc(p.key)}" target="_blank" rel="noopener" class="text"><div class="n">${esc(p.title)}</div><div class="q">${p.count} mark${p.count === 1 ? '' : 's'} · ${when(p.updated)} · ${esc(new URL(p.key).hostname)}</div></a></li>`).join('')}</ul>`
       : '<p class="empty">No marks on any page yet.</p>';
   }
+  const markKeys = keys.find(k => k.id === 'mark')?.keys;
+  const press = markKeys ? ` (${markKeys})` : '';
   const rest = panel?.querySelector('.rest');
   if (!rest) return;
   rest.innerHTML = `
@@ -98,12 +107,16 @@ async function render() {
       <section>
         <h3>${ICON.comment}Marks on this page</h3>
         <div class="actions">
-          <button class="btn" data-act="pin" title="Drop a pin, then write a note (Alt+Shift+M)">${ICON.pin}Pin</button>
-          <button class="btn" data-act="comment" title="Comment on the selected words (Alt+Shift+M)">${ICON.comment}Comment</button>
+          <button class="btn" data-act="pin" title="Drop a pin, then write a note${press}">${ICON.pin}Pin</button>
+          <button class="btn" data-act="comment" title="Comment on the selected words${press}">${ICON.comment}Comment</button>
           <button class="btn" data-act="copy" title="Copy this page's marks as Markdown" ${marks.length ? '' : 'disabled'}>${ICON.copy}Copy</button>
         </div>
         ${marks.length ? `<ul class="list">${rows}</ul>` : '<p class="empty">Select words and press Comment, or drop a Pin anywhere.</p>'}
       </section>
+      ${keys.length ? `<section class="keys">
+        <h3>${ICON.keys}Keys<button class="icon-btn" data-act="keys" title="Change keys in Chrome" aria-label="Change keys in Chrome">${ICON.edit}</button></h3>
+        <ul class="list">${keys.map(k => `<li><button class="key-row" data-key="${k.id}" title="${k.id === 'panel' ? 'Close' : 'Do it now'}"><span>${esc(k.label)}</span>${k.keys ? `<kbd>${esc(k.keys)}</kbd>` : '<span class="q">Not set</span>'}</button></li>`).join('')}</ul>
+      </section>` : ''}
       <section>
         <h3>${ICON.globe}All pages</h3>
         <button class="btn" data-act="all" aria-expanded="${showAll}">${showAll ? 'Hide' : 'Show'} pages with marks</button>
@@ -119,6 +132,10 @@ addEventListener('pointerdown', () => {
   heldSelection = sel && !sel.isCollapsed && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
 }, true);
 
+const giveSelectionBack = () => { if (heldSelection) { const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(heldSelection); } };
+// What the mark key does: words selected make a comment, otherwise a pin is dropped.
+const commentOrPin = () => { giveSelectionBack(); if (heldSelection) commentOnSelection(); else startPinDrop(); };
+
 async function onClick(e: Event) {
   const t = e.target as HTMLElement;
   const btn = t.closest<HTMLElement>('button, input, li');
@@ -130,16 +147,20 @@ async function onClick(e: Event) {
     if (m) deleteMark(m);
     return;
   }
+  if (btn.dataset.key) {
+    if (btn.dataset.key === 'lights-toggle') void toggleLights();
+    else if (btn.dataset.key === 'panel') closePanel();
+    else commentOrPin();
+    return;
+  }
   switch (btn.dataset.act) {
     case 'close': closePanel(); return;
     case 'home': void chrome.runtime.sendMessage({ type: 'bfb-open-home' }); return;
     case 'settings': void chrome.runtime.sendMessage({ type: 'bfb-open-settings', tab: 'web' }); return;
     case 'default': await setLightsMode(lightsState().mode, 'default'); return;
     case 'pin': startPinDrop(); return;
-    case 'comment':
-      if (heldSelection) { const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(heldSelection); }
-      commentOnSelection();
-      return;
+    case 'comment': giveSelectionBack(); commentOnSelection(); return;
+    case 'keys': void chrome.runtime.sendMessage({ type: 'bfb-open-shortcuts' }); return;
     case 'copy':
       await navigator.clipboard.writeText(marksMarkdown()).then(() => hint('Copied as Markdown'), () => hint('Could not copy'));
       return;

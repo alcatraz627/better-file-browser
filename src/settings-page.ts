@@ -224,7 +224,7 @@ export function settingsDialog(): DialogSpec {
           '<div id="fe-st-web-sites"></div>' +
           row('Add a site', '', `<input type="text" id="fe-st-web-add-host" class="tb fe-st-input" data-size="lg" placeholder="github.com" spellcheck="false" title="A site, such as github.com">${ddHtml('fe-st-web-add-mode', MODE_OPTS, 'Mode for the new site', 'lg')}<button type="button" id="fe-st-web-add" class="btn" data-size="lg" data-variant="outline" title="Give this site its own mode">${UI_ICON.add}Add</button>`)) +
         card('Keys',
-          row('On any page', 'Alt+Shift+D dark mode on or off · Alt+Shift+M comment or pin · Alt+Shift+K page panel',
+          row('On any page', '<span id="fe-st-web-keys"></span>',
             `<button type="button" id="fe-st-web-shortcuts" class="btn" data-size="lg" data-variant="outline" title="Change these keys in Chrome">${UI_ICON.keyboard}Change</button>`)) +
         card('Your own HTML files',
           row('Comment button', 'In the corner of a page opened from disk', sw('fe-st-page-comments', 'Show the comment button'))) +

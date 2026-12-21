@@ -6,6 +6,8 @@
 import { line } from './control-icons';
 
 export const ICON = {
+  keys: line('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10M8 12h.01M12 12h.01M16 12h.01"/>', 16),
+  edit: line('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', 16),
   pin: line('<path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>', 16),
   comment: line('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', 16),
   moon: line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', 16),
@@ -94,6 +96,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .list .n { overflow-wrap: anywhere; }
 .list .lost { color: var(--danger); font-size: 11px; }
 .list a { color: inherit; text-decoration: none; }
+.panel .keys h3 .icon-btn { margin: -.6em -.6em -.6em auto; }
+.key-row { display: flex; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.key-row span { flex: 1; }
+.key-row .q { flex: none; }
+.key-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .3em; }
+.panel kbd { padding: .1em .55em; border: 1px solid var(--line); border-radius: .4em; background: var(--bg-2); color: var(--fg); font: 500 .92em ui-monospace, Menlo, monospace; }
 .empty { color: var(--fg-2); font-size: 12px; margin: 6px 0 0; }
 
 .flip :is(.card, .panel, .hint, .pin, .badge) { filter: invert(1) hue-rotate(180deg); }

@@ -159,7 +159,12 @@ open Settings straight away. On a page itself:
 - A site set to dark paints dark from its first frame on the next visit. It never
   flashes white while Lights reads its colours.
 
-### How Site mode works
+#The panel's **Keys** list shows these three as Chrome has them now. A click on a
+row does what its key does. The pencil opens Chrome's own shortcuts page, the
+only place they can be changed. Settings, Web pages shows the same list
+(`src/site-keys.ts`).
+
+## How Site mode works
 
 - **It finds the switch in the site's own selectors.** Sites hang a dark theme on a
   class at the start of many selectors (`.dark .card`,

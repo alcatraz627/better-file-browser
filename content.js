@@ -35281,6 +35281,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
+  // src/site-keys.ts
+  var LABEL2 = { "lights-toggle": "Dark mode", mark: "Comment or pin", panel: "This panel" };
+  async function siteKeys() {
+    try {
+      const r = await chrome.runtime.sendMessage({ type: "bfb-site-keys" });
+      return Object.keys(LABEL2).flatMap((id) => {
+        const k = r?.keys?.find((x2) => x2.name === id);
+        return k ? [{ id, label: LABEL2[id], keys: k.shortcut }] : [];
+      });
+    } catch {
+      return [];
+    }
+  }
+
   // src/site-marks-store.ts
   var MARKS_PREFIX = "bfb-marks-v1:";
   var MARKS_INDEX = "bfb-marks-index-v1";
@@ -35333,10 +35347,20 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const addInput = el("fe-st-web-add-host");
     const addMode = el("fe-st-web-add-mode");
     addMode.value = "auto";
+    let dark = "";
+    async function renderKeys() {
+      const keys2 = await siteKeys();
+      el("fe-st-web-keys").textContent = keys2.map((k) => `${k.id === "panel" ? "Page panel" : k.label} ${k.keys || "not set"}`).join(" \xB7 ");
+      const now2 = keys2.find((k) => k.id === "lights-toggle")?.keys ?? "";
+      if (now2 !== dark) {
+        dark = now2;
+        void renderSites();
+      }
+    }
     async function renderSites() {
       const s = await read();
       defaultCtl.value = s.default;
-      el("fe-st-web-default-note").textContent = s.default === "off" ? "Sites stay as they are unless you set them below, from a page's panel, or with Alt+Shift+D." : `Every site uses ${MODE_LABEL[s.default]} unless it is listed below.`;
+      el("fe-st-web-default-note").textContent = s.default === "off" ? "Sites stay as they are unless you set them below, from a page's panel" + (dark ? `, or with ${dark}.` : ".") : `Every site uses ${MODE_LABEL[s.default]} unless it is listed below.`;
       const hosts = Object.keys(s.sites).sort();
       sitesBox.innerHTML = hosts.length ? hosts.map((h) => `<div class="fe-rule fe-web-site" data-host="${esc(h)}">
           <span class="fe-web-host" title="${esc(h)}">${esc(h)}</span>
@@ -35364,7 +35388,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           <span class="fe-web-meta">${p.count} mark${p.count === 1 ? "" : "s"} \xB7 ${esc(host3)} \xB7 ${ago3(p.updated)}</span>
           <button type="button" class="btn fe-ibtn fe-web-forget" data-icon data-size="sm" data-tone="danger" title="Delete this page's marks" aria-label="Delete this page's marks">${UI_ICON.trash}</button>
         </div>`;
-      }).join("") : emptyHtml("empty", "No marks yet", { inline: true, hint: "On any page, select words and press Alt+Shift+M" });
+      }).join("") : emptyHtml("empty", "No marks yet", { inline: true, hint: "On any page, select words and comment" });
     }
     defaultCtl.addEventListener("change", async () => {
       const s = await read();
@@ -35441,6 +35465,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (changes[MARKS_INDEX]) void renderMarks();
     });
     return async () => {
+      void renderKeys();
       await Promise.all([renderSites(), renderMarks()]);
     };
   }
@@ -35975,7 +36000,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           "Keys",
           row(
             "On any page",
-            "Alt+Shift+D dark mode on or off \xB7 Alt+Shift+M comment or pin \xB7 Alt+Shift+K page panel",
+            '<span id="fe-st-web-keys"></span>',
             `<button type="button" id="fe-st-web-shortcuts" class="btn" data-size="lg" data-variant="outline" title="Change these keys in Chrome">${UI_ICON.keyboard}Change</button>`
           )
         ) + card3(
@@ -39210,8 +39235,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const inLens = () => !!ae()?.closest("#fe-lenses .fe-lens");
     const LENS_ROWS = ".fe-si, .fe-si-link, .fe-grp > summary, .fe-nt-grp";
     bind("side-bg", () => ae()?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, altKey: true })), () => inLens() && !!ae()?.matches("a"));
-    const LABEL2 = ".fe-pl-label, .fe-nt-label";
-    bind("side-rename", () => sideRow().querySelector(LABEL2).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL2));
+    const LABEL3 = ".fe-pl-label, .fe-nt-label";
+    bind("side-rename", () => sideRow().querySelector(LABEL3).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL3));
     bind("side-remove", () => {
       const row4 = sideRow(), lens = row4.closest(".fe-lens");
       const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible);

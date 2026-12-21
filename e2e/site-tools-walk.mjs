@@ -380,6 +380,23 @@ try {
   check('panel switches this site to Smart', await shadow(page, `return root.querySelector('.seg [aria-pressed="true"]').dataset.mode`) === 'smart', null);
   check('panel turns dark with the page', await shadow(page, `return root.querySelector('.root').classList.contains('dark')`), null);
   await shot(page, 'site-tools-panel-smart');
+  // Keys: what Chrome has them set to, each row does what its key does, and the pencil opens Chrome's own page for changing them.
+  const real = await sw.evaluate(() => chrome.commands.getAll().then(l => Object.fromEntries(l.map(c => [c.name, c.shortcut]))));
+  const rows = await shadow(page, `return [...root.querySelectorAll('.panel [data-key]')].map(b => [b.dataset.key, b.querySelector('kbd')?.textContent ?? ''])`);
+  check('the panel lists the keys as Chrome has them', rows.length === 3 && rows.every(([k, v]) => v === real[k]), { rows, real });
+  await shadow(page, `root.querySelector('.panel .keys').scrollIntoView({ block: 'center' })`);
+  await shot(page, 'site-tools-panel-keys');
+  await shadow(page, `root.querySelector('[data-key="lights-toggle"]').click()`);
+  await waitLights(page, 'off');
+  check('a row does what its key does', true);
+  await shadow(page, `root.querySelector('[data-key="lights-toggle"]').click()`);
+  await sleep(400);
+  await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
+  await waitLights(page, 'smart');
+  const [keysTab] = await Promise.all([browser.waitForTarget(t => t.url().startsWith('chrome://extensions/shortcuts'), { timeout: 5000 }).catch(() => null), shadow(page, `root.querySelector('[data-act="keys"]').click()`)]);
+  check('the pencil opens Chrome\'s shortcuts page', !!keysTab, null);
+  await (await keysTab?.page())?.close();
+  await page.bringToFront();
   // Delete from the panel, then Undo.
   await shadow(page, `root.querySelector('.panel [data-del]').click()`);
   await sleep(150);

@@ -3,6 +3,7 @@
 // the same chrome.storage values the web pages use, so a change here reaches
 // every open tab at once, and a change made on a page shows here.
 
+import { siteKeys } from './site-keys';
 import { el } from './el';
 import { esc } from './utils';
 import { UI_ICON } from './control-icons';
@@ -38,11 +39,20 @@ export function initWebSettings(toast: Toast): () => Promise<void> {
   const addMode = el<ValuedEl>('fe-st-web-add-mode');
   addMode.value = 'auto';
 
+  // Chrome holds these keys, so they are asked for each time Settings opens; nothing waits for them.
+  let dark = '';
+  async function renderKeys() {
+    const keys = await siteKeys();
+    el('fe-st-web-keys').textContent = keys.map(k => `${k.id === 'panel' ? 'Page panel' : k.label} ${k.keys || 'not set'}`).join(' · ');
+    const now = keys.find(k => k.id === 'lights-toggle')?.keys ?? '';
+    if (now !== dark) { dark = now; void renderSites(); }
+  }
+
   async function renderSites() {
     const s = await read();
     defaultCtl.value = s.default;
     el('fe-st-web-default-note').textContent = s.default === 'off'
-      ? 'Sites stay as they are unless you set them below, from a page\'s panel, or with Alt+Shift+D.'
+      ? 'Sites stay as they are unless you set them below, from a page\'s panel' + (dark ? `, or with ${dark}.` : '.')
       : `Every site uses ${MODE_LABEL[s.default]} unless it is listed below.`;
     const hosts = Object.keys(s.sites).sort();
     sitesBox.innerHTML = hosts.length
@@ -73,7 +83,7 @@ export function initWebSettings(toast: Toast): () => Promise<void> {
           <button type="button" class="btn fe-ibtn fe-web-forget" data-icon data-size="sm" data-tone="danger" title="Delete this page's marks" aria-label="Delete this page's marks">${UI_ICON.trash}</button>
         </div>`;
       }).join('')
-      : emptyHtml('empty', 'No marks yet', { inline: true, hint: 'On any page, select words and press Alt+Shift+M' });
+      : emptyHtml('empty', 'No marks yet', { inline: true, hint: 'On any page, select words and comment' });
   }
 
   defaultCtl.addEventListener('change', async () => {
@@ -145,5 +155,5 @@ export function initWebSettings(toast: Toast): () => Promise<void> {
     if (changes[MARKS_INDEX]) void renderMarks();
   });
 
-  return async () => { await Promise.all([renderSites(), renderMarks()]); };
+  return async () => { void renderKeys(); await Promise.all([renderSites(), renderMarks()]); };
 }
