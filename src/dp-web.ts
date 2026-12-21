@@ -9,6 +9,7 @@ import { SHELL_CSS } from './styles-shell';
 import { decisionPageView } from './dp-page';
 import { setDpIo, type DpVerb } from './dp-io';
 import { NotesError } from './notes';
+import type { CaptureList } from './dp-capture-cards';
 import { makeToast } from './toast';
 import { bind, listenForKeys, setContext } from './commands';
 import { setThemeMode, followSystem } from './theme';
@@ -87,6 +88,16 @@ async function dp(verb: DpVerb, slug: string, payload?: unknown): Promise<unknow
   return { ...body, notify: await notifyAfter(since) };
 }
 
+/** What the page's boxes hold, through gcc's page server. A server from before it had boxes answers 404. */
+async function captures(slug: string, ask: Record<string, unknown>): Promise<CaptureList> {
+  const r = await fetch(`/api/dp-captures/${encodeURIComponent(slug)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(ask) })
+    .catch(() => { throw new NotesError('dp_unavailable', "gcc's page server is not answering"); });
+  const j = await r.json().catch(() => null) as (CaptureList & { code?: string; message?: string }) | null;
+  if (r.status === 404) throw new NotesError('no_captures', 'the page server has no boxes');
+  if (!r.ok || !j?.takes) throw new NotesError(j?.code ?? 'dp_failed', j?.message ?? `the server answered ${r.status}`);
+  return j;
+}
+
 async function start(): Promise<void> {
   document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width,initial-scale=1">');
   const style = document.createElement('style');
@@ -116,6 +127,12 @@ async function start(): Promise<void> {
     dp,
     // gcc's boards are served on its loopback listener only, so over the tailnet there is nothing to link to.
     server: ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ? '' : null,
+    captures: () => ({
+      list: () => captures(slug, { do: 'list' }),
+      add: (id, item) => captures(slug, { do: 'add', id, ...item }),
+      drop: (id, n) => captures(slug, { do: 'drop', id, n }),
+      text: (id, text) => captures(slug, { do: 'text', id, text }),
+    }),
   });
   // The page's own keys work everywhere on it; a field keeps its typing.
   setContext(() => {

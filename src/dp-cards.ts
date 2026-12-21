@@ -14,6 +14,7 @@ import { mediaOf, mediaHtml, type Media, type ImageEntry } from './docview-media
 import { stageHtml, choiceStageHtml, flips, shotsOf, tonesOf, toneHtml } from './docview-stage';
 import { clampHtml } from './docview-clamp';
 import { choiceParts } from './docview-card';
+import { captureBands, captureHtml } from './dp-capture-cards';
 
 // Agent-written context keeps its line breaks, as the old page's pre-wrap did.
 const md = (text: string, base: string) =>
@@ -139,10 +140,11 @@ function groupHtml(key: string, title: string, cards: string[], cfg: DpConfig, b
 /** The group a section is banded under. */
 export const sectionGroup = (x: DpSection): string => x.group || 'To review';
 
-/** The whole body: decisions first under one heading, then items in their groups in first-seen order, then the end notes. */
+/** The whole body: what the page asks to be given, then decisions under one heading, then items in their groups in first-seen order, then the end notes. */
 export function bodyHtml(cfg: DpConfig, base: string): string {
   const notes = cfg.notes !== false;
   const out: string[] = [];
+  for (const [name, caps] of captureBands(cfg)) out.push(groupHtml('c:' + name, name, caps.map(c => captureHtml(c, (c.context ? clampHtml(md(c.context, base), 4) : '') + stageHtml(mediaList(c.images, base)))), cfg, base));
   const ds = cfg.decisions ?? [];
   if (ds.length) out.push(groupHtml('Decisions', 'Decisions', ds.map(d => decisionHtml(d, cfg, base, notes)), cfg, base));
   const bands = new Map<string, string[]>();

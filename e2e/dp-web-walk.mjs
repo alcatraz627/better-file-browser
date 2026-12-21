@@ -33,6 +33,11 @@ const CFG = {
 const page = join(scratch, SLUG);
 mkdirSync(page);
 writeFileSync(join(page, 'config.json'), JSON.stringify(CFG));
+// Two pages with boxes to fill in: one whose server keeps them, and one whose server is from before there were any.
+for (const slug of ['boxes', 'before']) {
+  mkdirSync(join(scratch, slug));
+  writeFileSync(join(scratch, slug, 'config.json'), JSON.stringify({ title: 'Boxes', storageKey: slug, captures: [{ id: 'read', title: 'Read these', accept: ['audio', 'text'], prompts: ['One boat.', 'Two boats.'] }], decisions: CFG.decisions.slice(1) }));
+}
 const svg = c => `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${c}"/></svg>`;
 writeFileSync(join(page, 'grid.svg'), svg('#2a9d8f'));
 writeFileSync(join(page, 'list.svg'), svg('#e9c46a'));
@@ -61,6 +66,15 @@ const server = http.createServer((req, res) => {
       if (!existsSync(f) || !statSync(f).isFile()) return send(res, 404, { error: 'no such file' });
       return send(res, 200, readFileSync(f), f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream');
     }
+    const extra = /^\/dp\/(boxes|before)\/(.*)$/.exec(p);
+    if (req.method === 'GET' && extra) {
+      const f = extra[2] ? join(scratch, extra[1], extra[2]) : join(ROOT, 'assets/dp-web/index.html');
+      return existsSync(f) ? send(res, 200, readFileSync(f), f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.webm') ? 'audio/webm' : 'application/json') : send(res, 404, { error: 'no such file' });
+    }
+    if (req.method === 'POST' && p === '/api/dp-captures/boxes') {
+      const r = spawnSync('python3', [join(ROOT, 'native/dp_captures.py')], { input: JSON.stringify({ ...JSON.parse(body), root: join(scratch, 'boxes') }), encoding: 'utf8', env: { ...process.env, BFB_TRASH_DIR: join(scratch, 'trash') } });
+      return send(res, r.status === 0 ? 200 : 400, r.stdout);
+    }
     const route = /^\/api\/dp-(compose|parse|submit|seen)\/([^/]+)$/.exec(p);
     if (req.method === 'POST' && route && route[2] === SLUG) {
       const verb = route[1];
@@ -81,7 +95,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-gpu', '--window-size=1400,900', '--host-resolver-rules=MAP tailnet.test 127.0.0.1'], defaultViewport: { width: 1400, height: 900 } });
+const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--no-first-run', '--disable-gpu', '--window-size=1400,900', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--host-resolver-rules=MAP tailnet.test 127.0.0.1'], defaultViewport: { width: 1400, height: 900 } });
 try {
   const tab = await browser.newPage();
   const errors = [], bad = [];
@@ -156,6 +170,29 @@ try {
   const farLink = await far.evaluate(() => ({ link: document.querySelector('.fe-dp-olink')?.getAttribute('href') ?? null, topic: document.querySelector('.fe-dp-topic')?.textContent }));
   check(farLink.link === null && farLink.topic === 'layout', `opened by another name than loopback, the topic stays and the board link is gone: ${JSON.stringify(farLink)}`);
   await far.close();
+
+  // Boxes over http: the browser's own microphone on this Mac, the phone's recorder at a plain address, words where the server keeps none.
+  const boxes = async (host, slug) => { const p = await browser.newPage(); await p.goto(`http://${host}:${server.address().port}/dp/${slug}/`, { waitUntil: 'load' }); await p.waitForSelector('[data-cap="record"]', { timeout: 8000 }); await new Promise(r => setTimeout(r, 400)); return p; };
+  const heldBy = async n => { for (let i = 0; i < 60; i++) { try { const t = JSON.parse(readFileSync(join(scratch, 'boxes/captures/index.json'), 'utf8')).takes; if (t.length === n) return t; } catch { /* not yet */ } await new Promise(r => setTimeout(r, 100)); } return []; };
+  const near = await boxes('127.0.0.1', 'boxes');
+  await near.click('[data-cap="record"]');
+  await near.waitForSelector('[data-cap="record"][data-live]', { timeout: 8000 }).catch(() => null);
+  await new Promise(r => setTimeout(r, 700));
+  await near.click('[data-cap="record"]');
+  const [mac] = await heldBy(1);
+  check(mac?.line === 0 && mac.bytes > 500 && existsSync(join(scratch, 'boxes', mac.file)), `a take recorded over http lands in the page's folder: ${JSON.stringify(mac)}`);
+  await near.close();
+  const phoneBox = await boxes('tailnet.test', 'boxes');
+  writeFileSync(join(scratch, 'memo.m4a'), 'a voice memo');
+  const [chooser] = await Promise.all([phoneBox.waitForFileChooser({ timeout: 8000 }), phoneBox.click('[data-cap="record"]')]);
+  await chooser.accept([join(scratch, 'memo.m4a')]);
+  const [, memo] = await heldBy(2);
+  check(memo?.line === 1 && memo.file === 'captures/read/2.m4a' && memo.prompt === 'Two boats.', `at a plain address Record opens the phone's own recorder, and its file fills the line: ${JSON.stringify(memo)}`);
+  await phoneBox.close();
+  const before = await boxes('127.0.0.1', 'before');
+  const told = await before.evaluate(() => ({ words: document.querySelector('.fe-dp-card .notice').textContent, off: document.querySelector('[data-cap="record"]').disabled, pick: !document.querySelector('.fe-dp-card[data-kind="decision"] input').disabled }));
+  check(told.words === 'Open this page in bfb to add to it.' && told.off && told.pick, `a server with no boxes says where to go, and the decisions still work: ${JSON.stringify(told)}`);
+  await before.close();
 
   // G1 a way back to every page, and B12 ? shows the page's keys.
   const nav = await tab.evaluate(() => ({ href: document.getElementById('fe-dp-web-all')?.getAttribute('href'), text: document.getElementById('fe-dp-web-all')?.textContent }));

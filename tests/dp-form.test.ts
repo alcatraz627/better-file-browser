@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { draftedState, restoreState, flagOf, progress, stateKey, toGcc, fromGcc, fallbackAnswer, sentSummary, parseDpConfig, type DpConfig } from '../src/dp-form';
 import { originFacts } from '../src/dp-page';
 import { isLaidOut } from '../src/dp-cards';
+import { tallyOf, type Kept } from '../src/dp-capture-cards';
 import { mediaOf, marksOf, mediaHtml } from '../src/docview-media';
 import { shotsOf, nearest, flips } from '../src/docview-stage';
 
@@ -136,5 +137,28 @@ describe('answers in gcc\'s shape', () => {
       picks: [{ id: 'D1', code: 'b', label: 'Beta', moved: true }, { id: 'D2', code: 'z', label: 'Neither', moved: true }],
       lines: ['Layout: disagreed', 's2: nice'],
     });
+  });
+});
+
+describe('boxes that ask for a recording, a file or words', () => {
+  const boxes: DpConfig = { ...cfg, captures: [{ id: 'read', prompts: ['one', 'two', 'three'] }, { id: 'talk' }] };
+  const take = (id: string, n: number, more: Partial<Kept> = {}): Kept => ({ id, n, file: `captures/${id}/${n}.webm`, kind: 'audio', mime: 'audio/webm', bytes: 9, at: '', ...more });
+  it('change neither what is drafted nor how much is answered, and a page of boxes alone is a decision page', () => {
+    expect(draftedState(boxes)).toEqual(draftedState(cfg));
+    expect(progress(boxes, draftedState(boxes))).toEqual(progress(cfg, draftedState(cfg)));
+    expect(parseDpConfig('{"captures":[]}')).not.toBeNull();
+  });
+  it('reach gcc and the fallback answer only when they hold something', () => {
+    const s = draftedState(boxes), given = { read: { takes: 5, files: 1, text: '' }, talk: { takes: 0, files: 0, text: 'Tea.' } };
+    expect(toGcc(boxes, s)).toEqual(toGcc(cfg, draftedState(cfg)));
+    expect(toGcc(boxes, s, given).captures).toEqual(given);
+    expect(fallbackAnswer(boxes, s, given)).toContain('read: 5 takes, 1 file\ntalk: text\ntalk text: Tea.');
+  });
+  it('count lines read out of lines asked, or everything the box holds', () => {
+    const [read, talk] = boxes.captures!;
+    expect(tallyOf(read, { takes: [], texts: { read: '  ' } })).toBe('');
+    expect(tallyOf(read, { takes: [take('read', 1, { line: 0 }), take('read', 4, { line: 2 }), take('talk', 1)], texts: {} })).toBe('2/3');
+    expect(tallyOf(read, { takes: [take('read', 1, { line: 0 }), take('read', 2, { kind: 'image' })], texts: {} })).toBe('2');
+    expect(tallyOf(talk, { takes: [take('talk', 1)], texts: { talk: 'x' } })).toBe('2');
   });
 });

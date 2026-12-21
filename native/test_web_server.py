@@ -16,7 +16,11 @@ with open(os.path.join(other, 'one.txt'), 'w') as fh: fh.write('one\n')
 seed = os.path.join(work, 'seed.json')
 with open(seed, 'w') as fh:
     json.dump({'kv': {'bfb-settings-v1': json.dumps({'notesRoot': f' file://{urllib.parse.quote(ok_dir)}/', 'editableFolders': [os.path.join(other, 'one.txt')]})}}, fh)
-env = {**os.environ, 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs')}
+env = {**os.environ, 'BFB_PHONE_SEED': seed, 'BFB_BACKUP_DIR': os.path.join(work, 'backups'), 'BFB_DOCS_HOME': os.path.join(work, 'docs'), 'BFB_DP_REGISTRY': os.path.join(work, 'pages')}
+page = os.path.join(work, 'pages', 'voice')
+for d in (page, os.path.join(other, 'page')):
+    os.makedirs(d)
+    with open(os.path.join(d, 'config.json'), 'w') as fh: json.dump({'captures': [{'id': 'talk'}]}, fh)
 server = subprocess.Popen([sys.executable, os.path.join(HERE, 'web_server.py'), '--port', '0', '--also', '100.64.0.9:5123'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
 port = int(re.search(r'127\.0\.0\.1:(\d+)', server.stdout.readline()).group(1))
 
@@ -63,7 +67,13 @@ try:
                        ('a whole disk as the folder', {'op': 'delete', 'root': '/', 'rel': other[1:] + '/a.md'})):
         r = native(**msg)[1]
         check(r.get('response', {}).get('code') == 'phone_folder', f'{label} is refused: {r}')
-    check(sorted(os.listdir(other)) == ['a.md', 'one.txt'], 'and nothing changed there')
+    # A decision page takes recordings from the phone, in its own boxes and nowhere else.
+    said = {'op': 'captureSave', 'do': 'text', 'id': 'talk', 'text': 'from the phone'}
+    check(native(root=page, **said)[1]['response'].get('texts') == {'talk': 'from the phone'}, 'a box on a decision page is filled from the phone')
+    for label, root in (('a page kept elsewhere', os.path.join(other, 'page')), ('the folder of pages itself', os.path.dirname(page))):
+        check(native(root=root, **said)[1]['response'].get('code') == 'phone_folder', f'{label} is refused')
+    check(native(op='create', root=page, rel='x.md', text='x')[1]['response'].get('code') == 'phone_folder', 'and no other file is written beside it')
+    check(sorted(os.listdir(other)) == ['a.md', 'one.txt', 'page'] and os.listdir(os.path.join(other, 'page')) == ['config.json'], 'and nothing changed there')
     at = native(op='fileStat', root=other, rel='one.txt')[1]['response']['mtime']
     check(native(op='fileWrite', root=other, rel='one.txt', text='two\n', expectMtime=at)[1]['response']['t'] == 'written', 'a single file the Mac allows is written')
     os.unlink(seed)

@@ -44,6 +44,8 @@
   "prStates": {"args": {"urls": "array"}, "reply": "prStates", "fields": {"prs": "object"}},
   "directionsDocs": {"args": {}, "reply": "directionsDocs", "fields": {"docs": "array"}},
   "dp": {"args": {"verb": "string", "slug": "string"}, "reply": "dp", "fields": {"result": "any"}},
+  "captures": {"args": {}, "reply": "captures", "fields": {"takes": "array", "texts": "object"}},
+  "captureSave": {"args": {"do": "string", "id": "string", "base64": "string?", "text": "string?", "n": "number?", "line": "number?", "seconds": "number?", "replace": "number?"}, "reply": "captures", "fields": {"takes": "array", "texts": "object"}, "writes": true},
   "syncState": {"args": {}, "reply": "syncState", "fields": {"repo": "boolean", "state": "object?"}},
   "savedList": {"args": {}, "reply": "saved", "fields": {"exists": "boolean", "items": "array", "tags": "object?"}},
   "savedSync": {"args": {"writes": "array?", "removes": "array?", "tags": "object?", "createOnly": "boolean?", "expect": "object?"}, "reply": "savedSynced", "fields": {"written": "array", "skipped": "array", "removed": "array", "changed": "array", "stamps": "object"}, "writes": true},

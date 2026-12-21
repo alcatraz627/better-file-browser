@@ -62,6 +62,7 @@ RENDERED = {'.html', '.htm', '.pdf'}
 # and the routes to the Mac are another site's to it. A PDF is left out, since Chrome will not show one this way and it
 # runs no page scripts.
 DOCUMENT = {'Content-Security-Policy': 'sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads'}
+DP_REGISTRY = os.environ.get('BFB_DP_REGISTRY') or os.path.expanduser('~/.claude/assets/decision-pages')
 # What each request to the notes host is, from the host's own list; one it does not name is refused.
 with open(os.path.join(HERE, 'protocol.json'), encoding='utf-8') as _fh:
     PROTOCOL = json.load(_fh)
@@ -92,6 +93,9 @@ def refusal(payload):
         allowed = mac_folders()
         def inside(path):
             return any(path == f or path.startswith(f.rstrip('/') + '/') for f in allowed)
+        # A decision page's own boxes: the host writes only inside that page's captures folder.
+        if op == 'captureSave' and os.path.dirname(root) == os.path.realpath(DP_REGISTRY):
+            return None
         if not root or not all(inside(os.path.realpath(os.path.join(root, n))) for n in named or ['']):
             return {'ok': True, 'response': {'t': 'error', 'code': 'phone_folder', 'message': 'the Mac does not allow changes in this folder'}}
     return None

@@ -22,6 +22,8 @@ import { clampHtml, wireClamps } from './docview-clamp';
 import { meterHtml } from './docview-status';
 import { outlineHtml, updateOutline, followOutline, type OutlineItem } from './docview-outline';
 import { wireLook } from './dp-look';
+import { captureGroup } from './dp-capture-cards';
+import { wireCaptures } from './dp-captures';
 import { answerBarHtml, answerPanelHtml, sentHtml, wireAnswer } from './dp-answer';
 
 const itemsWord = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
@@ -56,8 +58,8 @@ function boardLinkHtml(o: DpOrigin | undefined): string {
 }
 
 function headHtml(cfg: DpConfig, base: string): string {
-  const d = cfg.decisions?.length ?? 0, s = cfg.sections?.length ?? 0;
-  const count = [d ? `${d} decision${d === 1 ? '' : 's'}` : '', s ? `${s} to review` : ''].filter(Boolean).join(', ');
+  const d = cfg.decisions?.length ?? 0, s = cfg.sections?.length ?? 0, c = cfg.captures?.length ?? 0;
+  const count = [c ? `${c} to fill in` : '', d ? `${d} decision${d === 1 ? '' : 's'}` : '', s ? `${s} to review` : ''].filter(Boolean).join(', ');
   const topic = cfg.origin?.topic;
   return `<header class="fe-dp-head">
       <div class="fe-dp-titlebar">
@@ -86,6 +88,7 @@ function headHtml(cfg: DpConfig, base: string): string {
 /** The rail's rows: every decision and item under its group, before any answer is drawn. */
 function outlineItems(cfg: DpConfig): OutlineItem[] {
   return [
+    ...(cfg.captures ?? []).map(c => ({ id: c.id, label: c.title || c.id, group: captureGroup(c), quietId: true })),
     ...(cfg.decisions ?? []).map(d => ({ id: d.id, label: d.question, group: 'Decisions' })),
     ...(cfg.sections ?? []).map(x => ({ id: x.id, label: x.title || x.id, group: sectionGroup(x) })),
   ];
@@ -118,7 +121,7 @@ export const decisionPageView: DocView<DpCtx> = {
         </aside>
       </div>`;
     if (cfg.accent) box.style.setProperty('--ac', cfg.accent);
-    wireAnswers(cfg, box, slug, base, toast);
+    wireAnswers(cfg, box, slug, base, path, toast);
     wireMedia(box, toast);
     wireLook(box, stateKey(cfg).replace('bfb-dp-answers:', ''));
     wireClamps(box);
@@ -146,7 +149,7 @@ export const decisionPageView: DocView<DpCtx> = {
  * row, and the page's keys act on the focused card. The answer panel, Copy and
  * Submit hear about every change (dp-answer.ts).
  */
-function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, base: string, toast: (m: string) => void): void {
+function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, base: string, path: string, toast: (m: string) => void): void {
   const key = stateKey(cfg);
   const saved = jsonPref<Partial<DpState> | null>(key, null, v => v === null || typeof v === 'object');
   const editedAt = jsonPref<number>(key.replace('bfb-dp-answers:', 'bfb-dp-edited:'), 0, v => typeof v === 'number');
@@ -156,6 +159,8 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   let state = restoreState(cfg, saved.get());
   const rail = box.querySelector<HTMLElement>('.fe-dv-outline')!;
   const cards = () => [...box.querySelectorAll<HTMLElement>('.fe-dp-card')];
+  // The boxes to fill in keep their own state; nothing in them is ever a draft the page wrote.
+  const answered = () => cards().filter(c => c.dataset.kind !== 'capture');
   const card = (id: string) => cards().find(c => c.dataset.id === id);
 
   const showNote = (c: HTMLElement, on: boolean) => {
@@ -177,7 +182,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   };
   const tally = () => {
     const p = progress(cfg, state);
-    const ids = cards().map(c => c.dataset.id!);
+    const ids = answered().map(c => c.dataset.id!);
     const n = (f: string | null) => ids.filter(id => flagOf(cfg, state, id) === f).length;
     box.querySelector('#fe-dp-meter')!.innerHTML = meterHtml([
       { state: 'changed', n: n('changed'), label: 'changed' },
@@ -188,7 +193,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
   };
   // Draw the whole state onto the cards: used on load and after Reset.
   const paint = () => {
-    for (const c of cards()) {
+    for (const c of answered()) {
       const id = c.dataset.id!;
       if (c.dataset.kind === 'decision') for (const r of c.querySelectorAll<HTMLInputElement>('input[type="radio"]')) r.checked = r.value === state.picks[id];
       if (c.dataset.kind === 'decision') stages.choose(c, state.picks[id]);
@@ -344,11 +349,13 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     editedAt.set(Date.now());
     paint();
   });
+  const captures = wireCaptures(cfg, box, { path, slug, base }, () => answer?.changed());
   answer = wireAnswer(cfg, box, slug, base, {
     state: () => state,
     // The sent answer refills the form; it is not an edit, so the edit time stays.
     replace: s => { state = s; saved.set(state); paint(); },
     editedAt: () => editedAt.get(),
+    given: () => captures.given(),
   }, toast);
 
   const live = () => !box.hidden;
@@ -367,7 +374,8 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     const sw = current?.querySelector<HTMLInputElement>('.fe-dp-agree-sw');
     if (sw) { sw.checked = !sw.checked; sw.dispatchEvent(new Event('change', { bubbles: true })); }
   }, () => live() && current?.dataset.kind === 'section');
-  bind('dp-note', () => current && openNote(current), () => live() && notesAllowed && !!current);
+  bind('dp-record', () => captures.record(current!), () => live() && current?.dataset.kind === 'capture');
+  bind('dp-note', () => current && openNote(current), () => live() && notesAllowed && !!current && current.dataset.kind !== 'capture');
   bind('dp-notes-all', () => allNotes(!notesOn.get()), () => live() && notesAllowed);
   bind('dp-end-notes', () => { const end = box.querySelector<HTMLTextAreaElement>('#fe-dp-endnotes'); end?.scrollIntoView({ block: 'center' }); end?.focus(); }, () => live() && notesAllowed);
   bind('dp-flagged', () => flaggedOnly(!box.classList.contains('flagged-only')), live);

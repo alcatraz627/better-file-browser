@@ -7,11 +7,15 @@ import type { ImageEntry } from './docview-media';
 export interface DpOption { code: string; label: string; rec?: boolean; why?: string; images?: ImageEntry[] }
 export interface DpDecision { id: string; question: string; context?: string; note?: string; group?: string; images?: ImageEntry[]; none?: boolean; noneLabel?: string; noneCode?: string; options: DpOption[] }
 export interface DpSection { id: string; group?: string; title?: string; prio?: string; read?: string; pre?: string; images?: ImageEntry[]; note?: string; slots?: Record<string, string> }
+/** A box that asks for something of the person's own: recordings, files, words. `prompts` are lines to read, one take each. */
+export interface DpCapture { id: string; group?: string; title?: string; context?: string; accept?: ('audio' | 'image' | 'file' | 'text')[]; prompts?: string[]; optional?: boolean; images?: ImageEntry[] }
+/** What one box holds. An empty box is left out everywhere: it was not given, which is not an answer. */
+export interface Given { takes: number; files: number; text: string }
 export interface DpOrigin { session?: string; project?: string; topic?: string; created?: string; board?: string; card?: string; goal?: string; row?: string; milestone?: string }
 export interface DpConfig {
   title?: string; storageKey?: string; copyHeader?: string; intro?: string; notes?: boolean; accent?: string;
   origin?: DpOrigin; groups?: Record<string, { context?: string; color?: string }>;
-  decisions?: DpDecision[]; sections?: DpSection[];
+  decisions?: DpDecision[]; sections?: DpSection[]; captures?: DpCapture[];
 }
 
 /** The config when the text is a decision page's, or null for any other config.json. */
@@ -20,7 +24,7 @@ export function parseDpConfig(text: string): DpConfig | null {
   try { c = JSON.parse(text); } catch { return null; }
   if (!c || typeof c !== 'object') return null;
   const cfg = c as DpConfig;
-  return Array.isArray(cfg.decisions) || Array.isArray(cfg.sections) ? cfg : null;
+  return Array.isArray(cfg.decisions) || Array.isArray(cfg.sections) || Array.isArray(cfg.captures) ? cfg : null;
 }
 
 export interface DpState {
@@ -85,16 +89,19 @@ export const stateKey = (cfg: DpConfig): string => 'bfb-dp-answers:' + (cfg.stor
 export interface GccState {
   d: Record<string, string>; dnotes: Record<string, string>;
   screens: Record<string, { agree: boolean; note: string }>; endnotes: string;
+  /** Only on a page with boxes that hold something. */
+  captures?: Record<string, Given>;
 }
 
 /** bfb's answers as gcc reads them, so gcc can compose the answer string. */
-export function toGcc(cfg: DpConfig, s: DpState): GccState {
+export function toGcc(cfg: DpConfig, s: DpState, given: Record<string, Given> = {}): GccState {
   const g: GccState = { d: {}, dnotes: {}, screens: {}, endnotes: s.endNotes };
   for (const d of cfg.decisions ?? []) {
     if (s.picks[d.id]) g.d[d.id] = s.picks[d.id];
     g.dnotes[d.id] = s.notes[d.id] ?? '';
   }
   for (const x of cfg.sections ?? []) g.screens[x.id] = { agree: s.agree[x.id] !== false, note: s.notes[x.id] ?? '' };
+  if (Object.keys(given).length) g.captures = given;
   return g;
 }
 
@@ -110,12 +117,16 @@ export function fromGcc(cfg: DpConfig, g: Partial<GccState>): DpState {
   return restoreState(cfg, s);
 }
 
+const count = (n: number, one: string) => n ? `${n} ${one}${n === 1 ? '' : 's'}` : '';
+/** What a box holds in a few words: "5 takes, 1 file, text". */
+export const givenWords = (g: Given): string => [count(g.takes, 'take'), count(g.files, 'file'), g.text ? 'text' : ''].filter(Boolean).join(', ');
+
 /**
  * The answer as bfb can write it when gcc cannot compose: the picks line every
  * reader parses, then each note and disagreement under a heading that says it
  * was not composed, then the notes for Claude. Never sent; only copied.
  */
-export function fallbackAnswer(cfg: DpConfig, s: DpState): string {
+export function fallbackAnswer(cfg: DpConfig, s: DpState, given: Record<string, Given> = {}): string {
   const lines: string[] = [];
   const ds = cfg.decisions ?? [];
   if (ds.length) lines.push(ds.map(d => d.id + (s.picks[d.id] ?? '?')).join(' '));
@@ -125,6 +136,7 @@ export function fallbackAnswer(cfg: DpConfig, s: DpState): string {
     const note = (s.notes[x.id] ?? '').trim();
     if (s.agree[x.id] === false || note) extra.push(`${x.id}: ${s.agree[x.id] === false ? 'DISAGREE' : 'agree'}${note ? ` (${note})` : ''}`);
   }
+  for (const [id, g] of Object.entries(given)) extra.push(`${id}: ${givenWords(g)}`, ...(g.text ? [`${id} text: ${g.text}`] : []));
   if (extra.length) lines.push('notes (not composed, host down):', ...extra);
   if (s.endNotes.trim()) lines.push('notes:', s.endNotes.trim());
   return lines.join('\n');

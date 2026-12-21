@@ -1285,7 +1285,7 @@ def op_dp_pages():
             state = 'never'
         rows.append({
             'slug': slug, 'path': d, 'title': cfg.get('title') or slug, 'origin': cfg.get('origin') or {},
-            'items': len(cfg.get('decisions') or []) + len(cfg.get('sections') or []),
+            'items': len(cfg.get('decisions') or []) + len(cfg.get('sections') or []) + len(cfg.get('captures') or []),
             'mtime': mtime, 'answered': answered, 'state': state,
             'seen': os.path.isfile(os.path.join(d, '.seen.json')),
             'told': _dp_told(d) if answered else None,
@@ -1850,6 +1850,12 @@ def handle_unlocked(msg):
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))
     if op == 'dpPages': return op_dp_pages()
     root = resolve_root(msg.get('root'))
+    if op in ('captures', 'captureSave'):
+        import dp_captures
+        try:
+            return dp_captures.act(root, {**msg, 'do': 'list'} if op == 'captures' else msg)
+        except dp_captures.CaptureError as e:
+            raise NotesError(e.code, str(e))
     if op == 'stat':   return op_stat(root)
     if op == 'list':   return {'t': 'list', 'notes': list_notes(root)}
     if op == 'read':   return op_read(root, msg.get('rel'))

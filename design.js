@@ -2897,7 +2897,9 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-dp.one .fe-dv-outline-row{align-items:center}
 /* Nine questions or more leave no room to read every title along the top, so only the open one keeps its words. */
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) .fe-dv-outline-row:not(.active) .fe-dv-outline-id+.fe-dv-outline-lbl{display:none}
-#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex-shrink:0}
+#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex:none}
+/* An item with no short id has only its words to go by, so its tab keeps room for some. */
+#fe-dp.one .fe-dv-outline li:not(:has(.fe-dv-outline-id)){min-width:calc(var(--sp-9) * 5)}
 #fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
 @container fe-main (max-width:720px){
   #fe-dp.one .fe-dv-outline{display:none}
@@ -2940,6 +2942,43 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
+`;
+
+  // src/css/dp-captures.ts
+  var DP_CAPTURES_CSS = `
+.fe-recorder{position:fixed;right:0;bottom:0;width:var(--sp-1);height:var(--sp-1);border:0;opacity:0;pointer-events:none}
+.fe-dp-card.dropping{box-shadow:0 0 0 2px var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--card))}
+.fe-dp-cap-lines,.fe-dp-cap-kept{display:flex;flex-direction:column;gap:var(--sp-1);margin:0;padding:0;list-style:none}
+.fe-dp-cap-kept[hidden],.fe-dp-cap-tally[hidden],.fe-dp-cap-mic[hidden],.fe-dp-cap-live[hidden],.fe-dp-card>.notice[hidden]{display:none}
+/* The line to read next is the one that stands out; one already read goes quiet. */
+.fe-dp-cap-line{display:flex;align-items:baseline;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid transparent;border-radius:var(--row-r);color:var(--mt);cursor:pointer}
+.fe-dp-cap-line:hover{background:var(--hover)}
+.fe-dp-cap-line[data-got]{color:var(--dm)}
+.fe-dp-cap-line[aria-current]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent);color:var(--tx)}
+.fe-dp-cap-line[aria-current] .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
+.fe-dp-cap-words{flex:1;min-width:0;font-size:var(--fs-lg);line-height:1.5}
+.fe-dp-cap-acts{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none;align-self:center;font-variant-numeric:tabular-nums}
+.fe-dp-cap-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+.fe-dp-cap-tools [data-live]{color:var(--tone-danger)}
+.fe-dp-cap-mic{margin-left:auto;min-width:0}
+.fe-dp-cap-live{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
+.fe-dp-cap-live>i{position:relative;width:calc(var(--sp-9) * 3);height:var(--sp-2);border-radius:var(--r-full);background:var(--s2);overflow:hidden}
+.fe-dp-cap-live>i::after{content:'';position:absolute;inset:0;background:var(--tone-ok);transform-origin:left;transform:scaleX(var(--lv,0));transition:transform var(--t-fast) linear}
+.fe-dp-card[data-kind="capture"]>.notice{margin:0;padding:0}
+.fe-dp-cap-item{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row-h);padding:0 var(--sp-4);border-radius:var(--row-r);color:var(--mt)}
+.fe-dp-cap-item:hover{background:var(--hover)}
+.fe-dp-cap-item>:is(svg,img){flex:none;box-sizing:border-box;width:var(--ctl-sm);height:var(--ctl-sm)}
+.fe-dp-cap-item>svg{padding:var(--sp-2)}
+.fe-dp-cap-item>img{object-fit:cover;border-radius:var(--r-xs)}
+.fe-dp-cap-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx);text-decoration:none}
+/* On a narrow page a line keeps its full width and its take sits under it. */
+@container fe-main (max-width:720px){
+  .fe-dp-cap-line{flex-wrap:wrap;row-gap:var(--sp-2)}
+  .fe-dp-cap-line .fe-dp-cap-words{flex-basis:calc(100% - var(--ctl-md) - var(--sp-4))}
+  .fe-dp-cap-line .fe-dp-cap-acts{margin-left:auto}
+}
+a.fe-dp-cap-name:hover{text-decoration:underline}
+.fe-dp-cap-size{flex:none;font-size:var(--fs-sm);color:var(--dm)}
 `;
 
   // src/css/windows.ts
@@ -3196,7 +3235,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 `;
 
   // src/styles.ts
-  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
 
   // src/styles-ui.ts
   var UI_CSS = `
@@ -4285,6 +4324,9 @@ th.sorted{color:var(--tx)}
     quote: svg('<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>'),
     check: svg('<path d="M20 6 9 17l-5-5"/>'),
     eye: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>'),
+    mic: svg('<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>'),
+    play: svg('<path d="M6 3.5v17l14-8.5z"/>'),
+    stop: svg('<rect width="14" height="14" x="5" y="5" rx="2"/>'),
     lock: svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
@@ -5296,6 +5338,7 @@ th.sorted{color:var(--tx)}
     { id: "dp-last", group: "Decision page", title: "Last card", keys: ["\u21E7G", "End"], scope: "decision", own: true },
     { id: "dp-pick", group: "Decision page", title: "Pick an option of this decision", keys: ["1\u20269"], scope: "decision", own: true, fixed: true },
     { id: "dp-agree", group: "Decision page", title: "Agree or disagree with this item", keys: ["a"], scope: "decision", own: true },
+    { id: "dp-record", group: "Decision page", title: "Record in this box, or stop", keys: ["r"], scope: "decision", own: true },
     { id: "dp-note", group: "Decision page", title: "Note on this card", keys: ["n"], scope: "decision", own: true },
     { id: "dp-notes-all", group: "Decision page", title: "Note fields on every card", keys: ["m"], scope: "decision", own: true },
     { id: "dp-end-notes", group: "Decision page", title: "Notes for Claude at the end", keys: ["\u21E7N"], scope: "decision", own: true },

@@ -357,7 +357,7 @@ function keepDisplayAwake() {
 
 // savedFolder: leave Saved syncing with the notes folder. Other walks seed Saved straight into storage,
 // which the folder would read over, so they start with Saved kept in the browser (what Undo leaves).
-export async function launch({ headless = true, pickReply, lmStub = false, savedFolder = false, cmdCheck = false } = {}) {
+export async function launch({ headless = true, pickReply, lmStub = false, savedFolder = false, cmdCheck = false, args = [] } = {}) {
   keepDisplayAwake();
   execSync('npm run -s build', { cwd: ROOT, stdio: 'inherit' });
   mkdirSync(SHOTS, { recursive: true });
@@ -376,6 +376,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
       '--allow-file-access-from-files',
       '--no-first-run',
       '--window-size=1400,900',
+      ...args,
     ],
     defaultViewport: { width: 1400, height: 900 },
     dumpio: !!process.env.BFB_DUMPIO,

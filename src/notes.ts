@@ -4,6 +4,7 @@
 
 import type { NetDisk } from './network-disks';
 import PROTOCOL from '../native/protocol.json';
+import type { CaptureList } from './dp-capture-cards';
 import { crc32 } from './crc32';
 import { parseNote, parseTagList, hasClash, settle, validId, newId, deriveTitle, KNOWN_KEYS, type Keep as FmtKeep } from './notefmt';
 
@@ -175,6 +176,9 @@ export const notes = {
   /// Hand a decision page's answer work (compose, submit, seen, parse) to gcc's own command.
   dp: (verb: 'compose' | 'submit' | 'seen' | 'parse', slug: string, payload?: unknown) =>
             call<{ result: unknown }>({ op: 'dp', verb, slug, payload }).then(f => f.result),
+  /// What a decision page's boxes hold, and changes to it (native/dp_captures.py). root is the page's folder.
+  captures: (root: string) => call<CaptureList>({ op: 'captures', root }),
+  captureSave: (root: string, ask: { do: 'add' | 'drop' | 'text'; id: string } & Record<string, unknown>) => call<CaptureList>({ op: 'captureSave', root, ...ask }),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
   find: (q: unknown) => call<{ files: FoundFile[]; names: FoundName[]; end: SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.

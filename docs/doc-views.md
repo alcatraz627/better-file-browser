@@ -95,10 +95,43 @@ gcc and is described in `~/.claude/features/decision-pages.md`.
   button hides them all. An entry written as `{src, caption, marks}` shows its
   caption under the picture, above the key to its marks.
 
+- A page can also ask for something of the owner's own (`captures`): a
+  recording, a file, a picture or a few words. These boxes come before the
+  decisions. One button records and stops (`r`); with a list of lines it goes
+  on to the next line after each take. Takes play, redo and delete in place.
+  Files attach by picking, dropping or pasting. The microphone in use is named
+  and can be changed. A box left empty counts as nothing given, never as agreed.
+
 Every pick, agree and note is saved in the browser as it changes and comes back
 on reload. Keys: `j` `k` move, `1`-`9` pick, `a` agree, `n` note, `m` notes on
-every card, `N` notes for Claude, `f` flagged only, `p` the answer panel, `c`
+every card, `N` notes for Claude, `r` record or stop, `f` flagged only, `p` the answer panel, `c`
 copy, `s` or `⌘↩` submit, `t` dark or light.
+
+### Recordings and files
+
+```json
+"captures": [{ "id": "lines", "group": "Your input", "title": "Three lines", "context": "One take a line.",
+               "accept": ["audio", "image", "file", "text"], "prompts": ["First line.", "Second line."], "optional": true }]
+```
+
+`accept` left out means all four. `id` is letters, digits, `-` and `_`. `images` works as on a decision.
+
+```
+ <page>/captures/<id>/<n>.<ext>   one file per take or attachment, a number is never reused
+ <page>/captures/index.json       takes: id, n, file, kind, mime, bytes, at, seconds, line, prompt, mic, name
+                                  texts: what was typed, by box id
+```
+
+| | |
+|---|---|
+| Written by | `native/dp_captures.py`, the only writer: the notes host's `captures` and `captureSave`, or a JSON request on its stdin |
+| Saved when | a take stops, a file is attached, typing pauses for half a second |
+| Size | 45 MB a file |
+| Privacy | folder 0700, files 0600, its own `.gitignore`; a deleted take goes to the macOS Trash |
+| To gcc | `captures: {id: {takes, files, text}}` in the compose payload, filled boxes only |
+| Microphone on `file://` | `recorder.html`, a frame of the extension's own (`mic-frame.ts`, `recorder.ts`), so Chrome asks once for all pages |
+| Over http | `/api/dp-captures/<slug>` on gcc's page server; a 404 there reads "Open this page in bfb to add to it." |
+| At a plain-http address | the browser gives no microphone, so Record opens the phone's own recorder |
 
 ### How an answer travels
 
@@ -251,6 +284,8 @@ holds exactly the rows the doc would show. A row opens the doc at that row.
 | `src/docview-clamp.ts` | More / Less folding |
 | `src/docview-outline.ts` | The item rail |
 | `src/dp-page.ts` | The decision page view: head, bar, keys, saving |
+| `src/dp-capture-cards.ts`, `src/dp-captures.ts` | The boxes for recordings, files and words: markup, and what they do |
+| `src/mic.ts` | One take from a microphone |
 | `src/dp-cards.ts` | Decision and section cards, groups |
 | `src/dp-form.ts` | Answers as data: drafted state, flags, the mapping to gcc's shape, the fallback picks line |
 | `src/dp-answer.ts` | The answer panel, Copy, Submit, the answered banner |

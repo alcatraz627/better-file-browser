@@ -4,8 +4,18 @@
 // against gcc's page server, so one page draws the same in both places.
 import { fetchFileText, fileExists } from './file-fetch';
 import { notes } from './notes';
+import type { CaptureList } from './dp-capture-cards';
 
 export type DpVerb = 'compose' | 'submit' | 'seen' | 'parse';
+/** A recording or file on its way into a box. `replace` is the take it stands in for. */
+export interface CaptureNew { kind: 'audio' | 'image' | 'file'; base64: string; mime: string; name?: string; seconds?: number; mic?: string; line?: number; prompt?: string; replace?: number }
+/** What a page's boxes hold, on disk beside the page. Every change answers with the whole list. */
+export interface CaptureStore {
+  list(): Promise<CaptureList>;
+  add(id: string, item: CaptureNew): Promise<CaptureList>;
+  drop(id: string, n: number): Promise<CaptureList>;
+  text(id: string, text: string): Promise<CaptureList>;
+}
 export interface DpIo {
   /** A file of the page as text; throws when it cannot be read. */
   text: (url: string) => Promise<string>;
@@ -22,9 +32,17 @@ export interface DpIo {
    * extension, '' (this origin) on the web at loopback, null where no board can be reached.
    */
   server: string | null;
+  /** Where recordings and files for this page go; absent where nothing can be kept. */
+  captures?: (page: { path: string; slug?: string }) => CaptureStore;
 }
 
-let io: DpIo = { text: url => fetchFileText(url), exists: fileExists, dp: notes.dp, server: 'http://127.0.0.1:5106' };
+let io: DpIo = { text: url => fetchFileText(url), exists: fileExists, dp: notes.dp, server: 'http://127.0.0.1:5106',
+  captures: ({ path }) => ({
+    list: () => notes.captures(path),
+    add: (id, item) => notes.captureSave(path, { do: 'add', id, ...item }),
+    drop: (id, n) => notes.captureSave(path, { do: 'drop', id, n }),
+    text: (id, text) => notes.captureSave(path, { do: 'text', id, text }),
+  }) };
 
 export const dpIo = (): DpIo => io;
 /** Replace where the page reads and sends; the web build calls this once before drawing. */

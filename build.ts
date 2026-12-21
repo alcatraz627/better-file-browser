@@ -17,6 +17,8 @@ export const BUNDLES: esbuild.BuildOptions[] = [
   // Comments on a web page opened from disk, in bfb's preview or on its own, and the panel that floats over the second.
   { ...browser, entryPoints: ['src/page-bar.ts'], outfile: 'page-bar.js', format: 'iife', target: 'chrome120', minify: true },
   { ...browser, entryPoints: ['src/page-comments.ts'], outfile: 'page-comments.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
+  // Records a voice for a decision page, in a frame of the extension's own so Chrome asks for the microphone once.
+  { ...browser, entryPoints: ['src/recorder.ts'], outfile: 'recorder.js', format: 'iife', target: 'chrome120', minify: true },
   // Find a doc, in a frame inside the page panel on web pages.
   { ...browser, entryPoints: ['src/panel-search.ts'], outfile: 'panel-search.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
   // Finds a comment's spot when an agent asks for a picture of it (native/page_spots.py).

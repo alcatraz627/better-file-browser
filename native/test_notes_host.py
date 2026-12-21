@@ -146,6 +146,36 @@ r = call({'op': 'writeBinary', 'root': root, 'rel': 'attachments/pic.png', 'base
 check(r['t'] == 'written' and os.path.getsize(os.path.join(root, 'attachments', 'pic.png')) == 24, f'writeBinary stores an attachment: {r}')
 r = call({'op': 'writeBinary', 'root': root, 'rel': 'attachments/pic.png', 'base64': png})
 check(r['code'] == 'notes_exists', 'writeBinary never overwrites')
+# What a person records for a decision page: kept in the page's folder, only in a box the page declares.
+import base64 as b64, stat as st
+os.environ['BFB_TRASH_DIR'] = tempfile.mkdtemp(prefix='bfb-trash-')
+dp = tempfile.mkdtemp(prefix='bfb-dp-')
+with open(os.path.join(dp, 'config.json'), 'w') as fh: json.dump({'title': 'P', 'captures': [{'id': 'lines'}, {'id': 'talk'}]}, fh)
+voice = lambda s: b64.b64encode(s).decode()
+r = call({'op': 'captures', 'root': dp})
+check(r['takes'] == [] and not os.path.exists(os.path.join(dp, 'captures')), f'a page with nothing recorded lists nothing and gets no folder: {r}')
+for i, s in enumerate((b'one', b'two')):
+    r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'id': 'lines', 'kind': 'audio', 'base64': voice(s), 'mime': 'audio/webm;codecs=opus', 'mic': 'Desk mic', 'seconds': 1.234, 'line': i, 'prompt': f'Line {i}'})
+r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'id': 'talk', 'kind': 'file', 'base64': voice(b'pdf'), 'mime': 'application/pdf', 'name': '../../Plan.PDF'})
+check([t['file'] for t in r['takes']] == ['captures/lines/1.webm', 'captures/lines/2.webm', 'captures/talk/1.pdf'] and r['takes'][0]['seconds'] == 1.23 and r['takes'][1]['prompt'] == 'Line 1', f'each take is a file of its own with its line, length and microphone: {r["takes"]}')
+r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'id': 'lines', 'kind': 'audio', 'base64': voice(b'again'), 'mime': 'audio/webm', 'line': 0, 'replace': 1})
+check([(t['id'], t['n']) for t in r['takes']] == [('lines', 2), ('talk', 1), ('lines', 3)] and [f for f in os.listdir(os.environ['BFB_TRASH_DIR']) if f.endswith('-1.webm')], f'a redone take replaces its own line only, and the old one is in the Trash: {r["takes"]}')
+r = call({'op': 'captureSave', 'do': 'drop', 'root': dp, 'id': 'lines', 'n': 3})
+r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'id': 'lines', 'kind': 'audio', 'base64': voice(b'four'), 'mime': 'audio/webm'})
+check(r['takes'][-1]['n'] == 4, 'a deleted take\'s number is never used again')
+r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'Names: Ærø'})
+kept = json.load(open(os.path.join(dp, 'captures', 'index.json')))
+check(r['texts'] == {'talk': 'Names: Ærø'} and kept['texts'] == r['texts'] and len(kept['takes']) == 3, f'typed text sits beside the takes: {r["texts"]}')
+mode = lambda p: st.S_IMODE(os.stat(os.path.join(dp, 'captures', p)).st_mode)
+check(mode('') == 0o700 and mode('lines/2.webm') == 0o600 and open(os.path.join(dp, 'captures', '.gitignore')).read() == '*\n', 'recordings are private to this user and out of git')
+for bad in ({'id': 'other'}, {'id': '../x'}, {'id': 'talk', 'base64': '!!'}, {'id': 'talk', 'base64': ''}, {'id': 'talk', 'kind': 'exe'}):
+    r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'kind': 'file', 'base64': voice(b'x'), 'mime': 'x/y', **bad})
+    check(r['t'] == 'error', f'refused: {bad}')
+check(not os.path.exists(os.path.join(dp, 'captures', 'other')), 'a box the page does not declare gets no folder')
+with open(os.path.join(dp, 'captures', 'index.json'), 'w') as fh: fh.write('{broken')
+r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'x'})
+check(r['t'] == 'error' and open(os.path.join(dp, 'captures', 'index.json')).read() == '{broken', 'a damaged list is reported and left as it is, never replaced by an empty one')
+
 r = call({'op': 'writeBinary', 'root': root, 'rel': 'attachments/x.png', 'base64': '!!'})
 check(r['code'] == 'notes_bad_path', 'writeBinary rejects non-base64')
 

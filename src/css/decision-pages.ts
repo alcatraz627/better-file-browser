@@ -173,7 +173,9 @@ export const DECISION_PAGES_CSS = `/* A decision page takes the listing's place;
 #fe-dp.one .fe-dv-outline-row{align-items:center}
 /* Nine questions or more leave no room to read every title along the top, so only the open one keeps its words. */
 #fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) .fe-dv-outline-row:not(.active) .fe-dv-outline-id+.fe-dv-outline-lbl{display:none}
-#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex-shrink:0}
+#fe-dp.one .fe-dv-outline ol:has(li:nth-child(10)) li:has(.active){flex:none}
+/* An item with no short id has only its words to go by, so its tab keeps room for some. */
+#fe-dp.one .fe-dv-outline li:not(:has(.fe-dv-outline-id)){min-width:calc(var(--sp-9) * 5)}
 #fe-dp.one .fe-dp-card .fe-dv-clamp-in{-webkit-line-clamp:none;display:block;max-height:none}
 @container fe-main (max-width:720px){
   #fe-dp.one .fe-dv-outline{display:none}

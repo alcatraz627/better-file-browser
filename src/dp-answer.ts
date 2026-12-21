@@ -10,10 +10,10 @@ import { UI_ICON } from './control-icons';
 import { dpIo } from './dp-io';
 import { errorText } from './errors';
 import { ago } from './dp-lens';
-import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig } from './dp-form';
+import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig, type Given } from './dp-form';
 
 /** What the page around the panel lends it: the current answers, a way to replace them, and when they were last edited. */
-export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number }
+export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number; given(): Record<string, Given> }
 
 /** What the server stored for a sent answer, and how the asker was told. */
 interface Sent { answer: string; submitted_at: number; via?: string }
@@ -87,7 +87,7 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
     const mine = ++seq;
     const s = host.state();
     const local = () => {
-      text = fallbackAnswer(cfg, s);
+      text = fallbackAnswer(cfg, s, host.given());
       pre.textContent = text;
       paintButtons();
     };
@@ -96,7 +96,7 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
       setNote('This page is not in gcc\'s registry, so it cannot be sent. Copy gives the picks line to paste to the agent.');
       return Promise.resolve();
     }
-    return dpIo().dp('compose', slug, toGcc(cfg, s)).then(r => {
+    return dpIo().dp('compose', slug, toGcc(cfg, s, host.given())).then(r => {
       if (mine !== seq) return;
       mode = 'gcc';
       text = (r as { answer: string }).answer;
