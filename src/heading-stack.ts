@@ -2,8 +2,8 @@
 // you always see which groups are above you and can jump back to one. The last
 // three passed stay in view, in order; any older ones fold into a "+N more" chip
 // above them that opens the whole stack. A click on a heading eases back to its
-// section (at once under Reduce Motion). Settings, Keyboard uses it; the shape
-// follows Switchboard's pinned plates so the two feel the same.
+// section (at once under Reduce Motion). Settings' Keyboard and Design tabs use
+// it; the shape follows Switchboard's pinned plates so the two feel the same.
 import { reduced } from './motion';
 
 const SHOWN = 3;

@@ -7,7 +7,7 @@
 //   node e2e/settings-layout-walk.mjs   (BFB_THEME=light for the light theme)
 import { launch, store, THEME } from './harness.mjs';
 
-const TABS = ['look', 'folders', 'files', 'sidebar', 'tools', 'web', 'notes', 'ai', 'data'];
+const TABS = ['look', 'folders', 'files', 'sidebar', 'tools', 'web', 'notes', 'ai', 'data', 'design'];
 const h = await launch();
 if (THEME === 'light') await store.set('bfb-theme', 'light');
 let failed = 0;
@@ -26,7 +26,7 @@ try {
       const name = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '');
       for (const el of pane.querySelectorAll('*')) {
         const kids = [...el.children].filter(k => k.getBoundingClientRect().width > 0);
-        if (kids.length < 3 || el.matches('.fe-set-card, .card, ul, ol, [role="listbox"]')) continue;
+        if (kids.length < 3 || el.matches('.fe-set-card, .card, ul, ol, [role="listbox"], .ds-sw')) continue;   // a design swatch is a colour over its name
         const cs = getComputedStyle(el);
         if (!/flex|grid/.test(cs.display) || cs.flexDirection === 'column') continue;
         const boxes = kids.map(k => k.getBoundingClientRect());

@@ -4124,6 +4124,12 @@ th.sorted{color:var(--tx)}
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
+  var base = "file://";
+  var fileBase = () => base;
+  var isFileUrl = (u) => u.startsWith(base + "/");
+  function fileHref(path) {
+    return base + path.split("/").map(encodeURIComponent).join("/");
+  }
   var ARCHIVE_EXTS = /* @__PURE__ */ new Set([
     "zip",
     "jar",
@@ -4164,6 +4170,7 @@ th.sorted{color:var(--tx)}
     "rpm",
     "cpio"
   ]);
+  var MARKDOWN_EXTS = /* @__PURE__ */ new Set(["md", "mdx", "markdown"]);
   var DOWNLOAD_EXTS = /* @__PURE__ */ new Set(["yaml", "yml", "sql", "csv", "tsv", "xml", ...ARCHIVE_EXTS]);
   var TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
   var WEEKDAY_FMT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
@@ -4377,28 +4384,28 @@ th.sorted{color:var(--tx)}
     }
     return cache.get(key) ?? null;
   }
-  function kvSet(key, value) {
+  function kvSet(key, value2) {
     if (!area) {
       try {
-        localStorage.setItem(key, value);
+        localStorage.setItem(key, value2);
       } catch {
       }
       return;
     }
-    if (cache.get(key) === value && !refused.has(key)) return;
-    cache.set(key, value);
+    if (cache.get(key) === value2 && !refused.has(key)) return;
+    cache.set(key, value2);
     refused.delete(key);
     retry();
-    store(key, value);
+    store(key, value2);
   }
-  function store(key, value) {
-    pending.set(key, [...pending.get(key) ?? [], value]);
+  function store(key, value2) {
+    pending.set(key, [...pending.get(key) ?? [], value2]);
     const lost = () => {
       pending.delete(key);
-      if (cache.get(key) === value || key === MIGRATED) refused.set(key, value);
+      if (cache.get(key) === value2 || key === MIGRATED) refused.set(key, value2);
     };
     try {
-      track(area.set({ [key]: value }).catch(lost));
+      track(area.set({ [key]: value2 }).catch(lost));
     } catch {
       lost();
     }
@@ -4526,6 +4533,7 @@ th.sorted{color:var(--tx)}
   });
 
   // src/icons.ts
+  var DISCLOSE = '<svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEVRON_DOWN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var PI = {
     ...Object.fromEntries(Object.entries(LINE_ICON).map(([k, body]) => [k, line(body)])),
@@ -4556,11 +4564,11 @@ th.sorted{color:var(--tx)}
     const at = box.getBoundingClientRect();
     if (!at.width || !at.height) return;
     const pairs = [];
-    const still = (from2) => {
-      if (pairs.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from2.tagName)) return null;
-      const to = from2.cloneNode(false);
-      pairs.push([from2, to]);
-      if (from2.checkVisibility()) for (const kid of from2.childNodes) {
+    const still = (from) => {
+      if (pairs.length >= COPY_MAX || /^(IFRAME|EMBED|CANVAS|VIDEO|AUDIO)$/.test(from.tagName)) return null;
+      const to = from.cloneNode(false);
+      pairs.push([from, to]);
+      if (from.checkVisibility()) for (const kid of from.childNodes) {
         const twin = kid.nodeType === 1 ? still(kid) : kid.cloneNode();
         if (!twin) return null;
         to.append(twin);
@@ -4583,11 +4591,11 @@ th.sorted{color:var(--tx)}
     root.append(stage);
     fe2.append(host);
     host.showPopover();
-    for (const [from2, to] of pairs) {
-      if (from2.scrollTop) to.scrollTop = from2.scrollTop;
-      if (from2 instanceof HTMLTextAreaElement || from2 instanceof HTMLInputElement && from2.type !== "file") {
-        to.value = from2.value;
-        to.checked = from2.checked;
+    for (const [from, to] of pairs) {
+      if (from.scrollTop) to.scrollTop = from.scrollTop;
+      if (from instanceof HTMLTextAreaElement || from instanceof HTMLInputElement && from.type !== "file") {
+        to.value = from.value;
+        to.checked = from.checked;
       }
     }
     const gone = () => host.remove();
@@ -4830,8 +4838,8 @@ th.sorted{color:var(--tx)}
   function segHtml(id, opts, title, size = "md") {
     return `<div class="fe-seg"${id ? ` id="${id}"` : ""}${size === "md" ? "" : size === "round" ? " data-round" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title)}" title="${esc(title)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
   }
-  function sliderHtml(id, values, unit, title, names) {
-    return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names ? ` data-names="${esc(names.join("|"))}"` : ""} title="${esc(title)}">
+  function sliderHtml(id, values, unit, title, names2) {
+    return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names2 ? ` data-names="${esc(names2.join("|"))}"` : ""} title="${esc(title)}">
     <input type="range" min="0" max="${values.length - 1}" step="1" aria-label="${esc(title)}" title="${esc(title)}">
     <output></output>
   </div>`;
@@ -4877,13 +4885,13 @@ th.sorted{color:var(--tx)}
   function upgradeSlider(host) {
     const values = host.dataset.values.split(",").map(Number);
     const unit = host.dataset.unit ?? "";
-    const names = host.dataset.names?.split("|");
+    const names2 = host.dataset.names?.split("|");
     const range = host.querySelector("input");
     const out = host.querySelector("output");
     const show = () => {
       const v = values[Number(range.value)];
-      out.textContent = names?.[Number(range.value)] ?? `${v}${unit}`;
-      if (names) range.setAttribute("aria-valuetext", out.textContent);
+      out.textContent = names2?.[Number(range.value)] ?? `${v}${unit}`;
+      if (names2) range.setAttribute("aria-valuetext", out.textContent);
       host.style.setProperty("--pct", `${Number(range.value) / (values.length - 1) * 100}%`);
     };
     Object.defineProperty(host, "value", {
@@ -5285,23 +5293,408 @@ th.sorted{color:var(--tx)}
     return `<div class="empty" data-state="${state}"${o.inline ? " data-inline" : ' role="status"'}${o.indent !== void 0 ? ` data-indent style="--depth:${o.indent}"` : ""}>` + (o.icon ? `<span class="empty-ico">${o.icon}</span>` : "") + `<p class="empty-t">${esc(text)}</p>` + (hint ? `<p class="empty-h">${hint}</p>` : "") + (acts ? `<div class="empty-a">${acts}</div>` : "") + `</div>`;
   }
 
-  // src/design-page.ts
-  var PAGE_CSS = `
-html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
-#fe{display:block;height:auto;min-height:100vh;color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.ds-page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);max-width:1240px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
-.ds-nav{position:sticky;top:var(--sp-8);align-self:start;display:flex;flex-direction:column;gap:var(--sp-1);max-height:calc(100vh - var(--sp-9));overflow:auto}
-.ds-nav-g{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin:var(--sp-5) 0 var(--sp-2) var(--sp-3)}
-.ds-nav-g:first-child{margin-top:0}
-.ds-nav a{display:flex;gap:var(--sp-3);align-items:baseline;padding:var(--sp-2) var(--sp-3);border-radius:var(--row-r);color:var(--mt);text-decoration:none}
-.ds-nav a:hover{background:var(--hover);color:var(--tx)}
-.ds-nav a.on{background:var(--on);color:var(--ac)}
-.ds-nav b{font:500 var(--type-micro) var(--mono);color:var(--dm);min-width:2ch}
-.ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-7)}
-.ds-head h1{font-size:var(--type-title);font-weight:600;margin:0 auto 0 0}
-.ds-head p{flex-basis:100%;margin:0;color:var(--mt)}
+  // src/renderers.ts
+  var CODE_EXTS = /* @__PURE__ */ new Set([
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "js",
+    "mjs",
+    "cjs",
+    "ts",
+    "tsx",
+    "jsx",
+    "py",
+    "rb",
+    "go",
+    "rs",
+    "java",
+    "kt",
+    "swift",
+    "c",
+    "cpp",
+    "h",
+    "cs",
+    "php",
+    "css",
+    "scss",
+    "less",
+    "html",
+    "htm",
+    "xml",
+    "svg",
+    "vue",
+    "svelte",
+    "yaml",
+    "yml",
+    "toml",
+    "ini",
+    "conf",
+    "env",
+    "sql",
+    ...MARKDOWN_EXTS,
+    "txt",
+    "log",
+    "rst",
+    "lock",
+    "gitignore",
+    "csv",
+    "diff",
+    "patch",
+    "dockerfile",
+    "containerfile",
+    "makefile",
+    "jsonc",
+    "graphql",
+    "gql",
+    "proto"
+  ]);
+  var sp = (s) => s.split(" ");
+  var KW_SH = "if then elif else fi for while until do done case esac in function select local export readonly declare unset return exit break continue shift eval exec source alias trap set echo printf read cd test true false";
+  var KW_JS = "const let var function return if else for while do switch case break continue new class extends super this typeof instanceof in of import export from default async await yield try catch finally throw delete void null undefined true false interface type enum implements private public protected readonly static namespace declare as is keyof never unknown any string number boolean object symbol";
+  var KW_PY = "def class return if elif else for while break continue pass import from as with lambda try except finally raise yield global nonlocal assert del in is not and or None True False async await match self";
+  var KW_SQL = "select from where insert into update delete join left right inner outer full cross on using group by order having limit offset create table drop alter add column index view as and or not null primary key foreign references distinct union all values set default check constraint unique case when then else end exists between like ilike in is with returning interval asc desc cascade if replace begin commit rollback grant";
+  var KW_GO = "func package import return if else for range switch case break continue defer go chan select map struct interface type var const nil true false make new len cap append";
+  var KW_RS = "fn let mut pub use mod struct enum impl trait return if else for while loop match break continue ref self Self crate super move async await dyn where unsafe true false Some None Ok Err";
+  var KW_GQL = "query mutation subscription fragment on type interface union enum input scalar directive schema implements extend true false null";
+  var KW_PROTO = "syntax package import message enum service rpc returns option repeated optional required oneof map reserved public weak true false";
+  var CATS_JS = {
+    ctrl: sp("return if else for while do switch case break continue new throw try catch finally yield await delete in of"),
+    type: sp("interface type enum implements string number boolean object symbol any unknown never void keyof readonly as is namespace"),
+    builtin: sp("this super console"),
+    lit: sp("true false null undefined")
+  };
+  var CATS_PY = {
+    ctrl: sp("return if elif else for while break continue pass raise yield try except finally with assert del in is not and or match async await"),
+    builtin: sp("self print len range"),
+    lit: sp("None True False")
+  };
+  var CATS_GO = {
+    ctrl: sp("return if else for range switch case break continue defer go select"),
+    type: sp("chan map struct interface type"),
+    builtin: sp("make new len cap append"),
+    lit: sp("nil true false")
+  };
+  var CATS_RS = {
+    ctrl: sp("return if else for while loop match break continue move async await unsafe where"),
+    type: sp("struct enum impl trait mod dyn"),
+    lit: sp("true false Some None Ok Err self Self")
+  };
+  var CATS_SQL = {
+    ctrl: sp("select from where insert into update delete join on group by order having limit union with returning case when then else end"),
+    type: sp("table view index text varchar char int integer bigint smallint serial bigserial boolean bool numeric decimal real float double precision date time timestamp timestamptz interval json jsonb uuid bytea"),
+    builtin: sp("count sum avg min max coalesce now array_agg jsonb_build_object"),
+    lit: sp("null true false")
+  };
+  var LANGS = {
+    shell: {
+      line: ["#"],
+      strings: [`"`, `'`],
+      vars: true,
+      kw: KW_SH.split(" "),
+      kwCats: { ctrl: sp("if then elif else fi for while until do done case esac return exit break continue"), builtin: sp("echo printf read cd test eval exec source"), lit: sp("true false") }
+    },
+    js: { line: ["//"], block: ["/*", "*/"], strings: [`"`, `'`, "`"], tickML: true, deco: true, regexLiterals: true, namedTypes: true, kw: KW_JS.split(" "), kwCats: CATS_JS },
+    py: {
+      line: ["#"],
+      strings: [],
+      deco: true,
+      kw: KW_PY.split(" "),
+      kwCats: CATS_PY,
+      strRules: [
+        '[rbfuRBFU]{0,2}"""[\\s\\S]*?"""',
+        "[rbfuRBFU]{0,2}'''[\\s\\S]*?'''",
+        '[rbfuRBFU]{0,2}"(?:\\\\.|[^"\\\\\\n])*"',
+        "[rbfuRBFU]{0,2}'(?:\\\\.|[^'\\\\\\n])*'"
+      ]
+    },
+    go: { line: ["//"], block: ["/*", "*/"], strings: [`"`, "`"], tickML: true, namedTypes: true, kw: KW_GO.split(" "), kwCats: CATS_GO },
+    rs: {
+      line: ["//"],
+      block: ["/*", "*/"],
+      strings: [],
+      namedTypes: true,
+      kw: KW_RS.split(" "),
+      kwCats: CATS_RS,
+      strRules: ['r#+"[\\s\\S]*?"#+', 'r"[^"\\n]*"', 'b?"(?:\\\\.|[^"\\\\\\n])*"']
+    },
+    sql: {
+      line: ["--"],
+      block: ["/*", "*/"],
+      strings: [`'`, `"`],
+      caseless: true,
+      kw: KW_SQL.split(" "),
+      kwCats: CATS_SQL,
+      special: [{ kind: "var", pattern: "(?<!:):[A-Za-z_]\\w*|\\$\\d+" }]
+    },
+    json: {
+      strings: [`"`],
+      kw: [],
+      kwCats: { lit: sp("true false null") },
+      special: [{ kind: "key", pattern: '"(?:\\\\.|[^"\\\\\\n])*"(?=[ \\t]*:)' }]
+    },
+    http: {
+      line: ["#"],
+      strings: [`"`],
+      kw: sp("GET POST PUT PATCH DELETE HEAD OPTIONS HTTP"),
+      kwCats: { lit: sp("true false null") },
+      special: [{ kind: "key", pattern: "^[A-Za-z][\\w-]*(?=:[ \\t])" }, { kind: "key", pattern: '"(?:\\\\.|[^"\\\\\\n])*"(?=[ \\t]*:)' }]
+    },
+    md: { strings: [], kw: [], prose: true, special: [
+      { kind: "cmt", pattern: "<!--[\\s\\S]*?(?:-->|$)" },
+      { kind: "meta", pattern: "^[ \\t]*(?:```|~~~)[^\\n]*" },
+      { kind: "section", pattern: "^#{1,6}[ \\t][^\\n]*" },
+      { kind: "cmt", pattern: "^>[^\\n]*" },
+      { kind: "tag", pattern: "^[ \\t]*(?:[-*+]|\\d+[.)])(?=[ \\t])" },
+      { kind: "str", pattern: "`[^`\\n]+`" },
+      { kind: "key", pattern: "!?\\[[^\\]\\n]*\\]\\([^)\\n]*\\)" },
+      { kind: "deco", pattern: "\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__" },
+      { kind: "meta", pattern: "^[ \\t]*\\|?(?:[ \\t]*:?-{3,}:?[ \\t]*\\|)+[^\\n]*" }
+    ] },
+    cfg: { line: ["#", ";"], strings: [`"`, `'`], vars: true, kw: [] },
+    cstyle: { line: ["//"], block: ["/*", "*/"], strings: [`"`, `'`], deco: true, namedTypes: true, kw: KW_JS.split(" "), kwCats: CATS_JS },
+    css: {
+      block: ["/*", "*/"],
+      strings: [`"`, `'`],
+      deco: true,
+      kw: [],
+      kwCats: { lit: sp("none auto inherit initial unset transparent important") },
+      special: [
+        // A selector runs from the start of a line up to its opening brace; a property sits before its colon.
+        { kind: "tag", pattern: "(?<=^[ \\t]*)(?![@/*])[^\\s{};:][^{};\\n]*(?=[ \\t]*\\{)|(?<=^[ \\t]*):[^{};\\n]*(?=[ \\t]*\\{)" },
+        { kind: "key", pattern: "(?<=^[ \\t]*|[{;][ \\t]*)-{0,2}[A-Za-z][\\w-]*(?=[ \\t]*:)" },
+        { kind: "num", pattern: "#[0-9a-fA-F]{3,8}\\b|-?(?:\\d*\\.)?\\d+(?:px|em|rem|vh|vw|vmin|vmax|ch|ex|fr|deg|ms|s|%)?(?![\\w-])" }
+      ]
+    },
+    jsonc: { line: ["//"], block: ["/*", "*/"], strings: [`"`], kw: [], kwCats: { lit: sp("true false null") } },
+    graphql: { line: ["#"], strings: [`"`], kw: sp(KW_GQL), kwCats: { ctrl: sp("query mutation subscription fragment on"), type: sp("type interface union enum input scalar"), lit: sp("true false null") } },
+    proto: {
+      line: ["//"],
+      block: ["/*", "*/"],
+      strings: [`"`],
+      kw: sp(KW_PROTO),
+      namedTypes: true,
+      kwCats: { ctrl: sp("import rpc returns"), type: sp("message enum service oneof map"), lit: sp("true false") }
+    },
+    html: { block: ["<!--", "-->"], strings: [], kw: [], special: [{ kind: "tag", pattern: "<\\/?[A-Za-z][^>]*>" }] },
+    // Keys, anchors and plain values each get a colour; indentation and the list
+    // dash stay outside the key, and an unquoted value like it's is one value.
+    yaml: {
+      line: ["#"],
+      strings: [`"`, `'`],
+      kw: [],
+      kwCats: { lit: sp("true false null yes no True False Null") },
+      special: [
+        { kind: "meta", pattern: "^(?:---|\\.\\.\\.)[ \\t]*$" },
+        { kind: "key", pattern: "(?<=^[ \\t]*(?:-[ \\t]+)?)[A-Za-z_][\\w.-]*(?=[ \\t]*:(?:[ \\t]|$))" },
+        { kind: "deco", pattern: "(?<=[:\\s-][ \\t]*)[&*][A-Za-z_][\\w-]*" },
+        { kind: "str", pattern: `(?<=:[ \\t]+|^[ \\t]*-[ \\t]+)(?!['"#&*|>\\[{]|(?:true|false|null|yes|no|True|False|Null|~|[-+]?\\d[\\d_.]*)[ \\t]*(?:#|$))[^\\n#]*[^\\s#]` }
+      ]
+    },
+    toml: {
+      line: ["#"],
+      strings: [`"`, `'`],
+      kw: [],
+      kwCats: { lit: sp("true false") },
+      special: [{ kind: "section", pattern: "^\\[[^\\]\\n]+\\]" }, { kind: "key", pattern: "^[ \\t]*[A-Za-z_][\\w.-]*(?=[ \\t]*=)" }]
+    },
+    diff: { strings: [], kw: [], special: [
+      { kind: "meta", pattern: "^(?:@@|diff |index |\\+\\+\\+ |--- )[^\\n]*" },
+      { kind: "add", pattern: "^\\+[^\\n]*" },
+      { kind: "del", pattern: "^-[^\\n]*" }
+    ] },
+    dockerfile: {
+      line: ["#"],
+      strings: [`"`, `'`],
+      vars: true,
+      kw: sp("FROM RUN CMD COPY ADD WORKDIR ENV ARG EXPOSE USER ENTRYPOINT VOLUME LABEL HEALTHCHECK SHELL STOPSIGNAL ONBUILD")
+    },
+    makefile: {
+      line: ["#"],
+      strings: [`"`, `'`],
+      vars: true,
+      kw: sp("include define endef ifeq ifneq ifdef ifndef else endif export override private"),
+      special: [{ kind: "key", pattern: "^[A-Za-z0-9_./%-]+(?=[ \\t]*:)" }]
+    },
+    plain: { strings: [], kw: [] }
+  };
+  var SHARED = {
+    ctrl: sp("if then else elif elsif elseif fi end endif for foreach while until do done loop repeat break continue return yield try catch except finally raise throw rescue ensure case switch when match with async await begin goto in is not and or where"),
+    type: sp("function func fn fun def define defun defn defmodule defmacro proc sub procedure method lambda let var val const local global mut static public private protected internal export import include require use using module package namespace from as class struct enum interface trait impl type typedef record union object extends implements new inline extern pub"),
+    lit: sp("true false nil null none undefined True False None NULL TRUE FALSE self this super")
+  };
+  var TICK_HOLE = (inner) => `\\$\\{(?:[^{}\`]|${inner}|\\{(?:[^{}\`]|${inner})*\\})*\\}`;
+  var TICK_IN = "`(?:\\\\[\\s\\S]|[^`\\\\])*`";
+  var TICK_BODY = `(?:\\\\[\\s\\S]|${TICK_HOLE("`(?:\\\\[\\s\\S]|" + TICK_HOLE(TICK_IN) + "|[^`\\\\])*`")}|[^\`\\\\])*(?:\`|$)`;
+
+  // src/markdown.ts
+  var BLOCK_SHOT_BTN = `<button type="button" class="btn fe-blk-x" data-icon data-size="sm" title="Save as a picture (SVG or PNG)" aria-label="Save as a picture">${UI_ICON.image}</button>`;
+  function badUrl(url) {
+    return /^\s*(javascript|data|vbscript):/i.test(url);
+  }
+  function localFileUrl(path) {
+    const filePath = path.replace(/:\d+(?::\d+)?$/, "");
+    return fileHref(filePath);
+  }
+  var linkHome = "";
+  var underHome = (path) => !!linkHome && (path === linkHome || path.startsWith(linkHome + "/"));
+  var opensNewTab = (url) => isFileUrl(url) ? underHome(decodeURIComponent(url.slice(fileBase().length))) : /^https?:/i.test(url);
+  function resolveMdUrl(base2, url) {
+    if (underHome(url)) return localFileUrl(url);
+    if (!base2) return url;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//") || url.startsWith("#")) return url;
+    try {
+      return new URL(url, base2).href;
+    } catch {
+      return url;
+    }
+  }
+  var HTML_TAGS = /* @__PURE__ */ new Set([
+    "div",
+    "span",
+    "p",
+    "br",
+    "hr",
+    "img",
+    "a",
+    "strong",
+    "em",
+    "b",
+    "i",
+    "u",
+    "s",
+    "code",
+    "pre",
+    "center",
+    "sub",
+    "sup",
+    "details",
+    "summary",
+    "kbd",
+    "picture",
+    "source",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "blockquote"
+  ]);
+  var HTML_ATTRS = /* @__PURE__ */ new Set(["src", "href", "alt", "title", "width", "height", "align", "colspan", "rowspan", "start"]);
+  var HTML_BOOL_ATTRS = /* @__PURE__ */ new Set(["open", "reversed"]);
+  var VOID_TAGS = /* @__PURE__ */ new Set(["br", "hr", "img", "source"]);
+  function sanitizeHtml(html, baseUrl = "") {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return esc(node.textContent ?? "");
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const el2 = node;
+      const tag = el2.tagName.toLowerCase();
+      const kids = Array.from(el2.childNodes).map(walk).join("");
+      if (!HTML_TAGS.has(tag)) return kids;
+      let attrs = "";
+      for (const a of Array.from(el2.attributes)) {
+        if (HTML_BOOL_ATTRS.has(a.name)) {
+          attrs += ` ${a.name}`;
+          continue;
+        }
+        if (!HTML_ATTRS.has(a.name)) continue;
+        let val = a.value;
+        if (a.name === "src" || a.name === "href") {
+          if (badUrl(val)) continue;
+          val = resolveMdUrl(baseUrl, val);
+        }
+        attrs += ` ${a.name}="${esc(val)}"`;
+      }
+      if (tag === "a" && opensNewTab(resolveMdUrl(baseUrl, el2.getAttribute("href") ?? ""))) {
+        attrs += ' target="_blank" rel="noopener"';
+      }
+      return VOID_TAGS.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${kids}</${tag}>`;
+    };
+    return Array.from(doc.body.childNodes).map(walk).join("");
+  }
+  function mdInline(s, baseUrl = "", o = {}) {
+    const htmlTags = [];
+    let source = "";
+    let codeTicks = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === "`") {
+        let end2 = i;
+        while (s[end2] === "`") end2++;
+        const count = end2 - i;
+        if (!codeTicks) codeTicks = count;
+        else if (codeTicks === count) codeTicks = 0;
+        source += s.slice(i, end2);
+        i = end2 - 1;
+        continue;
+      }
+      const note = s.startsWith("<!--", i) && !codeTicks && o.html !== false ? s.indexOf("-->", i + 4) : -1;
+      if (note > 0) {
+        i = note + 2;
+        continue;
+      }
+      if (s[i] !== "<" || codeTicks || o.html === false || !/^<\/?[a-z][\w-]*\b/i.test(s.slice(i))) {
+        source += s[i];
+        continue;
+      }
+      let end = i + 1, quote = "";
+      for (; end < s.length; end++) {
+        if (quote) {
+          if (s[end] === quote) quote = "";
+        } else if (s[end] === '"' || s[end] === "'") quote = s[end];
+        else if (s[end] === ">") break;
+      }
+      if (end === s.length) {
+        source += s[i];
+        continue;
+      }
+      const raw = s.slice(i, end + 1);
+      const name = raw.match(/^<\/?([a-z][\w-]*)/i)[1].toLowerCase();
+      if (!HTML_TAGS.has(name)) {
+        source += raw;
+        i = end;
+        continue;
+      }
+      const safe = sanitizeHtml(raw.startsWith("</") ? `<${name}></${name}>` : `${raw}${VOID_TAGS.has(name) ? "" : `</${name}>`}`, baseUrl);
+      const tag = raw.startsWith("</") ? `</${name}>` : safe.slice(0, safe.indexOf(">") + 1);
+      htmlTags.push(tag);
+      source += `\uE000${htmlTags.length - 1}\uE001`;
+      i = end;
+    }
+    let out = esc(source);
+    out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+?)\)/g, (_m, alt, url) => {
+      if (badUrl(url)) return alt;
+      return `<img src="${resolveMdUrl(baseUrl, url)}" alt="${alt}" loading="lazy">`;
+    });
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+?)\)/g, (_m, t, url) => {
+      if (badUrl(url)) return t;
+      const u = resolveMdUrl(baseUrl, url);
+      return `<a href="${u}"${opensNewTab(u) ? ' target="_blank" rel="noopener"' : ""}>${t}</a>`;
+    });
+    out = out.replace(/&lt;((?:https?|file):\/\/[^\s<>]+?)&gt;/gi, "$1");
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    out = out.split(/(<code>[\s\S]*?<\/code>|<[^>]+>|\b(?:https?|file):\/\/\S+)/).map((part, i) => i % 2 ? part : part.replace(/(^|[^\w])__([^_\s][^_]*?)__(?!\w)/g, "$1<strong>$2</strong>").replace(/(^|[^\w])_([^_\s][^_]*?)_(?!\w)/g, "$1<em>$2</em>")).join("");
+    out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    return out.replace(/\uE000(\d+)\uE001/g, (_m, index) => htmlTags[Number(index)]);
+  }
+
+  // src/design-parts.ts
+  var DESIGN_CSS = `
 .ds-sec{margin-bottom:var(--sp-9);scroll-margin-top:var(--sp-7)}
-.ds-sec > h2{display:flex;gap:var(--sp-4);align-items:baseline;font-size:var(--type-title);font-weight:600;margin:0 0 var(--sp-2)}
+.ds-sec > :is(h2,h3){display:flex;gap:var(--sp-4);align-items:baseline;font-size:var(--type-title);font-weight:600;margin:0 0 var(--sp-2)}
 .ds-sec > h2 b{font:500 var(--type-small) var(--mono);color:var(--dm)}
 .ds-sec > p{color:var(--mt);margin:0 0 var(--sp-5);max-width:72ch}
 .ds-card{background:var(--card);border:1px solid var(--bd);border-radius:var(--pop-r);padding:var(--sp-5) var(--sp-6)}
@@ -5342,72 +5735,113 @@ html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
 .ds-dd div{display:flex;gap:var(--sp-3);align-items:baseline}
 .ds-do{flex:none;font-size:var(--type-micro);font-weight:600;min-width:42px;color:var(--tone-ok)}
 .ds-dont{flex:none;font-size:var(--type-micro);font-weight:600;min-width:42px;color:var(--tone-danger)}
+.ds-jump{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-7)}
+.ds-in .ds-sec{scroll-margin-top:calc(4 * var(--ctl-md) + var(--sp-4))}
+.ds-sample{position:static;width:min(100%,420px);margin:var(--sp-2) 0}
+.ds-sample .bar{border-bottom:1px solid var(--bd)}
+.ds-sample-in{padding:var(--sp-5) var(--sp-6);color:var(--mt)}
+.ds-rz{position:relative;width:120px;height:calc(2 * var(--ctl-lg));border-radius:var(--r-sm);background:var(--s2)}
+.ds-rz > .rz{position:absolute}
+.ds-rz > [data-axis="x"]{right:0;top:0;width:8px;height:100%}
+.ds-rz > [data-axis="y"]{left:0;bottom:0;width:100%;height:var(--sp-5)}
+.ds-rz > [data-axis="xy"]{right:0;bottom:0;width:var(--sp-6);height:var(--sp-6)}
 `;
-  var valueOf = (token) => getComputedStyle(document.getElementById("fe")).getPropertyValue(token).trim().replace(/\s+/g, " ");
+  function tokens(family) {
+    return [...new Set([...CSS2.matchAll(new RegExp(`(--${family}-[a-z0-9]+):`, "g"))].map((m) => m[1]))];
+  }
   var swatch = (token) => `<button type="button" class="ds-sw" data-copy="var(${token})" title="Copy var(${token})"><i style="background:var(${token})"></i><span>${esc(token.slice(2))}</span><small data-val="${token}"></small></button>`;
+  var swatches = (list2) => `<div class="ds-sws">${list2.map(swatch).join("")}</div>`;
   var row = (label, body) => `<div class="ds-row"><span class="ds-lbl">${esc(label)}</span>${body}</div>`;
-  var from = (where) => `<div class="ds-from">from <code>${esc(where)}</code></div>`;
-  var GROUPS = [];
-  var SPACE = ["--sp-1", "--sp-2", "--sp-3", "--sp-4", "--sp-5", "--sp-6", "--sp-7", "--sp-8", "--sp-9"];
-  var CTL = ["--ctl-xs", "--ctl-sm", "--ctl-md", "--ctl-lg", "--row-h", "--bar-h"];
-  var RADII = ["--r-xs", "--r-sm", "--row-r", "--pop-r", "--r-full"];
-  var TYPE = ["--type-micro", "--type-small", "--type-ui", "--type-ui-strong", "--type-title"];
-  var LEVELS = ["--z-sticky", "--z-panel", "--z-popover", "--z-overlay", "--z-command", "--z-toast", "--z-tip"];
-  var TIMES = ["--t-fast", "--t-base", "--t-slow", "--t-arrive"];
-  function sections() {
-    const btns = (attrs) => ["", "shade", "outline", "solid"].map((v) => `<button class="btn" ${attrs} ${v ? `data-variant="${v}"` : ""} title="${v || "plain"}">${UI_ICON.copy}${v ? v[0].toUpperCase() + v.slice(1) : "Plain"}</button>`).join("");
-    const iconBtns = ["", "shade", "outline", "solid"].map((v) => `<button class="btn" data-icon ${v ? `data-variant="${v}"` : ""} title="${v || "plain"} icon button" aria-label="${v || "plain"}">${UI_ICON.copy}</button>`).join("");
+  var value = (token) => `<span class="ds-val" data-val="${token}"></span>`;
+  var names = (list2) => list2.map((n) => `<span class="ds-kbd">${esc(n)}</span>`).join("");
+  function designGroups() {
+    return [
+      { name: "Foundations", parts: foundations() },
+      { name: "Parts", parts: [...controls(), ...surfaces()] },
+      { name: "Guides", parts: guides() }
+    ];
+  }
+  function foundations() {
     const icons = Object.entries(UI_ICON).filter(([, svg2]) => typeof svg2 === "string" && svg2.includes("viewBox"));
-    const keyed = KEYMAP.filter((d) => d.button && d.keys.length);
-    GROUPS.push({ name: "Foundations", secs: [
-      { id: "colour", title: "Colour", where: "src/styles.ts, the palettes", intro: "Surfaces step one layer at a time; text has three weights; states and tones are mixed from these. Every surface reads a token, never a raw colour.", body: [
-        row("Surfaces", `<div class="ds-sws">${["--bg", "--s1", "--s2", "--s3", "--card", "--side"].map(swatch).join("")}</div>`),
-        row("Text", `<div class="ds-sws">${["--tx", "--mt", "--dm"].map(swatch).join("")}</div>`),
-        row("Lines and accent", `<div class="ds-sws">${["--bd", "--bd2", "--ac", "--on", "--hover", "--shade"].map(swatch).join("")}</div>`),
-        row("Tones", `<div class="ds-sws">${["--tone-ok", "--tone-warn", "--tone-danger", "--tone-info"].map(swatch).join("")}</div>`)
+    return [
+      { id: "colour", title: "Colour", where: "src/css/frame.ts, src/css/base.ts", intro: "Surfaces step one layer at a time; text has three weights; states and tones are mixed from these. Every surface reads a token, never a raw colour.", body: [
+        row("Surfaces", swatches(["--bg", "--s1", "--s2", "--s3", "--card", "--lit", "--side"])),
+        row("Glass", swatches(["--glass", "--pane", "--group", "--field", "--well", "--raise"])),
+        row("Text", swatches(["--tx", "--mt", "--dm"])),
+        row("Lines and accent", swatches(["--bd", "--bd2", "--rule", "--ac", "--on", "--soft", "--wash", "--hover", "--shade", "--shade2"])),
+        row("Tones", swatches(tokens("tone"))),
+        row("Code", swatches(tokens("syn")))
       ].join("") },
       { id: "note-colours", title: "The eight colours", where: "src/colours.ts", intro: "Every colour a person picks (an icon rule, a command, a doc icon, a note, a tag) is one of these eight, by name. Each is drawn from the theme, so it reads in dark and light; tags keep the fixed value too, since other apps read them.", body: [
-        row("Tokens", `<div class="ds-sws">${COLORS.map((c) => swatch(`--nc-${c}`)).join("")}</div>`),
+        row("Tokens", swatches(COLORS.map((c) => `--nc-${c}`))),
         row("Fixed values", `<div class="ds-sws">${COLORS.map((c) => `<button type="button" class="ds-sw" data-copy="${COLOR_HEX[c]}" title="Copy ${COLOR_HEX[c]}"><i style="background:${COLOR_HEX[c]}"></i><span>${c}</span><small>${COLOR_HEX[c]}</small></button>`).join("")}</div>`),
         row("As a picker", `<div class="fe-rp-sw" style="grid-template-columns:repeat(8,26px)">${swatchesHtml("green")}</div>`)
       ].join("") },
-      { id: "type", title: "Type", where: "src/styles.ts", intro: "Five roles; every text in the app maps to one.", body: TYPE.map((t) => row(t, `<span class="ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="font-size:var(${t})${t === "--type-ui-strong" || t === "--type-title" ? ";font-weight:600" : ""}">Read the folder, open the file</span>`)).join("") },
-      { id: "space", title: "Space", where: "src/styles.ts", intro: "Every gap and padding is one of these steps.", body: SPACE.map((t) => row(t, `<span class="ds-bar ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:var(${t})"></span><span class="ds-val" data-val="${t}"></span>`)).join("") },
-      { id: "shape", title: "Sizes and shape", where: "src/styles.ts", intro: "Control heights, row and bar heights, and the corner radii.", body: [
-        ...CTL.map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:120px;height:var(${t});border-radius:var(--row-r)"></span><span class="ds-val" data-val="${t}"></span>`)),
-        ...RADII.map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:64px;height:40px;border-radius:var(${t})"></span><span class="ds-val" data-val="${t}"></span>`))
+      { id: "sky", title: "The aurora", where: "src/sky.ts, src/live-sky.ts", intro: "One soft sky sits behind everything, and what you read lies on glass above it. Its shape, colours and movement are picked in Settings, Look.", body: [
+        row("Shape", names(SKIES.map((s) => s[1]))),
+        row("Colours", names(GLOWS.map((g) => g[1]))),
+        row("Movement", names(MOTIONS.map((m) => m[1])))
       ].join("") },
-      { id: "layers", title: "Layer levels", where: "src/layer.ts", intro: "Each floating kind has a base level; a layer opened from another sits one step above it.", body: LEVELS.map((t) => row(t, `<span class="ds-val" data-val="${t}"></span>`)).join("") },
-      { id: "motion", title: "Motion", where: "src/motion.ts, src/live-sky.ts", intro: "Four durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed. The sky behind the app moves in one of these ways.", body: [
-        ...TIMES.map((t) => row(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span><span class="ds-val" data-val="${t}"></span>`)),
-        row("Movement", MOTIONS.map(([, name]) => `<span class="ds-kbd">${esc(name)}</span>`).join(""))
+      { id: "type", title: "Type", where: "src/css/frame.ts", intro: "Five roles; every text in the app maps to one.", body: tokens("type").map((t) => row(t, `<span class="ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="font-size:var(${t})${/strong|title/.test(t) ? ";font-weight:600" : ""}">Read the folder, open the file</span>${value(t)}`)).join("") },
+      { id: "space", title: "Space", where: "src/css/frame.ts", intro: "Every gap and padding is one of these steps.", body: tokens("sp").map((t) => row(t, `<span class="ds-bar ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:var(${t})"></span>${value(t)}`)).join("") },
+      { id: "shape", title: "Sizes and shape", where: "src/css/frame.ts", intro: "Control, row and bar heights, and the corners. Corners nest: what sits inside a sheet is rounder by less.", body: [
+        ...[...tokens("ctl"), "--row-h", "--foot-h", "--bar-h", "--head-h"].map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:120px;height:var(${t});border-radius:var(--row-r)"></span>${value(t)}`)),
+        ...[...tokens("r"), "--row-r", "--pop-r"].map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:64px;height:40px;border-radius:var(${t})"></span>${value(t)}`)),
+        ...["--lift", "--card-sh", "--sheet-sh", "--pop-sh", "--ring"].map((t) => row(t, `<span class="ds-box ds-copy" data-copy="var(${t})" title="Copy var(${t})" style="width:120px;height:40px;border:0;border-radius:var(--row-r);background:var(--lit);box-shadow:var(${t})"></span>`))
       ].join("") },
-      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input id="ds-ico-q" class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon"><div class="ds-icons">${icons.map(([name, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg2}<span class="ds-ico-n">${esc(name)}</span></button>`).join("")}</div>` }
-    ] });
-    GROUPS.push({ name: "Parts", secs: [
+      { id: "layers", title: "Layer levels", where: "src/layer.ts", intro: "Each floating kind has a base level; a layer opened from another sits one step above it.", body: tokens("z").map((t) => row(t, value(t))).join("") },
+      { id: "motion", title: "Motion", where: "docs/system/motion.md, src/motion-scale.ts", intro: "A few durations and one ease; reduced motion sets them all to nothing. Hover a row to see its speed.", body: tokens("t").map((t) => row(t, `<span class="ds-mo" style="transition:transform var(${t}) var(--ease)"></span>${value(t)}`)).join("") },
+      { id: "icons", title: "Icons", where: "src/control-icons.ts", intro: `One family of ${icons.length} outline icons on a 24-unit grid. Click one to copy its name.`, body: `<input data-ico-q class="tb" type="search" placeholder="Find an icon" spellcheck="false" style="width:260px" title="Find an icon"><div class="ds-icons">${icons.map(([name, svg2]) => `<button type="button" class="ds-ico" data-copy="UI_ICON.${name}" data-name="${esc(name.toLowerCase())}" title="Copy UI_ICON.${name}">${svg2}<span class="ds-ico-n">${esc(name)}</span></button>`).join("")}</div>` }
+    ];
+  }
+  function controls() {
+    const btns = (attrs) => ["", "shade", "outline", "solid"].map((v) => `<button class="btn" ${attrs} ${v ? `data-variant="${v}"` : ""} title="${v || "plain"}">${UI_ICON.copy}${v ? v[0].toUpperCase() + v.slice(1) : "Plain"}</button>`).join("");
+    const iconBtns = ["", "shade", "outline", "solid"].map((v) => `<button class="btn" data-icon ${v ? `data-variant="${v}"` : ""} title="${v || "plain"} icon button" aria-label="${v || "plain"}">${UI_ICON.copy}</button>`).join("");
+    return [
       { id: "buttons", title: "Buttons", where: "docs/system/button.md", intro: "One button for every action: one to three words with an icon, or an icon alone with a tooltip.", body: [
         row("Text, md", btns("")),
         row("Text, sm", btns('data-size="sm"')),
         row("Icon", iconBtns),
-        row("States", `<button class="btn on" title="on">${UI_ICON.check}On</button><button class="btn" disabled title="disabled">${UI_ICON.check}Disabled</button><button class="btn" aria-busy="true" title="busy">${UI_ICON.export}Saving</button><button class="btn" data-variant="solid" data-tone="danger" title="danger">${UI_ICON.trash ?? UI_ICON.close}Delete</button>`)
+        row("States", `<button class="btn on" title="on">${UI_ICON.check}On</button><button class="btn" disabled title="disabled">${UI_ICON.check}Disabled</button><button class="btn" aria-busy="true" title="busy">${UI_ICON.export}Saving</button><button class="btn" data-variant="solid" data-tone="danger" title="danger">${UI_ICON.trash}Delete</button>`)
       ].join("") },
-      { id: "controls", title: "Controls", where: "src/controls.ts", intro: "The controls Settings, the filter bar and the sort panel use. Each has a value and a change event, like a select.", body: [
+      { id: "controls", title: "Controls", where: "docs/system/segmented.md, docs/system/dropdown.md, docs/system/slider.md, docs/system/check-switch.md, docs/system/textbox.md", intro: "The controls Settings, the filter bar and the sort panel use. Each has a value and a change event, like a select.", body: [
         row("Segmented", segHtml("ds-seg", [{ value: "a", label: "Name" }, { value: "b", label: "Size" }, { value: "c", label: "Modified" }], "Segmented")),
         row("Segmented, icons", segHtml("ds-seg-i", [{ value: "a", icon: UI_ICON.list, hint: "List" }, { value: "b", icon: UI_ICON.table, hint: "Table" }, { value: "c", icon: UI_ICON.image, hint: "Images" }], "Segmented with icons")),
         row("Dropdown", ddHtml("ds-dd", [{ value: "a", label: "As listed", icon: UI_ICON.list }, { value: "b", label: "Name", icon: UI_ICON.file }, { value: "c", label: "Modified", icon: UI_ICON.clock }], "Dropdown")),
         row("Slider", sliderHtml("ds-sld", [1, 2, 3, 4, 5], "", "Detail", ["Overview", "Large", "Standard", "Detailed", "Full detail"])),
         row("Switch", switchHtml({ title: "A setting, on at once", checked: true }) + switchHtml({ title: "Small", small: true })),
         row("Check", checkHtml("ds-check", "Match case", "An option inside a form", true)),
-        row("Chips", chipsHtml("ds-chips", "Add a tag", "Chips")),
-        row("Text box", `<label class="fe-in-box" style="width:260px"><input class="tb" type="text" placeholder="Pattern" title="Text box"><span class="fe-in-chips"><button type="button" class="btn fe-in-chip active" data-size="sm" data-variant="outline" data-mono title="Regex">.*</button></span></label>`)
+        row("Text box", `<input class="tb" type="text" data-lead="search" placeholder="Filter" title="Text box" style="width:200px"><input class="tb" type="text" aria-invalid="true" value="[a-" title="A value that cannot be used" data-mono style="width:120px">`),
+        row("Values", chipsHtml("ds-chips", "Add a tag", "Values"))
       ].join("") },
+      { id: "chips", title: "Chips and badges", where: "docs/system/chip.md, docs/system/badge.md", intro: "A chip is a word: a tag, a fact, a filter. A badge is a count.", body: [
+        row("Chips", `<span class="chip">a fact</span><button type="button" class="chip on" aria-pressed="true" style="--chip:var(--nc-green)"><i style="background:var(--nc-green)"></i>a filter, on</button><span class="chip" data-fill data-tone="due">${UI_ICON.clock}Tue, Nov 3</span><button type="button" class="chip" data-add title="Add">suggested</button>`),
+        row("Badges", '<span class="badge">3</span><span class="badge" data-tone="solid">12</span><span class="badge" data-tone="quiet">5</span><span class="badge" data-size="sm" data-tone="solid">2</span>')
+      ].join("") },
+      { id: "keys", title: "Keys", where: "docs/system/keys.md, src/keymap.ts", intro: "Every key is one row in the key map, which also names the control it presses. Tooltips and the badges under held \u2325 read it from there.", body: `<div class="ds-keys">${KEYMAP.filter((d) => d.button && d.keys.length).map((d) => `<div class="ds-key"><span>${esc(d.title)}</span><span>${d.keys.slice(0, 2).map((k) => `<span class="ds-kbd">${esc(k)}</span>`).join(" ")}</span></div>`).join("")}</div>` }
+    ];
+  }
+  function surfaces() {
+    const btn = (icon, title) => `<button type="button" class="btn" data-icon title="${title}" aria-label="${title}">${icon}</button>`;
+    return [
+      { id: "toolbar", title: "Toolbars", where: "docs/system/toolbar.md", intro: "A control goes by what it does: mode first, then how it reads, then what is done to it, and finding your way at the right end.", body: `<div class="bar">${btn(UI_ICON.edit, "Edit")}<span class="bar-sep" aria-hidden="true"></span>${btn(UI_ICON.fmtCode, "Raw")}${btn(UI_ICON.split, "Width")}<span class="bar-sep" aria-hidden="true"></span>${btn(UI_ICON.copy, "Copy")}${btn(UI_ICON.export, "Export")}</div>` },
+      { id: "panels", title: "Panels and dialogs", where: "docs/system/panel.md, docs/system/dialog.md, src/peek-window.ts", intro: "Anything that floats is one surface with a head, a body and one shadow. The preview, Settings, a kept window and a menu all wear it.", body: `<div class="panel ds-sample"><div class="bar"><b>notes.md</b><span class="bar-sep" aria-hidden="true"></span>${btn(UI_ICON.pin, "Keep open")}${btn(UI_ICON.close, "Close")}</div><div class="ds-sample-in">What it shows, on its own scroll.</div></div>` },
       { id: "menus", title: "Menus and rows", where: "docs/system/list-row.md", intro: "A menu is rows with an icon and a word or two; a line starts a new section.", body: `<div class="fe-ctx ds-menu" data-layer role="menu">${[[UI_ICON.eye, "Preview"], [UI_ICON.external, "Open in Zed"], [UI_ICON.copy, "Copy path"]].map(([i, t]) => `<div class="row fe-ctx-item" role="menuitem">${i}<span>${t}</span></div>`).join("")}<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" role="menuitem">${UI_ICON.export}<span>Export</span></div></div>` },
+      { id: "cards", title: "Cards, titles and folds", where: "docs/system/card.md, docs/system/section-title.md, docs/system/disclosure.md", intro: "A card groups things inside a panel. A heading comes at one of three levels, and a chevron turns when its group folds.", body: [
+        row("Titles", `<h3 class="sect" data-level="panel">${UI_ICON.comment}Comments</h3><h3 class="sect" data-level="group">This week</h3>`),
+        row("Folds", `<button type="button" class="btn" aria-expanded="true" title="Open">${DISCLOSE}Open</button><button type="button" class="btn" aria-expanded="false" title="Folded">${DISCLOSE}Folded</button>`),
+        row("Card", '<div class="card ds-sample-in">One group, on the panel.</div>')
+      ].join("") },
+      { id: "resize", title: "Handles", where: "docs/system/resize.md", intro: "One way to change a size: drag, or focus it and press the arrows; a double click puts it back. Hover one.", body: row("Edge, divider, corner", ["x", "y", "xy"].map((a) => `<span class="ds-rz"><span class="rz" data-axis="${a}"></span></span>`).join("")) },
+      { id: "notices", title: "Notices", where: "docs/system/notice.md", intro: "A line about the page itself: it is empty, it was cut short, it could not be read.", body: ["", "ok", "warn", "danger"].map((t, i) => `<div class="notice"${t ? ` data-tone="${t}"` : ""}>${["Empty file.", "Saved.", "Only the first part is shown.", "Could not read file."][i]}</div>`).join("") },
       { id: "empty", title: "Empty states", where: "docs/system/empty-state.md", intro: "An empty list says what it is in a few words, and offers the one thing to do next.", body: emptyHtml("empty", "No notes yet", { icon: UI_ICON.notes, hint: "Notes you write show here", actions: [{ label: "New note", title: "Write a note", icon: UI_ICON.add }] }) },
-      { id: "keys", title: "Keys", where: "docs/system/keys.md, src/keymap.ts", intro: `Every key is one row in the key map, which also names the control it presses. ${keyed.length} controls have a key; their tooltips and the badges under held \u2325 read it from there.`, body: `<div class="ds-keys">${keyed.map((d) => `<div class="ds-key"><span>${esc(d.title)}</span><span>${d.keys.slice(0, 2).map((k) => `<span class="ds-kbd">${esc(k)}</span>`).join(" ")}</span></div>`).join("")}</div>` }
-    ] });
+      { id: "markdown", title: "Markdown", where: "docs/system/markdown.md", intro: "One renderer draws every document, so it looks the same in the page, the preview, a card and the chat.", body: `<div class="fe-md ds-sample-in">${mdInline("Text with **weight**, `code`, *stress* and [a link](https://example.com).")}</div>` }
+    ];
+  }
+  function guides() {
     const guide = (title, why, yes, no) => `<article class="ds-guide"><h3>${esc(title)}</h3><p>${esc(why)}</p><div class="ds-dd"><div><span class="ds-do">Do</span><span>${esc(yes)}</span></div><div><span class="ds-dont">Don't</span><span>${esc(no)}</span></div></div></article>`;
-    GROUPS.push({ name: "Guides", secs: [
-      { id: "guides", title: "Do and don't", intro: "The rules a new screen is held to. Each comes from a part above.", body: `<div class="ds-guides">${[
+    return [
+      { id: "guides", title: "Do and don't", where: "", intro: "The rules a new screen is held to. Each comes from a part above.", body: `<div class="ds-guides">${[
         guide("A button says what it does", "One to three words and an icon; the tooltip adds one short line.", "Save, with the export icon.", "Save the document to your downloads folder now."),
         guide("A status is a word", "What something is now, as a word, a chip or a number.", "Drawing \xB7 3 agents \xB7 Sent.", "The preview is being drawn, please wait."),
         guide("Colours come by name", "A picked colour is one of the eight, so dark and light both read.", "color: green, drawn as var(--nc-green).", "A hex typed into a component."),
@@ -5415,96 +5849,112 @@ html,body{height:auto;overflow:auto;margin:0;background:var(--bg)}
         guide("One soft aurora", "The sky sits behind tinted glass; parts stay quiet on it.", "A card on the glass, a token border.", "A second gradient, a glow, an ornament."),
         guide("Use the part that exists", "A new row, bar or chip matches its siblings.", "segHtml for three choices.", "A hand-built group of buttons with its own on look.")
       ].join("")}</div>` }
-    ] });
+    ];
   }
-  function render() {
-    let n = 0;
-    const all = GROUPS.flatMap((g) => g.secs.map((s) => ({ ...s, n: String(++n).padStart(2, "0") })));
-    const nav = GROUPS.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.secs.map((s) => {
-      const x = all.find((a) => a.id === s.id);
-      return `<a href="#${s.id}" data-sec="${s.id}"><b>${x.n}</b>${esc(s.title)}</a>`;
-    }).join("")}`).join("");
-    const body = all.map((s) => `<section class="ds-sec" id="${s.id}"><h2><b>${s.n}</b>${esc(s.title)}</h2>${s.intro ? `<p>${esc(s.intro)}</p>` : ""}${s.id === "guides" ? s.body : `<div class="ds-card">${s.body}${s.where ? from(s.where) : ""}</div>`}</section>`).join("");
-    return `
-<div class="ds-page">
-  <nav class="ds-nav" aria-label="Sections">${nav}</nav>
-  <main>
-    <div class="ds-head">
+  function mountDesign(host, o) {
+    const groups = designGroups(), all = groups.flatMap((g) => g.parts);
+    const h = o.alone ? "h2" : "h3";
+    const no = (p) => String(all.indexOf(p) + 1).padStart(2, "0");
+    const sections = all.map((p) => `<section class="ds-sec" data-sec="${p.id}"${o.alone ? ` id="${p.id}"` : ""}><${h}>${o.alone ? `<b>${no(p)}</b>` : ""}${esc(p.title)}</${h}>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}${p.where ? `<div class="ds-card">${p.body}<div class="ds-from">from <code>${esc(p.where)}</code></div></div>` : p.body}</section>`).join("");
+    host.innerHTML = o.alone ? `<div class="ds-page"><nav class="ds-nav" aria-label="Sections">${groups.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.parts.map((p) => `<a href="#${p.id}" data-to="${p.id}"><b>${no(p)}</b>${esc(p.title)}</a>`).join("")}`).join("")}</nav><main>${o.head ?? ""}${sections}</main></div>` : `<nav class="ds-jump" aria-label="Parts">${all.map((p) => `<button type="button" class="chip" data-to="${p.id}">${esc(p.title)}</button>`).join("")}</nav>${sections}`;
+    upgradeControls(host);
+    const pick = (id, v) => {
+      host.querySelector(`#${id}`).value = v;
+    };
+    pick("ds-dd", "a");
+    pick("ds-seg", "a");
+    pick("ds-seg-i", "b");
+    pick("ds-sld", "3");
+    const values = () => {
+      const now = getComputedStyle(host);
+      host.querySelectorAll("[data-val]").forEach((e) => {
+        e.textContent = e.title = now.getPropertyValue(e.dataset.val).trim().replace(/\s+/g, " ") || "?";
+      });
+    };
+    values();
+    host.addEventListener("click", (e) => {
+      const t = e.target, to = t.closest("button[data-to]");
+      if (to) {
+        host.querySelector(`[data-sec="${to.dataset.to}"]`)?.scrollIntoView({ block: "start" });
+        return;
+      }
+      const el2 = t.closest("[data-copy]");
+      if (!el2) return;
+      void navigator.clipboard.writeText(el2.dataset.copy).then(() => {
+        const label = el2.querySelector("small, .ds-ico-n");
+        const was = label?.textContent ?? "";
+        el2.dataset.copied = "";
+        if (label) label.textContent = "Copied";
+        setTimeout(() => {
+          delete el2.dataset.copied;
+          if (label) label.textContent = was;
+        }, 1200);
+      });
+    });
+    host.querySelector("[data-ico-q]").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      host.querySelectorAll(".ds-ico").forEach((b) => {
+        b.hidden = !!q && !b.dataset.name.includes(q);
+      });
+    });
+    const links = new Map([...host.querySelectorAll("[data-to]")].map((a) => [a.dataset.to, a]));
+    const seen = new IntersectionObserver((entries) => {
+      for (const en of entries) if (en.isIntersecting) {
+        links.forEach((a) => a.classList.remove("on"));
+        links.get(en.target.dataset.sec)?.classList.add("on");
+      }
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    host.querySelectorAll(".ds-sec").forEach((x) => seen.observe(x));
+    return { values };
+  }
+
+  // src/design-page.ts
+  var PAGE_CSS = `
+html,body{height:auto;overflow:auto;margin:0}
+#fe{display:block;height:auto;min-height:100vh;background:var(--sky);color:var(--tx);font:var(--type-ui) -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.ds-page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);max-width:1240px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-9)}
+.ds-nav{position:sticky;top:var(--sp-8);align-self:start;display:flex;flex-direction:column;gap:var(--sp-1);max-height:calc(100vh - var(--sp-9));overflow:auto}
+.ds-nav-g{font-size:var(--type-micro);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dm);margin:var(--sp-5) 0 var(--sp-2) var(--sp-3)}
+.ds-nav-g:first-child{margin-top:0}
+.ds-nav a{display:flex;gap:var(--sp-3);align-items:baseline;padding:var(--sp-2) var(--sp-3);border-radius:var(--row-r);color:var(--mt);text-decoration:none}
+.ds-nav a:hover{background:var(--hover);color:var(--tx)}
+.ds-nav a.on{background:var(--on);color:var(--ac)}
+.ds-nav b{font:500 var(--type-micro) var(--mono);color:var(--dm);min-width:2ch}
+.ds-head{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-7)}
+.ds-head h1{font-size:var(--type-title);font-weight:600;margin:0 auto 0 0}
+.ds-head p{flex-basis:100%;margin:0;color:var(--mt)}
+`;
+  var style = document.createElement("style");
+  style.textContent = CSS2 + UI_CSS + SHELL_CSS + DESIGN_CSS + PAGE_CSS;
+  document.head.appendChild(style);
+  var fe = document.createElement("div");
+  fe.id = "fe";
+  var [askedTheme, askedPalette] = location.search.slice(1).split(",");
+  fe.dataset.theme = askedTheme === "light" ? "light" : "dark";
+  fe.dataset.palette = PALETTES.includes(askedPalette) ? askedPalette : "slate";
+  fe.dataset.sky = "aurora";
+  fe.dataset.glow = "palette";
+  document.body.appendChild(fe);
+  var design = mountDesign(fe, {
+    alone: true,
+    head: `<div class="ds-head">
       <h1>Better File Browser design system</h1>
       ${segHtml("ds-theme", [{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }], "Theme")}
       ${ddHtml("ds-palette", PALETTES.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), "Palette")}
       <p>Every token and shared part, drawn by the app's own code. Click a token or an icon to copy it.</p>
-    </div>
-    ${body}
-  </main>
-</div>`;
-  }
-  var style = document.createElement("style");
-  style.textContent = CSS2 + UI_CSS + SHELL_CSS + PAGE_CSS;
-  document.head.appendChild(style);
-  var fe = document.createElement("div");
-  fe.id = "fe";
-  fe.dataset.theme = "dark";
-  fe.dataset.palette = "slate";
-  document.body.appendChild(fe);
-  sections();
-  fe.innerHTML = render();
-  upgradeControls(fe);
+    </div>`
+  });
   var theme = document.getElementById("ds-theme");
   var palette = document.getElementById("ds-palette");
-  theme.value = "dark";
-  palette.value = "slate";
-  document.getElementById("ds-dd").value = "a";
-  document.getElementById("ds-seg").value = "a";
-  document.getElementById("ds-seg-i").value = "b";
-  document.getElementById("ds-sld").value = "3";
-  var paintValues = () => fe.querySelectorAll("[data-val]").forEach((e) => {
-    e.textContent = e.title = valueOf(e.dataset.val) || "?";
-  });
-  var [hTheme, hPalette] = location.search.slice(1).split(",");
-  if (hTheme === "light") {
-    theme.value = "light";
-    fe.dataset.theme = "light";
-  }
-  if (hPalette && PALETTES.includes(hPalette)) {
-    palette.value = hPalette;
-    fe.dataset.palette = hPalette;
-  }
-  paintValues();
+  theme.value = fe.dataset.theme;
+  palette.value = fe.dataset.palette;
   theme.addEventListener("change", () => {
     fe.dataset.theme = theme.value;
-    paintValues();
+    design.values();
   });
   palette.addEventListener("change", () => {
     fe.dataset.palette = palette.value;
-    paintValues();
+    design.values();
   });
-  fe.addEventListener("click", (e) => {
-    const el2 = e.target.closest("[data-copy]");
-    if (!el2) return;
-    void navigator.clipboard.writeText(el2.dataset.copy).then(() => {
-      const label = el2.querySelector("small, .ds-ico-n");
-      const was = label?.textContent ?? "";
-      el2.dataset.copied = "";
-      if (label) label.textContent = "Copied";
-      setTimeout(() => {
-        delete el2.dataset.copied;
-        if (label) label.textContent = was;
-      }, 1200);
-    });
-  });
-  document.getElementById("ds-ico-q").addEventListener("input", (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    fe.querySelectorAll(".ds-ico").forEach((b) => {
-      b.hidden = !!q && !b.dataset.name.includes(q);
-    });
-  });
-  var links = new Map([...fe.querySelectorAll(".ds-nav a")].map((a) => [a.dataset.sec, a]));
-  var io = new IntersectionObserver((entries) => {
-    for (const en of entries) if (en.isIntersecting) {
-      links.forEach((a) => a.classList.remove("on"));
-      links.get(en.target.id)?.classList.add("on");
-    }
-  }, { rootMargin: "-20% 0px -70% 0px" });
-  fe.querySelectorAll(".ds-sec").forEach((s) => io.observe(s));
+  document.getElementById(location.hash.slice(1))?.scrollIntoView();
 })();

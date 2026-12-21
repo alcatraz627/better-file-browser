@@ -268,6 +268,7 @@ export function settingsDialog(): DialogSpec {
           row('Import', 'Shows what changes before it applies', `<button id="fe-st-import" class="btn" data-size="lg" data-variant="outline" title="Choose a .json export to import">${UI_ICON.import}Import</button><input type="file" id="fe-st-import-file" accept="application/json" hidden>`) +
           `<div id="fe-st-import-plan" class="notice fe-st-plan" data-tone="warn" role="status" hidden><span id="fe-st-import-plan-tx"></span><span class="fe-st-plan-acts"><button id="fe-st-import-apply" class="btn" data-size="sm" data-tone="accent">${UI_ICON.check}Apply</button><button id="fe-st-import-cancel" class="btn" data-size="sm">${UI_ICON.close}Cancel</button></span></div>` +
           row('Reset', 'Every preference back to its default. Saved places, your folders, commands and icon rules stay.', `<button id="fe-st-reset" class="btn" data-size="lg" data-variant="outline" data-tone="danger" title="Reset every setting; Undo stays briefly">${UI_ICON.reset}Reset</button>`)) },
+      { key: 'design', label: 'Design', hint: 'Tokens, parts', icon: UI_ICON.palette, tone: 'var(--nc-blue)', desc: 'Every colour, size and part, as bfb draws it now. Click one to copy its name.', body: '' },
     ],
   };
 }
