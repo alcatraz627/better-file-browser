@@ -24,6 +24,7 @@ import { notes } from './notes';
 import { copyWithCheck } from './copy-done';
 import { aiChanged } from './llm';
 import { initAiSettings } from './settings-ai';
+import { initAiFileSettings } from './settings-ai-files';
 import { initSidebarSettings } from './settings-sidebar';
 import { mountDialog } from './dialog';
 import { openLayer, type Layer } from './layer';
@@ -245,7 +246,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     pop = openLayer(box, { kind: 'popover', anchor, offset: 6, group: 'menu', focus: box.querySelector<HTMLElement>('.fe-rp-g.on') ?? 'first' });
   }
 
-  const refreshAi = initAiSettings(settings, toast);
+  const refreshAi = initAiSettings(settings, toast), refreshRules = initAiFileSettings(settings, toast);
   const paintSidebar = initSidebarSettings(settings, toast);
 
   // Open.
@@ -341,7 +342,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     renderEditList();
     updateTermHint();
     renderRulesList();
-    refreshAi();
+    refreshAi(); refreshRules();
     paintSamples();
     void refreshWeb();
     settingsDlg.open(tab);

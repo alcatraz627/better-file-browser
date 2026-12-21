@@ -253,6 +253,11 @@ export function settingsDialog(): DialogSpec {
           `<div class="fe-st-ai-grid" id="fe-st-ai-grid"></div>` +
           note('', 'fe-st-ai-hint')) +
         card('Models', `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading…</p></div>`) +
+        card('File changes',
+          row('Offer changes', 'The chat can write and edit files, each shown before it is saved', sw('fe-st-ai-edits', 'Let the chat offer changes to files')) +
+          `<div id="fe-st-ai-rules"></div>
+          <form class="fe-ai-add" id="fe-st-ai-rule-form"><input type="text" id="fe-st-ai-rule-add" class="tb fe-st-input" data-size="lg" placeholder="Allow a folder, for example ~/Notes" spellcheck="false" title="A folder the chat may change without asking">${iconBtn('fe-st-ai-rule-pick', UI_ICON.folderOpen, 'Choose a folder')}<button type="submit" class="btn" data-size="lg" data-variant="outline" title="Allow it for this session">${UI_ICON.add}Allow</button></form>` +
+          note('What is listed here saves without asking, with Undo. Hidden files such as .env always ask.')) +
         card('Folder prompts', `<div id="fe-st-ai-folders"></div>
           <form class="fe-ai-add" id="fe-st-ai-addform"><input type="text" id="fe-st-ai-add" class="tb fe-st-input" data-size="lg" placeholder="Add a folder, for example ~/Code" spellcheck="false" title="A folder whose questions get a prompt">${iconBtn('fe-st-ai-pick', UI_ICON.folderOpen, 'Choose a folder')}<button type="submit" id="fe-st-ai-addbtn" class="btn" data-size="lg" data-variant="outline" title="Write a prompt for it">${UI_ICON.add}Add</button></form>` +
           note('Prompts stack: family, model, then folders from the outside in. Where two disagree, the last one wins.')) },

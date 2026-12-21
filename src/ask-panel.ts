@@ -14,15 +14,16 @@ import { parseListing } from './parse';
 import { IMG_EXTS, PI } from './icons';
 import { kvFlush } from './kv';
 import { answersBy, onAiChange, llmAvailability, llmModels, otherLocal, llmQuery, llmAttach, llmRunning, llmOrphans, llmFiled, ASK_FILES_MAX, isRemote, bareModel, LLM_ERROR_TEXT, type Answer, type AskJob, type ModelList, type FinishedAnswer, type LlmCallbacks, type LlmQueryOpts } from './llm';
-import { addTurn, dropTurn, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
+import { addTurn, dropTurn, keepEdits, endedTurn, allChats, chatsFor, chatsUnder, deleteChat, renameChat, turnMeta, withHistory, chatMarkdown, type AskChat, type AskTurn, splitThinking } from './ask-history';
 import { createFree, notes } from './notes';
 import { onPhone } from './phone';
 import { emptyHtml } from './empty-state';
 import { errorText } from './errors';
 import { addPaletteSource, bind, runCommand } from './commands';
-import { bareLabel, closeOpenFence, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';
+import { answerHtml, mountEdits, saveAllowed, type EditHost } from './ask-edit-card';
+import { bareLabel, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';
 import { openLayer, type Layer } from './layer';
-import { jsonPref, textPref, notesFolder } from './storage';
+import { homeDir, jsonPref, textPref, notesFolder } from './storage';
 import { UI_ICON, line } from './control-icons';
 import { ddHtml, upgradeControls, type DropdownEl, type Opt } from './controls';
 import { renderMarkdown } from './markdown';
@@ -40,6 +41,13 @@ const freshPref = jsonPref<string[]>('bfb-ask-fresh-v1', [], Array.isArray, 'tab
 const markFresh = (key: string, on: boolean) => { const l = freshPref.get().filter(k => k !== key); freshPref.set(on ? [...l, key].slice(-50) : l); };
 const when = (at: number) => whenText(at);
 
+/** The day a part of a chat was held, said once above it. */
+function dayName(at: number): string {
+  const d = new Date(at), today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) });
+}
+
 /** Ask's model choices: lm's own default first, then this Mac's models, then the online ones by where they send the page. */
 function pickerOpts(models: ModelList, def: string, chosen: string): Opt[] {
   return [
@@ -49,6 +57,22 @@ function pickerOpts(models: ModelList, def: string, chosen: string): Opt[] {
     ...models.gemini.map(g => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? ' (Gemini default)' : ''), hint: 'remote', group: "Remote: Gemini, on Google's servers" })),
     ...models.gpt.map(g => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? ' (Codex default)' : ''), hint: 'remote', group: 'Remote: GPT, through your Codex sign-in' })),
   ];
+}
+
+/** What the cards of one answer need: their folder, and their fate kept with the turn in the chat it was asked in. */
+function editsOf(app: App, turn: () => AskTurn | undefined, subject: string, chat: string, folder: boolean): EditHost {
+  return {
+    folder: folder ? subject : subject.slice(0, subject.lastIndexOf('/')) || '/', home: homeDir(subject),
+    state: i => turn()?.edits?.[i],
+    keep: (i, st) => {
+      const t = turn();
+      if (!t) return;
+      const { [i]: _was, ...rest } = t.edits ?? {};
+      t.edits = st ? { ...rest, [i]: st } : rest;
+      keepEdits(subject, chat, t.at, t.edits);
+    },
+    toast: m => app.toast(m), open: path => app.strip.go(path),
+  };
 }
 
 export function initAsk(app: App): void {
@@ -241,10 +265,13 @@ export function initAsk(app: App): void {
     // Follow the answer only for a reader already at the bottom, so scrolling up to read stays put.
     const sc = scroller();
     const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-    out.innerHTML = think + renderMarkdown(done ? answer : closeOpenFence(answer));
+    out.innerHTML = think + answerHtml(answer, done);
+    if (done) mountEdits(out, answer, editHost(turn));
     if (was) out.querySelector<HTMLDetailsElement>('.fe-ask-think')!.open = true;
     if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
   };
+  // The file changes in an answer: where their paths start, and what became of each, kept with the turn in its own chat.
+  const editHost = (turn: HTMLElement): EditHost => editsOf(app, () => turnData.get(turn), key, chatId, isFolder());
   // What scrolls the messages: the chat's own column in the window, the sidebar's pane otherwise.
   const scroller = (): HTMLElement => {
     let sc: HTMLElement = thread;
@@ -288,12 +315,6 @@ export function initAsk(app: App): void {
   // What changed shows in the header and in whichever list is open.
   const chatChanged = () => { syncEmpty(); syncHistN(); if (histLayer) histList.paint(); win.refresh(); };
   const newChat = () => { leave?.(); chatId = ''; turns = []; clearThread(); clearAttached(); markFresh(key, true); chatChanged(); q.focus(); };
-  // The day a part of a chat was held, said once above it.
-  const dayName = (at: number) => {
-    const d = new Date(at), today = new Date();
-    if (d.toDateString() === today.toDateString()) return 'Today';
-    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) });
-  };
   const openChat = (c: AskChat) => {
     leave?.();
     chatId = c.id; turns = c.turns.slice();
@@ -397,7 +418,7 @@ export function initAsk(app: App): void {
       // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
       timeout: isRemote(useModel) ? 300 : undefined,
       files: files.length ? files : undefined,
-      path: subjectNow,
+      path: subjectNow, edits: intent === 'qa' && !o.via && !onPhone() && app.settings.askEdits !== 'off',
     };
     // Another chat was opened while the file was being read: the answer still comes, to its own chat.
     if (early.how === 'left' || !turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }
@@ -462,6 +483,7 @@ export function initAsk(app: App): void {
         },
         onDone: info => {
           over = true; done();
+          if (!full.trim()) { paintError(turn, 'empty', ''); save({ ...base, a: '', ms: info.ms, model: info.model || base.model, error: 'empty' }); return; }
           paint(turn, full, true);
           const read = steps.map(s => esc(s.replace(/^Reading/, 'Read')));
           if (read.length === 1) out.insertAdjacentHTML('afterbegin', `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read[0]}</span></div>`);
@@ -469,6 +491,7 @@ export function initAsk(app: App): void {
           const t: AskTurn = { ...base, a: full, model: info.model || base.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
           meta.textContent = turnMeta(t, info.truncated);
           save(t);
+          if (!base.via) void saveAllowed(out);
         },
         onError: (code, message) => {
           if (code === 'cancelled') { stopped(); return; }

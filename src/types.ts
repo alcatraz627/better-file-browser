@@ -77,6 +77,7 @@ export interface Settings {
   sidebarWidth?: number;             // sidebar width in px (default 220), set by dragging its edge
   followDisk?: boolean;              // pages and the editor take changes made on disk at once (default on); off offers a Reload
   localOnly?: boolean;               // Ask never sends text to an online model (default off)
+  askEdits?: 'off';                  // the chat offers no changes to files (default: it offers, and each one asks)
   exportParts?: Record<string, boolean>;   // what Export puts in, by part; a part not listed is in, except Ask chats
 }
 

@@ -8,9 +8,10 @@ One Chrome port = one host process = at most one lm subprocess. Ops:
   {op:"aiSet", change}                   -> {"t":"aiConfig","config":{...}}   (see ai_config.change)
   {op:"query", ctx, ctxName?, intent?,
    question?, model?, maxCtx?, timeout?,
-   files?: [path], path?}                -> streamed {"t":"step"|"chunk"|"done"|"error",...}
+   files?: [path], path?, edits?}        -> streamed {"t":"step"|"chunk"|"done"|"error",...}
 `path` is the file or folder asked about; it decides which folder prompts from
-ai_config.py go with the question.
+ai_config.py go with the question. `edits` teaches the model to offer changes
+to files as blocks that src/ask-edits.ts reads back; this host never writes one.
 Closing the port (stdin EOF) SIGTERMs the lm child, which aborts the
 in-flight generation — that is the cancellation path.
 
@@ -156,6 +157,22 @@ def standing(lm, msg, model):
         tiers = model_list(lm)['tiers']
         model = model or own_default(lm, tiers)
     return ai_config.as_text(ai_config.stack(cfg, model, str(msg.get('path') or ''), tiers))
+
+# How a model offers a change to a file. src/ask-edits.ts reads these blocks; keep the two in step.
+EDIT_GUIDE = """You can also offer changes to files. This applies only when the person asks to write, create, change, fix, add or remove something in a file; any other question gets a plain answer. For a file change you are not limited to the document: write what they ask for, in full.
+
+Put each change in a block. They see a preview and decide whether to save it, so never say it is saved. Before the block, say in one short sentence what it does.
+
+To create a file, or rewrite one whole:
+````bfb-file path="packing.md"
+# Packing
+
+- passport
+````
+
+{change}
+
+Every change asks first. If the person wants you to go on changing files without asking, add ask=file or ask=folder, and for=session, for=1h, for=1d or for=always, after the path."""
 
 # What the gemini lane is asked for each intent; lm q builds these prompts
 # itself for local models, so only this lane needs them spelled out.
@@ -367,10 +384,37 @@ def intent_prompt(lm, intent):
     except (OSError, subprocess.TimeoutExpired):
         return ''
 
+# Two ways to change a file that is there. A small local model answers the first with nothing at all (gemma4-e4b,
+# 22 Dec 2026), so models on this Mac are asked for the whole file; the page shows only the lines that differ.
+CHANGE_PART = """To change part of the document ({name}), copy the lines to replace exactly, then give the new ones:
+````bfb-edit path="{path}"
+<<<<<<< find
+The old line.
+=======
+The new line.
+>>>>>>>
+````
+Repeat the find part for more places. Paths start in the document's folder; ~/ works too."""
+CHANGE_WHOLE = """To change {name}, write the whole file again with the change in it and every other line as it was:
+````bfb-file path="{path}"
+the whole file, changed
+````
+Paths start in the document's folder; ~/ works too."""
+
+def edit_guide(msg):
+    """The guide with this document's own names in it: a file attached beside it changes how it is called, not where it is."""
+    path = str(msg.get('path') or '')
+    file = os.path.basename(path) if path and not path.endswith('/') and not os.path.isdir(path) else ''
+    names = {'name': file or 'a file in this folder', 'path': file or 'notes.md'}
+    how = CHANGE_WHOLE if ai_config.family_of(str(msg.get('model') or '')) == 'mac' else CHANGE_PART
+    return EDIT_GUIDE.format(change=how.format(**names))
+
 def handle_query(lm, msg):
     msg = with_files(lm, msg)
     model = str(msg.get('model') or '')
     extra = standing(lm, msg, model)
+    if msg.get('edits'):
+        extra = f"{extra}\n\n{edit_guide(msg)}".strip()
     if model.startswith('gpt:'):
         return handle_codex(msg, model[len('gpt:'):], extra)
     if model.startswith('gemini:'):

@@ -78,4 +78,10 @@ assert h.parse_codex(OK) == ('pong', {'input_tokens': 10, 'output_tokens': 2}, '
 FAIL = json.dumps({'type': 'turn.failed', 'error': {'message': 'not logged in'}})
 assert h.parse_codex(FAIL) == ('', {}, 'not logged in'), h.parse_codex(FAIL)
 assert h.parse_codex('noise\n') == ('', {}, '')
+# The guide a model gets for file changes names the blocks the page reads back, with the document's own name in it.
+guide = h.edit_guide({'path': '/U/me/trip.md', 'ctxName': 'trip.md and 1 attached file', 'model': 'gpt:gpt-b'})
+assert '````bfb-file path=' in guide and '````bfb-edit path="trip.md"' in guide, guide
+assert 'path="notes.md"' in h.edit_guide({'path': '/U/me/trips/'})
+# A model on this Mac writes the file whole instead: a small one answers the find form with nothing.
+assert '````bfb-file path="trip.md"' in h.edit_guide({'path': '/U/me/trip.md'}) and 'bfb-edit' not in h.edit_guide({'path': '/U/me/trip.md'})
 print('all llm host checks passed')

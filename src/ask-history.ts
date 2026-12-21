@@ -7,6 +7,7 @@ import { onKvChange } from './kv';
 import { mergeAskStores, type AskStore } from './ask-merge';
 import { isWithin } from './places';
 import { whenText } from './utils';
+import type { EditState } from './ask-edit-card';
 
 /** An answer split into the model's thinking and what it said. Some local
  *  models write their reasoning inside <think> tags before the answer;
@@ -23,6 +24,8 @@ export function splitThinking(text: string): { thinking: string; answer: string;
 export interface AskTurn {
   q: string; a: string; model: string; ms: number; at: number;
   tokensIn?: number; tokensOut?: number; stopped?: boolean; error?: string; files?: string[]; via?: string; intent?: string; pending?: boolean;
+  /** What became of each file change the answer offered, by its place in the answer. */
+  edits?: Record<number, EditState>;
 }
 
 /** The line under an answer: model, tokens in and out, time, and how it ended.
@@ -134,6 +137,15 @@ export function addTurn(subject: string, chatId: string, turn: AskTurn): AskChat
   }
   write(store, subject, chatId);
   return chat;
+}
+
+/** Remember what became of a turn's file changes. */
+export function keepEdits(subject: string, chatId: string, at: number, edits: Record<number, EditState>): void {
+  const store = read();
+  const turn = store[subject]?.find(c => c.id === chatId)?.turns.find(t => t.at === at);
+  if (!turn) return;
+  turn.edits = edits;
+  write(store, subject, chatId);
 }
 
 /** Take back a question that never got an answer, so asking it again does not leave the dead one above. */

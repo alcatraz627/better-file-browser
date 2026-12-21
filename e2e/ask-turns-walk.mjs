@@ -60,6 +60,13 @@ try {
   check(back.length === 3 && back[2] === 'error' && /stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
   const sent = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
   check(!/Fail please\nA:/.test(sent?.args.at(-1) ?? ''), 'a failed turn is not sent as part of the chat so far');
+  // The failed question went back into the box, so it is cleared first.
+  await page.click('#fe-ask-new'); await sleep(200);   // the stand-in answers to words of the chat so far too
+  await page.click('#fe-ask-q', { count: 3 }); await page.keyboard.press('Backspace');
+  await send(page, 'Say nothing');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-q')?.textContent === 'Say nothing' && document.querySelector(s + ' .fe-ask-err'), { timeout: 10000 }, last);
+  const none = await page.$eval(last + ' .fe-ask-err', e => e.textContent.trim());
+  check(/sent back nothing/.test(none) && /Retry/.test(none), `an empty answer is named as one, with Retry: ${none}`);
 } finally {
   for (const r of results) console.log(r);
   await h.close();

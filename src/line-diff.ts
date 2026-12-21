@@ -5,8 +5,8 @@ import { esc } from './utils';
 
 export interface DiffRow { kind: 'same' | 'gone' | 'new'; text: string }
 
-/** The changed lines between the disk's copy and yours, with two lines of context, ready to show. */
-export function lineDiffHtml(disk: string, mine: string): string {
+/** The changed lines between the disk's copy and yours, with two lines of context, ready to show. `names` says what the two are. */
+export function lineDiffHtml(disk: string, mine: string, names: [string, string] = ['on disk', 'yours']): string {
   const rows = lineDiff(disk, mine);
   const keep = new Set<number>();
   let changed = 0;
@@ -21,7 +21,7 @@ export function lineDiffHtml(disk: string, mine: string): string {
     if (skipped) { html += '<div class="fe-fe-dgap">…</div>'; skipped = false; }
     html += `<div class="fe-fe-dl" data-k="${r.kind}"><span class="fe-fe-dm">${r.kind === 'gone' ? '−' : r.kind === 'new' ? '+' : ''}</span><span class="fe-fe-dt">${esc(r.text) || ' '}</span></div>`;
   });
-  return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">− on disk</span><span data-k="new">+ yours</span>' : 'The two copies have the same lines.'}</div>${html}`;
+  return `<div class="fe-fe-dhead">${changed ? `<span data-k="gone">− ${esc(names[0])}</span><span data-k="new">+ ${esc(names[1])}</span>` : 'The two copies have the same lines.'}</div>${html}`;
 }
 
 // Past this many cells the full comparison costs too much; only the shared

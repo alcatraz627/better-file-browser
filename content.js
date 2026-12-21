@@ -662,12 +662,12 @@
   function reconcileTags(list3, tags2) {
     const used = [];
     for (const p of list3) for (const t of p.tags ?? []) if (!used.includes(t)) used.push(t);
-    const kept2 = tags2.filter((t) => used.includes(t.name));
+    const kept3 = tags2.filter((t) => used.includes(t.name));
     for (const name2 of used) {
-      if (kept2.some((t) => t.name === name2)) continue;
-      kept2.push({ name: name2, color: TAG_COLORS[kept2.length % TAG_COLORS.length] });
+      if (kept3.some((t) => t.name === name2)) continue;
+      kept3.push({ name: name2, color: TAG_COLORS[kept3.length % TAG_COLORS.length] });
     }
-    return kept2;
+    return kept3;
   }
   function cycleTagColor(tags2, name2) {
     return tags2.map((t) => {
@@ -1556,17 +1556,17 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     }
   };
   function withFoldersHere(val) {
-    let here = {}, file3 = val;
+    let here2 = {}, file3 = val;
     try {
-      here = JSON.parse(kvGet(SETTINGS_KEY) ?? "{}");
+      here2 = JSON.parse(kvGet(SETTINGS_KEY) ?? "{}");
       if (typeof val === "string") file3 = JSON.parse(val);
     } catch {
       return val;
     }
-    if (!file3 || typeof file3 !== "object" || !here) return val;
+    if (!file3 || typeof file3 !== "object" || !here2) return val;
     const out = { ...file3 };
     for (const f of FOLDERS_HERE) {
-      const own3 = here[f];
+      const own3 = here2[f];
       if (Array.isArray(own3) ? own3.length : own3) out[f] = own3;
     }
     return out;
@@ -1615,13 +1615,13 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     for (const k of kvKeys()) {
       if (isPassingState(k) || BUILT_UP.includes(k)) continue;
       if (k === SETTINGS_KEY) {
-        const kept2 = {};
+        const kept3 = {};
         try {
           const cur = JSON.parse(kvGet(k) ?? "{}");
-          for (const f of KEEP_IN_SETTINGS) if (cur[f] !== void 0) kept2[f] = cur[f];
+          for (const f of KEEP_IN_SETTINGS) if (cur[f] !== void 0) kept3[f] = cur[f];
         } catch {
         }
-        writes[k] = Object.keys(kept2).length ? JSON.stringify(kept2) : null;
+        writes[k] = Object.keys(kept3).length ? JSON.stringify(kept3) : null;
       } else writes[k] = null;
     }
     return applyWrites("Settings reset", writes);
@@ -2290,14 +2290,14 @@ ${text2}
     copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FAST, easing: "ease-out", fill: "forwards" }).finished.then(gone, gone);
   }
   var FLOW_MAX = 200;
-  function flow(box2, rows2, key, draw2) {
+  function flow(box2, rows2, key, draw3) {
     const before = reduced() || "booting" in (document.getElementById("fe")?.dataset ?? {}) || !box2.checkVisibility?.() ? [] : [...box2.querySelectorAll(rows2)];
     if (!before.length || before.length > FLOW_MAX) {
-      draw2();
+      draw3();
       return;
     }
     const was = new Map(before.map((r) => [key(r), r.getBoundingClientRect()]));
-    draw2();
+    draw3();
     const now2 = [...box2.querySelectorAll(rows2)];
     if (now2.length > FLOW_MAX) return;
     const moves = now2.map((r) => ({ r, to: r.getBoundingClientRect(), from: was.get(key(r)) }));
@@ -2317,8 +2317,8 @@ ${text2}
       done?.();
       return null;
     }
-    const away = { transform: "translateX(-28px)", opacity: 0 }, here = { transform: "none", opacity: 1 };
-    const a = side2.animate(show ? [away, here] : [here, away], { duration: FAST, easing: EASE });
+    const away = { transform: "translateX(-28px)", opacity: 0 }, here2 = { transform: "none", opacity: 1 };
+    const a = side2.animate(show ? [away, here2] : [here2, away], { duration: FAST, easing: EASE });
     a.onfinish = () => done?.();
     return a;
   }
@@ -3407,8 +3407,8 @@ ${v}
       });
       if (!stops.length) return;
       const first = stops[0], last = stops[stops.length - 1];
-      const here = (s) => s === ae || ae?.type === "radio" && s.name === ae.name;
-      const to = !inside2 ? e.shiftKey ? last : first : e.shiftKey ? here(first) ? last : null : here(last) ? first : null;
+      const here2 = (s) => s === ae || ae?.type === "radio" && s.name === ae.name;
+      const to = !inside2 ? e.shiftKey ? last : first : e.shiftKey ? here2(first) ? last : null : here2(last) ? first : null;
       if (!to) return;
       e.preventDefault();
       to.focus();
@@ -4759,7 +4759,7 @@ ${v}
     let v = { ...o.start?.view ?? START_VIEW };
     const natural = () => ({ w: img2.naturalWidth, h: img2.naturalHeight });
     const zoomNow = () => v.fit ? fitZoom(natural().w, natural().h, v.rot, stage2.clientWidth, stage2.clientHeight) : v.zoom;
-    const draw2 = () => {
+    const draw3 = () => {
       const n = natural();
       if (!n.w) return;
       const z = zoomNow();
@@ -4776,7 +4776,7 @@ ${v}
       stage2.classList.toggle("can-pan", stage2.scrollWidth > stage2.clientWidth || stage2.scrollHeight > stage2.clientHeight);
     };
     const first = () => {
-      draw2();
+      draw3();
       if (natural().w) o.onSize?.(`${natural().w} \xD7 ${natural().h}`);
       if (o.start) {
         stage2.scrollLeft = o.start.left;
@@ -4786,13 +4786,13 @@ ${v}
     if (img2.complete) first();
     else img2.addEventListener("load", first, { once: true });
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
-      if (v.fit) draw2();
+      if (v.fit) draw3();
     }).observe(stage2);
     const zoomAround = (next, x2, y) => {
       const a = sizer.getBoundingClientRect();
       const fx = a.width ? (x2 - a.left) / a.width : 0.5, fy = a.height ? (y - a.top) / a.height : 0.5;
       v = next;
-      draw2();
+      draw3();
       const b = sizer.getBoundingClientRect();
       stage2.scrollLeft += b.left + fx * b.width - x2;
       stage2.scrollTop += b.top + fy * b.height - y;
@@ -4851,7 +4851,7 @@ ${v}
         });
         return;
       }
-      draw2();
+      draw3();
     };
     bar2.addEventListener("click", (e) => {
       const b = e.target.closest("[data-img]");
@@ -4887,7 +4887,7 @@ ${v}
     stage2.addEventListener("dblclick", (e) => {
       if (!v.fit) {
         v = { ...v, fit: true };
-        draw2();
+        draw3();
         return;
       }
       zoomAround({ ...v, fit: false, zoom: zoomNow() < 1 ? 1 : 2 }, e.clientX, e.clientY);
@@ -11617,7 +11617,7 @@ ${end.comment}` : end.comment;
   }
 
   // src/line-diff.ts
-  function lineDiffHtml(disk2, mine2) {
+  function lineDiffHtml(disk2, mine2, names2 = ["on disk", "yours"]) {
     const rows2 = lineDiff(disk2, mine2);
     const keep = /* @__PURE__ */ new Set();
     let changed = 0;
@@ -11638,7 +11638,7 @@ ${end.comment}` : end.comment;
       }
       html += `<div class="fe-fe-dl" data-k="${r.kind}"><span class="fe-fe-dm">${r.kind === "gone" ? "\u2212" : r.kind === "new" ? "+" : ""}</span><span class="fe-fe-dt">${esc(r.text) || " "}</span></div>`;
     });
-    return `<div class="fe-fe-dhead">${changed ? '<span data-k="gone">\u2212 on disk</span><span data-k="new">+ yours</span>' : "The two copies have the same lines."}</div>${html}`;
+    return `<div class="fe-fe-dhead">${changed ? `<span data-k="gone">\u2212 ${esc(names2[0])}</span><span data-k="new">+ ${esc(names2[1])}</span>` : "The two copies have the same lines."}</div>${html}`;
   }
   var MAX_CELLS = 4e6;
   function lineDiff(disk2, mine2) {
@@ -12065,7 +12065,7 @@ ${end.comment}` : end.comment;
       const label = root2.querySelector('[data-a="fold"] span');
       if (label) label.textContent = boxes2(root2).some((b) => b.open) ? "Fold all" : "Open all";
     };
-    const wire2 = () => fe.querySelectorAll(".fe-df:not([data-wired])").forEach((root2) => {
+    const wire3 = () => fe.querySelectorAll(".fe-df:not([data-wired])").forEach((root2) => {
       root2.dataset.wired = "";
       upgradeControls(root2);
       const seg = root2.querySelector(".fe-seg");
@@ -12082,8 +12082,8 @@ ${end.comment}` : end.comment;
       });
       paintFold(root2);
     });
-    wire2();
-    new MutationObserver(wire2).observe(fe, { childList: true, subtree: true });
+    wire3();
+    new MutationObserver(wire3).observe(fe, { childList: true, subtree: true });
     fe.addEventListener("toggle", (e) => {
       const box2 = e.target, at2 = box2.matches?.(".fe-df-f") ? of(box2) : null;
       if (!at2?.d) return;
@@ -13007,16 +13007,16 @@ ${end.comment}` : end.comment;
     const id = d.id, out = [];
     for (const o of KEYMAP) {
       if (o.id === id) continue;
-      const same = samePlace2(scopeOf(o), scopeOf(d));
+      const same2 = samePlace2(scopeOf(o), scopeOf(d));
       const pair = [scopeOf(o), scopeOf(d)];
-      const near = same || pair.includes("any") && pair.some((s) => MAIN.has(s));
-      if (!near || !same && (typesText(d) || typesText(o))) continue;
+      const near = same2 || pair.includes("any") && pair.some((s) => MAIN.has(s));
+      if (!near || !same2 && (typesText(d) || typesText(o))) continue;
       for (const k of currentKeys(o.id)) {
         if (!k) continue;
         const digits = k.endsWith(DIGITS) && key.endsWith(DIGITS) ? k === key : k.endsWith(DIGITS) && /[1-9]$/.test(key) && key.slice(0, -1) === k.slice(0, -3);
-        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same;
+        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same2;
         if (k === key || digits || starts) {
-          out.push({ id: o.id, title: o.title, key: k, both: !same });
+          out.push({ id: o.id, title: o.title, key: k, both: !same2 });
           break;
         }
       }
@@ -13042,9 +13042,9 @@ ${end.comment}` : end.comment;
     return e;
   }
   function sendMoved(e, tok, inScope) {
-    const here = KEYMAP.filter((d) => !d.own && !d.fixed && isChanged(d.id) && inScope(d));
-    const to = here.map((d) => ranAs(d, tok)).find(Boolean);
-    if (!to && !here.some((d) => defaultKeys(d.id).includes(tok))) return false;
+    const here2 = KEYMAP.filter((d) => !d.own && !d.fixed && isChanged(d.id) && inScope(d));
+    const to = here2.map((d) => ranAs(d, tok)).find(Boolean);
+    if (!to && !here2.some((d) => defaultKeys(d.id).includes(tok))) return false;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (to) (e.target ?? document).dispatchEvent(eventFor(to));
@@ -14249,7 +14249,7 @@ ${body}
       to.push(diffText(prev, h.cur));
       put3(prev);
     };
-    const undo = () => {
+    const undo2 = () => {
       if (h.timer) clearTimeout(h.timer);
       snap();
       if (!h.past.length) return false;
@@ -14268,7 +14268,7 @@ ${body}
       if (!(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) {
-        if (undo()) {
+        if (undo2()) {
           e.preventDefault();
           e.stopPropagation();
         }
@@ -14279,7 +14279,7 @@ ${body}
         }
       }
     });
-    return { undo, redo, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el3, t) };
+    return { undo: undo2, redo, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el3, t) };
   }
 
   // src/note-tools.ts
@@ -14401,7 +14401,7 @@ ${body}
     });
   }
   function mountVersions(panel, host3) {
-    const draw2 = async () => {
+    const draw3 = async () => {
       panel.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
       try {
         const { versions, repo } = await notes.history(host3.root(), host3.rel());
@@ -14434,12 +14434,12 @@ ${body}
       const t = e.target;
       const row4 = t.closest(".fe-hist-row");
       if (row4) void open2(row4.dataset.sha);
-      else if (t.closest('[data-a="retry"]')) void draw2();
+      else if (t.closest('[data-a="retry"]')) void draw3();
     });
     return () => {
       if (panel.hidden) {
         panel.hidden = false;
-        void draw2();
+        void draw3();
       } else {
         panel.hidden = true;
         host3.back();
@@ -14610,7 +14610,7 @@ ${body}
     openMenu = openLayer(menu2, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu2.querySelector("#fe-exp-at") });
   }
   function mountMetaBar(host3, o) {
-    const draw2 = () => {
+    const draw3 = () => {
       const p = o.props();
       const none2 = o.untitled();
       host3.innerHTML = `
@@ -14645,12 +14645,12 @@ ${body}
         box2.focus();
         box2.select();
         let done = false;
-        const finish = (save) => {
+        const finish = (save2) => {
           if (done) return;
           done = true;
           const v = box2.value.replace(/\s*\n\s*/g, " ").trim();
-          if (save && v && (none2 || v !== p.title)) o.setTitle(v);
-          else draw2();
+          if (save2 && v && (none2 || v !== p.title)) o.setTitle(v);
+          else draw3();
         };
         box2.addEventListener("input", fit2);
         box2.addEventListener("blur", () => finish(true));
@@ -14672,37 +14672,37 @@ ${body}
       const p = o.props();
       if (b.dataset.m === "pin") {
         await o.apply({ pinned: !p.pinned });
-        draw2();
+        draw3();
       } else if (b.dataset.m === "remind") openReminderMenu(b, p, async (c) => {
         const r = await o.apply(c);
-        draw2();
+        draw3();
         return r;
       });
       else if (b.dataset.m === "expires") openExpiryMenu(b, p, async (c) => {
         const r = await o.apply(c);
-        draw2();
+        draw3();
         return r;
       });
       else if (b.dataset.m === "expires-clear") {
         await o.apply({ expires: null });
-        draw2();
+        draw3();
       } else if (b.dataset.m === "url-open") openSite(p.url);
       else if (b.dataset.m === "url-copy") {
         void navigator.clipboard?.writeText(p.url).catch(() => void 0);
         b.title = "Copied";
       } else if (b.dataset.m === "untag") {
         await o.apply({ tags: p.tags.filter((t) => t !== b.dataset.tag) });
-        draw2();
+        draw3();
       } else {
         openPropsMenu(b, p, async (c) => {
           const r = await o.apply(c);
-          draw2();
+          draw3();
           return r;
         });
       }
     });
-    draw2();
-    return draw2;
+    draw3();
+    return draw3;
   }
   function openTagsMenu(anchor, tags2, set3) {
     let cur = { tags: tags2 };
@@ -14971,9 +14971,9 @@ ${body}
         btns[i3].scrollIntoView({ block: "nearest", inline: "nearest" });
         const step2 = (k, side2) => parts2[k] ? `<button type="button" class="btn" data-go="${k}" title="${side2 === "prev" ? "Previous part (\u2325\u2190)" : "Next part (\u2325\u2192)"}">${side2 === "prev" ? UI_ICON.prev : ""}<span>${esc(parts2[k].name)}</span>${side2 === "next" ? UI_ICON.next : ""}</button>` : "<span></span>";
         foot.innerHTML = step2(i3 - 1, "prev") + step2(i3 + 1, "next");
-        const here = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4,[data-figure]")]).map((e) => e.id).filter(Boolean));
+        const here2 = new Set(parts2[i3].els.flatMap((e) => [e, ...e.querySelectorAll("h1,h2,h3,h4,[data-figure]")]).map((e) => e.id).filter(Boolean));
         toc?.querySelectorAll("a[data-id]").forEach((a) => {
-          a.hidden = !here.has(a.dataset.id);
+          a.hidden = !here2.has(a.dataset.id);
         });
         openPref.set(parts2[i3].id);
         if (o.place) {
@@ -15161,11 +15161,11 @@ ${body}
     for (const m of t.s.matchAll(new RegExp(re.source, flags))) {
       out.s += t.s.slice(at2, m.index);
       out.o.push(...t.o.slice(at2, m.index));
-      const here = t.o[m.index] ?? t.o[t.o.length - 1] ?? 0;
+      const here2 = t.o[m.index] ?? t.o[t.o.length - 1] ?? 0;
       for (const p of pieces2) {
         if (typeof p === "string") {
           out.s += p;
-          for (let i3 = 0; i3 < p.length; i3++) out.o.push(here);
+          for (let i3 = 0; i3 < p.length; i3++) out.o.push(here2);
           continue;
         }
         const span2 = m.indices[p];
@@ -15583,10 +15583,10 @@ ${body}
     return m ? m[1] ?? m[2] ?? m[3] ?? "" : "";
   };
   function spanOfElement(src, spot) {
-    const same = tagsIn(src).filter((t) => t.tag === spot.tag);
-    if (spot.nth !== void 0 && same.length === spot.of && same[spot.nth]) return span(same[spot.nth]);
+    const same2 = tagsIn(src).filter((t) => t.tag === spot.tag);
+    if (spot.nth !== void 0 && same2.length === spot.of && same2[spot.nth]) return span(same2[spot.nth]);
     const id = /#([\w-]+)$/.exec(spot.path ?? "")?.[1];
-    const named = same.filter((t) => {
+    const named = same2.filter((t) => {
       const raw = src.slice(t.start, t.end);
       if (id) return attr(raw, "id") === id;
       return !!spot.text && ["alt", "aria-label", "title", "src", "placeholder"].some((a) => {
@@ -15601,8 +15601,8 @@ ${body}
     const all2 = tagsIn(src);
     const hit = all2.find((t) => t.start === offset) ?? all2.find((t) => t.start <= offset && offset < t.end);
     if (!hit) return null;
-    const same = all2.filter((t) => t.tag === hit.tag);
-    return { tag: hit.tag, nth: same.indexOf(hit), of: same.length };
+    const same2 = all2.filter((t) => t.tag === hit.tag);
+    return { tag: hit.tag, nth: same2.indexOf(hit), of: same2.length };
   }
   function readable(src) {
     let out = "";
@@ -15818,7 +15818,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const typed = /* @__PURE__ */ new Map();
     const roomy = /* @__PURE__ */ new Map();
     const spot = /* @__PURE__ */ new Map();
-    const placeOf2 = (t) => {
+    const placeOf3 = (t) => {
       const i3 = spot.get(t.id), p = t.place;
       return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
     };
@@ -15829,10 +15829,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (hash() === "#comments") {
         fromLens = true;
         o.reveal();
-        void load();
+        void load2();
       } else if (hash().startsWith("#c=")) {
         linked = decodeURIComponent(hash().slice(3));
-        void load();
+        void load2();
       }
     }, { signal });
     let link = null;
@@ -15899,7 +15899,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       loaded = true;
       restoreTyped();
     };
-    const load = async () => {
+    const load2 = async () => {
       const root2 = o.root();
       if (!root2) {
         loaded = true;
@@ -16076,7 +16076,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       </div>`;
       }).join("");
       const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
-      const many = t.place.places?.length ?? 0, at2 = many ? placeOf2(t).offset : 0;
+      const many = t.place.places?.length ?? 0, at2 = many ? placeOf3(t).offset : 0;
       const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn2("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn2("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice("Words gone") : link?.state(t.id) === "gone" ? notice("Not on the page now") : link?.state(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
       const done = t.status === "done";
       const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
@@ -16180,14 +16180,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const H = window.Highlight;
     const redraw = () => {
       if (link) {
-        link.draw(threads.map((t) => ({ t: { ...t, place: placeOf2(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
+        link.draw(threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
         return;
       }
       ranges.clear();
       o.page.querySelectorAll("[data-cm]").forEach((b) => b.removeAttribute("data-cm"));
       const all2 = [], closed = [];
       for (const t of threads) {
-        const p = placeOf2(t);
+        const p = placeOf3(t);
         if (p.offset === null || p.line === null) continue;
         const r = rangeOfSpan(p.offset, p.length);
         if (!r) continue;
@@ -16317,12 +16317,12 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!o.root()) {
         if (!await o.allow()) return;
         loaded = false;
-        void load();
+        void load2();
       }
       if (!draft2 || spanKey(draft2) !== spanKey(span2)) {
         typed.delete("new");
-        const kept2 = parked.get(spanKey(span2));
-        if (kept2 !== void 0) typed.set("new", kept2);
+        const kept3 = parked.get(spanKey(span2));
+        if (kept3 !== void 0) typed.set("new", kept3);
       }
       parked.delete(spanKey(span2));
       draft2 = { ...span2, quote: quoteOf(span2) };
@@ -16537,7 +16537,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const stepSpot = (t, by) => {
       const all2 = t.place.places ?? [];
       if (!all2.length) return;
-      spot.set(t.id, (all2.indexOf(placeOf2(t).offset) + by + all2.length) % all2.length);
+      spot.set(t.id, (all2.indexOf(placeOf3(t).offset) + by + all2.length) % all2.length);
       paint3();
       redraw();
       showPlace(t);
@@ -16752,7 +16752,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (await o.allow()) {
           loaded = false;
           paint3();
-          void load();
+          void load2();
         }
         return;
       }
@@ -16760,7 +16760,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         failed2 = "";
         loaded = false;
         paint3();
-        void load();
+        void load2();
         return;
       }
       if (a === "show-all") {
@@ -16857,7 +16857,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "spot-keep" && t) {
-          const p = placeOf2(t);
+          const p = placeOf3(t);
           void putOn(t.id, { start: p.offset, end: p.offset + p.length, block: false });
           return;
         }
@@ -16991,7 +16991,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       const comp = await readCompanion();
       if (!live3() || comp === lastCompanion && o.text() === lastText) return;
-      await load();
+      await load2();
     }, { pause: () => !o.root() || lastCompanion === null || busy2 });
     const placed = () => threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
     const step2 = (dir2) => {
@@ -17135,7 +17135,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       [pickBar, addBtn, peekEl].forEach((e) => e.remove());
     }, { once: true });
     paint3();
-    void load();
+    void load2();
     return {
       act: act2,
       redraw,
@@ -17440,9 +17440,9 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         oe--;
         fe--;
       }
-      const renumber = (kept2, from) => {
+      const renumber = (kept3, from) => {
         const sl = from.getAttribute("data-sl");
-        if (sl !== null) kept2.setAttribute("data-sl", sl);
+        if (sl !== null) kept3.setAttribute("data-sl", sl);
       };
       for (let i3 = 0; i3 < a; i3++) renumber(olds[i3], fresh[i3]);
       for (let i3 = 0; i3 < olds.length - oe; i3++) renumber(olds[oe + i3], fresh[fe + i3]);
@@ -18002,7 +18002,7 @@ and ${diags.length - 12} more` : "");
           if (r) put3(r);
         } else if (mod && k === "s") {
           e.preventDefault();
-          save();
+          save2();
         } else if (mod && !e.shiftKey && e.key === "Enter") {
           e.preventDefault();
           closeBlock();
@@ -18115,7 +18115,7 @@ and ${diags.length - 12} more` : "");
           failed2 = errorText(e, "Saving");
           host3.status(failed2);
           retryTimer = window.setTimeout(() => {
-            if (isDirty()) save(false);
+            if (isDirty()) save2(false);
           }, RETRY_MS);
         }
       } finally {
@@ -18125,10 +18125,10 @@ and ${diags.length - 12} more` : "");
       if (retryAt) return write3(retryAt);
       if (saveAgain) {
         saveAgain = false;
-        save();
+        save2();
       } else if (isDirty() && !failed2 && banner.hidden) later();
     };
-    const save = (asked = true) => {
+    const save2 = (asked = true) => {
       clearTimeout(timer3);
       if (saving) {
         if (asked) saveAgain = true;
@@ -18148,7 +18148,7 @@ and ${diags.length - 12} more` : "");
         host3.status(failed2);
         paint3();
         if (asked) void host3.allow?.().then((ok) => {
-          if (ok) save();
+          if (ok) save2();
         });
         return;
       }
@@ -18162,7 +18162,7 @@ and ${diags.length - 12} more` : "");
     };
     const later = () => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => save(false), AUTOSAVE_MS);
+      timer3 = window.setTimeout(() => save2(false), AUTOSAVE_MS);
     };
     function showGone() {
       gone = true;
@@ -18280,7 +18280,7 @@ and ${diags.length - 12} more` : "");
     modeSeg?.addEventListener("change", () => setMode(modeSeg.value));
     box2.addEventListener("click", async (e) => {
       const act2 = e.target.closest("[data-act]")?.dataset.act;
-      if (act2 === "save") save();
+      if (act2 === "save") save2();
       else if (act2 === "done") void close();
       else if (act2 === "diag" && diags.length) goToLine(diags[0].line);
       else if (act2 === "compare") void showDiff();
@@ -18347,7 +18347,7 @@ and ${diags.length - 12} more` : "");
       failed2 = "";
       banner.hidden = true;
       paint3();
-      save(false);
+      save2(false);
     };
     const keepCaretClear = () => {
       const row4 = rowEl(curRow), vp = viewport();
@@ -18392,7 +18392,7 @@ and ${diags.length - 12} more` : "");
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         e.stopPropagation();
-        save();
+        save2();
       } else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         e.stopPropagation();
@@ -18585,7 +18585,7 @@ and ${diags.length - 12} more` : "");
         markLine();
       } else if (mod && k === "s") {
         e.preventDefault();
-        save();
+        save2();
       } else if (mod && !e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         void close();
@@ -19148,12 +19148,12 @@ and ${diags.length - 12} more` : "");
     paint();
   }
   function paint() {
-    const here = current3 && source && inFolder(current3.e) ? current3 : null;
+    const here2 = current3 && source && inFolder(current3.e) ? current3 : null;
     const sort = sortPref.get(), words5 = wordsIn(state.q);
-    const rows2 = here ? listRows(source.entries(), { ...state, sort }, source.shows, source.root) : [];
+    const rows2 = here2 ? listRows(source.entries(), { ...state, sort }, source.shows, source.root) : [];
     files = rows2.filter((r) => r.kind === "file").map((r) => r.e);
-    const places = here?.plain ? source.around(here.e) : { files, at: here ? files.findIndex((f) => addr(f) === addr(here.e)) : -1 };
-    const some = !!here && (rows2.length > 1 || !!words5.length || !!state.type);
+    const places = here2?.plain ? source.around(here2.e) : { files, at: here2 ? files.findIndex((f) => addr(f) === addr(here2.e)) : -1 };
+    const some = !!here2 && (rows2.length > 1 || !!words5.length || !!state.type);
     el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
     const list3 = el2("fe-qf-rows");
     el2("fe-qf-sort").classList.toggle("on", sort !== "folder");
@@ -19169,7 +19169,7 @@ and ${diags.length - 12} more` : "");
     el2("fe-ql-at").textContent = places.at >= 0 ? `${places.at + 1} of ${places.files.length}` : `${places.files.length}`;
     el2("fe-ql-prev").disabled = places.at === 0 || !places.files.length;
     el2("fe-ql-next").disabled = places.at === places.files.length - 1 || !places.files.length;
-    const lead = rows2.findIndex((r) => r.kind === "file" && addr(r.e) === addr(here.e)), near = Math.max(0, lead);
+    const lead = rows2.findIndex((r) => r.kind === "file" && addr(r.e) === addr(here2.e)), near = Math.max(0, lead);
     if (near < win.from || near >= win.to || win.to - win.from < Math.min(rows2.length, REACH)) win = { from: Math.max(0, near - REACH), to: near + REACH };
     const more = (n, way) => n > 0 ? `<button type="button" class="row fe-ql-more" data-more="${way}" tabindex="-1">${n} more</button>` : "";
     const row4 = (r) => {
@@ -19178,11 +19178,11 @@ and ${diags.length - 12} more` : "");
       if (r.kind === "failed") return emptyHtml("failed", "Could not be read", { inline: true, indent: r.depth });
       if (r.kind === "none") return emptyHtml("empty", "Nothing to preview", { inline: true, indent: r.depth });
       const e = r.e, name2 = leaf(e);
-      if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at2} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here.rules)}<span>${esc(name2)}</span></button>`;
+      if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at2} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here2.rules)}<span>${esc(name2)}</span></button>`;
       const under = words5.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
       const facts2 = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
       const f = fact(e, sort);
-      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
+      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here2.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
     };
     const html = (more(win.from, "up") + rows2.slice(win.from, win.to).map(row4).join("") + more(rows2.length - win.to, "down") || emptyHtml("filtered", crawling ? "Looking in subfolders\u2026" : "No file matches", { inline: true, actions: crawling ? [] : [CLEAR] })) + (crawling && rows2.length ? emptyHtml("loading", "Looking in subfolders\u2026", { inline: true }) : "");
     if (html !== drawn2) {
@@ -19191,7 +19191,7 @@ and ${diags.length - 12} more` : "");
       list3.scrollTop = top2;
     }
     list3.querySelectorAll("[data-file]").forEach((r) => {
-      const on = r.href === addr(here.e);
+      const on = r.href === addr(here2.e);
       r.classList.toggle("active", on);
       if (on) r.setAttribute("aria-current", "true");
       else r.removeAttribute("aria-current");
@@ -19739,7 +19739,7 @@ and ${diags.length - 12} more` : "");
     const ta = document.getElementById("fe-ed-src");
     const view = document.getElementById("fe-ed-view");
     const st = edit;
-    const here = () => edit === st;
+    const here2 = () => edit === st;
     ta.value = noteBody;
     st.ta = ta;
     wireSplit(body.querySelector(".fe-ed"), ta, document.getElementById("fe-ed-rz"));
@@ -19790,11 +19790,11 @@ and ${diags.length - 12} more` : "");
       rel: () => st.rel,
       notesRoot: () => root2,
       insert: (t) => {
-        if (here()) buf.insert(t);
+        if (here2()) buf.insert(t);
         else void linkAtEnd(st, t);
       },
       failed: (t) => {
-        if (here()) editHeader(t);
+        if (here2()) editHeader(t);
         else deps.toast?.(t);
       },
       warn: (t) => deps.toast?.(t)
@@ -19822,7 +19822,7 @@ and ${diags.length - 12} more` : "");
     let viewTimer = null;
     let autoMarker = null;
     ta.addEventListener("input", () => {
-      if (!here()) return;
+      if (!here2()) return;
       if (autoMarker) {
         const fix = absorbTypedMarker(ta.value, sel(), autoMarker);
         if (fix) {
@@ -20483,9 +20483,9 @@ ${t}`)) say("Note title saved");
           const label = field("label").value.trim() || baseOf2(path);
           const check = e.target;
           const refresh = () => {
-            const kept2 = getSaved().some((p) => samePlace(p.path, path));
-            check.checked = kept2;
-            field("label").disabled = !kept2;
+            const kept3 = getSaved().some((p) => samePlace(p.path, path));
+            check.checked = kept3;
+            field("label").disabled = !kept3;
             app2.refreshSaved();
             paintBtn();
           };
@@ -21091,7 +21091,7 @@ ${t}`)) say("Note title saved");
       const els2 = { svg: null, nodes: /* @__PURE__ */ new Map(), edges: /* @__PURE__ */ new Map(), base: /* @__PURE__ */ new Map(), boxes0: /* @__PURE__ */ new Map(), boxes: /* @__PURE__ */ new Map(), W: 0, H: 0 };
       let renders = 0, offsets = {};
       const posKey = () => `pos-${view.layout}-${view.dir}-${view.look}`;
-      async function draw2() {
+      async function draw3() {
         const font2 = getComputedStyle(root2).fontFamily;
         const config = graph.flow ? { layout: view.layout, look: view.look, theme: "base", themeVariables: { fontFamily: font2, fontSize: "13.5px" }, flowchart: { padding: 16, wrappingWidth: 240, nodeSpacing: 40, rankSpacing: 56 } } : { theme: root2.dataset.tone === "light" ? "default" : "dark", themeVariables: { fontFamily: font2 } };
         const head = "---\nconfig:\n" + Object.entries(config).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`).join("\n") + "\n---\n";
@@ -21800,7 +21800,7 @@ ${t}`)) say("Note title saved");
         c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
         return new XMLSerializer().serializeToString(c);
       }
-      function save(blob, name2) {
+      function save2(blob, name2) {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = name2;
@@ -21841,14 +21841,14 @@ ${t}`)) say("Note title saved");
           body();
           put3("\nendobj\n");
         };
-        const draw3 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+        const draw4 = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
         put3("%PDF-1.4\n");
         obj(1, () => put3("<< /Type /Catalog /Pages 2 0 R >>"));
         obj(2, () => put3("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
         obj(3, () => put3(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
-        obj(4, () => put3(`<< /Length ${draw3.length} >>
+        obj(4, () => put3(`<< /Length ${draw4.length} >>
 stream
-${draw3}
+${draw4}
 endstream`));
         obj(5, () => {
           put3(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>
@@ -21884,7 +21884,7 @@ ${xref}
 ${opts.src.replace(/\n?$/, "\n")}\`\`\`
 `], { type: "text/markdown" });
           else blob = new Blob([opts.src], { type: "text/plain" });
-          save(blob, name2);
+          save2(blob, name2);
           toast(`Saved ${name2}`);
         } catch (e) {
           toast(`${label2} failed: ${e.message}. SVG still works`);
@@ -22033,7 +22033,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           buildMini();
           return;
         }
-        if (await draw2()) {
+        if (await draw3()) {
           fitDefault(false);
           modes[view.mode].enter();
         }
@@ -22111,7 +22111,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (!root2.isConnected) return;
         const was = root2.dataset.tone;
         tone();
-        if (!graph.flow && was !== root2.dataset.tone) draw2().then((ok) => ok && fitDefault(false));
+        if (!graph.flow && was !== root2.dataset.tone) draw3().then((ok) => ok && fitDefault(false));
         else buildMini();
       });
       themed.observe(host3, { attributes: true, attributeFilter: ["data-theme"] });
@@ -22151,7 +22151,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         const count2 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
         if (sub) sub.textContent = [opts.subtitle, graph.flow ? `${count2(graph.nodes.size, "step")}, ${count2(graph.edges.length, "link")}` : "Mermaid diagram"].filter(Boolean).join(" \xB7 ");
         paintOpts();
-        if (await draw2()) {
+        if (await draw3()) {
           fitDefault(false);
           setMode(view.mode);
         }
@@ -22671,7 +22671,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     root2.classList.toggle("marks-off", !marksShown);
     marksBtn?.setAttribute("aria-pressed", String(marksShown));
     let i3 = at2;
-    const draw2 = () => {
+    const draw3 = () => {
       const m = set3[i3];
       if (atEl) atEl.textContent = `${i3 + 1} of ${set3.length}`;
       choice.hidden = !m.cat && !asked;
@@ -22712,7 +22712,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const step2 = (by) => {
       if (set3.length > 1) {
         i3 = (i3 + by + set3.length) % set3.length;
-        draw2();
+        draw3();
       }
     };
     head.querySelector('[data-media="prev"]')?.addEventListener("click", () => step2(-1));
@@ -22721,7 +22721,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const t = e.target.closest(".fe-dv-thumb");
       if (t) {
         i3 = Number(t.dataset.at);
-        draw2();
+        draw3();
       }
     });
     root2.addEventListener("wheel", (e) => {
@@ -22731,7 +22731,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const off = root2.classList.toggle("marks-off");
       marksBtn.setAttribute("aria-pressed", String(!off));
     });
-    draw2();
+    draw3();
     viewer = { layer: openShell(root2), step: step2 };
   }
   function openDiagram(o) {
@@ -22883,7 +22883,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <button type="button" class="btn" data-icon data-size="sm" data-tone-set="light" aria-pressed="false" title="Light pictures" aria-label="Light pictures">${UI_ICON.appearance}</button><button type="button" class="btn" data-icon data-size="sm" data-tone-set="dark" aria-pressed="false" title="Dark pictures" aria-label="Dark pictures">${UI_ICON.moon}</button></span>`;
   function nearest2(shots, want) {
     const mine2 = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
-    const same = mine2.filter((x2) => x2.s.screen === want.screen), of = same.length || !want.of ? same : mine2;
+    const same2 = mine2.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine2;
     const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
     return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
   }
@@ -22997,8 +22997,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
         const value2 = v.dataset.value;
-        const same = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2 && x2.theme === on.theme);
-        show(stage2, same >= 0 ? same : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2));
+        const same2 = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2 && x2.theme === on.theme);
+        show(stage2, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2));
         stage2.querySelector(`[data-var="size"] [data-value="${CSS.escape(value2)}"]`)?.focus();
       }
     });
@@ -23250,7 +23250,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       });
     };
     let seq2 = 0;
-    const load = () => {
+    const load2 = () => {
       const mine2 = ++seq2;
       return notes.dpWaiting().then((r) => {
         if (mine2 === seq2) {
@@ -23301,10 +23301,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         input.focus();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
-        void load();
+        void load2();
       }
     });
-    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load().then(() => all2))).then((rows2) => dpBands(rows2).flatMap((b) => b.rows).map((r) => ({
+    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load2().then(() => all2))).then((rows2) => dpBands(rows2).flatMap((b) => b.rows).map((r) => ({
       title: r.title ?? r.slug,
       sub: `${BANDS.find((x2) => x2.state === bandOf(r, archived())).label} \xB7 ${ago2(r.mtime)}`,
       group: "Decisions",
@@ -23320,7 +23320,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       row4.answered = Date.now() / 1e3;
       row4.seen = true;
       paint3();
-      if (timer3) void load();
+      if (timer3) void load2();
     });
     document.addEventListener("bfb-lens", (e) => {
       const on = e.detail === "decisions";
@@ -23331,9 +23331,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (!on) return;
       if (!loaded) rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
       loaded = true;
-      void load();
+      void load2();
       timer3 = setInterval(() => {
-        if (!document.hidden) void load();
+        if (!document.hidden) void load2();
       }, 1e4);
     });
   }
@@ -23926,7 +23926,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       tally();
       answer2?.changed();
     };
-    const save = () => {
+    const save2 = () => {
       saved.set(state2);
       editedAt.set(Date.now());
       tally();
@@ -23955,20 +23955,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       } else return;
       focusCard(c, false);
       mark(c);
-      save();
+      save2();
     });
     box2.addEventListener("input", (e) => {
       const t = e.target;
       if (t.id === "fe-dp-endnotes") {
         state2.endNotes = t.value;
-        save();
+        save2();
         return;
       }
       const c = t.closest(".fe-dp-card");
       if (!c || !t.dataset.note) return;
       state2.notes[t.dataset.note] = t.value;
       mark(c);
-      save();
+      save2();
     });
     box2.addEventListener("click", (e) => {
       const t = e.target;
@@ -25561,13 +25561,13 @@ ${i3.text}`;
     m.title = title2;
     return m;
   };
-  function typeIn(li2, item2, kind, span2, kept2) {
+  function typeIn(li2, item2, kind, span2, kept3) {
     const doc = pageDoc();
     if (!doc) return;
     document.querySelector(".fe-fb-type")?.remove();
     document.querySelectorAll(".fe-fb-typing").forEach((x2) => x2.classList.remove("fe-fb-typing"));
     const old = span2 ? spanText(doc.text(), span2) : "";
-    const now2 = typing = kept2 ?? { key: keyOf(item2), kind, off: span2 ? span2.from - item2.from : -1, value: old };
+    const now2 = typing = kept3 ?? { key: keyOf(item2), kind, off: span2 ? span2.from - item2.from : -1, value: old };
     const box2 = document.createElement("div");
     box2.className = "fe-fb-type";
     const label = kind === "sub" ? "Sub-task" : "Edit";
@@ -25583,7 +25583,7 @@ ${i3.text}`;
       box2.remove();
       li2.classList.remove("fe-fb-typing");
     };
-    const save = async () => {
+    const save2 = async () => {
       const words5 = ta.value;
       if (!words5.trim() || ok.disabled) return;
       if (kind === "edit" && words5.trim() === old.trim()) {
@@ -25613,10 +25613,10 @@ ${i3.text}`;
         shut();
       } else if (e.key === "Enter" && (kind === "sub" ? !e.shiftKey : e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        void save();
+        void save2();
       }
     });
-    ok.addEventListener("click", () => void save());
+    ok.addEventListener("click", () => void save2());
     box2.querySelector('[data-a="no"]').addEventListener("click", shut);
     if (kind === "sub") li2.append(box2);
     else {
@@ -25624,7 +25624,7 @@ ${i3.text}`;
       li2.classList.add("fe-fb-typing");
     }
     fit2();
-    ta.focus({ preventScroll: !!kept2 });
+    ta.focus({ preventScroll: !!kept3 });
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }
   function dress(li2, item2) {
@@ -26008,8 +26008,8 @@ ${i3.text}`;
       if (!await fileExists(git)) continue;
       const main = /^gitdir: (\/.*)\/\.git\/worktrees\//.exec(await fetchFileText(git).catch(() => ""))?.[1];
       if (!main) return folder2;
-      const same = main + folder2.slice(top2.length);
-      return same === main || await fileExists(fileHref(same + "/")) ? same : main;
+      const same2 = main + folder2.slice(top2.length);
+      return same2 === main || await fileExists(fileHref(same2 + "/")) ? same2 : main;
     }
     return folder2;
   }
@@ -28850,6 +28850,36 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-h > .fe-ask-rename{margin:var(--sp-3)}
 `;
 
+  // src/css/ask-edits.ts
+  var ASK_EDITS_CSS = `
+.fe-aedit{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-4) 0;min-width:0}
+.fe-aedit.card{padding:var(--sp-3) var(--sp-4)}
+:is(.fe-aedit-h,.fe-aedit-f){display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+:is(.fe-aedit-h,.fe-aedit-f) > :is(.btn,.chip,.fe-seg){flex:none}
+.fe-aedit-h > svg{flex:none;width:var(--row-ic);height:var(--row-ic)}
+.fe-aedit-h > b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);font-weight:600}
+.fe-aedit-gap{flex:1}
+.fe-aedit-f{justify-content:flex-end}
+.fe-aedit-f .fe-dd{flex:1;min-width:0;max-width:220px;margin-right:auto}
+.fe-aedit-f .fe-dd-btn{width:100%;min-width:0;height:var(--ctl-sm);font-size:var(--fs-sm)}
+.fe-aedit-wait{color:var(--dm);font-size:var(--fs-sm)}
+.fe-aedit-asked{align-self:flex-start;color:var(--mt)}
+.fe-aedit-pv{max-height:min(38vh,20em);overflow:auto;border-radius:var(--r-sm);background:var(--lit)}
+.fe-aedit-pv[data-view="diff"]{padding:var(--sp-3) var(--sp-4);font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5}
+.fe-aedit .fe-aedit-pv > .fe-md{padding:var(--sp-4) var(--sp-5)}
+.fe-aedit .notice{padding-left:0}
+/* The card large, over the page. */
+.fe-aedit-box{position:relative;z-index:1;width:min(960px,calc(100vw - var(--sp-9)));height:min(80vh,820px);outline:none}
+.fe-aedit-box > .fe-aedit{flex:1;min-height:0;margin:0;padding:var(--sp-5) var(--sp-6);gap:var(--sp-5)}
+.fe-aedit-box .fe-aedit-h > b{font-size:var(--type-title)}
+.fe-aedit-box .fe-aedit-pv{flex:1;max-height:none}
+/* What the chat may change, in Settings. */
+.fe-arule{display:flex;align-items:center;gap:var(--sp-4);min-height:var(--bar-h);padding:0 var(--sp-6);border-bottom:1px solid var(--shade)}
+.fe-arule > svg{flex:none;width:var(--row-ic);height:var(--row-ic);color:var(--mt)}
+.fe-arule > b{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--row-fs);font-weight:550}
+.fe-arule > i{font-style:normal;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap}
+`;
+
   // src/css/settings.ts
   var SETTINGS_CSS = `/* Review fixes: Settings follows the page order (panel a step below, cards
    on top), fields share one look, path chevrons show on hover only, and
@@ -29456,7 +29486,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 `;
 
   // src/styles.ts
-  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
 
   // src/styles-ui.ts
   var UI_CSS = `
@@ -30580,10 +30610,10 @@ th.sorted{color:var(--tx)}
   function resolveTheme(mode) {
     return mode === "system" ? systemDark() ? "dark" : "light" : mode;
   }
-  function setThemeMode(fe, mode, save = true) {
+  function setThemeMode(fe, mode, save2 = true) {
     fe.dataset.mode = mode;
     fe.dataset.theme = resolveTheme(mode);
-    if (save) themePref.set(mode);
+    if (save2) themePref.set(mode);
   }
   function followSystem(fe) {
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -31003,7 +31033,7 @@ th.sorted{color:var(--tx)}
   }
 
   // src/scroll-hold.ts
-  function holdScroll(scroller2, top2, save) {
+  function holdScroll(scroller2, top2, save2) {
     let holding = top2 > 0;
     const stop = () => {
       holding = false;
@@ -31022,7 +31052,7 @@ th.sorted{color:var(--tx)}
       setTimeout(stop, 3e3);
     }
     scroller2.addEventListener("scroll", () => {
-      if (!holding) save(scroller2.scrollTop);
+      if (!holding) save2(scroller2.scrollTop);
     }, { passive: true });
     return () => holding ? top2 : scroller2.scrollTop;
   }
@@ -31065,12 +31095,12 @@ th.sorted{color:var(--tx)}
         show();
         return;
       }
-      const drawn3 = /* @__PURE__ */ new Map();
+      const drawn4 = /* @__PURE__ */ new Map();
       const isDrawn = (el3) => {
-        let v = drawn3.get(el3);
+        let v = drawn4.get(el3);
         if (v === void 0) {
           v = el3.getClientRects().length > 0;
-          drawn3.set(el3, v);
+          drawn4.set(el3, v);
         }
         return v;
       };
@@ -31537,8 +31567,8 @@ th.sorted{color:var(--tx)}
   }
   function defsFor(s, name2, at2, member) {
     const all2 = s.defs.filter((d) => d.name === name2);
-    const here = all2.find((d) => d.at === at2);
-    if (here) return [here];
+    const here2 = all2.find((d) => d.at === at2);
+    if (here2) return [here2];
     const members = all2.filter((d) => d.owner);
     if (member) return members;
     const inScope = all2.filter((d) => !d.owner && d.from <= at2 && at2 <= d.to);
@@ -31882,13 +31912,13 @@ th.sorted{color:var(--tx)}
       return path.split("/").slice(-3).join("/");
     };
     function showCard(w, m) {
-      const uses = usesOf(w, m), here = m.defs.filter((d) => d.at !== w.at);
+      const uses = usesOf(w, m), here2 = m.defs.filter((d) => d.at !== w.at);
       const kind = m.defs[0]?.kind;
       const el3 = document.createElement("div");
       el3.className = "fe-ctx fe-sym-card";
       const doc = (d) => docFor(src, d, p.ext);
       el3.innerHTML = `<div class="fe-sym-head">${kind ? badge(kind) : ""}<b>${esc(w.name)}</b><span class="fe-sym-sub">${kind ? `${KIND[kind][1]}${m.defs[0].owner ? ` of ${esc(m.defs[0].owner)}` : ""}` : `from ${esc(m.from.module)}`}</span></div>
-      <div class="fe-sym-defs">${m.from ? '<div class="fe-hint fe-sym-wait">Finding where it is defined\u2026</div>' : here.length ? here.map((d) => defRow(p.path, d.line, lines[d.line - 1], d.kind, p.ext, doc(d), "This file")).join("") : m.defs[0] && doc(m.defs[0]) ? `<div class="fe-sym-doc alone">${esc(doc(m.defs[0]))}</div>` : ""}</div>
+      <div class="fe-sym-defs">${m.from ? '<div class="fe-hint fe-sym-wait">Finding where it is defined\u2026</div>' : here2.length ? here2.map((d) => defRow(p.path, d.line, lines[d.line - 1], d.kind, p.ext, doc(d), "This file")).join("") : m.defs[0] && doc(m.defs[0]) ? `<div class="fe-sym-doc alone">${esc(doc(m.defs[0]))}</div>` : ""}</div>
       <div class="fe-sym-h">${uses.length} ${uses.length === 1 ? "place" : "places"} in this file</div>
       <div class="fe-sym-uses">${uses.slice(0, MAX_USES).map((u) => `<div class="row fe-ctx-item" data-line="${u.line}"${u.at === w.at ? " data-here" : ""}><span class="fe-sym-n">${u.line}</span><code>${codeLine(lines[u.line - 1], p.ext)}</code></div>`).join("")}${uses.length > MAX_USES ? `<div class="fe-hint">${uses.length - MAX_USES} more</div>` : ""}</div>`;
       el3.addEventListener("click", (e) => {
@@ -32988,7 +33018,7 @@ ${app2.outerHTML}
     const w = Math.ceil(Math.max(box2.width, el3.scrollWidth)), h = Math.ceil(Math.max(box2.height, el3.scrollHeight));
     const dx = box2.left - el3.scrollLeft, dy = box2.top - el3.scrollTop;
     const shapes = [];
-    const draw2 = (n) => {
+    const draw3 = (n) => {
       if (n.nodeType === Node.TEXT_NODE) {
         if (!n.textContent?.trim()) return;
         const cs2 = getComputedStyle(n.parentElement);
@@ -33024,9 +33054,9 @@ ${app2.outerHTML}
         const ink = width3 && cs.getPropertyValue(`border-${side2.toLowerCase()}-style`) !== "none" ? plainColour(cs.getPropertyValue(`border-${side2.toLowerCase()}-color`)) : null;
         if (ink) shapes.push(`<line x1="${num2(x1 - dx)}" y1="${num2(y1 - dy)}" x2="${num2(x2 - dx)}" y2="${num2(y2 - dy)}" stroke="${ink.hex}"${ink.alpha < 1 ? ` stroke-opacity="${ink.alpha}"` : ""} stroke-width="${num2(width3)}"/>`);
       }
-      e.childNodes.forEach(draw2);
+      e.childNodes.forEach(draw3);
     };
-    draw2(el3);
+    draw3(el3);
     const back = plainColour(backdrop(el3)) ?? { hex: "#ffffff", alpha: 1 };
     const svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${back.hex}"/>${shapes.join("")}</svg>`;
     return { svg: svg2, w, h };
@@ -33138,8 +33168,8 @@ ${app2.outerHTML}
     wireSize(q2("#fe-xp-size"), box2, "export");
     let fmt = lastFormat.get(), seq2 = 0;
     const paintSide2 = () => {
-      const now2 = readExportOpts(), here = optionsFor(fmt);
-      opts.innerHTML = here.length ? here.map((o) => `<label class="fe-xp-opt" title="${esc(o.tip)}"><span>${esc(o.label)}</span>${switchHtml({ title: o.tip, label: o.label, checked: now2[o.id], small: true, attrs: `data-opt="${o.id}"` })}</label>`).join("") : '<span class="fe-xp-none">None</span>';
+      const now2 = readExportOpts(), here2 = optionsFor(fmt);
+      opts.innerHTML = here2.length ? here2.map((o) => `<label class="fe-xp-opt" title="${esc(o.tip)}"><span>${esc(o.label)}</span>${switchHtml({ title: o.tip, label: o.label, checked: now2[o.id], small: true, attrs: `data-opt="${o.id}"` })}</label>`).join("") : '<span class="fe-xp-none">None</span>';
       go2.innerHTML = copies2(fmt) ? `${UI_ICON.copy}Copy` : `${UI_ICON.export}Save`;
       go2.title = copies2(fmt) ? "Copy it" : `Save ${fileName2(d.href, fmt)}`;
     };
@@ -34278,8 +34308,8 @@ ${d.message}` : d.message;
       if (!tabs.length) return;
       const dir2 = stepper({ dx: e.deltaX, dy: e.deltaY, mode: e.deltaMode, at: e.timeStamp });
       if (dir2) {
-        const here = tabs.findIndex((t) => t.classList.contains("on"));
-        const from = at2 >= 0 && at2 < tabs.length ? at2 : here >= 0 ? here : dir2 > 0 ? -1 : tabs.length;
+        const here2 = tabs.findIndex((t) => t.classList.contains("on"));
+        const from = at2 >= 0 && at2 < tabs.length ? at2 : here2 >= 0 ? here2 : dir2 > 0 ? -1 : tabs.length;
         at2 = stepIndex(from, dir2, tabs.length);
         show(tabs[at2]);
       }
@@ -34391,10 +34421,10 @@ ${d.message}` : d.message;
       else if (t.spot) goSpot(withSpot(location.hash, t.spot));
     }
     function closeHere(pinnedToo = false) {
-      const here = hereIn(state2);
-      if (homeMode || here?.pinned && !pinnedToo) return;
-      const next = here ? closeTab(state2, here.id) : state2;
-      if (here) commit(next);
+      const here2 = hereIn(state2);
+      if (homeMode || here2?.pinned && !pinnedToo) return;
+      const next = here2 ? closeTab(state2, here2.id) : state2;
+      if (here2) commit(next);
       const to = next.list.find((t) => t.id === next.active) ?? next.list[next.list.length - 1];
       if (to) {
         if (to.path !== rawPath) go(fileHref(to.path));
@@ -34536,12 +34566,12 @@ ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB
       goHome();
     });
     function render() {
-      const here = hereIn(state2);
+      const here2 = hereIn(state2);
       const labels = displayLabels(state2.list);
       const keeps = distinctKeeps(labels);
       paintHome();
-      const rows2 = state2.list.map((t, i3) => tabHtml(t, i3, t.id === here?.id, labels[i3], keeps[i3]));
-      if (!here && !homeMode) {
+      const rows2 = state2.list.map((t, i3) => tabHtml(t, i3, t.id === here2?.id, labels[i3], keeps[i3]));
+      if (!here2 && !homeMode) {
         const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
 Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close (w)">${UI_ICON.close}</button></a>`);
@@ -34561,7 +34591,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           e.preventDefault();
           e.stopPropagation();
           const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
-          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
+          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here2?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu2.dataset.id = "";
           layer3 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
@@ -34664,8 +34694,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       },
       pinHere() {
         if (homeMode) return;
-        const here = hereIn(state2), s = here ? state2 : openTab(state2, rawPath);
-        commit(togglePin(s, here?.id ?? s.active));
+        const here2 = hereIn(state2), s = here2 ? state2 : openTab(state2, rawPath);
+        commit(togglePin(s, here2?.id ?? s.active));
       },
       reopenLast: reopenClosed,
       step(dir2) {
@@ -34732,11 +34762,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/network-disks.ts
-  function diskRow(d, here = false) {
+  function diskRow(d, here2 = false) {
     const id = `data-address="${esc(d.address)}" data-share="${esc(d.share)}"`;
     const inner = `${PI.root}<span class="fe-sl">${esc(d.name)}</span><span class="fe-nd-on">${d.state === "off" ? "off" : esc(d.device)}</span>`;
     const rm = `<button type="button" class="btn fe-nd-rm" data-icon data-size="xs" ${id} title="Take off this list" aria-label="Take ${esc(d.name)} off this list">${UI_ICON.close}</button>`;
-    return `<div class="fe-nd" data-state="${d.state}">${d.state === "on" ? `<a href="${esc(fileHref(d.path + "/"))}" class="row fe-si${here ? " active" : ""}"${here ? ' aria-current="page"' : ""} title="${esc(`${d.share} on ${d.device}`)}">${inner}</a>` : `<button type="button" class="row fe-si fe-nd-join" ${id} title="${esc(d.state === "off" ? `${d.device} does not answer` : `Join ${d.share} on ${d.device}`)}">${inner}</button>`}${rm}</div>`;
+    return `<div class="fe-nd" data-state="${d.state}">${d.state === "on" ? `<a href="${esc(fileHref(d.path + "/"))}" class="row fe-si${here2 ? " active" : ""}"${here2 ? ' aria-current="page"' : ""} title="${esc(`${d.share} on ${d.device}`)}">${inner}</a>` : `<button type="button" class="row fe-si fe-nd-join" ${id} title="${esc(d.state === "off" ? `${d.device} does not answer` : `Join ${d.share} on ${d.device}`)}">${inner}</button>`}${rm}</div>`;
   }
   function wireDisks(list3, toast, changed) {
     list3.addEventListener("click", async (e) => {
@@ -34841,12 +34871,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const favourites = finder?.favourites ?? (home ? ["Desktop", "Documents", "Downloads"].map((n) => ({ path: `${home}/${n}`, label: n })) : []);
     const places = [...home && !favourites.some((f) => f.path === home) ? [{ path: home, label: "Home" }] : [], ...favourites];
     if (!places.some((p) => p.path === "/Applications")) places.push({ path: "/Applications", label: "Applications" });
-    const here = rawPath.replace(/\/$/, "") || "/";
+    const here2 = rawPath.replace(/\/$/, "") || "/";
     const row4 = (p, icon3) => {
-      const on = p.path === here;
+      const on = p.path === here2;
       return `<a href="${esc(fileHref(p.path === "/" ? "/" : p.path + "/"))}" class="row fe-si${on ? " active" : ""}"${on ? ' aria-current="page"' : ""} title="${esc(p.path)}">${icon3}<span class="fe-sl">${esc(p.label)}</span></a>`;
     };
-    return places.map((p) => row4(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks${onPhone() ? "" : `<button type="button" class="btn fe-nd-add" data-icon data-size="xs" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`}</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row4(p, PI.root)).join("") + (finder?.network ?? []).map((d) => diskRow(d, d.path === here)).join("");
+    return places.map((p) => row4(p, iconOf(p.path, home))).join("") + `<h4 class="sect fe-pl-h" data-level="group">Disks${onPhone() ? "" : `<button type="button" class="btn fe-nd-add" data-icon data-size="xs" title="Add a network disk" aria-label="Add a network disk">${UI_ICON.add}</button>`}</h4>` + [{ path: "/", label: "This Mac" }, ...finder?.disks ?? []].map((p) => row4(p, PI.root)).join("") + (finder?.network ?? []).map((d) => diskRow(d, d.path === here2)).join("");
   }
   var redrawNetwork = (network) => {
     pref3.set({ ...pref3.get() ?? { favourites: [], disks: [] }, network });
@@ -34952,7 +34982,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
-      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
+      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
     ) + cards(
       "Comments",
       card(UI_ICON.comment, T.yellow, "Comment", "Select words first.", keyFor("fp-comment")) + card(UI_ICON.at, T.teal, "Mention", "@claude answers in the file.") + card(UI_ICON.check, T.green, "Suggest", "Accept or reject edits.")
@@ -35452,7 +35482,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const inner = stack2.firstElementChild;
     let open2 = false;
     let passed = [];
-    let drawn3 = "";
+    let drawn4 = "";
     const line2 = () => scroller2.getBoundingClientRect().top + (scroller2.querySelector(".fe-dlg-ph")?.offsetHeight ?? 0);
     const plate = (h, i3) => `<button type="button" class="fe-hstack-p" data-i="${i3}" title="Back to ${h.textContent?.trim() ?? ""}">${h.innerHTML}</button>`;
     const plateH = () => parseFloat(getComputedStyle(stack2).getPropertyValue("--ctl-md")) || 28;
@@ -35468,8 +35498,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (!passed.length) open2 = false;
       const hidden = open2 ? 0 : Math.max(0, passed.length - SHOWN);
       const key = `${passed.length}:${hidden}:${open2}`;
-      if (key === drawn3) return;
-      drawn3 = key;
+      if (key === drawn4) return;
+      drawn4 = key;
       stack2.classList.toggle("open", open2);
       inner.innerHTML = (hidden ? `<button type="button" class="fe-hstack-more" title="Show every group above">+${hidden} more</button>` : "") + passed.slice(hidden).map((h, i3) => plate(h, i3 + hidden)).join("");
     }
@@ -35486,7 +35516,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     scroller2.addEventListener("scroll", () => {
       if (open2) {
         open2 = false;
-        drawn3 = "";
+        drawn4 = "";
       }
       later();
     }, { passive: true });
@@ -35494,7 +35524,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const t = e.target;
       if (t.closest(".fe-hstack-more")) {
         open2 = true;
-        drawn3 = "";
+        drawn4 = "";
         paint3();
         return;
       }
@@ -35507,7 +35537,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       scroller2.scrollTo({ top: Math.max(0, top2), behavior: reduced() ? "auto" : "smooth" });
     });
     return () => {
-      drawn3 = "";
+      drawn4 = "";
       paint3();
     };
   }
@@ -35966,7 +35996,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         </div>` + card3(
           "Answering",
           row("Default model", "Ask uses this unless you pick another there", ddHtml("fe-st-ai-model", [], "Choose the default", "lg")) + row("Keep warm", "Replies start at once", sw("fe-st-ai-warm", "Keep the model loaded")) + row("Only on this Mac", "Online models leave every picker and nothing is sent off this computer", sw("fe-st-local-only", "Never send text to an online model")) + `<div class="fe-st-ai-grid" id="fe-st-ai-grid"></div>` + note("", "fe-st-ai-hint")
-        ) + card3("Models", `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading\u2026</p></div>`) + card3("Folder prompts", `<div id="fe-st-ai-folders"></div>
+        ) + card3("Models", `<div class="fe-ai-models" id="fe-st-ai-models"><p class="fe-set-note">Loading\u2026</p></div>`) + card3(
+          "File changes",
+          row("Offer changes", "The chat can write and edit files, each shown before it is saved", sw("fe-st-ai-edits", "Let the chat offer changes to files")) + `<div id="fe-st-ai-rules"></div>
+          <form class="fe-ai-add" id="fe-st-ai-rule-form"><input type="text" id="fe-st-ai-rule-add" class="tb fe-st-input" data-size="lg" placeholder="Allow a folder, for example ~/Notes" spellcheck="false" title="A folder the chat may change without asking">${iconBtn("fe-st-ai-rule-pick", UI_ICON.folderOpen, "Choose a folder")}<button type="submit" class="btn" data-size="lg" data-variant="outline" title="Allow it for this session">${UI_ICON.add}Allow</button></form>` + note("What is listed here saves without asking, with Undo. Hidden files such as .env always ask.")
+        ) + card3("Folder prompts", `<div id="fe-st-ai-folders"></div>
           <form class="fe-ai-add" id="fe-st-ai-addform"><input type="text" id="fe-st-ai-add" class="tb fe-st-input" data-size="lg" placeholder="Add a folder, for example ~/Code" spellcheck="false" title="A folder whose questions get a prompt">${iconBtn("fe-st-ai-pick", UI_ICON.folderOpen, "Choose a folder")}<button type="submit" id="fe-st-ai-addbtn" class="btn" data-size="lg" data-variant="outline" title="Write a prompt for it">${UI_ICON.add}Add</button></form>` + note("Prompts stack: family, model, then folders from the outside in. Where two disagree, the last one wins.")) },
         { key: "data", label: "Data", hint: "Export, import, phone", icon: UI_ICON.data, tone: "var(--nc-green)", desc: "Move your settings and Saved list, or read on your phone.", body: card3(
           "On my phone",
@@ -36538,14 +36572,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const kids = /* @__PURE__ */ new Map(), failed2 = /* @__PURE__ */ new Set(), reading = /* @__PURE__ */ new Map();
     let reader = null, run2 = 0, drawing = 0;
     const url = (en) => new URL(en.href, location.href).href;
-    const pathOf = (href) => {
+    const pathOf2 = (href) => {
       try {
         return decodeURIComponent(href.slice(fileBase().length));
       } catch {
         return href;
       }
     };
-    const draw2 = () => {
+    const draw3 = () => {
       if (!drawing) drawing = requestAnimationFrame(() => {
         drawing = 0;
         o.redraw();
@@ -36560,8 +36594,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     folds2.onChange(() => {
       open2 = null;
     });
-    const isOpen = (en) => opened3().has(pathOf(url(en)));
-    function load(en) {
+    const isOpen = (en) => opened3().has(pathOf2(url(en)));
+    function load2(en) {
       const at2 = url(en), now2 = reading.get(at2);
       if (now2) return now2;
       if (kids.has(at2)) return Promise.resolve();
@@ -36582,24 +36616,24 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         }
       }).finally(() => {
         reading.delete(at2);
-        draw2();
+        draw3();
       });
       reading.set(at2, job);
       return job;
     }
     const walkable = (en) => en.isDir && !en.isParent && !DEFAULT_SKIP_DIRS.has(leaf2(en)) && (o.hiddenShown() || !en.isHidden);
-    const below = (under) => under ? pathOf(url(under)) : pathOf(o.rootUrl);
+    const below = (under) => under ? pathOf2(url(under)) : pathOf2(o.rootUrl);
     return {
       isOpen,
       inside(en) {
         const at2 = url(en), have = kids.get(at2);
         if (have) return have;
         if (failed2.has(at2)) return "failed";
-        void load(en);
+        void load2(en);
         return "loading";
       },
       toggle(en) {
-        const next = new Set(opened3()), path = pathOf(url(en));
+        const next = new Set(opened3()), path = pathOf2(url(en));
         if (!next.delete(path)) {
           next.add(path);
           failed2.delete(url(en));
@@ -36613,7 +36647,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         for (let d = 0; d < levels && level2.length; d++) {
           const queue = [...level2];
           await Promise.all(Array.from({ length: AT_ONCE2 }, async () => {
-            while (queue.length && mine2 === run2) await load(queue.shift());
+            while (queue.length && mine2 === run2) await load2(queue.shift());
           }));
           if (mine2 !== run2) return true;
           const next = [], now2 = [];
@@ -36625,12 +36659,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
               continue;
             }
             rows2 += in_.length;
-            now2.push(pathOf(url(en)));
+            now2.push(pathOf2(url(en)));
             next.push(...in_.filter(walkable));
           }
           const at2 = below(under);
           keep(/* @__PURE__ */ new Set([...[...opened3()].filter((p) => d || !p.startsWith(at2)), ...now2]));
-          draw2();
+          draw3();
           if (full) return false;
           level2 = next;
         }
@@ -36655,8 +36689,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   var treeReachPref = flagPref("bfb-tree-reach-v1", true);
   function initListing(app2, all2, init) {
     const { fe, toast, rawPath } = app2;
-    const here = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
-    let keptHere = !!here;
+    const here2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
+    let keptHere = !!here2;
     const saveView = (v) => {
       if (keptHere) keepFolderView(app2.folderPath, { view: v });
       else viewPref.set(v);
@@ -36665,8 +36699,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       all: all2,
       visible: all2,
       baseStatus: "",
-      sort: here?.sort ?? getSortConfig(),
-      group: here?.group ?? getGroupMode(),
+      sort: here2?.sort ?? getSortConfig(),
+      group: here2?.group ?? getGroupMode(),
       filter: { q: "", regex: false, type: "all" },
       deepOn: false,
       deepEntries: null,
@@ -36912,8 +36946,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       } else {
         entries.forEach(pushEntry);
       }
-      const kept2 = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
-      win2 = rowParts.length > WINDOW_MIN ? { parts: kept2.map((i3) => rowParts[i3]), idxOf: kept2.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
+      const kept3 = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
+      win2 = rowParts.length > WINDOW_MIN ? { parts: kept3.map((i3) => rowParts[i3]), idxOf: kept3.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
       if (win2) measureWindow();
       else flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
         tbody.innerHTML = rowParts.join("");
@@ -37132,9 +37166,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           paintWindow(true);
         }
       }
-      const drawn3 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
-      if (!drawn3.length && el("fe-tiles").hasAttribute("aria-busy")) leadWaits = true;
-      drawn3.forEach((x2) => {
+      const drawn4 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
+      if (!drawn4.length && el("fe-tiles").hasAttribute("aria-busy")) leadWaits = true;
+      drawn4.forEach((x2) => {
         if (x2.offsetParent) x2.scrollIntoView({ block: "nearest" });
       });
     }
@@ -37542,7 +37576,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-filter-btn").classList.add("on");
       }
       if (q2.scope === "deep" !== ls.deepOn) deepBtn.click();
-      reached = ls.deepOn && reaches();
+      reached = ls.deepOn && reaches2();
       ls.contentHits = null;
       refreshNameMatches();
       if (q2.text) {
@@ -37614,9 +37648,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       });
     }
     let reached = false;
-    const reaches = () => fe.dataset.view === "tree" && treeReachPref.get();
+    const reaches2 = () => fe.dataset.view === "tree" && treeReachPref.get();
     function reachForFilter() {
-      const want = reaches() && !!ls.filter.q;
+      const want = reaches2() && !!ls.filter.q;
       if (want ? ls.deepOn : !reached) return false;
       setDeep(want);
       reached = want;
@@ -37737,8 +37771,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       icons: "Large icon grid",
       gallery: "A large preview above a strip of thumbnails"
     };
-    const kept2 = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
-    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept2}" title="${kept2 ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
+    const kept3 = !fileMode && location.hash !== "#home" && !!folderView(folderPath2);
+    const keepBtn = `<button type="button" id="fe-keep-view" class="btn" data-icon aria-pressed="${kept3}" title="${kept3 ? KEEP_ON : KEEP_OFF}" aria-label="Keep view for this folder">${UI_ICON.pin}</button>`;
     const viewSeg = segHtml("fe-view-group", VIEW_MODES.map((v) => ({ value: v.id, icon: v.ico, hint: `${v.label} view: ${VIEW_LABELS[v.id]}` })), "View");
     const railBtn = (lens, label, icon3, hint, hidden = false) => `<button type="button" class="fe-rail-btn" role="tab" data-lens="${lens}" id="fe-rail-${lens}" aria-controls="fe-lens-${lens}" title="${hint}" data-hint="${hint}"${hidden ? " hidden" : ""}>${icon3}<em>${label}</em></button>`;
     const SETTINGS_DIALOG = settingsDialog();
@@ -38242,14 +38276,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       openLinkMenu(path, point, a);
     });
     const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
-    const pathOf = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
+    const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
     const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
     const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en) };
     const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
     const menuRow = (id, en) => {
       if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
       if (FITS[id] && !FITS[id](en)) return "";
-      const r = ROW.get(id), label = id === "save" && isSaved(pathOf(en)) ? "Unsave" : r.label;
+      const r = ROW.get(id), label = id === "save" && isSaved(pathOf2(en)) ? "Unsave" : r.label;
       return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${r.cmd && ls.visible.includes(en) ? keyCap(r.cmd, "fe-ctx-key", "span") : ""}</div>`;
     };
     function openEntryMenu(en, point, origin) {
@@ -38301,7 +38335,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const en = about[0];
       ctx2?.close("pick");
       if (!en) return;
-      const fp = pathOf(en);
+      const fp = pathOf2(en);
       if (item2.dataset.act === "pv") openPreview(en);
       else if (item2.dataset.act === "cp-path") copyText(fp);
       else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app2.toast);
@@ -39626,9 +39660,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         rows2.push({ ...row4, key });
         continue;
       }
-      const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const same2 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const mine2 = seenOf(row4);
-      if (was && text2 === void 0 && known3?.has(key) && same(mine2, was)) continue;
+      if (was && text2 === void 0 && known3?.has(key) && same2(mine2, was)) continue;
       wanted.add(key);
       const theirs = was && text2 !== void 0 ? textPlace(text2, key) : null;
       if (!theirs || !was) {
@@ -39636,7 +39670,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         continue;
       }
       const now3 = seenOf(theirs);
-      const take = (k) => same(mine2[k], was[k]) ? now3[k] : mine2[k];
+      const take = (k) => same2(mine2[k], was[k]) ? now3[k] : mine2[k];
       const merged = { ...row4, key, label: take("label") ?? row4.label, tags: take("tags"), pos: take("pos") };
       if (!merged.tags) delete merged.tags;
       if (merged.pos && merged.pos !== row4.pos) moved.add(merged);
@@ -40180,13 +40214,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       sel?.removeAllRanges();
       sel?.addRange(range);
       let done = false;
-      const finish = (save) => {
+      const finish = (save2) => {
         if (done) return;
         done = true;
         const val = (target.textContent || "").trim();
         target.contentEditable = "false";
         target.classList.remove("editing");
-        if (save && val !== orig) onSave(val);
+        if (save2 && val !== orig) onSave(val);
         else onCancel?.();
         refreshSaved();
       };
@@ -40727,10 +40761,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       el("fe-notes-root").href = fileHref(root2 + "/");
       if (!allNotes.length) {
-        const kept2 = keptNotes(root2);
-        if (kept2) {
+        const kept3 = keptNotes(root2);
+        if (kept3) {
           try {
-            allNotes = kept2;
+            allNotes = kept3;
             renderNotes(root2);
           } catch {
             allNotes = [];
@@ -40740,11 +40774,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       notes.list(root2).then((unsorted) => {
         if (arranging || asked !== listing || !still(root2)) return;
         const next = sharedOrder(unsorted);
-        const same = JSON.stringify(next) === JSON.stringify(allNotes);
+        const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
         keepNotes(root2, next);
         paintSync();
-        if (!same || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
+        if (!same2 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
       }).catch((err) => {
         if (asked !== listing || !still(root2)) return;
         ntHint.textContent = errorText(err, "Listing the notes");
@@ -41303,9 +41337,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     const had = chat.turns.findIndex((t) => t.at === turn.at && t.q === turn.q);
     if (had >= 0 && !chat.turns[had].pending) return chat;
-    const kept2 = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
-    if (had >= 0) chat.turns[had] = kept2;
-    else chat.turns.push(kept2);
+    const kept3 = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
+    if (had >= 0) chat.turns[had] = kept3;
+    else chat.turns.push(kept3);
     chat.at = Math.max(chat.at, turn.at);
     store6[subject] = list3.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
     const subjects = Object.keys(store6);
@@ -41317,6 +41351,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
     write2(store6, subject, chatId);
     return chat;
+  }
+  function keepEdits(subject, chatId, at2, edits) {
+    const store6 = read2();
+    const turn = store6[subject]?.find((c) => c.id === chatId)?.turns.find((t) => t.at === at2);
+    if (!turn) return;
+    turn.edits = edits;
+    write2(store6, subject, chatId);
   }
   function dropTurn(subject, chatId, at2) {
     const store6 = read2();
@@ -41551,6 +41592,7 @@ ${body}
       model: opts.model,
       files: opts.files,
       path: opts.path,
+      edits: opts.edits,
       ...job ? { job } : {}
     });
     return answer2;
@@ -41708,6 +41750,7 @@ ${body}
     timeout: "The model took too long and was stopped.",
     invalid_args: "Invalid request.",
     cancelled: "Cancelled.",
+    empty: "The model sent back nothing. Ask again, or pick a larger one.",
     host_no_lm: "The lm CLI was not found on this machine.",
     unavailable: "Local AI is not set up. Settings, AI shows how.",
     disconnected: "The AI host disconnected unexpectedly.",
@@ -41910,9 +41953,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         const url = fileHref(path.replace(/\/?$/, "/"));
         const files2 = await fetchFileText(url).then((t) => parseListing(t, url)).catch(() => null);
         if (shown3 !== path) return;
-        const here = files2?.filter((f) => !f.isParent && !f.isHidden);
-        facts2.textContent = here ? `${here.length} item${here.length === 1 ? "" : "s"}` : "";
-        body.innerHTML = !here ? emptyHtml("empty", "Could not list this folder", { inline: true }) : `<div class="fe-ask-files-in">${here.map((f) => `<button type="button" class="row" data-path="${esc(path.replace(/\/?$/, "/") + f.name)}"${f.isDir ? " data-dir" : ""} title="${esc(f.name)}">${f.isDir ? PI.folder : getIcon(f, null)}<span>${esc(f.name)}</span></button>`).join("")}</div>`;
+        const here2 = files2?.filter((f) => !f.isParent && !f.isHidden);
+        facts2.textContent = here2 ? `${here2.length} item${here2.length === 1 ? "" : "s"}` : "";
+        body.innerHTML = !here2 ? emptyHtml("empty", "Could not list this folder", { inline: true }) : `<div class="fe-ask-files-in">${here2.map((f) => `<button type="button" class="row" data-path="${esc(path.replace(/\/?$/, "/") + f.name)}"${f.isDir ? " data-dir" : ""} title="${esc(f.name)}">${f.isDir ? PI.folder : getIcon(f, null)}<span>${esc(f.name)}</span></button>`).join("")}</div>`;
       }
       body.addEventListener("click", (e) => {
         const row4 = e.target.closest(".fe-ask-files-in .row");
@@ -42015,6 +42058,133 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     } };
   }
 
+  // src/ask-rules.ts
+  var isRule = (r) => {
+    const x2 = r;
+    return !!x2 && typeof x2.path === "string" && x2.path.startsWith("/") && typeof x2.folder === "boolean" && (x2.until === null || x2.until === "tab" || Number.isFinite(x2.until));
+  };
+  var isList = (v) => Array.isArray(v) && v.every(isRule);
+  var kept2 = jsonPref("bfb-ask-rules-v1", [], isList);
+  var here = jsonPref("bfb-ask-rules-tab-v1", [], isList, "tab");
+  var alive = (r, now2) => typeof r.until !== "number" || r.until > now2;
+  var editRules = (now2 = Date.now()) => [...kept2.get(), ...here.get()].filter((r) => alive(r, now2)).sort((a, b) => a.path.localeCompare(b.path));
+  var same = (a, b) => a.path === b.path && a.folder === b.folder;
+  function dropRule(rule) {
+    for (const pref4 of [kept2, here]) pref4.set(pref4.get().filter((r) => !same(r, rule) && alive(r, Date.now())));
+  }
+  var HOUR = 36e5;
+  function addRule(path, folder2, time, now2 = Date.now()) {
+    const rule = { path, folder: folder2, until: time === "always" ? null : time === "session" ? "tab" : now2 + (time === "1h" ? HOUR : 24 * HOUR) };
+    dropRule(rule);
+    const pref4 = rule.until === "tab" ? here : kept2;
+    pref4.set([...pref4.get(), rule]);
+    return rule;
+  }
+  var onRulesChange = (fn) => kept2.onChange(fn);
+  function reaches(rule, path) {
+    if (!rule.folder) return rule.path === path;
+    const top2 = rule.path.replace(/\/*$/, "/");
+    return path.startsWith(top2) && !path.slice(top2.length).split("/").some((s) => s.startsWith("."));
+  }
+  var ruleFor2 = (path) => editRules().find((r) => reaches(r, path));
+  function untilText(r, now2 = Date.now()) {
+    if (r.until === null) return "always";
+    if (r.until === "tab") return "this session";
+    const left = Math.max(1, Math.round((r.until - now2) / 6e4));
+    return left < 90 ? `${left} min left` : `${Math.round(left / 60)} h left`;
+  }
+
+  // src/ask-edits.ts
+  var OPEN = /^\s*(`{3,}|~{3,})\s*bfb-(file|edit)\b(.*)$/;
+  var attr2 = (s, name2) => {
+    const m = new RegExp(`\\b${name2}=(?:"([^"]*)"|'([^']*)'|(\\S+))`).exec(s);
+    return (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim();
+  };
+  var FORS = ["session", "1h", "1d", "always"];
+  function askOf(attrs) {
+    const reach = attr2(attrs, "ask");
+    if (reach !== "file" && reach !== "folder") return void 0;
+    const time = attr2(attrs, "for");
+    return { folder: reach === "folder", for: FORS.includes(time) ? time : "session" };
+  }
+  var FIND = /^\s*<{4,}/;
+  var MID = /^\s*={4,}\s*$/;
+  var END2 = /^\s*>{4,}/;
+  function changesOf(lines) {
+    const changes = [];
+    let find = null, put3 = null;
+    for (const l of lines) {
+      if (put3 && END2.test(l)) {
+        changes.push({ find: find.join("\n"), put: put3.join("\n") });
+        find = put3 = null;
+      } else if (put3) put3.push(l);
+      else if (find && MID.test(l)) put3 = [];
+      else if (find) find.push(l);
+      else if (FIND.test(l)) find = [];
+    }
+    return { changes, whole: !find && changes.length > 0 };
+  }
+  function splitAnswer(answer2) {
+    const out = [], lines = answer2.split("\n");
+    let words5 = [];
+    const flush = () => {
+      if (words5.join("").trim()) out.push(words5.join("\n"));
+      words5 = [];
+    };
+    let other = "";
+    for (let i3 = 0; i3 < lines.length; i3++) {
+      const m = other ? null : OPEN.exec(lines[i3]);
+      if (!m || !attr2(m[3], "path")) {
+        const f = /^\s*(`{3,}|~{3,})(.*)$/.exec(lines[i3]);
+        if (f && !other) other = f[1];
+        else if (f && f[1][0] === other[0] && f[1].length >= other.length && !f[2].trim()) other = "";
+        words5.push(lines[i3]);
+        continue;
+      }
+      flush();
+      const end = new RegExp(`^\\s*\\${m[1][0]}{${m[1].length},}\\s*$`);
+      const body = [];
+      let closed = false;
+      for (i3++; i3 < lines.length; i3++) {
+        if (end.test(lines[i3])) {
+          closed = true;
+          break;
+        }
+        body.push(lines[i3]);
+      }
+      const base5 = { path: attr2(m[3], "path"), ask: askOf(m[3]) };
+      if (m[2] === "file") out.push({ ...base5, text: body.length ? body.join("\n").replace(/\n*$/, "\n") : "", closed });
+      else {
+        const { changes, whole } = changesOf(body);
+        out.push({ ...base5, changes, closed: closed && whole });
+      }
+    }
+    flush();
+    return out;
+  }
+  function outcomeOf(p, now2) {
+    if (p.text !== void 0) return p.text === now2 ? { ok: false, why: "same" } : { ok: true, text: p.text };
+    if (now2 === null) return { ok: false, why: "missing" };
+    let text2 = now2;
+    for (const c of p.changes ?? []) {
+      const at2 = c.find ? text2.indexOf(c.find) : -1;
+      if (at2 < 0) return { ok: false, why: "not-found" };
+      if (text2.indexOf(c.find, at2 + 1) >= 0) return { ok: false, why: "twice" };
+      text2 = text2.slice(0, at2) + c.put + text2.slice(at2 + c.find.length);
+    }
+    return text2 === now2 ? { ok: false, why: "same" } : { ok: true, text: text2 };
+  }
+  function pathOf(written, folder2, home) {
+    const full = written.startsWith("/") ? written : /^~\//.test(written) ? home ? home + written.slice(1) : "" : `${folder2.replace(/\/+$/, "")}/${written}`;
+    if (!full || /\/$/.test(full) || full.includes("\0")) return "";
+    const parts2 = [];
+    for (const s of full.split("/")) {
+      if (s === "..") parts2.pop();
+      else if (s && s !== ".") parts2.push(s);
+    }
+    return parts2.length ? "/" + parts2.join("/") : "";
+  }
+
   // src/ask-quote.ts
   var QUOTE_MAX = 4e3;
   function quoteMarkdown(text2, from) {
@@ -42025,9 +42195,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     return lines.map((l) => l ? `> ${l}` : ">").join("\n") + "\n\n";
   }
   var nameOf5 = (path) => path.split("/").filter(Boolean).pop() || "/";
-  function quoteTargets(here, tabPaths, recent, chatsFor2, max = 8) {
-    const out = [{ ...here, label: "This chat", here: true }];
-    const seen2 = /* @__PURE__ */ new Set([here.subject]);
+  function quoteTargets(here2, tabPaths, recent, chatsFor2, max = 8) {
+    const out = [{ ...here2, label: "This chat", here: true }];
+    const seen2 = /* @__PURE__ */ new Set([here2.subject]);
     const add2 = (subject, chat, label) => {
       if (!chat || seen2.has(subject) || out.length >= max) return;
       seen2.add(subject);
@@ -42072,6 +42242,213 @@ ${answer2}`;
     return fences % 2 ? text2 + "\n```" : text2;
   }
 
+  // src/ask-edit-card.ts
+  var WHY = {
+    missing: "There is no such file.",
+    "not-found": "The words to change are not in the file now.",
+    twice: "The words to change are in the file more than once.",
+    same: "The file already reads like this."
+  };
+  var nameOf6 = (p) => p.slice(p.lastIndexOf("/") + 1);
+  var dirOf3 = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
+  var extOf3 = (p) => (/\.([^./]+)$/.exec(p)?.[1] ?? "").toLowerCase();
+  var drawn3 = (path) => formatFor(extOf3(path))?.id === "markdown" || TABLE_EXTS.has(extOf3(path));
+  function answerHtml(answer2, done) {
+    const parts2 = splitAnswer(answer2);
+    let n = 0;
+    return parts2.map((p, i3) => {
+      if (typeof p === "string") return renderMarkdown(done || i3 < parts2.length - 1 ? p : closeOpenFence(p));
+      if (done) return `<div class="fe-aedit card" data-edit="${n++}"></div>`;
+      const lines = p.text?.split("\n").length ?? p.changes?.length ?? 0;
+      return `<div class="fe-aedit card"><div class="fe-aedit-h">${icoPath(p.path)}<b>${esc(nameOf6(p.path))}</b><span class="chip" data-size="sm" data-tone="quiet">${p.closed ? "Ready" : `Writing \xB7 ${lines}`}</span></div></div>`;
+    }).join("");
+  }
+  var drawnEdits = /* @__PURE__ */ new WeakMap();
+  function mountEdits(out, answer2, host3) {
+    const list3 = splitAnswer(answer2).filter((p) => typeof p !== "string");
+    if (!list3.length) return;
+    const edits = list3.map((p, i3) => ({ i: i3, p, host: host3, path: pathOf(p.path, host3.folder, host3.home), now: null, mtime: 0, out: null, trouble: "", view: "diff", pick: "once", busy: false, paints: /* @__PURE__ */ new Set() }));
+    drawnEdits.set(out, edits);
+    for (const e of edits) {
+      const box2 = out.querySelector(`[data-edit="${e.i}"]`);
+      if (box2) wire2(box2, e, false);
+      void load(e);
+    }
+  }
+  async function saveAllowed(out) {
+    if (onPhone()) return;
+    for (const e of drawnEdits.get(out) ?? []) {
+      const rule = e.path && !e.host.state(e.i) ? ruleFor2(e.path) : void 0;
+      if (rule) {
+        await load(e);
+        await save(e, "once", rule);
+      }
+    }
+  }
+  var repaint = (e) => e.paints.forEach((f) => f());
+  async function load(e) {
+    e.trouble = "";
+    if (!e.path) {
+      e.trouble = "This names no file.";
+      repaint(e);
+      return;
+    }
+    if (!e.p.closed) {
+      e.trouble = "The answer stopped before this was finished.";
+      repaint(e);
+      return;
+    }
+    try {
+      const f = await notes.fileRead(dirOf3(e.path), nameOf6(e.path));
+      e.now = f.text;
+      e.mtime = f.mtime;
+    } catch (err) {
+      e.now = null;
+      if (!["notes_missing", "notes_bad_root"].includes(err.code)) {
+        e.trouble = errorText(err, "Reading the file");
+        repaint(e);
+        return;
+      }
+    }
+    e.out = outcomeOf(e.p, e.now);
+    if (e.now === null) e.view = drawn3(e.path) ? "rich" : "raw";
+    if (!e.out.ok && !e.host.state(e.i)) e.trouble = WHY[e.out.why];
+    repaint(e);
+  }
+  function placeOf2(e, by) {
+    const top2 = by?.folder ? by.path : e.host.folder, inside2 = e.path.startsWith(top2.replace(/\/*$/, "/")) && !(by && !by.folder);
+    const root2 = inside2 ? top2.replace(/(.)\/+$/, "$1") : dirOf3(e.path);
+    return [root2, e.path.slice(root2.replace(/\/*$/, "/").length)];
+  }
+  async function save(e, pick, by) {
+    if (e.busy || !e.out?.ok) return;
+    e.busy = true;
+    repaint(e);
+    try {
+      const before = e.now, text2 = e.out.text, at2 = placeOf2(e, by);
+      const r = before === null ? await notes.fileCreate(...at2, text2) : await notes.fileWrite(...at2, text2, e.mtime);
+      e.undo = { before, mtime: r.mtime, at: at2 };
+      const [reach, time] = pick.split(":");
+      if (reach !== "once") addRule(reach === "folder" ? dirOf3(e.path) : e.path, reach === "folder", time);
+      e.host.keep(e.i, { s: "saved", at: Date.now(), ...by ? { rule: `Allowed: ${by.folder ? nameOf6(by.path) + "/" : "this file"}, ${untilText(by)}` } : {} });
+    } catch (err) {
+      if (["notes_conflict", "notes_exists", "notes_missing"].includes(err.code)) {
+        await load(e);
+        e.host.toast("The file changed on disk. Look again.");
+      } else e.host.toast(errorText(err, "Saving the file"));
+    } finally {
+      e.busy = false;
+      repaint(e);
+    }
+  }
+  async function undo(e) {
+    if (e.busy || !e.undo) return;
+    e.busy = true;
+    repaint(e);
+    try {
+      const { before, mtime, at: [root2, rel] } = e.undo;
+      if (before !== null) await notes.fileWrite(root2, rel, before, mtime);
+      else {
+        if ((await notes.fileStat(root2, rel)).mtime !== mtime) throw new NotesError("notes_conflict", "changed since");
+        await notes.deleteFile(root2, rel).then((r) => notes.purge(root2, r.trashed));
+      }
+      e.undo = void 0;
+      e.host.keep(e.i, { s: "undone", at: Date.now() });
+      await load(e);
+    } catch (err) {
+      e.host.toast(err.code === "notes_conflict" ? "The file changed since, so it was left alone." : errorText(err, "Undoing"));
+    } finally {
+      e.busy = false;
+      repaint(e);
+    }
+  }
+  var TIMES = [["session", "this session"], ["1h", "1 hour"], ["1d", "1 day"], ["always", "always"]];
+  function reachOpts(e) {
+    const folder2 = nameOf6(dirOf3(e.path)) || "/", asked = e.p.ask ? `${e.p.ask.folder ? "folder" : "file"}:${e.p.ask.for}` : "";
+    const row4 = (reach, what, group) => TIMES.map(([t, say]) => ({ value: `${reach}:${t}`, label: `${what}, ${say}`, group, ...`${reach}:${t}` === asked ? { hint: "asked for" } : {} }));
+    return [{ value: "once", label: "Just this once" }, ...row4("file", "This file", "Later changes to this file too"), ...row4("folder", "This folder", `Later changes in ${folder2} too`)];
+  }
+  function wire2(box2, e, big) {
+    const id = `fe-aedit-${Math.random().toString(36).slice(2, 8)}`;
+    const paint3 = () => {
+      if (!box2.isConnected && e.paints.size > 1) {
+        e.paints.delete(paint3);
+        return;
+      }
+      draw2(box2, e, big, id);
+    };
+    e.paints.add(paint3);
+    box2.addEventListener("click", (ev) => {
+      const a = ev.target.closest("[data-e]")?.dataset.e;
+      if (a === "save") void save(e, e.pick);
+      else if (a === "no") {
+        e.host.keep(e.i, { s: "no", at: Date.now() });
+        repaint(e);
+      } else if (a === "again") {
+        e.host.keep(e.i, void 0);
+        void load(e);
+      } else if (a === "undo") void undo(e);
+      else if (a === "review") review(e);
+      else if (a === "open") e.host.open(e.path);
+      else if (a === "asked" && e.p.ask) {
+        e.pick = `${e.p.ask.folder ? "folder" : "file"}:${e.p.ask.for}`;
+        repaint(e);
+      }
+    });
+    box2.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t.id === `${id}-v`) {
+        e.view = t.value;
+        repaint(e);
+      } else if (t.id === `${id}-r`) e.pick = t.value;
+    });
+    paint3();
+  }
+  function draw2(box2, e, big, id) {
+    const st = e.host.state(e.i), ready = !!e.out?.ok && !e.trouble, text2 = e.out?.ok ? e.out.text : e.p.text ?? "";
+    const rows2 = ready && e.now !== null ? lineDiff(e.now, text2) : [];
+    const n = (k) => rows2.filter((r) => r.kind === k).length;
+    const what = st?.s === "saved" ? ["Saved", "done"] : st?.s === "no" ? ["Not saved", "quiet"] : st?.s === "undone" ? ["Undone", "quiet"] : e.trouble || !e.out ? ["", ""] : e.now === null ? ["New file", "done"] : [`+${n("new")} \u2212${n("gone")}`, "quiet"];
+    const views2 = [...e.now !== null ? [{ value: "diff", icon: UI_ICON.versions, hint: "What changes" }] : [], { value: "raw", icon: UI_ICON.fmtCode, hint: "The text" }, ...drawn3(e.path) ? [{ value: "rich", icon: UI_ICON.eye, hint: "As a page" }] : []];
+    const btn2 = (a, icon3, title2) => `<button type="button" class="btn" data-icon data-size="sm" data-e="${a}" title="${title2}" aria-label="${title2}">${icon3}</button>`;
+    const shows = ready && !st;
+    const view = views2.some((v) => v.value === e.view) ? e.view : views2[0].value;
+    const top2 = box2.querySelector(".fe-aedit-pv")?.scrollTop ?? 0;
+    const short = e.path.startsWith(e.host.folder.replace(/\/*$/, "/")) ? e.path.slice(e.host.folder.replace(/\/*$/, "/").length) : e.host.home && e.path.startsWith(e.host.home + "/") ? "~" + e.path.slice(e.host.home.length) : e.path;
+    const seg = shows && views2.length > 1 ? segHtml(`${id}-v`, views2, "How to look at it") : "";
+    const asked = shows && e.p.ask && e.pick === "once" ? `<button type="button" class="btn fe-aedit-asked" data-size="sm" data-e="asked" title="Pick this in the list">${UI_ICON.info}Asks for ${e.p.ask.folder ? "this folder" : "this file"}, ${TIMES.find(([t]) => t === e.p.ask.for)[1]}</button>` : "";
+    box2.innerHTML = `<div class="fe-aedit-h">${icoPath(e.path || e.p.path)}<b title="${esc(e.path || e.p.path)}">${esc(short || e.p.path)}</b>${what[0] ? `<span class="chip" data-size="sm" data-fill data-tone="${what[1]}"${st?.rule ? ` title="${esc(st.rule)}"` : ""}>${what[0]}</span>` : ""}
+      <span class="fe-aedit-gap"></span>${big ? seg : ""}${shows && !big ? btn2("review", UI_ICON.expand, "Look at it large") : ""}</div>${!big && seg ? `<div class="fe-aedit-h">${seg}</div>` : ""}
+    ${e.trouble && !st ? `<div class="notice" data-tone="warn">${esc(e.trouble)}</div>` : ""}
+    ${shows ? `<div class="fe-aedit-pv" data-view="${view}">${view === "diff" ? lineDiffHtml(e.now, text2, ["now", "after"]) : view === "rich" ? renderFile(text2, extOf3(e.path), fileHref(e.path), "preview") : renderCode(text2, extOf3(e.path))}</div>` : ""}
+    ${asked}<div class="fe-aedit-f">${st?.s === "saved" ? `${e.undo ? `<button type="button" class="btn" data-size="sm" data-e="undo"${e.busy ? " disabled" : ""}>${UI_ICON.reset}Undo</button>` : ""}<button type="button" class="btn" data-size="sm" data-e="open">${UI_ICON.external}Open</button>` : st ? `<button type="button" class="btn" data-size="sm" data-e="again">${UI_ICON.refresh}Look again</button>` : e.trouble ? e.p.closed ? `<button type="button" class="btn" data-size="sm" data-e="again">${UI_ICON.refresh}Check again</button>` : "" : !ready ? '<span class="fe-aedit-wait">Reading the file\u2026</span>' : onPhone() ? '<span class="chip" data-size="sm" data-tone="quiet">Save it on the Mac</span>' : `<button type="button" class="btn" data-size="sm" data-e="no">${UI_ICON.close}No</button>${ddHtml(`${id}-r`, reachOpts(e), "What you allow")}<button type="button" class="btn" data-size="sm" data-variant="solid" data-e="save"${e.busy ? ' disabled aria-busy="true"' : ""}>${UI_ICON.check}${e.now === null ? "Create" : "Save"}</button>`}</div>`;
+    upgradeControls(box2);
+    const set3 = (part2, v) => {
+      const c = box2.querySelector(`#${id}-${part2}`);
+      if (c) c.value = v;
+    };
+    set3("v", view);
+    set3("r", e.pick);
+    const pv = box2.querySelector(".fe-aedit-pv");
+    if (pv) pv.scrollTop = top2;
+  }
+  function review(e) {
+    const root2 = document.createElement("div");
+    root2.className = "fe-dlg fe-aedit-win";
+    root2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-aedit-box" role="dialog" aria-label="A change to ${esc(nameOf6(e.path))}" tabindex="-1"><div class="fe-aedit"></div></div>`;
+    (document.getElementById("fe") ?? document.body).append(root2);
+    let layer3 = null;
+    const settled = () => {
+      if (e.host.state(e.i)) layer3?.close("pick");
+    };
+    layer3 = openLayer(root2, { kind: "dialog", place: "none", backdrop: root2.querySelector(".fe-dlg-bg"), focus: root2.querySelector(".fe-aedit-box"), onClose: () => {
+      e.paints.delete(settled);
+      root2.remove();
+    } });
+    wire2(root2.querySelector(".fe-aedit"), e, true);
+    e.paints.add(settled);
+  }
+
   // src/ask-panel.ts
   var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
   var CLOUD = line('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', 12);
@@ -42083,6 +42460,11 @@ ${answer2}`;
     freshPref.set(on ? [...l, key].slice(-50) : l);
   };
   var when = (at2) => whenText(at2);
+  function dayName2(at2) {
+    const d = new Date(at2), today2 = /* @__PURE__ */ new Date();
+    if (d.toDateString() === today2.toDateString()) return "Today";
+    return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
+  }
   function pickerOpts(models, def, chosen) {
     return [
       { value: "", label: def ? `${def} (default)` : "Default model", ...isRemote(chosen) ? { hint: "remote" } : {} },
@@ -42091,6 +42473,22 @@ ${answer2}`;
       ...models.gemini.map((g) => ({ value: `gemini:${g.name}`, label: g.name + (g.default ? " (Gemini default)" : ""), hint: "remote", group: "Remote: Gemini, on Google's servers" })),
       ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
     ];
+  }
+  function editsOf(app2, turn, subject, chat, folder2) {
+    return {
+      folder: folder2 ? subject : subject.slice(0, subject.lastIndexOf("/")) || "/",
+      home: homeDir(subject),
+      state: (i3) => turn()?.edits?.[i3],
+      keep: (i3, st) => {
+        const t = turn();
+        if (!t) return;
+        const { [i3]: _was, ...rest } = t.edits ?? {};
+        t.edits = st ? { ...rest, [i3]: st } : rest;
+        keepEdits(subject, chat, t.at, t.edits);
+      },
+      toast: (m) => app2.toast(m),
+      open: (path) => app2.strip.go(path)
+    };
   }
   function initAsk(app2) {
     const box2 = document.getElementById("fe-ask");
@@ -42240,8 +42638,8 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const answers = /* @__PURE__ */ new WeakMap();
     const turnData = /* @__PURE__ */ new WeakMap();
-    const nameOf6 = (p) => p.split("/").filter(Boolean).pop() ?? p;
-    const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf6(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf6(p))}">${UI_ICON.close}</button>` : ""}</span>`;
+    const nameOf7 = (p) => p.split("/").filter(Boolean).pop() ?? p;
+    const fileChip = (p, remove = false) => `<span class="chip fe-ask-file" data-size="sm" title="${esc(p)}">${isImageName(p) ? UI_ICON.image : UI_ICON.file}<span>${esc(nameOf7(p))}</span>${remove ? `<button type="button" class="btn" data-icon data-size="xs" data-unattach="${esc(p)}" title="Remove" aria-label="Remove ${esc(nameOf7(p))}">${UI_ICON.close}</button>` : ""}</span>`;
     const turnEl = (question, files2 = [], via = "") => {
       const turn = document.createElement("div");
       turn.className = "fe-ask-turn";
@@ -42264,10 +42662,12 @@ ${rows2.join("\n")}`, name: name2 };
       const was = out.querySelector(".fe-ask-think")?.open;
       const sc = scroller2();
       const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-      out.innerHTML = think + renderMarkdown(done ? answer2 : closeOpenFence(answer2));
+      out.innerHTML = think + answerHtml(answer2, done);
+      if (done) mountEdits(out, answer2, editHost(turn));
       if (was) out.querySelector(".fe-ask-think").open = true;
       if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
     };
+    const editHost = (turn) => editsOf(app2, () => turnData.get(turn), key, chatId, isFolder());
     const scroller2 = () => {
       let sc = thread;
       while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
@@ -42297,7 +42697,7 @@ ${rows2.join("\n")}`, name: name2 };
     const listParts = {
       here: listed2,
       hereName: () => isFolder() ? "This folder" : about?.image ? "This image" : "This file",
-      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf6(s),
+      place: (s) => s === key ? "" : isFolder() && s.startsWith(key) ? s.slice(key.length).replace(/^\//, "") : nameOf7(s),
       current: () => chatId,
       open: (s, id) => openAny(s, id),
       changed: (_s, id, how) => {
@@ -42339,11 +42739,6 @@ ${rows2.join("\n")}`, name: name2 };
       markFresh(key, true);
       chatChanged();
       q2.focus();
-    };
-    const dayName2 = (at2) => {
-      const d = new Date(at2), today2 = /* @__PURE__ */ new Date();
-      if (d.toDateString() === today2.toDateString()) return "Today";
-      return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
     };
     const openChat = (c) => {
       leave?.();
@@ -42489,7 +42884,8 @@ ${rows2.join("\n")}`, name: name2 };
         // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
         timeout: isRemote(useModel) ? 300 : void 0,
         files: files2.length ? files2 : void 0,
-        path: subjectNow
+        path: subjectNow,
+        edits: intent === "qa" && !o.via && !onPhone() && app2.settings.askEdits !== "off"
       };
       if (early.how === "left" || !turn.isConnected) {
         llmQuery(request, { onChunk() {
@@ -42510,7 +42906,7 @@ ${rows2.join("\n")}`, name: name2 };
       const out = turn.querySelector(".fe-ask-a");
       const meta = turn.querySelector(".fe-ask-meta");
       const started = base5.at;
-      const save = (t) => {
+      const save2 = (t) => {
         turnData.set(turn, t);
         if (chat.subject === key && chat.id === chatId) {
           const at2 = turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
@@ -42549,13 +42945,13 @@ ${rows2.join("\n")}`, name: name2 };
         done();
         if (!full.trim()) {
           out.textContent = NOTHING_SAID;
-          save({ ...base5, a: "", ms: Date.now() - started, stopped: true });
+          save2({ ...base5, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
         paint3(turn, full, true);
         const t = { ...base5, a: full, ms: Date.now() - started, stopped: true };
         meta.textContent = turnMeta(t);
-        save(t);
+        save2(t);
       };
       const answer2 = begin(
         {
@@ -42578,13 +42974,19 @@ ${rows2.join("\n")}`, name: name2 };
           onDone: (info) => {
             over = true;
             done();
+            if (!full.trim()) {
+              paintError(turn, "empty", "");
+              save2({ ...base5, a: "", ms: info.ms, model: info.model || base5.model, error: "empty" });
+              return;
+            }
             paint3(turn, full, true);
             const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
             if (read3.length === 1) out.insertAdjacentHTML("afterbegin", `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>`);
             else if (read3.length) out.insertAdjacentHTML("afterbegin", `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>`);
             const t = { ...base5, a: full, model: info.model || base5.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
             meta.textContent = turnMeta(t, info.truncated);
-            save(t);
+            save2(t);
+            if (!base5.via) void saveAllowed(out);
           },
           onError: (code2, message) => {
             if (code2 === "cancelled") {
@@ -42593,11 +42995,11 @@ ${rows2.join("\n")}`, name: name2 };
             }
             over = true;
             done();
-            const kept2 = !!full.trim();
-            if (!kept2) giveBack(base5);
-            if (kept2) paint3(turn, full, true);
-            paintError(turn, code2, message, kept2);
-            save({ ...base5, a: full, ms: Date.now() - started, error: code2 });
+            const kept3 = !!full.trim();
+            if (!kept3) giveBack(base5);
+            if (kept3) paint3(turn, full, true);
+            paintError(turn, code2, message, kept3);
+            save2({ ...base5, a: full, ms: Date.now() - started, error: code2 });
           }
         },
         {
@@ -43069,7 +43471,7 @@ ${rows2.join("\n")}`, name: name2 };
       openChat(c);
     };
     const aboutOf = (path) => {
-      const folder2 = path.endsWith("/"), name2 = nameOf6(path) || "/";
+      const folder2 = path.endsWith("/"), name2 = nameOf7(path) || "/";
       return { path, name: name2, href: fileHref(path), folder: folder2, image: !folder2 && isImageName(name2) };
     };
     const setSubject = (e, id) => {
@@ -43316,7 +43718,7 @@ ${rows2.join("\n")}`, name: name2 };
   var sortPref2 = textPref("bfb-srch-sort-v1", "best");
   var nowPref = textPref("bfb-srch-now-v1", "", "tab");
   var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
-  var dirOf3 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
+  var dirOf4 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   var marked3 = (text2, at2) => {
     let out = "", i3 = 0;
@@ -43350,10 +43752,10 @@ ${rows2.join("\n")}`, name: name2 };
   function initSearch(app2) {
     const box2 = document.getElementById("fe-srch");
     if (!box2) return;
-    const here = app2.folderPath.replace(/(.)\/+$/, "$1");
-    const home = () => homeDir(here);
+    const here2 = app2.folderPath.replace(/(.)\/+$/, "$1");
+    const home = () => homeDir(here2);
     const short = (p) => home() && (p === home() || p.startsWith(home() + "/")) ? "~" + p.slice(home().length) : p;
-    let project = null, q2 = { ...EMPTY_QUERY }, from = here;
+    let project = null, q2 = { ...EMPTY_QUERY }, from = here2;
     let files2 = [], names2 = [], end = null, fault = null;
     let running2 = false, stop = () => {
     }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer3 = null;
@@ -43515,14 +43917,14 @@ ${rows2.join("\n")}`, name: name2 };
       const threads = await notes.commentsSearch(words5).catch(() => []);
       if (mine2 !== run2) return;
       const section2 = (label, n, rows3) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows3}` : "";
-      extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf3(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
+      extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf4(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
       beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
       paintSoon();
     }
     const keep = () => {
-      const kept2 = { q: q2, base: from, files: files2, names: names2, end, open: opened3, top: scroller2().scrollTop };
-      let text2 = JSON.stringify(kept2);
-      if (text2.length > KEEP_BYTES) text2 = JSON.stringify({ ...kept2, files: [], names: [], end: null });
+      const kept3 = { q: q2, base: from, files: files2, names: names2, end, open: opened3, top: scroller2().scrollTop };
+      let text2 = JSON.stringify(kept3);
+      if (text2.length > KEEP_BYTES) text2 = JSON.stringify({ ...kept3, files: [], names: [], end: null });
       nowPref.set(isIdle(q2) ? "" : text2);
     };
     const remember = () => {
@@ -43551,7 +43953,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked3(l.text, l.at)}</span></a>`;
     const fileRow = (path, at2, n, mtime) => {
-      const root2 = rootsOf()[0].replace(/\/$/, ""), dir2 = dirOf3(path), rel = dir2 === root2 ? "" : dir2.startsWith(root2 + "/") ? dir2.slice(root2.length + 1) : short(dir2), name2 = base3(path);
+      const root2 = rootsOf()[0].replace(/\/$/, ""), dir2 = dirOf4(path), rel = dir2 === root2 ? "" : dir2.startsWith(root2 + "/") ? dir2.slice(root2.length + 1) : short(dir2), name2 = base3(path);
       return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked3(name2, at2)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
     };
     const linesOf = (f) => {
@@ -43602,7 +44004,7 @@ ${rows2.join("\n")}`, name: name2 };
       row4.classList.add("on");
       pv(".fe-srch-pv-h").hidden = false;
       pv(".fe-srch-pv-n").textContent = base3(path);
-      pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf3(path));
+      pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf4(path));
       const f = files2.find((x2) => x2.path === path), n = Number(row4.dataset.line ?? f?.lines[0]?.n ?? 0);
       view.clear();
       if (path.endsWith("/") || isWebPath(path)) {
@@ -43851,7 +44253,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     if (back?.q) {
       q2 = { ...EMPTY_QUERY, ...back.q };
-      if (q2.scope === "here" && back.base !== here) q2 = { ...q2, scope: "folder", folder: back.base };
+      if (q2.scope === "here" && back.base !== here2) q2 = { ...q2, scope: "folder", folder: back.base };
       else if (q2.scope === "project") q2 = { ...q2, scope: "folder", folder: back.base };
       ({ files: files2, names: names2, end } = back);
       opened3 = back.open ?? "";
@@ -43863,7 +44265,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (e.detail !== "search") return;
       if (!asked) {
         asked = true;
-        void notes.projectOf(here).then((r) => {
+        void notes.projectOf(here2).then((r) => {
           project = r;
           paintScope();
         }, () => {
@@ -44050,7 +44452,7 @@ ${rows2.join("\n")}`, name: name2 };
         row2("Values", chipsHtml("ds-chips", "Add a tag", "Values"))
       ].join("") },
       { id: "chips", title: "Chips and badges", where: "docs/system/chip.md, docs/system/badge.md", intro: "A chip is a word: a tag, a fact, a filter. A badge is a count.", body: [
-        row2("Chips", `<span class="chip">a fact</span><button type="button" class="chip on" aria-pressed="true" style="--chip:var(--nc-green)"><i style="background:var(--nc-green)"></i>a filter, on</button><span class="chip" data-fill data-tone="due">${UI_ICON.clock}Tue, Nov 3</span><button type="button" class="chip" data-add title="Add">suggested</button>`),
+        row2("Chips", `<span class="chip">a fact</span><button type="button" class="chip on" aria-pressed="true" title="A filter" style="--chip:var(--nc-green)"><i style="background:var(--nc-green)"></i>a filter, on</button><span class="chip" data-fill data-tone="due">${UI_ICON.clock}Tue, Nov 3</span><button type="button" class="chip" data-add title="Add">suggested</button>`),
         row2("Badges", '<span class="badge">3</span><span class="badge" data-tone="solid">12</span><span class="badge" data-tone="quiet">5</span><span class="badge" data-size="sm" data-tone="solid">2</span>')
       ].join("") },
       { id: "keys", title: "Keys", where: "docs/system/keys.md, src/keymap.ts", intro: "Every key is one row in the key map, which also names the control it presses. Tooltips and the badges under held \u2325 read it from there.", body: `<div class="ds-keys">${KEYMAP.filter((d) => d.button && d.keys.length).map((d) => `<div class="ds-key"><span>${esc(d.title)}</span><span>${d.keys.slice(0, 2).map((k) => `<span class="ds-kbd">${esc(k)}</span>`).join(" ")}</span></div>`).join("")}</div>` }
@@ -44091,7 +44493,7 @@ ${rows2.join("\n")}`, name: name2 };
     const h = o.alone ? "h2" : "h3";
     const no = (p) => String(all2.indexOf(p) + 1).padStart(2, "0");
     const sections = all2.map((p) => `<section class="ds-sec" data-sec="${p.id}"${o.alone ? ` id="${p.id}"` : ""}><${h}>${o.alone ? `<b>${no(p)}</b>` : ""}${esc(p.title)}</${h}>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}${p.where ? `<div class="ds-card">${p.body}<div class="ds-from">from <code>${esc(p.where)}</code></div></div>` : p.body}</section>`).join("");
-    host3.innerHTML = o.alone ? `<div class="ds-page"><nav class="ds-nav" aria-label="Sections">${groups.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.parts.map((p) => `<a href="#${p.id}" data-to="${p.id}"><b>${no(p)}</b>${esc(p.title)}</a>`).join("")}`).join("")}</nav><main>${o.head ?? ""}${sections}</main></div>` : `<nav class="ds-jump" aria-label="Parts">${all2.map((p) => `<button type="button" class="chip" data-to="${p.id}">${esc(p.title)}</button>`).join("")}</nav>${sections}`;
+    host3.innerHTML = o.alone ? `<div class="ds-page"><nav class="ds-nav" aria-label="Sections">${groups.map((g) => `<span class="ds-nav-g">${esc(g.name)}</span>${g.parts.map((p) => `<a href="#${p.id}" data-to="${p.id}"><b>${no(p)}</b>${esc(p.title)}</a>`).join("")}`).join("")}</nav><main>${o.head ?? ""}${sections}</main></div>` : `<nav class="ds-jump" aria-label="Parts">${all2.map((p) => `<button type="button" class="chip" data-to="${p.id}" title="Go to ${esc(p.title)}">${esc(p.title)}</button>`).join("")}</nav>${sections}`;
     upgradeControls(host3);
     const pick = (id, v) => {
       host3.querySelector(`#${id}`).value = v;
@@ -44182,7 +44584,7 @@ ${rows2.join("\n")}`, name: name2 };
     const list3 = el("fe-st-ow-list");
     let rows2 = [];
     const waits = /* @__PURE__ */ new Map();
-    const save = () => {
+    const save2 = () => {
       settings.openWith = rows2.map((r) => ({ ...r }));
       saveSettings(settings);
     };
@@ -44244,7 +44646,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (t.classList.contains("fe-ow-name")) rows2[i3].name = t.value;
       else if (t.classList.contains("fe-ow-cmd")) rows2[i3].cmd = t.value;
       else return;
-      save();
+      save2();
       rows2.forEach((_, j) => check(j));
     });
     list3.addEventListener("change", (e) => {
@@ -44258,7 +44660,7 @@ ${rows2.join("\n")}`, name: name2 };
         rows2[i3].terminal = t.checked;
         t.title = t.checked ? "Opens a Ghostty window" : "Runs in the background";
       } else return;
-      save();
+      save2();
     });
     list3.addEventListener("click", (e) => {
       const i3 = rowAt(e);
@@ -44268,18 +44670,18 @@ ${rows2.join("\n")}`, name: name2 };
         const before = rows2.map((r) => ({ ...r }));
         const gone = rows2[i3].name || "Command";
         rows2.splice(i3, 1);
-        save();
+        save2();
         render();
         toast(`${gone} deleted`, 8e3, { label: "Undo", run: () => {
           rows2 = before;
-          save();
+          save2();
           render();
         } });
       } else if (t.closest(".fe-ow-color")) openColour(i3, t.closest(".fe-ow-color"));
     });
     el("fe-st-ow-add").addEventListener("click", () => {
       rows2.push({ name: "", cmd: "", terminal: true });
-      save();
+      save2();
       render();
       list3.querySelector(`.fe-ow-row[data-idx="${rows2.length - 1}"] .fe-ow-name`)?.focus();
     });
@@ -44299,7 +44701,7 @@ ${rows2.join("\n")}`, name: name2 };
       </div></div>`;
       const set3 = (c) => {
         rows2[i3].color = c || void 0;
-        save();
+        save2();
         anchor.innerHTML = ballHtml(rows2[i3].color);
         box2.querySelectorAll(".fe-rp-c").forEach((b) => b.classList.toggle("on", b.dataset.c === (c ?? "")));
       };
@@ -44313,16 +44715,16 @@ ${rows2.join("\n")}`, name: name2 };
       });
       pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-c.on") ?? "first" });
     }
-    const load = () => {
+    const load2 = () => {
       const saved = Array.isArray(settings.openWith) ? settings.openWith.filter((r) => !!r && typeof r === "object" && !isShippedShow(r)) : null;
       rows2 = (saved ?? parseCommands(settings.openWithCmds)).map((r) => ({ name: String(r.name ?? ""), cmd: String(r.cmd ?? ""), terminal: r.terminal !== false, ...r.filesOnly ? { filesOnly: true } : {}, ...typeof r.color === "string" ? { color: r.color } : {} }));
       render();
     };
     onKvChange((k) => {
       if (k !== SETTINGS_KEY || !Array.isArray(settings.openWith) || JSON.stringify(settings.openWith) === JSON.stringify(rows2)) return;
-      if (!list3.contains(document.activeElement)) load();
+      if (!list3.contains(document.activeElement)) load2();
     });
-    return load;
+    return load2;
   }
 
   // src/reorder.ts
@@ -44428,7 +44830,7 @@ ${rows2.join("\n")}`, name: name2 };
         <button type="button" class="btn fe-ibtn" data-icon data-size="sm" data-cut title="Remove the line" aria-label="Remove the line">${UI_ICON.close}</button>
       </div>`);
     }
-    const save = () => {
+    const save2 = () => {
       const sections = [[]], hidden = [];
       list3.querySelectorAll(".fe-lens-row").forEach((r) => {
         const id = r.dataset.row;
@@ -44442,18 +44844,18 @@ ${rows2.join("\n")}`, name: name2 };
       settings.fileMenu = { sections: sections.filter((g) => g.length), hidden };
       saveSettings(settings);
     };
-    reorderable(list3, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved: save });
+    reorderable(list3, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved: save2 });
     list3.addEventListener("change", (e) => {
       const t = e.target;
       if (!t.classList.contains("fe-st-menu-on")) return;
       t.closest(".fe-lens-row").classList.toggle("off", !t.checked);
       t.title = t.checked ? "In the menu" : "Hidden";
-      save();
+      save2();
     });
     list3.addEventListener("click", (e) => {
       if (!e.target.closest("[data-cut]")) return;
       e.target.closest(".fe-lens-row").remove();
-      save();
+      save2();
     });
     el("fe-st-menu-line").addEventListener("click", () => {
       const groups = menuSections(settings), last = groups.reduce((a, g) => g.length > a.length ? g : a, groups[0]);
@@ -44491,10 +44893,10 @@ ${rows2.join("\n")}`, name: name2 };
     const home = homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home && (p === home || p.startsWith(home + "/")) ? "~" + p.slice(home.length) : p;
     function rowHtml3(path, view, depth2, tail, inTree) {
-      const here = !app2.fileMode && folderKey(app2.folderPath) === path;
+      const here2 = !app2.fileMode && folderKey(app2.folderPath) === path;
       const label = inTree && depth2 ? tail : short(path);
-      return `<div class="fe-fv-row${here ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth2 : 0}">
-      <a class="fe-fv-path" href="${esc(fileHref(path === "/" ? "/" : path + "/"))}" title="${esc(short(path))}">${UI_ICON.folderOpen}<span>${esc(label)}</span>${here ? "<em>this folder</em>" : ""}</a>
+      return `<div class="fe-fv-row${here2 ? " here" : ""}" data-path="${esc(path)}" style="--depth:${inTree ? depth2 : 0}">
+      <a class="fe-fv-path" href="${esc(fileHref(path === "/" ? "/" : path + "/"))}" title="${esc(short(path))}">${UI_ICON.folderOpen}<span>${esc(label)}</span>${here2 ? "<em>this folder</em>" : ""}</a>
       ${ddHtml("", VIEW_OPTS, `View for ${short(path)}`, "lg").replace(' id=""', "").replace('class="fe-dd', 'class="fe-fv-view fe-dd')}
       <button type="button" class="btn fe-ibtn fe-fv-drop" data-icon data-size="sm" title="Follow the default view" aria-label="Follow the default view for ${esc(short(path))}">${UI_ICON.close}</button>
     </div>`;
@@ -44539,14 +44941,14 @@ ${rows2.join("\n")}`, name: name2 };
       const row4 = drop2?.closest(".fe-fv-row");
       if (!row4) return;
       const path = row4.dataset.path;
-      const kept2 = allFolderViews()[path];
-      const here = row4.classList.contains("here");
+      const kept3 = allFolderViews()[path];
+      const here2 = row4.classList.contains("here");
       dropFolderView(path);
-      if (here) listing.syncKept();
+      if (here2) listing.syncKept();
       render();
       toast(`${short(path)} follows the default view`, 8e3, { label: "Undo", run: () => {
-        keepFolderView(path, kept2);
-        if (here) listing.syncKept();
+        keepFolderView(path, kept3);
+        if (here2) listing.syncKept();
         render();
       } });
     });
@@ -44584,7 +44986,7 @@ ${rows2.join("\n")}`, name: name2 };
       const at2 = list3 && (!id || familyOf(id) === "mac") ? defaultTier(list3.tiers, id || own3()) : -1;
       return at2 >= 0 ? list3.tiers[at2].alias : id || own3();
     };
-    async function save(change) {
+    async function save2(change) {
       const r = await aiChange(change);
       if (!r.ok) {
         toast(errorText(r, "Saving"));
@@ -44665,8 +45067,8 @@ ${rows2.join("\n")}`, name: name2 };
       const kv = (k, val) => `<span class="k">${esc(k)}</span><span class="v">${esc(val)}</span>`;
       head.className = "fe-st-ai-head";
       hint.innerHTML = grid.innerHTML = "";
-      const here = av.kind !== "unavailable";
-      for (const c of [pick, warm]) c.closest(".fe-set").hidden = !here;
+      const here2 = av.kind !== "unavailable";
+      for (const c of [pick, warm]) c.closest(".fe-set").hidden = !here2;
       if (av.kind === "unavailable") {
         head.classList.add("off");
         state2.textContent = "Not set up";
@@ -44700,7 +45102,7 @@ ${rows2.join("\n")}`, name: name2 };
         drawFolders();
       });
     }
-    const repaint = () => {
+    const repaint2 = () => {
       drawHead();
       drawPick();
       drawModels();
@@ -44716,7 +45118,7 @@ ${rows2.join("\n")}`, name: name2 };
     pick.addEventListener("change", () => {
       const at2 = list3 ? defaultTier(list3.tiers, own3()) : -1;
       const id = at2 >= 0 && list3.tiers[at2].alias === pick.value ? "" : pick.value;
-      void save({ default: id }).then((ok) => {
+      void save2({ default: id }).then((ok) => {
         if (ok) {
           if (settings.aiModel) {
             settings.aiModel = void 0;
@@ -44724,7 +45126,7 @@ ${rows2.join("\n")}`, name: name2 };
           }
           askModelPref.set("");
         }
-        repaint();
+        repaint2();
       });
     });
     models.addEventListener("click", (e) => {
@@ -44739,37 +45141,37 @@ ${rows2.join("\n")}`, name: name2 };
       const t = e.target;
       if (t instanceof HTMLTextAreaElement) {
         const id = t.dataset.for;
-        void save({ prompt: { for: id, text: t.value } }).then(() => {
+        void save2({ prompt: { for: id, text: t.value } }).then(() => {
           const line2 = models.querySelector(`[data-said="${CSS.escape(id)}"]`);
           if (line2) {
             line2.textContent = oneLine(list3?.config.prompts[id] ?? "");
             line2.hidden = editing2.has(id) || !line2.textContent;
           }
         });
-      } else if (t.dataset.id) void save(t.checked ? { on: t.dataset.id } : { off: t.dataset.id }).then(repaint);
+      } else if (t.dataset.id) void save2(t.checked ? { on: t.dataset.id } : { off: t.dataset.id }).then(repaint2);
     });
-    const dirOf4 = (t) => t?.closest(".fe-ai-dir")?.dataset.path;
+    const dirOf5 = (t) => t?.closest(".fe-ai-dir")?.dataset.path;
     folders.addEventListener("change", (e) => {
-      const path = dirOf4(e.target);
+      const path = dirOf5(e.target);
       if (!path) return;
       const draft2 = drafts.find((d) => d.path === path), t = e.target;
       if (!(t instanceof HTMLTextAreaElement)) {
         const depth2 = t.value === "" ? null : Number(t.value);
         if (draft2) draft2.depth = depth2;
-        else void save({ folder: { path, depth: depth2 } });
+        else void save2({ folder: { path, depth: depth2 } });
       } else if (t.value.trim()) {
-        void save({ folder: { path, text: t.value, ...draft2 ? { depth: draft2.depth } : {} } }).then((ok) => {
+        void save2({ folder: { path, text: t.value, ...draft2 ? { depth: draft2.depth } : {} } }).then((ok) => {
           if (ok) drafts = drafts.filter((d) => d !== draft2);
         });
       } else if (!draft2) {
         const was = list3.config.folders.find((f) => f.path === path);
-        void save({ folder: { path, text: "" } }).then((ok) => {
+        void save2({ folder: { path, text: "" } }).then((ok) => {
           if (ok && was) drafts.push({ ...was, prompt: "" });
         });
       }
     });
     folders.addEventListener("click", (e) => {
-      const path = e.target.closest("[data-drop]") && dirOf4(e.target);
+      const path = e.target.closest("[data-drop]") && dirOf5(e.target);
       if (!path) return;
       const gone = list3.config.folders.find((f) => f.path === path);
       drafts = drafts.filter((d) => d.path !== path);
@@ -44777,7 +45179,7 @@ ${rows2.join("\n")}`, name: name2 };
         drawFolders();
         return;
       }
-      void save({ folder: { path, text: "" } }).then(drawFolders);
+      void save2({ folder: { path, text: "" } }).then(drawFolders);
     });
     const add2 = el("fe-st-ai-add");
     const addFolder = (typed) => {
@@ -44804,15 +45206,80 @@ ${rows2.join("\n")}`, name: name2 };
     return refresh;
   }
 
+  // src/settings-ai-files.ts
+  var LASTS = [{ value: "session", label: "This session" }, { value: "1h", label: "1 hour" }, { value: "1d", label: "1 day" }, { value: "always", label: "Always" }];
+  function initAiFileSettings(settings, toast) {
+    const list3 = el("fe-st-ai-rules"), on = el("fe-st-ai-edits"), add2 = el("fe-st-ai-rule-add");
+    const home = () => homeDir(decodeURIComponent(location.pathname));
+    const short = (p) => home() && p.startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
+    let shown3 = [];
+    function draw3() {
+      on.checked = settings.askEdits !== "off";
+      shown3 = editRules();
+      list3.innerHTML = shown3.length ? shown3.map((r, i3) => {
+        const timed = typeof r.until === "number", now2 = r.until === null ? "always" : r.until === "tab" ? "session" : "left";
+        return `<div class="fe-arule" data-i="${i3}">${r.folder ? UI_ICON.folderOpen : UI_ICON.file}<b>${esc(r.path.split("/").pop() || "/")}</b><span class="fe-ai-path" title="${esc(r.path)}">${esc(short(r.path))}</span>
+        ${ddHtml("", timed ? [{ value: now2, label: untilText(r) }, ...LASTS] : LASTS, "How long")}
+        <button type="button" class="btn" data-icon data-size="md" data-tone="danger" data-drop title="Ask again from now on" aria-label="Remove ${esc(short(r.path))}">${UI_ICON.trash}</button></div>`;
+      }).join("") : emptyHtml("empty", "Every change asks first", { inline: true });
+      upgradeControls(list3);
+      list3.querySelectorAll(".fe-dd").forEach((d, i3) => {
+        const r = shown3[i3];
+        d.value = r.until === null ? "always" : r.until === "tab" ? "session" : "left";
+      });
+    }
+    on.addEventListener("change", () => {
+      settings.askEdits = on.checked ? void 0 : "off";
+      saveSettings(settings);
+    });
+    const ruleAt = (t) => shown3[Number(t.closest(".fe-arule")?.dataset.i)];
+    list3.addEventListener("change", (e) => {
+      const r = ruleAt(e.target), v = e.target.value;
+      if (r && v !== "left") {
+        addRule(r.path, r.folder, v);
+        draw3();
+      }
+    });
+    list3.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-drop]") && ruleAt(e.target);
+      if (r) {
+        dropRule(r);
+        draw3();
+      }
+    });
+    const allow = (typed) => {
+      const path = typed.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
+      if (!path) return;
+      if (!path.startsWith("/")) {
+        toast("Type a full path, or one from ~");
+        return;
+      }
+      addRule(path, true, "session");
+      add2.value = "";
+      draw3();
+    };
+    el("fe-st-ai-rule-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      allow(add2.value);
+    });
+    el("fe-st-ai-rule-pick").addEventListener("click", () => {
+      notes.pick(home() || void 0).then((p) => {
+        if (p) allow(p);
+      }).catch((err) => toast(errorText(err, "Picking the folder")));
+    });
+    onRulesChange(draw3);
+    return draw3;
+  }
+
   // src/settings-sidebar.ts
   function initSidebarSettings(settings, toast) {
     const v = (id) => el(id);
     const list3 = el("fe-st-disks");
-    const draw2 = (disks) => {
+    const draw3 = (disks) => {
       list3.innerHTML = disks.length ? disks.map((d) => diskRow(d)).join("") : '<p class="fe-set-note">None yet</p>';
     };
     wireDisks(list3.closest(".fe-set-group"), toast, (disks) => {
-      draw2(disks);
+      draw3(disks);
       networkChanged(disks);
     });
     const NUM = [["fe-st-peek-close", "peekCloseMs"], ["fe-st-peek-open", "peekOpenMs"], ["fe-st-peek-near", "peekNearPx"]];
@@ -44830,7 +45297,7 @@ ${rows2.join("\n")}`, name: name2 };
       v("fe-st-peek-open").value = String(settings.peekOpenMs ?? 0);
       v("fe-st-peek-near").value = String(settings.peekNearPx ?? 48);
       v("fe-st-peek-edge").value = settings.peekEdge ?? "normal";
-      notes.netDisk({ action: "list" }).then((r) => draw2(r.disks), () => {
+      notes.netDisk({ action: "list" }).then((r) => draw3(r.disks), () => {
         list3.innerHTML = '<p class="fe-set-note">Needs the notes helper</p>';
       });
     };
@@ -44875,7 +45342,7 @@ ${rows2.join("\n")}`, name: name2 };
     return changed;
   }
   function mountTagColours(host3, o) {
-    const draw2 = async () => {
+    const draw3 = async () => {
       const root2 = o.root();
       let list3 = [];
       if (root2) {
@@ -44909,7 +45376,7 @@ ${rows2.join("\n")}`, name: name2 };
         setTagColour(tag, pick.dataset.c || null);
         pop.close("api");
         o.refresh();
-        void draw2();
+        void draw3();
       });
     });
     host3.addEventListener("change", (e) => {
@@ -44935,12 +45402,12 @@ ${rows2.join("\n")}`, name: name2 };
     const rename = async (tag, typed) => {
       const name2 = cleanTag(typed);
       if (!name2 || name2 === tag) {
-        await draw2();
+        await draw3();
         return;
       }
       const taken = await inUse(name2);
       if (taken && !await askYesNo(`"${name2}" is already a tag on ${taken} ${taken === 1 ? "item" : "items"}. Merge "${tag}" into it? This cannot be undone.`, "Merge tags")) {
-        await draw2();
+        await draw3();
         return;
       }
       try {
@@ -44952,7 +45419,7 @@ ${rows2.join("\n")}`, name: name2 };
       } catch (err) {
         o.toast(errorText(err, "Renaming the tag"));
       }
-      await draw2();
+      await draw3();
     };
     const inUse = async (name2) => {
       let list3 = [];
@@ -44965,7 +45432,7 @@ ${rows2.join("\n")}`, name: name2 };
       return tagRows(list3.map((n) => n.tags ?? []), getSaved(), []).find((r) => r.tag === name2)?.count ?? 0;
     };
     return () => {
-      void draw2();
+      void draw3();
     };
   }
 
@@ -45154,11 +45621,11 @@ ${rows2.join("\n")}`, name: name2 };
       if (!hit) return;
       const t = e.target;
       if (t.closest(".fe-st-rule-del")) {
-        const undo2 = rulesUndo();
+        const undo3 = rulesUndo();
         app2.iconRules.splice(hit[1], 1);
         saveRules();
         renderRulesList();
-        toast("Rule deleted", 8e3, undo2);
+        toast("Rule deleted", 8e3, undo3);
       } else if (t.closest(".fe-rule-ico")) openRulePop(hit[1], t.closest(".fe-rule-ico"));
     });
     el("fe-st-rule-sugg").addEventListener("click", (e) => {
@@ -45176,11 +45643,11 @@ ${rows2.join("\n")}`, name: name2 };
       els(".fe-st-rule-pattern", rulesList).pop()?.focus();
     });
     el("fe-st-reset-rules").addEventListener("click", () => {
-      const undo2 = rulesUndo();
+      const undo3 = rulesUndo();
       app2.iconRules = DEFAULT_ICON_RULES.map((r) => ({ ...r }));
       saveRules();
       renderRulesList();
-      toast("Icon rules reset", 8e3, undo2);
+      toast("Icon rules reset", 8e3, undo3);
     });
     let pop = null;
     const closePop = () => pop?.close("api");
@@ -45231,7 +45698,7 @@ ${rows2.join("\n")}`, name: name2 };
       });
       pop = openLayer(box2, { kind: "popover", anchor, offset: 6, group: "menu", focus: box2.querySelector(".fe-rp-g.on") ?? "first" });
     }
-    const refreshAi = initAiSettings(settings, toast);
+    const refreshAi = initAiSettings(settings, toast), refreshRules = initAiFileSettings(settings, toast);
     const paintSidebar = initSidebarSettings(settings, toast);
     function updateTermHint() {
       const term = settings.terminalApp || "ghostty";
@@ -45337,6 +45804,7 @@ ${rows2.join("\n")}`, name: name2 };
       updateTermHint();
       renderRulesList();
       refreshAi();
+      refreshRules();
       paintSamples();
       void refreshWeb();
       settingsDlg.open(tab);
@@ -45729,20 +46197,20 @@ ${rows2.join("\n")}`, name: name2 };
       toast(`Reset ${n} setting${n !== 1 ? "s" : ""}, reloading`);
       reloadWhenSaved(toast);
     });
-    const undo = takeUndo();
+    const undo2 = takeUndo();
     const putWebBack = async () => {
       if (typeof chrome === "undefined" || !chrome.storage?.local) return false;
       const rec = (await chrome.storage.local.get(WEB_UNDO_KEY))[WEB_UNDO_KEY];
       if (!rec || Date.now() - rec.at > 12e4) return false;
       const gone = Object.keys(rec.old).filter((k) => rec.old[k] === null);
-      const kept2 = Object.fromEntries(Object.entries(rec.old).filter(([, v2]) => v2 !== null));
+      const kept3 = Object.fromEntries(Object.entries(rec.old).filter(([, v2]) => v2 !== null));
       if (gone.length) await chrome.storage.local.remove(gone);
-      await chrome.storage.local.set(kept2);
+      await chrome.storage.local.set(kept3);
       await chrome.storage.local.remove(WEB_UNDO_KEY);
       return true;
     };
-    if (undo) toast(`${undo.label}: ${undo.count} setting${undo.count !== 1 ? "s" : ""}`, 12e3, { label: "Undo", run: () => {
-      undoWrites(undo);
+    if (undo2) toast(`${undo2.label}: ${undo2.count} setting${undo2.count !== 1 ? "s" : ""}`, 12e3, { label: "Undo", run: () => {
+      undoWrites(undo2);
       void putWebBack().finally(() => {
         toast("Put back, reloading");
         reloadWhenSaved(toast);
@@ -46132,7 +46600,7 @@ ${rows2.join("\n")}`, name: name2 };
         <span class="badge fe-doc-n" data-tone="${r.open ? "solid" : "quiet"}" title="${r.open} open, ${r.done} done">${r.open || UI_ICON.check}</span>
       </button>`).join("");
     };
-    const load = () => notes.docsIndex().then((rows2) => {
+    const load2 = () => notes.docsIndex().then((rows2) => {
       all2 = rows2.map((r) => ({ ...r, doc: browsedPath(r.doc) }));
       paint3();
     }).catch((err) => {
@@ -46184,10 +46652,10 @@ ${rows2.join("\n")}`, name: name2 };
         paint3();
       } else if (a === "retry") {
         rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
-        void load();
+        void load2();
       }
     });
-    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load().then(() => all2))).then((rows2) => docRows(rows2).map((r) => ({
+    addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load2().then(() => all2))).then((rows2) => docRows(rows2).map((r) => ({
       title: r.name,
       sub: `${short(r.doc)} \xB7 ${r.open ? `${r.open} open` : "all done"}`,
       group: "Comments",
@@ -46199,7 +46667,7 @@ ${rows2.join("\n")}`, name: name2 };
       if (e.detail !== "comments") return;
       if (!loaded) rowsBox.innerHTML = emptyHtml("loading", "Loading\u2026");
       loaded = true;
-      void load();
+      void load2();
     });
   }
 
@@ -46375,13 +46843,13 @@ ${rows2.join("\n")}`, name: name2 };
     }));
     const d = m.directions;
     const dirs = d ? row3({ attr: `data-doc="${esc(d.path)}"`, icon: ico(UI_ICON.contents), title: "Directions", sub: [d.onYou ? `${d.onYou} on you` : "", d.ready ? `${d.ready} ready for an agent` : ""].filter(Boolean).join(" \xB7 ") || "nothing open" }) : "";
-    const here = late.join("") + dirs;
+    const here2 = late.join("") + dirs;
     const wait = m.groups.map((g) => groupHtml2(g, i3.project, folded, opened3)).join("") + (pagesFailed ? '<p class="fe-home-none">Decision pages could not be listed</p>' : "") + (m.older ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="In the Decisions list">${UI_ICON.list}${m.older} older</button>` : "");
     const pick = [
       ...m.recents.map((r) => ({ at: r.ts, html: row3({ attr: `data-doc="${esc(r.path)}"`, icon: fileIcon(r.path), title: base4(r.path), tip: shortPath(r.path, i3.home), sub: shortPath(r.path.replace(/\/$/, "").replace(/\/[^/]*$/, "") || "/", i3.home), at: r.ts }) })),
       ...m.chats.map((c) => ({ at: c.chat.at, html: row3({ attr: `data-chat="${esc(c.chat.id)}" data-subject="${esc(c.subject)}"`, icon: ico(UI_ICON.ai), title: c.chat.title, sub: base4(c.subject), tip: shortPath(c.subject, i3.home), at: c.chat.at }) }))
     ].sort((a, b) => b.at - a.at).map((x2) => x2.html).join("") + (m.moreChats ? `<button type="button" class="btn fe-home-more" data-more data-size="sm" title="Every Ask chat">${UI_ICON.ai}All chats</button>` : "");
-    const html = nextCard(m) + (here ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick ? section("pick", "Pick up", null, pick, folded) : "");
+    const html = nextCard(m) + (here2 ? section("here", i3.project ? `${projectTile(i3.project)}<span>${esc(projectName(i3.project))}</span>` : "Written lately", null, here2, folded) : "") + (wait ? section("waiting", "Waiting", m.waitingCount, wait, folded) : "") + (pick ? section("pick", "Pick up", null, pick, folded) : "");
     return html || emptyHtml("empty", "Nothing here yet");
   }
 
@@ -46514,7 +46982,7 @@ ${rows2.join("\n")}`, name: name2 };
     </div>
   </div>`;
   }
-  function mountHome(box2, go2, layout2, app2, here = "") {
+  function mountHome(box2, go2, layout2, app2, here2 = "") {
     let data = null, timer3 = null, seq2 = 0, allShown = false;
     const folded = new Set((layout2 === "page" ? foldedPref : sideFoldedPref).get()), opened3 = /* @__PURE__ */ new Set();
     const notesRoot = () => app2 ? notesFolder(app2.settings) : "";
@@ -46545,7 +47013,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const LINKS_MS = 18e4;
     let linksAt = 0, known3 = /* @__PURE__ */ new Map();
-    const load = async () => {
+    const load2 = async () => {
       const mine2 = ++seq2;
       const root2 = notesRoot();
       const [pages, docs, noteList, tools, sync, docRows2, late] = await Promise.all([
@@ -46555,7 +47023,7 @@ ${rows2.join("\n")}`, name: name2 };
         layout2 === "page" ? notes.services().catch(() => []) : Promise.resolve([]),
         layout2 === "page" && root2 ? notes.syncState(root2).then(describeSync, () => null) : Promise.resolve(null),
         notes.docsIndex().catch(() => []),
-        layout2 === "side" ? notes.lately(here, getRecents().map((r) => r.path).slice(0, 20)).catch(() => ({ project: null, files: [] })) : Promise.resolve(null)
+        layout2 === "side" ? notes.lately(here2, getRecents().map((r) => r.path).slice(0, 20)).catch(() => ({ project: null, files: [] })) : Promise.resolve(null)
       ]);
       if (mine2 !== seq2) return;
       const chats = allChats();
@@ -46587,7 +47055,7 @@ ${rows2.join("\n")}`, name: name2 };
         tools,
         sync,
         waiting: wait.items,
-        side: late && { here, project: late.project, home: homeDir(here), files: late.files, pages: open2, repos, waiting: wait.items, chats, recents: getRecents() },
+        side: late && { here: here2, project: late.project, home: homeDir(here2), files: late.files, pages: open2, repos, waiting: wait.items, chats, recents: getRecents() },
         ...quick()
       };
       render();
@@ -46595,9 +47063,9 @@ ${rows2.join("\n")}`, name: name2 };
     const start = () => {
       if (timer3) clearInterval(timer3);
       if (!data) box2.innerHTML = emptyHtml("loading", "Loading\u2026");
-      void load();
+      void load2();
       timer3 = setInterval(() => {
-        if (!document.hidden && !box2.contains(document.activeElement)) void load();
+        if (!document.hidden && !box2.contains(document.activeElement)) void load2();
       }, 15e3);
     };
     function wireGo(typed, focus) {
@@ -46813,7 +47281,7 @@ ${rows2.join("\n")}`, name: name2 };
       const stop = hit("[data-tool-stop]");
       if (stop) {
         const s = data?.tools.find((t2) => t2.name === stop.dataset.toolStop);
-        notes.service(stop.dataset.toolStop, "stop").then(() => app2?.toast(`Stopped ${s?.label ?? "the tool"}`), (err) => app2?.toast(`Couldn't stop ${s?.label ?? "the tool"}: ${err.message}`, 8e3)).finally(() => void load());
+        notes.service(stop.dataset.toolStop, "stop").then(() => app2?.toast(`Stopped ${s?.label ?? "the tool"}`), (err) => app2?.toast(`Couldn't stop ${s?.label ?? "the tool"}: ${err.message}`, 8e3)).finally(() => void load2());
         return;
       }
       const tool = hit("[data-tool]");
@@ -46829,7 +47297,7 @@ ${rows2.join("\n")}`, name: name2 };
         notes.service(s.name, "start").then((r) => {
           if (r.up) go(r.url, "chrome-tab");
           else app2?.toast(`${s.label} did not start in time. Try again, or run: svc up ${s.name}`, 8e3);
-        }, (err) => app2?.toast(`Couldn't start ${s.label}: ${err.message}`, 8e3)).finally(() => void load());
+        }, (err) => app2?.toast(`Couldn't start ${s.label}: ${err.message}`, 8e3)).finally(() => void load2());
         return;
       }
       const link = hit("[data-link]");
@@ -46860,7 +47328,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
     });
   }
-  var initHomeLens = (box2, go2, app2, here) => mountHome(box2, go2, "side", app2, here);
+  var initHomeLens = (box2, go2, app2, here2) => mountHome(box2, go2, "side", app2, here2);
   var initHomePage = (box2, go2, app2) => mountHome(box2, go2, "page", app2);
 
   // src/recent-menu.ts
@@ -46873,9 +47341,9 @@ ${rows2.join("\n")}`, name: name2 };
     if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
     return `${Math.floor(s / (7 * 86400))}w`;
   }
-  function recentRows(list3, here, home = "", now2 = Date.now()) {
+  function recentRows(list3, here2, home = "", now2 = Date.now()) {
     const seen2 = /* @__PURE__ */ new Set();
-    return list3.filter((r) => r.path !== here && !seen2.has(r.path) && !!seen2.add(r.path)).slice(0, RECENT_SHOWN).map((r) => {
+    return list3.filter((r) => r.path !== here2 && !seen2.has(r.path) && !!seen2.add(r.path)).slice(0, RECENT_SHOWN).map((r) => {
       const bare3 = r.path.replace(/\/+$/, ""), cut2 = bare3.lastIndexOf("/");
       const dir2 = cut2 > 0 ? bare3.slice(0, cut2) : "";
       return {
@@ -47034,7 +47502,7 @@ ${rows2.join("\n")}`, name: name2 };
     const wanted = () => motion() !== "still" && fe.dataset.sky !== "plain" && !reduced();
     const awake = () => !document.hidden && document.hasFocus();
     const ease = (k) => k * k * (3 - 2 * k);
-    function draw2() {
+    function draw3() {
       if (!ctx2) return;
       const at2 = performance.now(), aspect = innerHeight / Math.max(1, innerWidth);
       const goal = glowsAt(wanted() ? motion() : "still", glowsOf(fe.dataset.sky ?? ""), Date.now() / 1e3, aspect);
@@ -47074,7 +47542,7 @@ ${rows2.join("\n")}`, name: name2 };
     function tick2() {
       clearTimeout(timer3);
       timer3 = 0;
-      draw2();
+      draw3();
       if (box2 && (awake() || old)) timer3 = window.setTimeout(() => requestAnimationFrame(tick2), old ? 0 : EVERY);
     }
     function mount() {
@@ -47129,9 +47597,9 @@ ${rows2.join("\n")}`, name: name2 };
       tick2();
     }
     if (wanted()) {
-      const kept2 = inkPref.get(), look2 = lookOf(fe);
-      if (kept2?.of === look2) {
-        ink = kept2.ink;
+      const kept3 = inkPref.get(), look2 = lookOf(fe);
+      if (kept3?.of === look2) {
+        ink = kept3.ink;
         worn = look2;
         mount();
         tick2();
@@ -47148,7 +47616,7 @@ ${rows2.join("\n")}`, name: name2 };
     window.addEventListener("focus", wake);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("resize", () => {
-      if (box2) draw2();
+      if (box2) draw3();
     });
   }
 

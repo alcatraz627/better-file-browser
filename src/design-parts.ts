@@ -154,7 +154,7 @@ function controls(): DesignPart[] {
       row('Values', chipsHtml('ds-chips', 'Add a tag', 'Values')),
     ].join('') },
     { id: 'chips', title: 'Chips and badges', where: 'docs/system/chip.md, docs/system/badge.md', intro: 'A chip is a word: a tag, a fact, a filter. A badge is a count.', body: [
-      row('Chips', `<span class="chip">a fact</span><button type="button" class="chip on" aria-pressed="true" style="--chip:var(--nc-green)"><i style="background:var(--nc-green)"></i>a filter, on</button><span class="chip" data-fill data-tone="due">${UI_ICON.clock}Tue, Nov 3</span><button type="button" class="chip" data-add title="Add">suggested</button>`),
+      row('Chips', `<span class="chip">a fact</span><button type="button" class="chip on" aria-pressed="true" title="A filter" style="--chip:var(--nc-green)"><i style="background:var(--nc-green)"></i>a filter, on</button><span class="chip" data-fill data-tone="due">${UI_ICON.clock}Tue, Nov 3</span><button type="button" class="chip" data-add title="Add">suggested</button>`),
       row('Badges', '<span class="badge">3</span><span class="badge" data-tone="solid">12</span><span class="badge" data-tone="quiet">5</span><span class="badge" data-size="sm" data-tone="solid">2</span>'),
     ].join('') },
     { id: 'keys', title: 'Keys', where: 'docs/system/keys.md, src/keymap.ts', intro: 'Every key is one row in the key map, which also names the control it presses. Tooltips and the badges under held ⌥ read it from there.', body:
@@ -212,7 +212,7 @@ export function mountDesign(host: HTMLElement, o: { alone: boolean; head?: strin
     + `${p.where ? `<div class="ds-card">${p.body}<div class="ds-from">from <code>${esc(p.where)}</code></div></div>` : p.body}</section>`).join('');
   host.innerHTML = o.alone
     ? `<div class="ds-page"><nav class="ds-nav" aria-label="Sections">${groups.map(g => `<span class="ds-nav-g">${esc(g.name)}</span>${g.parts.map(p => `<a href="#${p.id}" data-to="${p.id}"><b>${no(p)}</b>${esc(p.title)}</a>`).join('')}`).join('')}</nav><main>${o.head ?? ''}${sections}</main></div>`
-    : `<nav class="ds-jump" aria-label="Parts">${all.map(p => `<button type="button" class="chip" data-to="${p.id}">${esc(p.title)}</button>`).join('')}</nav>${sections}`;
+    : `<nav class="ds-jump" aria-label="Parts">${all.map(p => `<button type="button" class="chip" data-to="${p.id}" title="Go to ${esc(p.title)}">${esc(p.title)}</button>`).join('')}</nav>${sections}`;
   upgradeControls(host);
   const pick = (id: string, v: string) => { (host.querySelector(`#${id}`) as unknown as ValuedEl).value = v; };
   pick('ds-dd', 'a'); pick('ds-seg', 'a'); pick('ds-seg-i', 'b'); pick('ds-sld', '3');

@@ -184,6 +184,8 @@ export interface LlmQueryOpts {
   files?:   string[];
   /// The file or folder asked about, which decides the folder prompts that go along.
   path?:    string;
+  /// Teach the model to offer changes to files (ask-edits.ts reads them back).
+  edits?:   boolean;
 }
 export interface LlmDone { model: string; ms: number; truncated: boolean; tokensIn?: number; tokensOut?: number }
 export interface LlmCallbacks {
@@ -218,7 +220,7 @@ export function llmQuery(opts: LlmQueryOpts, cb: LlmCallbacks, job?: AskJob): An
   port.postMessage({
     op: 'query', ctx: opts.ctx, ctxName: opts.ctxName,
     intent: opts.intent, question: opts.question, timeout: opts.timeout ?? 120,
-    model: opts.model, files: opts.files, path: opts.path, ...(job ? { job } : {}),
+    model: opts.model, files: opts.files, path: opts.path, edits: opts.edits, ...(job ? { job } : {}),
   });
   return answer;
 }
@@ -327,6 +329,7 @@ export const LLM_ERROR_TEXT: Record<string, string> = {
   timeout:       'The model took too long and was stopped.',
   invalid_args:  'Invalid request.',
   cancelled:     'Cancelled.',
+  empty:         'The model sent back nothing. Ask again, or pick a larger one.',
   host_no_lm:    'The lm CLI was not found on this machine.',
   unavailable:   'Local AI is not set up. Settings, AI shows how.',
   disconnected:  'The AI host disconnected unexpectedly.',

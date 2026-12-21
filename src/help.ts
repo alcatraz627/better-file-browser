@@ -142,6 +142,7 @@ export const helpTabs = (): DialogTab[] => [
     cards('AI',
       card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keyFor('lens-ask')) +
       card(UI_ICON.bot, T.green, 'On this Mac', 'Local models stay local.') +
+      card(UI_ICON.edit, T.green, 'File changes', 'Ask for one. You see it, then Save.') +
       card(UI_ICON.quote, T.purple, 'Prompts', 'Settings, AI. Per model or folder.') +
       card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, 'Gemini', 'Sends the file to Google.')) +
     cards('Comments',

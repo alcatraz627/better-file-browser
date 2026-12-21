@@ -219,6 +219,8 @@ elif args[:1] == ['q']:
     said = ('Seen the chat so far. ' if 'Earlier in this chat' in q else '') + 'Local answer from ' + model + '.'
     if 'Show your thinking' in q:
         said = '<think>\\nWeigh the two points first.\\n</think>\\n\\n- point one\\n- point two'
+    # A walk puts the answer it wants into lm-says in the profile.
+    if os.path.exists(${JSON.stringify(join(profile, 'lm-says'))}): said = open(${JSON.stringify(join(profile, 'lm-says'))}).read()
     if 'Fail please' in q:
         print(json.dumps({'t': 'error', 'code': 'timeout', 'message': 'took too long'}))
         sys.exit(0)
@@ -232,7 +234,7 @@ elif args[:1] == ['q']:
             print(json.dumps({'t': 'chunk', 'text': part}), flush=True)
             time.sleep(0.6)
         said = '\`\`\`\\n\\nDone.'
-    print(json.dumps({'t': 'chunk', 'text': said}))
+    if 'Say nothing' not in q: print(json.dumps({'t': 'chunk', 'text': said}))
     print(json.dumps({'t': 'done', 'model': model, 'ms': 1234, 'truncated': False, 'tokens_in': 1204, 'tokens_out': 388}))
 `, { mode: 0o755 });
   const hostPath = join(profile, 'llm_host_launcher.py');
@@ -431,7 +433,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
 
   // The AI stand-ins, the settings and the waiting answers, for running the real zbfb beside the browser.
   const askEnv = { BFB_LM_BIN: join(profile, 'fake_lm.py'), BFB_SEE_BIN: join(profile, 'fake_see.py'), BFB_CODEX_BIN: join(profile, 'fake_codex.py'), BFB_CODEX_HOME: join(profile, 'codex-home'), BFB_AI_CONFIG: join(profile, 'ai.json'), BFB_TERMINAL_ASKS: join(profile, 'terminal-asks.json') };
-  return { askEnv, browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { askEnv, browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().
