@@ -13,8 +13,8 @@ export const OVERLAYS_CSS = `/* The label for anything with a title (tooltip.ts)
 .fe-hint-k i{color:var(--dm);font-style:normal;font-size:var(--fs-xs)}
 /* A problem on a line: the kind in its tone and the line number, then each
    message at reading size, since the message is the point. */
-#fe-hint.problem{border-left:3px solid var(--tone-warn)}
-#fe-hint.problem.err{border-left-color:var(--tone-danger)}
+#fe-hint.problem{border:1px solid var(--tone-warn)}
+#fe-hint.problem.err{border-color:var(--tone-danger)}
 #fe-hint.problem .fe-hint-h b{color:var(--tone-warn)}
 #fe-hint.problem.err .fe-hint-h b{color:var(--tone-danger)}
 .fe-hint-ln{color:var(--dm);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}

@@ -771,8 +771,8 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-hint-k i{color:var(--dm);font-style:normal;font-size:var(--fs-xs)}
 /* A problem on a line: the kind in its tone and the line number, then each
    message at reading size, since the message is the point. */
-#fe-hint.problem{border-left:3px solid var(--tone-warn)}
-#fe-hint.problem.err{border-left-color:var(--tone-danger)}
+#fe-hint.problem{border:1px solid var(--tone-warn)}
+#fe-hint.problem.err{border-color:var(--tone-danger)}
 #fe-hint.problem .fe-hint-h b{color:var(--tone-warn)}
 #fe-hint.problem.err .fe-hint-h b{color:var(--tone-danger)}
 .fe-hint-ln{color:var(--dm);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
@@ -2713,8 +2713,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-answer{margin:calc(var(--sp-4) * -1) 0 var(--sp-6);padding:var(--sp-4) var(--sp-5)}
 .fe-dp-answer .notice{padding:0 0 var(--sp-3)}
 .fe-dp-answer-text{margin:0;max-height:40vh;overflow:auto;font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}
-.fe-dp-sent{margin:0 0 var(--sp-5);padding:var(--sp-4) var(--sp-5);border-left:3px solid var(--tone-ok)}
-.fe-dp-sent[data-told="undelivered"],.fe-dp-sent[data-told="unknown"]{border-left-color:var(--tone-warn)}
+.fe-dp-sent{margin:0 0 var(--sp-5);padding:var(--sp-4) var(--sp-5);border-color:var(--tone-ok)}
+.fe-dp-sent[data-told="undelivered"],.fe-dp-sent[data-told="unknown"]{border-color:var(--tone-warn)}
 .fe-dp-sent-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-3);margin:0 0 var(--sp-3)}
 .fe-dp-sent-told{font-size:var(--fs-sm);color:var(--dm)}
 .fe-dp-sent-ruling{font-size:var(--fs-sm);color:var(--tone-ok)}
@@ -2740,10 +2740,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 #fe-dp-body .fe-dp-grp>summary{margin:0 0 var(--sp-3);color:var(--grp,var(--mt))}
 .fe-dp-grp>.fe-grp-body{display:flex;flex-direction:column;gap:var(--sp-4)}
 .fe-dp-grp-ctx{margin:0 0 var(--sp-4);padding:0 var(--row-px);color:var(--mt)}
-.fe-dp-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border-left:3px solid transparent;outline:none;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.fe-dp-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);outline:none;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
 .fe-dp-card{scroll-margin-top:56px}
-.fe-dp-card[data-flag="changed"]{border-left-color:var(--gold)}
-.fe-dp-card[data-flag="noted"]{border-left-color:var(--ac)}
+/* A card you touched is ringed all the way round, in the colour of what you did to it. */
+.fe-dp-card[data-flag="changed"]{border-color:var(--gold)}
+.fe-dp-card[data-flag="noted"]{border-color:var(--ac)}
 .fe-dp-card.current{box-shadow:0 0 0 2px var(--ac)}
 .fe-dp-card-head{display:flex;align-items:center;gap:var(--sp-3)}
 .fe-dp-q{flex:1;min-width:0;margin:0;font-family:var(--font-head);font-size:var(--fs-xl);font-weight:600;line-height:1.35;color:var(--tx)}
@@ -3085,7 +3086,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-peek-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
 .fe-peek-body .fe-md{font-size:var(--fs-lg)}
 /* The same file inside the page, under the line that names it: part of the flow, with its size grip along the foot. */
-.fe-peek.inline{position:relative;z-index:auto;margin:var(--sp-3) 0 var(--sp-5);cursor:auto;box-shadow:none;border-left:2px solid var(--ac)}
+.fe-peek.inline{position:relative;z-index:auto;margin:var(--sp-3) 0 var(--sp-5);cursor:auto;box-shadow:none;border:1px solid var(--ac)}
 .fe-peek.inline[hidden]{display:none}
 .fe-peek.inline > .fe-peek-head{cursor:auto}
 /* The card it came from has just said what the front matter says. */
