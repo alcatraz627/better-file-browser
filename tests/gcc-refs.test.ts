@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../src/file-fetch', () => ({ fetchFileText: async () => '---\nname: shell\ndescription: One command per call.\n---\n# Shell\n', fileExists: async () => true, FileFetchError: class extends Error {} }));
-import { refOf, refsIn, cardFacts, scriptFacts, refCard } from '../src/gcc-refs';
+import { refOf, refsIn, cardFacts, scriptFacts, refCard, aboutParts, triggerRows } from '../src/gcc-refs';
 
 const skills = new Set(['probe', 'plan']);
 
@@ -38,7 +38,7 @@ describe('gcc references', () => {
 
   it('reads a script card from its top comment block or docstring', () => {
     const sh = '#!/usr/bin/env bash\n# FileChanged hook: notify on change\n# Filters own edits\nset -u\n# later\n';
-    expect(scriptFacts(sh, 'scripts/file-changed.sh')).toEqual({ name: 'file-changed.sh', about: 'FileChanged hook: notify on change Filters own edits', triggers: [] });
+    expect(scriptFacts(sh, 'scripts/file-changed.sh')).toEqual({ name: 'file-changed.sh', about: 'FileChanged hook: notify on change Filters own edits', triggers: [], sections: [] });
     const py = '#!/usr/bin/env python3\n"""Prune the log.\n\nKeeps two sessions."""\nimport os\n';
     expect(scriptFacts(py, 'scripts/p.py').about).toBe('Prune the log. Keeps two sessions.');
     expect(scriptFacts('echo hi\n', 'scripts/a.sh').about).toBeUndefined();
@@ -46,10 +46,29 @@ describe('gcc references', () => {
 
   it('reads a card from front matter, or from the first heading and paragraph', () => {
     const skill = '---\nname: probe\ndescription: Isolates the mechanism first.\nargument-hint: "<the symptom>"\n---\n\n## Brief\n';
-    expect(cardFacts(skill)).toEqual({ name: 'probe', about: 'Isolates the mechanism first.', triggers: [], hint: '<the symptom>', updated: undefined });
+    expect(cardFacts(skill)).toEqual({ name: 'probe', about: 'Isolates the mechanism first.', triggers: [], sections: ['Brief'], hint: '<the symptom>', updated: undefined });
     const rule = '---\nbrief: One command per call\ntriggers:\n  - topic:shell\n  - tool:rm\n---\n# Shell\n';
     expect(cardFacts(rule)).toMatchObject({ name: 'Shell', about: 'One command per call', triggers: ['topic:shell', 'tool:rm'] });
     expect(cardFacts('# Title\n\nFirst line\nof the intro.\n\nMore.')).toMatchObject({ name: 'Title', about: 'First line of the intro.' });
+  });
+});
+
+describe('what a card says, cut to be scanned', () => {
+  it('leads with what the file is and gives each further sentence a line', () => {
+    const { lead, points } = aboutParts('One anatomy for every callout, v3. Emoji names the emitter (closed vocab. see vocab.tsv), e.g. a disk. Render with `box a. b`; records with `rec.py`.');
+    expect(lead).toBe('One anatomy for every callout, v3.');
+    expect(points).toEqual(['Emoji names the emitter (closed vocab. see vocab.tsv), e.g. a disk.', 'Render with `box a. b`; records with `rec.py`.']);
+  });
+  it('cuts one long sentence at its semicolons and leaves a short one whole', () => {
+    expect(aboutParts(`Ports belong to a project for good; ${'shared services keep their own bands; '.repeat(3)}the ledger is ports.sh`).points[0]).toBe('Shared services keep their own bands');
+    expect(aboutParts('Tests; and more').points).toEqual([]);
+    expect(aboutParts('')).toEqual({ lead: '', points: [] });
+  });
+  it('groups triggers by kind', () => {
+    expect(triggerRows(['topic:a', 'phrase:"b c"', 'topic:d', 'plain'])).toEqual([['topic', ['a', 'd']], ['phrase', ['"b c"']], ['also', ['plain']]]);
+  });
+  it('lists the sections of a file, not the ones inside its code', () => {
+    expect(cardFacts('# T\n\nIntro.\n\n## One `x`\n\n```sh\n## not a section\n```\n\n## Two\n').sections).toEqual(['One x', 'Two']);
   });
 });
 

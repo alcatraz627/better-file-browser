@@ -9,5 +9,14 @@ export const PEEK_CSS = `/* Each window carries its place in the stack in --peek
 .fe-peek-head [data-modes]{flex:none}
 .fe-peek-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
 .fe-peek-body .fe-md{font-size:var(--fs-lg)}
+/* The same file inside the page, under the line that names it: part of the flow, with its size grip along the foot. */
+.fe-peek.inline{position:relative;z-index:auto;margin:var(--sp-3) 0 var(--sp-5);cursor:auto;box-shadow:none;border-left:2px solid var(--ac)}
+.fe-peek.inline[hidden]{display:none}
+.fe-peek.inline > .fe-peek-head{cursor:auto}
+/* The card it came from has just said what the front matter says. */
+.fe-peek.inline .fe-md-fm{display:none}
+#fe .fe-peek.inline .fe-peek-body > .fe-md{padding:var(--sp-4) var(--sp-6);font-size:var(--fs-md)}
+#fe .fe-peek.inline .fe-peek-body > .fe-md > .fe-md-fm + *{margin-top:0}
+.fe-peek.inline > .fe-peek-rz{position:static;width:100%;height:var(--sp-4)}
 .fe-peek-rz{position:absolute;right:0;bottom:0;width:var(--ctl-xs);height:var(--ctl-xs);z-index:2}
 `;

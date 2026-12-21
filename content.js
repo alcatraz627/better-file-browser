@@ -13483,8 +13483,8 @@ ${end.comment}` : end.comment;
         if (on?.matches(".fe-ql-pdf") && body.contains(on)) body.focus({ preventScroll: true });
       }), { signal: p.signal });
       window.addEventListener("message", (e) => {
-        const frame = body.querySelector("iframe.fe-ql-html");
-        if (frame && e.source === frame.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data));
+        const frame2 = body.querySelector("iframe.fe-ql-html");
+        if (frame2 && e.source === frame2.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data));
       }, { signal: p.signal });
     }
     const note2 = (text2, o = {}) => {
@@ -13621,8 +13621,8 @@ ${end.comment}` : end.comment;
       modes.hidden = false;
       modeSeg.value = htmlSource ? "src" : "page";
       body.innerHTML = htmlSource ? renderCode(text2, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
-      const frame = body.querySelector("iframe.fe-ql-html");
-      if (frame) frame.src = e.href;
+      const frame2 = body.querySelector("iframe.fe-ql-html");
+      if (frame2) frame2.src = e.href;
       shownHtml = () => renderHtml(e, text2);
     }
     return { show, clear };
@@ -13659,12 +13659,7 @@ ${end.comment}` : end.comment;
     el3.style.height = `${Math.round(Math.max(MIN2.h, Math.min(h, innerHeight - el3.offsetTop - 8)))}px`;
   }
   var entryOf = (path) => ({ name: path.split("/").pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
-  function openPeek(path, at2) {
-    const had = windows.get(path);
-    if (had?.isConnected) {
-      toFront(had);
-      return had;
-    }
+  function frame(path, o) {
     const name2 = path.split("/").filter(Boolean).pop() ?? path;
     const opener = document.activeElement;
     const el3 = document.createElement("div");
@@ -13673,26 +13668,43 @@ ${end.comment}` : end.comment;
     el3.setAttribute("aria-label", name2);
     el3.tabIndex = -1;
     el3.dataset.path = path;
-    el3.innerHTML = `<header class="bar fe-peek-head"><span class="fe-peek-ico">${icoPath(path)}</span><b class="fe-peek-name" title="${esc(path)}">${esc(name2)}</b><span data-modes hidden></span><button type="button" class="btn" data-icon data-size="sm" data-act="tab" title="Open as tab" aria-label="Open as tab">${UI_ICON.tab}</button><button type="button" class="btn" data-icon data-size="sm" data-act="close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header><div class="fe-peek-body"></div><div class="fe-peek-rz"></div>`;
-    (document.getElementById("fe") ?? document.body).append(el3);
+    el3.innerHTML = `<header class="bar fe-peek-head"><span class="fe-peek-ico">${icoPath(path)}</span><b class="fe-peek-name" title="${esc(path)}">${esc(name2)}</b><span data-modes hidden></span>${o.extra ?? ""}<button type="button" class="btn" data-icon data-size="sm" data-act="tab" title="Open as tab" aria-label="Open as tab">${UI_ICON.tab}</button><button type="button" class="btn" data-icon data-size="sm" data-act="close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header><div class="fe-peek-body"></div><div class="fe-peek-rz"></div>`;
     const gone = new AbortController();
     const close = () => {
       const held3 = el3.contains(document.activeElement);
       gone.abort();
-      windows.delete(path);
+      o.onGone?.();
       el3.remove();
       if (held3 && opener?.isConnected) opener.focus({ preventScroll: true });
     };
+    const body = el3.querySelector(".fe-peek-body");
     const view = mountFileView({
-      body: el3.querySelector(".fe-peek-body"),
+      body,
       modes: el3.querySelector("[data-modes]"),
       notify: host.notify,
+      // The viewer hands over the text just before it draws it, and the page dresses what was drawn before the next frame.
+      onText: () => requestAnimationFrame(() => o.onShown?.(body)),
       onKey: (tok) => {
         if (tok === "Esc") close();
       },
       signal: gone.signal
     });
     view.show(entryOf(path));
+    el3.addEventListener("click", (e) => {
+      const act2 = e.target.closest("[data-act]")?.dataset.act;
+      if (act2 === "close") close();
+      else if (act2 === "tab") host.openTab(path);
+    });
+    return { el: el3, close };
+  }
+  function openPeek(path, at2) {
+    const had = windows.get(path);
+    if (had?.isConnected) {
+      toFront(had);
+      return had;
+    }
+    const { el: el3 } = frame(path, { onGone: () => windows.delete(path) });
+    (document.getElementById("fe") ?? document.body).append(el3);
     const s = sizeOf.get(), n = windows.size;
     el3.style.width = `${Math.min(s.w, innerWidth - 16)}px`;
     el3.style.height = `${Math.min(s.h, innerHeight - 16)}px`;
@@ -13700,11 +13712,6 @@ ${end.comment}` : end.comment;
     windows.set(path, el3);
     toFront(el3);
     el3.addEventListener("pointerdown", () => toFront(el3), true);
-    el3.addEventListener("click", (e) => {
-      const act2 = e.target.closest("[data-act]")?.dataset.act;
-      if (act2 === "close") close();
-      else if (act2 === "tab") host.openTab(path);
-    });
     el3.querySelector(".fe-peek-head").addEventListener("pointerdown", (e) => {
       const p = e;
       if (p.button !== 0 || p.target.closest("button, a, [data-modes]")) return;
@@ -13720,6 +13727,58 @@ ${end.comment}` : end.comment;
       commit: () => sizeOf.set({ w: el3.offsetWidth, h: el3.offsetHeight }),
       reset: () => fit(el3, FIRST2.w, FIRST2.h)
     });
+    return el3;
+  }
+  var inlineHeight = numberPref("bfb-peek-inline-h-v1", 360, (n) => n >= 140);
+  var inline = null;
+  function blockOf(link) {
+    const table3 = link.closest("table");
+    if (table3) return table3.closest(".fe-md-tablewrap") ?? table3;
+    return link.closest("li, p, blockquote, h1, h2, h3, h4, h5, h6") ?? link;
+  }
+  function openInlinePeek(link, path, heading) {
+    inline?.close();
+    const { el: el3, close } = frame(path, {
+      extra: `<button type="button" class="btn" data-icon data-size="sm" data-act="window" title="Keep open" aria-label="Keep open">${UI_ICON.pin}</button>`,
+      onShown: (body) => {
+        const to = heading && [...body.querySelectorAll(".fe-md :is(h1,h2,h3)")].find((x2) => x2.textContent?.trim().startsWith(heading));
+        if (to) body.scrollTop += to.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+        body.querySelectorAll("[id]").forEach((x2) => x2.removeAttribute("id"));
+      },
+      onGone: () => {
+        inline = null;
+        seen2.disconnect();
+      }
+    });
+    el3.classList.add("inline");
+    el3.setAttribute("role", "region");
+    const block = blockOf(link);
+    if (block.tagName === "LI") block.append(el3);
+    else block.after(el3);
+    const seen2 = new ResizeObserver(() => {
+      el3.hidden = !link.getClientRects().length;
+    });
+    seen2.observe(block);
+    inline = { el: el3, close };
+    const size = (h) => {
+      el3.style.height = `${Math.round(Math.max(140, Math.min(h, innerHeight * 0.8)))}px`;
+    };
+    size(inlineHeight.get());
+    resizable(el3.querySelector(".fe-peek-rz"), {
+      axis: "y",
+      label: "Resize the preview",
+      size: () => ({ w: 0, h: el3.offsetHeight }),
+      apply: (_w, h) => size(h),
+      commit: () => inlineHeight.set(el3.offsetHeight),
+      reset: () => size(360)
+    });
+    el3.querySelector('[data-act="window"]').addEventListener("click", () => {
+      const at2 = el3.getBoundingClientRect();
+      close();
+      openPeek(path, { x: at2.left, y: at2.top });
+    });
+    el3.focus({ preventScroll: true });
+    el3.scrollIntoView({ block: "nearest" });
     return el3;
   }
   function peekKeys(e) {
@@ -15145,7 +15204,7 @@ ${body}
     return { s: t.s.slice(lead, lead + keep), o: t.o.slice(lead, lead + keep) };
   }
   var visibleOf = (src) => visibleMap(src).s;
-  var SKIP3 = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,.fe-fb-meta,.fe-fb-sig,.fe-fb-acts,[hidden]";
+  var SKIP3 = "script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,.fe-peek,.fe-fb-meta,.fe-fb-sig,.fe-fb-acts,[hidden]";
   var blocksFor = (page, first, last) => [...page.querySelectorAll("[data-sl]")].filter((b) => {
     const [a, z] = b.dataset.sl.split("-").map(Number);
     return z >= first && a <= last;
@@ -18681,7 +18740,7 @@ and ${diags.length - 12} more` : "");
     const pane = document.getElementById("fe-ql-cm-pane"), host3 = pane.querySelector(".fe-cm-host");
     sidePane2(pane, { width, min: MIN3, label: "Resize the comments", at: "right" });
     let on = null;
-    const frame = () => o.body.querySelector("iframe.fe-ql-html");
+    const frame2 = () => o.body.querySelector("iframe.fe-ql-html");
     const say = (t) => {
       if (!t.startsWith("git: ")) o.toast()?.(t, 5e3);
     };
@@ -18713,7 +18772,7 @@ and ${diags.length - 12} more` : "");
       const ends = new AbortController();
       const showAgain = (fresh) => {
         text2 = fresh;
-        const f = frame();
+        const f = frame2();
         if (f) f.src = href;
       };
       const panel = mountComments({
@@ -18738,7 +18797,7 @@ and ${diags.length - 12} more` : "");
         toggle: () => setShown(!shownPref.get()),
         ...doc ? { edited: () => o.reshow() } : pic2 ? { local: (h) => linkPicture({ sizer: () => o.body.querySelector(".fe-ql-imgsizer"), ...h }) } : {
           edited: showAgain,
-          remote: () => frame()?.contentWindow,
+          remote: () => frame2()?.contentWindow,
           reread: async () => {
             const fresh = await fetchFileText(href).catch(() => text2);
             if (fresh !== text2) showAgain(fresh);
@@ -20716,7 +20775,7 @@ ${t}`)) say("Note title saved");
   // src/vendor/diagram-lab.js
   (() => {
     const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-    const inline = (s) => esc2(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    const inline2 = (s) => esc2(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
     const reduced2 = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ICON2 = {
       find: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
@@ -21522,8 +21581,8 @@ ${t}`)) say("Note title saved");
         const rows2 = doc.rowsFor(key), path = doc.pathFor(key);
         if (!rows2.length && !path.length) return "";
         const skip = (h) => /^(#|mark)$/i.test(h);
-        const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts.file ? `<a href="${esc2(opts.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline(c)}</dd>` : "").join("")}</dl></section>`;
-        return `<h3>From the doc${via ? `, via ${esc2(key)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
+        const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts.file ? `<a href="${esc2(opts.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline2(c)}</dd>` : "").join("")}</dl></section>`;
+        return `<h3>From the doc${via ? `, via ${esc2(key)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline2(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
       }
       panel.addEventListener("click", (e) => {
         const go2 = e.target.closest("[data-go]");
@@ -25418,9 +25477,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       a.openSettings("notes");
       return;
     }
-    const inline = document.querySelector(".fe-fb-form textarea");
-    if (inline) {
-      inline.focus();
+    const inline2 = document.querySelector(".fe-fb-form textarea");
+    if (inline2) {
+      inline2.focus();
       return;
     }
     const at2 = anchor?.checkVisibility() ? anchor : document.getElementById("fe-bug-btn");
@@ -28731,13 +28790,19 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ref{color:inherit;text-decoration:none}
 .fe-ref code,.tok-str>.fe-ref{text-decoration:underline dotted var(--dm);text-underline-offset:3px}
 .fe-ref:hover code,.tok-str>.fe-ref:hover{color:var(--ac)}
-.fe-ref-card{width:320px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
-.fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)}
-.fe-ref-name,.fe-ref-path{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fe-ref-head [data-keep]{margin-left:auto;flex:none}
-.fe-ref-about{margin:0 0 var(--sp-3);color:var(--mt)}
-.fe-ref-hint{margin:0 0 var(--sp-3);font-family:var(--mono);font-size:var(--fs-sm);color:var(--dm)}
-.fe-ref-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.fe-ref-card{width:380px;padding:var(--sp-4) var(--sp-5);font-size:var(--fs-md);line-height:1.45}
+.fe-ref-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.fe-ref-name{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ref-do{display:inline-flex;gap:var(--sp-1);margin-left:auto;flex:none}
+.fe-ref-lead{margin:0 0 var(--sp-3);color:var(--tx)}
+.fe-ref-points{margin:0 0 var(--sp-3);padding-left:var(--sp-5);color:var(--mt)}
+.fe-ref-points li + li{margin-top:var(--sp-1)}
+.fe-ref-card code{padding:0 var(--sp-2);border-radius:var(--r-xs);background:var(--s2);font-family:var(--mono);font-size:.92em}
+.fe-ref-lines{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-1) var(--sp-4);margin:0 0 var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--bd);font-size:var(--fs-sm)}
+.fe-ref-lines dt{color:var(--dm)}
+.fe-ref-lines dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mt)}
+.fe-ref-sec{display:block;max-width:100%;padding:0;border:0;background:none;color:var(--mt);font:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.fe-ref-sec:hover,.fe-ref-sec:focus-visible{color:var(--ac);text-decoration:underline}
 .fe-ref-foot{font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-qmenu{min-width:240px;max-width:320px;max-height:60vh;overflow:auto}
 .fe-ask-qmenu-h{padding:var(--sp-2) var(--row-px);font-size:var(--fs-xs);color:var(--dm)}
@@ -29307,6 +29372,15 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-peek-head [data-modes]{flex:none}
 .fe-peek-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
 .fe-peek-body .fe-md{font-size:var(--fs-lg)}
+/* The same file inside the page, under the line that names it: part of the flow, with its size grip along the foot. */
+.fe-peek.inline{position:relative;z-index:auto;margin:var(--sp-3) 0 var(--sp-5);cursor:auto;box-shadow:none;border-left:2px solid var(--ac)}
+.fe-peek.inline[hidden]{display:none}
+.fe-peek.inline > .fe-peek-head{cursor:auto}
+/* The card it came from has just said what the front matter says. */
+.fe-peek.inline .fe-md-fm{display:none}
+#fe .fe-peek.inline .fe-peek-body > .fe-md{padding:var(--sp-4) var(--sp-6);font-size:var(--fs-md)}
+#fe .fe-peek.inline .fe-peek-body > .fe-md > .fe-md-fm + *{margin-top:0}
+.fe-peek.inline > .fe-peek-rz{position:static;width:100%;height:var(--sp-4)}
 .fe-peek-rz{position:absolute;right:0;bottom:0;width:var(--ctl-xs);height:var(--ctl-xs);z-index:2}
 `;
 
@@ -31186,7 +31260,7 @@ th.sorted{color:var(--tx)}
       closeOf.set(o, code2.length);
     }
     const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
-    const blockOf = (at2) => {
+    const blockOf2 = (at2) => {
       let best = null;
       for (const b of blocks) {
         if (b.open >= at2) break;
@@ -31199,7 +31273,7 @@ th.sorted{color:var(--tx)}
     const add2 = (name2, kind, at2, o = {}) => {
       if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at2}`)) return;
       seen2.add(`${at2}`);
-      const b = o.from === void 0 ? blockOf(at2) : null;
+      const b = o.from === void 0 ? blockOf2(at2) : null;
       defs.push({ name: name2, kind, at: at2, line: lineAt(at2), from: b?.open ?? 0, to: b?.close ?? src.length, top: !b, ...o });
     };
     const each = (re, fn) => {
@@ -31225,24 +31299,24 @@ th.sorted{color:var(--tx)}
     each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at2) => {
       if (m[2]) {
         const open2 = at2 + m[0].length - 1;
-        for (const b of bound2(code2, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
+        for (const b of bound2(code2, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf2(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
         return;
       }
       const name2 = tail(m, at2, m[1]), rest = code2.slice(name2 + m[1].length, name2 + m[1].length + 400);
       const fn = /^\s*(?::[^=]*(?:=>[^=]*)?)?=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>|(?:<[^>]*>\s*)?\()/.test(rest);
       const arrow = fn && isArrow(name2 + m[1].length);
-      add2(m[1], arrow ? "function" : blockOf(at2) ? "local" : "const", name2);
+      add2(m[1], arrow ? "function" : blockOf2(at2) ? "local" : "const", name2);
       for (let i3 = name2 + m[1].length; i3 < code2.length && code2[i3] !== ";" && code2[i3] !== "\n"; i3++) {
         if (closeOf.has(i3)) {
           i3 = closeOf.get(i3);
           continue;
         }
         const more = code2[i3] === "," ? new RegExp(`^,\\s*(${NAME2})\\s*(?=[=,:;\\n]|$)`).exec(code2.slice(i3, i3 + 120)) : null;
-        if (more) add2(more[1], blockOf(at2) ? "local" : "const", i3 + more[0].indexOf(more[1]));
+        if (more) add2(more[1], blockOf2(at2) ? "local" : "const", i3 + more[0].indexOf(more[1]));
       }
     });
     function scopeAround(at2) {
-      const b = blockOf(at2);
+      const b = blockOf2(at2);
       return { from: b?.open ?? 0, to: b?.close ?? src.length, top: !b };
     }
     function isArrow(at2) {
@@ -31256,7 +31330,7 @@ th.sorted{color:var(--tx)}
       const inside2 = code2.slice(b.open + 1, b.close);
       for (const m of inside2.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
         const at2 = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
-        const own3 = blockOf(at2);
+        const own3 = blockOf2(at2);
         if (own3?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at2 && p.close > at2 && p.open > b.open)) continue;
         add2(m[1], m[3] === "(" ? "method" : "field", at2, { from: 0, to: src.length, top: false, owner: b.name });
       }
@@ -31312,7 +31386,7 @@ th.sorted{color:var(--tx)}
       for (const b of params) add2(b.name, "param", b.at, { from: p.open, to: end, top: false });
     }
     each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at2) => {
-      const nl = blockOf(at2)?.close ?? src.length;
+      const nl = blockOf2(at2)?.close ?? src.length;
       add2(m[1], "param", at2, { from: at2, to: nl, top: false });
     });
     const imports = [], reexports = [], exportedAs = {};
@@ -31763,7 +31837,7 @@ th.sorted{color:var(--tx)}
       }
       return null;
     }
-    let hover = null, frame = 0;
+    let hover = null, frame2 = 0;
     const setHover = (w) => {
       if (w === hover) return;
       hover = w;
@@ -31776,14 +31850,14 @@ th.sorted{color:var(--tx)}
     };
     page.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch" || e.buttons) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+      cancelAnimationFrame(frame2);
+      frame2 = requestAnimationFrame(() => {
         const w = wordAt(e.clientX, e.clientY);
         setHover(w && meaning(w) ? w : null);
       });
     });
     page.addEventListener("pointerleave", () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       setHover(null);
     });
     let card5 = null;
@@ -32387,17 +32461,17 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       let out = "";
       for (const r of rules) {
         if (r instanceof CSSStyleRule) {
-          const doc2 = [], frame = [];
+          const doc2 = [], frame2 = [];
           for (const s of splitSelectors(r.selectorText)) {
             const at2 = reach(s);
             if (at2 === "doc") doc2.push(s);
-            else if (at2) frame.push(s);
+            else if (at2) frame2.push(s);
           }
           const body = r.cssText.slice(r.cssText.indexOf("{"));
           if (doc2.length) out += `${doc2.join(",")}${body}
 `;
-          const passed = frame.length ? [...r.style].filter((p) => p.startsWith("--") || PASSED.has(p)).map((p) => `${p}:${r.style.getPropertyValue(p)}`) : [];
-          if (passed.length) out += `${frame.join(",")}{${passed.join(";")}}
+          const passed = frame2.length ? [...r.style].filter((p) => p.startsWith("--") || PASSED.has(p)).map((p) => `${p}:${r.style.getPropertyValue(p)}`) : [];
+          if (passed.length) out += `${frame2.join(",")}{${passed.join(";")}}
 `;
         } else if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r instanceof CSSContainerRule) {
           if (r instanceof CSSMediaRule && /print/.test(r.conditionText)) continue;
@@ -32958,12 +33032,12 @@ ${app2.outerHTML}
     return { svg: svg2, w, h };
   }
   function tableMarkdown(table3) {
-    const inline = (n) => {
+    const inline2 = (n) => {
       if (n.nodeType === Node.TEXT_NODE) return (n.textContent ?? "").replace(/\s+/g, " ");
       if (n.nodeType !== Node.ELEMENT_NODE) return "";
       const e = n;
       if (e.matches("button, .fe-col-rz, .fe-blk-x")) return "";
-      const inner = [...e.childNodes].map(inline).join("");
+      const inner = [...e.childNodes].map(inline2).join("");
       switch (e.tagName) {
         case "STRONG":
         case "B":
@@ -32984,7 +33058,7 @@ ${app2.outerHTML}
           return inner;
       }
     };
-    const rows2 = [...table3.rows].map((r) => [...r.cells].map((c) => [...c.childNodes].map(inline).join("").trim().replace(/\|/g, "\\|")));
+    const rows2 = [...table3.rows].map((r) => [...r.cells].map((c) => [...c.childNodes].map(inline2).join("").trim().replace(/\|/g, "\\|")));
     if (!rows2.length) return "";
     const cols = Math.max(...rows2.map((r) => r.length));
     const line2 = (cells) => `| ${Array.from({ length: cols }, (_, i3) => cells[i3] ?? "").join(" | ")} |`;
@@ -33060,7 +33134,7 @@ ${app2.outerHTML}
     upgradeControls(root2);
     const q2 = (s) => root2.querySelector(s);
     const box2 = q2(".fe-xp-box"), pick = q2("#fe-xp-fmt"), go2 = q2("[data-go]");
-    const opts = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame = q2(".fe-xp-frame");
+    const opts = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame2 = q2(".fe-xp-frame");
     wireSize(q2("#fe-xp-size"), box2, "export");
     let fmt = lastFormat.get(), seq2 = 0;
     const paintSide2 = () => {
@@ -33075,11 +33149,11 @@ ${app2.outerHTML}
       try {
         const html = await docPage(d.text, d.href, page, useOf(fmt));
         if (n !== seq2) return;
-        const y = frame.contentWindow?.scrollY ?? 0;
-        frame.onload = () => {
-          frame.contentWindow?.scrollTo(0, y);
+        const y = frame2.contentWindow?.scrollY ?? 0;
+        frame2.onload = () => {
+          frame2.contentWindow?.scrollTo(0, y);
         };
-        frame.srcdoc = html.replace("<head>", `<head><base href="${esc(d.href)}">`);
+        frame2.srcdoc = html.replace("<head>", `<head><base href="${esc(d.href)}">`);
         state2.textContent = "";
       } catch (err) {
         if (n === seq2) state2.textContent = err instanceof Error ? err.message : "Not drawn";
@@ -34108,7 +34182,7 @@ ${d.message}` : d.message;
       const step2 = rects[from].width + gap;
       const scroll0 = strip.scrollLeft, mine2 = rects[from];
       const pinned = list3[from].pinned;
-      let dx = 0, to = from, started = false, cancelled = false, frame = 0, push = 0;
+      let dx = 0, to = from, started = false, cancelled = false, frame2 = 0, push = 0;
       const place2 = () => {
         const ds = pinned ? 0 : strip.scrollLeft - scroll0;
         tab.style.transform = `translateX(${dx + ds}px)`;
@@ -34121,16 +34195,16 @@ ${d.message}` : d.message;
       };
       const scrolling = () => {
         if (!push || cancelled) {
-          frame = 0;
+          frame2 = 0;
           return;
         }
         strip.scrollLeft += push;
         place2();
-        frame = requestAnimationFrame(scrolling);
+        frame2 = requestAnimationFrame(scrolling);
       };
       const reset = () => {
-        cancelAnimationFrame(frame);
-        frame = 0;
+        cancelAnimationFrame(frame2);
+        frame2 = 0;
         push = 0;
         tabs.forEach((t) => {
           t.style.transform = "";
@@ -34155,7 +34229,7 @@ ${d.message}` : d.message;
         place2();
         const box2 = strip.getBoundingClientRect(), x2 = mine2.left + mine2.width / 2 + dx;
         push = pinned ? 0 : x2 < box2.left + EDGE3 ? -SPEED * Math.min(1, (box2.left + EDGE3 - x2) / EDGE3) : x2 > box2.right - EDGE3 ? SPEED * Math.min(1, (x2 - (box2.right - EDGE3)) / EDGE3) : 0;
-        if (push && !frame) frame = requestAnimationFrame(scrolling);
+        if (push && !frame2) frame2 = requestAnimationFrame(scrolling);
       }, () => {
         if (!started) return;
         const drop2 = !cancelled && to !== from;
@@ -34864,7 +34938,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
     ) + cards(
       "Panels",
-      card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.pin, T.yellow, "Kept preview", "Pin a hover card. Esc closes it.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
+      card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.pin, T.yellow, "Kept preview", "A hover card opens here in the page, or pinned as a window.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
     ) },
     { key: "files", label: "Files", hint: "What opens as what", icon: UI_ICON.files, tone: "var(--nc-teal)", desc: "Files show as pages, with the sidebar and tabs still there.", body: cards(
       "Shown as",
@@ -42451,7 +42525,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (!full) out.innerHTML = steps.map((x2) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x2)}\u2026</span></div>`).join("");
       };
       let full = "";
-      let frame = 0;
+      let frame2 = 0;
       const waiting = window.setInterval(() => {
         if (!full) meta.textContent = `Thinking\u2026 ${Math.round((Date.now() - started) / 1e3)}s`;
       }, 1e3);
@@ -42461,7 +42535,7 @@ ${rows2.join("\n")}`, name: name2 };
       const done = () => {
         clearInterval(waiting);
         if (!full) meta.textContent = "";
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame2);
         if (cancel === own3.cancel) {
           cancel = leave = null;
           showStop(false);
@@ -42495,8 +42569,8 @@ ${rows2.join("\n")}`, name: name2 };
             full += t;
             const s = getSelection();
             if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
-            frame ||= requestAnimationFrame(() => {
-              frame = 0;
+            frame2 ||= requestAnimationFrame(() => {
+              frame2 = 0;
               paint3(turn, full, false);
             });
           },
@@ -45479,6 +45553,7 @@ ${rows2.join("\n")}`, name: name2 };
       name: get("name")?.value || heading,
       about: get("description")?.value || get("brief")?.value || para?.replace(/\s+/g, " ").slice(0, 280),
       triggers: get("triggers")?.items ?? [],
+      sections: [...body.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").matchAll(/^##\s+(.+?)\s*#*$/gm)].map((m) => m[1].replace(/[`*_]/g, "")),
       hint: get("argument-hint")?.value,
       updated: get("updated")?.value
     };
@@ -45494,7 +45569,37 @@ ${rows2.join("\n")}`, name: name2 };
       head.push(c[1].trim());
     }
     const about = (head.join(" ").trim() || doc?.trim() || "").replace(/\s+/g, " ").slice(0, 280);
-    return { name: rel.split("/").pop(), about: about || void 0, triggers: [] };
+    return { name: rel.split("/").pop(), about: about || void 0, triggers: [], sections: [] };
+  }
+  function aboutParts(about) {
+    const cut2 = (text2, ends) => {
+      const out = [];
+      let from = 0, depth2 = 0, code2 = false;
+      for (let i3 = 0; i3 < text2.length; i3++) {
+        const c = text2[i3];
+        if (c === "`") code2 = !code2;
+        else if (!code2 && c === "(") depth2++;
+        else if (!code2 && c === ")") depth2 = Math.max(0, depth2 - 1);
+        else if (!code2 && !depth2 && ends.test(c) && /\s/.test(text2[i3 + 1] ?? "") && !/\b(?:e\.g|i\.e|vs|etc|no)$/i.test(text2.slice(from, i3))) {
+          out.push(text2.slice(from, c === ";" ? i3 : i3 + 1).trim());
+          from = i3 + 1;
+        }
+      }
+      return [...out, text2.slice(from).trim()].filter(Boolean);
+    };
+    let parts2 = cut2(about, /[.!?]/);
+    if (parts2.length === 1 && about.length > 120) parts2 = cut2(about, /;/);
+    const cap = (t) => t.replace(/^[a-z]/, (c) => c.toUpperCase());
+    return { lead: parts2[0] ?? "", points: parts2.slice(1).map(cap) };
+  }
+  function triggerRows(triggers) {
+    const by = /* @__PURE__ */ new Map();
+    for (const t of triggers) {
+      const m = /^([a-z]+):(.+)$/.exec(t);
+      const kind = m ? m[1] : "also", value = (m ? m[2] : t).trim();
+      by.set(kind, [...by.get(kind) ?? [], value]);
+    }
+    return [...by];
   }
   var claudeRoot = () => /^(\/(?:Users|home)\/[^/]+\/\.claude)\//.exec(decodeURIComponent(location.pathname))?.[1] ?? null;
   var skillNames = null;
@@ -45510,7 +45615,7 @@ ${rows2.join("\n")}`, name: name2 };
     a.className = "fe-ref";
     a.href = url;
     a.dataset.kind = ref.kind;
-    hoverCard(a, () => refCard(ref, url), { place: "below", align: "start" });
+    hoverCard(a, () => refCard(ref, url, a), { place: "below", align: "start" });
     return a;
   }
   function linkGccRefs() {
@@ -45556,25 +45661,47 @@ ${rows2.join("\n")}`, name: name2 };
     frag.append(text2.slice(at2));
     s.replaceChildren(frag);
   }
-  var KEEP_BTN2 = `<button type="button" class="btn" data-icon data-size="xs" data-keep title="Keep open" aria-label="Keep open">${UI_ICON.pin}</button>`;
-  function refCard(ref, url) {
+  var cardBtn = (act2, icon3, title2) => `<button type="button" class="btn" data-icon data-size="xs" data-${act2} title="${title2}" aria-label="${title2}">${icon3}</button>`;
+  var POINTS = 4;
+  var SECTIONS = 5;
+  function cardBody(f) {
+    const { lead, points } = aboutParts(f.about ?? "");
+    const md2 = (t) => mdInline(t, "", { html: false });
+    const line2 = (label, body) => `<dt>${esc(label)}</dt><dd>${body}</dd>`;
+    const lines = [
+      f.hint ? line2("Takes", `<code>${esc(f.hint)}</code>`) : "",
+      f.sections.length ? line2("Inside", f.sections.slice(0, SECTIONS).map((t) => `<button type="button" class="fe-ref-sec" data-sec="${esc(t)}" title="Read this part">${esc(t)}</button>`).join("")) : "",
+      ...triggerRows(f.triggers).map(([kind, values]) => line2(kind[0].toUpperCase() + kind.slice(1), `<span title="${esc(values.join(", "))}">${values.map(esc).join(", ")}</span>`))
+    ].join("");
+    return (lead ? `<p class="fe-ref-lead">${md2(lead)}</p>` : "") + (points.length ? `<ul class="fe-ref-points">${points.slice(0, POINTS).map((t) => `<li>${md2(t)}</li>`).join("")}</ul>` : "") + (lines ? `<dl class="fe-ref-lines">${lines}</dl>` : "");
+  }
+  function refCard(ref, url, link) {
     const el3 = document.createElement("div");
     el3.className = "fe-ctx fe-ref-card";
-    el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-path">${esc(ref.rel)}</span>${KEEP_BTN2}</div><p class="fe-ref-about">Reading\u2026</p>`;
+    const path = `${claudeRoot()}/${ref.rel}`;
+    const inPage = !!link?.closest(".fe-md") && !link.closest(".fe-peek");
+    const head = (name2) => `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(name2)}</span><span class="fe-ref-do">${inPage ? cardBtn("here", UI_ICON.expand, "Open here") : ""}${cardBtn("keep", UI_ICON.pin, "Keep open")}</span></div>`;
+    el3.innerHTML = `${head(ref.rel)}<p class="fe-ref-lead">Reading\u2026</p>`;
     el3.addEventListener("click", (e) => {
-      if (!e.target.closest("[data-keep]")) return;
+      const t = e.target, sec = t.closest("[data-sec]");
+      if (inPage && (sec || t.closest("[data-here]"))) {
+        closeLayer(el3);
+        openInlinePeek(link, path, sec?.dataset.sec);
+        return;
+      }
+      if (!sec && !t.closest("[data-keep]")) return;
       const at2 = el3.getBoundingClientRect();
       closeLayer(el3);
-      openPeek(`${claudeRoot()}/${ref.rel}`, { x: at2.left, y: at2.top });
+      openPeek(path, { x: at2.left, y: at2.top });
     });
     const read3 = ref.kind === "script" ? (t) => scriptFacts(t, ref.rel) : cardFacts;
     if (!facts.has(url)) facts.set(url, fetchFileText(url).then(read3).catch(() => null));
     void facts.get(url).then((f) => {
       if (!f) {
-        el3.querySelector(".fe-ref-about").textContent = "Could not read this file.";
+        el3.querySelector(".fe-ref-lead").textContent = "Could not read this file.";
         return;
       }
-      el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(f.name ?? ref.rel)}</span>${KEEP_BTN2}</div>` + (f.about ? `<p class="fe-ref-about">${esc(f.about)}</p>` : "") + (f.hint ? `<p class="fe-ref-hint">${esc(f.hint)}</p>` : "") + (f.triggers.length ? `<div class="fe-ref-chips">${f.triggers.slice(0, 8).map((t) => `<span class="chip" data-size="sm">${esc(t)}</span>`).join("")}</div>` : "") + `<div class="fe-ref-foot">${esc(ref.rel)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
+      el3.innerHTML = head(f.name ?? ref.rel) + cardBody(f) + `<div class="fe-ref-foot">${esc(ref.rel)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
     });
     return el3;
   }

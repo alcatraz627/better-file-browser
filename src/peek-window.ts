@@ -1,14 +1,15 @@
 // A file in a small window that floats over the page without blocking it: drag it by
 // its title bar, size it from its corner, keep several open, and press one to bring it
-// to the front. Its body is the shared file viewer, so Markdown, code, pictures and
-// tables look as they do in the preview.
+// to the front. Or the same file inside the page, under the line that names it.
+// Its body is the shared file viewer, so Markdown, code, pictures and tables look as
+// they do in the preview.
 import type { Entry } from './types';
 import { mountFileView } from './file-view';
 import { UI_ICON } from './control-icons';
 import { icoPath } from './icons';
 import { escTaken } from './layer';
 import { resizable, startDrag } from './resize';
-import { jsonPref } from './storage';
+import { jsonPref, numberPref } from './storage';
 import { esc, fileHref } from './utils';
 
 /** What a window needs from the page around it. */
@@ -56,10 +57,8 @@ function fit(el: HTMLElement, w: number, h: number): void {
 
 const entryOf = (path: string): Entry => ({ name: path.split('/').pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: '' });
 
-/** Open a file in a window at `at` (its top left), or bring up the one already open for it. */
-export function openPeek(path: string, at?: { x: number; y: number }): HTMLElement {
-  const had = windows.get(path);
-  if (had?.isConnected) { toFront(had); return had; }
+/** A file with a title bar, its buttons and its body: what a window and an inline peek have in common. */
+function frame(path: string, o: { extra?: string; onShown?: (body: HTMLElement) => void; onGone?: () => void }): { el: HTMLElement; close: () => void } {
   const name = path.split('/').filter(Boolean).pop() ?? path;
   const opener = document.activeElement as HTMLElement | null;
   const el = document.createElement('div');
@@ -68,25 +67,40 @@ export function openPeek(path: string, at?: { x: number; y: number }): HTMLEleme
   el.setAttribute('aria-label', name);
   el.tabIndex = -1;
   el.dataset.path = path;
-  el.innerHTML = `<header class="bar fe-peek-head"><span class="fe-peek-ico">${icoPath(path)}</span><b class="fe-peek-name" title="${esc(path)}">${esc(name)}</b><span data-modes hidden></span>`
+  el.innerHTML = `<header class="bar fe-peek-head"><span class="fe-peek-ico">${icoPath(path)}</span><b class="fe-peek-name" title="${esc(path)}">${esc(name)}</b><span data-modes hidden></span>${o.extra ?? ''}`
     + `<button type="button" class="btn" data-icon data-size="sm" data-act="tab" title="Open as tab" aria-label="Open as tab">${UI_ICON.tab}</button>`
     + `<button type="button" class="btn" data-icon data-size="sm" data-act="close" title="Close (Esc)" aria-label="Close">${UI_ICON.close}</button></header>`
     + '<div class="fe-peek-body"></div><div class="fe-peek-rz"></div>';
-  (document.getElementById('fe') ?? document.body).append(el);
-
   const gone = new AbortController();
   const close = () => {
     const held = el.contains(document.activeElement);
     gone.abort();
-    windows.delete(path);
+    o.onGone?.();
     el.remove();
     if (held && opener?.isConnected) opener.focus({ preventScroll: true });
   };
+  const body = el.querySelector<HTMLElement>('.fe-peek-body')!;
   const view = mountFileView({
-    body: el.querySelector<HTMLElement>('.fe-peek-body')!, modes: el.querySelector<HTMLElement>('[data-modes]')!, notify: host.notify,
+    body, modes: el.querySelector<HTMLElement>('[data-modes]')!, notify: host.notify,
+    // The viewer hands over the text just before it draws it, and the page dresses what was drawn before the next frame.
+    onText: () => requestAnimationFrame(() => o.onShown?.(body)),
     onKey: tok => { if (tok === 'Esc') close(); }, signal: gone.signal,
   });
   view.show(entryOf(path));
+  el.addEventListener('click', e => {
+    const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'close') close();
+    else if (act === 'tab') host.openTab(path);
+  });
+  return { el, close };
+}
+
+/** Open a file in a window at `at` (its top left), or bring up the one already open for it. */
+export function openPeek(path: string, at?: { x: number; y: number }): HTMLElement {
+  const had = windows.get(path);
+  if (had?.isConnected) { toFront(had); return had; }
+  const { el } = frame(path, { onGone: () => windows.delete(path) });
+  (document.getElementById('fe') ?? document.body).append(el);
 
   const s = sizeOf.get(), n = windows.size;
   el.style.width = `${Math.min(s.w, innerWidth - 16)}px`;
@@ -96,11 +110,6 @@ export function openPeek(path: string, at?: { x: number; y: number }): HTMLEleme
   toFront(el);
 
   el.addEventListener('pointerdown', () => toFront(el), true);
-  el.addEventListener('click', e => {
-    const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
-    if (act === 'close') close();
-    else if (act === 'tab') host.openTab(path);
-  });
   el.querySelector('.fe-peek-head')!.addEventListener('pointerdown', e => {
     const p = e as PointerEvent;
     if (p.button !== 0 || (p.target as Element).closest('button, a, [data-modes]')) return;
@@ -114,6 +123,59 @@ export function openPeek(path: string, at?: { x: number; y: number }): HTMLEleme
     commit: () => sizeOf.set({ w: el.offsetWidth, h: el.offsetHeight }),
     reset: () => fit(el, FIRST.w, FIRST.h),
   });
+  return el;
+}
+
+const inlineHeight = numberPref('bfb-peek-inline-h-v1', 360, n => n >= 140);
+let inline: { el: HTMLElement; close: () => void } | null = null;
+
+/** The block of the page a link sits in, which an inline peek opens under. */
+function blockOf(link: HTMLElement): HTMLElement {
+  const table = link.closest<HTMLElement>('table');
+  if (table) return table.closest<HTMLElement>('.fe-md-tablewrap') ?? table;
+  return link.closest<HTMLElement>('li, p, blockquote, h1, h2, h3, h4, h5, h6') ?? link;
+}
+
+/**
+ * Open a file inside the page, under the line that names it, and push the rest down: read it there, then close it and
+ * carry on. One at a time; `heading` scrolls to that section. The pin in its head makes it a window.
+ */
+export function openInlinePeek(link: HTMLElement, path: string, heading?: string): HTMLElement {
+  inline?.close();
+  const { el, close } = frame(path, {
+    extra: `<button type="button" class="btn" data-icon data-size="sm" data-act="window" title="Keep open" aria-label="Keep open">${UI_ICON.pin}</button>`,
+    onShown: body => {
+      const to = heading && [...body.querySelectorAll<HTMLElement>('.fe-md :is(h1,h2,h3)')].find(x => x.textContent?.trim().startsWith(heading));
+      if (to) body.scrollTop += to.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+      // The page's own headings keep their addresses: a link to one must not land in here.
+      body.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    },
+    onGone: () => { inline = null; seen.disconnect(); },
+  });
+  el.classList.add('inline');
+  el.setAttribute('role', 'region');
+  const block = blockOf(link);
+  if (block.tagName === 'LI') block.append(el); else block.after(el);
+  // A line put out of sight, by a tab or a folded section, takes its peek with it.
+  const seen = new ResizeObserver(() => { el.hidden = !link.getClientRects().length; });
+  seen.observe(block);
+  inline = { el, close };
+  const size = (h: number) => { el.style.height = `${Math.round(Math.max(140, Math.min(h, innerHeight * .8)))}px`; };
+  size(inlineHeight.get());
+  resizable(el.querySelector<HTMLElement>('.fe-peek-rz')!, {
+    axis: 'y', label: 'Resize the preview',
+    size: () => ({ w: 0, h: el.offsetHeight }),
+    apply: (_w, h) => size(h),
+    commit: () => inlineHeight.set(el.offsetHeight),
+    reset: () => size(360),
+  });
+  el.querySelector('[data-act="window"]')!.addEventListener('click', () => {
+    const at = el.getBoundingClientRect();
+    close();
+    openPeek(path, { x: at.left, y: at.top });
+  });
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'nearest' });
   return el;
 }
 

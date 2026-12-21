@@ -24,7 +24,7 @@ const filler = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long pag
 mkdirSync(`${ROOT}/rules`, { recursive: true });
 mkdirSync(`${ROOT}/features`, { recursive: true });
 mkdirSync(`${ROOT}/skills`, { recursive: true });
-writeFileSync(`${ROOT}/rules/shell.md`, doc('Shell', 'One command per call, nothing chained.', `Ask a tool for less output.\n\n| Do | Run |\n|---|---|\n| list | \`ls\` |\n\n${filler}`));
+writeFileSync(`${ROOT}/rules/shell.md`, doc('Shell', 'One command per call, nothing chained. Ask a tool for less with `rg -m 5` (or `sed -n`). Never dump the **whole** environment. Read one value by name.', `Ask a tool for less output.\n\n| Do | Run |\n|---|---|\n| list | \`ls\` |\n\n${filler}\n\n## Deleting files\n\nUse the trash.\n\n${filler}`));
 writeFileSync(`${ROOT}/rules/testing.md`, doc('Testing', 'Run the change before calling it done.', 'Collect is not run.'));
 writeFileSync(`${ROOT}/features/guide.md`, doc('Guide', 'How the rules fit.', 'See `rules/shell.md` and `rules/testing.md`.\n\nA path that is not there: `rules/missing.md`.'));
 
@@ -54,6 +54,39 @@ try {
     const at = await page.$eval('.fe-ref-card', c => { const r = c.getBoundingClientRect(); return { left: r.left, top: r.top }; });
     return at;
   };
+
+  // The card is cut to be scanned: a lead, a point a line with its code drawn, the sections, and the triggers by kind.
+  await keepFrom(0);
+  const said = await page.$eval('.fe-ref-card', c => ({ lead: c.querySelector('.fe-ref-lead').textContent, points: [...c.querySelectorAll('.fe-ref-points li')].map(l => l.textContent), code: c.querySelectorAll('.fe-ref-points code').length, bold: c.querySelector('.fe-ref-points strong')?.textContent, secs: [...c.querySelectorAll('.fe-ref-sec')].map(s => s.textContent), rows: [...c.querySelectorAll('dt')].map(d => d.textContent) }));
+  check(said.lead === 'One command per call, nothing chained.' && said.points.length === 3 && said.code === 2 && said.bold === 'whole', 'the card leads with one line, then a point a line, drawn as Markdown', said);
+  check(said.secs.join() === 'Deleting files' && said.rows.join() === 'Inside,Topic', 'and lists the parts of the file and what brings it up', said);
+
+  // Open here reads the file inside the page, under the line that names it, and a part's name goes to that part.
+  await page.click('.fe-ref-card [data-here]');
+  await page.waitForSelector('.fe-peek.inline .fe-md table');
+  const inl = () => page.evaluate(() => {
+    const el = document.querySelector('.fe-peek.inline'), b = el?.querySelector('.fe-peek-body');
+    return el && { after: el.previousElementSibling?.textContent.slice(0, 17), next: el.nextElementSibling?.textContent.slice(0, 6), ids: el.querySelectorAll('[id]').length, h: el.offsetHeight, top: b.scrollTop, held: el.contains(document.activeElement), all: document.querySelectorAll('.fe-peek').length };
+  });
+  await until(async () => (await inl()).ids === 0);
+  let i = await inl();
+  check(i.after === 'See rules/shell.m' && i.next === 'A path' && i.ids === 0 && i.held && i.all === 1, 'the file opens in the page, between the line that names it and the next', i);
+  await sleep(300);
+  await shot(page, 'refs-inline');
+  const foot = await (await page.$('.fe-peek.inline .fe-peek-rz')).boundingBox();
+  await page.mouse.move(foot.x + 200, foot.y + 4); await page.mouse.down(); await page.mouse.move(foot.x + 200, foot.y + 84, { steps: 5 }); await page.mouse.up();
+  check(Math.abs((await inl()).h - i.h - 80) <= 3, 'its foot sizes it', [(await inl()).h, i.h]);
+  await page.evaluate(() => document.querySelector('.fe-peek.inline').focus());
+  await page.keyboard.press('Escape'); await sleep(150);
+  check(!await inl() && page.url().endsWith('guide.md'), 'Esc folds it away and stays on the page');
+  await page.mouse.move(5, 890); await sleep(300);
+  await keepFrom(0);
+  await page.click('.fe-ref-card .fe-ref-sec');
+  await until(async () => (await inl())?.top > 200);
+  i = await inl();
+  check(i?.top > 200 && await page.evaluate(() => { const b = document.querySelector('.fe-peek.inline .fe-peek-body').getBoundingClientRect(), t = [...document.querySelectorAll('.fe-peek.inline h2')].find(x => x.textContent.includes('Deleting')).getBoundingClientRect(); return Math.round(t.top - b.top); }).then(d => (i.off = d) >= 0 && d < 40), 'a part named on the card opens the file at that part', i);
+  await page.click('.fe-peek.inline [data-act="close"]');
+  await page.mouse.move(5, 890); await sleep(300);
 
   // The card has the button, and the button turns it into a window at its own spot.
   const at = await keepFrom(0);

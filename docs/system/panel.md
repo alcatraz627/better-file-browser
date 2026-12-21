@@ -90,6 +90,16 @@ outside press and Esc closes only the window the keyboard is in
 (`peekKeys`, tried before the page's own keys). While focus is in one, only
 keys that work in a text field run. Its body is `mountFileView`.
 
+## The peek inside the page
+
+`openInlinePeek` in the same file opens a file in the flow of a Markdown page,
+under the block that holds the link, and pushes the rest down. It comes from a
+hover card's Open here, or from the name of a section on the card, which opens
+the file at that section. One is open at a time. Its foot sizes it
+(`bfb-peek-inline-h-v1`), the pin turns it into a window, and Esc closes it.
+Its headings lose their ids, so the page's own links keep working, and comments
+skip its words (`SKIP` in `src/comment-anchor.ts`).
+
 ## Docked preview and the sidebar
 
 A docked preview folds the sidebar away while it shows. Closing it, or

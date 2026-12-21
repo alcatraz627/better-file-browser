@@ -251,7 +251,7 @@ better-file-browser/
 │   ├── file-page.ts            takeover for a file opened directly in the tab
 │   ├── file-view.ts            one file drawn in a panel: the preview and the chat window both use it
 │   ├── preview-files.ts        the folder's files beside the preview; frame-keys.ts passes keys on from inside a page
-│   ├── peek-window.ts          a file kept in a window over the page: drag, size, stack, Esc
+│   ├── peek-window.ts          a file kept in a window over the page, or opened inside it under the line that names it
 │   ├── strip.ts · strip-drag.ts · strip-wheel.ts · recent-menu.ts   the tab strip: its tabs, pointer drag, the wheel, the Recent pages menu
 │   ├── symbols.ts · module-paths.ts · code-nav.ts   names in code: what defines them, which file an import is, the card
 │   ├── diff-model.ts · diff-view.ts   .diff and .patch files

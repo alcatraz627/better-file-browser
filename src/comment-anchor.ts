@@ -62,7 +62,7 @@ export function visibleMap(src: string): Mapped {
 /** What a reader sees of a span of markdown source. */
 export const visibleOf = (src: string): string => visibleMap(src).s;
 
-const SKIP = 'script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,.fe-fb-meta,.fe-fb-sig,.fe-fb-acts,[hidden]';
+const SKIP = 'script,style,svg,textarea,.fe-md-anchor,.fe-md-code-bar,.fe-md-fnref,.fe-md-fnback,.fe-peek,.fe-fb-meta,.fe-fb-sig,.fe-fb-acts,[hidden]';
 
 /** The rendered blocks covering source lines first..last. */
 const blocksFor = (page: HTMLElement, first: number, last: number) =>
