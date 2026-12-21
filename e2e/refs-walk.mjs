@@ -159,6 +159,30 @@ try {
   check((await peeks()).length === 1 && (await peeks())[0].path.endsWith('/rules/testing.md'), 'the file opens in a window of its own');
   await sleep(600);
   await shot(page, 'refs-show-contents');
+
+  // The window draws every kind of file the preview does.
+  writeFileSync(`${h.fixture}/wide.svg`, '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><rect width="1200" height="600" fill="#3a7"/></svg>');
+  writeFileSync(`${h.fixture}/sheet.csv`, 'name,size\n' + Array.from({ length: 60 }, (_, i) => `row ${i},${i}`).join('\n') + '\n');
+  writeFileSync(`${h.fixture}/doc.pdf`, '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj\ntrailer<</Root 1 0 R>>\n');
+  await page.goto(`file://${h.fixture}/`, { waitUntil: 'load' }); await page.waitForSelector('#fe-tbody tr');
+  const inWindow = async (file, sel) => {
+    await page.evaluate(n => document.querySelector(`#fe-tbody tr a[href$="${n}"]`).click(), file); await sleep(400);
+    await page.click('#fe-ql-app-more'); await page.waitForSelector('.fe-ctx-item[data-act="ow:peek"]'); await page.click('.fe-ctx-item[data-act="ow:peek"]');
+    await page.waitForSelector(`.fe-peek ${sel}`, { timeout: 5000 }).catch(() => null); await sleep(500);
+    const got = await page.evaluate(s => { const w = document.querySelector('.fe-peek'), b = w?.querySelector('.fe-peek-body').getBoundingClientRect(), x = w?.querySelector(s), r = x?.getBoundingClientRect(); return r && { front: w.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)), inside: r.left >= b.left - 1 && r.right <= b.right + 1, w: Math.round(r.width), h: Math.round(r.height), room: [Math.round(b.width), Math.round(b.height)] }; }, sel);
+    await shot(page, `refs-window-${file.split('.')[1]}`);
+    return got;
+  };
+  const shut = async () => { await page.click('.fe-peek [data-act="close"]'); await sleep(200); };
+  const pic = await inWindow('wide.svg', 'img');
+  check(pic?.front && pic.inside && pic.w > 200 && await page.$eval('.fe-peek .fe-ql-imgbar', b => b.checkVisibility()), 'from the preview, the window comes to the front; a picture fits it, with its tools over it', pic);
+  await shut();
+  const pdf = await inWindow('doc.pdf', 'embed.fe-ql-pdf');
+  check(pdf?.inside && pdf.h >= pdf.room[1] - 2, 'a PDF fills the window', pdf);
+  await shut();
+  const sheet = await inWindow('sheet.csv', '.fe-ql-table');
+  check(sheet?.inside && sheet.h > sheet.room[1] && await page.$eval('.fe-peek-body', b => { b.scrollTop = 200; return b.scrollTop === 200; }), 'a table scrolls inside the window', sheet);
+  await shut();
 } catch (err) {
   console.error(err);
   failed++;

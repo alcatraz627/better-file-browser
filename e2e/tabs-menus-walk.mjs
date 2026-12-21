@@ -317,6 +317,33 @@ try {
   await sleep(400);
   check((await tabs())[0] === order1[0], 'and the pinned one cannot be dragged past the unpinned');
 
+  // A strip too long for the window scrolls under a tab held at its end, and the tab lands last; the same back to the start.
+  const long = '/tmp/bfb-tabs-long';
+  rmSync(long, { recursive: true, force: true }); mkdirSync(long, { recursive: true });
+  for (let i = 10; i < 34; i++) writeFileSync(`${long}/file-${i}.txt`, 'x\n');
+  const wide = await h3.open(long);
+  await applyTheme(wide);
+  await wide.keyboard.down('Alt');
+  for (let i = 0; i < 24; i++) await wide.click(`#fe-tbody tr[data-idx]:nth-child(${i + 2}) td.c-nm`);
+  await wide.keyboard.up('Alt'); await sleep(400);
+  const names = () => wide.$$eval('#fe-tabs .fe-tab:not(.temp)', t => t.map(x => decodeURIComponent(x.getAttribute('href')).split('/').filter(Boolean).pop()));
+  const room = () => wide.$eval('#fe-tabs', t => { const r = t.getBoundingClientRect(); return { l: r.left, r: r.right, y: r.top + r.height / 2, over: t.scrollWidth - t.clientWidth, at: Math.round(t.scrollLeft) }; });
+  await wide.$eval('#fe-tabs', t => { t.scrollLeft = 0; }); await sleep(150);
+  const was = await names(), edge = await room();
+  const pull = async (name, x) => {
+    const at = await wide.$$eval('#fe-tabs .fe-tab', (t, n) => { const r = t.find(e => decodeURIComponent(e.getAttribute('href')).includes(n)).getBoundingClientRect(); return r.left + r.width / 2; }, name);
+    await wide.mouse.move(at, edge.y); await wide.mouse.down(); await wide.mouse.move(x, edge.y, { steps: 12 });
+    for (let i = 0; i < 60; i++) { const was = (await room()).at; await sleep(120); if ((await room()).at === was) break; }
+    await wide.mouse.up(); await sleep(400);
+  };
+  await pull(was[1], edge.r - 4);
+  const ended = await names();
+  check(edge.over > 200 && ended.at(-1) === was[1] && ended.length === was.length, `in a strip that scrolls (${edge.over}px over), a tab held at the end lands last: ${ended.slice(-2).join(' | ')}`);
+  await pull(was[1], edge.l + 4);
+  check((await names())[0] === was[1], `and held at the start lands first: ${(await names()).slice(0, 2).join(' | ')}`);
+  await wide.close(); rmSync(long, { recursive: true, force: true });
+  await page.bringToFront();
+
   // Recent pages: the newest twenty, without this page; the tab here, then a Chrome tab that shows it, then a new tab.
   const there = n => `${short}/${n}.txt`;
   await page.goto('file://' + there('seven'), { waitUntil: 'load' });

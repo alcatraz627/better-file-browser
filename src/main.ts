@@ -8,7 +8,7 @@ import {
   homeDir, setHomeDir, syncHtmlGuard, keepPageBg, textPref, type CoverShape, SETTINGS_KEY, PALETTE_KEY, THEME_KEY, SKY_KEY, GLOW_KEY, MOTION_KEY,
 } from './storage';
 import { notes } from './notes';
-import { initPreview, closePreview } from './preview';
+import { initPreview, closePreview, isPreviewDocked, isPreviewOpen } from './preview';
 import { askSidebar, chooseSidebar, initSidebarShown } from './side-shown';
 import { initSidePeek } from './side-peek';
 import { initDragPan } from './drag-pan';
@@ -348,7 +348,7 @@ loadKv().catch(() => {}).then(function () {
   initSettingsUi(app, listing);
   initPhoneSeed();
   initFeedback(app);
-  initPeek({ notify: app.toast, openTab: p => app.strip.go(p) });
+  initPeek({ notify: app.toast, openTab: p => app.strip.go(p), makeRoom: () => { if (isPreviewOpen() && !isPreviewDocked()) closePreview(); } });
   initRecentMenu(app);
   initPhoneButtons(rawPath, app.toast);
   initAddressRouting();

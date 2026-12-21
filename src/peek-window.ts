@@ -17,6 +17,8 @@ export interface PeekHost {
   notify(message: string): void;
   /** Keep a file as a tab here and go to it. */
   openTab(path: string): void;
+  /** Put away what lies over the page, such as the floating preview, which would hide a new window behind it. */
+  makeRoom?(): void;
 }
 interface Size { w: number; h: number }
 
@@ -97,6 +99,7 @@ function frame(path: string, o: { extra?: string; onShown?: (body: HTMLElement) 
 
 /** Open a file in a window at `at` (its top left), or bring up the one already open for it. */
 export function openPeek(path: string, at?: { x: number; y: number }): HTMLElement {
+  host.makeRoom?.();
   const had = windows.get(path);
   if (had?.isConnected) { toFront(had); return had; }
   const { el } = frame(path, { onGone: () => windows.delete(path) });

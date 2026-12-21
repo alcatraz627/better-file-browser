@@ -13698,6 +13698,7 @@ ${end.comment}` : end.comment;
     return { el: el3, close };
   }
   function openPeek(path, at2) {
+    host.makeRoom?.();
     const had = windows.get(path);
     if (had?.isConnected) {
       toFront(had);
@@ -47957,7 +47958,9 @@ ${rows2.join("\n")}`, name: name2 };
     initSettingsUi(app2, listing);
     initPhoneSeed();
     initFeedback(app2);
-    initPeek({ notify: app2.toast, openTab: (p) => app2.strip.go(p) });
+    initPeek({ notify: app2.toast, openTab: (p) => app2.strip.go(p), makeRoom: () => {
+      if (isPreviewOpen() && !isPreviewDocked()) closePreview();
+    } });
     initRecentMenu(app2);
     initPhoneButtons(rawPath, app2.toast);
     initAddressRouting();
