@@ -286,7 +286,7 @@ export function initSidebar(app: App): void {
     const btn = el('fe-bm-btn');
     btn.classList.toggle('on', on);
     const what = app.fileMode ? 'file' : 'folder';
-    btn.title = on ? `Remove this ${what} from Saved` : `Save this ${what} (sidebar)`;
+    btn.title = on ? `Remove this ${what} from Saved` : `Save this ${what}`;
     el('fe-bm-path').setAttribute('fill', on ? 'currentColor' : 'none');
   }
   function refreshSaved(): void {

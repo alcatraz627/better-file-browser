@@ -32,10 +32,10 @@ export function runCommand(id: string, key?: string): boolean {
 /// The key-map row a control on screen belongs to, so its tooltip and badge can show the key.
 export const rowOfButton = (el: Element): KeyDef | undefined => KEYMAP.find(d => d.button && el.matches(d.button));
 
-/// The keys a control's tooltip shows: those of the row that names it, where this page answers them.
+/// The keys a control's tooltip shows: those of the rows that name it, where this page answers them.
 const tipKeys = (el: Element): string[] => {
-  const d = KEYMAP.find(x => (x.button && el.matches(x.button)) || (x.named && el.matches(x.named)));
-  return d && (!d.own || bound.has(d.id)) ? d.keys : [];
+  const rows = KEYMAP.filter(x => (x.button && el.matches(x.button)) || (x.named && el.matches(x.named)));
+  return rows.filter(d => !d.own || bound.has(d.id)).flatMap(d => d.keys);
 };
 
 /// Give every key whose row names a button, and that no module has bound, the plain job of

@@ -12686,11 +12686,14 @@ ${end.comment}` : end.comment;
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"], icon: "prev" },
-    { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true, icon: "pi:home" },
+    { id: "home", group: "Go", title: "Home", keys: ["g h", "e 0"], own: true, over: true, icon: "pi:home", named: "#fe-tab-home" },
     { id: "path", group: "Go", title: "Type a path", keys: ["l"], own: true, button: "#fe-open-path", icon: "link" },
     { id: "goto-bg", group: "Go", title: "Open the typed path as a background tab", keys: ["\u2325\u21A9"], scope: "goto", own: true, field: true, icon: "link" },
     { id: "open-pick", group: "Go", title: "Open a file or folder", keys: ["o"], own: true, button: "#fe-open-pick", icon: "folderOpen", named: '[data-hp-act="pick"]' },
     { id: "save", group: "Go", title: "Save or unsave folder", keys: ["b"], own: true, button: "#fe-bm-btn", icon: "pi:bm" },
+    { id: "here-link", group: "Go", title: "Copy a link to this page", keys: ["\u21E7L"], own: true, button: "#fe-phone-btn", icon: "phone" },
+    { id: "here-path", group: "Go", title: "Copy the path of this page", keys: ["\u21E7P"], own: true, button: "#fe-path-btn", icon: "copyPath" },
+    { id: "here-with", group: "Go", title: "Open this page with another app", keys: ["\u21E7X"], own: true, button: "#fe-open-with", icon: "external" },
     { id: "terminal", group: "Go", title: "Terminal here", keys: ["`"], own: true, button: "#fe-term-btn", icon: "terminal" },
     { id: "terminal-copy", group: "Go", title: "Copy terminal command", keys: ["\u21E7`"], own: true, icon: "copy" },
     { id: "to-listing", group: "Go", title: "Focus the listing", keys: ["g l"], own: true, icon: "list" },
@@ -12755,8 +12758,8 @@ ${end.comment}` : end.comment;
     { id: "filter-panel", group: "View", title: "Filter panel", keys: ["f"], own: true, button: "#fe-filter-btn", icon: "pi:search" },
     { id: "deep", group: "View", title: "Include subfolders", keys: ["\u21E7D"], scope: "listing", own: true, icon: "stack" },
     { id: "hidden", group: "View", title: "Hidden files", keys: ["."], own: true, button: "#fe-hidden-btn", icon: "eye", setting: "#fe-st-hidden" },
-    { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true, icon: "zoomIn", setting: "#fe-st-density" },
-    { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true, icon: "zoomOut", setting: "#fe-st-density" },
+    { id: "zoom-in", group: "View", title: "Less detail, bigger items", keys: ["="], own: true, icon: "zoomIn", setting: "#fe-st-density", named: "#fe-density-wrap" },
+    { id: "zoom-out", group: "View", title: "More detail, smaller items", keys: ["-"], own: true, icon: "zoomOut", setting: "#fe-st-density", named: "#fe-density-wrap" },
     { id: "zoom-reset", group: "View", title: "Standard detail", keys: ["0"], own: true, icon: "actualSize", setting: "#fe-st-density" },
     // Tabs
     { id: "tab-keep", group: "Tabs", title: "Keep this place", keys: ["m"], own: true, icon: "tab" },
@@ -13283,8 +13286,8 @@ ${end.comment}` : end.comment;
   }
   var rowOfButton = (el3) => KEYMAP.find((d) => d.button && el3.matches(d.button));
   var tipKeys = (el3) => {
-    const d = KEYMAP.find((x2) => x2.button && el3.matches(x2.button) || x2.named && el3.matches(x2.named));
-    return d && (!d.own || bound.has(d.id)) ? d.keys : [];
+    const rows2 = KEYMAP.filter((x2) => x2.button && el3.matches(x2.button) || x2.named && el3.matches(x2.named));
+    return rows2.filter((d) => !d.own || bound.has(d.id)).flatMap((d) => d.keys);
   };
   function bindButtons() {
     for (const d of KEYMAP) {
@@ -39527,8 +39530,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? "file" : "folder"}\u2019s link" aria-label="Copy link">${UI_ICON.phone}</button>
     <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
     <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
-    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || "ghostty"}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
-    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
+    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal \xB7 \u21E7 click to copy">${UI_ICON.terminal}</button>
+    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"}`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
     </button>
     <button id="fe-talk-btn" class="btn" data-icon title="Talk: note, question or search" aria-label="Talk">${UI_ICON.mic}</button>
@@ -39607,8 +39610,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
 
     <div id="fe-main">
       <div id="fe-tabbar">
-        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home (g h)" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
-        <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
+        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
+        <div id="fe-tabs"></div>
         <div id="fe-tabs-end">
           <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
           <button id="fe-tab-recent" class="btn" data-icon title="Recent pages" aria-label="Recent pages" aria-haspopup="menu">${UI_ICON.history}</button>
@@ -39635,7 +39638,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             ${line(`<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3" fill="${initHidden ? "currentColor" : "none"}"/>`, 14)}
           </button>
           <span class="bar-sep" aria-hidden="true"></span>
-          <div id="fe-density-wrap" title="Detail: left bigger, right more facts (- =)">
+          <div id="fe-density-wrap" title="Detail: left bigger, right more facts">
             <span class="fe-density-end" aria-hidden="true">${line('<rect width="16" height="16" x="4" y="4" rx="2"/>', 13)}</span>
             ${sliderHtml("fe-density", [1, 2, 3, 4, 5], "", "Detail", DENSITY_NAMES)}
             <span class="fe-density-end" aria-hidden="true">${line('<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>', 13)}</span>
@@ -41834,7 +41837,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const btn2 = el("fe-bm-btn");
       btn2.classList.toggle("on", on);
       const what = app2.fileMode ? "file" : "folder";
-      btn2.title = on ? `Remove this ${what} from Saved` : `Save this ${what} (sidebar)`;
+      btn2.title = on ? `Remove this ${what} from Saved` : `Save this ${what}`;
       el("fe-bm-path").setAttribute("fill", on ? "currentColor" : "none");
     }
     function refreshSaved() {

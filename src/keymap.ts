@@ -50,11 +50,14 @@ export const KEYMAP: KeyDef[] = [
 
   // Go
   { id: 'up', group: 'Go', title: 'Parent folder', keys: ['⌫', '⌘↑', 'h'], own: true, over: ['⌘↑'], icon: 'prev' },
-  { id: 'home', group: 'Go', title: 'Home', keys: ['g h', 'e 0'], own: true, over: true, icon: 'pi:home' },
+  { id: 'home', group: 'Go', title: 'Home', keys: ['g h', 'e 0'], own: true, over: true, icon: 'pi:home', named: '#fe-tab-home' },
   { id: 'path', group: 'Go', title: 'Type a path', keys: ['l'], own: true, button: '#fe-open-path', icon: 'link' },
   { id: 'goto-bg', group: 'Go', title: 'Open the typed path as a background tab', keys: ['⌥↩'], scope: 'goto', own: true, field: true, icon: 'link' },
   { id: 'open-pick', group: 'Go', title: 'Open a file or folder', keys: ['o'], own: true, button: '#fe-open-pick', icon: 'folderOpen', named: '[data-hp-act="pick"]' },
   { id: 'save', group: 'Go', title: 'Save or unsave folder', keys: ['b'], own: true, button: '#fe-bm-btn', icon: 'pi:bm' },
+  { id: 'here-link', group: 'Go', title: 'Copy a link to this page', keys: ['⇧L'], own: true, button: '#fe-phone-btn', icon: 'phone' },
+  { id: 'here-path', group: 'Go', title: 'Copy the path of this page', keys: ['⇧P'], own: true, button: '#fe-path-btn', icon: 'copyPath' },
+  { id: 'here-with', group: 'Go', title: 'Open this page with another app', keys: ['⇧X'], own: true, button: '#fe-open-with', icon: 'external' },
   { id: 'terminal', group: 'Go', title: 'Terminal here', keys: ['`'], own: true, button: '#fe-term-btn', icon: 'terminal' },
   { id: 'terminal-copy', group: 'Go', title: 'Copy terminal command', keys: ['⇧`'], own: true, icon: 'copy' },
   { id: 'to-listing', group: 'Go', title: 'Focus the listing', keys: ['g l'], own: true, icon: 'list' },
@@ -121,8 +124,8 @@ export const KEYMAP: KeyDef[] = [
   { id: 'filter-panel', group: 'View', title: 'Filter panel', keys: ['f'], own: true, button: '#fe-filter-btn', icon: 'pi:search' },
   { id: 'deep', group: 'View', title: 'Include subfolders', keys: ['⇧D'], scope: 'listing', own: true, icon: 'stack' },
   { id: 'hidden', group: 'View', title: 'Hidden files', keys: ['.'], own: true, button: '#fe-hidden-btn', icon: 'eye', setting: '#fe-st-hidden' },
-  { id: 'zoom-in', group: 'View', title: 'Less detail, bigger items', keys: ['='], own: true, icon: 'zoomIn', setting: '#fe-st-density' },
-  { id: 'zoom-out', group: 'View', title: 'More detail, smaller items', keys: ['-'], own: true, icon: 'zoomOut', setting: '#fe-st-density' },
+  { id: 'zoom-in', group: 'View', title: 'Less detail, bigger items', keys: ['='], own: true, icon: 'zoomIn', setting: '#fe-st-density', named: '#fe-density-wrap' },
+  { id: 'zoom-out', group: 'View', title: 'More detail, smaller items', keys: ['-'], own: true, icon: 'zoomOut', setting: '#fe-st-density', named: '#fe-density-wrap' },
   { id: 'zoom-reset', group: 'View', title: 'Standard detail', keys: ['0'], own: true, icon: 'actualSize', setting: '#fe-st-density' },
 
   // Tabs

@@ -65,8 +65,8 @@ export function renderPage(p: PageParams): string {
     <button id="fe-phone-btn" class="btn" data-icon title="Copy this ${fileMode ? 'file' : 'folder'}’s link" aria-label="Copy link">${UI_ICON.phone}</button>
     <button id="fe-path-btn" class="btn" data-icon title="Copy the path" aria-label="Copy the path">${UI_ICON.copyPath}</button>
     <button id="fe-open-with" class="btn" data-icon title="Open with another app" aria-label="Open with another app" aria-haspopup="menu">${UI_ICON.external}</button>
-    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal (${settings.terminalApp || 'ghostty'}), click opens the current folder, shift-click copies the command">${UI_ICON.terminal}</button>
-    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? 'on' : ''}" title="${curIsBookmarked ? `Remove this ${fileMode ? 'file' : 'folder'} from Saved` : `Save this ${fileMode ? 'file' : 'folder'} (sidebar)`}">
+    <button id="fe-term-btn" class="btn" data-icon title="Open in terminal · ⇧ click to copy">${UI_ICON.terminal}</button>
+    <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? 'on' : ''}" title="${curIsBookmarked ? `Remove this ${fileMode ? 'file' : 'folder'} from Saved` : `Save this ${fileMode ? 'file' : 'folder'}`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? 'currentColor' : 'none'}"/>`)}
     </button>
     <button id="fe-talk-btn" class="btn" data-icon title="Talk: note, question or search" aria-label="Talk">${UI_ICON.mic}</button>
@@ -145,8 +145,8 @@ export function renderPage(p: PageParams): string {
 
     <div id="fe-main">
       <div id="fe-tabbar">
-        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home (g h)" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
-        <div id="fe-tabs" title="Tabs here: t keep, w close, p pin"></div>
+        <a id="fe-tab-home" class="fe-tab-home" hidden title="Home" aria-label="Home"><span class="fe-tab-ico">${line(LINE_ICON.home, 16)}</span></a>
+        <div id="fe-tabs"></div>
         <div id="fe-tabs-end">
           <button id="fe-tab-list" class="btn" data-icon hidden title="All tabs" aria-label="All tabs" aria-haspopup="menu">${CHEVRON_DOWN}</button>
           <button id="fe-tab-recent" class="btn" data-icon title="Recent pages" aria-label="Recent pages" aria-haspopup="menu">${UI_ICON.history}</button>
@@ -173,7 +173,7 @@ export function renderPage(p: PageParams): string {
             ${line(`<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3" fill="${initHidden ? 'currentColor' : 'none'}"/>`, 14)}
           </button>
           <span class="bar-sep" aria-hidden="true"></span>
-          <div id="fe-density-wrap" title="Detail: left bigger, right more facts (- =)">
+          <div id="fe-density-wrap" title="Detail: left bigger, right more facts">
             <span class="fe-density-end" aria-hidden="true">${line('<rect width="16" height="16" x="4" y="4" rx="2"/>', 13)}</span>
             ${sliderHtml('fe-density', [1, 2, 3, 4, 5], '', 'Detail', DENSITY_NAMES)}
             <span class="fe-density-end" aria-hidden="true">${line('<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>', 13)}</span>

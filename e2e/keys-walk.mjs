@@ -277,10 +277,10 @@ try {
       return k;
     };
     check(await ctxKey() === 'y', 'a menu row shows its action\'s key: Copy path y');
-    await h.store.set('bfb-keys-v1', JSON.stringify({ 'copy-path': ['⇧P'] }));
+    await h.store.set('bfb-keys-v1', JSON.stringify({ 'copy-path': ['⇧J'] }));
     const moved = await ctxKey();
     await h.store.remove('bfb-keys-v1');
-    check(moved === '⇧P', `and the key it shows moves with the action: ${moved}`);
+    check(moved === '⇧J', `and the key it shows moves with the action: ${moved}`);
 
     await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(400);
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]'); await sleep(250);
@@ -353,21 +353,21 @@ try {
     } else check(false, 'a strip tab to right-click');
 
     // A control with no key, clicked often, is offered a free key, and the key then clicks it.
-    await page.evaluate(() => { window.__phone = 0; document.querySelector('#fe-phone-btn').addEventListener('click', () => window.__phone++); });
-    for (let i = 0; i < 6; i++) { await page.click('#fe-phone-btn'); await sleep(120); }
+    await page.evaluate(() => { window.__phone = 0; document.querySelector('#fe-tab-recent').addEventListener('click', () => window.__phone++); });
+    for (let i = 0; i < 6; i++) { await page.click('#fe-tab-recent'); await sleep(120); }
     await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(300);
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="keys"]'); await sleep(400);
-    const give = await page.$eval('#fe-settings-modal [data-give][data-sel="#fe-phone-btn"]', b => b.dataset.give).catch(() => '');
-    check(!!give, `Settings, Keyboard offers Copy link a free key: ${give}`);
+    const give = await page.$eval('#fe-settings-modal [data-give][data-sel="#fe-tab-recent"]', b => b.dataset.give).catch(() => '');
+    check(!!give, `Settings, Keyboard offers Recent pages a free key: ${give}`);
     await page.screenshot({ path: join(SHOTS, `keys-free-key${THEME === 'light' ? '-light' : ''}.png`) });
     if (give) {
-      await page.click('#fe-settings-modal [data-give][data-sel="#fe-phone-btn"]'); await sleep(400);
+      await page.click('#fe-settings-modal [data-give][data-sel="#fe-tab-recent"]'); await sleep(400);
       await page.keyboard.press('Escape'); await sleep(300);
       const before = await page.evaluate(() => window.__phone);
       await page.mouse.click(700, 600); await sleep(100);
       if (give.startsWith('⇧')) { await page.keyboard.down('Shift'); await page.keyboard.press(give.slice(1)); await page.keyboard.up('Shift'); } else await page.keyboard.press(give);
       await sleep(350);
-      check(await page.evaluate(() => window.__phone) === before + 1, `the given key ${give} clicks Copy link`);
+      check(await page.evaluate(() => window.__phone) === before + 1, `the given key ${give} clicks Recent pages`);
     }
     await page.keyboard.press('Escape'); await sleep(200);
   }

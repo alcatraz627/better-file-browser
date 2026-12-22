@@ -13,8 +13,9 @@ describe('controls stay short', () => {
   it('no tooltip types a key the key map holds; the map names the control instead', () => {
     const typed: string[] = [];
     // Esc, Enter and ⌘F belong to the box they are pressed in, which has no row of its own.
-    const key = /\((?:press )?(?:[⇧⌥⌃]*[A-Za-z0-9,.?/\\`=[\]-]|F\d+|Space|\$\{talkKey\(\)\})(?: or [^)]+)?\)(?=["'`]| ·|, )/;
+    const key = /\((?:press )?(?:[⇧⌥⌃]*[A-Za-z0-9,.?/\\`=[\]-](?: [⇧]?[a-z0-9=])?|F\d+|Space|\$\{talkKey\(\)\})(?: or [^)]+)?\)(?=["'`]| ·|, )/;
     for (const f of files) if (f !== 'keymap.ts') for (const m of readFileSync(join(SRC, f), 'utf8').matchAll(/(?:title="|\.title = |tip: ')[^"\n]*/g)) if (key.test(m[0] + '"')) typed.push(`${f}: ${m[0]}`);
+    for (const f of files) for (const m of readFileSync(join(SRC, f), 'utf8').matchAll(/title="[^"\n]*(?::|,) [⇧⌥]?[a-z] [a-z]+[^"\n]*"/g)) if (!/ a /.test(m[0])) typed.push(`${f}: ${m[0]}`);
     expect(typed).toEqual([]);
   });
   it(`no tooltip runs past ${MAX_TIP} words`, () => {
