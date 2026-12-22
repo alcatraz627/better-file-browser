@@ -199,7 +199,7 @@ try {
     await p.$eval('.fe-ask-h-del', b => b.click());
     await wait(200);
     const asked = await p.evaluate(() => [...document.querySelectorAll('.fe-dlg,[role="dialog"],[role="alertdialog"]')].filter(d => d.checkVisibility()).map(d => d.textContent).join(' '));
-    check(/Delete this chat/.test(asked), 'deleting a chat asks first');
+    check(/Delete chat[?]/.test(asked), 'deleting a chat asks first');
     await p.keyboard.press('Escape');
     await p.close();
   });
