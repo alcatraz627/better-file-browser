@@ -27,7 +27,7 @@ export const VOICE_CSS = `
 .fe-dp-said-head>.fe-talk-live{max-width:240px}
 .fe-dp-said-time{min-width:4ch;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
 .fe-dp-said-list{margin:var(--sp-3) calc(var(--row-px) * -1) 0;padding:0;list-style:none}
-.fe-dp-said-list .row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.fe-dp-said-list .row{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-dp-said-now{max-width:60%;color:var(--tx)}
 .fe-dp-said-now s{color:var(--dm)}

@@ -27,7 +27,8 @@ import { isTextCandidate, searchContents, findToHash, findFromHash, folderHash, 
 import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
 import { initTree, nestMatches, ROW_CAP } from './tree';
-import { flow } from './motion';
+import { flow, foldTo, foldingTo } from './motion';
+import { tileFiller } from './tile-fill';
 import { rowWindow, WINDOW_MIN, type TableRow } from './row-window';
 import { marked, spotsOf, type Spot } from './marked';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
@@ -209,55 +210,12 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
 
   const rowWin = rowWindow(el('fe-scroll'), el('fe-tbody'), () => paintSel());
 
-  // A tile's picture loads only as it comes near the view: a folder of screenshots holds
-  // full-size files, and the browser's own lazy loading reaches thousands of pixels ahead.
-  const pictureNear = new IntersectionObserver(items => items.forEach(it => {
-    if (!it.isIntersecting) return;
-    pictureNear.unobserve(it.target);
-    const img = it.target as HTMLImageElement;
-    img.src = img.dataset.src!;
-    img.removeAttribute('data-src');
-  }), { root: el('fe-scroll'), rootMargin: '300px' });
-
-  // A big folder of tiles draws its first screen at once and the rest just after,
-  // a chunk per frame, so the page shows something before every tile is built.
-  // A newer draw (a filter, a sort) stops a fill still going. The gallery reads
-  // its whole strip at once, so it is drawn in one go.
-  const TILES_FIRST = 160, TILES_CHUNK = 600;
-  let tileFill = 0;
-  const html = (parts: (() => string)[]) => parts.map(draw => draw()).join('');
   let leadWaits = false;
-  function fillTiles(parts: (() => string)[], inSteps: boolean): void {
-    const tiles = el('fe-tiles');
-    const run = ++tileFill;
-    leadWaits = false;
-    const watch = () => tiles.querySelectorAll('img[data-src]').forEach(img => pictureNear.observe(img));
-    if (!inSteps || parts.length <= TILES_FIRST * 2) {
-      tiles.innerHTML = html(parts);
-      tiles.removeAttribute('aria-busy');
-      watch();
-      return;
-    }
-    tiles.innerHTML = html(parts.slice(0, TILES_FIRST));
-    tiles.setAttribute('aria-busy', 'true');
-    watch();
-    let at = TILES_FIRST;
-    const more = () => {
-      if (run !== tileFill) return;
-      tiles.insertAdjacentHTML('beforeend', html(parts.slice(at, at + TILES_CHUNK)));
-      at += TILES_CHUNK;
-      watch();
-      if (at < parts.length) requestAnimationFrame(more);
-      else {
-        tiles.removeAttribute('aria-busy');
-        paintSel();
-        // A jump made during the fill may have picked a tile not drawn yet.
-        if (leadWaits) { leadWaits = false; scrollToLead(); }
-      }
-    };
-    // After the first screen has painted.
-    requestAnimationFrame(() => requestAnimationFrame(more));
-  }
+  const tileFill = tileFiller(el('fe-tiles'), el('fe-scroll'), () => {
+    paintSel();
+    // A jump made during the fill may have picked a tile not drawn yet.
+    if (leadWaits) { leadWaits = false; scrollToLead(); }
+  });
 
   // This Chrome tab remembers the selected row of each folder, by name.
   const leadPref = textPref('bfb-lead:' + rawPath, '', 'tab');
@@ -294,7 +252,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     parent.forEach(pushEntry);
     if (ls.group !== 'none') {
       for (const g of buildGroups(entries, ls.group)) {
-        if (wantRows) rows.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td colspan="6">${esc(g.label)}</td></tr>` });
+        if (wantRows) rows.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td>${esc(g.label)}</td></tr>` });
         if (wantTiles) tileParts.push(() => `<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
         g.items.forEach(pushEntry);
       }
@@ -305,7 +263,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     // one leaves them out, because every drawn row must take up its height.
     if (rows.length > WINDOW_MIN) rowWin.show(rows.filter(r => showHidden || !r.hidden));
     else { rowWin.off(); flow(tbody, '.fe-row', r => r.querySelector<HTMLAnchorElement>('.fe-lnk')?.href, () => { tbody.innerHTML = rows.map(r => r.draw()).join(''); }); }
-    fillTiles(tileParts, view !== 'gallery');
+    leadWaits = false;
+    tileFill.fill(tileParts, view === 'gallery');
     fe.classList.toggle('fe-has-find-hits', !!ls.contentHits);
     if (fe.dataset.view === 'tree') {
       ls.visible = [];
@@ -510,7 +469,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     // A row outside the drawn window is scrolled to first, then drawn.
     rowWin.reach(ls.selIdx);
     const drawn = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
-    if (!drawn.length && el('fe-tiles').hasAttribute('aria-busy')) leadWaits = true;
+    if (!drawn.length && tileFill.busy()) leadWaits = true;
     drawn.forEach(x => { if (x.offsetParent) x.scrollIntoView({ block: 'nearest' }); });
   }
 
@@ -643,12 +602,15 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
 
   // Sort and group panel.
   const sgPanel = el('fe-sg-panel');
-  el('fe-sg-btn').addEventListener('click', () => {
-    const open = sgPanel.hidden;
-    sgPanel.hidden = !open;
-    el('fe-sg-btn').classList.toggle('on', open);
-    el('fe-sg-btn').setAttribute('aria-expanded', String(open));
+  const isOpen = (panel: HTMLElement) => foldingTo(panel) ?? !panel.hidden;
+  const panelButton = (btn: HTMLElement, panel: HTMLElement, opened?: () => void) => btn.addEventListener('click', () => {
+    const open = !isOpen(panel);
+    foldTo(panel, open, on => { panel.hidden = !on; });
+    btn.classList.toggle('on', open);
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) opened?.();
   });
+  panelButton(el('fe-sg-btn'), sgPanel);
   sortCols.addEventListener('change', () => setOrder({ ...ls.sort, col: (sortCols.value || null) as SortConfig['col'] }, ls.group));
   // A direction implies a column.
   sortDir.addEventListener('change', () => setOrder({ col: ls.sort.col ?? 'name', dir: sortDir.value as SortConfig['dir'] }, ls.group));
@@ -661,13 +623,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
 
   // Filter bar: name, regex, type, and the text-inside-files pass.
   const filterBar = el('fe-filter-bar');
-  el('fe-filter-btn').addEventListener('click', () => {
-    const open = filterBar.hidden;
-    filterBar.hidden = !open;
-    el('fe-filter-btn').classList.toggle('on', open);
-    el('fe-filter-btn').setAttribute('aria-expanded', String(open));
-    if (open) el<HTMLInputElement>('fe-filter-q').focus();
-  });
+  panelButton(el('fe-filter-btn'), filterBar, () => el('fe-filter-q').focus());
   // The panels close on Esc like every other panel. A field in the filter bar sees it first, since it may be holding results.
   filterBar.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -677,7 +633,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !listingShown() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') || filterBar.contains(document.activeElement)) return;
-    const btn = !filterBar.hidden ? el('fe-filter-btn') : !el('fe-sg-panel').hidden ? el('fe-sg-btn') : null;
+    const btn = isOpen(filterBar) ? el('fe-filter-btn') : isOpen(sgPanel) ? el('fe-sg-btn') : null;
     if (!btn) return;
     e.preventDefault(); e.stopPropagation();
     btn.click();

@@ -9,6 +9,7 @@ import { esc } from './utils';
 import { openLayer, raise, escTaken } from './layer';
 import { emptyHtml } from './empty-state';
 import { countUse } from './key-use';
+import { marked, spotsOf } from './marked';
 import { setTooltipKeys } from './tooltip';
 
 interface Bound { run: (key?: string) => void; when?: () => boolean }
@@ -176,7 +177,8 @@ export function listenForKeys(first?: (e: KeyboardEvent) => boolean): void {
 // source may answer later, as the
 // comments list does; its entries appear when they arrive.
 export type PaletteTab = 'actions' | 'tabs' | 'saved' | 'recent' | 'notes' | 'here' | 'comments' | 'chats' | 'settings' | 'help';
-export interface PaletteItem { title: string; sub?: string; icon?: string; keys?: string[]; group: string; tab?: PaletteTab; run: () => void; runAlt?: () => void }
+/** `path` is the file or folder it opens, so one place found by several sources is listed once. */
+export interface PaletteItem { title: string; path?: string; sub?: string; icon?: string; keys?: string[]; group: string; tab?: PaletteTab; run: () => void; runAlt?: () => void }
 type Source = () => PaletteItem[] | Promise<PaletteItem[]>;
 const sources: Source[] = [];
 export function addPaletteSource(fn: Source): void { sources.push(fn); }
@@ -255,6 +257,8 @@ export function openPalette(prefill = ''): void {
   let shown: PaletteItem[] = [];
   let at = 0;
   let tab: PaletteTab | 'all' = 'all';
+  // Settings rows and Help cards are about bfb, so on equal terms the thing itself comes first.
+  const about = (t: PaletteTab) => t === 'settings' ? 60 : t === 'help' ? 90 : 0;
   const matches = (it: PaletteItem, q: string) => Math.max(score(it.title, q), score(it.sub ?? '', q) * 0.6, q ? score((it.keys ?? []).join(' '), q) * 0.9 : 0);
   const paint = () => {
     const q = input.value.trim();
@@ -264,15 +268,17 @@ export function openPalette(prefill = ''): void {
     for (const x of hits) counts.set(x.t, (counts.get(x.t) ?? 0) + 1);
     tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? ' on' : ''}${counts.get(t.id) ? '' : ' is-empty'}" data-tab="${t.id}" title="${t.label}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ''}</button>`).join('');
     if (tab !== 'all') tabsEl.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    const listed = new Set<string>();
     shown = hits.filter(x => tab === 'all' || x.t === tab)
-      .sort((a, b) => q ? b.s - a.s : 0)
+      .sort((a, b) => q ? b.s - about(b.t) - a.s + about(a.t) : 0)
+      .filter(({ it }) => { const p = it.path?.replace(/(.)\/$/, '$1'); if (!q || tab !== 'all' || !p) return true; const fresh = !listed.has(p); listed.add(p); return fresh; })
       .slice(0, 80).map(x => x.it);
     at = Math.min(at, Math.max(0, shown.length - 1));
     let lastGroup = '';
     list.innerHTML = shown.length ? shown.map((it, i) => {
       const head = !q && it.group !== lastGroup ? `<div class="fe-pal-g sect" data-level="group">${esc(it.group)}</div>` : '';
       lastGroup = it.group;
-      return `${head}<div class="row fe-pal-i${i === at ? ' on' : ''}" role="option" aria-selected="${i === at}" data-i="${i}" data-tab="${tabOf(it)}">${it.icon ?? ''}<span class="fe-pal-t">${esc(it.title)}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ''}${(it.keys ?? []).slice(0, 1).map(k => `<kbd>${esc(k)}</kbd>`).join('')}</div>`;
+      return `${head}<div class="row fe-pal-i${i === at ? ' on' : ''}" role="option" aria-selected="${i === at}" data-i="${i}" data-tab="${tabOf(it)}">${it.icon ?? ''}<span class="fe-pal-t">${marked(it.title, q ? spotsOf(it.title, [q]) : [])}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ''}${(it.keys ?? []).slice(0, 1).map(k => `<kbd>${esc(k)}</kbd>`).join('')}</div>`;
     }).join('') : (late.length && tab !== 'all' && !counts.get(tab) ? emptyHtml('loading', 'Loading…') : emptyHtml('filtered', 'Nothing matches', { hint: 'Try fewer letters, or another tab' }));
     if (at > 0 || list.scrollTop > 0) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };

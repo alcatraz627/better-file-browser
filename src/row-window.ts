@@ -7,7 +7,7 @@ export interface TableRow { idx: number; hidden: boolean; draw(): string }
 
 export const WINDOW_MIN = 300;
 const OVERSCAN = 40;
-const spacer = (h: number) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : '';
+const spacer = (h: number) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td style="--h:${h}px"></td></tr>` : '';
 
 /** `drawn` runs after new rows are put in the page, to paint the selection on them. */
 export function rowWindow(scroller: HTMLElement, tbody: HTMLElement, drawn: () => void) {

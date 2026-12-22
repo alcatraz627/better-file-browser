@@ -46,8 +46,7 @@ export function mountPreviewComments(o: {
   sidePane(pane, { width, min: MIN, label: 'Resize the comments', at: 'right' });
   let on: { panel: CommentsPanel; ends: AbortController } | null = null;
   const frame = () => o.body.querySelector<HTMLIFrameElement>('iframe.fe-ql-html');
-  // A file page keeps the store's notes about git in its foot; here they would pop up over the page.
-  const say = (t: string) => { if (!t.startsWith('git: ')) o.toast()?.(t, 5000); };
+  const say = (t: string) => o.toast()?.(t, 5000);
   const paintShown = () => { const is = !!on && shownPref.get(); pane.hidden = !is; btn.classList.toggle('on', is); btn.setAttribute('aria-pressed', String(is)); };
   const setShown = (v: boolean) => { if (v) o.onShow(); shownPref.set(v); paintShown(); };
 

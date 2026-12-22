@@ -309,6 +309,8 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 @container fe-main (max-width:720px){
   #fe-toolbar{flex-wrap:wrap}
   #fe-count{flex-basis:100%}
+  .fe-md [data-cm]::after{right:-14px}
   #fe-tb-right{width:100%;flex-wrap:wrap;justify-content:flex-start}
+  .fe-tb-box{flex:1 1 170px}
 }
 `;

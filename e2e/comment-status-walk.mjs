@@ -80,7 +80,7 @@ try {
   await page.hover(rb);
   await page.waitForSelector('#fe-hint.on', { timeout: 2000 }).catch(() => null);
   const rTip = await page.$eval('#fe-hint', e => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), kbd: [...e.querySelectorAll('kbd, .fe-hint-key, [class*="key"]')].map(k => k.textContent.trim()) })).catch(() => ({ text: '', kbd: [] }));
-  check(/^Reply/.test(rTip.text) && /⌘\s*↵/.test(rTip.text) && !/\(⌘/.test(rTip.text), `the Reply tooltip names its key in the keys row: ${JSON.stringify(rTip)}`);
+  check(/^Reply/.test(rTip.text) && /⌘\s*[↵↩]/.test(rTip.text) && !/\(⌘/.test(rTip.text), `the Reply tooltip names its key in the keys row: ${JSON.stringify(rTip)}`);
   await page.mouse.move(0, 0);
   await shot(page, 'comment-status');
 } catch (e) {

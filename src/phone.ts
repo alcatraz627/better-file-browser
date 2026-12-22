@@ -105,7 +105,7 @@ export function initPhoneSettings(toast: (m: string) => void): () => void {
       : s?.why ? s.why
       : s?.on ? 'Open the link on any device signed in to your tailnet. Nobody else can reach it.'
       : s?.server && !s.served ? 'The server is running but not on the tailnet yet; switch on again.'
-      : 'Shows this Mac’s folders, files and comments to your own devices on the tailnet.';
+      : '';
     if (s?.on) pushSeed();
   };
   const refresh = () => { void notes.phone('status').then(s => show(s), e => show(null, e)); };

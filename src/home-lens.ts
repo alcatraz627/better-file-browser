@@ -185,7 +185,7 @@ function paintPage(d: HomeData, allShown: boolean, folded: Set<string>): string 
         </div>
       </div>
       <aside class="fe-hp-rail">
-        ${links('saved', { icon: line(LINE_ICON.bm, 14), tone: 'var(--nc-pink)', title: 'Saved', sub: 'Places you keep' }, d.saved, 'Save a place with the star to see it here', getSaved().length, 'saved', 'Saved')}
+        ${links('saved', { icon: line(LINE_ICON.bm, 14), tone: 'var(--nc-pink)', title: 'Saved', sub: 'Places you keep' }, d.saved, 'Save a place with the bookmark to see it here', getSaved().length, 'saved', 'Saved')}
         ${links('notes', { icon: UI_ICON.notes, tone: 'var(--nc-orange)', title: 'Notes', sub: d.sync ? d.sync.text : 'Latest first' }, d.notes, 'Notes you write show up here', d.notesTotal, 'notes', 'Notes')}
         ${links('recent', { icon: UI_ICON.clock, tone: 'var(--nc-green)', title: 'Opened lately', sub: 'Newest first' }, d.recent, 'Places you open show up here', getRecents().filter(r => !getSaved().some(p => p.path === r.path)).length, 'history', 'History')}
         ${d.tools.length ? card('tools', { icon: UI_ICON.terminal, tone: 'var(--nc-teal)', title: 'Local tools', sub: 'Start on click, stop when idle', n: d.tools.length }, `<div class="fe-hp-links">${d.tools.map(toolRow).join('')}</div>`, folded) : ''}

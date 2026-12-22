@@ -45,6 +45,8 @@ try {
 
   await open(files, 'details');
   const big = await page.evaluate(() => ({ longest: Math.max(0, ...window.__long), rows: document.querySelectorAll('#fe-tbody tr[data-idx]').length }));
+  const edge = await page.evaluate(() => { const right = s => Math.round(document.querySelector(s).getBoundingClientRect().right); return { head: [...document.querySelectorAll('#fe-table thead th')].filter(t => t.offsetParent).at(-1).getBoundingClientRect().right | 0, row: right('#fe-tbody tr[data-idx]'), table: right('#fe-table') }; });
+  check(Math.abs(edge.head - edge.table) <= 1 && Math.abs(edge.row - edge.table) <= 1, `in a big folder the columns fill the table to its edge: ${JSON.stringify(edge)}`);
   check(big.longest < 1500 && big.rows < 300, `3,000 files open with no long freeze and a window of rows: ${JSON.stringify(big)}`);
 
   for (const view of ['tiles', 'gallery']) {

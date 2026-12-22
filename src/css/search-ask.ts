@@ -6,7 +6,7 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-tl-input{width:100%;resize:vertical}
 
 /* Search: the composer, then results grouped by file. The large window is the same panel beside a preview. */
-.fe-sq{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 var(--gut) var(--sp-3)}
+.fe-sq{display:flex;flex-direction:column;gap:var(--sp-4);margin:0 var(--gut) var(--sp-3)}
 .fe-sq-in{position:relative}
 .fe-sq-in>input{padding-right:calc(var(--sp-9) * 3 - var(--sp-2))}
 .fe-sq-in>input::-webkit-search-cancel-button{display:none}
@@ -49,7 +49,7 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-srch-past>.row{flex:1;min-width:0;display:flex;align-items:center}
 .fe-srch-past .fe-sl{white-space:normal;overflow-wrap:anywhere}
 .fe-srch-past:not(:hover,:focus-within)>.btn{opacity:0}
-.fe-srch-ex>.row{display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);align-items:baseline}
+.fe-srch-ex>.row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline}
 .fe-srch-ex code{font:var(--fs-sm) var(--mono);color:var(--ac)}
 .fe-srch-ex span{font-size:var(--fs-sm);color:var(--mt)}
 .fe-srch-box{position:relative;z-index:1;width:min(1240px,calc(100vw - 48px));height:min(860px,calc(100vh - 48px));display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);overflow:hidden;padding:0}

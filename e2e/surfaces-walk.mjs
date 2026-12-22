@@ -125,7 +125,7 @@ try {
     await wait(100);
     check(await page.$eval(box, b => !b.hidden), `${name} opens`);
     await page.keyboard.press('Escape');
-    await wait(100);
+    await page.waitForFunction(b => document.querySelector(b).hidden, { timeout: 2000 }, box).catch(() => null);   // it folds shut
     check(await page.$eval(box, b => b.hidden), `Esc closes ${name}`);
   }
   await page.evaluate(() => [...document.querySelectorAll('#fe-tbody tr')].find(r => r.textContent.includes('notes.txt')).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 })));

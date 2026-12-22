@@ -35,7 +35,7 @@ export const READING_CSS = `/* Wrap (Settings, and the file bar toggle): long li
 .fe-jt-key{color:var(--syn-key)}
 .fe-jt-colon{color:var(--dm)}
 .fe-jt-badge{color:var(--dm);font-size:var(--fs-sm)}
-.fe-jt-row{padding-left:var(--sp-5)}
+.fe-jt-row{padding-left:calc(var(--sp-5) + var(--sp-2))}
 .fe-jl-line{border-bottom:1px solid var(--s2);padding:var(--sp-1) 0}
 .fe-jl-line summary{display:flex;gap:var(--sp-4);align-items:baseline}
 .fe-jl-n{color:var(--dm);min-width:28px;text-align:right;user-select:none;font-size:var(--fs-sm);flex-shrink:0}
@@ -51,7 +51,8 @@ export const READING_CSS = `/* Wrap (Settings, and the file bar toggle): long li
 .fe-md[data-long="part"]>:is(p,ul,ol,blockquote,.fe-md-alert,.fe-md-code,.fe-md-tablewrap){content-visibility:auto;contain-intrinsic-block-size:auto 5em;overflow-clip-margin:48px}
 .fe-md>:last-child,.fe-md-alert>:last-child,.fe-md blockquote>:last-child{margin-bottom:0}
 .fe-md h1,.fe-md h2,.fe-md h3,.fe-md h4,.fe-md h5,.fe-md h6{font-family:var(--font-head);font-weight:600;line-height:1.3;margin:1.6em 0 .5em;color:var(--tx)}
-.fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child,.fe-md>.fe-md-fm+h1,.fe-md>.fe-md-fm+h2{margin-top:0}
+.fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child{margin-top:0}
+.fe-md>.fe-md-fm+:is(h1,h2){margin-top:.8em}
 .fe-md h1{border-bottom:0;padding-bottom:0;font-size:2.05em;font-weight:700;letter-spacing:-.005em;line-height:1.15}
 .fe-md h2{border-bottom:0;padding-bottom:0;font-size:1.36em;font-weight:650;letter-spacing:0}
 .fe-md h3{font-size:1.12em;font-weight:650}

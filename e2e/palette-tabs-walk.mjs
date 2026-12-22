@@ -38,6 +38,11 @@ try {
   await page.keyboard.type('saved');
   const typedAll = await page.$$eval('.fe-pal-i', rows => [...new Set(rows.map(r => r.dataset.tab))]);
   check(typedAll.length > 1, `typing in All matches across kinds: ${typedAll.join(',')}`);
+  // A file asked for by name is listed once however many lists hold it, ahead of the pages about bfb, with the match marked.
+  await page.$eval('.fe-pal input', i => { i.value = ''; });
+  await page.keyboard.type('read');
+  const read = await page.$$eval('.fe-pal-i', rows => rows.map(r => ({ t: r.querySelector('.fe-pal-t').textContent, tab: r.dataset.tab, mark: r.querySelector('.fe-pal-t mark')?.textContent })));
+  check(read.filter(r => r.t === 'readme.md').length === 1 && read[0].t === 'readme.md' && read[0].mark === 'read', `"read" puts readme.md first, once, marked: ${JSON.stringify(read.slice(0, 4))}`);
   // Keys the listing answers itself are in the palette too.
   const find = async want => {
     await page.$eval('.fe-pal input', i => { i.value = ''; });

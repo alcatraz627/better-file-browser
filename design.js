@@ -121,9 +121,10 @@
 .row{display:flex;align-items:center;gap:var(--row-gap);min-width:0;min-height:var(--row-h);padding:0 var(--row-px);
   border-radius:var(--row-r);font-size:var(--row-fs);color:var(--mt);text-decoration:none;
   transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+button.row{background:none}
 .row:hover,.row.kb,.row:focus-visible{background:var(--hover);color:var(--tx)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){color:var(--tx);background:var(--on)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]) svg,.row:has(> .active) svg{color:var(--ac);opacity:1}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current]),.row:has(> .active){color:var(--tx);background:var(--on)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current]) svg,.row:has(> .active) svg{color:var(--ac);opacity:1}
 /* EmptyState: what a list shows in place of rows while it loads, when it is
    empty, when a filter hides everything, or when it could not be read. Inline
    sits among rows (menus, sidebar, a tree level); the default is centered in
@@ -272,13 +273,13 @@ body{opacity:1!important}
 #fe[data-theme="light"] #fe-theme-btn #fe-moon{display:none}
 /* The lens bar sits on top: icons in a row, the open lens grown to show its
    name; the wheel over the bar moves between lenses. The lens fills the rest. */
-#fe-rail{flex:none;display:flex;align-items:center;gap:0;padding:var(--sp-3) var(--gut);overflow:hidden;border-bottom:0}
+#fe-rail{flex:none;display:flex;align-items:center;gap:0;padding:var(--sp-3) var(--sp-3);overflow:hidden;border-bottom:0}
 .fe-rail-btn{flex:1 1 0;min-width:18px;max-width:calc(var(--ctl-md) + var(--sp-4));height:var(--ctl-md);display:flex;align-items:center;justify-content:center;gap:0;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--mt);cursor:pointer;
   font:inherit;position:relative;z-index:1;transition:background-color var(--t-fast) var(--ease),color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
 .fe-rail-btn[hidden]{display:none}
 .fe-rail-btn svg{width:var(--ic);height:var(--ic);flex:none}
 .fe-rail-btn em{font-style:normal;font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;opacity:0;font-family:var(--font-head);font-weight:600}
-.fe-rail-btn.on{flex:0 0 auto;max-width:none;margin:0 var(--sp-2);padding:0 var(--sp-4);gap:var(--sp-3)}
+.fe-rail-btn.on{flex:0 0 auto;max-width:none;margin:0 var(--sp-2);padding:0 var(--sp-3);gap:var(--sp-2)}
 .fe-rail-btn.on em{max-width:110px;opacity:1}
 /* The open lens's highlight. It sits inside its button, so it always fits it;
    a lens switch slides it over from the old button. */
@@ -511,9 +512,8 @@ html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-selec
 .fe-view-tools{display:none;align-items:center}
 #fe[data-view="tree"] .fe-view-tools[data-for="tree"]{display:flex}
 .fe-tb-box{width:170px;margin-left:var(--sp-2)}
-.fe-in-name{width:220px}
 .fe-in-name input[type="text"]{padding-right:40px}
-.fe-in-text{width:300px}
+.fe-in-name,.fe-in-text{width:300px}
 .fe-in-text input[type="text"]{padding-right:68px}
 .fe-in-chips{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;gap:var(--sp-2)}
 #fe-sg-panel,#fe-filter-bar{display:flex;flex-direction:column;gap:var(--sp-4);
@@ -540,6 +540,7 @@ table.fe-rz-fixed{table-layout:fixed}
 .fe-ql-table.fe-rz-fixed th,.fe-ql-table.fe-rz-fixed td{overflow:hidden;text-overflow:ellipsis}
 .fe-md-table.fe-rz-fixed td,.fe-md-table.fe-rz-fixed th{overflow-wrap:anywhere}
 .si{font-size:var(--fs-xs);opacity:0}
+th.c-sz .si{position:absolute}
 th.sorted .si{color:var(--ac);opacity:1}
 .c-nm{width:40%}.c-tp{width:14%}.c-tg{width:14%}.c-sz{width:11%;text-align:right}.c-dt{width:21%}
 td.c-tg{white-space:nowrap;overflow:hidden}
@@ -568,12 +569,12 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-lnk svg{flex-shrink:0}
 .fe-lnk:hover .fe-nm{color:var(--ac);text-decoration:underline}
 .fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
-:is(.fe-nm,.fe-tile-nm) mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:inherit;border-radius:var(--r-xs)}
+:is(.fe-nm,.fe-tile-nm,.fe-pal-t) mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:inherit;border-radius:var(--r-xs)}
 .dir .fe-nm{color:var(--dir);font-weight:600}
 .par td.c-nm .fe-nm{color:var(--dm)}
 .par:hover .fe-nm{color:var(--mt)}
 .dotfile{opacity:.65}
-.fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;color:var(--mt)}
+.fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;color:var(--mt);white-space:nowrap;overflow:visible}
 .fe-group-hdr-tile{width:100%;padding:var(--sp-3) var(--sp-2) var(--sp-1);font-size:var(--fs-sm);font-weight:600;color:var(--dm);text-transform:none;letter-spacing:0}
 #fe:not(.show-hidden) .fe-row.dotfile,
 #fe:not(.show-hidden) .fe-tile.dotfile,
@@ -831,13 +832,13 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-dlg-mark{flex:none;width:26px;height:26px;border-radius:var(--row-r);display:grid;place-items:center;background:var(--on);color:var(--ac)}
 .fe-dlg-acts{position:absolute;top:14px;right:14px;z-index:var(--z-sticky);display:flex;gap:var(--sp-2)}
 .fe-dlg-tabs{--thumb-r:var(--row-r);grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-5);overflow:auto}
-.fe-dlg-tab{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--mt);
+.fe-dlg-tab{display:flex;flex-direction:column;gap:0;padding:var(--sp-3) var(--sp-4);border:0;border-radius:var(--row-r);background:none;color:var(--mt);
   cursor:pointer;text-align:left;line-height:1;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease)}
 .fe-dlg-tab:hover{background:var(--hover);color:var(--tx)}
 .fe-dlg-tab.on{background:var(--raise);color:var(--tx);box-shadow:var(--lift)}
 .fe-dlg-tab-main{display:flex;align-items:center;gap:var(--row-gap);min-width:0}
 .fe-dlg-tab b{font-size:var(--row-fs);font-weight:500;color:inherit}
-.fe-dlg-tab i{padding-left:calc(22px + var(--row-gap));font-size:var(--fs-sm);font-style:normal;line-height:1.3;color:var(--dm);opacity:.85}
+.fe-dlg-tab i{margin-top:calc(var(--sp-1) * -1);padding-left:calc(24px + var(--row-gap));font-size:var(--fs-sm);font-style:normal;line-height:1.3;color:var(--dm);opacity:.85}
 .fe-dlg-tab.on i{opacity:1}
 .fe-dlg-tile{flex:none;display:inline-grid;place-items:center;color:var(--tone);
   background:color-mix(in oklab,var(--tone) 18%,transparent);width:24px;height:24px;border-radius:var(--r-in);transition:transform var(--t-base) var(--ease)}
@@ -1021,7 +1022,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 
   // src/css/strip-file-bar.ts
   var STRIP_FILE_BAR_CSS = `/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
-.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
+.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);opacity:0;
   animation:fe-fade linear both;animation-timeline:scroll(nearest);animation-range:0 48px}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
 .fe-dlg-pane .fe-md h2{font-size:1.15em;border:0;padding:0}
@@ -1513,7 +1514,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-qf-top{flex:none;display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) var(--sp-3)}
 .fe-qf-top > .tb{flex:1;width:auto;min-width:0;margin-right:var(--sp-1)}
 #fe-qf-rows{flex:1;min-height:0;overflow-y:auto;padding:0 var(--sp-3) var(--sp-3)}
-#fe-qf-rows .row{width:100%;border:0;padding-left:calc(var(--row-px) + var(--depth,0) * var(--sp-6));background:none;text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
+#fe-qf-rows .row{width:100%;border:0;padding-left:calc(var(--row-px) + var(--depth,0) * var(--sp-6));text-decoration:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
 #fe-qf-rows .row > svg{flex:none}
 #fe-qf-rows .row > span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fe-qf-rows .row > i{flex:1 4 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:var(--fs-sm);color:var(--dm)}
@@ -1559,7 +1560,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-code{padding:var(--sp-4) var(--sp-5) var(--sp-5) 0;width:max-content;min-width:100%}
 .fe-cl-blk{content-visibility:auto;contain-intrinsic-size:auto calc(var(--n) * 1.55em)}
 .fe-cl{display:grid;grid-template-columns:calc(var(--gut,4ch) + 22px) minmax(0,1fr)}
-.fe-cl-n{position:sticky;left:0;padding:0 var(--sp-4) 0 var(--sp-5);text-align:right;color:var(--dm);user-select:none;background:var(--card)}
+.fe-cl-n{position:sticky;left:0;padding:0 var(--sp-4) 0 var(--sp-5);text-align:right;color:var(--dm);user-select:none;background:var(--code-ground,var(--card))}
 .fe-cl-t{white-space:pre;padding-left:var(--sp-4)}
 `;
 
@@ -1598,7 +1599,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-jt-key{color:var(--syn-key)}
 .fe-jt-colon{color:var(--dm)}
 .fe-jt-badge{color:var(--dm);font-size:var(--fs-sm)}
-.fe-jt-row{padding-left:var(--sp-5)}
+.fe-jt-row{padding-left:calc(var(--sp-5) + var(--sp-2))}
 .fe-jl-line{border-bottom:1px solid var(--s2);padding:var(--sp-1) 0}
 .fe-jl-line summary{display:flex;gap:var(--sp-4);align-items:baseline}
 .fe-jl-n{color:var(--dm);min-width:28px;text-align:right;user-select:none;font-size:var(--fs-sm);flex-shrink:0}
@@ -1614,7 +1615,8 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-md[data-long="part"]>:is(p,ul,ol,blockquote,.fe-md-alert,.fe-md-code,.fe-md-tablewrap){content-visibility:auto;contain-intrinsic-block-size:auto 5em;overflow-clip-margin:48px}
 .fe-md>:last-child,.fe-md-alert>:last-child,.fe-md blockquote>:last-child{margin-bottom:0}
 .fe-md h1,.fe-md h2,.fe-md h3,.fe-md h4,.fe-md h5,.fe-md h6{font-family:var(--font-head);font-weight:600;line-height:1.3;margin:1.6em 0 .5em;color:var(--tx)}
-.fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child,.fe-md>.fe-md-fm+h1,.fe-md>.fe-md-fm+h2{margin-top:0}
+.fe-md>h1:first-child,.fe-md>h2:first-child,.fe-md>h3:first-child{margin-top:0}
+.fe-md>.fe-md-fm+:is(h1,h2){margin-top:.8em}
 .fe-md h1{border-bottom:0;padding-bottom:0;font-size:2.05em;font-weight:700;letter-spacing:-.005em;line-height:1.15}
 .fe-md h2{border-bottom:0;padding-bottom:0;font-size:1.36em;font-weight:650;letter-spacing:0}
 .fe-md h3{font-size:1.12em;font-weight:650}
@@ -2008,7 +2010,9 @@ a.fe-fm-path:hover{text-decoration:underline}
 @container fe-main (max-width:720px){
   #fe-toolbar{flex-wrap:wrap}
   #fe-count{flex-basis:100%}
+  .fe-md [data-cm]::after{right:-14px}
   #fe-tb-right{width:100%;flex-wrap:wrap;justify-content:flex-start}
+  .fe-tb-box{flex:1 1 170px}
 }
 `;
 
@@ -2311,7 +2315,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-fe-row.warn .fe-fe-ln,.fe-cl.warn .fe-cl-n{color:var(--nc-orange);font-weight:600}
 .fe-fe-row.err .fe-fe-code,.fe-cl.err .fe-cl-t{text-decoration:underline wavy color-mix(in srgb,var(--nc-red) 70%,transparent);text-underline-offset:3px}
 .fe-cl.at{background:color-mix(in srgb,var(--gold) 13%,transparent)}
-.fe-cl.at .fe-cl-n{background:color-mix(in srgb,var(--gold) 13%,var(--card));color:var(--tx)}
+.fe-cl.at .fe-cl-n{background:color-mix(in srgb,var(--gold) 13%,var(--code-ground,var(--card)));color:var(--tx)}
 .fe-cl-n{cursor:pointer}
 .fe-cl-n:hover{color:var(--tx)}
 /* A name that can be looked up, under the pointer; and every use of the one being looked at. */
@@ -2377,7 +2381,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-tl-input{width:100%;resize:vertical}
 
 /* Search: the composer, then results grouped by file. The large window is the same panel beside a preview. */
-.fe-sq{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 var(--gut) var(--sp-3)}
+.fe-sq{display:flex;flex-direction:column;gap:var(--sp-4);margin:0 var(--gut) var(--sp-3)}
 .fe-sq-in{position:relative}
 .fe-sq-in>input{padding-right:calc(var(--sp-9) * 3 - var(--sp-2))}
 .fe-sq-in>input::-webkit-search-cancel-button{display:none}
@@ -2420,7 +2424,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-srch-past>.row{flex:1;min-width:0;display:flex;align-items:center}
 .fe-srch-past .fe-sl{white-space:normal;overflow-wrap:anywhere}
 .fe-srch-past:not(:hover,:focus-within)>.btn{opacity:0}
-.fe-srch-ex>.row{display:grid;grid-template-columns:minmax(88px,auto) minmax(0,1fr);align-items:baseline}
+.fe-srch-ex>.row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline}
 .fe-srch-ex code{font:var(--fs-sm) var(--mono);color:var(--ac)}
 .fe-srch-ex span{font-size:var(--fs-sm);color:var(--mt)}
 .fe-srch-box{position:relative;z-index:1;width:min(1240px,calc(100vw - 48px));height:min(860px,calc(100vh - 48px));display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);overflow:hidden;padding:0}
@@ -3042,7 +3046,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-said-head>.fe-talk-live{max-width:240px}
 .fe-dp-said-time{min-width:4ch;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
 .fe-dp-said-list{margin:var(--sp-3) calc(var(--row-px) * -1) 0;padding:0;list-style:none}
-.fe-dp-said-list .row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.fe-dp-said-list .row{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
 .fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-dp-said-now{max-width:60%;color:var(--tx)}
 .fe-dp-said-now s{color:var(--dm)}
@@ -3087,8 +3091,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-ask-file-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
 .fe-ask-file-body .fe-md{font-size:var(--fs-lg)}
 .fe-ask-files-in{display:flex;flex-direction:column;padding:var(--sp-3)}
-.fe-ask-files-in .row{border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
-.fe-ask-files-in .row:hover{background:var(--hover)}
+.fe-ask-files-in .row{border:0;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
@@ -4222,7 +4225,7 @@ th.sorted{color:var(--tx)}
 #fe-qlook.side:not(.gal) .fe-cl-n{background:var(--pane)}
 #fe-qlook:not(.side,.gal) #fe-ql-hdr{border:0;min-height:var(--head-h);background:none}
 #fe-qlook:not(.side,.gal) #fe-ql-files{border:0;background:none}
-#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);background:var(--lit);box-shadow:var(--sheet-sh)}
+#fe-qlook:not(.side,.gal) #fe-ql-body{margin:0 var(--sp-4) var(--sp-4);border-radius:calc(var(--pop-r) - 4px);--code-ground:var(--lit);background:var(--lit);box-shadow:var(--sheet-sh)}
 #fe-qlook:not(.side,.gal):has(#fe-ql-files:not([hidden])) #fe-ql-body{margin-left:0}
 /* Too narrow for the folder's files and the file itself. */
 @container ql (max-width:720px){
@@ -4267,7 +4270,7 @@ th.sorted{color:var(--tx)}
 #fe-home-page.arriving .fe-hp>:nth-child(2){animation-delay:calc(var(--t-arrive) / 8)}
 #fe-home-page.arriving .fe-hp>:nth-child(3){animation-delay:calc(var(--t-arrive) / 4)}
 #fe-home-page.arriving .fe-hp>:nth-child(n+4){animation-delay:calc(var(--t-arrive) / 2.7)}
-:is(#fe-sg-panel,#fe-filter-bar,#fe-fe-banner,.fe-ask-turn:last-child):not([hidden]){animation:fe-arrive var(--t-base) var(--ease)}
+:is(#fe-fe-banner,.fe-ask-turn:last-child):not([hidden]){animation:fe-arrive var(--t-base) var(--ease)}
 /* The sidebar on its way in or out: its contents hold their width and are uncovered. */
 #fe-side.sliding{overflow:hidden}
 #fe-side.sliding>*{width:calc(var(--full) - var(--sp-2));max-width:none;flex-shrink:0}
@@ -4425,6 +4428,7 @@ th.sorted{color:var(--tx)}
     contents: svg('<path d="M15 12H3M17 18H3M21 6H3"/>'),
     info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
     circle: svg('<circle cx="12" cy="12" r="9"/>'),
+    disk: svg('<path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/>'),
     dashboard: svg('<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'),
     archive: svg('<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>'),
     expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
@@ -5337,7 +5341,7 @@ th.sorted{color:var(--tx)}
     { id: "to-toolbar", group: "Go", title: "Focus the toolbar", keys: ["g b"], own: true, icon: "stack" },
     { id: "to-path", group: "Go", title: "Focus the path bar", keys: ["g p"], own: true, icon: "link" },
     { id: "lens-home", group: "Go", title: "Home", keys: ["g 0"], own: true },
-    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places", icon: "pi:home" },
+    { id: "lens-places", group: "Go", title: "Places", keys: ["g 1"], own: true, button: "#fe-rail-places", icon: "disk" },
     { id: "lens-saved", group: "Go", title: "Saved", keys: ["g 2"], own: true, button: "#fe-rail-saved", icon: "pi:bm" },
     { id: "lens-notes", group: "Go", title: "Notes", keys: ["g 3"], own: true, button: "#fe-rail-notes", icon: "notes" },
     { id: "lens-recent", group: "Go", title: "History", keys: ["g 4"], own: true, button: "#fe-rail-history", icon: "pi:recent" },
@@ -5416,7 +5420,7 @@ th.sorted{color:var(--tx)}
     { id: "side-rename", group: "Sidebar", title: "Rename", keys: ["F2"], scope: "sidebar", own: true, named: ".fe-nt-label" },
     { id: "side-tags", group: "Sidebar", title: "Tags", keys: ["#"], scope: "sidebar", fixed: true },
     { id: "side-remove", group: "Sidebar", title: "Remove", keys: ["\u232B"], scope: "sidebar", own: true },
-    { id: "side-reorder", group: "Sidebar", title: "Move a Saved or Notes row up or down (\u2325\u2193 on the bar goes into the lens)", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "sidebar", own: true, slots: ["Up", "Down"] },
+    { id: "side-reorder", group: "Sidebar", title: "Move a Saved or Notes row", keys: ["\u2325\u2191", "\u2325\u2193"], scope: "sidebar", own: true, slots: ["Up", "Down"] },
     { id: "side-rail", group: "Sidebar", title: "To the lens bar", keys: ["\u2190"], scope: "sidebar", own: true },
     { id: "side-into", group: "Sidebar", title: "Into the open lens (on the bar)", keys: ["\u2325\u2193"], scope: "sidebar", fixed: true },
     { id: "side-fold", group: "Sidebar", title: "Fold a group", keys: ["Space"], scope: "sidebar", fixed: true },

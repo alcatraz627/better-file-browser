@@ -59,14 +59,15 @@ try {
   await wait(400);
   check(/About the other/.test(await page.$eval('#fe-cm', e => e.textContent)), 'another doc opens on its open threads, not the last filter');
 
-  // Raw says why nothing happens.
+  // Raw takes comments too, on its lines.
   await openDoc(doc);
   await page.click('#fe-fp-raw');
   await wait(200);
-  check(await page.$eval('#fe-fp-cm', b => b.disabled && !b.hidden), 'in Raw the comments button stays where it is, dimmed');
+  check(await page.$eval('#fe-fp-cm', b => !b.disabled && !b.hidden), 'in Raw the comments button stays where it is, and works');
   await page.keyboard.press('c');
   await wait(200);
-  check(/leave Raw/.test(await page.$eval('#fe-toast', e => e.textContent)), 'the comment key says to leave Raw');
+  check(!!(await page.$('#fe-cm .fe-cm-new textarea')), 'the comment key starts a comment in Raw');
+  await page.keyboard.press('Escape');
   await page.click('#fe-fp-raw');
   await wait(200);
 

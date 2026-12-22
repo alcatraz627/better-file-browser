@@ -27,8 +27,10 @@ export function foldTo(box: HTMLElement, open: boolean, set: (open: boolean) => 
   const to = box.offsetHeight;
   if (!open) set(true);   // what is in it stays in sight while the block shrinks
   box.style.overflow = 'hidden';
+  // Shut means nothing left of it, its own padding included.
+  const tall = (h: number) => h ? { height: h + 'px' } : { height: '0px', paddingTop: '0px', paddingBottom: '0px' };
   const anim = box.animate(
-    [{ height: from + 'px', opacity: open ? 0.4 : 1 }, { height: to + 'px', opacity: open ? 1 : 0.4 }],
+    [{ ...tall(from), opacity: open ? 0.4 : 1 }, { ...tall(to), opacity: open ? 1 : 0.4 }],
     { duration: BASE, easing: EASE });
   folding.set(box, { anim, open });
   anim.onfinish = () => {

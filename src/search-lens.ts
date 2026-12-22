@@ -52,7 +52,7 @@ export function rankFiles(files: FoundFile[], words: string[], sort: Sort, now =
 
 const EXAMPLES: [string, string][] = [
   ['"exact words"', 'Together, as typed'], ['-draft', 'Leave these files out'], ['/v\\d+/', 'A pattern'],
-  ['kind:docs', 'Or code, data, md, ts'], ['changed:7d', 'Or today, 2w, 2026-12-01'], ['path:src', 'Only paths holding this'], ['in:everywhere', 'Or project, notes, ~/Code'],
+  ['kind:docs', 'Or code, data, md, ts'], ['changed:7d', 'Or today, or 2w'], ['path:src', 'Only paths holding this'], ['in:everywhere', 'Or project, notes'],
 ];
 
 /** What an empty box offers: kept and recent searches, then ways to narrow one down. */

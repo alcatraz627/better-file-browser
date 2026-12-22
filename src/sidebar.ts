@@ -704,7 +704,7 @@ export function initSidebar(app: App): void {
   }
   addPaletteSource(() => {
     const root = notesRoot();
-    return root ? allNotes.map(n => ({ title: n.title || noteTitle(n.rel), sub: (n.tags ?? []).map(t => '#' + t).join(' ') || 'note', group: 'Notes', icon: PI.docs,
+    return root ? allNotes.map(n => ({ title: n.title || noteTitle(n.rel), path: root + '/' + n.rel, sub: (n.tags ?? []).map(t => '#' + t).join(' ') || 'note', group: 'Notes', icon: PI.docs,
       run: () => app.strip.go(root + '/' + n.rel), runAlt: () => app.strip.open(root + '/' + n.rel, true) })) : [];
   });
   function toggleTagFilter(tag: string): void {
@@ -823,7 +823,7 @@ export function initSidebar(app: App): void {
       el<HTMLAnchorElement>('fe-notes-root').removeAttribute('href');
       ntList.innerHTML = emptyHtml('empty', 'Choose a folder to store your notes', { inline: true, actions: [
         { id: 'fe-nt-pick', label: 'Choose folder', title: 'Pick the notes folder in the system chooser', icon: UI_ICON.folderOpen },
-        { id: 'fe-nt-setup', label: 'Type it in Settings', title: 'Type the notes folder in Settings' }] });
+        { id: 'fe-nt-setup', label: 'Type it in Settings', title: 'Type the notes folder in Settings', icon: UI_ICON.edit }] });
       el('fe-nt-pick').addEventListener('click', () => app.pickNotesFolder());
       el('fe-nt-setup').addEventListener('click', () => {
         app.openSettings('notes');

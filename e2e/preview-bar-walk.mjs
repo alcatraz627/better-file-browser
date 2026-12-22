@@ -95,7 +95,7 @@ try {
   const middle = async () => { const b = await page.$eval('#fe-ql-body', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.click(...b); await wait(250); };
   await peek('n05');
   check(await page.$$eval('#fe-ql-files [data-file]', r => r.length) === 32 && await at() === '7 of 32', `the folder's 32 files are listed beside the preview, at ${await at()}`);
-  check(await page.$eval('#fe-ql-files [data-file].active', r => r.title.startsWith('n05')), 'the open file is marked in the list');
+  check(await page.$eval('#fe-ql-files [data-file].active', r => r.title.startsWith('n05') && getComputedStyle(r).backgroundColor !== getComputedStyle(r.nextElementSibling).backgroundColor), 'the open file is marked in the list, and it shows');
   await snap('preview-files');
   await page.click('#fe-ql-next'); await wait(250);
   check((await name()).startsWith('n06') && await at() === '8 of 32', 'Next shows the next file');

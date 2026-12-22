@@ -33,7 +33,15 @@ const TOKENS = `.dl{--bg:var(--s1);--surface:var(--s2);--surface-2:var(--s3);--b
   --text:var(--tx);--text-2:var(--mt);--text-3:var(--dm);--dim:var(--dm);--brand:var(--ac);--brand-content:var(--tx-on-ac);
   --accent:var(--nc-orange);--radius-sm:var(--r-sm);--radius-md:10px;--shadow-sm:0 1px 2px rgb(var(--ink) / .14);
   --shadow-md:var(--pop-sh);--shadow-lg:var(--pop-sh);--p-neutral-950:#0b0d0f;--p-neutral-800:#2b3035;--p-neutral-50:#f7f8f9;
-  --kit-sans:var(--font-text);--kit-mono:var(--mono)}`;
+  --kit-sans:var(--font-text);--kit-mono:var(--mono)}
+/* The card is the page's glass and its bar is one of bfb's: groups sit in a well, single buttons have no box. */
+.dl,.dl-stage{background-color:transparent}
+.dl-top{background:none;border-bottom-color:color-mix(in srgb,var(--bd) 55%,transparent)}
+.dl-seg{gap:var(--sp-1);padding:var(--sp-1);border-radius:var(--r-md);background:var(--well)}
+.dl-seg button,.dl-act{border:0;background:none}
+.dl-seg button:is(:first-of-type,:last-of-type){border-radius:var(--r-sm)}
+.dl-seg button[aria-pressed="true"],.dl-seg button + button[aria-pressed="true"],.dl-act[aria-pressed="true"]{background:var(--on);color:var(--ac);box-shadow:none}
+.dl-act:hover,.dl-seg button:not([aria-pressed="true"]):hover{background:var(--hover);color:var(--tx)}`;
 let styled = false;
 function style(): void {
   if (styled) return;

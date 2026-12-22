@@ -74,9 +74,10 @@ export const PARTS_CSS = `/* Button, the one button part (docs/system/button.md)
 .row{display:flex;align-items:center;gap:var(--row-gap);min-width:0;min-height:var(--row-h);padding:0 var(--row-px);
   border-radius:var(--row-r);font-size:var(--row-fs);color:var(--mt);text-decoration:none;
   transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+button.row{background:none}
 .row:hover,.row.kb,.row:focus-visible{background:var(--hover);color:var(--tx)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]),.row:has(> .active){color:var(--tx);background:var(--on)}
-.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current="page"]) svg,.row:has(> .active) svg{color:var(--ac);opacity:1}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current]),.row:has(> .active){color:var(--tx);background:var(--on)}
+.row:is(.active,.on,.selected,[aria-selected="true"],[aria-current]) svg,.row:has(> .active) svg{color:var(--ac);opacity:1}
 /* EmptyState: what a list shows in place of rows while it loads, when it is
    empty, when a filter hides everything, or when it could not be read. Inline
    sits among rows (menus, sidebar, a tree level); the default is centered in

@@ -393,8 +393,8 @@ export function initListingInput(app: App, listing: Listing): void {
     ];
   });
   // The palette also goes to anything in this folder.
-  addPaletteSource(() => onListing() ? ls.all.filter(en => !en.isParent).slice(0, 400).map(en => ({
-    title: en.name, sub: en.isDir ? 'folder here' : 'file here', group: 'This folder', icon: getIcon(en, app.iconRules),
+  addPaletteSource(() => onListing() ? ls.all.filter(en => !en.isParent && listing.sel.entryShown(en)).slice(0, 400).map(en => ({
+    title: en.name, path: fullPath(rawPath, en), sub: en.isDir ? 'folder here' : 'file here', group: 'This folder', icon: getIcon(en, app.iconRules),
     run: () => { go(en.href); },
     runAlt: () => { app.strip.open(fullPath(rawPath, en), true); toast(`Kept ${en.name} as a tab`); },
   })) : []);

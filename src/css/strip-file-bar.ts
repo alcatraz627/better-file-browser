@@ -2,7 +2,7 @@
 // One part of the stylesheet; styles.ts joins the parts in order, and order decides which rule wins.
 
 export const STRIP_FILE_BAR_CSS = `/* Rows sliding under the page's name go behind frost, which comes in with the scroll: at rest there is no band. */
-.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);
+.fe-dlg-ph::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--lit) 88%,transparent);backdrop-filter:blur(22px);mask-image:linear-gradient(black 78%,transparent);opacity:0;
   animation:fe-fade linear both;animation-timeline:scroll(nearest);animation-range:0 48px}
 .fe-dlg-pane .fe-md{max-width:none;padding:0}
 .fe-dlg-pane .fe-md h2{font-size:1.15em;border:0;padding:0}

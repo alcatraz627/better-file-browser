@@ -41,7 +41,7 @@ function keyboardMap(): string {
   }).join('');
   return `<div class="fe-km">
     ${board}
-    <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
+    <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" data-lead="search" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
       <span class="fe-km-legend">${keyFor('palette')} run any of these · hold <kbd>⌥</kbd> to see keys on screen</span>
       <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.edit}Change keys</button></div>
     <div class="fe-km-list">${list}</div>

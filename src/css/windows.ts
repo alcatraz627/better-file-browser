@@ -33,8 +33,7 @@ export const WINDOWS_CSS = `/* The export preview: the settings down the left, t
 .fe-ask-file-body{flex:1;min-height:0;overflow:auto;outline:none;font-size:var(--fs-md)}
 .fe-ask-file-body .fe-md{font-size:var(--fs-lg)}
 .fe-ask-files-in{display:flex;flex-direction:column;padding:var(--sp-3)}
-.fe-ask-files-in .row{border:0;background:none;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
-.fe-ask-files-in .row:hover{background:var(--hover)}
+.fe-ask-files-in .row{border:0;font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */

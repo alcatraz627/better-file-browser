@@ -10,8 +10,8 @@ import type { Settings } from './types';
 export interface Lens { id: string; label: string; icon: string; hint: string }
 
 export const LENSES: Lens[] = [
-  { id: 'home', label: 'Home', icon: UI_ICON.dashboard, hint: 'Home: every chat, the decisions still open, and what each repo asks of you' },
-  { id: 'places', label: 'Places', icon: PI.home, hint: 'Places: Home, your folders, Applications and Root' },
+  { id: 'home', label: 'Home', icon: PI.home, hint: 'Home: every chat, the decisions still open, and what each repo asks of you' },
+  { id: 'places', label: 'Places', icon: UI_ICON.disk, hint: 'Places: Home, your folders, Applications and Root' },
   { id: 'saved', label: 'Saved', icon: PI.bm, hint: 'Saved: places and views you kept' },
   { id: 'notes', label: 'Notes', icon: PI.docs, hint: 'Notes: your notes folder' },
   { id: 'history', label: 'History', icon: PI.recent, hint: 'History: folders and files you opened lately, and closed tabs' },

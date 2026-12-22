@@ -5,16 +5,16 @@
 // all anchoring; this file only maps spans between source and page.
 // Spec: .claude/specs/bfb-docs.md.
 import { threadShows } from './doc-comments';
+import { draftHtml, iconBtn, threadHtml, who, ago, type CardView, type Draft, type Place } from './comment-card';
+import { agentPeers, wireCompletion } from './comment-complete';
+import { openSendMenu, type SendParts } from './comment-send';
 import { askYesNo } from './ask-yes-no';
 import { notes, companionStamp, type DocThread, type CommentAuthor, type CommentOp, type CommentsReply } from './notes';
-import { esc, fileHref, spotOf, whenText, withSpot } from './utils';
+import { esc, fileHref, spotOf, withSpot } from './utils';
 import { copyWithCheck } from './copy-done';
 import { growFrom, collapseOut, riseIn, pulse, reduced } from './motion';
-import { gripHtml } from './grow-box';
 import { revealInTab } from './doc-tabs';
-import { mdInline } from './markdown';
 import { UI_ICON } from './control-icons';
-import { openLayer } from './layer';
 import { fetchFileText } from './file-fetch';
 import { visibleOf, rangeFor, sourceSpan, rawRange, rawSpan, wordsOf, type SourceSpan } from './comment-anchor';
 import { emptyHtml } from './empty-state';
@@ -22,12 +22,14 @@ import { DISCLOSE } from './icons';
 import { errorText } from './errors';
 import { watch } from './watch';
 import { linkPage, type PageLink, type PagePlace } from './page-link';
-import { readable, type PageSpot } from './page-anchor';
+import { readable } from './page-anchor';
 
 /** What a page link calls back with: a place to comment on, a thread to open, and picking starting or stopping. */
 export interface LinkHands { comment: (p: PagePlace) => void; open: (id: string) => void; picking: (on: boolean) => void }
 
 export { visibleOf };
+export { commentHtml } from './comment-card';
+export { completions } from './comment-complete';
 
 type Filter = 'open' | 'me' | 'done' | 'all';
 const FILTERS: { id: Filter; label: string; icon: string; hint: string }[] = [
@@ -36,24 +38,6 @@ const FILTERS: { id: Filter; label: string; icon: string; hint: string }[] = [
   { id: 'done', label: 'Done', icon: UI_ICON.check, hint: 'Closed threads' },
   { id: 'all', label: 'All', icon: UI_ICON.stack, hint: 'Every thread' },
 ];
-// Typed after @, these set the due date rather than mention someone.
-const DATE_WORDS = ['due', 'today', 'tomorrow'];
-
-const who = (a: CommentAuthor) => a.kind === 'human' ? 'You' : (a.alias || 'agent') + (a.role ? ` · ${a.role}` : '');
-function ago(iso: string): string {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return '';
-  const s = Math.max(0, (Date.now() - t) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
-  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-function dueLabel(d: string): string {
-  const t = new Date(d + 'T00:00:00');
-  return isNaN(t.getTime()) ? d : t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
 /** Whether an open thread waits on the owner: an agent spoke last, or someone mentioned them since they last spoke. */
 export function forOwner(t: DocThread): boolean {
   if (t.status === 'done' || !t.comments.length) return false;
@@ -62,40 +46,6 @@ export function forOwner(t: DocThread): boolean {
   let mine = -1;
   t.comments.forEach((c, i) => { if (c.author.kind === 'human') mine = i; });
   return t.comments.slice(mine + 1).some(c => /(^|\s)@(user|owner)\b/i.test(c.text || ''));
-}
-
-/** A comment's text as the reader sees it: its own line breaks kept, and
- *  lines starting with "- " or "* " drawn as a list. A tag someone typed shows
- *  as they typed it, so a comment cannot draw anything of its own. */
-export function commentHtml(text: string): string {
-  const out: string[] = [];
-  let list: string[] = [];
-  const flush = () => { if (list.length) { out.push(`<ul>${list.map(l => `<li>${l}</li>`).join('')}</ul>`); list = []; } };
-  let para: string[] = [];
-  const end = () => { if (para.length) { out.push(`<p>${para.join('<br>')}</p>`); para = []; } };
-  for (const line of text.split('\n')) {
-    const item = /^\s*[-*]\s+(.*)$/.exec(line);
-    if (item) { end(); list.push(mdInline(item[1], '', { html: false })); continue; }
-    flush();
-    if (!line.trim()) { end(); continue; }
-    para.push(mdInline(line, '', { html: false }));
-  }
-  flush(); end();
-  return out.join('');
-}
-
-/** What to offer while typing a mention or tag: where the word being typed
- *  before the caret starts, its sigil, and the names that complete it. */
-export function completions(value: string, caret: number, people: string[], tags: string[], rank: (x: string) => number = () => 0): { from: number; sigil: string; items: string[] } | null {
-  const m = /(^|\s)([@#])([\w:.-]*)$/.exec(value.slice(0, caret));
-  if (!m) return null;
-  const q = m[3].toLowerCase();
-  const pool = m[2] === '@' ? [...people, ...DATE_WORDS] : tags;
-  // A name matches anywhere; higher-ranked names (live agents) come first, then names that start with what was typed.
-  const items = [...new Set(pool)].filter(x => x.toLowerCase().includes(q) && x.toLowerCase() !== q)
-    .map((x, i) => ({ x, i, r: rank(x), p: x.toLowerCase().startsWith(q) ? 0 : 1 }))
-    .sort((a, b) => a.r - b.r || a.p - b.p || a.i - b.i).map(e => e.x).slice(0, 8);
-  return items.length ? { from: caret - m[3].length - 1, sigil: m[2], items } : null;
 }
 
 /** Threads written up for an agent that has none of this page's context: what
@@ -143,10 +93,6 @@ export interface CommentsPanel {
 }
 
 export type CommentAction = 'comment' | 'reply' | 'panel' | 'next' | 'prev' | 'clear' | 'link' | 'brief' | 'send' | 'due' | 'attach';
-
-/** What a comment is put on: a span of the file, a spot on a web page drawn from it, or both. No span is a start of -1. */
-type Place = SourceSpan & { spot?: PageSpot; whole?: boolean };
-type Draft = Place & { quote: string };
 
 export function mountComments(o: {
   page: HTMLElement; box: HTMLElement; href: string; path: string;
@@ -216,46 +162,10 @@ export function mountComments(o: {
   // A thread stands on the words of the file or on a spot of the page drawn from it.
   const said = (src: string) => link ? readable(src) || src : visibleOf(src) || src;
   const placeOp = (p: Pick<Place, 'start' | 'end' | 'spot' | 'whole'>) => p.whole ? { whole: true } : ({ ...(p.start >= 0 ? { start: p.start, end: p.end } : {}), ...(p.spot ? { spot: p.spot } : {}) });
-  // Agents claude-ipc sees, asked for once the first time someone types @.
-  let peers: { alias: string; cwd: string; status: string; seen?: number }[] | null = null;
-  const loadPeers = () => { if (peers === null) { peers = []; notes.people().then(p => { peers = p; }).catch(() => {}); } };
+  const peers = agentPeers();
+  const complete = wireCompletion(o.box, () => threads, peers);
 
-  // Send a thread to an agent: the ones it mentions first, then every agent
-  // claude-ipc sees. The agent gets the doc, the quote, the thread and how to answer.
-  const openSendMenu = async (btn: HTMLElement, t: DocThread): Promise<void> => {
-    if (!peers?.length) peers = await notes.people().catch(() => []);
-    const named = (t.mentions ?? []).map(m => m.replace(/^claude:/i, '')).filter(m => !['user', 'owner', 'claude'].includes(m.toLowerCase()));
-    const all = [...new Set([...named, ...(peers ?? []).map(p => p.alias)])];
-    const menu = document.createElement('div');
-    menu.className = 'fe-ctx fe-cm-send';
-    menu.innerHTML = (all.length
-      ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all.map(a => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ''}</div>`).join('')
-      : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>')
-      + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
-    (document.getElementById('fe') ?? document.body).append(menu);
-    const r = btn.getBoundingClientRect();
-    const layer = openLayer(menu, { kind: 'popover', place: 'point', point: { x: r.left, y: r.bottom + 4 }, origin: btn, role: 'menu', group: 'menu', onClose: () => menu.remove() });
-    menu.addEventListener('click', e => {
-      if ((e.target as HTMLElement).closest('[data-fresh]')) { layer.close('pick'); void newSession(t); return; }
-      const to = (e.target as HTMLElement).closest<HTMLElement>('[data-to]')?.dataset.to;
-      if (!to) return;
-      layer.close('pick');
-      const root = o.root();
-      if (!root) return;
-      o.status(`Sending to ${to}…`);
-      notes.sendThread(root, o.rel(), t.id, to).then(() => o.status(`Sent to ${to}, which wakes it if idle. Its answer appears in this thread.`), err => o.status(errorText(err, `Sending to ${to}`)));
-    });
-  };
-
-  // A new Claude session in the file's project, told which thread to answer.
-  const newSession = async (t: DocThread): Promise<void> => {
-    const cwd = await notes.projectOf(o.path).catch(() => null) ?? o.path.slice(0, o.path.lastIndexOf('/'));
-    chrome.runtime.sendMessage({ type: 'bfb-native-oneshot', host: 'com.better_file_browser.ghostty', payload: { action: 'answer', cwd, run: 'clo', doc: o.path, thread: t.id } }, res => {
-      if (chrome.runtime.lastError || !res?.ok || !res.response?.success) { o.status(`Could not start a session${res?.response?.error ? `: ${res.response.error}` : ''}`); return; }
-      o.status(`Session started in ${cwd.split('/').pop()}`);
-      void write([{ op: 'sent', thread: t.id, to: 'a new session' }], 'Send');
-    });
-  };
+  const sending: SendParts = { path: o.path, root: o.root, rel: o.rel, peers, status: o.status, sent: ops => void write(ops, 'Send') };
 
   // Where the host keeps the comments: beside the file, or in the main checkout for a file in a worktree.
   let companion = o.href + '.bfb.json';
@@ -306,7 +216,7 @@ export function mountComments(o: {
       const r = await notes.commentsWrite(root, o.rel(), ops.map(named));
       ops.forEach(op => unsent.delete(JSON.stringify(op)));
       take(r);
-      const said = r.notes.filter(n => !notesLine.includes(n));
+      const said = r.notes.filter(n => !notesLine.includes(n) && !n.startsWith('git: '));
       if (said.length) o.status(said.join('; '));
       lastText = o.text();
       return r;
@@ -323,6 +233,7 @@ export function mountComments(o: {
   // document. The host replaces the anchored words and records the decision as
   // one step, and refuses when the file is no longer the one shown here.
   // Why an Accept did not apply, shown under that suggestion's own buttons.
+  let sugMsg: { id: string; text: string } | null = null;
   const sugSay = (commentId: string, text: string) => { sugMsg = { id: commentId, text }; o.status(text); paint(); };
   const accept = async (t: DocThread, commentId: string) => {
     const root = o.root();
@@ -348,128 +259,8 @@ export function mountComments(o: {
     paint(); redraw(); o.changed();
   };
 
-  // Who can be mentioned: the owner, any agent (`claude`), each live agent by
-  // `claude:<alias>`, and whoever already took part here.
-  const people = () => ['user', 'claude', ...[...(peers ?? [])].sort((a, b) => (b.seen ?? 0) - (a.seen ?? 0)).map(p => 'claude:' + p.alias),
-    ...threads.flatMap(t => [...(t.mentions ?? []), ...t.comments.map(c => c.author.kind === 'agent' ? c.author.alias ?? '' : '')])].filter(Boolean);
-  const hintFor = (x: string) => {
-    if (x === 'user') return 'you';
-    if (x === 'claude') return 'any agent';
-    if (DATE_WORDS.includes(x)) return 'due date';
-    const p = x.startsWith('claude:') && peers?.find(q => q.alias === x.slice(7));
-    return p ? `${p.cwd.split('/').pop() || p.cwd} · ${p.status}` : '';
-  };
-  const allTags = () => threads.flatMap(t => t.tags ?? []);
-  // Live agents and the two standing names list first, idle agents next, past participants last.
-  const rankOf = (x: string) => {
-    if (x === 'user' || x === 'claude') return 0;
-    const p = x.startsWith('claude:') ? peers?.find(q => q.alias === x.slice(7)) : undefined;
-    return p ? (p.status === 'live' ? 0 : 1) : 2;
-  };
-
   const visible = () => threads.filter(t =>
     filter === 'all' ? true : filter === 'done' ? t.status === 'done' : filter === 'me' ? forOwner(t) : t.status !== 'done');
-
-  const box = (id: string, label: string, place: string, start = '') => `
-    <div class="fe-cm-box">
-      <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place)}"${roomy.has(id) ? ` style="min-height:${roomy.get(id)}"` : ''}>${esc(typed.get(id) ?? start)}</textarea>${gripHtml}
-    </div>`;
-  const notice = (text: string, why = '', tools = '') => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ''}>${UI_ICON.info}<span>${esc(text)}</span>${tools}</div>`;
-  const iconBtn = (a: string, icon: string, title: string, v = '') => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${v ? ` data-v="${esc(v)}"` : ''} title="${esc(title)}" aria-label="${esc(title)}">${icon}</button>`;
-
-  // A suggested edit reads as a small diff: the words now, struck through, and
-  // what would replace them. A pending one can be accepted or rejected here.
-  let sugMsg: { id: string; text: string } | null = null;
-  const sugHtml = (t: DocThread, c: DocThread['comments'][number], on: boolean) => {
-    const s = c.suggestion!;
-    const placed = t.place.offset !== null;
-    // Once accepted, the thread sits on the new words; the old ones were kept with the decision.
-    const now = s.state === 'accepted' ? s.was ?? '' : placed ? o.text().slice(t.place.offset!, t.place.offset! + t.place.length) : t.anchor.exact;
-    const cut = (x: string) => x.length > 200 ? x.slice(0, 199) + '…' : x;
-    const diff = `<div class="fe-cm-diff">${now ? `<del>${esc(cut(now))}</del>` : ''}${s.replace ? `<ins>${esc(cut(s.replace))}</ins>` : `<i>${s.state === 'accepted' ? 'removed' : 'remove these words'}</i>`}</div>`;
-    if (s.state !== 'pending') return `<div class="fe-cm-sug ${esc(s.state)}">${diff}<span class="fe-cm-sug-state">${s.state === 'accepted' ? UI_ICON.check + 'Accepted' : UI_ICON.close + 'Rejected'}</span></div>`;
-    const can = placed && t.place.state !== 'ambiguous';
-    const tools = on ? `<div data-inset class="bar fe-cm-tools">
-        <button type="button" class="btn" data-size="sm" data-a="reject" data-v="${esc(c.id)}" title="Keep the text as it is">${UI_ICON.close}Reject</button>
-        <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="accept" data-v="${esc(c.id)}"${can ? '' : ' disabled'} title="${can ? 'Replace the words in the file (a backup is kept)' : 'The words are no longer in the file, so this cannot be applied'}">${UI_ICON.check}Accept</button></div>` : '';
-    const said = on && sugMsg?.id === c.id ? `<p class="fe-cm-sug-msg" role="status">${UI_ICON.info}<span>${esc(sugMsg.text)}</span></p>` : '';
-    return `<div class="fe-cm-sug pending">${diff}${tools}${said}</div>`;
-  };
-
-  const quoteHtml = (q: string) => `<blockquote class="fe-cm-q">${esc(q.length > 140 ? q.slice(0, 139) + '…' : q)}</blockquote>`;
-  // The words a comment sits on, with the way to change them beside them.
-  const repick = (q: string) => `<div class="fe-cm-on">${quoteHtml(q)}${iconBtn('attach', UI_ICON.pickText, 'Change these words')}</div>`;
-  // A thread about the whole document has no words to show; it says so in their place.
-  const wholeHtml = '<blockquote class="fe-cm-q" data-whole>Whole document</blockquote>';
-
-  const threadHtml = (t: DocThread) => {
-    const on = t.id === active;
-    const spotted = t.anchor.spot, moved = t.place.state === 'moved' && t.place.offset !== null;
-    const quote = spotted && (!moved || spotted.kind === 'el') ? spotted.text : said(moved ? o.text().slice(t.place.offset!, t.place.offset! + t.place.length) : t.anchor.exact);
-    const x = (a: string, v: string, label: string) => on ? `<button type="button" class="btn fe-cm-x" data-icon data-size="xs" data-a="${a}" data-v="${esc(v)}" aria-label="${esc(label)}" title="${esc(label)}">${UI_ICON.close}</button>` : '';
-    // Handed over, and no agent has written since.
-    const waiting = t.sent && t.status !== 'done' && !t.comments.some(c => c.author.kind === 'agent' && Date.parse(c.created) > Date.parse(t.sent!.at));
-    const chips = [
-      ...(t.tags ?? []).map(g => `<span class="chip fe-cm-chip" data-fill data-tone="quiet">#${esc(g)}${x('untag', g, `Remove tag ${g}`)}</span>`),
-      waiting ? `<span class="chip fe-cm-chip" data-fill data-tone="quiet" title="To ${esc(t.sent!.to)}, ${esc(ago(t.sent!.at))}">${UI_ICON.plane}Sent</span>` : '',
-      t.due ? `<span class="chip fe-cm-chip" data-fill data-tone="due">${UI_ICON.clock}${esc(dueLabel(t.due))}${x('undue', '', 'Clear the due date')}</span>` : '',
-    ].join('');
-    const cs = t.comments.map(c => {
-      const mine = on && c.author.kind === 'human' && !c.deleted;
-      const body = editing === c.id
-        ? `${box('edit:' + c.id, 'Edit comment', '', c.text || '')}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
-            <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-            <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (⌘↵)">${UI_ICON.check}Save</button></div>`
-        : `<div class="fe-cm-tx">${c.deleted ? '<i>Deleted</i>' : commentHtml(c.text || '')}</div>`;
-      return `
-      <div class="fe-cm-c${c.deleted ? ' gone' : ''}" data-c="${esc(c.id)}">
-        <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === 'agent' ? UI_ICON.ai : ''}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? ' · edited' : ''}</time>
-          ${mine && editing !== c.id ? `<span class="fe-cm-own">${iconBtn('edit', UI_ICON.edit, 'Edit this comment', c.id)}${iconBtn('del', UI_ICON.trash, 'Delete this comment', c.id)}</span>` : ''}</div>
-        ${body}
-        ${c.suggestion ? sugHtml(t, c, on) : ''}
-      </div>`;
-    }).join('');
-    // A thread closed by accepting its own suggestion did what it asked; the
-    // words it quoted being gone is the point, not a lost comment.
-    const applied = t.status === 'done' && t.comments.some(c => c.suggestion?.state === 'accepted');
-    const many = t.place.places?.length ?? 0, at = many ? placeOf(t).offset! : 0;
-    const where = applied ? '' : t.place.state === 'moved' ? notice('Words edited', 'This is how they read now')
-      : t.place.state === 'ambiguous' ? (on && many ? notice(`Place ${t.place.places!.indexOf(at) + 1} of ${many}`, '', `<span class="fe-cm-spots">${iconBtn('spot', UI_ICON.prev, 'Previous place', '-1')}${iconBtn('spot', UI_ICON.next, 'Next place', '1')}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : 'In several places'))
-      : t.place.state === 'detached' ? notice('Words gone')
-      : link?.state(t.id) === 'gone' ? notice('Not on the page now') : link?.state(t.id) === 'hidden' ? notice('Hidden on the page', 'In a closed tab, menu or section') : '';
-    const done = t.status === 'done';
-    // Open or done, as an icon in its colour: in the corner of a folded card, left of the toggle in an open one.
-    const status = `<span class="fe-cm-status" data-state="${done ? 'done' : 'open'}" role="img" aria-label="${done ? 'Done' : 'Open'}" title="${done ? 'Done' : 'Open'}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
-    // One row of icons; each tooltip names the action and its key. The two
-    // agent actions sit together as one group, apart from the thread's own.
-    const tools = on ? `
-      ${box(t.id, 'Reply', done ? 'Reply to reopen…' : 'Reply… @ to mention, # to tag')}
-      <div data-inset class="bar fe-cm-tools">
-        ${status}${done ? iconBtn('reopen', UI_ICON.reset, 'Reopen this thread (⌘⇧↵)') : iconBtn('done', UI_ICON.check, 'Mark done (⌘⇧↵)')}
-        ${dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? '')}">`
-          : iconBtn('due', UI_ICON.clock, 'Set a due date')}
-        ${iconBtn('link', UI_ICON.link, 'Copy a link to this thread')}
-        <span class="fe-cm-grow"></span>
-        <span class="fe-cm-grp" role="group" aria-label="For an agent">
-          ${iconBtn('brief', UI_ICON.bot, 'Copy as a brief for an agent')}
-          ${iconBtn('send-agent', UI_ICON.plane, 'Send to an agent · It wakes and answers in this thread')}
-        </span>
-        <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (⌘↵)" aria-label="Reply">${UI_ICON.send}</button>
-      </div>` : '';
-    const whole = !!t.anchor.whole;
-    return `<article class="fe-cm-th card${on ? ' on' : ''}${picking === t.id ? ' picking' : ''}" data-id="${esc(t.id)}" tabindex="0" aria-label="${whole ? 'Comment on the whole document' : `Comment on: ${esc(quote.slice(0, 80))}`}">
-      ${whole ? (on ? '' : status) + wholeHtml : on ? (applied ? quoteHtml(quote) : repick(quote)) : status + quoteHtml(quote)}${where}${cs}
-      ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ''}${tools}</article>`;
-  };
-
-  const draftHtml = () => draft ? `<form class="fe-cm-th card fe-cm-new on${picking === 'new' ? ' picking' : ''}" data-new aria-label="New comment">
-      ${draft.whole ? wholeHtml : repick(draft.quote)}
-      ${draft.block ? notice('On the whole block', 'These words could not be placed exactly, so the comment covers the whole block.') : ''}
-      ${box('new', 'New comment', 'Comment… @ to mention, # to tag')}
-      <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
-        <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-        <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (⌘↵)">${UI_ICON.comment}Comment</button></div>
-    </form>` : '';
 
   const noneHtml = () => threads.length
     ? emptyHtml('filtered', 'Nothing here', { icon: UI_ICON.comment, actions: [{ a: 'show-all', label: 'Show all', title: 'Show every thread, open and done' }] })
@@ -495,6 +286,7 @@ export function mountComments(o: {
     }
     if (!loaded) { o.box.innerHTML = emptyHtml('loading', 'Loading comments…'); return; }
     if (failed) { o.box.innerHTML = emptyHtml('failed', 'Comments could not be read', { icon: UI_ICON.info, hint: failed, actions: [{ a: 'retry', label: 'Try again', title: 'Read the comments again' }] }); return; }
+    const v: CardView = { active, editing, dueOpen, picking, draft, refused: sugMsg, typed, roomy, text: o.text, said, placeOf, onPage: id => link?.state(id) ?? 'unknown' };
     const list = visible();
     const groups: [string, DocThread[]][] = filter === 'done' || filter === 'all'
       ? [['', list]]
@@ -510,15 +302,15 @@ export function mountComments(o: {
         ${list.length ? iconBtn('brief-all', UI_ICON.bot, 'Copy the threads shown as a brief') : ''}
       </div>
       <div class="fe-cm-list">
-        ${draftHtml()}
+        ${draftHtml(v)}
         ${notesLine.map(n => `<p class="fe-cm-note">${esc(n)}</p>`).join('')}
         ${list.length || draft ? '' : noneHtml()}
-        ${groups.filter(([, ts]) => ts.length).map(([name, ts]) => `${name ? `<h4 class="sect fe-cm-group" data-level="group">${name} <span>${ts.length}</span></h4>` : ''}${ts.map(threadHtml).join('')}`).join('')}
-        ${done.length ? `<details class="fe-cm-done"${done.some(t => t.id === active) ? ' open' : ''}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map(threadHtml).join('')}</details>` : ''}
+        ${groups.filter(([, ts]) => ts.length).map(([name, ts]) => `${name ? `<h4 class="sect fe-cm-group" data-level="group">${name} <span>${ts.length}</span></h4>` : ''}${ts.map(t => threadHtml(t, v)).join('')}`).join('')}
+        ${done.length ? `<details class="fe-cm-done"${done.some(t => t.id === active) ? ' open' : ''}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map(t => threadHtml(t, v)).join('')}</details>` : ''}
       </div>
       <div class="fe-cm-ac" role="listbox" hidden></div>`;
     o.box.querySelector('.fe-cm-list')!.scrollTop = listTop;
-    acFor = null;
+    complete.close();
     if (focus) {
       const ta = o.box.querySelector<HTMLTextAreaElement>(`textarea[data-for="${CSS.escape(focus.id)}"]`);
       if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(focus.s, focus.e); }
@@ -870,64 +662,17 @@ export function mountComments(o: {
   // Out of the way while the page moves, then back over the words.
   o.page.addEventListener('scroll', () => { addBtn.hidden = true; placeAdd(); }, { passive: true, signal });
 
-  // ── Mention and tag completion in every box ──────────────────────────────
-  // One list for the panel, placed under (or over) the box being typed in,
-  // so the panel's own scrolling never cuts it off.
-  let acFor: HTMLTextAreaElement | null = null, acAt = 0;
-  const acList = () => o.box.querySelector<HTMLElement>('.fe-cm-ac');
-  const acClose = () => { const l = acList(); if (l) { l.hidden = true; l.innerHTML = ''; } acFor = null; };
-  const acShow = (ta: HTMLTextAreaElement) => {
-    const list = acList();
-    const c = completions(ta.value, ta.selectionStart, people(), allTags(), rankOf);
-    if (!list || !c) { acClose(); return; }
-    acFor = ta; acAt = Math.min(acAt, c.items.length - 1);
-    list.hidden = false;
-    list.innerHTML = c.items.map((x, i) => {
-      const hint = hintFor(x);
-      return `<div role="option" data-v="${esc(x)}" class="${i === acAt ? 'on' : ''}" aria-selected="${i === acAt}">${esc(c.sigil + x)}${hint ? ` <span>${esc(hint)}</span>` : ''}</div>`;
-    }).join('');
-    const t = ta.getBoundingClientRect(), b = o.box.getBoundingClientRect();
-    list.style.left = `${t.left - b.left}px`;
-    list.style.width = `${t.width}px`;
-    const below = t.bottom + list.offsetHeight + 8 < innerHeight;
-    list.style.top = `${below ? t.bottom - b.top + 4 : t.top - b.top - list.offsetHeight - 4}px`;
-  };
-  const acPick = (ta: HTMLTextAreaElement, v: string) => {
-    const c = completions(ta.value, ta.selectionStart, people(), allTags(), rankOf);
-    if (!c) return;
-    ta.setRangeText(c.sigil + v + ' ', c.from, ta.selectionStart, 'end');
-    acClose();
-    ta.focus();
-  };
-  o.box.addEventListener('input', e => {
-    const ta = e.target as HTMLTextAreaElement;
-    if (!ta.dataset?.for) return;
-    if (ta.value.includes('@')) loadPeers();
-    acAt = 0; acShow(ta);
-  });
-  o.box.addEventListener('scroll', acClose, true);
-  // Leaving the box (a click elsewhere, Tab away) ends the completion; picking
-  // an option keeps focus in the box, so it never blurs first.
-  o.box.addEventListener('focusout', e => { if (e.target === acFor) acClose(); });
   o.box.addEventListener('pointerdown', e => {
     // Opening a card clears the page selection, so the one before it is kept for Attach.
     const s = selected();
     if (s) held = s.span;
-    const opt = (e.target as Element).closest<HTMLElement>('.fe-cm-ac [data-v]');
-    if (opt && acFor) { e.preventDefault(); acPick(acFor, opt.dataset.v!); }
   });
 
   o.box.addEventListener('keydown', e => {
     const el = e.target as HTMLElement;
     const ta = el.closest<HTMLTextAreaElement>('textarea[data-for]');
     if (ta) {
-      const list = acList();
-      if (list && !list.hidden && acFor === ta) {
-        const n = list.children.length;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acAt = (acAt + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; acShow(ta); return; }
-        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); acPick(ta, (list.children[acAt] as HTMLElement).dataset.v!); return; }
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); acClose(); return; }
-      }
+      if (complete.key(e, ta)) return;
       const id = ta.dataset.for!;
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -985,7 +730,7 @@ export function mountComments(o: {
       const t = threads.find(x => x.id === active);
       if (a === 'reply') { void reply(active); return; }
       if (a === 'done' || a === 'reopen') { void reply(active, true); return; }
-      if (a === 'send-agent' && t) { void openSendMenu(act!, t); return; }
+      if (a === 'send-agent' && t) { void openSendMenu(act!, t, sending); return; }
       if (a === 'untag') { void write([{ op: 'untag', thread: active, tags: [v] }], 'Tag'); return; }
       if (a === 'undue') { void write([{ op: 'due', thread: active }], 'Due date'); return; }
       if (a === 'del') {
@@ -1144,7 +889,7 @@ export function mountComments(o: {
     if (a === 'send' || a === 'due' || a === 'attach') {
       if (!open) { o.status('Open a comment first'); return true; }
       o.reveal();
-      if (a === 'send') { const b = o.box.querySelector<HTMLElement>('.fe-cm-th.on [data-a="send-agent"]'); if (b) void openSendMenu(b, open); }
+      if (a === 'send') { const b = o.box.querySelector<HTMLElement>('.fe-cm-th.on [data-a="send-agent"]'); if (b) void openSendMenu(b, open, sending); }
       else if (a === 'due') openDue();
       else changeWords();
       return true;

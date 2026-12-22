@@ -322,15 +322,15 @@ export function initFocusNav(app: App): void {
   // The palette goes to tabs, saved places and recent places too.
   const placeIcon = (p: string) => p.endsWith('/') ? PI.folder : PI.docs;
   addPaletteSource(() => app.strip.shown().map((t, i) => ({
-    title: t.label, sub: !t.id ? 'this page, not kept' : i < 9 ? `tab ${i + 1}` : 'tab', group: 'Tabs', icon: placeIcon(t.path), run: () => app.strip.go(t.path),
+    title: t.label, path: t.path, sub: !t.id ? 'this page, not kept' : i < 9 ? `tab ${i + 1}` : 'tab', group: 'Tabs', icon: placeIcon(t.path), run: () => app.strip.go(t.path),
   })));
   addPaletteSource(() => [...settingItems(fe), ...settingRows(t => app.openSettings(t)), ...helpRows(t => app.openHelp(t))]);
   addPaletteSource(() => getSaved().map(p => ({
-    title: p.label || p.path, sub: (p.tags ?? []).map(t => '#' + t).join(' ') || 'saved', group: 'Saved', icon: PI.bm,
+    title: p.label || p.path, path: p.path, sub: (p.tags ?? []).map(t => '#' + t).join(' ') || 'saved', group: 'Saved', icon: PI.bm,
     run: () => isWebPath(p.path) ? openSite(p.path) : app.strip.go(p.path), runAlt: () => isWebPath(p.path) ? openSite(p.path) : app.strip.open(p.path, true),
   })));
   addPaletteSource(() => getRecents().slice(0, 30).map(r => ({
-    title: r.path.split('/').filter(Boolean).pop() || '/', sub: r.path, group: 'Recent', icon: PI.recent,
+    title: r.path.split('/').filter(Boolean).pop() || '/', path: r.path, sub: r.path, group: 'Recent', icon: PI.recent,
     run: () => app.strip.go(r.path), runAlt: () => app.strip.open(r.path, true),
   })));
 
