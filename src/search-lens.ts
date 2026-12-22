@@ -37,6 +37,8 @@ const nowPref = textPref('bfb-srch-now-v1', '', 'tab');
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const icon = (path: string) => path.endsWith('/') ? PI.folder : icoPath(path);
 
+/** A script or stylesheet this large is built from others, and repeats what they say. */
+const isBuilt = (f: FoundFile) => f.size > 300_000 && /\.([mc]?js|css)$/i.test(f.path);
 /** Best first: the words together on a line, in the file's own name, often, and lately. */
 export function rankFiles(files: FoundFile[], words: string[], sort: Sort, now = Date.now() / 1000): FoundFile[] {
   const by = [...files];
@@ -44,7 +46,7 @@ export function rankFiles(files: FoundFile[], words: string[], sort: Sort, now =
   if (sort === 'path') return by.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   const score = new Map(files.map(f => {
     const name = base(f.path).toLowerCase(), days = (now - f.mtime) / 86400;
-    return [f, (words.length && words.every(w => name.includes(w)) ? 40 : 0) + (f.lines.some(l => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split('/').length * .5];
+    return [f, (words.length && words.every(w => name.includes(w)) ? 40 : 0) + (f.lines.some(l => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split('/').length * .5 - (isBuilt(f) ? 60 : 0)];
   }));
   return by.sort((a, b) => score.get(b)! - score.get(a)! || b.mtime - a.mtime);
 }

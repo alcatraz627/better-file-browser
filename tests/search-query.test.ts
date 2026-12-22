@@ -1,3 +1,4 @@
+import { rankFiles } from '../src/search-lens';
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
@@ -9,6 +10,14 @@ import { nearHit } from '../src/marked';
 import { MARKDOWN_EXTS } from '../src/utils';
 
 const q = (o: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...o });
+
+describe('what comes first', () => {
+  const file = (path: string, size: number, count = 1) => ({ path, size, count, mtime: 0, lines: [] });
+  it('a script built from others comes after them, however often it says the word', () => {
+    const found = [file('/a/content.js', 2_000_000, 90), file('/a/src/one.ts', 4000, 2), file('/a/small.js', 4000, 1)];
+    expect(rankFiles(found, ['word'], 'best', 1e9).map(f => f.path)).toEqual(['/a/src/one.ts', '/a/small.js', '/a/content.js']);
+  });
+});
 
 describe('what a search asks for', () => {
   it('finds every picture and Markdown file bfb draws, here and in the native search', () => {

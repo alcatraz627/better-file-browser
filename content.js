@@ -46961,13 +46961,14 @@ ${rows2.join("\n")}`, name: name2 };
   var nowPref = textPref("bfb-srch-now-v1", "", "tab");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   var icon2 = (path) => path.endsWith("/") ? PI.folder : icoPath(path);
+  var isBuilt = (f) => f.size > 3e5 && /\.([mc]?js|css)$/i.test(f.path);
   function rankFiles(files2, words6, sort, now2 = Date.now() / 1e3) {
     const by = [...files2];
     if (sort === "new") return by.sort((a, b) => b.mtime - a.mtime);
     if (sort === "path") return by.sort((a, b) => a.path.localeCompare(b.path, void 0, { numeric: true }));
     const score2 = new Map(files2.map((f) => {
       const name2 = base3(f.path).toLowerCase(), days = (now2 - f.mtime) / 86400;
-      return [f, (words6.length && words6.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5];
+      return [f, (words6.length && words6.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5 - (isBuilt(f) ? 60 : 0)];
     }));
     return by.sort((a, b) => score2.get(b) - score2.get(a) || b.mtime - a.mtime);
   }
