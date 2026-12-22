@@ -50,7 +50,7 @@ try {
   const none = await page.$eval('#fe-nt-list', e => e.textContent.trim());
   check(/No note matches/.test(none), `no match says so: "${none}"`);
   await shot(page, 'nt-filter-none');
-  await page.click('#fe-nt-list .empty [data-a="clear"]');
+  await page.$eval('#fe-nt-list .empty [data-a="clear"]', b => b.click());
   await sleep(150);
   const cleared = await rowsOf(page);
   check(cleared.length === all.length && await page.$eval('#fe-lens-filter', e => e.value === ''), 'Clear filter empties the box and the whole list returns');

@@ -16,6 +16,7 @@ import { keyCap } from './key-overrides';
 import { openLayer, raise, topmost, type Layer } from './layer';
 import { isSaved, toggleSavedWithUndo, textPref } from './storage';
 import { askRename } from './doc-keep';
+import { canTrash, moveToTrash } from './file-trash';
 import { getIcon } from './icons';
 import { UI_ICON } from './control-icons';
 import type { GroupMode } from './types';
@@ -26,6 +27,13 @@ import { runTreeTool, treeMenuHtml } from './tree-tools';
 import { resolvePath } from './goto';
 import { fileHref } from './utils';
 import { VIEW_ICONS } from './control-icons';
+
+/** The menu for several rows picked at once. */
+const manyMenuHtml = (n: number) => [
+  `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${n} paths</span>${keyCap('copy-paths', 'fe-ctx-key', 'span')}</div>`,
+  `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${n} names</span></div>`,
+  `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap('list-trash', 'fe-ctx-key', 'span')}</div>`,
+].join('');
 
 export function initListingInput(app: App, listing: Listing): void {
   const { fe, toast, rawPath } = app;
@@ -199,7 +207,7 @@ export function initListingInput(app: App, listing: Listing): void {
   const pathOf = (en: Entry) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
   // One row of the file menu, or '' where it does not fit this file. Settings decides the order and what is hidden.
   const ROW = new Map(MENU_ROWS.map(r => [r.id, r]));
-  const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir && ls.visible.includes(en) };
+  const FITS: Record<string, (en: Entry) => boolean> = { pv: canPreview, 'cp-text': hasText, ask: canAsk, rename: en => !en.isDir && ls.visible.includes(en), trash: en => canTrash(en) && ls.visible.includes(en) };
   const APP_ROWS = new Set(['finder', 'zed', 'vscode']);
   const menuRow = (id: string, en: Entry): string => {
     if (id === 'own') return ownItems(ownCommands(app.settings), en.isDir);
@@ -218,10 +226,7 @@ export function initListingInput(app: App, listing: Listing): void {
     about = multi ? [...ls.selSet].sort((a, b) => a - b).map(i => ls.visible[i]) : [en];
     const inTreeView = fe.dataset.view === 'tree' && !multi;
     ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : '') + (multi
-      ? [
-          `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span>${keyCap('copy-paths', 'fe-ctx-key', 'span')}</div>`,
-          `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`,
-        ].join('')
+      ? manyMenuHtml(ls.selSet.size)
       : fileMenuHtml(app.settings, id => menuRow(id, en)));
     ctx = openLayer(ctxMenu, { kind: 'popover', place: 'point', point, origin, role: 'menu', group: 'menu' });
   }
@@ -265,6 +270,7 @@ export function initListingInput(app: App, listing: Listing): void {
     else if (item.dataset.act === 'ask')     askAbout(en);
     else if (item.dataset.act === 'term')    app.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf('/')) || '/');
     else if (item.dataset.act === 'rename')  renameRow(en);
+    else if (item.dataset.act === 'trash')   void moveToTrash(app, listing, about);
     else if (item.dataset.act?.startsWith('ow:')) runOpenWith(item.dataset.act, fp, ownCommands(app.settings), toast);
     else if (item.dataset.act === 'save') toggleSavedWithUndo(fp, en.name, toast, () => app.refreshSaved());
     else if (item.dataset.act === 'cp-paths') sel.copyPaths(about);

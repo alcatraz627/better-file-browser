@@ -134,7 +134,7 @@ try {
   await shot(page, 'voice-dp-live');
   await page.keyboard.press('v');
   await until(() => page.$('#fe-dp-said .fe-dp-said-list'));
-  const done = { ...(await picks()), list: await page.$$eval('#fe-dp-said li', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim())), head: await page.$eval('#fe-dp-said strong', s => s.textContent), words: await page.$eval('#fe-dp-said q', q => q.textContent) };
+  const done = { ...(await picks()), list: await page.$$eval('#fe-dp-said li', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim())), head: await page.$eval('#fe-dp-said strong', s => s.textContent), words: await page.$$eval('#fe-dp-said q', l => l.at(-1).textContent) };
   check(done.d1 === 'b' && done.d2 === 'a' && done.s1 === false && done.note === 'it keeps the heat' && done.end === 'Water the plant.', 'the picks, the reason and the rest are filled in', done);
   check(done.head === '4 filled in' && done.list[0] === 'Which teapot should we order? Glass, 1 litre Clay, 600 ml' && done.words.startsWith('The clay one'), 'each change is listed with what was said', done);
   await sleep(400);

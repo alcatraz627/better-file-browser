@@ -1,6 +1,8 @@
 // Save and Open in terminal wherever file and folder actions are offered:
 // the item menu, the tab menu and the preview header.
 //   node e2e/file-actions-walk.mjs   → e2e/shots/file-actions-{menu,preview}-{dark,light}.png
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { launch } from './harness.mjs';
 
 let failed = 0;
@@ -52,7 +54,7 @@ try {
   // The file menu's sections, and Settings changing them.
   const sections = async () => { await rightClick('readme.md'); const s = await page.$eval('#fe-ctx', m => [...m.children].map(c => c.classList.contains('fe-ctx-sep') ? '|' : c.dataset.act).join(' ')); await page.keyboard.press('Escape'); await sleep(150); return s; };
   const usual = await sections();
-  check(/^ow:finder pv save \| rename ask \| cp-path cp-name cp-phone cp-text \| keep term ow:zed ow:vscode ow:#0/.test(usual) && !usual.includes('cursor'), `the file menu comes in four sections: ${usual}`);
+  check(/^ow:finder pv save \| rename ask \| cp-path cp-name cp-phone cp-text \| keep term ow:zed ow:vscode ow:peek ow:#0[^|]*\| trash$/.test(usual) && !usual.includes('cursor'), `the file menu comes in its sections: ${usual}`);
   const inSettings = async act => { await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal .fe-dlg-tab[data-tab="tools"]', { visible: true }); await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="tools"]'); await sleep(250); await act(); await sleep(200); };
   const move = async (row, key) => { await page.focus(`#fe-st-menu-list [data-row="${row}"] .fe-lens-grip`); await page.keyboard.down('Alt'); await page.keyboard.press(key); await page.keyboard.up('Alt'); };
   await inSettings(async () => {
@@ -70,11 +72,46 @@ try {
   await inSettings(async () => {
     await page.click('#fe-st-menu-line'); await sleep(150);
     const lines = await page.$$eval('#fe-st-menu-list .fe-menu-cut', c => c.length);
-    check(lines === 3, `Line adds a section: ${lines} lines`);
+    check(lines === 4, `Line adds a section: ${lines} lines`);
     await page.click('#fe-st-menu-reset');
   });
   await page.keyboard.press('Escape'); await sleep(250);
   check(await sections() === usual, 'Reset puts the usual menu back');
+
+  // Move to Trash: one plain file goes at once with Undo; a folder or several ask first.
+  const bin = h.trashDir;
+  const names = () => page.$$eval('#fe-tbody tr:not(.par) .fe-nm', ns => ns.map(n => n.textContent.trim()));
+  const has = async (n, want) => { for (let i = 0; i < 60; i++) { if (await names().then(l => l.some(x => x.startsWith(n)) === want, () => false)) return true; await sleep(100); } return false; };
+  const toast = async re => { for (let i = 0; i < 60; i++) { const t = await page.$eval('#fe-toast', e => e.textContent).catch(() => ''); if (re.test(t)) return t; await sleep(100); } return ''; };
+  const pick = async (...want) => {
+    await page.evaluate(want => {
+      const meta = r => r.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+      document.querySelectorAll('#fe-tbody tr.selected').forEach(meta);
+      for (const n of want) meta([...document.querySelectorAll('#fe-tbody tr')].find(r => r.textContent.includes(n)));
+    }, want);
+    await sleep(200);
+    return page.$$eval('#fe-tbody tr.selected .fe-nm', ns => ns.map(n => n.textContent.trim()).join());
+  };
+  const trashKey = async () => { await page.keyboard.down('Meta'); await page.keyboard.press('Backspace'); await page.keyboard.up('Meta'); };
+  for (const n of ['gone-a.txt', 'gone-b.txt', 'gone-dir/in.txt']) { mkdirSync(join(h.fixture, n, '..'), { recursive: true }); writeFileSync(join(h.fixture, n), n); }
+  await page.reload({ waitUntil: 'load' }); await has('gone-a.txt', true);
+  await pick('gone-a.txt'); await trashKey();
+  check(await has('gone-a.txt', false) && existsSync(join(bin, 'gone-a.txt')) && !existsSync(join(h.fixture, 'gone-a.txt')), `the key sends the selected file to the Trash: ${await names()} | ${existsSync(bin) ? readdirSync(bin) : 'no Trash'}`);
+  const said = await toast(/gone-a\.txt/);
+  check(/Undo/.test(said), `the message names it and offers Undo: ${said}`);
+  await page.screenshot({ path: shotPath('trash-message') });
+  await page.$$eval('#fe-toast button', bs => bs.find(b => /Undo/.test(b.textContent)).click());
+  check(await has('gone-a.txt', true) && existsSync(join(h.fixture, 'gone-a.txt')), 'Undo puts it back');
+  await rightClick('gone-dir');
+  await page.$eval('#fe-ctx [data-act="trash"]', b => b.click()); await sleep(500);
+  const asked = await page.$$eval('.fe-dlg, [role="dialog"], [role="alertdialog"]', ds => ds.filter(d => d.checkVisibility()).map(d => d.textContent).join(' '));
+  check(/gone-dir/.test(asked) && existsSync(join(h.fixture, 'gone-dir')), `a folder asks first: ${asked.slice(0, 80)}`);
+  await page.screenshot({ path: shotPath('trash-ask') });
+  await page.keyboard.press('Escape'); await sleep(400);
+  check(existsSync(join(h.fixture, 'gone-dir')), 'Esc keeps it');
+  await pick('gone-a.txt', 'gone-b.txt'); await trashKey(); await sleep(500);
+  await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+  check(await has('gone-b.txt', false) && ['gone-a.txt', 'gone-b.txt'].every(n => existsSync(join(bin, n))), 'two at once ask, and both go on Move to Trash');
 
   // Tab menu.
   await page.keyboard.press('m');

@@ -106,7 +106,8 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +
       card(UI_ICON.tab, T.teal, 'Wheel on tabs', 'Steps through, wrapping.', '<span class="fe-hc-tag">wheel</span>') +
       card(UI_ICON.history, T.purple, 'Recent pages', 'The clock after the tabs.') +
-      card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keyFor('side-rename'))) +
+      card(UI_ICON.rename, T.red, 'Double-click a name', 'Rename in the sidebar.', keyFor('side-rename')) +
+      card(UI_ICON.trash, T.orange, 'Move to Trash', 'The selected files, with Undo in the message.', keyFor('list-trash'))) +
     cards('Panels',
       card(UI_ICON.preview, T.blue, 'Dock the preview', 'Float it, or pin it right.', keyFor('pv-dock')) +
       card(UI_ICON.fit, T.teal, 'Resize', 'Drag any edge or corner.', '<span class="fe-hc-tag">drag</span>') +

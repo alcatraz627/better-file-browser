@@ -140,6 +140,12 @@ verdict(run('session', 'rm', 'other')[0] == 1 and read() == before, 'rm with no 
 verdict(run('session', 'rm', '--dry-run', 'other')[1].startswith('would') and read() == before, 'rm --dry-run changes nothing')
 verdict(run('session', 'rm', '-y', 'other')[0] == 0 and 'other' not in read() and cks[1] in read() and cks[2] in read(), 'rm -y takes off that one and leaves its neighbours')
 run('session', 'add', f'clo -n other "/catchup at {proj}/_20261111-x.claude.md"')
+before = read()
+verdict('other' in run('session', 'prune', '--dry-run')[1] and read() == before, 'prune --dry-run names the ones whose checkpoint is gone and changes nothing')
+verdict(run('session', 'prune')[0] == 1 and read() == before, 'prune with no terminal and no -y takes nothing off')
+rc, out, err = run('session', 'prune', '-y')
+verdict(rc == 0 and '-x.claude.md' not in read() and cks[1] in read() and cks[2] in read() and run('session', 'prune', '-y')[1].startswith('nothing'), 'prune -y takes off those and keeps the rest', (rc, out, err, read()))
+run('session', 'add', f'clo -n other "/catchup at {proj}/_20261111-x.claude.md"')
 verdict(run('session', 'open')[1].strip() == f'file://{note}', 'session open gives the Resumes note')
 
 # Feedback

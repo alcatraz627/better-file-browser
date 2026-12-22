@@ -173,6 +173,35 @@ check(r['t'] == 'error' and r['message'] == 'Get the speech model first.', f'a f
 r = hears({'ok': True, 'intent': {'kind': 'reminder', 'text': 'call', 'when': 'tomorrow'}}, {'op': 'hearMeant', 'text': 'call tomorrow'})
 check((r['to'], r['when']) == ('note', 'tomorrow'), f'a spoken line is sorted by the local model: {r}')
 
+# Files from the listing go to the Trash under names of their own, and come back.
+os.environ['BFB_TRASH_DIR'] = bin_dir = tempfile.mkdtemp(prefix='bfb-trash-')
+pile = tempfile.mkdtemp(prefix='bfb-pile-')
+for n in ('a.txt', 'b.txt', 'keep.txt', 'dir/in.txt'):
+    os.makedirs(os.path.dirname(os.path.join(pile, n)), exist_ok=True)
+    with open(os.path.join(pile, n), 'w') as fh: fh.write(n)
+with open(os.path.join(pile, 'a.txt.bfb.json'), 'w') as fh: fh.write('{}')
+os.symlink(os.path.join(pile, 'keep.txt'), os.path.join(pile, 'link.txt'))
+r = call({'op': 'fileTrash', 'root': pile, 'rels': ['a.txt', 'dir', 'dir/in.txt', 'link.txt']})
+check(r['t'] == 'fileTrashed' and len(r['moved']) == 3 and sorted(os.listdir(pile)) == ['b.txt', 'keep.txt'] and all(os.path.lexists(m['to']) and m['to'].startswith(bin_dir) for m in r['moved']), f'a file with its comments, a folder and a link go; what the link points at stays: {r}')
+with open(os.path.join(pile, 'a.txt'), 'w') as fh: fh.write('newer')
+b = call({'op': 'fileUntrash', 'moved': r['moved']})
+check(sorted(os.listdir(pile)) == ['a (2).txt', 'a (2).txt.bfb.json', 'a.txt', 'b.txt', 'dir', 'keep.txt', 'link.txt'] and open(os.path.join(pile, 'a.txt')).read() == 'newer' and os.path.islink(os.path.join(pile, 'link.txt')), f'Undo brings them back, beside anything new under the old name: {b} {sorted(os.listdir(pile))}')
+with open(os.path.join(bin_dir, 'b.txt'), 'w') as fh: fh.write('older')
+r = call({'op': 'fileTrash', 'root': pile, 'rels': ['b.txt', 'keep.txt']})
+check(open(os.path.join(bin_dir, 'b.txt')).read() == 'older' and r['moved'][0]['to'] != os.path.join(bin_dir, 'b.txt') and r['moved'][1]['to'] == os.path.join(bin_dir, 'keep.txt'), f'a name already in the Trash is not written over, and a free one is kept: {r}')
+call({'op': 'fileUntrash', 'moved': r['moved']})
+for bad in ([], ['../x'], ['nope.txt'], ['.'], ['dir/../..'], [3]):
+    r = call({'op': 'fileTrash', 'root': pile, 'rels': bad})
+    check(r['t'] == 'error', f'{bad} is refused: {r}')
+r = call({'op': 'fileTrash', 'root': pile, 'rels': ['b.txt', 'nope.txt']})
+check(r['t'] == 'error' and os.path.exists(os.path.join(pile, 'b.txt')), 'nothing goes when one of them is not there')
+home = os.path.expanduser('~')
+for top, rel in ((os.path.dirname(home), os.path.basename(home)), ('/', 'Users'), ('/', 'tmp')):
+    r = call({'op': 'fileTrash', 'root': top, 'rels': [rel]})
+    check(r['t'] == 'error' and os.path.exists(home), f'{rel} in {top} is never deleted: {r}')
+r = call({'op': 'fileUntrash', 'moved': [{'from': os.path.join(pile, 'stolen'), 'to': os.path.join(pile, 'keep.txt')}]})
+check(r['t'] == 'error' and os.path.exists(os.path.join(pile, 'keep.txt')), f'only something in the Trash is put back: {r}')
+
 # What a person records for a decision page: kept in the page's folder, only in a box the page declares.
 import base64 as b64, stat as st
 os.environ['BFB_TRASH_DIR'] = tempfile.mkdtemp(prefix='bfb-trash-')

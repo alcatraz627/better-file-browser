@@ -95,7 +95,6 @@ help() {
   z_sec "SESSION" "Claude sessions to pick up again"
   z_row 'zbfb session'                  'the list, on one screen'
   z_row 'zbfb session add [LINE]'       'add a /catchup line or checkpoint path'
-  z_row 'zbfb session list'             'plain rows (ls)'
   z_row 'zbfb session start NAME'       'start it in its project'
   z_row 'zbfb session copy|edit|rm NAME' 'copy its command, change it, take it off'
   z_sec "FEEDBACK" "your notes to the agent that builds bfb"
@@ -107,7 +106,8 @@ help() {
   z_sec "AI" "the models and prompts Ask uses"
   z_row 'zbfb ai'                       'models by family, the default, what is off'
   z_sec "OPTIONS"
-  z_row '-y, --dry-run'                 'skip the question; only say what would happen'
+  z_row '-y'                            'answer yes to the question'
+  z_row '--dry-run'                     'only say what would happen'
   z_row '--json, --plain'               'lists for scripts'
   z_row '-h, -V'                        'this page or a thing'"'"'s own; the version'
   printf '\n'
@@ -126,6 +126,7 @@ help_session() {
   z_row 'zbfb session copy NAME'        'copy its command'
   z_row 'zbfb session edit NAME'        'change its name, checkpoint or note'
   z_row 'zbfb session rm NAME'          'take it off the list (asks; -y, --dry-run)'
+  z_row 'zbfb session prune'            'take off every one whose checkpoint is gone (asks)'
   z_row 'zbfb session open'             'the Resumes note in bfb'
   printf '\n'
   z_note 'The name comes from -n in the line, else from the file name. A checkpoint is'
@@ -344,6 +345,22 @@ session_rm() {
   lists drop "$1"
 }
 
+session_prune() {
+  local gone n
+  gone=$(lists gone) || exit 1
+  if [ -z "$gone" ]; then printf 'nothing to take off: every checkpoint is there\n'; return; fi
+  if [ -n "$DRY" ]; then printf 'would take off the list:\n%s\n' "$gone"; return; fi
+  if [ -z "$YES" ]; then
+    need_kit pick.sh
+    # shellcheck disable=SC1091
+    . "$TUI/pick.sh"
+    printf '%s%s%s\n' "$D" "$gone" "$R" >&2
+    n=$(printf '%s\n' "$gone" | wc -l | tr -d ' ')
+    tui_confirm "Take $n off the list?" || die "left on the list; with no terminal, add -y"
+  fi
+  lists prune
+}
+
 # With nothing typed, the line is the one just copied; that is how a /catchup line arrives.
 session_add() {
   local clip
@@ -410,7 +427,7 @@ session() {
   local verb="${1:-}"
   # A pasted /catchup line needs no verb, quoted or not.
   case "$verb" in
-    add|list|ls|start|copy|edit|rm|open|help|-h|--help) ;;
+    add|list|ls|start|copy|edit|rm|prune|open|help|-h|--help) ;;
     *) case "$*" in *.claude.md*) verb=add; set -- add "$@" ;; esac ;;
   esac
   [ $# -eq 0 ] || shift
@@ -426,6 +443,7 @@ session() {
              at_terminal || die 'session edit needs a terminal' 'zbfb session add LINE'
              lists edit "${WORDS[0]}" ;;
     rm)      take 'session rm' '-y --dry-run' "$@"; one_word 'session rm'; session_rm "${WORDS[0]}" ;;
+    prune)   take 'session prune' '-y --dry-run' "$@"; no_words 'session prune'; session_prune ;;
     open)    take 'session open' '' "$@"; no_words 'session open'; open_note resumes ;;
     -*)      usage "session: unknown option: $verb" 'zbfb session -h' ;;
     *)       usage "session: no verb \"$verb\", and no checkpoint path in it" 'zbfb session -h' ;;

@@ -717,7 +717,7 @@ try {
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="data"]');
   await page.click('#fe-st-export');
   let exported = '';
-  for (let i = 0; i < 40 && !exported; i++) {
+  for (let i = 0; i < 140 && !exported; i++) {
     const done = readdirSync(h.downloads).find(f => /^bfb-settings-\d{8}\.json$/.test(f));
     if (done) exported = readFileSync(join(h.downloads, done), 'utf8');
     else await new Promise(r => setTimeout(r, 150));

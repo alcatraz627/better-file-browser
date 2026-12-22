@@ -1856,6 +1856,12 @@ def handle_unlocked(msg):
             return {'t': 'warmed', 'ok': hear.warm()} if op == 'hearWarm' else {'t': 'meant', **hear.meant(msg.get('text'))}
         except hear.HearError as e:
             raise NotesError(e.code, str(e))
+    if op in ('fileTrash', 'fileUntrash'):
+        import file_trash
+        try:
+            return file_trash.move(resolve_root(msg.get('root')), msg.get('rels')) if op == 'fileTrash' else file_trash.bring_back(msg.get('moved'))
+        except file_trash.TrashError as e:
+            raise NotesError(e.code, str(e))
     root = resolve_root(msg.get('root'))
     if op in ('captures', 'captureSave', 'captureWords'):
         import dp_captures

@@ -4,7 +4,7 @@ import { DEFAULT_SECTIONS, fileMenuHtml, menuSections } from '../src/file-menu';
 const draw = (s: object) => fileMenuHtml(s, id => `<${id}>`);
 
 describe('file menu', () => {
-  it('is the usual four sections until changed', () => expect(menuSections({})).toEqual(DEFAULT_SECTIONS));
+  it('is the usual sections until changed', () => expect(menuSections({})).toEqual(DEFAULT_SECTIONS));
   it('a row added to bfb later joins the section its neighbours are in', () => {
     const s = { fileMenu: { sections: [['cp-path', 'cp-name'], ['pv', 'rename']], hidden: [] } };
     const got = menuSections(s);

@@ -22,8 +22,9 @@ export const MENU_ROWS: MenuRow[] = [
   { id: 'zed', label: 'Open in Zed', icon: UI_ICON.external },
   { id: 'vscode', label: 'Open in VS Code', icon: UI_ICON.external },
   { id: 'own', label: 'Your commands', icon: UI_ICON.terminal },
+  { id: 'trash', label: 'Move to Trash', icon: UI_ICON.trash, cmd: 'list-trash' },
 ];
-export const DEFAULT_SECTIONS = [['finder', 'pv', 'save'], ['rename', 'ask'], ['cp-path', 'cp-name', 'cp-phone', 'cp-text'], ['keep', 'term', 'zed', 'vscode', 'own']];
+export const DEFAULT_SECTIONS = [['finder', 'pv', 'save'], ['rename', 'ask'], ['cp-path', 'cp-name', 'cp-phone', 'cp-text'], ['keep', 'term', 'zed', 'vscode', 'own'], ['trash']];
 const KNOWN = new Set(MENU_ROWS.map(r => r.id));
 
 /** The menu's sections. A row added to bfb after the owner arranged theirs joins the section its usual neighbours are in. */

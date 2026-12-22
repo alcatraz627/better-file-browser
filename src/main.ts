@@ -39,6 +39,7 @@ import type { App } from './app';
 import { initChrome } from './chrome';
 import { initListing } from './listing';
 import { initListingInput } from './listing-input';
+import { initFileTrash } from './file-trash';
 import { initGallery } from './gallery';
 import { initFocusNav } from './focus-nav';
 import { initSidebar } from './sidebar';
@@ -343,6 +344,7 @@ loadKv().catch(() => {}).then(function () {
   installColumnResize();
   const listing = initListing(app, entries, { view: initView, density: initDensity, hidden: initHidden });
   initListingInput(app, listing);
+  initFileTrash(app, listing);
   // The folder view goes first: it says at once when it may replace the listing, so Gallery opens nothing for it.
   if (!homeMode) void mountFolderView(app);
   initGallery(app, listing);

@@ -117,6 +117,9 @@ function call<T = unknown>(payload: { op: string } & Record<string, unknown>): P
 
 const fileRead = (root: string, rel: string) => call<{ text: string; mtime: number }>({ op: 'fileRead', root, rel });
 
+/** One thing in the Trash: where it was and where it is. */
+export interface Trashed { from: string; to: string }
+
 export const notes = {
   stat:   (root: string) => call<{ t: 'stat'; root: string; count: number }>({ op: 'stat', root }),
   list:   (root: string) => call<{ notes: NoteMeta[] }>({ op: 'list', root }).then(f => f.notes),
@@ -152,6 +155,9 @@ export const notes = {
   fileRead,
   /// A file's modified time and size, without reading it.
   fileStat: (root: string, rel: string) => call<{ mtime: number; size: number }>({ op: 'fileStat', root, rel }),
+  /** Files and folders into the macOS Trash, by their paths under `root`; the reply is what `fileUntrash` takes. */
+  fileTrash: (root: string, rels: string[]) => call<{ moved: Trashed[]; left: number }>({ op: 'fileTrash', root, rels }),
+  fileUntrash: (moved: Trashed[]) => call<{ paths: string[] }>({ op: 'fileUntrash', moved }),
   /// Every comment thread on a document, each with where it sits in the text now (bfb-docs).
   commentsRead: (root: string, rel: string) => call<CommentsReply>({ op: 'commentsRead', root, rel }),
   /// Apply comment operations as the owner; the document itself is never written.

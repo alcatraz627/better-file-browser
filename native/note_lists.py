@@ -543,6 +543,28 @@ def v_drop(a):
     print(f"took {r['name']} off the list")
 
 
+def gone_rows(rows):
+    return [r for r in rows if not os.path.isfile(r['path'])]
+
+
+def v_gone(a):
+    """The sessions whose checkpoint is no longer on disk."""
+    for r in gone_rows(listed()):
+        print(f"{r['name']}  {short(r['path'])}")
+
+
+def v_prune(a):
+    root, home, took = notes_root(), os.path.expanduser('~'), []
+
+    def fn(text):
+        took[:] = [r['name'] for r in gone_rows(read_resumes(text, home))]
+        for r in gone_rows(read_resumes(text, home)):
+            text = drop_resume(text, r['path'], home) or text
+        return text, None
+    change(root, resumes_note(root), fn)
+    print(f"took {len(took)} off the list: {', '.join(took)}" if took else 'nothing to take off')
+
+
 def feedback_note(root):
     return os.environ.get('BFB_FEEDBACK') or marked_note(root, 'feedback', 'BFB Feedback') or 'feedback.md'
 
@@ -604,7 +626,7 @@ def v_feedback(a):
 def main():
     ap = argparse.ArgumentParser(prog='zbfb', add_help=False)
     sub = ap.add_subparsers(dest='verb', required=True)
-    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('name', v_name), ('note', v_note), ('items', v_items), ('unmapped', v_unmapped), ('feedback', v_feedback)):
+    for name, fn in (('rows', v_rows), ('list', v_list), ('detail', v_detail), ('shell', v_shell), ('command', v_command), ('add', v_add), ('edit', v_edit), ('drop', v_drop), ('gone', v_gone), ('prune', v_prune), ('name', v_name), ('note', v_note), ('items', v_items), ('unmapped', v_unmapped), ('feedback', v_feedback)):
         s = sub.add_parser(name, add_help=False)
         s.set_defaults(fn=fn)
         if name in ('detail', 'shell', 'command', 'edit', 'drop', 'name'):

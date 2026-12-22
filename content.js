@@ -1662,6 +1662,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     fileStat: { args: {}, reply: "fstat", fields: { mtime: "number", size: "number" } },
     fileWrite: { args: { text: "string", expectMtime: "number" }, reply: "written", fields: { mtime: "number", backup: "string" }, writes: true },
     fileCreate: { args: { text: "string" }, reply: "written", fields: { mtime: "number" }, writes: true },
+    fileTrash: { args: { rels: "array" }, reply: "fileTrashed", fields: { moved: "array", left: "number" }, writes: true, desk: true },
+    fileUntrash: { args: { moved: "array" }, reply: "fileBack", fields: { paths: "array" }, writes: true, desk: true },
     commentsRead: { args: {}, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" } },
     commentsWrite: { args: { ops: "array" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" }, writes: true },
     suggestAccept: { args: { thread: "string", comment: "string", start: "number", end: "number", expectMtime: "number" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?", text: "string", mtime: "number" }, writes: true },
@@ -1798,6 +1800,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     fileRead,
     /// A file's modified time and size, without reading it.
     fileStat: (root2, rel) => call({ op: "fileStat", root: root2, rel }),
+    /** Files and folders into the macOS Trash, by their paths under `root`; the reply is what `fileUntrash` takes. */
+    fileTrash: (root2, rels) => call({ op: "fileTrash", root: root2, rels }),
+    fileUntrash: (moved) => call({ op: "fileUntrash", moved }),
     /// Every comment thread on a document, each with where it sits in the text now (bfb-docs).
     commentsRead: (root2, rel) => call({ op: "commentsRead", root: root2, rel }),
     /// Apply comment operations as the owner; the document itself is never written.
@@ -12693,6 +12698,7 @@ ${end.comment}` : end.comment;
     { id: "last", group: "Listing", title: "Last item", keys: ["End", "\u21E7G"], scope: "listing", own: true },
     { id: "page-up", group: "Listing", title: "Page up", keys: ["PgUp"], scope: "listing", own: true },
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
+    { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, icon: "trash" },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
@@ -13087,8 +13093,8 @@ ${end.comment}` : end.comment;
   function freeKeyFor(title2, id = "") {
     const used = new Set(KEYMAP.flatMap((d2) => currentKeys(d2.id)).filter(Boolean).map(firstOf));
     const d = byId.get(id) ?? { id, group: "Your keys", title: title2, keys: [], own: true };
-    const named = [...new Set(title2.toLowerCase().replace(/[^a-z]/g, ""))];
-    const plain3 = [...named, ...LETTERS];
+    const named2 = [...new Set(title2.toLowerCase().replace(/[^a-z]/g, ""))];
+    const plain3 = [...named2, ...LETTERS];
     const order = [...plain3, ...plain3.map((c) => "\u21E7" + c.toUpperCase())];
     return order.find((k) => !used.has(k) && !refuseFor(d, k) && !clashesFor(d, k).length) ?? "";
   }
@@ -13161,10 +13167,10 @@ ${end.comment}` : end.comment;
   var MAC = typeof navigator === "undefined" || /Mac|iPhone|iPad/.test(navigator.platform);
   function keyToken(ev) {
     const e = MAC ? ev : { key: ev.key, code: ev.code, shiftKey: ev.shiftKey, altKey: ev.altKey, metaKey: ev.metaKey || ev.ctrlKey, ctrlKey: false };
-    const named = NAMED2[e.key];
-    let k = named ?? e.key;
+    const named2 = NAMED2[e.key];
+    let k = named2 ?? e.key;
     let shift = e.shiftKey;
-    if (named) {
+    if (named2) {
     } else if (SHIFT_OF[k]) {
       k = SHIFT_OF[k];
       shift = true;
@@ -15632,7 +15638,7 @@ ${body}
     const same2 = tagsIn(src).filter((t) => t.tag === spot.tag);
     if (spot.nth !== void 0 && same2.length === spot.of && same2[spot.nth]) return span(same2[spot.nth]);
     const id = /#([\w-]+)$/.exec(spot.path ?? "")?.[1];
-    const named = same2.filter((t) => {
+    const named2 = same2.filter((t) => {
       const raw = src.slice(t.start, t.end);
       if (id) return attr(raw, "id") === id;
       return !!spot.text && ["alt", "aria-label", "title", "src", "placeholder"].some((a) => {
@@ -15640,7 +15646,7 @@ ${body}
         return !!v && (v === spot.text || v.split(/[?#]/)[0].endsWith("/" + spot.text));
       });
     });
-    return named.length === 1 ? span(named[0]) : null;
+    return named2.length === 1 ? span(named2[0]) : null;
   }
   var span = (t) => ({ start: t.start, end: t.end });
   function elementAt(src, offset) {
@@ -15896,11 +15902,11 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     };
     const openSendMenu = async (btn2, t) => {
       if (!peers?.length) peers = await notes.people().catch(() => []);
-      const named2 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
-      const all2 = [.../* @__PURE__ */ new Set([...named2, ...(peers ?? []).map((p) => p.alias)])];
+      const named3 = (t.mentions ?? []).map((m) => m.replace(/^claude:/i, "")).filter((m) => !["user", "owner", "claude"].includes(m.toLowerCase()));
+      const all2 = [.../* @__PURE__ */ new Set([...named3, ...(peers ?? []).map((p) => p.alias)])];
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx fe-cm-send";
-      menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
+      menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named3.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu2);
       const r = btn2.getBoundingClientRect();
       const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
@@ -15980,7 +15986,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     };
     const unsent = /* @__PURE__ */ new Map();
-    const named = (op) => {
+    const named2 = (op) => {
       if (op.op !== "new" && op.op !== "reply") return op;
       const key = JSON.stringify(op);
       if (!unsent.has(key)) unsent.set(key, "c-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""));
@@ -15991,7 +15997,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!root2 || busy2) return null;
       busy2 = true;
       try {
-        const r = await notes.commentsWrite(root2, o.rel(), ops.map(named));
+        const r = await notes.commentsWrite(root2, o.rel(), ops.map(named2));
         ops.forEach((op) => unsent.delete(JSON.stringify(op)));
         take(r);
         const said3 = r.notes.filter((n) => !notesLine.includes(n));
@@ -23282,12 +23288,12 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const distinct = new Set(parts2.map((p) => p.rest.join(" "))).size;
     let lead = 0;
     while (distinct > 1 && parts2.every((p) => p.rest.length > lead + 1 && p.rest[lead] === parts2[0].rest[lead])) lead++;
-    const named = (number) => parts2.map((p) => {
+    const named2 = (number) => parts2.map((p) => {
       const at2 = number || p.rest.length <= lead + 1 || !/^[a-z]?\d{1,3}$/i.test(p.rest[lead]) ? lead : lead + 1;
       return { theme: p.theme, size: p.size, screen: word(p.rest.slice(at2).join(" ") || "Screen") };
     });
-    const short = named(false);
-    return new Set(short.map((s) => JSON.stringify(s))).size === names2.length ? short : named(true);
+    const short = named2(false);
+    return new Set(short.map((s) => JSON.stringify(s))).size === names2.length ? short : named2(true);
   }
   function tonesOf(names2) {
     const shots = shotsOf(names2);
@@ -35318,8 +35324,8 @@ ${d.message}` : d.message;
       colBtn.classList.toggle("on", column !== "unset");
       colBtn.querySelector(".fe-fp-column-label").textContent = `${COLUMN_NAMES[column]} width`;
       const next = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length];
-      const named = (m) => m === "unset" ? "Full" : `${COLUMN_NAMES[m]} (${COLUMN_WIDTHS[m]})`;
-      colBtn.title = `Reading width: ${named(column)}. Click for ${named(next)}`;
+      const named2 = (m) => m === "unset" ? "Full" : `${COLUMN_NAMES[m]} (${COLUMN_WIDTHS[m]})`;
+      colBtn.title = `Reading width: ${named2(column)}. Click for ${named2(next)}`;
       colBtn.style.display = isMd && !raw ? "" : "none";
       rawBtn.style.display = editor ? "none" : "";
       const cmOpen = comments?.open() ?? 0;
@@ -36818,7 +36824,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename")) + card(UI_ICON.trash, T.orange, "Move to Trash", "The selected files, with Undo in the message.", keyFor("list-trash"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.pin, T.yellow, "Kept preview", "A hover card opens here in the page, or pinned as a window.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -39894,9 +39900,10 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     { id: "term", label: "Open in terminal", icon: UI_ICON.terminal },
     { id: "zed", label: "Open in Zed", icon: UI_ICON.external },
     { id: "vscode", label: "Open in VS Code", icon: UI_ICON.external },
-    { id: "own", label: "Your commands", icon: UI_ICON.terminal }
+    { id: "own", label: "Your commands", icon: UI_ICON.terminal },
+    { id: "trash", label: "Move to Trash", icon: UI_ICON.trash, cmd: "list-trash" }
   ];
-  var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"]];
+  var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"], ["trash"]];
   var KNOWN = new Set(MENU_ROWS.map((r) => r.id));
   function menuSections(s) {
     const saved = s.fileMenu?.sections;
@@ -39956,7 +39963,53 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     app2.fe.addEventListener("auxclick", onClick);
   }
 
+  // src/file-trash.ts
+  var justMoved = jsonPref("bfb-trashed-v1", null, (v) => v === null || typeof v === "object", "tab");
+  var FRESH_MS = 15e3;
+  var UNDO_MS = 1e4;
+  var canTrash = (en) => !en.isParent && !onPhone();
+  var leaf3 = (p) => p.split("/").filter(Boolean).pop() ?? p;
+  var named = (l) => l.length === 1 ? leaf3(l[0].name) : `${l.length} items`;
+  async function moveToTrash(app2, listing, list4) {
+    const { ls } = listing, going = list4.filter(canTrash);
+    if (!going.length) return;
+    if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !await askYesNo(`Move ${named(going)} to the Trash?`, "Move to Trash")) return;
+    const root2 = app2.folderPath.replace(/(.)\/+$/, "$1");
+    const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(app2.rawPath, en);
+    try {
+      const r = await notes.fileTrash(root2, going.map((en) => pathOf2(en).slice(root2.length + (root2.endsWith("/") ? 0 : 1)).replace(/\/$/, "")));
+      const at2 = Math.min(...going.map((en) => ls.visible.indexOf(en)).filter((i3) => i3 >= 0));
+      const next = ls.visible.slice(at2).find((en) => !going.includes(en)) ?? [...ls.visible.slice(0, at2)].reverse().find((en) => !en.isParent && !going.includes(en));
+      if (next) textPref("bfb-lead:" + app2.rawPath, "", "tab").set(next.name);
+      justMoved.set({ at: Date.now(), folder: app2.folderPath, moved: r.moved, left: r.left });
+      reload();
+    } catch (e) {
+      app2.toast(errorText(e, "Moving to the Trash"));
+    }
+  }
+  function initFileTrash(app2, listing) {
+    const { ls } = listing;
+    const picked2 = () => (ls.selSet.size ? [...ls.selSet].sort((a, b) => a - b) : [ls.selIdx]).map((i3) => ls.visible[i3]).filter((en) => en && canTrash(en));
+    bind("list-trash", () => void moveToTrash(app2, listing, picked2()), () => listingShown() && picked2().length > 0);
+    const was = justMoved.get();
+    if (!was) return;
+    justMoved.set(null);
+    if (Date.now() - was.at > FRESH_MS || was.folder !== app2.folderPath || !was.moved.length) return;
+    const n = was.moved.length, what = was.left ? `${n} of ${n + was.left} items` : n === 1 ? leaf3(was.moved[0].from) : `${n} items`;
+    app2.toast(`Moved ${what} to the Trash`, UNDO_MS, { label: "Undo", run: () => {
+      notes.fileUntrash(was.moved).then((r) => {
+        if (r.paths.length === 1) textPref("bfb-lead:" + app2.rawPath, "", "tab").set(leaf3(r.paths[0]));
+        reload();
+      }, (e) => app2.toast(errorText(e, "Putting it back")));
+    } });
+  }
+
   // src/listing-input.ts
+  var manyMenuHtml = (n) => [
+    `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${n} paths</span>${keyCap("copy-paths", "fe-ctx-key", "span")}</div>`,
+    `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${n} names</span></div>`,
+    `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap("list-trash", "fe-ctx-key", "span")}</div>`
+  ].join("");
   function initListingInput(app2, listing) {
     const { fe, toast, rawPath } = app2;
     const { ls, sel } = listing;
@@ -40157,7 +40210,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
     const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
     const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
-    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en) };
+    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en), trash: (en) => canTrash(en) && ls.visible.includes(en) };
     const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
     const menuRow = (id, en) => {
       if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
@@ -40173,10 +40226,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (!multi) sel.setSel(idx);
       about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
       const inTreeView2 = fe.dataset.view === "tree" && !multi;
-      ctxMenu.innerHTML = (inTreeView2 ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? [
-        `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${ls.selSet.size} paths</span>${keyCap("copy-paths", "fe-ctx-key", "span")}</div>`,
-        `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${ls.selSet.size} names</span></div>`
-      ].join("") : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
+      ctxMenu.innerHTML = (inTreeView2 ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? manyMenuHtml(ls.selSet.size) : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
       ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
     }
     const menuBar = (html) => `<div class="fe-ctx-bar">${html}</div>`;
@@ -40226,6 +40276,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       } else if (item2.dataset.act === "ask") askAbout(en);
       else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf("/")) || "/");
       else if (item2.dataset.act === "rename") renameRow(en);
+      else if (item2.dataset.act === "trash") void moveToTrash(app2, listing, about);
       else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
       else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
       else if (item2.dataset.act === "cp-paths") sel.copyPaths(about);
@@ -40642,11 +40693,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         list4.className = "fe-dlg-hits";
         list4.dataset.tab = tab.dataset.tab;
         const seen2 = /* @__PURE__ */ new Set();
-        const named = hits.filter((h) => h.name && !seen2.has(h.name) && seen2.add(h.name));
-        list4.innerHTML = named.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named.length > 4 ? `<span class="fe-dlg-more">and ${named.length - 4} more</span>` : "");
+        const named2 = hits.filter((h) => h.name && !seen2.has(h.name) && seen2.add(h.name));
+        list4.innerHTML = named2.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named2.length > 4 ? `<span class="fe-dlg-more">and ${named2.length - 4} more</span>` : "");
         list4.addEventListener("click", (e) => {
           const b = e.target.closest(".fe-dlg-hit");
-          if (b) goTo(named[Number(b.dataset.j)].el);
+          if (b) goTo(named2[Number(b.dataset.j)].el);
         });
         tab.after(list4);
         marked4.push(tab, list4);
@@ -41820,9 +41871,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const rail = el("fe-rail");
     const btns = els("#fe-rail .fe-rail-btn");
     const lenses = els("#fe-lenses .fe-lens");
-    const show = (lens, paint3 = (f) => f(), quiet = false, named = false) => {
+    const show = (lens, paint3 = (f) => f(), quiet = false, named2 = false) => {
       const usable = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
-      const pick2 = usable.includes(lens) || named && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
+      const pick2 = usable.includes(lens) || named2 && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
       for (const b of btns) {
         const on = b.dataset.lens === pick2;
         b.setAttribute("aria-selected", String(on));
@@ -43115,8 +43166,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           if (at2 < 0) mine2.push(chat);
           else {
             const was = mine2[at2];
-            const named = (chat.namedAt ?? 0) > (was.namedAt ?? 0) ? chat : was;
-            mine2[at2] = { ...was, ...chat, at: Math.max(was.at, chat.at), title: named.title, turns: joinTurns(was.turns, chat.turns), ...named.namedAt ? { namedAt: named.namedAt } : {} };
+            const named2 = (chat.namedAt ?? 0) > (was.namedAt ?? 0) ? chat : was;
+            mine2[at2] = { ...was, ...chat, at: Math.max(was.at, chat.at), title: named2.title, turns: joinTurns(was.turns, chat.turns), ...named2.namedAt ? { namedAt: named2.namedAt } : {} };
           }
         }
         out[subject] = mine2;
@@ -45192,8 +45243,8 @@ ${rows2.join("\n")}`, name: name2 };
       } else if (key === "path") out = not ? { ...out, notPaths: add(out.notPaths, [v]) } : { ...out, paths: add(out.paths, [v]) };
       else if (key === "changed" && !not && DATE.test(v)) out = { ...out, changed: v };
       else if (key === "in" && !not) {
-        const named = Object.keys(SCOPES).find((s) => s !== "folder" && s === (v === "everywhere" ? "home" : v));
-        if (named) out = { ...out, scope: named, folder: "" };
+        const named2 = Object.keys(SCOPES).find((s) => s !== "folder" && s === (v === "everywhere" ? "home" : v));
+        if (named2) out = { ...out, scope: named2, folder: "" };
         else if (/^[~/]/.test(v)) out = { ...out, scope: "folder", folder: v.replace(/(.)\/+$/, "$1") };
         else return all2;
       } else if (key === "case" && v === "yes") out = { ...out, matchCase: !not };
@@ -48133,14 +48184,14 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/doc-path-links.ts
   var MOST = 600;
-  var FRESH_MS = 5e3;
+  var FRESH_MS2 = 5e3;
   var READ_MB = 2;
   var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"]);
   var SCRIPTS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "py", "ts", "tsx", "mjs", "js", "jsx", "rb", "go", "rs", "swift", "yml", "yaml", "toml"]);
   var listings = /* @__PURE__ */ new Map();
   function listDir3(dir2) {
     const had = listings.get(dir2);
-    if (had && Date.now() - had.at < FRESH_MS) return had.got;
+    if (had && Date.now() - had.at < FRESH_MS2) return had.got;
     const url = fileHref(dir2), got = fetchFileText(url).then((t) => parseListing(t, url).filter((e) => !e.isParent), () => null);
     listings.set(dir2, { at: Date.now(), got });
     return got;
@@ -49744,6 +49795,7 @@ ${rows2.join("\n")}`, name: name2 };
     installColumnResize();
     const listing = initListing(app2, entries, { view: initView, density: initDensity, hidden: initHidden });
     initListingInput(app2, listing);
+    initFileTrash(app2, listing);
     if (!homeMode) void mountFolderView(app2);
     initGallery(app2, listing);
     initSettingsUi(app2, listing);
