@@ -23917,9 +23917,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const p = prefer();
       const first = p && onScreen(p) ? p : targets.find((t) => seen2.get(t) && onScreen(t)) ?? targets.find((t) => seen2.get(t));
       if (!first) return;
-      nav.querySelectorAll(".fe-dv-outline-row.active").forEach((r) => {
-        r.classList.remove("active");
-        r.removeAttribute("aria-current");
+      nav.querySelectorAll(".fe-dv-outline-row.active").forEach((r2) => {
+        r2.classList.remove("active");
+        r2.removeAttribute("aria-current");
       });
       const row4 = nav.querySelector(`.fe-dv-outline-row[data-target="${CSS.escape(first.dataset.id ?? "")}"]`);
       if (!row4) return;
@@ -23927,6 +23927,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       row4.setAttribute("aria-current", "location");
       const ol = row4.closest("ol");
       if (row4.offsetTop < ol.scrollTop || row4.offsetTop + row4.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = row4.offsetTop - ol.clientHeight / 2;
+      const r = row4.getBoundingClientRect(), o = ol.getBoundingClientRect();
+      if (r.left < o.left || r.right > o.right) ol.scrollLeft += r.left - o.left - (o.width - r.width) / 2;
     };
     const io2 = new IntersectionObserver((entries) => {
       entries.forEach((en) => seen2.set(en.target, en.isIntersecting));

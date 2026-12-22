@@ -504,6 +504,21 @@ document.body.dataset.width = String(innerWidth);</script></body></html>`));
   await wait(500);
   check(!(await look()).one, 'the list is remembered');
 
+  // More cards than fit along the top: the row of names follows the card you are on.
+  const many = join(h.fixture, 'dp-many');
+  mkdirSync(many);
+  cpSync(join(src, 'listing.png'), join(many, 'a.png'));
+  writeFileSync(join(many, 'config.json'), JSON.stringify({ title: 'Many', storageKey: 'many', decisions: [], sections: Array.from({ length: 14 }, (_, i) => ({ id: `part-${i + 1}`, group: 'Parts', title: `What part ${i + 1} does`, read: 'Words.', images: ['a.png'] })) }));
+  await page.goto('file://' + many + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#fe-dp:not([hidden]) .fe-dp-card', { timeout: 8000 });
+  await wait(500);
+  if (!(await page.$('#fe-dp.one'))) { await page.keyboard.press('o'); await wait(300); }
+  const tabAt = () => page.evaluate(() => { const r = document.querySelector('.fe-dv-outline-row.active'), a = r.getBoundingClientRect(), b = r.closest('ol').getBoundingClientRect(); return { id: r.dataset.target, whole: a.left >= b.left - 1 && a.right <= b.right + 1 }; });
+  const seenTabs = [];
+  for (const k of [...'jjjjjjjjjj', ...'kkkkkkkkkk']) { await page.keyboard.press(k); await wait(120); seenTabs.push(await tabAt()); }
+  check(seenTabs[9].id === 'part-11' && seenTabs[19].id === 'part-1' && seenTabs.every(t => t.whole), `the row of cards keeps the open one in sight, there and back: ${JSON.stringify(seenTabs.filter(t => !t.whole).map(t => t.id))}`);
+  await page.keyboard.press('o');
+
   // Answers shown on the same screens share one large picture: picking an answer flips it, screen and theme held.
   const flip = join(h.fixture, 'dp-flip');
   for (const look of ['one', 'two', 'plain']) {

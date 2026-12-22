@@ -63,6 +63,9 @@ export function followOutline(nav: HTMLElement, scroller: HTMLElement, targets: 
     // Keep the current row in sight inside a long rail without moving the page.
     const ol = row.closest<HTMLElement>('ol')!;
     if (row.offsetTop < ol.scrollTop || row.offsetTop + row.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = row.offsetTop - ol.clientHeight / 2;
+    // One card at a time lays the rail out as a row of tabs, which runs sideways.
+    const r = row.getBoundingClientRect(), o = ol.getBoundingClientRect();
+    if (r.left < o.left || r.right > o.right) ol.scrollLeft += r.left - o.left - (o.width - r.width) / 2;
   };
   const io = new IntersectionObserver(entries => {
     entries.forEach(en => seen.set(en.target as HTMLElement, en.isIntersecting));

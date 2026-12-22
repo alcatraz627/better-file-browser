@@ -78,6 +78,7 @@ try {
   let p = await pick();
   check(p.words === 'The kettle has boiled' && p.to === 'note' && p.on === 'note' && /Remind me .*16:00/.test(p.ring ?? ''), 'it hears a note and its time, with Note under the keys', p);
   check(notesNow().length === before, 'nothing is saved before a press');
+  await page.evaluate(() => document.getElementById('fe-toast').classList.remove('show')); await sleep(300);
   await shot(page, 'voice-talk-note');
   await page.keyboard.press('Enter');
   const made = await until(() => notesNow().map(f => readFileSync(join(h.notesDir, f), 'utf8')).find(t => t.includes('The kettle has boiled')));
