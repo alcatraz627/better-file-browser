@@ -273,6 +273,7 @@ better-file-browser/
 │   ├── controls.ts · layer.ts · resize.ts   the shared controls, popovers and drag edges (docs/system/)
 │   ├── site-*.ts               dark mode, marks, speaking into forms and the metro map on web pages
 │   ├── form-fields.ts          reading a web page's form, and putting values in and back out
+│   ├── site-frame.ts · panel-page.ts · find-doc.ts   the page panel on websites, in a frame of the extension's own
 │   ├── say-form.ts · said-card.ts   listening for a form in a frame of the extension's own, and the card of what changed
 │   ├── md-ui.ts                behaviour inside rendered markdown: code-block copy, image opens natively
 │   ├── docview*.ts             doc views: the registry and the shared kit (pictures, meters, folding, rail)
@@ -345,7 +346,7 @@ After a build:
 
 `content.js` is generated — never edit it by hand; edit `src/` and rebuild. On `file://` pages the extension makes no remote network requests. Its `fetch` calls read local `file://` URLs through the service worker. If enabled, the AI bar talks to the local `lm` CLI through a native host.
 
-On a web page, the toolbar button (or **Alt+Shift+K**) opens the page panel: a find box for your Markdown and HTML files, dark mode for the site, **Speak** when the page has a form, its marks, and buttons for bfb Home and Settings. Anywhere else the button opens Home. The find box lists the docs opened in the last four days until you type; then it matches their names at once and searches the names and text of every such file under your home folder, through the native host. A result opens in a new tab, and the words are kept for next time. The find box is a page of the extension in a frame, so the site never sees what you search or find.
+On a web page, the toolbar button (or **Alt+Shift+K**) opens the page panel: a find box for your Markdown and HTML files, dark mode for the site, **Speak** when the page has a form, its marks, and buttons for bfb Home and Settings. Anywhere else the button opens Home. The find box lists the docs opened in the last four days until you type; then it matches their names at once and searches the names and text of every such file under your home folder, through the native host. A result opens in a new tab, and the words are kept for next time. The panel is a page of the extension in a frame, built from bfb's own parts and wearing your palette, so the site can neither read it nor press its buttons.
 
 The web page tools do reach the network, and the manifest asks for every http and https site because of them:
 

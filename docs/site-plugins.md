@@ -154,7 +154,7 @@ open Settings straight away. On a page itself:
 
 - **Alt+Shift+D** turns dark mode on or off for the site you are on.
 - **Right-click, Dark mode for this site** picks a mode.
-- **Alt+Shift+K** opens the page panel, with the modes and a **Use on every site**
+- **Alt+Shift+K** opens the page panel, with the modes and a **Use everywhere**
   button that makes the current mode the default for sites you have not set.
 - A site set to dark paints dark from its first frame on the next visit. It never
   flashes white while Lights reads its colours.
@@ -256,7 +256,7 @@ directly, which no extension can see.
 ### Where the words go
 
 - **The site gets values, never words.** Listening, the transcript and the list are in
-  `say-form.html`, a page of the extension in a frame. The site cannot read into it.
+  `site-frame.html`, a page of the extension in a frame. The site cannot read into it.
 - **Only a person starts it.** The key comes from Chrome, and a click the page makes on
   the panel's button is ignored. The frame records only for bfb's own script.
 - **Both models are on this Mac.** `lm hear` writes the words down and `lm hear form`
@@ -307,7 +307,9 @@ the network or the extension's cache goes through `site-bridge.js` by
 | `src/site-marks-anchor.ts` | Finding a comment's words again, and the address marks are kept under |
 | `src/site-say.ts`, `src/form-fields.ts` | Speaking into a form: the card on the page, and reading, filling and restoring its fields |
 | `src/say-form.ts`, `src/said-card.ts`, `src/say-wire.ts` | The frame that listens, the list of changes (shared with Speak on decision pages), and what the two sides say to each other |
-| `src/site-tools-overlay.ts`, `src/site-tools-panel.ts` | The layer bfb draws on a page, and the page panel |
+| `src/site-tools-overlay.ts` | The layer bfb draws on the page itself: pins, badges, the note card and hints |
+| `src/site-frame-host.ts`, `src/site-frame.ts` | Opening a frame of the extension's own over the page with a private wire to it, and the one page both frames load |
+| `src/panel-page.ts`, `src/find-doc.ts`, `src/panel-wire.ts`, `src/site-tools-panel.ts` | The page panel in its frame, its find box, what the two sides say to each other, and what the panel's presses do on the page |
 | `src/site-lights-settings.ts` | The saved modes, read the same way by pages and Settings |
 | `src/settings-web.ts` | The Web pages tab in Settings |
 | `options.html`, `options.js` | Chrome's Options item, which sends its tab to Settings |

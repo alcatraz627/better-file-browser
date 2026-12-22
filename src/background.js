@@ -194,8 +194,8 @@ function runSearchReads() {
   }
 }
 chrome.runtime.onConnect.addListener(port => {
-  // Between a web page's spoken form and its own frame (site-say.ts); nothing here takes part.
-  if (port.name.startsWith('bfb-say:')) return;
+  // Between a web page and bfb's own frame over it (site-frame-host.ts); nothing here takes part.
+  if (/^bfb-(say|panel):/.test(port.name)) return;
   // Both ports read local files or reach the model helper: bfb's own pages only.
   if (!ownPage(port.sender)) { try { port.disconnect(); } catch { /* already closed */ } return; }
   if (port.name === 'bfb-search-fetch') {

@@ -8,6 +8,15 @@ export const MARKS_PREFIX = 'bfb-marks-v1:';
 /** One entry per page that has marks, for the lists in Settings and the panel. */
 export const MARKS_INDEX = 'bfb-marks-index-v1';
 
+/** A page in that list, by its address. */
+export interface IndexEntry { title: string; count: number; updated: number }
+export type MarkedPage = IndexEntry & { key: string };
+/** Every page with marks, newest first. */
+export async function allPages(): Promise<MarkedPage[]> {
+  const index = ((await chrome.storage.local.get(MARKS_INDEX))[MARKS_INDEX] ?? {}) as Record<string, IndexEntry>;
+  return Object.entries(index).map(([key, v]) => ({ key, ...v })).sort((a, b) => b.updated - a.updated);
+}
+
 interface Stamped { id: string; updated: number }
 
 /**

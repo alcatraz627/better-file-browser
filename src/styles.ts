@@ -13,6 +13,7 @@ import { EDITOR_PREVIEW_CSS } from './css/editor-preview';
 import { READING_CSS } from './css/reading';
 import { DOC_VIEWS_CSS } from './css/doc-views';
 import { FRAME_CSS } from './css/frame';
+import { FOUND_FILE_CSS } from './css/found-file';
 import { SEARCH_ASK_CSS } from './css/search-ask';
 import { ASK_EDITS_CSS } from './css/ask-edits';
 import { SETTINGS_CSS } from './css/settings';
@@ -23,4 +24,4 @@ import { WINDOWS_CSS } from './css/windows';
 import { PEEK_CSS } from './css/peek';
 import { LAST_CSS } from './css/last';
 
-export const CSS = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + VOICE_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
+export const CSS = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + FOUND_FILE_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + VOICE_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;

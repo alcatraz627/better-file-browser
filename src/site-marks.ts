@@ -9,7 +9,7 @@
 
 import { collapseSpace, collapsedIndex, findQuote, makeQuote, pageKey, type Mapped, type Quote } from './site-marks-anchor';
 import { cssPath } from './css-path';
-import { MARKS_INDEX, MARKS_PREFIX, markRows, mergeMarks } from './site-marks-store';
+import { MARKS_INDEX, MARKS_PREFIX, markRows, mergeMarks, type IndexEntry } from './site-marks-store';
 import { ICON, esc, hint, inOverlay, offerUndo, overlay, pageLayer, when } from './site-tools-overlay';
 
 export interface PinSpot {
@@ -30,8 +30,6 @@ export interface Mark {
   quote?: Quote;
   pin?: PinSpot;
 }
-
-interface IndexEntry { title: string; count: number; updated: number }
 
 let key = pageKey(location.href);
 let marks: Mark[] = [];
@@ -103,12 +101,6 @@ function hearOtherTabs() {
     known = new Set(stored.map(m => m.id));
     shown();
   });
-}
-
-/** Every page with marks, newest first, for the panel's All pages list. */
-export async function allPages(): Promise<(IndexEntry & { key: string })[]> {
-  const index = ((await chrome.storage.local.get(MARKS_INDEX))[MARKS_INDEX] ?? {}) as Record<string, IndexEntry>;
-  return Object.entries(index).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => b.updated - a.updated);
 }
 
 function changed() {

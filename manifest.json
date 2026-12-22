@@ -24,7 +24,7 @@
   },
   "web_accessible_resources": [
     { "resources": ["vendor-mermaid.js", "search-worker.js", "assets/favicon.svg", "assets/app-icons/*.svg", "page-comments.html", "recorder.html"], "matches": ["file://*/*"] },
-    { "resources": ["panel-search.html", "say-form.html"], "matches": ["http://*/*", "https://*/*"], "use_dynamic_url": true }
+    { "resources": ["site-frame.html"], "matches": ["http://*/*", "https://*/*"], "use_dynamic_url": true }
   ],
   "content_scripts": [
     {

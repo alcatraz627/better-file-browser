@@ -176,8 +176,14 @@ function mainSheet() {
     return blocks.map(b => b[1]).join('');
   }).join('');
 }
+// styles-ui.ts has parts of its own set into it, as ${CONTROLS_CSS}; they count where they stand.
+const withParts = (text, name) => !name.startsWith('styles') ? text : text.replace(/\$\{(\w+_CSS)\}/g, (all, part) => {
+  const file = text.match(new RegExp(`import \\{ ${part} \\} from ['"]\\./css/([\\w-]+)['"]`))?.[1];
+  if (!file) throw new Error(`${name}: cannot find the part ${part}`);
+  return [...readFileSync(join(SRC, 'css', file + '.ts'), 'utf8').matchAll(CSS_BLOCK)].map(b => b[1]).join('');
+}).replace(/^import .*$/gm, '');   // an import's braces would read as a rule
 const srcFiles = () => [...SHEETS, ...readdirSync(SRC).filter(n => n.endsWith('.ts') && !SHEETS.includes(n))].flatMap(name => {
-  const text = name === 'styles.ts' ? mainSheet() : readFileSync(join(SRC, name), 'utf8');
+  const text = name === 'styles.ts' ? mainSheet() : withParts(readFileSync(join(SRC, name), 'utf8'), name);
   if (name.startsWith('styles')) return [{ name, text, css: true }];
   const blocks = [...text.matchAll(CSS_BLOCK)].map((m, i) => ({ name: `${name}#css${i}`, text: m[1], css: true }));
   return [{ name, text, css: false }, ...blocks];

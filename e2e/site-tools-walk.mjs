@@ -369,36 +369,49 @@ try {
   check('Esc closes it and gives the pin the keyboard back', await shadow(page, `return !root.querySelector('.card') && !!root.activeElement?.classList.contains('pin')`), null);
   await shot(page, 'site-marks-keyboard');
 
-  // ---- Panel ----
-  await send('panel');
-  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
-  check('each mark in the panel can be reached and opened by keyboard', await shadow(page, `return [...root.querySelectorAll('.panel .list li[data-id] .open')].every(x => x.tabIndex === 0)`), null);
-  check('panel lists this page\'s three marks', await shadow(page, `return root.querySelectorAll('.panel .list li[data-id]').length`) === 3, null);
-  await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
+  // ---- Panel: a page of the extension in a frame over the site ----
+  const panelUp = () => shadow(page, `return !!root.querySelector('.panel')`);
+  const frameNow = async () => { for (let i = 0; i < 40; i++) { const f = page.frames().find(x => x.url().includes('site-frame.html')); if (f && await f.$('.fe-pp-host:not(:empty)').catch(() => null)) return f; await sleep(100); } throw new Error('the panel did not draw'); };
+  const openPanel = async () => { await send('panel'); return frameNow(); };
+  const press = sel => pf.$eval(sel, b => b.click());
+  const mode = m => press(`#fe-pp-mode [data-v="${m}"]`);
+  const t0 = Date.now();
+  let pf = await openPanel();
+  console.log(`panel drawn in ${Date.now() - t0} ms`);
+  check('the site can neither read the panel nor find its buttons', await page.evaluate(() => { const r = document.getElementById('bfb-site-tools').shadowRoot; try { return !r.querySelector('.panel iframe').contentDocument && !r.querySelector('.panel button') && !/Check this fox/.test(r.querySelector('.panel').textContent); } catch { return true; } }), null);
+  check('each mark in the panel can be reached and opened by keyboard', await pf.$$eval('.fe-pp-marks .row[data-show]', l => l.length > 0 && l.every(x => x.tabIndex === 0)), null);
+  check('panel lists this page\'s three marks', await pf.$$eval('.fe-pp-marks .row[data-show]', l => l.length) === 3, null);
+  await mode('smart');
   await waitLights(page, 'smart');
   await sleep(250);
-  check('panel switches this site to Smart', await shadow(page, `return root.querySelector('.seg [aria-pressed="true"]').dataset.mode`) === 'smart', null);
-  check('panel turns dark with the page', await shadow(page, `return root.querySelector('.root').classList.contains('dark')`), null);
+  check('panel switches this site to Smart', await pf.$eval('#fe-pp-mode [aria-checked="true"]', b => b.dataset.v) === 'smart', null);
+  check('panel turns dark with the page', await pf.$eval('#fe', f => f.dataset.theme) === 'dark', null);
   await shot(page, 'site-tools-panel-smart');
+  // The tooltips are bfb's, with the key that does the same.
+  await pf.hover('.fe-pp-marks [data-act="pin"]');
+  await pf.waitForSelector('#fe-hint.on', { timeout: 3000 });
+  const tip = await pf.$eval('#fe-hint', h => [h.querySelector('b').textContent, h.querySelector('kbd')?.textContent ?? '']);
   // Keys: what Chrome has them set to, each row does what its key does, and the pencil opens Chrome's own page for changing them.
   const real = await sw.evaluate(() => chrome.commands.getAll().then(l => Object.fromEntries(l.map(c => [c.name, c.shortcut]))));
-  const rows = await shadow(page, `return [...root.querySelectorAll('.panel [data-key]')].map(b => [b.dataset.key, b.querySelector('kbd')?.textContent ?? ''])`);
+  check('a tooltip in the panel shows its key', tip[0] === 'Pin' && tip[1] === real.mark, { tip, mark: real.mark });
+  await shot(page, 'site-tools-panel-tip');
+  const rows = await pf.$$eval('.fe-pp-keys [data-do]', l => l.map(b => [b.dataset.do, [...b.querySelectorAll('kbd')].map(k => k.textContent).join('')]));
   check('the panel lists the keys as Chrome has them', rows.length === 4 && rows.every(([k, v]) => v === real[k]), { rows, real });
-  await shadow(page, `root.querySelector('.panel .keys').scrollIntoView({ block: 'center' })`);
+  await pf.$eval('.fe-pp-keys', k => k.scrollIntoView({ block: 'center' }));
   await shot(page, 'site-tools-panel-keys');
-  await shadow(page, `root.querySelector('[data-key="lights-toggle"]').click()`);
+  await press('[data-do="lights-toggle"]');
   await waitLights(page, 'off');
   check('a row does what its key does', true);
-  await shadow(page, `root.querySelector('[data-key="lights-toggle"]').click()`);
+  await press('[data-do="lights-toggle"]');
   await sleep(400);
-  await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
+  await mode('smart');
   await waitLights(page, 'smart');
-  const [keysTab] = await Promise.all([browser.waitForTarget(t => t.url().startsWith('chrome://extensions/shortcuts'), { timeout: 5000 }).catch(() => null), shadow(page, `root.querySelector('[data-act="keys"]').click()`)]);
+  const [keysTab] = await Promise.all([browser.waitForTarget(t => t.url().startsWith('chrome://extensions/shortcuts'), { timeout: 5000 }).catch(() => null), press('[data-act="keys"]')]);
   check('the pencil opens Chrome\'s shortcuts page', !!keysTab, null);
   await (await keysTab?.page())?.close();
   await page.bringToFront();
   // Delete from the panel, then Undo.
-  await shadow(page, `root.querySelector('.panel [data-del]').click()`);
+  await press('.fe-pp-marks [data-delete]');
   await sleep(150);
   stored = await sw.evaluate(k => chrome.storage.local.get(k).then(r => r[k]), key);
   check('delete from the panel removes the mark', stored.length === 2, stored.length);
@@ -406,26 +419,27 @@ try {
   await sleep(150);
   stored = await sw.evaluate(k => chrome.storage.local.get(k).then(r => r[k]), key);
   check('Undo brings it back', stored.length === 3, stored.length);
-  await shadow(page, `root.querySelector('[data-act="all"]').click()`);
+  await press('[data-act="pages"]');
   await sleep(200);
-  check('All pages lists this page', (await shadow(page, `return root.querySelector('.panel section:last-child .list a')?.getAttribute('href')`)) === `${ORIGIN}/light`, null);
+  check('All pages lists this page', (await pf.$eval('.fe-pp-pages .fe-pp-list:not([hidden]) a', a => a.getAttribute('href'))) === `${ORIGIN}/light`, null);
 
   // Under Invert the panel still sits fixed in the window and reads dark.
-  await shadow(page, `root.querySelector('.seg [data-mode="invert"]').click()`);
+  await mode('invert');
   await waitLights(page, 'invert');
   await page.evaluate(() => scrollTo(0, 400));
   await sleep(250);
   const panelTop = await shadow(page, `return root.querySelector('.panel').getBoundingClientRect().top`);
   check('Invert: panel stays fixed in the window', Math.abs(panelTop - 12) < 2, panelTop);
   // What reaches the screen is the panel's colour flipped twice (its own filter, then the page's).
-  const panelLook = await shadow(page, `const p = root.querySelector('.panel'); return { dark: root.querySelector('.root').classList.contains('dark'), filter: getComputedStyle(p).filter, bg: getComputedStyle(p).backgroundColor }`);
-  check('Invert: panel keeps its dark colours on screen', panelLook.dark && /invert/.test(panelLook.filter) && panelLook.bg === 'rgb(31, 31, 35)', panelLook);
+  const panelLook = await shadow(page, `return { filter: getComputedStyle(root.querySelector('.panel')).filter }`);
+  panelLook.dark = await pf.$eval('#fe', f => f.dataset.theme) === 'dark';
+  check('Invert: panel keeps its dark colours on screen', panelLook.dark && /invert/.test(panelLook.filter), panelLook);
   await shot(page, 'site-tools-panel-invert');
-  await shadow(page, `root.querySelector('.seg [data-mode="off"]').click()`);
+  await mode('off');
   await waitLights(page, 'off');
   await page.keyboard.press('Escape');
   await sleep(100);
-  check('Esc closes the panel', await shadow(page, `return !root.querySelector('.panel')`), null);
+  check('Esc closes the panel', !(await panelUp()), null);
 
   // ---- The same page open in another tab ----
   // Another tab's save lands in storage with a pin this tab has never seen.
@@ -435,9 +449,8 @@ try {
   await sw.evaluate((k, list) => chrome.storage.local.set({ [k]: list }), key, [...stored, twin]);
   const sawTwin = await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelectorAll('.pin').length === 2, { timeout: 3000 }).then(() => true, () => false);
   check('a pin saved from another tab shows here without a reload', sawTwin, await shadow(page, `return root.querySelectorAll('.pin').length`));
-  await send('panel');
-  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
-  await shadow(page, `root.querySelector('.panel [data-del]').click()`);
+  pf = await openPanel();
+  await press('.fe-pp-marks [data-delete]');
   await sleep(250);
   stored = await sw.evaluate(k => chrome.storage.local.get(k).then(r => r[k]), key);
   check('this tab\'s next save keeps the other tab\'s pin', stored.length === 3 && stored.some(m => m.id === 'other-tab-pin'), stored.map(m => m.id));
@@ -445,10 +458,9 @@ try {
   await sleep(100);
 
   // ---- Home from the panel, since the toolbar button opens the panel on a web page ----
-  await send('panel');
-  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
+  pf = await openPanel();
   const homeOpened = browser.waitForTarget(t => t.type() === 'page' && t.url().startsWith('file://'), { timeout: 10000 }).catch(() => null);
-  await shadow(page, `root.querySelector('[data-act="home"]').click()`);
+  await press('[data-act="home"]');
   const homeTab = await homeOpened;
   check('the panel\'s Home button opens bfb Home', !!homeTab, homeTab?.url());
   if (homeTab) await (await homeTab.page())?.close();
@@ -465,59 +477,51 @@ try {
     { path: '/Users/x/code/plan.py', ts: Date.now() - d },
     { path: '/Users/x/site/plan-page.html', ts: Date.now() - 2 * d },
   ]), 'bfb-pop-find-v1': '' }), day);
-  await send('panel');
-  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel .find iframe'));
-  const findFrame = async () => { for (let i = 0; i < 40; i++) { const f = page.frames().find(x => x.url().includes('panel-search.html')); if (f && await f.$('.fe-pf-list').catch(() => null)) return f; await sleep(100); } return null; };
-  let ff = await findFrame();
-  check('the panel holds the find box in a frame of the extension', !!ff && ff.url().startsWith('chrome-extension://'), ff?.url());
+  let ff = pf = await openPanel();
+  check('the panel is a page of the extension', ff.url().startsWith('chrome-extension://'), ff.url());
   if (ff) {
     await ff.waitForFunction(() => document.querySelectorAll('.fe-pf-list a').length > 0, { timeout: 4000 }).catch(() => {});
     const empty = await ff.$$eval('.fe-pf-list a', as => as.map(a => a.dataset.path.split('/').pop()));
     check('empty, it lists Markdown and HTML opened in the last four days', empty.join() === 'plan-today.md,plan-page.html', empty);
-    check('the page cannot read the find box', await page.evaluate(() => { try { return !document.getElementById('bfb-site-tools').shadowRoot.querySelector('iframe').contentDocument; } catch { return true; } }), null);
-    await ff.type('input', 'page');
+    await ff.type('.fe-pf input', 'page');
     await ff.waitForFunction(() => document.querySelectorAll('.fe-pf-list a').length === 1, { timeout: 3000 }).catch(() => {});
     const hit = await ff.$$eval('.fe-pf-list a', as => as.map(a => ({ name: a.querySelector('.fe-sl').innerHTML, href: a.href })));
     check('typing narrows by name and marks the match', hit.length === 1 && hit[0].name === 'plan-<mark>page</mark>.html', hit);
     await sleep(300);
-    const grown = await shadow(page, `return Math.round(root.querySelector('.find iframe').getBoundingClientRect().height)`);
-    const tabId = await ff.evaluate(async () => (await chrome.tabs.getCurrent())?.id ?? null).catch(e => String(e));
-    check('the find box grows to show its results', grown > 80, { grown, tabId });
     // With the site dark, the panel and the find box inside it go dark together.
-    await shadow(page, `root.querySelector('.seg [data-mode="smart"]').click()`);
+    await mode('smart');
     await waitLights(page, 'smart'); await sleep(400);
-    const findDark = await ff.evaluate(() => document.getElementById('fe').dataset.mode);
+    const findDark = await ff.$eval('#fe', f => f.dataset.theme);
     check('the find box turns dark with the panel', findDark === 'dark', findDark);
     await shot(page, 'site-tools-panel-find-dark');
-    await shadow(page, `root.querySelector('.seg [data-mode="off"]').click()`);
+    await mode('off');
     await waitLights(page, 'off');
     await shot(page, 'site-tools-panel-find');
     const opened = browser.waitForTarget(t => t.type() === 'page' && t.url().includes('plan-page.html'), { timeout: 5000 }).catch(() => null);
-    await ff.focus('input'); await page.keyboard.press('Enter');
+    await ff.focus('.fe-pf input'); await page.keyboard.press('Enter');
     const docTab = await opened;
     check('Enter opens the first result in a new tab', !!docTab, hit[0]?.href);
     if (docTab) await (await docTab.page())?.close();
     await page.bringToFront();
     // The words stay for the next time the panel opens.
-    await send('panel'); await sleep(200); await send('panel');
-    ff = await findFrame();
-    const kept = ff ? await ff.$eval('input', i => i.value) : '';
+    await send('panel'); await sleep(200);
+    ff = pf = await openPanel();
+    const kept = ff ? await ff.$eval('.fe-pf input', i => i.value) : '';
     check('the find words are kept for next time', kept === 'page', kept);
     if (ff) {
-      await ff.focus('input'); await page.keyboard.press('Escape'); await sleep(300);
-      const cleared = await ff.$eval('input', i => i.value).catch(() => 'gone');
-      check('a first Esc clears the find words and keeps the panel', cleared === '' && await shadow(page, `return !!root.querySelector('.panel')`), cleared);
+      await ff.focus('.fe-pf input'); await page.keyboard.press('Escape'); await sleep(300);
+      const cleared = await ff.$eval('.fe-pf input', i => i.value).catch(() => 'gone');
+      check('a first Esc clears the find words and keeps the panel', cleared === '' && await panelUp(), cleared);
       await page.keyboard.press('Escape'); await sleep(300);
     }
-    check('Esc in an empty find box closes the panel', await shadow(page, `return !root.querySelector('.panel')`), null);
+    check('Esc in an empty find box closes the panel', !(await panelUp()), null);
   }
   await sw.evaluate(() => chrome.storage.local.remove(['bfb-recents-v1', 'bfb-pop-find-v1']));
 
   // ---- Settings, Web pages ----
-  await send('panel');
-  await page.waitForFunction(() => document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.panel'));
+  pf = await openPanel();
   const opened = browser.waitForTarget(t => t.type() === 'page' && t.url().startsWith('file://'), { timeout: 10000 });
-  await shadow(page, `root.querySelector('[data-act="settings"]').click()`);
+  await press('[data-act="settings"]');
   const st = await (await opened).page();
   await st.setViewport({ width: 1100, height: 800 });
   await st.waitForFunction(() => !document.getElementById('fe-settings-modal')?.hidden && document.querySelector('.fe-dlg-pane.on')?.getAttribute('data-tab') === 'web', { timeout: 12000 });

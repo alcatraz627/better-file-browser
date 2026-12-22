@@ -40,16 +40,9 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 #fe-srch-list .row:hover{background:var(--hover)}
 #fe-srch-list .row.on{background:var(--soft)}
 #fe-srch-list .row:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
-.fe-srch-file{display:flex;align-items:flex-start;min-height:var(--ctl-md)}
-.fe-srch-file>svg{flex:none}
-.fe-srch-tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
-.fe-srch-file .fe-sl{white-space:normal;overflow-wrap:anywhere;font-weight:550}
-.fe-srch-dir{font-size:var(--fs-sm);color:var(--dm);overflow-wrap:anywhere}
 #fe-srch-list .fe-srch-line{display:grid;min-height:0;padding-block:var(--sp-1)}
 .fe-srch-line{grid-template-columns:34px minmax(0,1fr);align-items:baseline}
 .fe-srch-no{font:var(--fs-xs) var(--mono);color:var(--dm);text-align:right;font-variant-numeric:tabular-nums}
-.fe-srch-snip{font:var(--fs-sm)/1.45 var(--mono);color:var(--mt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#fe-srch mark,.fe-srch-ctx mark,.fe-pf-list mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:var(--tx);border-radius:var(--r-xs)}
 .fe-srch-more{margin:var(--sp-1) var(--sp-3) var(--sp-2) calc(var(--sp-9) + var(--sp-7))}
 .fe-srch-none{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) var(--sp-5)}
 .fe-srch-past{display:flex;align-items:center;padding-right:var(--sp-3)}

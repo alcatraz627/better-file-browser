@@ -1,11 +1,7 @@
 // Find a doc from any web page: the search box at the top of the page panel.
-// It runs as a page of the extension in a frame inside the panel, so the site
-// under it can neither read what it finds nor see what is typed. Empty, it
-// lists the Markdown and HTML files opened in the last four days; typing
-// matches their names at once, then searches the names and text of every such
-// file under the home folder. A result opens in a new Chrome tab.
-import { frameLook } from './frame-look';
-import { loadKv } from './kv';
+// Empty, it lists the Markdown and HTML files opened in the last four days;
+// typing matches their names at once, then searches the names and text of
+// every such file under the home folder. A result opens in a new Chrome tab.
 import { getRecents, homeDir, textPref } from './storage';
 import { EMPTY_QUERY, toRequest } from './search-query';
 import { startSearch } from './search-client';
@@ -52,28 +48,22 @@ export function rankHits(hits: Hit[]): Hit[] {
   return [...hits].sort((a, b) => score(b) - score(a) || b.mtime - a.mtime);
 }
 
-async function start(): Promise<void> {
-  await loadKv().catch(() => {});
-  const css = '.fe-pf-q{padding:var(--sp-1) var(--sp-1) var(--sp-4);margin:0}.fe-pf-list{display:flex;flex-direction:column;gap:var(--sp-1)}'
-    + '.fe-pf-list .row{border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);gap:var(--sp-4);text-decoration:none;color:inherit}'
-    + '.fe-pf-say{font-size:var(--fs-sm);color:var(--dm);padding:var(--sp-2) var(--sp-4);margin:0}.fe-pf-say:empty{display:none}';
-  // #fe fills the frame and scrolls; .fe-pf is the content at its own height, which the frame grows to.
-  const { fe, dress } = frameLook(`<div class="fe-pf"><form class="fe-pf-q" role="search"><input type="search" class="tb" data-size="lg" data-lead="search" placeholder="Find a doc" spellcheck="false" autocomplete="off" aria-label="Find a doc"></form>
-    <div class="fe-pf-list" role="list"></div><p class="fe-pf-say" role="status"></p></div>`, css);
-  const content = fe.querySelector<HTMLElement>('.fe-pf')!;
-  const input = fe.querySelector<HTMLInputElement>('input')!;
-  const list = fe.querySelector<HTMLElement>('.fe-pf-list')!;
-  const say = fe.querySelector<HTMLElement>('.fe-pf-say')!;
+export const findDocHtml = (): string => `<section class="fe-pf"><form class="fe-pf-q" role="search"><input type="search" class="tb" data-size="lg" data-lead="search" placeholder="Find a doc" spellcheck="false" autocomplete="off" aria-label="Find a doc"></form>
+    <div class="fe-pf-list" role="list"></div><p class="fe-pf-say" role="status"></p></section>`;
+
+export const FIND_DOC_CSS = `.fe-pf{flex:none}
+.fe-pf-q{margin:0}.fe-pf-q .tb{width:100%}
+.fe-pf-list{display:flex;flex-direction:column;gap:var(--sp-1);max-height:min(300px,40vh);overflow-y:auto;margin-top:var(--sp-2)}
+.fe-pf-list:empty{display:none}
+.fe-pf-list .row{flex:none;border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);gap:var(--sp-4);text-decoration:none;color:inherit}
+.fe-pf-say{font-size:var(--fs-sm);color:var(--dm);padding:var(--sp-2) var(--sp-4);margin:0}.fe-pf-say:empty{display:none}`;
+
+/** Run the box drawn by findDocHtml, and put the keyboard in it. `idle` says an Esc has nothing left to clear here. */
+export function mountFindDoc(root: HTMLElement): { idle(): boolean } {
+  const input = root.querySelector<HTMLInputElement>('.fe-pf-q input')!;
+  const list = root.querySelector<HTMLElement>('.fe-pf-list')!;
+  const say = root.querySelector<HTMLElement>('.fe-pf-say')!;
   const home = homeDir('');
-  // Size and Esc go to the panel through the extension, never through the page, which could read them.
-  const tab = await chrome.tabs.getCurrent().catch(() => undefined);
-  const tell = (action: string, extra: object = {}) => { if (tab?.id != null) chrome.tabs.sendMessage(tab.id, { type: 'bfb-site-tools', action, ...extra }, { frameId: 0 }).catch(() => {}); };
-  new ResizeObserver(() => tell('find-size', { h: Math.ceil(content.getBoundingClientRect().height) })).observe(content);
-
-  // The panel says whether it is dark, so this page matches the box it sits in.
-  dress(new URLSearchParams(location.search).get('dark') === '1');
-  addEventListener('message', e => { if (e.source === parent && typeof e.data?.bfbDark === 'boolean') dress(e.data.bfbDark); });
-
   const recent = () => {
     const since = Date.now() - RECENT_MS;
     return getRecents().filter(r => r.ts >= since && isDoc(r.path));
@@ -117,7 +107,7 @@ async function start(): Promise<void> {
   }
   input.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(run, WAIT_MS); });
   // Enter opens the first result; Tab goes into the list, where the arrows move.
-  fe.querySelector('form')!.addEventListener('submit', e => { e.preventDefault(); list.querySelector<HTMLElement>('a')?.click(); });
+  root.querySelector('.fe-pf-q')!.addEventListener('submit', e => { e.preventDefault(); list.querySelector<HTMLElement>('a')?.click(); });
   rovingFocus(list, 'a', { wrap: false });
   list.addEventListener('click', e => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-path]');
@@ -125,13 +115,11 @@ async function start(): Promise<void> {
     e.preventDefault();
     void chrome.tabs.create({ url: a.href });
   });
-  // Esc belongs to the panel, which closes. Nothing else is ever sent to the page around this frame.
-  // It closes on the key's release, and only once the box was already empty: a first Esc clears the words.
+  // The box clears itself on an Esc, so the same press must not also count as one with nothing to clear.
   let clearedAt = 0;
   input.addEventListener('input', () => { if (!input.value) clearedAt = Date.now(); });
-  addEventListener('keyup', e => { if (e.key === 'Escape' && !input.value && Date.now() - clearedAt > 150) tell('find-esc'); });
   input.value = termPref.get();
   run();
   input.focus();
+  return { idle: () => !input.value && Date.now() - clearedAt > 150 };
 }
-void start();

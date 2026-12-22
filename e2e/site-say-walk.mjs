@@ -40,7 +40,7 @@ try {
   page.on('pageerror', e => check(false, `no page error (${e.message})`));
   const go = async path => { await page.goto(ORIGIN + path, { waitUntil: 'load' }); await page.waitForFunction(() => document.documentElement.hasAttribute('data-bfb-lights-ready')); };
   const send = action => h.sw.evaluate(async (at, action) => { const t = (await chrome.tabs.query({})).find(t => t.url?.startsWith(at)); return chrome.tabs.sendMessage(t.id, { type: 'bfb-site-tools', action }); }, ORIGIN, action);
-  const frame = () => page.frames().find(f => f.url().includes('say-form.html'));
+  const frame = () => page.frames().filter(f => f.url().includes('site-frame.html')).at(-1);
   const card = async () => (await frame()?.$eval('.fe-dp-said', c => c.innerText.replace(/\s+/g, ' ').trim()).catch(() => '')) ?? '';
   const shown = () => page.evaluate(() => !!document.getElementById('bfb-site-tools')?.shadowRoot?.querySelector('.say'));
   const form = () => page.evaluate(() => { const f = document.forms[0]; return [f.name.value, f.day.value, f.seat.value, f.meal.value, f.more.value, f.pw.value]; });
@@ -107,15 +107,13 @@ try {
   await sleep(500);
   check(readFileSync(h.hearCalls, 'utf8').split('\n').filter(l => l.includes('bfb-said-')).length === 3, 'and what it heard is dropped', readFileSync(h.hearCalls, 'utf8'));
 
-  // From the panel. The page can click its buttons itself, which must not start the microphone.
+  // From the panel, which the page has no way into: its frame's buttons are not the page's to click.
   await send('panel');
-  const inPanel = src => page.evaluate(src => { const b = document.getElementById('bfb-site-tools').shadowRoot.querySelector('.panel [data-act="speak"]'); return b && new Function('b', src)(b); }, src);
-  await until(() => inPanel('return true'));
+  await until(() => frame()?.$('[data-act="speak"]').then(b => !!b, () => false));
+  await until(() => frame().$eval('.fe-pp-form', f => !f.hidden));
   await shot(page, 'site-say-panel');
-  await inPanel('b.click()'); await sleep(300);
-  check(!(await shown()), 'a click made by the page does not start it');
-  const at = await inPanel('const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }');
-  await page.mouse.click(at.x, at.y);
+  check(await page.evaluate(() => { const r = document.getElementById('bfb-site-tools').shadowRoot; return !r.querySelector('.panel button') && !r.querySelector('.panel iframe').contentDocument; }), 'the page has no Speak button to click itself');
+  await frame().click('[data-act="speak"]');
   check(await until(shown) && await hearing(), 'Speak in the page panel starts it');
   await frame().click('[data-said="close"]');
   check(await until(async () => !(await shown())), 'Close closes it');

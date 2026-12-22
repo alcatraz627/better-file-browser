@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 7px;
   border: 1px solid var(--line); background: var(--bg); }
 .btn:hover { background: var(--bg-2); }
-.btn:focus-visible, .seg button:focus-visible, .icon-btn:focus-visible, .pin:focus-visible, .badge:focus-visible, .list .open:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn:focus-visible, .icon-btn:focus-visible, .pin:focus-visible, .badge:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .btn.primary:hover { opacity: .9; }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -76,39 +76,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The panel and the spoken form's card. Both hang from the top, so their buttons stay put as they grow and shrink. */
 .root > aside { position: fixed; top: 12px; right: 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--shadow); pointer-events: auto; z-index: 3; }
-.panel { bottom: 12px; width: 330px; display: flex; flex-direction: column; }
+.panel { height: 420px; max-height: calc(100vh - 24px); width: min(340px, calc(100vw - 24px)); overflow: hidden; }
 .say { width: min(380px, calc(100vw - 24px)); overflow: hidden; }
-.panel header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
-.panel header h2 { margin: 0; font-size: 13px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.panel section:last-child { border-bottom: 0; }
-.panel h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2);
-  display: flex; align-items: center; gap: 6px; }
-.panel .scroll { flex: 1; overflow: auto; }
-.panel .rest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.panel .find iframe, .say iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
-.seg { display: flex; padding: 2px; background: var(--bg-2); border-radius: 8px; }
-.seg button { flex: 1; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); font-size: 12px; }
-.seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 600; }
-.note { margin: 6px 0 0; font-size: 12px; color: var(--fg-2); }
-.check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--fg-2); cursor: pointer; }
-.actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.list { list-style: none; margin: 8px 0 0; padding: 0; }
-.list li { display: flex; gap: 8px; align-items: flex-start; padding: 7px 6px; border-radius: 7px; cursor: pointer; }
-.list li:hover { background: var(--bg-2); }
-.list li > svg { flex: none; margin-top: 2px; color: var(--accent); }
-.list .text { flex: 1; min-width: 0; }
-.list .q { color: var(--fg-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list .n { overflow-wrap: anywhere; }
-.list .lost { color: var(--danger); font-size: 11px; }
-.list a { color: inherit; text-decoration: none; }
-.panel .keys h3 .icon-btn { margin: -.6em -.6em -.6em auto; }
-.key-row { display: flex; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.key-row span { flex: 1; }
-.key-row .q { flex: none; }
-.key-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .3em; }
-.panel kbd { padding: .1em .55em; border: 1px solid var(--line); border-radius: .4em; background: var(--bg-2); color: var(--fg); font: 500 .92em ui-monospace, Menlo, monospace; }
-.empty { color: var(--fg-2); font-size: 12px; margin: 6px 0 0; }
+aside > iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
+.panel > iframe { height: 100%; }
 
 .flip :is(.card, .panel, .say, .hint, .pin, .badge) { filter: invert(1) hue-rotate(180deg); }
 

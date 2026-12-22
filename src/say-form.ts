@@ -3,21 +3,14 @@
 // is given only the values that go in its fields. The words are made and read
 // by the models on this Mac, every change is listed with an Undo, and nothing
 // is ever submitted.
-//
-// It listens only for bfb's own script on the page, which is the only one that
-// can open the port named with this frame's key. A site that puts this page in
-// a frame of its own gets a blank one.
-import { loadKv } from './kv';
 import { errorText } from './errors';
 import { frameLook } from './frame-look';
 import { listenInto, saidHead, saidList, saidWords, type SaidAct } from './said-card';
-import { SAY_PORT, type FromFrame, type ToFrame } from './say-wire';
+import type { FromFrame, ToFrame } from './say-wire';
 import { localMic, type Mic } from './mic';
 import { unseenMic } from './mic-frame';
 import type { Hearing } from './voice-mic';
 import { macEars } from './ears';
-
-const key = location.hash.slice(1);
 
 /** The microphone here, or outside the page where the site forbids it to everything it shows. */
 function micHere(): Mic {
@@ -26,8 +19,8 @@ function micHere(): Mic {
 }
 
 /** Draw the card, and return what answers the page's side. */
-function start(port: chrome.runtime.Port): (m: ToFrame) => void {
-  const { fe, dress } = frameLook('<section class="fe-dp-said" aria-label="Speak into this form"></section>', '.fe-dp-said{margin:0;padding:var(--sp-4) var(--sp-5)}');
+export function startSay(port: chrome.runtime.Port): (m: ToFrame) => void {
+  const { fe, dress } = frameLook('<section class="fe-dp-said" aria-label="Speak into this form"></section>', 'html[data-bfb]{background:var(--card)}.fe-dp-said{margin:0;padding:var(--sp-4) var(--sp-5)}');
   const card = fe.querySelector<HTMLElement>('.fe-dp-said')!;
   const tell = (m: FromFrame) => { try { port.postMessage(m); } catch { /* the page has gone */ } };
   let mic: Mic | null = null, on: Hearing | null = null, busy = false, round = 0, said = '', left = '';
@@ -81,11 +74,3 @@ function start(port: chrome.runtime.Port): (m: ToFrame) => void {
   port.onDisconnect.addListener(() => { round++; on?.cancel(); });
   return hear;
 }
-
-const ready = loadKv().catch(() => { /* the usual look and microphone are used */ });
-chrome.runtime.onConnect.addListener(port => {
-  if (!key || port.name !== SAY_PORT + key || port.sender?.id !== chrome.runtime.id) return;
-  // Nothing said before the settings are read is lost: each message waits for the card.
-  const card = ready.then(() => start(port));
-  port.onMessage.addListener((m: ToFrame) => void card.then(hear => hear(m)));
-});

@@ -216,7 +216,7 @@ function runSearchReads() {
   }
 }
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name.startsWith("bfb-say:")) return;
+  if (/^bfb-(say|panel):/.test(port.name)) return;
   if (!ownPage(port.sender)) {
     try {
       port.disconnect();
