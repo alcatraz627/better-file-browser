@@ -81,8 +81,9 @@ export function readResumes(text: string, home = ''): Resume[] {
     if (/^\s*(```|~~~)/.test(lines[i])) {
       let end = i + 1;
       while (end < lines.length && !/^\s*(```|~~~)\s*$/.test(lines[end])) end++;
-      // A line of words right above the block is its label and goes with it.
-      const label = i > 0 && lines[i - 1].trim() && !/^(#|[-*+] |---)/.test(lines[i - 1]) ? i - 1 : i;
+      // A line of words right above the block is its label and goes with it; another block's fence or a session of its own is not.
+      const above = i > 0 ? lines[i - 1] : '';
+      const label = above.trim() && !/^(#|[-*+] |---)|^\s*(```|~~~)/.test(above) && !parseResume(above, home) ? i - 1 : i;
       const p = parseResume(lines.slice(i + 1, end).join(' '), home);
       if (p) out.push({ ...p, from: label, to: Math.min(end, lines.length - 1), day });
       i = end;

@@ -1,9 +1,9 @@
 // Speak: say your answers to a decision page and it fills them in. The words
 // are made on this Mac and read by the small local model, what changed is
-// listed with an Undo, and nothing is ever submitted. Words that no card could
-// take end up in the notes, so nothing said is lost.
+// listed with an Undo, and nothing is ever submitted. Words no card could be
+// read out of go to the notes; words that change nothing offer to.
 import type { DpConfig, DpState } from './dp-form';
-import { askText, asNote, changeWords, formText, readFill, withChanges, type Change } from './dp-speak-model';
+import { askText, asNote, changeWords, editedSince, formText, readFill, withChanges, type Change } from './dp-speak-model';
 import { dpIo } from './dp-io';
 import { listen, pageMic, type Hearing } from './voice-mic';
 import { takeKeys } from './commands';
@@ -42,16 +42,18 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
     card.hidden = false;
     card.innerHTML = `${body}${said ? `<q class="fe-dp-said-words">${esc(said)}</q>` : ''}`;
   };
-  const head = (words: string, undo = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words)}</strong>${undo ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ''}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
+  const head = (words: string, undo = false, keep = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words)}</strong>${undo ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ''}${keep ? `<button type="button" class="btn" data-size="sm" data-said="keep" title="Add your words to the notes">${UI_ICON.notes}Keep words</button>` : ''}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
 
-  let changes: Change[] = [];
+  const listHtml = (list: Change[]) => list.length ? `<ul class="fe-dp-said-list">${list.map(c => { const w = changeWords(cfg, c); return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ''}${c.kind === 'note' || c.kind === 'end' ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`; }).join('')}</ul>` : '';
+
+  let changes: Change[] = [], unread = '';
   const apply = (said: string, got: Change[] | null, why = '') => {
     // Not one card could be read out of it, so the words themselves are kept.
     changes = got ?? (cfg.notes === false ? [] : [asNote(host.state(), said)]);
     if (changes.length) host.set(withChanges(host.state(), changes));
     const n = changes.length;
-    show(said, head(got ? n ? `${n} filled in` : 'Nothing to change' : why || 'Kept in the notes', n > 0)
-      + (n ? `<ul class="fe-dp-said-list">${changes.map(c => { const w = changeWords(cfg, c); return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ''}${c.kind === 'note' || c.kind === 'end' ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`; }).join('')}</ul>` : ''));
+    show(said, head(got ? n ? `${n} filled in` : 'Nothing to change' : why || 'Kept in the notes', n > 0, !n && cfg.notes !== false) + listHtml(changes));
+    unread = n ? '' : said;
   };
   const heard = (said: string) => {
     const mine = ++round;
@@ -62,9 +64,17 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
       () => { if (mine === round) apply(said, null, 'The local model did not answer'); },
     ).finally(() => { if (mine === round) dress('off'); });
   };
+  // Closing the card, or Esc, drops whatever is still on its way.
+  const drop = () => { round++; on?.cancel(); dress('off'); shut(); };
+  const undo = () => {
+    const kept = editedSince(host.state(), changes);
+    host.set(withChanges(host.state(), changes, true));
+    changes = [];
+    if (kept.length) show('', head(`Undone, ${kept.length} edited since`) + listHtml(kept)); else shut();
+  };
   const start = () => {
     round++;
-    freeEsc = takeKeys(e => { if (e.key !== 'Escape' || !on) return false; on.cancel(); shut(); return true; });
+    freeEsc = takeKeys(e => { if (e.key !== 'Escape' || !on) return false; drop(); return true; });
     show('', `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span></p>`);
     const bar = card.querySelector<HTMLElement>('.fe-talk-live')!, time = card.querySelector<HTMLElement>('.fe-dp-said-time')!;
     on = listen({
@@ -79,8 +89,9 @@ export function wireSpeak(cfg: DpConfig, box: HTMLElement, host: SpeakHost): { t
   btn.addEventListener('click', toggle);
   card.addEventListener('click', e => {
     const b = (e.target as Element).closest<HTMLElement>('button');
-    if (b?.dataset.said === 'close') shut();
-    else if (b?.dataset.said === 'undo') { host.set(withChanges(host.state(), changes, true)); shut(); }
+    if (b?.dataset.said === 'close') drop();
+    else if (b?.dataset.said === 'undo') undo();
+    else if (b?.dataset.said === 'keep') apply(unread, null);
     else if (b && 'go' in b.dataset) host.go(b.dataset.go!);
   });
   dress('off');

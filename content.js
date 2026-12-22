@@ -1663,7 +1663,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     fileWrite: { args: { text: "string", expectMtime: "number" }, reply: "written", fields: { mtime: "number", backup: "string" }, writes: true },
     fileCreate: { args: { text: "string" }, reply: "written", fields: { mtime: "number" }, writes: true },
     fileTrash: { args: { rels: "array" }, reply: "fileTrashed", fields: { moved: "array", left: "number" }, writes: true, desk: true },
-    fileUntrash: { args: { moved: "array" }, reply: "fileBack", fields: { paths: "array" }, writes: true, desk: true },
+    fileUntrash: { args: { moved: "array" }, reply: "fileBack", fields: { paths: "array", left: "number" }, writes: true, desk: true },
     commentsRead: { args: {}, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" } },
     commentsWrite: { args: { ops: "array" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?" }, writes: true },
     suggestAccept: { args: { thread: "string", comment: "string", start: "number", end: "number", expectMtime: "number" }, reply: "comments", fields: { threads: "array", where: "string", companion: "string", stamp: "string", notes: "array", doc: "object?", text: "string", mtime: "number" }, writes: true },
@@ -12715,7 +12715,7 @@ ${end.comment}` : end.comment;
     { id: "last", group: "Listing", title: "Last item", keys: ["End", "\u21E7G"], scope: "listing", own: true },
     { id: "page-up", group: "Listing", title: "Page up", keys: ["PgUp"], scope: "listing", own: true },
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
-    { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, icon: "trash" },
+    { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, once: true, icon: "trash" },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
@@ -13282,7 +13282,7 @@ ${end.comment}` : end.comment;
     if (d) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, "key");
+      if (!(d.once && e.repeat) && runCommand(d.id, ranAs(d, tok))) countUse(d.id, "key");
       return true;
     }
     if (ownRows().some((x2) => live(x2, ctx2, tok + " ") && canRun(x2.id) && x2.keys.some((k) => k.startsWith(tok + " ")))) {
@@ -24777,8 +24777,8 @@ ${added}`;
     return out.join("\n");
   }
   var askText = (cfg, said2) => {
-    const d = cfg.decisions?.[0], x2 = cfg.sections?.[0];
-    const set3 = [d && `{"id": "${d.id}", "pick": "${optionsOf(d)[1]?.code ?? optionsOf(d)[0]?.code}", "note": "their reason"}`, x2 && `{"id": "${x2.id}", "agree": false, "note": "their reason"}`].filter(Boolean).join(", ");
+    const d = !!cfg.decisions?.length, x2 = !!cfg.sections?.length;
+    const set3 = [d && '{"id": "ITEM", "pick": "CODE", "note": "their reason"}', x2 && '{"id": "ITEM", "agree": false, "note": "their reason"}'].filter(Boolean).join(", ");
     return `Someone answered this form by voice. Their words:
 "${said2.replace(/"/g, "'")}"
 
@@ -24792,10 +24792,33 @@ ${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree"
 - If they change their mind, keep the last thing they said.
 - "rest" is empty when everything they said belongs to an item.`;
   };
-  var wordsIn2 = (s) => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
-  function wasSaid(line2, said2) {
-    const all2 = new Set(wordsIn2(said2)), own3 = wordsIn2(line2);
-    return own3.length > 0 && own3.filter((w) => all2.has(w)).length >= own3.length * 0.7;
+  var wordsIn2 = (s) => [...s.matchAll(/[\p{L}\p{N}'’]+/gu)].map((m) => ({ w: m[0].toLowerCase().replace(/’/g, "'"), at: m.index, end: m.index + m[0].length }));
+  var NOT = /^(not|no|never|none|without|cannot|\w+n't)$/;
+  function clauseSaid(line2, said2) {
+    const own3 = wordsIn2(line2), all2 = wordsIn2(said2);
+    let best = { n: 0, from: 0, to: 0 };
+    for (let from2 = 0; from2 < all2.length; from2++) {
+      if (!own3.some((o, x2) => x2 <= 2 && o.w === all2[from2].w)) continue;
+      let k = 0, n = 0, to = from2;
+      for (let i3 = from2; i3 < Math.min(all2.length, from2 + own3.length * 2) && k < own3.length; i3++) {
+        const hit = own3.findIndex((o, x2) => x2 >= k && o.w === all2[i3].w);
+        if (hit >= 0 && hit - k <= 2) {
+          k = hit + 1;
+          n++;
+          to = i3;
+        }
+      }
+      if (n > best.n) best = { n, from: from2, to };
+    }
+    if (!own3.length || best.n < own3.length * 0.7) return "";
+    let from = best.from;
+    for (let i3 = best.from - 1; i3 >= Math.max(0, best.from - 3) && !/[.,;:!?]/.test(said2.slice(all2[i3].end, all2[i3 + 1].at)); i3--) if (NOT.test(all2[i3].w)) from = i3;
+    const lost = all2.slice(from, best.to + 1).filter((x2) => NOT.test(x2.w)).length > own3.filter((x2) => NOT.test(x2.w)).length;
+    return lost ? said2.slice(all2[from].at, all2[best.to].end) : line2;
+  }
+  function asSaid(line2, said2) {
+    const parts2 = line2.split(/(?<=[.,;:!?])\s+/), got = parts2.map((x2) => clauseSaid(x2, said2));
+    return got.every((x2, i3) => x2 === parts2[i3]) ? line2 : got.filter(Boolean).join(" ");
   }
   var joined = (had, more) => had.trim() ? `${had.trimEnd()}
 ${more}` : more;
@@ -24822,11 +24845,11 @@ ${more}` : more;
         out.delete(`${id} agree`);
         if (it.agree !== (s.agree[id] !== false)) out.set(`${id} agree`, { kind: "agree", id, from: s.agree[id] !== false, to: it.agree });
       }
-      const note2 = typeof it.note === "string" ? it.note.trim() : "";
-      if (notes2 && note2 && wasSaid(note2, said2) && !(s.notes[id] ?? "").includes(note2)) out.set(`${id} note`, { kind: "note", id, from: s.notes[id] ?? "", to: joined(s.notes[id] ?? "", note2), said: note2 });
+      const note2 = typeof it.note === "string" ? asSaid(it.note.trim(), said2) : "";
+      if (notes2 && note2 && !(s.notes[id] ?? "").includes(note2)) out.set(`${id} note`, { kind: "note", id, from: s.notes[id] ?? "", to: joined(s.notes[id] ?? "", note2), said: note2 });
     }
-    const rest = typeof got.rest === "string" ? got.rest.trim() : "";
-    if (notes2 && rest && wasSaid(rest, said2)) out.set("end", { kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
+    const rest = typeof got.rest === "string" ? asSaid(got.rest.trim(), said2) : "";
+    if (notes2 && rest) out.set("end", { kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
     return [...out.values()];
   }
   var asNote = (s, said2) => ({ kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, said2), said: said2 });
@@ -24841,6 +24864,7 @@ ${more}` : more;
     }
     return out;
   }
+  var editedSince = (s, changes) => changes.filter((c) => c.kind === "pick" ? s.picks[c.id] !== c.to : c.kind === "agree" ? s.agree[c.id] !== false !== c.to : c.kind === "note" ? (s.notes[c.id] ?? "") !== c.to : s.endNotes !== c.to);
   function changeWords(cfg, c) {
     if (c.kind === "end") return { item: "Notes for Claude", was: "", now: c.said };
     const d = cfg.decisions?.find((x3) => x3.id === c.id), x2 = cfg.sections?.find((y) => y.id === c.id);
@@ -24876,16 +24900,18 @@ ${more}` : more;
       card5.hidden = false;
       card5.innerHTML = `${body}${said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : ""}`;
     };
-    const head = (words5, undo2 = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${undo2 ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ""}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
-    let changes = [];
+    const head = (words5, undo3 = false, keep = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${undo3 ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ""}${keep ? `<button type="button" class="btn" data-size="sm" data-said="keep" title="Add your words to the notes">${UI_ICON.notes}Keep words</button>` : ""}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
+    const listHtml2 = (list4) => list4.length ? `<ul class="fe-dp-said-list">${list4.map((c) => {
+      const w = changeWords(cfg, c);
+      return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ""}${c.kind === "note" || c.kind === "end" ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`;
+    }).join("")}</ul>` : "";
+    let changes = [], unread = "";
     const apply2 = (said2, got, why = "") => {
       changes = got ?? (cfg.notes === false ? [] : [asNote(host3.state(), said2)]);
       if (changes.length) host3.set(withChanges(host3.state(), changes));
       const n = changes.length;
-      show(said2, head(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", n > 0) + (n ? `<ul class="fe-dp-said-list">${changes.map((c) => {
-        const w = changeWords(cfg, c);
-        return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ""}${c.kind === "note" || c.kind === "end" ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`;
-      }).join("")}</ul>` : ""));
+      show(said2, head(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", n > 0, !n && cfg.notes !== false) + listHtml2(changes));
+      unread = n ? "" : said2;
     };
     const heard2 = (said2) => {
       const mine2 = ++round;
@@ -24902,12 +24928,24 @@ ${more}` : more;
         if (mine2 === round) dress2("off");
       });
     };
+    const drop2 = () => {
+      round++;
+      on?.cancel();
+      dress2("off");
+      shut();
+    };
+    const undo2 = () => {
+      const kept3 = editedSince(host3.state(), changes);
+      host3.set(withChanges(host3.state(), changes, true));
+      changes = [];
+      if (kept3.length) show("", head(`Undone, ${kept3.length} edited since`) + listHtml2(kept3));
+      else shut();
+    };
     const start = () => {
       round++;
       freeEsc = takeKeys((e) => {
         if (e.key !== "Escape" || !on) return false;
-        on.cancel();
-        shut();
+        drop2();
         return true;
       });
       show("", `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span></p>`);
@@ -24936,11 +24974,10 @@ ${more}` : more;
     btn2.addEventListener("click", toggle);
     card5.addEventListener("click", (e) => {
       const b = e.target.closest("button");
-      if (b?.dataset.said === "close") shut();
-      else if (b?.dataset.said === "undo") {
-        host3.set(withChanges(host3.state(), changes, true));
-        shut();
-      } else if (b && "go" in b.dataset) host3.go(b.dataset.go);
+      if (b?.dataset.said === "close") drop2();
+      else if (b?.dataset.said === "undo") undo2();
+      else if (b?.dataset.said === "keep") apply2(unread, null);
+      else if (b && "go" in b.dataset) host3.go(b.dataset.go);
     });
     dress2("off");
     return { toggle, ready: true };
@@ -27359,7 +27396,8 @@ ${i3.text}`;
       if (/^\s*(```|~~~)/.test(lines[i3])) {
         let end = i3 + 1;
         while (end < lines.length && !/^\s*(```|~~~)\s*$/.test(lines[end])) end++;
-        const label = i3 > 0 && lines[i3 - 1].trim() && !/^(#|[-*+] |---)/.test(lines[i3 - 1]) ? i3 - 1 : i3;
+        const above2 = i3 > 0 ? lines[i3 - 1] : "";
+        const label = above2.trim() && !/^(#|[-*+] |---)|^\s*(```|~~~)/.test(above2) && !parseResume(above2, home) ? i3 - 1 : i3;
         const p2 = parseResume(lines.slice(i3 + 1, end).join(" "), home);
         if (p2) out.push({ ...p2, from: label, to: Math.min(end, lines.length - 1), day });
         i3 = end;
@@ -39130,6 +39168,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       hiddenBtn.classList.toggle("on", on);
       hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
       hiddenPref.set(on);
+      ls.selSet.forEach((i3) => {
+        if (!sel.selectable(i3)) ls.selSet.delete(i3);
+      });
       toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
       if (!app2.fileMode) {
         el("fe-count").textContent = ls.baseStatus = countText();
@@ -40013,17 +40054,22 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
   }
   function initFileTrash(app2, listing) {
-    const { ls } = listing;
-    const picked2 = () => (ls.selSet.size ? [...ls.selSet].sort((a, b) => a - b) : [ls.selIdx]).map((i3) => ls.visible[i3]).filter((en) => en && canTrash(en));
+    const { ls, sel } = listing;
+    const picked2 = () => [...ls.selSet].sort((a, b) => a - b).filter(sel.selectable).map((i3) => ls.visible[i3]).filter(canTrash);
     bind("list-trash", () => void moveToTrash(app2, listing, picked2()), () => listingShown() && picked2().length > 0);
     const was = justMoved.get();
     if (!was) return;
     justMoved.set(null);
-    if (Date.now() - was.at > FRESH_MS || was.folder !== app2.folderPath || !was.moved.length) return;
+    if (Date.now() - was.at > FRESH_MS || was.folder !== app2.folderPath) return;
+    if (was.back) {
+      app2.toast(was.back);
+      return;
+    }
     const n = was.moved.length, what = was.left ? `${n} of ${n + was.left} items` : n === 1 ? leaf3(was.moved[0].from) : `${n} items`;
     app2.toast(`Moved ${what} to the Trash`, UNDO_MS, { label: "Undo", run: () => {
       notes.fileUntrash(was.moved).then((r) => {
         if (r.paths.length === 1) textPref("bfb-lead:" + app2.rawPath, "", "tab").set(leaf3(r.paths[0]));
+        if (r.left) justMoved.set({ at: Date.now(), folder: app2.folderPath, moved: [], left: 0, back: `Put back ${r.paths.length} of ${r.paths.length + r.left} items` });
         reload();
       }, (e) => app2.toast(errorText(e, "Putting it back")));
     } });

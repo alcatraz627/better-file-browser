@@ -5269,7 +5269,7 @@ th.sorted{color:var(--tx)}
     { id: "last", group: "Listing", title: "Last item", keys: ["End", "\u21E7G"], scope: "listing", own: true },
     { id: "page-up", group: "Listing", title: "Page up", keys: ["PgUp"], scope: "listing", own: true },
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
-    { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, icon: "trash" },
+    { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, once: true, icon: "trash" },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
     { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },

@@ -113,6 +113,23 @@ try {
   await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
   check(await has('gone-b.txt', false) && ['gone-a.txt', 'gone-b.txt'].every(n => existsSync(join(bin, n))), 'two at once ask, and both go on Move to Trash');
 
+  // Only what is lit and in sight goes, and holding the key sends one file.
+  for (const n of ['held-a.txt', 'held-b.txt', '.held-dot']) writeFileSync(join(h.fixture, n), n);
+  await page.reload({ waitUntil: 'load' }); await has('held-a.txt', true); await sleep(300);
+  await pick('held-a.txt'); const lit = await pick();
+  await trashKey(); await sleep(900);
+  check(lit === '' && existsSync(join(h.fixture, 'held-a.txt')) && !(await page.$('.fe-yesno')), 'a file picked and let go again is not deleted');
+  await page.click('#fe-hidden-btn'); await sleep(300);
+  await pick('held-a.txt', '.held-dot');
+  await page.click('#fe-hidden-btn'); await sleep(300);
+  await page.evaluate(() => document.activeElement?.blur());
+  await trashKey();
+  check(await has('held-a.txt', false) && existsSync(join(h.fixture, '.held-dot')) && !existsSync(join(h.fixture, 'held-a.txt')), 'a hidden file that is out of sight does not go with the rest');
+  await sleep(500); await pick('held-b.txt');
+  await page.evaluate(() => { const e = new KeyboardEvent('keydown', { key: 'Backspace', metaKey: true, repeat: true, bubbles: true, cancelable: true }); document.body.dispatchEvent(e); });
+  await sleep(900);
+  check(existsSync(join(h.fixture, 'held-b.txt')), 'a key held down does not go on to the next file');
+
   // Tab menu.
   await page.keyboard.press('m');
   await sleep(200);

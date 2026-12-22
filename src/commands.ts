@@ -135,7 +135,7 @@ export function dispatch(e: KeyboardEvent): boolean {
   // A command for where the keyboard is beats one that works anywhere.
   const all = ownRows().filter(x => ranAs(x, tok) && live(x, ctx, tok) && canRun(x.id));
   const d = all.find(x => (x.scope ?? 'any') !== 'any') ?? all[0];
-  if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
+  if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (!(d.once && e.repeat) && runCommand(d.id, ranAs(d, tok))) countUse(d.id, 'key'); return true; }
   if (ownRows().some(x => live(x, ctx, tok + ' ') && canRun(x.id) && x.keys.some(k => k.startsWith(tok + ' ')))) {
     e.preventDefault(); e.stopImmediatePropagation();
     setPending(tok);

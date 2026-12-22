@@ -19,7 +19,7 @@
   "fileWrite": {"args": {"text": "string", "expectMtime": "number"}, "reply": "written", "fields": {"mtime": "number", "backup": "string"}, "writes": true},
   "fileCreate": {"args": {"text": "string"}, "reply": "written", "fields": {"mtime": "number"}, "writes": true},
   "fileTrash": {"args": {"rels": "array"}, "reply": "fileTrashed", "fields": {"moved": "array", "left": "number"}, "writes": true, "desk": true},
-  "fileUntrash": {"args": {"moved": "array"}, "reply": "fileBack", "fields": {"paths": "array"}, "writes": true, "desk": true},
+  "fileUntrash": {"args": {"moved": "array"}, "reply": "fileBack", "fields": {"paths": "array", "left": "number"}, "writes": true, "desk": true},
   "commentsRead": {"args": {}, "reply": "comments", "fields": {"threads": "array", "where": "string", "companion": "string", "stamp": "string", "notes": "array", "doc": "object?"}},
   "commentsWrite": {"args": {"ops": "array"}, "reply": "comments", "fields": {"threads": "array", "where": "string", "companion": "string", "stamp": "string", "notes": "array", "doc": "object?"}, "writes": true},
   "suggestAccept": {"args": {"thread": "string", "comment": "string", "start": "number", "end": "number", "expectMtime": "number"}, "reply": "comments", "fields": {"threads": "array", "where": "string", "companion": "string", "stamp": "string", "notes": "array", "doc": "object?", "text": "string", "mtime": "number"}, "writes": true},

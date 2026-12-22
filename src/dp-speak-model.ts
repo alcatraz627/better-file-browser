@@ -26,8 +26,9 @@ export function formText(cfg: DpConfig, s: DpState): string {
 
 /** What the model is asked to do with the words. */
 export const askText = (cfg: DpConfig, said: string): string => {
-  const d = cfg.decisions?.[0], x = cfg.sections?.[0];
-  const set = [d && `{"id": "${d.id}", "pick": "${optionsOf(d)[1]?.code ?? optionsOf(d)[0]?.code}", "note": "their reason"}`, x && `{"id": "${x.id}", "agree": false, "note": "their reason"}`].filter(Boolean).join(', ');
+  // The example names no real item, so a model that only repeats it changes nothing.
+  const d = !!cfg.decisions?.length, x = !!cfg.sections?.length;
+  const set = [d && '{"id": "ITEM", "pick": "CODE", "note": "their reason"}', x && '{"id": "ITEM", "agree": false, "note": "their reason"}'].filter(Boolean).join(', ');
   return `Someone answered this form by voice. Their words:
 "${said.replace(/"/g, "'")}"
 
@@ -42,11 +43,34 @@ ${d ? '- "pick" is the code of an option of that item.\n' : ''}${x ? '- "agree" 
 - "rest" is empty when everything they said belongs to an item.`;
 };
 
-const wordsIn = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
-/** Whether a line is made of what was said, not of what a model added. */
-function wasSaid(line: string, said: string): boolean {
-  const all = new Set(wordsIn(said)), own = wordsIn(line);
-  return own.length > 0 && own.filter(w => all.has(w)).length >= own.length * 0.7;
+interface Word { w: string; at: number; end: number }
+const wordsIn = (s: string): Word[] => [...s.matchAll(/[\p{L}\p{N}'’]+/gu)].map(m => ({ w: m[0].toLowerCase().replace(/’/g, "'"), at: m.index, end: m.index + m[0].length }));
+const NOT = /^(not|no|never|none|without|cannot|\w+n't)$/;
+/** One clause as it was really said: itself when its words were said in that order, the stretch they came from
+ *  when the line lost a "not" on the way, and nothing when a model made it up. */
+function clauseSaid(line: string, said: string): string {
+  const own = wordsIn(line), all = wordsIn(said);
+  let best = { n: 0, from: 0, to: 0 };
+  for (let from = 0; from < all.length; from++) {
+    if (!own.some((o, x) => x <= 2 && o.w === all[from].w)) continue;
+    let k = 0, n = 0, to = from;
+    for (let i = from; i < Math.min(all.length, from + own.length * 2) && k < own.length; i++) {
+      const hit = own.findIndex((o, x) => x >= k && o.w === all[i].w);
+      if (hit >= 0 && hit - k <= 2) { k = hit + 1; n++; to = i; }
+    }
+    if (n > best.n) best = { n, from, to };
+  }
+  if (!own.length || best.n < own.length * 0.7) return '';
+  // A "not" up to three words before counts, unless a comma or a full stop parts them.
+  let from = best.from;
+  for (let i = best.from - 1; i >= Math.max(0, best.from - 3) && !/[.,;:!?]/.test(said.slice(all[i].end, all[i + 1].at)); i--) if (NOT.test(all[i].w)) from = i;
+  const lost = all.slice(from, best.to + 1).filter(x => NOT.test(x.w)).length > own.filter(x => NOT.test(x.w)).length;
+  return lost ? said.slice(all[from].at, all[best.to].end) : line;
+}
+/** The clauses of a line that were said, since a model may join two from different places. */
+function asSaid(line: string, said: string): string {
+  const parts = line.split(/(?<=[.,;:!?])\s+/), got = parts.map(x => clauseSaid(x, said));
+  return got.every((x, i) => x === parts[i]) ? line : got.filter(Boolean).join(' ');
 }
 const joined = (had: string, more: string) => had.trim() ? `${had.trimEnd()}\n${more}` : more;
 
@@ -70,11 +94,11 @@ export function readFill(cfg: DpConfig, s: DpState, raw: string, said: string): 
       out.delete(`${id} agree`);
       if (it.agree !== (s.agree[id] !== false)) out.set(`${id} agree`, { kind: 'agree', id, from: s.agree[id] !== false, to: it.agree });
     }
-    const note = typeof it.note === 'string' ? it.note.trim() : '';
-    if (notes && note && wasSaid(note, said) && !(s.notes[id] ?? '').includes(note)) out.set(`${id} note`, { kind: 'note', id, from: s.notes[id] ?? '', to: joined(s.notes[id] ?? '', note), said: note });
+    const note = typeof it.note === 'string' ? asSaid(it.note.trim(), said) : '';
+    if (notes && note && !(s.notes[id] ?? '').includes(note)) out.set(`${id} note`, { kind: 'note', id, from: s.notes[id] ?? '', to: joined(s.notes[id] ?? '', note), said: note });
   }
-  const rest = typeof got.rest === 'string' ? got.rest.trim() : '';
-  if (notes && rest && wasSaid(rest, said)) out.set('end', { kind: 'end', id: '', from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
+  const rest = typeof got.rest === 'string' ? asSaid(got.rest.trim(), said) : '';
+  if (notes && rest) out.set('end', { kind: 'end', id: '', from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
   return [...out.values()];
 }
 
@@ -93,6 +117,10 @@ export function withChanges(s: DpState, changes: Change[], back = false): DpStat
   }
   return out;
 }
+
+/** The changes that were edited after they were filled in, which Undo leaves alone. */
+export const editedSince = (s: DpState, changes: Change[]): Change[] => changes.filter(c =>
+  c.kind === 'pick' ? s.picks[c.id] !== c.to : c.kind === 'agree' ? (s.agree[c.id] !== false) !== c.to : c.kind === 'note' ? (s.notes[c.id] ?? '') !== c.to : s.endNotes !== c.to);
 
 /** One change as the page lists it: the card it is on, and what it became. */
 export function changeWords(cfg: DpConfig, c: Change): { item: string; was: string; now: string } {

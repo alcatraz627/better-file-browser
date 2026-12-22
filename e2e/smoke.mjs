@@ -1110,6 +1110,7 @@ try {
   const deepH1 = await page.$eval('#fe-ql-body h1', el => el.textContent).catch(() => null);
   check(deepH1 === 'deep', `deep result previews: h1 "${deepH1}"`);
   await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('fe-qlook')?.style.display !== 'flex', { timeout: 3_000 }).catch(() => null);
   await page.click('#fe-deep-btn');
   await page.$eval('#fe-search', el => { el.value = ''; el.dispatchEvent(new Event('input')); });
   await page.waitForFunction(() => document.querySelectorAll('#fe-tbody tr[data-idx]').length === 9, { timeout: 5_000 }).catch(() => null);

@@ -9,12 +9,13 @@ export type Scope = 'any' | 'listing' | 'tree' | 'preview' | 'file' | 'editor' |
 /// `field`: the key is a chord no text box types (such as ⌥↩), so it runs while typing too.
 /// `over`: an anywhere key that also works over the open preview; true for all its keys, or the ones listed.
 /// `fixed`: a standard key (Esc, Tab, arrows in a menu) that Settings shows but does not change.
+/// `once`: holding the key down runs it one time, for what should not repeat.
 /// `slots`: what each key does when a command's keys differ ("Up", "Down"); such a command keeps one key per place.
 /// `icon`: the action's icon by name, from control-icons (`pi:` for the sidebar's set).
 /// `setting`: a selector for the Settings control this key changes; that row shows the key.
 /// `button`: the control on screen that does the same thing. Its tooltip and its badge under held ⌥ show the key,
 ///   and a key with no code of its own presses it while it is shown.
-export interface KeyDef { id: string; group: string; title: string; keys: string[]; scope?: Scope; own?: boolean; field?: boolean; over?: true | string[]; fixed?: true; slots?: string[]; button?: string; icon?: string; setting?: string }
+export interface KeyDef { id: string; group: string; title: string; keys: string[]; scope?: Scope; own?: boolean; field?: boolean; over?: true | string[]; fixed?: true; once?: true; slots?: string[]; button?: string; icon?: string; setting?: string }
 
 export const GROUPS: { name: string; icon: string }[] = [
   { name: 'Anywhere', icon: 'apps' },
@@ -80,7 +81,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'last', group: 'Listing', title: 'Last item', keys: ['End', '⇧G'], scope: 'listing', own: true },
   { id: 'page-up', group: 'Listing', title: 'Page up', keys: ['PgUp'], scope: 'listing', own: true },
   { id: 'list-rename', group: 'Listing', title: 'Rename the file', keys: ['F2'], scope: 'listing', own: true },
-  { id: 'list-trash', group: 'Listing', title: 'Move the selected to the Trash', keys: ['⌘⌫'], scope: 'listing', own: true, icon: 'trash' },
+  { id: 'list-trash', group: 'Listing', title: 'Move the selected to the Trash', keys: ['⌘⌫'], scope: 'listing', own: true, once: true, icon: 'trash' },
   { id: 'page-down', group: 'Listing', title: 'Page down', keys: ['PgDn'], scope: 'listing', own: true },
   { id: 'open', group: 'Listing', title: 'Open', keys: ['↩'], scope: 'listing', own: true },
   { id: 'open-bg', group: 'Listing', title: 'Keep as a background tab', keys: ['⌥↩'], scope: 'listing', own: true, icon: 'tab' },

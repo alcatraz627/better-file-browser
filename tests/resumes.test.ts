@@ -12,6 +12,7 @@ describe('the resumes list', () => {
     const r = addResume(c.doc, c.in, new Date(c.now + 'T12:00:00'), fx.home)!;
     expect([r.did, r.text]).toEqual([c.did, c.out]);
   });
+  for (const c of fx.blocks) it(c.why, () => expect(readResumes(c.doc, fx.home).map(r => [r.name, r.from, r.to])).toEqual(c.rows));
   it('reads a fenced command with its label, and takes both out together', () => {
     const doc = '### Nov 05\n- `/catchup at /Users/me/Code/a/_20261105-a.claude.md`\n\nvb-opus [Oct 23]\n```\nclo -n vb-opus "/catchup at /Users/me/Code/vb/_20261027-kit.claude.md"\n```\n\nafter\n';
     const all = readResumes(doc);

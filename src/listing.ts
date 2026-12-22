@@ -600,7 +600,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     fe.classList.toggle('show-hidden', on);
     hiddenBtn.classList.toggle('on', on);
     hiddenBtn.title = `Hidden files: ${on ? 'showing' : 'hiding'} dotfiles and comment files · click to toggle`;
-    hiddenPref.set(on);
+    hiddenPref.set(on); ls.selSet.forEach(i => { if (!sel.selectable(i)) ls.selSet.delete(i); });   // what is out of sight is not picked
     toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? 's' : ''}` : 'Hidden files concealed');
     if (!app.fileMode) { el('fe-count').textContent = ls.baseStatus = countText(); paintSel(); }
     if (win) applyAll();   // a windowed list leaves hidden files' rows out, so it is drawn again

@@ -143,8 +143,11 @@ run('session', 'add', f'clo -n other "/catchup at {proj}/_20261111-x.claude.md"'
 before = read()
 verdict('other' in run('session', 'prune', '--dry-run')[1] and read() == before, 'prune --dry-run names the ones whose checkpoint is gone and changes nothing')
 verdict(run('session', 'prune')[0] == 1 and read() == before, 'prune with no terminal and no -y takes nothing off')
+run('session', 'add', 'clo -n usb "/catchup at /Volumes/bfb-not-mounted/p/_20261201-usb.claude.md"')
 rc, out, err = run('session', 'prune', '-y')
 verdict(rc == 0 and '-x.claude.md' not in read() and cks[1] in read() and cks[2] in read() and run('session', 'prune', '-y')[1].startswith('nothing'), 'prune -y takes off those and keeps the rest', (rc, out, err, read()))
+verdict('bfb-not-mounted' in read(), 'and one on a disk that is not mounted stays', read())
+run('session', 'rm', '-y', 'usb')
 run('session', 'add', f'clo -n other "/catchup at {proj}/_20261111-x.claude.md"')
 verdict(run('session', 'open')[1].strip() == f'file://{note}', 'session open gives the Resumes note')
 

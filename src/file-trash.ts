@@ -15,8 +15,8 @@ import { onPhone } from './phone';
 import { jsonPref, textPref } from './storage';
 import { fullPath } from './utils';
 
-/** What was just moved, carried over the reload so the message and its Undo show on the fresh listing. */
-const justMoved = jsonPref<{ at: number; folder: string; moved: Trashed[]; left: number } | null>('bfb-trashed-v1', null, v => v === null || typeof v === 'object', 'tab');
+/** What was just moved, or put back, carried over the reload so its message shows on the fresh listing. */
+const justMoved = jsonPref<{ at: number; folder: string; moved: Trashed[]; left: number; back?: string } | null>('bfb-trashed-v1', null, v => v === null || typeof v === 'object', 'tab');
 const FRESH_MS = 15_000, UNDO_MS = 10_000;
 
 /** The files a delete is about can be deleted from here. The phone cannot. */
@@ -45,18 +45,21 @@ export async function moveToTrash(app: App, listing: Listing, list: Entry[]): Pr
 
 /** The key for it, and the message left by the page before this one. */
 export function initFileTrash(app: App, listing: Listing): void {
-  const { ls } = listing;
-  const picked = () => (ls.selSet.size ? [...ls.selSet].sort((a, b) => a - b) : [ls.selIdx]).map(i => ls.visible[i]).filter(en => en && canTrash(en));
+  const { ls, sel } = listing;
+  // Only rows that are lit and in sight: a row let go again stays the lead, and is not picked.
+  const picked = () => [...ls.selSet].sort((a, b) => a - b).filter(sel.selectable).map(i => ls.visible[i]).filter(canTrash);
   bind('list-trash', () => void moveToTrash(app, listing, picked()), () => listingShown() && picked().length > 0);
 
   const was = justMoved.get();
   if (!was) return;
   justMoved.set(null);
-  if (Date.now() - was.at > FRESH_MS || was.folder !== app.folderPath || !was.moved.length) return;
+  if (Date.now() - was.at > FRESH_MS || was.folder !== app.folderPath) return;
+  if (was.back) { app.toast(was.back); return; }
   const n = was.moved.length, what = was.left ? `${n} of ${n + was.left} items` : n === 1 ? leaf(was.moved[0].from) : `${n} items`;
   app.toast(`Moved ${what} to the Trash`, UNDO_MS, { label: 'Undo', run: () => {
     notes.fileUntrash(was.moved).then(r => {
       if (r.paths.length === 1) textPref('bfb-lead:' + app.rawPath, '', 'tab').set(leaf(r.paths[0]));
+      if (r.left) justMoved.set({ at: Date.now(), folder: app.folderPath, moved: [], left: 0, back: `Put back ${r.paths.length} of ${r.paths.length + r.left} items` });
       reload();
     }, e => app.toast(errorText(e, 'Putting it back')));
   } });

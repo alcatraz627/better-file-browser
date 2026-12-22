@@ -127,7 +127,9 @@ def read_resumes(text, home=''):
             end = i + 1
             while end < len(lines) and not re.match(r'^\s*(```|~~~)\s*$', lines[end]):
                 end += 1
-            label = i - 1 if i and lines[i - 1].strip() and not re.match(r'^(#|[-*+] |---)', lines[i - 1]) else i
+            # A line of words right above the block is its label; another block's fence or a session of its own is not.
+            above = lines[i - 1] if i else ''
+            label = i - 1 if above.strip() and not re.match(r'^(#|[-*+] |---)', above) and not FENCE.match(above) and not parse_resume(above, home) else i
             p = parse_resume(' '.join(lines[i + 1:end]), home)
             if p:
                 out.append({**p, 'from': label, 'to': min(end, len(lines) - 1), 'day': day})
@@ -543,8 +545,14 @@ def v_drop(a):
     print(f"took {r['name']} off the list")
 
 
+def gone(path):
+    """Whether a checkpoint is really gone. One on a disk that is not mounted now may still be there."""
+    disk = re.match(r'/Volumes/[^/]+', path)
+    return not os.path.isfile(path) and not (disk and not os.path.isdir(disk[0]))
+
+
 def gone_rows(rows):
-    return [r for r in rows if not os.path.isfile(r['path'])]
+    return [r for r in rows if gone(r['path'])]
 
 
 def v_gone(a):
