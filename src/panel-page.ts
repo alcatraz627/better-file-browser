@@ -76,7 +76,8 @@ export const PANEL_CSS = `#fe.fe-pp{display:flex;flex-direction:column;overflow:
 .fe-pp-mark{display:flex;align-items:center}
 .fe-pp-mark .btn{opacity:0}
 .fe-pp-mark:is(:hover,:focus-within) .btn{opacity:1}
-.fe-pp-k{color:var(--dm)}`;
+.fe-pp-k{color:var(--dm);font-size:var(--fs-sm)}
+.fe-pp-keys .row[data-lit]{background:var(--on)}`;
 
 const markRow = (m: PanelMark): string => {
   const kind = m.kind === 'pin' ? 'Pin' : 'Comment';
@@ -85,8 +86,12 @@ const markRow = (m: PanelMark): string => {
 };
 const pageRow = (p: MarkedPage): string =>
   `<a class="row" href="${esc(p.key)}" target="_blank" rel="noopener" title="${esc(p.key)}"><span class="fe-pp-tx"><b>${esc(p.title)}</b><span>${esc(new URL(p.key).hostname)}</span></span><span class="badge">${p.count}</span></a>`;
+const KEY_ICON: Record<SiteKey['id'], string> = { 'lights-toggle': UI_ICON.moon, mark: UI_ICON.comment, speak: UI_ICON.mic, panel: UI_ICON.keyboard };
+/** What a key's control stands at now, as a word beside it. */
+const keyNow = (id: SiteKey['id'], s: PanelState): string =>
+  id === 'lights-toggle' ? MODE_LABEL[s.applied] : id === 'speak' ? s.fields ? `${s.fields} field${s.fields === 1 ? '' : 's'}` : 'No form' : '';
 const keyRow = (k: SiteKey): string =>
-  `<button type="button" class="row" data-do="${k.id}"><span class="fe-pp-tx"><b>${esc(k.label)}</b></span>${k.keys ? `<span class="fe-hc-how">${[...k.keys].map(c => `<kbd>${esc(c)}</kbd>`).join('')}</span>` : '<span class="fe-pp-k">Not set</span>'}</button>`;
+  `<button type="button" class="row" data-do="${k.id}">${KEY_ICON[k.id]}<span class="fe-pp-tx"><b>${esc(k.label)}</b></span><span class="fe-pp-k" data-now></span>${k.keys ? `<span class="fe-hc-how">${[...k.keys].map(c => `<kbd>${esc(c)}</kbd>`).join('')}</span>` : '<span class="fe-pp-k">Not set</span>'}</button>`;
 
 /** Draw the panel into its frame, and return what answers the page's side. */
 export function mountPanel(fe: HTMLElement, dress: (dark: boolean) => void, tell: (m: FromPanel) => void): (m: ToPanel) => void {
@@ -120,13 +125,23 @@ export function mountPanel(fe: HTMLElement, dress: (dark: boolean) => void, tell
     q('.fe-pp-n').textContent = s.marks.length ? String(s.marks.length) : '';
     q<HTMLButtonElement>('[data-act="copy"]').disabled = !s.marks.length;
     q('.fe-pp-marks .fe-pp-list').innerHTML = s.marks.map(markRow).join('');
+    paintNow();
     void paintPages();
+  };
+  const paintNow = (): void => fe.querySelectorAll<HTMLElement>('.fe-pp-keys [data-do]').forEach(row => {
+    if (state) row.querySelector('[data-now]')!.textContent = keyNow(row.dataset.do as SiteKey['id'], state);
+  });
+  const light = (id: SiteKey['id']): void => {
+    const row = fe.querySelector(`.fe-pp-keys [data-do="${id}"]`);
+    row?.setAttribute('data-lit', '');
+    setTimeout(() => row?.removeAttribute('data-lit'), 700);
   };
   const paintKeys = (): void => {
     void siteKeys().then(k => {
       keys = k;
       q('.fe-pp-keys').hidden = !k.length;
       q('.fe-pp-keys .fe-pp-list').innerHTML = k.map(keyRow).join('');
+      paintNow();
     });
   };
   const pagesBtn = q('.fe-pp-pages>.sect'), pagesList = q('.fe-pp-pages>.fe-pp-list');
@@ -165,6 +180,7 @@ export function mountPanel(fe: HTMLElement, dress: (dark: boolean) => void, tell
 
   return m => {
     if (m.k === 'state') paint(m.state);
+    else if (m.k === 'pressed') light(m.id);
     else void navigator.clipboard.writeText(m.text).then(() => flash('Copied'), () => flash('Could not copy'));
   };
   function flash(word: string): void {

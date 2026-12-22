@@ -3,6 +3,7 @@
 // the frame, so the site cannot read it, press its buttons, or see what is
 // looked for; the page's side does what has to be done on the page itself.
 import type { LightsMode } from './site-lights-settings';
+import type { SiteKey } from './site-keys';
 
 export const PANEL_PORT = 'bfb-panel:';
 
@@ -23,8 +24,8 @@ export interface PanelState {
   marks: PanelMark[];
 }
 
-/** From the page's side. `copy` carries the text, since only the frame holds the focus a copy needs. */
-export type ToPanel = { k: 'state'; state: PanelState } | { k: 'copy'; text: string };
+/** From the page's side. `copy` carries the text, since only the frame holds the focus a copy needs; `pressed` says a website key was used, so its row lights. */
+export type ToPanel = { k: 'state'; state: PanelState } | { k: 'copy'; text: string } | { k: 'pressed'; id: SiteKey['id'] };
 
 /** From the panel: what was pressed. `mark` makes a comment of the words selected, or drops a pin. */
 export type FromPanel =

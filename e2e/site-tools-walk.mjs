@@ -399,9 +399,13 @@ try {
   check('the panel lists the keys as Chrome has them', rows.length === 4 && rows.every(([k, v]) => v === real[k]), { rows, real });
   await pf.$eval('.fe-pp-keys', k => k.scrollIntoView({ block: 'center' }));
   await shot(page, 'site-tools-panel-keys');
+  const now = id => pf.$eval(`.fe-pp-keys [data-do="${id}"] [data-now]`, x => x.textContent);
+  check('a key row says what its control stands at', await now('lights-toggle') === 'Smart' && await now('speak') === 'No form', [await now('lights-toggle'), await now('speak')]);
   await press('[data-do="lights-toggle"]');
   await waitLights(page, 'off');
-  check('a row does what its key does', true);
+  check('a row does what its key does', await pf.waitForFunction(() => document.querySelector('.fe-pp-keys [data-do="lights-toggle"] [data-now]').textContent === 'Off', { timeout: 3000 }).then(() => true, () => false), null);
+  await sw.evaluate(async u => { const [t] = await chrome.tabs.query({ url: u + '/*' }); await chrome.tabs.sendMessage(t.id, { type: 'bfb-site-tools', action: 'lights-toggle' }); }, ORIGIN);
+  check('pressing the key lights its row, and the row follows', await pf.waitForFunction(() => { const r = document.querySelector('.fe-pp-keys [data-do="lights-toggle"]'); window.__lit ||= r.hasAttribute('data-lit'); return window.__lit && r.querySelector('[data-now]').textContent !== 'Off'; }, { timeout: 3000 }).then(() => true, () => false), null);
   await press('[data-do="lights-toggle"]');
   await sleep(400);
   await mode('smart');

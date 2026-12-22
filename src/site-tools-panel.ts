@@ -7,6 +7,7 @@ import { PANEL_PORT, type FromPanel, type PanelState, type ToPanel } from './pan
 import { openSiteFrame, type SiteFrame } from './site-frame-host';
 import { isDark, overlay } from './site-tools-overlay';
 import { formSize, speakToForm } from './site-say';
+import type { SiteKey } from './site-keys';
 
 let panel: SiteFrame<ToPanel> | null = null;
 
@@ -38,6 +39,9 @@ function hear(m: FromPanel): void {
     case 'delete': if (mark) deleteMark(mark); return;
   }
 }
+
+/** A website key was pressed: its row in the open panel lights for a moment. */
+export const showPressed = (id: SiteKey['id']): void => panel?.tell({ k: 'pressed', id });
 
 export function togglePanel(): void {
   if (panel) { panel.close(); return; }

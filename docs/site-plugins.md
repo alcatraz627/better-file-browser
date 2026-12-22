@@ -159,8 +159,9 @@ open Settings straight away. On a page itself:
 - A site set to dark paints dark from its first frame on the next visit. It never
   flashes white while Lights reads its colours.
 
-The panel's **Keys** list shows these, with the other website keys, as Chrome has them now. A click on a
-row does what its key does. The pencil opens Chrome's own shortcuts page, the
+The panel's **Keys** list shows these, with the other website keys, as Chrome has them now. Each row
+says what its control stands at (the mode in use, how many fields a form has), lights when its key is pressed,
+and does the same when clicked. The pencil opens Chrome's own shortcuts page, the
 only place they can be changed. Settings, Web pages shows the same list
 (`src/site-keys.ts`).
 

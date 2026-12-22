@@ -5,7 +5,7 @@
 
 import { setLightsMode, startLights, toggleLights, LIGHTS_MODES, type LightsMode, onLightsChange } from './site-lights';
 import { commentOnSelection, contextPoint, pinAt, startMarks, startPinDrop } from './site-marks';
-import { togglePanel } from './site-tools-panel';
+import { showPressed, togglePanel } from './site-tools-panel';
 import { speakToForm } from './site-say';
 import { syncTheme } from './site-tools-overlay';
 
@@ -21,12 +21,13 @@ if (window === window.top && !(window as unknown as { __bfbSiteTools?: boolean }
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg?.type !== 'bfb-site-tools') return;
     switch (msg.action) {
-      case 'lights-toggle': void toggleLights(); break;
+      case 'lights-toggle': showPressed('lights-toggle'); void toggleLights(); break;
       case 'lights-set':
         if (LIGHTS_MODES.includes(msg.mode)) void setLightsMode(msg.mode as LightsMode, msg.scope === 'default' ? 'default' : 'site');
         break;
       // One key for both: words selected make a comment, otherwise a pin is dropped.
       case 'mark':
+        showPressed('mark');
         if (getSelection()?.isCollapsed === false) commentOnSelection(); else startPinDrop();
         break;
       case 'comment': commentOnSelection(); break;
