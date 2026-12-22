@@ -47,11 +47,11 @@ def find_lm():
     return found
 
 
-def run(args, wait):
+def run(args, wait, feed=None):
     """`lm` with a PATH that reaches the tools it calls itself."""
     env = {**os.environ, 'PATH': f'{PATHS}{os.pathsep}{os.environ.get("PATH", "")}'}
     try:
-        return subprocess.run([find_lm(), *args], capture_output=True, text=True, timeout=wait, env=env, stdin=subprocess.DEVNULL)
+        return subprocess.run([find_lm(), *args], capture_output=True, text=True, timeout=wait, env=env, **({'stdin': subprocess.DEVNULL} if feed is None else {'input': feed}))
     except subprocess.TimeoutExpired:
         raise HearError('hear_slow', 'the words took too long')
 
@@ -102,10 +102,11 @@ def words(b64, mime):
             os.unlink(path)
 
 
-def warm():
-    """Load the speech model for the time set in `lm settings`. It answers whether that worked; talking works either way."""
+def warm(form=False):
+    """Load the speech model for the time set in `lm settings`, and for a form the model that reads the words too. It
+    answers whether that worked; talking works either way."""
     try:
-        return run(['warm', 'on', 'hear', '--json'], 60).returncode == 0
+        return run(['hear', 'form', '--warm', '--json'] if form else ['warm', 'on', 'hear', '--json'], 60).returncode == 0
     except HearError:
         return False
 
@@ -121,6 +122,18 @@ def meant(text):
     if not isinstance(it, dict):
         return {'to': '', 'text': '', 'when': ''}
     return {'to': KINDS.get(it.get('kind'), ''), 'text': str(it.get('text') or ''), 'when': str(it.get('when') or '')}
+
+
+
+def form(fields, text):
+    """Which field of a form each part of a spoken line belongs to, by `lm hear form`, and the words that fit none.
+    Both go in on stdin and `lm` is asked to keep neither, so what a page holds is in no command line and no log."""
+    ask = json.dumps({'fields': fields, 'text': str(text or '')[:4000]})
+    out = answer(run(['hear', 'form', '--fields', '-', '--no-save', '--json', '--source', 'bfb'], WAIT, ask))
+    if not out.get('ok'):
+        raise HearError('hear_failed', str(out.get('message') or out.get('error') or 'lm hear form gave no answer'))
+    fills = [{'id': str(f['id']), 'value': f['value']} for f in out.get('fills') or [] if isinstance(f, dict) and 'id' in f and 'value' in f]
+    return {'fills': fills, 'left': str(out.get('left') or '')}
 
 
 def main():

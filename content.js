@@ -1694,8 +1694,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     captureSave: { args: { do: "string", id: "string", base64: "string?", text: "string?", was: "string?", n: "number?", line: "number?", seconds: "number?", replace: "number?" }, reply: "captures", fields: { takes: "array", texts: "object" }, writes: true },
     captureWords: { args: { id: "string", n: "number" }, reply: "captures", fields: { takes: "array", texts: "object" } },
     hear: { args: { base64: "string", mime: "string?" }, reply: "heard", fields: { text: "string" } },
-    hearWarm: { args: {}, reply: "warmed", fields: { ok: "boolean" } },
+    hearWarm: { args: { form: "boolean?" }, reply: "warmed", fields: { ok: "boolean" } },
     hearMeant: { args: { text: "string" }, reply: "meant", fields: { to: "string", text: "string", when: "string" } },
+    hearForm: { args: { fields: "array", text: "string" }, reply: "formFilled", fields: { fills: "array", left: "string" } },
     syncState: { args: {}, reply: "syncState", fields: { repo: "boolean", state: "object?" } },
     savedList: { args: {}, reply: "saved", fields: { exists: "boolean", items: "array", tags: "object?" } },
     savedSync: { args: { writes: "array?", removes: "array?", tags: "object?", createOnly: "boolean?", expect: "object?" }, reply: "savedSynced", fields: { written: "array", skipped: "array", removed: "array", changed: "array", stamps: "object" }, writes: true },
@@ -1831,10 +1832,12 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     captureWords: (root2, id, n) => call({ op: "captureWords", root: root2, id, n }),
     /** What was said, as words, by the speech model on this Mac. Empty when nobody spoke. */
     hear: (base64, mime) => call({ op: "hear", base64, mime }).then((f) => f.text),
-    /** Load the speech model, so the words come quickly once the person stops. */
-    hearWarm: () => call({ op: "hearWarm" }).then((f) => f.ok),
+    /** Load the speech model, and for a form the one that reads the words, so both are quick once the person stops. */
+    hearWarm: (form2 = false) => call({ op: "hearWarm", form: form2 }).then((f) => f.ok),
     /** What a spoken line asks for, by the local model: where it goes ('' when it cannot tell), its words, and a time said. */
     hearMeant: (text2) => call({ op: "hearMeant", text: text2 }),
+    /** Which of a form's fields each part of a spoken line fills, by the local model, and the words that fit none. */
+    hearForm: (fields, text2) => call({ op: "hearForm", fields, text: text2 }),
     /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
     find: (q2) => call({ op: "find", q: q2 }),
     /// The text about one line of a file, for the preview beside search results.
@@ -13551,8 +13554,8 @@ ${end.comment}` : end.comment;
         if (on?.matches(".fe-ql-pdf") && body.contains(on)) body.focus({ preventScroll: true });
       }), { signal: p.signal });
       window.addEventListener("message", (e) => {
-        const frame2 = body.querySelector("iframe.fe-ql-html");
-        if (frame2 && e.source === frame2.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data));
+        const frame3 = body.querySelector("iframe.fe-ql-html");
+        if (frame3 && e.source === frame3.contentWindow && e.data?.type === FRAME_KEY) p.onKey?.(keyToken(e.data));
       }, { signal: p.signal });
     }
     const note2 = (text2, o = {}) => {
@@ -13689,8 +13692,8 @@ ${end.comment}` : end.comment;
       modes.hidden = false;
       modeSeg.value = htmlSource ? "src" : "page";
       body.innerHTML = htmlSource ? renderCode(text2, "html") : '<iframe class="fe-ql-html" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>';
-      const frame2 = body.querySelector("iframe.fe-ql-html");
-      if (frame2) frame2.src = e.href;
+      const frame3 = body.querySelector("iframe.fe-ql-html");
+      if (frame3) frame3.src = e.href;
       shownHtml = () => renderHtml(e, text2);
     }
     return { show, clear };
@@ -18809,7 +18812,7 @@ and ${diags.length - 12} more` : "");
     const pane = document.getElementById("fe-ql-cm-pane"), host3 = pane.querySelector(".fe-cm-host");
     sidePane2(pane, { width, min: MIN3, label: "Resize the comments", at: "right" });
     let on = null;
-    const frame2 = () => o.body.querySelector("iframe.fe-ql-html");
+    const frame3 = () => o.body.querySelector("iframe.fe-ql-html");
     const say2 = (t) => {
       if (!t.startsWith("git: ")) o.toast()?.(t, 5e3);
     };
@@ -18841,7 +18844,7 @@ and ${diags.length - 12} more` : "");
       const ends = new AbortController();
       const showAgain = (fresh) => {
         text2 = fresh;
-        const f = frame2();
+        const f = frame3();
         if (f) f.src = href;
       };
       const panel = mountComments({
@@ -18866,7 +18869,7 @@ and ${diags.length - 12} more` : "");
         toggle: () => setShown(!shownPref.get()),
         ...doc ? { edited: () => o.reshow() } : pic2 ? { local: (h) => linkPicture({ sizer: () => o.body.querySelector(".fe-ql-imgsizer"), ...h }) } : {
           edited: showAgain,
-          remote: () => frame2()?.contentWindow,
+          remote: () => frame3()?.contentWindow,
           reread: async () => {
             const fresh = await fetchFileText(href).catch(() => text2);
             if (fresh !== text2) showAgain(fresh);
@@ -24224,24 +24227,37 @@ ${added}`;
 
   // src/mic-frame.ts
   var READY_MS = 5e3;
-  function frameMic() {
+  var frame2 = () => {
+    let f;
+    return {
+      put: (url) => new Promise((ok) => {
+        f = document.createElement("iframe");
+        f.src = url;
+        f.allow = "microphone; autoplay";
+        f.className = "fe-recorder";
+        f.tabIndex = -1;
+        f.setAttribute("aria-hidden", "true");
+        f.onload = () => ok();
+        document.body.append(f);
+      }),
+      away: () => f.remove()
+    };
+  };
+  var frameMic = () => recorderAt(frame2());
+  function recorderAt(place2) {
     let on = null, seq2 = 0;
     let opening = null;
     const waiting = /* @__PURE__ */ new Map();
     const open2 = () => opening ??= new Promise((ok, no) => {
-      const key = crypto.randomUUID(), f = document.createElement("iframe");
+      const key = crypto.randomUUID();
       const fail = () => {
+        clearTimeout(late);
         opening = null;
-        f.remove();
+        place2.away();
         no(new MicError("NoRecorder", "the recorder did not open"));
       };
       const late = setTimeout(fail, READY_MS);
-      f.src = `${chrome.runtime.getURL("recorder.html")}#${key}`;
-      f.allow = "microphone; autoplay";
-      f.className = "fe-recorder";
-      f.tabIndex = -1;
-      f.setAttribute("aria-hidden", "true");
-      f.onload = () => {
+      place2.put(`${chrome.runtime.getURL("recorder.html")}#${key}`).then(() => {
         const port = chrome.runtime.connect({ name: `bfb-recorder:${key}` });
         port.onMessage.addListener((m) => {
           if (m.ready) {
@@ -24264,12 +24280,11 @@ ${added}`;
         });
         port.onDisconnect.addListener(() => {
           opening = null;
-          f.remove();
+          place2.away();
           for (const w of waiting.values()) w.no(new MicError("NoRecorder", "the recorder closed"));
           waiting.clear();
         });
-      };
-      document.body.append(f);
+      }).catch(fail);
     });
     const ask = async (what) => {
       const port = await open2(), n = ++seq2;
@@ -24294,6 +24309,7 @@ ${added}`;
   var micPref = textPref("bfb-dp-mic-v1", "");
   var MIC_WORDS = {
     NotAllowedError: "Microphone blocked. Allow it when Chrome asks, and for Chrome in macOS Settings, Privacy, Microphone.",
+    NoAsk: "This site blocks the microphone. Press Talk in bfb once to allow it.",
     NotFoundError: "No microphone found.",
     Busy: "Already recording on this page.",
     NotReadableError: "The microphone is in use by another app."
@@ -24302,10 +24318,9 @@ ${added}`;
   var mic;
   var pageMic = () => mic ??= location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
   var current4 = null;
-  function listen(to) {
+  function listen(to, m = pageMic(), warm = () => notes.hearWarm()) {
     current4?.cancel();
     let dropped = false, stopAsked = false, live3 = false, from = 0;
-    const m = pageMic();
     const end = () => {
       if (current4 === me) current4 = null;
       to.state("off");
@@ -24351,7 +24366,7 @@ ${added}`;
       return me;
     }
     to.state("starting");
-    void notes.hearWarm().catch(() => {
+    void warm().catch(() => {
     });
     m.start(micPref.get(), {
       level: (v) => {
@@ -24893,6 +24908,39 @@ ${more}` : more;
     return { item: item2, was: c.from && label(c.from), now: label(c.to) };
   }
 
+  // src/said-card.ts
+  var ACT = {
+    undo: { icon: UI_ICON.reset, label: "Undo" },
+    keep: { icon: UI_ICON.notes, label: "Keep words", tip: "Add your words to the notes" },
+    copy: { icon: UI_ICON.copy, label: "Copy words" },
+    again: { icon: UI_ICON.mic, label: "Speak" },
+    stop: { icon: UI_ICON.stop, label: "Stop" },
+    close: { icon: UI_ICON.close, label: "Close", bare: true }
+  };
+  var actHtml = (a) => {
+    const { icon: icon3, label, tip, bare: bare3 } = ACT[a];
+    return `<button type="button" class="btn"${bare3 ? " data-icon" : ""} data-size="sm" data-said="${a}"${bare3 || tip ? ` title="${tip ?? label}"` : ""}${bare3 ? ` aria-label="${label}"` : ""}>${icon3}${bare3 ? "" : label}</button>`;
+  };
+  var saidHead = (words5, acts = []) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${[...acts, "close"].map(actHtml).join("")}</p>`;
+  var saidWords = (said2) => said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : "";
+  var saidList = (rows2) => rows2.length ? `<ul class="fe-dp-said-list">${rows2.map((r) => `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ""}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join("")}</ul>` : "";
+  function listenInto(card5, to, acts = [], ...how) {
+    card5.innerHTML = `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span>${acts.map(actHtml).join("")}</p>`;
+    const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
+    return listen({
+      state: (s) => {
+        if (s === "writing") card5.innerHTML = saidHead("Writing it down");
+        to.state(s);
+      },
+      level: (v, seconds) => {
+        bar2.style.setProperty("--lv", String(Math.sqrt(v)));
+        time.textContent = clock(seconds);
+      },
+      words: to.words,
+      failed: to.failed
+    }, ...how);
+  }
+
   // src/dp-speak.ts
   var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers (v)" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
   var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
@@ -24916,25 +24964,21 @@ ${more}` : more;
     };
     const show = (said2, body) => {
       card5.hidden = false;
-      card5.innerHTML = `${body}${said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : ""}`;
+      card5.innerHTML = body + saidWords(said2);
     };
-    const head = (words5, undo3 = false, keep = false) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${undo3 ? `<button type="button" class="btn" data-size="sm" data-said="undo">${UI_ICON.reset}Undo</button>` : ""}${keep ? `<button type="button" class="btn" data-size="sm" data-said="keep" title="Add your words to the notes">${UI_ICON.notes}Keep words</button>` : ""}<button type="button" class="btn" data-icon data-size="sm" data-said="close" title="Close" aria-label="Close">${UI_ICON.close}</button></p>`;
-    const listHtml2 = (list4) => list4.length ? `<ul class="fe-dp-said-list">${list4.map((c) => {
-      const w = changeWords(cfg, c);
-      return `<li><button type="button" class="row" data-go="${esc(c.id)}"><span class="fe-dp-said-item">${esc(w.item)}</span><span class="fe-dp-said-now">${w.was ? `<s>${esc(w.was)}</s> ` : ""}${c.kind === "note" || c.kind === "end" ? `<q>${esc(w.now)}</q>` : esc(w.now)}</span></button></li>`;
-    }).join("")}</ul>` : "";
+    const listHtml2 = (list4) => saidList(list4.map((c) => ({ id: c.id, ...changeWords(cfg, c), quoted: c.kind === "note" || c.kind === "end" })));
     let changes = [], unread = "";
     const apply2 = (said2, got, why = "") => {
       changes = got ?? (cfg.notes === false ? [] : [asNote(host3.state(), said2)]);
       if (changes.length) host3.set(withChanges(host3.state(), changes));
-      const n = changes.length;
-      show(said2, head(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", n > 0, !n && cfg.notes !== false) + listHtml2(changes));
+      const n = changes.length, acts = n ? ["undo"] : cfg.notes !== false ? ["keep"] : [];
+      show(said2, saidHead(got ? n ? `${n} filled in` : "Nothing to change" : why || "Kept in the notes", acts) + listHtml2(changes));
       unread = n ? "" : said2;
     };
     const heard2 = (said2) => {
       const mine2 = ++round;
       dress2("filling");
-      show(said2, head("Filling in"));
+      show(said2, saidHead("Filling in"));
       fill(formText(cfg, host3.state()), askText(cfg, said2)).then(
         (raw) => {
           if (mine2 === round) apply2(said2, readFill(cfg, host3.state(), raw, said2));
@@ -24956,7 +25000,7 @@ ${more}` : more;
       const kept3 = editedSince(host3.state(), changes);
       host3.set(withChanges(host3.state(), changes, true));
       changes = [];
-      if (kept3.length) show("", head(`Undone, ${kept3.length} edited since`) + listHtml2(kept3));
+      if (kept3.length) show("", saidHead(`Undone, ${kept3.length} edited since`) + listHtml2(kept3));
       else shut();
     };
     const start = () => {
@@ -24966,23 +25010,17 @@ ${more}` : more;
         drop2();
         return true;
       });
-      show("", `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span></p>`);
-      const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
-      on = listen({
+      card5.hidden = false;
+      on = listenInto(card5, {
         state: (s) => {
           dress2(s);
-          if (s === "writing") show("", head("Writing it down"));
           if (s === "off") {
             on = null;
             freeEsc();
           }
         },
-        level: (v, seconds) => {
-          bar2.style.setProperty("--lv", String(Math.sqrt(v)));
-          time.textContent = clock(seconds);
-        },
         words: heard2,
-        failed: (why) => show("", head(why))
+        failed: (why) => show("", saidHead(why))
       });
     };
     const toggle = () => {
@@ -31163,6 +31201,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-dp-said-now{max-width:60%;color:var(--tx)}
 .fe-dp-said-now s{color:var(--dm)}
+/* Heads the words below it that found no field. */
+.fe-said-spare{margin:var(--sp-3) 0 calc(var(--sp-2) * -1);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
 #fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
@@ -33811,7 +33851,7 @@ th.sorted{color:var(--tx)}
       }
       return null;
     }
-    let hover = null, frame2 = 0;
+    let hover = null, frame3 = 0;
     const setHover = (w) => {
       if (w === hover) return;
       hover = w;
@@ -33824,14 +33864,14 @@ th.sorted{color:var(--tx)}
     };
     page.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch" || e.buttons) return;
-      cancelAnimationFrame(frame2);
-      frame2 = requestAnimationFrame(() => {
+      cancelAnimationFrame(frame3);
+      frame3 = requestAnimationFrame(() => {
         const w = wordAt(e.clientX, e.clientY);
         setHover(w && meaning(w) ? w : null);
       });
     });
     page.addEventListener("pointerleave", () => {
-      cancelAnimationFrame(frame2);
+      cancelAnimationFrame(frame3);
       setHover(null);
     });
     let card5 = null;
@@ -34435,17 +34475,17 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       let out = "";
       for (const r of rules) {
         if (r instanceof CSSStyleRule) {
-          const doc2 = [], frame2 = [];
+          const doc2 = [], frame3 = [];
           for (const s of splitSelectors(r.selectorText)) {
             const at2 = reach(s);
             if (at2 === "doc") doc2.push(s);
-            else if (at2) frame2.push(s);
+            else if (at2) frame3.push(s);
           }
           const body = r.cssText.slice(r.cssText.indexOf("{"));
           if (doc2.length) out += `${doc2.join(",")}${body}
 `;
-          const passed = frame2.length ? [...r.style].filter((p) => p.startsWith("--") || PASSED.has(p)).map((p) => `${p}:${r.style.getPropertyValue(p)}`) : [];
-          if (passed.length) out += `${frame2.join(",")}{${passed.join(";")}}
+          const passed = frame3.length ? [...r.style].filter((p) => p.startsWith("--") || PASSED.has(p)).map((p) => `${p}:${r.style.getPropertyValue(p)}`) : [];
+          if (passed.length) out += `${frame3.join(",")}{${passed.join(";")}}
 `;
         } else if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r instanceof CSSContainerRule) {
           if (r instanceof CSSMediaRule && /print/.test(r.conditionText)) continue;
@@ -35109,7 +35149,7 @@ ${app2.outerHTML}
     upgradeControls(root2);
     const q2 = (s) => root2.querySelector(s);
     const box2 = q2(".fe-xp-box"), pick = q2("#fe-xp-fmt"), go2 = q2("[data-go]");
-    const opts = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame2 = q2(".fe-xp-frame");
+    const opts = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame3 = q2(".fe-xp-frame");
     wireSize(q2("#fe-xp-size"), box2, "export");
     let fmt = lastFormat.get(), seq2 = 0;
     const paintSide2 = () => {
@@ -35124,11 +35164,11 @@ ${app2.outerHTML}
       try {
         const html = await docPage(d.text, d.href, page, useOf(fmt));
         if (n !== seq2) return;
-        const y = frame2.contentWindow?.scrollY ?? 0;
-        frame2.onload = () => {
-          frame2.contentWindow?.scrollTo(0, y);
+        const y = frame3.contentWindow?.scrollY ?? 0;
+        frame3.onload = () => {
+          frame3.contentWindow?.scrollTo(0, y);
         };
-        frame2.srcdoc = html.replace("<head>", `<head><base href="${esc(d.href)}">`);
+        frame3.srcdoc = html.replace("<head>", `<head><base href="${esc(d.href)}">`);
         state2.textContent = "";
       } catch (err) {
         if (n === seq2) state2.textContent = err instanceof Error ? err.message : "Not drawn";
@@ -36158,7 +36198,7 @@ ${d.message}` : d.message;
       const step2 = rects[from].width + gap;
       const scroll0 = strip.scrollLeft, mine2 = rects[from];
       const pinned = list4[from].pinned;
-      let dx = 0, to = from, started = false, cancelled = false, frame2 = 0, push = 0;
+      let dx = 0, to = from, started = false, cancelled = false, frame3 = 0, push = 0;
       const place2 = () => {
         const ds = pinned ? 0 : strip.scrollLeft - scroll0;
         tab.style.transform = `translateX(${dx + ds}px)`;
@@ -36171,16 +36211,16 @@ ${d.message}` : d.message;
       };
       const scrolling = () => {
         if (!push || cancelled) {
-          frame2 = 0;
+          frame3 = 0;
           return;
         }
         strip.scrollLeft += push;
         place2();
-        frame2 = requestAnimationFrame(scrolling);
+        frame3 = requestAnimationFrame(scrolling);
       };
       const reset = () => {
-        cancelAnimationFrame(frame2);
-        frame2 = 0;
+        cancelAnimationFrame(frame3);
+        frame3 = 0;
         push = 0;
         tabs.forEach((t) => {
           t.style.transform = "";
@@ -36205,7 +36245,7 @@ ${d.message}` : d.message;
         place2();
         const box2 = strip.getBoundingClientRect(), x2 = mine2.left + mine2.width / 2 + dx;
         push = pinned ? 0 : x2 < box2.left + EDGE3 ? -SPEED * Math.min(1, (box2.left + EDGE3 - x2) / EDGE3) : x2 > box2.right - EDGE3 ? SPEED * Math.min(1, (x2 - (box2.right - EDGE3)) / EDGE3) : 0;
-        if (push && !frame2) frame2 = requestAnimationFrame(scrolling);
+        if (push && !frame3) frame3 = requestAnimationFrame(scrolling);
       }, () => {
         if (!started) return;
         const drop2 = !cancelled && to !== from;
@@ -36925,7 +36965,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
-      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
+      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.edit, T.teal, "Speak into a form", "On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.", "<kbd>\u2325\u21E7S</kbd>") + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
       card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
@@ -37227,7 +37267,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/site-keys.ts
-  var LABEL2 = { "lights-toggle": "Dark mode", mark: "Comment or pin", panel: "This panel" };
+  var LABEL2 = { "lights-toggle": "Dark mode", mark: "Comment or pin", speak: "Speak into a form", panel: "This panel" };
   async function siteKeys() {
     try {
       const r = await chrome.runtime.sendMessage({ type: "bfb-site-keys" });
@@ -44628,7 +44668,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (!full) out.innerHTML = steps.map((x2, i3) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x2)}\u2026</span>${i3 === steps.length - 1 ? '<i class="fe-ask-live"></i>' : ""}</div>`).join("");
       };
       let full = "";
-      let frame2 = 0;
+      let frame3 = 0;
       const waiting = window.setInterval(() => {
         if (!full) meta.textContent = `Thinking\u2026 ${Math.round((Date.now() - started) / 1e3)}s`;
       }, 1e3);
@@ -44638,7 +44678,7 @@ ${rows2.join("\n")}`, name: name2 };
       const done = () => {
         clearInterval(waiting);
         if (!full) meta.textContent = "";
-        cancelAnimationFrame(frame2);
+        cancelAnimationFrame(frame3);
         if (cancel === own3.cancel) {
           cancel = leave = null;
           showStop(false);
@@ -44672,8 +44712,8 @@ ${rows2.join("\n")}`, name: name2 };
             full += t;
             const s = getSelection();
             if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
-            frame2 ||= requestAnimationFrame(() => {
-              frame2 = 0;
+            frame3 ||= requestAnimationFrame(() => {
+              frame3 = 0;
               paint3(turn, full, false);
             });
           },

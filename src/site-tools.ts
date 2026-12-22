@@ -6,6 +6,7 @@
 import { setLightsMode, startLights, toggleLights, LIGHTS_MODES, type LightsMode, onLightsChange } from './site-lights';
 import { commentOnSelection, contextPoint, pinAt, startMarks, startPinDrop } from './site-marks';
 import { closePanel, sizeFind, togglePanel } from './site-tools-panel';
+import { speakToForm } from './site-say';
 import { syncTheme } from './site-tools-overlay';
 
 // Only the top page: an embedded frame would get its own panel and pins.
@@ -30,6 +31,7 @@ if (window === window.top && !(window as unknown as { __bfbSiteTools?: boolean }
         break;
       case 'comment': commentOnSelection(); break;
       case 'pin-here': { const p = contextPoint(); pinAt(p.x, p.y); break; }
+      case 'speak': speakToForm(); break;
       case 'panel': togglePanel(); break;
       // From the find box's frame, a page of the extension.
       case 'find-size': sizeFind(Number(msg.h)); break;

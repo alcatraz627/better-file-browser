@@ -7,10 +7,10 @@ import { siteKeys, type SiteKey } from './site-keys';
 import { LIGHTS_MODES, lightsState, onLightsChange, setLightsMode, toggleLights, type LightsMode } from './site-lights';
 import { MODE_LABEL, MODE_TIP } from './site-lights-settings';
 import { allPages, deleteMark, isFound, marksMarkdown, onMarksChange, pageMarks, reveal, startPinDrop, commentOnSelection } from './site-marks';
-import { ICON, esc, hint, overlay, syncTheme, when } from './site-tools-overlay';
+import { ICON, esc, hint, isDark, onEsc, overlay, syncTheme, when } from './site-tools-overlay';
+import { formSize, speakToForm } from './site-say';
 
 let panel: HTMLElement | null = null;
-const isDark = () => overlay().classList.contains('dark');
 let showAll = false;
 let keys: SiteKey[] = [];
 /** Read the keys again: they may have been changed in another tab while this panel was open. */
@@ -33,11 +33,10 @@ export function closePanel() {
   panel = null;
   for (const u of unsub) u();
   unsub = [];
-  removeEventListener('keydown', onKey, true);
 }
 
-function onKey(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || !panel) return;
+function leave(e: KeyboardEvent) {
+  if (!panel) return;
   if (panel.ownerDocument && overlay().querySelector('.card, .veil')) return;
   e.stopPropagation();
   closePanel();
@@ -61,7 +60,7 @@ function openPanel() {
   readKeys();
   addEventListener('focus', readKeys);
   unsub.push(() => removeEventListener('focus', readKeys));
-  addEventListener('keydown', onKey, true);
+  unsub.push(onEsc(leave));
   panel.addEventListener('keydown', e => {
     e.stopPropagation();
     const row = (e.target as Element).closest<HTMLElement>('.list .open');
@@ -91,6 +90,7 @@ async function render() {
   }
   const markKeys = keys.find(k => k.id === 'mark')?.keys;
   const press = markKeys ? ` (${markKeys})` : '';
+  const sayKeys = keys.find(k => k.id === 'speak')?.keys, fields = formSize();
   const rest = panel?.querySelector('.rest');
   if (!rest) return;
   rest.innerHTML = `
@@ -104,6 +104,10 @@ async function render() {
       ${s.fromDefault ? `<p class="note">${s.mode === 'off' ? 'Off' : MODE_LABEL[s.mode]} is the default for sites you have not set.</p>` : ''}
     </section>
     <div class="scroll">
+      ${fields ? `<section>
+        <h3>${ICON.edit}Form on this page</h3>
+        <div class="actions"><button class="btn" data-act="speak" title="Say what goes in its ${fields} field${fields === 1 ? '' : 's'}${sayKeys ? ` (${sayKeys})` : ''}">${ICON.mic}Speak</button></div>
+      </section>` : ''}
       <section>
         <h3>${ICON.comment}Marks on this page</h3>
         <div class="actions">
@@ -136,6 +140,9 @@ const giveSelectionBack = () => { if (heldSelection) { const sel = getSelection(
 // What the mark key does: words selected make a comment, otherwise a pin is dropped.
 const commentOrPin = () => { giveSelectionBack(); if (heldSelection) commentOnSelection(); else startPinDrop(); };
 
+// The page can reach these buttons and click them itself, and only a person may start the microphone.
+const speak = (e: Event) => { if (!e.isTrusted) return; closePanel(); speakToForm(); };
+
 async function onClick(e: Event) {
   const t = e.target as HTMLElement;
   const btn = t.closest<HTMLElement>('button, input, li');
@@ -150,6 +157,7 @@ async function onClick(e: Event) {
   if (btn.dataset.key) {
     if (btn.dataset.key === 'lights-toggle') void toggleLights();
     else if (btn.dataset.key === 'panel') closePanel();
+    else if (btn.dataset.key === 'speak') speak(e);
     else commentOrPin();
     return;
   }
@@ -158,6 +166,7 @@ async function onClick(e: Event) {
     case 'home': void chrome.runtime.sendMessage({ type: 'bfb-open-home' }); return;
     case 'settings': void chrome.runtime.sendMessage({ type: 'bfb-open-settings', tab: 'web' }); return;
     case 'default': await setLightsMode(lightsState().mode, 'default'); return;
+    case 'speak': speak(e); return;
     case 'pin': startPinDrop(); return;
     case 'comment': giveSelectionBack(); commentOnSelection(); return;
     case 'keys': void chrome.runtime.sendMessage({ type: 'bfb-open-shortcuts' }); return;

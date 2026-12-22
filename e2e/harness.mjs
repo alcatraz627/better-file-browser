@@ -79,6 +79,7 @@ print(json.dumps({'ok': True}))
 `, { mode: 0o755 });
   // Speech: a stand-in for `lm hear` that never loads a model. A walk writes what was "said" into hears (nothing in it
   // means nobody spoke), or a failure into hears-error, and reads each call from hear-calls.jsonl.
+  // For a form, hears-form holds {fills: {label: value or option label}, left}; what it was asked is kept in hear-form.json.
   writeFileSync(join(profile, 'fake_hear.py'), `#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -88,6 +89,13 @@ size = os.path.getsize(args[1]) if args[:1] == ['hear'] and len(args) > 1 and os
 open(at('hear-calls.jsonl'), 'a').write(json.dumps({'args': args, 'bytes': size}) + '\\n')
 if args[:2] == ['hear', 'intent']:
     print(json.dumps({'ok': True, 'intent': json.loads(text('hears-intent', '{"kind": "none"}'))}))
+elif args[:2] == ['hear', 'form'] and '--warm' in args: print(json.dumps({'ok': True}))
+elif args[:2] == ['hear', 'form']:
+    ask = sys.stdin.read(); open(at('hear-form.json'), 'w').write(ask)
+    want = json.loads(text('hears-form', '{"fills": {}, "left": ""}'))
+    code = lambda f, v: next((o['value'] for o in f.get('options') or [] if o['label'] == v), v)
+    fills = [{'id': f['id'], 'value': [code(f, x) for x in v] if isinstance(v, list) else code(f, v)} for f in json.loads(ask)['fields'] for v in [want['fills'].get(f['label'])] if v is not None]
+    print(json.dumps({'ok': True, 'fills': fills, 'left': want.get('left', '')}))
 elif args[:1] == ['hear']:
     said, bad = text('hears', 'The kettle has boiled.'), text('hears-error', '')
     if bad: print(json.dumps({'ok': False, 'error': 'model_missing', 'message': bad}))
@@ -453,7 +461,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
 
   // The AI stand-ins, the settings and the waiting answers, for running the real zbfb beside the browser.
   const askEnv = { BFB_LM_BIN: join(profile, 'fake_lm.py'), BFB_SEE_BIN: join(profile, 'fake_see.py'), BFB_CODEX_BIN: join(profile, 'fake_codex.py'), BFB_CODEX_HOME: join(profile, 'codex-home'), BFB_AI_CONFIG: join(profile, 'ai.json'), BFB_TERMINAL_ASKS: join(profile, 'terminal-asks.json') };
-  return { askEnv, browser, fixture, trashDir: join(profile, 'macos-trash'), notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), hears: join(profile, 'hears'), hearsError: join(profile, 'hears-error'), hearsIntent: join(profile, 'hears-intent'), hearCalls: join(profile, 'hear-calls.jsonl'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { askEnv, browser, fixture, trashDir: join(profile, 'macos-trash'), notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), hears: join(profile, 'hears'), hearsError: join(profile, 'hears-error'), hearsIntent: join(profile, 'hears-intent'), hearsForm: join(profile, 'hears-form'), hearForm: join(profile, 'hear-form.json'), hearCalls: join(profile, 'hear-calls.jsonl'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

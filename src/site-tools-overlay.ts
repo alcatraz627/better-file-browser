@@ -9,6 +9,7 @@ export const ICON = {
   keys: line('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10M8 12h.01M12 12h.01M16 12h.01"/>', 16),
   edit: line('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', 16),
   pin: line('<path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>', 16),
+  mic: line('<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>', 16),
   comment: line('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', 16),
   moon: line('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', 16),
   sun: line('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>', 16),
@@ -72,8 +73,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .card .when { color: var(--fg-2); font-size: 11px; margin-right: auto; }
 
-.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: 330px; display: flex; flex-direction: column;
-  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); pointer-events: auto; z-index: 3; }
+/* The panel and the spoken form's card. Both hang from the top, so their buttons stay put as they grow and shrink. */
+.root > aside { position: fixed; top: 12px; right: 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); pointer-events: auto; z-index: 3; }
+.panel { bottom: 12px; width: 330px; display: flex; flex-direction: column; }
+.say { width: min(380px, calc(100vw - 24px)); overflow: hidden; }
 .panel header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
 .panel header h2 { margin: 0; font-size: 13px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
@@ -82,7 +86,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; align-items: center; gap: 6px; }
 .panel .scroll { flex: 1; overflow: auto; }
 .panel .rest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.panel .find iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
+.panel .find iframe, .say iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
 .seg { display: flex; padding: 2px; background: var(--bg-2); border-radius: 8px; }
 .seg button { flex: 1; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); font-size: 12px; }
 .seg button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 600; }
@@ -106,7 +110,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel kbd { padding: .1em .55em; border: 1px solid var(--line); border-radius: .4em; background: var(--bg-2); color: var(--fg); font: 500 .92em ui-monospace, Menlo, monospace; }
 .empty { color: var(--fg-2); font-size: 12px; margin: 6px 0 0; }
 
-.flip :is(.card, .panel, .hint, .pin, .badge) { filter: invert(1) hue-rotate(180deg); }
+.flip :is(.card, .panel, .say, .hint, .pin, .badge) { filter: invert(1) hue-rotate(180deg); }
 
 .veil { position: fixed; inset: 0; cursor: crosshair; pointer-events: auto; z-index: 4; }
 .hint { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 7px 12px; border-radius: 999px; background: var(--fg); color: var(--bg);
@@ -151,6 +155,16 @@ export function syncTheme() {
   const dark = lights ? lights !== 'off' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.classList.toggle('dark', dark);
   root.classList.toggle('flip', flip);
+}
+
+/** Whether the layer wears its dark colours now. */
+export const isDark = (): boolean => overlay().classList.contains('dark');
+
+/** Call back on Esc, before the page sees it, until told to stop. */
+export function onEsc(run: (e: KeyboardEvent) => void): () => void {
+  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') run(e); };
+  addEventListener('keydown', key, true);
+  return () => removeEventListener('keydown', key, true);
 }
 
 /** True when an event or node came from inside the overlay. */

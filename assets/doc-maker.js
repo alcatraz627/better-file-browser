@@ -2964,6 +2964,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-said-item{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-dp-said-now{max-width:60%;color:var(--tx)}
 .fe-dp-said-now s{color:var(--dm)}
+/* Heads the words below it that found no field. */
+.fe-said-spare{margin:var(--sp-3) 0 calc(var(--sp-2) * -1);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
 #fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}

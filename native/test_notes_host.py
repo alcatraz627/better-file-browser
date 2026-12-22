@@ -154,6 +154,7 @@ import json, os, sys
 said = json.load(open({os.path.join(hear_dir, 'says.json')!r}))
 open({os.path.join(hear_dir, 'calls')!r}, 'a').write(json.dumps(sys.argv[1:]) + chr(10))
 if said.get('old') and '--no-save' in sys.argv: sys.stderr.write('unrecognized arguments: --no-save'); sys.exit(2)
+if '--fields' in sys.argv: open({os.path.join(hear_dir, 'fields')!r}, 'w').write(sys.stdin.read())
 print(json.dumps(said['answer'])); sys.exit(0 if said['answer'].get('ok') else 1)
 """)
 os.chmod(fake_lm, 0o755)
@@ -172,6 +173,11 @@ r = hears({'ok': False, 'error': 'model_missing', 'message': 'Get the speech mod
 check(r['t'] == 'error' and r['message'] == 'Get the speech model first.', f'a failure keeps the words that say what to do: {r}')
 r = hears({'ok': True, 'intent': {'kind': 'reminder', 'text': 'call', 'when': 'tomorrow'}}, {'op': 'hearMeant', 'text': 'call tomorrow'})
 check((r['to'], r['when']) == ('note', 'tomorrow'), f'a spoken line is sorted by the local model: {r}')
+ask_form = {'op': 'hearForm', 'fields': [{'id': 'f0', 'label': 'Town', 'value': 'secret-town'}], 'text': 'Pune'}
+r = hears({'ok': True, 'fills': [{'id': 'f0', 'value': 'Pune', 'was': '', 'said': 'Pune'}, 'junk'], 'left': 'and tea'}, ask_form)
+check(r['fills'] == [{'id': 'f0', 'value': 'Pune'}] and r['left'] == 'and tea' and json.load(open(os.path.join(hear_dir, 'fields'))) == {'fields': ask_form['fields'], 'text': 'Pune'} and '--no-save' in hear_calls()[-1] and 'Pune' not in str(hear_calls()[-1]), f'a spoken line is matched to fields, with neither in a command line: {r}')
+r = hears({'ok': False, 'error': 'model_failed', 'message': 'the local model gave no answer'}, ask_form)
+check(r['t'] == 'error' and 'no answer' in r['message'], f'a form that could not be filled says why: {r}')
 
 # Files from the listing go to the Trash under names of their own, and come back.
 os.environ['BFB_TRASH_DIR'] = bin_dir = tempfile.mkdtemp(prefix='bfb-trash-')

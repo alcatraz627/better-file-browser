@@ -3,13 +3,14 @@
   "name": "Better File Browser",
   "version": "2.12.0",
   "description": "Transforms Chrome's plain directory listings into a rich, modern file explorer with file previews and local-model AI",
-  "permissions": ["storage", "unlimitedStorage", "nativeMessaging", "clipboardWrite", "tabs", "alarms", "idle", "contextMenus", "scripting"],
+  "permissions": ["storage", "unlimitedStorage", "nativeMessaging", "clipboardWrite", "tabs", "alarms", "idle", "contextMenus", "scripting", "offscreen"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "options_page": "options.html",
   "commands": {
     "lights-toggle": { "suggested_key": { "default": "Alt+Shift+D" }, "description": "Dark mode on or off for this site" },
     "mark": { "suggested_key": { "default": "Alt+Shift+M" }, "description": "Comment on the selected words, or drop a pin" },
-    "panel": { "suggested_key": { "default": "Alt+Shift+K" }, "description": "Open the page tools panel" }
+    "panel": { "suggested_key": { "default": "Alt+Shift+K" }, "description": "Open the page tools panel" },
+    "speak": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "Fill in a form by talking" }
   },
   "background": { "service_worker": "background.js" },
   "action": {
@@ -23,7 +24,7 @@
   },
   "web_accessible_resources": [
     { "resources": ["vendor-mermaid.js", "search-worker.js", "assets/favicon.svg", "assets/app-icons/*.svg", "page-comments.html", "recorder.html"], "matches": ["file://*/*"] },
-    { "resources": ["panel-search.html"], "matches": ["http://*/*", "https://*/*"], "use_dynamic_url": true }
+    { "resources": ["panel-search.html", "say-form.html"], "matches": ["http://*/*", "https://*/*"], "use_dynamic_url": true }
   ],
   "content_scripts": [
     {

@@ -189,10 +189,12 @@ export const notes = {
   captureWords: (root: string, id: string, n: number) => call<CaptureList>({ op: 'captureWords', root, id, n }),
   /** What was said, as words, by the speech model on this Mac. Empty when nobody spoke. */
   hear: (base64: string, mime: string) => call<{ text: string }>({ op: 'hear', base64, mime }).then(f => f.text),
-  /** Load the speech model, so the words come quickly once the person stops. */
-  hearWarm: () => call<{ ok: boolean }>({ op: 'hearWarm' }).then(f => f.ok),
+  /** Load the speech model, and for a form the one that reads the words, so both are quick once the person stops. */
+  hearWarm: (form = false) => call<{ ok: boolean }>({ op: 'hearWarm', form }).then(f => f.ok),
   /** What a spoken line asks for, by the local model: where it goes ('' when it cannot tell), its words, and a time said. */
   hearMeant: (text: string) => call<{ to: string; text: string; when: string }>({ op: 'hearMeant', text }),
+  /** Which of a form's fields each part of a spoken line fills, by the local model, and the words that fit none. */
+  hearForm: (fields: unknown[], text: string) => call<{ fills: { id: string; value: unknown }[]; left: string }>({ op: 'hearForm', fields, text }),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
   find: (q: unknown) => call<{ files: FoundFile[]; names: FoundName[]; end: SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.

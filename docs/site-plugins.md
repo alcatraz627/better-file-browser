@@ -159,7 +159,7 @@ open Settings straight away. On a page itself:
 - A site set to dark paints dark from its first frame on the next visit. It never
   flashes white while Lights reads its colours.
 
-#The panel's **Keys** list shows these three as Chrome has them now. A click on a
+The panel's **Keys** list shows these, with the other website keys, as Chrome has them now. A click on a
 row does what its key does. The pencil opens Chrome's own shortcuts page, the
 only place they can be changed. Settings, Web pages shows the same list
 (`src/site-keys.ts`).
@@ -230,6 +230,47 @@ page's address, and come back when you return.
 A comment whose words have gone from the page is listed in the panel as not found,
 and is kept until you delete it.
 
+## Speaking into a form
+
+Say what goes in a form in one go, and each value lands in its field.
+
+- **Alt+Shift+S** starts listening and the same key stops it. **Speak** in the page
+  panel does the same, and shows only on a page with a form.
+- The card lists each change. A click on one goes to its field, and **Undo** puts
+  back everything you have not edited since.
+- Long text already in a field is kept, and the new words go after it. Any other
+  field takes the new value.
+- Words that found no field are shown, with **Copy words**.
+- **Esc** closes the card and drops what it heard.
+
+It never submits. If the page submits by itself when a field changes, that is held
+back while the fields fill in, except where the page's script calls `form.submit()`
+directly, which no extension can see.
+
+| Read | Not read |
+|---|---|
+| Text, numbers, dates, times, menus, dots, ticks and switches, with the ones pages draw themselves by ARIA role | Password, card, CVV, PIN and one-time-code fields, by type, `autocomplete` or label |
+| The form you were last in, or every form on the page when that one asks for one thing | Hidden, disabled, read-only and file fields, and fields parked off the page |
+| Up to 60 fields, through open shadow roots | Rich text editors, menus drawn without a real `<select>`, and forms inside another site's frame |
+
+### Where the words go
+
+- **The site gets values, never words.** Listening, the transcript and the list are in
+  `say-form.html`, a page of the extension in a frame. The site cannot read into it.
+- **Only a person starts it.** The key comes from Chrome, and a click the page makes on
+  the panel's button is ignored. The frame records only for bfb's own script.
+- **Both models are on this Mac.** `lm hear` writes the words down and `lm hear form`
+  matches them to the fields. The fields and words go to it on stdin with `--no-save`,
+  so they are in no command line and no history.
+- **A site may forbid the microphone** to everything on its pages, with a
+  `Permissions-Policy` header. The recorder then runs in an offscreen page of the
+  extension, which closes with the card. Chrome cannot ask for the microphone there,
+  so allow it once on another site or with Talk in bfb.
+
+`lm hear form` checks every value: a choice must be one the form offers, and a value
+nobody said is dropped. In a trial on three made-up forms it got 14 of 15 values right,
+in 10 to 17 seconds each.
+
 ## Adding a site plugin
 
 1. Write the plugin in its own `src/site-<name>.ts`, with a `start()` function.
@@ -264,6 +305,8 @@ the network or the extension's cache goes through `site-bridge.js` by
 | `assets/site-tools/early-*.css` | The first-frame stylesheets |
 | `src/site-marks.ts` | Comments, pins, highlights and the note card |
 | `src/site-marks-anchor.ts` | Finding a comment's words again, and the address marks are kept under |
+| `src/site-say.ts`, `src/form-fields.ts` | Speaking into a form: the card on the page, and reading, filling and restoring its fields |
+| `src/say-form.ts`, `src/said-card.ts`, `src/say-wire.ts` | The frame that listens, the list of changes (shared with Speak on decision pages), and what the two sides say to each other |
 | `src/site-tools-overlay.ts`, `src/site-tools-panel.ts` | The layer bfb draws on a page, and the page panel |
 | `src/site-lights-settings.ts` | The saved modes, read the same way by pages and Settings |
 | `src/settings-web.ts` | The Web pages tab in Settings |
@@ -276,6 +319,8 @@ the network or the extension's cache goes through `site-bridge.js` by
 | `npx vitest run tests/site-metro-model.test.ts tests/site-transit-data.test.ts` | Finding the map, which lines show, merging stations, stop order, track lookup, requests, links |
 | `node e2e/site-metro-walk.mjs` | The real manifest on a stand-in page: hosts, on and off, staged loading, server fallback, failure and Retry, hover, popups, Esc, cache |
 | `npx vitest run tests/site-lights-color.test.ts tests/site-lights-sheets.test.ts tests/site-marks-anchor.test.ts` | Colour moves, finding dark switches, finding a comment's words again, page addresses |
+| `npx vitest run tests/form-fields.test.ts` | Labels, kinds, secrets, filling every kind of field, Undo, held-back submits |
+| `node e2e/site-say-walk.mjs` | Speaking into a form in real Chrome with a stand-in voice and model, on a site that allows the microphone and one that forbids it |
 | `node e2e/site-tools-walk.mjs` | Lights and Marks in real Chrome on stand-in sites, with a stylesheet from a second origin: every mode, Auto's choices, the first frame, Off putting the page back, comments, pins, dragging, the panel, Undo |
 
 The site tools walk sends actions the way the menu and shortcuts do. It does not

@@ -1849,11 +1849,12 @@ def handle_unlocked(msg):
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))
     if op == 'dpPages': return op_dp_pages()
-    if op in ('hear', 'hearWarm', 'hearMeant'):
+    if op in ('hear', 'hearWarm', 'hearMeant', 'hearForm'):
         import hear
         try:
             if op == 'hear': return {'t': 'heard', 'text': hear.words(msg.get('base64'), msg.get('mime'))}
-            return {'t': 'warmed', 'ok': hear.warm()} if op == 'hearWarm' else {'t': 'meant', **hear.meant(msg.get('text'))}
+            if op == 'hearForm': return {'t': 'formFilled', **hear.form(msg.get('fields'), msg.get('text'))}
+            return {'t': 'warmed', 'ok': hear.warm(bool(msg.get('form')))} if op == 'hearWarm' else {'t': 'meant', **hear.meant(msg.get('text'))}
         except hear.HearError as e:
             raise NotesError(e.code, str(e))
     if op in ('fileTrash', 'fileUntrash'):

@@ -21,6 +21,8 @@ export const BUNDLES: esbuild.BuildOptions[] = [
   { ...browser, entryPoints: ['src/recorder.ts'], outfile: 'recorder.js', format: 'iife', target: 'chrome120', minify: true },
   // Find a doc, in a frame inside the page panel on web pages.
   { ...browser, entryPoints: ['src/panel-search.ts'], outfile: 'panel-search.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
+  // Fills in a web page's form from what you say, in a frame over the page.
+  { ...browser, entryPoints: ['src/say-form.ts'], outfile: 'say-form.js', format: 'iife', target: 'chrome120', minify: true, loader: { '.css': 'text' } },
   // Finds a comment's spot when an agent asks for a picture of it (native/page_spots.py).
   { ...browser, entryPoints: ['src/page-shot.ts'], outfile: 'assets/page-shot.js', format: 'iife', target: 'chrome120', minify: true },
   // Draws and exports a Markdown file with no page open, for `zbfb export` (native/doc_maker.py).

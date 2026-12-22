@@ -4,9 +4,9 @@
 // shortcuts page. The page panel and Settings both show them from here.
 
 /** A website key: what it does, and the keys as Chrome shows them, or '' when it has none. */
-export interface SiteKey { id: 'lights-toggle' | 'mark' | 'panel'; label: string; keys: string }
+export interface SiteKey { id: 'lights-toggle' | 'mark' | 'speak' | 'panel'; label: string; keys: string }
 
-const LABEL: Record<SiteKey['id'], string> = { 'lights-toggle': 'Dark mode', mark: 'Comment or pin', panel: 'This panel' };
+const LABEL: Record<SiteKey['id'], string> = { 'lights-toggle': 'Dark mode', mark: 'Comment or pin', speak: 'Speak into a form', panel: 'This panel' };
 
 /** The keys as they are now; empty when the extension was just reloaded and the page cannot ask. */
 export async function siteKeys(): Promise<SiteKey[]> {

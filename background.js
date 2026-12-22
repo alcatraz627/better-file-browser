@@ -216,6 +216,7 @@ function runSearchReads() {
   }
 }
 chrome.runtime.onConnect.addListener((port) => {
+  if (port.name.startsWith("bfb-say:")) return;
   if (!ownPage(port.sender)) {
     try {
       port.disconnect();
@@ -552,7 +553,7 @@ chrome.commands?.onCommand.addListener((command, tab) => {
     });
     return;
   }
-  if (command === "lights-toggle" || command === "mark" || command === "panel") siteTool(tab?.id, command);
+  if (command === "lights-toggle" || command === "mark" || command === "panel" || command === "speak") siteTool(tab?.id, command);
 });
 async function syncEarlyLights() {
   const raw = (await chrome.storage.local.get(LIGHTS_KEY))[LIGHTS_KEY] || {};

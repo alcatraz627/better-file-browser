@@ -383,7 +383,7 @@ try {
   // Keys: what Chrome has them set to, each row does what its key does, and the pencil opens Chrome's own page for changing them.
   const real = await sw.evaluate(() => chrome.commands.getAll().then(l => Object.fromEntries(l.map(c => [c.name, c.shortcut]))));
   const rows = await shadow(page, `return [...root.querySelectorAll('.panel [data-key]')].map(b => [b.dataset.key, b.querySelector('kbd')?.textContent ?? ''])`);
-  check('the panel lists the keys as Chrome has them', rows.length === 3 && rows.every(([k, v]) => v === real[k]), { rows, real });
+  check('the panel lists the keys as Chrome has them', rows.length === 4 && rows.every(([k, v]) => v === real[k]), { rows, real });
   await shadow(page, `root.querySelector('.panel .keys').scrollIntoView({ block: 'center' })`);
   await shot(page, 'site-tools-panel-keys');
   await shadow(page, `root.querySelector('[data-key="lights-toggle"]').click()`);

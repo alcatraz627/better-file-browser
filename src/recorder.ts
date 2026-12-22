@@ -10,8 +10,10 @@ import { localMic, micError } from './mic';
 import type { FrameAsk, FrameSay } from './mic-frame';
 
 const key = location.hash.slice(1);
+// bfb's script on a file:// page, or a page of the extension itself. bfb's script on a website is neither.
+const ours = (s: chrome.runtime.MessageSender) => !!s.tab?.url?.startsWith('file://') || !!s.url?.startsWith('chrome-extension://');
 chrome.runtime.onConnect.addListener(port => {
-  if (!key || port.name !== `bfb-recorder:${key}` || port.sender?.id !== chrome.runtime.id || !port.sender.tab?.url?.startsWith('file://')) return;
+  if (!key || port.name !== `bfb-recorder:${key}` || port.sender?.id !== chrome.runtime.id || !ours(port.sender)) return;
   const mic = localMic();
   const say = (m: FrameSay) => { try { port.postMessage(m); } catch { /* the page has gone */ } };
   const answer = (n: number, work: Promise<unknown>) => void work.then(value => say({ n, value }), e => say({ n, code: e?.code ?? micError(e).code, message: String(e?.message ?? '') }));
@@ -20,6 +22,7 @@ chrome.runtime.onConnect.addListener(port => {
     else if (m.ask === 'start') answer(m.n, mic.start(m.device ?? '', { level: v => say({ level: v }), ended: () => say({ ended: true }) }));
     else if (m.ask === 'stop') answer(m.n, mic.stop());
   });
-  port.onDisconnect.addListener(() => void mic.stop().catch(() => { /* nothing was being recorded */ }));
+  // Out of sight, this page has no one else to close it. In a frame, closing does nothing.
+  port.onDisconnect.addListener(() => void mic.stop().catch(() => { /* nothing was being recorded */ }).then(() => close()));
   say({ ready: true });
 });

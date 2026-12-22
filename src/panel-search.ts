@@ -4,15 +4,13 @@
 // lists the Markdown and HTML files opened in the last four days; typing
 // matches their names at once, then searches the names and text of every such
 // file under the home folder. A result opens in a new Chrome tab.
-import { CSS } from './styles';
-import { UI_CSS } from './styles-ui';
+import { frameLook } from './frame-look';
 import { loadKv } from './kv';
 import { getRecents, homeDir, textPref } from './storage';
 import { EMPTY_QUERY, toRequest } from './search-query';
 import { startSearch } from './search-client';
 import type { FoundFile, FoundName } from './notes';
 import { icoPath } from './icons';
-import { applyFonts, resolveTheme, wearLook } from './theme';
 import { esc, fileHref, pageHref, MARKDOWN_EXTS } from './utils';
 import { rovingFocus } from './layer';
 
@@ -56,17 +54,13 @@ export function rankHits(hits: Hit[]): Hit[] {
 
 async function start(): Promise<void> {
   await loadKv().catch(() => {});
-  const css = document.createElement('style');
-  // The panel draws the box; this page only fills it.
-  css.textContent = CSS + UI_CSS + 'html,body,#fe{background:transparent!important;margin:0}#fe{min-height:0;height:100vh;padding:0;overflow:auto}'
-    + '.fe-pf-q{padding:var(--sp-1) var(--sp-1) var(--sp-4);margin:0}.fe-pf-list{display:flex;flex-direction:column;gap:var(--sp-1)}'
+  const css = '.fe-pf-q{padding:var(--sp-1) var(--sp-1) var(--sp-4);margin:0}.fe-pf-list{display:flex;flex-direction:column;gap:var(--sp-1)}'
     + '.fe-pf-list .row{border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);gap:var(--sp-4);text-decoration:none;color:inherit}'
     + '.fe-pf-say{font-size:var(--fs-sm);color:var(--dm);padding:var(--sp-2) var(--sp-4);margin:0}.fe-pf-say:empty{display:none}';
-  document.head.append(css);
   // #fe fills the frame and scrolls; .fe-pf is the content at its own height, which the frame grows to.
-  document.body.innerHTML = `<div id="fe"><div class="fe-pf"><form class="fe-pf-q" role="search"><input type="search" class="tb" data-size="lg" data-lead="search" placeholder="Find a doc" spellcheck="false" autocomplete="off" aria-label="Find a doc"></form>
-    <div class="fe-pf-list" role="list"></div><p class="fe-pf-say" role="status"></p></div></div>`;
-  const fe = document.getElementById('fe')!, content = fe.querySelector<HTMLElement>('.fe-pf')!;
+  const { fe, dress } = frameLook(`<div class="fe-pf"><form class="fe-pf-q" role="search"><input type="search" class="tb" data-size="lg" data-lead="search" placeholder="Find a doc" spellcheck="false" autocomplete="off" aria-label="Find a doc"></form>
+    <div class="fe-pf-list" role="list"></div><p class="fe-pf-say" role="status"></p></div>`, css);
+  const content = fe.querySelector<HTMLElement>('.fe-pf')!;
   const input = fe.querySelector<HTMLInputElement>('input')!;
   const list = fe.querySelector<HTMLElement>('.fe-pf-list')!;
   const say = fe.querySelector<HTMLElement>('.fe-pf-say')!;
@@ -77,7 +71,6 @@ async function start(): Promise<void> {
   new ResizeObserver(() => tell('find-size', { h: Math.ceil(content.getBoundingClientRect().height) })).observe(content);
 
   // The panel says whether it is dark, so this page matches the box it sits in.
-  const dress = (dark: boolean) => { fe.dataset.mode = dark ? 'dark' : 'light'; fe.dataset.theme = resolveTheme(dark ? 'dark' : 'light'); wearLook(fe); applyFonts(fe); };
   dress(new URLSearchParams(location.search).get('dark') === '1');
   addEventListener('message', e => { if (e.source === parent && typeof e.data?.bfbDark === 'boolean') dress(e.data.bfbDark); });
 

@@ -14,6 +14,7 @@ export const micPref = textPref('bfb-dp-mic-v1', '');
 // What stopped the microphone, by the browser's own name for it.
 const MIC_WORDS: Record<string, string> = {
   NotAllowedError: 'Microphone blocked. Allow it when Chrome asks, and for Chrome in macOS Settings, Privacy, Microphone.',
+  NoAsk: 'This site blocks the microphone. Press Talk in bfb once to allow it.',
   NotFoundError: 'No microphone found.',
   Busy: 'Already recording on this page.',
   NotReadableError: 'The microphone is in use by another app.',
@@ -39,10 +40,9 @@ let current: Hearing | null = null;
 export const isHearing = (): boolean => !!current;
 
 /** Listen until told to stop, then hand over the words. Starting again elsewhere drops the one before. */
-export function listen(to: Listener): Hearing {
+export function listen(to: Listener, m = pageMic(), warm: () => Promise<unknown> = () => notes.hearWarm()): Hearing {
   current?.cancel();
   let dropped = false, stopAsked = false, live = false, from = 0;
-  const m = pageMic();
   const end = () => { if (current === me) current = null; to.state('off'); };
   const finish = async () => {
     live = false;
@@ -69,7 +69,7 @@ export function listen(to: Listener): Hearing {
   if (!m) { end(); to.failed('This page cannot use a microphone.'); return me; }
   to.state('starting');
   // The model loads while they talk, so the words come soon after they stop.
-  void notes.hearWarm().catch(() => { /* it loads on the first words instead */ });
+  void warm().catch(() => { /* it loads on the first words instead */ });
   m.start(micPref.get(), {
     level: v => { if (live) to.level(v, (performance.now() - from) / 1000); },
     ended: () => { if (live) void finish(); },

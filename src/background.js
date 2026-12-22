@@ -194,6 +194,8 @@ function runSearchReads() {
   }
 }
 chrome.runtime.onConnect.addListener(port => {
+  // Between a web page's spoken form and its own frame (site-say.ts); nothing here takes part.
+  if (port.name.startsWith('bfb-say:')) return;
   // Both ports read local files or reach the model helper: bfb's own pages only.
   if (!ownPage(port.sender)) { try { port.disconnect(); } catch { /* already closed */ } return; }
   if (port.name === 'bfb-search-fetch') {
@@ -472,7 +474,7 @@ chrome.contextMenus?.onClicked.addListener((info, tab) => {
 chrome.commands?.onCommand.addListener((command, tab) => {
   // A page opened from disk has its own comments panel (page-bar.js).
   if (command === 'mark' && tab?.url?.startsWith('file:')) { chrome.tabs.sendMessage(tab.id, { type: 'bfb-page-comments' }, { frameId: 0 }).catch(() => {}); return; }
-  if (command === 'lights-toggle' || command === 'mark' || command === 'panel') siteTool(tab?.id, command);
+  if (command === 'lights-toggle' || command === 'mark' || command === 'panel' || command === 'speak') siteTool(tab?.id, command);
 });
 
 // Before a page's first paint, a site with dark mode on gets a small stylesheet
