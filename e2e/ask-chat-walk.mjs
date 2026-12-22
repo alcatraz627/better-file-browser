@@ -139,7 +139,7 @@ try {
     const a = document.querySelector('.fe-ask-large-box .fe-ask-turn').getBoundingClientRect(), t = document.querySelector('.fe-ask-large-box .fe-ask-top').getBoundingClientRect();
     return { w: Math.round(boxEl.width), turns: document.querySelectorAll('.fe-ask-large-box .fe-ask-turn').length, side: Math.round(side.width), column: Math.round(a.width), topInside: t.top >= boxEl.top, beside: side.right <= t.left + 1 && Math.abs(side.height - boxEl.height) < 4, pressed: document.getElementById('fe-ask-large').getAttribute('aria-pressed') };
   });
-  check(big.w >= 900 && big.turns === 1 && big.side >= 220 && big.column <= 762 && big.topInside && big.beside && big.pressed === 'true', `Open large puts the same chat in a window, in a readable column, with a side: ${JSON.stringify(big)}`);
+  check(big.w >= 900 && big.turns === 1 && big.side >= 220 && big.column <= 762 && big.topInside && big.beside && big.pressed === null, `Open large puts the same chat in a window, in a readable column, with a side: ${JSON.stringify(big)}`);
   check((await rows('.fe-ask-side')).length === 2, `the side lists this file's chats: ${JSON.stringify(await rows('.fe-ask-side'))}`);
   await page.mouse.move(700, 600);
   await sleep(400);

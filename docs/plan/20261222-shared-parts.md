@@ -62,6 +62,8 @@ By `docs/code-shape.md`: trial-cut each seam, split where it needs a handful of 
 
 While in each area: raw colours become tokens, and an `!important` goes when the rule it fights is gone. Contact sheets of every main screen in dark and light, before and after (`e2e/audit-shots.mjs`).
 
+Where it stands: in bfb's own screens the only raw colours outside the token files are the phone's backdrop and the colour wheel. What the counter still finds is in print, exported pages and website styles, which have to win over a page bfb did not write, so those counts are not chased further.
+
 ## 7. Filter speed
 
 Find where the time goes first. The list should only build rows that show.

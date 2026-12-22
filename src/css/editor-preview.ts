@@ -172,6 +172,8 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-sh a{color:inherit;text-decoration:none}
 .fe-sh a:hover{color:var(--ac)}
 #fe-ql-hdr{flex-shrink:0;background:var(--lit);border:0}
+/* A divider with nothing on one side of it is not drawn. */
+#fe-ql-modes[hidden] + #fe-ql-pic[hidden] + .bar-sep,#fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden] + .bar-sep{display:none}
 #fe-ql-icon svg{display:block}
 /* Docked, the header keeps its name readable and its close button inside the panel: buttons go icon-only. */
 #fe-qlook.side #fe-ql-hdr > button > span,#fe-qlook.side #fe-ql-hdr > a:not(#fe-ql-name) > span{display:none}

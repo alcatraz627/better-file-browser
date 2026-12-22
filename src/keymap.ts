@@ -216,7 +216,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'ed-more', group: 'Editor', title: 'Strike, heading, quote, numbered list', keys: ['⌘⇧X', '⌘⇧H', '⌘⇧.', '⌘⇧7'], scope: 'editor', slots: ['Strike', 'Heading', 'Quote', 'Numbered list'] },
   { id: 'ed-mode', group: 'Editor', title: 'Raw, split or rich', keys: ['⌘⇧P'], scope: 'editor' },
   { id: 'note-rename', group: 'Editor', title: 'Rename this note', keys: ['F2'], scope: 'editor', own: true, field: true, icon: 'rename' },
-  { id: 'note-delete', group: 'Editor', title: 'Move this note to .trash', keys: ['⌘⇧⌫'], scope: 'editor', own: true, field: true, icon: 'trash' },
+  { id: 'note-delete', group: 'Editor', title: 'Move this note to Trash', keys: ['⌘⇧⌫'], scope: 'editor', own: true, field: true, icon: 'trash' },
 
   // Decision page: a folder an agent asked the owner to answer
   { id: 'dp-next', group: 'Decision page', title: 'Next card', keys: ['j', '↓'], scope: 'decision', own: true, button: '#fe-dp-next' },

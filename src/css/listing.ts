@@ -129,7 +129,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
 :is(.fe-nm,.fe-tile-nm,.fe-pal-t) mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:inherit;border-radius:var(--r-xs)}
 .dir .fe-nm{color:var(--dir);font-weight:600}
-.par td.c-nm .fe-nm{color:var(--dm)}
+:is(.par td.c-nm,.fe-tree-row.par) .fe-nm{color:var(--dm)}
 .par:hover .fe-nm{color:var(--mt)}
 .dotfile{opacity:.65}
 .fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;color:var(--mt);white-space:nowrap;overflow:visible}

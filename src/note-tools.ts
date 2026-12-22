@@ -35,7 +35,7 @@ export function formatButtons(o: { linkKey: boolean }): string {
 export function fileButtons(o: { steps: boolean; manage: boolean }): string {
   return button('versions', UI_ICON.versions, 'Versions, every save from git history')
     + (o.steps ? button('prev', UI_ICON.prev, 'Previous note in the list (⌥⌘↑)') + button('next', UI_ICON.next, 'Next note in the list (⌥⌘↓)') : '')
-    + (o.manage ? button('rename', UI_ICON.rename, 'Rename (F2)') + button('delete', UI_ICON.trash, 'Move to .trash (⌘⇧⌫)') : '');
+    + (o.manage ? button('rename', UI_ICON.rename, 'Rename (F2)') + button('delete', UI_ICON.trash, 'Move to Trash (⌘⇧⌫)') : '');
 }
 
 /** Run a bar's buttons. Pressing one leaves the caret and the selection in the text. */

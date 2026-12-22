@@ -195,7 +195,7 @@ export function initAsk(app: App): void {
     showHist(false);
     win.open();
     toEnd();
-    largeBtn.setAttribute('aria-pressed', 'true');
+    largeBtn.removeAttribute('aria-pressed');   // it closes the window now, so it is not a switch that is on
     largeBtn.title = 'Back to its place (Esc)';
     largeBtn.innerHTML = UI_ICON.close;
   });

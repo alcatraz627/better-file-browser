@@ -107,8 +107,8 @@ export function initDocsLens(box: HTMLElement, home: string, folder: string, go:
   // Every commented document is in the palette's Comments tab; the list loads
   // on first use, so the palette fills that tab when it arrives.
   addPaletteSource(() => (loaded ? Promise.resolve(all) : (loaded = true, load().then(() => all))).then(rows => docRows(rows).map(r => ({
-    title: r.name, sub: `${short(r.doc)} · ${r.open ? `${r.open} open` : 'all done'}`, group: 'Comments', tab: 'comments' as const,
-    icon: icoPath(r.doc), run: () => go(r.doc, '#comments'),
+    title: r.name, sub: `${r.open ? `${r.open} open` : 'all done'} · ${short(r.doc)}`, group: 'Comments', tab: 'comments' as const,
+    icon: UI_ICON.comment, run: () => go(r.doc, '#comments'),
   }))));
   document.addEventListener('bfb-lens', e => {
     if ((e as CustomEvent).detail !== 'comments') return;

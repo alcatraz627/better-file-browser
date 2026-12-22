@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EMPTY_QUERY, KINDS, isIdle, lift, patternFault, sinceOf, termsOf, toRequest, toText, type SearchQuery } from '../src/search-query';
 import { IMG_EXTS } from '../src/icons';
+import { nearHit } from '../src/marked';
 import { MARKDOWN_EXTS } from '../src/utils';
 
 const q = (o: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...o });
@@ -53,6 +54,23 @@ describe('what a search asks for', () => {
 });
 
 // The helper itself, over a small folder: what each part of a search finds and leaves out.
+describe('a found line in a narrow list', () => {
+  it('starts near its first match when that lies far in, with the marks still on the word', () => {
+    const line = 'What goes in, and when. Dates are for a sheltered bed; add two weeks', at = line.indexOf('bed');
+    const [text, spots] = nearHit(line, [[at, at + 3]], 34);
+    expect(text.startsWith('…')).toBe(true);
+    expect(text.indexOf('bed')).toBeLessThan(34);
+    expect(text.slice(...spots[0])).toBe('bed');
+    expect(nearHit(line, [[5, 9]], 34)).toEqual([line, [[5, 9]]]);
+    for (const lead of ['', 'a ']) {
+      const solid = lead + 'x'.repeat(200) + 'bed', from = solid.length - 3;
+      const [cut, on] = nearHit(solid, [[from, from + 3]], 34);
+      expect(cut.slice(...on[0])).toBe('bed');
+      expect(on[0][0]).toBeLessThan(34);
+    }
+  });
+});
+
 describe('the search helper', () => {
   const root = mkdtempSync(join(tmpdir(), 'bfb-find-'));
   const put = (p: string, text: string) => { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), text); };

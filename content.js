@@ -12847,7 +12847,7 @@ ${end.comment}` : end.comment;
     { id: "ed-more", group: "Editor", title: "Strike, heading, quote, numbered list", keys: ["\u2318\u21E7X", "\u2318\u21E7H", "\u2318\u21E7.", "\u2318\u21E77"], scope: "editor", slots: ["Strike", "Heading", "Quote", "Numbered list"] },
     { id: "ed-mode", group: "Editor", title: "Raw, split or rich", keys: ["\u2318\u21E7P"], scope: "editor" },
     { id: "note-rename", group: "Editor", title: "Rename this note", keys: ["F2"], scope: "editor", own: true, field: true, icon: "rename" },
-    { id: "note-delete", group: "Editor", title: "Move this note to .trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true, icon: "trash" },
+    { id: "note-delete", group: "Editor", title: "Move this note to Trash", keys: ["\u2318\u21E7\u232B"], scope: "editor", own: true, field: true, icon: "trash" },
     // Decision page: a folder an agent asked the owner to answer
     { id: "dp-next", group: "Decision page", title: "Next card", keys: ["j", "\u2193"], scope: "decision", own: true, button: "#fe-dp-next" },
     { id: "dp-prev", group: "Decision page", title: "Previous card", keys: ["k", "\u2191"], scope: "decision", own: true, button: "#fe-dp-prev" },
@@ -13165,6 +13165,12 @@ ${end.comment}` : end.comment;
     const low = text2.toLowerCase();
     if (low.length !== text2.length) return [];
     return words5.map((w) => w.toLowerCase()).filter((w) => w && low.includes(w)).map((w) => [low.indexOf(w), low.indexOf(w) + w.length]).sort((a, b) => a[0] - b[0]);
+  }
+  function nearHit(text2, at2, room) {
+    const first = at2[0]?.[0] ?? 0;
+    if (first <= room) return [text2, at2];
+    const word4 = text2.lastIndexOf(" ", first - 12) + 1, cut2 = first - word4 < room ? word4 : first - 12;
+    return ["\u2026" + text2.slice(cut2), at2.map(([a, b]) => [a - cut2 + 1, b - cut2 + 1])];
   }
 
   // src/tooltip.ts
@@ -14533,7 +14539,7 @@ ${body}
     return button("bold", UI_ICON.fmtBold, "Bold (\u2318B)") + button("italic", UI_ICON.fmtItalic, "Italic (\u2318I)") + button("code", UI_ICON.fmtCode, "Code (\u2318E)") + button("strike", UI_ICON.fmtStrike, "Strikethrough (\u2318\u21E7X)") + button("heading", UI_ICON.fmtHeading, "Heading, deeper each press (\u2318\u21E7H)") + button("link", UI_ICON.link, o.linkKey ? "Link (\u2318K)" : "Link") + button("quote", UI_ICON.fmtQuote, "Quote (\u2318\u21E7.)") + button("olist", UI_ICON.fmtOlist, "Numbered list (\u2318\u21E77)") + button("list", UI_ICON.list, "Bullet list") + button("task", UI_ICON.task, "Task list") + button("table", UI_ICON.table, "Insert a table") + button("image", UI_ICON.image, "Insert an image (or paste or drop one)") + `<input type="file" class="fe-ed-file" accept="image/*" hidden>`;
   }
   function fileButtons(o) {
-    return button("versions", UI_ICON.versions, "Versions, every save from git history") + (o.steps ? button("prev", UI_ICON.prev, "Previous note in the list (\u2325\u2318\u2191)") + button("next", UI_ICON.next, "Next note in the list (\u2325\u2318\u2193)") : "") + (o.manage ? button("rename", UI_ICON.rename, "Rename (F2)") + button("delete", UI_ICON.trash, "Move to .trash (\u2318\u21E7\u232B)") : "");
+    return button("versions", UI_ICON.versions, "Versions, every save from git history") + (o.steps ? button("prev", UI_ICON.prev, "Previous note in the list (\u2325\u2318\u2191)") + button("next", UI_ICON.next, "Next note in the list (\u2325\u2318\u2193)") : "") + (o.manage ? button("rename", UI_ICON.rename, "Rename (F2)") + button("delete", UI_ICON.trash, "Move to Trash (\u2318\u21E7\u232B)") : "");
   }
   function wireBar(bar2, act3) {
     bar2.addEventListener("mousedown", (e) => {
@@ -28778,7 +28784,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
 :is(.fe-nm,.fe-tile-nm,.fe-pal-t) mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:inherit;border-radius:var(--r-xs)}
 .dir .fe-nm{color:var(--dir);font-weight:600}
-.par td.c-nm .fe-nm{color:var(--dm)}
+:is(.par td.c-nm,.fe-tree-row.par) .fe-nm{color:var(--dm)}
 .par:hover .fe-nm{color:var(--mt)}
 .dotfile{opacity:.65}
 .fe-group-hdr td{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-sm);font-weight:600;text-transform:none;letter-spacing:0;background:none;border:0;color:var(--mt);white-space:nowrap;overflow:visible}
@@ -29667,6 +29673,8 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-sh a{color:inherit;text-decoration:none}
 .fe-sh a:hover{color:var(--ac)}
 #fe-ql-hdr{flex-shrink:0;background:var(--lit);border:0}
+/* A divider with nothing on one side of it is not drawn. */
+#fe-ql-modes[hidden] + #fe-ql-pic[hidden] + .bar-sep,#fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden] + .bar-sep{display:none}
 #fe-ql-icon svg{display:block}
 /* Docked, the header keeps its name readable and its close button inside the panel: buttons go icon-only. */
 #fe-qlook.side #fe-ql-hdr > button > span,#fe-qlook.side #fe-ql-hdr > a:not(#fe-ql-name) > span{display:none}
@@ -30361,7 +30369,7 @@ button.fe-si{border:0;background:none;font:inherit;text-align:left;cursor:pointe
 .fe-exp-presets{display:flex;gap:var(--sp-2);flex-wrap:wrap}.fe-rem{min-width:240px}.fe-rem-form{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2)}.fe-rem-acts{display:flex;gap:var(--sp-2);margin-top:var(--sp-2)}
 .fe-hp-wait.faded{opacity:.55}.fe-hp-wait[data-kind="reminder"] .fe-hp-link-tags i{color:var(--gold)}
 .fe-clash-btn{color:var(--gold);flex:none}.fe-pl-item.fe-clash .fe-pl-label{color:var(--gold)}.fe-clash-menu{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2)}
-.fe-where{padding:0 var(--gut) var(--sp-3) calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--dm);line-height:1.35}.fe-where[hidden]{display:none}.fe-where[data-state="unreachable"],.fe-where[data-state="trouble"]{color:var(--gold)}.fe-where .btn{margin-left:var(--sp-2)}
+.fe-where{display:flex;flex-wrap:wrap;align-items:center;padding:0 var(--gut) var(--sp-3) calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--dm);line-height:1.35}.fe-where[hidden]{display:none}.fe-where[data-state="unreachable"],.fe-where[data-state="trouble"]{color:var(--gold)}.fe-where .btn{margin-left:var(--sp-2)}
 /* Saved and Notes: the lens's own buttons, icon only, left of one search
    box that carries a Names/Deep switch; the tag chips scroll in a row below. */
 .fe-lens-tools{padding:0 var(--gut) var(--sp-4)}
@@ -30379,7 +30387,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-pl-meta svg{width:11px;height:11px;opacity:1}
 .fe-pl-item:hover .fe-pl-meta,.fe-pl-item:focus-within .fe-pl-meta{display:none}
 .fe-pl-item .fe-tag-btn,.fe-pl-item .fe-rm-btn{opacity:1}
-.fe-pl-item:not(:hover):not(:focus-within) .fe-tag-btn,.fe-pl-item:not(:hover):not(:focus-within) .fe-rm-btn{display:none}
+.fe-pl-item:not(:hover):not(:focus-within) .fe-tag-btn,.fe-pl-item:not(:hover):not(:focus-within) .fe-rm-btn,.fe-pl-item:not(:hover):not(:focus-within) .fe-phone-row-btn{display:none}
 
 .fe-pl-item:has(.fe-pl-hit){flex-wrap:wrap}
 .fe-pl-hit{flex-basis:100%;padding:0 0 var(--sp-2) 29px;margin-top:-4px;font-size:var(--fs-sm);color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -38389,7 +38397,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
             data-idx="${idx}"
             data-tip="${esc(tipData)}">
     <span class="fe-tile-ic">${iconHtml}</span>
-    <span class="fe-tile-nm">${e.isParent ? ".." : marked(e.name, ctx2.spots?.(e.name) ?? [])}</span>
+    <span class="fe-tile-nm">${e.isParent ? "Parent Directory" : marked(e.name, ctx2.spots?.(e.name) ?? []).replace(/\.(?=[^.]*$)/, "<wbr>.")}</span>
     ${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
     ${!e.isDir && !e.isParent ? `<span class="fe-tile-sz">${fmtSize(e.rawBytes)}</span>` : ""}
     ${e.isParent ? "" : `<span class="fe-tile-meta"><span class="fe-tile-tp">${fmtType(e)}</span><span class="fe-tile-dt">${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}</span><span class="fe-tile-tags">${tagChips(e, ctx2)}${commentBadge(e, ctx2)}</span></span>`}
@@ -38843,7 +38851,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         const name2 = en.isParent ? "Parent Directory" : en.name.split("/").pop();
         const expanded = foldOpen(en);
         const hit = ls.contentHits?.get(en.href);
-        rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
+        rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isParent ? " par" : en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
         <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${en.isParent ? esc(name2) : marked(name2, names2.spots(name2))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
@@ -42249,7 +42257,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           <span class="fe-nt-acts">
             <button class="btn fe-nt-props" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Colour, pin and tags" aria-label="Colour, pin and tags for ${esc(n.title || noteTitle(n.rel))}">${UI_ICON.palette}</button>
             <button class="btn fe-nt-tab" data-icon data-size="sm" data-rel="${esc(n.rel)}" title="Open in a page tab" aria-label="Open ${esc(n.title || noteTitle(n.rel))} in a page tab">${UI_ICON.tab}</button>
-            <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-rel="${esc(n.rel)}" title="Move to .trash" aria-label="Move ${esc(n.title || noteTitle(n.rel))} to .trash">${UI_ICON.trash}</button>
+            <button class="btn fe-rm-btn" data-icon data-size="sm" data-tone="danger" data-rel="${esc(n.rel)}" title="Move to Trash" aria-label="Move ${esc(n.title || noteTitle(n.rel))} to Trash">${UI_ICON.trash}</button>
           </span>
         </div>`;
     };
@@ -42343,13 +42351,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       }
       notes.delete(root2, rel).then((r) => {
         void collapseOut(o.list.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(o.refresh);
-        o.toast("Moved to .trash", 6e3, { label: "Undo", run: () => {
+        o.toast("Moved to Trash", 6e3, { label: "Undo", run: () => {
           notes.restore(root2, r.trashed, rel).then(() => {
             o.refresh();
             o.toast("Put back");
           }).catch((err) => o.toast(errorText(err, "Putting the note back")));
         } });
-      }).catch((err) => o.toast(errorText(err, "Moving the note to .trash")));
+      }).catch((err) => o.toast(errorText(err, "Moving the note to Trash")));
     }
     async function duplicateNote(root2, rel) {
       try {
@@ -42601,7 +42609,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
         ...onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`],
         `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
+        `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to Trash</span>${keyCap("side-remove", "fe-ctx-key", "span")}</div>`
       ].join("");
       ntMenu.dataset.rel = rel;
       ntMenu.dataset.root = root2;
@@ -45866,7 +45874,7 @@ ${rows2.join("\n")}`, name: name2 };
       showHist(false);
       win2.open();
       toEnd();
-      largeBtn.setAttribute("aria-pressed", "true");
+      largeBtn.removeAttribute("aria-pressed");
       largeBtn.title = "Back to its place (Esc)";
       largeBtn.innerHTML = UI_ICON.close;
     });
@@ -46577,7 +46585,7 @@ ${rows2.join("\n")}`, name: name2 };
       star.title = on ? "Forget this search" : "Keep this search";
       star.setAttribute("aria-label", star.title);
     }
-    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
+    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(...nearHit(l.text, l.at, layer4 ? Infinity : 34))}</span></a>`;
     const fileRow = (path, at2, n, mtime) => {
       const root2 = rootsOf()[0].replace(/\/$/, ""), dir2 = dirOf4(path), rel = dir2 === root2 ? "" : dir2.startsWith(root2 + "/") ? dir2.slice(root2.length + 1) : short(dir2), name2 = base3(path);
       return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name2, at2)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
@@ -46634,9 +46642,14 @@ ${rows2.join("\n")}`, name: name2 };
           win2.remove();
           layer4 = null;
           large.clear();
+          const was2 = old;
+          paint3();
+          old = was2;
         }
       });
-      cursor.drawn();
+      const was = old;
+      paint3();
+      old = was;
     }
     app2.openSearch = (words5) => {
       if (words5 !== void 0) set3({ words: words5 });
@@ -49483,10 +49496,10 @@ ${rows2.join("\n")}`, name: name2 };
     });
     addPaletteSource(() => (loaded ? Promise.resolve(all2) : (loaded = true, load2().then(() => all2))).then((rows2) => docRows(rows2).map((r) => ({
       title: r.name,
-      sub: `${short(r.doc)} \xB7 ${r.open ? `${r.open} open` : "all done"}`,
+      sub: `${r.open ? `${r.open} open` : "all done"} \xB7 ${short(r.doc)}`,
       group: "Comments",
       tab: "comments",
-      icon: icoPath(r.doc),
+      icon: UI_ICON.comment,
       run: () => go2(r.doc, "#comments")
     }))));
     document.addEventListener("bfb-lens", (e) => {
@@ -50746,12 +50759,12 @@ ${rows2.join("\n")}`, name: name2 };
         del: async (root2, rel) => {
           try {
             const { trashed } = await notes.deleteFile(root2, rel);
-            afterGo.set({ text: "Moved to .trash", root: root2, trashed, rel, path: rawPath });
+            afterGo.set({ text: "Moved to Trash", root: root2, trashed, rel, path: rawPath });
             app2.refreshNotes();
             app2.strip.closeHere(true);
             return true;
           } catch (err) {
-            app2.toast(errorText(err, "Moving the file to .trash"));
+            app2.toast(errorText(err, "Moving the file to Trash"));
             return false;
           }
         }

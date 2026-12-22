@@ -19,3 +19,12 @@ export function spotsOf(text: string, words: string[]): Spot[] {
   return words.map(w => w.toLowerCase()).filter(w => w && low.includes(w))
     .map((w): Spot => [low.indexOf(w), low.indexOf(w) + w.length]).sort((a, b) => a[0] - b[0]);
 }
+
+/** A line cut to start near its first match, which a narrow list would otherwise leave out of sight. */
+export function nearHit(text: string, at: Spot[], room: number): [string, Spot[]] {
+  const first = at[0]?.[0] ?? 0;
+  if (first <= room) return [text, at];
+  // At a word's start, unless the word before is so long that the match would still be far in.
+  const word = text.lastIndexOf(' ', first - 12) + 1, cut = first - word < room ? word : first - 12;
+  return ['…' + text.slice(cut), at.map(([a, b]) => [a - cut + 1, b - cut + 1])];
+}

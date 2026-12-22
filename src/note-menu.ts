@@ -38,7 +38,7 @@ export function noteMenu(o: NotesShared, acts: NoteActs, go: (path: string) => v
       `<div class="row fe-ctx-item" data-act="cp-link">${UI_ICON.phone}<span>Copy link</span></div>`,
       ...(onPhone() ? [] : [`<div class="row fe-ctx-item" data-act="ow:finder">${UI_ICON.external}<span>Open in Finder</span></div>`]),
       `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to .trash</span>${keyCap('side-remove', 'fe-ctx-key', 'span')}</div>`,
+      `<div class="row fe-ctx-item" data-act="delete">${UI_ICON.trash}<span>Move to Trash</span>${keyCap('side-remove', 'fe-ctx-key', 'span')}</div>`,
     ].join('');
     ntMenu.dataset.rel = rel;
     ntMenu.dataset.root = root;

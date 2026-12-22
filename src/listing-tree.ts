@@ -50,7 +50,7 @@ export function listingTree(app: App, ls: ListingState, o: { rootUrl: string; to
       const name = en.isParent ? 'Parent Directory' : en.name.split('/').pop()!;
       const expanded = foldOpen(en);
       const hit = ls.contentHits?.get(en.href);
-      rows.push(`<div class="row fe-tree-row${en.isHidden ? ' dotfile' : ''}${en.isDir ? ' dir' : ''}" data-idx="${idx}" style="--depth:${depth}">
+      rows.push(`<div class="row fe-tree-row${en.isHidden ? ' dotfile' : ''}${en.isParent ? ' par' : en.isDir ? ' dir' : ''}" data-idx="${idx}" style="--depth:${depth}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? 'Collapse' : 'Expand'} ${esc(name)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
         <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name)}${en.isDir && !en.isParent ? ' · double-click opens it' : ''}">${getIcon(en, app.iconRules)}<span class="fe-nm">${en.isParent ? esc(name) : marked(name, names.spots(name))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
       </div>`);

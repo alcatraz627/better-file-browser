@@ -317,11 +317,11 @@ loadKv().catch(() => {}).then(function () {
       del: async (root, rel) => {
         try {
           const { trashed } = await notes.deleteFile(root, rel);
-          afterGo.set({ text: 'Moved to .trash', root, trashed, rel, path: rawPath });
+          afterGo.set({ text: 'Moved to Trash', root, trashed, rel, path: rawPath });
           app.refreshNotes();
           app.strip.closeHere(true);
           return true;
-        } catch (err) { app.toast(errorText(err, 'Moving the file to .trash')); return false; }
+        } catch (err) { app.toast(errorText(err, 'Moving the file to Trash')); return false; }
       } });
     if (fetchSource) fetchFileText(href).then(text => app.filePage?.setText(text)).catch(() => {
       app.filePage?.setText('Could not read this file.');

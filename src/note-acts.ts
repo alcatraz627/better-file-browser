@@ -91,11 +91,11 @@ export function noteActs(o: NotesShared, w: { openSettings: App['openSettings'];
     }
     notes.delete(root, rel).then(r => {
       void collapseOut(o.list.querySelector<HTMLElement>(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(o.refresh);
-      o.toast('Moved to .trash', 6000, { label: 'Undo', run: () => {
+      o.toast('Moved to Trash', 6000, { label: 'Undo', run: () => {
         notes.restore(root, r.trashed, rel).then(() => { o.refresh(); o.toast('Put back'); })
           .catch((err: NotesError) => o.toast(errorText(err, 'Putting the note back')));
       } });
-    }).catch((err: NotesError) => o.toast(errorText(err, 'Moving the note to .trash')));
+    }).catch((err: NotesError) => o.toast(errorText(err, 'Moving the note to Trash')));
   }
   /// A second note with the same words, tags, colour and link, named from its title and opened for editing.
   async function duplicateNote(root: string, rel: string): Promise<void> {

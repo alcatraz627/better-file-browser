@@ -238,7 +238,7 @@ try {
   check(!existsSync(doomed), 'Delete takes the file away');
   const trash = readdirSync(join(dir, '.trash')).find(n => n.endsWith('doomed.md'));
   check(!!trash && readFileSync(join(dir, '.trash', trash), 'utf8').includes('last'), 'the last words typed are in .trash with it');
-  check(/Moved to \.trash/.test(await page.$eval('#fe-toast', e => e.textContent)), 'the next page says where it went');
+  check(/Moved to Trash/.test(await page.$eval('#fe-toast', e => e.textContent)), 'the next page says where it went');
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => [...document.querySelectorAll('#fe-toast button')].find(b => /Undo/.test(b.textContent)).click())]);
   await wait(300);
   check(existsSync(doomed) && readFileSync(doomed, 'utf8').includes('last'), 'Undo puts the file back, words and all');
