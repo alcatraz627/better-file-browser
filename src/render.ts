@@ -5,6 +5,7 @@ import { groupByTag, filterSaved, samePlace, isWebPath } from './places';
 import { isViewPath } from './find';
 import { canPreview } from './preview';
 import type { ContentHit } from './find';
+import { marked, type Spot } from './marked';
 import { UI_ICON, GLYPH } from './control-icons';
 import { emptyHtml, CLEAR } from './empty-state';
 
@@ -16,6 +17,8 @@ export interface RenderContext {
   tagsOf?:   (path: string) => { name: string; color: string }[];
   // Open comment threads on a document in this folder, by its name.
   openComments?: (name: string) => number;
+  // The letters of a name that the filter matched.
+  spots?: (name: string) => Spot[];
 }
 
 function commentBadge(e: Entry, ctx: RenderContext): string {
@@ -90,7 +93,7 @@ export function renderRow(e: Entry, ctx: RenderContext, idx = -1, hit?: ContentH
              data-name="${esc(e.name.toLowerCase())}"
              data-idx="${idx}"
              ${e.isParent ? '' : `data-tip="${esc(tipData)}"`}>
-    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx.iconRules)}<span class="fe-nm">${esc(e.isParent ? 'Parent Directory' : e.name)}</span>${commentBadge(e, ctx)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ''}${itemActions(e, ctx.rawPath)}</td>
+    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx.iconRules)}<span class="fe-nm">${e.isParent ? 'Parent Directory' : marked(e.name, ctx.spots?.(e.name) ?? [])}</span>${commentBadge(e, ctx)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ''}${itemActions(e, ctx.rawPath)}</td>
     <td class="c-tp">${fmtType(e)}</td>
     <td class="c-tg">${tagChips(e, ctx)}</td>
     <td class="c-sz">${e.isDir ? '—' : fmtSize(e.rawBytes)}</td>
@@ -110,7 +113,7 @@ export function renderTile(e: Entry, ctx: RenderContext, idx = -1, hit?: Content
             data-idx="${idx}"
             data-tip="${esc(tipData)}">
     <span class="fe-tile-ic">${iconHtml}</span>
-    <span class="fe-tile-nm">${esc(e.isParent ? '..' : e.name)}</span>
+    <span class="fe-tile-nm">${e.isParent ? '..' : marked(e.name, ctx.spots?.(e.name) ?? [])}</span>
     ${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
     ${!e.isDir && !e.isParent ? `<span class="fe-tile-sz">${fmtSize(e.rawBytes)}</span>` : ''}
     ${e.isParent ? '' : `<span class="fe-tile-meta"><span class="fe-tile-tp">${fmtType(e)}</span><span class="fe-tile-dt">${fmtDate(e.dateMs, ctx.settings, e.dateStr)}</span><span class="fe-tile-tags">${tagChips(e, ctx)}${commentBadge(e, ctx)}</span></span>`}

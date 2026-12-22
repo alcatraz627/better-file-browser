@@ -10,6 +10,7 @@ import { CLEAR, emptyHtml } from './empty-state';
 import { fetchFileText } from './file-fetch';
 import { DISCLOSE, getIcon } from './icons';
 import { openLayer } from './layer';
+import { marked, spotsOf } from './marked';
 import { parseListing } from './parse';
 import { sidePane, PANE_EDGE } from './side-pane';
 import { applySort } from './sort-filter';
@@ -142,10 +143,6 @@ function paintOpen(): void {
   el('fe-ql-files').hidden = btn.hidden || !on;
 }
 
-const marked = (name: string, words: string[]) => {
-  const at = words.map(w => [name.toLowerCase().indexOf(w), w.length]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0])[0];
-  return at ? `${esc(name.slice(0, at[0]))}<mark>${esc(name.slice(at[0], at[0] + at[1]))}</mark>${esc(name.slice(at[0] + at[1]))}` : esc(name);
-};
 const fact = (e: Entry, sort: SortId) =>
   sort === 'newest' || sort === 'oldest' ? (Number.isFinite(e.dateMs) ? whenText(e.dateMs) : '') : sort === 'largest' || sort === 'smallest' ? (e.rawBytes >= 0 ? fmtSize(e.rawBytes) : '') : '';
 
@@ -189,7 +186,7 @@ function paint(): void {
     const under = words.length ? pathIn(e, source!.root).split('/').slice(0, -1).join('/') : '';
     const facts = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : '', Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ''].filter(Boolean).join(' · ');
     const f = fact(e, sort);
-    return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at} title="${esc(name)}${facts ? ` · ${esc(facts)}` : ''}">${getIcon(e, here!.rules)}<span>${marked(name, words)}</span>${under ? `<i>${esc(under)}</i>` : ''}${f ? `<em>${esc(f)}</em>` : ''}</a>`;
+    return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at} title="${esc(name)}${facts ? ` · ${esc(facts)}` : ''}">${getIcon(e, here!.rules)}<span>${marked(name, spotsOf(name, words))}</span>${under ? `<i>${esc(under)}</i>` : ''}${f ? `<em>${esc(f)}</em>` : ''}</a>`;
   };
   const html = (more(win.from, 'up') + rows.slice(win.from, win.to).map(row).join('') + more(rows.length - win.to, 'down')
     || emptyHtml('filtered', crawling ? 'Looking in subfolders…' : 'No file matches', { inline: true, actions: crawling ? [] : [CLEAR] }))

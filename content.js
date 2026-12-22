@@ -11866,11 +11866,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at2) {
-    let bare3 = false, marked4 = false;
+    let bare3 = false, marked3 = false;
     for (let i3 = at2 + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
       if (/^[^ +\-\\]/.test(src[i3])) bare3 = true;
-      if (src[i3].search(WORDS2) >= 0) marked4 = true;
-      if (bare3 && marked4) return true;
+      if (src[i3].search(WORDS2) >= 0) marked3 = true;
+      if (bare3 && marked3) return true;
     }
     return false;
   }
@@ -19206,6 +19206,22 @@ and ${diags.length - 12} more` : "");
     return { entries, folders, truncated: entryCapped || depthCapped, entryCapped, depthCapped, cancelled: isCancelled() };
   }
 
+  // src/marked.ts
+  function marked(text2, at2) {
+    let out = "", i3 = 0;
+    for (const [a, b] of at2) {
+      if (a < i3) continue;
+      out += esc(text2.slice(i3, a)) + `<mark>${esc(text2.slice(a, b))}</mark>`;
+      i3 = b;
+    }
+    return out + esc(text2.slice(i3));
+  }
+  function spotsOf(text2, words5) {
+    const low = text2.toLowerCase();
+    if (low.length !== text2.length) return [];
+    return words5.map((w) => w.toLowerCase()).filter((w) => w && low.includes(w)).map((w) => [low.indexOf(w), low.indexOf(w) + w.length]).sort((a, b) => a[0] - b[0]);
+  }
+
   // src/sort-filter.ts
   function applyFilter(entries, config, regexMatches = /* @__PURE__ */ new Set()) {
     return entries.filter((e) => {
@@ -19410,10 +19426,6 @@ and ${diags.length - 12} more` : "");
     btn2.setAttribute("aria-pressed", String(on));
     el2("fe-ql-files").hidden = btn2.hidden || !on;
   }
-  var marked = (name2, words5) => {
-    const at2 = words5.map((w) => [name2.toLowerCase().indexOf(w), w.length]).filter(([i3]) => i3 >= 0).sort((a, b) => a[0] - b[0])[0];
-    return at2 ? `${esc(name2.slice(0, at2[0]))}<mark>${esc(name2.slice(at2[0], at2[0] + at2[1]))}</mark>${esc(name2.slice(at2[0] + at2[1]))}` : esc(name2);
-  };
   var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
   function paintPreviewFiles(e, rules, plain3 = false) {
     current3 = e ? { e, rules, plain: plain3 } : null;
@@ -19458,7 +19470,7 @@ and ${diags.length - 12} more` : "");
       const under = words5.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
       const facts2 = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
       const f = fact(e, sort);
-      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here2.rules)}<span>${marked(name2, words5)}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
+      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here2.rules)}<span>${marked(name2, spotsOf(name2, words5))}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
     };
     const html = (more(win.from, "up") + rows2.slice(win.from, win.to).map(row4).join("") + more(rows2.length - win.to, "down") || emptyHtml("filtered", crawling ? "Looking in subfolders\u2026" : "No file matches", { inline: true, actions: crawling ? [] : [CLEAR] })) + (crawling && rows2.length ? emptyHtml("loading", "Looking in subfolders\u2026", { inline: true }) : "");
     if (html !== drawn2) {
@@ -20601,14 +20613,14 @@ and ${diags.length - 12} more` : "");
   }
   function initDragPan() {
     const doc = document.documentElement;
-    let marked4 = null;
+    let marked3 = null;
     let drag = null;
     const key = () => getSettings().panKey ?? "Shift";
     const mark = (root2) => {
-      if (root2 === marked4) return;
-      marked4?.removeAttribute("data-pan-on");
-      marked4 = root2;
-      marked4?.setAttribute("data-pan-on", "");
+      if (root2 === marked3) return;
+      marked3?.removeAttribute("data-pan-on");
+      marked3 = root2;
+      marked3?.setAttribute("data-pan-on", "");
     };
     document.addEventListener("pointermove", (e) => {
       if (drag && e.pointerId === drag.id) {
@@ -25691,8 +25703,8 @@ ${more}` : more;
       const idle = asks2 && (/^(none|nothing|no action|n\/a|[-–])\.?$/i.test(need) || /^nothing to\b/i.test(text2));
       const stateCell = cells[cState >= 0 ? cState : cLeft] ?? "";
       const state2 = !work || idle ? null : rowState(all2) ?? (cState >= 0 ? leadState(stateCell)?.state ?? (stateCell.length <= 40 ? stateWord(stateCell) : null) : null) ?? (asks2 ? "needs" : null);
-      const marked4 = cells.find((c) => DIR_STATES.some((s) => c.startsWith(s.mark)));
-      const { said: said2, note: note2 } = sayOf(stateCell || (marked4 ?? ""), state2, !!stateCell);
+      const marked3 = cells.find((c) => DIR_STATES.some((s) => c.startsWith(s.mark)));
+      const { said: said2, note: note2 } = sayOf(stateCell || (marked3 ?? ""), state2, !!stateCell);
       const when2 = whenOf(all2) ?? (cWhen >= 0 ? /\b(now|next|later)\b/i.exec(cells[cWhen] ?? "")?.[1].toLowerCase() ?? null : null);
       const about = work || said2 || note2 ? note2 : cells.filter((c, i3) => c !== text2 && c !== id && i3 !== cNum).reduce((a, b) => b.length > a.length ? b : a, "");
       out.push({
@@ -25948,8 +25960,8 @@ ${more}` : more;
     return `<svg class="fe-dc-ring" viewBox="0 0 44 44" role="img" aria-label="${done} of ${total} done"><circle cx="22" cy="22" r="18"/>` + (share ? `<circle class="on" cx="22" cy="22" r="18" stroke-dasharray="${(share * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/>` : "") + `<text x="22" y="26" text-anchor="middle">${Math.round(share * 100)}%</text></svg>`;
   };
   function cardsHtml(m, groups) {
-    const marked4 = m.sections.some((s) => s.kind === "direction"), counted = !!countsOf(m).share;
-    const cards2 = groups.filter((g) => g.section && (marked4 ? g.section.kind === "direction" : g.section.kind !== "waiting")).map((g) => {
+    const marked3 = m.sections.some((s) => s.kind === "direction"), counted = !!countsOf(m).share;
+    const cards2 = groups.filter((g) => g.section && (marked3 ? g.section.kind === "direction" : g.section.kind !== "waiting")).map((g) => {
       const shown3 = g.rows.filter((r) => !r.el.hidden);
       if (!shown3.length) return "";
       const n = (rs, s) => rs.filter((r) => r.el.dataset.state === s).length;
@@ -28539,6 +28551,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 .fe-lnk svg{flex-shrink:0}
 .fe-lnk:hover .fe-nm{color:var(--ac);text-decoration:underline}
 .fe-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450}
+:is(.fe-nm,.fe-tile-nm) mark{background:color-mix(in oklab,var(--nc-yellow) 34%,transparent);color:inherit;border-radius:var(--r-xs)}
 .dir .fe-nm{color:var(--dir);font-weight:600}
 .par td.c-nm .fe-nm{color:var(--dm)}
 .par:hover .fe-nm{color:var(--mt)}
@@ -38043,7 +38056,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
              data-name="${esc(e.name.toLowerCase())}"
              data-idx="${idx}"
              ${e.isParent ? "" : `data-tip="${esc(tipData)}"`}>
-    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx2.iconRules)}<span class="fe-nm">${esc(e.isParent ? "Parent Directory" : e.name)}</span>${commentBadge(e, ctx2)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ""}${itemActions(e, ctx2.rawPath)}</td>
+    <td class="c-nm"><a href="${esc(e.href)}" class="fe-lnk">${getIcon(e, ctx2.iconRules)}<span class="fe-nm">${e.isParent ? "Parent Directory" : marked(e.name, ctx2.spots?.(e.name) ?? [])}</span>${commentBadge(e, ctx2)}</a>${hit ? renderHitSnippet(hit) + `<span class="badge fe-find-badge">${hit.count}</span>` : ""}${itemActions(e, ctx2.rawPath)}</td>
     <td class="c-tp">${fmtType(e)}</td>
     <td class="c-tg">${tagChips(e, ctx2)}</td>
     <td class="c-sz">${e.isDir ? "\u2014" : fmtSize(e.rawBytes)}</td>
@@ -38060,7 +38073,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             data-idx="${idx}"
             data-tip="${esc(tipData)}">
     <span class="fe-tile-ic">${iconHtml}</span>
-    <span class="fe-tile-nm">${esc(e.isParent ? ".." : e.name)}</span>
+    <span class="fe-tile-nm">${e.isParent ? ".." : marked(e.name, ctx2.spots?.(e.name) ?? [])}</span>
     ${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
     ${!e.isDir && !e.isParent ? `<span class="fe-tile-sz">${fmtSize(e.rawBytes)}</span>` : ""}
     ${e.isParent ? "" : `<span class="fe-tile-meta"><span class="fe-tile-tp">${fmtType(e)}</span><span class="fe-tile-dt">${fmtDate(e.dateMs, ctx2.settings, e.dateStr)}</span><span class="fe-tile-tags">${tagChips(e, ctx2)}${commentBadge(e, ctx2)}</span></span>`}
@@ -38579,6 +38592,77 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
+  // src/row-window.ts
+  var WINDOW_MIN = 300;
+  var OVERSCAN = 40;
+  var spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : "";
+  function rowWindow(scroller2, tbody, drawn4) {
+    let rows2 = null, tops = [], total = 0, from = 0, to = 0, frame3 = 0;
+    let rowH = 36, headH = 36;
+    const firstAtOrAfter = (y) => {
+      let lo = 0, hi = tops.length;
+      while (lo < hi) {
+        const mid = lo + hi >> 1;
+        if (tops[mid] < y) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const offset = () => tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
+    const layOut = () => {
+      total = 0;
+      tops = rows2.map((r) => {
+        const at2 = total;
+        total += r.idx < 0 ? headH : rowH;
+        return at2;
+      });
+    };
+    function paint3(force = false) {
+      if (!rows2) return;
+      const top2 = scroller2.scrollTop - offset(), n = rows2.length;
+      const a = Math.max(0, firstAtOrAfter(top2) - OVERSCAN);
+      const b = Math.min(n, firstAtOrAfter(top2 + scroller2.clientHeight) + OVERSCAN);
+      if (!force && a >= from && b <= to) return;
+      from = Math.max(0, a - OVERSCAN);
+      to = Math.min(n, b + OVERSCAN);
+      tbody.innerHTML = spacer(tops[from] ?? 0) + rows2.slice(from, to).map((r) => r.draw()).join("") + spacer(total - (to < n ? tops[to] : total));
+      drawn4();
+    }
+    scroller2.addEventListener("scroll", () => {
+      if (!rows2 || frame3) return;
+      frame3 = requestAnimationFrame(() => {
+        frame3 = 0;
+        paint3();
+      });
+    }, { passive: true });
+    return {
+      on: () => !!rows2,
+      off() {
+        rows2 = null;
+      },
+      show(next) {
+        rows2 = next;
+        layOut();
+        paint3(true);
+        const row4 = tbody.querySelector("tr[data-idx]")?.offsetHeight || rowH;
+        const head = tbody.querySelector(".fe-group-hdr")?.offsetHeight || headH;
+        if (row4 === rowH && head === headH) return;
+        rowH = row4;
+        headH = head;
+        layOut();
+        paint3(true);
+      },
+      /** Scroll to a row that is outside the drawn part, and draw it. */
+      reach(idx) {
+        if (!rows2 || tbody.querySelector(`[data-idx="${idx}"]`)) return;
+        const at2 = rows2.findIndex((r) => r.idx === idx);
+        if (at2 < 0) return;
+        scroller2.scrollTop = Math.max(0, offset() + tops[at2] - scroller2.clientHeight / 2);
+        paint3(true);
+      }
+    };
+  }
+
   // src/listing.ts
   var treeReachPref = flagPref("bfb-tree-reach-v1", true);
   function initListing(app2, all2, init) {
@@ -38612,6 +38696,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       anchor: -1
     };
     let openComments = /* @__PURE__ */ new Map();
+    const nameSpots = (name2) => {
+      const { q: q2, regex } = ls.filter;
+      if (!q2 || !regex) return spotsOf(name2, [q2]);
+      const m = nameMatches?.size ? name2.match(new RegExp(q2, "i")) : null;
+      return m?.[0] ? [[m.index, m.index + m[0].length]] : [];
+    };
     const ctx2 = () => {
       const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
       const byPath = new Map(getSaved().filter((p) => p.tags?.length).map((p) => [p.path.replace(/\/+$/, ""), p.tags]));
@@ -38620,7 +38710,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         iconRules: app2.iconRules,
         settings: app2.settings,
         tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour2.get(name2) ?? "#8b949e" })),
-        openComments: (name2) => openComments.get(name2) ?? 0
+        openComments: (name2) => openComments.get(name2) ?? 0,
+        spots: nameSpots
       };
     };
     const nonPar = all2.filter((e) => !e.isParent);
@@ -38677,7 +38768,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const hit = ls.contentHits?.get(en.href);
         rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${esc(name2)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${en.isParent ? esc(name2) : marked(name2, nameSpots(name2))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
         if (!en.isDir || !expanded) return;
         const inFound = found?.get(en.name);
@@ -38701,58 +38792,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-tree").innerHTML = rows2.join("");
       });
     }
-    const WINDOW_MIN = 300, OVERSCAN = 40;
-    let win2 = null;
-    const firstAtOrAfter = (tops, y) => {
-      let lo = 0, hi = tops.length;
-      while (lo < hi) {
-        const mid = lo + hi >> 1;
-        if (tops[mid] < y) lo = mid + 1;
-        else hi = mid;
-      }
-      return lo;
-    };
-    function paintWindow(force = false) {
-      if (!win2) return;
-      const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
-      const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-      const top2 = scroller2.scrollTop - offset;
-      const n = win2.parts.length;
-      const a = Math.max(0, firstAtOrAfter(win2.tops, top2) - OVERSCAN);
-      const b = Math.min(n, firstAtOrAfter(win2.tops, top2 + scroller2.clientHeight) + OVERSCAN);
-      if (!force && a >= win2.a && b <= win2.b) return;
-      win2.a = Math.max(0, a - OVERSCAN);
-      win2.b = Math.min(n, b + OVERSCAN);
-      const above2 = win2.tops[win2.a] ?? 0, below = win2.total - (win2.b < n ? win2.tops[win2.b] : win2.total);
-      const spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : "";
-      tbody.innerHTML = spacer(above2) + win2.parts.slice(win2.a, win2.b).join("") + spacer(below);
-      paintSel();
-    }
-    function measureWindow() {
-      if (!win2) return;
-      const tbody = el("fe-tbody");
-      const held3 = tbody.getBoundingClientRect().height;
-      tbody.innerHTML = win2.parts.slice(0, 60).join("") + `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${Math.round(held3)}px"></td></tr>`;
-      const row4 = tbody.querySelector("tr[data-idx]")?.offsetHeight || 36;
-      const hdr = tbody.querySelector(".fe-group-hdr")?.offsetHeight || row4;
-      let y = 0;
-      win2.tops = win2.parts.map((part3, i3) => {
-        const t = y;
-        y += win2.idxOf[i3] < 0 ? hdr : row4;
-        return t;
-      });
-      win2.total = y;
-      win2.a = win2.b = 0;
-      paintWindow(true);
-    }
-    let windowFrame = 0;
-    el("fe-scroll").addEventListener("scroll", () => {
-      if (!win2 || windowFrame) return;
-      windowFrame = requestAnimationFrame(() => {
-        windowFrame = 0;
-        paintWindow();
-      });
-    }, { passive: true });
+    const rowWin = rowWindow(el("fe-scroll"), el("fe-tbody"), () => paintSel());
     const pictureNear = new IntersectionObserver((items) => items.forEach((it) => {
       if (!it.isIntersecting) return;
       pictureNear.unobserve(it.target);
@@ -38762,6 +38802,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }), { root: el("fe-scroll"), rootMargin: "300px" });
     const TILES_FIRST = 160, TILES_CHUNK = 600;
     let tileFill = 0;
+    const html = (parts2) => parts2.map((draw3) => draw3()).join("");
     let leadWaits = false;
     function fillTiles(parts2, inSteps) {
       const tiles = el("fe-tiles");
@@ -38769,18 +38810,18 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       leadWaits = false;
       const watch2 = () => tiles.querySelectorAll("img[data-src]").forEach((img2) => pictureNear.observe(img2));
       if (!inSteps || parts2.length <= TILES_FIRST * 2) {
-        tiles.innerHTML = parts2.join("");
+        tiles.innerHTML = html(parts2);
         tiles.removeAttribute("aria-busy");
         watch2();
         return;
       }
-      tiles.innerHTML = parts2.slice(0, TILES_FIRST).join("");
+      tiles.innerHTML = html(parts2.slice(0, TILES_FIRST));
       tiles.setAttribute("aria-busy", "true");
       watch2();
       let at2 = TILES_FIRST;
       const more = () => {
         if (run2 !== tileFill) return;
-        tiles.insertAdjacentHTML("beforeend", parts2.slice(at2, at2 + TILES_CHUNK).join(""));
+        tiles.insertAdjacentHTML("beforeend", html(parts2.slice(at2, at2 + TILES_CHUNK)));
         at2 += TILES_CHUNK;
         watch2();
         if (at2 < parts2.length) requestAnimationFrame(more);
@@ -38814,38 +38855,31 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const view = fe.dataset.view ?? "details";
       const wantTiles = view === "tiles" || view === "icons" || view === "gallery", wantRows = !wantTiles && view !== "tree";
       const showHidden = fe.classList.contains("show-hidden");
-      const rowParts = [], tileParts = [], idxOf = [], hiddenRow = [];
+      const rows2 = [], tileParts = [];
       const pushEntry = (e) => {
         const idx = ls.visible.length;
         ls.visible.push(e);
         const hit = ls.contentHits?.get(e.href);
-        if (wantRows) {
-          rowParts.push(renderRow(e, c, idx, hit));
-          idxOf.push(idx);
-          hiddenRow.push(e.isHidden);
-        }
-        if (wantTiles) tileParts.push(renderTile(e, c, idx, hit));
+        if (wantRows) rows2.push({ idx, hidden: e.isHidden, draw: () => renderRow(e, c, idx, hit) });
+        if (wantTiles) tileParts.push(() => renderTile(e, c, idx, hit));
       };
       parent2.forEach(pushEntry);
       if (ls.group !== "none") {
         for (const g of buildGroups(entries, ls.group)) {
-          if (wantRows) {
-            rowParts.push(`<tr class="fe-group-hdr"><td colspan="6">${esc(g.label)}</td></tr>`);
-            idxOf.push(-1);
-            hiddenRow.push(false);
-          }
-          if (wantTiles) tileParts.push(`<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
+          if (wantRows) rows2.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td colspan="6">${esc(g.label)}</td></tr>` });
+          if (wantTiles) tileParts.push(() => `<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
           g.items.forEach(pushEntry);
         }
       } else {
         entries.forEach(pushEntry);
       }
-      const kept3 = rowParts.map((p, i3) => showHidden || !hiddenRow[i3] ? i3 : -1).filter((i3) => i3 >= 0);
-      win2 = rowParts.length > WINDOW_MIN ? { parts: kept3.map((i3) => rowParts[i3]), idxOf: kept3.map((i3) => idxOf[i3]), tops: [], total: 0, a: 0, b: 0 } : null;
-      if (win2) measureWindow();
-      else flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
-        tbody.innerHTML = rowParts.join("");
-      });
+      if (rows2.length > WINDOW_MIN) rowWin.show(rows2.filter((r) => showHidden || !r.hidden));
+      else {
+        rowWin.off();
+        flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
+          tbody.innerHTML = rows2.map((r) => r.draw()).join("");
+        });
+      }
       fillTiles(tileParts, view !== "gallery");
       fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
       if (fe.dataset.view === "tree") {
@@ -39051,15 +39085,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function scrollToLead() {
       if (ls.selIdx < 0) return;
       el("fe-scroll").style.setProperty("--fe-th-h", `${document.querySelector("#fe-table thead")?.getBoundingClientRect().height ?? 0}px`);
-      if (win2 && !el("fe-tbody").querySelector(`[data-idx="${ls.selIdx}"]`)) {
-        const part3 = win2.idxOf.indexOf(ls.selIdx);
-        if (part3 >= 0) {
-          const scroller2 = el("fe-scroll"), tbody = el("fe-tbody");
-          const offset = tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-          scroller2.scrollTop = Math.max(0, offset + win2.tops[part3] - scroller2.clientHeight / 2);
-          paintWindow(true);
-        }
-      }
+      rowWin.reach(ls.selIdx);
       const drawn4 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
       if (!drawn4.length && el("fe-tiles").hasAttribute("aria-busy")) leadWaits = true;
       drawn4.forEach((x2) => {
@@ -39123,7 +39149,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-count").textContent = ls.baseStatus = countText();
         paintSel();
       }
-      if (win2) applyAll();
+      if (rowWin.on()) applyAll();
       else paintEmpty();
     };
     hiddenBtn.addEventListener("click", () => setHidden(!fe.classList.contains("show-hidden")));
@@ -39500,7 +39526,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       let scanFailures = 0;
       crawl(
         treeRootUrl,
-        (url) => reader.read(url).then((html) => parseListing(html, url)).catch((error) => {
+        (url) => reader.read(url).then((html2) => parseListing(html2, url)).catch((error) => {
           scanFailures++;
           if (seq2 === ls.deepSeq) findError.textContent = errorText(error, `Reading ${scanFailures} folder${scanFailures === 1 ? "" : "s"}`);
           throw error;
@@ -40663,7 +40689,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       start();
       clearMarks();
       results.replaceChildren();
-      const marked4 = [];
+      const marked3 = [];
       let total = 0;
       panes.forEach((pane, i3) => {
         const tab = tabs[i3];
@@ -40680,12 +40706,12 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
             u.classList.toggle("fe-sr-miss", !ok);
             if (ok) {
               shown3++;
-              marked4.push(u);
+              marked3.push(u);
               if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
             }
           }
           group.classList.toggle("fe-sr-miss", !shown3);
-          if (shown3) marked4.push(group.querySelector(".fe-set-h"));
+          if (shown3) marked3.push(group.querySelector(".fe-set-h"));
         });
         tab.classList.toggle("fe-sr-none", !hits.length);
         if (!hits.length) return;
@@ -40703,11 +40729,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           if (b) goTo(named2[Number(b.dataset.j)].el);
         });
         tab.after(list4);
-        marked4.push(tab, list4);
+        marked3.push(tab, list4);
       });
       if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
       else results.scrollTop = 0;
-      paintMarks(marked4, ws);
+      paintMarks(marked3, ws);
     }
     function paintMarks(scopes, ws) {
       if (!CSS.highlights || typeof Highlight === "undefined") return;
@@ -42614,8 +42640,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         rs !== "none" ? `<span class="fe-nt-mark rem${rs === "missed" ? " missed" : ""}" title="${rs === "missed" ? "Missed" : "Reminder"} ${esc(whenShort(n.remindAt))}${n.remindOn === "phone" ? ", on the phone" : ""}">${UI_ICON.clock}</span>` : "",
         n.url ? `<span class="fe-nt-mark url" title="${esc(n.url)}">${UI_ICON.link}</span>` : ""
       ].join("");
-      const marked4 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
-      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags2}${marked4}</span>${pin}`;
+      const marked3 = marks ? `<span class="fe-nt-marks">${marks}</span>` : "";
+      return `<span class="fe-nt-main"><span class="fe-nt-label" title="${esc(noteName(n))}&#10;Double-click to rename">${esc(noteName(n))}</span>${tags2}${marked3}</span>${pin}`;
     }
     const noteName = (n) => n.title || noteTitle(n.rel);
     const notePath = (root2, rel) => root2.replace(/\/$/, "") + "/" + rel;
@@ -45615,15 +45641,6 @@ ${rows2.join("\n")}`, name: name2 };
   var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
   var dirOf4 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-  var marked3 = (text2, at2) => {
-    let out = "", i3 = 0;
-    for (const [a, b] of at2) {
-      if (a < i3) continue;
-      out += esc(text2.slice(i3, a)) + `<mark>${esc(text2.slice(a, b))}</mark>`;
-      i3 = b;
-    }
-    return out + esc(text2.slice(i3));
-  };
   var icon2 = (path) => path.endsWith("/") ? PI.folder : icoPath(path);
   function rankFiles(files2, words5, sort, now2 = Date.now() / 1e3) {
     const by = [...files2];
@@ -45855,10 +45872,10 @@ ${rows2.join("\n")}`, name: name2 };
       star.title = on ? "Forget this search" : "Keep this search";
       star.setAttribute("aria-label", star.title);
     }
-    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked3(l.text, l.at)}</span></a>`;
+    const lineRow = (f, l) => `<a class="row fe-srch-hit fe-srch-line${opened3 === `${f.path}:${l.n}` ? " on" : ""}" href="${esc(lineHref(f.path, l.n))}" data-path="${esc(f.path)}" data-line="${l.n}"><span class="fe-srch-no">${l.n}</span><span class="fe-srch-snip">${marked(l.text, l.at)}</span></a>`;
     const fileRow = (path, at2, n, mtime) => {
       const root2 = rootsOf()[0].replace(/\/$/, ""), dir2 = dirOf4(path), rel = dir2 === root2 ? "" : dir2.startsWith(root2 + "/") ? dir2.slice(root2.length + 1) : short(dir2), name2 = base3(path);
-      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked3(name2, at2)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
+      return `<a class="row fe-srch-hit fe-srch-file${opened3 === path ? " on" : ""}" href="${esc(pageHref(fileHref(path)))}" data-path="${esc(path)}" title="${esc(short(path))}">${icon2(path)}<span class="fe-srch-tx"><span class="fe-sl">${marked(name2, at2)}</span>${rel ? `<span class="fe-srch-dir">${esc(rel)}</span>` : ""}</span>${n ? `<span class="fe-grp-n">${n}</span>` : `<span class="fe-rc-ago" title="${esc(whenText(mtime * 1e3))}">${esc(ago2(mtime))}</span>`}</a>`;
     };
     const linesOf = (f) => {
       const all2 = unfolded.has(f.path), best = [...f.lines].sort((a, b) => Number(!!b.best) - Number(!!a.best) || a.n - b.n).slice(0, LINES);
@@ -45936,7 +45953,7 @@ ${rows2.join("\n")}`, name: name2 };
       };
       body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i3) => {
         const no = r.from + i3;
-        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked3(t, spans(t, hits.get(no))) || " "}</span></span>`;
+        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || " "}</span></span>`;
       }).join("")}</pre>`;
       body.querySelector(".at")?.scrollIntoView({ block: "center" });
     }

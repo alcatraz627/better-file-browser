@@ -51,6 +51,9 @@ try {
   await sleep(500);
   const filtered = await drawn();
   check(filtered.n > 5 && /gamma/.test(filtered.first), `typing a filter while scrolled to the end draws the matches at once: ${JSON.stringify(filtered)}`);
+  const markedNow = () => page.evaluate(() => { const m = [...document.querySelectorAll('#fe-tbody .fe-nm mark, #fe-tiles .fe-tile-nm mark')]; return { n: m.length, words: [...new Set(m.map(x => x.textContent))] }; });
+  const lit = await markedNow();
+  check(lit.n > 5 && lit.words.join() === 'gamma', `the matched letters are marked in each name: ${JSON.stringify(lit)}`);
   await shot(page, 'listing-search-filter');
   await page.keyboard.press('Escape');
   await sleep(500);

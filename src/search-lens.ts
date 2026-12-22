@@ -11,6 +11,7 @@ import { ago } from './dp-lens';
 import { mountFileView } from './file-view';
 import { icoPath, PI } from './icons';
 import { openLayer, type Layer } from './layer';
+import { marked } from './marked';
 import { resultCursor, wireResultKeys } from './result-cursor';
 import { go as openIn } from './nav';
 import { notes, type FoundFile, type FoundName, type SearchEnd } from './notes';
@@ -35,11 +36,6 @@ const nowPref = textPref('bfb-srch-now-v1', '', 'tab');
 const base = (p: string) => p.split('/').filter(Boolean).pop() ?? '/';
 const dirOf = (p: string) => p.replace(/\/$/, '').replace(/\/[^/]*$/, '');
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-const marked = (text: string, at: [number, number][]) => {
-  let out = '', i = 0;
-  for (const [a, b] of at) { if (a < i) continue; out += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, b))}</mark>`; i = b; }
-  return out + esc(text.slice(i));
-};
 const icon = (path: string) => path.endsWith('/') ? PI.folder : icoPath(path);
 
 /** Best first: the words together on a line, in the file's own name, often, and lately. */

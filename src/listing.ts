@@ -28,6 +28,8 @@ import { filterNames } from './name-filter';
 import { SearchFileReader, SearchSession } from './search-session';
 import { initTree, nestMatches, ROW_CAP } from './tree';
 import { flow } from './motion';
+import { rowWindow, WINDOW_MIN, type TableRow } from './row-window';
+import { marked, spotsOf, type Spot } from './marked';
 import { renderRow, renderTile, renderHitSnippet, type RenderContext } from './render';
 import { getIcon, DISCLOSE } from './icons';
 import { openPreview, canPreview, previewEntry, lookedAt, watchPreview } from './preview';
@@ -118,13 +120,20 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     selSet: new Set(), selIdx: -1, anchor: -1,
   };
   let openComments = new Map<string, number>();
+  // What the filter matched in a name. A pattern is run here only once the worker has got through every name with it in time.
+  const nameSpots = (name: string): Spot[] => {
+    const { q, regex } = ls.filter;
+    if (!q || !regex) return spotsOf(name, [q]);
+    const m = nameMatches?.size ? name.match(new RegExp(q, 'i')) : null;
+    return m?.[0] ? [[m.index!, m.index! + m[0].length]] : [];
+  };
   const ctx = (): RenderContext => {
     const colour = new Map(getTags().map(t => [t.name, t.color]));
     const byPath = new Map(getSaved().filter(p => p.tags?.length).map(p => [p.path.replace(/\/+$/, ''), p.tags!]));
     return {
       rawPath, iconRules: app.iconRules, settings: app.settings,
       tagsOf: path => (byPath.get(path.replace(/\/+$/, '')) ?? []).map(name => ({ name, color: colour.get(name) ?? '#8b949e' })),
-      openComments: name => openComments.get(name) ?? 0,
+      openComments: name => openComments.get(name) ?? 0, spots: nameSpots,
     };
   };
   const nonPar = all.filter(e => !e.isParent);
@@ -181,7 +190,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
       const hit = ls.contentHits?.get(en.href);
       rows.push(`<div class="row fe-tree-row${en.isHidden ? ' dotfile' : ''}${en.isDir ? ' dir' : ''}" data-idx="${idx}" style="--depth:${depth}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? 'Collapse' : 'Expand'} ${esc(name)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name)}${en.isDir && !en.isParent ? ' · double-click opens it' : ''}">${getIcon(en, app.iconRules)}<span class="fe-nm">${esc(name)}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name)}${en.isDir && !en.isParent ? ' · double-click opens it' : ''}">${getIcon(en, app.iconRules)}<span class="fe-nm">${en.isParent ? esc(name) : marked(name, nameSpots(name))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ''}
       </div>`);
       if (!en.isDir || !expanded) return;
       const inFound = found?.get(en.name);
@@ -198,51 +207,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     flow(el('fe-tree'), '.fe-tree-row', r => r.querySelector<HTMLAnchorElement>('a')?.href, () => { el('fe-tree').innerHTML = rows.join(''); });
   }
 
-  // A big list draws only the rows near the viewport; one spacer row above
-  // and one below stand in for the rest, so the scrollbar keeps its full
-  // length. Small lists, and the tile and tree views, draw everything.
-  const WINDOW_MIN = 300, OVERSCAN = 40;
-  let win: { parts: string[]; idxOf: number[]; tops: number[]; total: number; a: number; b: number } | null = null;
-  const firstAtOrAfter = (tops: number[], y: number) => {
-    let lo = 0, hi = tops.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (tops[mid] < y) lo = mid + 1; else hi = mid; }
-    return lo;
-  };
-  function paintWindow(force = false): void {
-    if (!win) return;
-    const scroller = el('fe-scroll'), tbody = el('fe-tbody');
-    const offset = tbody.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    const top = scroller.scrollTop - offset;
-    const n = win.parts.length;
-    const a = Math.max(0, firstAtOrAfter(win.tops, top) - OVERSCAN);
-    const b = Math.min(n, firstAtOrAfter(win.tops, top + scroller.clientHeight) + OVERSCAN);
-    if (!force && a >= win.a && b <= win.b) return;
-    win.a = Math.max(0, a - OVERSCAN); win.b = Math.min(n, b + OVERSCAN);
-    const above = win.tops[win.a] ?? 0, below = win.total - (win.b < n ? win.tops[win.b] : win.total);
-    const spacer = (h: number) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${h}px"></td></tr>` : '';
-    tbody.innerHTML = spacer(above) + win.parts.slice(win.a, win.b).join('') + spacer(below);
-    paintSel();
-  }
-  // Row heights come from the rows themselves, so compact mode and zoom stay right.
-  function measureWindow(): void {
-    if (!win) return;
-    const tbody = el('fe-tbody');
-    // The sample stands on a spacer as tall as the old list, so measuring does
-    // not shrink the page and pull the scroll position up with it.
-    const held = tbody.getBoundingClientRect().height;
-    tbody.innerHTML = win.parts.slice(0, 60).join('') + `<tr class="fe-spacer" aria-hidden="true"><td colspan="6" style="--h:${Math.round(held)}px"></td></tr>`;
-    const row = tbody.querySelector<HTMLElement>('tr[data-idx]')?.offsetHeight || 36;
-    const hdr = tbody.querySelector<HTMLElement>('.fe-group-hdr')?.offsetHeight || row;
-    let y = 0;
-    win.tops = win.parts.map((part, i) => { const t = y; y += win!.idxOf[i] < 0 ? hdr : row; return t; });
-    win.total = y; win.a = win.b = 0;
-    paintWindow(true);
-  }
-  let windowFrame = 0;
-  el('fe-scroll').addEventListener('scroll', () => {
-    if (!win || windowFrame) return;
-    windowFrame = requestAnimationFrame(() => { windowFrame = 0; paintWindow(); });
-  }, { passive: true });
+  const rowWin = rowWindow(el('fe-scroll'), el('fe-tbody'), () => paintSel());
 
   // A tile's picture loads only as it comes near the view: a folder of screenshots holds
   // full-size files, and the browser's own lazy loading reaches thousands of pixels ahead.
@@ -260,25 +225,26 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   // its whole strip at once, so it is drawn in one go.
   const TILES_FIRST = 160, TILES_CHUNK = 600;
   let tileFill = 0;
+  const html = (parts: (() => string)[]) => parts.map(draw => draw()).join('');
   let leadWaits = false;
-  function fillTiles(parts: string[], inSteps: boolean): void {
+  function fillTiles(parts: (() => string)[], inSteps: boolean): void {
     const tiles = el('fe-tiles');
     const run = ++tileFill;
     leadWaits = false;
     const watch = () => tiles.querySelectorAll('img[data-src]').forEach(img => pictureNear.observe(img));
     if (!inSteps || parts.length <= TILES_FIRST * 2) {
-      tiles.innerHTML = parts.join('');
+      tiles.innerHTML = html(parts);
       tiles.removeAttribute('aria-busy');
       watch();
       return;
     }
-    tiles.innerHTML = parts.slice(0, TILES_FIRST).join('');
+    tiles.innerHTML = html(parts.slice(0, TILES_FIRST));
     tiles.setAttribute('aria-busy', 'true');
     watch();
     let at = TILES_FIRST;
     const more = () => {
       if (run !== tileFill) return;
-      tiles.insertAdjacentHTML('beforeend', parts.slice(at, at + TILES_CHUNK).join(''));
+      tiles.insertAdjacentHTML('beforeend', html(parts.slice(at, at + TILES_CHUNK)));
       at += TILES_CHUNK;
       watch();
       if (at < parts.length) requestAnimationFrame(more);
@@ -317,19 +283,19 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     const view = fe.dataset.view ?? 'details';
     const wantTiles = view === 'tiles' || view === 'icons' || view === 'gallery', wantRows = !wantTiles && view !== 'tree';
     const showHidden = fe.classList.contains('show-hidden');
-    const rowParts: string[] = [], tileParts: string[] = [], idxOf: number[] = [], hiddenRow: boolean[] = [];
+    const rows: TableRow[] = [], tileParts: (() => string)[] = [];
     const pushEntry = (e: Entry) => {
       const idx = ls.visible.length;
       ls.visible.push(e);
       const hit = ls.contentHits?.get(e.href);
-      if (wantRows) { rowParts.push(renderRow(e, c, idx, hit)); idxOf.push(idx); hiddenRow.push(e.isHidden); }
-      if (wantTiles) tileParts.push(renderTile(e, c, idx, hit));
+      if (wantRows) rows.push({ idx, hidden: e.isHidden, draw: () => renderRow(e, c, idx, hit) });
+      if (wantTiles) tileParts.push(() => renderTile(e, c, idx, hit));
     };
     parent.forEach(pushEntry);
     if (ls.group !== 'none') {
       for (const g of buildGroups(entries, ls.group)) {
-        if (wantRows) { rowParts.push(`<tr class="fe-group-hdr"><td colspan="6">${esc(g.label)}</td></tr>`); idxOf.push(-1); hiddenRow.push(false); }
-        if (wantTiles) tileParts.push(`<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
+        if (wantRows) rows.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td colspan="6">${esc(g.label)}</td></tr>` });
+        if (wantTiles) tileParts.push(() => `<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
         g.items.forEach(pushEntry);
       }
     } else {
@@ -337,11 +303,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     }
     // A small list keeps hidden files' rows and hides them with CSS; a windowed
     // one leaves them out, because every drawn row must take up its height.
-    const kept = rowParts.map((p, i) => showHidden || !hiddenRow[i] ? i : -1).filter(i => i >= 0);
-    win = rowParts.length > WINDOW_MIN
-      ? { parts: kept.map(i => rowParts[i]), idxOf: kept.map(i => idxOf[i]), tops: [], total: 0, a: 0, b: 0 }
-      : null;
-    if (win) measureWindow(); else flow(tbody, '.fe-row', r => r.querySelector<HTMLAnchorElement>('.fe-lnk')?.href, () => { tbody.innerHTML = rowParts.join(''); });
+    if (rows.length > WINDOW_MIN) rowWin.show(rows.filter(r => showHidden || !r.hidden));
+    else { rowWin.off(); flow(tbody, '.fe-row', r => r.querySelector<HTMLAnchorElement>('.fe-lnk')?.href, () => { tbody.innerHTML = rows.map(r => r.draw()).join(''); }); }
     fillTiles(tileParts, view !== 'gallery');
     fe.classList.toggle('fe-has-find-hits', !!ls.contentHits);
     if (fe.dataset.view === 'tree') {
@@ -545,15 +508,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     // must stop below them.
     el('fe-scroll').style.setProperty('--fe-th-h', `${document.querySelector('#fe-table thead')?.getBoundingClientRect().height ?? 0}px`);
     // A row outside the drawn window is scrolled to first, then drawn.
-    if (win && !el('fe-tbody').querySelector(`[data-idx="${ls.selIdx}"]`)) {
-      const part = win.idxOf.indexOf(ls.selIdx);
-      if (part >= 0) {
-        const scroller = el('fe-scroll'), tbody = el('fe-tbody');
-        const offset = tbody.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-        scroller.scrollTop = Math.max(0, offset + win.tops[part] - scroller.clientHeight / 2);
-        paintWindow(true);
-      }
-    }
+    rowWin.reach(ls.selIdx);
     const drawn = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
     if (!drawn.length && el('fe-tiles').hasAttribute('aria-busy')) leadWaits = true;
     drawn.forEach(x => { if (x.offsetParent) x.scrollIntoView({ block: 'nearest' }); });
@@ -604,7 +559,7 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     hiddenPref.set(on); ls.selSet.forEach(i => { if (!sel.selectable(i)) ls.selSet.delete(i); });   // what is out of sight is not picked
     toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? 's' : ''}` : 'Hidden files concealed');
     if (!app.fileMode) { el('fe-count').textContent = ls.baseStatus = countText(); paintSel(); }
-    if (win) applyAll();   // a windowed list leaves hidden files' rows out, so it is drawn again
+    if (rowWin.on()) applyAll();   // a windowed list leaves hidden files' rows out, so it is drawn again
     else paintEmpty();
   };
   hiddenBtn.addEventListener('click', () => setHidden(!fe.classList.contains('show-hidden')));

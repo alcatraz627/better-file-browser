@@ -1,11 +1,21 @@
 import { bestMatch } from '../src/filter-box';
 import { describe, it, expect } from 'vitest';
 import { EMPTY_FIND, isEmptyFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
+import { marked, spotsOf } from '../src/marked';
 import { renderHitSnippet } from '../src/render';
 import type { Entry } from '../src/types';
 
 const f = (name: string, bytes = 10, isDir = false): Entry =>
   ({ name, href: 'file:///r/' + name, isDir, isParent: false, isHidden: false, rawBytes: bytes, dateMs: NaN, dateStr: '' });
+
+describe('marking what matched', () => {
+  it('marks each word once, in order, and leaves the rest escaped', () => {
+    expect(marked('a<b>.md', spotsOf('a<b>.md', ['MD', 'a']))).toBe('<mark>a</mark>&lt;b&gt;.<mark>md</mark>');
+    expect(marked('readme', spotsOf('readme', ['adm', 'dme']))).toBe('re<mark>adm</mark>e');
+    expect(spotsOf('readme', ['', 'zip'])).toEqual([]);
+    expect(spotsOf('İx.md', ['x'])).toEqual([]);
+  });
+});
 
 describe('find query', () => {
   it('detects an empty query', () => {

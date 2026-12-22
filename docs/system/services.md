@@ -109,3 +109,11 @@ A Markdown file of 300 blocks or more shows its first screen, then draws the res
 heights of blocks off screen are guesses. Call `drawAll()` before scrolling to a place in the document; any key, click or
 print does so by itself. To remember a place, keep `spotOf(page)` and return to it with `topOf(page, spot)`, never a
 plain `scrollTop`.
+
+## Big folders and matched letters
+
+A folder of more than 300 rows keeps only the rows near the view in the page: `src/row-window.ts`. Rows are handed over as
+functions and become HTML when they are drawn, so a filter over 5,000 files builds about a hundred rows, not 5,000.
+
+To show why something was found, draw it with `marked(text, spots)` from `src/marked.ts`; `spotsOf(text, words)` finds the
+spots when the search did not hand them over.

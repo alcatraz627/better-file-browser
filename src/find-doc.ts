@@ -9,6 +9,7 @@ import type { FoundFile, FoundName } from './notes';
 import { icoPath } from './icons';
 import { esc, fileHref, pageHref, MARKDOWN_EXTS } from './utils';
 import { rovingFocus } from './layer';
+import { marked, spotsOf, type Spot } from './marked';
 
 const EXT = [...MARKDOWN_EXTS, 'html', 'htm'];
 const RECENT_MS = 4 * 24 * 3600 * 1000;
@@ -25,21 +26,10 @@ const dirOf = (p: string, home: string) => {
   return home && (d === home || d.startsWith(home + '/')) ? '~' + d.slice(home.length) : d;
 };
 
-function marked(text: string, at: [number, number][]): string {
-  let out = '', i = 0;
-  for (const [a, b] of at) { if (a < i) continue; out += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, b))}</mark>`; i = b; }
-  return out + esc(text.slice(i));
-}
-
-/** Where each word appears in a file name, ignoring case; null when one is missing. */
-function nameHits(name: string, words: string[]): [number, number][] | null {
-  const low = name.toLowerCase(), at: [number, number][] = [];
-  for (const w of words) {
-    const i = low.indexOf(w.toLowerCase());
-    if (i < 0) return null;
-    at.push([i, i + w.length]);
-  }
-  return at.sort((a, b) => a[0] - b[0]);
+/** Where each word appears in a file name; null when one is missing. */
+function nameHits(name: string, words: string[]): Spot[] | null {
+  const at = spotsOf(name, words);
+  return at.length === words.length ? at : null;
 }
 
 /** Files opened lately come first, then a match in the name, then the newest. */
