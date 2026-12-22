@@ -23,11 +23,14 @@ try {
     const off = [...document.querySelectorAll('#fe .btn, #fe .fe-seg, #fe .fe-dd-btn, #fe input.tb, #fe .fe-rail-btn, #fe .fe-tab')]
       .filter(e => shown(e) && !e.closest('.fe-md, #fe-st-defview, .fe-tb-box') && e.id !== 'fe-st-defview' && !HEIGHTS.includes(Math.round(box(e).height)))
       .map(e => `${name(e)} ${Math.round(box(e).height)}`);
-    // A bar's neighbours: its own visible controls from left to right.
-    const row = sel => {
+    // A bar's neighbours: its own visible controls from left to right. `line` takes one line of a bar that has two.
+    const row = (sel, line) => {
       const b = document.querySelector(sel);
       if (!b || !shown(b)) return null;
-      const c = [...b.querySelectorAll(':scope > .btn')].filter(shown).sort((x, y) => box(x).left - box(y).left);
+      const mid = e => Math.round((box(e).top + box(e).bottom) / 2), every = [...b.querySelectorAll(':scope > .btn')].filter(shown);
+      const lines = [...new Set(every.map(mid))].sort((x, y) => x - y);
+      const c = every.filter(e => line === undefined || mid(e) === lines[line]).sort((x, y) => box(x).left - box(y).left);
+      if (!c.length) return null;
       // A line between two groups makes its own gap, so those two are not neighbours.
       const split = e => e.previousElementSibling?.classList.contains('bar-sep');
       return { gaps: [...new Set(c.slice(1).map((e, i) => split(e) ? 4 : Math.round(box(e).left - box(c[i]).right)))], mid: [...new Set(c.map(e => Math.round((box(e).top + box(e).bottom) / 2)))],
@@ -39,7 +42,7 @@ try {
     const patches = [...document.querySelectorAll('#fe-side *, #fe-tabbar *, #fe-home-page *')].filter(e => shown(e) && [null, '::before', '::after'].some(p => getComputedStyle(e, p).backgroundImage.includes('radial-gradient'))).map(name);
     const right = s => { const e = document.querySelector(s); return e && shown(e) ? Math.round(box(e).right) : null; };
     return { off, patches, lensMid: first ? Math.round((box(first).top + box(first).bottom) / 2) : null, lensSides: first ? [Math.round(box(first).left)] : null,
-      bar: row('#fe-bar'), strip: row('#fe-tabs-end'), ask: row('.fe-ask-top'), home: row('.fe-hp-acts'), go: row('.fe-hp-go'),
+      bar: row('#fe-bar'), strip: row('#fe-tabs-end'), ask: row('.fe-ask-top', 0), ask2: row('.fe-ask-top', 1), home: row('.fe-hp-acts'), go: row('.fe-hp-go'),
       search: right('#fe-search'), panes: right('.fe-fp-panes'), rail: right('#fe-rail .fe-rail-btn:last-child') };
   }, HEIGHTS);
   const at = async (url, lens) => { await h.store.set('bfb-lens-v1', lens); await page.goto('about:blank'); await page.goto(url, { waitUntil: 'load' }); await sleep(900); };
@@ -67,10 +70,12 @@ try {
   check(!off.length, `every control is one of ${HEIGHTS.join(', ')}px high: ${JSON.stringify(off)}`);
   const patches = [...new Set(all.flatMap(([, s]) => s.patches))];
   check(!patches.length, `no part of the sidebar, the tabs or Home paints its own piece of sky: ${JSON.stringify(patches)}`);
-  const rows = all.flatMap(([on, s]) => ['bar', 'strip', 'ask', 'home', 'go'].filter(b => s[b]).map(b => ({ on, b, ...s[b] })));
+  const rows = all.flatMap(([on, s]) => ['bar', 'strip', 'ask', 'ask2', 'home', 'go'].filter(b => s[b]).map(b => ({ on, b, ...s[b] })));
   // The bar's first button is across the window from the rest, so its gap is the one that is not 4.
   const gaps = rows.filter(r => r.gaps.filter(g => !(r.b === 'bar' && g > 100)).some(g => g !== 4));
-  check(new Set(rows.map(r => r.b)).size === 5 && !gaps.length, `neighbours in a bar are 4px apart: ${JSON.stringify(gaps)}`);
+  check(new Set(rows.map(r => r.b)).size === 6 && !gaps.length, `neighbours in a bar are 4px apart: ${JSON.stringify(gaps)}`);
+  const askEdges = all.filter(([, s]) => s.ask2).map(([, s]) => [s.ask.right, s.ask2.right]);
+  check(askEdges.length && askEdges.every(([x, y]) => x === y), `the chat's two lines of controls end on one edge: ${JSON.stringify(askEdges)}`);
   check(rows.every(r => r.mid.length === 1), `a bar's controls share one centre line: ${JSON.stringify(rows.filter(r => r.mid.length !== 1))}`);
   check(rows.every(r => r.icons.every(i => i === 16)), `icons in a bar are 16px: ${JSON.stringify(rows.filter(r => r.icons.some(i => i !== 16)))}`);
   const rights = { bar: seen.home.bar.right, search: seen.home.search, home: seen.homePage.home.right, go: seen.homePage.go.right, panes: seen.file.panes };

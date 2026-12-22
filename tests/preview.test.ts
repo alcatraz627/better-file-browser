@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { canPreview, initPreview, isPreviewDocked, openNote, setPreviewMode, settleNote } from '../src/preview';
+import { canPreview, closePreview, discardEditor, initPreview, isPreviewDocked, isPreviewOpen, openNote, setPreviewMode, settleNote } from '../src/preview';
 import { getPreviewLayout } from '../src/storage';
 import { notes, NotesError } from '../src/notes';
 import type { Entry } from '../src/types';
@@ -42,7 +42,7 @@ describe('a note left while its work is still under way', () => {
     vi.spyOn(notes, 'write').mockImplementation(async (root, rel, text, at) => { expect(at).toBe(disk[rel].mtime); disk[rel] = { text, mtime: at! + 1 }; return { rel, mtime: at! + 1 }; });
     initPreview({ fe: document.getElementById('fe')!, toast: () => {} } as unknown as Parameters<typeof initPreview>[0]);
   });
-  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => { discardEditor(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('a picture that lands after the next note opened goes to the note it was pasted in', async () => {
     let stored = () => {};
@@ -93,6 +93,50 @@ describe('a note left while its work is still under way', () => {
     vi.mocked(notes.write).mockResolvedValue({ rel: 'a.md', mtime: 9 });
     openNote('/n', doc('b.md')); give(); await tick(10);
     expect(ta().value).toBe('B words');
+  });
+  it('closing saves what was typed, and a note in conflict stays open instead', async () => {
+    openNote('/n', doc('a.md'));
+    type('typed and closed');
+    closePreview();
+    await vi.waitFor(() => expect(disk['a.md'].text).toBe('typed and closed'));
+    openNote('/n', doc('a.md'));
+    vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_conflict', 'x'));
+    type('mine'); await settleNote();
+    closePreview();
+    expect([isPreviewOpen(), ta().value, !!document.getElementById('fe-ed-conflict')]).toEqual([true, 'mine', true]);
+  });
+  it('words that cannot be saved once the note is closed go to a new note beside it', async () => {
+    const made = vi.spyOn(notes, 'create').mockImplementation(async (root, rel) => ({ rel, mtime: 1 }));
+    openNote('/n', doc('a.md'));
+    vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_conflict', 'x'));
+    type('nowhere else'); closePreview();
+    await vi.waitFor(() => expect(made).toHaveBeenCalled());
+    expect(made.mock.calls[0][1]).toMatch(/^a-rescued-\d+/);
+    expect(made.mock.calls[0][2]).toContain('nowhere else');
+  });
+  it('a new note takes its title as its name, and one nothing was written in leaves no file', async () => {
+    disk['untitled-1.md'] = { text: '', mtime: 1 };
+    const renamed = vi.spyOn(notes, 'rename').mockImplementation(async (root, from, to) => { disk[to] = disk[from]; return { rel: to } as never; });
+    openNote('/n', doc('untitled-1.md'));
+    type('# Seed order\n'); await settleNote();
+    expect(renamed.mock.calls[0].slice(1)).toEqual(['untitled-1.md', 'seed-order.md']);
+    const gone = vi.spyOn(notes, 'delete').mockResolvedValue({ trashed: 't' } as never);
+    vi.spyOn(notes, 'purge').mockResolvedValue({} as never);
+    disk['untitled-2.md'] = { text: '', mtime: 1 };
+    openNote('/n', doc('untitled-2.md'));
+    closePreview();
+    expect(gone.mock.calls.map(c => c[1])).toEqual(['untitled-2.md']);
+  });
+  it('a --- block typed at the top is kept as text, never read as properties', async () => {
+    openNote('/n', doc('a.md'));
+    type('---\ntitle: x\n---\nwords'); await settleNote();
+    expect(disk['a.md'].text).toMatch(/^\n---\ntitle: x/);
+  });
+  it('a note deleted elsewhere keeps its words here and offers a way out', async () => {
+    openNote('/n', doc('a.md'));
+    vi.mocked(notes.write).mockRejectedValueOnce(new NotesError('notes_missing', 'x'));
+    type('only here'); await settleNote();
+    expect([ta().value, !!document.getElementById('fe-ed-resave'), !!document.getElementById('fe-ed-drop')]).toEqual(['only here', true, true]);
   });
 });
 
