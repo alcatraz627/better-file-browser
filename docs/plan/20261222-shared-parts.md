@@ -78,4 +78,4 @@ Where bfb changes several things at once it shows the same list with Undo: renam
 
 ## Out of scope
 
-Common keys across apps, Pi access and the Web Store, all on hold by the owner.
+Pi access and the Web Store, on hold by the owner. Common keys across apps were done separately the same day.
