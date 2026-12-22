@@ -197,7 +197,7 @@ async function styledDoc(text: string, href: string, page: HTMLElement, use: Pag
     if (a.getAttribute('href')!.startsWith('#')) a.removeAttribute('target');
   });
   // Line numbers in the source and the file's own address are for the app.
-  for (const el of root.querySelectorAll('*')) for (const a of [...el.attributes]) if (a.name === 'data-sl' || a.name.startsWith('data-') && a.value.includes('file:')) el.removeAttribute(a.name);
+  for (const el of [root, ...root.querySelectorAll('*')]) for (const a of [...el.attributes]) if (a.name === 'data-sl' || a.name.startsWith('data-') && a.value.includes('file:')) el.removeAttribute(a.name);
   if (use !== 'web') root.querySelectorAll('details').forEach(d => { d.open = true; });
   const meta = new Map([...root.querySelectorAll('.fe-md-fm dt')].map(dt => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? '']));
   const title = root.querySelector('h1')?.textContent?.trim() || meta.get('title') || fileName(href, 'x').slice(0, -2);

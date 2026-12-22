@@ -40,11 +40,13 @@ export function linkOf(raw: string, href = raw): RowLink | null {
   return name ? { kind: 'file', label: name, title: path, href } : null;
 }
 
+/** A link the doc's writer made. A path that bfb linked for reading is still part of the sentence. */
+const ROW_LINK = 'a[href]:not(.fe-ref)';
 /** The links in a row, in order and each once. */
 export function rowLinks(el: HTMLTableRowElement): RowLink[] {
   const seen = new Set<string>();
   const out: RowLink[] = [];
-  [...el.cells].forEach(c => c.querySelectorAll('a[href]').forEach(a => {
+  [...el.cells].forEach(c => c.querySelectorAll(ROW_LINK).forEach(a => {
     const l = linkOf(a.getAttribute('href') ?? '', (a as HTMLAnchorElement).href);
     if (!l || seen.has(l.href)) return;
     seen.add(l.href);
@@ -69,7 +71,7 @@ export function isAttached(a: Element): boolean {
 /** A cell's words without the links attached to it. */
 export function wordsOf(td: HTMLTableCellElement): string {
   const copy = td.cloneNode(true) as HTMLTableCellElement;
-  [...copy.querySelectorAll('a[href]')].filter(isAttached).forEach(a => a.remove());
+  [...copy.querySelectorAll(ROW_LINK)].filter(isAttached).forEach(a => a.remove());
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 

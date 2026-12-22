@@ -523,6 +523,7 @@ export function renderMarkdown(src: string, baseUrl = '', inner = false, nested 
     html += `<section class="fe-md-footnotes"><ol>${listed.map(id =>
       `<li id="fn-${esc(id)}">${mdInline(notes.get(id)!, baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">↩</a></li>`).join('')}</ol></section>`;
   }
-  return linkLocalPaths(`<div class="fe-md">${html}</div>`);
+  // The document's own address, for reading the paths written in it.
+  return linkLocalPaths(`<div class="fe-md"${baseUrl && !nested ? ` data-md-base="${esc(baseUrl)}"` : ''}>${html}</div>`);
 }
 

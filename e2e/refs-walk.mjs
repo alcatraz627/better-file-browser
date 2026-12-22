@@ -1,6 +1,6 @@
 // The references between the files of ~/.claude, and the kept preview they open into: a hover card
 // whose Keep open button turns it into a window that can be dragged, sized, stacked beside others,
-// closed with Esc and opened as a tab; and Show contents in the Open with menu, which opens that
+// closed with Esc and opened as a tab; paths written in any other document, linked the same way; and Show contents in the Open with menu, which opens that
 // window and not a terminal.
 //
 // References only link on a page under /Users/<name>/.claude, which a throwaway profile cannot
@@ -8,7 +8,7 @@
 // notes). The walk refuses to run if that folder already exists, and removes it when it ends.
 //
 //   node e2e/refs-walk.mjs   (BFB_THEME=light for the light theme)
-import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { launch, applyTheme, shot } from './harness.mjs';
 
 const ROOT = '/Users/Shared/.claude';
@@ -183,6 +183,50 @@ try {
   const sheet = await inWindow('sheet.csv', '.fe-ql-table');
   check(sheet?.inside && sheet.h > sheet.room[1] && await page.$eval('.fe-peek-body', b => { b.scrollTop = 200; return b.scrollTop === 200; }), 'a table scrolls inside the window', sheet);
   await shut();
+
+  // Paths written in any document are links to what they name, wherever it says them from; the file is not changed.
+  const tea = `${h.fixture}/tea`, dash = `${tea}/docs/dashboard.md`;
+  for (const d of ['.git', 'docs', 'runs', 'reports', 'scripts', 'pics']) mkdirSync(`${tea}/${d}`, { recursive: true });
+  writeFileSync(`${tea}/runs/20260101-green-batch1.jsonl`, '{"leaf":"green","grams":3}\n{"leaf":"green","grams":4}\n');
+  writeFileSync(`${tea}/runs/20260101-green-batch2.jsonl`, '{"leaf":"green","grams":5}\n');
+  for (const n of ['a', 'b', 'c']) writeFileSync(`${tea}/reports/mix-${n}-full.csv`, 'leaf,water,minutes\ngreen,200,2\nblack,250,4\n');
+  writeFileSync(`${tea}/scripts/brew.py`, '#!/usr/bin/env python3\n# Time one pot of tea. Rings when it is done.\nimport time\n\nprint("tea")\n');
+  writeFileSync(`${tea}/pics/pot.svg`, '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"><rect width="300" height="160" fill="#3a7"/></svg>');
+  writeFileSync(`${tea}/PLAN.md`, '# The plan\n\nWarm the pot first.\n\n## Steps\n\nPour.\n');
+  const text = '# Tea\n\n| File | What it is |\n|---|---|\n| `reports/mix-*-full.csv` | Every mix |\n| `runs/20260101-green-batch1.jsonl`, `-batch2.jsonl` | Two runs |\n| `runs/` | All runs |\n| `pics/pot.svg` | The pot |\n\nRun `brew.py` as `PLAN.md:7` says. Not `missing.md`, nor `python3 brew.py <root>`.\n\n```\nscripts/brew.py\n```\n';
+  writeFileSync(dash, text);
+  await page.goto(`file://${dash}`, { waitUntil: 'load' }); await page.waitForSelector('.fe-md');
+  await until(async () => (await page.$$('.fe-ref')).length >= 7);
+  await sleep(300);
+  const linked = await page.$$eval('.fe-ref', (l, root) => l.map(a => [a.textContent, decodeURIComponent(a.getAttribute('href')).replace(`file://${root}/`, '')].join(' > ')), tea);
+  check(linked.join('\n') === ['reports/mix-*-full.csv > reports/', 'runs/20260101-green-batch1.jsonl > runs/20260101-green-batch1.jsonl', '-batch2.jsonl > runs/20260101-green-batch2.jsonl', 'runs/ > runs/', 'pics/pot.svg > pics/pot.svg', 'brew.py > scripts/brew.py', 'PLAN.md:7 > PLAN.md#L7'].join('\n'), 'each path is a link to what it names; what names nothing, a command and a code block stay text', linked);
+  const cardOf = async (words, name) => {
+    await page.mouse.move(5, 890); await sleep(350);
+    const link = await page.evaluateHandle(w => [...document.querySelectorAll('.fe-ref')].find(a => a.textContent === w), words);
+    await link.hover();
+    await until(() => page.$eval('.fe-ref-card', c => !/Reading/.test(c.textContent)).catch(() => false));
+    await sleep(450);
+    await shot(page, `paths-${name}`);
+    return page.$eval('.fe-ref-card', c => ({ badge: c.querySelector('.badge').textContent, text: c.innerText.replace(/\s+/g, ' '), links: [...c.querySelectorAll('.fe-ref-list a')].map(a => a.querySelector('span').textContent), pic: !!c.querySelector('img')?.naturalWidth }));
+  };
+  let k = await cardOf('reports/mix-*-full.csv', 'pattern');
+  check(k.badge === '3 files' && k.links.join() === 'mix-a-full.csv,mix-b-full.csv,mix-c-full.csv', 'a pattern lists the files it matches', k);
+  k = await cardOf('-batch2.jsonl', 'data');
+  check(k.badge === 'jsonl' && /Rows 1/.test(k.text) && /Holds leaf, grams/.test(k.text), 'data says how much there is and what it holds', k);
+  k = await cardOf('runs/', 'folder');
+  check(k.badge === 'folder' && k.links.length === 2, 'a folder lists what is in it', k);
+  k = await cardOf('pics/pot.svg', 'picture');
+  check(k.pic, 'a picture shows', k);
+  k = await cardOf('brew.py', 'script');
+  check(/Time one pot of tea\./.test(k.text), 'a script says what its first comment says', k);
+  await page.click('.fe-ref-card [data-here]');
+  check(await until(() => page.$eval('.fe-peek.inline', e => e.textContent.includes('import time')).catch(() => false)), 'and opens right there in the page');
+  await page.keyboard.press('Escape');
+  check(readFileSync(dash, 'utf8') === text, 'the document on disk is as it was');
+  await page.mouse.move(5, 890); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll('.fe-ref')].find(a => a.textContent === 'brew.py').addEventListener('click', e => { window.went = e.currentTarget.href; e.preventDefault(); }));
+  await page.evaluate(() => [...document.querySelectorAll('.fe-ref')].find(a => a.textContent === 'brew.py').click());
+  check((await page.evaluate(() => window.went)).endsWith('/tea/scripts/brew.py'), 'a click goes to the file');
 } catch (err) {
   console.error(err);
   failed++;

@@ -1,9 +1,21 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../src/file-fetch', () => ({ fetchFileText: async () => '---\nname: shell\ndescription: One command per call.\n---\n# Shell\n', fileExists: async () => true, FileFetchError: class extends Error {} }));
-import { refOf, refsIn, cardFacts, scriptFacts, refCard, aboutParts, triggerRows } from '../src/gcc-refs';
+import { refOf, refsIn, refCard } from '../src/gcc-refs';
+import { cardFacts, scriptFacts, aboutParts, triggerRows, tableFacts, jsonFacts } from '../src/file-card';
 
 const skills = new Set(['probe', 'plan']);
+
+describe('what a card says about data', () => {
+  it('counts a table and names its columns', () => {
+    expect(tableFacts('"name",price\ntea,3\ncocoa,4\n', 'a.csv').lines).toEqual([['Rows', '2'], ['Columns', 'name, price']]);
+  });
+  it('counts JSON and names what it holds, and is quiet about broken JSON', () => {
+    expect(jsonFacts('[{"a":1,"b":2}]', 'a.json').lines).toEqual([['Items', '1'], ['Holds', 'a, b']]);
+    expect(jsonFacts('{"a":1}\n{"a":2}\n', 'a.jsonl').lines).toEqual([['Rows', '2'], ['Holds', 'a']]);
+    expect(jsonFacts('{', 'a.json').lines).toBeUndefined();
+  });
+});
 
 describe('gcc references', () => {
   it('names rules, features and conventions by path, with or without .md', () => {

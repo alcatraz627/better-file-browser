@@ -11634,7 +11634,7 @@ ${end.comment}` : end.comment;
       const listed2 = [...order, ...[...notes2.keys()].filter((k) => !order.includes(k))];
       html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes2.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
     }
-    return linkLocalPaths(`<div class="fe-md">${html}</div>`);
+    return linkLocalPaths(`<div class="fe-md"${baseUrl && !nested ? ` data-md-base="${esc(baseUrl)}"` : ""}>${html}</div>`);
   }
 
   // src/line-diff.ts
@@ -15047,7 +15047,7 @@ ${body}
       if (revealInTab(el3)) el3?.scrollIntoView();
     });
     const q2 = document.getElementById("fe-ff-q");
-    const follow3 = () => {
+    const follow4 = () => {
       const t = current2();
       if (!t) return;
       const on = !!q2?.value;
@@ -15058,11 +15058,11 @@ ${body}
       } else [t.md, t.bar].forEach((e) => e.toggleAttribute("data-tabs-all", on));
     };
     let lastHit = null;
-    q2?.addEventListener("input", follow3, true);
+    q2?.addEventListener("input", follow4, true);
     q2?.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         lastHit = document.querySelector("#fe-page mark.fe-ff-hit.on")?.closest("[data-sl], li, p, td") ?? lastHit;
-        setTimeout(follow3);
+        setTimeout(follow4);
       }
     }, true);
     document.getElementById("fe-page")?.addEventListener("scroll", () => {
@@ -18913,7 +18913,7 @@ and ${diags.length - 12} more` : "");
     }
     return out.replace(/\/$/, "");
   }
-  async function crawl(rootUrl, listDir3, opts = {}, isCancelled = () => false) {
+  async function crawl(rootUrl, listDir4, opts = {}, isCancelled = () => false) {
     const maxDepth = opts.maxDepth ?? 8;
     const maxEntries = opts.maxEntries ?? 5e3;
     const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
@@ -18925,7 +18925,7 @@ and ${diags.length - 12} more` : "");
       const batch = queue.splice(0, CONCURRENCY);
       const listed2 = await Promise.all(batch.map(async (b) => {
         try {
-          return { b, kids: await listDir3(b.url) };
+          return { b, kids: await listDir4(b.url) };
         } catch {
           return { b, kids: [] };
         }
@@ -20297,7 +20297,7 @@ and ${diags.length - 12} more` : "");
         if (!typing2()) close();
       }, ms);
     };
-    const follow3 = (e) => {
+    const follow4 = (e) => {
       if (!peeking() || e.buttons) return;
       const r = side2.getBoundingClientRect();
       const on = e.clientX <= r.right + SLACK_PX && e.clientY >= r.top - SLACK_PX && e.clientY <= r.bottom + SLACK_PX;
@@ -20323,8 +20323,8 @@ and ${diags.length - 12} more` : "");
     side2.addEventListener("pointerenter", () => {
       if (leaving) open2();
     });
-    document.addEventListener("pointermove", follow3, { passive: true });
-    document.documentElement.addEventListener("pointerleave", follow3);
+    document.addEventListener("pointermove", follow4, { passive: true });
+    document.documentElement.addEventListener("pointerleave", follow4);
     side2.addEventListener("focusout", () => {
       if (peeking() && !side2.matches(":hover")) later();
     });
@@ -25008,10 +25008,11 @@ ${added}`;
     const name2 = path.split("/").pop();
     return name2 ? { kind: "file", label: name2, title: path, href } : null;
   }
+  var ROW_LINK = "a[href]:not(.fe-ref)";
   function rowLinks(el3) {
     const seen2 = /* @__PURE__ */ new Set();
     const out = [];
-    [...el3.cells].forEach((c) => c.querySelectorAll("a[href]").forEach((a) => {
+    [...el3.cells].forEach((c) => c.querySelectorAll(ROW_LINK).forEach((a) => {
       const l = linkOf(a.getAttribute("href") ?? "", a.href);
       if (!l || seen2.has(l.href)) return;
       seen2.add(l.href);
@@ -25030,7 +25031,7 @@ ${added}`;
   }
   function wordsOf3(td) {
     const copy = td.cloneNode(true);
-    [...copy.querySelectorAll("a[href]")].filter(isAttached).forEach((a) => a.remove());
+    [...copy.querySelectorAll(ROW_LINK)].filter(isAttached).forEach((a) => a.remove());
     return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
   }
   async function linkStates(links) {
@@ -30002,6 +30003,11 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ref-lines dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mt)}
 .fe-ref-sec{display:block;max-width:100%;padding:0;border:0;background:none;color:var(--mt);font:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .fe-ref-sec:hover,.fe-ref-sec:focus-visible{color:var(--ac);text-decoration:underline}
+.fe-ref-pic{display:block;max-width:100%;max-height:20vh;margin:0 auto var(--sp-3);border-radius:var(--r-sm)}
+.fe-ref-list{margin:0 0 var(--sp-3)}
+.fe-ref-list>.row{color:var(--tx);text-decoration:none}
+.fe-ref-list>.row>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe-ref-list small{color:var(--dm)}
 .fe-ref-foot{font-size:var(--fs-xs);color:var(--dm)}
 .fe-ask-qmenu{min-width:240px;max-width:320px;max-height:60vh;overflow:auto}
 .fe-ask-qmenu-h{padding:var(--sp-2) var(--row-px);font-size:var(--fs-xs);color:var(--dm)}
@@ -32556,7 +32562,7 @@ th.sorted{color:var(--tx)}
       closeOf.set(o, code2.length);
     }
     const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
-    const blockOf2 = (at2) => {
+    const blockOf3 = (at2) => {
       let best = null;
       for (const b of blocks) {
         if (b.open >= at2) break;
@@ -32569,7 +32575,7 @@ th.sorted{color:var(--tx)}
     const add2 = (name2, kind, at2, o = {}) => {
       if (!name2 || (o.owner ? JS_FIRM : JS_WORDS).has(name2) || seen2.has(`${at2}`)) return;
       seen2.add(`${at2}`);
-      const b = o.from === void 0 ? blockOf2(at2) : null;
+      const b = o.from === void 0 ? blockOf3(at2) : null;
       defs.push({ name: name2, kind, at: at2, line: lineAt(at2), from: b?.open ?? 0, to: b?.close ?? src.length, top: !b, ...o });
     };
     const each = (re, fn) => {
@@ -32595,24 +32601,24 @@ th.sorted{color:var(--tx)}
     each(`(?<![.\\w$])(?:const|let|var)\\s+(?!enum\\b)(?:(${NAME2})|([{[]))`, (m, at2) => {
       if (m[2]) {
         const open2 = at2 + m[0].length - 1;
-        for (const b of bound2(code2, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf2(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
+        for (const b of bound2(code2, open2 + 1, closeOf.get(open2) ?? open2)) add2(b.name, blockOf3(b.at)?.open === open2 ? "const" : "local", b.at, scopeAround(open2));
         return;
       }
       const name2 = tail(m, at2, m[1]), rest = code2.slice(name2 + m[1].length, name2 + m[1].length + 400);
       const fn = /^\s*(?::[^=]*(?:=>[^=]*)?)?=\s*(?:async\s*)?(?:function\b|[\w$]+\s*=>|(?:<[^>]*>\s*)?\()/.test(rest);
       const arrow = fn && isArrow(name2 + m[1].length);
-      add2(m[1], arrow ? "function" : blockOf2(at2) ? "local" : "const", name2);
+      add2(m[1], arrow ? "function" : blockOf3(at2) ? "local" : "const", name2);
       for (let i3 = name2 + m[1].length; i3 < code2.length && code2[i3] !== ";" && code2[i3] !== "\n"; i3++) {
         if (closeOf.has(i3)) {
           i3 = closeOf.get(i3);
           continue;
         }
         const more = code2[i3] === "," ? new RegExp(`^,\\s*(${NAME2})\\s*(?=[=,:;\\n]|$)`).exec(code2.slice(i3, i3 + 120)) : null;
-        if (more) add2(more[1], blockOf2(at2) ? "local" : "const", i3 + more[0].indexOf(more[1]));
+        if (more) add2(more[1], blockOf3(at2) ? "local" : "const", i3 + more[0].indexOf(more[1]));
       }
     });
     function scopeAround(at2) {
-      const b = blockOf2(at2);
+      const b = blockOf3(at2);
       return { from: b?.open ?? 0, to: b?.close ?? src.length, top: !b };
     }
     function isArrow(at2) {
@@ -32626,7 +32632,7 @@ th.sorted{color:var(--tx)}
       const inside2 = code2.slice(b.open + 1, b.close);
       for (const m of inside2.matchAll(new RegExp(`(?<=^|[;,{}\\n])[ \\t]*(?:(?:public|private|protected|readonly|static|async|override|abstract|declare|get|set)\\s+|\\*\\s*)*(#?${NAME2})\\s*[?!]?\\s*(<[^(){}]*>)?\\s*([(:=,;]|$|(?=\\n|\\}))`, "g"))) {
         const at2 = b.open + 1 + m.index + m[0].indexOf(m[1], m[0].length - m[0].trimStart().length);
-        const own3 = blockOf2(at2);
+        const own3 = blockOf3(at2);
         if (own3?.open !== b.open || pairs2.some((p) => p.ch === "(" && p.open < at2 && p.close > at2 && p.open > b.open)) continue;
         add2(m[1], m[3] === "(" ? "method" : "field", at2, { from: 0, to: src.length, top: false, owner: b.name });
       }
@@ -32682,7 +32688,7 @@ th.sorted{color:var(--tx)}
       for (const b of params) add2(b.name, "param", b.at, { from: p.open, to: end, top: false });
     }
     each(`(?<![.\\w$])(${NAME2})\\s*=>`, (m, at2) => {
-      const nl = blockOf2(at2)?.close ?? src.length;
+      const nl = blockOf3(at2)?.close ?? src.length;
       add2(m[1], "param", at2, { from: at2, to: nl, top: false });
     });
     const imports = [], reexports = [], exportedAs = {};
@@ -34171,7 +34177,7 @@ ${app2.outerHTML}
       a.setAttribute("href", relativeHref(href, a.href));
       if (a.getAttribute("href").startsWith("#")) a.removeAttribute("target");
     });
-    for (const el3 of root2.querySelectorAll("*")) for (const a of [...el3.attributes]) if (a.name === "data-sl" || a.name.startsWith("data-") && a.value.includes("file:")) el3.removeAttribute(a.name);
+    for (const el3 of [root2, ...root2.querySelectorAll("*")]) for (const a of [...el3.attributes]) if (a.name === "data-sl" || a.name.startsWith("data-") && a.value.includes("file:")) el3.removeAttribute(a.name);
     if (use !== "web") root2.querySelectorAll("details").forEach((d) => {
       d.open = true;
     });
@@ -36241,7 +36247,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
-      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy. Preview first.")
+      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.link, T.blue, "Paths", "A path in code is a link. Hover for a card.") + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy. Preview first.")
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
@@ -41400,14 +41406,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     card5.id = "fe-sv-card";
     card5.hidden = true;
     el("fe").append(card5);
-    let cardTimer = null, cardFor = null;
+    let cardTimer = null, cardFor2 = null;
     function hideCard() {
       if (cardTimer) {
         clearTimeout(cardTimer);
         cardTimer = null;
       }
       card5.hidden = true;
-      cardFor = null;
+      cardFor2 = null;
     }
     function showCard(item2) {
       const p = getSaved().find((x2) => x2.path === item2.dataset.path);
@@ -41428,11 +41434,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         card5.style.left = `${Math.round(r.left + 24)}px`;
         card5.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
       }
-      cardFor = item2;
+      cardFor2 = item2;
     }
     svList.addEventListener("pointerover", (e) => {
       const item2 = e.target.closest(".fe-pl-item");
-      if (item2 === cardFor) {
+      if (item2 === cardFor2) {
         if (cardTimer) {
           clearTimeout(cardTimer);
           cardTimer = null;
@@ -41938,13 +41944,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (notesRoot()) renderNotes(notesRoot());
       searchInside();
     };
-    const listings = /* @__PURE__ */ new Map();
+    const listings2 = /* @__PURE__ */ new Map();
     const namesIn2 = (path) => {
-      const hit = listings.get(path);
+      const hit = listings2.get(path);
       if (hit && Date.now() - hit.at < 6e4) return hit.names;
       const href = fileHref(path);
       const names2 = fetchFileText(href).then((t) => parseListing(t, href).map((e) => e.name)).catch(() => []);
-      listings.set(path, { at: Date.now(), names: names2 });
+      listings2.set(path, { at: Date.now(), names: names2 });
       return names2;
     };
     const insideSaved = async (q2) => {
@@ -47537,30 +47543,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
   }
 
-  // src/gcc-refs.ts
-  var DIRS = { skills: "skill", rules: "rule", features: "feature", conventions: "convention", personas: "persona" };
-  var SCRIPT = /^scripts\/[\w.-]+(?:\/[\w.-]+)*\.(?:sh|bash|zsh|py|ts|mjs|js)$/;
-  function refOf(token, skills) {
-    const t = token.trim().replace(/^(?:~|\/(?:Users|home)\/[^/]+)\/\.claude\//, "");
-    const slash = /^\/([a-z][\w-]*)$/.exec(t);
-    if (slash) return skills.has(slash[1]) ? { kind: "skill", rel: `skills/${slash[1]}/SKILL.md` } : null;
-    if (SCRIPT.test(t)) return { kind: "script", rel: t };
-    const m = /^(skills|rules|features|conventions|personas)\/([\w.-]+(?:\/[\w.-]+)*)\/?$/.exec(t);
-    if (!m) return null;
-    if (m[1] === "skills" && !m[2].endsWith(".md")) return { kind: "skill", rel: `skills/${m[2].split("/")[0]}/SKILL.md` };
-    return { kind: DIRS[m[1]], rel: `${m[1]}/${m[2]}${/\.\w+$/.test(m[2]) ? "" : ".md"}` };
-  }
-  function refsIn(text2, skills) {
-    const hits = [];
-    const re = /(^|[\s"'=(:])((?:~\/\.claude\/|\/(?:Users|home)\/[^/\s"']+\/\.claude\/)?(?:skills|rules|features|conventions|personas|scripts)\/[\w.\/-]+)/g;
-    for (let m; m = re.exec(text2); ) {
-      const token = m[2].replace(/[.,/]+$/, "");
-      const ref = refOf(token, skills);
-      const start = m.index + m[1].length;
-      if (ref) hits.push({ start, end: start + token.length, ref });
-    }
-    return hits;
-  }
+  // src/file-card.ts
   function cardFacts(text2) {
     const fm2 = /^---\n([\s\S]*?)\n---/.exec(text2);
     const rows2 = fm2 ? frontMatterRows(fm2[1].split("\n")) : [];
@@ -47620,10 +47603,111 @@ ${rows2.join("\n")}`, name: name2 };
     }
     return [...by];
   }
+  function tableFacts(text2, name2) {
+    const lines = text2.split("\n").filter((l) => l.trim()), sep = /\.tsv$/i.test(name2) ? "	" : ",";
+    const cols = (lines[0] ?? "").split(sep).map((c) => c.trim().replace(/^"|"$/g, "")).filter(Boolean);
+    return { name: name2, triggers: [], sections: [], lines: [["Rows", Math.max(0, lines.length - 1).toLocaleString("en-US")], ["Columns", cols.join(", ")]] };
+  }
+  function jsonFacts(text2, name2) {
+    const none2 = { name: name2, triggers: [], sections: [] };
+    const keys2 = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).join(", ") : "";
+    try {
+      if (/\.(jsonl|ndjson)$/i.test(name2)) {
+        const rows2 = text2.split("\n").filter((l) => l.trim());
+        return { ...none2, lines: [["Rows", rows2.length.toLocaleString("en-US")], ["Holds", keys2(JSON.parse(rows2[0] ?? "null"))]].filter((l) => l[1]) };
+      }
+      const v = JSON.parse(text2);
+      return { ...none2, lines: (Array.isArray(v) ? [["Items", v.length.toLocaleString("en-US")], ["Holds", keys2(v[0])]] : [["Holds", keys2(v)]]).filter((l) => l[1]) };
+    } catch {
+      return none2;
+    }
+  }
+  var facts = /* @__PURE__ */ new Map();
+  var cardBtn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-size="xs" data-${act3} title="${title2}" aria-label="${title2}">${icon3}</button>`;
+  var POINTS = 4;
+  var SECTIONS = 5;
+  function cardBody(f) {
+    const { lead, points } = aboutParts(f.about ?? "");
+    const md2 = (t) => mdInline(t, "", { html: false });
+    const line2 = (label, body) => `<dt>${esc(label)}</dt><dd>${body}</dd>`;
+    const lines = [
+      f.hint ? line2("Takes", `<code>${esc(f.hint)}</code>`) : "",
+      f.sections.length ? line2("Inside", f.sections.slice(0, SECTIONS).map((t) => `<button type="button" class="fe-ref-sec" data-sec="${esc(t)}" title="Read this part">${esc(t)}</button>`).join("")) : "",
+      ...(f.lines ?? []).map(([label, value2]) => line2(label, `<span title="${esc(value2)}">${esc(value2)}</span>`)),
+      ...triggerRows(f.triggers).map(([kind, values]) => line2(kind[0].toUpperCase() + kind.slice(1), `<span title="${esc(values.join(", "))}">${values.map(esc).join(", ")}</span>`))
+    ].join("");
+    return (lead ? `<p class="fe-ref-lead">${md2(lead)}</p>` : "") + (points.length ? `<ul class="fe-ref-points">${points.slice(0, POINTS).map((t) => `<li>${md2(t)}</li>`).join("")}</ul>` : "") + (lines ? `<dl class="fe-ref-lines">${lines}</dl>` : "");
+  }
+  function fileCard(o, link) {
+    const el3 = document.createElement("div");
+    el3.className = "fe-ctx fe-ref-card";
+    const inPage = !!link?.closest(".fe-md") && !link.closest(".fe-peek");
+    const head = (name2) => `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(o.badge)}</span><span class="fe-ref-name">${esc(name2)}</span><span class="fe-ref-do">${inPage ? cardBtn("here", UI_ICON.expand, "Open here") : ""}${cardBtn("keep", UI_ICON.pin, "Keep open")}</span></div>`;
+    const draw3 = (f) => {
+      el3.innerHTML = head(f.name ?? o.name) + (o.picture ? `<img class="fe-ref-pic" src="${esc(o.url)}" alt="">` : "") + cardBody(f) + `<div class="fe-ref-foot">${esc(o.foot ?? o.name)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
+    };
+    el3.innerHTML = `${head(o.name)}<p class="fe-ref-lead">Reading\u2026</p>`;
+    el3.addEventListener("click", (e) => {
+      const t = e.target, sec = t.closest("[data-sec]");
+      if (inPage && (sec || t.closest("[data-here]"))) {
+        closeLayer(el3);
+        openInlinePeek(link, o.path, sec?.dataset.sec);
+        return;
+      }
+      if (!sec && !t.closest("[data-keep]")) return;
+      const at2 = el3.getBoundingClientRect();
+      closeLayer(el3);
+      openPeek(o.path, { x: at2.left, y: at2.top });
+    });
+    if (!o.read) {
+      draw3({ name: o.name, triggers: [], sections: [], ...o.facts });
+      return el3;
+    }
+    const read3 = o.read;
+    if (!facts.has(o.url)) facts.set(o.url, fetchFileText(o.url).then(read3).catch(() => null));
+    void facts.get(o.url).then((f) => {
+      if (f) draw3(f);
+      else el3.querySelector(".fe-ref-lead").textContent = "Could not read this file.";
+    });
+    return el3;
+  }
+  var ENTRIES = 8;
+  function folderCard(name2, dir2, entries, badge2 = "folder") {
+    const el3 = document.createElement("div");
+    el3.className = "fe-ctx fe-ref-card";
+    const shown3 = entries.filter((e) => !e.isParent && !e.isHidden).sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name, void 0, { numeric: true }));
+    const more = shown3.length - ENTRIES;
+    el3.innerHTML = `<div class="fe-ref-head"><span class="badge" data-size="sm">${esc(badge2)}</span><span class="fe-ref-name">${esc(name2)}</span></div><div class="fe-ref-list">${shown3.slice(0, ENTRIES).map((e) => `<a class="row" href="${esc(fileHref(dir2 + e.name) + (e.isDir ? "/" : ""))}">${getIcon(e, null)}<span>${esc(e.name)}</span><small>${e.isDir ? "" : esc(fmtSize(e.rawBytes))}</small></a>`).join("") || '<p class="fe-ref-lead">Empty</p>'}</div><div class="fe-ref-foot">${esc(dir2)}${more > 0 ? ` \xB7 ${more} more` : ""}</div>`;
+    return el3;
+  }
+
+  // src/gcc-refs.ts
+  var DIRS = { skills: "skill", rules: "rule", features: "feature", conventions: "convention", personas: "persona" };
+  var SCRIPT = /^scripts\/[\w.-]+(?:\/[\w.-]+)*\.(?:sh|bash|zsh|py|ts|mjs|js)$/;
+  function refOf(token, skills) {
+    const t = token.trim().replace(/^(?:~|\/(?:Users|home)\/[^/]+)\/\.claude\//, "");
+    const slash = /^\/([a-z][\w-]*)$/.exec(t);
+    if (slash) return skills.has(slash[1]) ? { kind: "skill", rel: `skills/${slash[1]}/SKILL.md` } : null;
+    if (SCRIPT.test(t)) return { kind: "script", rel: t };
+    const m = /^(skills|rules|features|conventions|personas)\/([\w.-]+(?:\/[\w.-]+)*)\/?$/.exec(t);
+    if (!m) return null;
+    if (m[1] === "skills" && !m[2].endsWith(".md")) return { kind: "skill", rel: `skills/${m[2].split("/")[0]}/SKILL.md` };
+    return { kind: DIRS[m[1]], rel: `${m[1]}/${m[2]}${/\.\w+$/.test(m[2]) ? "" : ".md"}` };
+  }
+  function refsIn(text2, skills) {
+    const hits = [];
+    const re = /(^|[\s"'=(:])((?:~\/\.claude\/|\/(?:Users|home)\/[^/\s"']+\/\.claude\/)?(?:skills|rules|features|conventions|personas|scripts)\/[\w.\/-]+)/g;
+    for (let m; m = re.exec(text2); ) {
+      const token = m[2].replace(/[.,/]+$/, "");
+      const ref = refOf(token, skills);
+      const start = m.index + m[1].length;
+      if (ref) hits.push({ start, end: start + token.length, ref });
+    }
+    return hits;
+  }
   var claudeRoot = () => /^(\/(?:Users|home)\/[^/]+\/\.claude)\//.exec(decodeURIComponent(location.pathname))?.[1] ?? null;
   var skillNames = null;
   var looked2 = /* @__PURE__ */ new WeakSet();
-  var facts = /* @__PURE__ */ new Map();
   var exists = /* @__PURE__ */ new Map();
   var existsOnce = (url) => {
     if (!exists.has(url)) exists.set(url, fileExists(url));
@@ -47680,49 +47764,201 @@ ${rows2.join("\n")}`, name: name2 };
     frag.append(text2.slice(at2));
     s.replaceChildren(frag);
   }
-  var cardBtn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-size="xs" data-${act3} title="${title2}" aria-label="${title2}">${icon3}</button>`;
-  var POINTS = 4;
-  var SECTIONS = 5;
-  function cardBody(f) {
-    const { lead, points } = aboutParts(f.about ?? "");
-    const md2 = (t) => mdInline(t, "", { html: false });
-    const line2 = (label, body) => `<dt>${esc(label)}</dt><dd>${body}</dd>`;
-    const lines = [
-      f.hint ? line2("Takes", `<code>${esc(f.hint)}</code>`) : "",
-      f.sections.length ? line2("Inside", f.sections.slice(0, SECTIONS).map((t) => `<button type="button" class="fe-ref-sec" data-sec="${esc(t)}" title="Read this part">${esc(t)}</button>`).join("")) : "",
-      ...triggerRows(f.triggers).map(([kind, values]) => line2(kind[0].toUpperCase() + kind.slice(1), `<span title="${esc(values.join(", "))}">${values.map(esc).join(", ")}</span>`))
-    ].join("");
-    return (lead ? `<p class="fe-ref-lead">${md2(lead)}</p>` : "") + (points.length ? `<ul class="fe-ref-points">${points.slice(0, POINTS).map((t) => `<li>${md2(t)}</li>`).join("")}</ul>` : "") + (lines ? `<dl class="fe-ref-lines">${lines}</dl>` : "");
+  var refCard = (ref, url, link) => fileCard({ badge: ref.kind, name: ref.rel, path: `${claudeRoot()}/${ref.rel}`, url, read: ref.kind === "script" ? (t) => scriptFacts(t, ref.rel) : cardFacts }, link);
+
+  // src/doc-paths.ts
+  var MOST_PARENTS = 8;
+  var MOST_BESIDE = 40;
+  var EXT = /[^/.\s]\.[A-Za-z][A-Za-z0-9]{0,9}$/;
+  var DOTFILE = /^\.[A-Za-z][\w.-]+$/;
+  var SKIP5 = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "target", "venv", "__pycache__"]);
+  function writtenPath(text2) {
+    let t = text2.trim();
+    if (!t || t.length > 260 || /[\n<>|"`$;&=]|^\w+:\/\/|\/\//.test(t)) return null;
+    const at2 = /:(\d+)(?:[:-]\d+)?$/.exec(t);
+    if (at2) t = t.slice(0, at2.index);
+    const from = t.startsWith("~/") ? "home" : t.startsWith("/") ? "root" : "here";
+    const body = t.replace(/^~?\//, ""), folder2 = body.endsWith("/");
+    const segs = body.split("/").filter((s) => s && s !== ".");
+    if (!segs.length) return null;
+    const last = segs[segs.length - 1], ending = segs.length === 1 && /^-[\w.-]+$/.test(last) && EXT.test(last);
+    if (from === "here" && segs.length === 1 && !folder2 && !EXT.test(last) && !DOTFILE.test(last)) return null;
+    if (/\s/.test(t) && !EXT.test(last)) return null;
+    return { segs, folder: folder2, from, ending, glob: segs.some(isGlob), ...at2 ? { line: Number(at2[1]) } : {} };
   }
-  function refCard(ref, url, link) {
-    const el3 = document.createElement("div");
-    el3.className = "fe-ctx fe-ref-card";
-    const path = `${claudeRoot()}/${ref.rel}`;
-    const inPage = !!link?.closest(".fe-md") && !link.closest(".fe-peek");
-    const head = (name2) => `<div class="fe-ref-head"><span class="badge" data-size="sm">${ref.kind}</span><span class="fe-ref-name">${esc(name2)}</span><span class="fe-ref-do">${inPage ? cardBtn("here", UI_ICON.expand, "Open here") : ""}${cardBtn("keep", UI_ICON.pin, "Keep open")}</span></div>`;
-    el3.innerHTML = `${head(ref.rel)}<p class="fe-ref-lead">Reading\u2026</p>`;
-    el3.addEventListener("click", (e) => {
-      const t = e.target, sec = t.closest("[data-sec]");
-      if (inPage && (sec || t.closest("[data-here]"))) {
-        closeLayer(el3);
-        openInlinePeek(link, path, sec?.dataset.sec);
-        return;
+  var isGlob = (s) => /[*…]/.test(s);
+  var globRe = (s) => new RegExp(`^${s.split(/[*…]+/).map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
+  var parentOf2 = (dir2) => dir2.replace(/[^/]+\/$/, "") || "/";
+  async function follow3(from, w, list4) {
+    let dir2 = from;
+    for (let i3 = 0; i3 < w.segs.length; i3++) {
+      const seg = w.segs[i3], last = i3 === w.segs.length - 1;
+      if (seg === "..") {
+        dir2 = parentOf2(dir2);
+        if (last) return { path: dir2, isDir: true };
+        continue;
       }
-      if (!sec && !t.closest("[data-keep]")) return;
-      const at2 = el3.getBoundingClientRect();
-      closeLayer(el3);
-      openPeek(path, { x: at2.left, y: at2.top });
-    });
-    const read3 = ref.kind === "script" ? (t) => scriptFacts(t, ref.rel) : cardFacts;
-    if (!facts.has(url)) facts.set(url, fetchFileText(url).then(read3).catch(() => null));
-    void facts.get(url).then((f) => {
-      if (!f) {
-        el3.querySelector(".fe-ref-lead").textContent = "Could not read this file.";
-        return;
+      const entries = await list4(dir2);
+      if (!entries) return null;
+      if (isGlob(seg)) {
+        const re = globRe(seg), hits = entries.filter((e) => re.test(e.name) && (!w.folder || !last || e.isDir));
+        if (!hits.length) return null;
+        if (hits.length === 1 && !last) {
+          if (!hits[0].isDir) return null;
+          dir2 += hits[0].name + "/";
+          continue;
+        }
+        if (hits.length === 1) return { path: dir2 + hits[0].name + (hits[0].isDir ? "/" : ""), isDir: hits[0].isDir, entry: hits[0] };
+        return { path: dir2, isDir: true, matches: { dir: dir2, entries: hits } };
       }
-      el3.innerHTML = head(f.name ?? ref.rel) + cardBody(f) + `<div class="fe-ref-foot">${esc(ref.rel)}${f.updated ? ` \xB7 updated ${esc(isIsoStamp(f.updated) ? whenText(f.updated) : f.updated)}` : ""}</div>`;
+      const hit = entries.find((e) => e.name === seg);
+      if (!hit || !hit.isDir && (!last || w.folder)) return null;
+      if (last) return { path: dir2 + seg + (hit.isDir ? "/" : ""), isDir: hit.isDir, entry: hit };
+      dir2 += seg + "/";
+    }
+    return null;
+  }
+  var PathReader = class {
+    constructor(docDir, home, list4) {
+      this.docDir = docDir;
+      this.home = home;
+      this.list = list4;
+      this.root = null;
+      /** Folders named so far, the latest last: "kept in `extractor/`" says where the bare names after it are. */
+      this.named = [];
+      this.above = () => {
+        const out = [this.docDir];
+        for (let d = this.docDir; out.length < MOST_PARENTS && d !== "/" && d !== `${this.home}/`; ) out.push(d = parentOf2(d));
+        return this.home ? out.filter((d) => d.startsWith(`${this.home}/`) || !this.docDir.startsWith(`${this.home}/`)) : out;
+      };
+    }
+    /** The project's folder: the nearest one holding .git, else the document's own. */
+    project() {
+      return this.root ??= (async () => {
+        for (const d of this.above()) if ((await this.list(d))?.some((e) => e.name === ".git")) return d;
+        return this.docDir;
+      })();
+    }
+    /** `before` is the file the span just before it, in the same line or cell, came to. */
+    async find(text2, before) {
+      const w = writtenPath(text2);
+      if (!w) return null;
+      const got = w.ending ? await this.ending(w.segs[0], before) : await this.place(w);
+      if (got?.isDir && !got.matches) this.named.push(got.path);
+      return got && w.line && !got.isDir ? { ...got, line: w.line } : got;
+    }
+    async place(w) {
+      if (w.from === "root") return follow3("/", w, this.list);
+      if (w.from === "home") return this.home ? follow3(`${this.home}/`, w, this.list) : null;
+      const root2 = await this.project();
+      for (const d of this.above()) {
+        if (!d.startsWith(root2) && w.segs.length < 2) break;
+        const got = await follow3(d, w, this.list);
+        if (got) return got;
+      }
+      return w.segs.length === 1 && !w.glob ? this.beside(w, root2) : null;
+    }
+    /** A name written without its folder: the one folder under the document's or the project's that holds it. */
+    async beside(w, root2) {
+      const hits = /* @__PURE__ */ new Map();
+      for (const top2 of /* @__PURE__ */ new Set([this.docDir, root2])) {
+        const dirs = (await this.list(top2) ?? []).filter((e) => e.isDir && !e.name.startsWith(".") && !SKIP5.has(e.name)).slice(0, MOST_BESIDE);
+        const got = await Promise.all(dirs.map((d) => follow3(`${top2}${d.name}/`, w, this.list)));
+        got.forEach((g) => {
+          if (g) hits.set(g.path, g);
+        });
+      }
+      if (hits.size < 2) return [...hits.values()][0] ?? null;
+      for (const dir2 of [...this.named].reverse()) {
+        const own3 = [...hits.values()].filter((h) => h.path.startsWith(dir2));
+        if (own3.length === 1) return own3[0];
+      }
+      return null;
+    }
+    /** `-batch2.jsonl` after `run/20261110-batch1.jsonl`: the file there that ends so and starts most like the one before. */
+    async ending(end, before) {
+      if (!before || before.isDir) return null;
+      const cut2 = before.path.lastIndexOf("/") + 1, dir2 = before.path.slice(0, cut2), name2 = before.path.slice(cut2);
+      const shared = (a) => {
+        let i3 = 0;
+        while (i3 < a.length && a[i3] === name2[i3]) i3++;
+        return i3;
+      };
+      const hits = (await this.list(dir2) ?? []).filter((e) => !e.isDir && e.name.endsWith(end) && shared(e.name) > 0).sort((a, b) => shared(b.name) - shared(a.name) || a.name.length - b.name.length);
+      if (!hits.length || hits.length > 1 && shared(hits[0].name) === shared(hits[1].name) && hits[0].name.length === hits[1].name.length) return null;
+      return { path: dir2 + hits[0].name, isDir: false, entry: hits[0] };
+    }
+  };
+
+  // src/doc-path-links.ts
+  var MOST = 600;
+  var FRESH_MS = 5e3;
+  var READ_MB = 2;
+  var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"]);
+  var SCRIPTS = /* @__PURE__ */ new Set(["sh", "bash", "zsh", "py", "ts", "tsx", "mjs", "js", "jsx", "rb", "go", "rs", "swift", "yml", "yaml", "toml"]);
+  var listings = /* @__PURE__ */ new Map();
+  function listDir3(dir2) {
+    const had = listings.get(dir2);
+    if (had && Date.now() - had.at < FRESH_MS) return had.got;
+    const url = fileHref(dir2), got = fetchFileText(url).then((t) => parseListing(t, url).filter((e) => !e.isParent), () => null);
+    listings.set(dir2, { at: Date.now(), got });
+    return got;
+  }
+  function readerFor(e, name2) {
+    const ext2 = e ? getExt(e) : "";
+    if (!e || e.rawBytes > READ_MB * 1024 * 1024) return void 0;
+    if (isMarkdownExt(ext2)) return cardFacts;
+    if (ext2 === "csv" || ext2 === "tsv") return (t) => tableFacts(t, name2);
+    if (ext2 === "json" || ext2 === "jsonl" || ext2 === "ndjson") return (t) => jsonFacts(t, name2);
+    return SCRIPTS.has(ext2) ? (t) => scriptFacts(t, name2) : void 0;
+  }
+  function cardFor(f, link) {
+    const name2 = f.path.split("/").filter(Boolean).pop() ?? f.path;
+    if (f.matches) return folderCard(link.textContent ?? name2, f.path, f.matches.entries, `${f.matches.entries.length} files`);
+    if (f.isDir) {
+      const el3 = folderCard(name2, f.path, []);
+      void listDir3(f.path).then((all2) => {
+        if (all2) el3.replaceChildren(...folderCard(name2, f.path, all2).childNodes);
+      });
+      return el3;
+    }
+    const e = f.entry, ext2 = e ? getExt(e) : "";
+    const about = [e && e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", e && Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
+    return fileCard({ badge: ext2 || "file", name: name2, path: f.path, url: fileHref(f.path), read: readerFor(e, name2), foot: about || name2, picture: PICTURES.has(ext2) }, link);
+  }
+  function linkSpan(code2, f) {
+    if (!code2.isConnected || code2.closest("a")) return;
+    const a = document.createElement("a");
+    a.className = "fe-ref";
+    a.href = fileHref(f.path) + (f.line ? `#L${f.line}` : "");
+    a.dataset.kind = f.isDir ? "folder" : "file";
+    a.setAttribute("aria-label", `${code2.textContent}, ${f.path}`);
+    code2.replaceWith(a);
+    a.append(code2);
+    hoverCard(a, () => cardFor(f, a), { place: "below", align: "start" });
+  }
+  var looked3 = /* @__PURE__ */ new WeakSet();
+  var blockOf2 = (el3) => el3.closest("td, th, li, p, dd, dt, h1, h2, h3, h4, h5, h6");
+  function linkDocPaths() {
+    const claude = claudeRoot();
+    document.querySelectorAll(".fe-md[data-md-base]").forEach((md2) => {
+      const spans = [...md2.querySelectorAll("code")].filter((c) => !looked3.has(c) && !c.closest("pre, a")).slice(0, MOST);
+      if (!spans.length) return;
+      spans.forEach((c) => looked3.add(c));
+      const from = placeOf(md2.dataset.mdBase)?.path;
+      const paths = spans.filter((c) => writtenPath(c.textContent ?? "") && !(claude && refOf(c.textContent ?? "", /* @__PURE__ */ new Set())));
+      if (!from || !paths.length) return;
+      const home = /^\/(?:Users|home)\/[^/]+/.exec(from)?.[0] ?? "";
+      const reader = new PathReader(from.replace(/[^/]*$/, ""), home, listDir3);
+      void (async () => {
+        let before = { block: null, found: null };
+        for (const c of paths) {
+          const block = blockOf2(c), found = await reader.find(c.textContent ?? "", block === before.block ? before.found : null);
+          if (found) linkSpan(c, found);
+          before = { block, found: found ?? (block === before.block ? before.found : null) };
+        }
+      })();
     });
-    return el3;
   }
 
   // src/md-ui.ts
@@ -47779,6 +48015,7 @@ ${rows2.join("\n")}`, name: name2 };
         dressFrontMatter(toast);
         toneHere();
         linkGccRefs();
+        linkDocPaths();
         directionsHere();
       }).observe(fe, {
         childList: true,
@@ -47789,6 +48026,7 @@ ${rows2.join("\n")}`, name: name2 };
       dressFrontMatter(toast);
       toneHere();
       linkGccRefs();
+      linkDocPaths();
     }
     document.addEventListener("click", (e) => {
       const t = e.target;
@@ -47818,11 +48056,11 @@ ${rows2.join("\n")}`, name: name2 };
   function showSource(block, on) {
     block.querySelector(".fe-md-mermaid-source")?.toggleAttribute("hidden", !on);
   }
-  var looked3 = /* @__PURE__ */ new WeakSet();
+  var looked4 = /* @__PURE__ */ new WeakSet();
   function linkFrontMatterPaths() {
     document.querySelectorAll(".fe-md-fm .fe-fm-path").forEach((span2) => {
-      if (looked3.has(span2) || span2.tagName === "A") return;
-      looked3.add(span2);
+      if (looked4.has(span2) || span2.tagName === "A") return;
+      looked4.add(span2);
       const base5 = span2.closest(".fe-md-fm")?.dataset.fmBase || location.href;
       const rel = span2.dataset.fmPath || "";
       void findPath(rel, base5).then((url) => {

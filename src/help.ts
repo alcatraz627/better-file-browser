@@ -127,6 +127,7 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.search, T.teal, 'Find', 'Inside this file.', keyFor('filter')) +
       card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
       card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width')) +
+      card(UI_ICON.link, T.blue, 'Paths', 'A path in code is a link. Hover for a card.') +
       card(UI_ICON.stack, T.teal, 'Archives', 'Zip, Word, apk: look inside.') +
       card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy. Preview first.')) },
 

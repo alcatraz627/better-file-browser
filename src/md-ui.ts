@@ -3,6 +3,7 @@
 // a picture that opens in the large viewer with its neighbours.
 import { copyWithCheck } from './copy-done';
 import { linkGccRefs } from './gcc-refs';
+import { linkDocPaths } from './doc-path-links';
 import type { Toast } from './toast';
 import { fileExists, fetchFileText } from './file-fetch';
 import { esc, fileBase } from './utils';
@@ -61,7 +62,7 @@ export function initMarkdownUi(toast: Toast): void {
     };
     const toneHere = () => document.querySelectorAll<HTMLElement>('.fe-md').forEach(toneStates);
     directionsHere();
-    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); dressFrontMatter(toast); toneHere(); linkGccRefs(); directionsHere(); }).observe(fe, {
+    new MutationObserver(() => { renderDiagrams(); linkFrontMatterPaths(); dressFrontMatter(toast); toneHere(); linkGccRefs(); linkDocPaths(); directionsHere(); }).observe(fe, {
       childList: true, subtree: true,
     });
     renderDiagrams();
@@ -69,6 +70,7 @@ export function initMarkdownUi(toast: Toast): void {
     dressFrontMatter(toast);
     toneHere();
     linkGccRefs();
+    linkDocPaths();
   }
   document.addEventListener('click', e => {
     const t = e.target as HTMLElement;
