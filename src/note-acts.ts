@@ -9,7 +9,7 @@ import { collapseOut } from './motion';
 import { openPropsMenu } from './note-meta-ui';
 import { noteName, notePath, type NotesShared } from './note-rows';
 import { applyChange, changedKeys, clipboardNote, createFree, duplicateText, frontmatterDrift, nameIsId, notes, noteTitle, readProps, retitle, slugForTitle, type NotesError } from './notes';
-import { editingRel, openNote, settleNote, type NoteActions } from './preview';
+import { editingRel, openNote, settleNote, type NoteActions } from './note-editor';
 import { copyToClipboard } from './utils';
 
 export interface NoteActs {

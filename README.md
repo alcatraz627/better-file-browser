@@ -277,7 +277,8 @@ better-file-browser/
 │   ├── settings-ui.ts          fills and saves the Settings and Help panes, the icon-rule editor
 │   ├── settings-*.ts           one section of Settings each: look, icon rules, editable folders, data, keys, AI, tools
 │   ├── help.ts                 the in-product help text, one markdown doc per Help tab
-│   ├── preview.ts              Quick Look panel (modal or docked) + AI bar + note editor
+│   ├── preview.ts              Quick Look panel (modal or docked) and the chat beside the file
+│   ├── note-editor.ts          writing a note in that panel: saving, clashes with the disk, naming a new note
 │   ├── file-page.ts            takeover for a file opened directly in the tab
 │   ├── file-reading/-rail/-editing/-live.ts  its parts: contents and problems, the side card, editing in place, following the disk
 │   ├── file-view.ts            one file drawn in a panel: the preview and the chat window both use it
@@ -286,7 +287,9 @@ better-file-browser/
 │   ├── strip.ts · strip-drag.ts · strip-wheel.ts · recent-menu.ts   the tab strip: its tabs, pointer drag, the wheel, the Recent pages menu
 │   ├── symbols.ts · module-paths.ts · code-nav.ts   names in code: what defines them, which file an import is, the card
 │   ├── diff-model.ts · diff-view.ts   .diff and .patch files
-│   ├── ask-*.ts                the chat: its panel, list, window, history and quoting
+│   ├── ask-*.ts                the chat: its panel, list, window, history, quoting, attached files and the line saying what it is doing
+│   ├── file-meta.ts · settings-search.ts   the facts of an open file (size, lines, words); finding a setting
+│   ├── saved-sync.ts · office-view.ts   Saved kept in the notes folder and in step with the phone; Office files as tables and pages (native/office.py)
 │   ├── comments-ui.ts · comment-*.ts   comments on a file: the panel, its cards, the marks on the page, names while typing, the host
 │   ├── front-keys*.ts · doc-tabs.ts   typed front matter; a long doc split into tabs
 │   ├── feedback-*.ts · resumes-*.ts · page-doc.ts   the feedback and resumes pages, filing feedback, and the screenshots offered with it

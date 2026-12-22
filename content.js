@@ -2328,9 +2328,9 @@ ${text2}
       }
     }
     const gone = () => host3.remove();
-    const panel = copy.querySelector(".fe-dlg-box,.panel,.fe-pal");
+    const panel2 = copy.querySelector(".fe-dlg-box,.panel,.fe-pal");
     const rise = getComputedStyle(box3).getPropertyValue("--rise").trim() || "0px";
-    (panel ?? copy).animate([{ transform: "none" }, { transform: panel ? "translateY(8px) scale(.985)" : `translateY(${rise}) scale(.97)` }], { duration: FAST, easing: "ease-in", fill: "forwards" });
+    (panel2 ?? copy).animate([{ transform: "none" }, { transform: panel2 ? "translateY(8px) scale(.985)" : `translateY(${rise}) scale(.97)` }], { duration: FAST, easing: "ease-in", fill: "forwards" });
     copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FAST, easing: "ease-out", fill: "forwards" }).finished.then(gone, gone);
   }
   var FLOW_MAX = 200;
@@ -2630,6 +2630,46 @@ ${text2}
   var pip = ([x2, y]) => `M${x2 - 0.1} ${y}a.1 .1 0 1 0 .2 0a.1 .1 0 1 0 -.2 0z`;
   var face = (pips, matrix, opacity) => `<path transform="matrix(${matrix})" opacity="${opacity}" fill-rule="evenodd" d="M.16 .04H.84Q.96 .04 .96 .16V.84Q.96 .96 .84 .96H.16Q.04 .96 .04 .84V.16Q.04 .04 .16 .04z${PIPS[pips].map(pip).join("")}"/>`;
   var DIE = `<svg class="fe-die" viewBox="0 0 48 48" aria-hidden="true">${face(5, "17 9.5 -17 9.5 24 5", 0.95) + face(3, "17 9.5 0 19 7 14.5", 0.6) + face(1, "17 -9.5 0 19 24 24", 0.78)}</svg>`;
+
+  // src/copy-done.ts
+  var SHOWN_MS = 3e3;
+  var held = /* @__PURE__ */ new WeakMap();
+  function swapIcon(btn2, html) {
+    const old = btn2.querySelector("svg");
+    if (!old) return;
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    const next = t.content.firstElementChild;
+    if (!next) return;
+    for (const a of ["width", "height", "class"]) {
+      const v = old.getAttribute(a);
+      if (v !== null) next.setAttribute(a, v);
+    }
+    next.setAttribute("aria-hidden", "true");
+    old.replaceWith(next);
+  }
+  function flashCopied(btn2) {
+    if (!btn2) return;
+    let st = held.get(btn2);
+    if (!st) {
+      st = { icon: btn2.querySelector("svg")?.outerHTML ?? "", timer: 0 };
+      held.set(btn2, st);
+      if (st.icon) swapIcon(btn2, UI_ICON.check);
+    }
+    clearTimeout(st.timer);
+    btn2.dataset.done = "";
+    const s = st;
+    s.timer = window.setTimeout(() => {
+      delete btn2.dataset.done;
+      if (s.icon) swapIcon(btn2, s.icon);
+      held.delete(btn2);
+    }, SHOWN_MS);
+  }
+  async function copyWithCheck(btn2, text2) {
+    const ok = await copyToClipboard(text2);
+    if (ok) flashCopied(btn2);
+    return ok;
+  }
 
   // src/slow-regex.ts
   var seen = /* @__PURE__ */ new Map();
@@ -3738,97 +3778,6 @@ ${v}
       h.dataset.up = "1";
       upgradeChips(h);
     });
-  }
-
-  // src/editor-bar.ts
-  var SAID = {
-    saved: `${UI_ICON.check}Saved`,
-    dirty: '<span class="fe-fe-dot"></span>Edited',
-    busy: "Saving",
-    failed: '<span class="fe-fe-dot"></span>Not saved'
-  };
-  function barLead(id, modes) {
-    return `<span class="fe-ed-lead">
-      <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (\u2318\u21A9)">${UI_ICON.check}Done</button>
-      ${modes ? segHtml(`${id}-modes`, modes, "View (\u2318\u21E7P)") : ""}
-    </span>`;
-  }
-  function barEnd(id) {
-    return `<span class="fe-ed-end">
-      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
-      <span id="${id}-state" aria-live="polite"></span>
-    </span>`;
-  }
-  function showState(el3, s, why = "") {
-    if (!el3) return;
-    if (el3.className !== s) {
-      el3.className = s;
-      el3.innerHTML = SAID[s];
-    }
-    el3.title = s === "failed" ? why : "";
-  }
-  var MIN = 20;
-  var MAX2 = 80;
-  var START = 60;
-  var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN && n <= MAX2);
-  function wireSplit(row4, text2, handle) {
-    let pct = splitPref.get();
-    const show = () => row4.style.setProperty("--split", `${pct}%`);
-    show();
-    resizable(handle, {
-      axis: "x",
-      label: "Text and rendered widths",
-      size: () => ({ w: text2.offsetWidth, h: 0 }),
-      apply: (w) => {
-        pct = Math.round(Math.min(MAX2, Math.max(MIN, w / Math.max(1, row4.clientWidth) * 100)));
-        show();
-      },
-      commit: () => splitPref.set(pct),
-      reset: () => {
-        pct = START;
-        show();
-      }
-    });
-  }
-
-  // src/copy-done.ts
-  var SHOWN_MS = 3e3;
-  var held = /* @__PURE__ */ new WeakMap();
-  function swapIcon(btn2, html) {
-    const old = btn2.querySelector("svg");
-    if (!old) return;
-    const t = document.createElement("template");
-    t.innerHTML = html.trim();
-    const next = t.content.firstElementChild;
-    if (!next) return;
-    for (const a of ["width", "height", "class"]) {
-      const v = old.getAttribute(a);
-      if (v !== null) next.setAttribute(a, v);
-    }
-    next.setAttribute("aria-hidden", "true");
-    old.replaceWith(next);
-  }
-  function flashCopied(btn2) {
-    if (!btn2) return;
-    let st = held.get(btn2);
-    if (!st) {
-      st = { icon: btn2.querySelector("svg")?.outerHTML ?? "", timer: 0 };
-      held.set(btn2, st);
-      if (st.icon) swapIcon(btn2, UI_ICON.check);
-    }
-    clearTimeout(st.timer);
-    btn2.dataset.done = "";
-    const s = st;
-    s.timer = window.setTimeout(() => {
-      delete btn2.dataset.done;
-      if (s.icon) swapIcon(btn2, s.icon);
-      held.delete(btn2);
-    }, SHOWN_MS);
-  }
-  async function copyWithCheck(btn2, text2) {
-    const ok = await copyToClipboard(text2);
-    if (ok) flashCopied(btn2);
-    return ok;
   }
 
   // src/col-resize.ts
@@ -14044,12 +13993,12 @@ ${fence}`;
 
   // src/peek-window.ts
   var FIRST2 = { w: 560, h: 420 };
-  var MIN2 = { w: 280, h: 160 };
+  var MIN = { w: 280, h: 160 };
   var KEEP = 72;
   var STEP2 = 28;
   var sizeOf = jsonPref("bfb-peek-size-v1", FIRST2, (v) => {
     const s = v;
-    return !!s && Number.isFinite(s.w) && Number.isFinite(s.h) && s.w >= MIN2.w && s.h >= MIN2.h;
+    return !!s && Number.isFinite(s.w) && Number.isFinite(s.h) && s.w >= MIN.w && s.h >= MIN.h;
   });
   var host = { notify: () => {
   }, openTab: () => {
@@ -14069,8 +14018,8 @@ ${fence}`;
     el3.style.top = `${Math.round(Math.max(0, Math.min(y, innerHeight - KEEP / 2)))}px`;
   }
   function fit(el3, w, h) {
-    el3.style.width = `${Math.round(Math.max(MIN2.w, Math.min(w, innerWidth - el3.offsetLeft - 8)))}px`;
-    el3.style.height = `${Math.round(Math.max(MIN2.h, Math.min(h, innerHeight - el3.offsetTop - 8)))}px`;
+    el3.style.width = `${Math.round(Math.max(MIN.w, Math.min(w, innerWidth - el3.offsetLeft - 8)))}px`;
+    el3.style.height = `${Math.round(Math.max(MIN.h, Math.min(h, innerHeight - el3.offsetTop - 8)))}px`;
   }
   var entryOf = (path) => ({ name: path.split("/").pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
   function frame(path, o) {
@@ -14315,10 +14264,10 @@ ${fence}`;
     return ORDER.includes(v) ? v : "md";
   }
   var SIZE_BTN = (id) => `<button id="${id}" class="btn" data-icon title="Size">${UI_ICON.size}</button>`;
-  function wireSize(btn2, panel, key, onChange) {
+  function wireSize(btn2, panel2, key, onChange) {
     const set3 = (s) => {
-      if (s === "md") delete panel.dataset.size;
-      else panel.dataset.size = s;
+      if (s === "md") delete panel2.dataset.size;
+      else panel2.dataset.size = s;
       const next = ORDER[(ORDER.indexOf(s) + 1) % ORDER.length];
       btn2.title = `Size: ${NAME[s]} \xB7 click for ${NAME[next]}`;
       btn2.classList.toggle("on", s !== "md");
@@ -14732,385 +14681,6 @@ ${fence}`;
     const owns = () => !root2.hidden || inSide() && box3.contains(document.activeElement);
     mounted.push({ isOpen: owns, step: step2, inSide, close, box: box3 });
     return { open: open2, close, isOpen, show };
-  }
-
-  // src/editor.ts
-  var BUF_CAP = 60;
-  var BUF_COALESCE = 600;
-  var BUF_RUN = 1500;
-  var BUF_CHARS = 8e6;
-  var bufHist = /* @__PURE__ */ new Map();
-  function diffText(a, b) {
-    let p = 0;
-    const max = Math.min(a.length, b.length);
-    while (p < max && a.charCodeAt(p) === b.charCodeAt(p)) p++;
-    let s = 0;
-    while (s < max - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
-    return { at: p, len: a.length - p - s, ins: b.slice(p, b.length - s) };
-  }
-  var applyPatch = (t, p) => t.slice(0, p.at) + p.ins + t.slice(p.at + p.len);
-  function mapCaret(pos, p) {
-    if (pos <= p.at) return pos;
-    if (pos >= p.at + p.len) return pos + p.ins.length - p.len;
-    return p.at + p.ins.length;
-  }
-  function insertAtCursor(el3, text2) {
-    const a = el3.selectionStart ?? el3.value.length, b = el3.selectionEnd ?? a;
-    el3.value = el3.value.slice(0, a) + text2 + el3.value.slice(b);
-    const at2 = a + text2.length;
-    el3.setSelectionRange(at2, at2);
-    el3.dispatchEvent(new Event("input", { bubbles: true }));
-    el3.focus();
-  }
-  function lineSpan(text2, sel) {
-    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
-    let to = text2.indexOf("\n", Math.max(sel.end - (sel.end > sel.start && text2[sel.end - 1] === "\n" ? 1 : 0), sel.start));
-    if (to < 0) to = text2.length;
-    return { from, to };
-  }
-  function moveLines(text2, sel, dir2) {
-    const { from, to } = lineSpan(text2, sel);
-    const block = text2.slice(from, to);
-    if (dir2 < 0) {
-      if (from === 0) return { text: text2, ...sel };
-      const prevFrom = text2.lastIndexOf("\n", from - 2) + 1;
-      const prev = text2.slice(prevFrom, from - 1);
-      const out2 = text2.slice(0, prevFrom) + block + "\n" + prev + text2.slice(to);
-      const shift2 = -(prev.length + 1);
-      return { text: out2, start: sel.start + shift2, end: sel.end + shift2 };
-    }
-    if (to >= text2.length) return { text: text2, ...sel };
-    let nextTo = text2.indexOf("\n", to + 1);
-    if (nextTo < 0) nextTo = text2.length;
-    const next = text2.slice(to + 1, nextTo);
-    const out = text2.slice(0, from) + next + "\n" + block + text2.slice(nextTo);
-    const shift = next.length + 1;
-    return { text: out, start: sel.start + shift, end: sel.end + shift };
-  }
-  function duplicateLines(text2, sel) {
-    const { from, to } = lineSpan(text2, sel);
-    const block = text2.slice(from, to);
-    const out = text2.slice(0, to) + "\n" + block + text2.slice(to);
-    const shift = block.length + 1;
-    return { text: out, start: sel.start + shift, end: sel.end + shift };
-  }
-  function indentLines(text2, sel, outdent, unit = "  ") {
-    const { from, to } = lineSpan(text2, sel);
-    const lines = text2.slice(from, to).split("\n");
-    let firstDelta = 0, total = 0;
-    const changed = lines.map((l, i3) => {
-      let d;
-      if (outdent) {
-        const n = l.startsWith(unit) ? unit.length : l.startsWith(" ") ? 1 : 0;
-        d = -n;
-        l = l.slice(n);
-      } else {
-        l = unit + l;
-        d = unit.length;
-      }
-      if (i3 === 0) firstDelta = d;
-      total += d;
-      return l;
-    });
-    const out = text2.slice(0, from) + changed.join("\n") + text2.slice(to);
-    return { text: out, start: Math.max(from, sel.start + firstDelta), end: Math.max(from, sel.end + total) };
-  }
-  function continueList(text2, sel) {
-    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
-    const line2 = text2.slice(from, sel.start);
-    const m = line2.match(/^(\s*)([-*+]|\d+[.)])\s(\[[ xX]\]\s)?(.*)$/);
-    if (!m) return null;
-    const [, ind, marker, box3, rest] = m;
-    if (!rest.trim()) {
-      const gap = from === 0 || /\n\n$/.test(text2.slice(0, from)) ? "" : "\n";
-      const below = text2.slice(sel.end).replace(/^\n+/, "");
-      const out2 = text2.slice(0, from) + gap + (below ? (gap ? "" : "\n") + below : "");
-      const at2 = below ? from : from + gap.length;
-      return { text: out2, start: at2, end: at2 };
-    }
-    const nextMarker = /^\d+/.test(marker) ? String(parseInt(marker) + 1) + marker.slice(-1) : marker;
-    const ins = "\n" + ind + nextMarker + " " + (box3 ? "[ ] " : "");
-    const out = text2.slice(0, sel.start) + ins + text2.slice(sel.end);
-    return { text: out, start: sel.start + ins.length, end: sel.start + ins.length };
-  }
-  function autoMarkerAfter(edit2) {
-    const lineStart2 = edit2.text.lastIndexOf("\n", edit2.start - 1) + 1;
-    const prefix = edit2.text.slice(lineStart2, edit2.start);
-    return /^\s*([-*+]|\d+[.)])\s(\[[ xX]\]\s)?$/.test(prefix) && lineStart2 > 0 ? { lineStart: lineStart2, prefix } : null;
-  }
-  var TYPED_MARKER = /^([-*+]|\d+[.)])\s(\[[ xX]\]\s)?/;
-  function absorbTypedMarker(text2, sel, auto) {
-    if (sel.start !== sel.end || !text2.startsWith(auto.prefix, auto.lineStart) || sel.start < auto.lineStart + auto.prefix.length) return null;
-    const typed2 = text2.slice(auto.lineStart + auto.prefix.length, sel.start);
-    const m = typed2.match(TYPED_MARKER);
-    if (!m) return null;
-    const rest = typed2.slice(m[0].length);
-    const autoBox = /\[[ xX]\]\s$/.test(auto.prefix);
-    if (!m[2] && autoBox && /^\[[ xX]?\]?$|^$/.test(rest)) return null;
-    const ind = auto.prefix.match(/^\s*/)[0];
-    const keep = (m[2] ? ind + m[0] : auto.prefix) + rest;
-    const out = text2.slice(0, auto.lineStart) + keep + text2.slice(sel.start);
-    return { text: out, start: auto.lineStart + keep.length, end: auto.lineStart + keep.length };
-  }
-  function wrapSelection(text2, sel, left, right = left) {
-    const inner = text2.slice(sel.start, sel.end);
-    const out = text2.slice(0, sel.start) + left + inner + right + text2.slice(sel.end);
-    return { text: out, start: sel.start + left.length, end: sel.end + left.length };
-  }
-  function tableSnippet(cols = 2, rows2 = 2) {
-    const head = "| " + Array.from({ length: cols }, (_, i3) => `Column ${i3 + 1}`).join(" | ") + " |";
-    const sep = "|" + Array.from({ length: cols }, () => " --- |").join("");
-    const body = Array.from({ length: rows2 }, () => "|" + Array.from({ length: cols }, () => "   |").join("")).join("\n");
-    return `${head}
-${sep}
-${body}
-`;
-  }
-  function attachBuffer(el3, id, io2 = {
-    get: () => el3.value,
-    set: (v) => {
-      el3.value = v;
-    },
-    // Focusing again is what makes a textarea scroll its caret into view.
-    caret: (at2) => {
-      el3.setSelectionRange(at2, at2);
-      if (document.activeElement === el3) {
-        el3.blur();
-        el3.focus();
-      }
-    }
-  }) {
-    const h = bufHist.get(id) ?? { cur: "", past: [], future: [], timer: null };
-    bufHist.set(id, h);
-    h.cur = io2.get() ?? "";
-    h.past = [];
-    h.future = [];
-    let runStart = 0;
-    const snap = () => {
-      runStart = 0;
-      const now2 = io2.get() ?? "";
-      if (now2 === h.cur) return;
-      h.past.push(diffText(now2, h.cur));
-      h.cur = now2;
-      let chars = h.past.reduce((n, p) => n + p.ins.length, 0);
-      while (h.past.length > BUF_CAP || h.past.length > 1 && chars > BUF_CHARS) chars -= h.past.shift().ins.length;
-      h.future = [];
-    };
-    const record = () => {
-      if (h.timer) clearTimeout(h.timer);
-      const now2 = Date.now();
-      if (runStart && now2 - runStart > BUF_RUN) snap();
-      runStart ||= now2;
-      h.timer = setTimeout(snap, BUF_COALESCE);
-    };
-    const put3 = (v) => {
-      const change = diffText(h.cur, v);
-      h.cur = v;
-      io2.set(v);
-      io2.caret?.(change.at + change.ins.length);
-      el3.dispatchEvent(new Event("input", { bubbles: true }));
-    };
-    const step2 = (from, to) => {
-      const prev = applyPatch(h.cur, from.pop());
-      to.push(diffText(prev, h.cur));
-      put3(prev);
-    };
-    const undo2 = () => {
-      if (h.timer) clearTimeout(h.timer);
-      snap();
-      if (!h.past.length) return false;
-      step2(h.past, h.future);
-      return true;
-    };
-    const redo2 = () => {
-      if (h.timer) clearTimeout(h.timer);
-      snap();
-      if (!h.future.length) return false;
-      step2(h.future, h.past);
-      return true;
-    };
-    el3.addEventListener("input", record);
-    el3.addEventListener("keydown", (e) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) {
-        if (undo2()) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      } else if (k === "z" && e.shiftKey || k === "y") {
-        if (redo2()) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }
-    });
-    return { undo: undo2, redo: redo2, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el3, t) };
-  }
-
-  // src/note-tools.ts
-  var button = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-act="${act3}" title="${title2}" aria-label="${title2.replace(/ \(.*$/, "")}">${icon3}</button>`;
-  function formatButtons(o) {
-    return button("bold", UI_ICON.fmtBold, "Bold (\u2318B)") + button("italic", UI_ICON.fmtItalic, "Italic (\u2318I)") + button("code", UI_ICON.fmtCode, "Code (\u2318E)") + button("strike", UI_ICON.fmtStrike, "Strikethrough (\u2318\u21E7X)") + button("heading", UI_ICON.fmtHeading, "Heading, deeper each press (\u2318\u21E7H)") + button("link", UI_ICON.link, o.linkKey ? "Link (\u2318K)" : "Link") + button("quote", UI_ICON.fmtQuote, "Quote (\u2318\u21E7.)") + button("olist", UI_ICON.fmtOlist, "Numbered list (\u2318\u21E77)") + button("list", UI_ICON.list, "Bullet list") + button("task", UI_ICON.task, "Task list") + button("table", UI_ICON.table, "Insert a table") + button("image", UI_ICON.image, "Insert an image (or paste or drop one)") + `<input type="file" class="fe-ed-file" accept="image/*" hidden>`;
-  }
-  function fileButtons(o) {
-    return button("versions", UI_ICON.versions, "Versions, every save from git history") + (o.steps ? button("prev", UI_ICON.prev, "Previous note in the list (\u2325\u2318\u2191)") + button("next", UI_ICON.next, "Next note in the list (\u2325\u2318\u2193)") : "") + (o.manage ? button("rename", UI_ICON.rename, "Rename (F2)") + button("delete", UI_ICON.trash, "Move to Trash (\u2318\u21E7\u232B)") : "");
-  }
-  function wireBar(bar2, act3) {
-    bar2.addEventListener("mousedown", (e) => {
-      if (e.target.closest("[data-act]")) e.preventDefault();
-    });
-    bar2.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-act]");
-      if (b) act3(b.dataset.act, b);
-    });
-  }
-  function prefixed(text2, sel, line2) {
-    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
-    let to = text2.indexOf("\n", sel.end);
-    if (to < 0) to = text2.length;
-    const lines = text2.slice(from, to).split("\n").map(line2).join("\n");
-    return { text: text2.slice(0, from) + lines + text2.slice(to), start: from, end: from + lines.length };
-  }
-  function formatEdit(name2, text2, sel) {
-    switch (name2) {
-      case "bold":
-        return wrapSelection(text2, sel, "**");
-      case "italic":
-        return wrapSelection(text2, sel, "_");
-      case "code":
-        return wrapSelection(text2, sel, "`");
-      case "strike":
-        return wrapSelection(text2, sel, "~~");
-      case "quote":
-        return prefixed(text2, sel, (l) => "> " + l);
-      case "list":
-        return prefixed(text2, sel, (l) => "- " + l);
-      case "task":
-        return prefixed(text2, sel, (l) => "- [ ] " + l);
-      case "olist":
-        return prefixed(text2, sel, (l, n) => `${n + 1}. ${l}`);
-      case "heading": {
-        const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
-        let to = text2.indexOf("\n", from);
-        if (to < 0) to = text2.length;
-        const line2 = text2.slice(from, to);
-        const level2 = line2.match(/^(#{1,6}) /)?.[1].length ?? 0;
-        const plain3 = line2.replace(/^#{1,6} /, "");
-        const next = level2 >= 3 ? plain3 : "#".repeat(level2 + 1) + " " + plain3;
-        return { text: text2.slice(0, from) + next + text2.slice(to), start: from + next.length, end: from + next.length };
-      }
-      case "link": {
-        const label = text2.slice(sel.start, sel.end) || "text";
-        const at2 = sel.start + label.length + 3;
-        return { text: text2.slice(0, sel.start) + `[${label}](url)` + text2.slice(sel.end), start: at2, end: at2 + 3 };
-      }
-      default:
-        return null;
-    }
-  }
-  function tableAt(text2, at2) {
-    return (!at2 || text2.slice(0, at2).endsWith("\n") ? "" : "\n") + tableSnippet();
-  }
-  function formatKey(e) {
-    if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
-    const k = e.key.toLowerCase();
-    if (!e.shiftKey) return k === "b" ? "bold" : k === "i" ? "italic" : k === "e" ? "code" : null;
-    return k === "x" ? "strike" : k === "h" ? "heading" : k === "." || k === ">" ? "quote" : k === "7" || k === "&" ? "olist" : null;
-  }
-  function picturePlace(root2, rel, notesRoot, ext2, now2 = Date.now()) {
-    const inNotes = relIn(notesRoot, root2 + "/" + rel);
-    if (inNotes) {
-      const file4 = attachmentRel(inNotes, ext2, now2);
-      return { root: notesRoot, rel: file4, ref: "../".repeat(inNotes.split("/").length - 1) + file4 };
-    }
-    const file3 = attachmentRel(rel, ext2, now2);
-    const dir2 = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/") + 1) : "";
-    return { root: root2, rel: dir2 + file3, ref: file3 };
-  }
-  var MAX_PICTURE = 20 * 1024 * 1024;
-  var BIG_PICTURE = 5 * 1024 * 1024;
-  async function addPicture(file3, host3) {
-    if (file3.size > MAX_PICTURE) {
-      host3.failed("Adding the image: over 20 MB, so it is not added");
-      return;
-    }
-    if (file3.size > BIG_PICTURE) host3.warn("That picture is over 5 MB and stays in the notes history for good");
-    const ext2 = (file3.type.split("/")[1] || "png").replace("jpeg", "jpg");
-    const place2 = picturePlace(host3.root(), host3.rel(), host3.notesRoot(), ext2);
-    const b64 = await new Promise((res) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result).split(",")[1] || "");
-      r.readAsDataURL(file3);
-    });
-    try {
-      await notes.writeBinary(place2.root, place2.rel, b64);
-      host3.insert(`![${file3.name.replace(/\.[^.]+$/, "")}](${place2.ref})`);
-    } catch (err) {
-      host3.failed(errorText(err, "Adding the image"));
-    }
-  }
-  function wirePictures(ta, input, host3) {
-    const images = (dt) => [...dt?.files ?? []].filter((f) => f.type.startsWith("image/"));
-    const take = (e, dt) => {
-      const fs = images(dt);
-      if (!fs.length) return;
-      e.preventDefault();
-      fs.forEach((f) => void addPicture(f, host3));
-    };
-    ta.addEventListener("paste", (e) => take(e, e.clipboardData));
-    ta.addEventListener("drop", (e) => take(e, e.dataTransfer));
-    ta.addEventListener("dragover", (e) => e.preventDefault());
-    input?.addEventListener("change", () => {
-      [...input.files ?? []].forEach((f) => void addPicture(f, host3));
-      input.value = "";
-    });
-  }
-  function mountVersions(panel, host3) {
-    const draw3 = async () => {
-      panel.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
-      try {
-        const { versions, repo } = await notes.history(host3.root(), host3.rel());
-        if (!panel.isConnected) return;
-        if (!versions.length) {
-          panel.innerHTML = emptyHtml("empty", "No versions yet", { inline: true, hint: host3.emptyHint(repo === false) });
-          return;
-        }
-        panel.innerHTML = versions.slice(0, 30).map((v) => `<button class="row fe-hist-row" data-sha="${esc(v.sha)}"><span>${whenText(v.when)}</span><span>${esc(v.reason)}</span><code>${esc(v.sha)}</code></button>`).join("") + (versions.length > 30 ? `<span class="fe-ed-hint">and ${versions.length - 30} older</span>` : "");
-      } catch (err) {
-        panel.innerHTML = emptyHtml("failed", "Versions could not be read", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "Read the versions again" }] });
-      }
-    };
-    const open2 = async (sha) => {
-      panel.querySelectorAll(".fe-hist-row").forEach((b) => b.classList.toggle("active", b.dataset.sha === sha));
-      try {
-        const v = await notes.version(host3.root(), host3.rel(), sha);
-        if (!panel.isConnected) return;
-        host3.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span><button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button><button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);
-        document.getElementById("fe-hist-use")?.addEventListener("click", () => {
-          panel.hidden = true;
-          host3.use(v.text);
-        });
-        document.getElementById("fe-hist-back")?.addEventListener("click", () => host3.back());
-      } catch (err) {
-        panel.textContent = errorText(err, "Reading that version");
-      }
-    };
-    panel.addEventListener("click", (e) => {
-      const t = e.target;
-      const row4 = t.closest(".fe-hist-row");
-      if (row4) void open2(row4.dataset.sha);
-      else if (t.closest('[data-a="retry"]')) void draw3();
-    });
-    return () => {
-      if (panel.hidden) {
-        panel.hidden = false;
-        void draw3();
-      } else {
-        panel.hidden = true;
-        host3.back();
-      }
-    };
   }
 
   // src/note-when.ts
@@ -15741,47 +15311,6 @@ ${body}
     }, { tagsOnly: true });
   }
 
-  // src/watch.ts
-  var EVERY_MS = 2e3;
-  var STALE_TICKS = 3;
-  var runs = 0;
-  var subs = /* @__PURE__ */ new Set();
-  var timer = 0;
-  function tick() {
-    if (document.visibilityState !== "visible") return;
-    for (const s of subs) {
-      if (s.run && ++s.ticks <= STALE_TICKS) continue;
-      let paused;
-      try {
-        paused = !!s.pause?.();
-      } catch {
-        paused = true;
-      }
-      if (paused) {
-        s.run = 0;
-        continue;
-      }
-      const run2 = s.run = ++runs;
-      s.ticks = 1;
-      Promise.resolve().then(() => s.check(() => s.run === run2 && subs.has(s))).catch(() => {
-      }).finally(() => {
-        if (s.run === run2) s.run = 0;
-      });
-    }
-  }
-  function watch(check, o = {}) {
-    const s = { check, pause: o.pause, run: 0, ticks: 0 };
-    subs.add(s);
-    if (!timer) timer = window.setInterval(tick, EVERY_MS);
-    return () => {
-      subs.delete(s);
-      if (!subs.size) {
-        clearInterval(timer);
-        timer = 0;
-      }
-    };
-  }
-
   // src/comment-complete.ts
   function agentPeers() {
     let peers = null;
@@ -16163,7 +15692,7 @@ ${body}
     return (o) => o < p ? o : o >= tail ? o + shift : p;
   }
   var MARKS2 = "*_~`";
-  var runs2 = (s, c) => s.match(new RegExp(`\\${c}+`, "g"))?.length ?? 0;
+  var runs = (s, c) => s.match(new RegExp(`\\${c}+`, "g"))?.length ?? 0;
   function widen(text2, start, end) {
     for (let guard = 0; guard < 50; guard++) {
       const span2 = text2.slice(start, end);
@@ -16182,11 +15711,11 @@ ${body}
       }
       const mark = (i3) => MARKS2.includes(text2[i3] ?? "\0") && !(text2[i3] === "_" && /\w/.test(text2[i3 - 1] ?? "") && /\w/.test(text2[i3 + 1] ?? ""));
       const after = text2[end], before = text2[start - 1];
-      if (mark(end) && runs2(span2, after) % 2) {
+      if (mark(end) && runs(span2, after) % 2) {
         while (text2[end] === after) end++;
         continue;
       }
-      if (mark(start - 1) && runs2(span2, before) % 2) {
+      if (mark(start - 1) && runs(span2, before) % 2) {
         while (text2[start - 1] === before) start--;
         continue;
       }
@@ -17225,6 +16754,47 @@ ${body}
         layer4.close("pick");
       });
     });
+  }
+
+  // src/watch.ts
+  var EVERY_MS = 2e3;
+  var STALE_TICKS = 3;
+  var runs2 = 0;
+  var subs = /* @__PURE__ */ new Set();
+  var timer = 0;
+  function tick() {
+    if (document.visibilityState !== "visible") return;
+    for (const s of subs) {
+      if (s.run && ++s.ticks <= STALE_TICKS) continue;
+      let paused;
+      try {
+        paused = !!s.pause?.();
+      } catch {
+        paused = true;
+      }
+      if (paused) {
+        s.run = 0;
+        continue;
+      }
+      const run2 = s.run = ++runs2;
+      s.ticks = 1;
+      Promise.resolve().then(() => s.check(() => s.run === run2 && subs.has(s))).catch(() => {
+      }).finally(() => {
+        if (s.run === run2) s.run = 0;
+      });
+    }
+  }
+  function watch(check, o = {}) {
+    const s = { check, pause: o.pause, run: 0, ticks: 0 };
+    subs.add(s);
+    if (!timer) timer = window.setInterval(tick, EVERY_MS);
+    return () => {
+      subs.delete(s);
+      if (!subs.size) {
+        clearInterval(timer);
+        timer = 0;
+      }
+    };
   }
 
   // src/site-marks-anchor.ts
@@ -18614,6 +18184,436 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (u) void copyToClipboard(u).then((ok) => toast(ok ? "Link copied" : "Copy failed"));
     });
     return refresh;
+  }
+
+  // src/editor.ts
+  var BUF_CAP = 60;
+  var BUF_COALESCE = 600;
+  var BUF_RUN = 1500;
+  var BUF_CHARS = 8e6;
+  var bufHist = /* @__PURE__ */ new Map();
+  function diffText(a, b) {
+    let p = 0;
+    const max = Math.min(a.length, b.length);
+    while (p < max && a.charCodeAt(p) === b.charCodeAt(p)) p++;
+    let s = 0;
+    while (s < max - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
+    return { at: p, len: a.length - p - s, ins: b.slice(p, b.length - s) };
+  }
+  var applyPatch = (t, p) => t.slice(0, p.at) + p.ins + t.slice(p.at + p.len);
+  function mapCaret(pos, p) {
+    if (pos <= p.at) return pos;
+    if (pos >= p.at + p.len) return pos + p.ins.length - p.len;
+    return p.at + p.ins.length;
+  }
+  function insertAtCursor(el3, text2) {
+    const a = el3.selectionStart ?? el3.value.length, b = el3.selectionEnd ?? a;
+    el3.value = el3.value.slice(0, a) + text2 + el3.value.slice(b);
+    const at2 = a + text2.length;
+    el3.setSelectionRange(at2, at2);
+    el3.dispatchEvent(new Event("input", { bubbles: true }));
+    el3.focus();
+  }
+  function lineSpan(text2, sel) {
+    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
+    let to = text2.indexOf("\n", Math.max(sel.end - (sel.end > sel.start && text2[sel.end - 1] === "\n" ? 1 : 0), sel.start));
+    if (to < 0) to = text2.length;
+    return { from, to };
+  }
+  function moveLines(text2, sel, dir2) {
+    const { from, to } = lineSpan(text2, sel);
+    const block = text2.slice(from, to);
+    if (dir2 < 0) {
+      if (from === 0) return { text: text2, ...sel };
+      const prevFrom = text2.lastIndexOf("\n", from - 2) + 1;
+      const prev = text2.slice(prevFrom, from - 1);
+      const out2 = text2.slice(0, prevFrom) + block + "\n" + prev + text2.slice(to);
+      const shift2 = -(prev.length + 1);
+      return { text: out2, start: sel.start + shift2, end: sel.end + shift2 };
+    }
+    if (to >= text2.length) return { text: text2, ...sel };
+    let nextTo = text2.indexOf("\n", to + 1);
+    if (nextTo < 0) nextTo = text2.length;
+    const next = text2.slice(to + 1, nextTo);
+    const out = text2.slice(0, from) + next + "\n" + block + text2.slice(nextTo);
+    const shift = next.length + 1;
+    return { text: out, start: sel.start + shift, end: sel.end + shift };
+  }
+  function duplicateLines(text2, sel) {
+    const { from, to } = lineSpan(text2, sel);
+    const block = text2.slice(from, to);
+    const out = text2.slice(0, to) + "\n" + block + text2.slice(to);
+    const shift = block.length + 1;
+    return { text: out, start: sel.start + shift, end: sel.end + shift };
+  }
+  function indentLines(text2, sel, outdent, unit = "  ") {
+    const { from, to } = lineSpan(text2, sel);
+    const lines = text2.slice(from, to).split("\n");
+    let firstDelta = 0, total = 0;
+    const changed = lines.map((l, i3) => {
+      let d;
+      if (outdent) {
+        const n = l.startsWith(unit) ? unit.length : l.startsWith(" ") ? 1 : 0;
+        d = -n;
+        l = l.slice(n);
+      } else {
+        l = unit + l;
+        d = unit.length;
+      }
+      if (i3 === 0) firstDelta = d;
+      total += d;
+      return l;
+    });
+    const out = text2.slice(0, from) + changed.join("\n") + text2.slice(to);
+    return { text: out, start: Math.max(from, sel.start + firstDelta), end: Math.max(from, sel.end + total) };
+  }
+  function continueList(text2, sel) {
+    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
+    const line2 = text2.slice(from, sel.start);
+    const m = line2.match(/^(\s*)([-*+]|\d+[.)])\s(\[[ xX]\]\s)?(.*)$/);
+    if (!m) return null;
+    const [, ind, marker, box3, rest] = m;
+    if (!rest.trim()) {
+      const gap = from === 0 || /\n\n$/.test(text2.slice(0, from)) ? "" : "\n";
+      const below = text2.slice(sel.end).replace(/^\n+/, "");
+      const out2 = text2.slice(0, from) + gap + (below ? (gap ? "" : "\n") + below : "");
+      const at2 = below ? from : from + gap.length;
+      return { text: out2, start: at2, end: at2 };
+    }
+    const nextMarker = /^\d+/.test(marker) ? String(parseInt(marker) + 1) + marker.slice(-1) : marker;
+    const ins = "\n" + ind + nextMarker + " " + (box3 ? "[ ] " : "");
+    const out = text2.slice(0, sel.start) + ins + text2.slice(sel.end);
+    return { text: out, start: sel.start + ins.length, end: sel.start + ins.length };
+  }
+  function autoMarkerAfter(edit2) {
+    const lineStart2 = edit2.text.lastIndexOf("\n", edit2.start - 1) + 1;
+    const prefix = edit2.text.slice(lineStart2, edit2.start);
+    return /^\s*([-*+]|\d+[.)])\s(\[[ xX]\]\s)?$/.test(prefix) && lineStart2 > 0 ? { lineStart: lineStart2, prefix } : null;
+  }
+  var TYPED_MARKER = /^([-*+]|\d+[.)])\s(\[[ xX]\]\s)?/;
+  function absorbTypedMarker(text2, sel, auto) {
+    if (sel.start !== sel.end || !text2.startsWith(auto.prefix, auto.lineStart) || sel.start < auto.lineStart + auto.prefix.length) return null;
+    const typed2 = text2.slice(auto.lineStart + auto.prefix.length, sel.start);
+    const m = typed2.match(TYPED_MARKER);
+    if (!m) return null;
+    const rest = typed2.slice(m[0].length);
+    const autoBox = /\[[ xX]\]\s$/.test(auto.prefix);
+    if (!m[2] && autoBox && /^\[[ xX]?\]?$|^$/.test(rest)) return null;
+    const ind = auto.prefix.match(/^\s*/)[0];
+    const keep = (m[2] ? ind + m[0] : auto.prefix) + rest;
+    const out = text2.slice(0, auto.lineStart) + keep + text2.slice(sel.start);
+    return { text: out, start: auto.lineStart + keep.length, end: auto.lineStart + keep.length };
+  }
+  function wrapSelection(text2, sel, left, right = left) {
+    const inner = text2.slice(sel.start, sel.end);
+    const out = text2.slice(0, sel.start) + left + inner + right + text2.slice(sel.end);
+    return { text: out, start: sel.start + left.length, end: sel.end + left.length };
+  }
+  function tableSnippet(cols = 2, rows2 = 2) {
+    const head = "| " + Array.from({ length: cols }, (_, i3) => `Column ${i3 + 1}`).join(" | ") + " |";
+    const sep = "|" + Array.from({ length: cols }, () => " --- |").join("");
+    const body = Array.from({ length: rows2 }, () => "|" + Array.from({ length: cols }, () => "   |").join("")).join("\n");
+    return `${head}
+${sep}
+${body}
+`;
+  }
+  function attachBuffer(el3, id, io2 = {
+    get: () => el3.value,
+    set: (v) => {
+      el3.value = v;
+    },
+    // Focusing again is what makes a textarea scroll its caret into view.
+    caret: (at2) => {
+      el3.setSelectionRange(at2, at2);
+      if (document.activeElement === el3) {
+        el3.blur();
+        el3.focus();
+      }
+    }
+  }) {
+    const h = bufHist.get(id) ?? { cur: "", past: [], future: [], timer: null };
+    bufHist.set(id, h);
+    h.cur = io2.get() ?? "";
+    h.past = [];
+    h.future = [];
+    let runStart = 0;
+    const snap = () => {
+      runStart = 0;
+      const now2 = io2.get() ?? "";
+      if (now2 === h.cur) return;
+      h.past.push(diffText(now2, h.cur));
+      h.cur = now2;
+      let chars = h.past.reduce((n, p) => n + p.ins.length, 0);
+      while (h.past.length > BUF_CAP || h.past.length > 1 && chars > BUF_CHARS) chars -= h.past.shift().ins.length;
+      h.future = [];
+    };
+    const record = () => {
+      if (h.timer) clearTimeout(h.timer);
+      const now2 = Date.now();
+      if (runStart && now2 - runStart > BUF_RUN) snap();
+      runStart ||= now2;
+      h.timer = setTimeout(snap, BUF_COALESCE);
+    };
+    const put3 = (v) => {
+      const change = diffText(h.cur, v);
+      h.cur = v;
+      io2.set(v);
+      io2.caret?.(change.at + change.ins.length);
+      el3.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const step2 = (from, to) => {
+      const prev = applyPatch(h.cur, from.pop());
+      to.push(diffText(prev, h.cur));
+      put3(prev);
+    };
+    const undo2 = () => {
+      if (h.timer) clearTimeout(h.timer);
+      snap();
+      if (!h.past.length) return false;
+      step2(h.past, h.future);
+      return true;
+    };
+    const redo2 = () => {
+      if (h.timer) clearTimeout(h.timer);
+      snap();
+      if (!h.future.length) return false;
+      step2(h.future, h.past);
+      return true;
+    };
+    el3.addEventListener("input", record);
+    el3.addEventListener("keydown", (e) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        if (undo2()) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      } else if (k === "z" && e.shiftKey || k === "y") {
+        if (redo2()) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    });
+    return { undo: undo2, redo: redo2, snap, depth: () => h.past.length + 1, insert: (t) => insertAtCursor(el3, t) };
+  }
+
+  // src/note-tools.ts
+  var button = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-act="${act3}" title="${title2}" aria-label="${title2.replace(/ \(.*$/, "")}">${icon3}</button>`;
+  function formatButtons(o) {
+    return button("bold", UI_ICON.fmtBold, "Bold (\u2318B)") + button("italic", UI_ICON.fmtItalic, "Italic (\u2318I)") + button("code", UI_ICON.fmtCode, "Code (\u2318E)") + button("strike", UI_ICON.fmtStrike, "Strikethrough (\u2318\u21E7X)") + button("heading", UI_ICON.fmtHeading, "Heading, deeper each press (\u2318\u21E7H)") + button("link", UI_ICON.link, o.linkKey ? "Link (\u2318K)" : "Link") + button("quote", UI_ICON.fmtQuote, "Quote (\u2318\u21E7.)") + button("olist", UI_ICON.fmtOlist, "Numbered list (\u2318\u21E77)") + button("list", UI_ICON.list, "Bullet list") + button("task", UI_ICON.task, "Task list") + button("table", UI_ICON.table, "Insert a table") + button("image", UI_ICON.image, "Insert an image (or paste or drop one)") + `<input type="file" class="fe-ed-file" accept="image/*" hidden>`;
+  }
+  function fileButtons(o) {
+    return button("versions", UI_ICON.versions, "Versions, every save from git history") + (o.steps ? button("prev", UI_ICON.prev, "Previous note in the list (\u2325\u2318\u2191)") + button("next", UI_ICON.next, "Next note in the list (\u2325\u2318\u2193)") : "") + (o.manage ? button("rename", UI_ICON.rename, "Rename (F2)") + button("delete", UI_ICON.trash, "Move to Trash (\u2318\u21E7\u232B)") : "");
+  }
+  function wireBar(bar2, act3) {
+    bar2.addEventListener("mousedown", (e) => {
+      if (e.target.closest("[data-act]")) e.preventDefault();
+    });
+    bar2.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (b) act3(b.dataset.act, b);
+    });
+  }
+  function prefixed(text2, sel, line2) {
+    const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
+    let to = text2.indexOf("\n", sel.end);
+    if (to < 0) to = text2.length;
+    const lines = text2.slice(from, to).split("\n").map(line2).join("\n");
+    return { text: text2.slice(0, from) + lines + text2.slice(to), start: from, end: from + lines.length };
+  }
+  function formatEdit(name2, text2, sel) {
+    switch (name2) {
+      case "bold":
+        return wrapSelection(text2, sel, "**");
+      case "italic":
+        return wrapSelection(text2, sel, "_");
+      case "code":
+        return wrapSelection(text2, sel, "`");
+      case "strike":
+        return wrapSelection(text2, sel, "~~");
+      case "quote":
+        return prefixed(text2, sel, (l) => "> " + l);
+      case "list":
+        return prefixed(text2, sel, (l) => "- " + l);
+      case "task":
+        return prefixed(text2, sel, (l) => "- [ ] " + l);
+      case "olist":
+        return prefixed(text2, sel, (l, n) => `${n + 1}. ${l}`);
+      case "heading": {
+        const from = text2.lastIndexOf("\n", sel.start - 1) + 1;
+        let to = text2.indexOf("\n", from);
+        if (to < 0) to = text2.length;
+        const line2 = text2.slice(from, to);
+        const level2 = line2.match(/^(#{1,6}) /)?.[1].length ?? 0;
+        const plain3 = line2.replace(/^#{1,6} /, "");
+        const next = level2 >= 3 ? plain3 : "#".repeat(level2 + 1) + " " + plain3;
+        return { text: text2.slice(0, from) + next + text2.slice(to), start: from + next.length, end: from + next.length };
+      }
+      case "link": {
+        const label = text2.slice(sel.start, sel.end) || "text";
+        const at2 = sel.start + label.length + 3;
+        return { text: text2.slice(0, sel.start) + `[${label}](url)` + text2.slice(sel.end), start: at2, end: at2 + 3 };
+      }
+      default:
+        return null;
+    }
+  }
+  function tableAt(text2, at2) {
+    return (!at2 || text2.slice(0, at2).endsWith("\n") ? "" : "\n") + tableSnippet();
+  }
+  function formatKey(e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
+    const k = e.key.toLowerCase();
+    if (!e.shiftKey) return k === "b" ? "bold" : k === "i" ? "italic" : k === "e" ? "code" : null;
+    return k === "x" ? "strike" : k === "h" ? "heading" : k === "." || k === ">" ? "quote" : k === "7" || k === "&" ? "olist" : null;
+  }
+  function picturePlace(root2, rel, notesRoot, ext2, now2 = Date.now()) {
+    const inNotes = relIn(notesRoot, root2 + "/" + rel);
+    if (inNotes) {
+      const file4 = attachmentRel(inNotes, ext2, now2);
+      return { root: notesRoot, rel: file4, ref: "../".repeat(inNotes.split("/").length - 1) + file4 };
+    }
+    const file3 = attachmentRel(rel, ext2, now2);
+    const dir2 = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/") + 1) : "";
+    return { root: root2, rel: dir2 + file3, ref: file3 };
+  }
+  var MAX_PICTURE = 20 * 1024 * 1024;
+  var BIG_PICTURE = 5 * 1024 * 1024;
+  async function addPicture(file3, host3) {
+    if (file3.size > MAX_PICTURE) {
+      host3.failed("Adding the image: over 20 MB, so it is not added");
+      return;
+    }
+    if (file3.size > BIG_PICTURE) host3.warn("That picture is over 5 MB and stays in the notes history for good");
+    const ext2 = (file3.type.split("/")[1] || "png").replace("jpeg", "jpg");
+    const place2 = picturePlace(host3.root(), host3.rel(), host3.notesRoot(), ext2);
+    const b64 = await new Promise((res) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1] || "");
+      r.readAsDataURL(file3);
+    });
+    try {
+      await notes.writeBinary(place2.root, place2.rel, b64);
+      host3.insert(`![${file3.name.replace(/\.[^.]+$/, "")}](${place2.ref})`);
+    } catch (err) {
+      host3.failed(errorText(err, "Adding the image"));
+    }
+  }
+  function wirePictures(ta, input, host3) {
+    const images = (dt) => [...dt?.files ?? []].filter((f) => f.type.startsWith("image/"));
+    const take = (e, dt) => {
+      const fs = images(dt);
+      if (!fs.length) return;
+      e.preventDefault();
+      fs.forEach((f) => void addPicture(f, host3));
+    };
+    ta.addEventListener("paste", (e) => take(e, e.clipboardData));
+    ta.addEventListener("drop", (e) => take(e, e.dataTransfer));
+    ta.addEventListener("dragover", (e) => e.preventDefault());
+    input?.addEventListener("change", () => {
+      [...input.files ?? []].forEach((f) => void addPicture(f, host3));
+      input.value = "";
+    });
+  }
+  function mountVersions(panel2, host3) {
+    const draw3 = async () => {
+      panel2.innerHTML = emptyHtml("loading", "Reading versions\u2026", { inline: true });
+      try {
+        const { versions, repo } = await notes.history(host3.root(), host3.rel());
+        if (!panel2.isConnected) return;
+        if (!versions.length) {
+          panel2.innerHTML = emptyHtml("empty", "No versions yet", { inline: true, hint: host3.emptyHint(repo === false) });
+          return;
+        }
+        panel2.innerHTML = versions.slice(0, 30).map((v) => `<button class="row fe-hist-row" data-sha="${esc(v.sha)}"><span>${whenText(v.when)}</span><span>${esc(v.reason)}</span><code>${esc(v.sha)}</code></button>`).join("") + (versions.length > 30 ? `<span class="fe-ed-hint">and ${versions.length - 30} older</span>` : "");
+      } catch (err) {
+        panel2.innerHTML = emptyHtml("failed", "Versions could not be read", { inline: true, hint: errorText(err), actions: [{ a: "retry", label: "Try again", title: "Read the versions again" }] });
+      }
+    };
+    const open2 = async (sha) => {
+      panel2.querySelectorAll(".fe-hist-row").forEach((b) => b.classList.toggle("active", b.dataset.sha === sha));
+      try {
+        const v = await notes.version(host3.root(), host3.rel(), sha);
+        if (!panel2.isConnected) return;
+        host3.show(`<div class="fe-hist-head"><span>version ${esc(sha)}</span><button class="btn" id="fe-hist-use" title="Use this text; today's stays in versions">${UI_ICON.check}<span>Use this version</span></button><button class="btn" id="fe-hist-back" title="Back to the text as it is now">${UI_ICON.close}<span>Back to now</span></button></div>`, v.text);
+        document.getElementById("fe-hist-use")?.addEventListener("click", () => {
+          panel2.hidden = true;
+          host3.use(v.text);
+        });
+        document.getElementById("fe-hist-back")?.addEventListener("click", () => host3.back());
+      } catch (err) {
+        panel2.textContent = errorText(err, "Reading that version");
+      }
+    };
+    panel2.addEventListener("click", (e) => {
+      const t = e.target;
+      const row4 = t.closest(".fe-hist-row");
+      if (row4) void open2(row4.dataset.sha);
+      else if (t.closest('[data-a="retry"]')) void draw3();
+    });
+    return () => {
+      if (panel2.hidden) {
+        panel2.hidden = false;
+        void draw3();
+      } else {
+        panel2.hidden = true;
+        host3.back();
+      }
+    };
+  }
+
+  // src/editor-bar.ts
+  var SAID = {
+    saved: `${UI_ICON.check}Saved`,
+    dirty: '<span class="fe-fe-dot"></span>Edited',
+    busy: "Saving",
+    failed: '<span class="fe-fe-dot"></span>Not saved'
+  };
+  function barLead(id, modes) {
+    return `<span class="fe-ed-lead">
+      <button type="button" class="btn" data-variant="solid" data-act="done" title="Save and close (\u2318\u21A9)">${UI_ICON.check}Done</button>
+      ${modes ? segHtml(`${id}-modes`, modes, "View (\u2318\u21E7P)") : ""}
+    </span>`;
+  }
+  function barEnd(id) {
+    return `<span class="fe-ed-end">
+      <button type="button" class="btn" data-size="sm" id="${id}-diag" data-act="diag" hidden></button>
+      <span id="${id}-state" aria-live="polite"></span>
+    </span>`;
+  }
+  function showState(el3, s, why = "") {
+    if (!el3) return;
+    if (el3.className !== s) {
+      el3.className = s;
+      el3.innerHTML = SAID[s];
+    }
+    el3.title = s === "failed" ? why : "";
+  }
+  var MIN2 = 20;
+  var MAX2 = 80;
+  var START = 60;
+  var splitPref = numberPref("bfb-split-v1", START, (n) => n >= MIN2 && n <= MAX2);
+  function wireSplit(row4, text2, handle) {
+    let pct = splitPref.get();
+    const show = () => row4.style.setProperty("--split", `${pct}%`);
+    show();
+    resizable(handle, {
+      axis: "x",
+      label: "Text and rendered widths",
+      size: () => ({ w: text2.offsetWidth, h: 0 }),
+      apply: (w) => {
+        pct = Math.round(Math.min(MAX2, Math.max(MIN2, w / Math.max(1, row4.clientWidth) * 100)));
+        show();
+      },
+      commit: () => splitPref.set(pct),
+      reset: () => {
+        pct = START;
+        show();
+      }
+    });
   }
 
   // src/morph-view.ts
@@ -20079,7 +20079,7 @@ and ${diags.length - 12} more` : "");
         const f = frame3();
         if (f) f.src = href;
       };
-      const panel = mountComments({
+      const panel2 = mountComments({
         page: doc ? o.body : document.createElement("div"),
         box: host3,
         href,
@@ -20093,7 +20093,7 @@ and ${diags.length - 12} more` : "");
         toast: (m, ms, a) => o.toast()?.(m, ms, a),
         changed: () => {
           if (on?.ends === ends) {
-            const open2 = panel.open();
+            const open2 = panel2.open();
             n.textContent = open2 ? String(open2) : "";
           }
         },
@@ -20108,7 +20108,7 @@ and ${diags.length - 12} more` : "");
           }
         }
       });
-      on = { panel, ends };
+      on = { panel: panel2, ends };
       btn2.hidden = false;
       paintShown();
     };
@@ -20617,6 +20617,502 @@ and ${diags.length - 12} more` : "");
     sidePane2(el2("fe-ql-files"), { width: widthPref, min: MIN_W2, label: "Resize the list" });
   }
 
+  // src/note-editor.ts
+  var edit = null;
+  var panel;
+  function initNoteEditor(p) {
+    panel = p;
+  }
+  var editingPath = () => edit ? edit.root.replace(/\/$/, "") + "/" + edit.rel : null;
+  function leaveEditor(force = false) {
+    if (!edit) return true;
+    const clash = document.getElementById("fe-ed-conflict");
+    if (clash && !force) {
+      clash.classList.add("flash");
+      setTimeout(() => clash.classList.remove("flash"), 700);
+      panel.toast("Choose one first.");
+      return false;
+    }
+    if (edit.timer) clearTimeout(edit.timer);
+    if (edit.dirty) void saveNote();
+    leaveNote(edit);
+    edit = null;
+    clash?.remove();
+    return true;
+  }
+  function leaveNote(st) {
+    st.stopWatch?.();
+    st.autoName = false;
+    if (st.base === "" && !st.dirty && !st.head && /^untitled-/.test(st.rel.split("/").pop()) && !st.ta?.value.trim()) {
+      void notes.delete(st.root, st.rel).then((r) => notes.purge(st.root, r.trashed)).then(() => st.onSaved?.(st.rel)).catch(() => {
+      });
+    }
+  }
+  window.addEventListener("beforeunload", (e) => {
+    if (!edit?.dirty) return;
+    void saveNote();
+    e.preventDefault();
+  });
+  function editingRel() {
+    return edit ? edit.rel : null;
+  }
+  async function settleNote() {
+    const st = edit;
+    if (!st) return null;
+    for (let i3 = 0; i3 < 10; i3++) {
+      if (st.saving) {
+        await st.inFlight;
+        continue;
+      }
+      if (!st.dirty) break;
+      await saveNote(st);
+      if (!st.saving && st.dirty) break;
+    }
+    return { ok: !st.dirty && !st.saving, rel: st.rel, close: () => {
+      if (edit === st) discardEditor();
+    } };
+  }
+  function editHeader(status) {
+    if (!edit) return;
+    const nameEl = document.getElementById("fe-ql-name");
+    nameEl.hidden = true;
+    document.getElementById("fe-ql-meta").textContent = `${edit.dirty ? "\u25CF " : ""}${edit.rel} \xB7 ${status}`;
+    const kind = status.startsWith("saved") ? "saved" : status === "unsaved" ? "dirty" : "failed";
+    showState(document.getElementById("fe-ed-state"), kind, status);
+  }
+  var stripFrontMatter = (t) => splitNote(t).body;
+  function noteAction(name2) {
+    if (!edit?.actions) return false;
+    if (name2 === "rename") edit.actions.rename(edit.rel);
+    else edit.actions.del(edit.rel);
+    return true;
+  }
+  function discardEditor() {
+    if (edit) {
+      if (edit.timer) clearTimeout(edit.timer);
+      edit.dirty = false;
+    }
+    document.getElementById("fe-ed-conflict")?.remove();
+    panel.close();
+  }
+  function openNote(root2, doc, onSaved, actions) {
+    if (edit && edit.dirty) void saveNote();
+    if (edit) leaveNote(edit);
+    document.getElementById("fe-ed-conflict")?.remove();
+    document.getElementById("fe-ed-diff")?.remove();
+    panel.clear();
+    const { head, body: noteBody } = splitNote(doc.text);
+    edit = { root: root2, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: /* @__PURE__ */ new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
+    const noteHref = fileHref(root2.replace(/\/$/, "") + "/" + doc.rel);
+    panel.show(noteHref, doc.text);
+    const body = document.getElementById("fe-ql-body");
+    body.classList.add("fe-editing");
+    body.innerHTML = `
+    <div id="fe-ed-meta"></div>
+    <div id="fe-ed-bar" class="bar">
+      ${barLead("fe-ed", null)}
+      <span class="bar-sep" aria-hidden="true"></span>
+      ${formatButtons({ linkKey: true })}
+      <span class="bar-sep" aria-hidden="true"></span>
+      ${fileButtons({ steps: !!actions, manage: !!actions })}
+      ${barEnd("fe-ed")}
+    </div>
+    <div id="fe-ed-hist" hidden></div>
+    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
+    const ta = document.getElementById("fe-ed-src");
+    const view = document.getElementById("fe-ed-view");
+    const st = edit;
+    const here2 = () => edit === st;
+    ta.value = noteBody;
+    st.ta = ta;
+    wireSplit(body.querySelector(".fe-ed"), ta, document.getElementById("fe-ed-rz"));
+    const buf = attachBuffer(ta, `note:${root2}/${doc.rel}`);
+    st.autoName = doc.text === "" && /^untitled-/.test(doc.rel.split("/").pop());
+    const apply2 = (r) => {
+      buf.snap();
+      ta.value = r.text;
+      ta.setSelectionRange(r.start, r.end);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      ta.focus();
+    };
+    const sel = () => ({ start: ta.selectionStart, end: ta.selectionEnd });
+    const act3 = (name2) => {
+      const change2 = formatEdit(name2, ta.value, sel());
+      if (change2) {
+        apply2(change2);
+        return;
+      }
+      if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
+      if (name2 === "image") body.querySelector(".fe-ed-file").click();
+      if (name2 === "versions") toggleVersions();
+      if (name2 === "prev") actions?.step(st.rel, -1);
+      if (name2 === "next") actions?.step(st.rel, 1);
+      if (name2 === "rename") actions?.rename(st.rel);
+      if (name2 === "delete") actions?.del(st.rel);
+      if (name2 === "done") panel.close();
+    };
+    const toggleVersions = mountVersions(document.getElementById("fe-ed-hist"), {
+      root: () => root2,
+      // The note may have been renamed since it opened (a first save names it), so ask under its current name.
+      rel: () => st.rel,
+      show: (head2, text2) => {
+        view.innerHTML = head2 + renderMarkdown(stripFrontMatter(text2), noteHref);
+      },
+      use: (text2) => {
+        buf.snap();
+        ta.value = splitNote(text2).body;
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+        ta.focus();
+      },
+      back: () => renderView(),
+      emptyHint: (notRepo) => notRepo ? "The notes folder is not a git repository; Switchboard makes it one on its first save." : "This note has not been committed to the notes folder's git history."
+    });
+    wireBar(document.getElementById("fe-ed-bar"), act3);
+    wirePictures(ta, body.querySelector(".fe-ed-file"), {
+      root: () => root2,
+      rel: () => st.rel,
+      notesRoot: () => root2,
+      insert: (t) => {
+        if (here2()) buf.insert(t);
+        else void linkAtEnd(st, t);
+      },
+      failed: (t) => {
+        if (here2()) editHeader(t);
+        else panel.toast(t);
+      },
+      warn: (t) => panel.toast(t)
+    });
+    const drawInto = morphInto(view);
+    const renderView = () => {
+      drawInto(renderMarkdown(ta.value, noteHref));
+    };
+    renderView();
+    const showClash = () => {
+      document.getElementById("fe-ed-clash")?.remove();
+      const sides = clashSides(ta.value);
+      if (!sides) return;
+      document.getElementById("fe-ql-body").insertAdjacentHTML(
+        "afterbegin",
+        `<div id="fe-ed-clash" class="notice fe-ql-note">Two versions, keep: <button class="btn" data-keep="first">${UI_ICON.files}<span>${esc(sides[0])}</span></button> <button class="btn" data-keep="second">${UI_ICON.files}<span>${esc(sides[1])}</span></button> <button class="btn" data-keep="both">${UI_ICON.notes}<span>both</span></button></div>`
+      );
+      document.querySelectorAll("#fe-ed-clash [data-keep]").forEach((b) => b.addEventListener("click", () => {
+        ta.value = settleClash(ta.value, b.dataset.keep);
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+        void saveNote();
+      }));
+    };
+    showClash();
+    let viewTimer = null;
+    let autoMarker = null;
+    ta.addEventListener("input", () => {
+      if (!here2()) return;
+      if (autoMarker) {
+        const fix = absorbTypedMarker(ta.value, sel(), autoMarker);
+        if (fix) {
+          autoMarker = null;
+          apply2(fix);
+          return;
+        }
+        const typed2 = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
+        if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed2)) autoMarker = null;
+      }
+      if (!!document.getElementById("fe-ed-clash") !== !!clashSides(ta.value)) showClash();
+      st.text = st.head + ta.value;
+      st.dirty = true;
+      st.version++;
+      panel.text(st.text);
+      editHeader("unsaved");
+      if (viewTimer) clearTimeout(viewTimer);
+      viewTimer = setTimeout(renderView, 120);
+      if (st.timer) clearTimeout(st.timer);
+      st.timer = setTimeout(() => void saveNote(st), 1500);
+    });
+    ta.addEventListener("keydown", (e) => {
+      if (e.isComposing) {
+        e.stopPropagation();
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      const k = e.key.toLowerCase();
+      const stop = () => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      if (mod && k === "s") {
+        stop();
+        void saveNote();
+      } else if (mod && !e.shiftKey && e.key === "Enter") {
+        stop();
+        panel.close();
+      } else if (e.key === "Escape") {
+        stop();
+        panel.close();
+      } else if (mod && !e.shiftKey && k === "k") {
+        stop();
+        act3("link");
+      } else if (formatKey(e)) {
+        stop();
+        act3(formatKey(e));
+      } else if (mod && e.altKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && actions) {
+        stop();
+        actions.step(st.rel, e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        stop();
+        apply2(e.shiftKey ? duplicateLines(ta.value, sel()) : moveLines(ta.value, sel(), e.key === "ArrowDown" ? 1 : -1));
+      } else if (e.key === "Tab") {
+        stop();
+        apply2(indentLines(ta.value, sel(), e.shiftKey));
+      } else if (e.key === "Enter" && !mod && !e.shiftKey) {
+        const r = continueList(ta.value, sel());
+        if (r) {
+          stop();
+          apply2(r);
+          autoMarker = autoMarkerAfter(r);
+        }
+      }
+    });
+    const change = (fn, keys2) => {
+      if (hasClash(st.text)) {
+        editHeader("settle the two versions before changing properties");
+        return false;
+      }
+      st.head = fn(st.head);
+      keys2.forEach((k) => st.touched.add(k));
+      st.text = st.head + ta.value;
+      st.dirty = true;
+      st.version++;
+      panel.text(st.text);
+      editHeader("unsaved");
+      if (st.timer) clearTimeout(st.timer);
+      st.timer = setTimeout(() => void saveNote(st), 1500);
+      return true;
+    };
+    st.redrawMeta = mountMetaBar(document.getElementById("fe-ed-meta"), {
+      props: () => readProps(st.rel, st.text),
+      untitled: () => !st.head && !ta.value.trim(),
+      // A note with a properties block keeps its title there; one without keeps it
+      // as its first line, so the chip writes the heading line in the text.
+      setTitle: (v) => {
+        if (st.head) {
+          change((h) => setField(h, "title", JSON.stringify(v)), ["title"]);
+          st.redrawMeta?.();
+          return;
+        }
+        const next = setFirstLine(ta.value, v) ?? `# ${v}
+
+`;
+        apply2({ text: next, start: next.length, end: next.length });
+        st.redrawMeta?.();
+      },
+      apply: (c) => {
+        change((h) => applyChange(h, c), changedKeys(c));
+        return readProps(st.rel, st.text);
+      },
+      text: () => st.text,
+      restore: (text2, keys2) => {
+        const { head: head2, body: body2 } = splitNote(text2);
+        if (change(() => head2, keys2) && body2 !== ta.value) apply2({ text: body2, start: 0, end: 0 });
+      }
+    });
+    editHeader("saved");
+    ta.setSelectionRange(0, 0);
+    ta.focus();
+    ta.scrollTop = 0;
+    st.stopWatch = watch(async (live4) => {
+      const current5 = () => live4() && edit === st && !st.saving;
+      if (!current5()) return;
+      try {
+        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current5()) return;
+        const now2 = await notes.read(st.root, st.rel);
+        if (!current5() || now2.mtime === st.mtime) return;
+        if (now2.text === st.base) {
+          st.mtime = now2.mtime;
+          return;
+        }
+        if (st.dirty) {
+          showNoteClash(st, "Changed on disk.");
+          return;
+        }
+        const parts3 = splitNote(now2.text), was = sel(), change2 = diffText(ta.value, parts3.body), top2 = ta.scrollTop;
+        buf.snap();
+        ta.value = parts3.body;
+        ta.setSelectionRange(mapCaret(was.start, change2), mapCaret(was.end, change2));
+        ta.scrollTop = top2;
+        buf.snap();
+        st.head = parts3.head;
+        st.text = now2.text;
+        st.base = now2.text;
+        st.mtime = now2.mtime;
+        panel.text(now2.text);
+        renderView();
+        st.redrawMeta?.();
+        editHeader("saved");
+      } catch (err) {
+        if (err.code === "notes_missing" && current5()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
+      }
+    }, { pause: () => st.saving });
+  }
+  function showNoteClash(st, why, gone = false) {
+    if (edit !== st) return;
+    editHeader(gone ? "not on disk" : "changed on disk, not saved");
+    document.getElementById("fe-ed-conflict")?.remove();
+    document.getElementById("fe-ql-body").insertAdjacentHTML(
+      "afterbegin",
+      `<div id="fe-ed-conflict" class="notice fe-ql-note" data-tone="danger">${esc(why)} ` + (gone ? `<button id="fe-ed-resave" class="btn" data-size="sm" data-variant="outline" title="Write your text back as this note">${UI_ICON.check}<span>Save again</span></button> <button id="fe-ed-drop" class="btn" data-size="sm" data-variant="outline" title="Close and lose the text on screen">${UI_ICON.trash}<span>Discard</span></button>` : `<button id="fe-ed-compare" class="btn" data-size="sm" data-variant="outline" title="Show what differs from your text">${UI_ICON.versions}<span>Compare</span></button> <button id="fe-ed-reload" class="btn" data-size="sm" data-variant="outline" title="Replace your text with the disk copy">${UI_ICON.rotate}<span>Reload</span></button> <button id="fe-ed-force" class="btn" data-size="sm" data-variant="outline" title="Save yours; the disk copy is backed up">${UI_ICON.check}<span>Keep mine</span></button>`) + "</div>"
+    );
+    const on = (id, run2) => document.getElementById(id)?.addEventListener("click", run2);
+    const clear = () => {
+      document.getElementById("fe-ed-conflict")?.remove();
+      document.getElementById("fe-ed-diff")?.remove();
+    };
+    on("fe-ed-resave", () => void settleWith(st, (text2) => notes.create(st.root, st.rel, text2)).catch((err) => {
+      if (err.code === "notes_exists") showNoteClash(st, "Another note has this name now.");
+      else showNoteClash(st, errorText(err, "Saving"), true);
+    }));
+    on("fe-ed-drop", () => {
+      clear();
+      discardEditor();
+    });
+    const said2 = (what) => (err) => {
+      if (edit === st) editHeader(errorText(err, what));
+    };
+    on("fe-ed-reload", () => void notes.read(st.root, st.rel).then((d) => {
+      if (edit !== st) return;
+      if (st.timer) clearTimeout(st.timer);
+      st.dirty = false;
+      openNote(st.root, d, st.onSaved, st.actions);
+    }).catch(said2("Reading the file on disk")));
+    on("fe-ed-force", () => void settleWith(st, async (text2) => notes.fileWrite(st.root, st.rel, text2, (await notes.read(st.root, st.rel)).mtime)).catch(said2("Saving")));
+    on("fe-ed-compare", () => {
+      const open2 = document.getElementById("fe-ed-diff");
+      if (open2) {
+        open2.remove();
+        return;
+      }
+      void notes.read(st.root, st.rel).then((d) => {
+        if (edit === st) document.getElementById("fe-ed-conflict")?.insertAdjacentHTML("afterend", `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
+      }).catch(said2("Reading the file on disk"));
+    });
+  }
+  function rescueNote(st, text2) {
+    const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/\D/g, "").slice(0, 14);
+    createFree(st.root, st.rel.replace(/\.md$/, "") + `-rescued-${stamp}`, text2).then((rel) => {
+      panel.toast(`Could not save it, so your text is in ${rel}`);
+      st.onSaved?.(rel);
+    }).catch(() => {
+      void navigator.clipboard.writeText(text2).catch(() => {
+      });
+      panel.toast("Could not save the note. Your text is on the clipboard.");
+    });
+  }
+  async function linkAtEnd(st, link) {
+    try {
+      if (st.saving) await st.inFlight;
+      const now2 = await notes.read(st.root, st.rel);
+      await notes.write(st.root, st.rel, stampUpdated(now2.text.replace(/\n*$/, "\n\n") + link + "\n"), now2.mtime);
+      panel.toast(`The picture is at the end of ${st.rel}`);
+    } catch (err) {
+      panel.toast(errorText(err, "Adding the image"));
+    }
+  }
+  function landed(st, text2, version, mtime) {
+    st.mtime = mtime;
+    st.base = text2;
+    st.dirty = st.version !== version;
+  }
+  function settleWith(st, write3) {
+    if (st.saving) return (st.inFlight ?? Promise.resolve()).then(() => settleWith(st, write3));
+    return st.inFlight = (async () => {
+      if (st.timer) {
+        clearTimeout(st.timer);
+        st.timer = null;
+      }
+      st.saving = true;
+      const version = st.version, text2 = stampUpdated(st.text);
+      let wrote = false;
+      try {
+        landed(st, text2, version, (await write3(text2)).mtime);
+        wrote = true;
+        if (edit === st) {
+          document.getElementById("fe-ed-conflict")?.remove();
+          document.getElementById("fe-ed-diff")?.remove();
+          editHeader(st.dirty ? "unsaved" : "saved");
+        }
+        st.onSaved?.(st.rel);
+      } finally {
+        st.saving = false;
+        if (wrote && st.dirty) void saveNote(st);
+      }
+    })();
+  }
+  function saveNote(st = edit) {
+    if (!st) return Promise.resolve();
+    if (st.saving) return st.inFlight ?? Promise.resolve();
+    return st.inFlight = writeNote(st);
+  }
+  async function writeNote(st) {
+    if (st.timer) {
+      clearTimeout(st.timer);
+      st.timer = null;
+    }
+    st.saving = true;
+    const version = st.version;
+    if (st.base === "" && !st.head && /^untitled-/.test(st.rel.split("/").pop()) && st.ta?.value.trim()) {
+      st.head = setField(st.head, "created", isoNow());
+      st.touched.add("created");
+      st.text = st.head + st.ta.value;
+    }
+    let text2 = stampUpdated(st.text);
+    if (!hasClash(st.base) && frontmatterDrift(st.base, text2, st.touched).length) {
+      if (st.ta && !st.head) {
+        st.ta.value = "\n" + st.ta.value;
+        st.text = st.head + st.ta.value;
+        text2 = stampUpdated(st.text);
+      }
+      if (frontmatterDrift(st.base, text2, st.touched).length) {
+        st.saving = false;
+        if (edit === st) editHeader("not saved: this would change the note properties");
+        return;
+      }
+    }
+    let wrote = false;
+    try {
+      const r = await notes.write(st.root, st.rel, text2, st.mtime);
+      wrote = true;
+      landed(st, text2, version, r.mtime);
+      const want2 = slugForTitle(noteTitle(st.rel, st.text));
+      if ((/^untitled-/.test(st.rel.split("/").pop()) || st.autoName) && !/^untitled/.test(want2)) {
+        const to = st.rel.replace(/[^/]+$/, want2);
+        if (to !== st.rel) try {
+          await notes.rename(st.root, st.rel, to);
+          st.rel = to;
+          st.autoName = true;
+        } catch {
+        }
+      }
+      if (edit === st) {
+        editHeader(st.dirty ? "unsaved" : "saved " + whenText(Date.now()).replace("Today ", ""));
+        st.redrawMeta?.();
+      }
+      st.onSaved?.(st.rel);
+    } catch (err) {
+      const e = err;
+      if (edit === st) {
+        if (e.code === "notes_conflict") {
+          if (!document.getElementById("fe-ed-conflict")) showNoteClash(st, "Changed on disk.");
+        } else if (e.code === "notes_missing") showNoteClash(st, "Moved or deleted. Your text is only here.", true);
+        else {
+          editHeader(errorText(e, "Saving"));
+          if (st.timer) clearTimeout(st.timer);
+          st.timer = setTimeout(() => void saveNote(st), 4e3);
+        }
+      } else rescueNote(st, text2);
+    } finally {
+      st.saving = false;
+      if (wrote && st.dirty) void saveNote(st);
+    }
+  }
+
   // src/preview.ts
   function canPreview(e) {
     if (e.isDir || e.isParent) return false;
@@ -20626,7 +21122,7 @@ and ${diags.length - 12} more` : "");
     return currentEntry;
   }
   function lookedAt() {
-    return overlay && overlay.style.display !== "none" && !galleryHost && !edit ? currentEntry : null;
+    return overlay && overlay.style.display !== "none" && !galleryHost && !editingPath() ? currentEntry : null;
   }
   var onLook = () => {
   };
@@ -20637,7 +21133,7 @@ and ${diags.length - 12} more` : "");
     pageComments.toggle();
   }
   function previewedPath() {
-    return currentEntry ? decodeURIComponent(new URL(currentEntry.href, location.href).pathname) : edit ? edit.root.replace(/\/$/, "") + "/" + edit.rel : null;
+    return currentEntry ? decodeURIComponent(new URL(currentEntry.href, location.href).pathname) : editingPath();
   }
   function hasText(e) {
     const ext2 = getExt(e);
@@ -20680,6 +21176,7 @@ and ${diags.length - 12} more` : "");
   var askPane;
   function initPreview(d) {
     deps = d;
+    initNoteEditor(notePanel);
     layout = getPreviewLayout();
     onKvChange((k) => {
       if (k === PREVIEW_LAYOUT_KEY && !isPreviewOpen()) {
@@ -20737,7 +21234,10 @@ and ${diags.length - 12} more` : "");
     document.getElementById("fe-ql-close").addEventListener("click", closePreview);
     document.getElementById("fe-ql-go").addEventListener("click", () => {
       if (currentEntry) go(currentEntry.href);
-      else if (edit) go(fileHref(edit.root.replace(/\/$/, "") + "/" + edit.rel));
+      else {
+        const p = editingPath();
+        if (p) go(fileHref(p));
+      }
     });
     document.getElementById("fe-ql-tab").addEventListener("click", keepPreviewedAsTab);
     document.getElementById("fe-ql-app").addEventListener("click", () => {
@@ -20906,19 +21406,7 @@ and ${diags.length - 12} more` : "");
   }
   function closePreview() {
     if (galleryHost && overlay.style.display !== "none") return;
-    if (edit) {
-      const clash = document.getElementById("fe-ed-conflict");
-      if (clash) {
-        clash.classList.add("flash");
-        setTimeout(() => clash.classList.remove("flash"), 700);
-        deps.toast?.("Choose one first.");
-        return;
-      }
-      if (edit.timer) clearTimeout(edit.timer);
-      if (edit.dirty) void saveNote();
-      leaveNote(edit);
-      edit = null;
-    }
+    if (!leaveEditor()) return;
     if (!isPreviewDocked()) fadeAway(overlay);
     overlay.style.display = "none";
     deps.dockRoom?.(false);
@@ -20932,6 +21420,33 @@ and ${diags.length - 12} more` : "");
     fileView.clear();
     onLook();
   }
+  var notePanel = {
+    toast: (m) => deps.toast?.(m),
+    clear() {
+      currentEntry = null;
+      fileView.clear();
+      paintPreviewFiles(null, null);
+    },
+    show(href, text2) {
+      currentText = text2;
+      document.getElementById("fe-ql-icon").innerHTML = "";
+      document.getElementById("fe-ql-modes").hidden = true;
+      document.getElementById("fe-ql-name").href = href;
+      document.getElementById("fe-ql-open").href = href;
+      const copyBtn = document.getElementById("fe-ql-copy");
+      copyBtn.style.display = "";
+      copyBtn.disabled = false;
+      if (overlay.style.display === "none") rememberFocus();
+      overlay.style.display = "flex";
+      deps.dockRoom?.(layout.mode === "side" && !galleryHost);
+      if (!isPreviewDocked()) raise(overlay);
+      syncSaveBtn();
+    },
+    text(text2) {
+      currentText = text2;
+    },
+    close: () => closePreview()
+  };
   function askInPreview() {
     if (!currentEntry || !canAsk(currentEntry)) return false;
     askPane.open(currentEntry);
@@ -20942,503 +21457,10 @@ and ${diags.length - 12} more` : "");
     askPane.close();
     return was;
   }
-  var edit = null;
-  function leaveNote(st) {
-    st.stopWatch?.();
-    st.autoName = false;
-    if (st.base === "" && !st.dirty && !st.head && /^untitled-/.test(st.rel.split("/").pop()) && !st.ta?.value.trim()) {
-      void notes.delete(st.root, st.rel).then((r) => notes.purge(st.root, r.trashed)).then(() => st.onSaved?.(st.rel)).catch(() => {
-      });
-    }
-  }
-  window.addEventListener("beforeunload", (e) => {
-    if (!edit?.dirty) return;
-    void saveNote();
-    e.preventDefault();
-  });
-  function editingRel() {
-    return edit ? edit.rel : null;
-  }
-  async function settleNote() {
-    const st = edit;
-    if (!st) return null;
-    for (let i3 = 0; i3 < 10; i3++) {
-      if (st.saving) {
-        await st.inFlight;
-        continue;
-      }
-      if (!st.dirty) break;
-      await saveNote(st);
-      if (!st.saving && st.dirty) break;
-    }
-    return { ok: !st.dirty && !st.saving, rel: st.rel, close: () => {
-      if (edit === st) discardEditor();
-    } };
-  }
-  function editHeader(status) {
-    if (!edit) return;
-    const nameEl = document.getElementById("fe-ql-name");
-    nameEl.hidden = true;
-    document.getElementById("fe-ql-meta").textContent = `${edit.dirty ? "\u25CF " : ""}${edit.rel} \xB7 ${status}`;
-    const kind = status.startsWith("saved") ? "saved" : status === "unsaved" ? "dirty" : "failed";
-    showState(document.getElementById("fe-ed-state"), kind, status);
-  }
-  var stripFrontMatter = (t) => splitNote(t).body;
-  function noteAction(name2) {
-    if (!edit?.actions) return false;
-    if (name2 === "rename") edit.actions.rename(edit.rel);
-    else edit.actions.del(edit.rel);
-    return true;
-  }
-  function discardEditor() {
-    if (edit) {
-      if (edit.timer) clearTimeout(edit.timer);
-      edit.dirty = false;
-    }
-    document.getElementById("fe-ed-conflict")?.remove();
-    closePreview();
-  }
-  function openNote(root2, doc, onSaved, actions) {
-    if (edit && edit.dirty) void saveNote();
-    if (edit) leaveNote(edit);
-    document.getElementById("fe-ed-conflict")?.remove();
-    document.getElementById("fe-ed-diff")?.remove();
-    currentEntry = null;
-    fileView.clear();
-    paintPreviewFiles(null, null);
-    const { head, body: noteBody } = splitNote(doc.text);
-    edit = { root: root2, rel: doc.rel, mtime: doc.mtime, text: doc.text, head, base: doc.text, touched: /* @__PURE__ */ new Set(), dirty: false, saving: false, version: 0, timer: null, onSaved, actions };
-    currentText = doc.text;
-    document.getElementById("fe-ql-icon").innerHTML = "";
-    document.getElementById("fe-ql-modes").hidden = true;
-    const nameEl = document.getElementById("fe-ql-name");
-    nameEl.href = fileHref(root2.replace(/\/$/, "") + "/" + doc.rel);
-    document.getElementById("fe-ql-open").href = nameEl.href;
-    const copyBtn = document.getElementById("fe-ql-copy");
-    copyBtn.style.display = "";
-    copyBtn.disabled = false;
-    if (overlay.style.display === "none") rememberFocus();
-    overlay.style.display = "flex";
-    deps.dockRoom?.(layout.mode === "side" && !galleryHost);
-    if (!isPreviewDocked()) raise(overlay);
-    syncSaveBtn();
-    const body = document.getElementById("fe-ql-body");
-    body.classList.add("fe-editing");
-    body.innerHTML = `
-    <div id="fe-ed-meta"></div>
-    <div id="fe-ed-bar" class="bar">
-      ${barLead("fe-ed", null)}
-      <span class="bar-sep" aria-hidden="true"></span>
-      ${formatButtons({ linkKey: true })}
-      <span class="bar-sep" aria-hidden="true"></span>
-      ${fileButtons({ steps: !!actions, manage: !!actions })}
-      ${barEnd("fe-ed")}
-    </div>
-    <div id="fe-ed-hist" hidden></div>
-    <div class="fe-ed"><textarea id="fe-ed-src" spellcheck="true"></textarea><div id="fe-ed-rz"></div><div id="fe-ed-view" class="fe-md"></div></div>`;
-    const ta = document.getElementById("fe-ed-src");
-    const view = document.getElementById("fe-ed-view");
-    const st = edit;
-    const here2 = () => edit === st;
-    ta.value = noteBody;
-    st.ta = ta;
-    wireSplit(body.querySelector(".fe-ed"), ta, document.getElementById("fe-ed-rz"));
-    const buf = attachBuffer(ta, `note:${root2}/${doc.rel}`);
-    st.autoName = doc.text === "" && /^untitled-/.test(doc.rel.split("/").pop());
-    const apply2 = (r) => {
-      buf.snap();
-      ta.value = r.text;
-      ta.setSelectionRange(r.start, r.end);
-      ta.dispatchEvent(new Event("input", { bubbles: true }));
-      ta.focus();
-    };
-    const sel = () => ({ start: ta.selectionStart, end: ta.selectionEnd });
-    const act3 = (name2) => {
-      const change2 = formatEdit(name2, ta.value, sel());
-      if (change2) {
-        apply2(change2);
-        return;
-      }
-      if (name2 === "table") buf.insert(tableAt(ta.value, ta.selectionStart));
-      if (name2 === "image") body.querySelector(".fe-ed-file").click();
-      if (name2 === "versions") toggleVersions();
-      if (name2 === "prev") actions?.step(st.rel, -1);
-      if (name2 === "next") actions?.step(st.rel, 1);
-      if (name2 === "rename") actions?.rename(st.rel);
-      if (name2 === "delete") actions?.del(st.rel);
-      if (name2 === "done") closePreview();
-    };
-    const toggleVersions = mountVersions(document.getElementById("fe-ed-hist"), {
-      root: () => root2,
-      // The note may have been renamed since it opened (a first save names it), so ask under its current name.
-      rel: () => st.rel,
-      show: (head2, text2) => {
-        view.innerHTML = head2 + renderMarkdown(stripFrontMatter(text2), nameEl.href);
-      },
-      use: (text2) => {
-        buf.snap();
-        ta.value = splitNote(text2).body;
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-        ta.focus();
-      },
-      back: () => renderView(),
-      emptyHint: (notRepo) => notRepo ? "The notes folder is not a git repository; Switchboard makes it one on its first save." : "This note has not been committed to the notes folder's git history."
-    });
-    wireBar(document.getElementById("fe-ed-bar"), act3);
-    wirePictures(ta, body.querySelector(".fe-ed-file"), {
-      root: () => root2,
-      rel: () => st.rel,
-      notesRoot: () => root2,
-      insert: (t) => {
-        if (here2()) buf.insert(t);
-        else void linkAtEnd(st, t);
-      },
-      failed: (t) => {
-        if (here2()) editHeader(t);
-        else deps.toast?.(t);
-      },
-      warn: (t) => deps.toast?.(t)
-    });
-    const drawInto = morphInto(view);
-    const renderView = () => {
-      drawInto(renderMarkdown(ta.value, nameEl.href));
-    };
-    renderView();
-    const showClash = () => {
-      document.getElementById("fe-ed-clash")?.remove();
-      const sides = clashSides(ta.value);
-      if (!sides) return;
-      document.getElementById("fe-ql-body").insertAdjacentHTML(
-        "afterbegin",
-        `<div id="fe-ed-clash" class="notice fe-ql-note">Two versions, keep: <button class="btn" data-keep="first">${UI_ICON.files}<span>${esc(sides[0])}</span></button> <button class="btn" data-keep="second">${UI_ICON.files}<span>${esc(sides[1])}</span></button> <button class="btn" data-keep="both">${UI_ICON.notes}<span>both</span></button></div>`
-      );
-      document.querySelectorAll("#fe-ed-clash [data-keep]").forEach((b) => b.addEventListener("click", () => {
-        ta.value = settleClash(ta.value, b.dataset.keep);
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-        void saveNote();
-      }));
-    };
-    showClash();
-    let viewTimer = null;
-    let autoMarker = null;
-    ta.addEventListener("input", () => {
-      if (!here2()) return;
-      if (autoMarker) {
-        const fix = absorbTypedMarker(ta.value, sel(), autoMarker);
-        if (fix) {
-          autoMarker = null;
-          apply2(fix);
-          return;
-        }
-        const typed2 = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
-        if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed2)) autoMarker = null;
-      }
-      if (!!document.getElementById("fe-ed-clash") !== !!clashSides(ta.value)) showClash();
-      st.text = st.head + ta.value;
-      st.dirty = true;
-      st.version++;
-      currentText = st.text;
-      editHeader("unsaved");
-      if (viewTimer) clearTimeout(viewTimer);
-      viewTimer = setTimeout(renderView, 120);
-      if (st.timer) clearTimeout(st.timer);
-      st.timer = setTimeout(() => void saveNote(st), 1500);
-    });
-    ta.addEventListener("keydown", (e) => {
-      if (e.isComposing) {
-        e.stopPropagation();
-        return;
-      }
-      const mod = e.metaKey || e.ctrlKey;
-      const k = e.key.toLowerCase();
-      const stop = () => {
-        e.preventDefault();
-        e.stopPropagation();
-      };
-      if (mod && k === "s") {
-        stop();
-        void saveNote();
-      } else if (mod && !e.shiftKey && e.key === "Enter") {
-        stop();
-        closePreview();
-      } else if (e.key === "Escape") {
-        stop();
-        closePreview();
-      } else if (mod && !e.shiftKey && k === "k") {
-        stop();
-        act3("link");
-      } else if (formatKey(e)) {
-        stop();
-        act3(formatKey(e));
-      } else if (mod && e.altKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && actions) {
-        stop();
-        actions.step(st.rel, e.key === "ArrowDown" ? 1 : -1);
-      } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        stop();
-        apply2(e.shiftKey ? duplicateLines(ta.value, sel()) : moveLines(ta.value, sel(), e.key === "ArrowDown" ? 1 : -1));
-      } else if (e.key === "Tab") {
-        stop();
-        apply2(indentLines(ta.value, sel(), e.shiftKey));
-      } else if (e.key === "Enter" && !mod && !e.shiftKey) {
-        const r = continueList(ta.value, sel());
-        if (r) {
-          stop();
-          apply2(r);
-          autoMarker = autoMarkerAfter(r);
-        }
-      }
-    });
-    const change = (fn, keys2) => {
-      if (hasClash(st.text)) {
-        editHeader("settle the two versions before changing properties");
-        return false;
-      }
-      st.head = fn(st.head);
-      keys2.forEach((k) => st.touched.add(k));
-      st.text = st.head + ta.value;
-      st.dirty = true;
-      st.version++;
-      currentText = st.text;
-      editHeader("unsaved");
-      if (st.timer) clearTimeout(st.timer);
-      st.timer = setTimeout(() => void saveNote(st), 1500);
-      return true;
-    };
-    st.redrawMeta = mountMetaBar(document.getElementById("fe-ed-meta"), {
-      props: () => readProps(st.rel, st.text),
-      untitled: () => !st.head && !ta.value.trim(),
-      // A note with a properties block keeps its title there; one without keeps it
-      // as its first line, so the chip writes the heading line in the text.
-      setTitle: (v) => {
-        if (st.head) {
-          change((h) => setField(h, "title", JSON.stringify(v)), ["title"]);
-          st.redrawMeta?.();
-          return;
-        }
-        const next = setFirstLine(ta.value, v) ?? `# ${v}
-
-`;
-        apply2({ text: next, start: next.length, end: next.length });
-        st.redrawMeta?.();
-      },
-      apply: (c) => {
-        change((h) => applyChange(h, c), changedKeys(c));
-        return readProps(st.rel, st.text);
-      },
-      text: () => st.text,
-      restore: (text2, keys2) => {
-        const { head: head2, body: body2 } = splitNote(text2);
-        if (change(() => head2, keys2) && body2 !== ta.value) apply2({ text: body2, start: 0, end: 0 });
-      }
-    });
-    editHeader("saved");
-    ta.setSelectionRange(0, 0);
-    ta.focus();
-    ta.scrollTop = 0;
-    st.stopWatch = watch(async (live4) => {
-      const current5 = () => live4() && edit === st && !st.saving;
-      if (!current5()) return;
-      try {
-        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current5()) return;
-        const now2 = await notes.read(st.root, st.rel);
-        if (!current5() || now2.mtime === st.mtime) return;
-        if (now2.text === st.base) {
-          st.mtime = now2.mtime;
-          return;
-        }
-        if (st.dirty) {
-          showNoteClash(st, "Changed on disk.");
-          return;
-        }
-        const parts3 = splitNote(now2.text), was = sel(), change2 = diffText(ta.value, parts3.body), top2 = ta.scrollTop;
-        buf.snap();
-        ta.value = parts3.body;
-        ta.setSelectionRange(mapCaret(was.start, change2), mapCaret(was.end, change2));
-        ta.scrollTop = top2;
-        buf.snap();
-        st.head = parts3.head;
-        st.text = now2.text;
-        st.base = now2.text;
-        st.mtime = now2.mtime;
-        currentText = now2.text;
-        renderView();
-        st.redrawMeta?.();
-        editHeader("saved");
-      } catch (err) {
-        if (err.code === "notes_missing" && current5()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
-      }
-    }, { pause: () => st.saving });
-  }
-  function showNoteClash(st, why, gone = false) {
-    if (edit !== st) return;
-    editHeader(gone ? "not on disk" : "changed on disk, not saved");
-    document.getElementById("fe-ed-conflict")?.remove();
-    document.getElementById("fe-ql-body").insertAdjacentHTML(
-      "afterbegin",
-      `<div id="fe-ed-conflict" class="notice fe-ql-note" data-tone="danger">${esc(why)} ` + (gone ? `<button id="fe-ed-resave" class="btn" data-size="sm" data-variant="outline" title="Write your text back as this note">${UI_ICON.check}<span>Save again</span></button> <button id="fe-ed-drop" class="btn" data-size="sm" data-variant="outline" title="Close and lose the text on screen">${UI_ICON.trash}<span>Discard</span></button>` : `<button id="fe-ed-compare" class="btn" data-size="sm" data-variant="outline" title="Show what differs from your text">${UI_ICON.versions}<span>Compare</span></button> <button id="fe-ed-reload" class="btn" data-size="sm" data-variant="outline" title="Replace your text with the disk copy">${UI_ICON.rotate}<span>Reload</span></button> <button id="fe-ed-force" class="btn" data-size="sm" data-variant="outline" title="Save yours; the disk copy is backed up">${UI_ICON.check}<span>Keep mine</span></button>`) + "</div>"
-    );
-    const on = (id, run2) => document.getElementById(id)?.addEventListener("click", run2);
-    const clear = () => {
-      document.getElementById("fe-ed-conflict")?.remove();
-      document.getElementById("fe-ed-diff")?.remove();
-    };
-    on("fe-ed-resave", () => void settleWith(st, (text2) => notes.create(st.root, st.rel, text2)).catch((err) => {
-      if (err.code === "notes_exists") showNoteClash(st, "Another note has this name now.");
-      else showNoteClash(st, errorText(err, "Saving"), true);
-    }));
-    on("fe-ed-drop", () => {
-      clear();
-      discardEditor();
-    });
-    const said2 = (what) => (err) => {
-      if (edit === st) editHeader(errorText(err, what));
-    };
-    on("fe-ed-reload", () => void notes.read(st.root, st.rel).then((d) => {
-      if (edit !== st) return;
-      if (st.timer) clearTimeout(st.timer);
-      st.dirty = false;
-      openNote(st.root, d, st.onSaved, st.actions);
-    }).catch(said2("Reading the file on disk")));
-    on("fe-ed-force", () => void settleWith(st, async (text2) => notes.fileWrite(st.root, st.rel, text2, (await notes.read(st.root, st.rel)).mtime)).catch(said2("Saving")));
-    on("fe-ed-compare", () => {
-      const open2 = document.getElementById("fe-ed-diff");
-      if (open2) {
-        open2.remove();
-        return;
-      }
-      void notes.read(st.root, st.rel).then((d) => {
-        if (edit === st) document.getElementById("fe-ed-conflict")?.insertAdjacentHTML("afterend", `<div id="fe-ed-diff">${lineDiffHtml(d.text, st.text)}</div>`);
-      }).catch(said2("Reading the file on disk"));
-    });
-  }
-  function rescueNote(st, text2) {
-    const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/\D/g, "").slice(0, 14);
-    createFree(st.root, st.rel.replace(/\.md$/, "") + `-rescued-${stamp}`, text2).then((rel) => {
-      deps.toast?.(`Could not save it, so your text is in ${rel}`);
-      st.onSaved?.(rel);
-    }).catch(() => {
-      void navigator.clipboard.writeText(text2).catch(() => {
-      });
-      deps.toast?.("Could not save the note. Your text is on the clipboard.");
-    });
-  }
-  async function linkAtEnd(st, link) {
-    try {
-      if (st.saving) await st.inFlight;
-      const now2 = await notes.read(st.root, st.rel);
-      await notes.write(st.root, st.rel, stampUpdated(now2.text.replace(/\n*$/, "\n\n") + link + "\n"), now2.mtime);
-      deps.toast?.(`The picture is at the end of ${st.rel}`);
-    } catch (err) {
-      deps.toast?.(errorText(err, "Adding the image"));
-    }
-  }
-  function landed(st, text2, version, mtime) {
-    st.mtime = mtime;
-    st.base = text2;
-    st.dirty = st.version !== version;
-  }
-  function settleWith(st, write3) {
-    if (st.saving) return (st.inFlight ?? Promise.resolve()).then(() => settleWith(st, write3));
-    return st.inFlight = (async () => {
-      if (st.timer) {
-        clearTimeout(st.timer);
-        st.timer = null;
-      }
-      st.saving = true;
-      const version = st.version, text2 = stampUpdated(st.text);
-      let wrote = false;
-      try {
-        landed(st, text2, version, (await write3(text2)).mtime);
-        wrote = true;
-        if (edit === st) {
-          document.getElementById("fe-ed-conflict")?.remove();
-          document.getElementById("fe-ed-diff")?.remove();
-          editHeader(st.dirty ? "unsaved" : "saved");
-        }
-        st.onSaved?.(st.rel);
-      } finally {
-        st.saving = false;
-        if (wrote && st.dirty) void saveNote(st);
-      }
-    })();
-  }
-  function saveNote(st = edit) {
-    if (!st) return Promise.resolve();
-    if (st.saving) return st.inFlight ?? Promise.resolve();
-    return st.inFlight = writeNote(st);
-  }
-  async function writeNote(st) {
-    if (st.timer) {
-      clearTimeout(st.timer);
-      st.timer = null;
-    }
-    st.saving = true;
-    const version = st.version;
-    if (st.base === "" && !st.head && /^untitled-/.test(st.rel.split("/").pop()) && st.ta?.value.trim()) {
-      st.head = setField(st.head, "created", isoNow());
-      st.touched.add("created");
-      st.text = st.head + st.ta.value;
-    }
-    let text2 = stampUpdated(st.text);
-    if (!hasClash(st.base) && frontmatterDrift(st.base, text2, st.touched).length) {
-      if (st.ta && !st.head) {
-        st.ta.value = "\n" + st.ta.value;
-        st.text = st.head + st.ta.value;
-        text2 = stampUpdated(st.text);
-      }
-      if (frontmatterDrift(st.base, text2, st.touched).length) {
-        st.saving = false;
-        if (edit === st) editHeader("not saved: this would change the note properties");
-        return;
-      }
-    }
-    let wrote = false;
-    try {
-      const r = await notes.write(st.root, st.rel, text2, st.mtime);
-      wrote = true;
-      landed(st, text2, version, r.mtime);
-      const want2 = slugForTitle(noteTitle(st.rel, st.text));
-      if ((/^untitled-/.test(st.rel.split("/").pop()) || st.autoName) && !/^untitled/.test(want2)) {
-        const to = st.rel.replace(/[^/]+$/, want2);
-        if (to !== st.rel) try {
-          await notes.rename(st.root, st.rel, to);
-          st.rel = to;
-          st.autoName = true;
-        } catch {
-        }
-      }
-      if (edit === st) {
-        editHeader(st.dirty ? "unsaved" : "saved " + whenText(Date.now()).replace("Today ", ""));
-        st.redrawMeta?.();
-      }
-      st.onSaved?.(st.rel);
-    } catch (err) {
-      const e = err;
-      if (edit === st) {
-        if (e.code === "notes_conflict") {
-          if (!document.getElementById("fe-ed-conflict")) showNoteClash(st, "Changed on disk.");
-        } else if (e.code === "notes_missing") showNoteClash(st, "Moved or deleted. Your text is only here.", true);
-        else {
-          editHeader(errorText(e, "Saving"));
-          if (st.timer) clearTimeout(st.timer);
-          st.timer = setTimeout(() => void saveNote(st), 4e3);
-        }
-      } else rescueNote(st, text2);
-    } finally {
-      st.saving = false;
-      if (wrote && st.dirty) void saveNote(st);
-    }
-  }
   var factsOf = (e) => [kindName(getExt(e)), e.rawBytes >= 0 ? fmtSize(e.rawBytes) : ""].filter(Boolean).join(" \xB7 ");
   function openPreview(e) {
     if (!canPreview(e)) return;
-    if (edit) {
-      if (edit.timer) clearTimeout(edit.timer);
-      if (edit.dirty) void saveNote();
-      leaveNote(edit);
-      edit = null;
-      document.getElementById("fe-ed-conflict")?.remove();
-    }
+    leaveEditor(true);
     document.getElementById("fe-ql-body").classList.remove("fe-editing");
     closePropsMenu();
     pageComments.show(null);
@@ -22334,7 +22356,7 @@ ${t}`)) say2("Note title saved");
       </div>
       <pre class="dl-raw" hidden></pre>`;
       const $ = (s) => root2.querySelector(s);
-      const stage2 = $(".dl-stage"), world = $(".dl-world"), panel = $(".dl-panel"), hint = $(".dl-hint");
+      const stage2 = $(".dl-stage"), world = $(".dl-world"), panel2 = $(".dl-panel"), hint = $(".dl-hint");
       root2.addEventListener("pointerenter", () => {
         active = me;
       });
@@ -22909,7 +22931,7 @@ ${t}`)) say2("Note title saved");
         const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts2.file ? `<a href="${esc2(opts2.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline2(c)}</dd>` : "").join("")}</dl></section>`;
         return `<h3>From the doc${via ? `, via ${esc2(key2)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline2(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
       }
-      panel.addEventListener("click", (e) => {
+      panel2.addEventListener("click", (e) => {
         const go2 = e.target.closest("[data-go]");
         if (go2) return modes[view.mode].go(go2.dataset.go);
         if (e.target.closest("[data-more]")) {
@@ -22948,7 +22970,7 @@ ${t}`)) say2("Note title saved");
         },
         panel() {
           const id = nav.sel;
-          panel.innerHTML = id ? card5(id) + linkList(graph.out.get(id) ?? [], "out") + linkList(graph.in.get(id) ?? [], "in") + fromDoc(id, this.cap) : `<p class="dl-empty">Hover a step to see what it connects to. Click one to read about it here.</p><div class="dl-tip"><kbd>/</kbd> find \xB7 drag a box to move it \xB7 <kbd>w</kbd> fit width \xB7 <kbd>f</kbd> see it all</div>`;
+          panel2.innerHTML = id ? card5(id) + linkList(graph.out.get(id) ?? [], "out") + linkList(graph.in.get(id) ?? [], "in") + fromDoc(id, this.cap) : `<p class="dl-empty">Hover a step to see what it connects to. Click one to read about it here.</p><div class="dl-tip"><kbd>/</kbd> find \xB7 drag a box to move it \xB7 <kbd>w</kbd> fit width \xB7 <kbd>f</kbd> see it all</div>`;
         },
         enter() {
           this.refresh();
@@ -23005,19 +23027,19 @@ ${t}`)) say2("Note title saved");
         panel() {
           const id = foc.sel;
           if (!id) {
-            panel.innerHTML = `<p class="dl-empty">Click a step. Everything that does not relate to it fades, so you read only its part of the flow.</p><div class="dl-tip"><kbd>Esc</kbd> lets go</div>`;
+            panel2.innerHTML = `<p class="dl-empty">Click a step. Everything that does not relate to it fades, so you read only its part of the flow.</p><div class="dl-tip"><kbd>Esc</kbd> lets go</div>`;
             return;
           }
           const f = focusSet();
           const list5 = (xs, t) => xs.length ? `<h3>${t} \xB7 ${xs.length}</h3><ul class="dl-links">${xs.map(([n, d]) => `<li><button type="button" data-go="${esc2(n)}"><small>${d === 1 ? "next" : d + " steps"}</small><span>${esc2(titleOf(n))}</span></button></li>`).join("")}</ul>` : "";
-          panel.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES2.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list5(f.before, "Before it") + list5(f.after, "After it") + fromDoc(id, this.cap);
+          panel2.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES2.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list5(f.before, "Before it") + list5(f.after, "After it") + fromDoc(id, this.cap);
         },
         enter() {
           this.refresh();
           this.panel();
         }
       };
-      panel.addEventListener("click", (e) => {
+      panel2.addEventListener("click", (e) => {
         const s = e.target.closest("[data-scope]");
         if (!s) return;
         foc.scope = s.dataset.scope;
@@ -23088,7 +23110,7 @@ ${t}`)) say2("Note title saved");
         panel() {
           const id = walk.at, outs = graph.out.get(id) ?? [], main = mainChoice(id);
           const choices2 = outs.length ? `<h3>${outs.length > 1 ? "Choose what happens" : "Then"}</h3><div class="dl-choices">${outs.map((e, i3) => `<button type="button" class="dl-choice${outs.length > 1 && i3 === main ? " dl-main-choice" : ""}" data-choice="${i3}" ${outs.length > 1 && i3 === main ? 'title="The main path" data-key="\u2192"' : ""}><kbd>${outs.length > 1 ? i3 + 1 : "\u2192"}</kbd><span>${esc2(e.text || titleOf(e.end))}${e.text ? `<small>to ${esc2(titleOf(e.end))}</small>` : ""}</span></button>`).join("")}</div>` : `<h3>End of this path</h3><p class="dl-empty">Nothing comes after this step.</p>`;
-          panel.innerHTML = `<h3 style="margin-top:0">Step ${walk.hist.length + 1}</h3>` + card5(id) + choices2 + `<div class="dl-nav"><button type="button" class="dl-btn" data-walk="back" ${walk.hist.length ? "" : "disabled"}>\u2190 Back</button><button type="button" class="dl-btn" data-walk="choice" ${walk.hist.length ? "" : "disabled"}>Last choice</button><button type="button" class="dl-btn" data-walk="restart">Start over</button></div>` + fromDoc(id, this.cap) + `<h3>Path so far</h3><div class="dl-trailbar">${[...walk.hist, id].map((n, i3, a) => `<button type="button" data-crumb="${i3}" ${i3 === a.length - 1 ? 'aria-current="step"' : ""} title="${esc2(titleOf(n))}">${esc2(label(n))}</button>`).join("")}</div><div class="dl-tip"><kbd>\u2192</kbd> next on the main path \xB7 <kbd>\u2190</kbd> back \xB7 a number picks a branch</div>`;
+          panel2.innerHTML = `<h3 style="margin-top:0">Step ${walk.hist.length + 1}</h3>` + card5(id) + choices2 + `<div class="dl-nav"><button type="button" class="dl-btn" data-walk="back" ${walk.hist.length ? "" : "disabled"}>\u2190 Back</button><button type="button" class="dl-btn" data-walk="choice" ${walk.hist.length ? "" : "disabled"}>Last choice</button><button type="button" class="dl-btn" data-walk="restart">Start over</button></div>` + fromDoc(id, this.cap) + `<h3>Path so far</h3><div class="dl-trailbar">${[...walk.hist, id].map((n, i3, a) => `<button type="button" data-crumb="${i3}" ${i3 === a.length - 1 ? 'aria-current="step"' : ""} title="${esc2(titleOf(n))}">${esc2(label(n))}</button>`).join("")}</div><div class="dl-tip"><kbd>\u2192</kbd> next on the main path \xB7 <kbd>\u2190</kbd> back \xB7 a number picks a branch</div>`;
         },
         enter() {
           this.refresh();
@@ -23096,7 +23118,7 @@ ${t}`)) say2("Note title saved");
           if (walk.at) centreOn(walk.at);
         }
       };
-      panel.addEventListener("click", (e) => {
+      panel2.addEventListener("click", (e) => {
         const c = e.target.closest("[data-choice]");
         if (c) return modes.walkthrough.next(+c.dataset.choice);
         const w = e.target.closest("[data-walk]");
@@ -25549,7 +25571,7 @@ ${more}` : more;
   var sentHtml = () => '<section class="card fe-dp-sent" id="fe-dp-sent" hidden></section>';
   function wireAnswer(cfg, box3, slug, base5, host3, toast) {
     const q2 = (sel) => box3.querySelector(sel);
-    const panel = q2("#fe-dp-answer"), pre = q2("#fe-dp-answer-text"), note2 = q2("#fe-dp-answer-note");
+    const panel2 = q2("#fe-dp-answer"), pre = q2("#fe-dp-answer-text"), note2 = q2("#fe-dp-answer-note");
     const panelBtn = q2("#fe-dp-panel"), copyBtn = q2("#fe-dp-copy"), submitBtn = q2("#fe-dp-submit");
     const sentBox = q2("#fe-dp-sent");
     let mode = slug ? "gcc" : "outside";
@@ -25619,7 +25641,7 @@ ${more}` : more;
       return whole;
     };
     const showPanel = (on) => {
-      panel.hidden = !on;
+      panel2.hidden = !on;
       panelBtn.setAttribute("aria-pressed", String(on));
     };
     const copy = async () => {
@@ -25724,13 +25746,13 @@ ${more}` : more;
         paintButtons();
       }
     };
-    panelBtn.addEventListener("click", () => showPanel(panel.hidden));
+    panelBtn.addEventListener("click", () => showPanel(panel2.hidden));
     copyBtn.addEventListener("click", () => void copy());
     submitBtn.addEventListener("click", () => void submit());
     paintButtons();
     pending3 = compose();
     void readSent();
-    return { changed, togglePanel: () => showPanel(panel.hidden), copy, submit };
+    return { changed, togglePanel: () => showPanel(panel2.hidden), copy, submit };
   }
 
   // src/dp-page.ts
@@ -40530,11 +40552,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   // src/listing-panels.ts
   function listingPanels() {
     const sgPanel = el("fe-sg-panel");
-    const isOpen = (panel) => foldingTo(panel) ?? !panel.hidden;
-    const panelButton = (btn2, panel, opened3) => btn2.addEventListener("click", () => {
-      const open2 = !isOpen(panel);
-      foldTo(panel, open2, (on) => {
-        panel.hidden = !on;
+    const isOpen = (panel2) => foldingTo(panel2) ?? !panel2.hidden;
+    const panelButton = (btn2, panel2, opened3) => btn2.addEventListener("click", () => {
+      const open2 = !isOpen(panel2);
+      foldTo(panel2, open2, (on) => {
+        panel2.hidden = !on;
       });
       btn2.classList.toggle("on", open2);
       btn2.setAttribute("aria-expanded", String(open2));
@@ -44987,7 +45009,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         </aside>
       </div>`;
       const q2 = (s) => w.querySelector(s);
-      const side2 = q2(".fe-ask-side"), panel = q2(".fe-ask-large-box");
+      const side2 = q2(".fe-ask-side"), panel2 = q2(".fe-ask-large-box");
       upgradeControls(w);
       const tab = q2("#fe-ask-side-tab");
       const list5 = mountChatList(q2(".fe-ask-side-chats"), { ...p.list, open: (subject, id) => {
@@ -45007,7 +45029,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           if (tok === "Esc") layer4?.close("esc");
         }
       });
-      wireSize(p.sizeBtn, panel, "ask");
+      wireSize(p.sizeBtn, panel2, "ask");
       let shown3 = "", inside2 = null, about = "";
       async function paintFile() {
         const on = p.linked(), path = inside2 ?? on.path;
@@ -45089,7 +45111,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         label: "Resize the side",
         size: () => ({ w: side2.getBoundingClientRect().width, h: 0 }),
         apply: (x2) => {
-          side2.style.width = `${Math.round(Math.min(panel.clientWidth * 0.6, Math.max(220, x2)))}px`;
+          side2.style.width = `${Math.round(Math.min(panel2.clientWidth * 0.6, Math.max(220, x2)))}px`;
         },
         commit: () => widths.set({ ...widths.get(), [at2()]: Math.round(side2.getBoundingClientRect().width) }),
         reset: () => {
@@ -45098,7 +45120,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           size();
         }
       });
-      panel.addEventListener("click", (e) => {
+      panel2.addEventListener("click", (e) => {
         const a = e.target.closest(".fe-ask-a a[href], .fe-ask-file > a"), to = a && placeOf(a.href);
         if (!to || to.path.endsWith("/") || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button) return;
         e.preventDefault();
