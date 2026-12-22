@@ -69,6 +69,7 @@ export function renderPage(p: PageParams): string {
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? 'on' : ''}" title="${curIsBookmarked ? `Remove this ${fileMode ? 'file' : 'folder'} from Saved` : `Save this ${fileMode ? 'file' : 'folder'} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? 'currentColor' : 'none'}"/>`)}
     </button>
+    <button id="fe-talk-btn" class="btn" data-icon title="Talk: a note, a question, a search" aria-label="Talk">${UI_ICON.mic}</button>
     <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
     <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">

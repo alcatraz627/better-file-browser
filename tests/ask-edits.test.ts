@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { outcomeOf, pathOf, splitAnswer, type Proposal } from '../src/ask-edits';
+import { dropsMuch, outcomeOf, pathOf, splitAnswer, type Proposal } from '../src/ask-edits';
 import { addRule, dropRule, editRules, reaches, ruleFor, untilText } from '../src/ask-rules';
 
 const F = '````', T = '```';
@@ -19,6 +19,12 @@ describe('file changes in an answer', () => {
     expect(only(`${F}bfb-edit path=a.md\n<<<<<<< find\none\n=======\ntw\n${F}`)[0].closed).toBe(false);
     expect(only(`${F}bfb-edit path=a.md\nnothing to swap\n${F}`)[0].closed).toBe(false);
   });
+  it('reads past code inside a file fenced with three backticks, and says when the end is a guess', () => {
+    const named = only(`${T}bfb-file path=a.md\n# A\n\n${T}sh\nls\n${T}\n\nThe end.\n${T}`);
+    expect(named).toEqual([{ path: 'a.md', text: `# A\n\n${T}sh\nls\n${T}\n\nThe end.\n`, closed: true, ask: undefined }]);
+    expect(only(`${T}bfb-file path=a.md\n# A\n\n${T}\nls\n${T}\n\nThe end.\n${T}`)[0].unclear).toBe(true);
+    expect(only(`${T}bfb-file path=a.md\nx\n${T}\n\n${T}bfb-file path=b.md\ny\n${T}`).map(p => p.unclear)).toEqual([undefined, undefined]);
+  });
   it('leaves an example of the block, shown inside other code, as words', () => {
     expect(only(`${F}${T[0]}md\n${F}bfb-file path=a.md\nx\n${F}\n${F}${T[0]}`)).toEqual([]);
     expect(only(`${T}js\nconst a = 1;\n${T}\nplain`)).toEqual([]);
@@ -32,6 +38,13 @@ describe('file changes in an answer', () => {
     expect(outcomeOf(swap('two', 'x'), null)).toEqual({ ok: false, why: 'missing' });
     expect(outcomeOf({ path: 'a', text: 'new\n', closed: true }, null)).toEqual({ ok: true, text: 'new\n' });
     expect(outcomeOf({ path: 'a', text: 'new\n', closed: true }, 'new\n')).toEqual({ ok: false, why: 'same' });
+  });
+  it('never lets a rewrite stand in for a file the model saw only the start of', () => {
+    const whole: Proposal = { path: 'a', text: 'start\n', closed: true }, now = 'start\n' + 'more\n'.repeat(200);
+    expect(outcomeOf(whole, now, true)).toEqual({ ok: false, why: 'cut' });
+    expect(outcomeOf(whole, null, true).ok).toBe(true);
+    expect(outcomeOf({ path: 'a', changes: [{ find: 'start', put: 'x' }], closed: true }, now, true).ok).toBe(true);
+    expect([dropsMuch(whole, now), dropsMuch({ ...whole, text: now + 'x' }, now), dropsMuch(whole, null)]).toEqual([true, false, false]);
   });
   it('resolves the path before anything is checked against it', () => {
     expect(pathOf('b/c.md', '/U/me/a/', '/U/me')).toBe('/U/me/a/b/c.md');

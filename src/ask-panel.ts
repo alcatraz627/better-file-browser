@@ -59,10 +59,18 @@ function pickerOpts(models: ModelList, def: string, chosen: string): Opt[] {
   ];
 }
 
+/** The images read for an answer, folded away once there are several. */
+function readHtml(steps: string[]): string {
+  const read = steps.map(s => esc(s.replace(/^Reading/, 'Read')));
+  return read.length === 1 ? `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read[0]}</span></div>`
+    : read.length ? `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read.length} images</span></summary><div class="fe-md">${read.map(s => `<p>${s}</p>`).join('')}</div></details>` : '';
+}
+
 /** What the cards of one answer need: their folder, and their fate kept with the turn in the chat it was asked in. */
 function editsOf(app: App, turn: () => AskTurn | undefined, subject: string, chat: string, folder: boolean): EditHost {
   return {
     folder: folder ? subject : subject.slice(0, subject.lastIndexOf('/')) || '/', home: homeDir(subject),
+    cut: () => turn()?.cut === true,
     state: i => turn()?.edits?.[i],
     keep: (i, st) => {
       const t = turn();
@@ -265,8 +273,9 @@ export function initAsk(app: App): void {
     // Follow the answer only for a reader already at the bottom, so scrolling up to read stays put.
     const sc = scroller();
     const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-    out.innerHTML = think + answerHtml(answer, done);
-    if (done) mountEdits(out, answer, editHost(turn));
+    const offers = turnData.get(turn)?.offers !== false;
+    out.innerHTML = think + answerHtml(answer, done, offers);
+    if (done && offers) mountEdits(out, answer, editHost(turn));
     if (was) out.querySelector<HTMLDetailsElement>('.fe-ask-think')!.open = true;
     if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
   };
@@ -372,7 +381,8 @@ export function initAsk(app: App): void {
     // gone still knows which chat to land in.
     if (!chatId) chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const base: Omit<AskTurn, 'a' | 'ms'> = { q: shown, model: bareModel(useModel) || modelName(), at: started,
-      ...(intent === 'qa' ? {} : { intent }), ...(attached.length ? { files: attached.slice() } : {}), ...(o.via ? { via: o.via } : {}) };
+      ...(intent === 'qa' ? {} : { intent }), ...(attached.length ? { files: attached.slice() } : {}), ...(o.via ? { via: o.via } : {}),
+      offers: intent === 'qa' && !o.via && !onPhone() && app.settings.askEdits !== 'off' };
     // The chat exists from here on, waiting for its answer.
     const subjectNow = key, chatNow = chatId;
     const earlier = turns.filter(t => !t.error && !t.via && !t.pending && t.a);
@@ -418,7 +428,7 @@ export function initAsk(app: App): void {
       // lm gemini's own default, which also covers Codex; a local model keeps the shorter one.
       timeout: isRemote(useModel) ? 300 : undefined,
       files: files.length ? files : undefined,
-      path: subjectNow, edits: intent === 'qa' && !o.via && !onPhone() && app.settings.askEdits !== 'off',
+      path: subjectNow, edits: base.offers,
     };
     // Another chat was opened while the file was being read: the answer still comes, to its own chat.
     if (early.how === 'left' || !turn.isConnected) { llmQuery(request, { onChunk() {}, onDone() {}, onError() {} }, job).leave(); watchAway(); return; }
@@ -484,14 +494,12 @@ export function initAsk(app: App): void {
         onDone: info => {
           over = true; done();
           if (!full.trim()) { paintError(turn, 'empty', ''); save({ ...base, a: '', ms: info.ms, model: info.model || base.model, error: 'empty' }); return; }
-          paint(turn, full, true);
-          const read = steps.map(s => esc(s.replace(/^Reading/, 'Read')));
-          if (read.length === 1) out.insertAdjacentHTML('afterbegin', `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read[0]}</span></div>`);
-          else if (read.length) out.insertAdjacentHTML('afterbegin', `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read.length} images</span></summary><div class="fe-md">${read.map(s => `<p>${s}</p>`).join('')}</div></details>`);
-          const t: AskTurn = { ...base, a: full, model: info.model || base.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
+          const t: AskTurn = { ...base, a: full, model: info.model || base.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut, ...(info.truncated ? { cut: true } : {}) };
+          turnData.set(turn, t); paint(turn, full, true);
+          out.insertAdjacentHTML('afterbegin', readHtml(steps));
           meta.textContent = turnMeta(t, info.truncated);
           save(t);
-          if (!base.via) void saveAllowed(out);
+          if (base.offers && app.settings.askEdits !== 'off') void saveAllowed(out);
         },
         onError: (code, message) => {
           if (code === 'cancelled') { stopped(); return; }

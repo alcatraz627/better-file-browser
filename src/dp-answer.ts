@@ -13,7 +13,9 @@ import { ago } from './dp-lens';
 import { toGcc, fromGcc, fallbackAnswer, sentSummary, progress, type DpState, type GccState, type DpConfig, type Given } from './dp-form';
 
 /** What the page around the panel lends it: the current answers, a way to replace them, and when they were last edited. */
-export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number; given(): Record<string, Given> }
+export interface AnswerHost { state(): DpState; replace(s: DpState): void; editedAt(): number; given(): Record<string, Given>;
+  /** Finish saving what is still being typed or recorded; false when something could not be saved. */
+  settle(): Promise<boolean> }
 
 /** What the server stored for a sent answer, and how the asker was told. */
 interface Sent { answer: string; submitted_at: number; via?: string }
@@ -114,9 +116,18 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
   const changed = () => {
     paintButtons();
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { pending = compose(); }, 150);
+    timer = setTimeout(() => { timer = null; pending = compose(); }, 150);
   };
-  const fresh = async () => { if (timer) { clearTimeout(timer); timer = null; pending = compose(); } await pending; };
+  // The answer with everything in it: the boxes saved first, then composed until nothing newer is waiting.
+  const fresh = async (): Promise<boolean> => {
+    const whole = await host.settle();
+    for (let last: Promise<void> | null = null; timer || last !== pending;) {
+      if (timer) { clearTimeout(timer); timer = null; pending = compose(); }
+      last = pending;
+      await last;
+    }
+    return whole;
+  };
 
   const showPanel = (on: boolean) => {
     panel.hidden = !on;
@@ -171,7 +182,9 @@ export function wireAnswer(cfg: DpConfig, box: HTMLElement, slug: string | undef
 
   const submit = async () => {
     if (busy) return;
-    await fresh();
+    busy = true; paintButtons();
+    const whole = await fresh().finally(() => { busy = false; paintButtons(); });
+    if (!whole && !(await askYesNo('Something in a box is not saved. Submit without it?', 'Submit'))) return;
     if (mode !== 'gcc' || !slug) {
       const ok = await copyToClipboard(text);
       showPanel(true);

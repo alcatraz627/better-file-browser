@@ -356,6 +356,7 @@ function wireAnswers(cfg: DpConfig, box: HTMLElement, slug: string | undefined, 
     replace: s => { state = s; saved.set(state); paint(); },
     editedAt: () => editedAt.get(),
     given: () => captures.given(),
+    settle: () => captures.settle(),
   }, toast);
 
   const live = () => !box.hidden;

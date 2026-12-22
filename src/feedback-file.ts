@@ -41,6 +41,9 @@ export function takeCarried(): boolean {
   return was;
 }
 
+/** Add words to what the box holds, for it to be opened with. */
+export function addToFeedback(words: string): void { draft.set([draft.get().trimEnd(), words].filter(Boolean).join('\n')); }
+
 /** Add to the doc on disk. Another writer in between means reading it again, never writing over it. */
 async function file(typed: string): Promise<void> {
   const root = folder(), rel = fileName();

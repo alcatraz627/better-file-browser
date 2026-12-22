@@ -32,7 +32,9 @@ try {
     await sleep(250);
   };
   const card = () => page.evaluate(() => { const c = [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-aedit'); return { name: c.querySelector('b').textContent, chip: c.querySelector('.chip')?.textContent, tip: c.querySelector('.chip')?.title, view: c.querySelector('.fe-aedit-pv')?.dataset.view, pv: c.querySelector('.fe-aedit-pv')?.innerText ?? '', note: c.querySelector('.notice')?.textContent, acts: [...c.querySelectorAll('.fe-aedit-f [data-e]')].map(b => b.dataset.e), asks: c.querySelector('.fe-aedit-asked')?.textContent }; });
-  const press = async a => { await page.evaluate(a => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector(`.fe-aedit [data-e="${a}"]`).click(), a); await sleep(400); };
+  // A press is over when its card has been drawn again; Review opens a window instead.
+  const face = () => page.evaluate(() => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-aedit').innerHTML + !!document.querySelector('.fe-aedit-box'));
+  const press = async a => { const was = await face(); await page.evaluate(a => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector(`.fe-aedit [data-e="${a}"]`).click(), a); await until(async () => await face() !== was); await sleep(400); };
   const last = '.fe-ask-turn:last-child .fe-aedit';
   const choose = async (dd, value) => { await page.click(`${dd} .fe-dd-btn`); await sleep(200); await page.click(`.fe-dd-opt[data-v="${value}"]`); await sleep(200); };
 
@@ -58,7 +60,7 @@ try {
   check(!await page.$('.fe-aedit-box') && (await card()).chip === 'Saved', 'the window closes and the card reads Saved', await card());
   check(await until(() => page.$eval('#fe-page .fe-md strong', s => s.textContent === 'Saturday').catch(() => false)), 'the page on screen has the change');
   await press('undo');
-  check(readFileSync(doc, 'utf8').includes('Leave on Friday.') && (await card()).chip === 'Undone', 'Undo restores the old words', await card());
+  check(await until(async () => readFileSync(doc, 'utf8').includes('Leave on Friday.') && (await card()).chip === 'Undone'), 'Undo restores the old words', await card());
 
   // A new file in a folder that is not there yet, allowing the folder for this session.
   await ask(`${F}bfb-file path=plans/packing.md\n# Packing\n\n- map\n${F}\n`, 'Write a packing list');
@@ -67,7 +69,7 @@ try {
   check(!existsSync(plan), 'the new file is not on disk yet');
   await choose(`${last} .fe-aedit-f .fe-dd`, 'folder:session');
   await press('save');
-  check(existsSync(plan) && readFileSync(plan, 'utf8') === '# Packing\n\n- map\n', 'Create writes it');
+  check(await until(() => existsSync(plan)) && readFileSync(plan, 'utf8') === '# Packing\n\n- map\n', 'Create writes it');
 
   // The rule covers the next change there, and nothing hidden.
   await ask(`${F}bfb-edit path=plans/packing.md\n<<<<<<< find\n- map\n=======\n- map\n- torch\n>>>>>>>\n${F}\n`, 'Add a torch');
@@ -78,7 +80,7 @@ try {
   await ask(`${F}bfb-file path=plans/.env\nTOKEN=1\n${F}\n`, 'Write an env file');
   check((await card()).chip === 'New file' && !existsSync(env), 'a hidden file in that folder still asks', await card());
   await press('no');
-  check((await card()).chip === 'Not saved' && !existsSync(env), 'No leaves it unwritten');
+  check(await until(async () => (await card()).chip === 'Not saved') && !existsSync(env), 'No leaves it unwritten');
   // A link inside the allowed folder that leads out of it is not followed.
   const out = join(h.fixture, 'outside.md'); writeFileSync(out, 'one\n'); symlinkSync(out, join(h.fixture, 'plans', 'link.md'));
   await ask(`${F}bfb-file path=plans/link.md\ntwo\n${F}\n`, 'Write through the link'); await sleep(300);
@@ -94,10 +96,22 @@ try {
   const told = await page.$eval('#fe-toast', t => t.textContent);
   check(!readFileSync(doc, 'utf8').includes('two maps') && c.acts.includes('save') && /Look again/.test(told), 'a file changed meanwhile is not written over', { c, told });
   await press('save');
-  check(/two maps[\s\S]*Added elsewhere/.test(readFileSync(doc, 'utf8')), 'a second Save keeps both changes');
+  check(await until(() => /two maps[\s\S]*Added elsewhere/.test(readFileSync(doc, 'utf8'))), 'a second Save keeps both changes');
   await ask(`${F}bfb-edit path=trip.md\n<<<<<<< find\nno such words\n=======\nx\n>>>>>>>\n${F}\n`);
   c = await card();
   check(/not in the file now/.test(c.note ?? '') && !c.acts.includes('save'), 'a change that cannot be placed has a reason and no Save', c);
+
+  // A long file: the model reads only its start, so a rewrite of the whole file is refused, allowed folder or not, and it is asked for the changed lines.
+  const long = join(h.fixture, 'plans', 'long.md'), body = '# Long\n\n' + 'A line of the long file.\n'.repeat(900);
+  writeFileSync(long, body);
+  await page.goto('file://' + long, { waitUntil: 'load' }); await page.waitForSelector('#fe-page .fe-md');
+  await until(() => page.$eval('#fe-ask-q', q => !q.readOnly));
+  await ask(`${F}bfb-file path=long.md\n# Long\n\nA line of the long file.\n${F}\n`, 'Fix the title');
+  await sleep(300);
+  c = await card();
+  check(readFileSync(long, 'utf8') === body && /only the start/.test(c.note ?? '') && !c.acts.includes('save'), 'a rewrite made from the start of a long file cannot be saved', c);
+  check(/bfb-edit path=/.test(h.lmCalls().filter(x => x.args[0] === 'q').at(-1).args.join(' ')), 'for a long file the model is asked for the lines to change');
+  await page.goto('file://' + doc, { waitUntil: 'load' }); await page.waitForSelector('#fe-page .fe-md');
 
   // The chat remembers what became of each, and Settings lists what is allowed.
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#fe-page .fe-md'); await sleep(900);
@@ -118,6 +132,9 @@ try {
   writeFileSync(h.lmSays, 'Just words.');
   await send('Hello'); await sleep(1500);
   check(!/They see a preview/.test(h.lmCalls().filter(x => x.args[0] === 'q').at(-1).args.join(' ')), 'switched off, the model is not told to offer changes');
+  writeFileSync(h.lmSays, `${F}bfb-file path=plans/packing.md\ngone\n${F}\n`);
+  await send('And now'); await sleep(1500);
+  check(readFileSync(plan, 'utf8').includes('torch') && !(await page.evaluate(() => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-aedit'))), 'switched off, an answer that holds one all the same is shown as text and writes nothing');
 } catch (err) { console.error(err); failed++; }
 finally { await h.close(); }
 console.log(failed ? `${failed} FAILED` : 'all passed');

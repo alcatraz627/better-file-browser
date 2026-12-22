@@ -146,6 +146,33 @@ r = call({'op': 'writeBinary', 'root': root, 'rel': 'attachments/pic.png', 'base
 check(r['t'] == 'written' and os.path.getsize(os.path.join(root, 'attachments', 'pic.png')) == 24, f'writeBinary stores an attachment: {r}')
 r = call({'op': 'writeBinary', 'root': root, 'rel': 'attachments/pic.png', 'base64': png})
 check(r['code'] == 'notes_exists', 'writeBinary never overwrites')
+# Speech: a stand-in `lm` that answers what the test writes, so no model runs and nobody's voice is used.
+hear_dir = tempfile.mkdtemp(prefix='bfb-hear-')
+fake_lm = os.path.join(hear_dir, 'lm')
+with open(fake_lm, 'w') as fh: fh.write(f"""#!{sys.executable}
+import json, os, sys
+said = json.load(open({os.path.join(hear_dir, 'says.json')!r}))
+open({os.path.join(hear_dir, 'calls')!r}, 'a').write(json.dumps(sys.argv[1:]) + chr(10))
+if said.get('old') and '--no-save' in sys.argv: sys.stderr.write('unrecognized arguments: --no-save'); sys.exit(2)
+print(json.dumps(said['answer'])); sys.exit(0 if said['answer'].get('ok') else 1)
+""")
+os.chmod(fake_lm, 0o755)
+os.environ['BFB_LM_BIN'] = fake_lm
+def hears(answer, msg, **more):
+    with open(os.path.join(hear_dir, 'says.json'), 'w') as fh: json.dump({'answer': answer, **more}, fh)
+    return call(msg)
+hear_calls = lambda: [json.loads(l) for l in open(os.path.join(hear_dir, 'calls'))]
+spoken = {'op': 'hear', 'base64': base64.b64encode(b'sound').decode(), 'mime': 'audio/webm;codecs=opus'}
+r = hears({'ok': True, 'text': ' The kettle has boiled. '}, spoken)
+said_in = hear_calls()[-1]
+check(r['text'] == 'The kettle has boiled.' and said_in[1].endswith('.webm') and '--no-save' in said_in and not os.path.exists(said_in[1]), f'a recording comes back as words and is not kept: {r} {said_in}')
+check(hears({'ok': True, 'text': 'Yes.'}, spoken, old=True)['text'] == 'Yes.', 'an lm from before --no-save still answers')
+check(hears({'ok': False, 'error': 'no_speech', 'message': 'nobody'}, spoken)['text'] == '', 'silence is no words, not a fault')
+r = hears({'ok': False, 'error': 'model_missing', 'message': 'Get the speech model first.'}, spoken)
+check(r['t'] == 'error' and r['message'] == 'Get the speech model first.', f'a failure keeps the words that say what to do: {r}')
+r = hears({'ok': True, 'intent': {'kind': 'reminder', 'text': 'call', 'when': 'tomorrow'}}, {'op': 'hearMeant', 'text': 'call tomorrow'})
+check((r['to'], r['when']) == ('note', 'tomorrow'), f'a spoken line is sorted by the local model: {r}')
+
 # What a person records for a decision page: kept in the page's folder, only in a box the page declares.
 import base64 as b64, stat as st
 os.environ['BFB_TRASH_DIR'] = tempfile.mkdtemp(prefix='bfb-trash-')
@@ -172,6 +199,12 @@ for bad in ({'id': 'other'}, {'id': '../x'}, {'id': 'talk', 'base64': '!!'}, {'i
     r = call({'op': 'captureSave', 'do': 'add', 'root': dp, 'kind': 'file', 'base64': voice(b'x'), 'mime': 'x/y', **bad})
     check(r['t'] == 'error', f'refused: {bad}')
 check(not os.path.exists(os.path.join(dp, 'captures', 'other')), 'a box the page does not declare gets no folder')
+r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'Mine', 'was': 'Names'})
+check(r.get('code') == 'notes_conflict' and call({'op': 'captures', 'root': dp})['texts']['talk'] == 'Names: Ærø', f'words another tab changed meanwhile are not written over: {r}')
+r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'Mine', 'was': 'Names: Ærø'})
+check(r['texts']['talk'] == 'Mine', 'and are when nothing changed')
+r = hears({'ok': True, 'text': 'Four.'}, {'op': 'captureWords', 'root': dp, 'id': 'lines', 'n': max(t['n'] for t in r['takes'] if t['id'] == 'lines')})
+check([t.get('words') for t in r['takes'] if t['id'] == 'lines'][-1] == 'Four.' and '--no-save' not in hear_calls()[-1], f'the words of a take are kept beside it: {r["takes"]}')
 with open(os.path.join(dp, 'captures', 'index.json'), 'w') as fh: fh.write('{broken')
 r = call({'op': 'captureSave', 'do': 'text', 'root': dp, 'id': 'talk', 'text': 'x'})
 check(r['t'] == 'error' and open(os.path.join(dp, 'captures', 'index.json')).read() == '{broken', 'a damaged list is reported and left as it is, never replaced by an empty one')

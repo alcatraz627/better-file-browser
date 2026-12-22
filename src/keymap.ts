@@ -42,6 +42,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'sidebar', group: 'Anywhere', title: 'Sidebar on or off', keys: ['\\'], own: true, over: true, button: '#fe-side-toggle', icon: 'preview', setting: '#fe-st-sidebar' },
   { id: 'theme', group: 'Anywhere', title: 'Dark or light', keys: ['t'], own: true, over: true, button: '#fe-theme-btn', icon: 'appearance', setting: 'input[name="bfb-theme"]' },
   { id: 'feedback', group: 'Anywhere', title: 'File feedback', keys: ['⇧F'], own: true, over: true, button: '#fe-bug-btn', icon: 'bug' },
+  { id: 'talk', group: 'Anywhere', title: 'Talk: into this text box, or choose where it goes', keys: ['⌥M'], own: true, over: true, field: true, button: '#fe-talk-btn', icon: 'mic' },
   { id: 'esc', group: 'Anywhere', title: 'Close, or step back', keys: ['Esc'], fixed: true, icon: 'close' },
 
   // Go

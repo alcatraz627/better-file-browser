@@ -1849,11 +1849,18 @@ def handle_unlocked(msg):
     if op == 'lately': return lately.lately(str(msg.get('path') or '/'), [p for p in msg.get('recent') or [] if isinstance(p, str)])
     if op == 'commentsSearch': return op_comments_search(msg.get('query'))
     if op == 'dpPages': return op_dp_pages()
+    if op in ('hear', 'hearWarm', 'hearMeant'):
+        import hear
+        try:
+            if op == 'hear': return {'t': 'heard', 'text': hear.words(msg.get('base64'), msg.get('mime'))}
+            return {'t': 'warmed', 'ok': hear.warm()} if op == 'hearWarm' else {'t': 'meant', **hear.meant(msg.get('text'))}
+        except hear.HearError as e:
+            raise NotesError(e.code, str(e))
     root = resolve_root(msg.get('root'))
-    if op in ('captures', 'captureSave'):
+    if op in ('captures', 'captureSave', 'captureWords'):
         import dp_captures
         try:
-            return dp_captures.act(root, {**msg, 'do': 'list'} if op == 'captures' else msg)
+            return dp_captures.act(root, {**msg, 'do': {'captures': 'list', 'captureWords': 'words'}.get(op) or msg.get('do')})
         except dp_captures.CaptureError as e:
             raise NotesError(e.code, str(e))
     if op == 'stat':   return op_stat(root)

@@ -14,6 +14,10 @@ export const DP_CAPTURES_CSS = `
 .fe-dp-cap-line[aria-current] .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
 .fe-dp-cap-words{flex:1;min-width:0;font-size:var(--fs-lg);line-height:1.5}
 .fe-dp-cap-acts{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none;align-self:center;font-variant-numeric:tabular-nums}
+/* What was said, under its take and in line with the words read. */
+.fe-dp-cap-line:has(.fe-dp-cap-heard),.fe-dp-cap-item:has(.fe-dp-cap-heard){flex-wrap:wrap;row-gap:0}
+.fe-dp-cap-heard{flex-basis:100%;padding:0 0 var(--sp-2) calc(var(--ctl-xs) + var(--sp-4));font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
+.fe-dp-cap-line:has(.fe-dp-cap-heard) .fe-dp-cap-words{flex-basis:0}
 .fe-dp-cap-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
 .fe-dp-cap-tools [data-live]{color:var(--tone-danger)}
 .fe-dp-cap-mic{margin-left:auto;min-width:0}

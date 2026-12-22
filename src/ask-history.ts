@@ -24,6 +24,10 @@ export function splitThinking(text: string): { thinking: string; answer: string;
 export interface AskTurn {
   q: string; a: string; model: string; ms: number; at: number;
   tokensIn?: number; tokensOut?: number; stopped?: boolean; error?: string; files?: string[]; via?: string; intent?: string; pending?: boolean;
+  /** Whether file changes were asked for with this question, so its answer may hold some. Unset on older turns. */
+  offers?: boolean;
+  /** The model was shown only the start of the document. */
+  cut?: boolean;
   /** What became of each file change the answer offered, by its place in the answer. */
   edits?: Record<number, EditState>;
 }
@@ -46,8 +50,8 @@ export function turnMeta(t: AskTurn, truncated = false): string {
 /** The turn an answer became once it ended: finished, or cut off with what it
  *  had said kept as a stopped answer, or failed with nothing said. */
 export function endedTurn(base: Omit<AskTurn, 'a' | 'ms'>, text: string,
-  end: { t: string; model?: string; ms?: number; tokens_in?: number; tokens_out?: number; code?: string }): AskTurn {
-  if (end.t === 'done') return { ...base, a: text, model: end.model || base.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || undefined, tokensOut: end.tokens_out || undefined };
+  end: { t: string; model?: string; ms?: number; tokens_in?: number; tokens_out?: number; truncated?: boolean; code?: string }): AskTurn {
+  if (end.t === 'done') return { ...base, a: text, model: end.model || base.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || undefined, tokensOut: end.tokens_out || undefined, ...(end.truncated ? { cut: true } : {}) };
   if (text.trim()) return { ...base, a: text, ms: Date.now() - base.at, stopped: true };
   return { ...base, a: '', ms: 0, error: end.code || 'unknown' };
 }

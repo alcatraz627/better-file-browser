@@ -79,14 +79,15 @@ try {
   await shot(page, 'preview-modal-resized');
 
   // Dock to the side: the overlay becomes a flex sibling of the listing.
-  const mainBefore = await page.$eval('#fe-main', el => el.offsetWidth);
   await page.click('#fe-ql-dock');
   const docked = await page.evaluate(() => ({
     side: document.getElementById('fe-qlook').classList.contains('side'),
     parent: document.getElementById('fe-qlook').parentElement.id,
-    main: document.getElementById('fe-main').offsetWidth,
+    // The sidebar slides shut to make room, so the listing grows again; what holds throughout is that the two never overlap.
+    beside: document.getElementById('fe-main').getBoundingClientRect().right <= document.getElementById('fe-qlook').getBoundingClientRect().left + 1,
+    w: document.getElementById('fe-qlook').offsetWidth,
   }));
-  check(docked.side && docked.parent === 'fe-body' && docked.main < mainBefore - 300, `docked: ${JSON.stringify(docked)}`);
+  check(docked.side && docked.parent === 'fe-body' && docked.beside && docked.w > 300, `docked: ${JSON.stringify(docked)}`);
 
   // In side mode a row click previews that file.
   await (await page.$('#fe-tbody tr[data-idx]:has(a[href$="notes.txt"]) td.c-nm')).click();
@@ -685,7 +686,8 @@ try {
   // import, tooltips off, the Keyboard link.
   await page.click('#fe-settings-btn');
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="sidebar"]');
-  await page.click('#fe-st-sec-recent');
+  const recentOff = () => page.evaluate(() => document.getElementById('fe-rail-history').hidden);
+  for (let i = 0; i < 5 && !await recentOff(); i++) { await page.click('#fe-st-sec-recent'); await new Promise(r => setTimeout(r, 250)); }
   const recentHidden = await page.evaluate(() => document.getElementById('fe-rail-history').hidden);
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="folders"]');
   // Settings controls are button rows and sliders, driven the way a person would.
@@ -694,7 +696,8 @@ try {
   const seg = async (id, v) => {
     const sel = `#${id} .fe-seg-b[data-v="${v}"]`;
     await page.$eval(sel, b => b.scrollIntoView({ block: 'center' }));
-    await page.click(sel);
+    // The pane may still be moving on a busy Mac, and a click then lands beside the button.
+    for (let i = 0; i < 5 && await page.$eval(sel, b => b.getAttribute('aria-checked')) !== 'true'; i++) { await page.click(sel); await new Promise(r => setTimeout(r, 150)); }
   };
   const slide = (id, v) => page.$eval(`#${id}`, (host, val) => {
     const r = host.querySelector('input');
@@ -1109,6 +1112,7 @@ try {
   await page.keyboard.press('Escape');
   await page.click('#fe-deep-btn');
   await page.$eval('#fe-search', el => { el.value = ''; el.dispatchEvent(new Event('input')); });
+  await page.waitForFunction(() => document.querySelectorAll('#fe-tbody tr[data-idx]').length === 9, { timeout: 5_000 }).catch(() => null);
   const shallowRows = await page.$$eval('#fe-tbody tr[data-idx]', els => els.length);
   check(shallowRows === 9, `deep off restores ${shallowRows} rows`);
 

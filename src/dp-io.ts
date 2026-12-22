@@ -14,7 +14,10 @@ export interface CaptureStore {
   list(): Promise<CaptureList>;
   add(id: string, item: CaptureNew): Promise<CaptureList>;
   drop(id: string, n: number): Promise<CaptureList>;
-  text(id: string, text: string): Promise<CaptureList>;
+  /** Save typed words. `was` is the text they were typed over; when that has changed it is refused with notes_conflict. */
+  text(id: string, text: string, was: string): Promise<CaptureList>;
+  /** Turn a take into words, kept beside it. */
+  words(id: string, n: number): Promise<CaptureList>;
 }
 export interface DpIo {
   /** A file of the page as text; throws when it cannot be read. */
@@ -41,7 +44,8 @@ let io: DpIo = { text: url => fetchFileText(url), exists: fileExists, dp: notes.
     list: () => notes.captures(path),
     add: (id, item) => notes.captureSave(path, { do: 'add', id, ...item }),
     drop: (id, n) => notes.captureSave(path, { do: 'drop', id, n }),
-    text: (id, text) => notes.captureSave(path, { do: 'text', id, text }),
+    text: (id, text, was) => notes.captureSave(path, { do: 'text', id, text, was }),
+    words: (id, n) => notes.captureWords(path, id, n),
   }) };
 
 export const dpIo = (): DpIo => io;

@@ -1689,7 +1689,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     directionsDocs: { args: {}, reply: "directionsDocs", fields: { docs: "array" } },
     dp: { args: { verb: "string", slug: "string" }, reply: "dp", fields: { result: "any" } },
     captures: { args: {}, reply: "captures", fields: { takes: "array", texts: "object" } },
-    captureSave: { args: { do: "string", id: "string", base64: "string?", text: "string?", n: "number?", line: "number?", seconds: "number?", replace: "number?" }, reply: "captures", fields: { takes: "array", texts: "object" }, writes: true },
+    captureSave: { args: { do: "string", id: "string", base64: "string?", text: "string?", was: "string?", n: "number?", line: "number?", seconds: "number?", replace: "number?" }, reply: "captures", fields: { takes: "array", texts: "object" }, writes: true },
+    captureWords: { args: { id: "string", n: "number" }, reply: "captures", fields: { takes: "array", texts: "object" } },
+    hear: { args: { base64: "string", mime: "string?" }, reply: "heard", fields: { text: "string" } },
+    hearWarm: { args: {}, reply: "warmed", fields: { ok: "boolean" } },
+    hearMeant: { args: { text: "string" }, reply: "meant", fields: { to: "string", text: "string", when: "string" } },
     syncState: { args: {}, reply: "syncState", fields: { repo: "boolean", state: "object?" } },
     savedList: { args: {}, reply: "saved", fields: { exists: "boolean", items: "array", tags: "object?" } },
     savedSync: { args: { writes: "array?", removes: "array?", tags: "object?", createOnly: "boolean?", expect: "object?" }, reply: "savedSynced", fields: { written: "array", skipped: "array", removed: "array", changed: "array", stamps: "object" }, writes: true },
@@ -1818,6 +1822,14 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// What a decision page's boxes hold, and changes to it (native/dp_captures.py). root is the page's folder.
     captures: (root2) => call({ op: "captures", root: root2 }),
     captureSave: (root2, ask) => call({ op: "captureSave", root: root2, ...ask }),
+    /** Read what was said in one take; the words come back in the list, kept beside the take. */
+    captureWords: (root2, id, n) => call({ op: "captureWords", root: root2, id, n }),
+    /** What was said, as words, by the speech model on this Mac. Empty when nobody spoke. */
+    hear: (base64, mime) => call({ op: "hear", base64, mime }).then((f) => f.text),
+    /** Load the speech model, so the words come quickly once the person stops. */
+    hearWarm: () => call({ op: "hearWarm" }).then((f) => f.ok),
+    /** What a spoken line asks for, by the local model: where it goes ('' when it cannot tell), its words, and a time said. */
+    hearMeant: (text2) => call({ op: "hearMeant", text: text2 }),
     /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
     find: (q2) => call({ op: "find", q: q2 }),
     /// The text about one line of a file, for the preview beside search results.
@@ -2223,13 +2235,13 @@ ${text2}
       const now2 = painted(bed2), old = was[n];
       if (old.image === "none" || now2.image === old.image && now2.colour === old.colour) return;
       bed2.querySelector(":scope > .fe-old-sky")?.remove();
-      const layer3 = document.createElement("div");
-      layer3.className = "fe-old-sky";
-      layer3.style.backgroundImage = old.image;
-      layer3.style.backgroundColor = old.colour;
-      bed2.append(layer3);
-      const gone = () => layer3.remove();
-      layer3.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
+      const layer4 = document.createElement("div");
+      layer4.className = "fe-old-sky";
+      layer4.style.backgroundImage = old.image;
+      layer4.style.backgroundColor = old.colour;
+      bed2.append(layer4);
+      const gone = () => layer4.remove();
+      layer4.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLOW, easing: "ease-out" }).finished.then(gone, gone);
     });
   }
   var COPY_MAX = 2500;
@@ -3135,7 +3147,7 @@ ${v}
     anchor?.setAttribute("aria-expanded", "true");
     if (anchor && el3.id) anchor.setAttribute("aria-controls", el3.id);
     let open2 = true;
-    const layer3 = {
+    const layer4 = {
       el: el3,
       kind: opts.kind,
       opts,
@@ -3150,7 +3162,7 @@ ${v}
         if (!open2) return;
         open2 = false;
         if (why !== "replaced" && why !== "scroll" && !(opts.kind === "popover" && opts.place === "none")) fadeAway(el3);
-        const i3 = stack.indexOf(layer3);
+        const i3 = stack.indexOf(layer4);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
         const hadFocus = el3.contains(document.activeElement);
@@ -3159,21 +3171,21 @@ ${v}
         delete el3.dataset.layer;
         delete el3.dataset.sheet;
         if (added) el3.remove();
-        if ((hadFocus || document.activeElement === document.body) && layer3.returnTo !== document.body) {
-          const back = anchor ?? layer3.returnTo;
+        if ((hadFocus || document.activeElement === document.body) && layer4.returnTo !== document.body) {
+          const back = anchor ?? layer4.returnTo;
           if (back?.isConnected) back.focus({ preventScroll: true });
         }
         opts.onClose?.(why);
       }
     };
-    stack.push(layer3);
-    layer3.seq = ++opened;
+    stack.push(layer4);
+    layer4.seq = ++opened;
     position(el3, opts);
-    layer3.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
+    layer4.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
     const f = opts.focus ?? (MODAL[opts.kind] ? "first" : "none");
     if (f === "first") el3.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
-    return layer3;
+    return layer4;
   }
   function raise(el3) {
     if (!topLayer) return;
@@ -3326,18 +3338,18 @@ ${v}
     });
   }
   function hoverCard(anchor, build, o = {}) {
-    let timer3 = 0, layer3 = null, dragging = false;
+    let timer3 = 0, layer4 = null, dragging = false;
     const show = () => {
-      if (dragging || layer3?.open) return;
+      if (dragging || layer4?.open) return;
       const el3 = build();
       if (!el3) return;
-      layer3 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
+      layer4 = openLayer(el3, { kind: "hovercard", anchor, place: o.place ?? "right", align: o.align, role: "tooltip", focus: "none" });
       el3.addEventListener("pointerenter", () => clearTimeout(timer3));
       el3.addEventListener("pointerleave", hideSoon);
     };
     const hideSoon = () => {
       clearTimeout(timer3);
-      timer3 = window.setTimeout(() => layer3?.close("api"), o.hide ?? 120);
+      timer3 = window.setTimeout(() => layer4?.close("api"), o.hide ?? 120);
     };
     const onEnter = () => {
       clearTimeout(timer3);
@@ -3346,7 +3358,7 @@ ${v}
     const onDrag = () => {
       dragging = true;
       clearTimeout(timer3);
-      layer3?.close("api");
+      layer4?.close("api");
     };
     const onDragEnd = () => {
       dragging = false;
@@ -3359,7 +3371,7 @@ ${v}
     anchor.addEventListener("dragend", onDragEnd);
     return () => {
       clearTimeout(timer3);
-      layer3?.close("api");
+      layer4?.close("api");
       anchor.removeEventListener("pointerenter", onEnter);
       anchor.removeEventListener("pointerleave", hideSoon);
       anchor.removeEventListener("focus", onEnter);
@@ -3399,8 +3411,8 @@ ${v}
       const ae = document.activeElement;
       if (ae?.closest('textarea, [contenteditable="true"]')) return;
       const inside2 = !!ae && root2.contains(ae);
-      const layer3 = ae?.closest("[data-layer]");
-      if (!inside2 && layer3 && !layer3.contains(root2)) return;
+      const layer4 = ae?.closest("[data-layer]");
+      if (!inside2 && layer4 && !layer4.contains(root2)) return;
       const seen2 = /* @__PURE__ */ new Set();
       const stops = [...root2.querySelectorAll(FOCUSABLE)].filter((x2) => {
         if (x2.offsetParent === null || x2.disabled || x2.tabIndex < 0) return false;
@@ -3546,12 +3558,12 @@ ${v}
       }).join("");
       drawFonts(list);
       list.style.minWidth = `${btn2.getBoundingClientRect().width}px`;
-      const layer3 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
+      const layer4 = openLayer(list, { kind: "popover", anchor: btn2, align: "end", role: "listbox", group: "menu", onClose: () => {
         keys2 = null;
         list = null;
         closeList = null;
       } });
-      if (!layer3.open) return;
+      if (!layer4.open) return;
       const items = [...list.querySelectorAll(".fe-dd-opt")];
       let at2 = Math.max(0, items.findIndex((i3) => i3.dataset.v === cur));
       const mark = () => {
@@ -3563,7 +3575,7 @@ ${v}
         const changed = v !== cur;
         cur = v;
         paint3();
-        layer3.close("pick");
+        layer4.close("pick");
         btn2.focus();
         if (changed) fire(host3);
       };
@@ -3589,7 +3601,7 @@ ${v}
         } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
           if (items[at2]) pick(items[at2].dataset.v);
         } else if (e.key === "Tab") {
-          layer3.close("blur");
+          layer4.close("blur");
           return;
         } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
           typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
@@ -3603,7 +3615,7 @@ ${v}
         e.preventDefault();
         e.stopPropagation();
       };
-      closeList = () => layer3.close("api");
+      closeList = () => layer4.close("api");
     }
     btn2.addEventListener("click", () => {
       if (btn2.getAttribute("aria-expanded") === "true") closeList?.();
@@ -12636,6 +12648,7 @@ ${end.comment}` : end.comment;
     { id: "sidebar", group: "Anywhere", title: "Sidebar on or off", keys: ["\\"], own: true, over: true, button: "#fe-side-toggle", icon: "preview", setting: "#fe-st-sidebar" },
     { id: "theme", group: "Anywhere", title: "Dark or light", keys: ["t"], own: true, over: true, button: "#fe-theme-btn", icon: "appearance", setting: 'input[name="bfb-theme"]' },
     { id: "feedback", group: "Anywhere", title: "File feedback", keys: ["\u21E7F"], own: true, over: true, button: "#fe-bug-btn", icon: "bug" },
+    { id: "talk", group: "Anywhere", title: "Talk: into this text box, or choose where it goes", keys: ["\u2325M"], own: true, over: true, field: true, button: "#fe-talk-btn", icon: "mic" },
     { id: "esc", group: "Anywhere", title: "Close, or step back", keys: ["Esc"], fixed: true, icon: "close" },
     // Go
     { id: "up", group: "Go", title: "Parent folder", keys: ["\u232B", "\u2318\u2191", "h"], own: true, over: ["\u2318\u2191"], icon: "prev" },
@@ -13247,9 +13260,21 @@ ${end.comment}` : end.comment;
     }
     return false;
   }
+  var takers = /* @__PURE__ */ new Set();
+  function takeKeys(taker) {
+    takers.add(taker);
+    return () => {
+      takers.delete(taker);
+    };
+  }
   function listenForKeys(first) {
     document.addEventListener("keydown", (e) => {
       if (e.defaultPrevented || wasSent(e)) return;
+      if ([...takers].some((t) => t(e))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (first?.(e)) return;
       dispatch(e);
     }, true);
@@ -13361,7 +13386,7 @@ ${end.comment}` : end.comment;
     const fire2 = (i3, alt = false) => {
       const it = shown3[i3];
       if (!it) return;
-      layer3.close("pick");
+      layer4.close("pick");
       if (alt && it.runAlt) it.runAlt();
       else it.run();
     };
@@ -13415,11 +13440,11 @@ ${end.comment}` : end.comment;
       paint3();
     }).catch(() => {
     });
-    const layer3 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
+    const layer4 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
       paletteEl = null;
       closePalette = null;
     } });
-    closePalette = () => layer3.close("api");
+    closePalette = () => layer4.close("api");
   }
 
   // src/frame-keys.ts
@@ -13894,11 +13919,11 @@ ${end.comment}` : end.comment;
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = openWithItems(commands, isDir);
-    const layer3 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
+    const layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Open with" });
     menu2.addEventListener("click", (e) => {
       const act3 = e.target.closest("[data-act]")?.dataset.act;
       if (!act3) return;
-      layer3.close("pick");
+      layer4.close("pick");
       runOpenWith(act3, path, commands, toast);
     });
   }
@@ -14025,7 +14050,7 @@ ${end.comment}` : end.comment;
       placeBtn.classList.toggle("on", place2 === "side");
     };
     paintPlace();
-    let layer3 = null;
+    let layer4 = null;
     function open2(tab) {
       hooks2.onOpen?.();
       show(tab ?? lastTab.get());
@@ -14039,11 +14064,11 @@ ${end.comment}` : end.comment;
         return;
       }
       root2.hidden = false;
-      if (layer3?.open) {
+      if (layer4?.open) {
         box2.focus();
         return;
       }
-      layer3 = openLayer(root2, { kind: "dialog", place: "none", focus: box2, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
+      layer4 = openLayer(root2, { kind: "dialog", place: "none", focus: box2, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
         root2.hidden = true;
         hooks2.onClose?.();
       } });
@@ -14057,7 +14082,7 @@ ${end.comment}` : end.comment;
         hooks2.onClose?.();
         return;
       }
-      layer3?.close("api");
+      layer4?.close("api");
     }
     placeBtn.addEventListener("click", () => {
       const tab = tabs.find((t) => t.classList.contains("on"))?.dataset.tab;
@@ -14806,7 +14831,7 @@ ${body}
       </div>`;
       (document.getElementById("fe") ?? document.body).append(root2);
       let answer2 = false;
-      const layer3 = openLayer(root2, {
+      const layer4 = openLayer(root2, {
         kind: "dialog",
         place: "none",
         backdrop: root2.querySelector(".fe-dlg-bg"),
@@ -14820,7 +14845,7 @@ ${body}
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (!a) return;
         answer2 = a === "yes";
-        layer3.close("pick");
+        layer4.close("pick");
       });
     });
   }
@@ -15868,16 +15893,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       menu2.innerHTML = (all2.length ? `<div class="sect fe-ctx-h" data-level="group">Send to</div>` + all2.map((a) => `<div class="row fe-ctx-item" data-to="${esc(a)}" role="menuitem">${UI_ICON.bot}<span>${esc(a)}</span>${named2.includes(a) ? '<span class="fe-ctx-key">mentioned</span>' : ""}</div>`).join("") : '<div class="row fe-ctx-item" aria-disabled="true"><span>No agents are running</span></div>') + `<div class="row fe-ctx-item" data-fresh role="menuitem" title="Claude, in this file's project">${UI_ICON.terminal}<span>New session</span></div>`;
       (document.getElementById("fe") ?? document.body).append(menu2);
       const r = btn2.getBoundingClientRect();
-      const layer3 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
+      const layer4 = openLayer(menu2, { kind: "popover", place: "point", point: { x: r.left, y: r.bottom + 4 }, origin: btn2, role: "menu", group: "menu", onClose: () => menu2.remove() });
       menu2.addEventListener("click", (e) => {
         if (e.target.closest("[data-fresh]")) {
-          layer3.close("pick");
+          layer4.close("pick");
           void newSession(t);
           return;
         }
         const to = e.target.closest("[data-to]")?.dataset.to;
         if (!to) return;
-        layer3.close("pick");
+        layer4.close("pick");
         const root2 = o.root();
         if (!root2) return;
         o.status(`Sending to ${to}\u2026`);
@@ -17174,27 +17199,27 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
   var DRAG_MIN = 6;
   var pictureSpot = (x2, y, w, h) => w !== void 0 && h !== void 0 ? { kind: "el", tag: "img", text: "Box on the picture", fx: clamp(x2), fy: clamp(y), fw: clamp(w), fh: clamp(h) } : { kind: "el", tag: "img", text: "Point on the picture", fx: clamp(x2), fy: clamp(y) };
   function linkPicture(o) {
-    let layer3 = null;
+    let layer4 = null;
     let marks = [];
     let pick = null;
     const host3 = () => {
       const s = o.sizer();
       if (!s) return null;
-      if (layer3?.parentElement !== s) {
-        layer3?.remove();
-        layer3 = document.createElement("span");
-        layer3.className = "fe-dv-marks fe-cm-pic";
-        layer3.setAttribute("aria-hidden", "true");
-        layer3.addEventListener("click", (e) => {
+      if (layer4?.parentElement !== s) {
+        layer4?.remove();
+        layer4 = document.createElement("span");
+        layer4.className = "fe-dv-marks fe-cm-pic";
+        layer4.setAttribute("aria-hidden", "true");
+        layer4.addEventListener("click", (e) => {
           const id = e.target.closest("[data-id]")?.dataset.id;
           if (id) {
             e.stopPropagation();
             o.open(id);
           }
         });
-        s.append(layer3);
+        s.append(layer4);
       }
-      return layer3;
+      return layer4;
     };
     const markHtml2 = (m, n) => {
       const el3 = m.el ?? {}, box2 = el3.fw !== void 0 && el3.fh !== void 0;
@@ -17256,7 +17281,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         if (draft2) marks.push(draft2);
         paint3();
       },
-      reveal: (id) => layer3?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+      reveal: (id) => layer4?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }),
       take,
       stop,
       state: (id) => marks.some((m) => m.id === id) ? "shown" : "unknown",
@@ -17265,8 +17290,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       },
       close: () => {
         stop();
-        layer3?.remove();
-        layer3 = null;
+        layer4?.remove();
+        layer4 = null;
       }
     };
   }
@@ -18684,7 +18709,7 @@ and ${diags.length - 12} more` : "");
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
       <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`}`;
       let got = null;
-      const layer3 = openLayer(pop, {
+      const layer4 = openLayer(pop, {
         kind: "popover",
         anchor,
         align: o.align ?? "end",
@@ -18695,7 +18720,7 @@ and ${diags.length - 12} more` : "");
         focus: pop.querySelector('[data-variant="solid"]'),
         onClose: () => resolve(got)
       });
-      if (!layer3.open) {
+      if (!layer4.open) {
         resolve(null);
         return;
       }
@@ -18708,7 +18733,7 @@ and ${diags.length - 12} more` : "");
           saveSettings(s);
           got = editableRoot(path, editableFoldersOf(s), home);
         }
-        layer3.close("pick");
+        layer4.close("pick");
       });
     });
   }
@@ -19238,11 +19263,11 @@ and ${diags.length - 12} more` : "");
     const m = document.createElement("div");
     m.className = "fe-ctx";
     m.innerHTML = rows2.map((r) => `<div class="row fe-ctx-item${r.on ? " on" : ""}" role="menuitemradio" aria-checked="${r.on}" data-id="${esc(r.id)}">${r.on ? UI_ICON.check : '<span class="fe-qf-nocheck"></span>'}<span>${esc(r.label)}</span>${r.n ? `<span class="fe-ctx-key">${r.n}</span>` : ""}</div>`).join("");
-    const layer3 = openLayer(m, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label });
+    const layer4 = openLayer(m, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label });
     m.addEventListener("click", (ev) => {
       const id = ev.target.closest("[data-id]")?.dataset.id;
       if (id === void 0) return;
-      layer3.close("pick");
+      layer4.close("pick");
       pick(id);
     });
   }
@@ -19942,12 +19967,12 @@ and ${diags.length - 12} more` : "");
     ta.focus();
     ta.scrollTop = 0;
     st.stopWatch = watch(async (live3) => {
-      const current4 = () => live3() && edit === st && !st.saving;
-      if (!current4()) return;
+      const current5 = () => live3() && edit === st && !st.saving;
+      if (!current5()) return;
       try {
-        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current4()) return;
+        if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current5()) return;
         const now2 = await notes.read(st.root, st.rel);
-        if (!current4() || now2.mtime === st.mtime) return;
+        if (!current5() || now2.mtime === st.mtime) return;
         if (now2.text === st.base) {
           st.mtime = now2.mtime;
           return;
@@ -19971,7 +19996,7 @@ and ${diags.length - 12} more` : "");
         st.redrawMeta?.();
         editHeader("saved");
       } catch (err) {
-        if (err.code === "notes_missing" && current4()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
+        if (err.code === "notes_missing" && current5()) showNoteClash(st, "Moved or deleted. Your text is only here.", true);
       }
     }, { pause: () => st.saving });
   }
@@ -20216,9 +20241,9 @@ and ${diags.length - 12} more` : "");
     edge.title = "Show the sidebar";
     edge.dataset.size = getSettings().peekEdge ?? "normal";
     fe.append(edge);
-    let layer3 = null;
+    let layer4 = null;
     let timer3 = null;
-    const peeking = () => !!layer3?.open;
+    const peeking = () => !!layer4?.open;
     const typing2 = () => !!side2.querySelector('input:focus, textarea:focus, [contenteditable="true"]:focus');
     const syncEdge = () => {
       edge.hidden = peeking() || sidebarShown();
@@ -20237,7 +20262,7 @@ and ${diags.length - 12} more` : "");
       side2.style.display = "";
       side2.classList.add("peek");
       edge.classList.remove("near");
-      layer3 = openLayer(side2, {
+      layer4 = openLayer(side2, {
         kind: "popover",
         place: "none",
         focus: "none",
@@ -20245,7 +20270,7 @@ and ${diags.length - 12} more` : "");
         keepOnEsc: typing2,
         onClose: () => {
           stay();
-          layer3 = null;
+          layer4 = null;
           const away = () => {
             leaving = null;
             side2.classList.remove("peek");
@@ -20262,7 +20287,7 @@ and ${diags.length - 12} more` : "");
     };
     const close = () => {
       stay();
-      layer3?.close("api");
+      layer4?.close("api");
     };
     const later = () => {
       if (timer3) return;
@@ -20424,7 +20449,7 @@ and ${diags.length - 12} more` : "");
     const btn2 = document.getElementById("fe-fp-keep");
     if (!btn2) return;
     const path = app2.rawPath;
-    let layer3 = null;
+    let layer4 = null;
     const paintBtn = () => btn2.classList.toggle("on", getSaved().some((p) => samePlace(p.path, path)));
     paintBtn();
     const open2 = async () => {
@@ -20548,11 +20573,11 @@ ${t}`)) say2("Note title saved");
         }
         const to = await renameOnDisk(app2, path, field("name").value);
         if (to) {
-          layer3?.close("pick");
+          layer4?.close("pick");
           go(fileHref(to));
         }
       });
-      layer3 = openLayer(box2, {
+      layer4 = openLayer(box2, {
         kind: "popover",
         anchor: btn2,
         align: "end",
@@ -20561,13 +20586,13 @@ ${t}`)) say2("Note title saved");
         label: "Keep this file",
         focus: field("name"),
         onClose: () => {
-          layer3 = null;
+          layer4 = null;
           btn2.classList.remove("open");
           paintBtn();
         }
       });
-      if (!layer3.open) {
-        layer3 = null;
+      if (!layer4.open) {
+        layer4 = null;
         return;
       }
       btn2.classList.add("open");
@@ -20576,7 +20601,7 @@ ${t}`)) say2("Note title saved");
       name2.setSelectionRange(0, dot2 > 0 ? dot2 : name2.value.length);
     };
     btn2.addEventListener("click", () => {
-      if (layer3) layer3.close("api");
+      if (layer4) layer4.close("api");
       else void open2();
     });
   }
@@ -20587,14 +20612,14 @@ ${t}`)) say2("Note title saved");
     box2.innerHTML = `<label class="fe-keep-f"><span class="fe-keep-l">Rename</span>
     <input class="tb" value="${esc(baseOf2(path))}" spellcheck="false" autocomplete="off" aria-label="New name"></label>`;
     const input = box2.querySelector("input");
-    const layer3 = openLayer(box2, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
-    if (!layer3.open) return;
+    const layer4 = openLayer(box2, { kind: "popover", anchor, align: "start", offset: 4, role: "dialog", label: "Rename", focus: input });
+    if (!layer4.open) return;
     const dot2 = input.value.lastIndexOf(".");
     input.setSelectionRange(0, dot2 > 0 ? dot2 : input.value.length);
     box2.addEventListener("submit", async (e) => {
       e.preventDefault();
       const to = await renameOnDisk(app2, path, input.value);
-      layer3.close("pick");
+      layer4.close("pick");
       if (to) done(to);
     });
   }
@@ -20632,7 +20657,8 @@ ${t}`)) say2("Note title saved");
       list: () => notes.captures(path),
       add: (id, item2) => notes.captureSave(path, { do: "add", id, ...item2 }),
       drop: (id, n) => notes.captureSave(path, { do: "drop", id, n }),
-      text: (id, text2) => notes.captureSave(path, { do: "text", id, text: text2 })
+      text: (id, text2, was) => notes.captureSave(path, { do: "text", id, text: text2, was }),
+      words: (id, n) => notes.captureWords(path, id, n)
     })
   };
   var dpIo = () => io;
@@ -22551,20 +22577,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const inner = (m.caption ? `<span class="fe-dv-caption">${esc(m.caption)}</span>` : "") + (m.marks ? markKeyHtml(m.marks) : "");
     return inner ? `<figcaption>${inner}</figcaption>` : "";
   }
-  function placeMarks(img2, layer3) {
-    const host3 = layer3.offsetParent;
+  function placeMarks(img2, layer4) {
+    const host3 = layer4.offsetParent;
     if (!host3 || !img2.naturalWidth) return;
     const r = img2.getBoundingClientRect(), h = host3.getBoundingClientRect();
     const fit2 = getComputedStyle(img2).objectFit, cut2 = fit2 === "cover";
     const s = Math[cut2 ? "max" : "min"](r.width / img2.naturalWidth, r.height / img2.naturalHeight, ...fit2 === "scale-down" ? [1] : []);
     const w = img2.naturalWidth * s, ht = img2.naturalHeight * s;
-    layer3.style.left = `${r.left - h.left + host3.scrollLeft + (r.width - w) / 2}px`;
-    layer3.style.top = `${r.top - h.top + host3.scrollTop + (cut2 ? 0 : (r.height - ht) / 2)}px`;
-    layer3.style.width = `${w}px`;
-    layer3.style.height = `${ht}px`;
+    layer4.style.left = `${r.left - h.left + host3.scrollLeft + (r.width - w) / 2}px`;
+    layer4.style.top = `${r.top - h.top + host3.scrollTop + (cut2 ? 0 : (r.height - ht) / 2)}px`;
+    layer4.style.width = `${w}px`;
+    layer4.style.height = `${ht}px`;
   }
-  function followMarks(img2, layer3) {
-    const place2 = () => placeMarks(img2, layer3);
+  function followMarks(img2, layer4) {
+    const place2 = () => placeMarks(img2, layer4);
     if (img2.complete) place2();
     else img2.addEventListener("load", place2, { once: true });
     new ResizeObserver(place2).observe(img2);
@@ -22625,7 +22651,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return { root: root2, body: root2.querySelector(".fe-dv-view-body"), head: root2.querySelector(".fe-dv-view-head") };
   }
   function openShell(root2, onClose) {
-    const layer3 = openLayer(root2, {
+    const layer4 = openLayer(root2, {
       kind: "dialog",
       place: "none",
       focus: root2.querySelector(".fe-dv-view-box"),
@@ -22636,8 +22662,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         onClose?.();
       }
     });
-    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer3.close("api"));
-    return layer3;
+    root2.querySelector('[data-media="close"]').addEventListener("click", () => layer4.close("api"));
+    return layer4;
   }
   var railWidth = numberPref("bfb-dv-rail-w", 0);
   function railHtml(set3, pick = false) {
@@ -22765,8 +22791,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const { root: root2, body } = shell(o.name || "Diagram", "Diagram, large");
     root2.classList.add("fe-dv-view-diagram");
     body.innerHTML = '<div class="fe-dv-diagram"></div>';
-    const layer3 = openShell(root2);
-    viewer = { layer: layer3 };
+    const layer4 = openShell(root2);
+    viewer = { layer: layer4 };
     void mountDiagram(body.firstElementChild, {
       ...o,
       compact: false,
@@ -22775,7 +22801,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       height: "100%",
       title: o.name || "Diagram",
       subtitle: o.file ? decodeURIComponent(new URL(o.file).pathname.split("/").pop() ?? "") : void 0,
-      onClose: () => layer3.close("api")
+      onClose: () => layer4.close("api")
     });
   }
   function openCompare(a, b, labels, onClose) {
@@ -22825,8 +22851,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       ro.observe(f);
     });
     box2.querySelectorAll(".fe-dv-media[data-marks]").forEach((f) => {
-      const img2 = f.querySelector("img"), layer3 = f.querySelector(".fe-dv-marks");
-      if (img2 && layer3) followMarks(img2, layer3);
+      const img2 = f.querySelector("img"), layer4 = f.querySelector(".fe-dv-marks");
+      if (img2 && layer4) followMarks(img2, layer4);
     });
     for (const img2 of proseImgs(box2)) {
       img2.classList.add("fe-dv-prose-img");
@@ -23079,18 +23105,20 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var takeActs = (t, name2, playing) => `<span class="fe-dp-cap-acts">
     <button type="button" class="btn" data-size="sm" data-cap="play" data-n="${t.n}" aria-pressed="${playing}" title="${esc(`${playing ? "Stop" : "Play"} ${name2}${t.mic ? `. ${t.mic}` : ""}`)}">${playing ? UI_ICON.stop : UI_ICON.play}<span>${t.seconds === void 0 ? "Play" : clock(Math.max(1, Math.round(t.seconds)))}</span></button>
     ${act("redo", t.n, UI_ICON.reset, `Record ${name2} again`)}${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span>`;
-  function linesHtml(c, takes, at2, playing) {
+  var heardHtml = (t, reading) => t.words ? `<q class="fe-dp-cap-heard">${esc(t.words)}</q>` : reading.has(takeKey(t)) ? '<span class="fe-dp-cap-heard" data-state="loading">Reading</span>' : t.words === "" ? '<span class="fe-dp-cap-heard">No words</span>' : "";
+  var takeKey = (t) => `${t.id}/${t.n}`;
+  function linesHtml(c, takes, at2, playing, reading = /* @__PURE__ */ new Set()) {
     return (c.prompts ?? []).map((p, i3) => {
       const t = takes.find((x2) => x2.line === i3 && x2.kind === "audio");
       return `<li class="fe-dp-cap-line" data-line="${i3}"${i3 === at2 ? ' aria-current="step"' : ""}${t ? " data-got" : ""}>
-      <kbd class="fe-dp-num">${i3 + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i3 + 1}`, playing === t.n) : ""}</li>`;
+      <kbd class="fe-dp-num">${i3 + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i3 + 1}`, playing === t.n) + heardHtml(t, reading) : ""}</li>`;
     }).join("");
   }
-  function keptHtml(c, takes, base5, playing) {
+  function keptHtml(c, takes, base5, playing, reading = /* @__PURE__ */ new Set()) {
     let nth = 0;
     return takes.filter((t) => !isLine(c, t)).map((t) => {
       const name2 = t.name || (t.kind === "audio" ? `Take ${++nth}` : t.file.split("/").pop()), href = esc(base5 + t.file);
-      if (t.kind === "audio") return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name2)}</span>${takeActs(t, name2, playing === t.n)}</li>`;
+      if (t.kind === "audio") return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name2)}</span>${takeActs(t, name2, playing === t.n)}${heardHtml(t, reading)}</li>`;
       const pic2 = t.kind === "image" ? `<img src="${href}" alt="" loading="lazy">` : UI_ICON.file;
       return `<li class="fe-dp-cap-item">${pic2}<a class="fe-dp-cap-name" href="${href}" target="_blank" rel="noopener">${esc(name2)}</a>
       <span class="fe-dp-cap-size">${esc(fmtSize(t.bytes))}</span><span class="fe-dp-cap-acts">${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span></li>`;
@@ -23648,6 +23676,88 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     apply2();
   }
 
+  // src/dp-cap-text.ts
+  var TYPING_MS = 500;
+  var TRIES = 3;
+  function bothTexts(from, theirs, mine2) {
+    if (mine2.startsWith(theirs)) return mine2;
+    if (theirs.startsWith(mine2) && mine2.length > from.length) return theirs;
+    const added = from && mine2.startsWith(from) && theirs.startsWith(from) ? mine2.slice(from.length).replace(/^\s+/, "") : mine2;
+    return `${theirs.replace(/\s+$/, "")}
+
+${added}`;
+  }
+  var BoxTexts = class {
+    constructor(host3) {
+      this.host = host3;
+      this.all = /* @__PURE__ */ new Map();
+    }
+    of(id) {
+      let h = this.all.get(id);
+      if (!h) this.all.set(id, h = { shown: this.host.saved(id), mine: null });
+      return h;
+    }
+    /** The words to show and to send: what is typed, else what is saved. */
+    text(id) {
+      return this.all.get(id)?.mine ?? this.host.saved(id);
+    }
+    /** The field was drawn with the saved text. */
+    drew(id) {
+      const h = this.of(id);
+      if (h.mine === null) h.shown = this.host.saved(id);
+    }
+    unsaved() {
+      return [...this.all.values()].some((h) => h.mine !== null);
+    }
+    typed(id, text2, wait) {
+      const h = this.of(id);
+      clearTimeout(h.timer);
+      h.mine = text2 === h.shown && !h.run ? null : text2;
+      if (h.mine === null) return;
+      if (wait) h.timer = setTimeout(() => void this.save(id), TYPING_MS);
+      else void this.save(id);
+    }
+    /** Save everything typed so far. Words that cannot be saved stay typed. */
+    async flush() {
+      await Promise.all([...this.all.keys()].map((id) => this.save(id)));
+    }
+    /** One save at a time for a box; a second ask joins the one that is running, which also saves what was typed since. */
+    save(id) {
+      const h = this.of(id);
+      clearTimeout(h.timer);
+      return h.run ??= this.write(id, h).finally(() => {
+        h.run = void 0;
+      });
+    }
+    async write(id, h) {
+      let joined = false, tries = 0;
+      while (h.mine !== null) {
+        const sent2 = h.mine, from = h.shown;
+        try {
+          await this.host.change((s) => s.text(id, sent2, from));
+          h.shown = this.host.saved(id);
+          if (h.mine === sent2) h.mine = null;
+          this.host.told(id, joined ? "joined" : "saved");
+        } catch (e) {
+          if (e.code !== "notes_conflict" || ++tries > TRIES) {
+            this.host.told(id, { failed: e });
+            return;
+          }
+          try {
+            await this.host.change((s) => s.list());
+          } catch (e2) {
+            this.host.told(id, { failed: e2 });
+            return;
+          }
+          const theirs = this.host.saved(id);
+          h.mine = bothTexts(from, theirs, h.mine ?? sent2);
+          h.shown = theirs;
+          joined = true;
+        }
+      }
+    }
+  };
+
   // src/mic.ts
   var KINDS2 = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
   var VOICE_BITS = 96e3;
@@ -23687,6 +23797,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return {
       list: list2,
       async start(device, on) {
+        if (now2) throw new MicError("Busy");
         let stream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: device ? { deviceId: { ideal: device } } : true });
@@ -23792,18 +23903,98 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
   }
 
-  // src/dp-captures.ts
-  var MOST_MB = 45;
-  var SILENT = 0.01;
-  var TYPING_MS = 500;
+  // src/voice-mic.ts
   var micPref = textPref("bfb-dp-mic-v1", "");
   var MIC_WORDS = {
     NotAllowedError: "Microphone blocked. Allow it when Chrome asks, and for Chrome in macOS Settings, Privacy, Microphone.",
     NotFoundError: "No microphone found.",
+    Busy: "Already recording on this page.",
     NotReadableError: "The microphone is in use by another app."
   };
-  var micWords = (e) => MIC_WORDS[e?.code ?? ""] ?? errorText(e, "Recording");
-  var pickMic = () => location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
+  var micWords = (e, doing = "Recording") => MIC_WORDS[e?.code ?? ""] ?? errorText(e, doing);
+  var mic;
+  var pageMic = () => mic ??= location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
+  var current4 = null;
+  function listen(to) {
+    current4?.cancel();
+    let dropped = false, stopAsked = false, live3 = false, from = 0;
+    const m = pageMic();
+    const end = () => {
+      if (current4 === me) current4 = null;
+      to.state("off");
+    };
+    const finish = async () => {
+      live3 = false;
+      to.state("writing");
+      try {
+        const take = await m.stop();
+        if (dropped) return;
+        const text2 = await notes.hear(take.base64, take.mime);
+        if (dropped) return;
+        end();
+        if (text2) to.words(text2);
+        else to.failed("Nothing heard");
+      } catch (e) {
+        if (!dropped) {
+          end();
+          to.failed(micWords(e, "Listening"));
+        }
+      }
+    };
+    const me = {
+      stop() {
+        if (live3) void finish();
+        else stopAsked = true;
+      },
+      cancel() {
+        if (dropped) return;
+        dropped = true;
+        if (live3) {
+          live3 = false;
+          void m?.stop().catch(() => {
+          });
+        }
+        end();
+      }
+    };
+    current4 = me;
+    if (!m) {
+      end();
+      to.failed("This page cannot use a microphone.");
+      return me;
+    }
+    to.state("starting");
+    void notes.hearWarm().catch(() => {
+    });
+    m.start(micPref.get(), {
+      level: (v) => {
+        if (live3) to.level(v, (performance.now() - from) / 1e3);
+      },
+      ended: () => {
+        if (live3) void finish();
+      }
+    }).then(() => {
+      if (dropped) {
+        void m.stop().catch(() => {
+        });
+        return;
+      }
+      live3 = true;
+      from = performance.now();
+      to.state("listening");
+      if (stopAsked) void finish();
+    }, (e) => {
+      if (!dropped) {
+        end();
+        to.failed(micWords(e, "Listening"));
+      }
+    });
+    return me;
+  }
+
+  // src/dp-captures.ts
+  var MOST_MB = 45;
+  var SILENT = 0.01;
   var part = (b, sel) => b.el.querySelector(sel);
   var isTake = (t, line2) => line2 !== null && t.line === line2 && t.kind === "audio";
   function say(b, text2, tone = "danger", retry2 = false) {
@@ -23818,12 +24009,34 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       this.drawn = drawn4;
       this.list = { takes: [], texts: {} };
       this.last = Promise.resolve();
+      /** Files and takes on their way to disk. */
+      this.saving = /* @__PURE__ */ new Set();
+      /** Takes whose words are being read now. */
+      this.reading = /* @__PURE__ */ new Set();
+    }
+    /** Read the words of a take that has none yet. It runs beside the saves, so the next take never waits for it, and a
+     *  Mac without the speech model simply shows no words. */
+    read(t) {
+      const key = takeKey(t);
+      if (t.kind !== "audio" || t.words !== void 0 || this.reading.has(key)) return;
+      this.reading.add(key);
+      this.drawn();
+      this.store.words(t.id, t.n).catch(() => {
+      }).then(() => {
+        this.reading.delete(key);
+        return this.change((s) => s.list());
+      }).catch(() => {
+      });
     }
     of(b) {
       return this.list.takes.filter((t) => t.id === b.cap.id);
     }
-    text(b) {
-      return this.list.texts[b.cap.id] ?? "";
+    /** Count work as saving until it ends, so Submit and closing the page wait for it. */
+    hold(work) {
+      this.saving.add(work);
+      const done = () => this.saving.delete(work);
+      work.then(done, done);
+      return work;
     }
     change(work) {
       const next = this.last.then(() => work(this.store)).then((l) => {
@@ -23838,6 +24051,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     async keep(b, item2) {
       try {
         await this.change((s) => s.add(b.cap.id, item2));
+        this.list.takes.filter((t) => t.id === b.cap.id).slice(-1).forEach((t) => this.read(t));
         return true;
       } catch (e) {
         b.unsaved.push(item2);
@@ -23882,7 +24096,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
   }
   function wireRecorder(shelf, stopPlaying, redraw) {
-    const mic = pickMic();
+    const mic2 = pageMic();
     let mics = [], busy2 = false;
     let live3 = null;
     const finish = async () => {
@@ -23892,7 +24106,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const line2 = nextLine(b, shelf), replace = b.redo ?? shelf.of(b).find((t) => isTake(t, line2))?.n;
       redraw(b);
       try {
-        const { base64, mime, seconds, mic: name2 } = await mic.stop();
+        const { base64, mime, seconds, mic: name2 } = await shelf.hold(mic2.stop());
         b.line = b.redo = null;
         const ok = await shelf.keep(b, { kind: "audio", base64, mime, seconds, mic: name2, ...line2 === null ? {} : { line: line2, prompt: b.cap.prompts[line2] }, ...replace === void 0 ? {} : { replace } });
         if (ok && heard2 && peak < SILENT) say(b, `No sound from ${name2 || "the microphone"}. Pick another and redo it.`, "warn");
@@ -23905,13 +24119,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (b.cap.prompts?.length && nextLine(b, shelf) === null) return;
       stopPlaying();
       say(b, "");
-      if (!mic) {
+      if (!mic2) {
         part(b, "[data-cap-voice]").click();
         return;
       }
       const time = part(b, ".fe-dp-cap-time"), bar2 = part(b, ".fe-dp-cap-live");
       try {
-        const got = await mic.start(micPref.get(), {
+        const got = await mic2.start(micPref.get(), {
           level: (v) => {
             if (live3) {
               live3.heard = true;
@@ -23935,17 +24149,21 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         say(b, micWords(e));
       }
     };
-    const alone = async (work) => {
-      if (busy2) return;
+    let now2 = Promise.resolve();
+    const alone = (work) => {
+      if (busy2) return now2;
       busy2 = true;
-      try {
-        await work();
-      } finally {
+      return now2 = work().finally(() => {
         busy2 = false;
-      }
+      });
     };
     return {
       live: () => live3?.box ?? null,
+      /** Stop and save a take that is running or being saved. */
+      settle: async () => {
+        await now2;
+        if (live3) await alone(finish);
+      },
       /** Start in this box, or stop there; a take running in another box is saved first. */
       toggle: (b) => alone(async () => {
         const was = live3?.box;
@@ -23953,7 +24171,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         if (was !== b) await begin(b);
       }),
       /** Ask for the microphones' names, which Chrome gives once one has been allowed. */
-      name: () => mic?.list().then((l) => {
+      name: () => mic2?.list().then((l) => {
         mics = l;
         redraw();
       }, () => {
@@ -23994,20 +24212,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       await shelf.keep(b, { kind, base64: await toBase64(f), mime: f.type, name: f.name, ...line2 === null ? {} : { line: line2, prompt: b.cap.prompts[line2] }, ...replace === void 0 ? {} : { replace } });
     }
   }
-  function wireText(root2, boxOf2, shelf) {
-    const later = /* @__PURE__ */ new Map();
-    const save2 = (b, text2) => {
-      clearTimeout(later.get(b));
-      if (shelf.text(b) !== text2) shelf.change((s) => s.text(b.cap.id, text2)).then(() => {
-        if (!b.unsaved.length) say(b, "");
-      }, (e) => say(b, errorText(e, "Saving")));
-    };
+  function wireText(root2, boxOf2, texts) {
     const typed = (e, wait) => {
       const t = e.target, b = "capText" in t.dataset ? boxOf2(t) : void 0;
-      if (!b) return;
-      clearTimeout(later.get(b));
-      if (wait) later.set(b, setTimeout(() => save2(b, t.value), TYPING_MS));
-      else save2(b, t.value);
+      if (b) texts.typed(b.cap.id, t.value, wait);
     };
     root2.addEventListener("input", (e) => typed(e, true));
     root2.addEventListener("change", (e) => typed(e, false));
@@ -24016,10 +24224,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const taken = (e, dt) => {
       const files2 = [...dt?.files ?? []];
       b.el.classList.remove("dropping");
-      if (!files2.length) return;
+      if (!files2.length || e.type === "paste" && e.target.matches("textarea") && dt.types.includes("text/plain")) return;
       e.preventDefault();
       e.stopPropagation();
-      void attach(b, files2, shelf);
+      void shelf.hold(attach(b, files2, shelf));
     };
     b.el.addEventListener("dragover", (e) => {
       if (e.dataTransfer?.types.includes("Files")) {
@@ -24036,7 +24244,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   }
   function wireCaptures(cfg, root2, where2, changed) {
     const none2 = { given: () => ({}), record: () => {
-    } };
+    }, settle: async () => true };
     const boxes2 = (cfg.captures ?? []).map((cap) => ({ cap, el: root2.querySelector(`.fe-dp-card[data-kind="capture"][data-id="${CSS.escape(cap.id)}"]`), line: null, redo: null, unsaved: [] }));
     if (!boxes2.length) return none2;
     upgradeControls(root2);
@@ -24055,10 +24263,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const boxOf2 = (el3) => boxes2.find((b) => b.el === el3.closest(".fe-dp-card"));
     const paint3 = (b) => {
       const lines = part(b, ".fe-dp-cap-lines"), kept3 = part(b, ".fe-dp-cap-kept"), ta = part(b, "[data-cap-text]");
-      if (lines) lines.innerHTML = linesHtml(b.cap, shelf.of(b), nextLine(b, shelf), player.of(b));
-      kept3.innerHTML = keptHtml(b.cap, shelf.of(b), where2.base, player.of(b));
+      if (lines) lines.innerHTML = linesHtml(b.cap, shelf.of(b), nextLine(b, shelf), player.of(b), shelf.reading);
+      kept3.innerHTML = keptHtml(b.cap, shelf.of(b), where2.base, player.of(b), shelf.reading);
       kept3.hidden = !kept3.children.length;
-      if (ta && document.activeElement !== ta) ta.value = shelf.text(b);
+      if (ta && document.activeElement !== ta) {
+        texts.drew(b.cap.id);
+        ta.value = texts.text(b.cap.id);
+      }
       const tally = tallyOf(b.cap, shelf.list), badge2 = part(b, ".fe-dp-cap-tally");
       badge2.textContent = tally || (b.cap.optional ? "Optional" : "");
       badge2.hidden = !badge2.textContent;
@@ -24070,6 +24281,22 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const shelf = new Shelf(store6, () => {
       boxes2.forEach(paint3);
       changed();
+    });
+    const texts = new BoxTexts({
+      change: (work) => shelf.change(work),
+      saved: (id) => shelf.list.texts[id] ?? "",
+      told: (id, how) => {
+        const b = boxes2.find((x2) => x2.cap.id === id);
+        if (typeof how === "object") {
+          say(b, errorText(how.failed, "Saving"), "danger", true);
+          return;
+        }
+        if (how === "joined") {
+          part(b, "[data-cap-text]").value = texts.text(id);
+          say(b, "Also typed in another tab. Both are kept.", "warn");
+        } else if (!b.unsaved.length) say(b, "");
+        changed();
+      }
     });
     const player = wirePlayer(where2.base, (id) => {
       const b = boxes2.find((x2) => x2.cap.id === id);
@@ -24086,7 +24313,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else if (doing === "retry") {
         const again = b.unsaved.splice(0);
         say(b, "");
-        void again.reduce((p, item2) => p.then(() => shelf.keep(b, item2)), Promise.resolve(true));
+        void texts.flush();
+        void shelf.hold(again.reduce((p, item2) => p.then(() => shelf.keep(b, item2)), Promise.resolve(true)));
       } else if (take && doing === "drop") {
         if (player.of(b) === take.n) player.stop();
         shelf.change((s) => s.drop(b.cap.id, take.n)).catch((err) => say(b, errorText(err, "Deleting")));
@@ -24106,28 +24334,42 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const t = e.target, b = boxOf2(t);
       if (!b) return;
       if (t instanceof HTMLInputElement && t.type === "file") {
-        void attach(b, [...t.files ?? []], shelf, "capVoice" in t.dataset);
+        void shelf.hold(attach(b, [...t.files ?? []], shelf, "capVoice" in t.dataset));
         t.value = "";
       } else if (t.closest(".fe-dp-cap-mic")) {
         micPref.set(t.value);
         boxes2.forEach(paint3);
       }
     });
-    wireText(root2, boxOf2, shelf);
+    wireText(root2, boxOf2, texts);
     boxes2.forEach((b) => wireDrops(b, shelf));
+    const unsaved = () => texts.unsaved() || boxes2.some((b) => b.unsaved.length > 0);
     addEventListener("beforeunload", (e) => {
-      if (recorder.live() || boxes2.some((b) => b.unsaved.length)) e.preventDefault();
+      if (!recorder.live() && !shelf.saving.size && !unsaved()) return;
+      void texts.flush();
+      e.preventDefault();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) void texts.flush();
+      else if (root2.isConnected) shelf.change((s) => s.list()).catch(() => {
+      });
     });
     if (boxes2.some((b) => takesKind(b.cap, "audio"))) void recorder.name();
     shelf.change((s) => s.list()).catch((e) => shut(errorText(e, "Reading what is here")));
     return {
       given: () => Object.fromEntries(boxes2.flatMap((b) => {
-        const all2 = shelf.of(b), takes = all2.filter((t) => t.kind === "audio").length, text2 = shelf.text(b).trim();
+        const all2 = shelf.of(b), takes = all2.filter((t) => t.kind === "audio").length, text2 = texts.text(b.cap.id).trim();
         return all2.length || text2 ? [[b.cap.id, { takes, files: all2.length - takes, text: text2 }]] : [];
       })),
       record: (el3) => {
         const b = boxOf2(el3);
         if (b && takesKind(b.cap, "audio")) void recorder.toggle(b);
+      },
+      settle: async () => {
+        await recorder.settle();
+        while (shelf.saving.size) await Promise.allSettled(shelf.saving);
+        await texts.flush();
+        return !unsaved();
       }
     };
   }
@@ -24209,16 +24451,22 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       paintButtons();
       if (timer3) clearTimeout(timer3);
       timer3 = setTimeout(() => {
+        timer3 = null;
         pending3 = compose();
       }, 150);
     };
     const fresh = async () => {
-      if (timer3) {
-        clearTimeout(timer3);
-        timer3 = null;
-        pending3 = compose();
+      const whole = await host3.settle();
+      for (let last = null; timer3 || last !== pending3; ) {
+        if (timer3) {
+          clearTimeout(timer3);
+          timer3 = null;
+          pending3 = compose();
+        }
+        last = pending3;
+        await last;
       }
-      await pending3;
+      return whole;
     };
     const showPanel = (on) => {
       panel.hidden = !on;
@@ -24283,7 +24531,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     };
     const submit = async () => {
       if (busy2) return;
-      await fresh();
+      busy2 = true;
+      paintButtons();
+      const whole = await fresh().finally(() => {
+        busy2 = false;
+        paintButtons();
+      });
+      if (!whole && !await askYesNo("Something in a box is not saved. Submit without it?", "Submit")) return;
       if (mode !== "gcc" || !slug) {
         const ok = await copyToClipboard(text2);
         showPanel(true);
@@ -24557,13 +24811,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       if (c && !t.closest("input, textarea, a, button, label")) focusCard(c, false);
       else if (c) setCurrent(c);
     });
-    let current4 = null;
+    let current5 = null;
     let markRail = () => {
     };
     const setCurrent = (c) => {
-      if (current4 === c) return;
-      current4?.classList.remove("current");
-      current4 = c;
+      if (current5 === c) return;
+      current5?.classList.remove("current");
+      current5 = c;
       c.classList.add("current");
       paintStep();
       markRail();
@@ -24594,24 +24848,24 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const g = c.closest("details");
       if (g && !g.open) g.open = true;
       focusCard(c);
-    }, () => current4, () => box2.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
+    }, () => current5, () => box2.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
     const reachable = () => cards2().filter((c) => one() ? !box2.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
       const list4 = reachable();
       if (!list4.length) return;
-      const at2 = current4 ? list4.indexOf(current4) : -1;
+      const at2 = current5 ? list4.indexOf(current5) : -1;
       focusCard(list4[Math.max(0, Math.min(list4.length - 1, at2 < 0 ? by > 0 ? 0 : list4.length - 1 : at2 + by))]);
     };
     const one = () => box2.classList.contains("one");
     const paintStep = () => {
-      const list4 = reachable(), at2 = current4 ? list4.indexOf(current4) : -1;
+      const list4 = reachable(), at2 = current5 ? list4.indexOf(current5) : -1;
       box2.querySelector("#fe-dp-at").textContent = `${at2 + 1} of ${list4.length}`;
       box2.querySelector("#fe-dp-prev").disabled = at2 <= 0;
       box2.querySelector("#fe-dp-next").disabled = at2 < 0 || at2 >= list4.length - 1;
       box2.classList.toggle("at-end", at2 === list4.length - 1);
     };
     const setOne = (on) => {
-      if (on && !current4) {
+      if (on && !current5) {
         const l = cards2().filter((c) => c.offsetParent !== null);
         if (l[0] ?? cards2()[0]) setCurrent(l[0] ?? cards2()[0]);
       }
@@ -24619,11 +24873,11 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       const btn2 = box2.querySelector("#fe-dp-one");
       btn2.setAttribute("aria-pressed", String(on));
       btn2.title = on ? "Every card in a list (o)" : "One card at a time (o)";
-      const g = current4?.closest("details");
+      const g = current5?.closest("details");
       if (on && g && !g.open) g.open = true;
       paintStep();
       if (on) box2.scrollTop = 0;
-      else current4?.scrollIntoView({ block: "start" });
+      else current5?.scrollIntoView({ block: "start" });
     };
     const onePref = textPref("bfb-dp-one-v1", "auto");
     const toggleOne = () => {
@@ -24639,7 +24893,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       box2.querySelector("#fe-dp-flagged").setAttribute("aria-pressed", String(on));
       if (one()) {
         const l = reachable();
-        if (l.length && !l.includes(current4)) focusCard(l[0]);
+        if (l.length && !l.includes(current5)) focusCard(l[0]);
       }
       paintStep();
     };
@@ -24668,14 +24922,15 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         paint3();
       },
       editedAt: () => editedAt.get(),
-      given: () => captures.given()
+      given: () => captures.given(),
+      settle: () => captures.settle()
     }, toast);
     const live3 = () => !box2.hidden;
     bind("dp-next", () => step2(1), live3);
     bind("dp-prev", () => step2(-1), live3);
     bind("dp-one", toggleOne, live3);
     bind("dp-shot", (k) => {
-      const c = current4 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
+      const c = current5 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
       if (c) stages.step(c, k === "\u2190" ? -1 : 1);
     }, () => live3() && !!box2.querySelector(".fe-dv-stage-rail"));
     bind("dp-first", () => {
@@ -24688,21 +24943,21 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     }, live3);
     bind("dp-pick", (k) => {
       const n = Number(k?.slice(-1));
-      const r = current4?.dataset.kind === "decision" ? current4.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
+      const r = current5?.dataset.kind === "decision" ? current5.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
       if (r && !r.checked) {
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current4?.dataset.kind === "decision");
+    }, () => live3() && current5?.dataset.kind === "decision");
     bind("dp-agree", () => {
-      const sw2 = current4?.querySelector(".fe-dp-agree-sw");
+      const sw2 = current5?.querySelector(".fe-dp-agree-sw");
       if (sw2) {
         sw2.checked = !sw2.checked;
         sw2.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current4?.dataset.kind === "section");
-    bind("dp-record", () => captures.record(current4), () => live3() && current4?.dataset.kind === "capture");
-    bind("dp-note", () => current4 && openNote2(current4), () => live3() && notesAllowed && !!current4 && current4.dataset.kind !== "capture");
+    }, () => live3() && current5?.dataset.kind === "section");
+    bind("dp-record", () => captures.record(current5), () => live3() && current5?.dataset.kind === "capture");
+    bind("dp-note", () => current5 && openNote2(current5), () => live3() && notesAllowed && !!current5 && current5.dataset.kind !== "capture");
     bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live3() && notesAllowed);
     bind("dp-end-notes", () => {
       const end = box2.querySelector("#fe-dp-endnotes");
@@ -25858,7 +26113,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var draft = textPref("bfb-feedback-draft-v1");
   var picks = jsonPref("bfb-feedback-picks-v1", [], (v) => Array.isArray(v) && v.every((x2) => typeof x2 === "string"));
   var carried = textPref("bfb-feedback-carried-v1", "", "tab");
-  var TRIES = 4;
+  var TRIES2 = 4;
   var app = null;
   var openInline = null;
   var folder = () => notesFolder();
@@ -25871,6 +26126,9 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const was = carried.get() === "1";
     if (was) carried.set("");
     return was;
+  }
+  function addToFeedback(words5) {
+    draft.set([draft.get().trimEnd(), words5].filter(Boolean).join("\n"));
   }
   async function file(typed) {
     const root2 = folder(), rel = fileName();
@@ -25887,7 +26145,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         await notes.write(root2, rel, stampUpdated(addFeedback(doc.text, typed)), doc.mtime);
         return;
       } catch (err) {
-        if (err.code !== "notes_conflict" || i3 >= TRIES) throw err;
+        if (err.code !== "notes_conflict" || i3 >= TRIES2) throw err;
       }
     }
   }
@@ -26867,6 +27125,374 @@ ${i3.text}`;
   function decorateFileView(root2, path, toast) {
     const base5 = fileHref(path.replace(/[^/]*$/, ""));
     for (const v of docViewsFor("file", path, [], pageDoc()?.text() ?? "")) Promise.resolve().then(() => v.mount({ root: root2, base: base5, path, toast })).catch(() => {
+    });
+  }
+
+  // src/voice-box.ts
+  var canTalk = (t) => t instanceof HTMLTextAreaElement && !t.readOnly && !t.disabled && t.dataset.voice !== "off";
+  function typeIn2(ta, words5, at2 = { start: ta.selectionStart, end: ta.selectionEnd }) {
+    const before = ta.value.slice(0, at2.start), after = ta.value.slice(at2.end);
+    const text2 = (before && !/[\s([{"'“‘]$/.test(before) ? " " : "") + words5 + (after && !/^[\s.,;:!?)\]}"'”’]/.test(after) ? " " : "");
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(at2.start, at2.end);
+    if (!document.execCommand("insertText", false, text2)) {
+      ta.setRangeText(text2, at2.start, at2.end, "end");
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  var talkKey = () => currentKeys("talk")[0] ?? "";
+  function initVoiceBoxes(root2, toast) {
+    const btn2 = document.createElement("button");
+    btn2.type = "button";
+    btn2.className = "btn fe-voice";
+    btn2.dataset.size = "sm";
+    btn2.innerHTML = `${UI_ICON.mic}<span></span>`;
+    const say2 = btn2.querySelector("span");
+    let ta = null, on = null;
+    let caret = { start: 0, end: 0 };
+    const place2 = () => {
+      if (!ta?.isConnected) return;
+      btn2.style.left = `${ta.offsetLeft + ta.offsetWidth - btn2.offsetWidth}px`;
+      btn2.style.top = `${ta.offsetTop + ta.offsetHeight - btn2.offsetHeight}px`;
+    };
+    const sizes = new ResizeObserver(place2);
+    const dress2 = (state2) => {
+      btn2.dataset.state = state2;
+      btn2.toggleAttribute("data-icon", state2 === "off" || state2 === "starting");
+      btn2.setAttribute("aria-busy", String(state2 === "writing"));
+      btn2.title = state2 === "off" ? `Talk (${talkKey()})` : state2 === "writing" ? "Writing it down" : `Stop and write it (${talkKey()})`;
+      btn2.setAttribute("aria-label", btn2.title);
+      btn2.firstElementChild.outerHTML = state2 === "listening" ? UI_ICON.stop : UI_ICON.mic;
+      say2.textContent = state2 === "listening" ? "0:00" : "";
+      place2();
+    };
+    const show = (t) => {
+      if (ta !== t) on?.cancel();
+      sizes.disconnect();
+      ta = t;
+      t.before(btn2);
+      dress2("off");
+      sizes.observe(t);
+    };
+    const hide = () => {
+      sizes.disconnect();
+      btn2.remove();
+      ta = null;
+    };
+    const start = () => {
+      const box2 = ta;
+      caret = { start: box2.selectionStart, end: box2.selectionEnd };
+      on = listen({
+        state: (s) => {
+          dress2(s);
+          if (s === "off") {
+            on = null;
+            btn2.style.removeProperty("--lv");
+            if (document.activeElement !== box2) hide();
+          }
+        },
+        level: (v, seconds) => {
+          btn2.style.setProperty("--lv", String(Math.sqrt(v)));
+          say2.textContent = clock(seconds);
+        },
+        // Words typed while talking stay; what was said goes where the caret is now.
+        words: (text2) => {
+          if (box2.isConnected) typeIn2(box2, text2, document.activeElement === box2 ? void 0 : caret);
+        },
+        failed: (why) => toast(why)
+      });
+    };
+    const toggle = () => {
+      if (on) {
+        on.stop();
+        return true;
+      }
+      if (!canTalk(document.activeElement)) return false;
+      if (ta !== document.activeElement) show(document.activeElement);
+      start();
+      return true;
+    };
+    root2.addEventListener("focusin", (e) => {
+      if (canTalk(e.target) && e.target !== ta) show(e.target);
+    });
+    root2.addEventListener("focusout", (e) => {
+      if (e.target === ta && !on && e.relatedTarget !== btn2) hide();
+    });
+    root2.addEventListener("input", (e) => {
+      if (e.target === ta) place2();
+    });
+    btn2.addEventListener("mousedown", (e) => e.preventDefault());
+    btn2.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (on) on.stop();
+      else if (ta) {
+        ta.focus({ preventScroll: true });
+        start();
+      }
+    });
+    takeKeys((e) => {
+      if (on && e.key === "Escape") {
+        on.cancel();
+        return true;
+      }
+      return canTalk(e.target) && root2.contains(e.target) && currentKeys("talk").includes(keyToken(e)) && toggle();
+    });
+    return { toggle };
+  }
+
+  // src/voice-intent.ts
+  var POLITE = /^(?:(?:hey|ok|okay|so|um|uh|please|can you|could you|would you|i want to|i'd like to|let's)[\s,]+)+/i;
+  var SAID2 = String.raw`(?:\s+(?:that|saying|to say|to|about|for|called))?[\s:,.-]*`;
+  var LEADS2 = [
+    ["feedback", new RegExp(String.raw`^(?:(?:file|add|give|leave|send)\s+)?(?:(?:a|some|this as)\s+)?(?:feedback|bug(?:\s+report)?)\b(?:\s+(?:for|on|about)\s+(?:b\s?f\s?b|the browser))?${SAID2}`, "i")],
+    ["note", new RegExp(String.raw`^(?:(?:make|take|write|add|create|save|jot|start)(?:\s+(?:me|down))?\s+(?:a\s+)?(?:quick\s+|new\s+)?note(?:\s+down)?|note(?:\s+to\s+self|\s+down)?|write\s+(?:this\s+)?down|jot\s+(?:this\s+)?down|remember)\b${SAID2}`, "i")],
+    ["note", /^remind me\b[\s,]*/i],
+    ["search", /^(?:search|look)\s+(?:for|up)\s+|^search\s+|^find\s+(?:me\s+)?|^where(?:'s|\s+is|\s+are)\s+/i],
+    ["open", /^(?:open(?:\s+up)?|go\s+to|take\s+me\s+to|show\s+me)\s+/i],
+    ["ask", /^ask(?:\s+(?:the\s+chat|gemma|gemini|claude|it|about))*[\s:,]+/i]
+  ];
+  var QUESTION = /^(?:what|why|how|when|who|which|explain|summari[sz]e|tell me|does|do|is|are|was|did|should|can)\b/i;
+  var DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  var NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, "forty-five": 45, half: 0.5 };
+  var HOUR = String.raw`(?:at\s+)?(\d{1,2})(?:[:.](\d\d))?\s*(a\.?m\.?|p\.?m\.?)|at\s+(\d{1,2})(?:[:.](\d\d))?|at\s+(noon|midnight)`;
+  var IN = /\bin\s+(half\s+an|an?|\d+|[a-z-]+)\s+(minute|hour|day|week)s?\b/i;
+  var DAY3 = new RegExp(String.raw`\b(?:(?:on|by|this|next)\s+)?(today|tonight|tomorrow(?:\s+(?:morning|afternoon|evening|night))?|${DAYS.join("|")}|next\s+week)\b`, "i");
+  var PART = { morning: 9, afternoon: 15, evening: 19, night: 21 };
+  var DEFAULT_HOUR = 9;
+  var HOURS = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+  var SAID_HOUR = `(${HOURS.slice(1).join("|")}|1[0-2]|[1-9])`;
+  var inDigits = (t) => {
+    const n = (w) => Number(w) || HOURS.indexOf(w.toLowerCase(), 1);
+    return t.replace(new RegExp(String.raw`\b(?:at\s+)?(half past|quarter past|quarter to)\s+${SAID_HOUR}\b`, "gi"), (all2, part3, h) => /to$/i.test(part3) ? `at ${n(h) === 1 ? 12 : n(h) - 1}:45` : `at ${n(h)}:${/^half/i.test(part3) ? "30" : "15"}`).replace(new RegExp(String.raw`\bat\s+${SAID_HOUR}\b(?!\s*(?:%|percent|[:.]\d))`, "gi"), (all2, h) => `at ${n(h)}`).replace(new RegExp(String.raw`\b${SAID_HOUR}\s+(?=[ap]\.?\s?m\b)`, "gi"), (all2, h) => `${n(h)} `);
+  };
+  function timeIn(said2, now2 = /* @__PURE__ */ new Date()) {
+    const text2 = inDigits(said2);
+    const inIt = IN.exec(text2);
+    if (inIt) {
+      const n = /^half/i.test(inIt[1]) ? 0.5 : Number(inIt[1]) || NUMBERS[inIt[1].toLowerCase()];
+      if (n) return { at: new Date(now2.getTime() + n * { minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5 }[inIt[2].toLowerCase()]), rest: without(text2, inIt) };
+    }
+    const day = DAY3.exec(text2), hour = new RegExp(String.raw`\b(?:${HOUR})(?=\W|$)`, "i").exec(text2);
+    if (!day && !hour) return null;
+    const at2 = new Date(now2);
+    const word4 = day?.[1].toLowerCase() ?? "";
+    if (word4.startsWith("tomorrow")) at2.setDate(at2.getDate() + 1);
+    else if (word4.startsWith("next")) at2.setDate(at2.getDate() + 7);
+    else if (DAYS.includes(word4)) at2.setDate(at2.getDate() + ((DAYS.indexOf(word4) - now2.getDay() + 7) % 7 || 7));
+    let h = word4 === "tonight" ? PART.night - 1 : PART[word4.split(/\s+/)[1] ?? ""] ?? DEFAULT_HOUR, m = 0;
+    if (hour) {
+      h = hour[6] ? /noon/i.test(hour[6]) ? 12 : 0 : Number(hour[1] ?? hour[4]) % 24;
+      m = Number(hour[2] ?? hour[5] ?? 0);
+      const half = hour[3]?.toLowerCase();
+      if (half?.startsWith("p") && h < 12) h += 12;
+      else if (half?.startsWith("a") && h === 12) h = 0;
+      else if (!half && hour[4] && h > 0 && h < 7) h += 12;
+    }
+    at2.setHours(h, m, 0, 0);
+    if (at2 <= now2) at2.setDate(at2.getDate() + 1);
+    const cuts = [day, hour].filter((x2) => !!x2).sort((a, b) => b.index - a.index);
+    return { at: at2, rest: cuts.reduce((t, c) => without(t, c), text2) };
+  }
+  var without = (t, m) => tidy(`${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`);
+  var tidy = (t) => t.replace(/\s+([,.!?])/g, "$1").replace(/\s{2,}/g, " ").replace(/^[\s,.;:]+/, "").replace(/[\s,;:]+$/, "").replace(/,\s*\./g, ".").trim();
+  var capital = (t) => t.replace(/^[a-z]/, (c) => c.toUpperCase());
+  var REMIND = /[\s,.]*(?:\band\s+)?\bremind me\b(?:\s+(?:about\s+(?:it|this|that)|to|that))?/i;
+  function readTalk(said2, now2 = /* @__PURE__ */ new Date()) {
+    const line2 = tidy(said2.replace(POLITE, ""));
+    for (const [to, lead] of LEADS2) {
+      const m = lead.exec(line2);
+      if (!m) continue;
+      const words5 = line2.slice(m[0].length);
+      if (!words5.trim()) break;
+      if (to !== "note") return { to, words: to === "ask" || to === "feedback" ? capital(tidy(words5)) : tidy(words5).replace(/[.?!]+$/, ""), at: null, sure: true };
+      const asked = /remind me/i.test(line2), when2 = asked ? timeIn(words5, now2) : null;
+      const rest = tidy((when2?.rest ?? words5).replace(REMIND, "").replace(/^(?:to|that|about)\s+/i, ""));
+      if (!/\w/.test(rest)) break;
+      return { to, words: capital(rest || words5), at: when2?.at ?? null, sure: true };
+    }
+    return QUESTION.test(line2) || /\?$/.test(line2) ? { to: "ask", words: capital(line2), at: null, sure: true } : { to: "note", words: capital(line2), at: null, sure: false };
+  }
+
+  // src/voice-talk.ts
+  var PLACES = [
+    { to: "note", label: "Note", icon: UI_ICON.notes, title: "Save it as a note" },
+    { to: "ask", label: "Ask", icon: UI_ICON.ai, title: "Put it in the chat, ready to send" },
+    { to: "search", label: "Search", icon: line(LINE_ICON.search), title: "Search files for it" },
+    { to: "open", label: "Open", icon: UI_ICON.folderOpen, title: "Find a place or command by that name" },
+    { to: "feedback", label: "Feedback", icon: UI_ICON.bug, title: "Add it to the feedback box" }
+  ];
+  var ringAt = (d) => d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  var layer2 = null;
+  function toAsk(app2, words5) {
+    app2.showLens?.("ask");
+    const q2 = document.getElementById("fe-ask-q");
+    if (q2) typeIn2(q2, words5, { start: q2.value.length, end: q2.value.length });
+  }
+  async function toNote(app2, words5, at2) {
+    const root2 = notesFolder();
+    const spare = async (why) => {
+      app2.toast(await copyToClipboard(words5) ? `${why} The words are copied.` : why, 8e3);
+    };
+    if (!root2) {
+      app2.openSettings("notes");
+      await spare("Pick a notes folder first.");
+      return;
+    }
+    const made = clipboardNote(words5);
+    if (!made) return;
+    try {
+      const rel = await createFree(root2, made.base, at2 ? setReminder(made.text, { at: at2.toISOString().replace(/\.\d{3}Z$/, "Z") }) : made.text);
+      app2.refreshNotes();
+      app2.toast(at2 ? `Saved. Reminds you ${ringAt(at2)}` : "Saved to Notes", 6e3, { label: "Open", run: () => app2.strip.go(`${root2}/${rel}`) });
+    } catch (err) {
+      await spare(errorText(err, "Saving the note"));
+    }
+  }
+  function openTalk(app2, anchor) {
+    if (layer2?.open) {
+      layer2.close("api");
+      return;
+    }
+    const box2 = document.createElement("div");
+    box2.className = "fe-ctx fe-talk";
+    box2.innerHTML = `
+    <div class="fe-talk-top"><button type="button" class="btn" data-variant="solid" data-talk="mic">${UI_ICON.mic}<span></span></button>
+      <span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-talk-say" role="status"></span></div>
+    <textarea class="tb" rows="2" data-voice="off" placeholder="Say it, or type it" aria-label="What you said" spellcheck="true"></textarea>
+    <div class="fe-talk-when" hidden>${checkHtml("fe-talk-ring", "Remind me", "Save it with this reminder", true)}</div>
+    <div class="fe-talk-to" role="group" aria-label="Where it goes">${PLACES.map((p) => `<button type="button" class="btn" data-variant="outline" data-to="${p.to}" title="${esc(p.title)}">${p.icon}<span>${p.label}</span></button>`).join("")}</div>`;
+    const q2 = (s) => box2.querySelector(s);
+    const mic2 = q2('[data-talk="mic"]'), ta = q2("textarea"), say2 = q2(".fe-talk-say"), when2 = q2(".fe-talk-when"), live3 = q2(".fe-talk-live");
+    let on = null, meant = null, touched = false;
+    const draw3 = () => {
+      const none2 = !ta.value.trim();
+      box2.querySelectorAll("[data-to]").forEach((b) => {
+        b.disabled = none2;
+        b.dataset.variant = !none2 && b.dataset.to === meant?.to ? "solid" : "outline";
+      });
+      when2.hidden = none2 || !meant?.at || meant.to !== "note";
+      if (meant?.at) when2.querySelector("span").textContent = `Remind me ${ringAt(meant.at)}`;
+    };
+    const state2 = (s) => {
+      box2.dataset.state = s;
+      mic2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : ta.value.trim() ? "Say more" : "Talk"}</span>`;
+      mic2.setAttribute("aria-busy", String(s === "writing" || s === "starting"));
+      mic2.title = s === "listening" ? `Stop (${talkKey()})` : `Talk (${talkKey()})`;
+      if (s !== "listening") live3.style.removeProperty("--lv");
+      if (s === "off") {
+        on = null;
+        say2.textContent = "";
+      }
+    };
+    const put3 = (guess) => {
+      meant = guess;
+      const more = ta.value.trim();
+      ta.value = more ? `${more} ${guess.words}` : guess.words;
+      draw3();
+      box2.querySelector(`[data-to="${guess.to}"]`)?.focus();
+    };
+    const heard2 = (text2) => {
+      const guess = readTalk(text2);
+      if (ta.value.trim()) {
+        put3({ ...meant ?? guess, words: text2 });
+        return;
+      }
+      put3(guess);
+      if (guess.sure) return;
+      const was = ta.value;
+      notes.hearMeant(text2).then((m) => {
+        if (touched || ta.value !== was || !layer2?.open || !PLACES.some((p) => p.to === m.to)) return;
+        const at2 = m.when ? timeIn(m.when)?.at ?? null : null;
+        meant = { ...guess, to: m.to, at: m.to === "note" ? at2 : null, sure: true };
+        draw3();
+        if (document.activeElement?.dataset.to) box2.querySelector(`[data-to="${meant.to}"]`)?.focus();
+      }, () => {
+      });
+    };
+    const start = () => {
+      on = listen({
+        state: state2,
+        words: heard2,
+        failed: (why) => {
+          say2.textContent = why;
+          ta.focus();
+        },
+        level: (v, seconds) => {
+          live3.style.setProperty("--lv", String(Math.sqrt(v)));
+          say2.textContent = clock(seconds);
+        }
+      });
+    };
+    const toggle = () => {
+      if (on) on.stop();
+      else start();
+    };
+    const send = (to) => {
+      const words5 = ta.value.trim(), at2 = to === "note" && !when2.hidden && when2.querySelector("input").checked ? meant.at : null;
+      if (!words5) return;
+      layer2?.close("pick");
+      if (to === "note") void toNote(app2, words5, at2);
+      else if (to === "ask") toAsk(app2, words5);
+      else if (to === "search") app2.openSearch?.(words5);
+      else if (to === "open") openPalette(words5);
+      else {
+        addToFeedback(words5);
+        openFeedback();
+      }
+    };
+    ta.addEventListener("input", () => {
+      touched = true;
+      meant ??= { to: "note", words: "", at: null, sure: false };
+      draw3();
+    });
+    box2.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b === mic2) toggle();
+      else if (b?.dataset.to) send(b.dataset.to);
+    });
+    rovingFocus(q2(".fe-talk-to"), "[data-to]", { axis: "horizontal", onMove: () => {
+      touched = true;
+    } });
+    const keys2 = takeKeys((e) => {
+      if (currentKeys("talk").includes(keyToken(e))) {
+        toggle();
+        return true;
+      }
+      if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || !meant || !box2.contains(e.target)) return false;
+      send(meant.to);
+      return true;
+    });
+    state2("off");
+    draw3();
+    layer2 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Talk", group: "feedback", focus: mic2, onClose: () => {
+      keys2();
+      on?.cancel();
+      toggleOpen = null;
+    } });
+    if (!layer2.open) {
+      keys2();
+      return;
+    }
+    toggleOpen = toggle;
+    start();
+  }
+  var toggleOpen = null;
+  function talkAnywhere(app2, anchor) {
+    if (layer2?.open && toggleOpen) toggleOpen();
+    else openTalk(app2, anchor);
+  }
+
+  // src/voice.ts
+  function initVoice(app2) {
+    const btn2 = document.getElementById("fe-talk-btn");
+    if (!pageMic()) {
+      btn2.hidden = true;
+      return;
+    }
+    const boxes2 = initVoiceBoxes(app2.fe, app2.toast);
+    btn2.addEventListener("click", () => talkAnywhere(app2, btn2));
+    bind("talk", () => {
+      if (!boxes2.toggle()) talkAnywhere(app2, btn2);
     });
   }
 
@@ -29822,6 +30448,10 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dp-cap-line[aria-current] .fe-dp-num{border-color:var(--ac);background:var(--ac);color:var(--card)}
 .fe-dp-cap-words{flex:1;min-width:0;font-size:var(--fs-lg);line-height:1.5}
 .fe-dp-cap-acts{display:inline-flex;align-items:center;gap:var(--sp-1);flex:none;align-self:center;font-variant-numeric:tabular-nums}
+/* What was said, under its take and in line with the words read. */
+.fe-dp-cap-line:has(.fe-dp-cap-heard),.fe-dp-cap-item:has(.fe-dp-cap-heard){flex-wrap:wrap;row-gap:0}
+.fe-dp-cap-heard{flex-basis:100%;padding:0 0 var(--sp-2) calc(var(--ctl-xs) + var(--sp-4));font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
+.fe-dp-cap-line:has(.fe-dp-cap-heard) .fe-dp-cap-words{flex-basis:0}
 .fe-dp-cap-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
 .fe-dp-cap-tools [data-live]{color:var(--tone-danger)}
 .fe-dp-cap-mic{margin-left:auto;min-width:0}
@@ -29843,6 +30473,29 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 }
 a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-dp-cap-size{flex:none;font-size:var(--fs-sm);color:var(--dm)}
+`;
+
+  // src/css/voice.ts
+  var VOICE_CSS = `
+/* Inside the box's corner. Quiet until the pointer or a voice is on it. */
+.fe-voice{position:absolute;z-index:1;color:var(--dm)}
+.fe-voice:is(:hover,[data-state="starting"]){color:var(--tx)}
+.fe-voice[data-state="off"]>span{display:none}
+.fe-voice>span{font-variant-numeric:tabular-nums}
+/* While it listens, a ring swells with the voice: proof that it hears, not decoration. */
+.fe-voice[data-state="listening"]{color:var(--tone-danger);background:var(--card);box-shadow:0 0 0 1px var(--tone-danger),0 0 0 calc(1px + var(--sp-3) * var(--lv,0)) color-mix(in srgb,var(--tone-danger) 25%,transparent);transition:box-shadow var(--t-fast) linear}
+/* A box keeps room for it, so words never run under it. */
+.tb:is(textarea):not([data-voice="off"]){padding-right:calc(var(--ctl-sm) + var(--sp-3))}
+.fe-talk{position:fixed;display:flex;flex-direction:column;gap:var(--sp-4);width:min(480px,calc(100vw - 24px));padding:var(--sp-5)}
+.fe-talk-top{display:flex;align-items:center;gap:var(--sp-4)}
+.fe-talk[data-state="listening"] [data-talk="mic"]{color:var(--tone-danger)}
+.fe-talk-live{position:relative;flex:1;height:var(--sp-2);border-radius:var(--r-full);background:var(--s2);overflow:hidden}
+.fe-talk-live>i{position:absolute;inset:0;background:var(--tone-ok);transform-origin:left;transform:scaleX(var(--lv,0));transition:transform var(--t-fast) linear}
+.fe-talk:not([data-state="listening"]) .fe-talk-live{visibility:hidden}
+.fe-talk-say{font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--mt)}
+.fe-talk-when[hidden]{display:none}
+.fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.fe-talk-to>button{flex:1 0 auto}
 `;
 
   // src/css/windows.ts
@@ -30099,7 +30752,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 `;
 
   // src/styles.ts
-  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
+  var CSS2 = BASE_CSS + PARTS_CSS + SIDEBAR_CSS + HOME_CSS + LISTING_CSS + OVERLAYS_CSS + SETTINGS_PREVIEW_CSS + STRIP_FILE_BAR_CSS + COMMENTS_CSS + EDITOR_PREVIEW_CSS + READING_CSS + DOC_VIEWS_CSS + FRAME_CSS + SEARCH_ASK_CSS + ASK_EDITS_CSS + SETTINGS_CSS + DECISION_PAGES_CSS + DP_CAPTURES_CSS + VOICE_CSS + WINDOWS_CSS + PEEK_CSS + LAST_CSS;
 
   // src/styles-ui.ts
   var UI_CSS = `
@@ -30867,15 +31520,15 @@ th.sorted{color:var(--tx)}
 
   /* The path bar is a frame around the sheet: its buttons in the title row, its path in the foot. */
   #fe-bar{grid-column:3;grid-row:2;margin-bottom:var(--sp-4);z-index:2;pointer-events:none;display:grid;background:none;border:0;min-height:0;
-    grid-template-columns:auto minmax(0,1fr) repeat(10,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
+    grid-template-columns:auto minmax(0,1fr) repeat(11,auto);grid-template-rows:var(--head-h) minmax(0,1fr) var(--foot-h);gap:0 var(--sp-2);padding:0 calc(var(--sp-4) + var(--gut)) 0 0}
   #fe-bar > *{pointer-events:auto}
   #fe-bar > :is(.btn,.bar-sep){grid-row:1;align-self:center}
   #fe-side-toggle{grid-column:1}
   /* First what acts on the open file or folder, then, past the line, what belongs to bfb. */
-  #fe-phone-btn{grid-column:3}#fe-path-btn{grid-column:4}#fe-open-with{grid-column:5}#fe-term-btn{grid-column:6}#fe-bm-btn{grid-column:7}#fe-bug-btn{grid-column:8}
-  #fe-bar > .bar-sep{grid-column:9;background:color-mix(in srgb,var(--tx) 28%,transparent)}#fe-theme-btn{grid-column:10}#fe-help-btn{grid-column:11}#fe-settings-btn{grid-column:12}
+  #fe-phone-btn{grid-column:3}#fe-path-btn{grid-column:4}#fe-open-with{grid-column:5}#fe-term-btn{grid-column:6}#fe-bm-btn{grid-column:7}#fe-talk-btn{grid-column:8}#fe-bug-btn{grid-column:9}
+  #fe-bar > .bar-sep{grid-column:10;background:color-mix(in srgb,var(--tx) 28%,transparent)}#fe-theme-btn{grid-column:11}#fe-help-btn{grid-column:12}#fe-settings-btn{grid-column:13}
   #fe-bc,#fe-bc-edit{grid-column:1 / -1;grid-row:3;width:58%;align-self:center;height:var(--ctl-md);padding-left:var(--sp-2)}
-  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(9 * (var(--ctl-md) + var(--sp-2)) + 4 * var(--sp-2) + var(--gut) + var(--sp-4))}
+  #fe-tabbar{padding-left:var(--ctl-md);padding-right:calc(10 * (var(--ctl-md) + var(--sp-2)) + 4 * var(--sp-2) + var(--gut) + var(--sp-4))}
 
   /* The foot: path at the left, facts at the right, and the copy button shows as a button, since the path is already there. */
   #fe-statusbar{padding-left:58%;justify-content:flex-end}
@@ -31138,8 +31791,8 @@ th.sorted{color:var(--tx)}
   }
   function mountGoto(btn2, home, go2) {
     let box2 = null;
-    let layer3 = null;
-    const close = () => layer3?.close("api");
+    let layer4 = null;
+    const close = () => layer4?.close("api");
     const open2 = () => {
       box2 = document.createElement("form");
       box2.id = "fe-goto";
@@ -31151,7 +31804,7 @@ th.sorted{color:var(--tx)}
       const input = box2.querySelector("input");
       input.value = lastPref.get();
       suggestPaths(input, box2.querySelector("datalist"), home);
-      layer3 = openLayer(box2, {
+      layer4 = openLayer(box2, {
         kind: "popover",
         anchor: btn2,
         offset: 6,
@@ -31167,7 +31820,7 @@ th.sorted{color:var(--tx)}
           btn2.classList.remove("on");
         }
       });
-      if (!layer3.open) {
+      if (!layer4.open) {
         box2 = null;
         return;
       }
@@ -32191,14 +32844,14 @@ th.sorted{color:var(--tx)}
   }
   function docFor(src, d, ext2) {
     const lines = src.split("\n");
-    const tidy = (t) => t.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+|#+|"""|''')\s?/gm, "").replace(/\*\/\s*$|"""\s*$|'''\s*$/g, "").trim().split("\n").slice(0, 4).join("\n");
+    const tidy2 = (t) => t.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+|#+|"""|''')\s?/gm, "").replace(/\*\/\s*$|"""\s*$|'''\s*$/g, "").trim().split("\n").slice(0, 4).join("\n");
     if (codeLang(ext2) === "py") {
       for (let i4 = d.line; i4 < Math.min(lines.length, d.line + 12); i4++) {
         const m = /^\s*[rbfuRBFU]*("""|''')/.exec(lines[i4]);
         if (m) {
           const from = lines.slice(i4).join("\n");
           const q2 = m[1], end2 = from.indexOf(q2, from.indexOf(q2) + 3);
-          return tidy(from.slice(0, end2 < 0 ? 400 : end2));
+          return tidy2(from.slice(0, end2 < 0 ? 400 : end2));
         }
         if (lines[i4].trim() && /:\s*(#.*)?$/.test(lines[i4 - 1] ?? "")) break;
       }
@@ -32209,10 +32862,10 @@ th.sorted{color:var(--tx)}
     if (i3 < 0) return "";
     if (/\*\/\s*$/.test(lines[i3])) {
       while (i3 > 0 && !/\/\*/.test(lines[i3])) i3--;
-      return tidy(lines.slice(i3, end + 1).join("\n"));
+      return tidy2(lines.slice(i3, end + 1).join("\n"));
     }
     while (i3 >= 0 && /^\s*(?:\/\/|#(?!!))/.test(lines[i3])) i3--;
-    return end > i3 ? tidy(lines.slice(i3 + 1, end + 1).join("\n")) : "";
+    return end > i3 ? tidy2(lines.slice(i3 + 1, end + 1).join("\n")) : "";
   }
 
   // src/module-paths.ts
@@ -33731,11 +34384,11 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-fmt="svg">${UI_ICON.image}<span>SVG, sharp at any size</span></div><div class="row fe-ctx-item" data-fmt="png">${UI_ICON.image}<span>PNG, twice the size</span></div>${kind === "table" ? `<div class="row fe-ctx-item" data-fmt="md">${UI_ICON.copy}<span>Copy as Markdown</span></div>` : ""}`;
-    const layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
+    const layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Save or copy this block" });
     menu2.addEventListener("click", (e) => {
       const fmt = e.target.closest("[data-fmt]")?.dataset.fmt;
       if (!fmt) return;
-      layer3.close("pick");
+      layer4.close("pick");
       if (fmt === "md") {
         void navigator.clipboard.writeText(tableMarkdown(target)).then(() => toast("Copied the table as Markdown"), () => toast("Copy failed"));
         return;
@@ -33815,7 +34468,7 @@ ${app2.outerHTML}
       setExportOpt(sw2.dataset.opt, sw2.checked);
       void paint3();
     });
-    const layer3 = openLayer(root2, {
+    const layer4 = openLayer(root2, {
       kind: "dialog",
       place: "none",
       focus: go2,
@@ -33826,9 +34479,9 @@ ${app2.outerHTML}
         root2.remove();
       }
     });
-    q2("[data-close]").addEventListener("click", () => layer3.close("api"));
+    q2("[data-close]").addEventListener("click", () => layer4.close("api"));
     go2.addEventListener("click", () => {
-      layer3.close("pick");
+      layer4.close("pick");
       void run(fmt, d, page, toast);
     });
     paintSide2();
@@ -33838,14 +34491,14 @@ ${app2.outerHTML}
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-export-menu";
     menu2.innerHTML = `<div class="row fe-ctx-item" data-preview title="See it and set it up first">${UI_ICON.eye}<span>Preview</span></div><div class="fe-ctx-sep"></div>` + FORMATS2.map((f) => `<div class="row fe-ctx-item" data-fmt="${f.id}" title="${esc(f.hint)}">${f.icon}<span>${esc(f.label)}</span></div>`).join("");
-    let layer3 = null;
+    let layer4 = null;
     btn2.addEventListener("click", () => {
-      layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
+      layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu", label: "Export" });
     });
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest("[data-fmt], [data-preview]");
       if (!item2) return;
-      layer3?.close("pick");
+      layer4?.close("pick");
       if ("preview" in item2.dataset) {
         openExportWindow(doc(), page, toast);
         return;
@@ -33927,20 +34580,20 @@ ${d.message}` : d.message;
   function spy(page, toc) {
     const heads = [...page.querySelectorAll(".fe-md h1, .fe-md h2, .fe-md h3, .fe-md h4")].filter((h) => !h.closest("[data-tab-off]"));
     const top2 = page.getBoundingClientRect().top + 40;
-    let current4 = heads[0] ?? null;
+    let current5 = heads[0] ?? null;
     for (const h of heads) {
-      if (h.getBoundingClientRect().top <= top2) current4 = h;
+      if (h.getBoundingClientRect().top <= top2) current5 = h;
       else break;
     }
-    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current4 = heads[heads.length - 1];
+    if (heads.length && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) current5 = heads[heads.length - 1];
     const picked2 = toc.dataset.pin ? document.getElementById(toc.dataset.pin) : null;
     if (picked2) {
       const r = picked2.getBoundingClientRect(), p = page.getBoundingClientRect();
-      if (r.top >= p.top - 1 && r.top < p.bottom) current4 = picked2;
+      if (r.top >= p.top - 1 && r.top < p.bottom) current5 = picked2;
     }
     let on = null;
     toc.querySelectorAll("a").forEach((a) => {
-      const hit = !!current4 && a.dataset.id === current4.id;
+      const hit = !!current5 && a.dataset.id === current5.id;
       a.classList.toggle("on", hit);
       if (hit) on = a;
     });
@@ -34311,8 +34964,8 @@ ${d.message}` : d.message;
       pop.id = "fe-allow";
       pop.className = "fe-allow-note";
       pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Cannot edit this file</div><p>${esc(msg)}</p>`;
-      const layer3 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
-      setTimeout(() => layer3.close("api"), 8e3);
+      const layer4 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
+      setTimeout(() => layer4.close("api"), 8e3);
     };
     const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
     const all2 = (q2) => [...fileBar.querySelectorAll(q2)];
@@ -34551,8 +35204,8 @@ ${d.message}` : d.message;
         take(waiting);
       }
     });
-    watch((current4) => fetchFileText(href).then((fresh) => {
-      if (!current4()) return;
+    watch((current5) => fetchFileText(href).then((fresh) => {
+      if (!current5()) return;
       if (fresh === text2) {
         if (waiting !== null) {
           stopWaiting();
@@ -34575,7 +35228,7 @@ ${d.message}` : d.message;
       }
       take(fresh);
     }).catch(() => {
-      if (current4()) {
+      if (current5()) {
         stopWaiting();
         live3(false, "not watching");
       }
@@ -35059,8 +35712,8 @@ ${d.message}` : d.message;
     const listBtn = document.getElementById("fe-tab-list");
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-tab-menu";
-    let layer3 = null;
-    const closeMenu = () => layer3?.close("pick");
+    let layer4 = null;
+    const closeMenu = () => layer4?.close("pick");
     el3.addEventListener("contextmenu", (e) => {
       const a = e.target.closest(".fe-tab[data-id]");
       const t = a && state2.list.find((x2) => x2.id === a.dataset.id);
@@ -35082,7 +35735,7 @@ ${d.message}` : d.message;
         `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
       ].join("");
       menu2.dataset.id = t.id;
-      layer3 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
+      layer4 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const item2 = e.target.closest(".fe-ctx-item");
@@ -35206,7 +35859,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
           menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here2?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
           menu2.dataset.id = "";
-          layer3 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
+          layer4 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
         };
       }
       el3.querySelectorAll(".fe-tab").forEach((a) => {
@@ -35416,8 +36069,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     box2.id = "fe-nd-card";
     box2.className = "fe-ctx";
     box2.innerHTML = '<div class="fe-allow-title">' + UI_ICON.add + 'Add a network disk</div><div class="fe-nd-body"><p class="fe-nd-say">Looking for devices</p></div>';
-    const layer3 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
-    if (!layer3.open) return;
+    const layer4 = openLayer(box2, { kind: "popover", anchor, align: "end", offset: 8, role: "dialog", label: "Add a network disk", focus: box2 });
+    if (!layer4.open) return;
     const body = box2.querySelector(".fe-nd-body");
     let picked2 = null;
     const typed = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
@@ -35469,7 +36122,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }
       try {
         changed((await notes.netDisk({ action: "add", ...picked2, shares })).disks);
-        layer3.close("pick");
+        layer4.close("pick");
       } catch (err) {
         toast(errorText(err, "Adding the disk"));
       }
@@ -35592,7 +36245,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
-      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
+      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
       card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
@@ -35674,8 +36327,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
 
   // src/settings-preview-samples.ts
-  var DAY3 = 864e5;
-  var at = (days) => Date.now() - days * DAY3;
+  var DAY4 = 864e5;
+  var at = (days) => Date.now() - days * DAY4;
   var entry = (name2, isDir, rawBytes, ageDays) => ({ name: name2, href: name2, isDir, isParent: false, isHidden: name2.startsWith("."), rawBytes, dateMs: at(ageDays), dateStr: "" });
   var dir = (name2, ageDays) => entry(name2, true, 0, ageDays);
   var file2 = (name2, bytes, ageDays) => entry(name2, false, bytes, ageDays);
@@ -37012,11 +37665,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx";
       menu2.innerHTML = [1, 2, 3, 4, 5].map((n) => `<div class="row fe-ctx-item" role="menuitem" data-n="${n}">${UI_ICON.contents}<span>${n} level${n > 1 ? "s" : ""}</span>${keyCap("tree-levels", "fe-ctx-key", "span", n)}</div>`).join("");
-      const layer3 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
+      const layer4 = openLayer(menu2, { kind: "popover", anchor: from, align: "end", role: "menu", group: "menu", label: "Expand to a level" });
       menu2.addEventListener("click", (e) => {
         const n = e.target.closest("[data-n]")?.dataset.n;
         if (!n) return;
-        layer3.close("pick");
+        layer4.close("pick");
         tree.openLevels(Number(n), under);
       });
     } else tree.openLevels(Number(tool.slice(1)), under);
@@ -38434,6 +39087,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     <button id="fe-bm-btn" data-icon class="btn ${curIsBookmarked ? "on" : ""}" title="${curIsBookmarked ? `Remove this ${fileMode ? "file" : "folder"} from Saved` : `Save this ${fileMode ? "file" : "folder"} (sidebar)`}">
       ${line(`<path id="fe-bm-path" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="${curIsBookmarked ? "currentColor" : "none"}"/>`)}
     </button>
+    <button id="fe-talk-btn" class="btn" data-icon title="Talk: a note, a question, a search" aria-label="Talk">${UI_ICON.mic}</button>
     <button id="fe-bug-btn" class="btn" data-icon title="File feedback, with pictures" aria-label="File feedback">${UI_ICON.bug}</button>
     <span class="bar-sep" aria-hidden="true"></span>
     <button id="fe-theme-btn" class="btn" data-icon title="Switch between dark and light">
@@ -40943,14 +41597,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           <button class="btn" data-size="sm" data-keep="first" role="menuitem">${UI_ICON.file}The first version</button>
           <button class="btn" data-size="sm" data-keep="second" role="menuitem">${UI_ICON.file}The second version</button>
           <button class="btn" data-size="sm" data-keep="both" role="menuitem">${UI_ICON.copy}Both</button>`;
-          let layer3 = null;
+          let layer4 = null;
           menu2.addEventListener("click", (ev) => {
             const k = ev.target.closest("[data-keep]")?.dataset.keep;
             if (!k) return;
-            layer3?.close("pick");
+            layer4?.close("pick");
             void settleSave(key, k).then(() => toast("Settled"), (err) => toast(errorText(err, "Settling the save")));
           });
-          layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
+          layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, role: "menu", group: "menu" });
         });
       });
       els(".fe-sv-dot", svList).forEach((dot2) => {
@@ -41309,17 +41963,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const q2 = queryIn(lens);
       if (!q2 || q2.startsWith("#") || !deep() || lens === "notes" && !root2) return;
       insideTimer = setTimeout(async () => {
-        const current4 = () => queryIn(lens) === q2 && deep() && still(root2);
+        const current5 = () => queryIn(lens) === q2 && deep() && still(root2);
         if (lens === "saved") {
           const found = await insideSaved(q2);
-          if (current4()) {
+          if (current5()) {
             svHits = found;
             refreshSaved();
           }
           return;
         }
         const hits = await notes.search(root2, q2).catch(() => []);
-        if (current4()) {
+        if (current5()) {
           bodyHits = new Map(hits.map((h) => [h.rel, h.line]));
           renderNotes(root2);
         }
@@ -41914,7 +42568,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     ].filter(Boolean).join(" \xB7 ");
   }
   function endedTurn(base5, text2, end) {
-    if (end.t === "done") return { ...base5, a: text2, model: end.model || base5.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || void 0, tokensOut: end.tokens_out || void 0 };
+    if (end.t === "done") return { ...base5, a: text2, model: end.model || base5.model, ms: end.ms ?? 0, tokensIn: end.tokens_in || void 0, tokensOut: end.tokens_out || void 0, ...end.truncated ? { cut: true } : {} };
     if (text2.trim()) return { ...base5, a: text2, ms: Date.now() - base5.at, stopped: true };
     return { ...base5, a: "", ms: 0, error: end.code || "unknown" };
   }
@@ -42523,7 +43177,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
   var widths = jsonPref("bfb-ask-side-w-v1", {}, (v) => !!v && typeof v === "object");
   var entryOf2 = (path) => ({ name: path.split("/").pop() ?? path, href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
   function chatWindow(p) {
-    let layer3 = null;
+    let layer4 = null;
     let wrap2 = null;
     let refresh = () => {
     };
@@ -42569,7 +43223,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           facts2.textContent = line2;
         },
         onKey: (tok) => {
-          if (tok === "Esc") layer3?.close("esc");
+          if (tok === "Esc") layer4?.close("esc");
         }
       });
       wireSize(p.sizeBtn, panel, "ask");
@@ -42599,7 +43253,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         const row4 = e.target.closest(".fe-ask-files-in .row");
         if (!row4) return;
         if ("dir" in row4.dataset) {
-          layer3?.close("api");
+          layer4?.close("api");
           p.goTo(row4.dataset.path + "/");
           return;
         }
@@ -42613,7 +43267,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       name2.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.button) return;
         e.preventDefault();
-        layer3?.close("api");
+        layer4?.close("api");
         p.goTo(inside2 ?? p.linked().path);
       });
       const at2 = () => sideTab.get() === "file" ? "file" : "chats";
@@ -42624,7 +43278,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const room = matchMedia("(max-width:760px)");
       const narrow = () => room.matches;
       room.addEventListener("change", () => {
-        if (layer3) paintSide2();
+        if (layer4) paintSide2();
       });
       const paintSide2 = () => {
         const on = narrow() ? over : sideShown.get();
@@ -42669,7 +43323,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       return w;
     }
     function open2() {
-      if (layer3) return;
+      if (layer4) return;
       const { box: box2 } = p;
       const home = box2.parentElement, next = box2.nextSibling;
       wrap2 ??= build();
@@ -42677,7 +43331,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       wrap2.querySelector(".fe-ask-large-box").append(box2);
       over = false;
       refresh();
-      layer3 = openLayer(wrap2, {
+      layer4 = openLayer(wrap2, {
         kind: "dialog",
         place: "none",
         focus: p.focus,
@@ -42686,13 +43340,13 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         onClose: () => {
           home.insertBefore(box2, next);
           wrap2.remove();
-          layer3 = null;
+          layer4 = null;
           p.onClose();
         }
       });
     }
-    return { isOpen: () => !!layer3, open: open2, close: () => layer3?.close("api"), refresh: () => {
-      if (layer3) refresh();
+    return { isOpen: () => !!layer4, open: open2, close: () => layer4?.close("api"), refresh: () => {
+      if (layer4) refresh();
     } };
   }
 
@@ -42710,9 +43364,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
   function dropRule(rule) {
     for (const pref4 of [kept2, here]) pref4.set(pref4.get().filter((r) => !same(r, rule) && alive(r, Date.now())));
   }
-  var HOUR = 36e5;
+  var HOUR2 = 36e5;
   function addRule(path, folder2, time, now2 = Date.now()) {
-    const rule = { path, folder: folder2, until: time === "always" ? null : time === "session" ? "tab" : now2 + (time === "1h" ? HOUR : 24 * HOUR) };
+    const rule = { path, folder: folder2, until: time === "always" ? null : time === "session" ? "tab" : now2 + (time === "1h" ? HOUR2 : 24 * HOUR2) };
     dropRule(rule);
     const pref4 = rule.until === "tab" ? here : kept2;
     pref4.set([...pref4.get(), rule]);
@@ -42783,14 +43437,20 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const end = new RegExp(`^\\s*\\${m[1][0]}{${m[1].length},}\\s*$`);
       const body = [];
       let closed = false;
+      let inner = false;
       for (i3++; i3 < lines.length; i3++) {
         if (end.test(lines[i3])) {
-          closed = true;
-          break;
-        }
+          if (!inner) {
+            closed = true;
+            break;
+          }
+          inner = false;
+        } else if (new RegExp(`^\\s*\\${m[1][0]}{${m[1].length},}\\s*\\w`).test(lines[i3])) inner = true;
         body.push(lines[i3]);
       }
-      const base5 = { path: attr2(m[3], "path"), ask: askOf(m[3]) };
+      const next = closed ? lines.slice(i3 + 1).find((l) => /^\s*(`{3,}|~{3,})/.test(l)) : void 0;
+      const unclear = m[1].length === 3 && !!next && end.test(next);
+      const base5 = { path: attr2(m[3], "path"), ask: askOf(m[3]), ...unclear ? { unclear } : {} };
       if (m[2] === "file") out.push({ ...base5, text: body.length ? body.join("\n").replace(/\n*$/, "\n") : "", closed });
       else {
         const { changes, whole } = changesOf(body);
@@ -42800,7 +43460,9 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
     flush();
     return out;
   }
-  function outcomeOf(p, now2) {
+  var dropsMuch = (p, now2) => p.text !== void 0 && !!now2 && now2.length > 400 && p.text.length < now2.length * 0.7;
+  function outcomeOf(p, now2, cut2 = false) {
+    if (cut2 && p.text !== void 0 && now2 !== null) return { ok: false, why: "cut" };
     if (p.text !== void 0) return p.text === now2 ? { ok: false, why: "same" } : { ok: true, text: p.text };
     if (now2 === null) return { ok: false, why: "missing" };
     let text2 = now2;
@@ -42885,13 +43547,15 @@ ${answer2}`;
     missing: "There is no such file.",
     "not-found": "The words to change are not in the file now.",
     twice: "The words to change are in the file more than once.",
-    same: "The file already reads like this."
+    same: "The file already reads like this.",
+    cut: "The model saw only the start of this file, so this would lose the rest."
   };
   var nameOf6 = (p) => p.slice(p.lastIndexOf("/") + 1);
   var dirOf3 = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
   var extOf3 = (p) => (/\.([^./]+)$/.exec(p)?.[1] ?? "").toLowerCase();
   var drawn3 = (path) => formatFor(extOf3(path))?.id === "markdown" || TABLE_EXTS.has(extOf3(path));
-  function answerHtml(answer2, done) {
+  function answerHtml(answer2, done, offers = true) {
+    if (!offers) return renderMarkdown(done ? answer2 : closeOpenFence(answer2));
     const parts2 = splitAnswer(answer2);
     let n = 0;
     return parts2.map((p, i3) => {
@@ -42919,7 +43583,7 @@ ${answer2}`;
       const rule = e.path && !e.host.state(e.i) ? ruleFor2(e.path) : void 0;
       if (rule) {
         await load(e);
-        await save(e, "once", rule);
+        if (!dropsMuch(e.p, e.now)) await save(e, "once", rule);
       }
     }
   }
@@ -42936,6 +43600,11 @@ ${answer2}`;
       repaint(e);
       return;
     }
+    if (e.p.unclear) {
+      e.trouble = "Where this file ends is unclear in the answer, so it is not saved.";
+      repaint(e);
+      return;
+    }
     try {
       const f = await notes.fileRead(dirOf3(e.path), nameOf6(e.path));
       e.now = f.text;
@@ -42948,7 +43617,7 @@ ${answer2}`;
         return;
       }
     }
-    e.out = outcomeOf(e.p, e.now);
+    e.out = outcomeOf(e.p, e.now, e.host.cut());
     if (e.now === null) e.view = drawn3(e.path) ? "rich" : "raw";
     if (!e.out.ok && !e.host.state(e.i)) e.trouble = WHY[e.out.why];
     repaint(e);
@@ -43075,11 +43744,11 @@ ${answer2}`;
     root2.className = "fe-dlg fe-aedit-win";
     root2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-aedit-box" role="dialog" aria-label="A change to ${esc(nameOf6(e.path))}" tabindex="-1"><div class="fe-aedit"></div></div>`;
     (document.getElementById("fe") ?? document.body).append(root2);
-    let layer3 = null;
+    let layer4 = null;
     const settled = () => {
-      if (e.host.state(e.i)) layer3?.close("pick");
+      if (e.host.state(e.i)) layer4?.close("pick");
     };
-    layer3 = openLayer(root2, { kind: "dialog", place: "none", backdrop: root2.querySelector(".fe-dlg-bg"), focus: root2.querySelector(".fe-aedit-box"), onClose: () => {
+    layer4 = openLayer(root2, { kind: "dialog", place: "none", backdrop: root2.querySelector(".fe-dlg-bg"), focus: root2.querySelector(".fe-aedit-box"), onClose: () => {
       e.paints.delete(settled);
       root2.remove();
     } });
@@ -43112,10 +43781,15 @@ ${answer2}`;
       ...models.gpt.map((g) => ({ value: `gpt:${g.name}`, label: g.label + (g.default ? " (Codex default)" : ""), hint: "remote", group: "Remote: GPT, through your Codex sign-in" }))
     ];
   }
+  function readHtml(steps) {
+    const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
+    return read3.length === 1 ? `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>` : read3.length ? `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>` : "";
+  }
   function editsOf(app2, turn, subject, chat, folder2) {
     return {
       folder: folder2 ? subject : subject.slice(0, subject.lastIndexOf("/")) || "/",
       home: homeDir(subject),
+      cut: () => turn()?.cut === true,
       state: (i3) => turn()?.edits?.[i3],
       keep: (i3, st) => {
         const t = turn();
@@ -43300,8 +43974,9 @@ ${rows2.join("\n")}`, name: name2 };
       const was = out.querySelector(".fe-ask-think")?.open;
       const sc = scroller2();
       const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-      out.innerHTML = think + answerHtml(answer2, done);
-      if (done) mountEdits(out, answer2, editHost(turn));
+      const offers = turnData.get(turn)?.offers !== false;
+      out.innerHTML = think + answerHtml(answer2, done, offers);
+      if (done && offers) mountEdits(out, answer2, editHost(turn));
       if (was) out.querySelector(".fe-ask-think").open = true;
       if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
     };
@@ -43459,7 +44134,8 @@ ${rows2.join("\n")}`, name: name2 };
         at: started,
         ...intent === "qa" ? {} : { intent },
         ...attached.length ? { files: attached.slice() } : {},
-        ...o.via ? { via: o.via } : {}
+        ...o.via ? { via: o.via } : {},
+        offers: intent === "qa" && !o.via && !onPhone() && app2.settings.askEdits !== "off"
       };
       const subjectNow = key, chatNow = chatId;
       const earlier = turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
@@ -43523,7 +44199,7 @@ ${rows2.join("\n")}`, name: name2 };
         timeout: isRemote(useModel) ? 300 : void 0,
         files: files2.length ? files2 : void 0,
         path: subjectNow,
-        edits: intent === "qa" && !o.via && !onPhone() && app2.settings.askEdits !== "off"
+        edits: base5.offers
       };
       if (early.how === "left" || !turn.isConnected) {
         llmQuery(request, { onChunk() {
@@ -43617,14 +44293,13 @@ ${rows2.join("\n")}`, name: name2 };
               save2({ ...base5, a: "", ms: info.ms, model: info.model || base5.model, error: "empty" });
               return;
             }
+            const t = { ...base5, a: full, model: info.model || base5.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut, ...info.truncated ? { cut: true } : {} };
+            turnData.set(turn, t);
             paint3(turn, full, true);
-            const read3 = steps.map((s) => esc(s.replace(/^Reading/, "Read")));
-            if (read3.length === 1) out.insertAdjacentHTML("afterbegin", `<div class="fe-ask-step fe-ask-work">${UI_ICON.image}<span>${read3[0]}</span></div>`);
-            else if (read3.length) out.insertAdjacentHTML("afterbegin", `<details class="fe-ask-think fe-ask-work"><summary>${UI_ICON.image}<span>Read ${read3.length} images</span></summary><div class="fe-md">${read3.map((s) => `<p>${s}</p>`).join("")}</div></details>`);
-            const t = { ...base5, a: full, model: info.model || base5.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut };
+            out.insertAdjacentHTML("afterbegin", readHtml(steps));
             meta.textContent = turnMeta(t, info.truncated);
             save2(t);
-            if (!base5.via) void saveAllowed(out);
+            if (base5.offers && app2.settings.askEdits !== "off") void saveAllowed(out);
           },
           onError: (code2, message) => {
             if (code2 === "cancelled") {
@@ -43914,15 +44589,15 @@ ${rows2.join("\n")}`, name: name2 };
       const menu2 = document.createElement("div");
       menu2.className = "fe-ctx fe-ask-qmenu";
       menu2.innerHTML = `<div class="fe-ask-qmenu-h">${esc(head)}</div>` + rows2.map((r, i3) => `${r.group && r.group !== rows2[i3 - 1]?.group ? `<div class="fe-dd-g">${esc(r.group)}</div>` : ""}<div class="row fe-ctx-item" data-i="${i3}">${r.icon}<span class="fe-ask-qmenu-t"><span>${esc(r.label)}</span>${r.sub ? `<span class="fe-ask-qmenu-s">${esc(r.sub)}</span>` : ""}</span></div>`).join("");
-      let layer3 = null;
+      let layer4 = null;
       menu2.addEventListener("click", (e) => {
         const row4 = e.target.closest(".fe-ctx-item");
         if (!row4) return;
-        if (!keepOpen) layer3?.close("pick");
+        if (!keepOpen) layer4?.close("pick");
         onPick(Number(row4.dataset.i));
         if (keepOpen) row4.classList.toggle("on");
       });
-      layer3 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
+      layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", label: head });
       return menu2;
     };
     const askOther = (turn, anchor) => {
@@ -44396,7 +45071,7 @@ ${rows2.join("\n")}`, name: name2 };
     let project = null, q2 = { ...EMPTY_QUERY }, from = here2;
     let files2 = [], names2 = [], end = null, fault = null;
     let running2 = false, stop = () => {
-    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer3 = null;
+    }, shown3 = PAGE, allNames = false, extra = "", beside = [], opened3 = "", run2 = 0, layer4 = null;
     const unfolded = /* @__PURE__ */ new Set();
     box2.innerHTML = `
     <div class="fe-sq">
@@ -44568,7 +45243,7 @@ ${rows2.join("\n")}`, name: name2 };
     const remember = () => {
       if (!isIdle(q2)) recentPref.set([toText(q2), ...recentPref.get().filter((t) => t !== toText(q2))].slice(0, 12));
     };
-    const scroller2 = () => layer3 ? list4 : document.getElementById("fe-lenses") ?? list4;
+    const scroller2 = () => layer4 ? list4 : document.getElementById("fe-lenses") ?? list4;
     const onlyNames = () => {
       const inText = new Set(files2.map((f) => f.path));
       return names2.filter((n) => !inText.has(n.path));
@@ -44630,7 +45305,7 @@ ${rows2.join("\n")}`, name: name2 };
     const pv = (s) => win2.querySelector(s);
     const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
     }, onKey: (t) => {
-      if (t === "Esc") layer3?.close("esc");
+      if (t === "Esc") layer4?.close("esc");
     } });
     wireSize($("[data-sizes]"), pv(".fe-srch-box"), "search");
     let pvRow = null, pvSeq = 0;
@@ -44675,11 +45350,11 @@ ${rows2.join("\n")}`, name: name2 };
       body.querySelector(".at")?.scrollIntoView({ block: "center" });
     }
     function openLarge() {
-      if (layer3) return;
+      if (layer4) return;
       const back2 = box2.parentElement, next = box2.nextSibling;
       (document.getElementById("fe") ?? document.body).append(win2);
       pv(".fe-srch-left").append(box2);
-      layer3 = openLayer(win2, {
+      layer4 = openLayer(win2, {
         kind: "dialog",
         place: "none",
         focus: input,
@@ -44688,7 +45363,7 @@ ${rows2.join("\n")}`, name: name2 };
         onClose: () => {
           back2.insertBefore(box2, next);
           win2.remove();
-          layer3 = null;
+          layer4 = null;
           pvRow = null;
           view.clear();
           pv(".fe-srch-pv-h").hidden = true;
@@ -44710,7 +45385,7 @@ ${rows2.join("\n")}`, name: name2 };
         go(path, "chrome-tab");
         return;
       }
-      layer3?.close("api");
+      layer4?.close("api");
       app2.strip.go(path, ln2 ? `#L${ln2}` : "");
     }
     input.addEventListener("input", () => {
@@ -44746,7 +45421,7 @@ ${rows2.join("\n")}`, name: name2 };
           e.preventDefault();
           input.value = "";
           set3({ words: "", ...NO_FILTERS });
-        } else if (e.key === "Escape") layer3?.close("esc");
+        } else if (e.key === "Escape") layer4?.close("esc");
         return;
       }
       const all2 = rows2(), i3 = all2.indexOf(document.activeElement);
@@ -44758,11 +45433,11 @@ ${rows2.join("\n")}`, name: name2 };
     });
     list4.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
-      if (layer3 && r) void preview(r);
+      if (layer4 && r) void preview(r);
     });
     list4.addEventListener("dblclick", (e) => {
       const r = e.target.closest("a.row");
-      if (layer3 && r) openRow(r);
+      if (layer4 && r) openRow(r);
     });
     box2.addEventListener("click", (e) => {
       const t = e.target;
@@ -44780,7 +45455,7 @@ ${rows2.join("\n")}`, name: name2 };
           app2.toast("Kept as a tab");
           return;
         }
-        if (layer3 && e.detail > 0) {
+        if (layer4 && e.detail > 0) {
           row4.focus();
           void preview(row4);
         } else openRow(row4);
@@ -44803,7 +45478,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       if (hit("[data-shut]")) {
-        layer3?.close("api");
+        layer4?.close("api");
         return;
       }
       const f = hit("[data-filter]");
@@ -45619,7 +46294,7 @@ ${rows2.join("\n")}`, name: name2 };
     const home = () => homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home() && (p + "/").startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
     const own3 = () => av && av.kind !== "unavailable" ? bare2(av.status.default_model ?? "") : "";
-    const current4 = () => {
+    const current5 = () => {
       const id = list4 ? answersBy(list4.config, "") : "";
       const at2 = list4 && (!id || familyOf(id) === "mac") ? defaultTier(list4.tiers, id || own3()) : -1;
       return at2 >= 0 ? list4.tiers[at2].alias : id || own3();
@@ -45642,7 +46317,7 @@ ${rows2.join("\n")}`, name: name2 };
     const promptBox = (id, name2) => editing2.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list4.config.prompts[id] ?? "")}</textarea>` : "";
     function drawModels() {
       if (!list4) return;
-      const def = current4();
+      const def = current5();
       if (list4.configError) {
         models.innerHTML = `<p class="fe-set-note" title="${esc(list4.configError)}">The AI settings file cannot be read. Fix it, then check again.</p>`;
         return;
@@ -45680,7 +46355,7 @@ ${rows2.join("\n")}`, name: name2 };
       const opts = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
       opts.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
       pick.setOptions(opts);
-      pick.value = current4();
+      pick.value = current5();
     }
     const DEPTHS = [["", "All levels"], ["0", "This folder"], ["1", "1 level down"], ["2", "2 levels down"], ["3", "3 levels down"]];
     function drawFolders() {
@@ -45715,7 +46390,7 @@ ${rows2.join("\n")}`, name: name2 };
         hint.innerHTML = `From the bfb folder, run <code>native/install.sh ${esc(chrome.runtime?.id ?? "")}</code>, then reload.`;
         return;
       }
-      const s = av.status, def = current4(), to = FAMILIES.find((f) => f.id === familyOf(def)).to;
+      const s = av.status, def = current5(), to = FAMILIES.find((f) => f.id === familyOf(def)).to;
       const runs3 = bare2(list4?.tiers.find((t) => t.alias === def)?.model ?? def);
       const atOnce = !!to || av.kind === "ready" && !av.cold && (runs3 === own3() || (s.resident_models ?? []).some((m) => bare2(m) === runs3));
       const asleep = av.kind === "down" && !to;
@@ -47311,7 +47986,7 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/waiting.ts
   var FADE_DAYS = 7;
-  var DAY4 = 864e5;
+  var DAY5 = 864e5;
   var isUnclaimedCapture = (n) => !!n.source && !(n.tags ?? []).length && !n.pinned && !n.agent;
   var noteTitle2 = (n) => n.title || n.rel.replace(/\.md$/, "");
   var forMe2 = (r) => (r.mentions ?? []).some((m) => m === "user" || m === "owner");
@@ -47321,7 +47996,7 @@ ${rows2.join("\n")}`, name: name2 };
     const add2 = (kind, key, title2, why, path, never = false) => {
       const since = seen2[key] ?? now2;
       keep[key] = since;
-      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY4 });
+      items.push({ kind, key, title: title2, why, path, since, faded: !never && now2 - since >= FADE_DAYS * DAY5 });
     };
     for (const n of i3.notes) {
       const path = `${i3.root}/${n.rel}`;
@@ -47386,7 +48061,7 @@ ${rows2.join("\n")}`, name: name2 };
   var openPages = (rows2, archived = /* @__PURE__ */ new Set()) => dpBands(rows2, "", archived).filter((b) => b.state !== "archived").flatMap((b) => b.rows);
 
   // src/home-side.ts
-  var DAY5 = 864e5;
+  var DAY6 = 864e5;
   var FRESH_DAYS = 14;
   var FILES = 5;
   var RECENT = 5;
@@ -47399,12 +48074,12 @@ ${rows2.join("\n")}`, name: name2 };
   var repoOf = (doc) => doc.replace(/\/(docs\/plan\/)?DIRECTIONS\.md$/, "");
   function pickNext(pages, project, home, later, now2 = Date.now()) {
     const rank = (p) => (inside(pageProject(p, home), project) ? 0 : 10) + (p.reach === "hot" ? 0 : p.reach === "absent" ? 2 : 1);
-    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY5 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
+    return pages.filter((p) => p.state === "waiting" && now2 - p.mtime * 1e3 < FRESH_DAYS * DAY6 && !((later[p.slug] ?? 0) > now2)).sort((a, b) => rank(a) - rank(b) || b.mtime - a.mtime)[0] ?? null;
   }
   function sideModel(i3, allChats2 = false, now2 = Date.now()) {
     const next = pickNext(i3.pages, i3.project, i3.home, i3.later, now2);
     const waitingPages = i3.pages.filter((p) => p.state === "waiting" && p !== next);
-    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY5);
+    const fresh = waitingPages.filter((p) => now2 - p.mtime * 1e3 < FRESH_DAYS * DAY6);
     const groups = /* @__PURE__ */ new Map();
     const add2 = (project, row4) => {
       const g = groups.get(project);
@@ -47428,7 +48103,7 @@ ${rows2.join("\n")}`, name: name2 };
     const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
     const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
     const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files2.map((f) => f.path)]);
-    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY5);
+    const near = i3.chats.filter((c) => inside(c.subject, i3.project) || now2 - c.chat.at < CHAT_DAYS * DAY6);
     const chats = allChats2 ? i3.chats : near.slice(0, CHATS);
     return {
       next: next && { page: next, project: pageProject(next, i3.home) },
@@ -47548,10 +48223,10 @@ ${rows2.join("\n")}`, name: name2 };
     notes: { icon: UI_ICON.notes, tone: "var(--nc-green)", to: "Open Notes in the sidebar" }
   };
   var tile2 = (icon3, tone) => `<span class="fe-dlg-tile" style="--tone:${tone}" aria-hidden="true">${icon3}</span>`;
-  var DAY6 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
+  var DAY7 = (i3) => i3 === 6 ? "today" : i3 === 5 ? "yesterday" : `${6 - i3} days ago`;
   var bars2 = (series) => {
     const top2 = Math.max(1, ...series);
-    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY6(i3)}: ${v}"></i>`).join("")}</span>`;
+    return `<span class="fe-hp-bars" aria-hidden="true">${series.map((v, i3) => `<i style="--h:${Math.max(12, Math.round(v / top2 * 100))}%"${v ? "" : ' class="nil"'} title="${DAY7(i3)}: ${v}"></i>`).join("")}</span>`;
   };
   var statCell = (s) => `<button type="button" class="fe-hp-stat${s.hot ? " hot" : ""}" data-stat="${s.id}" title="${esc(STAT_LOOK[s.id].to)}">${tile2(STAT_LOOK[s.id].icon, STAT_LOOK[s.id].tone)}<span class="fe-hp-stat-tx"><span class="fe-hp-stat-top"><b>${esc(s.value)}</b>${s.series ? bars2(s.series) : ""}</span><span class="fe-hp-stat-l">${esc(s.label)}</span><span class="fe-hp-stat-s">${esc(s.sub)}</span></span></button>`;
   var ACTIONS = [
@@ -47755,7 +48430,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-hp-menu";
-    let layer3 = null;
+    let layer4 = null;
     function openMenu3(btn2) {
       const kind = btn2.dataset.kind;
       const item2 = (act3, icon3, text2) => `<div class="row fe-ctx-item" data-act="${act3}">${icon3}<span>${text2}</span></div>`;
@@ -47769,13 +48444,13 @@ ${rows2.join("\n")}`, name: name2 };
       ].join("");
       menu2.dataset.path = btn2.dataset.menu;
       menu2.dataset.kind = kind;
-      layer3 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
+      layer4 = openLayer(menu2, { kind: "popover", anchor: btn2, align: "end", role: "menu", group: "menu" });
     }
     menu2.addEventListener("click", (e) => {
       const act3 = e.target.closest(".fe-ctx-item")?.dataset.act;
       const path = menu2.dataset.path, kind = menu2.dataset.kind;
       const anchor = box2.querySelector(`[data-menu="${CSS.escape(path)}"]`);
-      layer3?.close("pick");
+      layer4?.close("pick");
       if (!act3) return;
       if (act3 === "open") go2(path);
       else if (act3 === "chrome") go(pageHref(fileHref(path)), "chrome-tab");
@@ -47999,18 +48674,18 @@ ${rows2.join("\n")}`, name: name2 };
       res(false);
     }
   });
-  var layer2 = null;
+  var layer3 = null;
   function openRecentMenu(anchor, host3) {
     const rows2 = recentRows(getRecents(), host3.here(), homeDir(host3.here()));
     const menu2 = document.createElement("div");
     menu2.className = "fe-ctx fe-recent-menu";
     menu2.innerHTML = rows2.length ? rows2.map((r) => `<div class="row fe-ctx-item" data-path="${esc(r.path)}" title="${esc(r.path)}">${r.path.endsWith("/") ? icoFolder(r.name) : icoPath(r.path)}<span class="fe-rm-name">${esc(r.name)}</span><span class="fe-rm-dir">${esc(r.folder)}</span><span class="fe-rm-ago">${r.ago}</span></div>`).join("") : '<div class="fe-rm-none">No recent pages</div>';
-    layer2 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Recent pages" });
+    layer3 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu", label: "Recent pages" });
     const row4 = (e) => e.target.closest(".fe-ctx-item");
     menu2.addEventListener("click", (e) => {
       const path = row4(e)?.dataset.path;
       if (!path) return;
-      layer2?.close("pick");
+      layer3?.close("pick");
       if (host3.inStrip(path)) {
         host3.go(path);
         return;
@@ -48023,7 +48698,7 @@ ${rows2.join("\n")}`, name: name2 };
       const path = e.button === 1 ? row4(e)?.dataset.path : null;
       if (!path) return;
       e.preventDefault();
-      layer2?.close("pick");
+      layer3?.close("pick");
       go(fileHref(path), "chrome-tab");
     });
   }
@@ -48595,6 +49270,7 @@ ${rows2.join("\n")}`, name: name2 };
     initSettingsUi(app2, listing);
     initPhoneSeed();
     initFeedback(app2);
+    initVoice(app2);
     initPeek({ notify: app2.toast, openTab: (p) => app2.strip.go(p), makeRoom: () => {
       if (isPreviewOpen() && !isPreviewDocked()) closePreview();
     } });

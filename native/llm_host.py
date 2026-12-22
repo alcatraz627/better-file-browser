@@ -401,12 +401,16 @@ the whole file, changed
 ````
 Paths start in the document's folder; ~/ works too."""
 
+LOCAL_READS = 16_000   # characters of a document `lm q` hands its model unless told otherwise
+
 def edit_guide(msg):
     """The guide with this document's own names in it: a file attached beside it changes how it is called, not where it is."""
     path = str(msg.get('path') or '')
     file = os.path.basename(path) if path and not path.endswith('/') and not os.path.isdir(path) else ''
     names = {'name': file or 'a file in this folder', 'path': file or 'notes.md'}
-    how = CHANGE_WHOLE if ai_config.family_of(str(msg.get('model') or '')) == 'mac' else CHANGE_PART
+    # A model on this Mac reads only the start of a long document, so it is never asked to write all of one again.
+    whole = ai_config.family_of(str(msg.get('model') or '')) == 'mac' and len(str(msg.get('ctx') or '')) <= int(msg.get('maxCtx') or LOCAL_READS)
+    how = CHANGE_WHOLE if whole else CHANGE_PART
     return EDIT_GUIDE.format(change=how.format(**names))
 
 def handle_query(lm, msg):

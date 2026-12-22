@@ -179,6 +179,14 @@ export const notes = {
   /// What a decision page's boxes hold, and changes to it (native/dp_captures.py). root is the page's folder.
   captures: (root: string) => call<CaptureList>({ op: 'captures', root }),
   captureSave: (root: string, ask: { do: 'add' | 'drop' | 'text'; id: string } & Record<string, unknown>) => call<CaptureList>({ op: 'captureSave', root, ...ask }),
+  /** Read what was said in one take; the words come back in the list, kept beside the take. */
+  captureWords: (root: string, id: string, n: number) => call<CaptureList>({ op: 'captureWords', root, id, n }),
+  /** What was said, as words, by the speech model on this Mac. Empty when nobody spoke. */
+  hear: (base64: string, mime: string) => call<{ text: string }>({ op: 'hear', base64, mime }).then(f => f.text),
+  /** Load the speech model, so the words come quickly once the person stops. */
+  hearWarm: () => call<{ ok: boolean }>({ op: 'hearWarm' }).then(f => f.ok),
+  /** What a spoken line asks for, by the local model: where it goes ('' when it cannot tell), its words, and a time said. */
+  hearMeant: (text: string) => call<{ to: string; text: string; when: string }>({ op: 'hearMeant', text }),
   /// A whole search in one reply, for the phone; the extension streams instead (search-client.ts).
   find: (q: unknown) => call<{ files: FoundFile[]; names: FoundName[]; end: SearchEnd }>({ op: 'find', q }),
   /// The text about one line of a file, for the preview beside search results.

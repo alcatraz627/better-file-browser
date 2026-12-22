@@ -77,6 +77,23 @@ if verb == 'seen':
         open(p, 'w').write(json.dumps({'at': time.time()}))
 print(json.dumps({'ok': True}))
 `, { mode: 0o755 });
+  // Speech: a stand-in for `lm hear` that never loads a model. A walk writes what was "said" into hears (nothing in it
+  // means nobody spoke), or a failure into hears-error, and reads each call from hear-calls.jsonl.
+  writeFileSync(join(profile, 'fake_hear.py'), `#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+at = lambda n: os.path.join(${JSON.stringify(profile)}, n)
+text = lambda n, other: open(at(n)).read() if os.path.exists(at(n)) else other
+size = os.path.getsize(args[1]) if args[:1] == ['hear'] and len(args) > 1 and os.path.isfile(args[1]) else 0
+open(at('hear-calls.jsonl'), 'a').write(json.dumps({'args': args, 'bytes': size}) + '\\n')
+if args[:2] == ['hear', 'intent']:
+    print(json.dumps({'ok': True, 'intent': json.loads(text('hears-intent', '{"kind": "none"}'))}))
+elif args[:1] == ['hear']:
+    said, bad = text('hears', 'The kettle has boiled.'), text('hears-error', '')
+    if bad: print(json.dumps({'ok': False, 'error': 'model_missing', 'message': bad}))
+    elif not said: print(json.dumps({'ok': False, 'error': 'no_speech', 'message': 'no speech'}))
+    else: print(json.dumps({'ok': True, 'text': said}))
+`, { mode: 0o755 });
   // GitHub, for linked pull requests: a walk writes the answer into gh.json, and with no file nothing is known.
   writeFileSync(join(profile, 'fake_gh.py'), `#!/usr/bin/env python3
 import os
@@ -120,6 +137,7 @@ os.environ.setdefault('BFB_PI_TOKEN_FILE', ${JSON.stringify(join(profile, 'pi-me
 os.environ.setdefault('BFB_PI_BASE', 'http://127.0.0.1:9')
 os.environ['BFB_DIRECTIONS_ROOTS'] = ${JSON.stringify(join(profile, 'repos'))}
 os.environ['BFB_FINDER_PLACES'] = ${JSON.stringify(join(profile, 'finder.json'))}
+os.environ['BFB_LM_BIN'] = ${JSON.stringify(join(profile, 'fake_hear.py'))}
 os.environ['BFB_GH_BIN'] = ${JSON.stringify(join(profile, 'fake_gh.py'))}
 os.environ['BFB_NET_DISKS'] = ${JSON.stringify(join(profile, 'disks.json'))}
 for _n in ('mount', 'smbutil', 'tailscale', 'osascript'): os.environ['BFB_%s_BIN' % _n.upper()] = os.path.join(${JSON.stringify(join(profile, 'disk-bin'))}, _n)
@@ -235,7 +253,7 @@ elif args[:1] == ['q']:
             time.sleep(0.6)
         said = '\`\`\`\\n\\nDone.'
     if 'Say nothing' not in q: print(json.dumps({'t': 'chunk', 'text': said}))
-    print(json.dumps({'t': 'done', 'model': model, 'ms': 1234, 'truncated': False, 'tokens_in': 1204, 'tokens_out': 388}))
+    print(json.dumps({'t': 'done', 'model': model, 'ms': 1234, 'truncated': len(stdin) > 16000, 'tokens_in': 1204, 'tokens_out': 388}))
 `, { mode: 0o755 });
   const hostPath = join(profile, 'llm_host_launcher.py');
   // A stand-in for `see`, the local vision reader, logged like lm.
@@ -359,7 +377,8 @@ function keepDisplayAwake() {
 // which the folder would read over, so they start with Saved kept in the browser (what Undo leaves).
 export async function launch({ headless = true, pickReply, lmStub = false, savedFolder = false, cmdCheck = false, args = [] } = {}) {
   keepDisplayAwake();
-  execSync('npm run -s build', { cwd: ROOT, stdio: 'inherit' });
+  // BFB_BUILT=1 when the bundles are fresh already, so several walks can run side by side without rebuilding under each other.
+  if (!process.env.BFB_BUILT) execSync('npm run -s build', { cwd: ROOT, stdio: 'inherit' });
   mkdirSync(SHOTS, { recursive: true });
   const profile = join(tmpdir(), `bfb-profile-${process.pid}`);
   rmSync(profile, { recursive: true, force: true });
@@ -434,7 +453,7 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
 
   // The AI stand-ins, the settings and the waiting answers, for running the real zbfb beside the browser.
   const askEnv = { BFB_LM_BIN: join(profile, 'fake_lm.py'), BFB_SEE_BIN: join(profile, 'fake_see.py'), BFB_CODEX_BIN: join(profile, 'fake_codex.py'), BFB_CODEX_HOME: join(profile, 'codex-home'), BFB_AI_CONFIG: join(profile, 'ai.json'), BFB_TERMINAL_ASKS: join(profile, 'terminal-asks.json') };
-  return { askEnv, browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
+  return { askEnv, browser, fixture, notesDir, downloads, open, close, store, sw, docsHome: docsHome(profile), lmCalls, writeStall: join(profile, 'write-stall'), lmDown: join(profile, 'lm-down'), lmSays: join(profile, 'lm-says'), aiConfig: join(profile, 'ai.json'), lmGone: join(profile, 'lm-gone'), codexFail: join(profile, 'codex-fail'), reposDir: join(profile, 'repos'), lmSlowStatus: join(profile, 'lm-slow-status'), dpRegistry: dpRegistry(profile), ghSays: join(profile, 'gh.json'), hears: join(profile, 'hears'), hearsError: join(profile, 'hears-error'), hearsIntent: join(profile, 'hears-intent'), hearCalls: join(profile, 'hear-calls.jsonl'), smbPort: join(profile, 'smb-port'), joined: join(profile, 'joined'), goalsDir: join(profile, 'goals'), dpCalls: join(profile, 'dp-calls.jsonl'), dpReach: join(profile, 'dp-reach.json'), dpDown: join(profile, 'dp-down'), dpBroken: join(profile, 'dp-broken'), dpNotify: join(profile, 'dp-notify.json') };
 }
 
 // The extension's settings store for the running browser; set by launch().

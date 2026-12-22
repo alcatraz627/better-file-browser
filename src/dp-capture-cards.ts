@@ -7,7 +7,7 @@ import { gripHtml } from './grow-box';
 import { ddHtml } from './controls';
 
 /** One recording or attachment as the page's folder holds it. */
-export interface Kept { id: string; n: number; file: string; kind: 'audio' | 'image' | 'file'; mime: string; bytes: number; at: string; seconds?: number; line?: number; prompt?: string; mic?: string; name?: string }
+export interface Kept { id: string; n: number; file: string; kind: 'audio' | 'image' | 'file'; mime: string; bytes: number; at: string; seconds?: number; line?: number; prompt?: string; mic?: string; name?: string; /** What was said, once it has been read; empty when nobody spoke. */ words?: string }
 export interface CaptureList { takes: Kept[]; texts: Record<string, string> }
 
 export const captureGroup = (c: DpCapture): string => c.group || 'Your input';
@@ -24,21 +24,28 @@ const takeActs = (t: Kept, name: string, playing: boolean) => `<span class="fe-d
     <button type="button" class="btn" data-size="sm" data-cap="play" data-n="${t.n}" aria-pressed="${playing}" title="${esc(`${playing ? 'Stop' : 'Play'} ${name}${t.mic ? `. ${t.mic}` : ''}`)}">${playing ? UI_ICON.stop : UI_ICON.play}<span>${t.seconds === undefined ? 'Play' : clock(Math.max(1, Math.round(t.seconds)))}</span></button>
     ${act('redo', t.n, UI_ICON.reset, `Record ${name} again`)}${act('drop', t.n, UI_ICON.trash, `Delete ${name}`, 'danger')}</span>`;
 
+/** What was said in a take, under it. `reading` is the takes being read now. */
+const heardHtml = (t: Kept, reading: Set<string>): string =>
+  t.words ? `<q class="fe-dp-cap-heard">${esc(t.words)}</q>`
+  : reading.has(takeKey(t)) ? '<span class="fe-dp-cap-heard" data-state="loading">Reading</span>'
+  : t.words === '' ? '<span class="fe-dp-cap-heard">No words</span>' : '';
+export const takeKey = (t: Pick<Kept, 'id' | 'n'>): string => `${t.id}/${t.n}`;
+
 /** The lines to read, each with its take once it has one. `at` is the line the next take is for. */
-export function linesHtml(c: DpCapture, takes: Kept[], at: number | null, playing: number | null): string {
+export function linesHtml(c: DpCapture, takes: Kept[], at: number | null, playing: number | null, reading = new Set<string>()): string {
   return (c.prompts ?? []).map((p, i) => {
     const t = takes.find(x => x.line === i && x.kind === 'audio');
     return `<li class="fe-dp-cap-line" data-line="${i}"${i === at ? ' aria-current="step"' : ''}${t ? ' data-got' : ''}>
-      <kbd class="fe-dp-num">${i + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i + 1}`, playing === t.n) : ''}</li>`;
+      <kbd class="fe-dp-num">${i + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i + 1}`, playing === t.n) + heardHtml(t, reading) : ''}</li>`;
   }).join('');
 }
 
 /** Everything else in the box: free takes, then what was attached. */
-export function keptHtml(c: DpCapture, takes: Kept[], base: string, playing: number | null): string {
+export function keptHtml(c: DpCapture, takes: Kept[], base: string, playing: number | null, reading = new Set<string>()): string {
   let nth = 0;
   return takes.filter(t => !isLine(c, t)).map(t => {
     const name = t.name || (t.kind === 'audio' ? `Take ${++nth}` : t.file.split('/').pop()!), href = esc(base + t.file);
-    if (t.kind === 'audio') return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name)}</span>${takeActs(t, name, playing === t.n)}</li>`;
+    if (t.kind === 'audio') return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name)}</span>${takeActs(t, name, playing === t.n)}${heardHtml(t, reading)}</li>`;
     const pic = t.kind === 'image' ? `<img src="${href}" alt="" loading="lazy">` : UI_ICON.file;
     return `<li class="fe-dp-cap-item">${pic}<a class="fe-dp-cap-name" href="${href}" target="_blank" rel="noopener">${esc(name)}</a>
       <span class="fe-dp-cap-size">${esc(fmtSize(t.bytes))}</span><span class="fe-dp-cap-acts">${act('drop', t.n, UI_ICON.trash, `Delete ${name}`, 'danger')}</span></li>`;

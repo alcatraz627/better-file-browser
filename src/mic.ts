@@ -51,6 +51,7 @@ export function localMic(): Mic {
   return {
     list,
     async start(device, on) {
+      if (now) throw new MicError('Busy');
       let stream: MediaStream;
       // The chosen microphone may be unplugged; the browser then takes another, and the page shows which.
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: device ? { deviceId: { ideal: device } } : true }); } catch (e) { throw micError(e); }

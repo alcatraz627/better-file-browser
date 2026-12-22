@@ -14,6 +14,7 @@ import { initSidePeek } from './side-peek';
 import { initDragPan } from './drag-pan';
 import { mountKeep, askRename } from './doc-keep';
 import { mountFolderView } from './docviews';
+import { initVoice } from './voice';
 import { CSS } from './styles';
 import { UI_CSS } from './styles-ui';
 import { SHELL_CSS } from './styles-shell';
@@ -348,6 +349,7 @@ loadKv().catch(() => {}).then(function () {
   initSettingsUi(app, listing);
   initPhoneSeed();
   initFeedback(app);
+  initVoice(app);
   initPeek({ notify: app.toast, openTab: p => app.strip.go(p), makeRoom: () => { if (isPreviewOpen() && !isPreviewDocked()) closePreview(); } });
   initRecentMenu(app);
   initPhoneButtons(rawPath, app.toast);

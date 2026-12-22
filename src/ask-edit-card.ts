@@ -4,7 +4,7 @@
 // written before Save, except where a rule the person made covers the file, and
 // then the card says so and offers Undo.
 import { addRule, ruleFor, untilText, type EditRule } from './ask-rules';
-import { outcomeOf, pathOf, splitAnswer, type Outcome, type Proposal, type RuleFor } from './ask-edits';
+import { dropsMuch, outcomeOf, pathOf, splitAnswer, type Outcome, type Proposal, type RuleFor } from './ask-edits';
 import { closeOpenFence } from './ask-quote';
 import { UI_ICON } from './control-icons';
 import { ddHtml, segHtml, upgradeControls, type Opt, type ValuedEl } from './controls';
@@ -24,6 +24,8 @@ export interface EditState { s: 'saved' | 'no' | 'undone'; at: number; rule?: st
 export interface EditHost {
   /** The folder the chat is about, which a short path starts from, and the home folder. */
   folder: string; home: string;
+  /** Whether the model saw only the start of the document. */
+  cut(): boolean;
   state(i: number): EditState | undefined;
   keep(i: number, s: EditState | undefined): void;
   toast(m: string): void;
@@ -44,6 +46,7 @@ interface Edit {
 const WHY: Record<Exclude<Outcome, { ok: true }>['why'], string> = {
   missing: 'There is no such file.', 'not-found': 'The words to change are not in the file now.',
   twice: 'The words to change are in the file more than once.', same: 'The file already reads like this.',
+  cut: 'The model saw only the start of this file, so this would lose the rest.',
 };
 const nameOf = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/';
@@ -51,7 +54,9 @@ const extOf = (p: string) => (/\.([^./]+)$/.exec(p)?.[1] ?? '').toLowerCase();
 const drawn = (path: string) => formatFor(extOf(path))?.id === 'markdown' || TABLE_EXTS.has(extOf(path));
 
 /** An answer as HTML, with a place for each file change. While it streams, a change shows only its name and length. */
-export function answerHtml(answer: string, done: boolean): string {
+export function answerHtml(answer: string, done: boolean, offers = true): string {
+  // An answer that was not asked for changes shows any it holds as the code they are.
+  if (!offers) return renderMarkdown(done ? answer : closeOpenFence(answer));
   const parts = splitAnswer(answer);
   let n = 0;
   return parts.map((p, i) => {
@@ -83,7 +88,7 @@ export async function saveAllowed(out: HTMLElement): Promise<void> {
   // One after another: two changes to one file each start from what the last one left.
   for (const e of drawnEdits.get(out) ?? []) {
     const rule = e.path && !e.host.state(e.i) ? ruleFor(e.path) : undefined;
-    if (rule) { await load(e); await save(e, 'once', rule); }
+    if (rule) { await load(e); if (!dropsMuch(e.p, e.now)) await save(e, 'once', rule); }
   }
 }
 
@@ -94,13 +99,14 @@ async function load(e: Edit): Promise<void> {
   e.trouble = '';
   if (!e.path) { e.trouble = 'This names no file.'; repaint(e); return; }
   if (!e.p.closed) { e.trouble = 'The answer stopped before this was finished.'; repaint(e); return; }
+  if (e.p.unclear) { e.trouble = 'Where this file ends is unclear in the answer, so it is not saved.'; repaint(e); return; }
   try { const f = await notes.fileRead(dirOf(e.path), nameOf(e.path)); e.now = f.text; e.mtime = f.mtime; }
   catch (err) {
     e.now = null;
     // A folder that is not there yet reads as no file too; anything else is a real failure.
     if (!['notes_missing', 'notes_bad_root'].includes((err as NotesError).code)) { e.trouble = errorText(err, 'Reading the file'); repaint(e); return; }
   }
-  e.out = outcomeOf(e.p, e.now);
+  e.out = outcomeOf(e.p, e.now, e.host.cut());
   if (e.now === null) e.view = drawn(e.path) ? 'rich' : 'raw';
   if (!e.out.ok && !e.host.state(e.i)) e.trouble = WHY[e.out.why];
   repaint(e);

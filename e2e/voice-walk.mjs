@@ -1,0 +1,117 @@
+// Talking to bfb: the microphone in a text box writes at the caret and sends
+// nothing, Esc drops it, and the Talk window sorts what was said into a note
+// (with its reminder), the chat, search, a place or feedback, on one press.
+// Chrome's stand-in microphone beeps and a stand-in `lm` says what a walk
+// writes, so no voice and no model is used.
+//
+//   node e2e/voice-walk.mjs      (BFB_THEME=light for the light theme)
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { launch, applyTheme, shot } from './harness.mjs';
+
+let failed = 0;
+const check = (ok, msg, got) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}${ok || got === undefined ? '' : `  got: ${JSON.stringify(got)}`}`); if (!ok) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await sleep(80); } };
+
+const h = await launch({ lmStub: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+try {
+  await h.store.edit('bfb-settings-v1', s => { s.notesRoot = h.notesDir; });
+  const page = await h.open();
+  await applyTheme(page);
+  const key = async (k, mod) => { if (mod) await page.keyboard.down(mod); await page.keyboard.press(k); if (mod) await page.keyboard.up(mod); };
+  const talk = () => key('KeyM', 'Alt');
+  const state = sel => page.$eval(sel, e => e.dataset.state).catch(() => '');
+  const says = words => writeFileSync(h.hears, words);
+  /** One turn at the microphone that is `sel`: talk, wait until it hears, stop, wait until it has written. */
+  const turn = async (sel, words) => { says(words); await talk(); await until(async () => await state(sel) === 'listening'); await sleep(500); await talk(); return until(async () => await state(sel) === 'off'); };
+  const notesNow = () => readdirSync(h.notesDir).filter(f => f.endsWith('.md'));
+
+  // In a text box: the words land at the caret.
+  await page.evaluate(() => document.querySelector('#fe-rail-ask')?.click());
+  await until(() => page.$eval('#fe-ask-q', q => !q.readOnly));
+  await page.focus('#fe-ask-q');
+  await page.keyboard.type('Before  after');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+  const at = await page.evaluate(() => { const b = document.querySelector('.fe-voice'), t = document.getElementById('fe-ask-q'), r = b?.getBoundingClientRect(), q = t.getBoundingClientRect(); return b && { in: r.right <= q.right + 1 && r.bottom <= q.bottom + 1 && r.left >= q.left && r.top >= q.top - 1, title: b.title, n: document.querySelectorAll('.fe-voice').length }; });
+  check(at?.in && at.n === 1 && /^Talk \(⌥M\)$/.test(at.title), 'a text box in use has one microphone, inside its corner', at);
+  await shot(page, 'voice-box');
+  says('the kettle');
+  await talk();
+  check(await until(async () => await state('.fe-voice') === 'listening'), 'the talk key starts it listening');
+  await sleep(1300);
+  const live = await page.$eval('.fe-voice', b => ({ time: b.textContent.trim(), lv: Number(b.style.getPropertyValue('--lv')), on: document.activeElement.id }));
+  check(live.time === '0:01' && live.lv > 0 && live.on === 'fe-ask-q', 'the time runs, the ring moves and the caret stays in the box', live);
+  await shot(page, 'voice-box-live');
+  await talk();
+  check(await until(() => page.$eval('#fe-ask-q', q => q.value === 'Before the kettle after')), 'the words go in at the caret with one space each side', await page.$eval('#fe-ask-q', q => q.value));
+  check(!h.lmCalls().some(c => c.args[0] === 'q'), 'and nothing is sent');
+  await page.keyboard.down('Meta'); await page.keyboard.press('KeyZ', { commands: ['Undo'] }); await page.keyboard.up('Meta');
+  check(await page.$eval('#fe-ask-q', q => q.value) === 'Before  after', '⌘Z takes them out again', await page.$eval('#fe-ask-q', q => q.value));
+  says('dropped');
+  await page.click('.fe-voice');
+  await until(async () => await state('.fe-voice') === 'listening');
+  await page.keyboard.press('Escape');
+  await sleep(700);
+  const calls = () => existsSync(h.hearCalls) ? readFileSync(h.hearCalls, 'utf8').trim().split('\n').map(l => JSON.parse(l)) : [];
+  check(await page.$eval('#fe-ask-q', q => q.value) === 'Before  after' && await state('.fe-voice') === 'off' && await page.evaluate(() => document.activeElement.id === 'fe-ask-q'), 'Esc drops it and leaves the box as it was');
+  const heard = calls().filter(c => c.args[0] === 'hear' && c.args[1] !== 'intent');
+  check(heard.length === 1 && heard[0].bytes > 1000 && heard[0].args.includes('--no-save') && !existsSync(heard[0].args[1]), 'one recording was read, asked not to be kept, and is gone', heard);
+  writeFileSync(h.hearsError, 'Get the speech model first.');
+  await turn('.fe-voice', '');
+  check(await until(() => page.$eval('#fe-toast', t => t.textContent.includes('Get the speech model first.'))), 'a Mac that cannot listen says why', await page.$eval('#fe-toast', t => t.textContent));
+  writeFileSync(h.hearsError, '');
+  await page.$eval('#fe-ask-q', q => { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); });
+  check(!await page.$('.fe-voice'), 'the microphone leaves with the caret');
+
+  // Talk, from anywhere: a note with its reminder.
+  const pick = () => page.evaluate(() => ({ words: document.querySelector('.fe-talk textarea').value, to: document.querySelector('.fe-talk [data-variant="solid"][data-to]')?.dataset.to, on: document.activeElement?.dataset?.to, ring: document.querySelector('.fe-talk-when:not([hidden])')?.textContent.trim() }));
+  const before = notesNow().length;
+  says('Make a note that the kettle has boiled, and remind me tomorrow at 4 pm.');
+  await talk();
+  check(await until(async () => await state('.fe-talk') === 'listening'), 'away from a text box the key opens Talk, listening');
+  await sleep(600);
+  await shot(page, 'voice-talk-live');
+  await talk();
+  await until(async () => (await pick()).words);
+  let p = await pick();
+  check(p.words === 'The kettle has boiled' && p.to === 'note' && p.on === 'note' && /Remind me .*16:00/.test(p.ring ?? ''), 'it hears a note and its time, with Note under the keys', p);
+  check(notesNow().length === before, 'nothing is saved before a press');
+  await shot(page, 'voice-talk-note');
+  await page.keyboard.press('Enter');
+  const made = await until(() => notesNow().map(f => readFileSync(join(h.notesDir, f), 'utf8')).find(t => t.includes('The kettle has boiled')));
+  check(!!made && /T\d\d:\d\d:\d\dZ/.test(made) && !await page.$('.fe-talk'), 'Enter saves the note with its reminder and closes Talk', made);
+
+  // The chat gets the words, not a send; another place is one arrow away.
+  await turn('.fe-talk', 'What does this folder hold?').catch(() => {});
+  p = await pick();
+  check(p.to === 'ask' && p.on === 'ask', 'a question is meant for the chat', p);
+  await page.keyboard.press('ArrowRight');
+  check((await pick()).on === 'search', 'an arrow moves to the next place');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  check(await until(() => page.$eval('#fe-ask-q', q => q.value === 'What does this folder hold?')) && !h.lmCalls().some(c => c.args[0] === 'q'), 'Ask puts it in the chat box and does not send it');
+
+  // A line that names no place is offered as a note at once, then as what the local model makes of it.
+  await page.$eval('#fe-ask-q', q => { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); });
+  writeFileSync(h.hearsIntent, JSON.stringify({ kind: 'app_action', text: 'the plans', when: '' }));
+  await turn('.fe-talk', 'The plans folder, please.');
+  check(await until(async () => (await pick()).to === 'open'), 'with no place named, the local model picks one', await pick());
+  await key('Enter', 'Meta');
+  check(await until(() => page.$eval('.fe-pal-q input', i => i.value).catch(() => '')) === 'The plans folder, please.', 'Open looks for it by name');
+  await page.keyboard.press('Escape');
+
+  await turn('.fe-talk', 'Feedback: the tabs jump when I scroll.');
+  await page.keyboard.press('Enter');
+  check(await until(() => page.$eval('.fe-bug textarea', t => t.value === 'The tabs jump when I scroll.').catch(() => false)), 'Feedback opens its box with the words, not filed yet');
+  await page.keyboard.press('Escape');
+
+  says('');
+  await talk(); await until(async () => await state('.fe-talk') === 'listening'); await sleep(400); await talk();
+  check(await until(() => page.$eval('.fe-talk-say', s => s.textContent === 'Nothing heard')), 'silence says so');
+  await page.keyboard.press('Escape');
+  check(await until(async () => !await page.$('.fe-talk')), 'Esc closes Talk');
+} catch (e) { failed++; console.error(e); }
+finally { await h.close(); }
+console.log(failed ? `${failed} FAILED` : 'all passed');
+process.exit(failed ? 1 : 0);

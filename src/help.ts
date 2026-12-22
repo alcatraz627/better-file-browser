@@ -138,6 +138,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.tag, T.pink, 'Tags', 'Filter with #tag.') +
       card(UI_ICON.image, T.blue, 'Images', 'Paste one in.') +
       card(UI_ICON.versions, T.purple, 'Versions', 'Every save, from git.') +
+      card(UI_ICON.mic, T.teal, 'Talk', 'In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.', keyFor('talk')) +
       card(UI_ICON.bug, T.teal, 'Feedback', 'File it, with screenshots. Edit it in the page.', keyFor('feedback'))) +
     cards('AI',
       card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keyFor('lens-ask')) +

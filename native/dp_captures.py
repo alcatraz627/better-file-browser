@@ -160,6 +160,24 @@ def add(root, box, msg):
             drop(root, kept, box, msg['replace'])
 
 
+def put_words(root, box, n):
+    """Read what was said in one take and keep the words beside it. The list is not held while it is read, since that
+    takes seconds; a take deleted meanwhile is left deleted."""
+    import hear
+    take = next((t for t in read(root)['takes'] if t.get('id') == box and t.get('n') == n and t.get('kind') == 'audio'), None)
+    path = os.path.join(root, 'captures', box, os.path.basename(str((take or {}).get('file') or '')))
+    if not take or not os.path.isfile(path):
+        raise CaptureError('notes_missing', 'that take is not there')
+    try:
+        said = hear.words_in(path)
+    except hear.HearError as e:
+        raise CaptureError(e.code, str(e))
+    with changing(root) as kept:
+        for t in kept['takes']:
+            if t.get('id') == box and t.get('n') == n:
+                t['words'] = said
+
+
 def act(root, msg):
     """Do one request and answer with the whole list, so the page always draws what is on disk."""
     do = msg.get('do')
@@ -172,8 +190,13 @@ def act(root, msg):
         elif do == 'drop':
             with changing(root) as kept:
                 drop(root, kept, box, msg.get('n'))
+        elif do == 'words':
+            put_words(root, box, msg.get('n'))
         elif do == 'text':
             with changing(root) as kept:
+                # `was` is the text the typing began from; another tab's words since then are not written over.
+                if isinstance(msg.get('was'), str) and msg['was'] != (kept['texts'].get(box) or ''):
+                    raise CaptureError('notes_conflict', 'the text was changed somewhere else')
                 kept['texts'][box] = str(msg.get('text') or '')
                 if not kept['texts'][box].strip():
                     del kept['texts'][box]

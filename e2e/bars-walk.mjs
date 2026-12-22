@@ -95,7 +95,7 @@ try {
   }
   await page.setViewport({ width: 1400, height: 900 }); await sleep(400);
   const title = (await order('#fe-bar > :is(.btn,.bar-sep):not(#fe-side-toggle)')).sort((a, b) => a.x - b.x).map(e => e.id.replace(/^fe-|-btn$/g, '')).join(' ');
-  check(title === 'phone path open-with term bm bug | theme help settings', `the title row has two slots and one line between them: ${title}`);
+  check(title === 'phone path open-with term bm talk bug | theme help settings', `the title row has two slots and one line between them: ${title}`);
   check(await page.$$eval('#fe-statusbar :is(button,a)', bs => bs.length) === 0, 'the foot holds the path and facts, and no buttons of its own');
   await page.click('#fe-open-with'); await sleep(200);
   check(await page.$$eval('.fe-ctx [data-act^="ow:"]', es => es.some(e => /Finder/.test(e.textContent))), 'Open with, in the title row, lists the other apps');

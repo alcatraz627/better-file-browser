@@ -144,12 +144,19 @@ export function dispatch(e: KeyboardEvent): boolean {
   return false;
 }
 
+// Those who take a key before the commands and the layers do, while they are busy with it.
+const takers = new Set<(e: KeyboardEvent) => boolean>();
+/// Look at every key press first, and answer true to keep it. A microphone that is on takes Esc this way.
+/// Returns a function that stops it.
+export function takeKeys(taker: (e: KeyboardEvent) => boolean): () => void { takers.add(taker); return () => { takers.delete(taker); }; }
+
 /// Send every key press on the page to its command. Capture runs before every
 /// surface's own handler, so a command key wins only when it is live; anything
 /// else falls through untouched. `first` gets a look before the commands do.
 export function listenForKeys(first?: (e: KeyboardEvent) => boolean): void {
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || wasSent(e)) return;
+    if ([...takers].some(t => t(e))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (first?.(e)) return;
     dispatch(e);
   }, true);

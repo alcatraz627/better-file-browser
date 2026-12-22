@@ -22,6 +22,7 @@ try {
     { id: 'talk', title: 'Anything else', accept: ['audio', 'text', 'image', 'file'], optional: true },
     { id: 'names', title: 'Names', accept: ['text'] },
   ] });
+  const composed = slug => readFileSync(h.dpCalls, 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(c => c.verb === 'compose' && c.slug === slug).at(-1);
   const list = () => existsSync(join(dir, 'captures/index.json')) ? JSON.parse(readFileSync(join(dir, 'captures/index.json'), 'utf8')) : { takes: [], texts: {} };
   const page = await h.open(dir);
   await page.setViewport({ width: 1400, height: 1000 });
@@ -89,6 +90,7 @@ try {
   await page.evaluate(s => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'sheet.csv', { type: 'text/csv' })); document.querySelector(s).dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }, box('lines'));
   check(await until(s => /does not take/.test(document.querySelector(s)?.textContent), `${box('lines')} .notice`) && list().takes.length === 6, 'a file a box does not take is refused by name');
   await page.evaluate(() => document.activeElement?.blur());
+  check(await until(s => document.querySelectorAll(s).length === 3 && [...document.querySelectorAll(s)].every(e => /kettle/.test(e.textContent)), `${box('lines')} .fe-dp-cap-heard`), 'what was said shows under each take');
   await shot(page, 'dp-captures-full');
 
   // A take the Mac could not keep stays on the page, and Try again saves it.
@@ -105,6 +107,31 @@ try {
   const back = await takes(7);
   check(held && back.length === 7 && back[6].kind === 'audio', 'a take that could not be saved waits, and Try again saves it');
 
+  // Typed words that could not be saved stay in the box when the page redraws, and closing the page asks first.
+  writeFileSync(idx, '{broken');
+  await page.type(`${box('names')} textarea`, 'Ada');
+  await until(s => !!document.querySelector(s), `${box('names')} [data-cap="retry"]`);
+  await page.evaluate(() => document.activeElement?.blur());
+  let asked1 = 0; page.on('dialog', d => { if (d.type() === 'beforeunload') asked1++; void d.dismiss(); });
+  await page.reload({ waitUntil: 'load', timeout: 1500 }).catch(() => {});
+  const still = await page.$eval(`${box('names')} textarea`, t => t.value);
+  writeFileSync(idx, good.toString().replace('"texts": {', '"texts": {\n    "names": "From another tab",'));
+  await page.click(`${box('names')} [data-cap="retry"]`);
+  const joined = await until(s => /Both are kept/.test(document.querySelector(s)?.textContent), `${box('names')} .notice`);
+  check(still === 'Ada' && asked1 === 1 && joined && list().texts.names === 'From another tab\n\nAda', `words that could not be saved stay, and join what another tab typed: ${JSON.stringify({ still, asked1, joined, names: list().texts.names })}`);
+  // Words pasted from an office app bring a picture of themselves; the words are what is meant.
+  const kept = await page.evaluate(s => { const dt = new DataTransfer(); dt.setData('text/plain', 'words'); dt.items.add(new File(['x'], 'image.png', { type: 'image/png' })); const e = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); document.querySelector(s).dispatchEvent(e); return !e.defaultPrevented; }, `${box('talk')} textarea`);
+  await wait(400);
+  check(kept && list().takes.length === 6, 'pasted words are left to the text field, without a stray picture');
+  writeFileSync(idx, JSON.stringify({ ...list(), takes: JSON.parse(good).takes, texts: JSON.parse(good).texts, next: JSON.parse(good).next }));
+  await page.reload({ waitUntil: 'load' });
+  await until(s => document.querySelectorAll(s).length === 3, `${box('talk')} .fe-dp-cap-item`);
+  await page.click(`${box('talk')} [data-cap="record"]`);
+  await until(s => document.querySelector(s)?.hasAttribute('data-live'), `${box('talk')} [data-cap="record"]`);
+  await wait(600);
+  await page.click(`${box('talk')} [data-cap="record"]`);
+  await takes(7);
+
   // Everything is on disk, so a reload brings it all back; delete goes to the Trash.
   await page.reload({ waitUntil: 'load' });
   check(await until((a, b) => document.querySelectorAll(a).length === 3 && document.querySelectorAll(b).length === 4, `${box('lines')} [data-got]`, `${box('talk')} .fe-dp-cap-item`), 'a reload shows every take and file again');
@@ -114,13 +141,19 @@ try {
   check((await takes(6)).every(t => t.name !== 'plan.txt') && !existsSync(join(dir, 'captures/talk/1.txt')), 'delete takes one file away and leaves the rest');
 
   // What gcc is told, and what must stay the same.
-  await wait(600);
-  const sent = readFileSync(h.dpCalls, 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(c => c.verb === 'compose' && c.slug === 'voice').at(-1);
-  const payload = JSON.parse(sent.payload);
+  for (let i = 0; i < 60 && JSON.parse(composed('voice').payload).captures?.talk?.files !== 2; i++) await wait(100);
+  const payload = JSON.parse(composed('voice').payload);
   check(JSON.stringify(payload.captures) === '{"lines":{"takes":3,"files":0,"text":""},"talk":{"takes":1,"files":2,"text":"Tea at four."}}' && payload.d.D1 === 'a', `gcc is given what each filled box holds and nothing for the empty one: ${JSON.stringify(payload.captures)}`);
   check(await page.$eval('#fe-dp-progress', e => e.textContent) === '1 item · all as drafted', 'the decisions still read as drafted');
+  // Submit straight after typing, with a take still running: both are in the answer.
+  await page.click(`${box('talk')} [data-cap="record"]`);
+  await until(s => document.querySelector(s)?.hasAttribute('data-live'), `${box('talk')} [data-cap="record"]`);
+  await wait(500);
+  await page.type(`${box('names')} textarea`, 'Grace');
   await page.click('#fe-dp-submit');
   for (let i = 0; i < 60 && !existsSync(join(dir, '.answer.json')); i++) await wait(100);
+  const said = JSON.parse(composed('voice').payload);
+  check(said.captures.names?.text === 'Grace' && said.captures.talk.takes === 2, `Submit waits for words just typed and a take still running: ${JSON.stringify(said.captures)}`);
   check(/^voice:\nD1a/.test(JSON.parse(readFileSync(join(dir, '.answer.json'), 'utf8')).answer), 'and the page submits');
 
   const plain = mk('plain', {});
@@ -144,7 +177,7 @@ try {
 
   // The same module as a command, for gcc's page server.
   const cli = spawnSync('python3', [new URL('../native/dp_captures.py', import.meta.url).pathname], { input: JSON.stringify({ root: dir, do: 'list' }), encoding: 'utf8' });
-  check(cli.status === 0 && JSON.parse(cli.stdout).takes.length === 6, 'native/dp_captures.py answers the same list as a command');
+  check(cli.status === 0 && JSON.parse(cli.stdout).takes.length === 7, 'native/dp_captures.py answers the same list as a command');
 } catch (e) { check(false, `the walk stopped: ${e.stack}`); }
 finally { await h.close(); }
 console.log(results.join('\n'));

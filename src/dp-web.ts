@@ -131,7 +131,8 @@ async function start(): Promise<void> {
       list: () => captures(slug, { do: 'list' }),
       add: (id, item) => captures(slug, { do: 'add', id, ...item }),
       drop: (id, n) => captures(slug, { do: 'drop', id, n }),
-      text: (id, text) => captures(slug, { do: 'text', id, text }),
+      text: (id, text, was) => captures(slug, { do: 'text', id, text, was }),
+      words: (id, n) => captures(slug, { do: 'words', id, n }),
     }),
   });
   // The page's own keys work everywhere on it; a field keeps its typing.

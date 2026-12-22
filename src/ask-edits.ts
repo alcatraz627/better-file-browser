@@ -17,6 +17,8 @@ export interface Proposal {
   /** Parts to swap, for a change to a file that is there. */
   changes?: Change[];
   closed: boolean;
+  /** The block's own fence could also belong to code inside the file, so where it ends is a guess. It is never saved. */
+  unclear?: true;
   ask?: RuleAsk;
 }
 
@@ -69,8 +71,16 @@ export function splitAnswer(answer: string): (string | Proposal)[] {
     const end = new RegExp(`^\\s*\\${m[1][0]}{${m[1].length},}\\s*$`);
     const body: string[] = [];
     let closed = false;
-    for (i++; i < lines.length; i++) { if (end.test(lines[i])) { closed = true; break; } body.push(lines[i]); }
-    const base = { path: attr(m[3], 'path'), ask: askOf(m[3]) };
+    let inner = false;   // code inside the file, opened by a fence that names its language
+    for (i++; i < lines.length; i++) {
+      if (end.test(lines[i])) { if (!inner) { closed = true; break; } inner = false; }
+      else if (new RegExp(`^\\s*\\${m[1][0]}{${m[1].length},}\\s*\\w`).test(lines[i])) inner = true;
+      body.push(lines[i]);
+    }
+    // A bare fence coming next means this one may have closed at code inside the file, with the rest of it left behind.
+    const next = closed ? lines.slice(i + 1).find(l => /^\s*(`{3,}|~{3,})/.test(l)) : undefined;
+    const unclear = m[1].length === 3 && !!next && end.test(next);
+    const base = { path: attr(m[3], 'path'), ask: askOf(m[3]), ...(unclear ? { unclear } : {}) };
     if (m[2] === 'file') out.push({ ...base, text: body.length ? body.join('\n').replace(/\n*$/, '\n') : '', closed });
     else { const { changes, whole } = changesOf(body); out.push({ ...base, changes, closed: closed && whole }); }
   }
@@ -78,10 +88,16 @@ export function splitAnswer(answer: string): (string | Proposal)[] {
   return out;
 }
 
-export type Outcome = { ok: true; text: string } | { ok: false; why: 'missing' | 'not-found' | 'twice' | 'same' };
+export type Outcome = { ok: true; text: string } | { ok: false; why: 'missing' | 'not-found' | 'twice' | 'same' | 'cut' };
 
-/** The file after a change, from the text it has now (null when there is no file). Every part to swap must be there exactly once. */
-export function outcomeOf(p: Proposal, now: string | null): Outcome {
+/** Whether a rewrite drops a good part of the file, which a person should see before it is written. */
+export const dropsMuch = (p: Proposal, now: string | null): boolean => p.text !== undefined && !!now && now.length > 400 && p.text.length < now.length * 0.7;
+
+/** The file after a change, from the text it has now (null when there is no file). Every part to swap must be there
+ *  exactly once. `cut` says the model was shown only the start of what it was asked about, so a rewrite of a file that
+ *  is there would lose the rest. */
+export function outcomeOf(p: Proposal, now: string | null, cut = false): Outcome {
+  if (cut && p.text !== undefined && now !== null) return { ok: false, why: 'cut' };
   if (p.text !== undefined) return p.text === now ? { ok: false, why: 'same' } : { ok: true, text: p.text };
   if (now === null) return { ok: false, why: 'missing' };
   let text = now;
