@@ -2,7 +2,9 @@
 // panel and the spoken form's card are both drawn this way (site-frame.ts), so
 // the site can read and press nothing in them.
 import { onLightsChange } from './site-lights';
-import { onEsc, overlay, syncTheme } from './site-tools-overlay';
+import { frameRoot, onEsc, syncTheme } from './site-tools-overlay';
+
+const SILENT_MS = 1000;
 
 export interface SiteFrame<To> {
   box: HTMLElement;
@@ -24,12 +26,15 @@ export function openSiteFrame<To, From>(o: {
   frame.title = o.label;
   // Any origin, since Chrome serves this frame from an address that changes and a plain grant names the wrong one.
   frame.allow = 'microphone *; clipboard-write *';
-  frame.src = `${chrome.runtime.getURL('site-frame.html')}#${key}`;
+  const load = (bare: boolean) => { (frame as { credentialless?: boolean }).credentialless = bare; frame.src = `${chrome.runtime.getURL('site-frame.html')}#${key}`; };
+  // A site that isolates itself blocks every frame but one with no storage of its own. Some say so, and the rest show it by a frame that stays silent.
+  let bare = crossOriginIsolated, heard = false;
+  load(bare);
   box.append(frame);
   let port: chrome.runtime.Port | null = null, open = true;
   const ends = [
     onLightsChange(() => { syncTheme(); if (port) o.lit(); }),
-    onEsc(e => { if (o.esc?.() === false) return; e.stopPropagation(); close(); }),
+    onEsc(e => { if (o.esc?.() === false) return; e.stopPropagation(); e.preventDefault(); close(); }),
   ];
   function close(): void {
     if (!open) return;
@@ -41,11 +46,17 @@ export function openSiteFrame<To, From>(o: {
   }
   frame.addEventListener('load', () => {
     if (!open) return;
-    port = chrome.runtime.connect({ name: o.port + key });
-    port.onMessage.addListener((m: From) => o.hear(m));
-    port.onDisconnect.addListener(close);
+    const mine = port = chrome.runtime.connect({ name: o.port + key });
+    mine.onMessage.addListener((m: From) => { heard = true; o.hear(m); });
+    mine.onDisconnect.addListener(() => { if (port === mine) close(); });
     o.lit();
-  }, { once: true });
-  overlay().append(box);
+    if (!bare) setTimeout(() => {
+      if (heard || !open) return;
+      bare = true; port = null;
+      mine.disconnect();
+      load(true);
+    }, SILENT_MS);
+  });
+  frameRoot().append(box);
   return { box, frame, tell: m => { try { port?.postMessage(m); } catch { /* the extension was reloaded */ } }, close };
 }

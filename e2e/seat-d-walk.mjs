@@ -157,7 +157,7 @@ try {
   await page.click('#fe-nt-list .fe-nt-item[data-rel="charlie.md"] .fe-rm-btn');
   await page.waitForSelector('#fe-toast .fe-toast-act');
   const toastText = await page.$eval('#fe-toast', t => t.textContent);
-  check(/Moved to \.trash/.test(toastText) && !existsSync(join(h.notesDir, 'charlie.md')), `the delete toast offers Undo: ${toastText}`);
+  check(/Moved to Trash/.test(toastText) && !existsSync(join(h.notesDir, 'charlie.md')), `the delete toast offers Undo: ${toastText}`);
   await shot(page, 'seatd-undo-toast');
   await page.click('#fe-toast .fe-toast-act');
   await sleep(600);

@@ -27,14 +27,14 @@ export interface NoteActs {
 
 /** `edited` runs when a rename in place ends; `beforeRename` drops a click on the row that is still waiting to open it. */
 export function noteActs(o: NotesShared, w: { openSettings: App['openSettings']; edited(): void; beforeRename(): void }): NoteActs {
-  // The editor's arrows walk the list as the sidebar shows it, filter included.
+  // The editor's arrows walk the rows as the sidebar shows them: grouped, filtered, and past what is folded away.
   function stepNote(root: string, rel: string, dir: 1 | -1): void {
-    const shown = o.shown();
-    const pool = shown.some(n => n.rel === rel) ? shown : o.all();
-    const at = pool.findIndex(n => n.rel === rel);
+    const rows = els<HTMLElement>('.fe-nt-item', o.list).filter(r => r.dataset.rel === rel || !r.closest('.fe-nt-gbody[hidden]')).map(r => r.dataset.rel!);
+    const pool = rows.includes(rel) ? rows : o.all().map(n => n.rel);
+    const at = pool.indexOf(rel);
     const next = at < 0 ? undefined : pool[at + dir];
     if (!next) { o.toast(dir > 0 ? 'That is the last note' : 'That is the first note'); return; }
-    openNoteRel(root, next.rel);
+    openNoteRel(root, next);
   }
   // Rename keeps the file for a shared-store note (the title is a property) and renames the file otherwise.
   // The list redraws once the disk answers, possibly under a new file name. Until it settles,

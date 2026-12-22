@@ -71,8 +71,8 @@ try {
   });
   check(look.page && !look.listing && !look.toolbar && !look.status && look.title.startsWith('Home |'),
     `~/#home shows Home in the main pane; the listing, its toolbar and status bar are hidden: ${look.title}`);
-  check(/^Good (morning|afternoon|evening|night)$/.test(look.hello) && JSON.stringify(look.acts) === JSON.stringify(['New note (n)', 'Ask about a file or folder', 'Open a file or folder from Finder (o)', 'Command palette (⌘K)', 'Keyboard map (?)', 'Settings (,)']),
-    `the head greets and offers the actions that start work, each naming its key: ${JSON.stringify({ hello: look.hello, acts: look.acts })}`);
+  check(/^Good (morning|afternoon|evening|night)$/.test(look.hello) && JSON.stringify(look.acts) === JSON.stringify(['New note', 'Ask about a file or folder', 'Open a file or folder from Finder', 'Command palette', 'Keyboard map', 'Settings']),
+    `the head greets and offers the actions that start work: ${JSON.stringify({ hello: look.hello, acts: look.acts })}`);
   check(look.goBtns.length === 3 && look.goBtns.every(b => b.icon && !b.text), `the path bar's buttons are icons: ${JSON.stringify(look.goBtns)}`);
   const card = id => look.cards.find(c => c.id === id) ?? {};
   check(JSON.stringify(look.cards.map(c => c.id)) === JSON.stringify(['decide', 'repos', 'chats', 'saved', 'notes', 'recent', 'tools']) && look.cards.every(c => c.tile && c.title && c.sub && c.open),

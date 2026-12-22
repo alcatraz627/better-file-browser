@@ -21,7 +21,7 @@ export function listingSearch(app: App, ls: ListingState, o: { nonPar: Entry[]; 
   const { fe, toast, rawPath } = app, { nonPar, rootUrl, names, applyAll } = o;
   let findSession: SearchSession | null = null;
   let deepReader: SearchFileReader | null = null;
-  el<HTMLInputElement>('fe-filter-q').addEventListener('input', function () { stopFind(); ls.filter.q = this.value; if (!reachForFilter()) names.refresh(); });
+  el<HTMLInputElement>('fe-filter-q').addEventListener('input', function () { stopFind(); ls.filter.q = searchEl.value = this.value; if (!reachForFilter()) names.refresh(); });
   el('fe-regex-btn').addEventListener('click', function () {
     stopFind();
     ls.filter.regex = !ls.filter.regex;
@@ -129,7 +129,6 @@ export function listingSearch(app: App, ls: ListingState, o: { nonPar: Entry[]; 
   findCase.addEventListener('change', () => { stopFind(); applyAll(); });
   findText.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); void runFind(findText.value.trim()); }
-    else if (e.key === 'Escape') { e.stopPropagation(); findText.value = ''; void runFind(''); }
   });
   el('fe-find-save').addEventListener('click', () => {
     const q = currentFind();

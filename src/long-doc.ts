@@ -4,6 +4,8 @@
 // height would send a jump to the wrong place, so any key, click or jump draws
 // what is left first.
 
+import { GOING } from './scroll-hold';
+
 /// From this many blocks on, a document opens this way.
 const LONG = 300;
 const AT_ONCE = 120;
@@ -11,7 +13,7 @@ const AT_ONCE = 120;
 let finish = (): void => {};
 
 /** Draw whatever a long document has left. Call before going to a place in it. */
-export function drawAll(): void { finish(); }
+export function drawAll(): void { dispatchEvent(new Event(GOING)); finish(); }
 
 /** Open the document in `page` a screen at a time when it is long. Call as soon as its markup is in. */
 export function drawInParts(page: HTMLElement): void {
@@ -38,14 +40,16 @@ export function drawInParts(page: HTMLElement): void {
   requestIdleCallback(more);
 }
 
+/** Whether some of a long document is still to be drawn. */
+export const partDrawn = (page: HTMLElement): boolean => !!page.querySelector('.fe-md[data-long="part"]');
+
 /** Where a reader is: pixels from the top, or in a long document the block at the top of the view and the pixels of it scrolled past.
  *  The second kind holds while heights are still guesses. */
 export type Spot = number | [block: number, into: number];
 
-const blocks = (page: HTMLElement) => page.querySelector('.fe-md[data-long]')?.children;
 
 export function spotOf(page: HTMLElement): Spot {
-  const all = page.scrollTop < 8 ? null : blocks(page);
+  const all = page.scrollTop < 8 ? null : page.querySelector('.fe-md[data-long]')?.children;
   if (!all) return page.scrollTop;
   const top = page.getBoundingClientRect().top;
   for (let i = 0; i < all.length; i++) {
@@ -58,6 +62,7 @@ export function spotOf(page: HTMLElement): Spot {
 /** The scroll position that shows a spot now, or null when its block is not there. */
 export function topOf(page: HTMLElement, spot: Spot): number | null {
   if (typeof spot === 'number') return spot;
-  const el = blocks(page)?.[spot[0]];
+  // Kept as a block even when the document has since become short enough to draw at once.
+  const el = page.querySelector('.fe-md')?.children[spot[0]];
   return el ? Math.max(0, Math.round(page.scrollTop + el.getBoundingClientRect().top - page.getBoundingClientRect().top + spot[1])) : null;
 }

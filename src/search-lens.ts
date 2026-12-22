@@ -171,7 +171,7 @@ export function initSearch(app: App): void {
     clearTimeout(timer);
     const mine = ++run;
     files = []; names = []; end = null; extra = ''; beside = []; shown = PAGE; allNames = false; opened = ''; running = false;
-    unfolded.clear(); cursor.reset(); old = true;
+    unfolded.clear(); cursor.reset(); old = stale = true;
     if (isIdle(q) || patternFault(q)) { paint(); keep(); return; }
     running = true;
     // The old results stay until the first new ones, so typing does not blink.
@@ -201,6 +201,8 @@ export function initSearch(app: App): void {
   const rows = () => [...list.querySelectorAll<HTMLElement>('a.row,button.row')];
   // An opened result is the selection the next time the list is drawn.
   let old = false;
+  // What is listed answers the search before this one, so none of it may be opened yet.
+  let stale = false;
   const cursor = resultCursor(() => rows().filter(r => r.dataset.path), row => void large.preview(row));
   const scroller = () => layer ? list : (document.getElementById('fe-lenses') ?? list);
 
@@ -251,7 +253,7 @@ export function initSearch(app: App): void {
       hasFilters(q) || q.where !== 'all' ? `<button type="button" class="btn" data-size="sm" data-wider="filters" title="Search again without filters">${GLYPH.filter}Clear filters</button>` : '',
       q.ignored ? '' : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`].join('')}</div>`;
     if (key) [...list.querySelectorAll<HTMLElement>('[data-path]')].find(r => r.dataset.path === key && r.dataset.line === ln)?.focus({ preventScroll: true });
-    if (files.length || names.length || end) old = false;
+    if (files.length || names.length || end) old = stale = false;
     cursor.drawn();
   }
 
@@ -299,7 +301,7 @@ export function initSearch(app: App): void {
   });
   wireResultKeys(box, input, rows, cursor, {
     // Words not searched yet, and results kept from before, are searched before anything is opened.
-    ready: () => input.value.trim() === q.words && (cursor.moved() || !old),
+    ready: () => input.value.trim() === q.words && !stale && (cursor.moved() || !old),
     open: openRow,
     run: () => { clearTimeout(timer); input.value = input.value.trim(); set({ words: input.value }); input.value = q.words; remember(); },
     clear: () => { const some = !!input.value || hasFilters(q); if (some) { input.value = ''; set({ words: '', ...NO_FILTERS }); } return some; },

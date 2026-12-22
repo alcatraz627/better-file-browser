@@ -119,14 +119,16 @@ export function savedList(app: App, o: SavedListHost) {
         dragSrc = item; (e as DragEvent).dataTransfer!.effectAllowed = 'move';
         setTimeout(() => item.classList.add('dragging'), 0);
       });
-      item.addEventListener('dragend',  () => item.classList.remove('dragging'));
+      item.addEventListener('dragend', () => { dragSrc = null; item.classList.remove('dragging'); });
       item.addEventListener('dragover', e => { e.preventDefault(); item.classList.add('drag-over'); });
       item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
       item.addEventListener('drop', e => {
         e.stopPropagation(); e.preventDefault();
         item.classList.remove('drag-over');
-        if (!dragSrc || dragSrc === item) return;
-        saveSaved(movePlace(getSaved(), dragSrc.dataset.path!, item.dataset.path!));
+        const src = dragSrc;
+        dragSrc = null;   // redrawing takes the row away before it can say the drag ended
+        if (!src || src === item) return;
+        saveSaved(movePlace(getSaved(), src.dataset.path!, item.dataset.path!));
         refreshSaved();
       });
     });

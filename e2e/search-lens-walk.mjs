@@ -49,6 +49,17 @@ try {
   v = await view();
   check(v.files.join() === 'winter.md,plan.md' && /1 in 1 file · 1 name/.test(v.status), `a word in a name counts too: ${JSON.stringify(v)}`);
 
+  // The last search's results stay on screen until the next ones come, and none of them can be opened as an answer to it.
+  const at = page.url();
+  await page.evaluate(() => {
+    const q = document.getElementById('fe-srch-q'), press = key => q.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    q.focus(); q.value = 'pump';
+    for (const k of ['Enter', 'ArrowDown', 'Enter']) press(k);
+  });
+  await sleep(400); await settled(); await sleep(60);
+  v = await view();
+  check(page.url() === at && v.files.join() === 'plan.md', `↩ before the new results come opens none of the old ones: ${page.url()} ${v.files}`);
+
   // The project reaches files beside this folder, and leaves out what git ignores until asked.
   await page.waitForFunction(() => JSON.parse(document.getElementById('fe-srch-scope').dataset.opts).some(o => o.value === 'project'), { timeout: 8000 });
   await page.click('#fe-srch-scope .fe-dd-btn');

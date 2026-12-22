@@ -93,6 +93,34 @@ aside > iframe { display: block; width: 100%; border: 0; color-scheme: normal; b
 let root: HTMLDivElement | null = null;
 let hostEl: HTMLDivElement | null = null;
 
+function rootIn(host: HTMLElement): HTMLDivElement {
+  const shadow = host.attachShadow({ mode: 'open' }), style = document.createElement('style'), at = document.createElement('div');
+  style.textContent = CSS;
+  at.className = 'root';
+  shadow.append(style, at);
+  return at;
+}
+
+let overDialog: { host: HTMLElement; root: HTMLDivElement } | null = null;
+/** Where a frame is drawn: the overlay, or the page's own modal dialog while one is open, since nothing outside it can be pressed. */
+export function frameRoot(): HTMLElement {
+  const dialog = [...document.querySelectorAll('dialog:modal')].pop();
+  if (!dialog) return overlay();
+  if (overDialog && dialog.contains(overDialog.host)) return overDialog.root;
+  overDialog?.host.remove();
+  const host = document.createElement('div');
+  host.id = 'bfb-site-tools-top';
+  host.setAttribute('data-bfb-overlay', '');
+  // Shown as a popover, so its place is the window's corner rather than the dialog's.
+  host.popover = 'manual';
+  host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;background:none;';
+  overDialog = { host, root: rootIn(host) };
+  dialog.append(host);
+  host.showPopover();
+  syncTheme();
+  return overDialog.root;
+}
+
 /** The overlay's root inside its shadow, created on first use. */
 export function overlay(): HTMLDivElement {
   if (root && hostEl?.isConnected) return root;
@@ -100,13 +128,8 @@ export function overlay(): HTMLDivElement {
   hostEl.id = 'bfb-site-tools';
   hostEl.setAttribute('data-bfb-overlay', '');
   hostEl.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:2147483646;';
-  const shadow = hostEl.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  root = document.createElement('div');
-  root.className = 'root';
+  root = rootIn(hostEl);
   root.innerHTML = '<div class="layer"></div>';
-  shadow.append(style, root);
   document.documentElement.append(hostEl);
   syncTheme();
   return root;
@@ -117,15 +140,17 @@ export const pageLayer = () => overlay().querySelector<HTMLDivElement>('.layer')
 
 /** Dark controls when the page is dark (Lights on) or the system prefers dark. */
 export function syncTheme() {
-  if (!root) return;
+  if (!root && !overDialog) return;
   const lights = document.documentElement.getAttribute('data-bfb-lights');
   // Under Invert the page filter flips the overlay too, so each piece flips
   // itself back to its dark colours; filtering the host instead would pin the
   // panel to the top of the page rather than the window.
   const flip = lights === 'invert';
   const dark = lights ? lights !== 'off' : matchMedia('(prefers-color-scheme: dark)').matches;
-  root.classList.toggle('dark', dark);
-  root.classList.toggle('flip', flip);
+  for (const at of [root, overDialog?.root]) {
+    at?.classList.toggle('dark', dark);
+    at?.classList.toggle('flip', flip);
+  }
 }
 
 /** Whether the layer wears its dark colours now. */
@@ -140,7 +165,7 @@ export function onEsc(run: (e: KeyboardEvent) => void): () => void {
 
 /** True when an event or node came from inside the overlay. */
 export function inOverlay(target: EventTarget | null): boolean {
-  return !!hostEl && (target === hostEl || (target instanceof Node && hostEl.contains(target)));
+  return target instanceof Node && [hostEl, overDialog?.host].some(h => !!h?.contains(target));
 }
 
 /** A short message at the top of the page. */

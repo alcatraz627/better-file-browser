@@ -145,6 +145,14 @@ try {
   await reopen(page); await sleep(800);
   check(JSON.stringify((await ledger(page)).map(r => r.label)) === JSON.stringify(order1), 'the dragged order survives a reload, read back from the folder');
 
+  // A drag let go of elsewhere is over: a link dropped on a row later moves nothing.
+  await page.evaluate(() => {
+    const all = document.querySelectorAll('#fe-sv-list .fe-pl-item'), a = all[all.length - 1], b = all[0], dt = new DataTransfer();
+    for (const [el, kind] of [[a, 'dragstart'], [a, 'dragend'], [b, 'dragover'], [b, 'drop']]) el.dispatchEvent(new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  await sleep(300);
+  check(JSON.stringify((await ledger(page)).map(r => r.label)) === JSON.stringify(order1), 'a dropped drag is forgotten, so another drop moves no row');
+
   // 6. Another device adds a save and a web save; the Mac shows its own and leaves the web one alone.
   writeFileSync(join(savedDir, 'aaaaaaaaaaaa.md'), '---\ntitle: "From the other Mac"\ncreated: 2026-11-01T09:00:00Z\ntags: "work"\nurl: "file:///Users/example/Other/"\ndevice: "mac"\n---\n');
   writeFileSync(join(savedDir, 'bbbbbbbbbbbb.md'), '---\ntitle: "A web page"\nurl: "https://example.com/a"\n---\n');

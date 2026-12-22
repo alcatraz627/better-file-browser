@@ -34,7 +34,9 @@ export function asker(app: App, now: ChatNow, view: ChatView, o: SendHost) {
   // What the model reads: the file's text, or the folder's listing.
   async function context(): Promise<{ ctx: string; name: string }> {
     if (now.about?.folder) return folderList(now.about.path, now.about.name);
-    if (now.about) return { ctx: now.about.image ? '' : await fetchFileText(now.about.href), name: now.about.name };
+    // Held here, since another chat may be on screen by the time the file has been read.
+    const about = now.about;
+    if (about) return { ctx: about.image ? '' : await fetchFileText(about.href), name: about.name };
     // A data file opens as a view of its folder, so the address alone names the folder's page.
     const viewed = decodeURIComponent(viewOf(location.hash));
     if (viewed) return { ctx: await fetchFileText(fileHref(app.folderPath.replace(/\/?$/, '/') + viewed)), name: viewed };
@@ -90,7 +92,7 @@ export function asker(app: App, now: ChatNow, view: ChatView, o: SendHost) {
       free();
       if (early.how === 'stopped') return;
       const bad: AskTurn = { ...base, a: '', ms: 0, error: 'unreadable' };
-      giveBack(base);
+      if (early.how !== 'left') giveBack(base);
       addTurn(subjectNow, chatNow, bad);
       if (turn.isConnected) { turnData.set(turn, bad); now.turns = now.turns.map(t => t === waits ? bad : t); paintError(turn, 'unreadable', ''); }
       return;

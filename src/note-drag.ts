@@ -10,6 +10,8 @@ import type { NotesShared } from './note-rows';
 
 export function noteDrag(o: NotesShared) {
   let ntDrag: string | null = null;
+  // The folder the note was picked up from. Another tab may change the notes folder while it is in the air.
+  let from = '';
   const clearDropMarks = () => els('.drop-before, .drop-after, .drop-in', o.list).forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-in'));
   function drop(root: string, rel: string, toPinned: boolean, beforeRel: string | null, after: boolean): void {
     const src = o.all().find(n => n.rel === rel);
@@ -49,7 +51,7 @@ export function noteDrag(o: NotesShared) {
   o.list.addEventListener('dragstart', e => {
     const item = (e.target as Element).closest<HTMLElement>('.fe-nt-item[draggable="true"]');
     if (!item) return;
-    ntDrag = item.dataset.rel!;
+    ntDrag = item.dataset.rel!; from = o.root();
     e.dataTransfer!.effectAllowed = 'move';
     e.dataTransfer!.setData('text/plain', ntDrag);
     setTimeout(() => item.classList.add('dragging'), 0);
@@ -89,7 +91,7 @@ export function noteDrag(o: NotesShared) {
     ntDrag = null;
     clearDropMarks();
     o.list.querySelector('.fe-nt-pinzone')?.remove();
-    if (at && at.rel !== rel) drop(o.root(), rel, at.pinned, at.rel, at.after);
+    if (at && at.rel !== rel && o.root() === from) drop(o.root(), rel, at.pinned, at.rel, at.after);
   });
   return {
     /** Move a note to stand before or after another, or to the top of a group. */

@@ -163,7 +163,8 @@ export function initSettingsUi(app: App, listing: Listing): void {
   wireKeyboardMap(el('fe-help-modal'));
   // Help shows the keys in force, so it is drawn again when one changes.
   onKeysChange(() => drawHelp(el('fe-help-modal')));
-  setTooltipKeyNames(shownKey);
+  // ⌘↩ is one key in the editor and another in a comment box, and each can be moved alone.
+  setTooltipKeyNames((key, at) => shownKey(key, at.closest('#fe-ed-bar, #fe-fe-bar') ? ['editor'] : at.closest('.fe-cm-th') ? ['comment'] : ['file', 'tree']));
   el('fe-help-modal').addEventListener('click', e => { if ((e.target as Element).closest('.fe-km-edit')) { helpDlg.close(); openSettings('keys'); } });
   el('fe-help-btn').addEventListener('click', () => helpDlg.open());
   el('fe-st-keys').addEventListener('click', () => { settingsDlg.close(); helpDlg.open('keys'); });

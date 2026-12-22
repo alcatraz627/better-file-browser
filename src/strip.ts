@@ -6,7 +6,7 @@
 // are in tabs.ts.
 import { esc, fileHref, withSpot } from './utils';
 import { icoPath, icoFolder } from './icons';
-import { currentKeys } from './key-overrides';
+import { currentKeys, onKeysChange } from './key-overrides';
 import { UI_ICON } from './control-icons';
 import { EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, retargetTabs, openFrom, parentOf, type TabState, type Tab } from './tabs';
 import type { Toast } from './toast';
@@ -285,6 +285,7 @@ export function mountStrip(host: StripHost): Strip {
     render();
   }
   window.addEventListener('pagehide', () => writeRecovery(sid, state, true));
+  onKeysChange(render);   // each tab's tooltip names the key that jumps to it
   wireTabDrag(el, { state: () => state, move: (id, toId) => commit(moveTab(state, id, toId)) });
   wireTabWheel(el.closest<HTMLElement>('#fe-tabbar') ?? el, { tabs: () => [...el.querySelectorAll<HTMLElement>('.fe-tab')], go: t => { if (t.dataset.id) goTab(t.dataset.id); } });
 

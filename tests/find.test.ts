@@ -1,4 +1,4 @@
-import { bestMatch } from '../src/filter-box';
+import { bestMatch, wireFilterBox } from '../src/filter-box';
 import { describe, it, expect } from 'vitest';
 import { EMPTY_FIND, isEmptyFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
 import { marked, spotsOf } from '../src/marked';
@@ -129,5 +129,19 @@ describe('the best match in the filter box', () => {
     expect(bestMatch(names, 'plann')).toBe(4);
     expect(bestMatch(names, 'old')).toBe(1);
     expect(bestMatch([null], 'old')).toBe(-1);
+  });
+  it('stays selected, or the row the arrows moved to does, when the rows are drawn again', () => {
+    document.body.innerHTML = '<input>';
+    const input = document.querySelector('input')!;
+    let rows = ['report-a', 'report-b'], at = -1;
+    const box = wireFilterBox(input, { names: () => rows, key: i => rows[i], at: () => at, select: i => { at = i; }, open() {}, ask() {}, ready: async () => {} });
+    const redraw = (next: string[]) => { rows = next; at = -1; box.drawn(); return rows[at]; };
+    input.focus(); input.value = 'report'; input.dispatchEvent(new Event('input'));
+    expect(redraw(['report-a', 'report-b'])).toBe('report-a');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(redraw(['report-0', 'report-a', 'report-b'])).toBe('report-b');
+    expect(redraw(['report-0'])).toBe('report-0');
+    input.blur();
+    expect(redraw(['report-0'])).toBeUndefined();
   });
 });

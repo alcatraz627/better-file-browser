@@ -1,8 +1,8 @@
 // The form on a web page, as data and back: the fields a person can see, each
 // with its label, kind, choices and what it holds, and a way to put a value in
 // that the page takes as typing. Fields that hold a secret are never read,
-// named or filled. Nothing here submits, and a page that submits because a
-// field changed is stopped while one is being filled.
+// named or filled. Nothing here submits, and a page that submits or leaves
+// because a field changed is held until the person touches it again.
 
 import type { SayField, SayKind as Kind, SayValue as Value } from './ears';
 
@@ -14,6 +14,9 @@ export interface Filled { id: string; was: Value; now: Value }
 /** The most `lm hear form` takes at once (ears.ts, which would bring the whole notes client onto every website). */
 const MOST = 60;
 const SETTLE_MS = 120;
+/// Long enough for a page that waits a moment before it submits by itself.
+const HOLD_MS = 1500;
+const TOUCH = ['pointerdown', 'keydown', 'beforeinput'];
 const KIND: Record<string, Kind> = { '': 'text', text: 'text', search: 'text', email: 'email', url: 'url', tel: 'tel', number: 'number', range: 'number', date: 'date', month: 'month', time: 'time', 'datetime-local': 'datetime' };
 // A postal PIN code is an address, not a secret.
 const SECRET = /passw|passcode|\bpin\b(?!\s*-?\s*code)|\bcvv?\b|\bcvc\b|card.?(number|no\b)|security.?code|one.?time|\botp\b|\bssn\b|aadhaar|\bcc-|verification.?code/i;
@@ -163,29 +166,60 @@ function fits(h: Handle, v: unknown): Value | null {
   return type === 'longtext' && was ? `${String(was).trimEnd()}\n${s}` : s || null;
 }
 
-/** Do something to the fields with every submit it sets off held back, and wait until the page has settled. */
-async function quietly(work: () => void): Promise<void> {
-  const hold = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
-  addEventListener('submit', hold, true);
-  try { work(); await new Promise(r => setTimeout(r, SETTLE_MS)); } finally { removeEventListener('submit', hold, true); }
+/** The field as it is on the page now. A page that draws its form again puts a new one in its place, known by its label. */
+export function live(h: Handle): Handle {
+  if (h.el.isConnected) return h;
+  const now = readForm().filter(x => x.field.label === h.field.label && x.field.type === h.field.type && x.field.group === h.field.group);
+  return now.length === 1 ? now[0] : h;
+}
+
+let letGo = (): void => {};
+/** Keep the page from submitting or leaving by itself, until the person next presses something in it. */
+function holdBack(): void {
+  letGo();
+  const submit = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
+  // form.submit() fires no submit event, only this one; a change of address within the page is let through.
+  const leave = (e: Event) => { const n = e as Event & { destination?: { sameDocument: boolean }; navigationType?: string }; if (!n.destination?.sameDocument && n.navigationType !== 'reload') e.preventDefault(); };
+  const touched = (e: Event) => { if (e.isTrusted) letGo(); };
+  const nav = (window as { navigation?: EventTarget }).navigation;
+  const timer = setTimeout(() => letGo(), HOLD_MS);
+  letGo = () => {
+    letGo = () => {};
+    clearTimeout(timer);
+    removeEventListener('submit', submit, true);
+    nav?.removeEventListener('navigate', leave);
+    for (const t of TOUCH) removeEventListener(t, touched, true);
+  };
+  addEventListener('submit', submit, true);
+  nav?.addEventListener('navigate', leave);
+  for (const t of TOUCH) addEventListener(t, touched, true);
+}
+
+/** Do something to the fields with the page held back, and read them once it has settled, or just before the person's own first edit. */
+async function quietly<T>(work: () => void, read: () => T): Promise<T> {
+  let early: { read: T } | null = null;
+  const touched = (e: Event) => { if (e.isTrusted) early ??= { read: read() }; };
+  for (const t of TOUCH) addEventListener(t, touched, true);
+  holdBack();
+  try { work(); await new Promise(r => setTimeout(r, SETTLE_MS)); } finally { for (const t of TOUCH) removeEventListener(t, touched, true); }
+  return early ? (early as { read: T }).read : read();
 }
 
 /** Put the values in. What comes back is read from the page afterwards, so a value the page refused is not in it. */
 export async function fillForm(form: Handle[], fills: { id: string; value: unknown }[]): Promise<Filled[]> {
   const going = fills.flatMap(f => {
-    const h = form.find(x => x.field.id === f.id), v = h && h.el.isConnected ? fits(h, f.value) : null;
-    return h && v !== null && !same(v, h.get()) ? [{ h, v, was: h.get() }] : [];
+    const known = form.find(x => x.field.id === f.id), h = known && live(known), v = h?.el.isConnected ? fits(h, f.value) : null;
+    return h && v !== null && !same(v, h.get()) ? [{ id: f.id, h, v, was: h.get() }] : [];
   });
-  await quietly(() => { for (const { h, v } of going) h.set(v); });
-  return going.map(({ h, was }) => ({ id: h.field.id, was, now: h.get() })).filter(x => !same(x.was, x.now));
+  return quietly(() => { for (const { h, v } of going) live(h).set(v); },
+    () => going.map(({ id, h, was }) => ({ id, was, now: live(h).get() })).filter(x => !same(x.was, x.now)));
 }
 
-/** Put the fields back as they were. One edited since is left alone, and comes back in the answer. */
+/** Put the fields back as they were. One edited since, or gone from the page, is left alone and comes back in the answer. */
 export async function unfillForm(form: Handle[], done: Filled[]): Promise<Filled[]> {
-  const at = (id: string) => form.find(h => h.field.id === id)!;
-  const back = done.filter(d => same(at(d.id).get(), d.now));
-  await quietly(() => { for (const d of back) at(d.id).set(d.was); });
-  return done.filter(d => !same(at(d.id).get(), d.was));
+  const holds = (d: Filled, v: Value) => { const h = live(form.find(x => x.field.id === d.id)!); return h.el.isConnected && same(h.get(), v); };
+  const back = done.filter(d => holds(d, d.now));
+  return quietly(() => { for (const d of back) live(form.find(x => x.field.id === d.id)!).set(d.was); }, () => done.filter(d => !holds(d, d.was)));
 }
 
 /** What changed in each field, for the list: its label, with its group when another field has the same one, and only the

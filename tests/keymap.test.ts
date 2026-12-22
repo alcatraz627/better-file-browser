@@ -133,8 +133,10 @@ describe('the owner\'s own keys', () => {
   it('writes a number row as nine keys, and renames keys shown in tooltips', () => {
     expect(asWritten('tab-jump', 0, 'z')).toBe('z 1…9');
     setKeys({ 'ed-bold': ['⌘⇧B', '⌘I', '⌘E'] });
-    expect(shownKey('⌘B')).toBe('⌘⇧B');
-    expect(shownKey('⌘I')).toBe('⌘I');
+    expect(shownKey('⌘B', ['editor'])).toBe('⌘⇧B');
+    expect(shownKey('⌘I', ['editor'])).toBe('⌘I');
+    setKeys({ 'ed-done': ['⌘⌥D'] });
+    expect([shownKey('⌘↩', ['editor']), shownKey('⌘↵', ['comment'])]).toEqual(['⌘⌥D', '⌘↵']);
   });
   it('draws a menu key from the row, so a moved key moves in the menu too', () => {
     expect(keyCap('tab-pin', 'k', 'span')).toBe('<span data-key-of="tab-pin" class="k">p</span>');

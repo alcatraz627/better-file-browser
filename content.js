@@ -4479,12 +4479,12 @@ ${v}
     const own3 = !ext2 || CODE_EXTS.has(ext2) || ext2 in EXT_LANG;
     const rows2 = splitHighlighted(own3 ? highlightCode(src, ext2) : highlightMarkup(src, guessLang(src)));
     const gut = String(rows2.length).length + 1;
-    const blocks2 = [];
+    const blocks = [];
     for (let s = 0; s < rows2.length; s += CODE_BLOCK) {
       const part3 = rows2.slice(s, s + CODE_BLOCK).map((r, i3) => `<div class="fe-cl"><span class="fe-cl-n">${s + i3 + 1}</span><span class="fe-cl-t">${r || " "}</span></div>`).join("");
-      blocks2.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part3}</div>`);
+      blocks.push(`<div class="fe-cl-blk" style="--n:${Math.min(CODE_BLOCK, rows2.length - s)}">${part3}</div>`);
     }
-    return `${truncNote}<div class="fe-code-wrap" style="--gut:${gut}ch"><div class="fe-code">${blocks2.join("")}</div></div>`;
+    return `${truncNote}<div class="fe-code-wrap" style="--gut:${gut}ch"><div class="fe-code">${blocks.join("")}</div></div>`;
   }
   function splitHighlighted(html) {
     const out = [];
@@ -13041,10 +13041,10 @@ ${end.comment}` : end.comment;
     }
     return "";
   }
-  function shownKey(written) {
+  function shownKey(written, scopes) {
     const key = written.replace("\u21B5", "\u21A9");
     for (const d of KEYMAP) {
-      if (d.scope !== "editor" && d.scope !== "file" && d.scope !== "comment") continue;
+      if (!d.scope || !scopes.includes(d.scope)) continue;
       const at2 = defaultKeys(d.id).indexOf(key);
       if (at2 >= 0 && isChanged(d.id)) return currentKeys(d.id)[at2] || "";
     }
@@ -13275,7 +13275,7 @@ ${end.comment}` : end.comment;
         const icon3 = el3.matches('button, a, [role="button"]') ? el3.querySelector("svg") : null;
         if (keys2.length || icon3) {
           const p = tipParts(text2, keys2);
-          if (!keys2.length) p.keys = p.keys.map(nameOf3).filter(Boolean);
+          if (!keys2.length) p.keys = p.keys.map((k) => nameOf3(k, el3)).filter(Boolean);
           tip.className = "rich";
           tip.innerHTML = `<span class="fe-hint-h">${icon3 ? icon3.outerHTML : ""}<b>${esc(p.title)}</b></span>` + (p.sub ? `<span class="fe-hint-s">${esc(p.sub)}</span>` : "") + (p.keys.length ? `<span class="fe-hint-k">${p.keys.map((k) => k.split(" ").map((x2) => `<kbd>${esc(x2)}</kbd>`).join("")).join("<i>or</i>")}</span>` : "");
         } else {
@@ -15314,11 +15314,11 @@ ${body}
     const [a, z] = b.dataset.sl.split("-").map(Number);
     return z >= first && a <= last;
   });
-  function flatText(blocks2) {
+  function flatText(blocks) {
     let flat2 = "";
     const at2 = [];
     let ws = true;
-    for (const b of blocks2) {
+    for (const b of blocks) {
       const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => n.parentElement?.closest(SKIP3) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
       });
@@ -15360,16 +15360,16 @@ ${body}
       const [a, z] = b.dataset.sl.split("-").map(Number);
       return a <= first && z >= last;
     });
-    const blocks2 = whole.length ? [whole[whole.length - 1]] : all2;
-    if (!blocks2.length) return null;
-    const { flat: flat2, at: at2 } = flatText(blocks2);
+    const blocks = whole.length ? [whole[whole.length - 1]] : all2;
+    if (!blocks.length) return null;
+    const { flat: flat2, at: at2 } = flatText(blocks);
     const range = document.createRange();
-    const from = src ? lineStart(src.text, Number(blocks2[0].dataset.sl.split("-")[0]) - 1) : 0;
+    const from = src ? lineStart(src.text, Number(blocks[0].dataset.sl.split("-")[0]) - 1) : 0;
     const nth = src && needle ? timesIn(visibleOf(src.text.slice(from, src.start)), needle) : 0;
     let s = needle ? nthIndex(flat2, needle, nth) : -1;
     if (s === -1 && needle) s = nthIndex(flat2.toLowerCase(), needle.toLowerCase(), nth);
     if (s === -1) {
-      range.selectNodeContents(blocks2[0]);
+      range.selectNodeContents(blocks[0]);
       return range;
     }
     const [sn, so] = at2[s], [en, eo] = at2[s + needle.length - 1];
@@ -15705,12 +15705,45 @@ ${body}
       <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
   </form>` : "";
 
+  // src/scroll-hold.ts
+  var GOING = "bfb-going";
+  function holdScroll(scroller2, at2, save2, growing = () => false) {
+    let holding = at2() > 0;
+    const USED = ["wheel", "pointerdown", "keydown", "touchstart", GOING];
+    const stop = () => {
+      holding = false;
+      grow.disconnect();
+      for (const ev of USED) removeEventListener(ev, stop, true);
+    };
+    const landed2 = () => Math.abs(scroller2.scrollTop - at2()) < 2;
+    const apply2 = () => {
+      if (!holding) return;
+      scroller2.scrollTop = at2();
+      if (landed2()) requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (landed2() && !growing()) stop();
+        else apply2();
+      }));
+    };
+    const grow = new ResizeObserver(apply2);
+    if (holding) {
+      for (const c of scroller2.children) grow.observe(c);
+      apply2();
+      for (const ev of USED) addEventListener(ev, stop, { capture: true, passive: true });
+      setTimeout(stop, 3e3);
+    }
+    scroller2.addEventListener("scroll", () => {
+      if (!holding) save2(scroller2.scrollTop);
+    }, { passive: true });
+    return () => holding;
+  }
+
   // src/long-doc.ts
   var LONG = 300;
   var AT_ONCE = 120;
   var finish = () => {
   };
   function drawAll() {
+    dispatchEvent(new Event(GOING));
     finish();
   }
   function drawInParts(page) {
@@ -15741,9 +15774,9 @@ ${body}
     };
     requestIdleCallback(more);
   }
-  var blocks = (page) => page.querySelector(".fe-md[data-long]")?.children;
+  var partDrawn = (page) => !!page.querySelector('.fe-md[data-long="part"]');
   function spotOf2(page) {
-    const all2 = page.scrollTop < 8 ? null : blocks(page);
+    const all2 = page.scrollTop < 8 ? null : page.querySelector(".fe-md[data-long]")?.children;
     if (!all2) return page.scrollTop;
     const top2 = page.getBoundingClientRect().top;
     for (let i3 = 0; i3 < all2.length; i3++) {
@@ -15754,26 +15787,26 @@ ${body}
   }
   function topOf(page, spot) {
     if (typeof spot === "number") return spot;
-    const el3 = blocks(page)?.[spot[0]];
+    const el3 = page.querySelector(".fe-md")?.children[spot[0]];
     return el3 ? Math.max(0, Math.round(page.scrollTop + el3.getBoundingClientRect().top - page.getBoundingClientRect().top + spot[1])) : null;
   }
 
   // src/doc-tabs.ts
   var levelOf = (b) => /^H[1-6]$/.test(b.tagName) ? Number(b.tagName[1]) : 0;
-  function splitParts(blocks2, level2) {
-    const count3 = (l) => blocks2.filter((b) => levelOf(b) === l).length;
+  function splitParts(blocks, level2) {
+    const count3 = (l) => blocks.filter((b) => levelOf(b) === l).length;
     const at2 = level2 ?? [1, 2, 3].find((l) => count3(l) > 1);
     if (!at2) return null;
-    const lead1 = blocks2.find(levelOf);
+    const lead1 = blocks.find(levelOf);
     const title2 = lead1 && levelOf(lead1) < at2 && count3(levelOf(lead1)) === 1 ? lead1 : void 0;
     const starts = (b) => b !== title2 && levelOf(b) > 0 && levelOf(b) <= at2;
-    const first = blocks2.findIndex(starts);
-    if (first < 0 || blocks2.filter(starts).length < 2) return null;
-    const before = blocks2.slice(0, first);
+    const first = blocks.findIndex(starts);
+    if (first < 0 || blocks.filter(starts).length < 2) return null;
+    const before = blocks.slice(0, first);
     const top2 = before.filter((b) => b === title2 || b.matches(".fe-md-fm, .fe-diag"));
     const lead = before.filter((b) => !top2.includes(b));
     const parts2 = lead.some((b) => b.textContent?.trim()) ? [{ id: "start", name: "Start", head: null, els: lead }] : [];
-    for (const b of blocks2.slice(first)) {
+    for (const b of blocks.slice(first)) {
       if (starts(b)) parts2.push({ id: b.id, name: (b.textContent ?? "").replace(/#$/, "").trim(), head: b, els: [b] });
       else parts2[parts2.length - 1].els.push(b);
     }
@@ -15818,22 +15851,22 @@ ${body}
     md2.dataset.tabbed = "";
     const box3 = picker(), dd = document.getElementById("fe-fp-tabs-level");
     if (!box3 || !dd || !host2()) return;
-    const blocks2 = [...md2.children];
-    const levels = [1, 2, 3].map((l) => ({ l, n: blocks2.some((b) => levelOf(b) === l) ? splitParts(blocks2, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
+    const blocks = [...md2.children];
+    const levels = [1, 2, 3].map((l) => ({ l, n: blocks.some((b) => levelOf(b) === l) ? splitParts(blocks, l)?.parts.length ?? 0 : 0 })).filter((x2) => x2.n > 1);
     if (!levels.length) return;
     if (!dd.setOptions) upgradeControls(box3);
     dd.setOptions([{ value: "off", label: "No tabs", icon: UI_ICON.docTabs }, ...levels.map((x2) => ({ value: `h${x2.l}`, label: `H${x2.l} tabs`, icon: UI_ICON.docTabs, hint: String(x2.n) }))]);
     const asked = bfbKey(text2, "bfb-tabs").toLowerCase();
-    const auto = levels.find((x2) => blocks2.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
+    const auto = levels.find((x2) => blocks.filter((b) => levelOf(b) === x2.l).length > 1) ?? levels[0];
     const had = levelPref.get()[path] ?? (asked === "true" ? `h${auto.l}` : asked);
     dd.value = levels.some((x2) => `h${x2.l}` === had) ? had : "off";
     box3.hidden = false;
     box3.onchange = () => {
       keepLevel(path, dd.value);
       unsplit(md2);
-      split(md2, blocks2, dd.value, path);
+      split(md2, blocks, dd.value, path);
     };
-    split(md2, blocks2, dd.value, path);
+    split(md2, blocks, dd.value, path);
   }
   function unsplit(md2) {
     live2 = null;
@@ -15850,8 +15883,8 @@ ${body}
     }
     md2.closest("#fe-page")?.dispatchEvent(new Event("scroll"));
   }
-  function split(md2, blocks2, picked2, path) {
-    const made = picked2 === "off" ? null : splitParts(blocks2, Number(picked2[1]));
+  function split(md2, blocks, picked2, path) {
+    const made = picked2 === "off" ? null : splitParts(blocks, Number(picked2[1]));
     if (!made) return;
     const { top: top2, parts: parts2 } = made;
     const page = md2.closest("#fe-page"), toc = document.getElementById("fe-toc");
@@ -18430,6 +18463,13 @@ and ${diags.length - 12} more` : "");
       <button class="btn" data-size="sm" data-variant="outline" data-act="copy-all" title="Copy all the text">${UI_ICON.copyImage}<span>Copy</span></button>
       <button class="btn" data-size="sm" data-variant="outline" data-act="recheck" title="Look for the file again">${UI_ICON.rotate}<span>Try again</span></button>`;
     }
+    function back() {
+      if (!gone) return false;
+      gone = false;
+      failed2 = "";
+      banner.hidden = true;
+      return true;
+    }
     function showConflict() {
       if (!banner.hidden && banner.querySelector('[data-act="overwrite"]')) return;
       banner.hidden = false;
@@ -18455,11 +18495,17 @@ and ${diags.length - 12} more` : "");
     };
     const external = async (live3) => {
       try {
-        if ((await notes.fileStat(host3.root, host3.rel)).mtime === doc.mtime || !live3()) return;
+        const same2 = (await notes.fileStat(host3.root, host3.rel)).mtime === doc.mtime;
+        if (!live3() || same2 && !gone) return;
         const now2 = await notes.fileRead(host3.root, host3.rel);
-        if (!live3() || now2.mtime === doc.mtime) return;
+        if (!live3()) return;
+        const returned = back();
         if (now2.text === doc.text) {
           doc = now2;
+          if (returned) {
+            paint3();
+            save2(false);
+          }
           return;
         }
         if (!isDirty() && getSettings().followDisk !== false) {
@@ -18529,6 +18575,7 @@ and ${diags.length - 12} more` : "");
           return;
         }
         if (signal.aborted) return;
+        back();
         doc = now2;
         take(now2.text);
         banner.hidden = true;
@@ -21348,14 +21395,14 @@ ${t}`)) say2("Note title saved");
     let instances = 0, active = null;
     const KEYS = { out: "-", in: "+", width: "w", all: "f", find: "/" };
     function readDoc(md2) {
-      const ls = (md2 ?? "").split("\n"), tables = [], blocks2 = [];
+      const ls = (md2 ?? "").split("\n"), tables = [], blocks = [];
       let section2 = "", fence = null, buf = [];
       const slug = (t) => t.toLowerCase().replace(/[^\w\- ]+/g, "").trim().replace(/ /g, "-");
       for (let i3 = 0; i3 < ls.length; i3++) {
         const l = ls[i3];
         if (fence !== null) {
           if (l.startsWith("```")) {
-            blocks2.push({ section: section2, lang: fence, lines: buf });
+            blocks.push({ section: section2, lang: fence, lines: buf });
             fence = null;
             buf = [];
           } else buf.push(l);
@@ -21378,7 +21425,7 @@ ${t}`)) say2("Note title saved");
           tables.push(t);
         }
       }
-      const textPath = blocks2.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
+      const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
       const word4 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
@@ -33061,35 +33108,6 @@ th.sorted{color:var(--tx)}
     });
   }
 
-  // src/scroll-hold.ts
-  function holdScroll(scroller2, at2, save2) {
-    let holding = at2() > 0;
-    const stop = () => {
-      holding = false;
-      grow.disconnect();
-    };
-    const landed2 = () => Math.abs(scroller2.scrollTop - at2()) < 2;
-    const apply2 = () => {
-      if (!holding) return;
-      scroller2.scrollTop = at2();
-      if (landed2()) requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (landed2()) stop();
-        else apply2();
-      }));
-    };
-    const grow = new ResizeObserver(apply2);
-    if (holding) {
-      for (const c of scroller2.children) grow.observe(c);
-      apply2();
-      for (const ev of ["wheel", "pointerdown", "keydown", "touchstart"]) scroller2.addEventListener(ev, stop, { once: true, passive: true });
-      setTimeout(stop, 3e3);
-    }
-    scroller2.addEventListener("scroll", () => {
-      if (!holding) save2(scroller2.scrollTop);
-    }, { passive: true });
-    return () => holding;
-  }
-
   // src/find-in-page.ts
   var MAX_HITS = 2e3;
   var SKIP4 = "script,style,svg,textarea,.fe-cl-n,.fe-jl-n,.fe-fe-ln,[hidden]";
@@ -33324,10 +33342,10 @@ th.sorted{color:var(--tx)}
       pairs2.push({ open: o, close: code2.length, ch: code2[o] });
       closeOf.set(o, code2.length);
     }
-    const blocks2 = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
+    const blocks = pairs2.filter((p) => p.ch === "{").sort((a, b) => a.open - b.open);
     const blockOf3 = (at2) => {
       let best = null;
-      for (const b of blocks2) {
+      for (const b of blocks) {
         if (b.open >= at2) break;
         if (b.close > at2) best = b;
       }
@@ -35277,11 +35295,11 @@ ${d.message}` : d.message;
   function readingOffset(page, text2) {
     if (page.scrollTop < 8) return 0;
     const top2 = page.getBoundingClientRect().top;
-    const blocks2 = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
-    for (let i3 = 0; i3 < blocks2.length && i3 < 2e4; i3++) {
-      const r = blocks2[i3].getBoundingClientRect();
+    const blocks = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
+    for (let i3 = 0; i3 < blocks.length && i3 < 2e4; i3++) {
+      const r = blocks[i3].getBoundingClientRect();
       if (r.bottom <= top2) continue;
-      const words5 = (blocks2[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
+      const words5 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
         const at2 = text2.indexOf(words5.slice(0, n).join(" "));
         if (words5[0] && at2 >= 0) return at2;
@@ -36007,7 +36025,7 @@ ${d.message}` : d.message;
     const held3 = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
       if (scrollTimer) clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => rememberScroll(rawPath, spotOf2(page)), 300);
-    });
+    }, () => partDrawn(page));
     addEventListener("pagehide", () => {
       if (scrollTimer) clearTimeout(scrollTimer);
       rememberScroll(rawPath, held3() ? remembered : spotOf2(page));
@@ -36838,6 +36856,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       render();
     }
     window.addEventListener("pagehide", () => writeRecovery(sid, state2, true));
+    onKeysChange(render);
     wireTabDrag(el3, { state: () => state2, move: (id, toId) => commit(moveTab(state2, id, toId)) });
     wireTabWheel(el3.closest("#fe-tabbar") ?? el3, { tabs: () => [...el3.querySelectorAll(".fe-tab")], go: (t) => {
       if (t.dataset.id) goTab(t.dataset.id);
@@ -39172,14 +39191,16 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     return at2.find((i3) => i3 >= 0) ?? -1;
   }
   function wireFilterBox(input, o) {
-    let moved = false;
+    let moved = "";
     const pick = () => {
-      if (moved || !input.value.trim()) return;
-      const i3 = bestMatch(o.names(), input.value);
-      if (i3 >= 0) o.select(i3);
+      if (moved && o.at() >= 0) return;
+      const names2 = o.names();
+      let i3 = moved ? names2.findIndex((n, at2) => n !== null && o.key(at2) === moved) : -1;
+      if (i3 < 0 && input.value.trim()) i3 = bestMatch(names2, input.value);
+      if (i3 >= 0 && i3 !== o.at()) o.select(i3);
     };
     const ask = () => {
-      moved = false;
+      moved = "";
       o.ask(input.value);
       void o.ready().then(pick);
     };
@@ -39202,7 +39223,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           i3 += step2;
         while (i3 >= 0 && i3 < names2.length && names2[i3] === null);
         if (i3 >= 0 && i3 < names2.length) {
-          moved = true;
+          moved = o.key(i3);
           o.select(i3);
         }
       } else if (e.key === "Enter") {
@@ -39215,6 +39236,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         });
       }
     });
+    return { drawn: () => {
+      if (document.activeElement === input) pick();
+    } };
   }
 
   // src/tile-fill.ts
@@ -39612,7 +39636,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     let deepReader = null;
     el("fe-filter-q").addEventListener("input", function() {
       stopFind();
-      ls.filter.q = this.value;
+      ls.filter.q = searchEl.value = this.value;
       if (!reachForFilter()) names2.refresh();
     });
     el("fe-regex-btn").addEventListener("click", function() {
@@ -39772,10 +39796,6 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (e.key === "Enter") {
         e.preventDefault();
         void runFind(findText.value.trim());
-      } else if (e.key === "Escape") {
-        e.stopPropagation();
-        findText.value = "";
-        void runFind("");
       }
     });
     el("fe-find-save").addEventListener("click", () => {
@@ -40020,6 +40040,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     filterBar.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
+      const box3 = e.target;
+      if (box3 instanceof HTMLInputElement && /^(text|search)$/.test(box3.type) && box3.value) {
+        e.preventDefault();
+        box3.value = "";
+        box3.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
       el("fe-filter-btn").click();
       document.activeElement?.blur();
     });
@@ -40202,8 +40229,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       lastEntries = entries;
       paintEmpty();
       sel.setSel(pick.firstLead());
+      filterBox?.drawn();
       address.drawn();
     }
+    let filterBox;
     const address = folderAddress(app2, ls, { nonPar, rootUrl, sel, query: () => search2.query() });
     let lastEntries = [];
     function paintEmpty() {
@@ -40316,8 +40345,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (!address.read()) search2.fromHash();
     };
     window.addEventListener("hashchange", applyFindFromHash);
-    wireFilterBox(el("fe-search"), {
+    filterBox = wireFilterBox(el("fe-search"), {
       names: () => ls.visible.map((en, i3) => sel.selectable(i3) ? en.name : null),
+      key: (i3) => ls.visible[i3].href,
       at: () => ls.selIdx,
       select: (i3) => sel.setSel(i3),
       open: (i3) => go(ls.visible[i3].href),
@@ -41477,7 +41507,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     let lastSide = null;
     document.addEventListener("focusin", (e) => {
       const t = e.target;
-      if (t.closest?.("#fe-lenses")) lastSide = t;
+      if (t.closest?.("#fe-lenses") && !isTyping(t)) lastSide = t;
     });
     const sideBack = () => {
       const at2 = lastSide?.getAttribute("href");
@@ -42277,15 +42307,15 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   // src/note-acts.ts
   function noteActs(o, w) {
     function stepNote(root2, rel, dir2) {
-      const shown3 = o.shown();
-      const pool = shown3.some((n) => n.rel === rel) ? shown3 : o.all();
-      const at2 = pool.findIndex((n) => n.rel === rel);
+      const rows2 = els(".fe-nt-item", o.list).filter((r) => r.dataset.rel === rel || !r.closest(".fe-nt-gbody[hidden]")).map((r) => r.dataset.rel);
+      const pool = rows2.includes(rel) ? rows2 : o.all().map((n) => n.rel);
+      const at2 = pool.indexOf(rel);
       const next = at2 < 0 ? void 0 : pool[at2 + dir2];
       if (!next) {
         o.toast(dir2 > 0 ? "That is the last note" : "That is the first note");
         return;
       }
-      openNoteRel(root2, next.rel);
+      openNoteRel(root2, next);
     }
     function keepFocusOnNote(rel) {
       const until = Date.now() + 1500;
@@ -42491,6 +42521,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   // src/note-drag.ts
   function noteDrag(o) {
     let ntDrag = null;
+    let from = "";
     const clearDropMarks = () => els(".drop-before, .drop-after, .drop-in", o.list).forEach((x2) => x2.classList.remove("drop-before", "drop-after", "drop-in"));
     function drop2(root2, rel, toPinned, beforeRel, after) {
       const src = o.all().find((n) => n.rel === rel);
@@ -42531,6 +42562,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       const item2 = e.target.closest('.fe-nt-item[draggable="true"]');
       if (!item2) return;
       ntDrag = item2.dataset.rel;
+      from = o.root();
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", ntDrag);
       setTimeout(() => item2.classList.add("dragging"), 0);
@@ -42571,7 +42603,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       ntDrag = null;
       clearDropMarks();
       o.list.querySelector(".fe-nt-pinzone")?.remove();
-      if (at2 && at2.rel !== rel) drop2(o.root(), rel, at2.pinned, at2.rel, at2.after);
+      if (at2 && at2.rel !== rel && o.root() === from) drop2(o.root(), rel, at2.pinned, at2.rel, at2.after);
     });
     return {
       /** Move a note to stand before or after another, or to the top of a group. */
@@ -43237,7 +43269,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           e.dataTransfer.effectAllowed = "move";
           setTimeout(() => item2.classList.add("dragging"), 0);
         });
-        item2.addEventListener("dragend", () => item2.classList.remove("dragging"));
+        item2.addEventListener("dragend", () => {
+          dragSrc = null;
+          item2.classList.remove("dragging");
+        });
         item2.addEventListener("dragover", (e) => {
           e.preventDefault();
           item2.classList.add("drag-over");
@@ -43247,8 +43282,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
           e.stopPropagation();
           e.preventDefault();
           item2.classList.remove("drag-over");
-          if (!dragSrc || dragSrc === item2) return;
-          saveSaved(movePlace(getSaved(), dragSrc.dataset.path, item2.dataset.path));
+          const src = dragSrc;
+          dragSrc = null;
+          if (!src || src === item2) return;
+          saveSaved(movePlace(getSaved(), src.dataset.path, item2.dataset.path));
           refreshSaved();
         });
       });
@@ -43359,7 +43396,6 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       set: (next) => {
         allNotes = next;
       },
-      shown: () => shownNotes(),
       render: (root2) => renderNotes(root2),
       refresh: () => refreshNotes()
     };
@@ -43479,9 +43515,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     lensFilter.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        lensFilter.value = "";
-        applyLensFilter();
-        lensFilter.blur();
+        if (lensFilter.value) {
+          lensFilter.value = "";
+          applyLensFilter();
+        } else lensFilter.blur();
       }
       e.stopPropagation();
     });
@@ -45304,7 +45341,8 @@ ${answer2}`;
     const { turnEl, turnData, asks: asks2, paintError } = view, { chatChanged, giveBack } = o, { run: run2, watchAway } = o.runs, { model, modelName, showStop } = o.models;
     async function context() {
       if (now2.about?.folder) return folderList(now2.about.path, now2.about.name);
-      if (now2.about) return { ctx: now2.about.image ? "" : await fetchFileText(now2.about.href), name: now2.about.name };
+      const about = now2.about;
+      if (about) return { ctx: about.image ? "" : await fetchFileText(about.href), name: about.name };
       const viewed = decodeURIComponent(viewOf(location.hash));
       if (viewed) return { ctx: await fetchFileText(fileHref(app2.folderPath.replace(/\/?$/, "/") + viewed)), name: viewed };
       if (app2.fileMode) return { ctx: await fetchFileText(location.href.split("#")[0]), name: app2.fileName };
@@ -45373,7 +45411,7 @@ ${rows2.join("\n")}`, name: name2 };
         free();
         if (early.how === "stopped") return;
         const bad = { ...base5, a: "", ms: 0, error: "unreadable" };
-        giveBack(base5);
+        if (early.how !== "left") giveBack(base5);
         addTurn(subjectNow, chatNow, bad);
         if (turn.isConnected) {
           turnData.set(turn, bad);
@@ -46516,7 +46554,7 @@ ${rows2.join("\n")}`, name: name2 };
       running2 = false;
       unfolded.clear();
       cursor.reset();
-      old = true;
+      old = stale = true;
       if (isIdle(q2) || patternFault(q2)) {
         paint3();
         keep();
@@ -46563,6 +46601,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const rows2 = () => [...list4.querySelectorAll("a.row,button.row")];
     let old = false;
+    let stale = false;
     const cursor = resultCursor(() => rows2().filter((r) => r.dataset.path), (row4) => void large.preview(row4));
     const scroller2 = () => layer4 ? list4 : document.getElementById("fe-lenses") ?? list4;
     const onlyNames = () => {
@@ -46614,7 +46653,7 @@ ${rows2.join("\n")}`, name: name2 };
         q2.ignored ? "" : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`
       ].join("")}</div>`;
       if (key) [...list4.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln2)?.focus({ preventScroll: true });
-      if (files2.length || names2.length || end) old = false;
+      if (files2.length || names2.length || end) old = stale = false;
       cursor.drawn();
     }
     const large = searchWindow(app2, {
@@ -46681,7 +46720,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
     wireResultKeys(box3, input, rows2, cursor, {
       // Words not searched yet, and results kept from before, are searched before anything is opened.
-      ready: () => input.value.trim() === q2.words && (cursor.moved() || !old),
+      ready: () => input.value.trim() === q2.words && !stale && (cursor.moved() || !old),
       open: openRow,
       run: () => {
         clearTimeout(timer3);
@@ -48644,7 +48683,7 @@ ${rows2.join("\n")}`, name: name2 };
     const helpDlg = mountDialog("fe-help-modal");
     wireKeyboardMap(el("fe-help-modal"));
     onKeysChange(() => drawHelp(el("fe-help-modal")));
-    setTooltipKeyNames(shownKey);
+    setTooltipKeyNames((key, at2) => shownKey(key, at2.closest("#fe-ed-bar, #fe-fe-bar") ? ["editor"] : at2.closest(".fe-cm-th") ? ["comment"] : ["file", "tree"]));
     el("fe-help-modal").addEventListener("click", (e) => {
       if (e.target.closest(".fe-km-edit")) {
         helpDlg.close();

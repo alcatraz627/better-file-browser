@@ -61,6 +61,10 @@ const PAGES = {
   body { background: #fff; color: #111; }
   @media (prefers-color-scheme: dark) { html.os-pref body { background: #000; color: #fff; } }
 </style><p>Gated dark rules.</p>`,
+  // Isolated from other sites, which blocks an ordinary frame; and a dialog of the page's own that blocks all behind it.
+  '/isolated': () => '<!doctype html><title>Isolated</title><p>Nothing from elsewhere.</p>',
+  '/embeds': () => '<!doctype html><title>Embeds</title><p>Nothing from elsewhere, said by one header.</p>',
+  '/modal': () => '<!doctype html><title>Modal</title><p>Behind.</p><dialog style="transform:translateY(0)"><p>Sign in</p><input aria-label="Name"><input aria-label="Town"></dialog><script>document.querySelector("dialog").showModal()</script>',
   // Already dark: Auto should leave it alone.
   '/dark': () => `<!doctype html><title>Dark</title><style>body { background: #121212; color: #ddd; }</style><p>Already dark.</p>`,
 };
@@ -78,8 +82,8 @@ const cdn = await serve((req, res) => {
 });
 const CDN = `http://localhost:${cdn.port}`;
 const site = await serve((req, res) => {
-  const page = PAGES[req.url.split('?')[0]];
-  res.writeHead(page ? 200 : 404, { 'content-type': 'text/html' });
+  const path = req.url.split('?')[0], page = PAGES[path];
+  res.writeHead(page ? 200 : 404, { 'content-type': 'text/html', ...(path === '/isolated' || path === '/embeds' ? { 'cross-origin-embedder-policy': 'require-corp' } : {}), ...(path === '/isolated' ? { 'cross-origin-opener-policy': 'same-origin' } : {}) });
   res.end(page ? page(CDN) : 'not found');
 });
 const ORIGIN = `http://127.0.0.1:${site.port}`;
@@ -444,6 +448,26 @@ try {
   await page.keyboard.press('Escape');
   await sleep(100);
   check('Esc closes the panel', !(await panelUp()), null);
+
+  // ---- Pages that shut others out ----
+  for (const path of ['/isolated', '/embeds', '/modal']) {
+    await page.goto(ORIGIN + path, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-bfb-lights-ready'));
+    await send('panel');
+    const drew = async () => { const f = page.frames().filter(f => f.url().includes('site-frame.html')).at(-1); return !!f && await f.evaluate(() => document.querySelector('.fe-pp-host')?.textContent.trim()).catch(() => '') === '127.0.0.1'; };
+    let up = false;
+    for (let i = 0; i < 40 && !(up = await drew()); i++) await sleep(100);
+    await sleep(300);
+    // What a press at the panel's middle would reach, and where the panel stands.
+    const spot = await page.evaluate(() => { const host = document.getElementById('bfb-site-tools-top') ?? document.getElementById('bfb-site-tools'), r = host.shadowRoot.querySelector('.panel').getBoundingClientRect(); return { hit: document.elementFromPoint(r.left + r.width / 2, r.top + 40) === host, top: Math.round(r.top), right: Math.round(document.documentElement.clientWidth - r.right) }; }).catch(e => e.message);
+    check(`the panel draws and can be pressed on ${path}`, up && spot.hit && spot.top === 12 && spot.right === 12, { up, spot });
+    await shot(page, `site-tools-panel-${path.slice(1)}`);
+    await page.keyboard.press('Escape'); await sleep(200);
+    check(`Esc there closes the panel${path === '/modal' ? ' and leaves the dialog open' : ''}`, await page.evaluate(() => !document.getElementById('bfb-site-tools-top')?.shadowRoot.querySelector('.panel') && !document.getElementById('bfb-site-tools')?.shadowRoot.querySelector('.panel') && (document.querySelector('dialog')?.open ?? true)), null);
+  }
+  await page.goto(`${ORIGIN}/light`, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-bfb-lights-ready'));
+  await sleep(400);
 
   // ---- The same page open in another tab ----
   // Another tab's save lands in storage with a pin this tab has never seen.

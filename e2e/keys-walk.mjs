@@ -282,6 +282,26 @@ try {
     await h.store.remove('bfb-keys-v1');
     check(moved === '⇧J', `and the key it shows moves with the action: ${moved}`);
 
+    // A tab's tooltip follows a key moved while the page is open.
+    await page.goto(home, { waitUntil: 'load' }); await page.waitForSelector('#fe-tabs .fe-tab');
+    const tabTips = () => page.$$eval('#fe-tabs .fe-tab', l => l.map(t => t.title.split('\n')[1] ?? '').filter(t => /jumps here/.test(t)));
+    const tipsWas = await tabTips();
+    await h.store.set('bfb-keys-v1', JSON.stringify({ 'tab-jump': ['z 1…9'] })); await sleep(500);
+    const tipsNow = await tabTips();
+    await h.store.remove('bfb-keys-v1'); await sleep(300);
+    check(tipsWas.length > 0 && tipsWas.every(t => t.startsWith('e ')) && tipsNow.length === tipsWas.length && tipsNow.every(t => t.startsWith('z ')), `a tab's tooltip names the key that jumps to it now: ${tipsWas[0]} → ${tipsNow[0]}`);
+
+    // Back in the sidebar after using its filter, the keyboard is on a row, not in the box.
+    await page.click('#fe-rail-notes'); await sleep(400);
+    await page.click('#fe-lens-filter'); await page.keyboard.type('e'); await sleep(200);
+    await page.keyboard.press('Escape');
+    const keeps = await page.evaluate(() => document.activeElement?.id === 'fe-lens-filter' && !document.activeElement.value);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('g'); await page.keyboard.press('s'); await sleep(200);
+    const landed = await page.evaluate(() => ({ tag: document.activeElement?.tagName, side: !!document.activeElement?.closest('#fe-side') }));
+    check(keeps && landed.side && landed.tag !== 'INPUT', `Esc clears the sidebar's filter, then leaves it, and g s lands on a row: ${JSON.stringify([keeps, landed])}`);
+    await page.evaluate(() => document.activeElement?.blur());
+
     await page.keyboard.press(','); await page.waitForSelector('#fe-settings-modal:not([hidden])'); await sleep(400);
     await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]'); await sleep(250);
     const modeKey = await page.$eval('.fe-set:has(input[name="bfb-theme"]) .fe-set-key', e => e.textContent).catch(() => '');

@@ -27,7 +27,7 @@ try {
   await page.keyboard.type('read');
   await sleep(150);
   check((await savedRows()).join() === 'readme.md', `typing filters the list: ${(await savedRows()).join()}`);
-  await key('Escape');
+  await key('Escape', 'Escape');   // clears it, then leaves it
   await sleep(150);
   await key('g', '#');
   await sleep(150);

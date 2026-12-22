@@ -23,11 +23,15 @@ const FORM = `<!doctype html><title>Book a table</title><style>
 <fieldset><legend>Meal</legend><label><input type="radio" name="meal" value="l">Lunch</label><label><input type="radio" name="meal" value="d">Dinner</label></fieldset>
 <label>Anything else<textarea name="more">Window please.</textarea></label><label>Password<input type="password" name="pw" value="hunter2"></label><button>Book</button></form>
 <script>document.forms[0].seat.addEventListener('change', e => e.target.form.requestSubmit())</script>`;
+// Sends itself in the two ways that no submit event warns of in time.
+const HASTY = `<!doctype html><title>Hasty</title><form action="/sent"><label>Name<input name="name"></label>
+<label>Country<select name="c"><option value="">Pick</option><option value="fr">France</option></select></label></form>
+<script>document.forms[0].c.onchange = e => { const f = e.target.form; f.submit(); setTimeout(() => f.requestSubmit(), 400); }</script>`;
 const sent = [];
 const server = createServer((req, res) => {
   if (req.url.startsWith('/sent')) sent.push(req.url);
   res.writeHead(200, { 'content-type': 'text/html', ...(req.url === '/strict' ? { 'permissions-policy': 'microphone=()', 'content-security-policy': "default-src 'self' 'unsafe-inline'" } : {}) });
-  res.end(req.url === '/plain' ? '<!doctype html><title>Plain</title><p>No form here.</p>' : FORM);
+  res.end(req.url === '/hasty' ? HASTY : req.url === '/plain' ? '<!doctype html><title>Plain</title><p>No form here.</p>' : FORM);
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://localhost:${server.address().port}`;
@@ -129,6 +133,27 @@ try {
   check(await until(async () => /^1 filled in/.test(await card())) && (await now())[0] === 'Ravi', 'and fills in the form there', await card());
   await frame().click('[data-said="close"]');
   check(await until(async () => await unseen() === 0), 'the recorder is gone once it is closed');
+
+  await go('/hasty');
+  answer('Asha from France', { Name: 'Asha', Country: 'France' });
+  await send('speak'); await hearing(); await sleep(400); await send('speak');
+  check(await until(async () => /^2 filled in/.test(await card())), 'a form that sends itself is filled in', await card());
+  await sleep(700);
+  check(sent.length === 0 && page.url().endsWith('/hasty'), 'and is held, whichever way it tries', [sent, page.url()]);
+  // Typing before the page has settled is the person's own, so Undo leaves it.
+  answer('Ravi', { Name: 'Ravi' });
+  await page.evaluate(() => { document.forms[0].reset(); });
+  await frame().click('[data-said="again"]'); await hearing(); await sleep(400);
+  await page.focus('[name=name]');
+  await page.evaluate(() => { document.forms[0].elements[0].addEventListener('input', () => { window.__filled = true; }, { once: true }); });
+  await send('speak');
+  await page.waitForFunction(() => window.__filled, { polling: 5 });
+  await page.keyboard.type(' K');
+  await until(async () => /^1 filled in/.test(await card()));
+  const typed = await page.evaluate(() => document.forms[0].elements[0].value);
+  await frame().click('[data-said="undo"]');
+  check(typed === 'Ravi K' && await until(async () => /^Undone, 1 edited since/.test(await card())) && await page.evaluate(() => document.forms[0].elements[0].value) === 'Ravi K', 'Undo leaves what was typed straight after', [typed, await card()]);
+  await frame().click('[data-said="close"]');
 
   await go('/plain');
   await send('speak'); await sleep(200);

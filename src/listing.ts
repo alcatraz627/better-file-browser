@@ -213,8 +213,10 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
     lastEntries = entries;
     paintEmpty();
     sel.setSel(pick.firstLead());
+    filterBox?.drawn();
     address.drawn();
   }
+  let filterBox: { drawn(): void } | undefined;
   const address = folderAddress(app, ls, { nonPar, rootUrl, sel, query: () => search.query() });
   // With no row to show, the listing says why: an empty folder, only hidden
   // files, or a filter that hides everything. Quiet while a search is running.
@@ -317,8 +319,8 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   const applyFindFromHash = () => { if (!address.read()) search.fromHash(); };
   window.addEventListener('hashchange', applyFindFromHash);
   // The quick filter box mirrors the filter bar's name field.
-  wireFilterBox(el<HTMLInputElement>('fe-search'), {
-    names: () => ls.visible.map((en, i) => sel.selectable(i) ? en.name : null),
+  filterBox = wireFilterBox(el<HTMLInputElement>('fe-search'), {
+    names: () => ls.visible.map((en, i) => sel.selectable(i) ? en.name : null), key: i => ls.visible[i].href,
     at: () => ls.selIdx, select: i => sel.setSel(i), open: i => go(ls.visible[i].href), ready: names.ready,
     ask: search.ask,
   });

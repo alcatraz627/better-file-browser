@@ -96,9 +96,9 @@ export function initFocusNav(app: App): void {
   // An open menu takes its own keys before any command.
   listenForKeys(e => menuKeys(e) || peekKeys(e) || tabDragKeys(e));
 
-  // Where focus last was in the sidebar, so coming back lands on that row.
+  // The row focus was last on in the sidebar, so coming back lands there. A box typed in is not one: the next key would go into it.
   let lastSide: HTMLElement | null = null;
-  document.addEventListener('focusin', e => { const t = e.target as HTMLElement; if (t.closest?.('#fe-lenses')) lastSide = t; });
+  document.addEventListener('focusin', e => { const t = e.target as HTMLElement; if (t.closest?.('#fe-lenses') && !isTyping(t)) lastSide = t; });
   const sideBack = () => {
     // The list may have been drawn again since, so the row is looked up by where it goes.
     const at = lastSide?.getAttribute('href');

@@ -17,10 +17,17 @@ export function listingPanels(): void {
   panelButton(el('fe-sg-btn'), sgPanel);
   const filterBar = el('fe-filter-bar');
   panelButton(el('fe-filter-btn'), filterBar, () => el('fe-filter-q').focus());
-  // A field in the filter bar sees Esc first, since it may be holding results.
+  // Esc clears a box in the filter bar first and closes the bar second, as in every search box.
   filterBar.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
+    const box = e.target;
+    if (box instanceof HTMLInputElement && /^(text|search)$/.test(box.type) && box.value) {
+      e.preventDefault();
+      box.value = '';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     el('fe-filter-btn').click();
     (document.activeElement as HTMLElement | null)?.blur();
   });

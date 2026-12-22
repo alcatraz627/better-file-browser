@@ -107,6 +107,33 @@ try {
   check(!(await page.$('#fe-nt-list .fe-nt-pinzone')), 'the pin zone goes away after the drop');
   await shot(page, 'order-dragged');
 
+  // Another tab changes the notes folder while a note is in the air: a note of the same name there is left alone.
+  const other = store + '-other';
+  rmSync(other, { recursive: true, force: true }); mkdirSync(other, { recursive: true });
+  writeFileSync(join(other, 'k2.md'), '---\ntitle: "Not this one"\ncreated: 2026-01-01T00:00:00Z\n---\nother\n');
+  const useFolder = async (root, rel) => { await h.store.edit('bfb-settings-v1', s => { s.notesRoot = root; }); if (rel) await page.waitForFunction(r => document.querySelectorAll('#fe-nt-list .fe-nt-item').length > 0 && !!document.querySelector(`#fe-nt-list [data-rel="${r}"]`), { timeout: 8000 }, rel); };
+  await page.evaluate(() => { window.__dt = new DataTransfer(); document.querySelector('#fe-nt-list .fe-nt-item[data-rel="k2.md"]').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: window.__dt })); });
+  await useFolder(other); await sleep(1500);
+  await page.evaluate(() => { const t = document.querySelector('#fe-nt-list :is(.fe-nt-grp[data-grp="pinned"], .fe-nt-pinzone)'); for (const k of ['dragover', 'drop', 'dragend']) t.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: window.__dt })); });
+  await sleep(1200);
+  check(!/pinned/.test(readFileSync(join(other, 'k2.md'), 'utf8')), 'a drop after the notes folder changed pins nothing in the new one');
+  await useFolder(store, 'u2.md');
+
+  // The editor's arrows take the rows as they are on screen, past the ones folded away.
+  note('v1.md', 'By an agent', 'created: 2026-06-02T00:00:00Z\nagent: "claude"\n', now);
+  note('v0.md', 'Before it', 'created: 2026-06-03T00:00:00Z\n', now);
+  note('v2.md', 'After it', 'created: 2026-06-01T00:00:00Z\n', now);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-nt-list .fe-nt-grp[data-grp="agents"][aria-expanded="false"]', { timeout: 10_000 });
+  await page.click('#fe-nt-list .fe-nt-item[data-rel="v0.md"] .fe-si-link');
+  await page.waitForSelector('#fe-ed-src', { timeout: 8_000 });
+  await page.click('#fe-ed-bar [data-act="next"]');
+  await sleep(700);
+  const nextIs = await page.$eval('#fe-ql-meta', e => e.textContent);
+  check(nextIs.startsWith('v2.md'), `Next goes past a note in a folded group: ${nextIs}`);
+  await page.keyboard.press('Escape');
+  await sleep(500);
+
   // A new note offers its title chip at once, and naming it there writes the heading line.
   await page.keyboard.press('n');
   await page.waitForSelector('#fe-ed-src', { timeout: 8_000 });

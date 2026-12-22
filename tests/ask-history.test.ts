@@ -130,3 +130,28 @@ describe('one answer watched from two tabs', () => {
     expect(h.chatsFor('/a.md').map(c => c.id)).toEqual(['c2']);
   });
 });
+
+describe('asking', () => {
+  it('reads the file the question was about, though another chat is open by then', async () => {
+    let read!: (text: string) => void;
+    const sent = vi.fn(() => ({ leave() {} }));
+    vi.resetModules();
+    vi.doMock('../src/file-fetch', () => ({ fetchFileText: () => new Promise<string>(r => { read = r; }) }));
+    vi.doMock('../src/llm', async old => ({ ...await old<object>(), llmQuery: sent }));
+    const { asker } = await import('../src/ask-send');
+    const giveBack = vi.fn(), turn = document.createElement('div');
+    const now = { key: '/a.md', about: { name: 'a.md', path: '/a.md', href: 'file:///a.md' }, turns: [], attached: [], chatId: 'c1', subject: 'a.md', cancel: null, leave: null };
+    turn.scrollIntoView = () => {};
+    const ask = asker({ settings: {} } as never, now as never, { turnEl: () => turn, turnData: new Map(), asks: new Map(), paintError() {} } as never, {
+      models: { usable: () => true, model: () => 'small', modelName: () => 'small', showStop() {} }, runs: { run() {}, watchAway() {} }, chatChanged() {}, giveBack,
+    } as never);
+    const asked = ask('qa', 'Why?');
+    (now.leave as unknown as () => void)();
+    Object.assign(now, { key: '/', about: null, turns: [], chatId: '' });
+    read('Words of a');
+    await asked;
+    expect(giveBack).not.toHaveBeenCalled();
+    expect(sent).toHaveBeenCalledWith(expect.objectContaining({ ctx: 'Words of a', ctxName: 'a.md', path: '/a.md' }), expect.anything(), expect.objectContaining({ subject: '/a.md', chatId: 'c1' }));
+    vi.doUnmock('../src/file-fetch'); vi.doUnmock('../src/llm');
+  });
+});

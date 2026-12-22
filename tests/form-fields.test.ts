@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changedRows, fillForm, readForm, unfillForm } from '../src/form-fields';
 
 const page = (html: string) => { document.body.innerHTML = html; return readForm(); };
@@ -66,14 +66,29 @@ describe('filling it in', () => {
     const form = page('<fieldset><legend>Bill to</legend><label>City<input></label></fieldset><fieldset><legend>Send to</legend><label>City<input></label></fieldset>');
     expect(changedRows(form, await fillForm(form, [{ id: 'f0', value: 'Pune' }, { id: 'f1', value: 'Goa' }])).map(r => `${r.item} ${r.now}`)).toEqual(['Bill to: City Pune', 'Send to: City Goa']);
   });
-  it('holds back a page that submits when a field changes', async () => {
-    const form = page(ORDER), f = document.forms[0];
-    let sent = 0;
-    f.addEventListener('submit', e => { e.preventDefault(); sent++; });
-    f.addEventListener('change', () => f.requestSubmit());
-    await fillForm(form, said(form));
-    expect(sent).toBe(0);
-    f.requestSubmit();
-    expect(sent).toBe(1);
+  it('holds back a page that submits when a field changes, at once or a moment later', async () => {
+    vi.useFakeTimers();
+    try {
+      const form = page(ORDER), f = document.forms[0];
+      let sent = 0;
+      f.addEventListener('submit', e => { e.preventDefault(); sent++; });
+      f.addEventListener('change', () => { f.requestSubmit(); setTimeout(() => f.requestSubmit(), 400); });
+      const filled = fillForm(form, said(form));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect((await filled).length).toBe(6);
+      expect(sent).toBe(0);
+      await vi.advanceTimersByTimeAsync(1000);
+      f.requestSubmit();
+      expect(sent).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it('follows a field the page drew again, and says so when it has gone', async () => {
+    const form = page('<div><label>City<input value="Delhi"></label></div>'), at = document.querySelector('div')!;
+    at.addEventListener('input', () => { const v = at.querySelector('input')!.value; at.innerHTML = '<label>City<input></label>'; at.querySelector('input')!.value = v; });
+    const done = await fillForm(form, [{ id: 'f0', value: 'Kyoto' }]);
+    expect([done, at.querySelector('input')!.value]).toEqual([[{ id: 'f0', was: 'Delhi', now: 'Kyoto' }], 'Kyoto']);
+    expect([await unfillForm(form, done), at.querySelector('input')!.value]).toEqual([[], 'Delhi']);
+    at.remove();
+    expect(await unfillForm(form, done)).toEqual(done);
   });
 });

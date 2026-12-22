@@ -97,6 +97,22 @@ describe('the editor on a page', () => {
       expect(box().querySelector('[data-act="reload"]')).toBe(button);
     } finally { vi.useRealTimers(); }
   });
+  it('saves again after a file that went away comes back, as someone else\'s or as it was', async () => {
+    vi.useFakeTimers();
+    const pass = (ms = 10_000) => vi.advanceTimersByTimeAsync(ms), banner = () => box().querySelector<HTMLElement>('#fe-fe-banner')!;
+    try {
+      await open(); type('mine'); disk = null; await pass();
+      expect(banner().textContent).toMatch(/moved or deleted/);
+      disk = { text: 'theirs', mtime: 5 }; await pass();
+      act('reload'); await pass(0);
+      type('theirs and mine'); press('s'); await pass(0);
+      expect(disk.text).toBe('theirs and mine');
+      const kept = { ...disk };
+      type('more'); disk = null; await pass();
+      disk = kept; await pass();
+      expect([banner().hidden, disk.text]).toEqual([true, 'more']);
+    } finally { vi.useRealTimers(); }
+  });
   it('stops writing once the folder leaves the allowed list, keeps the words, and asks again on save', async () => {
     let allowed = true;
     const allow = vi.fn(async () => allowed = true);

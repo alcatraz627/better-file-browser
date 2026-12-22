@@ -14,8 +14,6 @@ export interface NotesShared {
   /** The notes folder, or '' when none is chosen. */
   root(): string;
   all(): NoteMeta[]; set(notes: NoteMeta[]): void;
-  /** The notes the filter lets through, in the order on screen. */
-  shown(): NoteMeta[];
   /** Draw the list again from what is held; or ask the folder first. */
   render(root: string): void; refresh(): void;
 }

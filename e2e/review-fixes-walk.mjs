@@ -234,6 +234,12 @@ try {
   await wait(300);
   await page.keyboard.press('f');
   await page.waitForSelector('#fe-filter-q', { visible: true });
+  await page.type('#fe-filter-q', 'zzz');
+  const mirrored = await page.$eval('#fe-search', i => i.value);
+  await page.keyboard.press('Escape');
+  await wait(200);
+  const clearedBar = await page.evaluate(() => ({ open: !document.getElementById('fe-filter-bar').hidden, q: document.getElementById('fe-filter-q').value, box: document.getElementById('fe-search').value, rows: document.querySelectorAll('#fe-tbody tr').length }));
+  check(mirrored === 'zzz' && clearedBar.open && !clearedBar.q && !clearedBar.box && clearedBar.rows > 2, `a name typed in the filter panel shows in the toolbar's box, and Esc clears both first: ${mirrored} ${JSON.stringify(clearedBar)}`);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('fe-filter-bar').hidden, { timeout: 2000 }).catch(() => null);
   check(await page.$eval('#fe-filter-bar', b => b.hidden), 'Esc closes the filter panel f opened');

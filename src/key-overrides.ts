@@ -4,7 +4,7 @@
 //
 // A command that acts differently per key ("Previous or next") is told the key
 // it shipped with, so its code never learns that the person moved it.
-import { KEYMAP, type KeyDef } from './keymap';
+import { KEYMAP, type KeyDef, type Scope } from './keymap';
 import { jsonPref } from './storage';
 import { onKvChange } from './kv';
 
@@ -112,11 +112,11 @@ export function ranAs(d: KeyDef, tok: string): string {
   return '';
 }
 
-/** How a key that some screen writes by hand ("⌘B" in a tooltip) reads now. */
-export function shownKey(written: string): string {
+/** How a key that some screen writes by hand ("⌘B" in a tooltip) reads now, where `scopes` are the places that screen belongs to. */
+export function shownKey(written: string, scopes: Scope[]): string {
   const key = written.replace('↵', '↩');
   for (const d of KEYMAP) {
-    if (d.scope !== 'editor' && d.scope !== 'file' && d.scope !== 'comment') continue;
+    if (!d.scope || !scopes.includes(d.scope)) continue;
     const at = defaultKeys(d.id).indexOf(key);
     if (at >= 0 && isChanged(d.id)) return currentKeys(d.id)[at] || '';
   }

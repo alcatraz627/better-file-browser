@@ -112,7 +112,22 @@ async function longDocument(page) {
   const left = await settled(() => { const p = document.getElementById('fe-page'); return Math.round(p.scrollHeight - p.clientHeight - p.scrollTop); });
   check(left < 3, `the end key reaches the end: ${left}px left`);
 
+  // A document just long enough to open in parts, then cut to one that is not, still opens where it was left.
+  const near = join(h.fixture, 'near-long.md'), paras = n => Array.from({ length: n }, (none, i) => `Paragraph ${i}.`).join('\n\n');
+  writeFileSync(near, paras(300));
+  await page.goto('file://' + near, { waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md[data-long]');
+  await page.evaluate(() => { document.getElementById('fe-page').scrollTop = 3000; });
+  const first = () => settled(() => { const p = document.getElementById('fe-page').getBoundingClientRect().top; return [...document.querySelectorAll('#fe-page .fe-md > p')].findIndex(e => e.getBoundingClientRect().bottom > p); });
+  const was = await first();
+  await sleep(500);
+  writeFileSync(near, paras(299));
   await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#fe-page .fe-md:not([data-long])');
+  const now = await first();
+  check(was > 20 && Math.abs(now - was) < 2, `a document that got a little shorter opens at the same words: paragraph ${was}, then ${now}`);
+
+  await page.goto('file://' + doc, { waitUntil: 'load' });
   await page.waitForSelector('#fe-page .fe-md[data-long]');
   await page.pdf({ path: join(SHOTS, 'long-doc.pdf') });
   const out = await undrawn();

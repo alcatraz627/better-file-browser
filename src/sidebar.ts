@@ -91,7 +91,7 @@ export function initSidebar(app: App): void {
   let allNotes: NoteMeta[] = [], notesOf = '', listing = 0;
   const still = (root: string) => root === notesRoot();
   const shared: NotesShared = {
-    list: ntList, toast, root: notesRoot, all: () => allNotes, set: next => { allNotes = next; }, shown: () => shownNotes(),
+    list: ntList, toast, root: notesRoot, all: () => allNotes, set: next => { allNotes = next; },
     render: root => renderNotes(root), refresh: () => refreshNotes(),
   };
   const drag = noteDrag(shared);
@@ -204,7 +204,7 @@ export function initSidebar(app: App): void {
     else if (a === 'retry') refreshNotes();
   });
   lensFilter.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); lensFilter.value = ''; applyLensFilter(); lensFilter.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); if (lensFilter.value) { lensFilter.value = ''; applyLensFilter(); } else lensFilter.blur(); }
     e.stopPropagation();   // page keys must not fire while typing
   });
   document.addEventListener('bfb-lens', e => {

@@ -8,7 +8,7 @@ import { learnDoc } from './doc-icons';
 import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { isMarkdownExt } from './utils';
 import { holdScroll } from './scroll-hold';
-import { drawAll, drawInParts, spotOf, topOf, type Spot } from './long-doc';
+import { drawAll, drawInParts, partDrawn, spotOf, topOf, type Spot } from './long-doc';
 import { JSONL_EXTS, renderCode } from './renderers';
 import { diagnose, renderFile } from './formats';
 import { revealInTab, clearTabs } from './doc-tabs';
@@ -249,7 +249,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const held = holdScroll(page, () => topOf(page, remembered ?? 0) ?? 0, () => {
     if (scrollTimer) clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => rememberScroll(rawPath, spotOf(page)), 300);
-  });
+  }, () => partDrawn(page));
   // Leaving within the save's pause still keeps the spot.
   addEventListener('pagehide', () => { if (scrollTimer) clearTimeout(scrollTimer); rememberScroll(rawPath, held() ? remembered! : spotOf(page)); });
 

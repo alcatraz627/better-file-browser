@@ -104,6 +104,12 @@ export function fileSaving(host: FileEditorHost, doc: { text: string; mtime: num
       <button class="btn" data-size="sm" data-variant="outline" data-act="copy-all" title="Copy all the text">${UI_ICON.copyImage}<span>Copy</span></button>
       <button class="btn" data-size="sm" data-variant="outline" data-act="recheck" title="Look for the file again">${UI_ICON.rotate}<span>Try again</span></button>`;
   }
+  // The file stands there again, whoever put it back.
+  function back(): boolean {
+    if (!gone) return false;
+    gone = false; failed = ''; banner.hidden = true;
+    return true;
+  }
   function showConflict(): void {
     // Every look at the disk lands here while the two differ; redrawing would take the buttons from under a click.
     if (!banner.hidden && banner.querySelector('[data-act="overwrite"]')) return;
@@ -126,12 +132,14 @@ export function fileSaving(host: FileEditorHost, doc: { text: string; mtime: num
   const external = async (live: () => boolean) => {
     try {
       // A stat first, so an unchanged large file is not read again every poll.
-      if ((await notes.fileStat(host.root, host.rel)).mtime === doc.mtime || !live()) return;
+      const same = (await notes.fileStat(host.root, host.rel)).mtime === doc.mtime;
+      if (!live() || (same && !gone)) return;
       const now = await notes.fileRead(host.root, host.rel);
-      if (!live() || now.mtime === doc.mtime) return;
+      if (!live()) return;
+      const returned = back();
       // Touched but unchanged (a sync tool, a formatter that wrote the same
       // bytes): take the new time quietly, there is nothing to choose between.
-      if (now.text === doc.text) { doc = now; return; }
+      if (now.text === doc.text) { doc = now; if (returned) { paint(); save(false); } return; }
       // Follow changes on disk off: the banner offers Reload rather than swapping the text.
       if (!isDirty() && getSettings().followDisk !== false) { doc = now; take(now.text); o.buf.snap(); o.check(); paint(); }
       else showConflict();
@@ -177,7 +185,7 @@ export function fileSaving(host: FileEditorHost, doc: { text: string; mtime: num
       let now: { text: string; mtime: number };
       try { now = await notes.fileRead(host.root, host.rel); } catch (err) { host.status(errorText(err, 'Reading the file on disk')); return; }
       if (signal.aborted) return;
-      doc = now; take(now.text); banner.hidden = true; diffBox.hidden = true; paint(); host.typed?.(now.text);
+      back(); doc = now; take(now.text); banner.hidden = true; diffBox.hidden = true; paint(); host.typed?.(now.text);
     }
     else if (name === 'copy-all') { await navigator.clipboard.writeText(tw.text()); host.status('Copied all of the text'); }
     else if (name === 'recheck') void lookAgain();
