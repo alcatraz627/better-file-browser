@@ -26,6 +26,8 @@ function codeLines(html: string): string {
 function badUrl(url: string): boolean {
   return /^\s*(javascript|data|vbscript):/i.test(url);
 }
+/** A picture written into the document itself. An SVG is left out: it can hold more than a picture. */
+const picInText = (url: string) => /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url);
 
 function localFileUrl(path: string): string {
   const filePath = path.replace(/:\d+(?::\d+)?$/, '');
@@ -129,7 +131,7 @@ export function mdInline(s: string, baseUrl = '', o: { html?: boolean } = {}): s
   let out = esc(source);
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
   out = out.replace(/!\[([^\]]*)\]\(([^)\s]+?)\)/g, (_m, alt, url) => {
-    if (badUrl(url)) return alt;
+    if (badUrl(url) && !picInText(url)) return alt;
     return `<img src="${resolveMdUrl(baseUrl, url)}" alt="${alt}" loading="lazy">`;
   });
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+?)\)/g, (_m, t, url) => {

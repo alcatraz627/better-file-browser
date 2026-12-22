@@ -13,6 +13,9 @@ export const LISTING_CSS = `/* A hidden sidebar peeks out over the page from the
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
 [data-pan-on],[data-pan-on] *{cursor:grab}
 html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-select:none}
+/* The box dragged over rows to pick them. */
+html[data-banding] *{user-select:none}
+.fe-band{position:fixed;z-index:var(--z-tip);pointer-events:none;border:1px solid var(--ac);border-radius:var(--r-sm);background:var(--on)}
 #fe-edge.near::after{opacity:.55}
 #fe-edge[hidden]{display:none}
 #fe-edge[data-size="thin"]{width:var(--sp-3)}#fe-edge[data-size="wide"]{width:calc(var(--sp-9) + var(--sp-6))}

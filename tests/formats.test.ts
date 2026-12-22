@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { diagnose, formatFor, FORMATS } from '../src/formats';
+import { notebookMarkdown } from '../src/notebook';
 
 describe('formatFor', () => {
   it('maps each extension to its format and leaves code alone', () => {
@@ -79,6 +80,22 @@ describe('HTML', () => {
     const html = formatFor('html')!.rich('<p>hi</p>', 'file:///tmp/a.html');
     expect(html).toContain('sandbox="allow-same-origin"');
     expect(html).not.toContain('allow-scripts');
+  });
+});
+
+describe('a notebook', () => {
+  const book = (cells: unknown[]) => JSON.stringify({ cells, metadata: { language_info: { name: 'r' } } });
+  it('keeps words, code and results in order, in the notebook\'s language', () => {
+    const md = notebookMarkdown(book([{ cell_type: 'markdown', source: ['# A\n', 'b'] }, { cell_type: 'code', source: 'x <- 1', outputs: [{ text: ['1\n'] }, { data: { 'image/png': 'aGk=\n' } }, { ename: 'Oops', evalue: 'no' }] }]));
+    expect(md).toBe('# A\nb\n\n```r\nx <- 1\n```\n\n```text\n1\n```\n\n![Output](data:image/png;base64,aGk=)\n\n```text\nOops: no\n```');
+  });
+  it('a fence inside a cell does not end it early', () => {
+    expect(notebookMarkdown(book([{ cell_type: 'code', source: 's = "```"' }]))).toBe('````r\ns = "```"\n````');
+  });
+  it('shows its picture, and never a script dressed as one', () => {
+    const rich = (md: string) => formatFor('md')!.rich(md, 'file:///a/b.md');
+    expect(rich('![x](data:image/png;base64,aGk=)')).toContain('<img src="data:image/png;base64,aGk="');
+    for (const bad of ['data:text/html;base64,aGk=', 'data:image/svg+xml;base64,aGk=', 'javascript:alert(1)']) expect(rich(`![x](${bad})`)).not.toContain('<img');
   });
 });
 

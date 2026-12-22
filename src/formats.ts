@@ -10,6 +10,7 @@ import { parseAllDocuments, LineCounter } from 'yaml';
 import { esc, MARKDOWN_EXTS } from './utils';
 import { renderJsonTree, renderJsonl, renderValueTree, renderCode, unrenderableNote, renderDSVTable, TABLE_EXTS, readTable } from './renderers';
 import { renderMarkdown } from './markdown';
+import { notebookMarkdown } from './notebook';
 import { detailOf } from './errors';
 import { parseDiff } from './diff-model';
 import { renderDiff } from './diff-view';
@@ -228,6 +229,7 @@ export const FORMATS: Format[] = [
   { id: 'jsonl', label: 'JSON Lines', exts: ['jsonl', 'ndjson'], rich: safely(t => renderJsonl(t), 'json'), check: checkJsonl },
   { id: 'yaml', label: 'YAML', exts: ['yaml', 'yml'], rich: safely(t => richYaml(t), 'yaml'), check: t => checkYaml(t) },
   { id: 'html', label: 'HTML', exts: ['html', 'htm', 'xhtml'], rich: safely(richHtml, 'html'), check: checkHtml },
+  { id: 'notebook', label: 'Notebook', exts: ['ipynb'], rich: safely((t, h) => renderMarkdown(notebookMarkdown(t), h), 'json'), check: checkJson },
   { id: 'diff', label: 'Diff', exts: ['diff', 'patch'], rich: safely(renderDiff, 'diff'), check: t => parseDiff(t).problems.map(p => ({ ...p, severity: 'warn' })) },
 ];
 

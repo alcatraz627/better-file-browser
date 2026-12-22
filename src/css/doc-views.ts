@@ -83,9 +83,17 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 .fe-shot.on .fe-shot-tick{display:flex}
 .fe-shot-eye{position:absolute;right:var(--sp-2);bottom:var(--sp-2)}
 .fe-fb-form{margin:var(--sp-4) 0;padding:var(--sp-4)}
+/* An Office file: its sheets and the switch to its parts over the table or the page. */
+.fe-of{display:flex;flex-direction:column;height:100%;min-height:0}
+.fe-of-bar{flex:none;display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd)}
+.fe-of-bar[hidden]{display:none}
+.fe-of-sheets{min-width:0;overflow-x:auto;scrollbar-width:none}
+.fe-of-sheets:empty{display:none}
+.fe-of-n{flex:1;font-size:var(--fs-sm);color:var(--mt);white-space:nowrap}
+.fe-of-main{flex:1;min-height:0;overflow:auto}
 /* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
 :is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
-.fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
+.fe-ar{display:grid;grid-template-columns:clamp(200px,34%,480px) minmax(0,1fr);height:100%;min-height:0}
 .fe-ar-side{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-4) var(--sp-3);border-right:1px solid var(--bd)}
 .fe-ar-side>.tb{flex:none;width:auto;margin:0 var(--gut)}
 .fe-ar-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);padding:0 var(--row-px) 0 calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--mt)}

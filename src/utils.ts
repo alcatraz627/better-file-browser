@@ -22,9 +22,12 @@ export function fileHref(path: string): string {
   return base + path.split('/').map(encodeURIComponent).join('/');
 }
 
-/** Files that hold other files: zips, also by another name, then what bsdtar reads (native/file_peek.py). */
-export const ARCHIVE_EXTS = new Set(['zip', 'jar', 'war', 'apk', 'aab', 'ipa', 'crx', 'xpi', 'whl', 'vsix', 'nupkg', 'epub',
-  'docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'odt', 'ods', 'odp', 'pages', 'numbers', 'key',
+/** Office files that are zips of parts, and all the ones shown to read (native/office.py). */
+export const PACKED_OFFICE_EXTS = new Set(['docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'odt', 'ods', 'odp', 'pages', 'numbers', 'key']);
+export const OFFICE_EXTS = new Set([...PACKED_OFFICE_EXTS, 'xls', 'doc', 'ppt', 'rtf']);
+
+/** Files the notes host opens for bfb: Office files, zips by any name, then what bsdtar reads (native/file_peek.py). */
+export const ARCHIVE_EXTS = new Set([...OFFICE_EXTS, 'zip', 'jar', 'war', 'apk', 'aab', 'ipa', 'crx', 'xpi', 'whl', 'vsix', 'nupkg', 'epub',
   'tar', 'tgz', 'tbz', 'txz', 'gz', 'bz2', 'xz', 'pkg', 'xar', '7z', 'rar', 'iso', 'deb', 'rpm', 'cpio']);
 
 /** Markdown by any of its names: drawn as a page, and takes comments on its words. */
@@ -128,6 +131,7 @@ const KINDS: Record<string, string> = {
   env: 'Env', ini: 'INI', conf: 'Config', diff: 'Diff', patch: 'Patch', svg: 'SVG', proto: 'Protobuf', graphql: 'GraphQL',
   png: 'PNG image', jpg: 'JPEG image', jpeg: 'JPEG image', gif: 'GIF image', webp: 'WebP image', heic: 'HEIC image',
   ico: 'Icon', pdf: 'PDF', zip: 'ZIP archive', gz: 'Gzip archive', tar: 'Tar archive', dmg: 'Disk image',
+  docx: 'Word', doc: 'Word', xlsx: 'Excel', xls: 'Excel', pptx: 'PowerPoint', ppt: 'PowerPoint', pages: 'Pages', numbers: 'Numbers', key: 'Keynote', rtf: 'Rich text', ipynb: 'Notebook',
   mp4: 'Video', mov: 'Video', mp3: 'Audio', wav: 'Audio', makefile: 'Makefile', dockerfile: 'Dockerfile', gitignore: 'Git ignore',
 };
 export const kindName = (ext: string): string => KINDS[ext.toLowerCase()] ?? (ext ? `${ext.toUpperCase()} file` : 'File');

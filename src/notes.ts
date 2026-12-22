@@ -78,6 +78,9 @@ export interface NoteVersion { sha: string; when: number; reason: string }
 /** One thing inside an archive: its path there, its size, its size while packed, and when it was changed (seconds). */
 export interface ArchiveEntry { name: string; size: number; packed: number | null; when: number; dir: boolean }
 
+/** An Office file to read: one sheet's rows with the names of all of them, or a whole document as a page. `total` is what the sheet says it holds. */
+export interface OfficeFile { kind: 'table' | 'page'; names: string[]; at: number; rows?: string[][]; total?: number | null; cut?: boolean; html?: string }
+
 /// A document written lately, the project it is in, and when (seconds).
 export interface LateFile { path: string; mtime: number; project: string }
 
@@ -203,6 +206,8 @@ export const notes = {
   /// The repo a folder is in, or null.
   /** What an archive holds; a long list comes in parts. */
   archive: (path: string) => call<{ kind: string; bytes: number; capped: boolean; entries: ArchiveEntry[] }>({ op: 'archive', path, parts: true }),
+  /** An Office file to read; `sheet` picks one of a workbook's by its place. */
+  office: (path: string, sheet = 0) => call<OfficeFile>({ op: 'office', path, sheet, parts: true }),
   /** One file from inside an archive, or its first part. */
   archiveFile: (path: string, name: string) => call<{ size: number; cut: boolean; base64: string }>({ op: 'archiveFile', path, name, parts: true }),
   /** The first 64 KB of any file. */

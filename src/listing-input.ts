@@ -85,7 +85,7 @@ export function initListingInput(app: App, listing: Listing): void {
     if (!en) return;
     const i = ls.visible.indexOf(en);
     e.preventDefault();
-    if (en.isParent) { go(en.href); return; }
+    if (en.isParent) { app.goUp(); return; }
     if (selecting()) { if (sel.selectable(i)) { sel.toggleSel(i); selCount(); } return; }
     if (e.altKey) { app.strip.open(fullPath(rawPath, en), true); return; }
     if (e.shiftKey || e.metaKey || e.ctrlKey) {
@@ -175,7 +175,7 @@ export function initListingInput(app: App, listing: Listing): void {
   bind('pv-find', findInPreviewFiles, canFindInPreviewFiles);
   bind('pv-find-keys', keyInPreviewFind, findingInPreviewFiles);
   bind('pv-step', key => sel.previewStep(key === '↑' || key === '←' || key === 'k' ? -1 : 1), () => isPreviewOpen());
-  bind('open', () => { const en = lead(); if (en) go(en.href); }, () => onListing() && !!lead());
+  bind('open', () => { const en = lead(); if (en?.isParent) app.goUp(); else if (en) go(en.href); }, () => onListing() && !!lead());
   bind('look', () => { const en = lead(); if (en) sel.tryPreview(en); }, () => onListing() && !!lead());
   bind('select-all', () => sel.selectAll(), onListing);
   bind('copy-paths', () => sel.copySelection(), () => onListing() && ls.selSet.size > 0);

@@ -9,7 +9,8 @@ import { showMark, wireMarkPicker } from './doc-icon-ui';
 import { isMarkdownExt } from './utils';
 import { holdScroll } from './scroll-hold';
 import { drawAll, drawInParts, partDrawn, spotOf, topOf, type Spot } from './long-doc';
-import { JSONL_EXTS, renderCode } from './renderers';
+import { wireTable } from './data-table';
+import { JSONL_EXTS, TABLE_EXTS, readTable, renderCode, type DSVTable } from './renderers';
 import { diagnose, renderFile } from './formats';
 import { revealInTab, clearTabs } from './doc-tabs';
 import { ddHtml } from './controls';
@@ -145,6 +146,10 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
   const find = attachFind(page, document.getElementById('fe-ff-q') as HTMLInputElement, document.getElementById('fe-ff-n')!,
     document.getElementById('fe-ff-prev')!, document.getElementById('fe-ff-next')!);
   const isMd = isMarkdownExt(ext);
+  if (TABLE_EXTS.has(ext)) {
+    let of = '', table: DSVTable | null = null;
+    wireTable(page, () => { if (state.raw) return null; if (of !== state.text) { of = state.text; table = readTable(of, ext); } return table; });
+  }
   // In code the side card lists the file's symbols, and a click on a name looks it up.
   const code = mountCodeNav({ page, path: rawPath, ext, text: () => state.text, open: (path, line) => opts.openAt?.(path, line) });
   let column = savedColumnMode(opts.column);
@@ -184,7 +189,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     // front matter box, which still lists every value it could read.
     const fmEnd = isMd && !state.raw && /^---\r?\n/.test(state.text) ? state.text.split('\n').findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
     const inBox = fmEnd > 0 ? diags.filter(d => d.line <= fmEnd) : [];
-    page.innerHTML = diagStrip(diags.filter(d => !inBox.includes(d))) + (state.raw ? renderCode(state.text, JSONL_EXTS.has(ext) ? 'json' : ext) : renderBody(state.text, ext, href));
+    page.innerHTML = diagStrip(diags.filter(d => !inBox.includes(d))) + (state.raw ? renderCode(state.text, JSONL_EXTS.has(ext) || ext === 'ipynb' ? 'json' : ext) : renderBody(state.text, ext, href));
     const box = inBox.length ? page.querySelector('.fe-md-fm') : null;
     if (box) box.closest('details')?.setAttribute('open', '');
     if (box) box.insertAdjacentHTML('beforeend', `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join('')}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);

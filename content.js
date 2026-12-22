@@ -93,7 +93,10 @@
   function fileHref(path) {
     return base + path.split("/").map(encodeURIComponent).join("/");
   }
+  var PACKED_OFFICE_EXTS = /* @__PURE__ */ new Set(["docx", "xlsx", "pptx", "docm", "xlsm", "odt", "ods", "odp", "pages", "numbers", "key"]);
+  var OFFICE_EXTS = /* @__PURE__ */ new Set([...PACKED_OFFICE_EXTS, "xls", "doc", "ppt", "rtf"]);
   var ARCHIVE_EXTS = /* @__PURE__ */ new Set([
+    ...OFFICE_EXTS,
     "zip",
     "jar",
     "war",
@@ -106,17 +109,6 @@
     "vsix",
     "nupkg",
     "epub",
-    "docx",
-    "xlsx",
-    "pptx",
-    "docm",
-    "xlsm",
-    "odt",
-    "ods",
-    "odp",
-    "pages",
-    "numbers",
-    "key",
     "tar",
     "tgz",
     "tbz",
@@ -265,6 +257,17 @@
     gz: "Gzip archive",
     tar: "Tar archive",
     dmg: "Disk image",
+    docx: "Word",
+    doc: "Word",
+    xlsx: "Excel",
+    xls: "Excel",
+    pptx: "PowerPoint",
+    ppt: "PowerPoint",
+    pages: "Pages",
+    numbers: "Numbers",
+    key: "Keynote",
+    rtf: "Rich text",
+    ipynb: "Notebook",
     mp4: "Video",
     mov: "Video",
     mp3: "Audio",
@@ -1675,6 +1678,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     around: { args: { path: "string", line: "number?" }, reply: "around", fields: { from: "number", total: "number", lines: "array" } },
     archive: { args: { path: "string" }, reply: "archive", fields: { kind: "string", bytes: "number", capped: "boolean", entries: "array" } },
     archiveFile: { args: { path: "string", name: "string" }, reply: "archiveFile", fields: { size: "number", cut: "boolean", base64: "string" } },
+    office: { args: { path: "string", sheet: "number?" }, reply: "office", fields: { kind: "string", names: "array", at: "number" } },
     fileHead: { args: { path: "string" }, reply: "fileHead", fields: { size: "number", base64: "string" } },
     unmapped: { args: { path: "string" }, reply: "unmapped", fields: { kept: "boolean" }, desk: true },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
@@ -1845,6 +1849,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     /// The repo a folder is in, or null.
     /** What an archive holds; a long list comes in parts. */
     archive: (path) => call({ op: "archive", path, parts: true }),
+    /** An Office file to read; `sheet` picks one of a workbook's by its place. */
+    office: (path, sheet2 = 0) => call({ op: "office", path, sheet: sheet2, parts: true }),
     /** One file from inside an archive, or its first part. */
     archiveFile: (path, name2) => call({ op: "archiveFile", path, name: name2, parts: true }),
     /** The first 64 KB of any file. */
@@ -4032,7 +4038,8 @@ ${v}
     "jsonc",
     "graphql",
     "gql",
-    "proto"
+    "proto",
+    "ipynb"
   ]);
   var TABLE_EXTS = /* @__PURE__ */ new Set(["tsv", "csv"]);
   var JSONL_EXTS = /* @__PURE__ */ new Set(["jsonl", "ndjson"]);
@@ -4582,7 +4589,7 @@ ${v}
       return `<th data-col="${i3}" class="${numCols.has(i3) ? "num" : ""}${sort?.col === i3 ? " sorted" : ""}" title="Click to sort">${esc(h)}${arrow}${COL_HANDLE}</th>`;
     }).join("");
     const trs = rows2.map(
-      (r) => `<tr>${cols.map((_, i3) => `<td class="${numCols.has(i3) ? "num" : ""}">${esc(r[i3] ?? "")}</td>`).join("")}</tr>`
+      (r) => `<tr>${cols.map((_, i3) => `<td class="${numCols.has(i3) ? "num" : ""}"${/\n./.test(r[i3] ?? "") ? " data-lines" : ""}>${esc(r[i3] ?? "")}</td>`).join("")}</tr>`
     ).join("");
     return `${truncNote}<table class="fe-ql-table fe-rz"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
   }
@@ -4724,10 +4731,10 @@ ${v}
     ];
     if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words6, "word") });
     if (isMarkdownExt(e)) {
-      let fenced = false, heads = 0;
+      let fenced2 = false, heads = 0;
       for (const l of text2.split("\n")) {
-        if (/^\s*(```|~~~)/.test(l)) fenced = !fenced;
-        else if (!fenced && /^#{1,6}\s/.test(l)) heads++;
+        if (/^\s*(```|~~~)/.test(l)) fenced2 = !fenced2;
+        else if (!fenced2 && /^#{1,6}\s/.test(l)) heads++;
       }
       items.push({ key: "headings", label: "Headings", value: plural(heads, "heading") });
     }
@@ -11156,6 +11163,7 @@ ${end.comment}` : end.comment;
   function badUrl(url) {
     return /^\s*(javascript|data|vbscript):/i.test(url);
   }
+  var picInText = (url) => /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url);
   function localFileUrl(path) {
     const filePath = path.replace(/:\d+(?::\d+)?$/, "");
     return fileHref(filePath);
@@ -11301,7 +11309,7 @@ ${end.comment}` : end.comment;
     let out = esc(source2);
     out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+?)\)/g, (_m, alt, url) => {
-      if (badUrl(url)) return alt;
+      if (badUrl(url) && !picInText(url)) return alt;
       return `<img src="${resolveMdUrl(baseUrl, url)}" alt="${alt}" loading="lazy">`;
     });
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+?)\)/g, (_m, t, url) => {
@@ -11671,6 +11679,37 @@ ${end.comment}` : end.comment;
       html += `<section class="fe-md-footnotes"><ol>${listed2.map((id) => `<li id="fn-${esc(id)}">${mdInline(notes2.get(id), baseUrl)} <a href="#fnref-${esc(id)}" class="fe-md-fnback" title="Back to the text">\u21A9</a></li>`).join("")}</ol></section>`;
     }
     return linkLocalPaths(`<div class="fe-md"${baseUrl && !nested ? ` data-md-base="${esc(baseUrl)}"` : ""}>${html}</div>`);
+  }
+
+  // src/notebook.ts
+  var OUTPUT_MAX = 2e4;
+  var joined = (s) => Array.isArray(s) ? s.join("") : s ?? "";
+  function fenced(text2, lang) {
+    const longest = Math.max(2, ...(text2.match(/`{3,}/g) ?? []).map((f) => f.length));
+    const fence = "`".repeat(longest + 1);
+    return `${fence}${lang}
+${text2.replace(/\n$/, "")}
+${fence}`;
+  }
+  function output(o) {
+    if (o.ename) return fenced(`${o.ename}: ${o.evalue ?? ""}`, "text");
+    for (const kind of ["image/png", "image/jpeg"]) {
+      const pic2 = joined(o.data?.[kind]).replace(/\s/g, "");
+      if (pic2) return `![Output](data:${kind};base64,${pic2})`;
+    }
+    if (o.data?.["text/markdown"]) return joined(o.data["text/markdown"]);
+    const text2 = joined(o.text ?? o.data?.["text/plain"]);
+    return text2.trim() ? fenced(text2.length > OUTPUT_MAX ? text2.slice(0, OUTPUT_MAX) + "\n\u2026" : text2, "text") : "";
+  }
+  function notebookMarkdown(json2) {
+    const book = JSON.parse(json2);
+    if (!Array.isArray(book.cells)) throw new Error("it has no cells");
+    const lang = book.metadata?.language_info?.name ?? book.metadata?.kernelspec?.language ?? "python";
+    return book.cells.flatMap((c) => {
+      const text2 = joined(c.source);
+      if (c.cell_type !== "code") return [c.cell_type === "raw" ? fenced(text2, "text") : text2];
+      return [text2.trim() ? fenced(text2, lang) : "", ...(c.outputs ?? []).map(output)];
+    }).filter(Boolean).join("\n\n");
   }
 
   // src/line-diff.ts
@@ -12433,6 +12472,7 @@ ${end.comment}` : end.comment;
     { id: "jsonl", label: "JSON Lines", exts: ["jsonl", "ndjson"], rich: safely((t) => renderJsonl(t), "json"), check: checkJsonl },
     { id: "yaml", label: "YAML", exts: ["yaml", "yml"], rich: safely((t) => richYaml(t), "yaml"), check: (t) => checkYaml(t) },
     { id: "html", label: "HTML", exts: ["html", "htm", "xhtml"], rich: safely(richHtml, "html"), check: checkHtml2 },
+    { id: "notebook", label: "Notebook", exts: ["ipynb"], rich: safely((t, h) => renderMarkdown(notebookMarkdown(t), h), "json"), check: checkJson },
     { id: "diff", label: "Diff", exts: ["diff", "patch"], rich: safely(renderDiff, "diff"), check: (t) => parseDiff(t).problems.map((p) => ({ ...p, severity: "warn" })) }
   ];
   function renderFile(text2, ext2, href, host3) {
@@ -12577,10 +12617,10 @@ ${end.comment}` : end.comment;
     host3.replaceChildren(box3);
     const list5 = box3.querySelector(".fe-ar-list"), main = box3.querySelector(".fe-ar-main"), q2 = box3.querySelector("input");
     const open2 = /* @__PURE__ */ new Set();
-    const unfold = (n) => {
+    const unfold2 = (n) => {
       for (const k of n.kids.values()) if (k.kids.size) {
         open2.add(k.path);
-        unfold(k);
+        unfold2(k);
       }
     };
     const lone = (n) => {
@@ -12590,7 +12630,7 @@ ${end.comment}` : end.comment;
         lone(k[0]);
       }
     };
-    if (top2.n <= 40) unfold(top2);
+    if (top2.n <= 40) unfold2(top2);
     else lone(top2);
     let picked2 = "";
     const paint3 = () => {
@@ -12656,6 +12696,108 @@ ${end.comment}` : end.comment;
     paint3();
     if (first) void show(first.name);
     else main.innerHTML = emptyHtml("empty", "Pick a file");
+  }
+
+  // src/data-table.ts
+  function wireTable(host3, data) {
+    const sorts = /* @__PURE__ */ new WeakMap();
+    host3.addEventListener("click", (e) => {
+      const cell = e.target.closest(".fe-ql-table :is(th, td)"), table3 = cell && data();
+      if (!cell || !table3) return;
+      if (cell.matches("td")) {
+        unfold(cell);
+        return;
+      }
+      const col = Number(cell.dataset.col), was = sorts.get(table3);
+      const sort = { col, dir: was?.col === col && was.dir === "asc" ? "desc" : "asc" };
+      sorts.set(table3, sort);
+      const old = cell.closest("table"), note2 = old.previousElementSibling;
+      if (note2?.matches(".fe-ql-note")) note2.remove();
+      old.outerHTML = renderDSVTable(table3.head, sortDSVRows(table3.rows, col, sort.dir, table3.num.has(col)), table3.num, sort);
+    });
+  }
+  function unfold(td) {
+    if (getSelection()?.toString()) return;
+    if (td.hasAttribute("data-whole")) td.removeAttribute("data-whole");
+    else if (td.hasAttribute("data-lines") || td.scrollWidth > td.clientWidth + 1) td.setAttribute("data-whole", "");
+  }
+
+  // src/office-view.ts
+  var NAMES_WIDE = 70;
+  function mountPacked(host3, path) {
+    const ext2 = /\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? "";
+    if (OFFICE_EXTS.has(ext2)) mountOffice(host3, path, PACKED_OFFICE_EXTS.has(ext2));
+    else void mountArchive(host3, path);
+  }
+  function mountOffice(host3, path, hasParts) {
+    const box3 = document.createElement("div");
+    box3.className = "fe-of";
+    box3.innerHTML = '<div class="fe-of-bar"><div class="fe-of-sheets"></div><span class="fe-of-n"></span><div class="fe-of-how"></div></div><div class="fe-of-main fe-fv"></div>';
+    host3.replaceChildren(box3);
+    const part3 = (cls) => box3.querySelector(cls);
+    const main = part3(".fe-of-main"), bar2 = part3(".fe-of-bar"), sheets = part3(".fe-of-sheets"), count3 = part3(".fe-of-n"), how = part3(".fe-of-how");
+    let asked = 0, table3 = null;
+    wireTable(main, () => table3);
+    const paintTable = (f) => {
+      const [head = [], ...rows2] = f.rows ?? [];
+      table3 = { head, rows: rows2, num: numericCols(f.rows ?? []) };
+      main.innerHTML = head.length || rows2.length ? renderDSVTable(head, rows2, table3.num) : emptyHtml("empty", "An empty sheet", { icon: UI_ICON.file });
+      const n = rows2.length.toLocaleString("en");
+      count3.textContent = f.cut ? `First ${n}${f.total ? ` of ${(f.total - 1).toLocaleString("en")}` : ""} rows` : `${n} row${rows2.length === 1 ? "" : "s"}`;
+    };
+    const paintPage2 = (f) => {
+      main.innerHTML = '<iframe class="fe-ql-html" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="The document"></iframe>';
+      const doc = main.querySelector("iframe").contentDocument;
+      doc.open();
+      doc.write(f.html ?? "");
+      doc.close();
+      count3.textContent = "";
+    };
+    const paintSheets = (f) => {
+      const names2 = f.kind === "table" && f.names.length > 1 ? f.names : [];
+      const opts2 = names2.map((n, i3) => ({ value: String(i3), label: n || `Sheet ${i3 + 1}` }));
+      sheets.innerHTML = !names2.length ? "" : names2.join("").length + names2.length * 4 > NAMES_WIDE ? ddHtml("", opts2, "Sheet") : segHtml("", opts2, "Sheet");
+      if (!names2.length) return;
+      upgradeControls(sheets);
+      const pick = sheets.firstElementChild;
+      pick.value = String(f.at);
+      pick.addEventListener("change", () => void read3(Number(pick.value)));
+    };
+    async function read3(sheet2) {
+      const mine2 = ++asked;
+      if (!sheet2) main.innerHTML = emptyHtml("loading", "Reading\u2026");
+      try {
+        const f = await notes.office(path, sheet2);
+        if (mine2 !== asked || !box3.isConnected) return;
+        if (!sheets.firstElementChild) paintSheets(f);
+        if (f.kind === "table") paintTable(f);
+        else paintPage2(f);
+        main.scrollTop = main.scrollLeft = 0;
+      } catch (err) {
+        if (mine2 !== asked || !box3.isConnected) return;
+        main.innerHTML = emptyHtml("failed", errorText(err, "Opening it"), { icon: UI_ICON.file });
+        count3.textContent = "";
+      }
+      bar2.hidden = !hasParts && !sheets.firstElementChild && !count3.textContent;
+    }
+    if (hasParts) {
+      how.innerHTML = segHtml("", [{ value: "read", icon: UI_ICON.eye, hint: "Show it to read" }, { value: "parts", icon: UI_ICON.fmtCode, hint: "Show the files it is packed from" }], "View");
+      upgradeControls(how);
+      const seg = how.firstElementChild;
+      seg.value = "read";
+      seg.addEventListener("change", () => {
+        const parts2 = seg.value === "parts";
+        if (!how.querySelector(":focus-visible")) document.activeElement?.blur();
+        sheets.replaceChildren();
+        count3.textContent = "";
+        table3 = null;
+        if (parts2) {
+          asked++;
+          void mountArchive(main, path);
+        } else void read3(0);
+      });
+    }
+    void read3(0);
   }
 
   // src/keymap.ts
@@ -12727,7 +12869,7 @@ ${end.comment}` : end.comment;
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
     { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, once: true, icon: "trash" },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
-    { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
+    { id: "open", group: "Listing", title: "Open", keys: ["\u21A9", "\u2318\u2193"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
     { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true, icon: "external" },
     { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true, named: ".fe-act-pv" },
@@ -12739,6 +12881,7 @@ ${end.comment}` : end.comment;
     { id: "tree-reach", group: "Listing", title: "Filter opens folders (Tree)", keys: ["v f"], scope: "tree", own: true },
     { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true, icon: "list" },
     { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true, icon: "task" },
+    { id: "list-clear", group: "Listing", title: "Keep only the last one selected", keys: ["Esc"], scope: "listing", own: true, fixed: true },
     { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true, icon: "copyPath" },
     { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp", icon: "copyPath" },
     { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm", icon: "copy" },
@@ -13715,18 +13858,11 @@ ${end.comment}` : end.comment;
     let entry2 = null;
     let seq2 = 0;
     let table3 = null;
-    let sort = null;
     body.classList.add("fe-fv");
     body.addEventListener("scroll", () => {
       if (entry2) scrollMemo.set(entry2.href, body.scrollTop);
     });
-    body.addEventListener("click", (e) => {
-      const th = e.target.closest(".fe-ql-table th");
-      if (!th || !table3) return;
-      const col = parseInt(th.dataset.col);
-      sort = sort?.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: "asc" };
-      body.innerHTML = renderDSVTable(table3.head, sortDSVRows(table3.rows, col, sort.dir, table3.num.has(col)), table3.num, sort);
-    });
+    wireTable(body, () => table3);
     keepKeys();
     function keepKeys() {
       body.tabIndex = -1;
@@ -13747,7 +13883,6 @@ ${end.comment}` : end.comment;
       seq2++;
       entry2 = null;
       table3 = null;
-      sort = null;
       modes.hidden = true;
       if (p.pic) {
         p.pic.hidden = true;
@@ -13796,7 +13931,7 @@ ${end.comment}` : end.comment;
       }
       const path = decodeURIComponent(new URL(e.href, location.href).pathname);
       if (ARCHIVE_EXTS.has(ext2)) {
-        void mountArchive(body, path);
+        mountPacked(body, path);
         return;
       }
       if (!isMapped(ext2)) {
@@ -24792,14 +24927,14 @@ ${added}`;
       });
     }
     async write(id, h) {
-      let joined2 = false, tries = 0;
+      let joined3 = false, tries = 0;
       while (h.mine !== null) {
         const sent2 = h.mine, from = h.shown;
         try {
           await this.host.change((s) => s.text(id, sent2, from));
           h.shown = this.host.saved(id);
           if (h.mine === sent2) h.mine = null;
-          this.host.told(id, joined2 ? "joined" : "saved");
+          this.host.told(id, joined3 ? "joined" : "saved");
         } catch (e) {
           if (e.code !== "notes_conflict" || ++tries > TRIES) {
             this.host.told(id, { failed: e });
@@ -24814,7 +24949,7 @@ ${added}`;
           const theirs = this.host.saved(id);
           h.mine = bothTexts(from, theirs, h.mine ?? sent2);
           h.shown = theirs;
-          joined2 = true;
+          joined3 = true;
         }
       }
     }
@@ -25222,7 +25357,7 @@ ${added}`;
       ];
     });
   }
-  var joined = (had, more) => had.trim() ? `${had.trimEnd()}
+  var joined2 = (had, more) => had.trim() ? `${had.trimEnd()}
 ${more}` : more;
   function readFills(cfg, s, got) {
     const out = [];
@@ -25232,7 +25367,7 @@ ${more}` : more;
       if (!d && !x2) continue;
       if (note2) {
         const said2 = String(value2).trim(), had = s.notes[id] ?? "";
-        if (said2 && !had.includes(said2)) out.push({ kind: "note", id, from: had, to: joined(had, said2), said: said2 });
+        if (said2 && !had.includes(said2)) out.push({ kind: "note", id, from: had, to: joined2(had, said2), said: said2 });
       } else if (d) {
         const to = String(value2);
         if (to !== s.picks[id] && optionsOf(d).some((o) => o.code === to)) out.push({ kind: "pick", id, from: s.picks[id] ?? "", to });
@@ -25242,7 +25377,7 @@ ${more}` : more;
     if (left && cfg.notes !== false) out.push(asNote(s, left));
     return out;
   }
-  var asNote = (s, said2) => ({ kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, said2), said: said2 });
+  var asNote = (s, said2) => ({ kind: "end", id: "", from: s.endNotes, to: joined2(s.endNotes, said2), said: said2 });
   function withChanges(s, changes, back = false) {
     const out = { picks: { ...s.picks }, agree: { ...s.agree }, notes: { ...s.notes }, endNotes: s.endNotes };
     for (const c of changes) {
@@ -27535,30 +27670,30 @@ ${i3.text}`;
     acts.className = "fe-fb-acts";
     const edit2 = iconButton("", GLYPH.edit, "Edit"), sub = iconButton("", UI_ICON.add, "Add a sub-task");
     edit2.addEventListener("click", () => {
-      if (item2.done) unfold(true);
+      if (item2.done) unfold2(true);
       typeIn(li2, item2, "edit", wordsSpan(item2));
     });
     sub.addEventListener("click", () => {
-      if (item2.done) unfold(true);
+      if (item2.done) unfold2(true);
       typeIn(li2, item2, "sub", null);
     });
     acts.append(edit2, sub);
     li2.append(acts);
-    let unfold = (_on) => {
+    let unfold2 = (_on) => {
     };
     if (item2.done) {
       const key = keyOf(item2);
       const fold = iconButton("fe-fb-fold", UI_ICON.chevronDown, "Show all of it");
-      unfold = (on) => {
+      unfold2 = (on) => {
         if (on) opened2.add(key);
         else opened2.delete(key);
         li2.toggleAttribute("data-open", on);
         fold.setAttribute("aria-expanded", String(on));
         fold.title = on ? "Fold it" : "Show all of it";
       };
-      fold.addEventListener("click", () => unfold(!opened2.has(key)));
+      fold.addEventListener("click", () => unfold2(!opened2.has(key)));
       acts.append(fold);
-      unfold(opened2.has(key));
+      unfold2(opened2.has(key));
     }
     if (typing?.key === keyOf(item2)) {
       const t = typing, i3 = item2.asks.findIndex((a) => a.from - item2.from === t.off);
@@ -28960,6 +29095,9 @@ body{opacity:1!important}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
 [data-pan-on],[data-pan-on] *{cursor:grab}
 html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-select:none}
+/* The box dragged over rows to pick them. */
+html[data-banding] *{user-select:none}
+.fe-band{position:fixed;z-index:var(--z-tip);pointer-events:none;border:1px solid var(--ac);border-radius:var(--r-sm);background:var(--on)}
 #fe-edge.near::after{opacity:.55}
 #fe-edge[hidden]{display:none}
 #fe-edge[data-size="thin"]{width:var(--sp-3)}#fe-edge[data-size="wide"]{width:calc(var(--sp-9) + var(--sp-6))}
@@ -30088,13 +30226,17 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .tok-fn{color:var(--syn-fn)}.tok-regex{color:var(--syn-regex)}
 .tok-key{color:var(--syn-key)}.tok-section{color:var(--syn-section)}
 .tok-add{color:var(--syn-add)}.tok-del{color:var(--syn-del)}
-.fe-ql-table{border-collapse:collapse;width:100%;font:var(--fs-md) var(--mono)}
+/* As wide as its columns need: a wide window must not push them a screen apart. */
+.fe-ql-table{border-collapse:collapse;font:var(--fs-md) var(--mono)}
 .fe-ql-table th{position:sticky;top:0;background:var(--s2);padding:var(--sp-3) var(--sp-4);text-align:left;
   border-bottom:1px solid var(--bd);cursor:pointer;white-space:nowrap;color:var(--mt);font-weight:600;z-index:1}
 .fe-ql-table th:hover{color:var(--tx)}
 .fe-ql-table th.sorted{color:var(--ac)}
 .fe-ql-table td{padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--s2);white-space:pre;
-  max-width:340px;overflow:hidden;text-overflow:ellipsis}
+  max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
+/* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
+.fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}
 .fe-jt-root,.fe-jl-root{padding:var(--sp-4) var(--sp-5);font:var(--fs-md)/1.6 var(--mono)}
@@ -30292,9 +30434,17 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-shot.on .fe-shot-tick{display:flex}
 .fe-shot-eye{position:absolute;right:var(--sp-2);bottom:var(--sp-2)}
 .fe-fb-form{margin:var(--sp-4) 0;padding:var(--sp-4)}
+/* An Office file: its sheets and the switch to its parts over the table or the page. */
+.fe-of{display:flex;flex-direction:column;height:100%;min-height:0}
+.fe-of-bar{flex:none;display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd)}
+.fe-of-bar[hidden]{display:none}
+.fe-of-sheets{min-width:0;overflow-x:auto;scrollbar-width:none}
+.fe-of-sheets:empty{display:none}
+.fe-of-n{flex:1;font-size:var(--fs-sm);color:var(--mt);white-space:nowrap}
+.fe-of-main{flex:1;min-height:0;overflow:auto}
 /* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
 :is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
-.fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
+.fe-ar{display:grid;grid-template-columns:clamp(200px,34%,480px) minmax(0,1fr);height:100%;min-height:0}
 .fe-ar-side{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-4) var(--sp-3);border-right:1px solid var(--bd)}
 .fe-ar-side>.tb{flex:none;width:auto;margin:0 var(--gut)}
 .fe-ar-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);padding:0 var(--row-px) 0 calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--mt)}
@@ -33417,17 +33567,17 @@ th.sorted{color:var(--tx)}
         }
       });
       const nodes = [], starts = [];
-      let joined2 = "", lastBlock = null;
+      let joined3 = "", lastBlock = null;
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const block = node.parentElement.closest(BLOCK2);
-        if (nodes.length && block !== lastBlock) joined2 += "\n";
+        if (nodes.length && block !== lastBlock) joined3 += "\n";
         lastBlock = block;
         nodes.push(node);
-        starts.push(joined2.length);
-        joined2 += node.data;
+        starts.push(joined3.length);
+        joined3 += node.data;
       }
-      const lower2 = joined2.toLowerCase();
+      const lower2 = joined3.toLowerCase();
       const pieces2 = [];
       let n = 0, found = 0;
       for (let at2 = lower2.indexOf(q2); at2 !== -1 && found < MAX_HITS; at2 = lower2.indexOf(q2, at2 + q2.length), found++) {
@@ -36149,6 +36299,17 @@ ${d.message}` : d.message;
       document.getElementById("fe-ff-next")
     );
     const isMd = isMarkdownExt(ext2);
+    if (TABLE_EXTS.has(ext2)) {
+      let of = "", table3 = null;
+      wireTable(page, () => {
+        if (state2.raw) return null;
+        if (of !== state2.text) {
+          of = state2.text;
+          table3 = readTable(of, ext2);
+        }
+        return table3;
+      });
+    }
     const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts2.openAt?.(path, line2) });
     let column = savedColumnMode(opts2.column);
     const fe = document.getElementById("fe");
@@ -36185,7 +36346,7 @@ ${d.message}` : d.message;
       const diags = diagnose(ext2, state2.text);
       const fmEnd = isMd && !state2.raw && /^---\r?\n/.test(state2.text) ? state2.text.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
-      page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (state2.raw ? renderCode(state2.text, JSONL_EXTS.has(ext2) ? "json" : ext2) : renderBody(state2.text, ext2, href));
+      page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (state2.raw ? renderCode(state2.text, JSONL_EXTS.has(ext2) || ext2 === "ipynb" ? "json" : ext2) : renderBody(state2.text, ext2, href));
       const box3 = inBox.length ? page.querySelector(".fe-md-fm") : null;
       if (box3) box3.closest("details")?.setAttribute("open", "");
       if (box3) box3.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
@@ -37392,7 +37553,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     ) },
     { key: "mouse", label: "Mouse", hint: "Clicks and drags", icon: i('<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 7v4"/>'), tone: "var(--nc-blue)", desc: "The same gestures work on rows, sidebar items and tabs.", body: cards(
       "Gestures",
-      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename")) + card(UI_ICON.trash, T.orange, "Move to Trash", "The selected files, with Undo in the message.", keyFor("list-trash"))
+      card(POINTER, T.blue, "Click", "File previews, folder opens.", '<span class="fe-hc-tag">click</span>') + card(POINTER, T.teal, "Double-click", "Open the file page.", '<span class="fe-hc-tag">2\xD7</span>') + card(UI_ICON.tab, T.green, "\u2325-click", "Keep as a background tab.", "<kbd>\u2325</kbd>") + card(UI_ICON.tab, T.orange, "Middle-click", "The same, on any link or row.", '<span class="fe-hc-tag">middle</span>') + card(UI_ICON.folderOpen, T.blue, "A folder in Tree", "Click unfolds, double-click opens.", keyFor("tree-all")) + card(UI_ICON.link, T.teal, "A link in a file", "\u2325-click for a tab, then back.", keyFor("tab-back")) + card(UI_ICON.list, T.purple, "Right-click", "The item menu. Again on it: Chrome's.", keyFor("menu")) + card(UI_ICON.check, T.pink, "\u21E7 or \u2318-click", "Pick several.", "<kbd>\u21E7</kbd><kbd>\u2318</kbd>") + card(PI.drag, T.blue, "Drag over rows", "Picks what the box touches.", '<span class="fe-hc-tag">drag</span>') + card(PI.drag, T.yellow, "Drag", "Reorder tabs and Saved.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.tab, T.teal, "Wheel on tabs", "Steps through, wrapping.", '<span class="fe-hc-tag">wheel</span>') + card(UI_ICON.history, T.purple, "Recent pages", "The clock after the tabs.") + card(UI_ICON.rename, T.red, "Double-click a name", "Rename in the sidebar.", keyFor("side-rename")) + card(UI_ICON.trash, T.orange, "Move to Trash", "The selected files, with Undo in the message.", keyFor("list-trash"))
     ) + cards(
       "Panels",
       card(UI_ICON.preview, T.blue, "Dock the preview", "Float it, or pin it right.", keyFor("pv-dock")) + card(UI_ICON.fit, T.teal, "Resize", "Drag any edge or corner.", '<span class="fe-hc-tag">drag</span>') + card(UI_ICON.pin, T.yellow, "Kept preview", "A hover card opens here in the page, or pinned as a window.", '<span class="fe-hc-tag">drag</span>') + card(i('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>'), T.green, "Sidebar", "Toggle, or drag its edge.", keyFor("sidebar"))
@@ -37402,7 +37563,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       card(UI_ICON.fmtCode, T.blue, "Code", "Highlighted, numbered.") + card(UI_ICON.table, T.green, "CSV, TSV", "A sortable table.") + card(i('<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'), T.orange, "JSON", "A tree you can fold.") + card(UI_ICON.files, T.purple, "Markdown", "Rendered, with diagrams.") + card(UI_ICON.palette, T.yellow, "File icons", "Pick one in its toolbar.") + card(UI_ICON.image, T.pink, "Images", "Fit, zoom, rotate, copy.") + card(i('<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/>'), T.red, "Media, PDF", "Played or embedded.")
     ) + cards(
       "On a file page",
-      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.link, T.blue, "Paths", "A path in code is a link. Hover for a card.") + card(UI_ICON.stack, T.teal, "Archives", "Zip, Word, apk: look inside.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy. Preview first.")
+      card(UI_ICON.contents, T.blue, "Contents", "Jump between headings.", keyFor("fp-toc")) + card(PI.search, T.teal, "Find", "Inside this file.", keyFor("filter")) + card(UI_ICON.fmtCode, T.green, "Raw", "See the source.", keyFor("fp-raw")) + card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, "Width", "Full to narrow.", keyFor("fp-width")) + card(UI_ICON.link, T.blue, "Paths", "A path in code is a link. Hover for a card.") + card(UI_ICON.stack, T.teal, "Archives", "Zip, apk, tar: look inside.") + card(UI_ICON.file, T.green, "Office files", "Excel as a table, Word as pages.") + card(UI_ICON.export, T.pink, "Export", "Word, PDF, picture, zip, copy. Preview first.")
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
@@ -39734,6 +39895,12 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         paintSel();
         scrollToLead();
       },
+      pickSel(list5) {
+        ls.selSet.clear();
+        list5.filter(sel.selectable).forEach((i3) => ls.selSet.add(i3));
+        ls.selIdx = ls.anchor = list5.length ? list5[list5.length - 1] : -1;
+        paintSel();
+      },
       selectAll() {
         ls.selSet.clear();
         for (let i3 = 0; i3 < ls.visible.length; i3++) if (sel.selectable(i3)) ls.selSet.add(i3);
@@ -40987,7 +41154,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       const i3 = ls.visible.indexOf(en);
       e.preventDefault();
       if (en.isParent) {
-        go(en.href);
+        app2.goUp();
         return;
       }
       if (selecting()) {
@@ -41123,7 +41290,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     bind("pv-step", (key) => sel.previewStep(key === "\u2191" || key === "\u2190" || key === "k" ? -1 : 1), () => isPreviewOpen());
     bind("open", () => {
       const en = lead();
-      if (en) go(en.href);
+      if (en?.isParent) app2.goUp();
+      else if (en) go(en.href);
     }, () => onListing() && !!lead());
     bind("look", () => {
       const en = lead();
@@ -41217,6 +41385,73 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         toast(`Kept ${en.name} as a tab`);
       }
     })) : []);
+  }
+
+  // src/row-band.ts
+  var NOT_HERE2 = 'a, button, input, thead, .fe-tree-toggle, [draggable="true"], #fe-gallery';
+  var FAR_ENOUGH = 6;
+  function initRowBand(listing) {
+    const { ls, sel } = listing, scroll = el("fe-scroll");
+    bind("list-clear", () => sel.setSel(ls.selIdx), () => listingShown() && ls.selSet.size > 1);
+    scroll.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.pointerType === "touch" || e.target.closest(NOT_HERE2)) return;
+      const box3 = scroll.getBoundingClientRect();
+      if (e.clientX > box3.left + scroll.clientWidth) return;
+      const x0 = e.clientX, y0 = e.clientY + scroll.scrollTop, had = e.metaKey || e.shiftKey ? new Set(ls.selSet) : /* @__PURE__ */ new Set();
+      let band = null, x2 = x0, y = e.clientY, timer3 = 0;
+      const picked2 = /* @__PURE__ */ new Set();
+      const paint3 = () => {
+        const top2 = Math.min(y0 - scroll.scrollTop, y), left = Math.min(x0, x2), right = Math.max(x0, x2), bottom = Math.max(y0 - scroll.scrollTop, y);
+        const shownTop = Math.max(top2, box3.top), shownBottom = Math.min(bottom, box3.bottom);
+        Object.assign(band.style, { left: `${left}px`, top: `${shownTop}px`, width: `${right - left}px`, height: `${Math.max(0, shownBottom - shownTop)}px` });
+        els("#fe-scroll [data-idx]").forEach((row4) => {
+          const r = row4.getBoundingClientRect(), i3 = Number(row4.dataset.idx);
+          if (!r.height || !sel.selectable(i3)) return;
+          if (r.top < bottom && r.bottom > top2 && r.left < right && r.right > left) picked2.add(i3);
+          else picked2.delete(i3);
+        });
+        sel.pickSel([...had, ...picked2]);
+      };
+      const creep = () => {
+        const by = y < box3.top + 12 ? -12 : y > box3.bottom - 12 ? 12 : 0;
+        if (by) {
+          scroll.scrollTop += by;
+          paint3();
+        }
+        timer3 = requestAnimationFrame(creep);
+      };
+      const move = (m) => {
+        ({ clientX: x2, clientY: y } = m);
+        if (!band) {
+          if (Math.hypot(x2 - x0, y + scroll.scrollTop - y0) < FAR_ENOUGH) return;
+          band = document.createElement("div");
+          band.className = "fe-band";
+          (document.getElementById("fe") ?? document.body).append(band);
+          document.documentElement.setAttribute("data-banding", "");
+          getSelection()?.removeAllRanges();
+          timer3 = requestAnimationFrame(creep);
+        }
+        paint3();
+      };
+      const end = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        if (!band) return;
+        cancelAnimationFrame(timer3);
+        band.remove();
+        document.documentElement.removeAttribute("data-banding");
+        const swallow = (c) => {
+          c.preventDefault();
+          c.stopPropagation();
+        };
+        scroll.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => scroll.removeEventListener("click", swallow, true));
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    });
   }
 
   // src/gallery.ts
@@ -42389,8 +42624,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const after = await notes.savedList(r);
     adopt2(r, after);
     hooks?.refresh();
-    const joined2 = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
-    hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined2}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
+    const joined3 = after.items.length - n > 0 ? `, beside ${after.items.length - n} already there` : "";
+    hooks?.toast(`Saved now lives in your notes folder: ${n} ${n === 1 ? "save" : "saves"} written to .saved/${joined3}`, 12e3, { label: "undo", run: () => void undoMigration(r) });
     return "migrated";
   }
   async function undoMigration(r = root()) {
@@ -51411,6 +51646,8 @@ ${s}` : s || null;
       openSettings: () => {
       },
       goUp: () => {
+        const parts2 = rawPath.split("/").filter(Boolean), name2 = parts2.pop();
+        if (name2) textPref("bfb-lead:/" + parts2.map((p) => p + "/").join(""), "", "tab").set(name2);
         if (fileMode) {
           go(fileHref(folderPath2), "here", { exact: true });
           return;
@@ -51476,7 +51713,7 @@ ${s}` : s || null;
     }
     if (fileMode && archive) {
       fe.classList.add("fe-archive-page");
-      void mountArchive(el("fe-page"), rawPath);
+      mountPacked(el("fe-page"), rawPath);
     } else if (fileMode) {
       if (!isMapped(fileExt)) void notes.unmapped(rawPath);
       const href = viewHref || location.href;
@@ -51525,6 +51762,7 @@ ${s}` : s || null;
     const listing = initListing(app2, entries, { view: initView, density: initDensity, hidden: initHidden });
     initListingInput(app2, listing);
     initFileTrash(app2, listing);
+    initRowBand(listing);
     if (!homeMode) void mountFolderView(app2);
     initGallery(app2, listing);
     initSettingsUi(app2, listing);

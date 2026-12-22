@@ -31,6 +31,7 @@
   "around": {"args": {"path": "string", "line": "number?"}, "reply": "around", "fields": {"from": "number", "total": "number", "lines": "array"}},
   "archive": {"args": {"path": "string"}, "reply": "archive", "fields": {"kind": "string", "bytes": "number", "capped": "boolean", "entries": "array"}},
   "archiveFile": {"args": {"path": "string", "name": "string"}, "reply": "archiveFile", "fields": {"size": "number", "cut": "boolean", "base64": "string"}},
+  "office": {"args": {"path": "string", "sheet": "number?"}, "reply": "office", "fields": {"kind": "string", "names": "array", "at": "number"}},
   "fileHead": {"args": {"path": "string"}, "reply": "fileHead", "fields": {"size": "number", "base64": "string"}},
   "unmapped": {"args": {"path": "string"}, "reply": "unmapped", "fields": {"kept": "boolean"}, "desk": true},
   "projectOf": {"args": {"path": "string?"}, "reply": "projectOf", "fields": {"project": "string?"}},

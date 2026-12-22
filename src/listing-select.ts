@@ -40,6 +40,12 @@ export function listingSelection(app: App, ls: ListingState, o: { reach(i: numbe
       ls.selIdx = target;
       paintSel(); scrollToLead();
     },
+    pickSel(list) {
+      ls.selSet.clear();
+      list.filter(sel.selectable).forEach(i => ls.selSet.add(i));
+      ls.selIdx = ls.anchor = list.length ? list[list.length - 1] : -1;
+      paintSel();
+    },
     selectAll() {
       ls.selSet.clear();
       for (let i = 0; i < ls.visible.length; i++) if (sel.selectable(i)) ls.selSet.add(i);

@@ -130,6 +130,31 @@ try {
   await sleep(900);
   check(existsSync(join(h.fixture, 'held-b.txt')), 'a key held down does not go on to the next file');
 
+  // Picking and moving as on a Mac: a box dragged over rows, Esc, ⌘↓ into a folder, ⌘↑ back out onto it.
+  const desk = join(h.fixture, 'desk');
+  for (const n of ['a-dir/in.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt']) { mkdirSync(join(desk, n, '..'), { recursive: true }); writeFileSync(join(desk, n), n); }
+  await page.goto(`file://${desk}/`, { waitUntil: 'load' }); await has('e.txt', true); await sleep(400);
+  const lit2 = () => page.$$eval('#fe-tbody tr.selected .fe-nm', ns => ns.map(n => n.textContent.trim()).join());
+  const at = async n => page.evaluate(n => { const r = [...document.querySelectorAll('#fe-tbody tr')].find(r => r.querySelector('.fe-nm')?.textContent.trim() === n).getBoundingClientRect(); return { x: r.right - 60, y: r.top + r.height / 2 }; }, n);
+  const from = await at('b.txt'), to = await at('d.txt');
+  await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x - 80, to.y, { steps: 6 });
+  await page.screenshot({ path: shotPath('band') });
+  check(!!(await page.$('.fe-band')), 'dragging over rows draws a box');
+  await page.mouse.up(); await sleep(400);
+  check(await lit2() === 'b.txt,c.txt,d.txt', `and picks what it touches: ${await lit2()}`);
+  check(await page.evaluate(() => !getSelection().toString() && document.getElementById('fe-qlook')?.style.display !== 'flex' && !document.querySelector('.fe-band')), 'with no text selected and nothing opened');
+  await page.keyboard.press('Escape'); await sleep(200);
+  check((await lit2()).split(',').length === 1, `Esc lets the rest go: ${await lit2()}`);
+  const meta = async key => { await page.keyboard.down('Meta'); await page.keyboard.press(key); await page.keyboard.up('Meta'); };
+  await page.keyboard.press('End'); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await sleep(200);
+  check(await lit2() === 'a-dir', `the first row under the parent is the folder: ${await lit2()}`);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), meta('ArrowDown')]);
+  check(page.url().endsWith('/desk/a-dir/'), `⌘↓ opens it: ${page.url().split('/').slice(-3).join('/')}`);
+  await sleep(400);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), meta('ArrowUp')]); await has('e.txt', true); await sleep(400);
+  check(page.url().endsWith('/desk/') && await lit2() === 'a-dir', `⌘↑ goes back out with it selected: ${await lit2()}`);
+  await page.goto(`file://${h.fixture}/`, { waitUntil: 'load' }); await has('readme.md', true); await sleep(400);
+
   // Tab menu.
   await page.keyboard.press('m');
   await sleep(200);

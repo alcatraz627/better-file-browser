@@ -1122,6 +1122,45 @@ check(look('not.zip').get('code') == 'notes_bad_path' and take('a.docx', 'nope')
 r = file_peek.member(at('a.docx'), 'big.bin')   # it leaves the host in pieces, as a large note does above
 check(r['cut'] and len(said(r)) == file_peek.MEMBER and r['size'] == file_peek.MEMBER + 5, 'a large file comes cut, with its whole size')
 check(said(call({'op': 'fileHead', 'path': at('not.zip')})) == b'plain words', 'any file gives its first bytes')
+# Office files to read. The workbook is written by hand, so what Excel leaves out or writes oddly is in it.
+import office
+X = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+def book(name, sheets, shared=()):
+    with zipfile.ZipFile(at(name), 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('xl/workbook.xml', f'<workbook {X}><sheets>' + ''.join(f'<sheet name="{n}" sheetId="{i}" r:id="r{i}"{" state=" + chr(34) + "hidden" + chr(34) if n == "Secret" else ""}/>' for i, (n, _) in enumerate(sheets, 1)) + '</sheets></workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels', '<Relationships>' + ''.join(f'<Relationship Id="r{i}" Target="worksheets/sheet{i}.xml"/>' for i in range(1, len(sheets) + 1)) + '</Relationships>')
+        z.writestr('xl/styles.xml', f'<styleSheet {X}><numFmts><numFmt numFmtId="170" formatCode="&quot;due&quot; dd\\-mmm\\-yy"/><numFmt numFmtId="171" formatCode="[$$-409]#,##0.00;[Red]-0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="170"/><xf numFmtId="171"/><xf numFmtId="10"/><xf numFmtId="20"/></cellXfs></styleSheet>')
+        z.writestr('xl/sharedStrings.xml', f'<sst {X}>' + ''.join(f'<si>{s}</si>' for s in shared) + '</sst>')
+        for i, (_, body) in enumerate(sheets, 1): z.writestr(f'xl/worksheets/sheet{i}.xml', f'<worksheet {X}>{body}</worksheet>')
+read = lambda n, sheet=0: call({'op': 'office', 'path': at(n), 'sheet': sheet, 'parts': True})
+book('shop.xlsx', [
+    ('Stock', '<dimension ref="A1:F4"/><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>Due</t></is></c><c r="D1" t="s"><v>1</v></c></row>'
+              '<row r="3"><c r="A3"><v>0.30000000000000004</v></c><c r="B3" s="1"><v>46000</v></c><c r="C3" s="2"><v>46000.75</v></c><c r="D3" s="3"><v>1234.5</v></c><c r="E3" s="4"><v>0.125</v></c><c r="F3" s="5"><v>0.5</v></c></row>'
+              '<row r="4"><c r="A4" t="b"><v>1</v></c><c r="B4" t="e"><v>#N/A</v></c><c r="C4" t="str"><f>A1</f><v>made</v></c></row><row r="5"><c r="A5"/></row></sheetData>'),
+    ('Secret', '<sheetData><row r="1"><c><v>1</v></c></row></sheetData>'), ('Empty', '<sheetData/>'),
+], ('<t>Item</t><rPh sb="0" eb="1"><t>reading aid</t></rPh>', '<r><t>two </t></r><r><t>runs</t></r>'))
+r = read('shop.xlsx')
+check(r['names'] == ['Stock', 'Empty'] and r['kind'] == 'table', f'a workbook names its sheets, not the hidden one: {r.get("names")}')
+check(r['rows'][0] == ['Item', 'Due', '', 'two runs'], f'a cell sits in its own column, with its words whole: {r["rows"][0]}')
+check(r['rows'][1] == [] and r['rows'][2] == ['0.3', '2025-12-09', '2025-12-09 18:00', '1,234.50', '12.50%', '12:00'], f'numbers read as the sheet shows them, dates as dates, and an empty row stays: {r["rows"][1:3]}')
+check(r['rows'][3:] == [['TRUE', '#N/A', 'made']], f'so do yes and no, errors and sums: {r["rows"][3:]}')
+check(read('shop.xlsx', 1)['rows'] == [] and read('shop.xlsx', 9)['at'] == 1, 'another sheet opens by its place')
+rows = office.ROWS + 40
+book('long.xlsx', [('All', f'<dimension ref="A1:A{rows}"/><sheetData>' + ''.join(f'<row r="{i}"><c r="A{i}"><v>{i}</v></c></row>' for i in range(1, rows + 1)) + '</sheetData>')])
+r = read('long.xlsx')
+check(len(r['rows']) == office.ROWS and r['cut'] and r['total'] == rows, f'a long sheet comes cut, with how many rows it has: {len(r["rows"])} of {r["total"]}')
+open(at('saved.xlsx'), 'w').write('a,b\n1,"x, y"\n'); open(at('page.xlsx'), 'w').write('<!doctype html><p>Sign in')
+open(at('mark.xlsx'), 'wb').write(b'\x05Alice' + b' ' * 150)
+check(read('saved.xlsx')['rows'] == [['a', 'b'], ['1', 'x, y']] and 'web page' in read('page.xlsx')['message'] and 'holds nothing' in read('mark.xlsx')['message'], 'a download only named like a workbook shows its rows, or says what it is')
+if os.path.exists(office.QLMANAGE):
+    open(at('src.html'), 'w').write('<h1>Beds</h1><p>Turn the compost.</p><p><a href="https://example.com/x">more</a></p>')
+    for ext in ('docx', 'rtf'): subprocess.run(['/usr/bin/textutil', '-convert', ext, '-output', at('d.' + ext), at('src.html')], check=True)
+    for ext in ('docx', 'rtf'):
+        r = read('d.' + ext)
+        check(r.get('kind') == 'page' and 'Turn the compost.' in r['html'] and "default-src 'none'" in r['html'] and '<script' not in r['html'], f'a {ext} comes as a page that loads nothing from outside: {str(r)[:120]}')
+    page = office.Pictures(inside).page(['<!DOCTYPE html><script>x()</script><body onload="x()"><p>onload=1</p><img src="Attachment1.png"></body>'], 600)
+    check('x()' not in page and 'onload=1' in page and 'src=""' in page and 'width:600px' in page and 'overflow:visible' in page, 'what could run is taken out, and a picture that is not there is left empty')
+check(read('gone.docx').get('code') == 'notes_missing', 'one that is not there says so')
 open(at('x.zig'), 'w').write('a'); open(at('y.zig'), 'w').write('b')
 for n in ('x.zig', 'y.zig', 'x.zig', 'not.zip'): call({'op': 'unmapped', 'path': at(n)})
 check(file_peek.unmapped() == {'zig': [at('x.zig'), at('y.zig')], 'zip': [at('not.zip')]}, f'a type opened without a reader is kept once per file, the latest first: {file_peek.unmapped()}')

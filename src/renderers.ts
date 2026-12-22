@@ -13,7 +13,7 @@ export const CODE_EXTS = new Set([
   'css', 'scss', 'less', 'html', 'htm', 'xml', 'svg', 'vue', 'svelte',
   'yaml', 'yml', 'toml', 'ini', 'conf', 'env', 'sql',
   ...MARKDOWN_EXTS, 'txt', 'log', 'rst', 'lock', 'gitignore', 'csv',
-  'diff', 'patch', 'dockerfile', 'containerfile', 'makefile', 'jsonc', 'graphql', 'gql', 'proto',
+  'diff', 'patch', 'dockerfile', 'containerfile', 'makefile', 'jsonc', 'graphql', 'gql', 'proto', 'ipynb',
 ]);
 export const TABLE_EXTS = new Set(['tsv', 'csv']);
 export const JSONL_EXTS = new Set(['jsonl', 'ndjson']);
@@ -492,7 +492,7 @@ export function renderDSVTable(header: string[], dataRows: string[][], numCols: 
     return `<th data-col="${i}" class="${numCols.has(i) ? 'num' : ''}${sort?.col === i ? ' sorted' : ''}" title="Click to sort">${esc(h)}${arrow}${COL_HANDLE}</th>`;
   }).join('');
   const trs = rows.map(r =>
-    `<tr>${cols.map((_, i) => `<td class="${numCols.has(i) ? 'num' : ''}">${esc(r[i] ?? '')}</td>`).join('')}</tr>`
+    `<tr>${cols.map((_, i) => `<td class="${numCols.has(i) ? 'num' : ''}"${/\n./.test(r[i] ?? '') ? ' data-lines' : ''}>${esc(r[i] ?? '')}</td>`).join('')}</tr>`
   ).join('');
   return `${truncNote}<table class="fe-ql-table fe-rz"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
 }

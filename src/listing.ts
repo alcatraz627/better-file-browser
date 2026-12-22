@@ -49,6 +49,8 @@ export interface Selection {
   setSel(i: number): void;
   toggleSel(i: number): void;
   rangeSel(i: number): void;
+  /** Pick exactly these rows; the last of them leads. */
+  pickSel(list: number[]): void;
   selectAll(): void;
   moveSel(step: number): void;
   copySelection(): void;

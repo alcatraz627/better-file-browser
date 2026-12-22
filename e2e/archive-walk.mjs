@@ -26,6 +26,18 @@ try {
   for (let i = 0; i < 60; i++) writeFileSync(join(src, 'app', 'lib', 'deep', `mod${i}.lua`), `-- module ${i}\nreturn ${i}\n`);
   writeFileSync(join(src, 'app', 'README.md'), '# Packed app\n');
   execFileSync('zip', ['-qr', join(dir, 'letter.docx'), '[Content_Types].xml', 'word'], { cwd: src });
+  // A real Word file, and a workbook with two sheets, one longer than its window.
+  writeFileSync(join(src, 'beds.html'), '<h1>Beds</h1><p>Turn the compost.</p>');
+  execFileSync('/usr/bin/textutil', ['-convert', 'docx', '-output', join(dir, 'beds.docx'), join(src, 'beds.html')]);
+  mkdirSync(join(src, 'xl', 'worksheets'), { recursive: true }); mkdirSync(join(src, 'xl', '_rels'));
+  writeFileSync(join(src, 'xl', 'workbook.xml'), '<workbook xmlns:r="r"><sheets><sheet name="Seed" r:id="a"/><sheet name="Tools" r:id="b"/></sheets></workbook>');
+  writeFileSync(join(src, 'xl', '_rels', 'workbook.xml.rels'), '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/><Relationship Id="b" Target="worksheets/sheet2.xml"/></Relationships>');
+  const cells = rows => `<worksheet><sheetData>${rows.map(r => `<row>${r.map(c => typeof c === 'number' ? `<c><v>${c}</v></c>` : `<c t="inlineStr"><is><t>${c}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  writeFileSync(join(src, 'xl', 'worksheets', 'sheet1.xml'), cells([['Name', 'Count', 'Note'], ['Leek', 9, 'Sow in March, under cover, and thin them out once they are as thick as a pencil. '.repeat(12)], ['Kale', 40, 'Hardy'], ['Beet', 7, 'one\ntwo\nthree']]));
+  writeFileSync(join(src, 'xl', 'worksheets', 'sheet2.xml'), cells([['Tool'], ['Spade']]));
+  execFileSync('zip', ['-qr', join(dir, 'shed.xlsx'), 'xl'], { cwd: src });
+  writeFileSync(join(dir, 'yield.ipynb'), JSON.stringify({ cells: [{ cell_type: 'markdown', source: ['# Yield\n', 'By bed.'] }, { cell_type: 'code', source: ['print(1 + 1)'], outputs: [{ output_type: 'stream', text: ['2\n'] }, { data: { 'image/png': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' } }] }], metadata: {}, nbformat: 4 }));
+  writeFileSync(join(dir, 'sow.csv'), 'name,count\nLeek,9\nKale,40\nBeet,7\n');
   execFileSync('tar', ['-czf', join(dir, 'app.tar.gz'), 'app'], { cwd: src });
   writeFileSync(join(dir, 'tool.zig'), '// add two\nconst std = @import("std");\npub fn add(a: i32) i32 {\n    return a + 2;\n}\n');
   writeFileSync(join(dir, 'blob.qqz'), Buffer.concat([Buffer.from([0, 1, 2, 0, 255, 3]), Buffer.from('hidden words here'), Buffer.alloc(200, 7)]));
@@ -39,8 +51,39 @@ try {
   const names = () => page.$$eval('.fe-ar-row > span:not(.fe-ar-chev)', r => r.map(x => x.textContent));
   const main = () => page.$eval('.fe-ar-main', m => m.innerText);
 
+  // Office files read as what they are, with their parts behind a switch.
+  const col = n => page.$$eval('.fe-ql-table tbody tr', (r, n) => r.map(x => x.cells[n].textContent).join(), n);
+  await look('shed.xlsx');
+  check(await until(async () => await col(0) === 'Leek,Kale,Beet'), 'a workbook opens as a table', await page.$eval('#fe-ql-body', b => b.innerText.slice(0, 200)));
+  await shot(page, 'office-sheet');
+  await page.click('.fe-ql-table th[data-col="1"]');
+  check(await col(1) === '7,9,40', 'a header sorts it, numbers as numbers', await col(1));
+  const tall = () => page.$eval('.fe-ql-table tbody tr:nth-child(2)', r => r.getBoundingClientRect().height);
+  const was = await tall();
+  await page.click('.fe-ql-table tbody tr:nth-child(2) td:nth-child(3)');
+  check(await tall() > was * 1.8, 'a click on a cell cut short shows all of it', [was, await tall()]);
+  await page.click('.fe-ql-table tbody tr:nth-child(2) td:nth-child(3)');
+  check(await tall() === was, 'and the next one folds it');
+  const rows = await page.$$eval('.fe-ql-table tbody tr', r => r.map(x => Math.round(x.getBoundingClientRect().height)));
+  check(new Set(rows).size === 1, 'a cell of several lines leaves its row as tall as the others', rows);
+  await page.click('.fe-of-sheets [data-v="1"]');
+  check(await until(async () => await col(0) === 'Spade'), 'its other sheet is a click away');
+  await look('beds.docx');
+  const doc = () => page.$eval('.fe-of-main iframe', f => { const b = f.contentDocument.body, r = b.getBoundingClientRect(); return { text: b.innerText, off: Math.abs((r.left + r.right) / 2 * (b.currentCSSZoom ?? 1) / (b.currentCSSZoom ?? 1) - f.clientWidth / 2) }; });
+  check(await until(async () => (await doc()).text.includes('Turn the compost.')), 'a Word file opens as its page');
+  check((await doc()).off < 12, 'in the middle of the window', (await doc()).off);
+  await shot(page, 'office-word');
+  await page.click('.fe-of-how [data-v="parts"]');
+  check(await until(async () => (await names()).includes('document.xml')), 'its parts are behind the switch');
+  await page.click('.fe-of-how [data-v="read"]');
+  check(await until(async () => (await doc()).text.includes('Beds')), 'and the switch goes back');
+  await look('yield.ipynb');
+  check(await until(() => page.$eval('#fe-ql-body .fe-md', m => m.querySelector('h1').textContent.includes('Yield') && /print\(1 \+ 1\)/.test(m.textContent) && !!m.querySelector('img')?.naturalWidth)), 'a notebook reads as a document, with what its code drew');
+
   await look('letter.docx');
-  check(await until(async () => (await main()).includes('Hello from Word')), 'a Word file opens on its text');
+  await until(() => page.$('.fe-of-how [data-v="parts"]'));
+  await page.click('.fe-of-how [data-v="parts"]');
+  check(await until(async () => (await main()).includes('Hello from Word')), 'the parts of a Word file open on its text');
   check(JSON.stringify(await names()) === JSON.stringify(['word', 'media', 'dot.png', 'document.xml', '[Content_Types].xml']), 'beside everything in it, folders first', await names());
   check(/<w:p>\s*\n[\s\d]*<w:t>Hello from Word<\/w:t>/.test(await main()), 'its XML laid out a line an element', (await main()).slice(0, 300));
   await shot(page, 'archive-docx');
@@ -77,6 +120,8 @@ try {
   // Pages of their own.
   await page.goto(`file://${dir}/#view=letter.docx`, { waitUntil: 'load' });
   await page.reload({ waitUntil: 'load' });
+  await until(() => page.$('.fe-of-how [data-v="parts"]'));
+  await page.click('.fe-of-how [data-v="parts"]');
   check(await until(async () => (await main()).includes('Hello from Word')), 'an archive has a page of its own');
   check(await page.evaluate(() => !document.querySelector('#fe-fp-bar')?.checkVisibility()), 'without the buttons for text');
   await shot(page, 'archive-page');
@@ -86,6 +131,11 @@ try {
   check(fit.under && fit.wide > 250 && fit.page, 'in a narrow window the file sits under the list', fit);
   await shot(page, 'archive-narrow');
   await page.setViewport({ width: 1300, height: 860 });
+  await page.goto('about:blank');
+  await page.goto(`file://${dir}/#view=sow.csv`, { waitUntil: 'load' });
+  await until(async () => await col(0) === 'Leek,Kale,Beet');
+  await page.click('.fe-ql-table th[data-col="1"]');
+  check(await col(1) === '7,9,40', 'a table sorts on a page of its own too', await col(1));
   await page.goto(`file://${dir}/tool.zig`, { waitUntil: 'load' });
   check(await until(() => page.$$eval('#fe-page .tok-cmt', t => t.some(x => x.textContent === '// add two'))), 'an unknown text file opens in bfb, coloured');
 } catch (err) { console.error(err); failed++; }

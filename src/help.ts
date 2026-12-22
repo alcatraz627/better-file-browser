@@ -103,6 +103,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.link, T.teal, 'A link in a file', '⌥-click for a tab, then back.', keyFor('tab-back')) +
       card(UI_ICON.list, T.purple, 'Right-click', 'The item menu. Again on it: Chrome\'s.', keyFor('menu')) +
       card(UI_ICON.check, T.pink, '⇧ or ⌘-click', 'Pick several.', '<kbd>⇧</kbd><kbd>⌘</kbd>') +
+      card(PI.drag, T.blue, 'Drag over rows', 'Picks what the box touches.', '<span class="fe-hc-tag">drag</span>') +
       card(PI.drag, T.yellow, 'Drag', 'Reorder tabs and Saved.', '<span class="fe-hc-tag">drag</span>') +
       card(UI_ICON.tab, T.teal, 'Wheel on tabs', 'Steps through, wrapping.', '<span class="fe-hc-tag">wheel</span>') +
       card(UI_ICON.history, T.purple, 'Recent pages', 'The clock after the tabs.') +
@@ -129,7 +130,8 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.fmtCode, T.green, 'Raw', 'See the source.', keyFor('fp-raw')) +
       card(i('<path d="M3 12h18M3 6h18M3 18h18"/>'), T.orange, 'Width', 'Full to narrow.', keyFor('fp-width')) +
       card(UI_ICON.link, T.blue, 'Paths', 'A path in code is a link. Hover for a card.') +
-      card(UI_ICON.stack, T.teal, 'Archives', 'Zip, Word, apk: look inside.') +
+      card(UI_ICON.stack, T.teal, 'Archives', 'Zip, apk, tar: look inside.') +
+      card(UI_ICON.file, T.green, 'Office files', 'Excel as a table, Word as pages.') +
       card(UI_ICON.export, T.pink, 'Export', 'Word, PDF, picture, zip, copy. Preview first.')) },
 
   { key: 'notes', label: 'Notes and AI', hint: 'Write, ask, comment', icon: UI_ICON.notes, tone: 'var(--nc-orange)', desc: 'Plain Markdown on your disk, and models that read it.', body:

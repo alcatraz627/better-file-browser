@@ -21,7 +21,7 @@ import { SHELL_CSS } from './styles-shell';
 import { PRINT_CSS, initPrint } from './doc-print';
 import { setUiScale } from './chrome';
 import { themeMode, resolveTheme, followSystem, appIconUrl, dressWindow } from './theme';
-import { mountArchive } from './archive-view';
+import { mountPacked } from './office-view';
 import { isMapped } from './file-view';
 import { esc, viewOf, pageHref, fileHref, fileBase, isFileUrl } from './utils';
 import { samePlace } from './places';
@@ -40,6 +40,7 @@ import { initChrome } from './chrome';
 import { initListing } from './listing';
 import { initListingInput } from './listing-input';
 import { initFileTrash } from './file-trash';
+import { initRowBand } from './row-band';
 import { initGallery } from './gallery';
 import { initFocusNav } from './focus-nav';
 import { initSidebar } from './sidebar';
@@ -263,6 +264,9 @@ loadKv().catch(() => {}).then(function () {
     refreshSaved: () => {}, refreshNotes: () => {}, newNote: () => {}, newNoteFromClipboard: () => {}, newNoteCopyPath: () => {}, paintSync: () => {}, pickNotesFolder: () => {},
     openInTerminal: () => {}, openHelp: () => {}, openSettings: () => {},
     goUp: () => {
+      // The folder above opens on the row this page came from.
+      const parts = rawPath.split('/').filter(Boolean), name = parts.pop();
+      if (name) textPref('bfb-lead:/' + parts.map(p => p + '/').join(''), '', 'tab').set(name);
       if (fileMode) { go(fileHref(folderPath), 'here', { exact: true }); return; }
       const up = entries.find(x => x.isParent);
       if (up) go(up.href, 'here', { exact: true });
@@ -306,7 +310,7 @@ loadKv().catch(() => {}).then(function () {
   }
   if (fileMode && archive) {
     fe.classList.add('fe-archive-page');
-    void mountArchive(el('fe-page'), rawPath);
+    mountPacked(el('fe-page'), rawPath);
   } else if (fileMode) {
     if (!isMapped(fileExt!)) void notes.unmapped(rawPath);
     const href = viewHref || location.href;
@@ -345,6 +349,7 @@ loadKv().catch(() => {}).then(function () {
   const listing = initListing(app, entries, { view: initView, density: initDensity, hidden: initHidden });
   initListingInput(app, listing);
   initFileTrash(app, listing);
+  initRowBand(listing);
   // The folder view goes first: it says at once when it may replace the listing, so Gallery opens nothing for it.
   if (!homeMode) void mountFolderView(app);
   initGallery(app, listing);

@@ -7,14 +7,16 @@ import { ARCHIVE_EXTS, esc, fmtSize, getExt } from './utils';
 import { IMG_EXTS } from './icons';
 import { UI_ICON } from './control-icons';
 import { segHtml, upgradeControls, type ValuedEl } from './controls';
-import { TABLE_EXTS, JSONL_EXTS, CODE_EXTS, renderCode, sortDSVRows, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
+import { TABLE_EXTS, JSONL_EXTS, CODE_EXTS, renderCode, renderDSVTable, sniffBinary, unrenderableNote, readTable, type DSVTable } from './renderers';
 import { fetchFileText, FileFetchError } from './file-fetch';
 import { fileMeta, metaSummary } from './file-meta';
 import { mountImageTools } from './image-tools';
 import { openWithMenu, ownCommands } from './open-with';
 import { getSettings } from './storage';
 import { formatFor, renderFile } from './formats';
-import { bytesHtml, bytesOf, mountArchive } from './archive-view';
+import { bytesHtml, bytesOf } from './archive-view';
+import { wireTable } from './data-table';
+import { mountPacked } from './office-view';
 import { notes } from './notes';
 import { keyToken } from './commands';
 import { FRAME_KEY } from './frame-keys';
@@ -89,19 +91,10 @@ export function mountFileView(p: FileViewParts): FileView {
   });
   let entry: Entry | null = null;
   let seq = 0;
-  // Table-sort state for the .tsv or .csv on screen.
-  let table: DSVTable | null = null;
-  let sort: { col: number; dir: 'asc' | 'desc' } | null = null;
+  let table: DSVTable | null = null;   // the .tsv or .csv on screen
   body.classList.add('fe-fv');
   body.addEventListener('scroll', () => { if (entry) scrollMemo.set(entry.href, body.scrollTop); });
-  // Table headers sort; the body is drawn again per click, so it listens here.
-  body.addEventListener('click', e => {
-    const th = (e.target as HTMLElement).closest<HTMLElement>('.fe-ql-table th');
-    if (!th || !table) return;
-    const col = parseInt(th.dataset.col!);
-    sort = sort?.col === col ? { col, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' };
-    body.innerHTML = renderDSVTable(table.head, sortDSVRows(table.rows, col, sort.dir, table.num.has(col)), table.num, sort);
-  });
+  wireTable(body, () => table);
   keepKeys();
 
   // A page or PDF shown here takes the keyboard when it is clicked, and the
@@ -128,7 +121,7 @@ export function mountFileView(p: FileViewParts): FileView {
 
   function clear(): void {
     seq++; entry = null;
-    table = null; sort = null;
+    table = null;
     modes.hidden = true;
     if (p.pic) { p.pic.hidden = true; p.pic.replaceChildren(); }
     body.innerHTML = '';
@@ -154,7 +147,7 @@ export function mountFileView(p: FileViewParts): FileView {
     if (AUDIO_EXTS.has(ext)) { body.innerHTML = `<div class="fe-ql-center"><audio src="${esc(e.href)}" controls></audio></div>`; return; }
     if (FONT_EXTS.has(ext))  { body.innerHTML = fontSpecimen(e.href); return; }
     const path = decodeURIComponent(new URL(e.href, location.href).pathname);
-    if (ARCHIVE_EXTS.has(ext)) { void mountArchive(body, path); return; }
+    if (ARCHIVE_EXTS.has(ext)) { mountPacked(body, path); return; }
     if (!isMapped(ext)) { void readUnknown(e, ext, path, mine); return; }
     readText(e, ext, mine);
   }

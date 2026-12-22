@@ -16,13 +16,17 @@ export const READING_CSS = `/* Wrap (Settings, and the file bar toggle): long li
 .tok-fn{color:var(--syn-fn)}.tok-regex{color:var(--syn-regex)}
 .tok-key{color:var(--syn-key)}.tok-section{color:var(--syn-section)}
 .tok-add{color:var(--syn-add)}.tok-del{color:var(--syn-del)}
-.fe-ql-table{border-collapse:collapse;width:100%;font:var(--fs-md) var(--mono)}
+/* As wide as its columns need: a wide window must not push them a screen apart. */
+.fe-ql-table{border-collapse:collapse;font:var(--fs-md) var(--mono)}
 .fe-ql-table th{position:sticky;top:0;background:var(--s2);padding:var(--sp-3) var(--sp-4);text-align:left;
   border-bottom:1px solid var(--bd);cursor:pointer;white-space:nowrap;color:var(--mt);font-weight:600;z-index:1}
 .fe-ql-table th:hover{color:var(--tx)}
 .fe-ql-table th.sorted{color:var(--ac)}
 .fe-ql-table td{padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--s2);white-space:pre;
-  max-width:340px;overflow:hidden;text-overflow:ellipsis}
+  max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
+/* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
+.fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}
 .fe-jt-root,.fe-jl-root{padding:var(--sp-4) var(--sp-5);font:var(--fs-md)/1.6 var(--mono)}

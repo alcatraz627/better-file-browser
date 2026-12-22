@@ -456,6 +456,9 @@ body{opacity:1!important}
 /* Drag to scroll (drag-pan.ts): the hand while the key is held over a page, the closed hand while dragging. */
 [data-pan-on],[data-pan-on] *{cursor:grab}
 html[data-pan="grabbing"],html[data-pan="grabbing"] *{cursor:grabbing;user-select:none}
+/* The box dragged over rows to pick them. */
+html[data-banding] *{user-select:none}
+.fe-band{position:fixed;z-index:var(--z-tip);pointer-events:none;border:1px solid var(--ac);border-radius:var(--r-sm);background:var(--on)}
 #fe-edge.near::after{opacity:.55}
 #fe-edge[hidden]{display:none}
 #fe-edge[data-size="thin"]{width:var(--sp-3)}#fe-edge[data-size="wide"]{width:calc(var(--sp-9) + var(--sp-6))}
@@ -1584,13 +1587,17 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .tok-fn{color:var(--syn-fn)}.tok-regex{color:var(--syn-regex)}
 .tok-key{color:var(--syn-key)}.tok-section{color:var(--syn-section)}
 .tok-add{color:var(--syn-add)}.tok-del{color:var(--syn-del)}
-.fe-ql-table{border-collapse:collapse;width:100%;font:var(--fs-md) var(--mono)}
+/* As wide as its columns need: a wide window must not push them a screen apart. */
+.fe-ql-table{border-collapse:collapse;font:var(--fs-md) var(--mono)}
 .fe-ql-table th{position:sticky;top:0;background:var(--s2);padding:var(--sp-3) var(--sp-4);text-align:left;
   border-bottom:1px solid var(--bd);cursor:pointer;white-space:nowrap;color:var(--mt);font-weight:600;z-index:1}
 .fe-ql-table th:hover{color:var(--tx)}
 .fe-ql-table th.sorted{color:var(--ac)}
 .fe-ql-table td{padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--s2);white-space:pre;
-  max-width:340px;overflow:hidden;text-overflow:ellipsis}
+  max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
+/* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
+.fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}
 .fe-jt-root,.fe-jl-root{padding:var(--sp-4) var(--sp-5);font:var(--fs-md)/1.6 var(--mono)}
@@ -1788,9 +1795,17 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-shot.on .fe-shot-tick{display:flex}
 .fe-shot-eye{position:absolute;right:var(--sp-2);bottom:var(--sp-2)}
 .fe-fb-form{margin:var(--sp-4) 0;padding:var(--sp-4)}
+/* An Office file: its sheets and the switch to its parts over the table or the page. */
+.fe-of{display:flex;flex-direction:column;height:100%;min-height:0}
+.fe-of-bar{flex:none;display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--bd)}
+.fe-of-bar[hidden]{display:none}
+.fe-of-sheets{min-width:0;overflow-x:auto;scrollbar-width:none}
+.fe-of-sheets:empty{display:none}
+.fe-of-n{flex:1;font-size:var(--fs-sm);color:var(--mt);white-space:nowrap}
+.fe-of-main{flex:1;min-height:0;overflow:auto}
 /* Inside an archive: what it holds at the left, the file picked at the right; one above the other where it is narrow. */
 :is(.fe-fv,#fe-page):has(>.fe-ar){container:fe-ar / inline-size}
-.fe-ar{display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);height:100%;min-height:0}
+.fe-ar{display:grid;grid-template-columns:clamp(200px,34%,480px) minmax(0,1fr);height:100%;min-height:0}
 .fe-ar-side{display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;padding:var(--sp-4) var(--sp-3);border-right:1px solid var(--bd)}
 .fe-ar-side>.tb{flex:none;width:auto;margin:0 var(--gut)}
 .fe-ar-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-4);padding:0 var(--row-px) 0 calc(var(--gut) + var(--row-px));font-size:var(--fs-sm);color:var(--mt)}
@@ -4301,7 +4316,10 @@ th.sorted{color:var(--tx)}
   function fileHref(path) {
     return base + path.split("/").map(encodeURIComponent).join("/");
   }
+  var PACKED_OFFICE_EXTS = /* @__PURE__ */ new Set(["docx", "xlsx", "pptx", "docm", "xlsm", "odt", "ods", "odp", "pages", "numbers", "key"]);
+  var OFFICE_EXTS = /* @__PURE__ */ new Set([...PACKED_OFFICE_EXTS, "xls", "doc", "ppt", "rtf"]);
   var ARCHIVE_EXTS = /* @__PURE__ */ new Set([
+    ...OFFICE_EXTS,
     "zip",
     "jar",
     "war",
@@ -4314,17 +4332,6 @@ th.sorted{color:var(--tx)}
     "vsix",
     "nupkg",
     "epub",
-    "docx",
-    "xlsx",
-    "pptx",
-    "docm",
-    "xlsm",
-    "odt",
-    "ods",
-    "odp",
-    "pages",
-    "numbers",
-    "key",
     "tar",
     "tgz",
     "tbz",
@@ -5372,7 +5379,7 @@ th.sorted{color:var(--tx)}
     { id: "list-rename", group: "Listing", title: "Rename the file", keys: ["F2"], scope: "listing", own: true },
     { id: "list-trash", group: "Listing", title: "Move the selected to the Trash", keys: ["\u2318\u232B"], scope: "listing", own: true, once: true, icon: "trash" },
     { id: "page-down", group: "Listing", title: "Page down", keys: ["PgDn"], scope: "listing", own: true },
-    { id: "open", group: "Listing", title: "Open", keys: ["\u21A9"], scope: "listing", own: true },
+    { id: "open", group: "Listing", title: "Open", keys: ["\u21A9", "\u2318\u2193"], scope: "listing", own: true },
     { id: "open-bg", group: "Listing", title: "Keep as a background tab", keys: ["\u2325\u21A9"], scope: "listing", own: true, icon: "tab" },
     { id: "open-chrome", group: "Listing", title: "Open in a Chrome tab", keys: ["\u2318\u21A9"], scope: "listing", own: true, icon: "external" },
     { id: "look", group: "Listing", title: "Preview", keys: ["Space"], scope: "listing", own: true, named: ".fe-act-pv" },
@@ -5384,6 +5391,7 @@ th.sorted{color:var(--tx)}
     { id: "tree-reach", group: "Listing", title: "Filter opens folders (Tree)", keys: ["v f"], scope: "tree", own: true },
     { id: "menu", group: "Listing", title: "Item menu", keys: ["x", "\u21E7F10"], scope: "listing", own: true, icon: "list" },
     { id: "select-all", group: "Listing", title: "Select all", keys: ["\u2318A"], scope: "listing", own: true, icon: "task" },
+    { id: "list-clear", group: "Listing", title: "Keep only the last one selected", keys: ["Esc"], scope: "listing", own: true, fixed: true },
     { id: "copy-paths", group: "Listing", title: "Copy selected paths", keys: ["\u2318C"], scope: "listing", own: true, icon: "copyPath" },
     { id: "copy-path", group: "Listing", title: "Copy path", keys: ["y"], scope: "listing", own: true, button: ".fe-act-cp", icon: "copyPath" },
     { id: "copy-name", group: "Listing", title: "Copy name", keys: ["\u21E7Y"], scope: "listing", own: true, button: ".fe-act-nm", icon: "copy" },
@@ -5588,7 +5596,8 @@ th.sorted{color:var(--tx)}
     "jsonc",
     "graphql",
     "gql",
-    "proto"
+    "proto",
+    "ipynb"
   ]);
   var sp = (s) => s.split(" ");
   var KW_SH = "if then elif else fi for while until do done case esac in function select local export readonly declare unset return exit break continue shift eval exec source alias trap set echo printf read cd test true false";
@@ -5773,6 +5782,7 @@ th.sorted{color:var(--tx)}
   function badUrl(url) {
     return /^\s*(javascript|data|vbscript):/i.test(url);
   }
+  var picInText = (url) => /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(url);
   function localFileUrl(path) {
     const filePath = path.replace(/:\d+(?::\d+)?$/, "");
     return fileHref(filePath);
@@ -5915,7 +5925,7 @@ th.sorted{color:var(--tx)}
     let out = esc(source);
     out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+?)\)/g, (_m, alt, url) => {
-      if (badUrl(url)) return alt;
+      if (badUrl(url) && !picInText(url)) return alt;
       return `<img src="${resolveMdUrl(baseUrl, url)}" alt="${alt}" loading="lazy">`;
     });
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+?)\)/g, (_m, t, url) => {

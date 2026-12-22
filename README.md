@@ -80,7 +80,10 @@ Select a file and press **Space** (or click the eye button on hover, or right-cl
 | File type | Rendering |
 |-----------|-----------|
 | `.sh`, `.ts`/`.tsx`, `.py`, `.go`, `.rs`, `.sql`, `.yaml`, `.toml`, `.env`, CSS/HTML… | Syntax highlighting + line numbers. In TypeScript, JavaScript and Python, click a name to see where it is defined (here, in another file, or in a package) and every use in the file; **⇧O** lists the file's symbols; `#L42` in the address, or a click on a line number, names a line ([how](docs/plan/symbol-lookup.md)) |
-| `.tsv` / `.csv` | Sortable table; numeric columns detected and right-aligned |
+| `.tsv` / `.csv` | Sortable table; numeric columns detected and right-aligned. A click on a cell cut short shows all of it |
+| Excel (`.xlsx`, `.xlsm`, `.xls`) | The same table, a sheet at a time, up to 5,000 rows of each. Numbers and dates read as the sheet shows them |
+| Word, PowerPoint, Pages, Numbers, Keynote, RTF | The document's pages, as Finder's Quick Look draws them. They run nothing and load nothing from outside the file |
+| `.ipynb` | The notebook as a document: words, code, and what the code printed or drew |
 | `.json` | Collapsible tree |
 | `.jsonl` / `.ndjson` | One collapsible row per line; malformed lines badged |
 | `.md` / `.mdx` | Rendered markdown: headings, code fences, Mermaid diagrams, aligned GFM tables, nested lists, GitHub alerts, footnotes, sanitized inline HTML, bare URLs as links; relative image/link paths resolve against the file |
@@ -95,7 +98,7 @@ A **copy** button in the header copies the full raw file contents. Previews fetc
 ### AI (local model) — optional
 With the [local-models `lm` CLI](https://github.com/alcatraz627/local-models) installed, the preview gains an **AI bar**: **Summarize**, **Explain** (→ **Describe** for tabular files), and an **Ask** box. Answers stream in and render as markdown; closing the overlay cancels the generation. A status chip shows whether the model is warm/cold/down, and Settings, AI lists every model by family (this Mac, Gemini, GPT) with a switch for each, the **default model**, and a **Keep warm** switch (runs `lm warm on/off`). Local by default: the extension shells out to `lm` via a native messaging host, and the default model answers on this Mac. Local questions never search the web, whatever `lm` is set to do in a terminal. Models marked **remote** send the question and the file to Google (Gemini) or OpenAI (GPT); the model picker, Settings and the Ask lens tag them. Requires the `install.sh` step below.
 
-An archive opens to look around in: its folders and files with their sizes at the left, the one you pick at the right. That covers zip, tar, 7z, rar, iso, pkg and deb, and the zips with another name, such as Word, Excel, PowerPoint, Android, Java and epub files. Nothing is unpacked to disk. A type bfb has no reader for still opens: text is coloured by guessing its comment marks and quotes, and anything else shows the words found in it and its first bytes. Each such type is noted with the files it came from; `zbfb feedback types` lists them.
+An archive opens to look around in: its folders and files with their sizes at the left, the one you pick at the right. That covers zip, tar, 7z, rar, iso, pkg and deb, and the zips with another name, such as Android, Java and epub files. An Office file has a switch at its top right that shows its parts the same way. Nothing is unpacked to disk. A type bfb has no reader for still opens: text is coloured by guessing its comment marks and quotes, and anything else shows the words found in it and its first bytes. Each such type is noted with the files it came from; `zbfb feedback types` lists them.
 
 **Move to Trash.** **⌘⌫** in the listing, or the right-click menu, sends the selected files to the macOS Trash, with **Undo** in the message. A folder, a hidden file or several at once ask first. Comments go and come back with their file.
 
@@ -172,7 +175,7 @@ The Tree view unfolds folders in place: a click opens or shuts one, a double-cli
 
 Right-click any file or folder, in a list, the sidebar, the path bar or a document, for its menu. On the empty part of a folder the menu is about the folder and switches its view. A second right click, on the menu, gives Chrome's own.
 
-Details-view columns are resizable: drag a header's right edge; widths persist. A plain click on a file opens it in the panel and leaves the address bar alone. A plain click on a folder goes there. Double-click opens a file's page in this tab, and ⌥-click or middle-click keeps the item as a background strip tab. Rows support multi-select (shift-click or ⌘/ctrl-click toggles, ⇧⌘-click ranges, ⌘A), and ⌘C copies the selected paths.
+Details-view columns are resizable: drag a header's right edge; widths persist. A plain click on a file opens it in the panel and leaves the address bar alone. A plain click on a folder goes there. Double-click opens a file's page in this tab, and ⌥-click or middle-click keeps the item as a background strip tab. Rows support multi-select (shift-click or ⌘/ctrl-click toggles, ⇧⌘-click ranges, ⌘A, or drag a box over the rows; Esc keeps only the last one), and ⌘C copies the selected paths.
 
 ### Breadcrumbs
 Each path segment has a chevron button that lists that folder's contents with a focused filter box — type to narrow, Enter opens the first match.
