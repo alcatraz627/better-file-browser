@@ -15001,167 +15001,6 @@ ${body}
     };
   }
 
-  // src/grow-box.ts
-  var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
-  var boxOf = (t) => {
-    const grip2 = t?.closest?.(".fe-grip");
-    const ta = grip2?.previousElementSibling;
-    return ta instanceof HTMLTextAreaElement ? ta : null;
-  };
-  function initGrips(root2) {
-    root2.addEventListener("pointerdown", (e) => {
-      const ta = boxOf(e.target);
-      if (!ta || e.button) return;
-      e.preventDefault();
-      const grip2 = e.target, from = e.clientY, was = ta.offsetHeight;
-      grip2.setPointerCapture(e.pointerId);
-      const move = (m) => {
-        ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
-      };
-      const stop = () => {
-        grip2.removeEventListener("pointermove", move);
-        grip2.removeEventListener("pointerup", stop);
-        grip2.removeEventListener("pointercancel", stop);
-      };
-      grip2.addEventListener("pointermove", move);
-      grip2.addEventListener("pointerup", stop);
-      grip2.addEventListener("pointercancel", stop);
-    });
-    root2.addEventListener("dblclick", (e) => {
-      const ta = boxOf(e.target);
-      if (ta) ta.style.minHeight = "";
-    });
-  }
-
-  // src/comment-card.ts
-  var who = (a) => a.kind === "human" ? "You" : (a.alias || "agent") + (a.role ? ` \xB7 ${a.role}` : "");
-  function ago(iso) {
-    const t = Date.parse(iso);
-    if (!Number.isFinite(t)) return "";
-    const s = Math.max(0, (Date.now() - t) / 1e3);
-    if (s < 60) return "just now";
-    if (s < 3600) return `${Math.floor(s / 60)}m`;
-    if (s < 86400) return `${Math.floor(s / 3600)}h`;
-    if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
-    return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  }
-  function dueLabel(d) {
-    const t = /* @__PURE__ */ new Date(d + "T00:00:00");
-    return isNaN(t.getTime()) ? d : t.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  }
-  function commentHtml(text2) {
-    const out = [];
-    let list4 = [];
-    const flush = () => {
-      if (list4.length) {
-        out.push(`<ul>${list4.map((l) => `<li>${l}</li>`).join("")}</ul>`);
-        list4 = [];
-      }
-    };
-    let para = [];
-    const end = () => {
-      if (para.length) {
-        out.push(`<p>${para.join("<br>")}</p>`);
-        para = [];
-      }
-    };
-    for (const line2 of text2.split("\n")) {
-      const item2 = /^\s*[-*]\s+(.*)$/.exec(line2);
-      if (item2) {
-        end();
-        list4.push(mdInline(item2[1], "", { html: false }));
-        continue;
-      }
-      flush();
-      if (!line2.trim()) {
-        end();
-        continue;
-      }
-      para.push(mdInline(line2, "", { html: false }));
-    }
-    flush();
-    end();
-    return out.join("");
-  }
-  var box = (v, id, label, place2, start = "") => `
-  <div class="fe-cm-box">
-    <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place2)}"${v.roomy.has(id) ? ` style="min-height:${v.roomy.get(id)}"` : ""}>${esc(v.typed.get(id) ?? start)}</textarea>${gripHtml}
-  </div>`;
-  var notice = (text2, why = "", tools = "") => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ""}>${UI_ICON.info}<span>${esc(text2)}</span>${tools}</div>`;
-  var iconBtn = (a, icon3, title2, of = "") => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${of ? ` data-v="${esc(of)}"` : ""} title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
-  var sugHtml = (v, t, c, on) => {
-    const s = c.suggestion;
-    const placed = t.place.offset !== null;
-    const now2 = s.state === "accepted" ? s.was ?? "" : placed ? v.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact;
-    const cut2 = (x2) => x2.length > 200 ? x2.slice(0, 199) + "\u2026" : x2;
-    const diff = `<div class="fe-cm-diff">${now2 ? `<del>${esc(cut2(now2))}</del>` : ""}${s.replace ? `<ins>${esc(cut2(s.replace))}</ins>` : `<i>${s.state === "accepted" ? "removed" : "remove these words"}</i>`}</div>`;
-    if (s.state !== "pending") return `<div class="fe-cm-sug ${esc(s.state)}">${diff}<span class="fe-cm-sug-state">${s.state === "accepted" ? UI_ICON.check + "Accepted" : UI_ICON.close + "Rejected"}</span></div>`;
-    const can = placed && t.place.state !== "ambiguous";
-    const tools = on ? `<div data-inset class="bar fe-cm-tools">
-      <button type="button" class="btn" data-size="sm" data-a="reject" data-v="${esc(c.id)}" title="Keep the text as it is">${UI_ICON.close}Reject</button>
-      <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="accept" data-v="${esc(c.id)}"${can ? "" : " disabled"} title="${can ? "Replace the words in the file (a backup is kept)" : "The words are no longer in the file, so this cannot be applied"}">${UI_ICON.check}Accept</button></div>` : "";
-    const said2 = on && v.refused?.id === c.id ? `<p class="fe-cm-sug-msg" role="status">${UI_ICON.info}<span>${esc(v.refused.text)}</span></p>` : "";
-    return `<div class="fe-cm-sug pending">${diff}${tools}${said2}</div>`;
-  };
-  var quoteHtml = (q2) => `<blockquote class="fe-cm-q">${esc(q2.length > 140 ? q2.slice(0, 139) + "\u2026" : q2)}</blockquote>`;
-  var repick = (q2) => `<div class="fe-cm-on">${quoteHtml(q2)}${iconBtn("attach", UI_ICON.pickText, "Change these words")}</div>`;
-  var wholeHtml = '<blockquote class="fe-cm-q" data-whole>Whole document</blockquote>';
-  function threadHtml(t, v) {
-    const on = t.id === v.active;
-    const spotted = t.anchor.spot, moved = t.place.state === "moved" && t.place.offset !== null;
-    const quote = spotted && (!moved || spotted.kind === "el") ? spotted.text : v.said(moved ? v.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact);
-    const x2 = (a, of, label) => on ? `<button type="button" class="btn fe-cm-x" data-icon data-size="xs" data-a="${a}" data-v="${esc(of)}" aria-label="${esc(label)}" title="${esc(label)}">${UI_ICON.close}</button>` : "";
-    const waiting = t.sent && t.status !== "done" && !t.comments.some((c) => c.author.kind === "agent" && Date.parse(c.created) > Date.parse(t.sent.at));
-    const chips = [
-      ...(t.tags ?? []).map((g) => `<span class="chip fe-cm-chip" data-fill data-tone="quiet">#${esc(g)}${x2("untag", g, `Remove tag ${g}`)}</span>`),
-      waiting ? `<span class="chip fe-cm-chip" data-fill data-tone="quiet" title="To ${esc(t.sent.to)}, ${esc(ago(t.sent.at))}">${UI_ICON.plane}Sent</span>` : "",
-      t.due ? `<span class="chip fe-cm-chip" data-fill data-tone="due">${UI_ICON.clock}${esc(dueLabel(t.due))}${x2("undue", "", "Clear the due date")}</span>` : ""
-    ].join("");
-    const cs = t.comments.map((c) => {
-      const mine2 = on && c.author.kind === "human" && !c.deleted;
-      const body = v.editing === c.id ? `${box(v, "edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
-          <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-          <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (\u2318\u21B5)">${UI_ICON.check}Save</button></div>` : `<div class="fe-cm-tx">${c.deleted ? "<i>Deleted</i>" : commentHtml(c.text || "")}</div>`;
-      return `
-    <div class="fe-cm-c${c.deleted ? " gone" : ""}" data-c="${esc(c.id)}">
-      <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? " \xB7 edited" : ""}</time>
-        ${mine2 && v.editing !== c.id ? `<span class="fe-cm-own">${iconBtn("edit", UI_ICON.edit, "Edit this comment", c.id)}${iconBtn("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
-      ${body}
-      ${c.suggestion ? sugHtml(v, t, c, on) : ""}
-    </div>`;
-    }).join("");
-    const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
-    const many = t.place.places?.length ?? 0, at2 = many ? v.placeOf(t).offset : 0;
-    const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice("Words gone") : v.onPage(t.id) === "gone" ? notice("Not on the page now") : v.onPage(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
-    const done = t.status === "done";
-    const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
-    const tools = on ? `
-    ${box(v, t.id, "Reply", done ? "Reply to reopen\u2026" : "Reply\u2026 @ to mention, # to tag")}
-    <div data-inset class="bar fe-cm-tools">
-      ${status}${done ? iconBtn("reopen", UI_ICON.reset, "Reopen this thread (\u2318\u21E7\u21B5)") : iconBtn("done", UI_ICON.check, "Mark done (\u2318\u21E7\u21B5)")}
-      ${v.dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? "")}">` : iconBtn("due", UI_ICON.clock, "Set a due date")}
-      ${iconBtn("link", UI_ICON.link, "Copy a link to this thread")}
-      <span class="fe-cm-grow"></span>
-      <span class="fe-cm-grp" role="group" aria-label="For an agent">
-        ${iconBtn("brief", UI_ICON.bot, "Copy as a brief for an agent")}
-        ${iconBtn("send-agent", UI_ICON.plane, "Send to an agent \xB7 It wakes and answers in this thread")}
-      </span>
-      <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (\u2318\u21B5)" aria-label="Reply">${UI_ICON.send}</button>
-    </div>` : "";
-    const whole = !!t.anchor.whole;
-    return `<article class="fe-cm-th card${on ? " on" : ""}${v.picking === t.id ? " picking" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="${whole ? "Comment on the whole document" : `Comment on: ${esc(quote.slice(0, 80))}`}">
-    ${whole ? (on ? "" : status) + wholeHtml : on ? applied ? quoteHtml(quote) : repick(quote) : status + quoteHtml(quote)}${where2}${cs}
-    ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ""}${tools}</article>`;
-  }
-  var draftHtml = (v) => v.draft ? `<form class="fe-cm-th card fe-cm-new on${v.picking === "new" ? " picking" : ""}" data-new aria-label="New comment">
-    ${v.draft.whole ? wholeHtml : repick(v.draft.quote)}
-    ${v.draft.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
-    ${box(v, "new", "New comment", "Comment\u2026 @ to mention, # to tag")}
-    <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
-      <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
-      <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
-  </form>` : "";
-
   // src/comment-complete.ts
   function agentPeers() {
     let peers = null;
@@ -15698,6 +15537,167 @@ ${body}
     const [ws, we] = widen(text2, from + vis.o[v], from + vis.o[v + needle.length - 1] + 1);
     return { start: ws, end: we, block: false };
   }
+
+  // src/grow-box.ts
+  var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
+  var boxOf = (t) => {
+    const grip2 = t?.closest?.(".fe-grip");
+    const ta = grip2?.previousElementSibling;
+    return ta instanceof HTMLTextAreaElement ? ta : null;
+  };
+  function initGrips(root2) {
+    root2.addEventListener("pointerdown", (e) => {
+      const ta = boxOf(e.target);
+      if (!ta || e.button) return;
+      e.preventDefault();
+      const grip2 = e.target, from = e.clientY, was = ta.offsetHeight;
+      grip2.setPointerCapture(e.pointerId);
+      const move = (m) => {
+        ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
+      };
+      const stop = () => {
+        grip2.removeEventListener("pointermove", move);
+        grip2.removeEventListener("pointerup", stop);
+        grip2.removeEventListener("pointercancel", stop);
+      };
+      grip2.addEventListener("pointermove", move);
+      grip2.addEventListener("pointerup", stop);
+      grip2.addEventListener("pointercancel", stop);
+    });
+    root2.addEventListener("dblclick", (e) => {
+      const ta = boxOf(e.target);
+      if (ta) ta.style.minHeight = "";
+    });
+  }
+
+  // src/comment-card.ts
+  var who = (a) => a.kind === "human" ? "You" : (a.alias || "agent") + (a.role ? ` \xB7 ${a.role}` : "");
+  function ago(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return "";
+    const s = Math.max(0, (Date.now() - t) / 1e3);
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.floor(s / 60)}m`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h`;
+    if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
+    return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  function dueLabel(d) {
+    const t = /* @__PURE__ */ new Date(d + "T00:00:00");
+    return isNaN(t.getTime()) ? d : t.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function commentHtml(text2) {
+    const out = [];
+    let list4 = [];
+    const flush = () => {
+      if (list4.length) {
+        out.push(`<ul>${list4.map((l) => `<li>${l}</li>`).join("")}</ul>`);
+        list4 = [];
+      }
+    };
+    let para = [];
+    const end = () => {
+      if (para.length) {
+        out.push(`<p>${para.join("<br>")}</p>`);
+        para = [];
+      }
+    };
+    for (const line2 of text2.split("\n")) {
+      const item2 = /^\s*[-*]\s+(.*)$/.exec(line2);
+      if (item2) {
+        end();
+        list4.push(mdInline(item2[1], "", { html: false }));
+        continue;
+      }
+      flush();
+      if (!line2.trim()) {
+        end();
+        continue;
+      }
+      para.push(mdInline(line2, "", { html: false }));
+    }
+    flush();
+    end();
+    return out.join("");
+  }
+  var box = (v, id, label, place2, start = "") => `
+  <div class="fe-cm-box">
+    <textarea class="tb" data-for="${esc(id)}" rows="2" aria-label="${esc(label)}" placeholder="${esc(place2)}"${v.roomy.has(id) ? ` style="min-height:${v.roomy.get(id)}"` : ""}>${esc(v.typed.get(id) ?? start)}</textarea>${gripHtml}
+  </div>`;
+  var notice = (text2, why = "", tools = "") => `<div class="fe-cm-state"${why ? ` title="${esc(why)}"` : ""}>${UI_ICON.info}<span>${esc(text2)}</span>${tools}</div>`;
+  var iconBtn = (a, icon3, title2, of = "") => `<button type="button" class="btn fe-cm-ib" data-icon data-size="sm" data-a="${a}"${of ? ` data-v="${esc(of)}"` : ""} title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
+  var sugHtml = (v, t, c, on) => {
+    const s = c.suggestion;
+    const placed = t.place.offset !== null;
+    const now2 = s.state === "accepted" ? s.was ?? "" : placed ? v.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact;
+    const cut2 = (x2) => x2.length > 200 ? x2.slice(0, 199) + "\u2026" : x2;
+    const diff = `<div class="fe-cm-diff">${now2 ? `<del>${esc(cut2(now2))}</del>` : ""}${s.replace ? `<ins>${esc(cut2(s.replace))}</ins>` : `<i>${s.state === "accepted" ? "removed" : "remove these words"}</i>`}</div>`;
+    if (s.state !== "pending") return `<div class="fe-cm-sug ${esc(s.state)}">${diff}<span class="fe-cm-sug-state">${s.state === "accepted" ? UI_ICON.check + "Accepted" : UI_ICON.close + "Rejected"}</span></div>`;
+    const can = placed && t.place.state !== "ambiguous";
+    const tools = on ? `<div data-inset class="bar fe-cm-tools">
+      <button type="button" class="btn" data-size="sm" data-a="reject" data-v="${esc(c.id)}" title="Keep the text as it is">${UI_ICON.close}Reject</button>
+      <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="accept" data-v="${esc(c.id)}"${can ? "" : " disabled"} title="${can ? "Replace the words in the file (a backup is kept)" : "The words are no longer in the file, so this cannot be applied"}">${UI_ICON.check}Accept</button></div>` : "";
+    const said2 = on && v.refused?.id === c.id ? `<p class="fe-cm-sug-msg" role="status">${UI_ICON.info}<span>${esc(v.refused.text)}</span></p>` : "";
+    return `<div class="fe-cm-sug pending">${diff}${tools}${said2}</div>`;
+  };
+  var quoteHtml = (q2) => `<blockquote class="fe-cm-q">${esc(q2.length > 140 ? q2.slice(0, 139) + "\u2026" : q2)}</blockquote>`;
+  var repick = (q2) => `<div class="fe-cm-on">${quoteHtml(q2)}${iconBtn("attach", UI_ICON.pickText, "Change these words")}</div>`;
+  var wholeHtml = '<blockquote class="fe-cm-q" data-whole>Whole document</blockquote>';
+  function threadHtml(t, v) {
+    const on = t.id === v.active;
+    const spotted = t.anchor.spot, moved = t.place.state === "moved" && t.place.offset !== null;
+    const quote = spotted && (!moved || spotted.kind === "el") ? spotted.text : v.said(moved ? v.text().slice(t.place.offset, t.place.offset + t.place.length) : t.anchor.exact);
+    const x2 = (a, of, label) => on ? `<button type="button" class="btn fe-cm-x" data-icon data-size="xs" data-a="${a}" data-v="${esc(of)}" aria-label="${esc(label)}" title="${esc(label)}">${UI_ICON.close}</button>` : "";
+    const waiting = t.sent && t.status !== "done" && !t.comments.some((c) => c.author.kind === "agent" && Date.parse(c.created) > Date.parse(t.sent.at));
+    const chips = [
+      ...(t.tags ?? []).map((g) => `<span class="chip fe-cm-chip" data-fill data-tone="quiet">#${esc(g)}${x2("untag", g, `Remove tag ${g}`)}</span>`),
+      waiting ? `<span class="chip fe-cm-chip" data-fill data-tone="quiet" title="To ${esc(t.sent.to)}, ${esc(ago(t.sent.at))}">${UI_ICON.plane}Sent</span>` : "",
+      t.due ? `<span class="chip fe-cm-chip" data-fill data-tone="due">${UI_ICON.clock}${esc(dueLabel(t.due))}${x2("undue", "", "Clear the due date")}</span>` : ""
+    ].join("");
+    const cs = t.comments.map((c) => {
+      const mine2 = on && c.author.kind === "human" && !c.deleted;
+      const body = v.editing === c.id ? `${box(v, "edit:" + c.id, "Edit comment", "", c.text || "")}<div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+          <button type="button" class="btn" data-size="sm" data-a="edit-cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
+          <button type="button" class="btn" data-size="sm" data-variant="solid" data-a="edit-save" data-v="${esc(c.id)}" title="Save (\u2318\u21B5)">${UI_ICON.check}Save</button></div>` : `<div class="fe-cm-tx">${c.deleted ? "<i>Deleted</i>" : commentHtml(c.text || "")}</div>`;
+      return `
+    <div class="fe-cm-c${c.deleted ? " gone" : ""}" data-c="${esc(c.id)}">
+      <div class="fe-cm-who"><b class="${c.author.kind}">${c.author.kind === "agent" ? UI_ICON.ai : ""}${esc(who(c.author))}</b><time title="${esc(whenText(c.created))}">${esc(ago(c.created))}${c.edited ? " \xB7 edited" : ""}</time>
+        ${mine2 && v.editing !== c.id ? `<span class="fe-cm-own">${iconBtn("edit", UI_ICON.edit, "Edit this comment", c.id)}${iconBtn("del", UI_ICON.trash, "Delete this comment", c.id)}</span>` : ""}</div>
+      ${body}
+      ${c.suggestion ? sugHtml(v, t, c, on) : ""}
+    </div>`;
+    }).join("");
+    const applied = t.status === "done" && t.comments.some((c) => c.suggestion?.state === "accepted");
+    const many = t.place.places?.length ?? 0, at2 = many ? v.placeOf(t).offset : 0;
+    const where2 = applied ? "" : t.place.state === "moved" ? notice("Words edited", "This is how they read now") : t.place.state === "ambiguous" ? on && many ? notice(`Place ${t.place.places.indexOf(at2) + 1} of ${many}`, "", `<span class="fe-cm-spots">${iconBtn("spot", UI_ICON.prev, "Previous place", "-1")}${iconBtn("spot", UI_ICON.next, "Next place", "1")}<button type="button" class="btn" data-size="sm" data-variant="outline" data-a="spot-keep" title="The comment belongs here">${UI_ICON.check}This one</button></span>`) : notice(many ? `In ${many} places` : "In several places") : t.place.state === "detached" ? notice("Words gone") : v.onPage(t.id) === "gone" ? notice("Not on the page now") : v.onPage(t.id) === "hidden" ? notice("Hidden on the page", "In a closed tab, menu or section") : "";
+    const done = t.status === "done";
+    const status = `<span class="fe-cm-status" data-state="${done ? "done" : "open"}" role="img" aria-label="${done ? "Done" : "Open"}" title="${done ? "Done" : "Open"}">${done ? UI_ICON.circleCheck : UI_ICON.circleDashed}</span>`;
+    const tools = on ? `
+    ${box(v, t.id, "Reply", done ? "Reply to reopen\u2026" : "Reply\u2026 @ to mention, # to tag")}
+    <div data-inset class="bar fe-cm-tools">
+      ${status}${done ? iconBtn("reopen", UI_ICON.reset, "Reopen this thread (\u2318\u21E7\u21B5)") : iconBtn("done", UI_ICON.check, "Mark done (\u2318\u21E7\u21B5)")}
+      ${v.dueOpen === t.id ? `<input type="date" class="tb fe-cm-date" data-size="sm" data-a="due-in" aria-label="Due date" value="${esc(t.due ?? "")}">` : iconBtn("due", UI_ICON.clock, "Set a due date")}
+      ${iconBtn("link", UI_ICON.link, "Copy a link to this thread")}
+      <span class="fe-cm-grow"></span>
+      <span class="fe-cm-grp" role="group" aria-label="For an agent">
+        ${iconBtn("brief", UI_ICON.bot, "Copy as a brief for an agent")}
+        ${iconBtn("send-agent", UI_ICON.plane, "Send to an agent \xB7 It wakes and answers in this thread")}
+      </span>
+      <button type="button" class="btn" data-icon data-size="sm" data-variant="solid" data-a="reply" title="Reply (\u2318\u21B5)" aria-label="Reply">${UI_ICON.send}</button>
+    </div>` : "";
+    const whole = !!t.anchor.whole;
+    return `<article class="fe-cm-th card${on ? " on" : ""}${v.picking === t.id ? " picking" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-label="${whole ? "Comment on the whole document" : `Comment on: ${esc(quote.slice(0, 80))}`}">
+    ${whole ? (on ? "" : status) + wholeHtml : on ? applied ? quoteHtml(quote) : repick(quote) : status + quoteHtml(quote)}${where2}${cs}
+    ${chips ? `<div class="fe-cm-chips">${chips}</div>` : ""}${tools}</article>`;
+  }
+  var draftHtml = (v) => v.draft ? `<form class="fe-cm-th card fe-cm-new on${v.picking === "new" ? " picking" : ""}" data-new aria-label="New comment">
+    ${v.draft.whole ? wholeHtml : repick(v.draft.quote)}
+    ${v.draft.block ? notice("On the whole block", "These words could not be placed exactly, so the comment covers the whole block.") : ""}
+    ${box(v, "new", "New comment", "Comment\u2026 @ to mention, # to tag")}
+    <div data-inset class="bar fe-cm-tools"><span class="fe-cm-grow"></span>
+      <button type="button" class="btn" data-size="sm" data-a="cancel" title="Cancel (Esc)">${UI_ICON.close}Cancel</button>
+      <button type="submit" class="btn" data-size="sm" data-variant="solid" data-a="post" title="Comment (\u2318\u21B5)">${UI_ICON.comment}Comment</button></div>
+  </form>` : "";
 
   // src/long-doc.ts
   var LONG = 300;
@@ -16703,7 +16703,7 @@ ${body}
     };
   }
 
-  // src/comments-ui.ts
+  // src/comment-list.ts
   var FILTERS = [
     { id: "open", label: "Open", icon: UI_ICON.circle, hint: "Threads still open" },
     { id: "me", label: "For me", icon: UI_ICON.at, hint: "Threads waiting on you" },
@@ -16720,119 +16720,11 @@ ${body}
     });
     return t.comments.slice(mine2 + 1).some((c) => /(^|\s)@(user|owner)\b/i.test(c.text || ""));
   }
-  function agentBrief(path, href, threads) {
-    const name2 = (a) => a.kind === "human" ? a.name || "owner" : a.alias || "agent";
-    const one = threads.length === 1;
-    const short = (id) => id.slice(0, 10);
-    const head = [
-      `${one ? "Comment" : `${threads.length} comments`} on ${path}`,
-      `Answer: bfb-docs comments reply|done ${path} <thread> "text"`,
-      "The owner reads the drawn page, which has no line numbers: quote the words you mean."
-    ];
-    const body = threads.map((t) => {
-      const where2 = t.place.state === "doc" ? "the whole document" : t.place.line !== null ? `line ${t.place.line}` : t.place.state === "page" ? "drawn by a script on the page" : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : "not found in the file";
-      const spot = t.anchor.spot, said2 = spot?.text || t.anchor.exact;
-      const meta = [short(t.id), where2, t.status, ...(t.tags ?? []).map((g) => "#" + g), t.due ? `due ${t.due}` : ""].filter(Boolean).join(" \xB7 ");
-      const quote = said2.length > 200 ? said2.slice(0, 199) + "\u2026" : said2;
-      return [
-        "",
-        meta,
-        ...t.anchor.whole ? [] : quote.split("\n").map((l) => "> " + l),
-        ...spot?.kind === "el" && spot.tag ? [`On <${spot.tag}>${spot.path ? ` at ${spot.path}` : ""}`] : [],
-        ...t.comments.filter((c) => !c.deleted).map((c) => `${name2(c.author)}: ${(c.text || "").trim()}`)
-      ].join("\n");
-    });
-    const link = one ? [`
-${href.split("#")[0]}#c=${threads[0].id}`] : [];
-    return [...head, ...body, ...link].join("\n") + "\n";
-  }
-  function mountComments(o) {
-    const { signal } = o;
-    const hash = () => signal ? "" : spotOf(location.hash);
-    let filter = "open";
-    let active = "";
-    let draft2 = null;
-    let editing2 = "";
-    let dueOpen = "";
-    let picking = "";
-    const typed = /* @__PURE__ */ new Map();
-    const roomy = /* @__PURE__ */ new Map();
-    const spot = /* @__PURE__ */ new Map();
-    const placeOf3 = (t) => {
-      const i3 = spot.get(t.id), p = t.place;
-      return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
-    };
-    const store6 = commentStore({
-      href: o.href,
-      root: o.root,
-      rel: o.rel,
-      text: o.text,
-      status: o.status,
-      editing: o.editing,
-      edited: o.edited,
-      taken: () => restoreTyped(),
-      draw: () => {
-        paint3();
-        redraw();
-        o.changed();
-      }
-    });
-    const openFromPage = (id) => {
-      o.reveal();
-      focusThread(id, false);
-      o.changed();
-    };
-    const marks = pageMarks({ page: o.page, text: o.text, signal, raw: o.raw, threads: () => store6.threads, placeOf: placeOf3, active: () => active, open: openFromPage });
-    const words5 = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!picking, use: () => useSelection(), cancel: () => {
-      stopPick();
-      paint3();
-    } });
-    let linked = hash().startsWith("#c=") ? decodeURIComponent(hash().slice(3)) : "";
-    let fromLens = hash() === "#comments";
-    if (fromLens) setTimeout(() => o.reveal(), 0);
-    addEventListener("hashchange", () => {
-      if (hash() === "#comments") {
-        fromLens = true;
-        o.reveal();
-        void load2();
-      } else if (hash().startsWith("#c=")) {
-        linked = decodeURIComponent(hash().slice(3));
-        void load2();
-      }
-    }, { signal });
-    let link = null;
-    const said2 = (src) => link ? readable(src) || src : visibleOf(src) || src;
-    const placeOp = (p) => p.whole ? { whole: true } : { ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} };
-    const peers = agentPeers();
-    const complete = wireCompletion(o.box, () => store6.threads, peers);
-    const sending = { path: o.path, root: o.root, rel: o.rel, peers, status: o.status, sent: (ops) => void write3(ops, "Send") };
-    const load2 = async () => {
-      if (!await store6.load()) return;
-      const hit = linked && store6.threads.find((t) => t.id.startsWith(linked));
-      if (hit) {
-        linked = "";
-        o.reveal();
-        focusThread(hit.id);
-      }
-      const first = fromLens && (store6.threads.find((t) => t.status !== "done" && t.place.offset !== null) ?? store6.threads.find((t) => t.status !== "done"));
-      if (first) {
-        fromLens = false;
-        focusThread(first.id);
-      }
-    };
-    const write3 = store6.write;
-    let sugMsg = null;
-    const accept = (t, comment) => {
-      sugMsg = null;
-      return store6.accept(t, comment, (text2) => {
-        sugMsg = { id: comment, text: text2 };
-        o.status(text2);
-        paint3();
-      });
-    };
-    const visible3 = () => store6.threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
-    const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
-    const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing2 === id.slice(5) : true;
+  function commentList(o, ui, d) {
+    const { store: store6, typed, roomy, said: said2, placeOf: placeOf3 } = d;
+    const visible3 = () => store6.threads.filter((t) => ui.filter === "all" ? true : ui.filter === "done" ? t.status === "done" : ui.filter === "me" ? forOwner(t) : t.status !== "done");
+    const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : ui.link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
+    const wanted = (id) => id === "new" ? !!ui.draft : id.startsWith("edit:") ? ui.editing === id.slice(5) : true;
     const paint3 = () => {
       const ae = document.activeElement;
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
@@ -16857,31 +16749,31 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         o.box.innerHTML = emptyHtml("failed", "Comments could not be read", { icon: UI_ICON.info, hint: store6.failed, actions: [{ a: "retry", label: "Try again", title: "Read the comments again" }] });
         return;
       }
-      const v = { active, editing: editing2, dueOpen, picking, draft: draft2, refused: sugMsg, typed, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => link?.state(id) ?? "unknown" };
+      const v = { active: ui.active, editing: ui.editing, dueOpen: ui.dueOpen, picking: ui.picking, draft: ui.draft, refused: ui.refused, typed, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => ui.link?.state(id) ?? "unknown" };
       const list4 = visible3();
-      const groups = filter === "done" || filter === "all" ? [["", list4]] : [
+      const groups = ui.filter === "done" || ui.filter === "all" ? [["", list4]] : [
         ["", list4.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page" || t.place.state === "doc")],
         ["Moved", list4.filter((t) => t.place.state === "moved")],
         ["Words gone", list4.filter((t) => t.place.state === "detached")]
       ];
-      const done = filter === "open" ? store6.threads.filter((t) => t.status === "done") : [];
+      const done = ui.filter === "open" ? store6.threads.filter((t) => t.status === "done") : [];
       const count3 = (f) => store6.threads.filter((t) => f === "all" ? true : f === "done" ? t.status === "done" : f === "me" ? forOwner(t) : t.status !== "done").length;
       o.box.innerHTML = `
       <div class="fe-cm-top">
-        <div class="fe-cm-filters" role="tablist">${FILTERS.map((f) => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === filter ? "on" : ""}" aria-selected="${f.id === filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count3(f.id) || ""}</span></button>`).join("")}</div>
+        <div class="fe-cm-filters" role="tablist">${FILTERS.map((f) => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === ui.filter ? "on" : ""}" aria-selected="${f.id === ui.filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count3(f.id) || ""}</span></button>`).join("")}</div>
         ${iconBtn("whole", UI_ICON.file, "Comment on the whole document")}
         ${list4.length ? iconBtn("brief-all", UI_ICON.bot, "Copy the threads shown as a brief") : ""}
       </div>
       <div class="fe-cm-list">
         ${draftHtml(v)}
         ${store6.notes.map((n) => `<p class="fe-cm-note">${esc(n)}</p>`).join("")}
-        ${list4.length || draft2 ? "" : noneHtml()}
+        ${list4.length || ui.draft ? "" : noneHtml()}
         ${groups.filter(([, ts]) => ts.length).map(([name2, ts]) => `${name2 ? `<h4 class="sect fe-cm-group" data-level="group">${name2} <span>${ts.length}</span></h4>` : ""}${ts.map((t) => threadHtml(t, v)).join("")}`).join("")}
-        ${done.length ? `<details class="fe-cm-done"${done.some((t) => t.id === active) ? " open" : ""}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map((t) => threadHtml(t, v)).join("")}</details>` : ""}
+        ${done.length ? `<details class="fe-cm-done"${done.some((t) => t.id === ui.active) ? " open" : ""}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map((t) => threadHtml(t, v)).join("")}</details>` : ""}
       </div>
       <div class="fe-cm-ac" role="listbox" hidden></div>`;
       o.box.querySelector(".fe-cm-list").scrollTop = listTop;
-      complete.close();
+      d.closeWords();
       if (focus) {
         const ta = o.box.querySelector(`textarea[data-for="${CSS.escape(focus.id)}"]`);
         if (ta) {
@@ -16890,54 +16782,16 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         }
       }
     };
-    const redraw = () => {
-      if (link) link.draw(store6.threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === active ? "on" : t.status === "done" ? "done" : "open" })), draft2?.spot ? link.markFor({ spot: draft2.spot, span: null }) : null);
-      else marks.draw(draft2);
-    };
-    const showPlace = (t) => {
-      if (!link) marks.goTo(t);
-      else if (t) link.reveal(t.id);
-    };
-    const glide = () => reduced() ? "auto" : "smooth";
-    const focusThread = (id, scroll = true) => {
-      const opening = id !== active;
-      if (opening) stopPick();
-      marks.hidePeek();
-      const cardOf = () => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
-      const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
-      active = id;
-      dueOpen = "";
-      editing2 = "";
-      paint3();
-      redraw();
-      const card5 = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
-      if (!card5) {
-        filter = "all";
-        paint3();
-        redraw();
-      }
-      const th = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
-      const behavior = opening ? glide() : "auto";
-      const grown = th && opening ? growFrom(th, was) : Promise.resolve();
-      if (th && opening && !scroll) pulse(th);
-      th?.scrollIntoView({ block: "nearest", behavior });
-      const replyInView = (how) => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: how });
-      replyInView(behavior);
-      if (opening) void grown.then(() => {
-        if (active === id) replyInView(glide());
-      });
-      const t = store6.threads.find((x2) => x2.id === id);
-      if (scroll) showPlace(t);
-      if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
-      if (o.editing?.()) o.box.querySelector(".fe-cm-th.on textarea[data-for]")?.focus({ preventScroll: true });
-    };
-    let held3 = null;
-    o.page.addEventListener("pointerdown", () => {
-      held3 = null;
-    }, { signal });
+    return { paint: paint3, visible: visible3 };
+  }
+
+  // src/comment-writing.ts
+  var placeOp = (p) => p.whole ? { whole: true } : { ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} };
+  function commentWriting(o, ui, d) {
+    const { store: store6, typed, said: said2, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
     const typedKey = `bfb-cm-typed:${o.path}`;
     let restored = false;
-    const restoreTyped = () => {
+    const restore = () => {
       if (restored) return;
       restored = true;
       try {
@@ -16947,7 +16801,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         was.typed.forEach(([k, v]) => typed.set(k, v));
         was.parked.forEach(([k, v]) => parked.set(k, v));
         if (was.draft) {
-          draft2 = was.draft;
+          ui.draft = was.draft;
           o.reveal();
         }
       } catch {
@@ -16957,13 +16811,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
         if (ta.value) typed.set(ta.dataset.for, ta.value);
       });
-      if (!typed.size && !parked.size && !draft2) return;
+      if (!typed.size && !parked.size && !ui.draft) return;
       try {
-        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft: draft2 }));
+        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft: ui.draft }));
       } catch {
       }
     };
-    window.addEventListener("pagehide", stow, { signal });
+    window.addEventListener("pagehide", stow, { signal: o.signal });
     const focusDraft = () => {
       const ta = o.box.querySelector('textarea[data-for="new"]');
       ta?.focus();
@@ -16973,19 +16827,19 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!o.root()) {
         if (!await o.allow()) return;
         store6.forget();
-        void load2();
+        void d.load();
       }
-      if (!draft2 || spanKey(draft2) !== spanKey(span2)) {
+      if (!ui.draft || spanKey(ui.draft) !== spanKey(span2)) {
         typed.delete("new");
         const kept3 = parked.get(spanKey(span2));
         if (kept3 !== void 0) typed.set("new", kept3);
       }
       parked.delete(spanKey(span2));
-      draft2 = { ...span2, quote: quoteOf(span2) };
-      active = "";
-      stopPick();
+      ui.draft = { ...span2, quote: quoteOf(span2) };
+      ui.active = "";
+      d.stopPick();
       window.getSelection()?.removeAllRanges();
-      words5.hide();
+      d.words.hide();
       o.reveal();
       paint3();
       redraw();
@@ -16997,34 +16851,34 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const quoteOf = (s) => s.whole ? "" : s.spot?.text || said2(o.text().slice(s.start, s.end));
     const cancelDraft = (keep = false) => {
       const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed.get("new") ?? "";
-      if (draft2) {
+      if (ui.draft) {
         if (keep && raw.trim()) {
-          parked.set(spanKey(draft2), raw);
+          parked.set(spanKey(ui.draft), raw);
           o.status("Comment put away. Select the same words and press c to pick it up");
-        } else parked.delete(spanKey(draft2));
+        } else parked.delete(spanKey(ui.draft));
       }
-      draft2 = null;
+      ui.draft = null;
       typed.delete("new");
-      stopPick();
+      d.stopPick();
       paint3();
       redraw();
     };
     const post = async () => {
-      if (!draft2) return;
-      const d = draft2;
+      if (!ui.draft) return;
+      const d2 = ui.draft;
       const ta = o.box.querySelector('textarea[data-for="new"]');
       const text2 = (ta?.value ?? "").trim();
       if (!text2) {
         ta?.focus();
         return;
       }
-      const r = await write3([{ op: "new", ...placeOp(d), text: text2 }], "Comment");
+      const r = await write3([{ op: "new", ...placeOp(d2), text: text2 }], "Comment");
       if (!r) return;
-      draft2 = null;
+      ui.draft = null;
       typed.delete("new");
       const id = r.results?.[0]?.thread;
       if (id) {
-        if (filter === "done") filter = "open";
+        if (ui.filter === "done") ui.filter = "open";
         focusThread(id);
       } else paint3();
     };
@@ -17044,7 +16898,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (ta) ta.value = "";
       typed.delete(id);
       const seen2 = new Set(t.comments.map((c) => c.id));
-      const leaving = close && wasOpen && (filter === "open" || filter === "me") ? o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
+      const leaving = close && wasOpen && (ui.filter === "open" || ui.filter === "me") ? o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
       if (leaving) await collapseOut(leaving);
       if (!await write3(ops, "Reply")) {
         typed.set(id, text2);
@@ -17056,8 +16910,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         const el3 = o.box.querySelector(`.fe-cm-c[data-c="${CSS.escape(c.id)}"]`);
         if (el3) riseIn(el3);
       }
-      if (close && wasOpen && (filter === "open" || filter === "me")) {
-        active = "";
+      if (close && wasOpen && (ui.filter === "open" || ui.filter === "me")) {
+        ui.active = "";
         paint3();
         redraw();
         o.box.querySelector(".fe-cm-list > .fe-cm-th, .fe-cm-done > summary")?.focus({ preventScroll: true });
@@ -17073,7 +16927,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     };
     const startEdit = (cid) => {
-      editing2 = cid;
+      ui.editing = cid;
       paint3();
       const ta = o.box.querySelector(`textarea[data-for="edit:${CSS.escape(cid)}"]`);
       if (ta) {
@@ -17082,8 +16936,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
     };
     const cancelEdit = () => {
-      typed.delete("edit:" + editing2);
-      editing2 = "";
+      typed.delete("edit:" + ui.editing);
+      ui.editing = "";
       paint3();
     };
     const saveEdit = async (cid) => {
@@ -17093,103 +16947,21 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ta?.focus();
         return;
       }
-      if (await write3([{ op: "edit", thread: active, comment: cid, text: text2 }], "Edit")) {
+      if (await write3([{ op: "edit", thread: ui.active, comment: cid, text: text2 }], "Edit")) {
         typed.delete("edit:" + cid);
-        editing2 = "";
+        ui.editing = "";
         paint3();
       }
     };
-    const copy = (text2, said3, btn2) => copyWithCheck(btn2, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
-    const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
-    const copyBrief = (btn2) => {
-      const ts = visible3();
-      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn2);
-    };
-    const openDue = () => {
-      dueOpen = active;
-      paint3();
-      const inp = o.box.querySelector(".fe-cm-date");
-      inp?.focus();
-      try {
-        inp?.showPicker();
-      } catch {
-      }
-    };
-    const stopPick = () => {
-      if (!picking) return;
-      picking = "";
-      link?.stop();
-      words5.stop();
-    };
-    const startPick = (what) => {
-      picking = what;
-      held3 = null;
-      if (!link) words5.ask();
-      paint3();
-      if (link) link.take();
-      else o.page.focus({ preventScroll: true });
-    };
-    const putOn = async (what, span2) => {
-      held3 = null;
-      window.getSelection()?.removeAllRanges();
-      stopPick();
-      if (what === "new") {
-        if (!draft2) return;
-        draft2 = { ...span2, quote: quoteOf(span2) };
-        paint3();
-        redraw();
-        focusDraft();
-        return;
-      }
-      const had = store6.threads.find((x2) => x2.id === what), was = had?.place, spotWas = had?.anchor.spot;
-      spot.delete(what);
-      if (!await write3([{ op: "attach", thread: what, ...placeOp(span2) }], "place")) return;
-      focusThread(what);
-      const back = was && was.offset !== null && was.state !== "ambiguous" ? placeOp({ start: was.offset, end: was.offset + was.length, spot: spotWas }) : spotWas ? placeOp({ start: -1, end: -1, spot: spotWas }) : null;
-      const before = o.text();
-      o.toast?.("Comment moved", 6e3, back ? { label: "Undo", run: () => {
-        if (o.text() !== before) {
-          o.status("The file changed since, so the old place is gone");
-          return;
-        }
-        void write3([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
-      } } : void 0);
-    };
-    const changeWords2 = () => {
-      const what = draft2 ? "new" : active;
-      if (!what) return;
-      if (picking) {
-        stopPick();
-        paint3();
-        return;
-      }
-      const span2 = held3 ?? words5.selected()?.span;
-      if (span2) void putOn(what, span2);
-      else startPick(what);
-    };
-    const stepSpot = (t, by) => {
-      const all2 = t.place.places ?? [];
-      if (!all2.length) return;
-      spot.set(t.id, (all2.indexOf(placeOf3(t).offset) + by + all2.length) % all2.length);
-      paint3();
-      redraw();
-      showPlace(t);
-    };
-    const useSelection = () => {
-      const s = words5.selected();
-      if (!s) return;
-      if (picking) void putOn(picking, s.span);
-      else void startDraft(s.span);
-    };
-    o.box.addEventListener("pointerdown", (e) => {
-      const s = words5.selected();
-      if (s) held3 = s.span;
-    });
+    return { restore, stow, startDraft, focusDraft, quoteOf, cancelDraft, post, reply, startEdit, cancelEdit, saveEdit };
+  }
+  function commentKeys(o, ui, writing, d) {
+    const { post, reply, saveEdit, cancelDraft, cancelEdit } = writing;
     o.box.addEventListener("keydown", (e) => {
       const el3 = e.target;
       const ta = el3.closest("textarea[data-for]");
       if (ta) {
-        if (complete.key(e, ta)) return;
+        if (d.complete.key(e, ta)) return;
         const id = ta.dataset.for;
         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
           e.preventDefault();
@@ -17224,7 +16996,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!th) return;
       if (el3 === th && (e.key === "Enter" || e.key === " ") && !e.metaKey) {
         e.preventDefault();
-        focusThread(th.dataset.id);
+        d.focusThread(th.dataset.id);
         return;
       }
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) {
@@ -17232,31 +17004,277 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void reply(th.dataset.id, true);
         return;
       }
-      if (e.key === "Escape" && active) {
+      if (e.key === "Escape" && ui.active) {
         e.preventDefault();
         e.stopPropagation();
-        active = "";
-        paint3();
-        redraw();
+        ui.active = "";
+        d.paint();
+        d.redraw();
         o.page.focus({ preventScroll: true });
       }
     });
+  }
+
+  // src/comment-placing.ts
+  function commentPlacing(o, ui, d) {
+    const { store: store6, words: words5, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
+    const stopPick = () => {
+      if (!ui.picking) return;
+      ui.picking = "";
+      ui.link?.stop();
+      words5.stop();
+    };
+    const startPick = (what) => {
+      ui.picking = what;
+      ui.held = null;
+      if (!ui.link) words5.ask();
+      paint3();
+      if (ui.link) ui.link.take();
+      else o.page.focus({ preventScroll: true });
+    };
+    const putOn = async (what, span2) => {
+      ui.held = null;
+      window.getSelection()?.removeAllRanges();
+      stopPick();
+      if (what === "new") {
+        if (!ui.draft) return;
+        ui.draft = { ...span2, quote: writing.quoteOf(span2) };
+        paint3();
+        redraw();
+        writing.focusDraft();
+        return;
+      }
+      const had = store6.threads.find((x2) => x2.id === what), was = had?.place, spotWas = had?.anchor.spot;
+      spot.delete(what);
+      if (!await write3([{ op: "attach", thread: what, ...placeOp(span2) }], "place")) return;
+      focusThread(what);
+      const back = was && was.offset !== null && was.state !== "ambiguous" ? placeOp({ start: was.offset, end: was.offset + was.length, spot: spotWas }) : spotWas ? placeOp({ start: -1, end: -1, spot: spotWas }) : null;
+      const before = o.text();
+      o.toast?.("Comment moved", 6e3, back ? { label: "Undo", run: () => {
+        if (o.text() !== before) {
+          o.status("The file changed since, so the old place is gone");
+          return;
+        }
+        void write3([{ op: "attach", thread: what, ...back }], "place").then(() => focusThread(what));
+      } } : void 0);
+    };
+    const changeWords2 = () => {
+      const what = ui.draft ? "new" : ui.active;
+      if (!what) return;
+      if (ui.picking) {
+        stopPick();
+        paint3();
+        return;
+      }
+      const span2 = ui.held ?? words5.selected()?.span;
+      if (span2) void putOn(what, span2);
+      else startPick(what);
+    };
+    const stepSpot = (t, by) => {
+      const all2 = t.place.places ?? [];
+      if (!all2.length) return;
+      spot.set(t.id, (all2.indexOf(placeOf3(t).offset) + by + all2.length) % all2.length);
+      paint3();
+      redraw();
+      showPlace(t);
+    };
+    return { stopPick, putOn, changeWords: changeWords2, stepSpot };
+  }
+
+  // src/comments-ui.ts
+  function agentBrief(path, href, threads) {
+    const name2 = (a) => a.kind === "human" ? a.name || "owner" : a.alias || "agent";
+    const one = threads.length === 1;
+    const short = (id) => id.slice(0, 10);
+    const head = [
+      `${one ? "Comment" : `${threads.length} comments`} on ${path}`,
+      `Answer: bfb-docs comments reply|done ${path} <thread> "text"`,
+      "The owner reads the drawn page, which has no line numbers: quote the words you mean."
+    ];
+    const body = threads.map((t) => {
+      const where2 = t.place.state === "doc" ? "the whole document" : t.place.line !== null ? `line ${t.place.line}` : t.place.state === "page" ? "drawn by a script on the page" : t.place.nearLine ? `its words are gone, was near line ${t.place.nearLine}` : "not found in the file";
+      const spot = t.anchor.spot, said2 = spot?.text || t.anchor.exact;
+      const meta = [short(t.id), where2, t.status, ...(t.tags ?? []).map((g) => "#" + g), t.due ? `due ${t.due}` : ""].filter(Boolean).join(" \xB7 ");
+      const quote = said2.length > 200 ? said2.slice(0, 199) + "\u2026" : said2;
+      return [
+        "",
+        meta,
+        ...t.anchor.whole ? [] : quote.split("\n").map((l) => "> " + l),
+        ...spot?.kind === "el" && spot.tag ? [`On <${spot.tag}>${spot.path ? ` at ${spot.path}` : ""}`] : [],
+        ...t.comments.filter((c) => !c.deleted).map((c) => `${name2(c.author)}: ${(c.text || "").trim()}`)
+      ].join("\n");
+    });
+    const link = one ? [`
+${href.split("#")[0]}#c=${threads[0].id}`] : [];
+    return [...head, ...body, ...link].join("\n") + "\n";
+  }
+  function mountComments(o) {
+    const { signal } = o;
+    const hash = () => signal ? "" : spotOf(location.hash);
+    const ui = { filter: "open", active: "", draft: null, editing: "", dueOpen: "", picking: "", held: null, refused: null, link: null };
+    const typed = /* @__PURE__ */ new Map();
+    const roomy = /* @__PURE__ */ new Map();
+    const spot = /* @__PURE__ */ new Map();
+    const placeOf3 = (t) => {
+      const i3 = spot.get(t.id), p = t.place;
+      return i3 !== void 0 && p.state === "ambiguous" && p.places?.[i3] !== void 0 ? { ...p, offset: p.places[i3] } : p;
+    };
+    const store6 = commentStore({
+      href: o.href,
+      root: o.root,
+      rel: o.rel,
+      text: o.text,
+      status: o.status,
+      editing: o.editing,
+      edited: o.edited,
+      taken: () => writing.restore(),
+      draw: () => {
+        paint3();
+        redraw();
+        o.changed();
+      }
+    });
+    const openFromPage = (id) => {
+      o.reveal();
+      focusThread(id, false);
+      o.changed();
+    };
+    const marks = pageMarks({ page: o.page, text: o.text, signal, raw: o.raw, threads: () => store6.threads, placeOf: placeOf3, active: () => ui.active, open: openFromPage });
+    const words5 = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!ui.picking, use: () => useSelection(), cancel: () => {
+      stopPick();
+      paint3();
+    } });
+    let linked = hash().startsWith("#c=") ? decodeURIComponent(hash().slice(3)) : "";
+    let fromLens = hash() === "#comments";
+    if (fromLens) setTimeout(() => o.reveal(), 0);
+    addEventListener("hashchange", () => {
+      if (hash() === "#comments") {
+        fromLens = true;
+        o.reveal();
+        void load2();
+      } else if (hash().startsWith("#c=")) {
+        linked = decodeURIComponent(hash().slice(3));
+        void load2();
+      }
+    }, { signal });
+    const said2 = (src) => ui.link ? readable(src) || src : visibleOf(src) || src;
+    const peers = agentPeers();
+    const complete = wireCompletion(o.box, () => store6.threads, peers);
+    const sending = { path: o.path, root: o.root, rel: o.rel, peers, status: o.status, sent: (ops) => void write3(ops, "Send") };
+    const load2 = async () => {
+      if (!await store6.load()) return;
+      const hit = linked && store6.threads.find((t) => t.id.startsWith(linked));
+      if (hit) {
+        linked = "";
+        o.reveal();
+        focusThread(hit.id);
+      }
+      const first = fromLens && (store6.threads.find((t) => t.status !== "done" && t.place.offset !== null) ?? store6.threads.find((t) => t.status !== "done"));
+      if (first) {
+        fromLens = false;
+        focusThread(first.id);
+      }
+    };
+    const write3 = store6.write;
+    const accept = (t, comment) => {
+      ui.refused = null;
+      return store6.accept(t, comment, (text2) => {
+        ui.refused = { id: comment, text: text2 };
+        o.status(text2);
+        paint3();
+      });
+    };
+    const { paint: paint3, visible: visible3 } = commentList(o, ui, { store: store6, typed, roomy, said: said2, placeOf: placeOf3, closeWords: () => complete.close() });
+    const redraw = () => {
+      if (ui.link) ui.link.draw(store6.threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === ui.active ? "on" : t.status === "done" ? "done" : "open" })), ui.draft?.spot ? ui.link.markFor({ spot: ui.draft.spot, span: null }) : null);
+      else marks.draw(ui.draft);
+    };
+    const showPlace = (t) => {
+      if (!ui.link) marks.goTo(t);
+      else if (t) ui.link.reveal(t.id);
+    };
+    const glide = () => reduced() ? "auto" : "smooth";
+    const focusThread = (id, scroll = true) => {
+      const opening = id !== ui.active;
+      if (opening) stopPick();
+      marks.hidePeek();
+      const cardOf = () => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
+      const was = opening ? cardOf()?.offsetHeight ?? 0 : 0;
+      ui.active = id;
+      ui.dueOpen = "";
+      ui.editing = "";
+      paint3();
+      redraw();
+      const card5 = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
+      if (!card5) {
+        ui.filter = "all";
+        paint3();
+        redraw();
+      }
+      const th = o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`);
+      const behavior = opening ? glide() : "auto";
+      const grown = th && opening ? growFrom(th, was) : Promise.resolve();
+      if (th && opening && !scroll) pulse(th);
+      th?.scrollIntoView({ block: "nearest", behavior });
+      const replyInView = (how) => o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"] textarea[data-for="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: how });
+      replyInView(behavior);
+      if (opening) void grown.then(() => {
+        if (ui.active === id) replyInView(glide());
+      });
+      const t = store6.threads.find((x2) => x2.id === id);
+      if (scroll) showPlace(t);
+      if (t && t.place.offset !== null) o.picked?.({ offset: t.place.offset, length: t.place.length });
+      if (o.editing?.()) o.box.querySelector(".fe-cm-th.on textarea[data-for]")?.focus({ preventScroll: true });
+    };
+    o.page.addEventListener("pointerdown", () => {
+      ui.held = null;
+    }, { signal });
+    const writing = commentWriting(o, ui, { store: store6, words: words5, typed, said: said2, paint: paint3, redraw, load: load2, focusThread: (id) => focusThread(id), stopPick: () => stopPick() });
+    const { startDraft, cancelDraft, post, reply, startEdit, cancelEdit, saveEdit } = writing;
+    const copy = (text2, said3, btn2) => copyWithCheck(btn2, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
+    const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
+    const copyBrief = (btn2) => {
+      const ts = visible3();
+      return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn2);
+    };
+    const openDue = () => {
+      ui.dueOpen = ui.active;
+      paint3();
+      const inp = o.box.querySelector(".fe-cm-date");
+      inp?.focus();
+      try {
+        inp?.showPicker();
+      } catch {
+      }
+    };
+    const { stopPick, putOn, changeWords: changeWords2, stepSpot } = commentPlacing(o, ui, { store: store6, words: words5, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread });
+    const useSelection = () => {
+      const s = words5.selected();
+      if (!s) return;
+      if (ui.picking) void putOn(ui.picking, s.span);
+      else void startDraft(s.span);
+    };
+    o.box.addEventListener("pointerdown", (e) => {
+      const s = words5.selected();
+      if (s) ui.held = s.span;
+    });
+    commentKeys(o, ui, writing, { complete, paint: paint3, redraw, focusThread });
     o.box.addEventListener("submit", (e) => {
       e.preventDefault();
       void post();
     });
     o.box.addEventListener("change", (e) => {
       const inp = e.target;
-      if (inp.dataset.a === "due-in" && active) {
-        dueOpen = "";
-        void write3([{ op: "due", thread: active, due: inp.value || void 0 }], "Due date");
+      if (inp.dataset.a === "due-in" && ui.active) {
+        ui.dueOpen = "";
+        void write3([{ op: "due", thread: ui.active, due: inp.value || void 0 }], "Due date");
       }
     });
     o.box.addEventListener("click", async (e) => {
       const el3 = e.target;
       const f = el3.closest("[data-f]")?.dataset.f;
       if (f) {
-        filter = f;
+        ui.filter = f;
         paint3();
         redraw();
         return;
@@ -17278,7 +17296,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return;
       }
       if (a === "show-all") {
-        filter = "all";
+        ui.filter = "all";
         paint3();
         redraw();
         return;
@@ -17304,15 +17322,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         changeWords2();
         return;
       }
-      if (a && active) {
+      if (a && ui.active) {
         const v = act4.dataset.v ?? "";
-        const t = store6.threads.find((x2) => x2.id === active);
+        const t = store6.threads.find((x2) => x2.id === ui.active);
         if (a === "reply") {
-          void reply(active);
+          void reply(ui.active);
           return;
         }
         if (a === "done" || a === "reopen") {
-          void reply(active, true);
+          void reply(ui.active, true);
           return;
         }
         if (a === "send-agent" && t) {
@@ -17320,15 +17338,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "untag") {
-          void write3([{ op: "untag", thread: active, tags: [v] }], "Tag");
+          void write3([{ op: "untag", thread: ui.active, tags: [v] }], "Tag");
           return;
         }
         if (a === "undue") {
-          void write3([{ op: "due", thread: active }], "Due date");
+          void write3([{ op: "due", thread: ui.active }], "Due date");
           return;
         }
         if (a === "del") {
-          const thread = active;
+          const thread = ui.active;
           void askYesNo({ title: "Delete comment?", yes: "Delete comment", icon: UI_ICON.trash, danger: true, lasting: true }).then((yes) => {
             if (yes) void write3([{ op: "delete", thread, comment: v }], "Delete");
           });
@@ -17351,7 +17369,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "reject") {
-          void write3([{ op: "decide", thread: active, comment: v, state: "rejected" }], "Reject");
+          void write3([{ op: "decide", thread: ui.active, comment: v, state: "rejected" }], "Reject");
           return;
         }
         if (a === "accept" && t) {
@@ -17359,7 +17377,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           return;
         }
         if (a === "link") {
-          void copy(threadLink(active), "Link to this thread copied", act4);
+          void copy(threadLink(ui.active), "Link to this thread copied", act4);
           return;
         }
         if (a === "brief" && t) {
@@ -17378,7 +17396,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       }
       if (el3.closest("a, textarea, input, .fe-cm-tools, .fe-cm-ac, .fe-cm-new, button")) return;
       const th = el3.closest(".fe-cm-th[data-id]");
-      if (th && th.dataset.id !== active) focusThread(th.dataset.id);
+      if (th && th.dataset.id !== ui.active) focusThread(th.dataset.id);
     });
     o.page.addEventListener("click", (e) => {
       const me = e;
@@ -17387,22 +17405,22 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         openFromPage(counted);
         return;
       }
-      if (picking || window.getSelection()?.toString()) return;
+      if (ui.picking || window.getSelection()?.toString()) return;
       const id = marks.at(me.clientX, me.clientY);
       if (id) {
         openFromPage(id);
         return;
       }
-      if (!active && !draft2 || me.target.closest("a, button, summary, input")) return;
+      if (!ui.active && !ui.draft || me.target.closest("a, button, summary, input")) return;
       if ([...o.box.querySelectorAll("textarea[data-for]")].some((ta) => ta.value.trim())) return;
-      if (draft2) cancelDraft();
-      active = "";
+      if (ui.draft) cancelDraft();
+      ui.active = "";
       paint3();
       redraw();
     }, { signal });
     const unwatch = watch(async (live3) => {
-      if (link && o.reread) {
-        link.keepPlace();
+      if (ui.link && o.reread) {
+        ui.link.keepPlace();
         await o.reread();
       }
       if (await store6.moved() && live3()) await load2();
@@ -17411,7 +17429,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const step2 = (dir2) => {
       const list4 = placed();
       if (!list4.length) return;
-      const i3 = list4.findIndex((t) => t.id === active);
+      const i3 = list4.findIndex((t) => t.id === ui.active);
       const next = list4[i3 === -1 ? dir2 === 1 ? 0 : list4.length - 1 : (i3 + dir2 + list4.length) % list4.length];
       o.reveal();
       focusThread(next.id);
@@ -17423,14 +17441,14 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "clear") {
-        if (picking) {
+        if (ui.picking) {
           stopPick();
           paint3();
           return true;
         }
-        if (!active && !draft2) return false;
-        if (draft2) cancelDraft(true);
-        active = "";
+        if (!ui.active && !ui.draft) return false;
+        if (ui.draft) cancelDraft(true);
+        ui.active = "";
         paint3();
         redraw();
         return true;
@@ -17439,8 +17457,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         step2(a === "next" ? 1 : -1);
         return placed().length > 0;
       }
-      const open2 = store6.threads.find((x2) => x2.id === active);
-      if (a === "attach" && draft2) {
+      const open2 = store6.threads.find((x2) => x2.id === ui.active);
+      if (a === "attach" && ui.draft) {
         changeWords2();
         return true;
       }
@@ -17467,15 +17485,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "link") {
-        if (!active) {
+        if (!ui.active) {
           o.status("Open a comment first, then copy its link");
           return true;
         }
-        void copy(threadLink(active), "Link to this thread copied", o.box.querySelector(`[data-a="link"]`));
+        void copy(threadLink(ui.active), "Link to this thread copied", o.box.querySelector(`[data-a="link"]`));
         return true;
       }
-      if (a === "comment" && link) {
-        link.take();
+      if (a === "comment" && ui.link) {
+        ui.link.take();
         return true;
       }
       if (a === "comment") {
@@ -17495,7 +17513,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         void startDraft(span2);
         return true;
       }
-      if (!active || !store6.threads.some((t) => t.id === active && t.status !== "done")) {
+      if (!ui.active || !store6.threads.some((t) => t.id === ui.active && t.status !== "done")) {
         if (!placed().length) {
           o.status("No open comments to reply to");
           return true;
@@ -17503,7 +17521,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         step2(1);
       }
       o.reveal();
-      const ta = o.box.querySelector(`textarea[data-for="${CSS.escape(active)}"]`);
+      const ta = o.box.querySelector(`textarea[data-for="${CSS.escape(ui.active)}"]`);
       ta?.focus();
       ta?.scrollIntoView({ block: "nearest" });
       return true;
@@ -17511,7 +17529,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     if (o.remote || o.local) {
       const onPlace = (p) => {
         const place2 = { start: p.span?.start ?? -1, end: p.span?.end ?? -1, block: false, spot: p.spot };
-        if (picking) void putOn(picking, place2);
+        if (ui.picking) void putOn(ui.picking, place2);
         else void startDraft(place2);
       };
       const hands = {
@@ -17519,23 +17537,23 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         open: openFromPage,
         // The page says it stopped just before it says where; only a stop with nothing after it is a change of mind.
         picking: (on) => {
-          if (!on && picking) {
-            const was = picking;
+          if (!on && ui.picking) {
+            const was = ui.picking;
             setTimeout(() => {
-              if (picking === was) {
-                picking = "";
+              if (ui.picking === was) {
+                ui.picking = "";
                 paint3();
               }
             }, 80);
           }
         }
       };
-      link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint3(), ...hands }) : o.local(hands);
+      ui.link = o.remote ? linkPage({ target: o.remote, text: o.text, seen: () => paint3(), ...hands }) : o.local(hands);
     }
     signal?.addEventListener("abort", () => {
-      stow();
+      writing.stow();
       unwatch();
-      link?.close();
+      ui.link?.close();
       words5.remove();
       marks.remove();
     }, { once: true });
@@ -17546,8 +17564,8 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       redraw,
       open: () => store6.threads.filter((t) => t.status !== "done").length,
       fromSelection: () => {
-        if (link) {
-          link.take();
+        if (ui.link) {
+          ui.link.take();
           return true;
         }
         const s = words5.selected();
@@ -17559,7 +17577,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         else paint3();
       },
       marks: () => placed().filter((t) => t.place.offset !== null).map((t) => ({ id: t.id, offset: t.place.offset, length: t.place.length })),
-      held: () => !!active || !!draft2 || !!picking
+      held: () => !!ui.active || !!ui.draft || !!ui.picking
     };
   }
 
@@ -46374,6 +46392,17 @@ ${rows2.join("\n")}`, name: name2 };
     const section2 = (label, n, rows2) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows2}` : "";
     return section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf4(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
   }
+  function chipsHtml3(q2) {
+    const chip = (label, drop2, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop2)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
+    return [
+      ...q2.kinds.map((k) => chip(kindLabel(k), "kinds:" + k, "Any kind")),
+      ...q2.notKinds.map((k) => chip("not " + kindLabel(k), "notKinds:" + k, "Allow this kind")),
+      ...q2.changed ? [chip(CHANGED.find((c) => c[0] === q2.changed)?.[1] ?? "Since " + q2.changed, "changed:", "Any time")] : [],
+      ...q2.paths.map((p) => chip("in " + p, "paths:" + p, "Any path")),
+      ...q2.notPaths.map((p) => chip("not in " + p, "notPaths:" + p, "Allow this path")),
+      ...q2.ignored ? [chip("Ignored files too", "ignored:", "Skip ignored files")] : []
+    ].join("");
+  }
   function initSearch(app2) {
     const box3 = document.getElementById("fe-srch");
     if (!box3) return;
@@ -46437,20 +46466,12 @@ ${rows2.join("\n")}`, name: name2 };
         else paintScope();
       });
     }
-    const chip = (label, drop2, tip) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop2)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
     function paintForm() {
       if (document.activeElement !== input || input.value.trim() !== q2.words) input.value = q2.words;
       box3.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(q2[b.dataset.mode])));
       where2.value = q2.where;
       paintScope();
-      const html = [
-        ...q2.kinds.map((k) => chip(kindLabel(k), "kinds:" + k, "Any kind")),
-        ...q2.notKinds.map((k) => chip("not " + kindLabel(k), "notKinds:" + k, "Allow this kind")),
-        ...q2.changed ? [chip(CHANGED.find((c) => c[0] === q2.changed)?.[1] ?? "Since " + q2.changed, "changed:", "Any time")] : [],
-        ...q2.paths.map((p) => chip("in " + p, "paths:" + p, "Any path")),
-        ...q2.notPaths.map((p) => chip("not in " + p, "notPaths:" + p, "Allow this path")),
-        ...q2.ignored ? [chip("Ignored files too", "ignored:", "Skip ignored files")] : []
-      ].join("");
+      const html = chipsHtml3(q2);
       chips.innerHTML = html;
       chips.hidden = !html;
       const why = patternFault(q2) ?? fault, note2 = $(".fe-sq-fault");

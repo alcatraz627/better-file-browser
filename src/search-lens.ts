@@ -69,6 +69,17 @@ function besideFiles(saves: ReturnType<typeof getSaved>, threads: Awaited<Return
     + section('Comments', threads.length, threads.map(t => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base(t.doc))}${t.status === 'done' ? ' (done)' : ''}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(''));
 }
 
+/** A chip for each filter in force, with the way to drop it. */
+function chipsHtml(q: SearchQuery): string {
+  const chip = (label: string, drop: string, tip: string) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
+  return [
+    ...q.kinds.map(k => chip(kindLabel(k), 'kinds:' + k, 'Any kind')), ...q.notKinds.map(k => chip('not ' + kindLabel(k), 'notKinds:' + k, 'Allow this kind')),
+    ...(q.changed ? [chip(CHANGED.find(c => c[0] === q.changed)?.[1] ?? 'Since ' + q.changed, 'changed:', 'Any time')] : []),
+    ...q.paths.map(p => chip('in ' + p, 'paths:' + p, 'Any path')), ...q.notPaths.map(p => chip('not in ' + p, 'notPaths:' + p, 'Allow this path')),
+    ...(q.ignored ? [chip('Ignored files too', 'ignored:', 'Skip ignored files')] : []),
+  ].join('');
+}
+
 export function initSearch(app: App): void {
   const box = document.getElementById('fe-srch');
   if (!box) return;
@@ -130,18 +141,12 @@ export function initSearch(app: App): void {
       if (picked) set({ scope: 'folder', folder: picked.replace(/(.)\/+$/, '$1') }); else paintScope();
     });
   }
-  const chip = (label: string, drop: string, tip: string) => `<span class="chip" data-size="sm">${esc(label)}<button type="button" class="btn" data-icon data-size="xs" data-drop="${esc(drop)}" title="${esc(tip)}" aria-label="${esc(tip)}">${UI_ICON.close}</button></span>`;
   function paintForm(): void {
     if (document.activeElement !== input || input.value.trim() !== q.words) input.value = q.words;
     box!.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(q[b.dataset.mode as 'regex'])));
     where.value = q.where;
     paintScope();
-    const html = [
-      ...q.kinds.map(k => chip(kindLabel(k), 'kinds:' + k, 'Any kind')), ...q.notKinds.map(k => chip('not ' + kindLabel(k), 'notKinds:' + k, 'Allow this kind')),
-      ...(q.changed ? [chip(CHANGED.find(c => c[0] === q.changed)?.[1] ?? 'Since ' + q.changed, 'changed:', 'Any time')] : []),
-      ...q.paths.map(p => chip('in ' + p, 'paths:' + p, 'Any path')), ...q.notPaths.map(p => chip('not in ' + p, 'notPaths:' + p, 'Allow this path')),
-      ...(q.ignored ? [chip('Ignored files too', 'ignored:', 'Skip ignored files')] : []),
-    ].join('');
+    const html = chipsHtml(q);
     chips.innerHTML = html;
     chips.hidden = !html;
     const why = patternFault(q) ?? fault, note = $('.fe-sq-fault');

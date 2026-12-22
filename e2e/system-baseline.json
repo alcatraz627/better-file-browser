@@ -21,7 +21,5 @@
   "js-inline-style": 6,
   "js-inline-svg": 2,
   "js-message-shown": 5,
-  "js-home-literal": 0,
-  "js-long-function comments-ui.ts:mountComments": 283,
-  "js-long-function search-lens.ts:initSearch": 2
+  "js-home-literal": 0
 }
