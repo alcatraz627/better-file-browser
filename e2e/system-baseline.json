@@ -29,6 +29,5 @@
   "js-long-function search-lens.ts:initSearch": 63,
   "js-long-function settings-ui.ts:initSettingsUi": 265,
   "js-long-function sidebar.ts:initSidebar": 159,
-  "js-long-function site-metro.ts:attach": 303,
   "js-long-function strip.ts:mountStrip": 99
 }
