@@ -16830,7 +16830,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint3();
       });
     };
-    const visible2 = () => store6.threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
+    const visible3 = () => store6.threads.filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : filter === "me" ? forOwner(t) : t.status !== "done");
     const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!draft2 : id.startsWith("edit:") ? editing2 === id.slice(5) : true;
     const paint3 = () => {
@@ -16858,7 +16858,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return;
       }
       const v = { active, editing: editing2, dueOpen, picking, draft: draft2, refused: sugMsg, typed, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => link?.state(id) ?? "unknown" };
-      const list4 = visible2();
+      const list4 = visible3();
       const groups = filter === "done" || filter === "all" ? [["", list4]] : [
         ["", list4.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page" || t.place.state === "doc")],
         ["Moved", list4.filter((t) => t.place.state === "moved")],
@@ -17102,7 +17102,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const copy = (text2, said3, btn2) => copyWithCheck(btn2, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
     const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
     const copyBrief = (btn2) => {
-      const ts = visible2();
+      const ts = visible3();
       return copy(agentBrief(o.path, o.href, ts), `${ts.length} thread${ts.length === 1 ? "" : "s"} copied as a brief for an agent`, btn2);
     };
     const openDue = () => {
@@ -17462,7 +17462,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "brief") {
-        if (!visible2().length) return false;
+        if (!visible3().length) return false;
         void copyBrief(o.box.querySelector('[data-a="brief-all"]'));
         return true;
       }
@@ -36420,7 +36420,7 @@ ${d.message}` : d.message;
     }, { passive: false });
   }
 
-  // src/strip.ts
+  // src/strip-store.ts
   var SESSION_KEY = "bfb-strip-v2";
   var RECOVERY_PREFIX = "bfb-strip-v2:";
   var storageArea = () => typeof chrome !== "undefined" && chrome.storage?.local || null;
@@ -36433,13 +36433,8 @@ ${d.message}` : d.message;
     sessionPref.set({ sid, state: state2, closed });
   }
   function writeRecovery(sid, state2, closed) {
-    const area2 = storageArea();
-    if (!area2) return;
-    try {
-      if (!state2.list.length) area2.remove(RECOVERY_PREFIX + sid, () => void chrome.runtime.lastError);
-      else area2.set({ [RECOVERY_PREFIX + sid]: { state: state2, at: Date.now(), closed } }, () => void chrome.runtime.lastError);
-    } catch {
-    }
+    if (state2.list.length) putRecovery(sid, { state: state2, at: Date.now(), closed });
+    else dropRecovery(sid);
   }
   function readRecoveries() {
     return new Promise((resolve) => {
@@ -36460,6 +36455,159 @@ ${d.message}` : d.message;
       }
     });
   }
+  function putRecovery(sid, entry2) {
+    try {
+      storageArea()?.set({ [RECOVERY_PREFIX + sid]: entry2 }, () => void chrome.runtime.lastError);
+    } catch {
+    }
+  }
+  function dropRecovery(sid) {
+    try {
+      storageArea()?.remove(RECOVERY_PREFIX + sid, () => void chrome.runtime.lastError);
+    } catch {
+    }
+  }
+  async function closedSets(sid) {
+    const all2 = await readRecoveries();
+    const now2 = Date.now();
+    for (const [k, e] of Object.entries(all2)) if (isStale(e, now2)) {
+      dropRecovery(k);
+      delete all2[k];
+    }
+    return Object.entries(all2).filter(([k, e]) => k !== sid && e.closed).sort((a, b) => b[1].at - a[1].at).map(([k, e]) => ({ id: k, at: e.at, labels: e.state.list.map((t) => labelFor(t.path)) }));
+  }
+
+  // src/strip-draw.ts
+  function tabDrawing(el3) {
+    function fitHeads() {
+      for (const head of el3.querySelectorAll(".fe-tab-head")) {
+        const full = head.dataset.full ?? head.textContent ?? "";
+        head.dataset.full = full;
+        head.textContent = full;
+        if (head.scrollWidth <= head.clientWidth) continue;
+        let lo = 0, hi = full.length;
+        while (lo < hi) {
+          const mid = lo + hi + 1 >> 1;
+          head.textContent = full.slice(0, mid) + "\u2026";
+          if (head.scrollWidth <= head.clientWidth) lo = mid;
+          else hi = mid - 1;
+        }
+        head.textContent = full.slice(0, lo).trimEnd() + "\u2026";
+      }
+    }
+    function lblHtml(label, keep = 0) {
+      const { head, tail } = splitLabel(label, keep);
+      return `<span class="fe-tab-lbl"><span class="fe-tab-head">${esc(head)}</span>${tail ? `<span class="fe-tab-tail">${esc(tail)}</span>` : ""}</span>`;
+    }
+    function tabHtml(t, i3, on, label, keep, up) {
+      const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoPath(t.path)}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
+      const jump = i3 < 9 ? currentKeys("tab-jump")[0]?.replace("1\u20269", String(i3 + 1)) : "";
+      const tip = t.path + (up ? `
+Esc goes back to ${up.label}` : jump && !on ? `
+${jump} jumps here` : "");
+      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
+      ${ico2}${lblHtml(label, keep)}
+      <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
+      ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close">${UI_ICON.close}</button>`}
+    </a>`;
+    }
+    const pinSizes = new ResizeObserver(() => pinLeft());
+    function pinLeft() {
+      let x2 = parseFloat(getComputedStyle(el3).paddingLeft) || 0;
+      const pins = [...el3.querySelectorAll(".fe-tab.pinned")];
+      for (const a of pins) {
+        a.classList.toggle("pin-end", a === pins[pins.length - 1]);
+        a.style.left = x2 + "px";
+        x2 += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el3).columnGap) || 0);
+      }
+      el3.style.scrollPaddingLeft = (pins.length ? x2 + 24 : x2) + "px";
+      slideUnder();
+    }
+    function slideUnder() {
+      const end = el3.querySelector(".fe-tab.pin-end")?.getBoundingClientRect().right;
+      for (const t of el3.querySelectorAll(".fe-tab:not(.pinned)")) {
+        const under = end === void 0 ? 0 : Math.round(end - t.getBoundingClientRect().left);
+        t.classList.toggle("under", under > 0);
+        if (under > 0) t.style.setProperty("--under", under + "px");
+      }
+    }
+    el3.addEventListener("scroll", slideUnder, { passive: true });
+    function watchPins() {
+      pinSizes.disconnect();
+      el3.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
+    }
+    return {
+      /** One tab; `up` is the tab it was opened from, when this one is in front. */
+      tab: tabHtml,
+      label: lblHtml,
+      /** Fit what was just drawn to the room there is. */
+      settle() {
+        pinLeft();
+        watchPins();
+        fitHeads();
+      }
+    };
+  }
+
+  // src/strip-menu.ts
+  function tabMenu(host3, o) {
+    const { el: el3, toast } = host3;
+    const menu2 = document.createElement("div");
+    menu2.className = "fe-ctx fe-tab-menu";
+    let layer4 = null;
+    const closeMenu = () => layer4?.close("pick");
+    el3.addEventListener("contextmenu", (e) => {
+      const a = e.target.closest(".fe-tab[data-id]");
+      const t = a && o.find(a.dataset.id);
+      if (!t) return;
+      e.preventDefault();
+      openMenu3(t, a);
+    });
+    function openMenu3(t, anchor) {
+      const saved = isSaved(t.path);
+      menu2.innerHTML = [
+        `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
+        `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
+        `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
+        host3.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
+        `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? "Unpin" : "Pin"}</span>${keyCap("tab-pin", "fe-ctx-key", "span")}</div>`,
+        `<div class="fe-ctx-sep"></div>`,
+        `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span>${keyCap("tab-close", "fe-ctx-key", "span")}</div>`,
+        `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
+        `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
+      ].join("");
+      menu2.dataset.id = t.id;
+      layer4 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
+    }
+    menu2.addEventListener("click", (e) => {
+      const item2 = e.target.closest(".fe-ctx-item");
+      closeMenu();
+      if (item2?.dataset.go) {
+        o.go(item2.dataset.go);
+        return;
+      }
+      const t = o.find(menu2.dataset.id ?? "");
+      if (!item2 || !t) return;
+      const act3 = item2.dataset.act;
+      if (act3 === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
+      else if (act3 === "phone") void copyPhoneLink(t.path, toast);
+      else if (act3 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host3.onSavedChange?.());
+      else if (act3 === "term") host3.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
+      else if (act3 === "pin") o.pin(t.id);
+      else if (act3 === "close") o.close(t.id);
+      else if (act3 === "others") o.closeOthers(t.id);
+      else if (act3 === "right") o.closeRight(t.id);
+    });
+    function list4(all2, labels, here2, anchor) {
+      const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
+      menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === here2 ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
+      menu2.dataset.id = "";
+      layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu" });
+    }
+    return { open: openMenu3, list: list4 };
+  }
+
+  // src/strip.ts
   function mountStrip(host3) {
     const { el: el3, rawPath, toast } = host3;
     const homeMode = !!host3.homeMode;
@@ -36541,108 +36689,15 @@ ${d.message}` : d.message;
       else commit(closeTab(state2, id));
     }
     const listBtn = document.getElementById("fe-tab-list");
-    const menu2 = document.createElement("div");
-    menu2.className = "fe-ctx fe-tab-menu";
-    let layer4 = null;
-    const closeMenu = () => layer4?.close("pick");
-    el3.addEventListener("contextmenu", (e) => {
-      const a = e.target.closest(".fe-tab[data-id]");
-      const t = a && state2.list.find((x2) => x2.id === a.dataset.id);
-      if (!t) return;
-      e.preventDefault();
-      openMenu3(t, a);
+    const menu2 = tabMenu(host3, {
+      find: (id) => state2.list.find((x2) => x2.id === id),
+      go: goTab,
+      close: closeById,
+      pin: (id) => commit(togglePin(state2, id)),
+      closeOthers: (id) => closeMany(closeOthers(state2, id)),
+      closeRight: (id) => closeMany(closeToRight(state2, id))
     });
-    function openMenu3(t, anchor) {
-      const saved = isSaved(t.path);
-      menu2.innerHTML = [
-        `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
-        `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
-        `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? "Unsave" : "Save"}</span></div>`,
-        host3.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : "",
-        `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? "Unpin" : "Pin"}</span>${keyCap("tab-pin", "fe-ctx-key", "span")}</div>`,
-        `<div class="fe-ctx-sep"></div>`,
-        `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span>${keyCap("tab-close", "fe-ctx-key", "span")}</div>`,
-        `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
-        `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`
-      ].join("");
-      menu2.dataset.id = t.id;
-      layer4 = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu" });
-    }
-    menu2.addEventListener("click", (e) => {
-      const item2 = e.target.closest(".fe-ctx-item");
-      closeMenu();
-      if (item2?.dataset.go) {
-        goTab(item2.dataset.go);
-        return;
-      }
-      const t = state2.list.find((x2) => x2.id === menu2.dataset.id);
-      if (!item2 || !t) return;
-      const act3 = item2.dataset.act;
-      if (act3 === "copy") void copyToClipboard(t.path).then((ok) => toast(ok ? "Copied path" : "Copy failed"));
-      else if (act3 === "phone") void copyPhoneLink(t.path, toast);
-      else if (act3 === "save") toggleSavedWithUndo(t.path, t.label, toast, () => host3.onSavedChange?.());
-      else if (act3 === "term") host3.openInTerminal?.(t.kind === "file" ? t.path.replace(/\/[^/]*$/, "") || "/" : t.path);
-      else if (act3 === "pin") commit(togglePin(state2, t.id));
-      else if (act3 === "close") closeById(t.id);
-      else if (act3 === "others") closeMany(closeOthers(state2, t.id));
-      else if (act3 === "right") closeMany(closeToRight(state2, t.id));
-    });
-    function fitHeads() {
-      for (const head of el3.querySelectorAll(".fe-tab-head")) {
-        const full = head.dataset.full ?? head.textContent ?? "";
-        head.dataset.full = full;
-        head.textContent = full;
-        if (head.scrollWidth <= head.clientWidth) continue;
-        let lo = 0, hi = full.length;
-        while (lo < hi) {
-          const mid = lo + hi + 1 >> 1;
-          head.textContent = full.slice(0, mid) + "\u2026";
-          if (head.scrollWidth <= head.clientWidth) lo = mid;
-          else hi = mid - 1;
-        }
-        head.textContent = full.slice(0, lo).trimEnd() + "\u2026";
-      }
-    }
-    function lblHtml(label, keep = 0) {
-      const { head, tail } = splitLabel(label, keep);
-      return `<span class="fe-tab-lbl"><span class="fe-tab-head">${esc(head)}</span>${tail ? `<span class="fe-tab-tail">${esc(tail)}</span>` : ""}</span>`;
-    }
-    function tabHtml(t, i3, on, label, keep) {
-      const ico2 = t.kind === "file" ? `<span class="fe-tab-ico">${icoPath(t.path)}</span>` : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
-      const up = on ? parentOf(state2, t.path) : null;
-      const tip = `${t.path}
-${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB7 ` : ""}click switches \xB7 ${t.pinned ? "pinned (p unpins, right-click for more)" : "middle-click closes"} \xB7 drag reorders`;
-      return `<a class="fe-tab${on ? " on" : ""}${t.pinned ? " pinned" : ""}"${on ? ' aria-current="page"' : ""} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
-      ${ico2}${lblHtml(label, keep)}
-      <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
-      ${t.pinned ? "" : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close">${UI_ICON.close}</button>`}
-    </a>`;
-    }
-    const pinSizes = new ResizeObserver(() => pinLeft());
-    function pinLeft() {
-      let x2 = parseFloat(getComputedStyle(el3).paddingLeft) || 0;
-      const pins = [...el3.querySelectorAll(".fe-tab.pinned")];
-      for (const a of pins) {
-        a.classList.toggle("pin-end", a === pins[pins.length - 1]);
-        a.style.left = x2 + "px";
-        x2 += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el3).columnGap) || 0);
-      }
-      el3.style.scrollPaddingLeft = (pins.length ? x2 + 24 : x2) + "px";
-      slideUnder();
-    }
-    function slideUnder() {
-      const end = el3.querySelector(".fe-tab.pin-end")?.getBoundingClientRect().right;
-      for (const t of el3.querySelectorAll(".fe-tab:not(.pinned)")) {
-        const under = end === void 0 ? 0 : Math.round(end - t.getBoundingClientRect().left);
-        t.classList.toggle("under", under > 0);
-        if (under > 0) t.style.setProperty("--under", under + "px");
-      }
-    }
-    el3.addEventListener("scroll", slideUnder, { passive: true });
-    function watchPins() {
-      pinSizes.disconnect();
-      el3.querySelectorAll(".fe-tab.pinned").forEach((a) => pinSizes.observe(a, { box: "border-box" }));
-    }
+    const draw3 = tabDrawing(el3);
     function shown3() {
       if (hereIn(state2) || !rawPath) return state2.list;
       return [...state2.list, { id: "", path: rawPath, kind: kindOf2(rawPath), label: labelFor(rawPath), pinned: false }];
@@ -36667,16 +36722,15 @@ ${up ? `Esc goes back to ${up.label} \xB7 ` : ""}${i3 < 9 ? `${i3 + 1} jumps \xB
       const labels = displayLabels(state2.list);
       const keeps = distinctKeeps(labels);
       paintHome();
-      const rows2 = state2.list.map((t, i3) => tabHtml(t, i3, t.id === here2?.id, labels[i3], keeps[i3]));
+      const rows2 = state2.list.map((t, i3) => draw3.tab(t, i3, t.id === here2?.id, labels[i3], keeps[i3], t.id === here2?.id ? parentOf(state2, t.path) : null));
       if (!here2 && !homeMode) {
         const ico2 = kindOf2(rawPath) === "file" ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
+        const keep = currentKeys("tab-keep")[0];
         rows2.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}
-Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close">${UI_ICON.close}</button></a>`);
+Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath))}<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close">${UI_ICON.close}</button></a>`);
       }
       el3.innerHTML = rows2.join("");
-      pinLeft();
-      watchPins();
-      fitHeads();
+      draw3.settle();
       el3.classList.toggle("is-empty", state2.list.length === 0);
       const all2 = shown3();
       if (listBtn) listBtn.hidden = all2.length < 2;
@@ -36687,10 +36741,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         listBtn.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
-          menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === (here2?.id ?? "") ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
-          menu2.dataset.id = "";
-          layer4 = openLayer(menu2, { kind: "popover", anchor: listBtn, align: "end", role: "menu", group: "menu" });
+          menu2.list(all2, labels, here2?.id ?? "", listBtn);
         };
       }
       el3.querySelectorAll(".fe-tab").forEach((a) => {
@@ -36725,22 +36776,9 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           e.preventDefault();
           e.stopPropagation();
           const t = state2.list.find((x2) => x2.id === btn2.dataset.id);
-          if (t) openMenu3(t, btn2);
+          if (t) menu2.open(t, btn2);
         });
       });
-    }
-    async function closedSets() {
-      const all2 = await readRecoveries();
-      const now2 = Date.now();
-      const area2 = storageArea();
-      for (const [k, e] of Object.entries(all2)) if (isStale(e, now2)) {
-        try {
-          area2?.remove(RECOVERY_PREFIX + k, () => void chrome.runtime.lastError);
-        } catch {
-        }
-        delete all2[k];
-      }
-      return Object.entries(all2).filter(([k, e]) => k !== sid && e.closed).sort((a, b) => b[1].at - a[1].at).map(([k, e]) => ({ id: k, at: e.at, labels: e.state.list.map((t) => labelFor(t.path)) }));
     }
     async function restoreSet(id) {
       const old = (await readRecoveries())[id];
@@ -36748,11 +36786,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         toast("That tab set is gone");
         return;
       }
-      const area2 = storageArea();
-      try {
-        area2?.remove(RECOVERY_PREFIX + id, () => void chrome.runtime.lastError);
-      } catch {
-      }
+      dropRecovery(id);
       const { state: merged, added } = joinStrips(state2, old.state);
       commit(activateHere(merged));
       const n = added.length;
@@ -36762,10 +36796,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           let back = state2;
           for (const id2 of added) back = closeTab(back, id2);
           commit(back);
-          try {
-            area2?.set({ [RECOVERY_PREFIX + id]: old }, () => void chrome.runtime.lastError);
-          } catch {
-          }
+          putRecovery(id, old);
         }
       });
     }
@@ -36805,7 +36836,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       },
       openMenu(id, anchor) {
         const t = state2.list.find((x2) => x2.id === id);
-        if (t) openMenu3(t, anchor);
+        if (t) menu2.open(t, anchor);
       },
       retarget(from, to) {
         commit(retargetTabs(state2, from, to));
@@ -36852,7 +36883,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       redraw: render,
       state: () => state2,
       shown: shown3,
-      closedSets,
+      closedSets: () => closedSets(sid),
       restoreSet,
       goHome
     };
@@ -40291,44 +40322,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
-  // src/file-menu.ts
-  var MENU_ROWS = [
-    { id: "finder", label: "Open in Finder", icon: UI_ICON.external },
-    { id: "pv", label: "Preview", icon: UI_ICON.eye, cmd: "look" },
-    { id: "save", label: "Save", icon: PI.bm },
-    { id: "rename", label: "Rename", icon: UI_ICON.rename, cmd: "list-rename" },
-    { id: "ask", label: "Ask", icon: UI_ICON.ai },
-    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy, cmd: "copy-path" },
-    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy, cmd: "copy-name" },
-    { id: "cp-phone", label: "Copy link", icon: UI_ICON.phone },
-    { id: "cp-text", label: "Copy contents", icon: UI_ICON.copy },
-    { id: "keep", label: "Keep as tab", icon: UI_ICON.tab, cmd: "open-bg" },
-    { id: "term", label: "Open in terminal", icon: UI_ICON.terminal },
-    { id: "zed", label: "Open in Zed", icon: UI_ICON.external },
-    { id: "vscode", label: "Open in VS Code", icon: UI_ICON.external },
-    { id: "own", label: "Your commands", icon: UI_ICON.terminal },
-    { id: "trash", label: "Move to Trash", icon: UI_ICON.trash, cmd: "list-trash" }
-  ];
-  var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"], ["trash"]];
-  var KNOWN = new Set(MENU_ROWS.map((r) => r.id));
-  function menuSections(s) {
-    const saved = s.fileMenu?.sections;
-    if (!Array.isArray(saved)) return DEFAULT_SECTIONS.map((g) => [...g]);
-    const seen2 = /* @__PURE__ */ new Set();
-    const out = saved.map((g) => (Array.isArray(g) ? g : []).filter((id) => KNOWN.has(id) && !seen2.has(id) && !!seen2.add(id)));
-    for (const { id } of MENU_ROWS) {
-      if (seen2.has(id)) continue;
-      const near = DEFAULT_SECTIONS.find((g) => g.includes(id));
-      (out.find((g) => g.some((x2) => near.includes(x2))) ?? out[out.length - 1] ?? (out.push([]), out[0])).push(id);
-    }
-    return out.filter((g) => g.length);
-  }
-  var menuHidden = (s) => new Set(Array.isArray(s.fileMenu?.hidden) ? s.fileMenu.hidden.filter((id) => KNOWN.has(id)) : []);
-  function fileMenuHtml(s, row4) {
-    const off = menuHidden(s);
-    return menuSections(s).map((g) => g.filter((id) => !off.has(id)).map(row4).join("")).filter(Boolean).join('<div class="fe-ctx-sep"></div>');
-  }
-
   // src/file-links.ts
   function placeOf(href) {
     if (!isFileUrl(href)) return null;
@@ -40367,6 +40360,92 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     app2.fe.addEventListener("click", onClick);
     app2.fe.addEventListener("auxclick", onClick);
+  }
+
+  // src/row-tip.ts
+  function rowTip(scroll) {
+    const tip = el("fe-tip");
+    let tipTimeout;
+    scroll.addEventListener("mousemove", (e) => {
+      const target = e.target.closest("[data-tip]");
+      if (!target) {
+        hideTip();
+        return;
+      }
+      clearTimeout(tipTimeout);
+      tipTimeout = setTimeout(() => showTip(target, e), 300);
+    });
+    scroll.addEventListener("mouseleave", hideTip);
+    function showTip(target, ev) {
+      if (topmost()) return;
+      try {
+        const d = JSON.parse(target.getAttribute("data-tip") ?? "{}");
+        const iconHtml = d.icon ? `<span class="tip-icon">${d.icon}</span>` : "";
+        const linesHtml2 = (d.lines || []).map((l) => `<div class="tip-line">${esc(l)}</div>`).join("");
+        const warnHtml = d.warn ? `<div class="tip-warn">\u26A0 ${esc(d.warn)}</div>` : "";
+        tip.innerHTML = `<div class="tip-header">${iconHtml}<span class="tip-name">${esc(d.name || "")}</span></div>${linesHtml2}${warnHtml}`;
+      } catch {
+        tip.innerHTML = `<div class="tip-name">${esc(target.getAttribute("data-tip") ?? "")}</div>`;
+      }
+      raise(tip);
+      tip.classList.add("show");
+      positionTip(ev);
+    }
+    function hideTip() {
+      clearTimeout(tipTimeout);
+      tip.classList.remove("show");
+    }
+    document.addEventListener("mousemove", (e) => {
+      if (tip.classList.contains("show")) positionTip(e);
+    });
+    function positionTip(e) {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const tw = tip.offsetWidth || 280, th = tip.offsetHeight || 100;
+      let x2 = e.clientX + 14, y = e.clientY + 14;
+      if (x2 + tw > vw - 8) x2 = e.clientX - tw - 10;
+      if (y + th > vh - 8) y = e.clientY - th - 10;
+      tip.style.left = x2 + "px";
+      tip.style.top = y + "px";
+    }
+    return hideTip;
+  }
+
+  // src/file-menu.ts
+  var MENU_ROWS = [
+    { id: "finder", label: "Open in Finder", icon: UI_ICON.external },
+    { id: "pv", label: "Preview", icon: UI_ICON.eye, cmd: "look" },
+    { id: "save", label: "Save", icon: PI.bm },
+    { id: "rename", label: "Rename", icon: UI_ICON.rename, cmd: "list-rename" },
+    { id: "ask", label: "Ask", icon: UI_ICON.ai },
+    { id: "cp-path", label: "Copy path", icon: UI_ICON.copy, cmd: "copy-path" },
+    { id: "cp-name", label: "Copy name", icon: UI_ICON.copy, cmd: "copy-name" },
+    { id: "cp-phone", label: "Copy link", icon: UI_ICON.phone },
+    { id: "cp-text", label: "Copy contents", icon: UI_ICON.copy },
+    { id: "keep", label: "Keep as tab", icon: UI_ICON.tab, cmd: "open-bg" },
+    { id: "term", label: "Open in terminal", icon: UI_ICON.terminal },
+    { id: "zed", label: "Open in Zed", icon: UI_ICON.external },
+    { id: "vscode", label: "Open in VS Code", icon: UI_ICON.external },
+    { id: "own", label: "Your commands", icon: UI_ICON.terminal },
+    { id: "trash", label: "Move to Trash", icon: UI_ICON.trash, cmd: "list-trash" }
+  ];
+  var DEFAULT_SECTIONS = [["finder", "pv", "save"], ["rename", "ask"], ["cp-path", "cp-name", "cp-phone", "cp-text"], ["keep", "term", "zed", "vscode", "own"], ["trash"]];
+  var KNOWN = new Set(MENU_ROWS.map((r) => r.id));
+  function menuSections(s) {
+    const saved = s.fileMenu?.sections;
+    if (!Array.isArray(saved)) return DEFAULT_SECTIONS.map((g) => [...g]);
+    const seen2 = /* @__PURE__ */ new Set();
+    const out = saved.map((g) => (Array.isArray(g) ? g : []).filter((id) => KNOWN.has(id) && !seen2.has(id) && !!seen2.add(id)));
+    for (const { id } of MENU_ROWS) {
+      if (seen2.has(id)) continue;
+      const near = DEFAULT_SECTIONS.find((g) => g.includes(id));
+      (out.find((g) => g.some((x2) => near.includes(x2))) ?? out[out.length - 1] ?? (out.push([]), out[0])).push(id);
+    }
+    return out.filter((g) => g.length);
+  }
+  var menuHidden = (s) => new Set(Array.isArray(s.fileMenu?.hidden) ? s.fileMenu.hidden.filter((id) => KNOWN.has(id)) : []);
+  function fileMenuHtml(s, row4) {
+    const off = menuHidden(s);
+    return menuSections(s).map((g) => g.filter((id) => !off.has(id)).map(row4).join("")).filter(Boolean).join('<div class="fe-ctx-sep"></div>');
   }
 
   // src/file-trash.ts
@@ -40415,12 +40494,121 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } });
   }
 
-  // src/listing-input.ts
+  // src/listing-menu.ts
   var manyMenuHtml = (n) => [
     `<div class="row fe-ctx-item" data-act="cp-paths">${UI_ICON.copy}<span>Copy ${n} paths</span>${keyCap("copy-paths", "fe-ctx-key", "span")}</div>`,
     `<div class="row fe-ctx-item" data-act="cp-names">${UI_ICON.copy}<span>Copy ${n} names</span></div>`,
     `<div class="fe-ctx-sep"></div><div class="row fe-ctx-item" data-act="trash">${UI_ICON.trash}<span>Move ${n} to Trash</span>${keyCap("list-trash", "fe-ctx-key", "span")}</div>`
   ].join("");
+  function listingMenu(app2, listing, o) {
+    const { fe, toast, rawPath } = app2, { ls, sel } = listing;
+    const ctxMenu = document.createElement("div");
+    ctxMenu.id = "fe-ctx";
+    let ctx2 = null;
+    let about = [];
+    el("fe-scroll").addEventListener("contextmenu", (e) => {
+      const en = o.entryAt(e);
+      o.hideTip();
+      if (en?.isParent) return;
+      e.preventDefault();
+      const point = { x: e.clientX, y: e.clientY };
+      if (en) openEntryMenu(en, point, e.target.closest("[data-idx]"));
+      else openFolderMenu(point);
+    });
+    fe.addEventListener("contextmenu", async (e) => {
+      const t = e.target, a = t.closest("a[href]"), to = a && placeOf(a.href);
+      if (e.defaultPrevented || !to || t.closest('input,textarea,[contenteditable="true"]') || getSelection()?.containsNode(a, true) && !getSelection().isCollapsed) return;
+      e.preventDefault();
+      const point = { x: e.clientX, y: e.clientY };
+      const path = to.path.endsWith("/") || /\.[^./]+$/.test(to.path) ? to.path : await resolvePath(to.path) ?? to.path;
+      openLinkMenu(path, point, a);
+    });
+    const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
+    const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
+    const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
+    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en), trash: (en) => canTrash(en) && ls.visible.includes(en) };
+    const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
+    const menuRow = (id, en) => {
+      if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
+      if (FITS[id] && !FITS[id](en)) return "";
+      const r = ROW.get(id), label = id === "save" && isSaved(pathOf2(en)) ? "Unsave" : r.label;
+      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${r.cmd && ls.visible.includes(en) ? keyCap(r.cmd, "fe-ctx-key", "span") : ""}</div>`;
+    };
+    function openEntryMenu(en, point, origin, byKey = false) {
+      const idx = ls.visible.indexOf(en);
+      if (idx < 0 || en.isParent) return;
+      o.hideTip();
+      const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
+      if (!multi) sel.setSel(idx);
+      about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
+      const inTreeView = fe.dataset.view === "tree" && !multi;
+      ctxMenu.innerHTML = (inTreeView ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? manyMenuHtml(ls.selSet.size) : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
+      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
+      if (byKey) ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
+    }
+    const menuBar = (html) => `<div class="fe-ctx-bar">${html}</div>`;
+    function openLinkMenu(path, point, origin, top2 = "") {
+      const en = { name: leafOf(path), href: fileHref(path), isDir: path.endsWith("/"), isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" };
+      about = [en];
+      ctxMenu.innerHTML = top2 + fileMenuHtml(app2.settings, (id) => menuRow(id, en));
+      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
+    }
+    function openFolderMenu(point) {
+      const view = fe.dataset.view;
+      const views2 = VIEW_ICONS.map((v) => `<button type="button" class="btn" data-icon data-view-to="${v.id}" aria-pressed="${v.id === view}" title="${v.label}" aria-label="${v.label}">${v.ico}</button>`).join("");
+      openLinkMenu(
+        app2.folderPath.replace(/\/*$/, "/"),
+        point,
+        null,
+        `<div class="sect fe-ctx-h" data-level="group">${esc(leafOf(app2.folderPath))}</div>` + menuBar(views2) + (view === "tree" ? menuBar(treeMenuHtml(listing.tree.reach(), false)) : "")
+      );
+    }
+    ctxMenu.addEventListener("click", (e) => {
+      const tool = e.target.closest("[data-tree],[data-view-to]");
+      if (tool) {
+        const en2 = about[0];
+        if (tool.dataset.tree === "reach") {
+          runTreeTool(listing, tool);
+          return;
+        }
+        ctx2?.close("pick");
+        if (tool.dataset.viewTo) listing.setView(tool.dataset.viewTo);
+        else runTreeTool(listing, tool, en2?.isDir && ls.visible.includes(en2) ? en2 : void 0);
+        return;
+      }
+      const item2 = e.target.closest(".fe-ctx-item");
+      if (!item2) return;
+      const en = about[0];
+      ctx2?.close("pick");
+      if (!en) return;
+      const fp = pathOf2(en);
+      if (item2.dataset.act === "pv") openPreview(en);
+      else if (item2.dataset.act === "cp-path") o.copyText(fp);
+      else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app2.toast);
+      else if (item2.dataset.act === "cp-name") o.copyText(en.name);
+      else if (item2.dataset.act === "cp-text") copyContents(en, toast);
+      else if (item2.dataset.act === "keep") {
+        app2.strip.open(fp, true);
+        toast(`Kept ${en.name} as a tab`);
+      } else if (item2.dataset.act === "ask") askAbout(en);
+      else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf("/")) || "/");
+      else if (item2.dataset.act === "rename") o.renameRow(en);
+      else if (item2.dataset.act === "trash") void moveToTrash(app2, listing, about);
+      else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
+      else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
+      else if (item2.dataset.act === "cp-paths") sel.copyPaths(about);
+      else if (item2.dataset.act === "cp-names") {
+        const n = about.length;
+        copyToClipboard(about.map((x2) => x2.name).join("\n")).then(() => toast(`Copied ${n} names`));
+      }
+    });
+    return {
+      /** The menu of a row; opened by key, its first item is lit. */
+      open: openEntryMenu
+    };
+  }
+
+  // src/listing-input.ts
   function initListingInput(app2, listing) {
     const { fe, toast, rawPath } = app2;
     const { ls, sel } = listing;
@@ -40474,7 +40662,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         e.preventDefault();
         e.stopPropagation();
         const r = more.getBoundingClientRect(), en2 = entryAt(e);
-        if (en2) openEntryMenu(en2, { x: r.left, y: r.bottom }, more.closest("[data-idx]"));
+        if (en2) menu2.open(en2, { x: r.left, y: r.bottom }, more.closest("[data-idx]"));
         return;
       }
       const btn2 = e.target.closest(".fe-act-btn");
@@ -40554,148 +40742,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       e.preventDefault();
       app2.strip.open(to.path, true);
     });
-    const tip = el("fe-tip");
-    let tipTimeout;
-    scroll.addEventListener("mousemove", (e) => {
-      const target = e.target.closest("[data-tip]");
-      if (!target) {
-        hideTip();
-        return;
-      }
-      clearTimeout(tipTimeout);
-      tipTimeout = setTimeout(() => showTip(target, e), 300);
-    });
-    scroll.addEventListener("mouseleave", hideTip);
-    function showTip(target, ev) {
-      if (topmost()) return;
-      try {
-        const d = JSON.parse(target.getAttribute("data-tip") ?? "{}");
-        const iconHtml = d.icon ? `<span class="tip-icon">${d.icon}</span>` : "";
-        const linesHtml2 = (d.lines || []).map((l) => `<div class="tip-line">${esc(l)}</div>`).join("");
-        const warnHtml = d.warn ? `<div class="tip-warn">\u26A0 ${esc(d.warn)}</div>` : "";
-        tip.innerHTML = `<div class="tip-header">${iconHtml}<span class="tip-name">${esc(d.name || "")}</span></div>${linesHtml2}${warnHtml}`;
-      } catch {
-        tip.innerHTML = `<div class="tip-name">${esc(target.getAttribute("data-tip") ?? "")}</div>`;
-      }
-      raise(tip);
-      tip.classList.add("show");
-      positionTip(ev);
-    }
-    function hideTip() {
-      clearTimeout(tipTimeout);
-      tip.classList.remove("show");
-    }
-    document.addEventListener("mousemove", (e) => {
-      if (tip.classList.contains("show")) positionTip(e);
-    });
-    function positionTip(e) {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const tw = tip.offsetWidth || 280, th = tip.offsetHeight || 100;
-      let x2 = e.clientX + 14, y = e.clientY + 14;
-      if (x2 + tw > vw - 8) x2 = e.clientX - tw - 10;
-      if (y + th > vh - 8) y = e.clientY - th - 10;
-      tip.style.left = x2 + "px";
-      tip.style.top = y + "px";
-    }
-    const ctxMenu = document.createElement("div");
-    ctxMenu.id = "fe-ctx";
-    let ctx2 = null;
-    let about = [];
-    scroll.addEventListener("contextmenu", (e) => {
-      const en = entryAt(e);
-      hideTip();
-      if (en?.isParent) return;
-      e.preventDefault();
-      const point = { x: e.clientX, y: e.clientY };
-      if (en) openEntryMenu(en, point, e.target.closest("[data-idx]"));
-      else openFolderMenu(point);
-    });
-    fe.addEventListener("contextmenu", async (e) => {
-      const t = e.target, a = t.closest("a[href]"), to = a && placeOf(a.href);
-      if (e.defaultPrevented || !to || t.closest('input,textarea,[contenteditable="true"]') || getSelection()?.containsNode(a, true) && !getSelection().isCollapsed) return;
-      e.preventDefault();
-      const point = { x: e.clientX, y: e.clientY };
-      const path = to.path.endsWith("/") || /\.[^./]+$/.test(to.path) ? to.path : await resolvePath(to.path) ?? to.path;
-      openLinkMenu(path, point, a);
-    });
-    const leafOf = (path) => path.replace(/\/+$/, "").split("/").pop() || "/";
-    const pathOf2 = (en) => placeOf(new URL(en.href, location.href).href)?.path ?? fullPath(rawPath, en);
-    const ROW = new Map(MENU_ROWS.map((r) => [r.id, r]));
-    const FITS = { pv: canPreview, "cp-text": hasText, ask: canAsk, rename: (en) => !en.isDir && ls.visible.includes(en), trash: (en) => canTrash(en) && ls.visible.includes(en) };
-    const APP_ROWS = /* @__PURE__ */ new Set(["finder", "zed", "vscode"]);
-    const menuRow = (id, en) => {
-      if (id === "own") return ownItems(ownCommands(app2.settings), en.isDir);
-      if (FITS[id] && !FITS[id](en)) return "";
-      const r = ROW.get(id), label = id === "save" && isSaved(pathOf2(en)) ? "Unsave" : r.label;
-      return `<div class="row fe-ctx-item" data-act="${APP_ROWS.has(id) ? "ow:" : ""}${id}">${r.icon}<span>${label}</span>${r.cmd && ls.visible.includes(en) ? keyCap(r.cmd, "fe-ctx-key", "span") : ""}</div>`;
-    };
-    function openEntryMenu(en, point, origin) {
-      const idx = ls.visible.indexOf(en);
-      if (idx < 0 || en.isParent) return;
-      hideTip();
-      const multi = ls.selSet.size > 1 && ls.selSet.has(idx);
-      if (!multi) sel.setSel(idx);
-      about = multi ? [...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]) : [en];
-      const inTreeView2 = fe.dataset.view === "tree" && !multi;
-      ctxMenu.innerHTML = (inTreeView2 ? menuBar(treeMenuHtml(listing.tree.reach(), en.isDir)) : "") + (multi ? manyMenuHtml(ls.selSet.size) : fileMenuHtml(app2.settings, (id) => menuRow(id, en)));
-      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
-    }
-    const menuBar = (html) => `<div class="fe-ctx-bar">${html}</div>`;
-    function openLinkMenu(path, point, origin, top2 = "") {
-      const en = { name: leafOf(path), href: fileHref(path), isDir: path.endsWith("/"), isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" };
-      about = [en];
-      ctxMenu.innerHTML = top2 + fileMenuHtml(app2.settings, (id) => menuRow(id, en));
-      ctx2 = openLayer(ctxMenu, { kind: "popover", place: "point", point, origin, role: "menu", group: "menu" });
-    }
-    function openFolderMenu(point) {
-      const view = fe.dataset.view;
-      const views2 = VIEW_ICONS.map((v) => `<button type="button" class="btn" data-icon data-view-to="${v.id}" aria-pressed="${v.id === view}" title="${v.label}" aria-label="${v.label}">${v.ico}</button>`).join("");
-      openLinkMenu(
-        app2.folderPath.replace(/\/*$/, "/"),
-        point,
-        null,
-        `<div class="sect fe-ctx-h" data-level="group">${esc(leafOf(app2.folderPath))}</div>` + menuBar(views2) + (view === "tree" ? menuBar(treeMenuHtml(listing.tree.reach(), false)) : "")
-      );
-    }
-    ctxMenu.addEventListener("click", (e) => {
-      const tool = e.target.closest("[data-tree],[data-view-to]");
-      if (tool) {
-        const en2 = about[0];
-        if (tool.dataset.tree === "reach") {
-          runTreeTool(listing, tool);
-          return;
-        }
-        ctx2?.close("pick");
-        if (tool.dataset.viewTo) listing.setView(tool.dataset.viewTo);
-        else runTreeTool(listing, tool, en2?.isDir && ls.visible.includes(en2) ? en2 : void 0);
-        return;
-      }
-      const item2 = e.target.closest(".fe-ctx-item");
-      if (!item2) return;
-      const en = about[0];
-      ctx2?.close("pick");
-      if (!en) return;
-      const fp = pathOf2(en);
-      if (item2.dataset.act === "pv") openPreview(en);
-      else if (item2.dataset.act === "cp-path") copyText(fp);
-      else if (item2.dataset.act === "cp-phone") void copyPhoneLink(fp, app2.toast);
-      else if (item2.dataset.act === "cp-name") copyText(en.name);
-      else if (item2.dataset.act === "cp-text") copyContents(en, toast);
-      else if (item2.dataset.act === "keep") {
-        app2.strip.open(fp, true);
-        toast(`Kept ${en.name} as a tab`);
-      } else if (item2.dataset.act === "ask") askAbout(en);
-      else if (item2.dataset.act === "term") app2.openInTerminal(en.isDir ? fp : fp.slice(0, fp.lastIndexOf("/")) || "/");
-      else if (item2.dataset.act === "rename") renameRow(en);
-      else if (item2.dataset.act === "trash") void moveToTrash(app2, listing, about);
-      else if (item2.dataset.act?.startsWith("ow:")) runOpenWith(item2.dataset.act, fp, ownCommands(app2.settings), toast);
-      else if (item2.dataset.act === "save") toggleSavedWithUndo(fp, en.name, toast, () => app2.refreshSaved());
-      else if (item2.dataset.act === "cp-paths") sel.copyPaths(about);
-      else if (item2.dataset.act === "cp-names") {
-        const n = about.length;
-        copyToClipboard(about.map((x2) => x2.name).join("\n")).then(() => toast(`Copied ${n} names`));
-      }
-    });
+    const hideTip = rowTip(scroll);
+    const menu2 = listingMenu(app2, listing, { entryAt, hideTip, copyText, renameRow });
     const lead = () => ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
     const leadRow = () => scroll.querySelector(`[data-idx="${ls.selIdx}"]`);
     const shown3 = () => ls.visible.map((_, i3) => i3).filter((i3) => sel.selectable(i3) || ls.visible[i3].isParent);
@@ -40789,8 +40837,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       const row4 = leadRow();
       if (!row4) return;
       const r = row4.getBoundingClientRect();
-      openEntryMenu(lead(), { x: r.left + 40, y: r.bottom }, row4);
-      ctxMenu.querySelector(".fe-ctx-item")?.classList.add("kb");
+      menu2.open(lead(), { x: r.left + 40, y: r.bottom }, row4, true);
     }, () => onListing() && !!lead());
     const treeToggle = (open2) => {
       const t = leadRow()?.querySelector(".fe-tree-toggle");
@@ -41278,18 +41325,84 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
   var allRoots = () => list3.map((a) => a.root).join(", ");
 
-  // src/focus-nav.ts
+  // src/key-badges.ts
   var visible = (x2) => !!x2 && x2.checkVisibility();
+  function keyBadges(fe) {
+    let hintTimer = null;
+    let hints = null;
+    const hideHints = () => {
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = null;
+      hints?.remove();
+      hints = null;
+    };
+    function layOutHints(box3) {
+      const placed = [];
+      const badges = [...box3.querySelectorAll(":scope > kbd")].sort((a, b) => Number(a.dataset.x) - Number(b.dataset.x));
+      for (const b of badges) {
+        const cx = Number(b.dataset.x), w = b.offsetWidth;
+        let y = Number(b.dataset.y);
+        const hit = () => placed.some((p) => Math.abs(p.y - y) < 22 && cx - w / 2 < p.x1 + 3 && cx + w / 2 > p.x0 - 3);
+        for (let n = 0; hit() && n < 6; n++) y += 22;
+        placed.push({ x0: cx - w / 2, x1: cx + w / 2, y });
+        b.style.setProperty("--x", cx + "px");
+        b.style.setProperty("--y", y + "px");
+      }
+    }
+    function showHints() {
+      hideHints();
+      hints = document.createElement("div");
+      hints.className = "fe-hints";
+      const spots = [];
+      for (const d of KEYMAP) {
+        const key = currentKeys(d.id)[0];
+        if (!d.button?.startsWith("#") || !key) continue;
+        document.querySelectorAll(d.button).forEach((x2) => {
+          if (visible(x2)) spots.push([x2, key]);
+        });
+      }
+      const jump = currentKeys("tab-jump")[0];
+      if (jump) document.querySelectorAll("#fe-tabs .fe-tab").forEach((t, i3) => {
+        if (i3 < 9 && visible(t)) spots.push([t, jump.replace("1\u20269", String(i3 + 1))]);
+      });
+      const sort = document.getElementById("fe-sg-btn"), chord = currentKeys("sort-name")[0]?.split(" ")[0];
+      if (chord && visible(sort)) spots.push([sort, chord]);
+      hints.innerHTML = spots.map(([x2, k]) => {
+        const r = x2.getBoundingClientRect();
+        return `<kbd data-x="${Math.round(r.left + r.width / 2)}" data-y="${Math.round(r.bottom - 6)}">${esc(k)}</kbd>`;
+      }).join("") + `<div class="fe-hints-tip">${[["palette", "every command"], ["keys", "keyboard map"], ["area-next", "next area"]].map(([id, what]) => {
+        const cap = keyCap(id);
+        return cap && `${cap} ${what}`;
+      }).filter(Boolean).join(" \xB7 ")}</div>`;
+      fe.appendChild(hints);
+      raise(hints);
+      layOutHints(hints);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Alt" && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.repeat) {
+        hideHints();
+        hintTimer = setTimeout(showHints, 450);
+      } else hideHints();
+    }, true);
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "Alt") hideHints();
+    }, true);
+    window.addEventListener("blur", hideHints);
+    document.addEventListener("pointerdown", hideHints, true);
+  }
+
+  // src/focus-nav.ts
+  var visible2 = (x2) => !!x2 && x2.checkVisibility();
   var isTyping = (x2) => !!x2 && (["INPUT", "TEXTAREA", "SELECT"].includes(x2.tagName) || x2.isContentEditable) && !x2.type?.match(/^(checkbox|radio|range|button)$/);
   var MENU_SEL = "#fe-ctx, .fe-ctx, #fe-crumb-menu, .fe-pmenu";
   var ITEM_SEL = ".fe-ctx-item, .fe-dd-item, .fe-pmenu button";
   function openMenu2() {
-    return [...document.querySelectorAll(MENU_SEL)].find((m) => m.style.display !== "none" && visible(m)) ?? null;
+    return [...document.querySelectorAll(MENU_SEL)].find((m) => m.style.display !== "none" && visible2(m)) ?? null;
   }
   function menuKeys(e) {
     const menu2 = openMenu2();
     if (!menu2 || !["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(e.key)) return false;
-    const items = [...menu2.querySelectorAll(ITEM_SEL)].filter(visible);
+    const items = [...menu2.querySelectorAll(ITEM_SEL)].filter(visible2);
     if (!items.length) return false;
     let at2 = items.findIndex((i3) => i3.classList.contains("kb"));
     if (e.key === "Enter") {
@@ -41321,7 +41434,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (app2.fileMode && !preview) scopes.add("file");
       if (document.getElementById("fe-goto")) scopes.add("goto");
       if (ae2?.matches(".fe-cm-box textarea")) scopes.add("comment");
-      else if ((!isTyping(ae2) || ae2.closest("#fe-fe, #fe-ql-body")) && [...document.querySelectorAll("#fe-ed-bar, #fe-fe-bar")].some(visible)) scopes.add("editor");
+      else if ((!isTyping(ae2) || ae2.closest("#fe-fe, #fe-ql-body")) && [...document.querySelectorAll("#fe-ed-bar, #fe-fe-bar")].some(visible2)) scopes.add("editor");
       const area2 = areaOf(ae2);
       if (area2?.scope) scopes.add(area2.scope);
       if (!app2.fileMode && !preview && !area2?.widget && fe.classList.contains("fe-dp-page")) scopes.add("decision");
@@ -41330,7 +41443,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         if (fe.dataset.view === "tree") scopes.add("tree");
       }
       if (openMenu2()) scopes.add("menu");
-      const filtering = !app2.fileMode && (["fe-filter-bar", "fe-sg-panel"].some((id) => visible(document.getElementById(id))) || !!document.querySelector("#fe-filter-q")?.value);
+      const filtering = !app2.fileMode && (["fe-filter-bar", "fe-sg-panel"].some((id) => visible2(document.getElementById(id))) || !!document.querySelector("#fe-filter-q")?.value);
       if (!preview && !area2?.widget && !isTyping(ae2) && !scopes.has("editor") && !filtering && !ae2?.closest("#fe-side-pane") && !document.querySelector("#fe-side.open") && app2.strip.parent()) scopes.add("child");
       return { scopes, typing: isTyping(ae2) || peekHolds(ae2), widget: !!area2?.widget, docked, blocked };
     });
@@ -41341,11 +41454,11 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (t.closest?.("#fe-lenses")) lastSide = t;
     });
     const sideBack = () => {
-      if (lastSide && document.contains(lastSide) && visible(lastSide)) {
-        lastSide.focus();
-        return true;
-      }
-      return false;
+      const at2 = lastSide?.getAttribute("href");
+      const row4 = lastSide?.isConnected ? lastSide : at2 ? document.querySelector(`#fe-lenses .fe-lens:not([hidden]) a[href="${CSS.escape(at2)}"]`) : null;
+      if (!visible2(row4)) return false;
+      row4.focus();
+      return true;
     };
     const ROW_SEL = ".fe-si, .fe-si-link, .fe-grp > summary, .fe-nt-grp";
     const BAR_ITEMS = ':is(a[href], button, input):not([tabindex="-1"])';
@@ -41387,8 +41500,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } });
     declareArea({ name: "preview", root: "#fe-qlook", enter: () => isPreviewOpen() && focusFirst("#fe-qlook", "#fe-ql-close, button") });
     function focusFirst(scope, sel) {
-      const root2 = [...document.querySelectorAll(scope)].find(visible);
-      const t = root2 && [...root2.querySelectorAll(sel)].find(visible);
+      const root2 = [...document.querySelectorAll(scope)].find(visible2);
+      const t = root2 && [...root2.querySelectorAll(sel)].find(visible2);
       if (!t) return false;
       t.focus({ preventScroll: false });
       return true;
@@ -41440,7 +41553,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     bind("side-rename", () => sideRow().querySelector(LABEL3).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), () => !!sideRow()?.querySelector(LABEL3));
     bind("side-remove", () => {
       const row4 = sideRow(), lens = row4.closest(".fe-lens");
-      const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible);
+      const rows2 = [...lens.querySelectorAll(LENS_ROWS)].filter(visible2);
       const at2 = rows2.indexOf(ae());
       const next = rows2[at2 + 1] ?? rows2[at2 - 1];
       const nextKey = next?.closest("[data-rel]")?.dataset.rel ?? next?.getAttribute("href") ?? "";
@@ -41515,8 +41628,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     bind("fp-raw", () => app2.filePage?.toggleRaw(), () => !!app2.filePage);
     bind("fp-edit", () => app2.filePage?.edit(), () => !!app2.filePage);
     const noteBtn = (act3) => document.querySelector(`#fe-ed-bar [data-act="${act3}"]`);
-    bind("note-rename", () => noteAction("rename"), () => visible(noteBtn("rename")));
-    bind("note-delete", () => noteAction("delete"), () => visible(noteBtn("delete")));
+    bind("note-rename", () => noteAction("rename"), () => visible2(noteBtn("rename")));
+    bind("note-delete", () => noteAction("delete"), () => visible2(noteBtn("delete")));
     bind("goto-bg", gotoBackground, () => !!document.getElementById("fe-goto"));
     const commentable = () => !!app2.filePage?.commentable();
     bind("fp-comment", () => app2.filePage?.comment("comment"), commentable);
@@ -41587,13 +41700,13 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     const focusedRow = () => document.activeElement?.closest("#fe-lenses .fe-si-link, #fe-lenses a.fe-si") ?? null;
     const rowPath = (a) => decodeURIComponent((a.getAttribute("href") || "").slice(7));
     bind("lens-filter", () => {
-      const box3 = [...openLens()?.querySelectorAll('input[type="text"], input[type="search"]') ?? []].find(visible);
+      const box3 = [...openLens()?.querySelectorAll('input[type="text"], input[type="search"]') ?? []].find(visible2);
       box3?.focus();
       box3?.select();
     }, () => !!openLens());
     bind("lens-tags", () => {
       if (!sidebarShown()) runCommand("sidebar");
-      const chip = [...openLens()?.querySelectorAll(".fe-lens-tags .chip, .fe-lens-tags button") ?? []].find(visible);
+      const chip = [...openLens()?.querySelectorAll(".fe-lens-tags .chip, .fe-lens-tags button") ?? []].find(visible2);
       chip?.focus();
     }, () => !!openLens()?.querySelector(".fe-lens-tags"));
     document.querySelectorAll("#fe-lenses .fe-lens-tags, #fe-docs-list .fe-lens-tags").forEach((r) => rovingFocus(r, ".chip, button", { axis: "horizontal" }));
@@ -41611,14 +41724,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }, () => !!document.activeElement?.closest(".fe-bm-item, .fe-pl-item, .fe-nt-item")?.querySelector(".fe-tag-btn, .fe-nt-props"));
     const pv = () => isPreviewOpen();
     bind("pv-dock", click("fe-ql-dock"), pv);
-    bind("pv-list", click("fe-ql-list"), () => pv() && visible(document.getElementById("fe-ql-list")));
+    bind("pv-list", click("fe-ql-list"), () => pv() && visible2(document.getElementById("fe-ql-list")));
     bind("pv-copy", click("fe-ql-copy"), pv);
-    bind("pv-comments", () => togglePreviewComments(), () => pv() && visible(document.getElementById("fe-ql-cm")));
+    bind("pv-comments", () => togglePreviewComments(), () => pv() && visible2(document.getElementById("fe-ql-cm")));
     bind("pv-ask", () => {
       askInPreview();
-    }, () => pv() && visible(document.getElementById("fe-ql-ai-btn")));
-    bind("fp-toc", click("fe-fp-toc"), () => app2.fileMode && visible(document.getElementById("fe-fp-toc")));
-    bind("fp-width", click("fe-fp-column"), () => app2.fileMode && visible(document.getElementById("fe-fp-column")));
+    }, () => pv() && visible2(document.getElementById("fe-ql-ai-btn")));
+    bind("fp-toc", click("fe-fp-toc"), () => app2.fileMode && visible2(document.getElementById("fe-fp-toc")));
+    bind("fp-width", click("fe-fp-column"), () => app2.fileMode && visible2(document.getElementById("fe-fp-column")));
     const placeIcon = (p) => p.endsWith("/") ? PI.folder : PI.docs;
     addPaletteSource(() => app2.strip.shown().map((t, i3) => ({
       title: t.label,
@@ -41660,62 +41773,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }, true);
     bindButtons();
     onKeysChange(bindButtons);
-    let hintTimer = null;
-    let hints = null;
-    const hideHints = () => {
-      if (hintTimer) clearTimeout(hintTimer);
-      hintTimer = null;
-      hints?.remove();
-      hints = null;
-    };
-    function layOutHints(box3) {
-      const placed = [];
-      const badges = [...box3.querySelectorAll(":scope > kbd")].sort((a, b) => Number(a.dataset.x) - Number(b.dataset.x));
-      for (const b of badges) {
-        const cx = Number(b.dataset.x), w = b.offsetWidth;
-        let y = Number(b.dataset.y);
-        const hit = () => placed.some((p) => Math.abs(p.y - y) < 22 && cx - w / 2 < p.x1 + 3 && cx + w / 2 > p.x0 - 3);
-        for (let n = 0; hit() && n < 6; n++) y += 22;
-        placed.push({ x0: cx - w / 2, x1: cx + w / 2, y });
-        b.style.setProperty("--x", cx + "px");
-        b.style.setProperty("--y", y + "px");
-      }
-    }
-    function showHints() {
-      hideHints();
-      hints = document.createElement("div");
-      hints.className = "fe-hints";
-      const spots = [];
-      for (const d of KEYMAP) {
-        if (!d.button?.startsWith("#") || !d.keys[0]) continue;
-        document.querySelectorAll(d.button).forEach((x2) => {
-          if (visible(x2)) spots.push([x2, d.keys[0]]);
-        });
-      }
-      document.querySelectorAll("#fe-tabs .fe-tab").forEach((t, i3) => {
-        if (i3 < 9 && visible(t)) spots.push([t, String(i3 + 1)]);
-      });
-      const sort = document.getElementById("fe-sg-btn");
-      if (visible(sort)) spots.push([sort, "s"]);
-      hints.innerHTML = spots.map(([x2, k]) => {
-        const r = x2.getBoundingClientRect();
-        return `<kbd data-x="${Math.round(r.left + r.width / 2)}" data-y="${Math.round(r.bottom - 6)}">${esc(k)}</kbd>`;
-      }).join("") + `<div class="fe-hints-tip"><kbd>\u2318K</kbd> every command \xB7 <kbd>?</kbd> keyboard map \xB7 <kbd>F6</kbd> next area</div>`;
-      fe.appendChild(hints);
-      raise(hints);
-      layOutHints(hints);
-    }
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Alt" && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.repeat) {
-        hideHints();
-        hintTimer = setTimeout(showHints, 450);
-      } else hideHints();
-    }, true);
-    document.addEventListener("keyup", (e) => {
-      if (e.key === "Alt") hideHints();
-    }, true);
-    window.addEventListener("blur", hideHints);
-    document.addEventListener("pointerdown", hideHints, true);
+    keyBadges(fe);
   }
 
   // src/saved-files.ts
@@ -42367,6 +42425,42 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
     return { open: openNoteRel, rename: renameNote, remove: deleteNote, duplicate: duplicateNote, props: openProps, make: makeNote, fromClipboard };
   }
+  function wireNoteRows(list4, root2, o) {
+    const { acts } = o;
+    els(".fe-nt-item", list4).forEach((item2) => {
+      const rel = item2.dataset.rel;
+      item2.querySelector(".fe-si-link").addEventListener("click", (e) => {
+        if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        if (e.detail > 1) return;
+        o.afterClick.run(() => acts.open(root2, rel));
+      });
+      item2.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        o.menu(root2, item2, e.clientX, e.clientY);
+      });
+      item2.querySelector(".fe-nt-label").addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        acts.rename(root2, rel, false);
+      });
+      item2.querySelector(".fe-rm-btn").addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void acts.remove(root2, rel);
+      });
+      item2.querySelector(".fe-nt-props").addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        acts.props(root2, rel, e.currentTarget);
+      });
+      item2.querySelector(".fe-nt-tab").addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        o.go(notePath(root2, rel));
+      });
+    });
+  }
 
   // src/note-drag.ts
   function noteDrag(o) {
@@ -42649,72 +42743,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
-  // src/saved-card.ts
-  function savedCard(list4, rawPath) {
-    const card5 = document.createElement("div");
-    card5.id = "fe-sv-card";
-    card5.hidden = true;
-    el("fe").append(card5);
-    let cardTimer = null, cardFor2 = null;
-    function hideCard() {
-      if (cardTimer) {
-        clearTimeout(cardTimer);
-        cardTimer = null;
-      }
-      card5.hidden = true;
-      cardFor2 = null;
-    }
-    function showCard(item2) {
-      const p = getSaved().find((x2) => x2.path === item2.dataset.path);
-      if (!p) return;
-      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
-      const home = homeDir(rawPath);
-      const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
-      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour2.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
-      const r = item2.getBoundingClientRect();
-      card5.hidden = false;
-      raise(card5);
-      const h = card5.offsetHeight, w = card5.offsetWidth;
-      const sideRight = el("fe-side").getBoundingClientRect().right;
-      if (sideRight + 8 + w <= innerWidth - 8) {
-        card5.style.left = `${Math.round(sideRight + 8)}px`;
-        card5.style.top = `${Math.round(Math.max(8, Math.min(r.top - 4, innerHeight - h - 8)))}px`;
-      } else {
-        card5.style.left = `${Math.round(r.left + 24)}px`;
-        card5.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
-      }
-      cardFor2 = item2;
-    }
-    list4.addEventListener("pointerover", (e) => {
-      const item2 = e.target.closest(".fe-pl-item");
-      if (item2 === cardFor2) {
-        if (cardTimer) {
-          clearTimeout(cardTimer);
-          cardTimer = null;
-        }
-        return;
-      }
-      if (cardTimer) clearTimeout(cardTimer);
-      if (!item2 || item2.classList.contains("dragging") || item2.querySelector(".editing")) {
-        cardTimer = setTimeout(hideCard, 150);
-        return;
-      }
-      cardTimer = setTimeout(() => {
-        cardTimer = null;
-        hideCard();
-        showCard(item2);
-      }, card5.hidden ? 450 : 120);
-    });
-    list4.addEventListener("pointerleave", () => {
-      if (cardTimer) clearTimeout(cardTimer);
-      cardTimer = setTimeout(hideCard, 200);
-    });
-    list4.addEventListener("scroll", hideCard, true);
-    list4.addEventListener("pointerdown", hideCard);
-    list4.addEventListener("dragstart", hideCard);
-    return { hide: hideCard };
-  }
-
   // src/saved-inside.ts
   var listings = /* @__PURE__ */ new Map();
   var namesIn2 = (path) => {
@@ -42860,7 +42888,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     paintWhere();
   }
 
-  // src/sidebar.ts
+  // src/lens-rail.ts
   var lensPref = textPref("bfb-lens-v1", "notes");
   function keepLensScroll(lens) {
     const box3 = document.getElementById("fe-lenses");
@@ -43011,18 +43039,80 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     show(lensPref.get(), void 0, true);
     keepLensScroll(() => lensPref.get());
   }
-  function initSidebar(app2) {
-    const { rawPath, settings, toast } = app2;
-    initLenses(app2);
-    foldSections(settings.tooltips !== false);
+
+  // src/saved-card.ts
+  function savedCard(list4, rawPath) {
+    const card5 = document.createElement("div");
+    card5.id = "fe-sv-card";
+    card5.hidden = true;
+    el("fe").append(card5);
+    let cardTimer = null, cardFor2 = null;
+    function hideCard() {
+      if (cardTimer) {
+        clearTimeout(cardTimer);
+        cardTimer = null;
+      }
+      card5.hidden = true;
+      cardFor2 = null;
+    }
+    function showCard(item2) {
+      const p = getSaved().find((x2) => x2.path === item2.dataset.path);
+      if (!p) return;
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+      const home = homeDir(rawPath);
+      const where2 = isViewPath(p.path) ? "Saved view in " + p.path.split("#")[0] : p.path;
+      card5.innerHTML = `<b>${esc(p.label || where2)}</b><span class="fe-svc-path">${esc(home && where2.startsWith(home) ? "~" + where2.slice(home.length) : where2)}</span>` + ((p.tags ?? []).length ? `<span class="fe-svc-tags">${p.tags.map((t) => `<span class="chip fe-lens-tag" data-size="sm"><i style="--dot:${esc(colour2.get(t) ?? "#8b949e")}"></i>${esc(t)}</span>`).join("")}</span>` : "") + `<span class="fe-svc-hint">Double-click to rename \xB7 drag to reorder</span>`;
+      const r = item2.getBoundingClientRect();
+      card5.hidden = false;
+      raise(card5);
+      const h = card5.offsetHeight, w = card5.offsetWidth;
+      const sideRight = el("fe-side").getBoundingClientRect().right;
+      if (sideRight + 8 + w <= innerWidth - 8) {
+        card5.style.left = `${Math.round(sideRight + 8)}px`;
+        card5.style.top = `${Math.round(Math.max(8, Math.min(r.top - 4, innerHeight - h - 8)))}px`;
+      } else {
+        card5.style.left = `${Math.round(r.left + 24)}px`;
+        card5.style.top = `${Math.round(r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4)}px`;
+      }
+      cardFor2 = item2;
+    }
+    list4.addEventListener("pointerover", (e) => {
+      const item2 = e.target.closest(".fe-pl-item");
+      if (item2 === cardFor2) {
+        if (cardTimer) {
+          clearTimeout(cardTimer);
+          cardTimer = null;
+        }
+        return;
+      }
+      if (cardTimer) clearTimeout(cardTimer);
+      if (!item2 || item2.classList.contains("dragging") || item2.querySelector(".editing")) {
+        cardTimer = setTimeout(hideCard, 150);
+        return;
+      }
+      cardTimer = setTimeout(() => {
+        cardTimer = null;
+        hideCard();
+        showCard(item2);
+      }, card5.hidden ? 450 : 120);
+    });
+    list4.addEventListener("pointerleave", () => {
+      if (cardTimer) clearTimeout(cardTimer);
+      cardTimer = setTimeout(hideCard, 200);
+    });
+    list4.addEventListener("scroll", hideCard, true);
+    list4.addEventListener("pointerdown", hideCard);
+    list4.addEventListener("dragstart", hideCard);
+    return { hide: hideCard };
+  }
+
+  // src/saved-list.ts
+  function savedList(app2, o) {
+    const { rawPath, toast } = app2;
     const svList = el("fe-sv-list");
-    const lensFilter = el("fe-lens-filter");
-    const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
-    const queryIn = (lens) => openLens() === lens ? lensFilter.value.trim() : "";
     let svHits = /* @__PURE__ */ new Map();
     const card5 = savedCard(svList, rawPath);
     let dragSrc = null;
-    let noteTags = [];
     function syncStar() {
       const on = getSaved().some((p) => samePlace(p.path, rawPath));
       const btn2 = el("fe-bm-btn");
@@ -43034,51 +43124,26 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     function refreshSaved() {
       card5.hide();
       flow(svList, ".fe-pl-item", (r) => r.dataset.path, () => {
-        svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn("saved"), foldedGroups(), svHits);
+        svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, o.query(), foldedGroups(), svHits);
       });
       attachSavedEvents();
       syncStar();
-      syncLens();
-    }
-    function syncLens() {
-      const box3 = document.getElementById("fe-lens-filter");
-      const row4 = document.getElementById("fe-lens-tags");
-      if (!box3 || !row4) return;
-      const inNotes = openLens() === "notes";
-      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
-      const names2 = [...new Set(inNotes ? noteTags : getSaved().flatMap((p) => p.tags ?? []))].sort();
-      const on = box3.value.trim().toLowerCase();
-      row4.hidden = !names2.length;
-      const cr = document.getElementById("fe-lens-colours");
-      if (cr) {
-        cr.hidden = !inNotes;
-        const cur = /^colour:(\w+)$/.exec(on)?.[1] ?? "";
-        cr.innerHTML = inNotes ? [["", "All", "var(--dm)"], ...NOTE_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1), `var(--nc-${c})`])].map(([c, label, dot2]) => `<button type="button" class="chip fe-lens-tag fe-lens-colour${cur === c ? " on" : ""}" aria-pressed="${cur === c}" data-colour="${c}" style="--chip:${dot2}" title="${c ? `Show only ${c} notes` : "Show every colour"}"><i style="--dot:${dot2}"></i>${label}</button>`).join("") : "";
-      }
-      row4.innerHTML = names2.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour2.get(n) ? ` style="--chip:${esc(colour2.get(n))}"` : ""} title="Show only items tagged ${esc(n)}">${colour2.get(n) ? `<i style="--dot:${esc(colour2.get(n))}"></i>` : ""}${esc(n)}</button>`).join("");
+      o.drawn();
     }
     const foldedGroups = getFoldedGroups;
-    app2.refreshSaved = refreshSaved;
-    let clickTimer;
-    const afterClick = { run(go2) {
-      clearTimeout(clickTimer);
-      clickTimer = setTimeout(go2, 250);
-    }, cancel() {
-      clearTimeout(clickTimer);
-    } };
     function attachSavedEvents() {
       els("details.fe-grp", svList).forEach((d) => d.querySelector("summary").addEventListener("click", (e) => {
         if (e.target.closest(".fe-sv-dot")) return;
         e.preventDefault();
         const open2 = !(foldingTo(d) ?? d.open);
-        if (!queryIn("saved")) {
+        if (!o.query()) {
           const folded = foldedGroups();
           if (open2) folded.delete(d.dataset.tag);
           else folded.add(d.dataset.tag);
           saveFoldedGroups(folded);
         }
-        foldTo(d, open2, (o) => {
-          d.open = o;
+        foldTo(d, open2, (o2) => {
+          d.open = o2;
         });
       }));
       els(".fe-rm-btn", svList).forEach((btn2) => {
@@ -43092,7 +43157,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         lbl.addEventListener("dblclick", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          afterClick.cancel();
+          o.afterClick.cancel();
           const path = lbl.closest(".fe-pl-item").dataset.path;
           inlineEdit(lbl, refreshSaved, (val) => {
             if (val) saveSaved(renamePlace(getSaved(), path, val));
@@ -43162,32 +43227,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         });
       });
     }
-    const savedSiblings = (row4) => els(".fe-pl-item", row4.parentElement).filter((x2) => x2.parentElement === row4.parentElement);
-    app2.canMoveRow = (row4) => row4.classList.contains("fe-pl-item") ? !queryIn("saved") : row4.classList.contains("fe-nt-item") ? row4.draggable : false;
-    app2.moveRow = (row4, dir2) => {
-      if (row4.classList.contains("fe-nt-item")) {
-        const root2 = notesRoot(), rel = row4.dataset.rel, pinned = row4.classList.contains("pinned");
-        const group = allNotes.filter((n) => !!n.pinned === pinned), at3 = group.findIndex((n) => n.rel === rel);
-        const next2 = group[at3 + dir2];
-        if (!root2 || at3 < 0) return;
-        if (!next2) {
-          toast(dir2 > 0 ? "Already last" : "Already first");
-          return;
-        }
-        drag.drop(root2, rel, pinned, next2.rel, dir2 > 0);
-        els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel)?.querySelector(".fe-si-link")?.focus();
-        return;
-      }
-      const sibs = savedSiblings(row4), at2 = sibs.indexOf(row4), next = sibs[at2 + dir2];
-      if (!next) {
-        toast(dir2 > 0 ? "Already last" : "Already first");
-        return;
-      }
-      const path = row4.dataset.path;
-      saveSaved(movePlace(getSaved(), path, next.dataset.path));
-      refreshSaved();
-      els(".fe-pl-item", svList).find((i3) => i3.dataset.path === path)?.querySelector(".fe-si-link, .fe-si")?.focus();
-    };
     function addCurrentFolder(rename) {
       const label = rawPath.split("/").filter(Boolean).pop() || "/";
       saveSaved(upsertPlace(getSaved(), { path: rawPath, label }));
@@ -43205,6 +43244,82 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     });
     attachSavedEvents();
     syncStar();
+    function move(row4, dir2) {
+      const sibs = els(".fe-pl-item", row4.parentElement).filter((x2) => x2.parentElement === row4.parentElement);
+      const at2 = sibs.indexOf(row4), next = sibs[at2 + dir2];
+      if (!next) {
+        toast(dir2 > 0 ? "Already last" : "Already first");
+        return;
+      }
+      const path = row4.dataset.path;
+      saveSaved(movePlace(getSaved(), path, next.dataset.path));
+      refreshSaved();
+      els(".fe-pl-item", svList).find((i3) => i3.dataset.path === path)?.querySelector(".fe-si-link, .fe-si")?.focus();
+    }
+    return {
+      refresh: refreshSaved,
+      move,
+      /** Draw the list with places found by looking inside them, by the name that matched. */
+      show(hits) {
+        svHits = hits;
+        refreshSaved();
+      }
+    };
+  }
+
+  // src/sidebar.ts
+  function initSidebar(app2) {
+    const { settings, toast } = app2;
+    initLenses(app2);
+    foldSections(settings.tooltips !== false);
+    const lensFilter = el("fe-lens-filter");
+    const openLens = () => document.querySelector("#fe-rail .fe-rail-btn.on")?.dataset.lens;
+    const queryIn = (lens) => openLens() === lens ? lensFilter.value.trim() : "";
+    let noteTags = [];
+    function syncLens() {
+      const box3 = document.getElementById("fe-lens-filter");
+      const row4 = document.getElementById("fe-lens-tags");
+      if (!box3 || !row4) return;
+      const inNotes = openLens() === "notes";
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+      const names2 = [...new Set(inNotes ? noteTags : getSaved().flatMap((p) => p.tags ?? []))].sort();
+      const on = box3.value.trim().toLowerCase();
+      row4.hidden = !names2.length;
+      const cr = document.getElementById("fe-lens-colours");
+      if (cr) {
+        cr.hidden = !inNotes;
+        const cur = /^colour:(\w+)$/.exec(on)?.[1] ?? "";
+        cr.innerHTML = inNotes ? [["", "All", "var(--dm)"], ...NOTE_COLORS.map((c) => [c, c[0].toUpperCase() + c.slice(1), `var(--nc-${c})`])].map(([c, label, dot2]) => `<button type="button" class="chip fe-lens-tag fe-lens-colour${cur === c ? " on" : ""}" aria-pressed="${cur === c}" data-colour="${c}" style="--chip:${dot2}" title="${c ? `Show only ${c} notes` : "Show every colour"}"><i style="--dot:${dot2}"></i>${label}</button>`).join("") : "";
+      }
+      row4.innerHTML = names2.map((n) => `<button type="button" class="chip fe-lens-tag${on === "#" + n.toLowerCase() ? " on" : ""}" aria-pressed="${on === "#" + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour2.get(n) ? ` style="--chip:${esc(colour2.get(n))}"` : ""} title="Show only items tagged ${esc(n)}">${colour2.get(n) ? `<i style="--dot:${esc(colour2.get(n))}"></i>` : ""}${esc(n)}</button>`).join("");
+    }
+    let clickTimer;
+    const afterClick = { run(go2) {
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(go2, 250);
+    }, cancel() {
+      clearTimeout(clickTimer);
+    } };
+    const saved = savedList(app2, { query: () => queryIn("saved"), drawn: () => syncLens(), afterClick });
+    const { refresh: refreshSaved } = saved;
+    app2.refreshSaved = refreshSaved;
+    app2.canMoveRow = (row4) => row4.classList.contains("fe-pl-item") ? !queryIn("saved") : row4.classList.contains("fe-nt-item") ? row4.draggable : false;
+    app2.moveRow = (row4, dir2) => {
+      if (row4.classList.contains("fe-nt-item")) {
+        const root2 = notesRoot(), rel = row4.dataset.rel, pinned = row4.classList.contains("pinned");
+        const group = allNotes.filter((n) => !!n.pinned === pinned), at2 = group.findIndex((n) => n.rel === rel);
+        const next = group[at2 + dir2];
+        if (!root2 || at2 < 0) return;
+        if (!next) {
+          toast(dir2 > 0 ? "Already last" : "Already first");
+          return;
+        }
+        drag.drop(root2, rel, pinned, next.rel, dir2 > 0);
+        els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === rel)?.querySelector(".fe-si-link")?.focus();
+        return;
+      }
+      saved.move(row4, dir2);
+    };
     const ntList = el("fe-nt-list");
     const ntHint = el("fe-st-notes-hint");
     const notesRoot = () => notesFolder(settings);
@@ -43261,7 +43376,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       flow(ntList, ".fe-nt-item", (r) => r.dataset.rel, () => {
         ntList.innerHTML = shown3.length ? noteRows(shown3, { root: root2, filtering, hits: bodyHits, folds: noteFolds() }) : allNotes.length ? emptyHtml("filtered", `No note matches "${queryIn("notes")}"`, { inline: true, actions: [CLEAR] }) : emptyHtml("empty", "No notes yet", { inline: true, hintHtml: keyCap("new-note") ? `Press ${keyCap("new-note")} or + to write one` : "Press + to write one" });
       });
-      attachNoteEvents(root2);
+      wireNoteRows(ntList, root2, { acts, menu: openNtMenu, go: app2.strip.go, afterClick });
       if (heldRel) els(".fe-nt-item", ntList).find((i3) => i3.dataset.rel === heldRel)?.querySelector(".fe-si-link")?.focus();
     }
     addPaletteSource(() => {
@@ -43300,9 +43415,8 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       lensFilter.focus();
     });
     const applyLensFilter = () => {
-      svHits = /* @__PURE__ */ new Map();
       bodyHits = /* @__PURE__ */ new Map();
-      refreshSaved();
+      saved.show(/* @__PURE__ */ new Map());
       if (notesRoot()) renderNotes(notesRoot());
       searchInside();
     };
@@ -43317,10 +43431,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const current5 = () => queryIn(lens) === q2 && deep() && still(root2);
         if (lens === "saved") {
           const found = await insideSaved(q2);
-          if (current5()) {
-            svHits = found;
-            refreshSaved();
-          }
+          if (current5()) saved.show(found);
           return;
         }
         const hits = await notes.search(root2, q2).catch(() => []);
@@ -43331,7 +43442,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       }, 250);
     }
     lensFilter.addEventListener("input", applyLensFilter);
-    for (const list4 of [svList, ntList]) list4.addEventListener("click", (e) => {
+    for (const list4 of [el("fe-sv-list"), ntList]) list4.addEventListener("click", (e) => {
       const a = e.target.closest(".empty [data-a]")?.dataset.a;
       if (a === "clear") {
         lensFilter.value = "";
@@ -43425,41 +43536,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       });
     }
     app2.refreshNotes = refreshNotes;
-    function attachNoteEvents(root2) {
-      els(".fe-nt-item", ntList).forEach((item2) => {
-        const rel = item2.dataset.rel;
-        item2.querySelector(".fe-si-link").addEventListener("click", (e) => {
-          if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-          e.preventDefault();
-          if (e.detail > 1) return;
-          afterClick.run(() => acts.open(root2, rel));
-        });
-        item2.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          openNtMenu(root2, item2, e.clientX, e.clientY);
-        });
-        item2.querySelector(".fe-nt-label").addEventListener("dblclick", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          acts.rename(root2, rel, false);
-        });
-        item2.querySelector(".fe-rm-btn").addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          void acts.remove(root2, rel);
-        });
-        item2.querySelector(".fe-nt-props").addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          acts.props(root2, rel, e.currentTarget);
-        });
-        item2.querySelector(".fe-nt-tab").addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          app2.strip.go(notePath(root2, rel));
-        });
-      });
-    }
     app2.editNoteProps = (rel, anchor) => {
       const root2 = notesRoot();
       if (root2) acts.props(root2, rel, anchor);
@@ -46150,6 +46226,115 @@ ${rows2.join("\n")}`, name: name2 };
     ignored: q2.ignored
   });
 
+  // src/search-window.ts
+  var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
+  var dirOf4 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
+  function searchWindow(app2, o) {
+    const win2 = document.createElement("div");
+    win2.className = "fe-dlg fe-srch-win";
+    win2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
+    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
+    const pv = (s) => win2.querySelector(s);
+    const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
+    }, onKey: (t) => {
+      if (t === "Esc") o.close("esc");
+    } });
+    let pvAt = "", pvSeq = 0;
+    async function preview(row4) {
+      if (!row4.dataset.path) return;
+      o.list.querySelectorAll(".on").forEach((r2) => r2.classList.remove("on"));
+      row4.classList.add("on");
+      const at2 = o.key(row4);
+      if (!win2.isConnected || at2 === pvAt) return;
+      pvAt = at2;
+      const mine2 = ++pvSeq, path = row4.dataset.path, body = pv(".fe-srch-pv-b");
+      pv(".fe-srch-pv-h").hidden = false;
+      pv(".fe-srch-pv-n").textContent = base3(path);
+      pv(".fe-srch-pv-h .fe-srch-dir").textContent = o.short(dirOf4(path));
+      const f = o.file(path), n = Number(row4.dataset.line ?? f?.lines[0]?.n ?? 0);
+      view.clear();
+      if (path.endsWith("/") || isWebPath(path)) {
+        body.innerHTML = "";
+        return;
+      }
+      if (!n) {
+        view.show({ name: base3(path), href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
+        return;
+      }
+      const r = await notes.around(path, n).catch(() => null);
+      if (mine2 !== pvSeq) return;
+      if (!r) {
+        body.innerHTML = '<p class="fe-home-none">This file could not be read</p>';
+        return;
+      }
+      const hits = new Map(f?.lines.map((l) => [l.n, l]) ?? []);
+      const spans = (text2, l) => {
+        const out = [];
+        for (const [a, b] of l?.at ?? []) {
+          const w = l.text.slice(a, b), i3 = text2.indexOf(w, out.length ? out[out.length - 1][1] : 0);
+          if (w && i3 >= 0) out.push([i3, i3 + w.length]);
+        }
+        return out;
+      };
+      body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i3) => {
+        const no = r.from + i3;
+        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || " "}</span></span>`;
+      }).join("")}</pre>`;
+      body.querySelector(".at")?.scrollIntoView({ block: "center" });
+    }
+    return {
+      win: win2,
+      part: pv,
+      preview,
+      clear() {
+        pvAt = "";
+        view.clear();
+        pv(".fe-srch-pv-h").hidden = true;
+      }
+    };
+  }
+
+  // src/search-filters.ts
+  function searchFilters(query, set3) {
+    const sheet2 = document.createElement("div");
+    sheet2.className = "panel fe-sq-sheet";
+    let sheetLayer = null;
+    const toggles = (id, opts, on) => `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
+    function paintSheet() {
+      sheet2.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS3).map(([k, v]) => [k, v.label]), (v) => query().kinds.includes(v))}</div>
+      <div class="fe-sq-f"><span>Changed in</span>${toggles("changed", CHANGED, (v) => query().changed === v)}</div>
+      <label class="fe-sq-f"><span>Path has</span><input class="tb" data-size="md" data-path="paths" value="${esc(query().paths.join(", "))}" placeholder="src, docs" spellcheck="false" title="Words the path must hold"></label>
+      <label class="fe-sq-f"><span>Path skips</span><input class="tb" data-size="md" data-path="notPaths" value="${esc(query().notPaths.join(", "))}" placeholder="test, old" spellcheck="false" title="Words that leave a path out"></label>
+      ${checkHtml("fe-srch-ignored", "Ignored files too", "Files git ignores, and packages", query().ignored)}`;
+    }
+    sheet2.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-kind],[data-changed]");
+      if (!b) return;
+      if (b.dataset.kind) set3({ kinds: query().kinds.includes(b.dataset.kind) ? query().kinds.filter((k) => k !== b.dataset.kind) : [...query().kinds, b.dataset.kind] });
+      else set3({ changed: query().changed === b.dataset.changed ? "" : b.dataset.changed });
+      const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
+      paintSheet();
+      sheet2.querySelector(again)?.focus();
+    });
+    sheet2.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.path) set3({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
+      else if (t.id === "fe-srch-ignored") set3({ ignored: t.checked });
+    });
+    return {
+      toggle(anchor) {
+        if (sheetLayer?.open) {
+          sheetLayer.close("api");
+          return;
+        }
+        paintSheet();
+        (document.getElementById("fe") ?? document.body).append(sheet2);
+        sheetLayer = openLayer(sheet2, { kind: "popover", anchor, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet2.remove() });
+      },
+      isOpen: () => !!sheetLayer?.open
+    };
+  }
+
   // src/search-lens.ts
   var NO_FILTERS = { kinds: [], notKinds: [], changed: "", paths: [], notPaths: [] };
   var PAGE = 60;
@@ -46160,8 +46345,6 @@ ${rows2.join("\n")}`, name: name2 };
   var starPref = jsonPref("bfb-srch-saved-v1", [], Array.isArray);
   var sortPref2 = textPref("bfb-srch-sort-v1", "best");
   var nowPref = textPref("bfb-srch-now-v1", "", "tab");
-  var base3 = (p) => p.split("/").filter(Boolean).pop() ?? "/";
-  var dirOf4 = (p) => p.replace(/\/$/, "").replace(/\/[^/]*$/, "");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   var icon2 = (path) => path.endsWith("/") ? PI.folder : icoPath(path);
   function rankFiles(files2, words5, sort, now2 = Date.now() / 1e3) {
@@ -46186,6 +46369,10 @@ ${rows2.join("\n")}`, name: name2 };
   function paintIdle() {
     const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
     return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
+  }
+  function besideFiles(saves, threads, short) {
+    const section2 = (label, n, rows2) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows2}` : "";
+    return section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf4(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
   }
   function initSearch(app2) {
     const box3 = document.getElementById("fe-srch");
@@ -46277,31 +46464,7 @@ ${rows2.join("\n")}`, name: name2 };
       paintForm();
       void search2();
     }
-    const sheet2 = document.createElement("div");
-    sheet2.className = "panel fe-sq-sheet";
-    let sheetLayer = null;
-    const toggles = (id, opts, on) => `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
-    function paintSheet() {
-      sheet2.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS3).map(([k, v]) => [k, v.label]), (v) => q2.kinds.includes(v))}</div>
-      <div class="fe-sq-f"><span>Changed in</span>${toggles("changed", CHANGED, (v) => q2.changed === v)}</div>
-      <label class="fe-sq-f"><span>Path has</span><input class="tb" data-size="md" data-path="paths" value="${esc(q2.paths.join(", "))}" placeholder="src, docs" spellcheck="false" title="Words the path must hold"></label>
-      <label class="fe-sq-f"><span>Path skips</span><input class="tb" data-size="md" data-path="notPaths" value="${esc(q2.notPaths.join(", "))}" placeholder="test, old" spellcheck="false" title="Words that leave a path out"></label>
-      ${checkHtml("fe-srch-ignored", "Ignored files too", "Files git ignores, and packages", q2.ignored)}`;
-    }
-    sheet2.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-kind],[data-changed]");
-      if (!b) return;
-      if (b.dataset.kind) set3({ kinds: q2.kinds.includes(b.dataset.kind) ? q2.kinds.filter((k) => k !== b.dataset.kind) : [...q2.kinds, b.dataset.kind] });
-      else set3({ changed: q2.changed === b.dataset.changed ? "" : b.dataset.changed });
-      const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
-      paintSheet();
-      sheet2.querySelector(again)?.focus();
-    });
-    sheet2.addEventListener("change", (e) => {
-      const t = e.target;
-      if (t.dataset.path) set3({ [t.dataset.path]: t.value.split(",").map((s) => s.trim()).filter(Boolean) });
-      else if (t.id === "fe-srch-ignored") set3({ ignored: t.checked });
-    });
+    const filters = searchFilters(() => q2, set3);
     let timer3 = 0, painting = 0;
     const paintSoon = () => {
       if (!painting) painting = requestAnimationFrame(() => {
@@ -46356,8 +46519,7 @@ ${rows2.join("\n")}`, name: name2 };
       const saves = filterSaved(getSaved(), words5).slice(0, 10);
       const threads = await notes.commentsSearch(words5).catch(() => []);
       if (mine2 !== run2) return;
-      const section2 = (label, n, rows3) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows3}` : "";
-      extra = section2("Saved", saves.length, saves.map((p) => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon2(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base3(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map((t) => "#" + t).join(" ") || short(dirOf4(p.path)))}</span></span></a>`).join("")) + section2("Comments", threads.length, threads.map((t) => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base3(t.doc))}${t.status === "done" ? " (done)" : ""}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(""));
+      extra = besideFiles(saves, threads, short);
       beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
       paintSoon();
     }
@@ -46372,7 +46534,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
     const rows2 = () => [...list4.querySelectorAll("a.row,button.row")];
     let old = false;
-    const cursor = resultCursor(() => rows2().filter((r) => r.dataset.path), (row4) => void preview(row4));
+    const cursor = resultCursor(() => rows2().filter((r) => r.dataset.path), (row4) => void large.preview(row4));
     const scroller2 = () => layer4 ? list4 : document.getElementById("fe-lenses") ?? list4;
     const onlyNames = () => {
       const inText = new Set(files2.map((f) => f.path));
@@ -46426,59 +46588,15 @@ ${rows2.join("\n")}`, name: name2 };
       if (files2.length || names2.length || end) old = false;
       cursor.drawn();
     }
-    const win2 = document.createElement("div");
-    win2.className = "fe-dlg fe-srch-win";
-    win2.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
-    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
-    const pv = (s) => win2.querySelector(s);
-    const view = mountFileView({ body: pv(".fe-srch-pv-b"), modes: pv(".fe-srch-pv-h [data-modes]"), notify: app2.toast, onText: () => {
-    }, onKey: (t) => {
-      if (t === "Esc") layer4?.close("esc");
-    } });
+    const large = searchWindow(app2, {
+      list: list4,
+      short,
+      close: (how) => layer4?.close(how),
+      key: (row4) => `${run2} ${row4.dataset.path}:${row4.dataset.line ?? ""}`,
+      file: (path) => files2.find((x2) => x2.path === path)
+    });
+    const { win: win2, part: pv } = large;
     wireSize($("[data-sizes]"), pv(".fe-srch-box"), "search");
-    let pvAt = "", pvSeq = 0;
-    async function preview(row4) {
-      if (!row4.dataset.path) return;
-      list4.querySelectorAll(".on").forEach((r2) => r2.classList.remove("on"));
-      row4.classList.add("on");
-      const at2 = `${run2} ${row4.dataset.path}:${row4.dataset.line ?? ""}`;
-      if (!layer4 || at2 === pvAt) return;
-      pvAt = at2;
-      const mine2 = ++pvSeq, path = row4.dataset.path, body = pv(".fe-srch-pv-b");
-      pv(".fe-srch-pv-h").hidden = false;
-      pv(".fe-srch-pv-n").textContent = base3(path);
-      pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf4(path));
-      const f = files2.find((x2) => x2.path === path), n = Number(row4.dataset.line ?? f?.lines[0]?.n ?? 0);
-      view.clear();
-      if (path.endsWith("/") || isWebPath(path)) {
-        body.innerHTML = "";
-        return;
-      }
-      if (!n) {
-        view.show({ name: base3(path), href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
-        return;
-      }
-      const r = await notes.around(path, n).catch(() => null);
-      if (mine2 !== pvSeq) return;
-      if (!r) {
-        body.innerHTML = '<p class="fe-home-none">This file could not be read</p>';
-        return;
-      }
-      const hits = new Map(f?.lines.map((l) => [l.n, l]) ?? []);
-      const spans = (text2, l) => {
-        const out = [];
-        for (const [a, b] of l?.at ?? []) {
-          const w = l.text.slice(a, b), i3 = text2.indexOf(w, out.length ? out[out.length - 1][1] : 0);
-          if (w && i3 >= 0) out.push([i3, i3 + w.length]);
-        }
-        return out;
-      };
-      body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i3) => {
-        const no = r.from + i3;
-        return `<span class="fe-srch-cl${no === n ? " at" : ""}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || " "}</span></span>`;
-      }).join("")}</pre>`;
-      body.querySelector(".at")?.scrollIntoView({ block: "center" });
-    }
     function openLarge() {
       if (layer4) return;
       const back2 = box3.parentElement, next = box3.nextSibling;
@@ -46489,14 +46607,12 @@ ${rows2.join("\n")}`, name: name2 };
         place: "none",
         focus: input,
         backdrop: pv(".fe-dlg-bg"),
-        keepOnEsc: () => !!sheetLayer?.open,
+        keepOnEsc: filters.isOpen,
         onClose: () => {
           back2.insertBefore(box3, next);
           win2.remove();
           layer4 = null;
-          pvAt = "";
-          view.clear();
-          pv(".fe-srch-pv-h").hidden = true;
+          large.clear();
         }
       });
       cursor.drawn();
@@ -46552,7 +46668,7 @@ ${rows2.join("\n")}`, name: name2 };
     });
     list4.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
-      if (layer4 && r) void preview(r);
+      if (layer4 && r) void large.preview(r);
     });
     list4.addEventListener("dblclick", (e) => {
       const r = e.target.closest("a.row");
@@ -46576,7 +46692,7 @@ ${rows2.join("\n")}`, name: name2 };
         }
         if (layer4 && e.detail > 0) {
           row4.focus();
-          void preview(row4);
+          void large.preview(row4);
         } else openRow(row4);
         return;
       }
@@ -46602,13 +46718,7 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const f = hit("[data-filter]");
       if (f) {
-        if (sheetLayer?.open) {
-          sheetLayer.close("api");
-          return;
-        }
-        paintSheet();
-        (document.getElementById("fe") ?? document.body).append(sheet2);
-        sheetLayer = openLayer(sheet2, { kind: "popover", anchor: f, align: "end", role: "dialog", label: "Filters", group: "menu", onClose: () => sheet2.remove() });
+        filters.toggle(f);
         return;
       }
       const drop2 = hit("[data-drop]")?.dataset.drop;
@@ -50317,7 +50427,7 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/main.ts
   var afterGo = jsonPref("bfb-after-go-v1", null, () => true, "tab");
-  async function showClosedSets(strip, visible2) {
+  async function showClosedSets(strip, visible3) {
     const box3 = document.getElementById("fe-rc-sets");
     if (!box3) return;
     const section2 = box3.closest(".fe-sec");
@@ -50342,7 +50452,7 @@ ${rows2.join("\n")}`, name: name2 };
         const n = s.labels.length;
         return `<button type="button" class="row fe-si fe-rc-set" data-set="${esc(s.id)}" title="Add these tabs to this strip: ${esc(s.labels.join(", "))}">${PI.tabset}<span class="fe-sl">${n} tab${n === 1 ? "" : "s"}: ${esc(s.labels.slice(0, 3).join(", "))}${n > 3 ? "\u2026" : ""}</span><span class="fe-rc-ago">${ago5(s.at)}</span></button>`;
       }).join("");
-      section2.hidden = !(visible2 && (sets.length || own3.length));
+      section2.hidden = !(visible3 && (sets.length || own3.length));
     }
     box3.addEventListener("click", (e) => {
       const t = e.target.closest(".fe-rc-tab");

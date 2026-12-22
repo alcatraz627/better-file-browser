@@ -162,3 +162,38 @@ export function noteActs(o: NotesShared, w: { openSettings: App['openSettings'];
   };
   return { open: openNoteRel, rename: renameNote, remove: deleteNote, duplicate: duplicateNote, props: openProps, make: makeNote, fromClipboard };
 }
+
+/** What a press on a note's row or one of its buttons does. */
+export function wireNoteRows(list: HTMLElement, root: string, o: { acts: NoteActs; menu: (root: string, item: HTMLElement, x: number, y: number) => void; go(path: string): void; afterClick: { run(go: () => void): void } }): void {
+  const { acts } = o;
+  els('.fe-nt-item', list).forEach(item => {
+    const rel = item.dataset.rel!;
+    item.querySelector<HTMLElement>('.fe-si-link')!.addEventListener('click', e => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;   // the shell's gestures take those
+      e.preventDefault();
+      if (e.detail > 1) return;   // a double-click renames; ignore the second click
+      // Defer the editor open so a double-click can cancel it and rename.
+      o.afterClick.run(() => acts.open(root, rel));
+    });
+    item.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      o.menu(root, item, e.clientX, e.clientY);
+    });
+    item.querySelector<HTMLElement>('.fe-nt-label')!.addEventListener('dblclick', e => {
+      e.preventDefault(); e.stopPropagation();
+      acts.rename(root, rel, false);
+    });
+    item.querySelector('.fe-rm-btn')!.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      void acts.remove(root, rel);
+    });
+    item.querySelector<HTMLElement>('.fe-nt-props')!.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      acts.props(root, rel, e.currentTarget as HTMLElement);
+    });
+    item.querySelector('.fe-nt-tab')!.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      o.go(notePath(root, rel));
+    });
+  });
+}

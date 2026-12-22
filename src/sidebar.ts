@@ -1,214 +1,43 @@
 // The sidebar: the Saved list (star or + adds, tags group, drag reorders,
 // a filter box), the Notes list from the Settings folder, and the bookmark
 // gestures shared by sidebar rows, crumbs and the crumb dropdown.
-import { lensOrder, lensShown } from './lens-list';
 import type { App } from './app';
 import type { NotesError } from './notes';
 import { el, els } from './el';
 import { esc, fileHref, fileBase, isFileUrl } from './utils';
 import { PI } from './icons';
 import { UI_ICON } from './control-icons';
-import { getSaved, saveSaved, removeSavedWithUndo, getTags, saveTags, saveSettings, getFoldedGroups, saveFoldedGroups, textPref, setPref, flagPref, keptNotesList, keepNotesList, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
+import { getSaved, getTags, saveSettings, setPref, flagPref, keptNotesList, keepNotesList, SAVED_KEY, TAGS_KEY, SETTINGS_KEY, notesFolder } from './storage';
 import { kvGet, onKvChange } from './kv';
-import { samePlace, upsertPlace, renamePlace, movePlace, setTags, cycleTagColor } from './places';
-import { renderSavedList } from './render';
-import { startSavedSync, settleSave } from './saved-sync';
-import type { Keep } from './notefmt';
-import { openTagsMenu } from './note-meta-ui';
+import { startSavedSync } from './saved-sync';
 import { notes, NOTE_COLORS, noteTitle, sharedOrder, filterNotes, type NoteMeta } from './notes';
 import { isViewPath } from './find';
-import { foldTo, foldingTo, flow, reduced, BASE, EASE } from './motion';
+import { foldTo, flow } from './motion';
 import { addPaletteSource } from './commands';
 import { keyCap } from './key-overrides';
-import { dismissOutside, openLayer, rovingFocus, type Layer } from './layer';
 import { emptyHtml, CLEAR } from './empty-state';
 import { errorText } from './errors';
-import { inlineEdit } from './inline-edit';
 import { noteActs } from './note-acts';
 import { noteDrag } from './note-drag';
 import { noteMenu } from './note-menu';
-import { laneOpen, notePath, noteRows, type NotesShared } from './note-rows';
+import { laneOpen, noteRows, type NotesShared } from './note-rows';
 import { noteTrash } from './note-trash';
-import { savedCard } from './saved-card';
 import { insideSaved } from './saved-inside';
 import { foldSections } from './side-fold';
 import { noteSync, showSavedWhere } from './side-where';
-
-// The rail of lenses: one panel at a time, the choice remembered across tabs.
-const lensPref = textPref('bfb-lens-v1', 'notes');
-
-// The sidebar's list stays where it was across a page change, per lens and per Chrome
-// tab. Lists fill in after load, so the place is retried briefly until it can be reached.
-function keepLensScroll(lens: () => string): void {
-  const box = document.getElementById('fe-lenses');
-  if (!box) return;
-  const KEY = 'bfb-lens-scroll';
-  const read = (): Record<string, number> => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? '{}'); } catch { return {}; } };
-  window.addEventListener('pagehide', () => {
-    try { sessionStorage.setItem(KEY, JSON.stringify({ ...read(), [lens()]: box.scrollTop })); } catch { /* storage blocked */ }
-  });
-  const want = read()[lens()];
-  if (!want) return;
-  // Held for a moment even once reached: a status line drawn above would otherwise push the list by a row.
-  let frames = 60;
-  const stop = () => { frames = 0; };
-  for (const ev of ['wheel', 'keydown', 'pointerdown', 'touchstart']) box.addEventListener(ev, stop, { once: true, passive: true });
-  const place = () => {
-    if (frames-- <= 0) return;
-    box.scrollTop = want;
-    requestAnimationFrame(place);
-  };
-  place();
-}
-function initLenses(app: App): void {
-  const rail = el('fe-rail');
-  const btns = els<HTMLButtonElement>('#fe-rail .fe-rail-btn');
-  const lenses = els<HTMLElement>('#fe-lenses .fe-lens');
-  // The lens itself switches at once; the bar's look (which button is wide and
-  // lit) goes through `paint`, so a switch can hand it to a view transition.
-  // A lens switched off in Settings is not offered on the rail, but one asked for
-  // by name (Ask from a menu, a Home link) still opens when `named` is set.
-  const show = (lens: string, paint: (f: () => void) => void = f => f(), quiet = false, named = false) => {
-    const usable = btns.filter(b => !b.hidden).map(b => b.dataset.lens!);
-    const pick = usable.includes(lens) || (named && btns.some(b => b.dataset.lens === lens)) ? lens : usable.includes('notes') ? 'notes' : usable[0] ?? 'notes';
-    for (const b of btns) { const on = b.dataset.lens === pick; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
-    for (const l of lenses) l.hidden = l.dataset.lens !== pick;
-    // The open lens shows its name already; its tooltip would only sit over
-    // the lens's first row while the pointer rests where it clicked.
-    paint(() => { for (const b of btns) { const on = b.dataset.lens === pick; b.classList.toggle('on', on); b.title = on ? '' : b.dataset.hint ?? ''; b.setAttribute('aria-label', b.dataset.hint ?? ''); } fitBar(); });
-    document.dispatchEvent(new CustomEvent('bfb-lens', { detail: pick }));
-    // A lens that takes focus does so only when someone opened it, never as a page loads.
-    if (!quiet) document.dispatchEvent(new CustomEvent('bfb-lens-open', { detail: pick }));
-  };
-  // A narrow sidebar first squeezes the closed icons so the open lens keeps
-  // its name; only when even that does not fit does the name go.
-  function fitBar(): void {
-    rail.classList.remove('tight', 'tighter');
-    const over = () => rail.scrollWidth > rail.clientWidth + 1;
-    if (!over()) return;
-    rail.classList.add('tight');
-    if (over()) rail.classList.add('tighter');
-  }
-  new ResizeObserver(fitBar).observe(rail);
-  // Each button holds its own highlight and only the open one shows it, so at
-  // rest it always fits its button. A switch plays one slide from where the
-  // old highlight was; nothing is measured or kept between switches.
-  for (const b of btns) b.prepend(Object.assign(document.createElement('span'), { className: 'fe-rail-hl' }));
-  const hlRect = () => rail.querySelector('.fe-rail-btn.on .fe-rail-hl')?.getBoundingClientRect();
-  const spot = () => btns.filter(b => !b.hidden).sort((a, b) => a.offsetLeft - b.offsetLeft).findIndex(b => b.classList.contains('on'));
-  const switchTo = (lens: string) => show(lens, f => {
-    const from = hlRect(), was = spot();
-    f();
-    // Only a lens picked by hand slides in; one shown as a page loads is simply there.
-    const now = lenses.find(l => !l.hidden);
-    // It comes from the side its icon lies on.
-    if (now) { now.style.setProperty('--way', spot() < was ? '-1' : '1'); now.classList.add('entering'); now.addEventListener('animationend', () => now.classList.remove('entering'), { once: true }); }
-    const to = hlRect(), hl = rail.querySelector<HTMLElement>('.fe-rail-btn.on .fe-rail-hl');
-    if (!from || !to || !hl || !to.width || reduced()) return;
-    hl.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: 'none' }],
-      { duration: BASE, easing: EASE });
-  });
-  app.showLens = (lens, hideHistory) => {
-    if (hideHistory !== undefined) el('fe-rail-history').hidden = hideHistory;
-    show(lens ?? lensPref.get(), undefined, false, !!lens);
-  };
-  // Settings changed the lenses' order or which are on: redraw the rail in place.
-  app.arrangeLenses = s => {
-    for (const l of lensOrder(s)) {
-      const b = btns.find(x => x.dataset.lens === l.id);
-      if (!b) continue;
-      b.hidden = !lensShown(s, l.id);
-      rail.append(b);
-    }
-    const open = btns.find(b => b.classList.contains('on'));
-    show(open && !open.hidden ? open.dataset.lens! : lensPref.get(), undefined, true);
-  };
-  // In a narrow window the sidebar is only its rail; picking a lens opens it
-  // over the page, and picking it again, Esc or a click outside closes it.
-  const side = el('fe-side');
-  const narrow = () => matchMedia('(max-width: 520px)').matches;
-  const closeOverlay = () => side.classList.remove('open');
-  // Open a lens from its bar button and remember it.
-  const pick = (b: HTMLElement) => { lensPref.set(b.dataset.lens!); switchTo(b.dataset.lens!); };
-  rail.addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('.fe-rail-btn');
-    if (!b) return;
-    if (narrow()) side.classList.toggle('open', !(b.classList.contains('on') && side.classList.contains('open')));
-    pick(b);
-  });
-  dismissOutside(side, () => side.classList.contains('open'), closeOverlay);
-  // Esc (area-leave) closes it too.
-  app.closeSideOverlay = () => { const was = side.classList.contains('open'); closeOverlay(); return was; };
-  const step = (dir: 1 | -1) => {
-    const usable = btns.filter(b => !b.hidden);
-    const i = usable.findIndex(b => b.classList.contains('on'));
-    pick(usable[(i + dir + usable.length) % usable.length]);
-  };
-  // The arrow keys move between lenses, and so does the wheel over the bar:
-  // one step per mouse notch, and one per trackpad swipe, which arrives as a
-  // stream of small deltas and counts as one gesture until it pauses.
-  rovingFocus(rail, '.fe-rail-btn', { axis: 'both', onMove: pick });
-  let wheelAt = 0, steppedAt = 0;
-  rail.addEventListener('wheel', e => {
-    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (!d) return;
-    e.preventDefault();
-    const notch = e.deltaMode !== 0 || Math.abs(d) >= 40;
-    const quiet = e.timeStamp - wheelAt;
-    wheelAt = e.timeStamp;
-    if (notch ? e.timeStamp - steppedAt < 120 : quiet < 220) return;
-    steppedAt = e.timeStamp;
-    step(d > 0 ? 1 : -1);
-  }, { passive: false });
-  // Saved and Notes use one search box and one tag row, moved to whichever of
-  // the two is open: the box sits right of that lens's buttons, the tags below.
-  // initSidebar empties the box on the move so a query never follows you across.
-  const box = document.querySelector<HTMLElement>('.fe-lens-box');
-  const tagRow = document.getElementById('fe-lens-tags');
-  document.addEventListener('bfb-lens', e => {
-    const lens = (e as CustomEvent).detail;
-    const tools = document.querySelector(`#fe-lens-${lens} .fe-lens-tools`);
-    if (!box || !tagRow || !tools || (lens !== 'saved' && lens !== 'notes')) return;
-    tools.append(box);
-    tools.after(tagRow);
-    const colourRow = document.getElementById('fe-lens-colours');
-    if (colourRow) tagRow.after(colourRow);   // the colour row follows the tag row
-  });
-  lensPref.onChange(() => show(lensPref.get(), undefined, true));
-  show(lensPref.get(), undefined, true);
-  keepLensScroll(() => lensPref.get());
-}
+import { initLenses } from './lens-rail';
+import { savedList } from './saved-list';
+import { wireNoteRows } from './note-acts';
 
 export function initSidebar(app: App): void {
-  const { rawPath, settings, toast } = app;
+  const { settings, toast } = app;
   initLenses(app);
   foldSections(settings.tooltips !== false);
-  const svList = el('fe-sv-list');
   // One box searches whichever of Saved and Notes is open; the other list is whole meanwhile.
   const lensFilter = el<HTMLInputElement>('fe-lens-filter');
   const openLens = () => document.querySelector<HTMLElement>('#fe-rail .fe-rail-btn.on')?.dataset.lens;
   const queryIn = (lens: 'saved' | 'notes') => openLens() === lens ? lensFilter.value.trim() : '';
-  // Saved places found by looking inside them, with the name that matched.
-  let svHits = new Map<string, string>();
-  const card = savedCard(svList, rawPath);
-  let dragSrc: HTMLElement | null = null;
   let noteTags: string[] = [];   // filled when notes load; the saved list renders first
-
-  function syncStar(): void {
-    const on = getSaved().some(p => samePlace(p.path, rawPath));
-    const btn = el('fe-bm-btn');
-    btn.classList.toggle('on', on);
-    const what = app.fileMode ? 'file' : 'folder';
-    btn.title = on ? `Remove this ${what} from Saved` : `Save this ${what}`;
-    el('fe-bm-path').setAttribute('fill', on ? 'currentColor' : 'none');
-  }
-  function refreshSaved(): void {
-    card.hide();
-    flow(svList, '.fe-pl-item', r => r.dataset.path, () => { svList.innerHTML = renderSavedList(getSaved(), getTags(), rawPath, queryIn('saved'), foldedGroups(), svHits); });
-    attachSavedEvents();
-    syncStar();
-    syncLens();
-  }
 
   // The tag row under the box offers only the open lens's tags.
   function syncLens(): void {
@@ -230,98 +59,14 @@ export function initSidebar(app: App): void {
     }
     row.innerHTML = names.map(n => `<button type="button" class="chip fe-lens-tag${on === '#' + n.toLowerCase() ? ' on' : ''}" aria-pressed="${on === '#' + n.toLowerCase()}" data-tag="${esc(n)}" data-size="sm"${colour.get(n) ? ` style="--chip:${esc(colour.get(n)!)}"` : ''} title="Show only items tagged ${esc(n)}">${colour.get(n) ? `<i style="--dot:${esc(colour.get(n)!)}"></i>` : ''}${esc(n)}</button>`).join('');
   }
-  const foldedGroups = getFoldedGroups;
-  app.refreshSaved = refreshSaved;
-
   // A Saved-row single click navigates, a double-click renames; defer the
   // navigation so the double-click can cancel it and rename instead.
   let clickTimer: ReturnType<typeof setTimeout> | undefined;
   const afterClick = { run(go: () => void) { clearTimeout(clickTimer); clickTimer = setTimeout(go, 250); }, cancel() { clearTimeout(clickTimer); } };
-  function attachSavedEvents(): void {
-    // A folded tag group stays folded across pages.
-    // A filter opens every group on its own; those opens are not the person's.
-    els<HTMLDetailsElement>('details.fe-grp', svList).forEach(d => d.querySelector('summary')!.addEventListener('click', e => {
-      if ((e.target as Element).closest('.fe-sv-dot')) return;
-      e.preventDefault();
-      const open = !(foldingTo(d) ?? d.open);
-      if (!queryIn('saved')) {
-        const folded = foldedGroups();
-        if (open) folded.delete(d.dataset.tag!); else folded.add(d.dataset.tag!);
-        saveFoldedGroups(folded);
-      }
-      foldTo(d, open, o => { d.open = o; });
-    }));
-    els('.fe-rm-btn', svList).forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation(); e.preventDefault();
-        removeSavedWithUndo(btn.dataset.path!, toast, refreshSaved);
-      });
-    });
-    els('.fe-pl-label', svList).forEach(lbl => {
-      lbl.addEventListener('dblclick', e => {
-        e.preventDefault(); e.stopPropagation();
-        afterClick.cancel();
-        const path = lbl.closest<HTMLElement>('.fe-pl-item')!.dataset.path!;
-        inlineEdit(lbl, refreshSaved, val => { if (val) saveSaved(renamePlace(getSaved(), path, val)); });
-      });
-    });
-    els('.fe-tag-btn', svList).forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation(); e.preventDefault();
-        const item = btn.closest<HTMLElement>('.fe-pl-item')!;
-        const path = item.dataset.path!;
-        openTagsMenu(btn, getSaved().find(p => p.path === path)?.tags ?? [], tags => {
-          saveSaved(setTags(getSaved(), path, tags));
-          app.refreshSaved();
-        });
-      });
-    });
-    els('.fe-clash-btn', svList).forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation(); e.preventDefault();
-        const key = btn.dataset.key!;
-        const menu = document.createElement('div');
-        menu.className = 'fe-pmenu fe-clash-menu';
-        menu.innerHTML = `<div class="fe-pm-lbl">Keep</div>
-          <button class="btn" data-size="sm" data-keep="first" role="menuitem">${UI_ICON.file}The first version</button>
-          <button class="btn" data-size="sm" data-keep="second" role="menuitem">${UI_ICON.file}The second version</button>
-          <button class="btn" data-size="sm" data-keep="both" role="menuitem">${UI_ICON.copy}Both</button>`;
-        let layer: Layer | null = null;
-        menu.addEventListener('click', ev => {
-          const k = (ev.target as HTMLElement).closest<HTMLElement>('[data-keep]')?.dataset.keep as Keep | undefined;
-          if (!k) return;
-          layer?.close('pick');
-          void settleSave(key, k).then(() => toast('Settled'), err => toast(errorText(err, 'Settling the save')));
-        });
-        layer = openLayer(menu, { kind: 'popover', anchor: btn, role: 'menu', group: 'menu' });
-      });
-    });
-    els('.fe-sv-dot', svList).forEach(dot => {
-      dot.addEventListener('click', e => {
-        e.stopPropagation(); e.preventDefault();
-        saveTags(cycleTagColor(getTags(), dot.dataset.tag!));
-        refreshSaved();
-      });
-    });
-    els('.fe-pl-item', svList).forEach(item => {
-      item.addEventListener('dragstart', e => {
-        dragSrc = item; (e as DragEvent).dataTransfer!.effectAllowed = 'move';
-        setTimeout(() => item.classList.add('dragging'), 0);
-      });
-      item.addEventListener('dragend',  () => item.classList.remove('dragging'));
-      item.addEventListener('dragover', e => { e.preventDefault(); item.classList.add('drag-over'); });
-      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
-      item.addEventListener('drop', e => {
-        e.stopPropagation(); e.preventDefault();
-        item.classList.remove('drag-over');
-        if (!dragSrc || dragSrc === item) return;
-        saveSaved(movePlace(getSaved(), dragSrc.dataset.path!, item.dataset.path!));
-        refreshSaved();
-      });
-    });
-  }
-  // The keyboard's answer to dragging a row: one place up or down within its list or group.
-  const savedSiblings = (row: HTMLElement) => els<HTMLElement>('.fe-pl-item', row.parentElement!).filter(x => x.parentElement === row.parentElement);
+  const saved = savedList(app, { query: () => queryIn('saved'), drawn: () => syncLens(), afterClick });
+  const { refresh: refreshSaved } = saved;
+  app.refreshSaved = refreshSaved;
+  // The keyboard's answer to dragging a row.
   app.canMoveRow = row => row.classList.contains('fe-pl-item') ? !queryIn('saved') : row.classList.contains('fe-nt-item') ? row.draggable : false;
   app.moveRow = (row, dir) => {
     if (row.classList.contains('fe-nt-item')) {
@@ -334,31 +79,8 @@ export function initSidebar(app: App): void {
       els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === rel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
       return;
     }
-    const sibs = savedSiblings(row), at = sibs.indexOf(row), next = sibs[at + dir];
-    if (!next) { toast(dir > 0 ? 'Already last' : 'Already first'); return; }
-    const path = row.dataset.path!;
-    saveSaved(movePlace(getSaved(), path, next.dataset.path!));
-    refreshSaved();
-    els<HTMLElement>('.fe-pl-item', svList).find(i => i.dataset.path === path)?.querySelector<HTMLElement>('.fe-si-link, .fe-si')?.focus();
+    saved.move(row, dir);
   };
-  function addCurrentFolder(rename: boolean): void {
-    const label = rawPath.split('/').filter(Boolean).pop() || '/';
-    saveSaved(upsertPlace(getSaved(), { path: rawPath, label }));
-    refreshSaved();
-    toast('Saved');
-    if (!rename) return;
-    const fresh = els('.fe-pl-item', svList).find(i => samePlace(i.dataset.path!, rawPath));
-    const lbl = fresh?.querySelector<HTMLElement>('.fe-pl-label');
-    if (lbl) lbl.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-  }
-  el('fe-sv-add').addEventListener('click', () => addCurrentFolder(true));
-  el('fe-bm-btn').addEventListener('click', () => {
-    if (getSaved().some(p => samePlace(p.path, rawPath))) removeSavedWithUndo(rawPath, toast, refreshSaved);
-    else addCurrentFolder(false);
-  });
-  attachSavedEvents();
-  syncStar();
-
   // Notes: the folder from Settings, listed newest first, edited in the
   // preview panel.
   const ntList = el('fe-nt-list');
@@ -417,7 +139,7 @@ export function initSidebar(app: App): void {
       : allNotes.length
         ? emptyHtml('filtered', `No note matches "${queryIn('notes')}"`, { inline: true, actions: [CLEAR] })
         : emptyHtml('empty', 'No notes yet', { inline: true, hintHtml: keyCap('new-note') ? `Press ${keyCap('new-note')} or + to write one` : 'Press + to write one' }); });
-    attachNoteEvents(root);
+    wireNoteRows(ntList, root, { acts, menu: openNtMenu, go: app.strip.go, afterClick });
     if (heldRel) els<HTMLElement>('.fe-nt-item', ntList).find(i => i.dataset.rel === heldRel)?.querySelector<HTMLElement>('.fe-si-link')?.focus();
   }
   addPaletteSource(() => {
@@ -451,8 +173,8 @@ export function initSidebar(app: App): void {
     lensFilter.focus();
   });
   const applyLensFilter = () => {
-    svHits = new Map(); bodyHits = new Map();
-    refreshSaved();
+    bodyHits = new Map();
+    saved.show(new Map());
     if (notesRoot()) renderNotes(notesRoot());
     searchInside();
   };
@@ -468,7 +190,7 @@ export function initSidebar(app: App): void {
       const current = () => queryIn(lens) === q && deep() && still(root);
       if (lens === 'saved') {
         const found = await insideSaved(q);
-        if (current()) { svHits = found; refreshSaved(); }
+        if (current()) saved.show(found);
         return;
       }
       const hits = await notes.search(root, q).catch(() => []);   // a host without search: titles and tags still filter
@@ -476,7 +198,7 @@ export function initSidebar(app: App): void {
     }, 250);
   }
   lensFilter.addEventListener('input', applyLensFilter);
-  for (const list of [svList, ntList]) list.addEventListener('click', e => {
+  for (const list of [el('fe-sv-list'), ntList]) list.addEventListener('click', e => {
     const a = (e.target as Element).closest<HTMLElement>('.empty [data-a]')?.dataset.a;
     if (a === 'clear') { lensFilter.value = ''; applyLensFilter(); lensFilter.focus(); }
     else if (a === 'retry') refreshNotes();
@@ -555,38 +277,6 @@ export function initSidebar(app: App): void {
     });
   }
   app.refreshNotes = refreshNotes;
-  function attachNoteEvents(root: string): void {
-    els('.fe-nt-item', ntList).forEach(item => {
-      const rel = item.dataset.rel!;
-      item.querySelector<HTMLElement>('.fe-si-link')!.addEventListener('click', e => {
-        if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;   // the shell's gestures take those
-        e.preventDefault();
-        if (e.detail > 1) return;   // a double-click renames; ignore the second click
-        // Defer the editor open so a double-click can cancel it and rename.
-        afterClick.run(() => acts.open(root, rel));
-      });
-      item.addEventListener('contextmenu', e => {
-        e.preventDefault();
-        openNtMenu(root, item, e.clientX, e.clientY);
-      });
-      item.querySelector<HTMLElement>('.fe-nt-label')!.addEventListener('dblclick', e => {
-        e.preventDefault(); e.stopPropagation();
-        acts.rename(root, rel, false);
-      });
-      item.querySelector('.fe-rm-btn')!.addEventListener('click', e => {
-        e.preventDefault(); e.stopPropagation();
-        void acts.remove(root, rel);
-      });
-      item.querySelector<HTMLElement>('.fe-nt-props')!.addEventListener('click', e => {
-        e.preventDefault(); e.stopPropagation();
-        acts.props(root, rel, e.currentTarget as HTMLElement);
-      });
-      item.querySelector('.fe-nt-tab')!.addEventListener('click', e => {
-        e.preventDefault(); e.stopPropagation();
-        app.strip.go(notePath(root, rel));
-      });
-    });
-  }
   app.editNoteProps = (rel, anchor) => { const root = notesRoot(); if (root) acts.props(root, rel, anchor); };
   app.newNote = () => acts.make(false);
   app.newNoteCopyPath = () => acts.make(true);

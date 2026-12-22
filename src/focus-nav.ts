@@ -4,7 +4,7 @@
 // ⌥ is held. It also binds the commands that act on the page's own buttons.
 import { stepTab, hasTabs } from './doc-tabs';
 import type { App } from './app';
-import { KEYMAP, type Scope } from './keymap';
+import { type Scope } from './keymap';
 import { settingItems, settingRows, helpRows } from './setting-actions';
 import { countUse, controlOf } from './key-use';
 import { onKeysChange } from './key-overrides';
@@ -13,7 +13,7 @@ import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpe
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
 import { isPreviewOpen, openPreview, noteAction, askInPreview, togglePreviewComments } from './preview';
-import { raise, rovingFocus } from './layer';
+import { rovingFocus } from './layer';
 import { declareArea, areaOf, areaNamed, cycleArea, allRoots } from './areas';
 import { sidebarShown } from './side-shown';
 import { closeSideDialog } from './dialog';
@@ -23,8 +23,9 @@ import { peekHolds, peekKeys } from './peek-window';
 import { tabDragKeys } from './strip-drag';
 import { homeDir, getSaved, getRecents } from './storage';
 import { PI } from './icons';
-import { fileHref, esc } from './utils';
+import { fileHref } from './utils';
 import { openSite } from './nav';
+import { keyBadges } from './key-badges';
 
 // offsetParent alone calls every fixed-position element hidden, menus included.
 const visible = (x: Element | null): x is HTMLElement => !!x && (x as HTMLElement).checkVisibility();
@@ -98,7 +99,14 @@ export function initFocusNav(app: App): void {
   // Where focus last was in the sidebar, so coming back lands on that row.
   let lastSide: HTMLElement | null = null;
   document.addEventListener('focusin', e => { const t = e.target as HTMLElement; if (t.closest?.('#fe-lenses')) lastSide = t; });
-  const sideBack = () => { if (lastSide && document.contains(lastSide) && visible(lastSide)) { lastSide.focus(); return true; } return false; };
+  const sideBack = () => {
+    // The list may have been drawn again since, so the row is looked up by where it goes.
+    const at = lastSide?.getAttribute('href');
+    const row = lastSide?.isConnected ? lastSide : at ? document.querySelector<HTMLElement>(`#fe-lenses .fe-lens:not([hidden]) a[href="${CSS.escape(at)}"]`) : null;
+    if (!visible(row)) return false;
+    row.focus();
+    return true;
+  };
 
   // The areas, in the order F6 visits them.
   const ROW_SEL = '.fe-si, .fe-si-link, .fe-grp > summary, .fe-nt-grp';
@@ -334,7 +342,6 @@ export function initFocusNav(app: App): void {
     run: () => app.strip.go(r.path), runAlt: () => app.strip.open(r.path, true),
   })));
 
-  // Key badges: hold ⌥ alone for a moment and every control with a key shows it.
   // A real click on a control is counted, so Settings can point out the key worth learning, or offer
   // a free one. Dialogs and Settings are left out: their buttons are answers, not places to go.
   fe.addEventListener('click', e => {
@@ -348,50 +355,5 @@ export function initFocusNav(app: App): void {
   bindButtons();
   // A control given a key in Settings joins the map; bind it in this tab too.
   onKeysChange(bindButtons);
-  let hintTimer: ReturnType<typeof setTimeout> | null = null;
-  let hints: HTMLElement | null = null;
-  const hideHints = () => { if (hintTimer) clearTimeout(hintTimer); hintTimer = null; hints?.remove(); hints = null; };
-  // Badges of neighbouring controls (the lens rail, the view switcher) are
-  // wider than the controls are apart, so a badge that would cover another
-  // drops one line lower until it has room.
-  function layOutHints(box: HTMLElement): void {
-    const placed: { x0: number; x1: number; y: number }[] = [];
-    const badges = [...box.querySelectorAll<HTMLElement>(':scope > kbd')].sort((a, b) => Number(a.dataset.x) - Number(b.dataset.x));
-    for (const b of badges) {
-      const cx = Number(b.dataset.x), w = b.offsetWidth;
-      let y = Number(b.dataset.y);
-      const hit = () => placed.some(p => Math.abs(p.y - y) < 22 && cx - w / 2 < p.x1 + 3 && cx + w / 2 > p.x0 - 3);
-      for (let n = 0; hit() && n < 6; n++) y += 22;
-      placed.push({ x0: cx - w / 2, x1: cx + w / 2, y });
-      b.style.setProperty('--x', cx + 'px');
-      b.style.setProperty('--y', y + 'px');
-    }
-  }
-  function showHints(): void {
-    hideHints();
-    hints = document.createElement('div');
-    hints.className = 'fe-hints';
-    const spots: [HTMLElement, string][] = [];
-    // Controls that repeat down a list (a row's Copy path) would cover the page in badges, so only one-off controls get one.
-    for (const d of KEYMAP) {
-      if (!d.button?.startsWith('#') || !d.keys[0]) continue;
-      document.querySelectorAll<HTMLElement>(d.button).forEach(x => { if (visible(x)) spots.push([x, d.keys[0]]); });
-    }
-    document.querySelectorAll<HTMLElement>('#fe-tabs .fe-tab').forEach((t, i) => { if (i < 9 && visible(t)) spots.push([t, String(i + 1)]); });
-    // Sort has no key of its own: s starts the chord (s n, s m, ...), and the chord pill lists the rest.
-    const sort = document.getElementById('fe-sg-btn');
-    if (visible(sort)) spots.push([sort!, 's']);
-    hints.innerHTML = spots.map(([x, k]) => { const r = x.getBoundingClientRect(); return `<kbd data-x="${Math.round(r.left + r.width / 2)}" data-y="${Math.round(r.bottom - 6)}">${esc(k)}</kbd>`; }).join('')
-      + `<div class="fe-hints-tip"><kbd>⌘K</kbd> every command · <kbd>?</kbd> keyboard map · <kbd>F6</kbd> next area</div>`;
-    fe.appendChild(hints);
-    raise(hints);
-    layOutHints(hints);
-  }
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Alt' && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.repeat) { hideHints(); hintTimer = setTimeout(showHints, 450); }
-    else hideHints();
-  }, true);
-  document.addEventListener('keyup', e => { if (e.key === 'Alt') hideHints(); }, true);
-  window.addEventListener('blur', hideHints);
-  document.addEventListener('pointerdown', hideHints, true);
+  keyBadges(fe);
 }

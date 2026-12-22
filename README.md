@@ -253,11 +253,14 @@ better-file-browser/
 │   ├── listing-search/-tree/-select/-order.ts  finding in and below a folder, the Tree view, what is selected, sorting and grouping
 │   ├── listing-address/-columns/-panels.ts, name-match.ts  the address after #, column widths, the fold-open panels, which names a filter lets through
 │   ├── listing-input.ts        pointer and keyboard for the listing: click model, hover tip, context menu, keydown router
+│   ├── listing-menu.ts, row-tip.ts  the right-click menu of files and folders; the card shown over a row
 │   ├── sidebar.ts              the Saved list, the Notes list, and the bookmark gestures shared by rows, crumbs, dropdown
+│   ├── lens-rail.ts, saved-list.ts  the row of lens icons; the Saved list and its rows
 │   ├── note-rows/-acts/-menu/-drag/-trash.ts  the Notes list: its rows, what a note can do, the right-click menu, ordering by hand, the deleted view
 │   ├── side-fold.ts, side-where.ts  sections that fold; the line saying where a list is kept and whether it is in step
 │   ├── saved-card.ts, saved-inside.ts, inline-edit.ts  the card over a saved row, looking inside saved folders, renaming in place
 │   ├── strip.ts                the tab strip of one Chrome tab (sessionStorage state + local recovery); pure ops in tabs.ts
+│   ├── strip-store/-draw/-menu.ts  where a strip is kept, how a tab is drawn, a tab's menu
 │   ├── chrome.ts               the path bar's own controls: theme toggle, terminal button, crumb dropdown
 │   ├── dialog.ts               one dialog chrome (title, tab strip, one scrolling pane) for Help and Settings
 │   ├── settings-ui.ts          fills and saves the Settings and Help panes, the icon-rule editor
@@ -277,6 +280,8 @@ better-file-browser/
 │   ├── front-keys*.ts · doc-tabs.ts   typed front matter; a long doc split into tabs
 │   ├── feedback-*.ts · resumes-*.ts · page-doc.ts   the feedback and resumes pages, filing feedback, and the screenshots offered with it
 │   ├── keymap.ts · commands.ts · key-overrides.ts   every key, what it runs, and your changes to it
+│   ├── focus-nav.ts, key-badges.ts  moving between the page's areas by keyboard; the keys shown while ⌥ is held
+│   ├── search-lens.ts, search-window/-filters.ts  finding words in files; its large window and its filters
 │   ├── controls.ts · layer.ts · resize.ts   the shared controls, popovers and drag edges (docs/system/)
 │   ├── site-*.ts               dark mode, marks, speaking into forms and the metro map on web pages
 │   ├── form-fields.ts          reading a web page's form, and putting values in and back out

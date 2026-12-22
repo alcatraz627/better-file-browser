@@ -4,24 +4,18 @@
 // Chrome tab bring back a strip whose tab was closed in the last day.
 // Mounted by the explorer and by the file page; the pure list operations
 // are in tabs.ts.
-import { esc, copyToClipboard, fileHref, withSpot } from './utils';
-import { copyPhoneLink } from './phone';
-import { icoPath, icoFolder, PI } from './icons';
-import { isSaved, toggleSavedWithUndo, jsonPref } from './storage';
-import { currentKeys, keyCap } from './key-overrides';
+import { esc, fileHref, withSpot } from './utils';
+import { icoPath, icoFolder } from './icons';
+import { currentKeys } from './key-overrides';
 import { UI_ICON } from './control-icons';
-import {
-  EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, splitLabel, retargetTabs, openFrom, parentOf,
-  isTabState, normalize, isStale, type TabState, type Tab, type RecoveryEntry,
-} from './tabs';
+import { EMPTY, openTab, closeTab, closeOthers, closeToRight, distinctKeeps, activate, togglePin, step, moveTab, labelFor, kindOf, insertTab, joinStrips, restoreClosed, displayLabels, retargetTabs, openFrom, parentOf, type TabState, type Tab } from './tabs';
 import type { Toast } from './toast';
-import { openLayer, type Layer } from './layer';
 import { go, goSpot } from './nav';
 import { wireTabDrag } from './strip-drag';
 import { wireTabWheel } from './strip-wheel';
-
-const SESSION_KEY = 'bfb-strip-v2';
-const RECOVERY_PREFIX = 'bfb-strip-v2:';
+import { readSession, writeSession, writeRecovery, readRecoveries, putRecovery, dropRecovery, closedSets, type ClosedSet, type Closed } from './strip-store';
+import { tabDrawing } from './strip-draw';
+import { tabMenu } from './strip-menu';
 
 export interface StripHost {
   el: HTMLElement;
@@ -34,8 +28,6 @@ export interface StripHost {
   /** The home folder, where Home lives; empty until it is known. */
   homePath?: () => string;
 }
-// The tabs of a Chrome tab that was closed, offered in Recent.
-export interface ClosedSet { id: string; at: number; labels: string[] }
 export interface Strip {
   // The tab of this page: keep it, pin or unpin it (keeping it first). Home is not a place to keep or pin.
   keepHere(): void;
@@ -80,46 +72,6 @@ export interface Strip {
   retarget(from: string, to: string): void;
   // Close the page you are on and go to the tab that takes its place, or Home.
   closeHere(pinnedToo?: boolean): void;
-}
-
-const storageArea = () => (typeof chrome !== 'undefined' && chrome.storage?.local) || null;
-
-interface Closed { tab: Tab; index: number }
-// This tab's strip, kept for the tab's life so a reload finds it.
-const sessionPref = jsonPref<{ sid?: unknown; state?: unknown; closed?: unknown } | null>(SESSION_KEY, null, () => true, 'tab');
-function readSession(): { sid: string; state: TabState; closed: Closed[] } | null {
-  const v = sessionPref.get();
-  return v && typeof v.sid === 'string' && isTabState(v.state)
-    ? { sid: v.sid, state: normalize(v.state), closed: Array.isArray(v.closed) ? v.closed : [] }
-    : null;
-}
-function writeSession(sid: string, state: TabState, closed: Closed[]): void {
-  sessionPref.set({ sid, state, closed });
-}
-function writeRecovery(sid: string, state: TabState, closed: boolean): void {
-  const area = storageArea();
-  if (!area) return;
-  try {
-    if (!state.list.length) area.remove(RECOVERY_PREFIX + sid, () => void chrome.runtime.lastError);
-    else area.set({ [RECOVERY_PREFIX + sid]: { state, at: Date.now(), closed } satisfies RecoveryEntry }, () => void chrome.runtime.lastError);
-  } catch { /* extension context gone */ }
-}
-function readRecoveries(): Promise<Record<string, RecoveryEntry>> {
-  return new Promise(resolve => {
-    const area = storageArea();
-    if (!area) return resolve({});
-    try {
-      area.get(null, all => {
-        const out: Record<string, RecoveryEntry> = {};
-        for (const [k, v] of Object.entries(all || {})) {
-          if (!k.startsWith(RECOVERY_PREFIX)) continue;
-          const e = v as RecoveryEntry;
-          if (e && isTabState(e.state) && typeof e.at === 'number') out[k.slice(RECOVERY_PREFIX.length)] = { state: normalize(e.state), at: e.at, closed: !!e.closed };
-        }
-        resolve(out);
-      });
-    } catch { resolve({}); }
-  });
 }
 
 export function mountStrip(host: StripHost): Strip {
@@ -215,117 +167,13 @@ export function mountStrip(host: StripHost): Strip {
 
   // ── Hover menu ────────────────────────────────────────────────────
   const listBtn = document.getElementById('fe-tab-list');
-  const menu = document.createElement('div');
-  menu.className = 'fe-ctx fe-tab-menu';
-  let layer: Layer | null = null;
-  const closeMenu = () => layer?.close('pick');
-  // Right-click on any tab opens its menu; a pinned tab has no "…" button,
-  // so this is how it reaches Copy path, Save, Unpin and Close others.
-  el.addEventListener('contextmenu', e => {
-    const a = (e.target as Element).closest<HTMLElement>('.fe-tab[data-id]');
-    const t = a && state.list.find(x => x.id === a.dataset.id);
-    if (!t) return;
-    e.preventDefault();
-    openMenu(t, a!);
-  });
-  function openMenu(t: Tab, anchor: HTMLElement): void {
-    const saved = isSaved(t.path);
-    menu.innerHTML = [
-      `<div class="row fe-ctx-item" data-act="copy">${UI_ICON.copy}<span>Copy path</span></div>`,
-      `<div class="row fe-ctx-item" data-act="phone">${UI_ICON.phone}<span>Copy link</span></div>`,
-      `<div class="row fe-ctx-item" data-act="save">${PI.bm}<span>${saved ? 'Unsave' : 'Save'}</span></div>`,
-      host.openInTerminal ? `<div class="row fe-ctx-item" data-act="term">${UI_ICON.terminal}<span>Open in terminal</span></div>` : '',
-      `<div class="row fe-ctx-item" data-act="pin">${UI_ICON.pin}<span>${t.pinned ? 'Unpin' : 'Pin'}</span>${keyCap('tab-pin', 'fe-ctx-key', 'span')}</div>`,
-      `<div class="fe-ctx-sep"></div>`,
-      `<div class="row fe-ctx-item" data-act="close">${UI_ICON.close}<span>Close</span>${keyCap('tab-close', 'fe-ctx-key', 'span')}</div>`,
-      `<div class="row fe-ctx-item" data-act="others">${UI_ICON.stack}<span>Close others</span></div>`,
-      `<div class="row fe-ctx-item" data-act="right">${UI_ICON.next}<span>Close to the right</span></div>`,
-    ].join('');
-    menu.dataset.id = t.id;
-    layer = openLayer(menu, { kind: 'popover', anchor, role: 'menu', group: 'menu' });
-  }
-  menu.addEventListener('click', e => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('.fe-ctx-item');
-    closeMenu();
-    if (item?.dataset.go) { goTab(item.dataset.go); return; }
-    const t = state.list.find(x => x.id === menu.dataset.id);
-    if (!item || !t) return;
-    const act = item.dataset.act;
-    if (act === 'copy') void copyToClipboard(t.path).then(ok => toast(ok ? 'Copied path' : 'Copy failed'));
-    else if (act === 'phone') void copyPhoneLink(t.path, toast);
-    else if (act === 'save') toggleSavedWithUndo(t.path, t.label, toast, () => host.onSavedChange?.());
-    else if (act === 'term') host.openInTerminal?.(t.kind === 'file' ? t.path.replace(/\/[^/]*$/, '') || '/' : t.path);
-    else if (act === 'pin') commit(togglePin(state, t.id));
-    else if (act === 'close') closeById(t.id);
-    else if (act === 'others') closeMany(closeOthers(state, t.id));
-    else if (act === 'right') closeMany(closeToRight(state, t.id));
+  const menu = tabMenu(host, {
+    find: id => state.list.find(x => x.id === id), go: goTab, close: closeById, pin: id => commit(togglePin(state, id)),
+    closeOthers: id => closeMany(closeOthers(state, id)), closeRight: id => closeMany(closeToRight(state, id)),
   });
 
   // ── Render ────────────────────────────────────────────────────────
-  // A cut-off name keeps its start and any extension: the head is trimmed to
-  // the room left and ends in an ellipsis, measured so no gap opens before
-  // the extension (a CSS ellipsis stops a part-character short of the edge).
-  function fitHeads(): void {
-    for (const head of el.querySelectorAll<HTMLElement>('.fe-tab-head')) {
-      const full = head.dataset.full ?? head.textContent ?? '';
-      head.dataset.full = full;
-      head.textContent = full;
-      if (head.scrollWidth <= head.clientWidth) continue;
-      let lo = 0, hi = full.length;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        head.textContent = full.slice(0, mid) + '…';
-        if (head.scrollWidth <= head.clientWidth) lo = mid; else hi = mid - 1;
-      }
-      head.textContent = full.slice(0, lo).trimEnd() + '…';
-    }
-  }
-  function lblHtml(label: string, keep = 0): string {
-    const { head, tail } = splitLabel(label, keep);
-    return `<span class="fe-tab-lbl"><span class="fe-tab-head">${esc(head)}</span>${tail ? `<span class="fe-tab-tail">${esc(tail)}</span>` : ''}</span>`;
-  }
-  function tabHtml(t: Tab, i: number, on: boolean, label: string, keep: number): string {
-    const ico = t.kind === 'file'
-      ? `<span class="fe-tab-ico">${icoPath(t.path)}</span>`
-      : `<span class="fe-tab-ico">${icoFolder(t.label)}</span>`;
-    const up = on ? parentOf(state, t.path) : null;
-    const tip = `${t.path}\n${up ? `Esc goes back to ${up.label} · ` : ''}${i < 9 ? `${i + 1} jumps · ` : ''}click switches · ${t.pinned ? 'pinned (p unpins, right-click for more)' : 'middle-click closes'} · drag reorders`;
-    return `<a class="fe-tab${on ? ' on' : ''}${t.pinned ? ' pinned' : ''}"${on ? ' aria-current="page"' : ''} draggable="false" data-id="${esc(t.id)}" href="${esc(fileHref(t.path))}" title="${esc(tip)}">
-      ${ico}${lblHtml(label, keep)}
-      <button class="btn fe-tab-more" data-icon data-size="xs" data-id="${esc(t.id)}" title="Path, save, pin, close others">${UI_ICON.more}</button>
-      ${t.pinned ? '' : `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="${esc(t.id)}" title="Close">${UI_ICON.close}</button>`}
-    </a>`;
-  }
-  // Pinned tabs stay at the left edge while the rest scroll under them, side
-  // by side, each stuck where the ones before it end.
-  // A pinned tab that changes size later (a font, density or a strip that was
-  // hidden while drawing) moves the ones after it.
-  const pinSizes = new ResizeObserver(() => pinLeft());
-  function pinLeft(): void {
-    let x = parseFloat(getComputedStyle(el).paddingLeft) || 0;
-    const pins = [...el.querySelectorAll<HTMLElement>('.fe-tab.pinned')];
-    for (const a of pins) {
-      a.classList.toggle('pin-end', a === pins[pins.length - 1]);
-      a.style.left = x + 'px';
-      x += a.getBoundingClientRect().width + (parseFloat(getComputedStyle(el).columnGap) || 0);
-    }
-    el.style.scrollPaddingLeft = (pins.length ? x + 24 : x) + 'px';
-    slideUnder();
-  }
-  // Nothing is painted over the sky to hide a tab that slides under the pinned ones: the tab itself fades there.
-  function slideUnder(): void {
-    const end = el.querySelector<HTMLElement>('.fe-tab.pin-end')?.getBoundingClientRect().right;
-    for (const t of el.querySelectorAll<HTMLElement>('.fe-tab:not(.pinned)')) {
-      const under = end === undefined ? 0 : Math.round(end - t.getBoundingClientRect().left);
-      t.classList.toggle('under', under > 0);
-      if (under > 0) t.style.setProperty('--under', under + 'px');
-    }
-  }
-  el.addEventListener('scroll', slideUnder, { passive: true });
-  function watchPins(): void {
-    pinSizes.disconnect();
-    el.querySelectorAll<HTMLElement>('.fe-tab.pinned').forEach(a => pinSizes.observe(a, { box: 'border-box' }));
-  }
+  const draw = tabDrawing(el);
   function shown(): Tab[] {
     if (hereIn(state) || !rawPath) return state.list;
     return [...state.list, { id: '', path: rawPath, kind: kindOf(rawPath), label: labelFor(rawPath), pinned: false }];
@@ -353,16 +201,15 @@ export function mountStrip(host: StripHost): Strip {
     const labels = displayLabels(state.list);
     const keeps = distinctKeeps(labels);
     paintHome();
-    const rows = state.list.map((t, i) => tabHtml(t, i, t.id === here?.id, labels[i], keeps[i]));
+    const rows = state.list.map((t, i) => draw.tab(t, i, t.id === here?.id, labels[i], keeps[i], t.id === here?.id ? parentOf(state, t.path) : null));
     if (!here && !homeMode) {
       const ico = kindOf(rawPath) === 'file' ? `<span class="fe-tab-ico">${icoPath(rawPath)}</span>` : `<span class="fe-tab-ico">${icoFolder(labelFor(rawPath))}</span>`;
-      rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}\nNot kept yet · t or double-click keeps · p pins">${ico}${lblHtml(labelFor(rawPath))}`
+      const keep = currentKeys('tab-keep')[0];
+      rows.push(`<a class="fe-tab on temp" data-id="" href="${esc(fileHref(rawPath))}" title="${esc(rawPath)}\nNot kept${keep ? ` (${esc(keep)})` : ''}">${ico}${draw.label(labelFor(rawPath))}`
         + `<button class="btn fe-tab-x" data-icon data-size="xs" data-tone="danger" data-id="" title="Close">${UI_ICON.close}</button></a>`);
     }
     el.innerHTML = rows.join('');
-    pinLeft();
-    watchPins();
-    fitHeads();
+    draw.settle();
     el.classList.toggle('is-empty', state.list.length === 0);
     const all = shown();
     if (listBtn) listBtn.hidden = all.length < 2;   // before the scroll below: it takes room from the strip
@@ -373,12 +220,7 @@ export function mountStrip(host: StripHost): Strip {
     if (listBtn) {
       listBtn.onclick = e => {
         e.preventDefault(); e.stopPropagation();
-        // The jump key as it is now, such as "e " from "e 1…9".
-        const jump = currentKeys('tab-jump')[0]?.replace('1…9', '') ?? '';
-        menu.innerHTML = all.map((t, i) => `<div class="row fe-ctx-item${t.id === (here?.id ?? '') ? ' on' : ''}" data-go="${esc(t.id)}">`
-          + `${t.kind === 'file' ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i] ?? t.label)}</span>${i < 9 && t.id && jump ? `<kbd>${esc(jump)}${i + 1}</kbd>` : ''}</div>`).join('');
-        menu.dataset.id = '';
-        layer = openLayer(menu, { kind: 'popover', anchor: listBtn, align: 'end', role: 'menu', group: 'menu' });
+        menu.list(all, labels, here?.id ?? '', listBtn);
       };
     }
     el.querySelectorAll<HTMLElement>('.fe-tab').forEach(a => {
@@ -404,30 +246,16 @@ export function mountStrip(host: StripHost): Strip {
       btn.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
         const t = state.list.find(x => x.id === btn.dataset.id);
-        if (t) openMenu(t, btn);
+        if (t) menu.open(t, btn);
       });
     });
   }
 
   // ── Closed tab sets, restored only on request ─────────────────────
-  // Tab sets of Chrome tabs closed in the last day, newest first. A set seen
-  // closed for under 2.5s may be a live tab mid-navigation; the caller waits
-  // until it is older before showing it.
-  async function closedSets(): Promise<ClosedSet[]> {
-    const all = await readRecoveries();
-    const now = Date.now();
-    const area = storageArea();
-    for (const [k, e] of Object.entries(all)) if (isStale(e, now)) { try { area?.remove(RECOVERY_PREFIX + k, () => void chrome.runtime.lastError); } catch { /* gone */ } delete all[k]; }
-    return Object.entries(all)
-      .filter(([k, e]) => k !== sid && e.closed)
-      .sort((a, b) => b[1].at - a[1].at)
-      .map(([k, e]) => ({ id: k, at: e.at, labels: e.state.list.map(t => labelFor(t.path)) }));
-  }
   async function restoreSet(id: string): Promise<void> {
     const old = (await readRecoveries())[id];
     if (!old) { toast('That tab set is gone'); return; }
-    const area = storageArea();
-    try { area?.remove(RECOVERY_PREFIX + id, () => void chrome.runtime.lastError); } catch { /* gone */ }
+    dropRecovery(id);
     // Merge, never replace: a tab kept while the re-read waited stays.
     const { state: merged, added } = joinStrips(state, old.state);
     commit(activateHere(merged));
@@ -440,7 +268,7 @@ export function mountStrip(host: StripHost): Strip {
         let back = state;
         for (const id of added) back = closeTab(back, id);
         commit(back);
-        try { area?.set({ [RECOVERY_PREFIX + id]: old }, () => void chrome.runtime.lastError); } catch { /* gone */ }
+        putRecovery(id, old);
       },
     });
   }
@@ -473,7 +301,7 @@ export function mountStrip(host: StripHost): Strip {
       if (t) goTab(t.id);
     },
     jump(n) { const t = state.list[n - 1]; if (t) goTab(t.id); },
-    openMenu(id, anchor) { const t = state.list.find(x => x.id === id); if (t) openMenu(t, anchor); },
+    openMenu(id, anchor) { const t = state.list.find(x => x.id === id); if (t) menu.open(t, anchor); },
     retarget(from, to) { commit(retargetTabs(state, from, to)); },
     closeHere,
     move(id, dir) {
@@ -516,7 +344,7 @@ export function mountStrip(host: StripHost): Strip {
     redraw: render,
     state: () => state,
     shown,
-    closedSets,
+    closedSets: () => closedSets(sid),
     restoreSet,
     goHome,
   };

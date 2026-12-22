@@ -65,7 +65,8 @@ try {
     }
     await page.keyboard.up('Shift');
     check(outside === 0, `Tab and Shift+Tab stay inside the floating preview (${outside} steps outside)`);
-    await key('Escape');
+    // From the preview's Find box the first Esc only leaves the box.
+    for (let i = 0; i < 2 && await page.$eval('#fe-qlook', q => q.checkVisibility()); i++) { await key('Escape'); await sleep(300); }
   }
   await sleep(150);
   const before = (await h.browser.pages()).length;
@@ -74,11 +75,14 @@ try {
   await sleep(600);
   check((await h.browser.pages()).length === before + 1, `⌘↩ on a row opens a Chrome tab (${before} → ${(await h.browser.pages()).length})`);
   await page.bringToFront();
+  await page.waitForFunction(() => document.hasFocus(), { timeout: 5000 }).catch(() => null);
 
-  // Journey 3: back to the sidebar row where focus was.
+  // Journey 3: back to the sidebar row where focus was, though the list was drawn again meanwhile.
   await page.$$eval('#fe-lens-saved .fe-pl-item a', as => as[as.length - 1].focus());
   const left = await active();
   await key('Escape');                     // hands the keyboard back to the listing
+  await h.store.set('bfb-tags-v1', [{ name: 'work', color: '#ff7b72' }, { name: 'code', color: '#3fb950' }]);
+  await sleep(300);
   await key('g', 's');
   await sleep(150);
   check(await active() === left, `g s returns to the row focus left: ${left} → ${await active()}`);

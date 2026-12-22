@@ -5,10 +5,9 @@
 // preview beside it. What a search means is in search-query.ts.
 import type { App } from './app';
 import { GLYPH, UI_ICON, LINE_ICON, line } from './control-icons';
-import { checkHtml, ddHtml, upgradeControls, type ValuedEl } from './controls';
+import { ddHtml, upgradeControls, type ValuedEl } from './controls';
 import { lineHref } from './code-nav';
 import { ago } from './dp-lens';
-import { mountFileView } from './file-view';
 import { icoPath, PI } from './icons';
 import { openLayer, type Layer } from './layer';
 import { marked } from './marked';
@@ -19,8 +18,10 @@ import { wireSize } from './panel-size';
 import { filterSaved, isWebPath } from './places';
 import { getSaved, homeDir, jsonPref, textPref, notesFolder } from './storage';
 import { startSearch } from './search-client';
-import { CHANGED, EMPTY_QUERY, KINDS, SCOPES, hasFilters, isIdle, kindLabel, lift, patternFault, termsOf, toRequest, toText, type Scope, type SearchQuery, type Where } from './search-query';
+import { CHANGED, EMPTY_QUERY, SCOPES, hasFilters, isIdle, kindLabel, lift, patternFault, termsOf, toRequest, toText, type Scope, type SearchQuery, type Where } from './search-query';
 import { esc, fileHref, pageHref, whenText } from './utils';
+import { base, dirOf, searchWindow } from './search-window';
+import { searchFilters } from './search-filters';
 
 type Sort = 'best' | 'new' | 'path';
 interface Kept { q: SearchQuery; base: string; files: FoundFile[]; names: FoundName[]; end: SearchEnd | null; open?: string; top?: number }
@@ -33,8 +34,6 @@ const sortPref = textPref('bfb-srch-sort-v1', 'best');
 // The search on show in this tab, so opening one result after another never loses the list.
 const nowPref = textPref('bfb-srch-now-v1', '', 'tab');
 
-const base = (p: string) => p.split('/').filter(Boolean).pop() ?? '/';
-const dirOf = (p: string) => p.replace(/\/$/, '').replace(/\/[^/]*$/, '');
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const icon = (path: string) => path.endsWith('/') ? PI.folder : icoPath(path);
 
@@ -61,6 +60,13 @@ function paintIdle(): string {
     `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === 'Saved' ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join('')}` : '';
   return past('Saved', starPref.get(), 'unstar') + past('Recent', recentPref.get().slice(0, 6), 'unrecent')
     + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join('')}</div>`;
+}
+
+/** Saves and comments that match, listed after the files. */
+function besideFiles(saves: ReturnType<typeof getSaved>, threads: Awaited<ReturnType<typeof notes.commentsSearch>>, short: (path: string) => string): string {
+  const section = (label: string, n: number, rows: string) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows}` : '';
+  return section('Saved', saves.length, saves.map(p => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map(t => '#' + t).join(' ') || short(dirOf(p.path)))}</span></span></a>`).join(''))
+    + section('Comments', threads.length, threads.map(t => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base(t.doc))}${t.status === 'done' ? ' (done)' : ''}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(''));
 }
 
 export function initSearch(app: App): void {
@@ -151,33 +157,7 @@ export function initSearch(app: App): void {
     void search();
   }
 
-  // The filters as a small form beside the button; every change runs the search again.
-  const sheet = document.createElement('div');
-  sheet.className = 'panel fe-sq-sheet';
-  let sheetLayer: Layer | null = null;
-  const toggles = (id: string, opts: [string, string][], on: (v: string) => boolean) =>
-    `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? ' on' : ''}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join('')}</div>`;
-  function paintSheet(): void {
-    sheet.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles('kind', Object.entries(KINDS).map(([k, v]) => [k, v.label]), v => q.kinds.includes(v))}</div>
-      <div class="fe-sq-f"><span>Changed in</span>${toggles('changed', CHANGED, v => q.changed === v)}</div>
-      <label class="fe-sq-f"><span>Path has</span><input class="tb" data-size="md" data-path="paths" value="${esc(q.paths.join(', '))}" placeholder="src, docs" spellcheck="false" title="Words the path must hold"></label>
-      <label class="fe-sq-f"><span>Path skips</span><input class="tb" data-size="md" data-path="notPaths" value="${esc(q.notPaths.join(', '))}" placeholder="test, old" spellcheck="false" title="Words that leave a path out"></label>
-      ${checkHtml('fe-srch-ignored', 'Ignored files too', 'Files git ignores, and packages', q.ignored)}`;
-  }
-  sheet.addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-kind],[data-changed]');
-    if (!b) return;
-    if (b.dataset.kind) set({ kinds: q.kinds.includes(b.dataset.kind) ? q.kinds.filter(k => k !== b.dataset.kind) : [...q.kinds, b.dataset.kind] });
-    else set({ changed: q.changed === b.dataset.changed ? '' : b.dataset.changed! });
-    const again = b.dataset.kind ? `[data-kind="${b.dataset.kind}"]` : `[data-changed="${b.dataset.changed}"]`;
-    paintSheet();
-    sheet.querySelector<HTMLElement>(again)?.focus();
-  });
-  sheet.addEventListener('change', e => {
-    const t = e.target as HTMLInputElement;
-    if (t.dataset.path) set({ [t.dataset.path]: t.value.split(',').map(s => s.trim()).filter(Boolean) });
-    else if (t.id === 'fe-srch-ignored') set({ ignored: t.checked });
-  });
+  const filters = searchFilters(() => q, set);
 
   let timer = 0, painting = 0;
   const paintSoon = () => { if (!painting) painting = requestAnimationFrame(() => { painting = 0; paint(); }); };
@@ -202,9 +182,7 @@ export function initSearch(app: App): void {
     const saves = filterSaved(getSaved(), words).slice(0, 10);
     const threads = await notes.commentsSearch(words).catch(() => []);
     if (mine !== run) return;
-    const section = (label: string, n: number, rows: string) => n ? `<div class="sect fe-srch-sect" data-level="group">${label}<span class="fe-grp-n">${n}</span></div>${rows}` : '';
-    extra = section('Saved', saves.length, saves.map(p => `<a class="row fe-srch-hit fe-srch-file fe-srch-save" href="${esc(isWebPath(p.path) ? p.path : pageHref(fileHref(p.path)))}" data-path="${esc(p.path)}" title="${esc(short(p.path))}">${isWebPath(p.path) ? UI_ICON.link : icon(p.path)}<span class="fe-srch-tx"><span class="fe-sl">${esc(p.label || base(p.path))}</span><span class="fe-srch-dir">${esc((p.tags ?? []).map(t => '#' + t).join(' ') || short(dirOf(p.path)))}</span></span></a>`).join(''))
-      + section('Comments', threads.length, threads.map(t => `<a class="row fe-srch-hit fe-srch-file fe-srch-comment" href="${esc(pageHref(fileHref(t.doc)))}" data-path="${esc(t.doc)}" title="${esc(short(t.doc))}">${UI_ICON.opinion}<span class="fe-srch-tx"><span class="fe-sl">${esc(base(t.doc))}${t.status === 'done' ? ' (done)' : ''}</span><span class="fe-srch-dir">${esc(t.line)}</span></span></a>`).join(''));
+    extra = besideFiles(saves, threads, short);
     beside = [saves.length ? `${saves.length} saved` : '', threads.length ? plural(threads.length, 'comment') : ''].filter(Boolean);
     paintSoon();
   }
@@ -218,7 +196,7 @@ export function initSearch(app: App): void {
   const rows = () => [...list.querySelectorAll<HTMLElement>('a.row,button.row')];
   // An opened result is the selection the next time the list is drawn.
   let old = false;
-  const cursor = resultCursor(() => rows().filter(r => r.dataset.path), row => void preview(row));
+  const cursor = resultCursor(() => rows().filter(r => r.dataset.path), row => void large.preview(row));
   const scroller = () => layer ? list : (document.getElementById('fe-lenses') ?? list);
 
   const onlyNames = () => { const inText = new Set(files.map(f => f.path)); return names.filter(n => !inText.has(n.path)); };
@@ -272,50 +250,20 @@ export function initSearch(app: App): void {
     cursor.drawn();
   }
 
-  const win = document.createElement('div');
-  win.className = 'fe-dlg fe-srch-win';
-  win.innerHTML = `<div class="fe-dlg-bg scrim"></div><div class="panel fe-srch-box" role="dialog" aria-label="Search"><div class="fe-srch-left"></div>
-    <div class="fe-srch-pv"><div class="bar fe-srch-pv-h" hidden><a class="fe-srch-pv-n"></a><span class="fe-srch-dir"></span><span data-modes hidden></span><button type="button" class="btn" data-variant="solid" data-open title="Open this file">${UI_ICON.external}Open</button></div><div class="fe-srch-pv-b"></div></div></div>`;
-  const pv = <T extends HTMLElement = HTMLElement>(s: string) => win.querySelector<T>(s)!;
-  const view = mountFileView({ body: pv('.fe-srch-pv-b'), modes: pv('.fe-srch-pv-h [data-modes]'), notify: app.toast, onText: () => {}, onKey: t => { if (t === 'Esc') layer?.close('esc'); } });
+  const large = searchWindow(app, {
+    list, short, close: how => layer?.close(how), key: row => `${run} ${row.dataset.path}:${row.dataset.line ?? ''}`,
+    file: path => files.find(x => x.path === path),
+  });
+  const { win, part: pv } = large;
   wireSize($('[data-sizes]'), pv('.fe-srch-box'), 'search');
-  let pvAt = '', pvSeq = 0;
-  async function preview(row: HTMLElement): Promise<void> {
-    if (!row.dataset.path) return;
-    list.querySelectorAll('.on').forEach(r => r.classList.remove('on'));
-    row.classList.add('on');
-    const at = `${run} ${row.dataset.path}:${row.dataset.line ?? ''}`;
-    if (!layer || at === pvAt) return;
-    pvAt = at;
-    const mine = ++pvSeq, path = row.dataset.path, body = pv('.fe-srch-pv-b');
-    pv('.fe-srch-pv-h').hidden = false;
-    pv('.fe-srch-pv-n').textContent = base(path);
-    pv('.fe-srch-pv-h .fe-srch-dir').textContent = short(dirOf(path));
-    const f = files.find(x => x.path === path), n = Number(row.dataset.line ?? f?.lines[0]?.n ?? 0);
-    view.clear();
-    if (path.endsWith('/') || isWebPath(path)) { body.innerHTML = ''; return; }
-    if (!n) { view.show({ name: base(path), href: fileHref(path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: '' }); return; }
-    const r = await notes.around(path, n).catch(() => null);
-    if (mine !== pvSeq) return;
-    if (!r) { body.innerHTML = '<p class="fe-home-none">This file could not be read</p>'; return; }
-    const hits = new Map(f?.lines.map(l => [l.n, l]) ?? []);
-    const spans = (text: string, l?: FoundFile['lines'][number]): [number, number][] => {
-      // The result's line may be shortened; its marked words are found again in the full one.
-      const out: [number, number][] = [];
-      for (const [a, b] of l?.at ?? []) { const w = l!.text.slice(a, b), i = text.indexOf(w, out.length ? out[out.length - 1][1] : 0); if (w && i >= 0) out.push([i, i + w.length]); }
-      return out;
-    };
-    body.innerHTML = `<pre class="fe-srch-ctx">${r.lines.map((t, i) => { const no = r.from + i; return `<span class="fe-srch-cl${no === n ? ' at' : ''}"><i>${no}</i><span>${marked(t, spans(t, hits.get(no))) || ' '}</span></span>`; }).join('')}</pre>`;
-    body.querySelector('.at')?.scrollIntoView({ block: 'center' });
-  }
   function openLarge(): void {
     if (layer) return;
     const back = box!.parentElement!, next = box!.nextSibling;
     (document.getElementById('fe') ?? document.body).append(win);
     pv('.fe-srch-left').append(box!);
     layer = openLayer(win, {
-      kind: 'dialog', place: 'none', focus: input, backdrop: pv('.fe-dlg-bg'), keepOnEsc: () => !!sheetLayer?.open,
-      onClose: () => { back.insertBefore(box!, next); win.remove(); layer = null; pvAt = ''; view.clear(); pv('.fe-srch-pv-h').hidden = true; },
+      kind: 'dialog', place: 'none', focus: input, backdrop: pv('.fe-dlg-bg'), keepOnEsc: filters.isOpen,
+      onClose: () => { back.insertBefore(box!, next); win.remove(); layer = null; large.clear(); },
     });
     cursor.drawn();
   }
@@ -350,7 +298,7 @@ export function initSearch(app: App): void {
     clear: () => { const some = !!input.value || hasFilters(q); if (some) { input.value = ''; set({ words: '', ...NO_FILTERS }); } return some; },
     leave: () => layer?.close('esc'),
   });
-  list.addEventListener('focusin', e => { const r = (e.target as Element).closest<HTMLElement>('a.row'); if (layer && r) void preview(r); });
+  list.addEventListener('focusin', e => { const r = (e.target as Element).closest<HTMLElement>('a.row'); if (layer && r) void large.preview(r); });
   list.addEventListener('dblclick', e => { const r = (e.target as Element).closest<HTMLElement>('a.row'); if (layer && r) openRow(r); });
   box.addEventListener('click', e => {
     const t = e.target as Element;
@@ -364,7 +312,7 @@ export function initSearch(app: App): void {
       e.stopPropagation();
       if (e.altKey) { app.strip.open(row.dataset.path!, true); app.toast('Kept as a tab'); return; }
       // In the window a click shows the text beside it; Enter, a double click or Open goes there.
-      if (layer && e.detail > 0) { row.focus(); void preview(row); } else openRow(row);
+      if (layer && e.detail > 0) { row.focus(); void large.preview(row); } else openRow(row);
       return;
     }
     const mode = hit('[data-mode]')?.dataset.mode;
@@ -374,10 +322,7 @@ export function initSearch(app: App): void {
     if (hit('[data-shut]')) { layer?.close('api'); return; }
     const f = hit('[data-filter]');
     if (f) {
-      if (sheetLayer?.open) { sheetLayer.close('api'); return; }
-      paintSheet();
-      (document.getElementById('fe') ?? document.body).append(sheet);
-      sheetLayer = openLayer(sheet, { kind: 'popover', anchor: f, align: 'end', role: 'dialog', label: 'Filters', group: 'menu', onClose: () => sheet.remove() });
+      filters.toggle(f);
       return;
     }
     const drop = hit('[data-drop]')?.dataset.drop;
