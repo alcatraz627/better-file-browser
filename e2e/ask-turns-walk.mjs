@@ -3,6 +3,7 @@
 // why with Retry, and stays in the chat's history; a stopped answer keeps the
 // model that gave it; and an answer streams as markdown, so a code block is a
 // code block before it ends. Runs over a stand-in lm.
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, SHOTS, THEME } from './harness.mjs';
 
@@ -51,13 +52,26 @@ try {
   const after = await page.$$eval('#fe-ask-thread .fe-ask-turn', t => t.length);
   check(retried === 'Fail please' && after === before, `Retry asks the same question again, in its own place: ${retried}, ${after} of ${before}`);
 
+  // Asked again and answered, the question is not left in the box to be sent once more.
+  await page.click('#fe-ask-q', { count: 3 }); await page.keyboard.press('Backspace');
+  writeFileSync(h.lmDown, '');
+  await send(page, 'Which line comes second?');
+  await page.waitForFunction(s => /not running/.test(document.querySelector(s + ' .fe-ask-err')?.textContent ?? ''), { timeout: 10000 }, last);
+  const light = () => page.$eval('.fe-ask-model > .dot', d => d.className);
+  await page.waitForFunction(() => !document.querySelector('.fe-ask-model > .dot').classList.contains('ready'), { timeout: 5000 }).catch(() => null);
+  check(!/ready/.test(await light()) && await page.$eval('#fe-ask-q', q => q.value) === 'Which line comes second?', `a model that is not running loses its green light, and the question waits in the box: ${await light()}`);
+  rmSync(h.lmDown);
+  await page.click(last + ' [data-act="retry"]');
+  await page.waitForFunction(s => document.querySelector(s + ' .fe-ask-meta')?.textContent, { timeout: 10000 }, last);
+  check(await page.$eval('#fe-ask-q', q => q.value) === '', 'Retry takes it out of the box');
+
   // Reopened from history, the failure and the stop still show as they were.
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#fe-ask-hist-btn');
   await page.click('#fe-ask-hist-btn');
   await page.click('#fe-ask-hist .fe-ask-h-open'); await sleep(200);
   const back = await page.$$eval('#fe-ask-thread .fe-ask-turn', ts => ts.map(t => t.querySelector('.fe-ask-err') ? 'error' : t.querySelector('.fe-ask-meta').textContent));
-  check(back.length === 3 && back[2] === 'error' && /stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
+  check(back.length === 4 && back[2] === 'error' && /stopped$/.test(back[1]) && /in 1,204/.test(back[0]), `history keeps each turn as it ended: ${JSON.stringify(back)}`);
   const sent = h.lmCalls().filter(c => c.args[0] === 'q').at(-1);
   check(!/Fail please\nA:/.test(sent?.args.at(-1) ?? ''), 'a failed turn is not sent as part of the chat so far');
   // The failed question went back into the box, so it is cleared first.

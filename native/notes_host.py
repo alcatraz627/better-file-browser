@@ -33,6 +33,7 @@ Ops (request -> reply):
   {op:"archiveFile", path, name}             -> {t:"archiveFile", size, cut, base64}   (one file from inside)
   {op:"office", path, sheet?}                -> {t:"office", kind, names, at, rows | html}   (a workbook's rows, or a document as a page; office.py)
   {op:"fileHead", path}                      -> {t:"fileHead", size, base64}   (the first 64 KB)
+  {op:"keepFile", name, base64}              -> {t:"keptFile", path}   (a copy of a file pasted or dropped into the chat; chat_files.py)
   {op:"unmapped", path}                      -> {t:"unmapped", kept}   (a file type bfb has no reader for was opened)
   {op:"around", path, line}                  -> {t:"around", from, total, lines}   (the text about one match)
   {op:"projectOf", path}                     -> {t:"projectOf", project}
@@ -1835,6 +1836,12 @@ def handle_unlocked(msg):
         return {'t': 'terminalAsks', 'list': terminal_asks.settle(msg.get('filed'), msg.get('localOnly'))}
     if op == 'docsIndex': return op_docs_index()
     if op == 'find': return op_find(msg)
+    if op == 'keepFile':
+        import chat_files
+        try:
+            return chat_files.keep(msg.get('name'), msg.get('base64'))
+        except ValueError as e:
+            raise NotesError('notes_bad_path', str(e))
     if op in ('archive', 'archiveFile', 'fileHead', 'unmapped', 'office'):
         import file_peek
         try:

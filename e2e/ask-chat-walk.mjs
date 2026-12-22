@@ -4,7 +4,7 @@
 // window beside every other chat and the file it is about. An answer still
 // coming when another chat is opened finishes in its own.
 // BFB_THEME=light runs it on the light theme.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, applyTheme, shot } from './harness.mjs';
 
@@ -79,7 +79,7 @@ try {
   await page.click('#fe-ask-hist-btn');
   await sleep(300);
   const listed = await rows('#fe-ask-hist');
-  check(listed.length === 1 && listed[0].t === 'The fixture' && /gemma4-e4b-warm · 1 question/.test(listed[0].m), `the list has its title and its model under it: ${JSON.stringify(listed)}`);
+  check(listed.length === 1 && listed[0].t === 'The fixture' && /^\d\d:\d\d · gemma4-e4b-warm$/.test(listed[0].m), `the list has its title, its time and its model under it: ${JSON.stringify(listed)}`);
   await shot(page, 'ask-chat-list');
   await page.hover('#fe-ask-hist .fe-ask-h');
   await page.click('#fe-ask-hist .fe-ask-h-name');
@@ -152,7 +152,9 @@ try {
   await page.evaluate(() => document.querySelector('.fe-ask-side .fe-seg [data-v="all"]').click());
   await sleep(300);
   const all = await rows('.fe-ask-side');
-  check(all.length === 3 && all.some(r => /rows\.tsv · gemini-3\.8-flash · 2 questions/.test(r.m)), `Everywhere lists every chat, with its file: ${JSON.stringify(all)}`);
+  check(all.length === 3 && all.some(r => /^rows\.tsv · .+ · gemini-3\.8-flash$/.test(r.m)), `Everywhere lists every chat, with its file: ${JSON.stringify(all)}`);
+  const days = await page.$$eval('.fe-ask-side .fe-ask-rows > .sect', d => d.map(x => x.textContent));
+  check(days[0] === 'Today' && new Set(days).size === days.length, `under the day each was held: ${days}`);
   await page.type('.fe-ask-side .fe-ask-find', 'rows');
   await sleep(150);
   check((await rows('.fe-ask-side')).length === 1, 'Find narrows the list by title or file');
@@ -179,6 +181,26 @@ try {
   await page.waitForSelector('.fe-ask-file-body .fe-md', { timeout: 4000 }).catch(() => null);
   check(await page.$eval('.fe-ask-file-name', e => e.textContent) === 'readme.md', 'going back to the page brings its file');
 
+  // An answer with a table and a link to a file: it holds still while it comes, and the file opens beside it.
+  writeFileSync(join(h.fixture, 'budget.csv'), 'item,cost\nfleece,12\n');
+  writeFileSync(h.lmSays, '| Bed | Crop | Sow | Transplant | Water |\n|---|---|---|---|---|\n| North | Tomato, Brandywine and San Marzano | 3 March | 28 April | 07:00 daily |\n\nSee [the budget](budget.csv).');
+  await page.click('#fe-ask-new');   // the stand-in answers to words of the chat so far too
+  await page.type('#fe-ask-q', 'What is planted?');
+  await page.keyboard.down('Meta'); await page.keyboard.press('Enter'); await page.keyboard.up('Meta');
+  await page.waitForSelector('.fe-ask-turn:last-child .fe-ask-a a[href$="budget.csv"]', { timeout: 15000 });
+  await sleep(400);
+  const at = page.url();
+  await page.click('.fe-ask-turn:last-child .fe-ask-a a[href$="budget.csv"]');
+  await page.waitForSelector('.fe-ask-file-body .fe-ql-table', { timeout: 4000 }).catch(() => null);
+  const linked = await page.evaluate(() => ({ file: document.querySelector('.fe-ask-file-name').textContent, back: !!document.querySelector('.fe-ask-side [data-up]')?.checkVisibility(), open: !!document.querySelector('.fe-ask-large'), turns: document.querySelectorAll('.fe-ask-large .fe-ask-turn').length }));
+  check(linked.file === 'budget.csv' && linked.back && linked.open && linked.turns === 1 && page.url() === at, `a file an answer links to opens beside it, and the chat stays: ${JSON.stringify(linked)}`);
+  await shot(page, 'ask-chat-link');
+  await page.click('.fe-ask-side [data-up]');
+  await sleep(200);
+  check(await page.$eval('.fe-ask-file-name', e => e.textContent) === 'readme.md', 'and its arrow goes back');
+  const ground = await page.evaluate(() => { const bg = s => getComputedStyle(document.querySelector(s)); return { box: /gradient/.test(bg('.fe-ask-large-box').backgroundImage), glass: bg('.fe-ask-large-box > #fe-ask').backgroundColor !== 'rgba(0, 0, 0, 0)' }; });
+  check(ground.box && ground.glass, `the window has the sky and one sheet of glass, as Settings has: ${JSON.stringify(ground)}`);
+
   await page.setViewport({ width: 600, height: 800 });
   await sleep(300);
   const small = await page.evaluate(() => document.querySelector('.fe-ask-side').checkVisibility());
@@ -186,13 +208,14 @@ try {
   await sleep(200);
   const pulled = await page.evaluate(() => document.querySelector('.fe-ask-side').checkVisibility());
   check(!small && pulled, 'on a narrow screen the side starts away and comes over the chat when asked');
+  await shot(page, 'ask-chat-narrow');
   await page.setViewport({ width: 1400, height: 900 });
   await sleep(300);
 
   await page.keyboard.press('Escape');
   await sleep(400);
   const back = await page.evaluate(() => ({ gone: !document.querySelector('.fe-ask-large'), inSide: !!document.getElementById('fe-ask-thread')?.closest('#fe-side'), turns: document.querySelectorAll('#fe-ask-thread .fe-ask-turn').length }));
-  check(back.gone && back.inSide && back.turns === 1, `Esc puts the chat back in the sidebar with nothing lost: ${JSON.stringify(back)}`);
+  check(back.gone && back.inSide && back.turns === linked.turns, `Esc puts the chat back in the sidebar with nothing lost: ${JSON.stringify(back)}`);
   await shot(page, 'ask-chat-side');
 } catch (e) {
   check(false, `walk stopped: ${String(e.message).split('\n')[0]}`);

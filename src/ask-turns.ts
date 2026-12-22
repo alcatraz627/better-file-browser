@@ -4,6 +4,7 @@ import type { App } from './app';
 import { answerHtml, mountEdits, type EditHost } from './ask-edit-card';
 import { keepEdits, splitThinking, turnMeta, type AskTurn } from './ask-history';
 import { isImageName } from './ask-quote';
+import { fitColumns } from './col-resize';
 import { UI_ICON } from './control-icons';
 import { LLM_ERROR_TEXT } from './llm';
 import { renderMarkdown } from './markdown';
@@ -68,7 +69,7 @@ export function chatThread(app: App, now: ChatNow, thread: HTMLElement, o: { add
   const turnEl = (question: string, files: string[] = [], via = '') => {
     const turn = document.createElement('div');
     turn.className = 'fe-ask-turn';
-    turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files.length ? `<div class="fe-ask-qfiles">${files.map(f => fileChip(f)).join('')}</div>` : ''}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking…</span></div>
+    turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files.length ? `<div class="fe-ask-qfiles">${files.map(f => fileChip(f)).join('')}</div>` : ''}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i><span>Thinking…</span></span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
@@ -93,6 +94,8 @@ export function chatThread(app: App, now: ChatNow, thread: HTMLElement, o: { add
     const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     const offers = turnData.get(turn)?.offers !== false;
     out.innerHTML = think + answerHtml(answer, done, offers);
+    // Each piece of the answer draws it again. Left to the next frame, a wide table would show unfitted first, and jump.
+    out.querySelectorAll<HTMLTableElement>('table.fe-rz').forEach(fitColumns);
     if (done && offers) mountEdits(out, answer, editHost(turn));
     if (was) out.querySelector<HTMLDetailsElement>('.fe-ask-think')!.open = true;
     if (atEnd && !done) sc.scrollTop = sc.scrollHeight;

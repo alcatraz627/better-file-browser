@@ -10,7 +10,7 @@ export const SHELL_CSS = SKY_CSS + `
 #fe #fe-bar{border-color:transparent}
 #fe #fe-side:not(.peek){background:transparent;border-color:transparent}
 /* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
-:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-ask-side-top,.fe-ask-side-chats,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
 /* The column names and the line numbers stay put while the rest slides under them. */
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */

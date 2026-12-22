@@ -199,6 +199,7 @@ export const SEARCH_ASK_CSS = `/* Search and Ask lenses: a form at the row inset
 .fe-ask-list-top .fe-seg-b{flex:1;justify-content:center}
 .fe-ask-find{width:100%}
 .fe-ask-rows{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.fe-ask-rows > .sect{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
 .fe-ask-h{position:relative;display:flex;align-items:center;flex:none;padding:0;border-radius:var(--row-r)}
 .fe-ask-h-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .fe-ask-h-open[hidden]{display:none}

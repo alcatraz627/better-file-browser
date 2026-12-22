@@ -68,7 +68,7 @@ export function initAsk(app: App): void {
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
         <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${now.what}" spellcheck="false" title="⌘↩ asks · @gemini asks that model"></textarea>
         <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(now.key)}">${app.fileMode ? UI_ICON.file : PI.folder}<span>${esc(now.subject)}</span></span>
-          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
+          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach a file, or paste or drop one" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (⌘↩)" aria-label="Ask">${UI_ICON.send ?? '↑'}</button></div>
       </div>
     </div>`;
@@ -105,7 +105,8 @@ export function initAsk(app: App): void {
   });
   const ask = asker(app, now, view, { models, runs, chatChanged: () => chatChanged(), giveBack: t => giveBack(t) });
   const quoteHere = (md: string) => { q.value = md + q.value; grow(); q.focus(); q.setSelectionRange(q.value.length, q.value.length); };
-  answerActions(app, now, thread, view, { models, ask, quoteHere });
+  const takeBack = (text: string) => { if (q.value.trim() !== text.trim()) return; q.value = ''; grow(); q.dispatchEvent(new Event('input')); };
+  answerActions(app, now, thread, view, { models, ask, quoteHere, takeBack });
   // On a folder, chats about what is inside it, four levels down, are listed too.
   const listed = () => !now.isFolder() ? chatsFor(now.key).map(chat => ({ subject: now.key, chat })) : chatsUnder(now.key);
   const syncHistN = () => { const n = listed().length; histN.textContent = n ? String(n) : ''; };

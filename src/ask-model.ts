@@ -107,6 +107,8 @@ export function askModel(app: App, now: ChatNow, box: HTMLElement) {
     sync: syncUsable,
     /** Look for the model, once. */
     first(): void { if (!checked) void checkModel(); },
+    /** Look again, after a question failed. */
+    recheck: (): void => void checkModel(),
     usable: () => !go.disabled,
     /** The button reads Stop while an answer runs. */
     showStop,

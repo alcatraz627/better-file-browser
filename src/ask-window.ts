@@ -8,6 +8,7 @@ import { segHtml, upgradeControls, type ValuedEl } from './controls';
 import { UI_ICON } from './control-icons';
 import { emptyHtml } from './empty-state';
 import { fetchFileText } from './file-fetch';
+import { placeOf } from './file-links';
 import { mountFileView } from './file-view';
 import { PI, getIcon } from './icons';
 import { openLayer, type Layer } from './layer';
@@ -59,7 +60,7 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
           <div class="fe-ask-side-chats"></div>
           <div class="fe-ask-side-file">
             <div class="bar fe-ask-file-bar">
-              <button type="button" class="btn" data-icon data-up hidden title="Back to the folder" aria-label="Back to the folder">${UI_ICON.prev}</button>
+              <button type="button" class="btn" data-icon data-up hidden aria-label="Back to what the chat is about">${UI_ICON.prev}</button>
               <a class="fe-ask-file-name"></a>
               <span class="fe-ask-file-facts"></span>
               <span data-modes hidden></span>
@@ -84,10 +85,11 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
     wireSize(p.sizeBtn, panel, 'ask');
 
     // What the File tab shows: the chat's file, or one picked from the chat's folder.
-    let shown = '', inside: string | null = null;
+    let shown = '', inside: string | null = null, about = '';
     async function paintFile(): Promise<void> {
       const on = p.linked(), path = inside ?? on.path;
       up.hidden = !inside;
+      up.title = `Back to ${on.name}`;
       name.textContent = path.split('/').filter(Boolean).pop() ?? '/';
       name.href = fileHref(path);
       name.title = 'Open its page';
@@ -148,8 +150,18 @@ export function chatWindow(p: ChatWindowParts): ChatWindow {
       commit: () => widths.set({ ...widths.get(), [at()]: Math.round(side.getBoundingClientRect().width) }),
       reset: () => { const { [at()]: _, ...rest } = widths.get(); widths.set(rest); size(); },
     });
+    // A file an answer links to opens beside the answer. ⌘ or ⌥ and a folder go where a link always goes.
+    panel.addEventListener('click', e => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('.fe-ask-a a[href]'), to = a && placeOf(a.href);
+      if (!to || to.path.endsWith('/') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      inside = to.path === p.linked().path ? null : to.path;
+      sideTab.set('file');
+      if (narrow()) over = true; else sideShown.set(true);
+      paintSide();
+    });
     refresh = () => {
-      if (inside && !inside.startsWith(p.linked().path)) inside = null;
+      if (about !== p.linked().path) { about = p.linked().path; inside = null; }
       paintSide();
     };
     return w;

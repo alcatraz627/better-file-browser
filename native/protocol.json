@@ -33,6 +33,7 @@
   "archiveFile": {"args": {"path": "string", "name": "string"}, "reply": "archiveFile", "fields": {"size": "number", "cut": "boolean", "base64": "string"}},
   "office": {"args": {"path": "string", "sheet": "number?"}, "reply": "office", "fields": {"kind": "string", "names": "array", "at": "number"}},
   "fileHead": {"args": {"path": "string"}, "reply": "fileHead", "fields": {"size": "number", "base64": "string"}},
+  "keepFile": {"args": {"name": "string", "base64": "string"}, "reply": "keptFile", "fields": {"path": "string"}, "desk": true},
   "unmapped": {"args": {"path": "string"}, "reply": "unmapped", "fields": {"kept": "boolean"}, "desk": true},
   "projectOf": {"args": {"path": "string?"}, "reply": "projectOf", "fields": {"project": "string?"}},
   "lately": {"args": {"path": "string?", "recent": "array?"}, "reply": "lately", "fields": {"project": "string?", "files": "array"}},

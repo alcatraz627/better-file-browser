@@ -1680,6 +1680,7 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     archiveFile: { args: { path: "string", name: "string" }, reply: "archiveFile", fields: { size: "number", cut: "boolean", base64: "string" } },
     office: { args: { path: "string", sheet: "number?" }, reply: "office", fields: { kind: "string", names: "array", at: "number" } },
     fileHead: { args: { path: "string" }, reply: "fileHead", fields: { size: "number", base64: "string" } },
+    keepFile: { args: { name: "string", base64: "string" }, reply: "keptFile", fields: { path: "string" }, desk: true },
     unmapped: { args: { path: "string" }, reply: "unmapped", fields: { kept: "boolean" }, desk: true },
     projectOf: { args: { path: "string?" }, reply: "projectOf", fields: { project: "string?" } },
     lately: { args: { path: "string?", recent: "array?" }, reply: "lately", fields: { project: "string?", files: "array" } },
@@ -1851,6 +1852,8 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     archive: (path) => call({ op: "archive", path, parts: true }),
     /** An Office file to read; `sheet` picks one of a workbook's by its place. */
     office: (path, sheet2 = 0) => call({ op: "office", path, sheet: sheet2, parts: true }),
+    /** Keep a copy of a file pasted or dropped into the chat, whose own place a browser never tells. */
+    keepFile: (name2, base64) => call({ op: "keepFile", name: name2, base64 }).then((r) => r.path),
     /** One file from inside an archive, or its first part. */
     archiveFile: (path, name2) => call({ op: "archiveFile", path, name: name2, parts: true }),
     /** The first 64 KB of any file. */
@@ -12699,8 +12702,18 @@ ${fence}`;
   }
 
   // src/data-table.ts
+  function cue(td) {
+    const whole = td.hasAttribute("data-whole"), on = whole || isCut(td);
+    td.toggleAttribute("data-cut", on);
+    if (on) td.title = whole ? "Click to fold" : "Click to see all of it";
+    else td.removeAttribute("title");
+  }
   function wireTable(host3, data) {
     const sorts = /* @__PURE__ */ new WeakMap();
+    host3.addEventListener("pointerover", (e) => {
+      const td = e.target.closest(".fe-ql-table td");
+      if (td && data()) cue(td);
+    });
     host3.addEventListener("click", (e) => {
       const cell = e.target.closest(".fe-ql-table :is(th, td)"), table3 = cell && data();
       if (!cell || !table3) return;
@@ -12716,10 +12729,12 @@ ${fence}`;
       old.outerHTML = renderDSVTable(table3.head, sortDSVRows(table3.rows, col, sort.dir, table3.num.has(col)), table3.num, sort);
     });
   }
+  var isCut = (td) => td.hasAttribute("data-lines") || td.scrollWidth > td.clientWidth + 1;
   function unfold(td) {
     if (getSelection()?.toString()) return;
     if (td.hasAttribute("data-whole")) td.removeAttribute("data-whole");
-    else if (td.hasAttribute("data-lines") || td.scrollWidth > td.clientWidth + 1) td.setAttribute("data-whole", "");
+    else if (isCut(td)) td.setAttribute("data-whole", "");
+    cue(td);
   }
 
   // src/office-view.ts
@@ -30236,6 +30251,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
 /* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
 .fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-cut]{cursor:pointer}
 .fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}
@@ -31224,6 +31240,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-list-top .fe-seg-b{flex:1;justify-content:center}
 .fe-ask-find{width:100%}
 .fe-ask-rows{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.fe-ask-rows > .sect{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
 .fe-ask-h{position:relative;display:flex;align-items:center;flex:none;padding:0;border-radius:var(--row-r)}
 .fe-ask-h-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .fe-ask-h-open[hidden]{display:none}
@@ -31622,7 +31639,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-frame iframe{position:absolute;inset:0 auto auto 0;width:var(--mock-w);height:calc(100% / var(--scale,1));border:0;transform:scale(var(--scale,1));transform-origin:0 0}
 .fe-dv-media-acts{position:absolute;top:var(--sp-2);right:var(--sp-2);display:flex;gap:var(--sp-1);padding:var(--sp-1);background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-dv-media:hover>.fe-dv-media-acts,.fe-dv-media:focus-within>.fe-dv-media-acts,.fe-dv-media-acts:has([aria-pressed="true"]){opacity:1}
-.fe-ask-large-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:row;overflow:hidden}
+.fe-ask-large-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:row;overflow:hidden;background:var(--sky-own)}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
@@ -31734,11 +31751,11 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 @container dlg (max-width:720px){.fe-xp-box,.fe-xp-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.fe-xp-body{flex-direction:column}.fe-xp-side{width:auto;border-right:0;border-bottom:1px solid var(--bd)}.fe-xp-title,#fe-xp-size{display:none}}
 .fe-ask-large-box :is(#fe-ask-side-btn:not([hidden]),#fe-ask-size){display:inline-flex}
 .fe-ask-large-box #fe-ask-hist-btn{display:none}
-.fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}
+.fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column}
 .fe-ask-side[hidden]{display:none}
 .fe-ask-side-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex:none;padding:var(--sp-4) var(--gut)}
 .fe-ask-side-chats{flex:1;padding:0 var(--sp-3) var(--sp-3)}
-.fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--bd);background:var(--bg)}
+.fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 0 var(--sp-4) var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);overflow:hidden}
 .fe-ask-side[data-tab="chats"] .fe-ask-side-file,.fe-ask-side[data-tab="file"] .fe-ask-side-chats{display:none}
 .fe-ask-file-bar{flex:none;border-bottom:1px solid var(--bd)}
 .fe-ask-file-bar [hidden]{display:none}
@@ -31752,7 +31769,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
-.fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
+/* One sheet of glass on the window's own sky, as in Settings; the side lies on the sky. */
+.fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;margin:var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
 .fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
 .fe-ask-large-box .fe-ask-top:has(#fe-ask-side-btn:not([hidden])){padding-left:var(--sp-4)}
 .fe-ask-large-box .fe-ask-title{font-size:var(--fs-lg)}
@@ -31770,7 +31788,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 @media (max-width:760px){
   .fe-ask-large-box,.fe-ask-large-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}
   .fe-ask-large-box #fe-ask-size{display:none}
-  .fe-ask-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(88%,360px)!important;box-shadow:var(--pop-sh)}
+  .fe-ask-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(88%,360px)!important;background:var(--sky-own);box-shadow:var(--pop-sh)}
   .fe-ask-side[data-tab="file"]{width:100%!important}
 }
 .fe-dv-view-box{position:relative;z-index:1;width:calc(100vw - var(--sp-9) * 2);height:calc(100vh - var(--sp-9) * 2);display:flex;flex-direction:column;outline:none}
@@ -32632,7 +32650,7 @@ ${CONTROLS_CSS}/* App icons: a grid of 16 tiles. */
 #fe #fe-bar{border-color:transparent}
 #fe #fe-side:not(.peek){background:transparent;border-color:transparent}
 /* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
-:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-ask-side-top,.fe-ask-side-chats,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
 /* The column names and the line numbers stay put while the rest slides under them. */
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
@@ -37570,7 +37588,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.edit, T.teal, "Speak into a form", "On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.", "<kbd>\u2325\u21E7S</kbd>") + card(PI.gear, T.teal, "Speak to Settings", "Or to an open note: title, tags, colour, reminder. Each change is listed, with Undo.", keyFor("st-speak")) + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
-      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
+      card(UI_ICON.ai, T.purple, "Ask", "Chat about a file, folder or pasted picture.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
     ) + cards(
       "Comments",
       card(UI_ICON.comment, T.yellow, "Comment", "Select words first.", keyFor("fp-comment")) + card(UI_ICON.at, T.teal, "Mention", "@claude answers in the file.") + card(UI_ICON.check, T.green, "Suggest", "Accept or reject edits.")
@@ -44698,6 +44716,11 @@ ${body}
   // src/ask-list.ts
   var everywhere = flagPref("bfb-ask-everywhere-v1", false);
   var SHOWN2 = 80;
+  function dayAndTime(at2, now2 = /* @__PURE__ */ new Date()) {
+    const text2 = whenText(at2, now2), named2 = /^(Today|Yesterday) (.+)$/.exec(text2);
+    if (named2) return [named2[1], named2[2]];
+    return [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(text2) ? "This week" : "Earlier", text2];
+  }
   function editTitle(at2, value2, done) {
     const box3 = document.createElement("input");
     box3.className = "tb fe-ask-rename";
@@ -44759,11 +44782,13 @@ ${body}
 ${subject}
 ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const now2 = p.current();
+      let day = "";
       rows2.innerHTML = list5.length ? list5.slice(0, SHOWN2).map(({ subject, chat: c }) => {
-        const place2 = p.place(subject), model = chatModel(c), n = c.turns.length;
-        const facts2 = [place2, model, `${n} question${n === 1 ? "" : "s"}`, whenText(c.at)].filter(Boolean);
-        return `<div class="row fe-ask-h${c.id === now2 ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
-        <button type="button" class="fe-ask-h-open" title="${esc(c.title)}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts2.map(esc).join(" \xB7 ")}</span></button>
+        const place2 = p.place(subject), model = chatModel(c), n = c.turns.length, [on, at2] = dayAndTime(c.at);
+        const head = on === day ? "" : `<div class="sect" data-level="group">${esc(day = on)}</div>`;
+        const facts2 = [place2, at2, model].filter(Boolean);
+        return `${head}<div class="row fe-ask-h${c.id === now2 ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
+        <button type="button" class="fe-ask-h-open" data-title="${esc(c.title)}" title="${esc(c.title)} \xB7 ${n} question${n === 1 ? "" : "s"}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts2.map(esc).join(" \xB7 ")}</span></button>
         <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
       </div>`;
       }).join("") + (list5.length > SHOWN2 ? `<div class="fe-hint">${list5.length - SHOWN2} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
@@ -44802,8 +44827,8 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         });
       } else if (t.closest(".fe-ask-h-name")) {
         const open2 = row4.querySelector(".fe-ask-h-open");
-        editTitle(open2, open2.title, (title2) => {
-          if (title2 !== null && title2 !== open2.title) {
+        editTitle(open2, open2.dataset.title, (title2) => {
+          if (title2 !== null && title2 !== open2.dataset.title) {
             renameChat(subject, id, title2);
             p.changed(subject, id, "renamed");
           }
@@ -44839,7 +44864,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           <div class="fe-ask-side-chats"></div>
           <div class="fe-ask-side-file">
             <div class="bar fe-ask-file-bar">
-              <button type="button" class="btn" data-icon data-up hidden title="Back to the folder" aria-label="Back to the folder">${UI_ICON.prev}</button>
+              <button type="button" class="btn" data-icon data-up hidden aria-label="Back to what the chat is about">${UI_ICON.prev}</button>
               <a class="fe-ask-file-name"></a>
               <span class="fe-ask-file-facts"></span>
               <span data-modes hidden></span>
@@ -44871,10 +44896,11 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         }
       });
       wireSize(p.sizeBtn, panel, "ask");
-      let shown3 = "", inside2 = null;
+      let shown3 = "", inside2 = null, about = "";
       async function paintFile() {
         const on = p.linked(), path = inside2 ?? on.path;
         up.hidden = !inside2;
+        up.title = `Back to ${on.name}`;
         name2.textContent = path.split("/").filter(Boolean).pop() ?? "/";
         name2.href = fileHref(path);
         name2.title = "Open its page";
@@ -44960,8 +44986,21 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
           size();
         }
       });
+      panel.addEventListener("click", (e) => {
+        const a = e.target.closest(".fe-ask-a a[href]"), to = a && placeOf(a.href);
+        if (!to || to.path.endsWith("/") || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        inside2 = to.path === p.linked().path ? null : to.path;
+        sideTab.set("file");
+        if (narrow()) over = true;
+        else sideShown.set(true);
+        paintSide2();
+      });
       refresh = () => {
-        if (inside2 && !inside2.startsWith(p.linked().path)) inside2 = null;
+        if (about !== p.linked().path) {
+          about = p.linked().path;
+          inside2 = null;
+        }
         paintSide2();
       };
       return w;
@@ -45489,7 +45528,7 @@ ${answer2}`;
     const turnEl = (question, files2 = [], via = "") => {
       const turn2 = document.createElement("div");
       turn2.className = "fe-ask-turn";
-      turn2.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
+      turn2.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i><span>Thinking\u2026</span></span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
@@ -45510,6 +45549,7 @@ ${answer2}`;
       const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
       const offers = turnData.get(turn2)?.offers !== false;
       out.innerHTML = think + answerHtml(answer2, done, offers);
+      out.querySelectorAll("table.fe-rz").forEach(fitColumns);
       if (done && offers) mountEdits(out, answer2, editHost(turn2));
       if (was) out.querySelector(".fe-ask-think").open = true;
       if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
@@ -45665,6 +45705,8 @@ ${answer2}`;
       first() {
         if (!checked) void checkModel();
       },
+      /** Look again, after a question failed. */
+      recheck: () => void checkModel(),
       usable: () => !go2.disabled,
       /** The button reads Stop while an answer runs. */
       showStop
@@ -45763,6 +45805,7 @@ ${answer2}`;
           now2.turns = now2.turns.filter((x2) => x2.at !== t.at);
           turn2.remove();
         }
+        if (a.question) o.takeBack(a.shown ?? a.question);
         void ask(a.intent, a.question, a);
         return;
       }
@@ -45794,6 +45837,7 @@ ${answer2}`;
   }
 
   // src/ask-files.ts
+  var COPY_MAX2 = 20 * 1024 * 1024;
   var listDir2 = async (url) => parseListing(await fetchFileText(url), url);
   function askFiles(app2, now2, box3, changed) {
     const filesBox = el("fe-ask-files");
@@ -45863,20 +45907,52 @@ ${answer2}`;
       }, true);
       menu2.querySelectorAll(".fe-ctx-item").forEach((r, i3) => r.classList.toggle("on", now2.attached.includes(dir2 + entries[i3].name)));
     });
+    const attachCopy = async (f) => {
+      if (room() < 1) {
+        app2.toast(`Up to ${ASK_FILES_MAX} files with a question`);
+        return;
+      }
+      if (f.size > COPY_MAX2) {
+        app2.toast(`${f.name} is over 20 MB`);
+        return;
+      }
+      try {
+        const url = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result));
+          r.onerror = () => rej(r.error);
+          r.readAsDataURL(f);
+        });
+        attach2(await notes.keepFile(f.name || "picture.png", url.slice(url.indexOf(",") + 1)));
+      } catch (err) {
+        app2.toast(errorText(err, "Attaching it"));
+      }
+    };
+    el("fe-ask-q").addEventListener("paste", (e) => {
+      const list5 = [...e.clipboardData?.files ?? []];
+      if (!list5.length || e.clipboardData.getData("text/plain")) return;
+      e.preventDefault();
+      for (const f of list5) void attachCopy(f);
+    });
     const formBox = box3.querySelector(".fe-ask-box");
-    formBox.addEventListener("dragover", (e) => {
-      if (e.dataTransfer?.types.includes("text/uri-list")) {
+    const takes = (e) => !!e.dataTransfer?.types.some((t) => t === "text/uri-list" || t === "Files");
+    box3.addEventListener("dragover", (e) => {
+      if (takes(e)) {
         e.preventDefault();
         formBox.classList.add("drop");
       }
     });
-    formBox.addEventListener("dragleave", () => formBox.classList.remove("drop"));
-    formBox.addEventListener("drop", (e) => {
+    box3.addEventListener("dragleave", (e) => {
+      if (!box3.contains(e.relatedTarget)) formBox.classList.remove("drop");
+    });
+    box3.addEventListener("drop", (e) => {
       formBox.classList.remove("drop");
       const uris = (e.dataTransfer?.getData("text/uri-list") ?? "").split(/\r?\n/).filter(isFileUrl);
-      if (!uris.length) return;
+      const list5 = [...e.dataTransfer?.files ?? []];
+      if (!uris.length && !list5.length) return;
       e.preventDefault();
-      for (const u of uris) attach2(decodeURIComponent(new URL(u).pathname));
+      if (uris.length) for (const u of uris) attach2(decodeURIComponent(new URL(u).pathname));
+      else for (const f of list5) void attachCopy(f);
     });
     return { clear: clearAttached };
   }
@@ -46029,7 +46105,10 @@ ${rows2.join("\n")}`, name: name2 };
       let full = "";
       let frame3 = 0;
       const waiting = window.setInterval(() => {
-        if (!full) meta.textContent = `Thinking\u2026 ${Math.round((Date.now() - started) / 1e3)}s`;
+        if (full) return;
+        const s = `${Math.round((Date.now() - started) / 1e3)}s`, wait = out.querySelector(".fe-ask-wait > span");
+        if (wait) wait.textContent = `Thinking\u2026 ${s}`;
+        else meta.textContent = s;
       }, 1e3);
       const own3 = { cancel: () => {
       }, leave: () => {
@@ -46100,6 +46179,7 @@ ${rows2.join("\n")}`, name: name2 };
             }
             over = true;
             done();
+            o.models.recheck();
             const kept3 = !!full.trim();
             if (!kept3) giveBack(base5);
             if (kept3) paint3(turn2, full, true);
@@ -46272,7 +46352,7 @@ ${rows2.join("\n")}`, name: name2 };
         <div class="fe-ask-files" id="fe-ask-files" hidden></div>
         <textarea id="fe-ask-q" rows="1" placeholder="Ask about ${now2.what}" spellcheck="false" title="\u2318\u21A9 asks \xB7 @gemini asks that model"></textarea>
         <div class="fe-ask-foot"><span class="fe-ask-ctx" title="${esc(now2.key)}">${app2.fileMode ? UI_ICON.file : PI.folder}<span>${esc(now2.subject)}</span></span>
-          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach from this folder, or drop a file" aria-label="Attach files">${UI_ICON.attach}</button>
+          <button type="button" class="btn fe-ask-ib" data-icon id="fe-ask-attach" title="Attach a file, or paste or drop one" aria-label="Attach files">${UI_ICON.attach}</button>
           <button type="button" class="btn fe-ask-send" data-icon data-variant="solid" id="fe-ask-go" title="Ask (\u2318\u21A9)" aria-label="Ask">${UI_ICON.send ?? "\u2191"}</button></div>
       </div>
     </div>`;
@@ -46318,7 +46398,13 @@ ${rows2.join("\n")}`, name: name2 };
       q2.focus();
       q2.setSelectionRange(q2.value.length, q2.value.length);
     };
-    answerActions(app2, now2, thread, view, { models, ask, quoteHere });
+    const takeBack = (text2) => {
+      if (q2.value.trim() !== text2.trim()) return;
+      q2.value = "";
+      grow();
+      q2.dispatchEvent(new Event("input"));
+    };
+    answerActions(app2, now2, thread, view, { models, ask, quoteHere, takeBack });
     const listed2 = () => !now2.isFolder() ? chatsFor(now2.key).map((chat) => ({ subject: now2.key, chat })) : chatsUnder(now2.key);
     const syncHistN = () => {
       const n = listed2().length;

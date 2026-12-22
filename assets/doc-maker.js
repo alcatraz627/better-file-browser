@@ -1564,6 +1564,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
   max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
 /* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
 .fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-cut]{cursor:pointer}
 .fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}
@@ -2540,6 +2541,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-ask-list-top .fe-seg-b{flex:1;justify-content:center}
 .fe-ask-find{width:100%}
 .fe-ask-rows{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.fe-ask-rows > .sect{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
 .fe-ask-h{position:relative;display:flex;align-items:center;flex:none;padding:0;border-radius:var(--row-r)}
 .fe-ask-h-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:var(--sp-3) var(--sp-4);border:0;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .fe-ask-h-open[hidden]{display:none}
@@ -2929,7 +2931,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-dv-frame iframe{position:absolute;inset:0 auto auto 0;width:var(--mock-w);height:calc(100% / var(--scale,1));border:0;transform:scale(var(--scale,1));transform-origin:0 0}
 .fe-dv-media-acts{position:absolute;top:var(--sp-2);right:var(--sp-2);display:flex;gap:var(--sp-1);padding:var(--sp-1);background:var(--card);border:1px solid var(--bd);border-radius:var(--row-r);opacity:0;transition:opacity var(--t-fast) var(--ease)}
 .fe-dv-media:hover>.fe-dv-media-acts,.fe-dv-media:focus-within>.fe-dv-media-acts,.fe-dv-media-acts:has([aria-pressed="true"]){opacity:1}
-.fe-ask-large-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:row;overflow:hidden}
+.fe-ask-large-box{position:relative;z-index:1;width:min(1180px,calc(100vw - var(--sp-9) * 2));height:min(900px,calc(100vh - var(--sp-9) * 2));display:flex;flex-direction:row;overflow:hidden;background:var(--sky-own)}
 .fe-ask-large-box[data-size="lg"]{width:88vw;height:90vh}
 .fe-ask-large-box[data-size="xl"]{width:calc(100vw - 32px);height:calc(100vh - 32px)}
 #fe-ask-side-btn,#fe-ask-size{display:none}
@@ -3032,11 +3034,11 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 @container dlg (max-width:720px){.fe-xp-box,.fe-xp-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.fe-xp-body{flex-direction:column}.fe-xp-side{width:auto;border-right:0;border-bottom:1px solid var(--bd)}.fe-xp-title,#fe-xp-size{display:none}}
 .fe-ask-large-box :is(#fe-ask-side-btn:not([hidden]),#fe-ask-size){display:inline-flex}
 .fe-ask-large-box #fe-ask-hist-btn{display:none}
-.fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:var(--s2)}
+.fe-ask-side{position:relative;flex:none;min-width:220px;display:flex;flex-direction:column}
 .fe-ask-side[hidden]{display:none}
 .fe-ask-side-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex:none;padding:var(--sp-4) var(--gut)}
 .fe-ask-side-chats{flex:1;padding:0 var(--sp-3) var(--sp-3)}
-.fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--bd);background:var(--bg)}
+.fe-ask-side-file{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 0 var(--sp-4) var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);overflow:hidden}
 .fe-ask-side[data-tab="chats"] .fe-ask-side-file,.fe-ask-side[data-tab="file"] .fe-ask-side-chats{display:none}
 .fe-ask-file-bar{flex:none;border-bottom:1px solid var(--bd)}
 .fe-ask-file-bar [hidden]{display:none}
@@ -3050,7 +3052,8 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 .fe-ask-files-in .row > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-ask-side-rz{position:absolute;right:-4px;top:0;width:8px;height:100%;z-index:2}
 /* The chat in the window: a bar, messages in a readable column that scrolls by itself, and the box at the foot. */
-.fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
+/* One sheet of glass on the window's own sky, as in Settings; the side lies on the sky. */
+.fe-ask-large-box > #fe-ask{flex:1;min-width:0;min-height:0;overflow:hidden;margin:var(--sp-4);border-radius:var(--r-lg);background:var(--glass);box-shadow:var(--sheet-sh);--ask-in:max(var(--sp-6),calc((100% - 760px) / 2))}
 .fe-ask-large-box .fe-ask-top{flex:none;gap:var(--sp-2);margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);border-bottom:1px solid var(--bd)}
 .fe-ask-large-box .fe-ask-top:has(#fe-ask-side-btn:not([hidden])){padding-left:var(--sp-4)}
 .fe-ask-large-box .fe-ask-title{font-size:var(--fs-lg)}
@@ -3068,7 +3071,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 @media (max-width:760px){
   .fe-ask-large-box,.fe-ask-large-box[data-size]{width:calc(100vw - 12px);height:calc(100dvh - 12px)}
   .fe-ask-large-box #fe-ask-size{display:none}
-  .fe-ask-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(88%,360px)!important;box-shadow:var(--pop-sh)}
+  .fe-ask-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(88%,360px)!important;background:var(--sky-own);box-shadow:var(--pop-sh)}
   .fe-ask-side[data-tab="file"]{width:100%!important}
 }
 .fe-dv-view-box{position:relative;z-index:1;width:calc(100vw - var(--sp-9) * 2);height:calc(100vh - var(--sp-9) * 2);display:flex;flex-direction:column;outline:none}
@@ -3927,7 +3930,7 @@ ${Object.entries(ud).map(([t,e])=>["",'[data-theme="light"]'].map(r=>`#fe[data-p
 #fe #fe-bar{border-color:transparent}
 #fe #fe-side:not(.peek){background:transparent;border-color:transparent}
 /* Words on the sky have colour behind them, so the quiet ones are a step brighter there. */
-:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
+:is(#fe-side,#fe-tabbar,#fe-statusbar,.fe-ask-side-top,.fe-ask-side-chats,.fe-dlg :is(.fe-dlg-tabs,.fe-dlg-title)){--tx:var(--desk-tx);--mt:var(--desk-mt);--dm:var(--desk-dm)}
 /* The column names and the line numbers stay put while the rest slides under them. */
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */

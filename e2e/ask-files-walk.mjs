@@ -4,7 +4,7 @@
 // the image; @code sends one question to that model; and another model can
 // check an answer as a second opinion. Runs over a stand-in lm and see.
 import { join } from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { launch, SHOTS, THEME } from './harness.mjs';
 
 const results = [];
@@ -48,6 +48,21 @@ try {
   check(afterDrop.join() === 'notes.txt,shot.png,code.py', `a dropped file link attaches: ${afterDrop}`);
   await page.click('#fe-ask-files [data-unattach$="code.py"]');
   check(await page.$$eval('#fe-ask-files .fe-ask-file', cs => cs.length) === 2, 'a chip can be removed');
+
+  // A screenshot pasted, and a file dropped from Finder, which comes without its place.
+  const inBox = () => page.$$eval('#fe-ask-files .fe-ask-file', cs => cs.map(c => ({ n: c.textContent.trim(), p: c.title || c.dataset.tip || c.querySelector('[data-unattach]').dataset.unattach })));
+  const give = (type, name, text) => page.evaluate(([type, name, text]) => {
+    const dt = new DataTransfer(); dt.items.add(new File(['picture bytes'], name, { type: 'image/png' })); if (text) dt.setData('text/plain', text);
+    const at = document.querySelector(type === 'paste' ? '#fe-ask-q' : '#fe-ask-thread, #fe-ask');
+    const e = type === 'paste' ? new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }) : new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true });
+    at.dispatchEvent(e); return e.defaultPrevented;
+  }, [type, name, text]);
+  check(!(await give('paste', 'image.png', 'copied words')) && (await inBox()).length === 2, 'copied words that carry a picture of themselves still paste as words');
+  const took = [await give('paste', 'image.png'), await give('drop', 'Screenshot 1.png')];
+  await page.waitForFunction(() => document.querySelectorAll('#fe-ask-files .fe-ask-file').length === 4, { timeout: 5000 }).catch(() => null);
+  const kept = await inBox();
+  check(took.every(Boolean) && kept.length === 4 && kept.slice(2).every(k => existsSync(k.p) && readFileSync(k.p, 'utf8') === 'picture bytes') && kept.map(k => k.n).slice(2).sort().join() === 'Screenshot 1.png,image.png', `a pasted picture and a dropped one attach, each under its name: ${JSON.stringify(kept.map(k => k.n))}`);
+  for (const k of kept.slice(2)) await page.click(`#fe-ask-files [data-unattach="${k.p}"]`);
 
   await send(page, 'Compare these');
   await answered(page, 1);

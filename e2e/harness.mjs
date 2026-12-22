@@ -152,6 +152,7 @@ for _n in ('mount', 'smbutil', 'tailscale', 'osascript'): os.environ['BFB_%s_BIN
 _port = ${JSON.stringify(join(profile, 'smb-port'))}
 os.environ['BFB_SMB_PORT'] = open(_port).read() if os.path.exists(_port) else '9'
 os.environ['BFB_UNMAPPED'] = ${JSON.stringify(join(profile, 'unmapped.json'))}
+os.environ['BFB_CHAT_FILES'] = ${JSON.stringify(join(profile, 'chat-files'))}
 os.environ['BFB_TERMINAL_ASKS'] = ${JSON.stringify(join(profile, 'terminal-asks.json'))}
 os.environ['BFB_PHONE_SEED'] = ${JSON.stringify(join(profile, 'phone-seed.json'))}
 # The Mac's own phone server may be running; a walk must not see it.

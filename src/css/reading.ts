@@ -26,6 +26,7 @@ export const READING_CSS = `/* Wrap (Settings, and the file bar toggle): long li
   max-width:max(340px,24vw);overflow:hidden;text-overflow:ellipsis}
 /* Several lines in one cell stay on one, so a row is as tall as the others until the cell is clicked. */
 .fe-ql-table td[data-lines]{white-space:nowrap}
+.fe-ql-table td[data-cut]{cursor:pointer}
 .fe-ql-table td[data-whole]{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover)}
 .fe-ql-table th.num,.fe-ql-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 .fe-ql-table tbody tr:hover{background:var(--hover)}

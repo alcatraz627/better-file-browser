@@ -30,6 +30,13 @@ const everywhere = flagPref('bfb-ask-everywhere-v1', false);
 // Enough to look through by eye; Find reaches the rest.
 const SHOWN = 80;
 
+/** The part of the list a chat falls in, and what is left to say about when it was. */
+export function dayAndTime(at: number, now = new Date()): [day: string, time: string] {
+  const text = whenText(at, now), named = /^(Today|Yesterday) (.+)$/.exec(text);
+  if (named) return [named[1], named[2]];
+  return [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(text) ? 'This week' : 'Earlier', text];
+}
+
 /** Turn a title into a box to type in, until Enter or a click elsewhere keeps it, or Esc leaves it as it was. */
 export function editTitle(at: HTMLElement, value: string, done: (title: string | null) => void): void {
   const box = document.createElement('input');
@@ -86,11 +93,13 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
     const list = (everywhere.get() ? allChats() : p.here())
       .filter(({ subject, chat }) => !term || `${chat.title}\n${subject}\n${chat.turns.map(t => t.q).join('\n')}`.toLowerCase().includes(term));
     const now = p.current();
+    let day = '';
     rows.innerHTML = list.length ? list.slice(0, SHOWN).map(({ subject, chat: c }) => {
-      const place = p.place(subject), model = chatModel(c), n = c.turns.length;
-      const facts = [place, model, `${n} question${n === 1 ? '' : 's'}`, whenText(c.at)].filter(Boolean);
-      return `<div class="row fe-ask-h${c.id === now ? ' on' : ''}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
-        <button type="button" class="fe-ask-h-open" title="${esc(c.title)}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts.map(esc).join(' · ')}</span></button>
+      const place = p.place(subject), model = chatModel(c), n = c.turns.length, [on, at] = dayAndTime(c.at);
+      const head = on === day ? '' : `<div class="sect" data-level="group">${esc(day = on)}</div>`;
+      const facts = [place, at, model].filter(Boolean);
+      return `${head}<div class="row fe-ask-h${c.id === now ? ' on' : ''}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
+        <button type="button" class="fe-ask-h-open" data-title="${esc(c.title)}" title="${esc(c.title)} · ${n} question${n === 1 ? '' : 's'}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts.map(esc).join(' · ')}</span></button>
         <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
       </div>`;
     }).join('') + (list.length > SHOWN ? `<div class="fe-hint">${list.length - SHOWN} more</div>` : '')
@@ -120,8 +129,8 @@ export function mountChatList(host: HTMLElement, p: ChatListParts): ChatList {
       });
     } else if (t.closest('.fe-ask-h-name')) {
       const open = row.querySelector<HTMLElement>('.fe-ask-h-open')!;
-      editTitle(open, open.title, title => {
-        if (title !== null && title !== open.title) { renameChat(subject, id, title); p.changed(subject, id, 'renamed'); }
+      editTitle(open, open.dataset.title!, title => {
+        if (title !== null && title !== open.dataset.title) { renameChat(subject, id, title); p.changed(subject, id, 'renamed'); }
         paint();
       });
     } else if (t.closest('.fe-ask-h-open')) p.open(subject, id);

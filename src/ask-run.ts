@@ -55,7 +55,7 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
     let full = '';
     let frame = 0;
     // Some models send nothing until they finish, so the wait shows it is alive.
-    const waiting = window.setInterval(() => { if (!full) meta.textContent = `Thinking… ${Math.round((Date.now() - started) / 1000)}s`; }, 1000);
+    const waiting = window.setInterval(() => { if (full) return; const s = `${Math.round((Date.now() - started) / 1000)}s`, wait = out.querySelector('.fe-ask-wait > span'); if (wait) wait.textContent = `Thinking… ${s}`; else meta.textContent = s; }, 1000);
     const own: { cancel: () => void; leave: () => void } = { cancel: () => {}, leave: () => {} };
     const done = () => { clearInterval(waiting); if (!full) meta.textContent = ''; cancelAnimationFrame(frame); if (now.cancel === own.cancel) { now.cancel = now.leave = null; showStop(false); } };
     // Stopping ends the answer: the button returns to Ask and what arrived is
@@ -97,6 +97,7 @@ export function askRuns(app: App, now: ChatNow, thread: HTMLElement, view: ChatV
         onError: (code, message) => {
           if (code === 'cancelled') { stopped(); return; }
           over = true; done();
+          o.models.recheck();   // the light beside the model's name must not go on saying Ready
           // What had arrived stays on screen and in the chat, with the failure under it.
           const kept = !!full.trim();
           // A question that got no answer at all goes back in the box, so it is not typed again.

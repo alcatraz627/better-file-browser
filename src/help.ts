@@ -147,7 +147,7 @@ export const helpTabs = (): DialogTab[] => [
       card(PI.gear, T.teal, 'Speak to Settings', 'Or to an open note: title, tags, colour, reminder. Each change is listed, with Undo.', keyFor('st-speak')) +
       card(UI_ICON.bug, T.teal, 'Feedback', 'File it, with screenshots. Edit it in the page.', keyFor('feedback'))) +
     cards('AI',
-      card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keyFor('lens-ask')) +
+      card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file, folder or pasted picture.', keyFor('lens-ask')) +
       card(UI_ICON.bot, T.green, 'On this Mac', 'Local models stay local.') +
       card(UI_ICON.edit, T.green, 'File changes', 'Ask for one. You see it, then Save.') +
       card(UI_ICON.quote, T.purple, 'Prompts', 'Settings, AI. Per model or folder.') +

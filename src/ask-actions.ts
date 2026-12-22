@@ -36,6 +36,8 @@ export interface ActionsHost {
   ask(intent: string, question?: string, o?: TurnOpts): Promise<void>;
   /** Put a quote at the head of the question being typed. */
   quoteHere(md: string): void;
+  /** A question put back in the box after it failed is being asked again: take it out, if it is still as it was. */
+  takeBack(question: string): void;
 }
 
 export function answerActions(app: App, now: ChatNow, thread: HTMLElement, view: ChatView, o: ActionsHost): void {
@@ -102,6 +104,7 @@ export function answerActions(app: App, now: ChatNow, thread: HTMLElement, view:
       if (!a) return;
       // A question that got nothing back is asked again in its own place.
       if (t && !t.a) { dropTurn(now.key, now.chatId, t.at); now.turns = now.turns.filter(x => x.at !== t.at); turn!.remove(); }
+      if (a.question) o.takeBack(a.shown ?? a.question);
       void ask(a.intent, a.question, a);
       return;
     }

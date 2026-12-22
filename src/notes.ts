@@ -208,6 +208,8 @@ export const notes = {
   archive: (path: string) => call<{ kind: string; bytes: number; capped: boolean; entries: ArchiveEntry[] }>({ op: 'archive', path, parts: true }),
   /** An Office file to read; `sheet` picks one of a workbook's by its place. */
   office: (path: string, sheet = 0) => call<OfficeFile>({ op: 'office', path, sheet, parts: true }),
+  /** Keep a copy of a file pasted or dropped into the chat, whose own place a browser never tells. */
+  keepFile: (name: string, base64: string) => call<{ path: string }>({ op: 'keepFile', name, base64 }).then(r => r.path),
   /** One file from inside an archive, or its first part. */
   archiveFile: (path: string, name: string) => call<{ size: number; cut: boolean; base64: string }>({ op: 'archiveFile', path, name, parts: true }),
   /** The first 64 KB of any file. */

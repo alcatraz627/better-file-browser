@@ -6,11 +6,15 @@ import { isImageName } from './ask-quote';
 import { fileChip, type ChatNow } from './ask-turns';
 import { UI_ICON } from './control-icons';
 import { el } from './el';
+import { errorText } from './errors';
 import { fetchFileText } from './file-fetch';
 import { ASK_FILES_MAX } from './llm';
+import { notes } from './notes';
 import { parseListing } from './parse';
 import type { Entry } from './types';
 import { fileHref, isFileUrl } from './utils';
+
+const COPY_MAX = 20 * 1024 * 1024;
 
 export const listDir = async (url: string): Promise<Entry[]> => parseListing(await fetchFileText(url), url);
 
@@ -55,16 +59,35 @@ export function askFiles(app: App, now: ChatNow, box: HTMLElement, changed: () =
     }, true);
     menu.querySelectorAll<HTMLElement>('.fe-ctx-item').forEach((r, i) => r.classList.toggle('on', now.attached.includes(dir + entries[i].name)));
   });
-  // A file link dragged from the listing, the sidebar or a tab carries its file:// address.
+  // A file from Finder or the clipboard comes without its place, so a copy is kept and that is attached.
+  const attachCopy = async (f: File) => {
+    if (room() < 1) { app.toast(`Up to ${ASK_FILES_MAX} files with a question`); return; }
+    if (f.size > COPY_MAX) { app.toast(`${f.name} is over 20 MB`); return; }
+    try {
+      const url = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+      attach(await notes.keepFile(f.name || 'picture.png', url.slice(url.indexOf(',') + 1)));
+    } catch (err) { app.toast(errorText(err, 'Attaching it')); }
+  };
+  el('fe-ask-q').addEventListener('paste', e => {
+    const list = [...(e.clipboardData?.files ?? [])];
+    // Copied words from Word or a web page come with a picture of themselves; the words are what was meant.
+    if (!list.length || e.clipboardData!.getData('text/plain')) return;
+    e.preventDefault();
+    for (const f of list) void attachCopy(f);
+  });
+  // Anywhere on the chat takes a drop. A file link dragged from the listing, the sidebar or a tab carries its file:// address.
   const formBox = box.querySelector<HTMLElement>('.fe-ask-box')!;
-  formBox.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('text/uri-list')) { e.preventDefault(); formBox.classList.add('drop'); } });
-  formBox.addEventListener('dragleave', () => formBox.classList.remove('drop'));
-  formBox.addEventListener('drop', e => {
+  const takes = (e: DragEvent) => !!e.dataTransfer?.types.some(t => t === 'text/uri-list' || t === 'Files');
+  box.addEventListener('dragover', e => { if (takes(e)) { e.preventDefault(); formBox.classList.add('drop'); } });
+  box.addEventListener('dragleave', e => { if (!box.contains(e.relatedTarget as Node | null)) formBox.classList.remove('drop'); });
+  box.addEventListener('drop', e => {
     formBox.classList.remove('drop');
     const uris = (e.dataTransfer?.getData('text/uri-list') ?? '').split(/\r?\n/).filter(isFileUrl);
-    if (!uris.length) return;
+    const list = [...(e.dataTransfer?.files ?? [])];
+    if (!uris.length && !list.length) return;
     e.preventDefault();
-    for (const u of uris) attach(decodeURIComponent(new URL(u).pathname));
+    if (uris.length) for (const u of uris) attach(decodeURIComponent(new URL(u).pathname));
+    else for (const f of list) void attachCopy(f);
   });
   return { clear: clearAttached };
 }

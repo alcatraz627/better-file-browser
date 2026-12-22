@@ -1161,6 +1161,13 @@ if os.path.exists(office.QLMANAGE):
     page = office.Pictures(inside).page(['<!DOCTYPE html><script>x()</script><body onload="x()"><p>onload=1</p><img src="Attachment1.png"></body>'], 600)
     check('x()' not in page and 'onload=1' in page and 'src=""' in page and 'width:600px' in page and 'overflow:visible' in page, 'what could run is taken out, and a picture that is not there is left empty')
 check(read('gone.docx').get('code') == 'notes_missing', 'one that is not there says so')
+# A file pasted into the chat keeps its name, and a name cannot lead out of its folder.
+os.environ['BFB_CHAT_FILES'] = at('chat')
+keep = lambda name, data: call({'op': 'keepFile', 'name': name, 'base64': base64.b64encode(data).decode()})
+one, two = keep('a shot.png', b'pic'), keep('../../etc/a shot.png', b'pic2')
+check(os.path.basename(one['path']) == 'a shot.png' and open(one['path'], 'rb').read() == b'pic', f'a pasted file is kept under its own name: {one}')
+check(all(os.path.dirname(os.path.dirname(x['path'])) == at('chat') for x in (one, two)) and one['path'] != two['path'], f'each in a folder of its own, wherever its name points: {two}')
+check('empty' in keep('x', b'').get('message', ''), 'an empty one says so')
 open(at('x.zig'), 'w').write('a'); open(at('y.zig'), 'w').write('b')
 for n in ('x.zig', 'y.zig', 'x.zig', 'not.zip'): call({'op': 'unmapped', 'path': at(n)})
 check(file_peek.unmapped() == {'zig': [at('x.zig'), at('y.zig')], 'zip': [at('not.zip')]}, f'a type opened without a reader is kept once per file, the latest first: {file_peek.unmapped()}')
