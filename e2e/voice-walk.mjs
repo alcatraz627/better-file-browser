@@ -34,8 +34,14 @@ try {
   await page.focus('#fe-ask-q');
   await page.keyboard.type('Before  after');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
-  const at = await page.evaluate(() => { const b = document.querySelector('.fe-voice'), t = document.getElementById('fe-ask-q'), r = b?.getBoundingClientRect(), q = t.getBoundingClientRect(); return b && { in: r.right <= q.right + 1 && r.bottom <= q.bottom + 1 && r.left >= q.left && r.top >= q.top - 1, title: b.title, n: document.querySelectorAll('.fe-voice').length }; });
+  const micAt = () => page.evaluate(() => { const b = document.querySelector('.fe-voice'), t = document.getElementById('fe-ask-q'), r = b?.getBoundingClientRect(), q = t.getBoundingClientRect(); return b && { in: r.right <= q.right + 1 && r.bottom <= q.bottom + 1 && r.left >= q.left && r.top >= q.top - 1, title: b.title, n: document.querySelectorAll('.fe-voice').length }; });
+  await until(async () => (await micAt())?.in);
+  const at = await micAt();
   check(at?.in && at.n === 1 && /^Talk \(⌥M\)$/.test(at.title), 'a text box in use has one microphone, inside its corner', at);
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'walk-push'; d.style.height = '40px'; document.getElementById('fe-ask-q').parentElement.prepend(d); });
+  await sleep(200);
+  check((await micAt()).in, 'and it follows when something above moves the box', await micAt());
+  await page.evaluate(() => document.getElementById('walk-push').remove());
   await shot(page, 'voice-box');
   says('the kettle');
   await talk();

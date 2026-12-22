@@ -36,9 +36,12 @@ export function initVoiceBoxes(root: HTMLElement, toast: Toast): { toggle(): boo
   let ta: HTMLTextAreaElement | null = null, on: Hearing | null = null;
   let caret = { start: 0, end: 0 };
 
-  // It sits inside the box's own corner. As a neighbour of the box it scrolls and closes with it.
+  // It sits inside the box's own corner. As a neighbour of the box it scrolls and closes with it, and it is
+  // anchored to it, so nothing drawn around them can part them. An older browser has it measured instead.
+  const anchors = CSS.supports('anchor-name', '--a');
+  btn.toggleAttribute('data-anchored', anchors);
   const place = () => {
-    if (!ta?.isConnected) return;
+    if (anchors || !ta?.isConnected) return;
     btn.style.left = `${ta.offsetLeft + ta.offsetWidth - btn.offsetWidth}px`;
     btn.style.top = `${ta.offsetTop + ta.offsetHeight - btn.offsetHeight}px`;
   };
@@ -56,12 +59,14 @@ export function initVoiceBoxes(root: HTMLElement, toast: Toast): { toggle(): boo
   const show = (t: HTMLTextAreaElement) => {
     if (ta !== t) on?.cancel();
     sizes.disconnect();
+    ta?.style.removeProperty('anchor-name');
     ta = t;
+    if (anchors) t.style.setProperty('anchor-name', '--fe-voice-box');
     t.before(btn);
     dress('off');
     sizes.observe(t);
   };
-  const hide = () => { sizes.disconnect(); btn.remove(); ta = null; };
+  const hide = () => { sizes.disconnect(); btn.remove(); ta?.style.removeProperty('anchor-name'); ta = null; };
 
   const start = () => {
     const box = ta!;

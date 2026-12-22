@@ -2937,6 +2937,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 `;var _e=`
 /* Inside the box's corner. Quiet until the pointer or a voice is on it. */
 .fe-voice{position:absolute;z-index:1;color:var(--dm)}
+.fe-voice[data-anchored]{position-anchor:--fe-voice-box;right:anchor(right);bottom:anchor(bottom)}
 .fe-voice:is(:hover,[data-state="starting"]){color:var(--tx)}
 .fe-voice[data-state="off"]>span{display:none}
 .fe-voice>span{font-variant-numeric:tabular-nums}

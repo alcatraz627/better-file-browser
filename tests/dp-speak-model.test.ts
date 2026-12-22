@@ -42,6 +42,11 @@ describe('spoken answers', () => {
     expect(note('All good, also order more saucers. The user is happy.', 'All good, but drop the sign, it is too long. Also order more saucers.')).toEqual(['All good, also order more saucers.']);
     expect(note('window the in it put', 'put it in the window')).toEqual([]);
   });
+  it('puts a remark repeated on several cards on the one it fits', () => {
+    const n = 'the window sign is too small';
+    const got = fill({ set: [{ id: 'D1', note: `all good but ${n}` }, { id: 'D2', note: n }, { id: 's1', agree: false, note: n }] }, `All good but ${n}`)!;
+    expect(got.map(c => `${c.kind} ${c.id}`)).toEqual(['agree s1', 'note s1']);
+  });
   it('takes the last pick for an item, and adds to its note', () => {
     const s = { ...start(), notes: { D1: 'Ask Bo' } };
     const got = fill({ set: [{ id: 'D1', pick: 'b' }, { id: 'D1', pick: 'a', note: 'no wait' }] }, 'clay, no wait, glass', s)!;

@@ -37,7 +37,8 @@ List what they decided, as JSON only, no other words, shaped like this:
 
 Rules:
 - Only items they spoke about. Leave out every other item.
-${d ? '- "pick" is the code of an option of that item.\n' : ''}${x ? '- "agree" is true or false, only for the items without options.\n' : ''}- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
+${d ? '- "pick" is the code of an option of that item.\n' : ''}${x ? '- "agree" is true or false, only for the items without options. Asking for something to be different is false.\n' : ''}- Each thing they said goes on one item, the one it fits best. Never repeat a note.
+- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
 - People name items by number or by what they are about, and options by code, position or words.
 - If they change their mind, keep the last thing they said.
 - "rest" is empty when everything they said belongs to an item.`;
@@ -74,6 +75,18 @@ function asSaid(line: string, said: string): string {
 }
 const joined = (had: string, more: string) => had.trim() ? `${had.trimEnd()}\n${more}` : more;
 
+/** One remark put on several cards stays only on the card whose own words it shares most. */
+function onceEach(cfg: DpConfig, out: Map<string, Change>): void {
+  const notes = [...out].filter((e): e is [string, Change & { kind: 'note' }] => e[1].kind === 'note').reverse();
+  const cardWords = (id: string) => { const d = cfg.decisions?.find(x => x.id === id), x = cfg.sections?.find(y => y.id === id); return new Set(wordsIn([d?.question, d?.context, ...(d?.options ?? []).map(o => o.label), x?.title, x?.read].filter(Boolean).join(' ')).map(w => w.w)); };
+  const fits = (c: Change & { kind: 'note' }) => { const has = cardWords(c.id), own = [...new Set(wordsIn(c.said).map(w => w.w))]; return own.filter(w => w.length > 3 && has.has(w)).length / own.length; };
+  const text = (c: Change & { kind: 'note' }) => wordsIn(c.said).map(w => w.w).join(' ');
+  for (const [key, c] of notes) {
+    const twin = notes.find(([k, o]) => k !== key && out.has(k) && (text(o).includes(text(c)) || text(c).includes(text(o))));
+    if (twin && (fits(twin[1]) > fits(c) || (fits(twin[1]) === fits(c) && notes.indexOf(twin) < notes.findIndex(n => n[0] === key)))) out.delete(key);
+  }
+}
+
 /** The changes a model's answer comes to on this page. Null when it cannot be read at all. */
 export function readFill(cfg: DpConfig, s: DpState, raw: string, said: string): Change[] | null {
   let got: { set?: unknown; rest?: unknown };
@@ -97,6 +110,7 @@ export function readFill(cfg: DpConfig, s: DpState, raw: string, said: string): 
     const note = typeof it.note === 'string' ? asSaid(it.note.trim(), said) : '';
     if (notes && note && !(s.notes[id] ?? '').includes(note)) out.set(`${id} note`, { kind: 'note', id, from: s.notes[id] ?? '', to: joined(s.notes[id] ?? '', note), said: note });
   }
+  onceEach(cfg, out);
   const rest = typeof got.rest === 'string' ? asSaid(got.rest.trim(), said) : '';
   if (notes && rest) out.set('end', { kind: 'end', id: '', from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
   return [...out.values()];

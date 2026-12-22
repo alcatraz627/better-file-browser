@@ -24787,7 +24787,8 @@ List what they decided, as JSON only, no other words, shaped like this:
 
 Rules:
 - Only items they spoke about. Leave out every other item.
-${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree" is true or false, only for the items without options.\n' : ""}- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
+${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree" is true or false, only for the items without options. Asking for something to be different is false.\n' : ""}- Each thing they said goes on one item, the one it fits best. Never repeat a note.
+- Add "note" only for a reason, a condition or a question they gave, in their own words. A plain choice has no note.
 - People name items by number or by what they are about, and options by code, position or words.
 - If they change their mind, keep the last thing they said.
 - "rest" is empty when everything they said belongs to an item.`;
@@ -24822,6 +24823,22 @@ ${d ? '- "pick" is the code of an option of that item.\n' : ""}${x2 ? '- "agree"
   }
   var joined = (had, more) => had.trim() ? `${had.trimEnd()}
 ${more}` : more;
+  function onceEach(cfg, out) {
+    const notes2 = [...out].filter((e) => e[1].kind === "note").reverse();
+    const cardWords = (id) => {
+      const d = cfg.decisions?.find((x3) => x3.id === id), x2 = cfg.sections?.find((y) => y.id === id);
+      return new Set(wordsIn2([d?.question, d?.context, ...(d?.options ?? []).map((o) => o.label), x2?.title, x2?.read].filter(Boolean).join(" ")).map((w) => w.w));
+    };
+    const fits = (c) => {
+      const has = cardWords(c.id), own3 = [...new Set(wordsIn2(c.said).map((w) => w.w))];
+      return own3.filter((w) => w.length > 3 && has.has(w)).length / own3.length;
+    };
+    const text2 = (c) => wordsIn2(c.said).map((w) => w.w).join(" ");
+    for (const [key, c] of notes2) {
+      const twin = notes2.find(([k, o]) => k !== key && out.has(k) && (text2(o).includes(text2(c)) || text2(c).includes(text2(o))));
+      if (twin && (fits(twin[1]) > fits(c) || fits(twin[1]) === fits(c) && notes2.indexOf(twin) < notes2.findIndex((n) => n[0] === key))) out.delete(key);
+    }
+  }
   function readFill(cfg, s, raw, said2) {
     let got;
     try {
@@ -24848,6 +24865,7 @@ ${more}` : more;
       const note2 = typeof it.note === "string" ? asSaid(it.note.trim(), said2) : "";
       if (notes2 && note2 && !(s.notes[id] ?? "").includes(note2)) out.set(`${id} note`, { kind: "note", id, from: s.notes[id] ?? "", to: joined(s.notes[id] ?? "", note2), said: note2 });
     }
+    onceEach(cfg, out);
     const rest = typeof got.rest === "string" ? asSaid(got.rest.trim(), said2) : "";
     if (notes2 && rest) out.set("end", { kind: "end", id: "", from: s.endNotes, to: joined(s.endNotes, rest), said: rest });
     return [...out.values()];
@@ -27773,8 +27791,10 @@ ${i3.text}`;
     const say2 = btn2.querySelector("span");
     let ta = null, on = null;
     let caret = { start: 0, end: 0 };
+    const anchors = CSS.supports("anchor-name", "--a");
+    btn2.toggleAttribute("data-anchored", anchors);
     const place2 = () => {
-      if (!ta?.isConnected) return;
+      if (anchors || !ta?.isConnected) return;
       btn2.style.left = `${ta.offsetLeft + ta.offsetWidth - btn2.offsetWidth}px`;
       btn2.style.top = `${ta.offsetTop + ta.offsetHeight - btn2.offsetHeight}px`;
     };
@@ -27792,7 +27812,9 @@ ${i3.text}`;
     const show = (t) => {
       if (ta !== t) on?.cancel();
       sizes.disconnect();
+      ta?.style.removeProperty("anchor-name");
       ta = t;
+      if (anchors) t.style.setProperty("anchor-name", "--fe-voice-box");
       t.before(btn2);
       dress2("off");
       sizes.observe(t);
@@ -27800,6 +27822,7 @@ ${i3.text}`;
     const hide = () => {
       sizes.disconnect();
       btn2.remove();
+      ta?.style.removeProperty("anchor-name");
       ta = null;
     };
     const start = () => {
@@ -31113,6 +31136,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
   var VOICE_CSS = `
 /* Inside the box's corner. Quiet until the pointer or a voice is on it. */
 .fe-voice{position:absolute;z-index:1;color:var(--dm)}
+.fe-voice[data-anchored]{position-anchor:--fe-voice-box;right:anchor(right);bottom:anchor(bottom)}
 .fe-voice:is(:hover,[data-state="starting"]){color:var(--tx)}
 .fe-voice[data-state="off"]>span{display:none}
 .fe-voice>span{font-variant-numeric:tabular-nums}

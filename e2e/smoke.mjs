@@ -745,6 +745,7 @@ try {
   writeFileSync(importPath, JSON.stringify({ 'bfb-settings-v1': { clickOpens: 'look', hideRecent: false, readerSize: 15, tooltips: false, showSidebar: true }, 'bfb-saved-v1': [{ path: '/tmp/', label: 'tmp' }, { path: '/', label: 'Imported root' }] }));
   await page.click('#fe-settings-btn');
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="data"]');
+  await new Promise(r => setTimeout(r, 500));   // Settings has come to rest
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5_000 }), page.click('#fe-st-import')]);
   await chooser.accept([importPath]);
   await page.waitForSelector('#fe-st-import-plan:not([hidden])', { timeout: 5_000 });
