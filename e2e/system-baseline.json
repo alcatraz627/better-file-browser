@@ -23,11 +23,9 @@
   "js-message-shown": 5,
   "js-home-literal": 0,
   "js-long-function comments-ui.ts:mountComments": 283,
-  "js-long-function file-page.ts:mountFileContent": 152,
   "js-long-function focus-nav.ts:initFocusNav": 38,
   "js-long-function listing-input.ts:initListingInput": 64,
   "js-long-function search-lens.ts:initSearch": 63,
-  "js-long-function settings-ui.ts:initSettingsUi": 265,
   "js-long-function sidebar.ts:initSidebar": 159,
   "js-long-function strip.ts:mountStrip": 99
 }

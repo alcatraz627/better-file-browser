@@ -261,9 +261,11 @@ better-file-browser/
 │   ├── chrome.ts               the path bar's own controls: theme toggle, terminal button, crumb dropdown
 │   ├── dialog.ts               one dialog chrome (title, tab strip, one scrolling pane) for Help and Settings
 │   ├── settings-ui.ts          fills and saves the Settings and Help panes, the icon-rule editor
+│   ├── settings-*.ts           one section of Settings each: look, icon rules, editable folders, data, keys, AI, tools
 │   ├── help.ts                 the in-product help text, one markdown doc per Help tab
 │   ├── preview.ts              Quick Look panel (modal or docked) + AI bar + note editor
 │   ├── file-page.ts            takeover for a file opened directly in the tab
+│   ├── file-reading/-rail/-editing/-live.ts  its parts: contents and problems, the side card, editing in place, following the disk
 │   ├── file-view.ts            one file drawn in a panel: the preview and the chat window both use it
 │   ├── preview-files.ts        the folder's files beside the preview; frame-keys.ts passes keys on from inside a page
 │   ├── peek-window.ts          a file kept in a window over the page, or opened inside it under the line that names it

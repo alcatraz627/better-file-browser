@@ -6,15 +6,10 @@ import { designTab } from './design-parts';
 import { wireLookControls } from './dp-look';
 import type { App } from './app';
 import type { Listing } from './listing';
-import type { Entry, IconRule, SortConfig, GroupMode } from './types';
+import type { SortConfig, GroupMode } from './types';
 import { el, els } from './el';
-import { esc, fileHref } from './utils';
-import { icoCustom, getIcon, ruleFor, RULE_GLYPHS } from './icons';
-import { swatchesHtml } from './colours';
-import { slowRegex, SLOW_REGEX_WHY } from './slow-regex';
-import { LOOK_OFF } from './sky';
-import { viewPref, palettePref, skyPref, glowPref, motionPref, lastLook, exportAll, planImport, importPlan, resetPreferences, takeUndo, undoWrites, type ImportPlan, TERMINAL_CMDS, DEFAULT_ICON_RULES, DEFAULT_SETTINGS, getView, saveIconRules, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths, notesFolder } from './storage';
-import { runOpenWith } from './open-with';
+import { fileHref } from './utils';
+import { viewPref, TERMINAL_CMDS, DEFAULT_SETTINGS, getView, saveSettings, getPreviewLayout, getSortConfig, getGroupMode, saveSortConfig, saveGroupMode, homeDir, densityPref, hiddenPref, dirsFirstPref, saveColWidths, notesFolder } from './storage';
 import { initOpenWithSettings } from './settings-open-with';
 import { initLensSettings } from './settings-lenses';
 import { initFileMenuSettings } from './settings-file-menu';
@@ -27,73 +22,33 @@ import { initAiSettings } from './settings-ai';
 import { initAiFileSettings } from './settings-ai-files';
 import { initSidebarSettings } from './settings-sidebar';
 import { mountDialog } from './dialog';
-import { openLayer, type Layer } from './layer';
 import { wireKeyboardMap, drawHelp } from './help';
 import { initKeySettings } from './settings-keys';
 import { onKeysChange, shownKey } from './key-overrides';
 import { paintSettingKeys } from './setting-actions';
-import { setColumn, parseExcludedExtensions, savedColumnMode, tocPref } from './file-page';
+import { setColumn, parseExcludedExtensions, savedColumnMode } from './file-page';
+import { tocPref } from './file-rail';
 import { modePref } from './file-editor';
-import { UI_ICON } from './control-icons';
-import { softly } from './motion';
 import { askSidebar, chooseSidebar } from './side-shown';
 import { setPreviewMode, resetPreviewSizes } from './preview';
-import { setUiScale } from './chrome';
-import { upgradeControls, switchHtml, type ValuedEl } from './controls';
-import { setThemeMode, setAppIcon, appIconUrl, appIconPref, fontPrefs, applyFonts, wearLook, type ThemeMode } from './theme';
-import { emptyHtml } from './empty-state';
-import { reload } from './nav';
-import { kvFlush, kvGet } from './kv';
+import { upgradeControls, type ValuedEl } from './controls';
 
-// Reload once the writes have reached storage, and not before the toast has been seen.
-const reloadWhenSaved = (say: (msg: string) => void): void => {
-  void Promise.all([kvFlush(), new Promise(r => setTimeout(r, 600))]).then(([stored]) => {
-    if (stored) reload(); else say('Chrome did not store every change. Nothing was reloaded, and this page still has them.');
-  });
-};
-import { errorText } from './errors';
 import { initPhoneSettings, onPhone } from './phone';
 import { mountTagColours } from './tag-colours';
 import { setTooltips, setTooltipKeyNames } from './tooltip';
 import { savedWhere, onSavedWhere, enableSavedFolder } from './saved-sync';
 import { initWebSettings } from './settings-web';
-import { EXPORT_PARTS, keepKey, partOn, webKey, webValueOk, WEB_UNDO_KEY } from './export-parts';
-
-// The four pickers that make the look, by the name their choices share.
-const LOOKS = [['bfb-palette', palettePref], ['bfb-sky', skyPref], ['bfb-glow', glowPref], ['bfb-motion', motionPref]] as const;
-// The three of them that can be switched off.
-const PARTS = [['sky', skyPref], ['glow', glowPref], ['motion', motionPref]] as const;
-
-// What a stored key is called on screen, for the import preview.
-const KEY_NAMES: Record<string, string> = {
-  'bfb-settings-v1': 'Settings', 'bfb-saved-v1': 'Saved', 'bfb-recents-v1': 'History', 'bfb-ask-history-v1': 'Ask chats', 'bfb-tags-v1': 'Tags', 'bfb-tag-colours-v1': 'Tag colours',
-  'bfb-icon-rules-v1': 'Icon rules', 'bfb-palette': 'Palette', 'bfb-sky': 'Gradient shape', 'bfb-glow': 'Gradient colours', 'bfb-motion': 'Gradient movement', 'bfb-sky-last': 'Last gradient shape', 'bfb-glow-last': 'Last gradient colours', 'bfb-motion-last': 'Last gradient movement', 'bfb-theme': 'Mode', 'bfb-view': 'View', 'bfb-sort-v1': 'Sort', 'bfb-group-v1': 'Group', 'bfb-density': 'Detail',
-  'bfb-font-text': 'Text font', 'bfb-font-head': 'Heading font', 'bfb-font-code': 'Code font', 'bfb-app-icon': 'App icon', 'bfb-col-widths-v1': 'Column widths', 'bfb-keys-v1': 'Keys', 'bfb-key-own-v1': 'Your keys', 'bfb-preview-layout-v1': 'Preview',
-};
-const keyName = (k: string) => KEY_NAMES[k] ?? k.replace(/^bfb-/, '').replace(/-v\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
-const listSize = (text: string | null | undefined): number | null => { try { const v = JSON.parse(text ?? 'null') as unknown; return Array.isArray(v) ? v.length : null; } catch { return null; } };
+import { EXPORT_PARTS, partOn } from './export-parts';
+import { initIconRules } from './settings-rules';
+import { initDataSettings } from './settings-data';
+import { initEditFolders } from './settings-edit-folders';
+import { initLookSettings } from './settings-look';
 
 /// Home's address (~/#home), the same one the toolbar button and a new tab open; empty until bfb has seen the home folder.
 function homeAddress(): string {
   const home = homeDir(decodeURIComponent(location.pathname));
   return home ? fileHref(home + '/') + '#home' : '';
 }
-
-// Ready-made rules offered above the list; each appears until it is added.
-export const RULE_SUGGESTIONS: (Omit<IconRule, 'id' | 'enabled'> & { name: string })[] = [
-  { name: 'Images', pattern: '\\.(png|jpe?g|gif|webp|svg|avif|heic)$', label: 'IMG', glyph: 'image', color: 'purple' },
-  { name: 'Archives', pattern: '\\.(zip|tar|gz|tgz|rar|7z|xz)$', label: 'ZIP', glyph: 'archive', color: 'orange' },
-  { name: 'Env files', pattern: '^\\.env', label: 'ENV', glyph: 'key', color: 'yellow' },
-  { name: 'Lockfiles', pattern: '(\\.lock|-lock\\.json|lockfile)$', label: 'LCK', glyph: 'lock', color: '' },
-  { name: 'Tests', pattern: '(\\.test|\\.spec|_test)\\.', label: 'TST', glyph: 'test', color: 'green' },
-  { name: 'Docker', pattern: '^(dockerfile|docker-compose|compose\\.ya?ml)', label: 'DKR', glyph: 'box', color: 'blue' },
-  { name: 'Config', pattern: '(\\.config\\.[a-z]+|rc|\\.toml|\\.ini)$', label: 'CFG', glyph: 'gear', color: '' },
-  { name: 'Data', pattern: '\\.(db|sqlite3?|sql|parquet)$', label: 'DB', glyph: 'db', color: 'orange' },
-  { name: 'Media', pattern: '\\.(mp4|mov|mkv|webm|mp3|wav|flac)$', label: 'MED', glyph: 'video', color: 'red' },
-  { name: 'Git', pattern: '^\\.git(ignore|attributes|modules)?$', label: 'GIT', glyph: 'branch', color: 'red' },
-  { name: 'Readme', pattern: '^readme', label: 'RDM', glyph: 'book', color: 'blue' },
-  { name: 'Claude', pattern: '(^claude\\.md$|\\.claude$)', label: 'Cld', glyph: 'sparkle', color: 'orange' },
-];
 
 let paintDpLook = () => {};
 
@@ -108,144 +63,8 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const refreshFolderViews = initFolderViewSettings(app, listing, toast);
   const resetKeys = initKeySettings(toast);
 
-  // Icon rules.
-  const badRegex = (p: string) => { try { new RegExp(p, 'i'); return slowRegex(p) ? SLOW_REGEX_WHY : ''; } catch (e) { return String((e as Error).message); } };
-  const hits = (p: string) => { try { const r = new RegExp(p, 'i'); return app.entryNames.filter(n => r.test(n)).length; } catch { return 0; } };
-  function renderRulesList(): void {
-    const list = el('fe-st-rules-list');
-    list.innerHTML = app.iconRules.length ? app.iconRules.map((rule, i) => {
-      const bad = badRegex(rule.pattern);
-      return `<div class="fe-rule${rule.enabled ? '' : ' off'}" data-idx="${i}">
-        ${switchHtml({ title: rule.enabled ? 'On' : 'Off', label: 'Use this rule', checked: rule.enabled, small: true, cls: 'fe-st-rule-en' })}
-        <button type="button" class="btn fe-rule-ico" data-icon data-size="lg" data-variant="outline" title="Icon and colour">${icoCustom(rule.label, rule.color, rule.glyph)}</button>
-        <input type="text" class="tb fe-st-rule-name" data-size="lg" value="${esc(rule.name || '')}" placeholder="Name" spellcheck="false" title="What you call this rule">
-        <input type="text" class="tb fe-st-rule-pattern" data-size="lg" data-mono${bad ? ' aria-invalid="true"' : ''} value="${esc(rule.pattern)}" placeholder="name pattern, e.g. \\.md$" spellcheck="false" title="${bad ? esc(bad) : 'Matches file names, any case'}">
-        <span class="fe-rule-n" title="Matches in this folder">${bad ? '!' : hits(rule.pattern)}</span>
-        <button type="button" class="btn fe-ibtn fe-st-rule-del" data-icon data-size="sm" data-tone="danger" title="Delete rule" aria-label="Delete rule">${UI_ICON.trash}</button>
-      </div>`;
-    }).join('') : emptyHtml('empty', 'No rules yet', { inline: true, hint: 'Add one, or pick a suggestion' });
-    const have = new Set(app.iconRules.map(r => r.pattern));
-    const left = RULE_SUGGESTIONS.filter(s => !have.has(s.pattern));
-    el('fe-st-rule-sugg').innerHTML = left.length ? `<span class="fe-rule-sugg-l">Add</span>` + left.map(s =>
-      `<button type="button" class="chip fe-rule-add" data-add data-name="${esc(s.name)}" title="${esc(s.pattern)}">${icoCustom(s.label, s.color, s.glyph)}${esc(s.name)}</button>`).join('') : '';
-    tryName();
-  }
-  // Try a name: the same matcher the listing uses says which rule gives that name its icon.
-  // A name ending in / is tried as a folder.
-  function tryName(): void {
-    const input = v<HTMLInputElement>('fe-st-rule-try'), out = el('fe-st-rule-try-out');
-    const raw = input.value;
-    els('.fe-rule.win', el('fe-st-rules-list')).forEach(r => r.classList.remove('win'));
-    if (!raw.trim()) { out.innerHTML = ''; return; }
-    const isDir = raw.endsWith('/'), name = isDir ? raw.replace(/\/+$/, '') : raw;
-    const won = ruleFor(name, isDir, app.iconRules);
-    if (won < 0) { out.innerHTML = `${getIcon({ name, isDir } as Entry, null)}<span>No rule matches, so the usual icon</span>`; return; }
-    const r = app.iconRules[won];
-    el('fe-st-rules-list').querySelector(`.fe-rule[data-idx="${won}"]`)?.classList.add('win');
-    out.innerHTML = `${icoCustom(r.label, r.color, r.glyph)}<span><b>${esc(r.name || r.pattern)}</b> wins</span>`;
-  }
-  el('fe-st-rule-try').addEventListener('input', tryName);
-  const saveRules = () => { saveIconRules(app.iconRules); listing.applyAll(); };
-  // Taken before a change that cannot be typed back, so its toast can put the list back.
-  const rulesUndo = () => {
-    const before = app.iconRules.map(r => ({ ...r }));
-    return { label: 'Undo', run: () => { app.iconRules = before; saveRules(); renderRulesList(); } };
-  };
-  const rulesList = el('fe-st-rules-list');
-  const ruleAt = (e: Event): [HTMLElement, number] | null => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.fe-rule');
-    if (!row) return null;
-    const idx = parseInt(row.dataset.idx!);
-    return isNaN(idx) || idx >= app.iconRules.length ? null : [row, idx];
-  };
-  rulesList.addEventListener('change', e => {
-    const hit = ruleAt(e); if (!hit) return;
-    const t = e.target as HTMLInputElement;
-    if (t.classList.contains('fe-st-rule-en')) { app.iconRules[hit[1]].enabled = t.checked; hit[0].classList.toggle('off', !t.checked); saveRules(); tryName(); }
-  });
-  rulesList.addEventListener('input', e => {
-    const hit = ruleAt(e); if (!hit) return;
-    const t = e.target as HTMLInputElement;
-    if (t.classList.contains('fe-st-rule-name')) { app.iconRules[hit[1]].name = t.value.trim() || undefined; saveIconRules(app.iconRules); tryName(); return; }
-    if (!t.classList.contains('fe-st-rule-pattern')) return;
-    app.iconRules[hit[1]].pattern = t.value;
-    const bad = badRegex(t.value);
-    if (bad) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
-    t.title = bad || 'Matches file names, any case';
-    hit[0].querySelector('.fe-rule-n')!.textContent = bad ? '!' : String(hits(t.value));
-    if (!bad) saveRules();
-    tryName();
-  });
-  rulesList.addEventListener('click', e => {
-    const hit = ruleAt(e); if (!hit) return;
-    const t = e.target as HTMLElement;
-    if (t.closest('.fe-st-rule-del')) { const undo = rulesUndo(); app.iconRules.splice(hit[1], 1); saveRules(); renderRulesList(); toast('Rule deleted', 8000, undo); }
-    else if (t.closest('.fe-rule-ico')) openRulePop(hit[1], t.closest<HTMLElement>('.fe-rule-ico')!);
-  });
-  el('fe-st-rule-sugg').addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('.fe-rule-add');
-    const s = b && RULE_SUGGESTIONS.find(x => x.name === b.dataset.name);
-    if (!s) return;
-    app.iconRules.push({ id: 'r' + Date.now(), name: s.name, pattern: s.pattern, label: s.label, color: s.color, glyph: s.glyph, enabled: true });
-    saveRules(); renderRulesList();
-  });
-  el('fe-st-add-rule').addEventListener('click', () => {
-    app.iconRules.push({ id: 'r' + Date.now(), pattern: '', label: 'NEW', color: 'blue', enabled: true });
-    saveIconRules(app.iconRules);
-    renderRulesList();
-    els<HTMLInputElement>('.fe-st-rule-pattern', rulesList).pop()?.focus();
-  });
-  el('fe-st-reset-rules').addEventListener('click', () => {
-    const undo = rulesUndo();
-    app.iconRules = DEFAULT_ICON_RULES.map(r => ({ ...r }));
-    saveRules(); renderRulesList();
-    toast('Icon rules reset', 8000, undo);
-  });
-
-  // The icon designer: a short text badge or a picture, and a colour.
-  let pop: Layer | null = null;
-  const closePop = () => pop?.close('api');
-  function openRulePop(idx: number, anchor: HTMLElement): void {
-    const rule = app.iconRules[idx];
-    const box = document.createElement('div');
-    box.className = 'fe-rule-pop';
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Icon and colour');
-    const paint = () => {
-      box.innerHTML = `
-        <div class="fe-rp-sec"><span class="fe-rp-l">Picture</span>
-          <div class="fe-rp-glyphs">
-            <button type="button" class="fe-rp-g${rule.glyph ? '' : ' on'}" data-g="" title="Text badge">${icoCustom(rule.label, rule.color)}</button>
-            ${Object.keys(RULE_GLYPHS).map(g => `<button type="button" class="fe-rp-g${rule.glyph === g ? ' on' : ''}" data-g="${g}" title="${g}">${icoCustom('', rule.color, g)}</button>`).join('')}
-          </div></div>
-        <div class="fe-rp-sec"><span class="fe-rp-l">Text</span><input class="tb fe-st-input fe-rp-label" data-mono maxlength="4" value="${esc(rule.label)}" spellcheck="false" title="Up to 4 characters, when no picture"></div>
-        <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span>
-          <div class="fe-rp-sw">${swatchesHtml(rule.color)}
-          <input class="tb fe-st-input fe-rp-hex" data-mono value="${esc(rule.color.startsWith('#') ? rule.color : '')}" placeholder="#hex" maxlength="7" spellcheck="false" title="Any hex colour"></div></div>`;
-    };
-    paint();
-    const apply = () => {
-      saveRules();
-      const ico = rulesList.querySelector(`.fe-rule[data-idx="${idx}"] .fe-rule-ico`);
-      if (ico) ico.innerHTML = icoCustom(rule.label, rule.color, rule.glyph);
-    };
-    box.addEventListener('click', e => {
-      const t = e.target as HTMLElement;
-      const g = t.closest<HTMLElement>('.fe-rp-g'), c = t.closest<HTMLElement>('.fe-rp-c');
-      if (g) rule.glyph = g.dataset.g || undefined;
-      else if (c) rule.color = c.dataset.c!;
-      else return;
-      apply(); paint();
-      box.querySelector<HTMLElement>(g ? `.fe-rp-g[data-g="${g.dataset.g}"]` : `.fe-rp-c[data-c="${c!.dataset.c}"]`)?.focus();
-    });
-    box.addEventListener('input', e => {
-      const t = e.target as HTMLInputElement;
-      if (t.classList.contains('fe-rp-label')) { rule.label = t.value; apply(); }
-      if (t.classList.contains('fe-rp-hex') && /^#[0-9a-f]{6}$/i.test(t.value)) { rule.color = t.value; apply(); }
-    });
-    pop = openLayer(box, { kind: 'popover', anchor, offset: 6, group: 'menu', focus: box.querySelector<HTMLElement>('.fe-rp-g.on') ?? 'first' });
-  }
-
+  const look = initLookSettings(app);
+  const rules = initIconRules(app, listing, toast);
   const refreshAi = initAiSettings(settings, toast), refreshRules = initAiFileSettings(settings, toast);
   const paintSidebar = initSidebarSettings(settings, toast);
 
@@ -259,7 +78,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const refreshTagColours = mountTagColours(el('fe-st-tags'), { root: () => notesFolder(settings), toast, refresh: () => { app.refreshSaved(); app.refreshNotes(); } });
   // Mounted before the dialog, which names the first tab as it mounts.
   const preview = mountPreview(el('fe-settings-modal')), design = designTab(el('fe-settings-modal'));
-  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onTab: tab => { preview.tab(tab); if (tab === 'design') design(); }, onClose: () => { closePop(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
+  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onTab: tab => { preview.tab(tab); if (tab === 'design') design(); }, onClose: () => { rules.close(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
   initSettingsSearch(el('fe-settings-modal'));
   paintSettingKeys(el('fe-settings-modal'));
   // Where Saved and tag colours live right now, in the words the Saved lens uses.
@@ -276,27 +95,11 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const paintSamples = () => {
     el('fe-st-readsample').dataset.col = v('fe-st-rd-column').value;
   };
-  const paintLooks = () => {
-    for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => { r.checked = r.value === pref.get(); });
-    for (const [kind, pref] of PARTS) (el(`fe-st-${kind}-on`) as HTMLInputElement).checked = pref.get() !== LOOK_OFF[kind];
-  };
   function openSettings(tab?: string): void {
     refreshPhone();
     refreshTagColours();
     paintSavedRow();
-    els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => { r.checked = r.value === (fe.dataset.mode || 'dark'); });
-    paintLooks();
-    const icon = appIconPref.get();
-    els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => {
-      r.checked = r.value === icon;
-      const img = r.nextElementSibling as HTMLImageElement;
-      if (!img.getAttribute('src')) img.src = appIconUrl(r.value);
-    });
-    v('fe-st-font-head').value = fontPrefs.head.get();
-    v('fe-st-font-text').value = fontPrefs.text.get();
-    v('fe-st-font-code').value = fontPrefs.code.get();
-    v('fe-st-uiscale').value = String(settings.uiScale || 100);
-    v('fe-st-rd-size').value = String(settings.readerSize || 15);
+    look.paint();
     v('fe-st-density').value = String(densityPref.get());
     el<HTMLInputElement>('fe-st-tooltips').checked = settings.tooltips !== false;
     el<HTMLInputElement>('fe-st-page-comments').checked = settings.pageComments !== false;
@@ -341,7 +144,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     el<HTMLInputElement>('fe-st-feedback').value = settings.feedbackFile || '';
     renderEditList();
     updateTermHint();
-    renderRulesList();
+    rules.render();
     refreshAi(); refreshRules();
     paintSamples();
     void refreshWeb();
@@ -367,24 +170,6 @@ export function initSettingsUi(app: App, listing: Listing): void {
   app.openHelp = tab => helpDlg.open(tab);
   app.openSettings = openSettings;
 
-  // Look.
-  els<HTMLInputElement>('input[name="bfb-theme"]').forEach(r => r.addEventListener('change', () => softly(fe, () => setThemeMode(fe, r.value as ThemeMode))));
-  for (const [name, pref] of LOOKS) els<HTMLInputElement>(`input[name="${name}"]`).forEach(r => r.addEventListener('change', () => softly(fe, () => { pref.set(r.value); wearLook(fe); paintLooks(); })));
-  // Off remembers what was on, so switching back returns to it.
-  for (const [kind, pref] of PARTS) el(`fe-st-${kind}-on`).addEventListener('change', e => softly(fe, () => {
-    if ((e.target as HTMLInputElement).checked) pref.set(lastLook[kind].get());
-    else { lastLook[kind].set(pref.get()); pref.set(LOOK_OFF[kind]); }
-    wearLook(fe); paintLooks();
-  }));
-  for (const k of ['head', 'text', 'code'] as const) v(`fe-st-font-${k}`).addEventListener('change', () => { fontPrefs[k].set(v(`fe-st-font-${k}`).value); applyFonts(fe); });
-  els<HTMLInputElement>('input[name="bfb-appicon"]').forEach(r => r.addEventListener('change', () => setAppIcon(r.value)));
-  v('fe-st-uiscale').addEventListener('change', () => {
-    settings.uiScale = Number(v('fe-st-uiscale').value); saveSettings(settings);
-    setUiScale(settings.uiScale);
-  });
-  const textScale = () => document.documentElement.style.setProperty('--ui-text-scale', String(Number(v('fe-st-rd-size').value) / 15));
-  v('fe-st-rd-size').addEventListener('input', textScale);
-  v('fe-st-rd-size').addEventListener('change', () => { textScale(); settings.readerSize = Number(v('fe-st-rd-size').value); saveSettings(settings); });
   // The same scale as the toolbar's Detail slider: moving this one moves that one.
   v('fe-st-density').addEventListener('change', () => {
     listing.setDensity(Number(v('fe-st-density').value));
@@ -509,156 +294,7 @@ export function initSettingsUi(app: App, listing: Listing): void {
     settings.notesRoot = this.value.trim() || undefined; saveSettings(settings);
     app.refreshNotes();
   });
-  // Editable folders: one row each, edited, copied, shown in Finder or removed on its own.
-  const editList = el('fe-st-edit-list');
-  const myHome = () => homeDir(decodeURIComponent(location.pathname));
-  const saveEdit = (list: string[]) => { settings.editableFolders = list.length ? list : undefined; saveSettings(settings); };
-  const fullPath = (p: string) => (p === '~' || p.startsWith('~/') ? myHome() + p.slice(1) : p);
-  function renderEditList(): void {
-    const list = settings.editableFolders ?? [];
-    editList.innerHTML = list.map((p, i) => `<div class="fe-st-folder" data-i="${i}">
-      <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i + 1}">
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join('');
-  }
-  editList.addEventListener('change', e => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.fe-st-folder');
-    if (!row) return;
-    const list = [...(settings.editableFolders ?? [])];
-    const val = (e.target as HTMLInputElement).value.trim().replace(/\/+$/, '');
-    if (val) list[Number(row.dataset.i)] = val; else list.splice(Number(row.dataset.i), 1);
-    saveEdit(list); renderEditList();
-  });
-  editList.addEventListener('click', e => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
-    const row = btn?.closest<HTMLElement>('.fe-st-folder');
-    if (!btn || !row) return;
-    const i = Number(row.dataset.i), list = [...(settings.editableFolders ?? [])], p = list[i];
-    if (btn.dataset.act === 'copy') void copyWithCheck(btn, fullPath(p));
-    else if (btn.dataset.act === 'finder') runOpenWith('finder', fullPath(p), [], toast);
-    else if (btn.dataset.act === 'remove') {
-      list.splice(i, 1); saveEdit(list); renderEditList();
-      toast(`No longer editable: ${p}`, 8000, { label: 'Undo', run: () => { const now = [...(settings.editableFolders ?? [])]; now.splice(i, 0, p); saveEdit(now); renderEditList(); } });
-    }
-  });
-  const addInput = el<HTMLInputElement>('fe-st-edit-add');
-  const addFolder = (p: string) => {
-    const val = p.trim().replace(/\/+$/, '');
-    if (!val) return;
-    const list = settings.editableFolders ?? [];
-    if (list.includes(val)) { toast('Already editable'); return; }
-    saveEdit([...list, val]); renderEditList(); addInput.value = '';
-  };
-  el('fe-st-edit-addbtn').addEventListener('click', () => addFolder(addInput.value));
-  addInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFolder(addInput.value); } });
-  el('fe-st-edit-pick').addEventListener('click', () => {
-    notes.pick(myHome() || undefined).then(p => { if (p) addFolder(p); }).catch((err: Error) => toast(errorText(err, 'Picking the folder')));
-  });
+  const renderEditList = initEditFolders(settings, toast);
 
-  // Data. An export is a dated file; an import says what it would change before it does; a reset and
-  // an import both leave an Undo that survives the reload that follows.
-  const stamp = () => { const d = new Date(), two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`; };
-  // Export holds the parts switched on under it; dark mode and marks live outside the text store.
-  const partsBox = el('fe-st-export-parts');
-  partsBox.addEventListener('change', e => {
-    const sw = e.target as HTMLInputElement;
-    if (!sw.dataset.part) return;
-    settings.exportParts = { ...settings.exportParts, [sw.dataset.part]: sw.checked };
-    saveSettings(settings);
-    el<HTMLButtonElement>('fe-st-export').disabled = !EXPORT_PARTS.some(p => partOn(settings.exportParts, p));
-  });
-  el('fe-st-export').addEventListener('click', async () => {
-    const data: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(exportAll())) if (keepKey(k, settings.exportParts)) data[k] = v;
-    const webPart = EXPORT_PARTS.find(p => p.id === 'web')!;
-    if (partOn(settings.exportParts, webPart) && typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const all = await chrome.storage.local.get(null);
-      for (const [k, v] of Object.entries(all)) if (webKey(k)) data[k] = v;
-    }
-    const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `bfb-settings-${stamp()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    toast(`Saved ${a.download}`);
-  });
-  const planBox = el('fe-st-import-plan');
-  let pending: ImportPlan | null = null;
-  let pendingWeb: Record<string, unknown> = {};
-  const hidePlan = () => { pending = null; pendingWeb = {}; planBox.hidden = true; };
-  // A list says how its size changes, so an import that would cut Saved says so.
-  const short = (keys: string[], plan: ImportPlan) => keys.map(k => {
-    const was = listSize(kvGet(k)), next = listSize(plan.writes[k]);
-    return keyName(k) + (was !== null && next !== null && was !== next ? `: ${was} to ${next}` : '');
-  }).slice(0, 6).join(', ') + (keys.length > 6 ? `, and ${keys.length - 6} more` : '');
-  el('fe-st-import').addEventListener('click', () => el<HTMLInputElement>('fe-st-import-file').click());
-  el<HTMLInputElement>('fe-st-import-file').addEventListener('change', function () {
-    const f = this.files?.[0];
-    this.value = '';
-    if (!f) return;
-    f.text().then(text => {
-      const data = JSON.parse(text) as Record<string, unknown>;
-      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not an export');
-      // Dark mode and marks go back into chrome.storage as the objects they are.
-      pendingWeb = {};
-      let badWeb = 0;
-      for (const k of Object.keys(data)) {
-        if (!webKey(k)) continue;
-        // A value of the wrong shape would stop Lights or Marks reading their own data, so it stays out.
-        if (webValueOk(k, data[k])) pendingWeb[k] = data[k]; else badWeb++;
-        delete data[k];
-      }
-      const webCount = Object.keys(pendingWeb).length;
-      const plan = planImport(data);
-      if (!plan.changed.length && !plan.added.length && !webCount) { hidePlan(); toast('Nothing to change: this export matches what you have'); return; }
-      pending = plan;
-      el('fe-st-import-plan-tx').textContent = `This file changes ${plan.changed.length} ${plan.changed.length !== 1 ? 'items' : 'item'}${plan.changed.length ? ` (${short(plan.changed, plan)})` : ''}`
-        + ` and adds ${plan.added.length}${plan.added.length ? ` (${short(plan.added, plan)})` : ''}. ${plan.same} already match.`
-        + (webCount ? ` It also replaces dark mode choices and marks with the file's (${webCount} ${webCount === 1 ? 'entry' : 'entries'}).` : '')
-        + (badWeb ? ` ${badWeb} damaged ${badWeb === 1 ? 'entry is' : 'entries are'} left out.` : '');
-      planBox.hidden = false;
-    }).catch(() => { hidePlan(); toast('That file is not a JSON export'); });
-  });
-  el('fe-st-import-cancel').addEventListener('click', hidePlan);
-  el('fe-st-import-apply').addEventListener('click', () => {
-    if (!pending) return;
-    const n = importPlan(pending);
-    const web = pendingWeb;
-    const webKeys = Object.keys(web);
-    hidePlan();
-    toast(`Imported ${n} setting${n !== 1 ? 's' : ''}${webKeys.length ? ' and dark mode and marks' : ''}, reloading`);
-    if (!webKeys.length || typeof chrome === 'undefined' || !chrome.storage?.local) { reloadWhenSaved(toast); return; }
-    // What the import replaces is kept first, so the Undo after the reload can put it back.
-    void chrome.storage.local.get(webKeys).then(async was => {
-      const old: Record<string, unknown> = {};
-      for (const k of webKeys) old[k] = k in was ? was[k] : null;
-      await chrome.storage.local.set({ [WEB_UNDO_KEY]: { at: Date.now(), old }, ...web });
-    }).finally(() => reloadWhenSaved(toast));
-  });
-  el('fe-st-reset').addEventListener('click', () => {
-    const n = resetPreferences();
-    toast(`Reset ${n} setting${n !== 1 ? 's' : ''}, reloading`);
-    reloadWhenSaved(toast);
-  });
-  // After a reset or an import, the reloaded page offers to take it back, once.
-  const undo = takeUndo();
-  // An import's dark mode and marks are put back with it, or on their own when nothing else changed.
-  const putWebBack = async (): Promise<boolean> => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) return false;
-    const rec = (await chrome.storage.local.get(WEB_UNDO_KEY))[WEB_UNDO_KEY] as { at: number; old: Record<string, unknown> } | undefined;
-    if (!rec || Date.now() - rec.at > 120_000) return false;
-    const gone = Object.keys(rec.old).filter(k => rec.old[k] === null);
-    const kept = Object.fromEntries(Object.entries(rec.old).filter(([, v]) => v !== null));
-    if (gone.length) await chrome.storage.local.remove(gone);
-    await chrome.storage.local.set(kept);
-    await chrome.storage.local.remove(WEB_UNDO_KEY);
-    return true;
-  };
-  if (undo) toast(`${undo.label}: ${undo.count} setting${undo.count !== 1 ? 's' : ''}`, 12_000, { label: 'Undo', run: () => { undoWrites(undo); void putWebBack().finally(() => { toast('Put back, reloading'); reloadWhenSaved(toast); }); } });
-  else if (typeof chrome !== 'undefined') void chrome.storage?.local?.get(WEB_UNDO_KEY).then(r => {
-    const rec = r[WEB_UNDO_KEY] as { at: number } | undefined;
-    if (rec && Date.now() - rec.at < 120_000) toast('Imported dark mode and marks', 12_000, { label: 'Undo', run: () => { void putWebBack().then(() => toast('Put back')); } });
-  });
+  initDataSettings(settings, toast);
 }

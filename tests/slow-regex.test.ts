@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { slowRegex } from '../src/slow-regex';
 import { ruleFor } from '../src/icons';
 import { textPatternError, EMPTY_FIND } from '../src/find';
-import { RULE_SUGGESTIONS } from '../src/settings-ui';
+import { RULE_SUGGESTIONS } from '../src/settings-rules';
 import { DEFAULT_ICON_RULES } from '../src/storage';
 import type { IconRule } from '../src/types';
 

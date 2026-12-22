@@ -32994,33 +32994,6 @@ th.sorted{color:var(--tx)}
     });
   }
 
-  // src/toast.ts
-  function makeToast(el3) {
-    let tid;
-    return (msg, ms = 2400, action) => {
-      const up = el3.classList.contains("show");
-      el3.textContent = msg;
-      if (action) {
-        const btn2 = document.createElement("button");
-        btn2.className = "fe-toast-act";
-        btn2.textContent = action.label;
-        btn2.title = action.label;
-        btn2.addEventListener("click", () => {
-          action.run();
-          el3.classList.remove("show");
-        });
-        el3.append(" \xB7 ", btn2);
-        ms = Math.max(ms, 6e3);
-      }
-      el3.classList.toggle("act", !!action);
-      raise(el3);
-      el3.classList.add("show");
-      if (up) comeAgain(el3);
-      clearTimeout(tid);
-      tid = setTimeout(() => el3.classList.remove("show"), ms);
-    };
-  }
-
   // src/doc-icon-ui.ts
   var withMark = (text2, m) => setField(setField(text2, "bfb-icon", m.icon || null), "bfb-color", m.color || null);
   var SHAPES = Object.keys(RULE_GLYPHS).filter((g) => !DOC_KINDS[g] && !Object.values(DOC_KINDS).some(([used]) => used === g));
@@ -34049,102 +34022,6 @@ th.sorted{color:var(--tx)}
         if (on && (on.offsetTop < toc.scrollTop || on.offsetTop + on.offsetHeight > toc.scrollTop + toc.clientHeight)) toc.scrollTop = on.offsetTop - toc.clientHeight / 3;
       }
     };
-  }
-
-  // src/rail-box.ts
-  var boxPref = jsonPref("bfb-rail-box-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
-  var MIN_W3 = 240;
-  var MAX_W = 760;
-  var MIN_H = 160;
-  var EDGE2 = 8;
-  function clampBox(b, page, card5) {
-    const out = {};
-    const w = b.w === void 0 ? card5.w : Math.round(Math.min(Math.max(MIN_W3, b.w), MAX_W, page.w - 2 * EDGE2));
-    if (b.w !== void 0) out.w = w;
-    const top2 = b.top === void 0 ? void 0 : Math.round(Math.min(Math.max(0, b.top), Math.max(0, page.h - MIN_H)));
-    if (top2 !== void 0) out.top = top2;
-    if (b.h !== void 0) out.h = Math.round(Math.min(Math.max(MIN_H, b.h), page.h - (top2 ?? 12) - EDGE2));
-    if (b.right !== void 0) out.right = Math.round(Math.min(Math.max(0, b.right), Math.max(0, page.w - w)));
-    return out;
-  }
-  function wireRailBox(rail, button2, onChange) {
-    const head = rail.querySelector(".fe-toc-head");
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "btn fe-rail-reset";
-    reset.dataset.icon = "";
-    reset.dataset.size = "xs";
-    reset.title = "Put the card back";
-    reset.innerHTML = UI_ICON.reset;
-    head.appendChild(reset);
-    const grip2 = document.createElement("div");
-    grip2.className = "fe-rail-rz";
-    rail.appendChild(grip2);
-    const tab = () => rail.dataset.tab === "cm" ? "cm" : "toc";
-    const host3 = () => rail.offsetParent;
-    const pageSize = () => {
-      const p = host3();
-      return { w: p?.clientWidth ?? innerWidth, h: p?.clientHeight ?? innerHeight };
-    };
-    const cardSize = () => ({ w: rail.offsetWidth, h: rail.offsetHeight });
-    let cur = {};
-    let shown3 = {};
-    const point = () => {
-      const from = rail.dataset.moved === void 0 ? button2() : null;
-      const r = rail.getBoundingClientRect(), b = from?.getBoundingClientRect();
-      const at2 = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
-      const right = Math.max(18, at2), on = at2 > 0 && right < rail.offsetWidth - 18;
-      rail.toggleAttribute("data-point", on);
-      if (on) rail.style.setProperty("--point", `${right}px`);
-    };
-    const paintBox = (b) => {
-      shown3 = b;
-      rail.style.right = b.right === void 0 ? "" : `${b.right}px`;
-      rail.style.top = b.top === void 0 ? "" : `${b.top}px`;
-      rail.style.width = b.w === void 0 ? "" : `${b.w}px`;
-      rail.style.height = b.h === void 0 ? "" : `${b.h}px`;
-      rail.style.maxHeight = b.h === void 0 ? "" : "none";
-      reset.hidden = !Object.keys(b).length;
-      rail.toggleAttribute("data-moved", b.right !== void 0 || b.top !== void 0);
-      point();
-    };
-    const apply2 = () => {
-      cur = boxPref.get()[tab()] ?? {};
-      paintBox(clampBox(cur, pageSize(), cardSize()));
-    };
-    const keep = (b) => {
-      cur = b;
-      boxPref.set({ ...boxPref.get(), [tab()]: b });
-      paintBox(b);
-      onChange();
-    };
-    head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || e.target.closest('button, a, input, [role="tab"]')) return;
-      const p = host3()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
-      if (!p) return;
-      const start = { right: p.right - r.right, top: r.top - p.top - parseFloat(getComputedStyle(rail).marginTop) };
-      rail.dataset.moving = "";
-      startDrag(
-        e,
-        "grabbing",
-        (dx, dy) => paintBox(clampBox({ ...cur, right: start.right - dx, top: start.top + dy }, pageSize(), cardSize())),
-        () => {
-          delete rail.dataset.moving;
-          keep(shown3);
-        }
-      );
-    });
-    resizable(grip2, {
-      axis: "xy",
-      dir: -1,
-      label: "Resize the card",
-      size: () => cardSize(),
-      apply: (w, h) => paintBox(clampBox({ ...cur, w, h }, pageSize(), cardSize())),
-      commit: () => keep(shown3),
-      reset: () => keep({})
-    });
-    reset.addEventListener("click", () => keep({}));
-    return { placed: (t) => Object.keys(boxPref.get()[t] ?? {}).length > 0, apply: apply2 };
   }
 
   // src/zip.ts
@@ -35278,33 +35155,7 @@ ${app2.outerHTML}
     });
   }
 
-  // src/file-page.ts
-  var scrollPref = jsonPref("bfb-page-scroll-v1", {}, (v) => !!v && typeof v === "object");
-  var tocPref = flagPref("bfb-page-toc-v1", true);
-  var railTabPref = choicePref("bfb-page-rail-tab-v1", ["toc", "cm"], "toc");
-  var columnPref = textPref("bfb-page-column-v2");
-  var columnHeard = null;
-  function setColumn(mode) {
-    columnPref.set(mode);
-    columnHeard?.();
-  }
-  var oldColumnPref = textPref("bfb-page-column-v1");
-  var askedPref = textPref("bfb-page-asked-v1", "", "tab");
-  var editAgain = textPref("bfb-edit-again-v1", "", "tab");
-  var COLUMN_MODES = ["unset", "xl", "lg", "md"];
-  var COLUMN_WIDTHS = { unset: "full", xl: "150ch", lg: "130ch", md: "80ch" };
-  var COLUMN_NAMES = { unset: "Full", xl: "Wide", lg: "Medium", md: "Narrow" };
-  function columnMode(value2) {
-    if (value2 === true || value2 === "1") return "md";
-    return COLUMN_MODES.includes(value2) ? value2 : "unset";
-  }
-  function savedColumnMode(fallback) {
-    return columnMode(columnPref.get() || oldColumnPref.get() || fallback);
-  }
-  function parseExcludedExtensions(value2) {
-    return [...new Set(value2.split(/[\s,]+/).map((x2) => x2.replace(/^\*?\./, "").toLowerCase()).filter((x2) => /^[a-z0-9][a-z0-9_-]*$/.test(x2)))];
-  }
-  var renderBody = (text2, ext2, href) => renderFile(text2, ext2, href, "page");
+  // src/file-reading.ts
   var diagRow = (d) => `<button type="button" class="fe-diag-row ${d.severity}" data-line="${d.line}" title="Show line ${d.line} in the source"><span class="fe-diag-ln">${d.line}</span><span>${esc(d.message)}</span></button>`;
   function diagStrip(diags) {
     if (!diags.length) return "";
@@ -35375,6 +35226,564 @@ ${d.message}` : d.message;
       if (r.top < b.top || r.bottom > b.bottom) box3.scrollTop += r.top - b.top - box3.clientHeight / 3;
     }
   }
+  function goLinePlain(page, [from, to]) {
+    const rows2 = page.querySelectorAll(".fe-cl");
+    if (!rows2[from - 1]) return false;
+    for (let n = from; n <= Math.min(to, rows2.length); n++) rows2[n - 1].classList.add("at");
+    rows2[from - 1].scrollIntoView({ block: "center" });
+    return true;
+  }
+  function goLineRendered(page, text2, line2) {
+    const words5 = (text2.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!words5.length) return false;
+    const flat2 = (s) => s.replace(/\s+/g, " ").trim();
+    for (const n of [8, 4, 2, 1]) {
+      const want = words5.slice(0, n).join(" ");
+      const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat2(b.textContent ?? "").includes(want)).pop();
+      if (!hit) continue;
+      hit.scrollIntoView({ block: "center" });
+      hit.classList.add("fe-area-flash");
+      setTimeout(() => hit.classList.remove("fe-area-flash"), 1600);
+      return true;
+    }
+    return false;
+  }
+  function readingOffset(page, text2) {
+    if (page.scrollTop < 8) return 0;
+    const top2 = page.getBoundingClientRect().top;
+    const blocks2 = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
+    for (let i3 = 0; i3 < blocks2.length && i3 < 2e4; i3++) {
+      const r = blocks2[i3].getBoundingClientRect();
+      if (r.bottom <= top2) continue;
+      const words5 = (blocks2[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
+      for (const n of [6, 3, 1]) {
+        const at2 = text2.indexOf(words5.slice(0, n).join(" "));
+        if (words5[0] && at2 >= 0) return at2;
+      }
+      return 0;
+    }
+    return 0;
+  }
+
+  // src/rail-box.ts
+  var boxPref = jsonPref("bfb-rail-box-v1", {}, (v) => !!v && typeof v === "object" && !Array.isArray(v));
+  var MIN_W3 = 240;
+  var MAX_W = 760;
+  var MIN_H = 160;
+  var EDGE2 = 8;
+  function clampBox(b, page, card5) {
+    const out = {};
+    const w = b.w === void 0 ? card5.w : Math.round(Math.min(Math.max(MIN_W3, b.w), MAX_W, page.w - 2 * EDGE2));
+    if (b.w !== void 0) out.w = w;
+    const top2 = b.top === void 0 ? void 0 : Math.round(Math.min(Math.max(0, b.top), Math.max(0, page.h - MIN_H)));
+    if (top2 !== void 0) out.top = top2;
+    if (b.h !== void 0) out.h = Math.round(Math.min(Math.max(MIN_H, b.h), page.h - (top2 ?? 12) - EDGE2));
+    if (b.right !== void 0) out.right = Math.round(Math.min(Math.max(0, b.right), Math.max(0, page.w - w)));
+    return out;
+  }
+  function wireRailBox(rail, button2, onChange) {
+    const head = rail.querySelector(".fe-toc-head");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "btn fe-rail-reset";
+    reset.dataset.icon = "";
+    reset.dataset.size = "xs";
+    reset.title = "Put the card back";
+    reset.innerHTML = UI_ICON.reset;
+    head.appendChild(reset);
+    const grip2 = document.createElement("div");
+    grip2.className = "fe-rail-rz";
+    rail.appendChild(grip2);
+    const tab = () => rail.dataset.tab === "cm" ? "cm" : "toc";
+    const host3 = () => rail.offsetParent;
+    const pageSize = () => {
+      const p = host3();
+      return { w: p?.clientWidth ?? innerWidth, h: p?.clientHeight ?? innerHeight };
+    };
+    const cardSize = () => ({ w: rail.offsetWidth, h: rail.offsetHeight });
+    let cur = {};
+    let shown3 = {};
+    const point = () => {
+      const from = rail.dataset.moved === void 0 ? button2() : null;
+      const r = rail.getBoundingClientRect(), b = from?.getBoundingClientRect();
+      const at2 = b?.width && r.width ? (r.right - b.left - b.width / 2) * rail.offsetWidth / r.width : -1;
+      const right = Math.max(18, at2), on = at2 > 0 && right < rail.offsetWidth - 18;
+      rail.toggleAttribute("data-point", on);
+      if (on) rail.style.setProperty("--point", `${right}px`);
+    };
+    const paintBox = (b) => {
+      shown3 = b;
+      rail.style.right = b.right === void 0 ? "" : `${b.right}px`;
+      rail.style.top = b.top === void 0 ? "" : `${b.top}px`;
+      rail.style.width = b.w === void 0 ? "" : `${b.w}px`;
+      rail.style.height = b.h === void 0 ? "" : `${b.h}px`;
+      rail.style.maxHeight = b.h === void 0 ? "" : "none";
+      reset.hidden = !Object.keys(b).length;
+      rail.toggleAttribute("data-moved", b.right !== void 0 || b.top !== void 0);
+      point();
+    };
+    const apply2 = () => {
+      cur = boxPref.get()[tab()] ?? {};
+      paintBox(clampBox(cur, pageSize(), cardSize()));
+    };
+    const keep = (b) => {
+      cur = b;
+      boxPref.set({ ...boxPref.get(), [tab()]: b });
+      paintBox(b);
+      onChange();
+    };
+    head.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest('button, a, input, [role="tab"]')) return;
+      const p = host3()?.getBoundingClientRect(), r = rail.getBoundingClientRect();
+      if (!p) return;
+      const start = { right: p.right - r.right, top: r.top - p.top - parseFloat(getComputedStyle(rail).marginTop) };
+      rail.dataset.moving = "";
+      startDrag(
+        e,
+        "grabbing",
+        (dx, dy) => paintBox(clampBox({ ...cur, right: start.right - dx, top: start.top + dy }, pageSize(), cardSize())),
+        () => {
+          delete rail.dataset.moving;
+          keep(shown3);
+        }
+      );
+    });
+    resizable(grip2, {
+      axis: "xy",
+      dir: -1,
+      label: "Resize the card",
+      size: () => cardSize(),
+      apply: (w, h) => paintBox(clampBox({ ...cur, w, h }, pageSize(), cardSize())),
+      commit: () => keep(shown3),
+      reset: () => keep({})
+    });
+    reset.addEventListener("click", () => keep({}));
+    return { placed: (t) => Object.keys(boxPref.get()[t] ?? {}).length > 0, apply: apply2 };
+  }
+
+  // src/file-rail.ts
+  var tocPref = flagPref("bfb-page-toc-v1", true);
+  var railTabPref = choicePref("bfb-page-rail-tab-v1", ["toc", "cm"], "toc");
+  var askedPref = textPref("bfb-page-asked-v1", "", "tab");
+  var TOC_ROOMY = 1e3;
+  var RAIL_ROOM = { toc: 240 + 16 + 16, cm: 320 + 16 + 16 };
+  function fileRail(o) {
+    const { page, toc, card: rail, isMd, code: code2, state: state2, paint: paint3 } = o;
+    const tocBtn = document.getElementById("fe-fp-toc");
+    let tocOpen = tocPref.get();
+    let tight = false, peek = askedPref.get() === o.path;
+    const cmBox = document.getElementById("fe-cm");
+    const cmN = document.getElementById("fe-cm-n");
+    const cmBtn = document.getElementById("fe-fp-cm");
+    const cmBtnN = document.getElementById("fe-fp-cm-n");
+    let railTab = railTabPref.get();
+    let asked = peek;
+    const setAsked = (v) => {
+      asked = v;
+      askedPref.set(v ? o.path : "");
+    };
+    const showPane = (t) => {
+      railTab = t;
+      railTabPref.set(t);
+      setAsked(true);
+      tight = measureTight();
+      if (tight) peek = true;
+      else if (!tocOpen) {
+        tocOpen = true;
+        tocPref.set(true);
+      }
+      paint3();
+      if (t === "toc") spy(page, toc);
+    };
+    const togglePane = (t) => {
+      if (rail.hidden || rail.dataset.tab !== t) {
+        showPane(t);
+        return;
+      }
+      setAsked(false);
+      if (tight) peek = false;
+      else {
+        tocOpen = false;
+        tocPref.set(false);
+      }
+      paint3();
+    };
+    const fp = document.getElementById("fe-fp");
+    const measureTight = () => {
+      if (!fp || fp.clientWidth < TOC_ROOMY) return true;
+      const md2 = page.querySelector(".fe-md");
+      if (!md2) return !!code2;
+      const textRight = md2.getBoundingClientRect().right - parseFloat(getComputedStyle(md2).paddingRight);
+      if (railBox.placed(railTab)) return false;
+      return fp.getBoundingClientRect().right - textRight < RAIL_ROOM[railTab];
+    };
+    const refit = () => {
+      const was = tight;
+      tight = measureTight();
+      if (tight !== was) {
+        peek = tight && asked;
+        paint3();
+      } else if (!rail.hidden) railBox.apply();
+    };
+    const railBox = wireRailBox(rail, () => rail.dataset.tab === "cm" ? cmBtn : tocBtn, () => refit());
+    if (fp) tight = fp.clientWidth < TOC_ROOMY;
+    toc.addEventListener("click", (e) => {
+      if (tight && e.target.closest("a")) {
+        peek = false;
+        setAsked(false);
+        paint3();
+      }
+    });
+    cmBtn.addEventListener("click", () => togglePane("cm"));
+    tocBtn.addEventListener("click", () => togglePane("toc"));
+    const paintRail = () => {
+      const cmOpen = state2.comments?.open() ?? 0;
+      const hasToc = state2.headings >= 2 && !state2.editor;
+      const tab = code2 ? "toc" : railTab === "toc" && !hasToc ? "cm" : railTab;
+      const open2 = tight ? peek : tocOpen;
+      rail.hidden = !(isMd || code2) || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
+      rail.dataset.tab = tab;
+      toc.hidden = tab !== "toc";
+      cmBox.hidden = tab !== "cm";
+      rail.querySelector(".fe-rail-ico").innerHTML = tab === "cm" ? UI_ICON.comment : UI_ICON.contents;
+      rail.querySelector(".fe-rail-name").textContent = tab === "cm" ? "Comments" : code2 ? "Symbols" : "On this page";
+      cmN.textContent = tab === "cm" && cmOpen ? String(cmOpen) : "";
+      cmBtn.hidden = !isMd;
+      tocBtn.hidden = !hasToc;
+      tocBtn.disabled = state2.raw && isMd;
+      for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
+        const on = !rail.hidden && tab === t;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+      }
+      cmBtnN.textContent = cmOpen ? String(cmOpen) : "";
+      rail.classList.toggle("peek", tight && peek);
+      if (!rail.hidden) railBox.apply();
+    };
+    return {
+      paint: paintRail,
+      refit,
+      show: showPane,
+      toggle: togglePane,
+      /** Follow the layout, once the page has been drawn. */
+      start() {
+        refit();
+        if (fp) new ResizeObserver(refit).observe(fp);
+      },
+      /** Open over the text for a moment, rather than docked beside it. */
+      peeking: () => tight && peek && !rail.hidden,
+      closePeek() {
+        peek = false;
+        setAsked(false);
+        paint3();
+      }
+    };
+  }
+
+  // src/toast.ts
+  function makeToast(el3) {
+    let tid;
+    return (msg, ms = 2400, action) => {
+      const up = el3.classList.contains("show");
+      el3.textContent = msg;
+      if (action) {
+        const btn2 = document.createElement("button");
+        btn2.className = "fe-toast-act";
+        btn2.textContent = action.label;
+        btn2.title = action.label;
+        btn2.addEventListener("click", () => {
+          action.run();
+          el3.classList.remove("show");
+        });
+        el3.append(" \xB7 ", btn2);
+        ms = Math.max(ms, 6e3);
+      }
+      el3.classList.toggle("act", !!action);
+      raise(el3);
+      el3.classList.add("show");
+      if (up) comeAgain(el3);
+      clearTimeout(tid);
+      tid = setTimeout(() => el3.classList.remove("show"), ms);
+    };
+  }
+
+  // src/file-editing.ts
+  var editAgain = textPref("bfb-edit-again-v1", "", "tab");
+  function fileEditing(o) {
+    const { ext: ext2, path, href, page, state: state2, find, paint: paint3, render, paintMeta } = o;
+    const fe = document.getElementById("fe");
+    const editBox = document.getElementById("fe-fe");
+    const editBtn = document.getElementById("fe-fp-edit");
+    const toast = makeToast(document.getElementById("fe-toast"));
+    let statusTimer = 0;
+    const status = (t) => {
+      const el3 = document.getElementById("fe-status-text");
+      el3.textContent = t;
+      clearTimeout(statusTimer);
+      statusTimer = window.setTimeout(() => {
+        if (el3.textContent === t) {
+          el3.textContent = "";
+          paintMeta();
+        }
+      }, 8e3);
+    };
+    const home = homeDir(path);
+    const rootNow = () => editableRoot(path, editableFoldersOf(getSettings()), home);
+    editBtn.title = "Edit this file";
+    const askHere = () => askToAllow(path, home, editBtn).then((r) => !!r);
+    const noteAtButton = (msg) => {
+      const pop = document.createElement("div");
+      pop.id = "fe-allow";
+      pop.className = "fe-allow-note";
+      pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Cannot edit this file</div><p>${esc(msg)}</p>`;
+      const layer4 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
+      setTimeout(() => layer4.close("api"), 8e3);
+    };
+    const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
+    const all2 = (q2) => [...fileBar.querySelectorAll(q2)];
+    const mark = all2("#fe-fp-icon"), reads = all2("#fe-fp-column, #fe-fp-wrap"), acts = all2("#fe-fp-keep, #fe-fp-copy, #fe-fp-export");
+    let barOrder = [];
+    const oneBar = (on) => {
+      fe.classList.toggle("fe-file-editing", on);
+      const end = editBox.querySelector("#fe-fe-bar .fe-ed-end");
+      [...reads, ...acts].forEach((b) => b.toggleAttribute("data-icon", on));
+      const bar2 = end?.parentElement;
+      if (bar2 && end && on) {
+        barOrder = [...fileBar.children];
+        const lead = bar2.querySelector(".fe-ed-lead");
+        lead.prepend(...mark);
+        lead.after(...reads);
+        bar2.querySelector('[data-act="versions"]').before(...acts);
+        end.append(panes);
+      } else if (barOrder.length) {
+        fileBar.append(...barOrder);
+        document.getElementById("fe-ff").after(panes);
+        barOrder = [];
+      }
+    };
+    const edit2 = async () => {
+      if (state2.editor || editBtn.classList.contains("busy")) return;
+      if (!rootNow() && !await askHere()) return;
+      const root2 = rootNow();
+      if (!root2) return;
+      editBtn.classList.add("busy");
+      let doc;
+      try {
+        doc = await notes.fileRead(root2, path.slice(root2.length + 1));
+      } catch (err) {
+        const why = errorText(err, "Opening it for editing");
+        status(why);
+        noteAtButton(why);
+        editBtn.classList.remove("busy");
+        return;
+      }
+      const readingAt = readingOffset(page, doc.text);
+      askSidebar("editor", false);
+      const held3 = [...page.childNodes];
+      page.replaceChildren();
+      const restore = () => {
+        if (!page.firstChild) page.append(...held3);
+      };
+      page.style.display = "none";
+      editBox.hidden = false;
+      find.clear();
+      editBtn.classList.add("on");
+      state2.editor = await openFileEditor(editBox, {
+        root: root2,
+        rel: path.slice(root2.length + 1),
+        ext: ext2,
+        href,
+        doc,
+        startAt: () => readingAt,
+        status,
+        notify: (msg) => toast(msg, 5e3),
+        allowed: () => !!rootNow(),
+        allow: askHere,
+        noWrap: (fixed) => {
+          o.noWrap(fixed);
+        },
+        typed: (t) => paintMeta(t),
+        cannotEdit: (why) => {
+          status(why);
+          noteAtButton(why);
+        },
+        saved: (fresh) => {
+          state2.text = fresh;
+          paintMeta();
+        },
+        // the pill shows Saved
+        // The renamed file opens on its own page, still being edited.
+        rename: o.rename && ((anchor) => o.rename(anchor, (to) => {
+          editAgain.set(to);
+          go(fileHref(to));
+        })),
+        del: o.del && (() => o.del(root2, path.slice(root2.length + 1))),
+        // The file may have changed while editing (a reload from disk), so read it again.
+        closed: () => {
+          state2.editor = null;
+          editBox.hidden = true;
+          restore();
+          page.style.display = "";
+          editBtn.classList.remove("on");
+          oneBar(false);
+          askSidebar("editor", null);
+          fetchFileText(href).then((fresh) => {
+            state2.text = fresh;
+            paintMeta();
+          }).catch(() => {
+          }).finally(render);
+        },
+        comments: state2.comments ? { marks: () => state2.comments.marks(), open: (id) => {
+          o.showComments();
+          state2.comments.show(id);
+        }, fromSelection: () => {
+          o.showComments();
+          return state2.comments.fromSelection();
+        } } : void 0
+      });
+      editBtn.classList.remove("busy");
+      if (state2.editor) oneBar(true);
+      paint3();
+      if (!state2.editor) {
+        editBox.hidden = true;
+        restore();
+        page.style.display = "";
+        editBtn.classList.remove("on");
+        askSidebar("editor", null);
+        render();
+      }
+    };
+    editBtn.addEventListener("click", () => void edit2());
+    const saveChange = async (change) => {
+      if (state2.editor) return false;
+      if (!rootNow() && !await askHere()) return false;
+      const root2 = rootNow();
+      if (!root2) return false;
+      const rel = path.slice(root2.length + 1);
+      try {
+        const now2 = await notes.fileRead(root2, rel);
+        const next = change(now2.text);
+        if (next === null) {
+          toast("The file changed. Try again.");
+          state2.text = now2.text;
+          render();
+          return false;
+        }
+        const out = stampIfKept(next);
+        await notes.fileWrite(root2, rel, out, now2.mtime);
+        state2.text = out;
+        render();
+        return true;
+      } catch (err) {
+        toast(errorText(err, "Saving"));
+        return false;
+      }
+    };
+    if (editAgain.get() === path) {
+      editAgain.set("");
+      void edit2();
+    }
+    return {
+      edit: edit2,
+      saveChange,
+      status,
+      toast,
+      askHere,
+      /** The allowed folder this file is in, or null. */
+      root: rootNow
+    };
+  }
+
+  // src/file-live.ts
+  function followDisk(href, state2, show) {
+    const reloadEl = document.getElementById("fe-fp-reload");
+    let liveTimer = 0;
+    const live3 = (ok, label) => {
+      clearTimeout(liveTimer);
+      reloadEl.hidden = false;
+      reloadEl.classList.toggle("off", !ok);
+      reloadEl.textContent = ok ? "Updated from disk" : "Not watching for changes";
+      reloadEl.title = label;
+      if (ok) liveTimer = window.setTimeout(() => {
+        reloadEl.hidden = true;
+      }, 4e3);
+    };
+    let waiting = null;
+    const take = (fresh) => {
+      stopWaiting();
+      show(fresh);
+      live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
+      pulse(reloadEl);
+    };
+    const stopWaiting = () => {
+      waiting = null;
+      reloadEl.classList.remove("waiting");
+      reloadEl.removeAttribute("role");
+      reloadEl.removeAttribute("tabindex");
+    };
+    reloadEl.addEventListener("click", () => {
+      if (waiting !== null) take(waiting);
+    });
+    reloadEl.addEventListener("keydown", (e) => {
+      if (waiting !== null && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        take(waiting);
+      }
+    });
+    watch((current5) => fetchFileText(href).then((fresh) => {
+      if (!current5()) return;
+      if (fresh === state2.text) {
+        if (waiting !== null) {
+          stopWaiting();
+          reloadEl.hidden = true;
+        }
+        return;
+      }
+      if (fresh === waiting) return;
+      if (getSettings().followDisk === false) {
+        waiting = fresh;
+        clearTimeout(liveTimer);
+        reloadEl.hidden = false;
+        reloadEl.classList.remove("off");
+        reloadEl.classList.add("waiting");
+        reloadEl.setAttribute("role", "button");
+        reloadEl.tabIndex = 0;
+        reloadEl.textContent = "Changed on disk \xB7 Reload";
+        reloadEl.title = "The file changed elsewhere. Click to show it.";
+        return;
+      }
+      take(fresh);
+    }).catch(() => {
+      if (current5()) {
+        stopWaiting();
+        live3(false, "not watching");
+      }
+    }), { pause: () => !!state2.editor });
+  }
+
+  // src/file-page.ts
+  var scrollPref = jsonPref("bfb-page-scroll-v1", {}, (v) => !!v && typeof v === "object");
+  var columnPref = textPref("bfb-page-column-v2");
+  var columnHeard = null;
+  function setColumn(mode) {
+    columnPref.set(mode);
+    columnHeard?.();
+  }
+  var oldColumnPref = textPref("bfb-page-column-v1");
+  var COLUMN_MODES = ["unset", "xl", "lg", "md"];
+  var COLUMN_WIDTHS = { unset: "full", xl: "150ch", lg: "130ch", md: "80ch" };
+  var COLUMN_NAMES = { unset: "Full", xl: "Wide", lg: "Medium", md: "Narrow" };
+  function columnMode(value2) {
+    if (value2 === true || value2 === "1") return "md";
+    return COLUMN_MODES.includes(value2) ? value2 : "unset";
+  }
+  function savedColumnMode(fallback) {
+    return columnMode(columnPref.get() || oldColumnPref.get() || fallback);
+  }
+  function parseExcludedExtensions(value2) {
+    return [...new Set(value2.split(/[\s,]+/).map((x2) => x2.replace(/^\*?\./, "").toLowerCase()).filter((x2) => /^[a-z0-9][a-z0-9_-]*$/.test(x2)))];
+  }
+  var renderBody = (text2, ext2, href) => renderFile(text2, ext2, href, "page");
   function scrollMemory() {
     return scrollPref.get();
   }
@@ -35422,56 +35831,15 @@ ${d.message}` : d.message;
         </aside>
       </div>`;
   }
-  var TOC_ROOMY = 1e3;
-  var RAIL_ROOM = { toc: 240 + 16 + 16, cm: 320 + 16 + 16 };
-  function goLinePlain(page, [from, to]) {
-    const rows2 = page.querySelectorAll(".fe-cl");
-    if (!rows2[from - 1]) return false;
-    for (let n = from; n <= Math.min(to, rows2.length); n++) rows2[n - 1].classList.add("at");
-    rows2[from - 1].scrollIntoView({ block: "center" });
-    return true;
-  }
-  function goLineRendered(page, text2, line2) {
-    const words5 = (text2.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
-    if (!words5.length) return false;
-    const flat2 = (s) => s.replace(/\s+/g, " ").trim();
-    for (const n of [8, 4, 2, 1]) {
-      const want = words5.slice(0, n).join(" ");
-      const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat2(b.textContent ?? "").includes(want)).pop();
-      if (!hit) continue;
-      hit.scrollIntoView({ block: "center" });
-      hit.classList.add("fe-area-flash");
-      setTimeout(() => hit.classList.remove("fe-area-flash"), 1600);
-      return true;
-    }
-    return false;
-  }
-  function readingOffset(page, text2) {
-    if (page.scrollTop < 8) return 0;
-    const top2 = page.getBoundingClientRect().top;
-    const blocks2 = page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,td,.fe-cl");
-    for (let i3 = 0; i3 < blocks2.length && i3 < 2e4; i3++) {
-      const r = blocks2[i3].getBoundingClientRect();
-      if (r.bottom <= top2) continue;
-      const words5 = (blocks2[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
-      for (const n of [6, 3, 1]) {
-        const at2 = text2.indexOf(words5.slice(0, n).join(" "));
-        if (words5[0] && at2 >= 0) return at2;
-      }
-      return 0;
-    }
-    return 0;
-  }
   function mountFileContent(opts) {
     const { ext: ext2, rawPath, href } = opts;
-    let text2 = opts.text;
-    setPageDoc({ path: rawPath, text: () => text2, save: (change) => saveChange(change) });
+    const state2 = { text: opts.text, raw: false, headings: 0, editor: null, comments: null };
+    setPageDoc({ path: rawPath, text: () => state2.text, save: (change) => editing2.saveChange(change) });
     const page = document.getElementById("fe-page");
     page.tabIndex = -1;
     page.focus({ preventScroll: true });
     const toc = document.getElementById("fe-toc");
-    const rail = document.getElementById("fe-toc-rail");
-    const tocBtn = document.getElementById("fe-fp-toc");
+    const card5 = document.getElementById("fe-toc-rail");
     const rawBtn = document.getElementById("fe-fp-raw");
     const colBtn = document.getElementById("fe-fp-column");
     const findBox = document.getElementById("fe-ff");
@@ -35483,14 +35851,10 @@ ${d.message}` : d.message;
       document.getElementById("fe-ff-next")
     );
     const isMd = isMarkdownExt(ext2);
-    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => text2, open: (path, line2) => opts.openAt?.(path, line2) });
-    let raw = false;
-    let headings = 0;
-    let tocOpen = tocPref.get();
-    let tight = false, peek = askedPref.get() === opts.rawPath;
+    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts.openAt?.(path, line2) });
     let column = savedColumnMode(opts.column);
     const fe = document.getElementById("fe");
-    const paintMeta = (shown3 = text2) => {
+    const paintMeta = (shown3 = state2.text) => {
       const fm2 = fileMeta(shown3, ext2, rawPath);
       const row4 = document.getElementById("fe-status-meta");
       if (row4) row4.innerHTML = metaChips(fm2);
@@ -35505,46 +35869,25 @@ ${d.message}` : d.message;
       const next = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length];
       const named2 = (m) => m === "unset" ? "Full" : `${COLUMN_NAMES[m]} (${COLUMN_WIDTHS[m]})`;
       colBtn.title = `Reading width: ${named2(column)}. Click for ${named2(next)}`;
-      colBtn.style.display = isMd && !raw ? "" : "none";
-      rawBtn.style.display = editor ? "none" : "";
-      const cmOpen = comments?.open() ?? 0;
-      const hasToc = headings >= 2 && !editor;
-      const tab = code2 ? "toc" : railTab === "toc" && !hasToc ? "cm" : railTab;
-      const open2 = tight ? peek : tocOpen;
-      rail.hidden = !(isMd || code2) || !open2 || (tab === "cm" ? railTab !== "cm" && !cmOpen : !hasToc);
-      rail.dataset.tab = tab;
-      toc.hidden = tab !== "toc";
-      cmBox.hidden = tab !== "cm";
-      rail.querySelector(".fe-rail-ico").innerHTML = tab === "cm" ? UI_ICON.comment : UI_ICON.contents;
-      rail.querySelector(".fe-rail-name").textContent = tab === "cm" ? "Comments" : code2 ? "Symbols" : "On this page";
-      cmN.textContent = tab === "cm" && cmOpen ? String(cmOpen) : "";
-      cmBtn.hidden = !isMd;
-      tocBtn.hidden = !hasToc;
-      tocBtn.disabled = raw && isMd;
-      for (const [b, t] of [[tocBtn, "toc"], [cmBtn, "cm"]]) {
-        const on = !rail.hidden && tab === t;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", String(on));
-      }
-      cmBtnN.textContent = cmOpen ? String(cmOpen) : "";
-      rail.classList.toggle("peek", tight && peek);
-      if (!rail.hidden) railBox.apply();
-      findBox.hidden = !!editor;
+      colBtn.style.display = isMd && !state2.raw ? "" : "none";
+      rawBtn.style.display = state2.editor ? "none" : "";
+      rail.paint();
+      findBox.hidden = !!state2.editor;
     };
     const iconBtn3 = document.getElementById("fe-fp-icon");
     iconBtn3.hidden = !isMd;
     if (isMd) wireMarkPicker(iconBtn3);
     const render = () => {
       if (isMd) {
-        if (learnDoc(rawPath, text2)) opts.iconChanged?.();
+        if (learnDoc(rawPath, state2.text)) opts.iconChanged?.();
         showMark(iconBtn3, rawPath);
       }
       paintMeta();
       const top2 = page.scrollTop, spot = spotOf2(page);
-      const diags = diagnose(ext2, text2);
-      const fmEnd = isMd && !raw && /^---\r?\n/.test(text2) ? text2.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
+      const diags = diagnose(ext2, state2.text);
+      const fmEnd = isMd && !state2.raw && /^---\r?\n/.test(state2.text) ? state2.text.split("\n").findIndex((l, k) => k > 0 && /^(---|\.\.\.)\s*$/.test(l)) + 1 : 0;
       const inBox = fmEnd > 0 ? diags.filter((d) => d.line <= fmEnd) : [];
-      page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (raw ? renderCode(text2, JSONL_EXTS.has(ext2) ? "json" : ext2) : renderBody(text2, ext2, href));
+      page.innerHTML = diagStrip(diags.filter((d) => !inBox.includes(d))) + (state2.raw ? renderCode(state2.text, JSONL_EXTS.has(ext2) ? "json" : ext2) : renderBody(state2.text, ext2, href));
       const box3 = inBox.length ? page.querySelector(".fe-md-fm") : null;
       if (box3) box3.closest("details")?.setAttribute("open", "");
       if (box3) box3.insertAdjacentHTML("beforeend", `<div class="fe-md-fm-warn notice" data-tone="warn">${inBox.map(diagRow).join("")}<span class="fe-md-fm-note">Shown as written; a strict YAML reader would not accept it.</span></div>`);
@@ -35552,88 +35895,24 @@ ${d.message}` : d.message;
       markRows(page.querySelectorAll(".fe-cl"), diags);
       clearTabs();
       drawInParts(page);
-      headings = code2 ? code2.draw(toc) : !raw && isMd ? buildToc(page, toc) : 0;
+      state2.headings = code2 ? code2.draw(toc) : !state2.raw && isMd ? buildToc(page, toc) : 0;
       page.scrollTop = topOf(page, spot) ?? top2;
-      rawBtn.classList.toggle("on", raw);
+      rawBtn.classList.toggle("on", state2.raw);
       paint3();
       if (code2) code2.spy(toc);
       else spy(page, toc);
       find.refresh();
-      comments?.redraw();
+      state2.comments?.redraw();
     };
-    let editor = null;
-    const cmBox = document.getElementById("fe-cm");
-    const cmN = document.getElementById("fe-cm-n");
-    const cmBtn = document.getElementById("fe-fp-cm");
-    const cmBtnN = document.getElementById("fe-fp-cm-n");
-    let comments = null;
-    let railTab = railTabPref.get();
-    let asked = peek;
-    const setAsked = (v) => {
-      asked = v;
-      askedPref.set(v ? rawPath : "");
-    };
-    const showPane = (t) => {
-      railTab = t;
-      railTabPref.set(t);
-      setAsked(true);
-      tight = measureTight();
-      if (tight) peek = true;
-      else if (!tocOpen) {
-        tocOpen = true;
-        tocPref.set(true);
-      }
-      paint3();
-      if (t === "toc") spy(page, toc);
-    };
-    const togglePane = (t) => {
-      if (rail.hidden || rail.dataset.tab !== t) {
-        showPane(t);
-        return;
-      }
-      setAsked(false);
-      if (tight) peek = false;
-      else {
-        tocOpen = false;
-        tocPref.set(false);
-      }
-      paint3();
-    };
-    const fp = document.getElementById("fe-fp");
-    const measureTight = () => {
-      if (!fp || fp.clientWidth < TOC_ROOMY) return true;
-      const md2 = page.querySelector(".fe-md");
-      if (!md2) return !!code2;
-      const textRight = md2.getBoundingClientRect().right - parseFloat(getComputedStyle(md2).paddingRight);
-      if (railBox.placed(railTab)) return false;
-      return fp.getBoundingClientRect().right - textRight < RAIL_ROOM[railTab];
-    };
-    const refit = () => {
-      const was = tight;
-      tight = measureTight();
-      if (tight !== was) {
-        peek = tight && asked;
-        paint3();
-      } else if (!rail.hidden) railBox.apply();
-    };
-    const railBox = wireRailBox(rail, () => rail.dataset.tab === "cm" ? cmBtn : tocBtn, () => refit());
-    if (fp) tight = fp.clientWidth < TOC_ROOMY;
+    const rail = fileRail({ path: rawPath, page, toc, card: card5, isMd, code: code2, state: state2, paint: paint3 });
     render();
-    refit();
-    if (fp) new ResizeObserver(refit).observe(fp);
-    toc.addEventListener("click", (e) => {
-      if (tight && e.target.closest("a")) {
-        peek = false;
-        setAsked(false);
-        paint3();
-      }
-    });
+    rail.start();
     columnHeard = () => {
       const next = savedColumnMode(columnPref.get());
       if (next !== column) {
         column = next;
         paint3();
-        refit();
+        rail.refit();
       }
     };
     columnPref.onChange(columnHeard);
@@ -35641,18 +35920,18 @@ ${d.message}` : d.message;
       column = COLUMN_MODES[(COLUMN_MODES.indexOf(column) + 1) % COLUMN_MODES.length];
       columnPref.set(column);
       paint3();
-      refit();
+      rail.refit();
     });
     page.addEventListener("scroll", () => {
       if (code2) {
-        if (!rail.hidden) code2.spy(toc);
-      } else if (isMd && !raw) spy(page, toc);
+        if (!card5.hidden) code2.spy(toc);
+      } else if (isMd && !state2.raw) spy(page, toc);
     });
     page.addEventListener("click", (e) => {
       const row4 = e.target.closest(".fe-diag-row");
       if (!row4) return;
-      if (!raw) {
-        raw = true;
+      if (!state2.raw) {
+        state2.raw = true;
         render();
       }
       const line2 = page.querySelectorAll(".fe-cl")[Number(row4.dataset.line) - 1];
@@ -35689,7 +35968,7 @@ ${d.message}` : d.message;
     let wanted = lineFrom(location.hash);
     const toLine = () => {
       if (wanted) drawAll();
-      if (wanted && ((code2?.goLine(...wanted) ?? goLinePlain(page, wanted)) || !raw && !code2 && goLineRendered(page, text2, wanted[0]))) wanted = null;
+      if (wanted && ((code2?.goLine(...wanted) ?? goLinePlain(page, wanted)) || !state2.raw && !code2 && goLineRendered(page, state2.text, wanted[0]))) wanted = null;
     };
     toLine();
     window.addEventListener("hashchange", () => {
@@ -35707,224 +35986,67 @@ ${d.message}` : d.message;
       if (scrollTimer) clearTimeout(scrollTimer);
       rememberScroll(rawPath, held3() ? remembered : spotOf2(page));
     });
-    const toggleRaw = () => {
-      if (!editor) {
-        raw = !raw;
-        render();
-      }
-    };
-    const editBox = document.getElementById("fe-fe");
-    const editBtn = document.getElementById("fe-fp-edit");
-    const toast = makeToast(document.getElementById("fe-toast"));
-    let statusTimer = 0;
-    const status = (t) => {
-      const el3 = document.getElementById("fe-status-text");
-      el3.textContent = t;
-      clearTimeout(statusTimer);
-      statusTimer = window.setTimeout(() => {
-        if (el3.textContent === t) {
-          el3.textContent = "";
-          paintMeta();
-        }
-      }, 8e3);
-    };
-    const home = homeDir(rawPath);
-    const rootNow = () => editableRoot(rawPath, editableFoldersOf(getSettings()), home);
-    editBtn.title = "Edit this file";
-    const askHere = () => askToAllow(rawPath, home, editBtn).then((r) => !!r);
-    const noteAtButton = (msg) => {
-      const pop = document.createElement("div");
-      pop.id = "fe-allow";
-      pop.className = "fe-allow-note";
-      pop.innerHTML = `<div class="fe-allow-title">${UI_ICON.lock}Cannot edit this file</div><p>${esc(msg)}</p>`;
-      const layer4 = openLayer(pop, { kind: "popover", anchor: editBtn, align: "end", offset: 8, role: "alert", group: "allow", focus: "none" });
-      setTimeout(() => layer4.close("api"), 8e3);
-    };
-    const fileBar = document.getElementById("fe-fp-bar"), panes = fileBar.querySelector(".fe-fp-panes");
-    const all2 = (q2) => [...fileBar.querySelectorAll(q2)];
-    const mark = all2("#fe-fp-icon"), reads = all2("#fe-fp-column, #fe-fp-wrap"), acts = all2("#fe-fp-keep, #fe-fp-copy, #fe-fp-export");
-    let barOrder = [];
-    const oneBar = (on) => {
-      fe.classList.toggle("fe-file-editing", on);
-      const end = editBox.querySelector("#fe-fe-bar .fe-ed-end");
-      [...reads, ...acts].forEach((b) => b.toggleAttribute("data-icon", on));
-      const bar2 = end?.parentElement;
-      if (bar2 && end && on) {
-        barOrder = [...fileBar.children];
-        const lead = bar2.querySelector(".fe-ed-lead");
-        lead.prepend(...mark);
-        lead.after(...reads);
-        bar2.querySelector('[data-act="versions"]').before(...acts);
-        end.append(panes);
-      } else if (barOrder.length) {
-        fileBar.append(...barOrder);
-        findBox.after(panes);
-        barOrder = [];
-      }
-    };
-    const edit2 = async () => {
-      if (editor || editBtn.classList.contains("busy")) return;
-      if (!rootNow() && !await askHere()) return;
-      const root2 = rootNow();
-      if (!root2) return;
-      editBtn.classList.add("busy");
-      let doc;
-      try {
-        doc = await notes.fileRead(root2, rawPath.slice(root2.length + 1));
-      } catch (err) {
-        const why = errorText(err, "Opening it for editing");
-        status(why);
-        noteAtButton(why);
-        editBtn.classList.remove("busy");
-        return;
-      }
-      const readingAt = readingOffset(page, doc.text);
-      askSidebar("editor", false);
-      const held4 = [...page.childNodes];
-      page.replaceChildren();
-      const restore = () => {
-        if (!page.firstChild) page.append(...held4);
-      };
-      page.style.display = "none";
-      editBox.hidden = false;
-      find.clear();
-      editBtn.classList.add("on");
-      editor = await openFileEditor(editBox, {
-        root: root2,
-        rel: rawPath.slice(root2.length + 1),
-        ext: ext2,
-        href,
-        doc,
-        startAt: () => readingAt,
-        status,
-        notify: (msg) => toast(msg, 5e3),
-        allowed: () => !!rootNow(),
-        allow: askHere,
-        noWrap: (fixed) => {
-          wrapFixed = fixed;
-          syncWrap();
-        },
-        typed: (t) => paintMeta(t),
-        cannotEdit: (why) => {
-          status(why);
-          noteAtButton(why);
-        },
-        saved: (fresh) => {
-          text2 = fresh;
-          paintMeta();
-        },
-        // the pill shows Saved
-        // The renamed file opens on its own page, still being edited.
-        rename: opts.rename && ((anchor) => opts.rename(anchor, (to) => {
-          editAgain.set(to);
-          go(fileHref(to));
-        })),
-        del: opts.del && (() => opts.del(root2, rawPath.slice(root2.length + 1))),
-        // The file may have changed while editing (a reload from disk), so read it again.
-        closed: () => {
-          editor = null;
-          editBox.hidden = true;
-          restore();
-          page.style.display = "";
-          editBtn.classList.remove("on");
-          oneBar(false);
-          askSidebar("editor", null);
-          fetchFileText(href).then((fresh) => {
-            text2 = fresh;
-            paintMeta();
-          }).catch(() => {
-          }).finally(render);
-        },
-        comments: comments ? { marks: () => comments.marks(), open: (id) => {
-          showComments();
-          comments.show(id);
-        }, fromSelection: () => {
-          showComments();
-          return comments.fromSelection();
-        } } : void 0
-      });
-      editBtn.classList.remove("busy");
-      if (editor) oneBar(true);
-      paint3();
-      if (!editor) {
-        editBox.hidden = true;
-        restore();
-        page.style.display = "";
-        editBtn.classList.remove("on");
-        askSidebar("editor", null);
-        render();
-      }
-    };
-    editBtn.addEventListener("click", () => void edit2());
-    const saveChange = async (change) => {
-      if (editor) return false;
-      if (!rootNow() && !await askHere()) return false;
-      const root2 = rootNow();
-      if (!root2) return false;
-      const rel = rawPath.slice(root2.length + 1);
-      try {
-        const now2 = await notes.fileRead(root2, rel);
-        const next = change(now2.text);
-        if (next === null) {
-          toast("The file changed. Try again.");
-          text2 = now2.text;
-          render();
-          return false;
-        }
-        const out = stampIfKept(next);
-        await notes.fileWrite(root2, rel, out, now2.mtime);
-        text2 = out;
-        render();
-        return true;
-      } catch (err) {
-        toast(errorText(err, "Saving"));
-        return false;
-      }
-    };
-    if (editAgain.get() === rawPath) {
-      editAgain.set("");
-      void edit2();
-    }
-    const showComments = () => showPane("cm");
-    const toggleComments = () => togglePane("cm");
-    if (isMd) comments = mountComments({
-      page,
-      box: cmBox,
-      href,
-      path: rawPath,
-      root: rootNow,
-      rel: () => rawPath.slice((rootNow() ?? "").length + 1),
-      text: () => text2,
-      allow: askHere,
-      status,
-      toast,
-      changed: () => {
-        paint3();
-        editor?.marks();
-      },
-      reveal: showComments,
-      toggle: toggleComments,
-      picked: (span2) => editor?.select(span2.offset, span2.offset + span2.length),
-      view: () => editor && !editor.dirty() ? document.querySelector("#fe-fe-view:not([hidden])") : null,
-      editing: () => !!editor,
-      edited: (fresh) => {
-        text2 = fresh;
-        paintMeta();
-        render();
-      },
-      raw: () => raw
-    });
-    cmBtn.addEventListener("click", toggleComments);
-    tocBtn.addEventListener("click", () => togglePane("toc"));
-    document.getElementById("fe-ff-q").addEventListener("input", () => setTimeout(() => comments?.redraw(), 0));
-    rawBtn.addEventListener("click", toggleRaw);
     const wrapBtn = document.getElementById("fe-fp-wrap");
     let wrapFixed = false;
+    const toggleRaw = () => {
+      if (!state2.editor) {
+        state2.raw = !state2.raw;
+        render();
+      }
+    };
     const syncWrap = () => {
       wrapBtn.classList.toggle("on", !wrapFixed && fe.dataset.wrap === "on");
       wrapBtn.disabled = wrapFixed;
       wrapBtn.title = wrapFixed ? "A file this large does not wrap while editing" : "Wrap long lines in raw text and code";
     };
+    const editing2 = fileEditing({
+      ext: ext2,
+      path: rawPath,
+      href,
+      page,
+      state: state2,
+      find,
+      paint: paint3,
+      render,
+      paintMeta,
+      rename: opts.rename,
+      del: opts.del,
+      showComments: () => rail.show("cm"),
+      noWrap: (fixed) => {
+        wrapFixed = fixed;
+        syncWrap();
+      }
+    });
+    const { toast, status } = editing2;
+    if (isMd) state2.comments = mountComments({
+      page,
+      box: document.getElementById("fe-cm"),
+      href,
+      path: rawPath,
+      root: editing2.root,
+      rel: () => rawPath.slice((editing2.root() ?? "").length + 1),
+      text: () => state2.text,
+      allow: editing2.askHere,
+      status,
+      toast,
+      changed: () => {
+        paint3();
+        state2.editor?.marks();
+      },
+      reveal: () => rail.show("cm"),
+      toggle: () => rail.toggle("cm"),
+      picked: (span2) => state2.editor?.select(span2.offset, span2.offset + span2.length),
+      view: () => state2.editor && !state2.editor.dirty() ? document.querySelector("#fe-fe-view:not([hidden])") : null,
+      editing: () => !!state2.editor,
+      edited: (fresh) => {
+        state2.text = fresh;
+        paintMeta();
+        render();
+      },
+      raw: () => state2.raw
+    });
+    document.getElementById("fe-ff-q").addEventListener("input", () => setTimeout(() => state2.comments?.redraw(), 0));
+    rawBtn.addEventListener("click", toggleRaw);
     syncWrap();
     wrapBtn.addEventListener("click", () => {
       const s = getSettings();
@@ -35934,94 +36056,30 @@ ${d.message}` : d.message;
       syncWrap();
     });
     document.getElementById("fe-fp-copy").addEventListener("click", () => {
-      void copyWithCheck(document.getElementById("fe-fp-copy"), text2).then((ok) => {
+      void copyWithCheck(document.getElementById("fe-fp-copy"), state2.text).then((ok) => {
         if (!ok) document.getElementById("fe-status-text").textContent = "copy failed";
       });
     });
     const exportBtn = document.getElementById("fe-fp-export");
     exportBtn.hidden = !isMd;
-    if (isMd) wireDocExport(exportBtn, () => ({ text: text2, href }), page, toast);
-    const reloadEl = document.getElementById("fe-fp-reload");
-    let liveTimer = 0;
-    const live3 = (ok, label) => {
-      clearTimeout(liveTimer);
-      reloadEl.hidden = false;
-      reloadEl.classList.toggle("off", !ok);
-      reloadEl.textContent = ok ? "Updated from disk" : "Not watching for changes";
-      reloadEl.title = label;
-      if (ok) liveTimer = window.setTimeout(() => {
-        reloadEl.hidden = true;
-      }, 4e3);
-    };
-    let waiting = null;
-    const take = (fresh) => {
-      stopWaiting();
-      text2 = fresh;
+    if (isMd) wireDocExport(exportBtn, () => ({ text: state2.text, href }), page, toast);
+    followDisk(href, state2, (fresh) => {
+      state2.text = fresh;
       paintMeta();
       render();
-      live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
-      pulse(reloadEl);
-    };
-    const stopWaiting = () => {
-      waiting = null;
-      reloadEl.classList.remove("waiting");
-      reloadEl.removeAttribute("role");
-      reloadEl.removeAttribute("tabindex");
-    };
-    reloadEl.addEventListener("click", () => {
-      if (waiting !== null) take(waiting);
     });
-    reloadEl.addEventListener("keydown", (e) => {
-      if (waiting !== null && (e.key === "Enter" || e.key === " ")) {
-        e.preventDefault();
-        take(waiting);
-      }
-    });
-    watch((current5) => fetchFileText(href).then((fresh) => {
-      if (!current5()) return;
-      if (fresh === text2) {
-        if (waiting !== null) {
-          stopWaiting();
-          reloadEl.hidden = true;
-        }
-        return;
-      }
-      if (fresh === waiting) return;
-      if (getSettings().followDisk === false) {
-        waiting = fresh;
-        clearTimeout(liveTimer);
-        reloadEl.hidden = false;
-        reloadEl.classList.remove("off");
-        reloadEl.classList.add("waiting");
-        reloadEl.setAttribute("role", "button");
-        reloadEl.tabIndex = 0;
-        reloadEl.textContent = "Changed on disk \xB7 Reload";
-        reloadEl.title = "The file changed elsewhere. Click to show it.";
-        return;
-      }
-      take(fresh);
-    }).catch(() => {
-      if (current5()) {
-        stopWaiting();
-        live3(false, "not watching");
-      }
-    }), { pause: () => !!editor });
     return {
       toggleRaw,
-      edit: () => void edit2(),
-      comment: (a) => !editor && !!comments?.act(a),
-      commentable: () => !editor && !!comments,
-      commentHeld: () => !editor && !!comments?.held(),
-      peeking: () => tight && peek && !rail.hidden && !comments?.held(),
-      closePeek: () => {
-        peek = false;
-        setAsked(false);
-        paint3();
-      },
-      editing: () => !!editor,
-      unsaved: () => !!editor?.dirty(),
+      edit: () => void editing2.edit(),
+      comment: (a) => !state2.editor && !!state2.comments?.act(a),
+      commentable: () => !state2.editor && !!state2.comments,
+      commentHeld: () => !state2.editor && !!state2.comments?.held(),
+      peeking: () => rail.peeking() && !state2.comments?.held(),
+      closePeek: rail.closePeek,
+      editing: () => !!state2.editor,
+      unsaved: () => !!state2.editor?.dirty(),
       setText(fresh) {
-        text2 = fresh;
+        state2.text = fresh;
         paintMeta();
         render();
         toLine();
@@ -47812,57 +47870,7 @@ ${rows2.join("\n")}`, name: name2 };
     };
   }
 
-  // src/settings-ui.ts
-  var reloadWhenSaved = (say2) => {
-    void Promise.all([kvFlush(), new Promise((r) => setTimeout(r, 600))]).then(([stored]) => {
-      if (stored) reload();
-      else say2("Chrome did not store every change. Nothing was reloaded, and this page still has them.");
-    });
-  };
-  var LOOKS = [["bfb-palette", palettePref], ["bfb-sky", skyPref], ["bfb-glow", glowPref], ["bfb-motion", motionPref]];
-  var PARTS = [["sky", skyPref], ["glow", glowPref], ["motion", motionPref]];
-  var KEY_NAMES = {
-    "bfb-settings-v1": "Settings",
-    "bfb-saved-v1": "Saved",
-    "bfb-recents-v1": "History",
-    "bfb-ask-history-v1": "Ask chats",
-    "bfb-tags-v1": "Tags",
-    "bfb-tag-colours-v1": "Tag colours",
-    "bfb-icon-rules-v1": "Icon rules",
-    "bfb-palette": "Palette",
-    "bfb-sky": "Gradient shape",
-    "bfb-glow": "Gradient colours",
-    "bfb-motion": "Gradient movement",
-    "bfb-sky-last": "Last gradient shape",
-    "bfb-glow-last": "Last gradient colours",
-    "bfb-motion-last": "Last gradient movement",
-    "bfb-theme": "Mode",
-    "bfb-view": "View",
-    "bfb-sort-v1": "Sort",
-    "bfb-group-v1": "Group",
-    "bfb-density": "Detail",
-    "bfb-font-text": "Text font",
-    "bfb-font-head": "Heading font",
-    "bfb-font-code": "Code font",
-    "bfb-app-icon": "App icon",
-    "bfb-col-widths-v1": "Column widths",
-    "bfb-keys-v1": "Keys",
-    "bfb-key-own-v1": "Your keys",
-    "bfb-preview-layout-v1": "Preview"
-  };
-  var keyName = (k) => KEY_NAMES[k] ?? k.replace(/^bfb-/, "").replace(/-v\d+$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
-  var listSize = (text2) => {
-    try {
-      const v = JSON.parse(text2 ?? "null");
-      return Array.isArray(v) ? v.length : null;
-    } catch {
-      return null;
-    }
-  };
-  function homeAddress() {
-    const home = homeDir(decodeURIComponent(location.pathname));
-    return home ? fileHref(home + "/") + "#home" : "";
-  }
+  // src/settings-rules.ts
   var RULE_SUGGESTIONS = [
     { name: "Images", pattern: "\\.(png|jpe?g|gif|webp|svg|avif|heic)$", label: "IMG", glyph: "image", color: "purple" },
     { name: "Archives", pattern: "\\.(zip|tar|gz|tgz|rar|7z|xz)$", label: "ZIP", glyph: "archive", color: "orange" },
@@ -47877,18 +47885,7 @@ ${rows2.join("\n")}`, name: name2 };
     { name: "Readme", pattern: "^readme", label: "RDM", glyph: "book", color: "blue" },
     { name: "Claude", pattern: "(^claude\\.md$|\\.claude$)", label: "Cld", glyph: "sparkle", color: "orange" }
   ];
-  var paintDpLook = () => {
-  };
-  function initSettingsUi(app2, listing) {
-    const { fe, settings, toast } = app2;
-    const v = (id) => el(id);
-    upgradeControls(el("fe-settings-modal"));
-    const refreshWeb = initWebSettings(toast);
-    const refreshOpenWith = initOpenWithSettings(settings, toast);
-    const refreshLenses = initLensSettings(app2, settings, toast);
-    const refreshFileMenu = initFileMenuSettings(settings, toast);
-    const refreshFolderViews = initFolderViewSettings(app2, listing, toast);
-    const resetKeys = initKeySettings(toast);
+  function initIconRules(app2, listing, toast) {
     const badRegex = (p) => {
       try {
         new RegExp(p, "i");
@@ -47924,7 +47921,7 @@ ${rows2.join("\n")}`, name: name2 };
       tryName();
     }
     function tryName() {
-      const input = v("fe-st-rule-try"), out = el("fe-st-rule-try-out");
+      const input = el("fe-st-rule-try"), out = el("fe-st-rule-try-out");
       const raw = input.value;
       els(".fe-rule.win", el("fe-st-rules-list")).forEach((r2) => r2.classList.remove("win"));
       if (!raw.trim()) {
@@ -47997,11 +47994,11 @@ ${rows2.join("\n")}`, name: name2 };
       if (!hit) return;
       const t = e.target;
       if (t.closest(".fe-st-rule-del")) {
-        const undo3 = rulesUndo();
+        const undo2 = rulesUndo();
         app2.iconRules.splice(hit[1], 1);
         saveRules();
         renderRulesList();
-        toast("Rule deleted", 8e3, undo3);
+        toast("Rule deleted", 8e3, undo2);
       } else if (t.closest(".fe-rule-ico")) openRulePop(hit[1], t.closest(".fe-rule-ico"));
     });
     el("fe-st-rule-sugg").addEventListener("click", (e) => {
@@ -48019,11 +48016,11 @@ ${rows2.join("\n")}`, name: name2 };
       els(".fe-st-rule-pattern", rulesList).pop()?.focus();
     });
     el("fe-st-reset-rules").addEventListener("click", () => {
-      const undo3 = rulesUndo();
+      const undo2 = rulesUndo();
       app2.iconRules = DEFAULT_ICON_RULES.map((r) => ({ ...r }));
       saveRules();
       renderRulesList();
-      toast("Icon rules reset", 8e3, undo3);
+      toast("Icon rules reset", 8e3, undo2);
     });
     let pop = null;
     const closePop = () => pop?.close("api");
@@ -48074,6 +48071,335 @@ ${rows2.join("\n")}`, name: name2 };
       });
       pop = openLayer(box3, { kind: "popover", anchor, offset: 6, group: "menu", focus: box3.querySelector(".fe-rp-g.on") ?? "first" });
     }
+    return { render: renderRulesList, close: closePop };
+  }
+
+  // src/settings-data.ts
+  var reloadWhenSaved = (say2) => {
+    void Promise.all([kvFlush(), new Promise((r) => setTimeout(r, 600))]).then(([stored]) => {
+      if (stored) reload();
+      else say2("Chrome did not store every change. Nothing was reloaded, and this page still has them.");
+    });
+  };
+  var KEY_NAMES = {
+    "bfb-settings-v1": "Settings",
+    "bfb-saved-v1": "Saved",
+    "bfb-recents-v1": "History",
+    "bfb-ask-history-v1": "Ask chats",
+    "bfb-tags-v1": "Tags",
+    "bfb-tag-colours-v1": "Tag colours",
+    "bfb-icon-rules-v1": "Icon rules",
+    "bfb-palette": "Palette",
+    "bfb-sky": "Gradient shape",
+    "bfb-glow": "Gradient colours",
+    "bfb-motion": "Gradient movement",
+    "bfb-sky-last": "Last gradient shape",
+    "bfb-glow-last": "Last gradient colours",
+    "bfb-motion-last": "Last gradient movement",
+    "bfb-theme": "Mode",
+    "bfb-view": "View",
+    "bfb-sort-v1": "Sort",
+    "bfb-group-v1": "Group",
+    "bfb-density": "Detail",
+    "bfb-font-text": "Text font",
+    "bfb-font-head": "Heading font",
+    "bfb-font-code": "Code font",
+    "bfb-app-icon": "App icon",
+    "bfb-col-widths-v1": "Column widths",
+    "bfb-keys-v1": "Keys",
+    "bfb-key-own-v1": "Your keys",
+    "bfb-preview-layout-v1": "Preview"
+  };
+  var keyName = (k) => KEY_NAMES[k] ?? k.replace(/^bfb-/, "").replace(/-v\d+$/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+  var listSize = (text2) => {
+    try {
+      const v = JSON.parse(text2 ?? "null");
+      return Array.isArray(v) ? v.length : null;
+    } catch {
+      return null;
+    }
+  };
+  function initDataSettings(settings, toast) {
+    const stamp = () => {
+      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}`;
+    };
+    const partsBox = el("fe-st-export-parts");
+    partsBox.addEventListener("change", (e) => {
+      const sw2 = e.target;
+      if (!sw2.dataset.part) return;
+      settings.exportParts = { ...settings.exportParts, [sw2.dataset.part]: sw2.checked };
+      saveSettings(settings);
+      el("fe-st-export").disabled = !EXPORT_PARTS.some((p) => partOn(settings.exportParts, p));
+    });
+    el("fe-st-export").addEventListener("click", async () => {
+      const data = {};
+      for (const [k, v] of Object.entries(exportAll())) if (keepKey(k, settings.exportParts)) data[k] = v;
+      const webPart = EXPORT_PARTS.find((p) => p.id === "web");
+      if (partOn(settings.exportParts, webPart) && typeof chrome !== "undefined" && chrome.storage?.local) {
+        const all2 = await chrome.storage.local.get(null);
+        for (const [k, v] of Object.entries(all2)) if (webKey(k)) data[k] = v;
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `bfb-settings-${stamp()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+      toast(`Saved ${a.download}`);
+    });
+    const planBox = el("fe-st-import-plan");
+    let pending3 = null;
+    let pendingWeb = {};
+    const hidePlan = () => {
+      pending3 = null;
+      pendingWeb = {};
+      planBox.hidden = true;
+    };
+    const short = (keys2, plan) => keys2.map((k) => {
+      const was = listSize(kvGet(k)), next = listSize(plan.writes[k]);
+      return keyName(k) + (was !== null && next !== null && was !== next ? `: ${was} to ${next}` : "");
+    }).slice(0, 6).join(", ") + (keys2.length > 6 ? `, and ${keys2.length - 6} more` : "");
+    el("fe-st-import").addEventListener("click", () => el("fe-st-import-file").click());
+    el("fe-st-import-file").addEventListener("change", function() {
+      const f = this.files?.[0];
+      this.value = "";
+      if (!f) return;
+      f.text().then((text2) => {
+        const data = JSON.parse(text2);
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("not an export");
+        pendingWeb = {};
+        let badWeb = 0;
+        for (const k of Object.keys(data)) {
+          if (!webKey(k)) continue;
+          if (webValueOk(k, data[k])) pendingWeb[k] = data[k];
+          else badWeb++;
+          delete data[k];
+        }
+        const webCount = Object.keys(pendingWeb).length;
+        const plan = planImport(data);
+        if (!plan.changed.length && !plan.added.length && !webCount) {
+          hidePlan();
+          toast("Nothing to change: this export matches what you have");
+          return;
+        }
+        pending3 = plan;
+        el("fe-st-import-plan-tx").textContent = `This file changes ${plan.changed.length} ${plan.changed.length !== 1 ? "items" : "item"}${plan.changed.length ? ` (${short(plan.changed, plan)})` : ""} and adds ${plan.added.length}${plan.added.length ? ` (${short(plan.added, plan)})` : ""}. ${plan.same} already match.` + (webCount ? ` It also replaces dark mode choices and marks with the file's (${webCount} ${webCount === 1 ? "entry" : "entries"}).` : "") + (badWeb ? ` ${badWeb} damaged ${badWeb === 1 ? "entry is" : "entries are"} left out.` : "");
+        planBox.hidden = false;
+      }).catch(() => {
+        hidePlan();
+        toast("That file is not a JSON export");
+      });
+    });
+    el("fe-st-import-cancel").addEventListener("click", hidePlan);
+    el("fe-st-import-apply").addEventListener("click", () => {
+      if (!pending3) return;
+      const n = importPlan(pending3);
+      const web = pendingWeb;
+      const webKeys = Object.keys(web);
+      hidePlan();
+      toast(`Imported ${n} setting${n !== 1 ? "s" : ""}${webKeys.length ? " and dark mode and marks" : ""}, reloading`);
+      if (!webKeys.length || typeof chrome === "undefined" || !chrome.storage?.local) {
+        reloadWhenSaved(toast);
+        return;
+      }
+      void chrome.storage.local.get(webKeys).then(async (was) => {
+        const old = {};
+        for (const k of webKeys) old[k] = k in was ? was[k] : null;
+        await chrome.storage.local.set({ [WEB_UNDO_KEY]: { at: Date.now(), old }, ...web });
+      }).finally(() => reloadWhenSaved(toast));
+    });
+    el("fe-st-reset").addEventListener("click", () => {
+      const n = resetPreferences();
+      toast(`Reset ${n} setting${n !== 1 ? "s" : ""}, reloading`);
+      reloadWhenSaved(toast);
+    });
+    const undo2 = takeUndo();
+    const putWebBack = async () => {
+      if (typeof chrome === "undefined" || !chrome.storage?.local) return false;
+      const rec = (await chrome.storage.local.get(WEB_UNDO_KEY))[WEB_UNDO_KEY];
+      if (!rec || Date.now() - rec.at > 12e4) return false;
+      const gone = Object.keys(rec.old).filter((k) => rec.old[k] === null);
+      const kept3 = Object.fromEntries(Object.entries(rec.old).filter(([, v]) => v !== null));
+      if (gone.length) await chrome.storage.local.remove(gone);
+      await chrome.storage.local.set(kept3);
+      await chrome.storage.local.remove(WEB_UNDO_KEY);
+      return true;
+    };
+    if (undo2) toast(`${undo2.label}: ${undo2.count} setting${undo2.count !== 1 ? "s" : ""}`, 12e3, { label: "Undo", run: () => {
+      undoWrites(undo2);
+      void putWebBack().finally(() => {
+        toast("Put back, reloading");
+        reloadWhenSaved(toast);
+      });
+    } });
+    else if (typeof chrome !== "undefined") void chrome.storage?.local?.get(WEB_UNDO_KEY).then((r) => {
+      const rec = r[WEB_UNDO_KEY];
+      if (rec && Date.now() - rec.at < 12e4) toast("Imported dark mode and marks", 12e3, { label: "Undo", run: () => {
+        void putWebBack().then(() => toast("Put back"));
+      } });
+    });
+  }
+
+  // src/settings-edit-folders.ts
+  function initEditFolders(settings, toast) {
+    const editList = el("fe-st-edit-list");
+    const myHome = () => homeDir(decodeURIComponent(location.pathname));
+    const saveEdit = (list4) => {
+      settings.editableFolders = list4.length ? list4 : void 0;
+      saveSettings(settings);
+    };
+    const fullPath2 = (p) => p === "~" || p.startsWith("~/") ? myHome() + p.slice(1) : p;
+    function renderEditList() {
+      const list4 = settings.editableFolders ?? [];
+      editList.innerHTML = list4.map((p, i3) => `<div class="fe-st-folder" data-i="${i3}">
+      <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i3 + 1}">
+      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
+      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
+      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join("");
+    }
+    editList.addEventListener("change", (e) => {
+      const row4 = e.target.closest(".fe-st-folder");
+      if (!row4) return;
+      const list4 = [...settings.editableFolders ?? []];
+      const val = e.target.value.trim().replace(/\/+$/, "");
+      if (val) list4[Number(row4.dataset.i)] = val;
+      else list4.splice(Number(row4.dataset.i), 1);
+      saveEdit(list4);
+      renderEditList();
+    });
+    editList.addEventListener("click", (e) => {
+      const btn2 = e.target.closest("[data-act]");
+      const row4 = btn2?.closest(".fe-st-folder");
+      if (!btn2 || !row4) return;
+      const i3 = Number(row4.dataset.i), list4 = [...settings.editableFolders ?? []], p = list4[i3];
+      if (btn2.dataset.act === "copy") void copyWithCheck(btn2, fullPath2(p));
+      else if (btn2.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
+      else if (btn2.dataset.act === "remove") {
+        list4.splice(i3, 1);
+        saveEdit(list4);
+        renderEditList();
+        toast(`No longer editable: ${p}`, 8e3, { label: "Undo", run: () => {
+          const now2 = [...settings.editableFolders ?? []];
+          now2.splice(i3, 0, p);
+          saveEdit(now2);
+          renderEditList();
+        } });
+      }
+    });
+    const addInput = el("fe-st-edit-add");
+    const addFolder = (p) => {
+      const val = p.trim().replace(/\/+$/, "");
+      if (!val) return;
+      const list4 = settings.editableFolders ?? [];
+      if (list4.includes(val)) {
+        toast("Already editable");
+        return;
+      }
+      saveEdit([...list4, val]);
+      renderEditList();
+      addInput.value = "";
+    };
+    el("fe-st-edit-addbtn").addEventListener("click", () => addFolder(addInput.value));
+    addInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addFolder(addInput.value);
+      }
+    });
+    el("fe-st-edit-pick").addEventListener("click", () => {
+      notes.pick(myHome() || void 0).then((p) => {
+        if (p) addFolder(p);
+      }).catch((err) => toast(errorText(err, "Picking the folder")));
+    });
+    return renderEditList;
+  }
+
+  // src/settings-look.ts
+  var LOOKS = [["bfb-palette", palettePref], ["bfb-sky", skyPref], ["bfb-glow", glowPref], ["bfb-motion", motionPref]];
+  var PARTS = [["sky", skyPref], ["glow", glowPref], ["motion", motionPref]];
+  function initLookSettings(app2) {
+    const { fe, settings } = app2;
+    const v = (id) => el(id);
+    const paintLooks = () => {
+      for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
+        r.checked = r.value === pref4.get();
+      });
+      for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).checked = pref4.get() !== LOOK_OFF[kind];
+    };
+    els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
+    for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
+      pref4.set(r.value);
+      wearLook(fe);
+      paintLooks();
+    })));
+    for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
+      if (e.target.checked) pref4.set(lastLook[kind].get());
+      else {
+        lastLook[kind].set(pref4.get());
+        pref4.set(LOOK_OFF[kind]);
+      }
+      wearLook(fe);
+      paintLooks();
+    }));
+    for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
+      fontPrefs[k].set(v(`fe-st-font-${k}`).value);
+      applyFonts(fe);
+    });
+    els('input[name="bfb-appicon"]').forEach((r) => r.addEventListener("change", () => setAppIcon(r.value)));
+    v("fe-st-uiscale").addEventListener("change", () => {
+      settings.uiScale = Number(v("fe-st-uiscale").value);
+      saveSettings(settings);
+      setUiScale(settings.uiScale);
+    });
+    const textScale = () => document.documentElement.style.setProperty("--ui-text-scale", String(Number(v("fe-st-rd-size").value) / 15));
+    v("fe-st-rd-size").addEventListener("input", textScale);
+    v("fe-st-rd-size").addEventListener("change", () => {
+      textScale();
+      settings.readerSize = Number(v("fe-st-rd-size").value);
+      saveSettings(settings);
+    });
+    const paint3 = () => {
+      els('input[name="bfb-theme"]').forEach((r) => {
+        r.checked = r.value === (fe.dataset.mode || "dark");
+      });
+      paintLooks();
+      const icon3 = appIconPref.get();
+      els('input[name="bfb-appicon"]').forEach((r) => {
+        r.checked = r.value === icon3;
+        const img2 = r.nextElementSibling;
+        if (!img2.getAttribute("src")) img2.src = appIconUrl(r.value);
+      });
+      v("fe-st-font-head").value = fontPrefs.head.get();
+      v("fe-st-font-text").value = fontPrefs.text.get();
+      v("fe-st-font-code").value = fontPrefs.code.get();
+      v("fe-st-uiscale").value = String(settings.uiScale || 100);
+      v("fe-st-rd-size").value = String(settings.readerSize || 15);
+    };
+    return { paint: paint3 };
+  }
+
+  // src/settings-ui.ts
+  function homeAddress() {
+    const home = homeDir(decodeURIComponent(location.pathname));
+    return home ? fileHref(home + "/") + "#home" : "";
+  }
+  var paintDpLook = () => {
+  };
+  function initSettingsUi(app2, listing) {
+    const { fe, settings, toast } = app2;
+    const v = (id) => el(id);
+    upgradeControls(el("fe-settings-modal"));
+    const refreshWeb = initWebSettings(toast);
+    const refreshOpenWith = initOpenWithSettings(settings, toast);
+    const refreshLenses = initLensSettings(app2, settings, toast);
+    const refreshFileMenu = initFileMenuSettings(settings, toast);
+    const refreshFolderViews = initFolderViewSettings(app2, listing, toast);
+    const resetKeys = initKeySettings(toast);
+    const look2 = initLookSettings(app2);
+    const rules = initIconRules(app2, listing, toast);
     const refreshAi = initAiSettings(settings, toast), refreshRules = initAiFileSettings(settings, toast);
     const paintSidebar = initSidebarSettings(settings, toast);
     function updateTermHint() {
@@ -48091,7 +48417,7 @@ ${rows2.join("\n")}`, name: name2 };
       preview.tab(tab);
       if (tab === "design") design();
     }, onClose: () => {
-      closePop();
+      rules.close();
       resetKeys();
       resetSettingsSearch(el("fe-settings-modal"));
     } });
@@ -48109,31 +48435,11 @@ ${rows2.join("\n")}`, name: name2 };
     const paintSamples = () => {
       el("fe-st-readsample").dataset.col = v("fe-st-rd-column").value;
     };
-    const paintLooks = () => {
-      for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
-        r.checked = r.value === pref4.get();
-      });
-      for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).checked = pref4.get() !== LOOK_OFF[kind];
-    };
     function openSettings(tab) {
       refreshPhone();
       refreshTagColours();
       paintSavedRow();
-      els('input[name="bfb-theme"]').forEach((r) => {
-        r.checked = r.value === (fe.dataset.mode || "dark");
-      });
-      paintLooks();
-      const icon3 = appIconPref.get();
-      els('input[name="bfb-appicon"]').forEach((r) => {
-        r.checked = r.value === icon3;
-        const img2 = r.nextElementSibling;
-        if (!img2.getAttribute("src")) img2.src = appIconUrl(r.value);
-      });
-      v("fe-st-font-head").value = fontPrefs.head.get();
-      v("fe-st-font-text").value = fontPrefs.text.get();
-      v("fe-st-font-code").value = fontPrefs.code.get();
-      v("fe-st-uiscale").value = String(settings.uiScale || 100);
-      v("fe-st-rd-size").value = String(settings.readerSize || 15);
+      look2.paint();
       v("fe-st-density").value = String(densityPref.get());
       el("fe-st-tooltips").checked = settings.tooltips !== false;
       el("fe-st-page-comments").checked = settings.pageComments !== false;
@@ -48178,7 +48484,7 @@ ${rows2.join("\n")}`, name: name2 };
       el("fe-st-feedback").value = settings.feedbackFile || "";
       renderEditList();
       updateTermHint();
-      renderRulesList();
+      rules.render();
       refreshAi();
       refreshRules();
       paintSamples();
@@ -48208,38 +48514,6 @@ ${rows2.join("\n")}`, name: name2 };
     });
     app2.openHelp = (tab) => helpDlg.open(tab);
     app2.openSettings = openSettings;
-    els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
-    for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
-      pref4.set(r.value);
-      wearLook(fe);
-      paintLooks();
-    })));
-    for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
-      if (e.target.checked) pref4.set(lastLook[kind].get());
-      else {
-        lastLook[kind].set(pref4.get());
-        pref4.set(LOOK_OFF[kind]);
-      }
-      wearLook(fe);
-      paintLooks();
-    }));
-    for (const k of ["head", "text", "code"]) v(`fe-st-font-${k}`).addEventListener("change", () => {
-      fontPrefs[k].set(v(`fe-st-font-${k}`).value);
-      applyFonts(fe);
-    });
-    els('input[name="bfb-appicon"]').forEach((r) => r.addEventListener("change", () => setAppIcon(r.value)));
-    v("fe-st-uiscale").addEventListener("change", () => {
-      settings.uiScale = Number(v("fe-st-uiscale").value);
-      saveSettings(settings);
-      setUiScale(settings.uiScale);
-    });
-    const textScale = () => document.documentElement.style.setProperty("--ui-text-scale", String(Number(v("fe-st-rd-size").value) / 15));
-    v("fe-st-rd-size").addEventListener("input", textScale);
-    v("fe-st-rd-size").addEventListener("change", () => {
-      textScale();
-      settings.readerSize = Number(v("fe-st-rd-size").value);
-      saveSettings(settings);
-    });
     v("fe-st-density").addEventListener("change", () => {
       listing.setDensity(Number(v("fe-st-density").value));
     });
@@ -48408,196 +48682,8 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
       app2.refreshNotes();
     });
-    const editList = el("fe-st-edit-list");
-    const myHome = () => homeDir(decodeURIComponent(location.pathname));
-    const saveEdit = (list4) => {
-      settings.editableFolders = list4.length ? list4 : void 0;
-      saveSettings(settings);
-    };
-    const fullPath2 = (p) => p === "~" || p.startsWith("~/") ? myHome() + p.slice(1) : p;
-    function renderEditList() {
-      const list4 = settings.editableFolders ?? [];
-      editList.innerHTML = list4.map((p, i3) => `<div class="fe-st-folder" data-i="${i3}">
-      <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i3 + 1}">
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
-      <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-tone="danger" data-act="remove" title="Stop allowing edits here" aria-label="Remove">${UI_ICON.trash}</button></div>`).join("");
-    }
-    editList.addEventListener("change", (e) => {
-      const row4 = e.target.closest(".fe-st-folder");
-      if (!row4) return;
-      const list4 = [...settings.editableFolders ?? []];
-      const val = e.target.value.trim().replace(/\/+$/, "");
-      if (val) list4[Number(row4.dataset.i)] = val;
-      else list4.splice(Number(row4.dataset.i), 1);
-      saveEdit(list4);
-      renderEditList();
-    });
-    editList.addEventListener("click", (e) => {
-      const btn2 = e.target.closest("[data-act]");
-      const row4 = btn2?.closest(".fe-st-folder");
-      if (!btn2 || !row4) return;
-      const i3 = Number(row4.dataset.i), list4 = [...settings.editableFolders ?? []], p = list4[i3];
-      if (btn2.dataset.act === "copy") void copyWithCheck(btn2, fullPath2(p));
-      else if (btn2.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
-      else if (btn2.dataset.act === "remove") {
-        list4.splice(i3, 1);
-        saveEdit(list4);
-        renderEditList();
-        toast(`No longer editable: ${p}`, 8e3, { label: "Undo", run: () => {
-          const now2 = [...settings.editableFolders ?? []];
-          now2.splice(i3, 0, p);
-          saveEdit(now2);
-          renderEditList();
-        } });
-      }
-    });
-    const addInput = el("fe-st-edit-add");
-    const addFolder = (p) => {
-      const val = p.trim().replace(/\/+$/, "");
-      if (!val) return;
-      const list4 = settings.editableFolders ?? [];
-      if (list4.includes(val)) {
-        toast("Already editable");
-        return;
-      }
-      saveEdit([...list4, val]);
-      renderEditList();
-      addInput.value = "";
-    };
-    el("fe-st-edit-addbtn").addEventListener("click", () => addFolder(addInput.value));
-    addInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addFolder(addInput.value);
-      }
-    });
-    el("fe-st-edit-pick").addEventListener("click", () => {
-      notes.pick(myHome() || void 0).then((p) => {
-        if (p) addFolder(p);
-      }).catch((err) => toast(errorText(err, "Picking the folder")));
-    });
-    const stamp = () => {
-      const d = /* @__PURE__ */ new Date(), two2 = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}${two2(d.getMonth() + 1)}${two2(d.getDate())}`;
-    };
-    const partsBox = el("fe-st-export-parts");
-    partsBox.addEventListener("change", (e) => {
-      const sw2 = e.target;
-      if (!sw2.dataset.part) return;
-      settings.exportParts = { ...settings.exportParts, [sw2.dataset.part]: sw2.checked };
-      saveSettings(settings);
-      el("fe-st-export").disabled = !EXPORT_PARTS.some((p) => partOn(settings.exportParts, p));
-    });
-    el("fe-st-export").addEventListener("click", async () => {
-      const data = {};
-      for (const [k, v2] of Object.entries(exportAll())) if (keepKey(k, settings.exportParts)) data[k] = v2;
-      const webPart = EXPORT_PARTS.find((p) => p.id === "web");
-      if (partOn(settings.exportParts, webPart) && typeof chrome !== "undefined" && chrome.storage?.local) {
-        const all2 = await chrome.storage.local.get(null);
-        for (const [k, v2] of Object.entries(all2)) if (webKey(k)) data[k] = v2;
-      }
-      const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `bfb-settings-${stamp()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
-      toast(`Saved ${a.download}`);
-    });
-    const planBox = el("fe-st-import-plan");
-    let pending3 = null;
-    let pendingWeb = {};
-    const hidePlan = () => {
-      pending3 = null;
-      pendingWeb = {};
-      planBox.hidden = true;
-    };
-    const short = (keys2, plan) => keys2.map((k) => {
-      const was = listSize(kvGet(k)), next = listSize(plan.writes[k]);
-      return keyName(k) + (was !== null && next !== null && was !== next ? `: ${was} to ${next}` : "");
-    }).slice(0, 6).join(", ") + (keys2.length > 6 ? `, and ${keys2.length - 6} more` : "");
-    el("fe-st-import").addEventListener("click", () => el("fe-st-import-file").click());
-    el("fe-st-import-file").addEventListener("change", function() {
-      const f = this.files?.[0];
-      this.value = "";
-      if (!f) return;
-      f.text().then((text2) => {
-        const data = JSON.parse(text2);
-        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("not an export");
-        pendingWeb = {};
-        let badWeb = 0;
-        for (const k of Object.keys(data)) {
-          if (!webKey(k)) continue;
-          if (webValueOk(k, data[k])) pendingWeb[k] = data[k];
-          else badWeb++;
-          delete data[k];
-        }
-        const webCount = Object.keys(pendingWeb).length;
-        const plan = planImport(data);
-        if (!plan.changed.length && !plan.added.length && !webCount) {
-          hidePlan();
-          toast("Nothing to change: this export matches what you have");
-          return;
-        }
-        pending3 = plan;
-        el("fe-st-import-plan-tx").textContent = `This file changes ${plan.changed.length} ${plan.changed.length !== 1 ? "items" : "item"}${plan.changed.length ? ` (${short(plan.changed, plan)})` : ""} and adds ${plan.added.length}${plan.added.length ? ` (${short(plan.added, plan)})` : ""}. ${plan.same} already match.` + (webCount ? ` It also replaces dark mode choices and marks with the file's (${webCount} ${webCount === 1 ? "entry" : "entries"}).` : "") + (badWeb ? ` ${badWeb} damaged ${badWeb === 1 ? "entry is" : "entries are"} left out.` : "");
-        planBox.hidden = false;
-      }).catch(() => {
-        hidePlan();
-        toast("That file is not a JSON export");
-      });
-    });
-    el("fe-st-import-cancel").addEventListener("click", hidePlan);
-    el("fe-st-import-apply").addEventListener("click", () => {
-      if (!pending3) return;
-      const n = importPlan(pending3);
-      const web = pendingWeb;
-      const webKeys = Object.keys(web);
-      hidePlan();
-      toast(`Imported ${n} setting${n !== 1 ? "s" : ""}${webKeys.length ? " and dark mode and marks" : ""}, reloading`);
-      if (!webKeys.length || typeof chrome === "undefined" || !chrome.storage?.local) {
-        reloadWhenSaved(toast);
-        return;
-      }
-      void chrome.storage.local.get(webKeys).then(async (was) => {
-        const old = {};
-        for (const k of webKeys) old[k] = k in was ? was[k] : null;
-        await chrome.storage.local.set({ [WEB_UNDO_KEY]: { at: Date.now(), old }, ...web });
-      }).finally(() => reloadWhenSaved(toast));
-    });
-    el("fe-st-reset").addEventListener("click", () => {
-      const n = resetPreferences();
-      toast(`Reset ${n} setting${n !== 1 ? "s" : ""}, reloading`);
-      reloadWhenSaved(toast);
-    });
-    const undo2 = takeUndo();
-    const putWebBack = async () => {
-      if (typeof chrome === "undefined" || !chrome.storage?.local) return false;
-      const rec = (await chrome.storage.local.get(WEB_UNDO_KEY))[WEB_UNDO_KEY];
-      if (!rec || Date.now() - rec.at > 12e4) return false;
-      const gone = Object.keys(rec.old).filter((k) => rec.old[k] === null);
-      const kept3 = Object.fromEntries(Object.entries(rec.old).filter(([, v2]) => v2 !== null));
-      if (gone.length) await chrome.storage.local.remove(gone);
-      await chrome.storage.local.set(kept3);
-      await chrome.storage.local.remove(WEB_UNDO_KEY);
-      return true;
-    };
-    if (undo2) toast(`${undo2.label}: ${undo2.count} setting${undo2.count !== 1 ? "s" : ""}`, 12e3, { label: "Undo", run: () => {
-      undoWrites(undo2);
-      void putWebBack().finally(() => {
-        toast("Put back, reloading");
-        reloadWhenSaved(toast);
-      });
-    } });
-    else if (typeof chrome !== "undefined") void chrome.storage?.local?.get(WEB_UNDO_KEY).then((r) => {
-      const rec = r[WEB_UNDO_KEY];
-      if (rec && Date.now() - rec.at < 12e4) toast("Imported dark mode and marks", 12e3, { label: "Undo", run: () => {
-        void putWebBack().then(() => toast("Put back"));
-      } });
-    });
+    const renderEditList = initEditFolders(settings, toast);
+    initDataSettings(settings, toast);
   }
 
   // src/file-card.ts
