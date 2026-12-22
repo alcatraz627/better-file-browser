@@ -81,13 +81,13 @@ try {
 
   await page.click('#fe-settings-btn');
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="sidebar"]');
-  await page.click('#fe-st-sec-recent');
+  await page.$eval('#fe-st-sec-recent', b => b.click());
   await page.keyboard.press('Escape');
   const off = await state(page);
   check(off.rail.join() === 'Home,Places,Saved,Notes,Search,Ask,Comments,Decisions', `switching History off removes its lens: ${JSON.stringify(off.rail)}`);
   await page.click('#fe-settings-btn');
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="sidebar"]');
-  await page.click('#fe-st-sec-recent');
+  await page.$eval('#fe-st-sec-recent', b => b.click());
   await page.keyboard.press('Escape');
   check((await state(page)).rail.join() === 'Home,Places,Saved,Notes,History,Search,Ask,Comments,Decisions', 'switching it back on returns it');
 } finally {

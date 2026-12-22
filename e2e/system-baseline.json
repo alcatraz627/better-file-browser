@@ -28,7 +28,6 @@
   "js-long-function file-page.ts:mountFileContent": 152,
   "js-long-function focus-nav.ts:initFocusNav": 38,
   "js-long-function listing-input.ts:initListingInput": 64,
-  "js-long-function listing.ts:initListing": 498,
   "js-long-function search-lens.ts:initSearch": 63,
   "js-long-function settings-ui.ts:initSettingsUi": 265,
   "js-long-function sidebar.ts:initSidebar": 159,

@@ -28,7 +28,7 @@ export function tileFiller(tiles: HTMLElement, scroller: HTMLElement, done: () =
       const mine = ++run;
       const steps = !whole && parts.length > FIRST * 2;
       tiles.innerHTML = html(steps ? parts.slice(0, FIRST) : parts);
-      tiles.toggleAttribute('aria-busy', steps);
+      if (steps) tiles.setAttribute('aria-busy', 'true'); else tiles.removeAttribute('aria-busy');
       watch();
       if (!steps) return;
       let at = FIRST;

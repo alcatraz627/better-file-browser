@@ -28350,7 +28350,7 @@ body{opacity:1!important}
    folders fold; past that they shorten, but never below a readable share. */
 .fe-crumb.cur,.fe-crumb-file{flex-shrink:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-cg:has(.cur){flex-shrink:0;max-width:45%}
-.fe-cg:has(.cur) .fe-crumb.cur{max-width:100%}
+.fe-cg:has(.cur) .fe-crumb.cur{flex-shrink:1;min-width:0;max-width:none}
 .fe-crumb-more{flex:none}
 #fe-bar .fe-crumb-more[hidden]{display:none}
 .fe-crumb:hover{background:var(--hover);color:var(--tx)}
@@ -38361,80 +38361,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } else tree.openLevels(Number(tool.slice(1)), under);
   }
 
-  // src/filter-box.ts
-  function bestMatch(names2, words5) {
-    const w = words5.trim().toLowerCase(), low = names2.map((n) => n?.toLowerCase() ?? null);
-    const at2 = [low.findIndex((n) => n === w || n?.replace(/\.[^.]+$/, "") === w), low.findIndex((n) => !!n?.startsWith(w)), low.findIndex((n) => n !== null)];
-    return at2.find((i3) => i3 >= 0) ?? -1;
-  }
-  function wireFilterBox(input, o) {
-    let moved = false;
-    const pick = () => {
-      if (moved || !input.value.trim()) return;
-      const i3 = bestMatch(o.names(), input.value);
-      if (i3 >= 0) o.select(i3);
-    };
-    const ask = () => {
-      moved = false;
-      o.ask(input.value);
-      void o.ready().then(pick);
-    };
-    input.addEventListener("input", ask);
-    input.addEventListener("keydown", (e) => {
-      if (e.isComposing) return;
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        e.preventDefault();
-        if (input.value) {
-          input.value = "";
-          ask();
-        } else input.blur();
-      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        e.stopPropagation();
-        const step2 = e.key === "ArrowDown" ? 1 : -1, names2 = o.names();
-        let i3 = o.at() < 0 && step2 < 0 ? names2.length : o.at();
-        do
-          i3 += step2;
-        while (i3 >= 0 && i3 < names2.length && names2[i3] === null);
-        if (i3 >= 0 && i3 < names2.length) {
-          moved = true;
-          o.select(i3);
-        }
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        e.stopPropagation();
-        void o.ready().then(() => {
-          pick();
-          const i3 = o.at();
-          if (i3 >= 0 && o.names()[i3] !== null) o.open(i3);
-        });
-      }
-    });
-  }
-
-  // src/main-surface.ts
-  var askedFor2 = null;
-  var answer = false;
-  function listingShown() {
-    const fe = document.getElementById("fe"), listing = document.getElementById("fe-listing");
-    if (!fe || !listing) return false;
-    if (fe.className !== askedFor2) {
-      askedFor2 = fe.className;
-      answer = getComputedStyle(listing).display !== "none";
-    }
-    return answer;
-  }
-
-  // src/selection.ts
-  function selectionRange(anchor, target) {
-    const lo = Math.min(anchor, target);
-    const hi = Math.max(anchor, target);
-    const out = [];
-    for (let i3 = lo; i3 <= hi; i3++) out.push(i3);
-    return out;
-  }
-
   // src/open-worker.ts
   async function openSearchWorker(signal) {
     const response = await fetch(chrome.runtime.getURL("search-worker.js"), { signal });
@@ -38447,33 +38373,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } finally {
       URL.revokeObjectURL(url);
     }
-  }
-
-  // src/name-filter.ts
-  async function filterNames(entries, pattern, signal) {
-    const worker = await openSearchWorker(signal);
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const finish2 = (result, error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer3);
-        signal.removeEventListener("abort", abort);
-        worker.terminate();
-        if (error) reject(error);
-        else resolve(new Set(result));
-      };
-      const abort = () => finish2(void 0, new Error("Name matching stopped"));
-      const timer3 = setTimeout(() => finish2(void 0, Object.assign(new Error("Name regex timed out"), { code: "match-timeout" })), 500);
-      signal.addEventListener("abort", abort, { once: true });
-      worker.onerror = () => finish2(void 0, new Error("Name matching worker failed"));
-      worker.onmessage = (event) => {
-        if (event.data.type !== "name-result") return;
-        finish2(event.data.matched, event.data.error ? new Error(event.data.error) : void 0);
-      };
-      if (signal.aborted) abort();
-      else worker.postMessage({ type: "names", entries, pattern });
-    });
   }
 
   // src/search-session.ts
@@ -38714,202 +38613,21 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     };
   }
 
-  // src/tile-fill.ts
-  var FIRST3 = 160;
-  var STEP3 = 120;
-  function tileFiller(tiles, scroller2, done) {
-    let run2 = 0;
-    const near = new IntersectionObserver((seen2) => seen2.forEach((it) => {
-      if (!it.isIntersecting) return;
-      near.unobserve(it.target);
-      const img2 = it.target;
-      img2.src = img2.dataset.src;
-      img2.removeAttribute("data-src");
-    }), { root: scroller2, rootMargin: "300px" });
-    const html = (parts2) => parts2.map((draw3) => draw3()).join("");
-    const watch2 = () => tiles.querySelectorAll("img[data-src]").forEach((img2) => near.observe(img2));
-    return {
-      /** Whether a fill is still going, so a tile asked for may not be there yet. */
-      busy: () => tiles.hasAttribute("aria-busy"),
-      /** Draw these tiles; a newer call stops one still going. `whole` draws them all at once, for a view that reads the whole strip. */
-      fill(parts2, whole) {
-        const mine2 = ++run2;
-        const steps = !whole && parts2.length > FIRST3 * 2;
-        tiles.innerHTML = html(steps ? parts2.slice(0, FIRST3) : parts2);
-        tiles.toggleAttribute("aria-busy", steps);
-        watch2();
-        if (!steps) return;
-        let at2 = FIRST3;
-        const more = () => {
-          if (mine2 !== run2) return;
-          tiles.insertAdjacentHTML("beforeend", html(parts2.slice(at2, at2 + STEP3)));
-          at2 += STEP3;
-          watch2();
-          if (at2 < parts2.length) {
-            requestAnimationFrame(more);
-            return;
-          }
-          tiles.removeAttribute("aria-busy");
-          done();
-        };
-        setTimeout(() => requestAnimationFrame(more), reduced() ? 0 : BASE);
-      }
-    };
-  }
-
-  // src/row-window.ts
-  var WINDOW_MIN = 300;
-  var OVERSCAN = 40;
-  var spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td style="--h:${h}px"></td></tr>` : "";
-  function rowWindow(scroller2, tbody, drawn4) {
-    let rows2 = null, tops = [], total = 0, from = 0, to = 0, frame3 = 0;
-    let rowH = 36, headH = 36;
-    const firstAtOrAfter = (y) => {
-      let lo = 0, hi = tops.length;
-      while (lo < hi) {
-        const mid = lo + hi >> 1;
-        if (tops[mid] < y) lo = mid + 1;
-        else hi = mid;
-      }
-      return lo;
-    };
-    const offset = () => tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
-    const layOut = () => {
-      total = 0;
-      tops = rows2.map((r) => {
-        const at2 = total;
-        total += r.idx < 0 ? headH : rowH;
-        return at2;
-      });
-    };
-    function paint3(force = false) {
-      if (!rows2) return;
-      const top2 = scroller2.scrollTop - offset(), n = rows2.length;
-      const a = Math.max(0, firstAtOrAfter(top2) - OVERSCAN);
-      const b = Math.min(n, firstAtOrAfter(top2 + scroller2.clientHeight) + OVERSCAN);
-      if (!force && a >= from && b <= to) return;
-      from = Math.max(0, a - OVERSCAN);
-      to = Math.min(n, b + OVERSCAN);
-      tbody.innerHTML = spacer(tops[from] ?? 0) + rows2.slice(from, to).map((r) => r.draw()).join("") + spacer(total - (to < n ? tops[to] : total));
-      drawn4();
-    }
-    scroller2.addEventListener("scroll", () => {
-      if (!rows2 || frame3) return;
-      frame3 = requestAnimationFrame(() => {
-        frame3 = 0;
-        paint3();
-      });
-    }, { passive: true });
-    return {
-      on: () => !!rows2,
-      off() {
-        rows2 = null;
-      },
-      show(next) {
-        rows2 = next;
-        layOut();
-        paint3(true);
-        const row4 = tbody.querySelector("tr[data-idx]")?.offsetHeight || rowH;
-        const head = tbody.querySelector(".fe-group-hdr")?.offsetHeight || headH;
-        if (row4 === rowH && head === headH) return;
-        rowH = row4;
-        headH = head;
-        layOut();
-        paint3(true);
-      },
-      /** Scroll to a row that is outside the drawn part, and draw it. */
-      reach(idx) {
-        if (!rows2 || tbody.querySelector(`[data-idx="${idx}"]`)) return;
-        const at2 = rows2.findIndex((r) => r.idx === idx);
-        if (at2 < 0) return;
-        scroller2.scrollTop = Math.max(0, offset() + tops[at2] - scroller2.clientHeight / 2);
-        paint3(true);
-      }
-    };
-  }
-
-  // src/listing.ts
+  // src/listing-tree.ts
   var treeReachPref = flagPref("bfb-tree-reach-v1", true);
-  function initListing(app2, all2, init) {
-    const { fe, toast, rawPath } = app2;
-    const here2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
-    let keptHere = !!here2;
-    const saveView = (v) => {
-      if (keptHere) keepFolderView(app2.folderPath, { view: v });
-      else viewPref.set(v);
-    };
-    const ls = {
-      all: all2,
-      visible: all2,
-      baseStatus: "",
-      sort: here2?.sort ?? getSortConfig(),
-      group: here2?.group ?? getGroupMode(),
-      filter: { q: "", regex: false, type: "all" },
-      deepOn: false,
-      deepEntries: null,
-      deepFolders: 0,
-      deepTruncated: false,
-      deepCap: "",
-      deepScanning: false,
-      deepSeq: 0,
-      contentHits: null,
-      contentText: "",
-      findSeq: 0,
-      pendingFindText: null,
-      selSet: /* @__PURE__ */ new Set(),
-      selIdx: -1,
-      anchor: -1
-    };
-    let openComments = /* @__PURE__ */ new Map();
-    const nameSpots = (name2) => {
-      const { q: q2, regex } = ls.filter;
-      if (!q2 || !regex) return spotsOf(name2, [q2]);
-      const m = nameMatches?.size ? name2.match(new RegExp(q2, "i")) : null;
-      return m?.[0] ? [[m.index, m.index + m[0].length]] : [];
-    };
-    const ctx2 = () => {
-      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
-      const byPath = new Map(getSaved().filter((p) => p.tags?.length).map((p) => [p.path.replace(/\/+$/, ""), p.tags]));
-      return {
-        rawPath,
-        iconRules: app2.iconRules,
-        settings: app2.settings,
-        tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour2.get(name2) ?? "#8b949e" })),
-        openComments: (name2) => openComments.get(name2) ?? 0,
-        spots: nameSpots
-      };
-    };
-    const nonPar = all2.filter((e) => !e.isParent);
-    const dirs = nonPar.filter((e) => e.isDir).length;
-    const files2 = nonPar.filter((e) => !e.isDir).length;
-    const hidden = nonPar.filter((e) => e.isHidden).length;
-    const treeRootUrl = new URL("./", location.href).href;
-    let findSession = null;
-    let deepReader = null;
-    let nameMatches = null;
-    let nameFilterAbort = null;
-    let nameFilterReady = Promise.resolve();
-    let nameFilterFailure = "";
-    const countText = () => {
-      const showHidden = fe.classList.contains("show-hidden");
-      const d = showHidden ? dirs : nonPar.filter((e) => e.isDir && !e.isHidden).length;
-      const f = showHidden ? files2 : nonPar.filter((e) => !e.isDir && !e.isHidden).length;
-      const parts2 = [d && `${d} folder${d !== 1 ? "s" : ""}`, f && `${f} file${f !== 1 ? "s" : ""}`].filter(Boolean);
-      return `${parts2.length ? parts2.join(", ") : "Empty"}${!showHidden && hidden ? `${parts2.length ? " \xB7 " : ": "}${hidden} hidden` : ""}`;
-    };
-    ls.baseStatus = countText();
+  function listingTree(app2, ls, o) {
+    const { fe, toast } = app2, { names: names2, applyAll, paintSel } = o;
     const tree = initTree({
-      rootUrl: treeRootUrl,
-      top: nonPar,
+      rootUrl: o.rootUrl,
+      top: o.top,
       hiddenShown: () => fe.classList.contains("show-hidden"),
       redraw: () => {
         if (fe.dataset.view === "tree") redrawTree();
       },
       read: () => {
-        if (ls.filter.regex && ls.filter.q) refreshNameMatches();
+        if (ls.filter.regex && ls.filter.q) names2.refresh();
       }
     });
-    const filtering = () => !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
     let found = null;
     const turned = /* @__PURE__ */ new Set();
     const foldOpen = (en) => found?.has(en.name) ? !turned.has(en.href) : found ? turned.has(en.href) : tree.isOpen(en);
@@ -38933,7 +38651,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         const hit = ls.contentHits?.get(en.href);
         rows2.push(`<div class="row fe-tree-row${en.isHidden ? " dotfile" : ""}${en.isDir ? " dir" : ""}" data-idx="${idx}" style="--depth:${depth2}">
         ${en.isDir && !en.isParent ? `<button class="fe-tree-toggle" aria-label="${expanded ? "Collapse" : "Expand"} ${esc(name2)}" aria-expanded="${expanded}">${DISCLOSE}</button>` : '<span class="fe-tree-spacer"></span>'}
-        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${en.isParent ? esc(name2) : marked(name2, nameSpots(name2))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
+        <a href="${esc(en.href)}" class="fe-tree-link" title="${esc(name2)}${en.isDir && !en.isParent ? " \xB7 double-click opens it" : ""}">${getIcon(en, app2.iconRules)}<span class="fe-nm">${en.isParent ? esc(name2) : marked(name2, names2.spots(name2))}</span></a>${hit ? `<span class="badge fe-find-badge">${hit.count}</span>${renderHitSnippet(hit)}` : ""}
       </div>`);
         if (!en.isDir || !expanded) return;
         const inFound = found?.get(en.name);
@@ -38947,7 +38665,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
           return;
         }
         if (!children.length) rows2.push(emptyHtml("empty", "Empty folder", { inline: true, indent: depth2 + 1 }));
-        for (const child of applySort(inFound || found ? children : applyFilter(children, ls.filter, nameMatches ?? void 0), ls.sort, dirsFirstPref.get())) {
+        for (const child of applySort(inFound || found ? children : applyFilter(children, ls.filter, names2.set()), ls.sort, dirsFirstPref.get())) {
           if (found || !ls.contentHits || ls.contentHits.has(child.href) || child.isDir) add2(child, depth2 + 1);
         }
       };
@@ -38957,803 +38675,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
         el("fe-tree").innerHTML = rows2.join("");
       });
     }
-    const rowWin = rowWindow(el("fe-scroll"), el("fe-tbody"), () => paintSel());
-    let leadWaits = false;
-    const tileFill = tileFiller(el("fe-tiles"), el("fe-scroll"), () => {
-      paintSel();
-      if (leadWaits) {
-        leadWaits = false;
-        scrollToLead();
-      }
-    });
-    const leadPref = textPref("bfb-lead:" + rawPath, "", "tab");
-    let leadRestored = false;
-    let lastSetKey = "";
-    function applyAll() {
-      const parent2 = all2.filter((e) => e.isParent);
-      const deep = ls.deepOn && ls.deepEntries && (fe.dataset.view !== "tree" || filtering()) ? ls.deepEntries : null;
-      let entries = deep ?? nonPar;
-      entries = applyFilter(entries, ls.filter, nameMatches ?? void 0);
-      if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
-      entries = applySort(entries, ls.sort, dirsFirstPref.get());
-      const c = ctx2();
-      const tbody = el("fe-tbody");
-      ls.visible = [];
-      const setKey = rowSetKey(entries.map((e) => e.href), `${ls.group}|${ls.deepOn}`);
-      if (lastSetKey && setKey !== lastSetKey) el("fe-scroll").scrollTop = 0;
-      lastSetKey = setKey;
-      const view = fe.dataset.view ?? "details";
-      const wantTiles = view === "tiles" || view === "icons" || view === "gallery", wantRows = !wantTiles && view !== "tree";
-      const showHidden = fe.classList.contains("show-hidden");
-      const rows2 = [], tileParts = [];
-      const pushEntry = (e) => {
-        const idx = ls.visible.length;
-        ls.visible.push(e);
-        const hit = ls.contentHits?.get(e.href);
-        if (wantRows) rows2.push({ idx, hidden: e.isHidden, draw: () => renderRow(e, c, idx, hit) });
-        if (wantTiles) tileParts.push(() => renderTile(e, c, idx, hit));
-      };
-      parent2.forEach(pushEntry);
-      if (ls.group !== "none") {
-        for (const g of buildGroups(entries, ls.group)) {
-          if (wantRows) rows2.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td>${esc(g.label)}</td></tr>` });
-          if (wantTiles) tileParts.push(() => `<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
-          g.items.forEach(pushEntry);
-        }
-      } else {
-        entries.forEach(pushEntry);
-      }
-      if (rows2.length > WINDOW_MIN) rowWin.show(rows2.filter((r) => showHidden || !r.hidden));
-      else {
-        rowWin.off();
-        flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
-          tbody.innerHTML = rows2.map((r) => r.draw()).join("");
-        });
-      }
-      leadWaits = false;
-      tileFill.fill(tileParts, view === "gallery");
-      fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
-      if (fe.dataset.view === "tree") {
-        ls.visible = [];
-        found = deep ? nestMatches(entries, deep) : null;
-        if (!found) turned.clear();
-        renderTree(entries, parent2);
-      }
-      fe.classList.toggle("fe-no-tags", !entries.some((e) => c.tagsOf(fullPath(rawPath, e)).length));
-      const shown3 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
-      const filtered = filtering();
-      if (ls.contentHits) {
-        ls.baseStatus = `${shown3} file${shown3 !== 1 ? "s" : ""} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ""}`;
-      } else if (ls.deepOn && (deep || ls.deepScanning)) {
-        ls.baseStatus = ls.deepScanning ? `Scanning\u2026 ${ls.deepFolders} folder${ls.deepFolders !== 1 ? "s" : ""}` : `${shown3} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ""}`;
-      } else {
-        ls.baseStatus = filtered ? `${shown3} of ${nonPar.length} item${nonPar.length !== 1 ? "s" : ""} shown` : countText();
-      }
-      if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus;
-      lastEntries = entries;
-      paintEmpty();
-      let lead = -1;
-      if (!leadRestored) {
-        leadRestored = true;
-        const name2 = leadPref.get();
-        lead = name2 ? ls.visible.findIndex((e) => e.name === name2) : -1;
-      }
-      sel.setSel(lead);
-      syncAddress();
-      if (wantLook) showLooked();
-    }
-    let addressRead = false, wantLook = "";
-    const inFolder2 = (e) => {
-      const p = e ? decodeURIComponent(new URL(e.href, treeRootUrl).pathname) : "";
-      return p.startsWith(rawPath) ? p.slice(rawPath.length) : "";
-    };
-    function syncAddress() {
-      const now2 = location.hash;
-      if (!addressRead || app2.fileMode || now2 && !/^#(find|look)=/.test(now2)) return;
-      const text2 = ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? "";
-      const want = folderHash({ ...currentFind(), text: text2 }, inFolder2(lookedAt()) || wantLook);
-      if (want !== now2) markPlace(want || location.pathname + location.search);
-    }
-    function showLooked() {
-      const e = (ls.deepOn ? ls.deepEntries ?? [] : nonPar).find((x2) => inFolder2(x2) === wantLook);
-      if (!e) {
-        if (ls.deepOn && !ls.deepEntries) return;
-        const path = wantLook;
-        wantLook = "";
-        if (path.includes("/")) openPreview({ name: path.split("/").pop(), href: fileHref(rawPath + path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
-        return;
-      }
-      wantLook = "";
-      sel.setSel(ls.visible.indexOf(e));
-      openPreview(e);
-    }
-    watchPreview(syncAddress);
-    let lastEntries = [];
-    function paintEmpty() {
-      const box3 = el("fe-empty");
-      const showHidden = fe.classList.contains("show-hidden");
-      const seen2 = lastEntries.filter((e) => showHidden || !e.isHidden).length;
-      const busy2 = ls.deepScanning || !!nameFilterAbort || app2.fileMode;
-      const filtered = !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
-      box3.hidden = busy2 || seen2 > 0;
-      const showThem = keyCap("hidden") ? `Press ${keyCap("hidden")} to show them` : "Hidden files can be shown from View";
-      box3.innerHTML = box3.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
-    }
-    void loadOpenCounts(all2).then((m) => {
-      if (m.size) {
-        openComments = m;
-        applyAll();
-      }
-    });
-    function refreshNameMatches() {
-      nameFilterAbort?.abort();
-      nameFilterAbort = null;
-      nameFilterFailure = "";
-      if (!ls.filter.regex || !ls.filter.q) {
-        nameMatches = null;
-        nameFilterReady = Promise.resolve();
-        applyAll();
-        return;
-      }
-      const controller = new AbortController();
-      nameFilterAbort = controller;
-      nameMatches = /* @__PURE__ */ new Set();
-      applyAll();
-      const entries = [...nonPar, ...ls.deepEntries ?? [], ...tree.known()];
-      nameFilterReady = filterNames(entries, ls.filter.q, controller.signal).then((matches2) => {
-        if (nameFilterAbort !== controller) return;
-        nameMatches = matches2;
-        nameFilterAbort = null;
-        applyAll();
-      }).catch((error) => {
-        if (nameFilterAbort !== controller) return;
-        nameMatches = /* @__PURE__ */ new Set();
-        nameFilterAbort = null;
-        nameFilterFailure = errorText(error, "Filtering names");
-        applyAll();
-        el("fe-count").textContent = nameFilterFailure;
-        countOnce();
-      });
-    }
-    const sel = {
-      entryShown: (en) => !en.isHidden || fe.classList.contains("show-hidden"),
-      selectable: (i3) => {
-        const en = ls.visible[i3];
-        return !!en && !en.isParent && sel.entryShown(en);
-      },
-      setSel(i3) {
-        ls.selSet.clear();
-        ls.selIdx = i3;
-        ls.anchor = i3;
-        if (i3 >= 0) ls.selSet.add(i3);
-        paintSel();
-        scrollToLead();
-        document.dispatchEvent(new CustomEvent("bfb-lead"));
-      },
-      toggleSel(i3) {
-        if (ls.selSet.has(i3)) ls.selSet.delete(i3);
-        else ls.selSet.add(i3);
-        ls.selIdx = i3;
-        ls.anchor = i3;
-        paintSel();
-      },
-      rangeSel(target) {
-        const a = ls.anchor >= 0 ? ls.anchor : target;
-        ls.selSet.clear();
-        selectionRange(a, target).filter(sel.selectable).forEach((i3) => ls.selSet.add(i3));
-        ls.selIdx = target;
-        paintSel();
-        scrollToLead();
-      },
-      selectAll() {
-        ls.selSet.clear();
-        for (let i3 = 0; i3 < ls.visible.length; i3++) if (sel.selectable(i3)) ls.selSet.add(i3);
-        if (ls.selSet.size && ls.selIdx < 0) ls.selIdx = [...ls.selSet][0];
-        paintSel();
-      },
-      moveSel(step2) {
-        let i3 = ls.selIdx;
-        for (let n = 0; n < ls.visible.length; n++) {
-          i3 += step2;
-          if (i3 < 0 || i3 >= ls.visible.length) return;
-          if (sel.entryShown(ls.visible[i3])) {
-            sel.setSel(i3);
-            return;
-          }
-        }
-      },
-      copySelection() {
-        sel.copyPaths([...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]));
-      },
-      copyPaths(list4) {
-        const paths = list4.map((en) => fullPath(rawPath, en));
-        if (!paths.length) return;
-        copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
-      },
-      around(en) {
-        const files3 = ls.visible.filter((x2) => sel.entryShown(x2) && canPreview(x2));
-        return { files: files3, at: files3.findIndex((x2) => x2 === en || x2.href === en.href) };
-      },
-      tryPreview(en) {
-        if (canPreview(en)) {
-          sel.setSel(ls.visible.indexOf(en));
-          openPreview(en);
-        } else if (en.isDir || en.isParent) toast("Folders have no preview. Press Enter to open");
-        else toast("No preview for this file type");
-      },
-      previewStep(step2) {
-        const open2 = previewEntry();
-        if (open2 && stepPreview(open2, step2 < 0 ? -1 : 1)) return;
-        let i3 = ls.selIdx;
-        for (let n = 0; n < ls.visible.length; n++) {
-          i3 += step2;
-          if (i3 < 0 || i3 >= ls.visible.length) return;
-          const en = ls.visible[i3];
-          if (sel.entryShown(en) && canPreview(en)) {
-            sel.setSel(i3);
-            openPreview(en);
-            return;
-          }
-        }
-      }
-    };
-    const countOnce = () => {
-      const c = el("fe-count");
-      c.toggleAttribute("data-twice", c.textContent === el("fe-status-text").textContent);
-    };
-    function paintSel() {
-      els("#fe-scroll [data-idx]").forEach((x2) => x2.classList.toggle("selected", ls.selSet.has(Number(x2.dataset.idx))));
-      if (leadRestored) leadPref.set(ls.selIdx >= 0 ? ls.visible[ls.selIdx]?.name ?? "" : "");
-      const t = el("fe-status-text");
-      if (ls.selSet.size > 1) {
-        t.textContent = `${ls.selSet.size} selected`;
-      } else {
-        const en = ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
-        t.textContent = en && !en.isParent ? en.isDir ? `${en.name}/` : `${en.name} \xB7 ${fmtSize(en.rawBytes)}` : app2.fileMode ? "" : ls.baseStatus;
-      }
-      countOnce();
-    }
-    function scrollToLead() {
-      if (ls.selIdx < 0) return;
-      el("fe-scroll").style.setProperty("--fe-th-h", `${document.querySelector("#fe-table thead")?.getBoundingClientRect().height ?? 0}px`);
-      rowWin.reach(ls.selIdx);
-      const drawn4 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
-      if (!drawn4.length && tileFill.busy()) leadWaits = true;
-      drawn4.forEach((x2) => {
-        if (x2.offsetParent) x2.scrollIntoView({ block: "nearest" });
-      });
-    }
-    const viewGroup = el("fe-view-group");
-    const showView = (v) => {
-      viewGroup.value = v;
-      fe.dataset.view = v;
-    };
-    const setView = (v) => {
-      showView(v);
-      saveView(v);
-      if (!reachForFilter()) applyAll();
-    };
-    viewGroup.addEventListener("change", () => setView(viewGroup.value));
-    const keepBtn = document.getElementById("fe-keep-view");
-    keepBtn?.addEventListener("click", () => {
-      if (!keptHere) {
-        keepFolderView(app2.folderPath, { view: viewGroup.value, sort: { ...ls.sort }, group: ls.group });
-        toast("This folder keeps its own view");
-      } else {
-        dropFolderView(app2.folderPath);
-        toast("This folder follows the default view");
-      }
-      syncKept();
-    });
-    function syncKept() {
-      const now2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
-      keptHere = !!now2;
-      keepBtn?.setAttribute("aria-pressed", String(keptHere));
-      if (keepBtn) keepBtn.title = keptHere ? KEEP_ON : KEEP_OFF;
-      showView(now2?.view ?? getView());
-      ls.sort = now2?.sort ?? getSortConfig();
-      ls.group = now2?.group ?? getGroupMode();
-      showOrder();
-      applyAll();
-    }
-    el("fe-tree").addEventListener("click", (e) => {
-      const toggle = e.target.closest(".fe-tree-toggle");
-      const en = toggle && ls.visible[Number(toggle.closest("[data-idx]").dataset.idx)];
-      if (!en) return;
-      e.preventDefault();
-      e.stopPropagation();
-      folds3.toggle(en);
-    });
-    const hiddenBtn = el("fe-hidden-btn");
-    if (init.hidden) fe.classList.add("show-hidden");
-    const setHidden = (on) => {
-      if (fe.classList.contains("show-hidden") === on) return;
-      fe.classList.toggle("show-hidden", on);
-      hiddenBtn.classList.toggle("on", on);
-      hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
-      hiddenPref.set(on);
-      ls.selSet.forEach((i3) => {
-        if (!sel.selectable(i3)) ls.selSet.delete(i3);
-      });
-      toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
-      if (!app2.fileMode) {
-        el("fe-count").textContent = ls.baseStatus = countText();
-        paintSel();
-      }
-      if (rowWin.on()) applyAll();
-      else paintEmpty();
-    };
-    hiddenBtn.addEventListener("click", () => setHidden(!fe.classList.contains("show-hidden")));
-    upgradeControls(el("fe-toolbar"));
-    upgradeControls(el("fe-sg-panel"));
-    upgradeControls(el("fe-filter-bar"));
-    viewGroup.value = init.view;
-    el("fe-type-filter").value = ls.filter.type;
-    el("fe-find-depth").value = "8";
-    const density = el("fe-density");
-    density.value = String(init.density);
-    const setDensity = (d) => {
-      const n = Math.max(1, Math.min(5, d));
-      fe.dataset.density = String(n);
-      density.value = String(n);
-      densityPref.set(n);
-      applyAll();
-    };
-    density.addEventListener("input", () => {
-      fe.dataset.density = density.value;
-    });
-    density.addEventListener("change", () => setDensity(Number(density.value)));
-    const scroll = el("fe-scroll");
-    const scrollPref2 = textPref("bfb-scroll:" + rawPath, "", "tab");
-    holdScroll(scroll, () => Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
-    const sortCols = el("fe-sort-cols"), sortDir = el("fe-sort-dir"), groupSeg = el("fe-group-btns");
-    const SORT_NAMES = { name: "Name", size: "Size", date: "Modified", type: "Type", ext: "Extension" };
-    function showOrder() {
-      const { col, dir: dir2 } = ls.sort;
-      sortCols.value = col ?? "";
-      sortDir.value = dir2;
-      el("fe-sg-cur").textContent = col ? `${SORT_NAMES[col]} ${dir2 === "asc" ? "\u2191" : "\u2193"}` : "Sort";
-      els("th[data-sort]").forEach((h) => {
-        const on = h.dataset.sort === col;
-        h.classList.toggle("sorted", on);
-        h.querySelector(".si").textContent = on ? dir2 === "asc" ? "\u2191" : "\u2193" : "\u2195";
-      });
-      groupSeg.value = ls.group;
-    }
-    function setOrder(sort, group) {
-      ls.sort = { ...sort };
-      ls.group = group;
-      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group });
-      else {
-        saveSortConfig(ls.sort);
-        saveGroupMode(group);
-      }
-      showOrder();
-      applyAll();
-    }
-    const sortBy = (col) => setOrder({ col, dir: ls.sort.col === col && ls.sort.dir === "asc" ? "desc" : "asc" }, ls.group);
-    els("th[data-sort]").forEach((th) => th.addEventListener("click", () => sortBy(th.dataset.sort)));
-    const MIN_W4 = 48, LAST_MIN = 110;
-    const lastTh = el("fe-table").querySelector("thead th.c-dt");
-    const applyWidths = () => {
-      const w = getColWidths();
-      els("thead th[data-ck]").forEach((th) => {
-        const px2 = w[th.dataset.ck];
-        th.style.width = px2 ? px2 + "px" : "";
-      });
-      lastTh.style.width = Object.keys(w).length ? "auto" : "";
-    };
-    applyWidths();
-    if (el("fe-table").offsetWidth && lastTh.offsetWidth < LAST_MIN) {
-      saveColWidths({});
-      applyWidths();
-    }
-    els(".fe-col-rz").forEach((handle) => {
-      handle.title = "Drag to resize \xB7 double-click to reset";
-      const th = handle.closest("th");
-      const key = th.dataset.ck;
-      let maxW = Infinity;
-      resizable(handle, {
-        axis: "x",
-        label: `Resize the ${th.textContent?.trim() || "column"} column`,
-        size: () => {
-          maxW = th.offsetWidth + Math.max(0, lastTh.offsetWidth - LAST_MIN);
-          lastTh.style.width = "auto";
-          return { w: th.offsetWidth, h: 0 };
-        },
-        apply: (w) => {
-          th.style.width = Math.min(maxW, Math.max(MIN_W4, w)) + "px";
-        },
-        reset: () => {
-          const widths2 = getColWidths();
-          delete widths2[key];
-          saveColWidths(widths2);
-          applyWidths();
-        },
-        commit: () => {
-          if (!th.style.width || th.style.width === "auto") return;
-          const widths2 = getColWidths();
-          widths2[key] = parseFloat(th.style.width);
-          saveColWidths(widths2);
-        }
-      });
-    });
-    const sgPanel = el("fe-sg-panel");
-    const isOpen = (panel) => foldingTo(panel) ?? !panel.hidden;
-    const panelButton = (btn2, panel, opened3) => btn2.addEventListener("click", () => {
-      const open2 = !isOpen(panel);
-      foldTo(panel, open2, (on) => {
-        panel.hidden = !on;
-      });
-      btn2.classList.toggle("on", open2);
-      btn2.setAttribute("aria-expanded", String(open2));
-      if (open2) opened3?.();
-    });
-    panelButton(el("fe-sg-btn"), sgPanel);
-    sortCols.addEventListener("change", () => setOrder({ ...ls.sort, col: sortCols.value || null }, ls.group));
-    sortDir.addEventListener("change", () => setOrder({ col: ls.sort.col ?? "name", dir: sortDir.value }, ls.group));
-    const dirsFirstBox = el("fe-sort-dirs");
-    dirsFirstBox.checked = dirsFirstPref.get();
-    const setDirsFirst = (on) => {
-      dirsFirstBox.checked = on;
-      dirsFirstPref.set(on);
-      applyAll();
-    };
-    dirsFirstBox.addEventListener("change", () => setDirsFirst(dirsFirstBox.checked));
-    groupSeg.addEventListener("change", () => setOrder(ls.sort, groupSeg.value));
-    showOrder();
-    const filterBar = el("fe-filter-bar");
-    panelButton(el("fe-filter-btn"), filterBar, () => el("fe-filter-q").focus());
-    filterBar.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      el("fe-filter-btn").click();
-      document.activeElement?.blur();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" || !listingShown() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || filterBar.contains(document.activeElement)) return;
-      const btn2 = isOpen(filterBar) ? el("fe-filter-btn") : isOpen(sgPanel) ? el("fe-sg-btn") : null;
-      if (!btn2) return;
-      e.preventDefault();
-      e.stopPropagation();
-      btn2.click();
-    }, true);
-    el("fe-filter-q").addEventListener("input", function() {
-      stopFind();
-      ls.filter.q = this.value;
-      if (!reachForFilter()) refreshNameMatches();
-    });
-    el("fe-regex-btn").addEventListener("click", function() {
-      stopFind();
-      ls.filter.regex = !ls.filter.regex;
-      this.classList.toggle("active", ls.filter.regex);
-      this.setAttribute("aria-pressed", String(ls.filter.regex));
-      this.title = ls.filter.regex ? "Regex mode on" : "Toggle regex mode";
-      refreshNameMatches();
-    });
-    el("fe-type-filter").addEventListener("change", function() {
-      stopFind();
-      ls.filter.type = this.value;
-      applyAll();
-    });
-    const findText = el("fe-find-text");
-    const findCase = el("fe-find-case");
-    const findRegex = el("fe-find-text-regex");
-    const findDepth = el("fe-find-depth");
-    const findStatus = el("fe-find-status");
-    const findError = el("fe-find-error");
-    const findCancel = el("fe-find-cancel");
-    function stopFind() {
-      ls.findSeq++;
-      findSession?.close();
-      findSession = null;
-      ls.pendingFindText = null;
-      ls.contentHits = null;
-      findCancel.hidden = true;
-      findStatus.textContent = "";
-    }
-    function currentFind() {
-      const type = ls.filter.type;
-      return {
-        scope: ls.deepOn ? "deep" : "here",
-        name: ls.filter.q,
-        regex: ls.filter.regex,
-        exts: ["all", "folders", "files"].includes(type) ? [] : [type],
-        kind: type === "folders" || type === "files" ? type : void 0,
-        text: findText.value.trim(),
-        caseSensitive: findCase.checked,
-        textRegex: findRegex.checked,
-        maxDepth: Number(findDepth.value) || 8
-      };
-    }
-    async function runFind(text2) {
-      findSession?.close();
-      const seq2 = ++ls.findSeq;
-      findSession = null;
-      ls.contentText = text2;
-      findError.textContent = "";
-      ls.contentHits = null;
-      applyAll();
-      if (!text2) {
-        findStatus.textContent = "";
-        findCancel.hidden = true;
-        return;
-      }
-      const query = { ...currentFind(), text: text2 };
-      const patternError = textPatternError(query);
-      if (patternError) {
-        findError.textContent = patternError;
-        findStatus.textContent = "";
-        findCancel.hidden = true;
-        return;
-      }
-      if (ls.deepOn && ls.deepScanning) {
-        ls.pendingFindText = text2;
-        findStatus.textContent = "waiting for the folder scan\u2026";
-        findCancel.hidden = false;
-        findCancel.onclick = () => {
-          ls.pendingFindText = null;
-          ls.deepSeq++;
-          deepReader?.close();
-          deepReader = null;
-          ls.deepScanning = false;
-          ls.deepOn = false;
-          deepBtn.classList.remove("on");
-          el("fe-find-depth-wrap").hidden = true;
-          findCancel.hidden = true;
-          findStatus.textContent = "stopped before scanning";
-          applyAll();
-        };
-        return;
-      }
-      if (ls.filter.regex && ls.filter.q) {
-        await nameFilterReady;
-        if (seq2 !== ls.findSeq) return;
-        if (nameFilterFailure) {
-          findError.textContent = nameFilterFailure;
-          findCancel.hidden = true;
-          return;
-        }
-      }
-      const source2 = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
-      const candidates = applyFilter(source2, ls.filter, nameMatches ?? void 0).filter(isTextCandidate);
-      findStatus.textContent = `scanning 0/${candidates.length}`;
-      findCancel.hidden = false;
-      let session;
-      let cancelled = false;
-      findCancel.onclick = () => {
-        cancelled = true;
-        session?.close();
-        findStatus.textContent = "stopping\u2026";
-      };
-      try {
-        session = await SearchSession.open();
-      } catch (error) {
-        if (seq2 !== ls.findSeq) return;
-        findCancel.hidden = true;
-        findError.textContent = errorText(error, "Starting the search");
-        return;
-      }
-      if (seq2 !== ls.findSeq) {
-        session.close();
-        return;
-      }
-      if (cancelled) session.close();
-      findSession = session;
-      const r = await searchContents(
-        candidates,
-        session.read,
-        query,
-        (d, t) => {
-          if (seq2 === ls.findSeq) findStatus.textContent = `scanning ${d}/${t}`;
-        },
-        () => cancelled || session.dead || seq2 !== ls.findSeq,
-        4,
-        session.match
-      );
-      const failure = session.failure, failureError = session.failureError;
-      session.close();
-      if (findSession === session) findSession = null;
-      if (seq2 !== ls.findSeq) return;
-      findCancel.hidden = true;
-      ls.contentHits = r.hits;
-      findStatus.textContent = `${r.hits.size} matching file${r.hits.size === 1 ? "" : "s"} of ${r.scanned} scanned${r.failed ? `, ${r.failed} unreadable or timed out` : ""}${r.cancelled ? " (partial, stopped)" : ""}`;
-      if (failure && failure !== "search stopped") findError.textContent = errorText(failureError ?? failure, "Matching text");
-      applyAll();
-    }
-    el("fe-find-run").addEventListener("click", () => void runFind(findText.value.trim()));
-    findText.addEventListener("input", () => {
-      stopFind();
-      findError.textContent = "";
-      applyAll();
-    });
-    findRegex.addEventListener("change", () => {
-      stopFind();
-      findError.textContent = "";
-      applyAll();
-    });
-    findCase.addEventListener("change", () => {
-      stopFind();
-      applyAll();
-    });
-    findText.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        void runFind(findText.value.trim());
-      } else if (e.key === "Escape") {
-        e.stopPropagation();
-        findText.value = "";
-        void runFind("");
-      }
-    });
-    el("fe-find-save").addEventListener("click", () => {
-      const q2 = currentFind();
-      const hash = findToHash(q2);
-      if (!hash) {
-        toast("Set a name, type, text or deep scope first");
-        return;
-      }
-      saveSaved(upsertPlace(getSaved(), { path: rawPath + hash, label: describeFind(q2) }));
-      app2.refreshSaved();
-      toast("View saved");
-    });
-    function applyFindFromHash() {
-      const q2 = findFromHash(location.hash);
-      if (!app2.fileMode) wantLook = lookFromHash(location.hash);
-      addressRead = true;
-      if (!q2 && wantLook) {
-        showLooked();
-        return;
-      }
-      if (!q2) {
-        if (location.hash.startsWith("#find=")) toast("This saved view link is damaged, so the folder shows unfiltered");
-        return;
-      }
-      ls.filter.q = q2.name;
-      ls.filter.regex = q2.regex;
-      ls.filter.type = q2.kind ?? (q2.exts.length === 1 ? q2.exts[0] : "all");
-      el("fe-filter-q").value = q2.name;
-      el("fe-search").value = q2.name;
-      el("fe-regex-btn").classList.toggle("active", q2.regex);
-      el("fe-regex-btn").setAttribute("aria-pressed", String(q2.regex));
-      const typeDd = el("fe-type-filter");
-      const typeOpts = JSON.parse(typeDd.dataset.opts || "[]");
-      if (!typeOpts.some((o) => o.value === ls.filter.type)) typeDd.setOptions([...typeOpts, { value: ls.filter.type, label: "." + ls.filter.type }]);
-      typeDd.value = ls.filter.type;
-      findText.value = q2.text;
-      findCase.checked = q2.caseSensitive;
-      findRegex.checked = q2.textRegex;
-      findDepth.value = String(q2.maxDepth);
-      if (q2.kind || q2.exts.length || q2.text) {
-        filterBar.hidden = false;
-        el("fe-filter-btn").classList.add("on");
-      }
-      if (q2.scope === "deep" !== ls.deepOn) deepBtn.click();
-      reached = ls.deepOn && reaches2();
-      ls.contentHits = null;
-      refreshNameMatches();
-      if (q2.text) {
-        if (ls.deepOn && (ls.deepScanning || !ls.deepEntries)) ls.pendingFindText = q2.text;
-        else void runFind(q2.text);
-      }
-    }
-    window.addEventListener("hashchange", applyFindFromHash);
-    const deepBtn = el("fe-deep-btn");
-    const searchEl = el("fe-search");
-    function startDeepCrawl() {
-      deepReader?.close();
-      const seq2 = ++ls.deepSeq;
-      ls.deepScanning = true;
-      let reader;
-      try {
-        reader = new SearchFileReader();
-      } catch (error) {
-        ls.deepScanning = false;
-        findError.textContent = errorText(error, "Starting the folder scan");
-        return;
-      }
-      deepReader = reader;
-      let scanFailures = 0;
-      crawl(
-        treeRootUrl,
-        (url) => reader.read(url).then((html) => parseListing(html, url)).catch((error) => {
-          scanFailures++;
-          if (seq2 === ls.deepSeq) findError.textContent = errorText(error, `Reading ${scanFailures} folder${scanFailures === 1 ? "" : "s"}`);
-          throw error;
-        }),
-        {
-          maxDepth: Number(findDepth.value) || 8,
-          includeHidden: fe.classList.contains("show-hidden"),
-          onProgress: (f) => {
-            if (seq2 === ls.deepSeq) {
-              ls.deepFolders = f;
-              applyAll();
-            }
-          }
-        },
-        () => seq2 !== ls.deepSeq
-      ).then((r) => {
-        reader.close();
-        if (deepReader === reader) deepReader = null;
-        if (seq2 !== ls.deepSeq) return;
-        ls.deepCap = [r.entryCapped ? "stopped at 5,000 items" : "", r.depthCapped ? `not deeper than ${findDepth.value} level${findDepth.value === "1" ? "" : "s"}` : ""].filter(Boolean).join(", ");
-        ls.deepEntries = r.entries;
-        ls.deepFolders = r.folders;
-        ls.deepTruncated = r.truncated;
-        ls.deepScanning = false;
-        refreshNameMatches();
-        if (r.truncated) toast(`Deep search ${ls.deepCap}`);
-        if (ls.pendingFindText !== null) {
-          const t = ls.pendingFindText;
-          ls.pendingFindText = null;
-          void runFind(t);
-        }
-      });
-    }
-    let reached = false;
-    const reaches2 = () => fe.dataset.view === "tree" && treeReachPref.get();
-    function reachForFilter() {
-      const want = reaches2() && !!ls.filter.q;
-      if (want ? ls.deepOn : !reached) return false;
-      setDeep(want);
-      reached = want;
-      return true;
-    }
-    deepBtn.addEventListener("click", () => {
-      reached = false;
-      setDeep(!ls.deepOn);
-      if (ls.deepOn) searchEl.focus();
-    });
-    function setDeep(on) {
-      stopFind();
-      ls.deepOn = on;
-      deepBtn.classList.toggle("on", ls.deepOn);
-      el("fe-find-depth-wrap").hidden = !ls.deepOn;
-      searchEl.placeholder = ls.deepOn ? "Search subfolders" : "Filter";
-      if (ls.deepOn && !ls.deepEntries) startDeepCrawl();
-      if (!ls.deepOn) {
-        ls.deepSeq++;
-        deepReader?.close();
-        deepReader = null;
-        ls.deepScanning = false;
-      }
-      refreshNameMatches();
-    }
-    findDepth.addEventListener("change", () => {
-      stopFind();
-      ls.deepEntries = null;
-      if (ls.deepOn) startDeepCrawl();
-      else applyAll();
-    });
-    wireFilterBox(searchEl, {
-      names: () => ls.visible.map((en, i3) => sel.selectable(i3) ? en.name : null),
-      at: () => ls.selIdx,
-      select: (i3) => sel.setSel(i3),
-      open: (i3) => go(ls.visible[i3].href),
-      ready: () => nameFilterReady,
-      ask: (words5) => {
-        stopFind();
-        ls.filter.q = el("fe-filter-q").value = words5;
-        if (!reachForFilter()) refreshNameMatches();
-      }
-    });
-    el("fe-empty").addEventListener("click", (e) => {
-      if (e.target.closest("[data-a]")?.dataset.a !== "clear") return;
-      stopFind();
-      findText.value = "";
-      searchEl.value = ls.filter.q = "";
-      el("fe-filter-q").value = "";
-      ls.filter.type = "all";
-      el("fe-type-filter").value = "all";
-      if (!reachForFilter()) refreshNameMatches();
-      searchEl.focus();
-    });
-    window.addEventListener("pagehide", () => {
-      nameFilterAbort?.abort();
-      findSession?.close();
-      deepReader?.close();
-      tree.stop();
-    });
     const capped = (whole) => {
       if (!whole) toast(`Stopped at ${ROW_CAP.toLocaleString("en")} rows`);
     };
@@ -39773,25 +38694,28 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       reach: () => treeReachPref.get(),
       setReach(on) {
         treeReachPref.set(on);
-        if (!reachForFilter()) applyAll();
+        o.reachChanged();
       }
     };
+    el("fe-tree").addEventListener("click", (e) => {
+      const toggle = e.target.closest(".fe-tree-toggle");
+      const en = toggle && ls.visible[Number(toggle.closest("[data-idx]").dataset.idx)];
+      if (!en) return;
+      e.preventDefault();
+      e.stopPropagation();
+      folds3.toggle(en);
+    });
     return {
-      ls,
-      sel,
-      tree: folds3,
-      applyAll,
-      applyFindFromHash,
-      setView,
-      setOrder,
-      sortBy,
-      setDirsFirst,
-      setHidden,
-      setDensity,
-      syncKept,
-      order: () => ({ sort: { ...ls.sort }, group: ls.group }),
-      density: () => Number(density.value),
-      keptHere: () => keptHere
+      folds: folds3,
+      known: () => tree.known(),
+      stop: () => tree.stop(),
+      /** Draw the tree; `deep` is everything read below when a search of it is on. */
+      draw(entries, parent2, deep) {
+        ls.visible = [];
+        found = deep ? nestMatches(entries, deep) : null;
+        if (!found) turned.clear();
+        renderTree(entries, parent2);
+      }
     };
   }
 
@@ -40037,6 +38961,1189 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   ${renderDialog(HELP_DIALOG)}
 </div>`;
     return PAGE_HTML;
+  }
+
+  // src/filter-box.ts
+  function bestMatch(names2, words5) {
+    const w = words5.trim().toLowerCase(), low = names2.map((n) => n?.toLowerCase() ?? null);
+    const at2 = [low.findIndex((n) => n === w || n?.replace(/\.[^.]+$/, "") === w), low.findIndex((n) => !!n?.startsWith(w)), low.findIndex((n) => n !== null)];
+    return at2.find((i3) => i3 >= 0) ?? -1;
+  }
+  function wireFilterBox(input, o) {
+    let moved = false;
+    const pick = () => {
+      if (moved || !input.value.trim()) return;
+      const i3 = bestMatch(o.names(), input.value);
+      if (i3 >= 0) o.select(i3);
+    };
+    const ask = () => {
+      moved = false;
+      o.ask(input.value);
+      void o.ready().then(pick);
+    };
+    input.addEventListener("input", ask);
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        if (input.value) {
+          input.value = "";
+          ask();
+        } else input.blur();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        const step2 = e.key === "ArrowDown" ? 1 : -1, names2 = o.names();
+        let i3 = o.at() < 0 && step2 < 0 ? names2.length : o.at();
+        do
+          i3 += step2;
+        while (i3 >= 0 && i3 < names2.length && names2[i3] === null);
+        if (i3 >= 0 && i3 < names2.length) {
+          moved = true;
+          o.select(i3);
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        void o.ready().then(() => {
+          pick();
+          const i3 = o.at();
+          if (i3 >= 0 && o.names()[i3] !== null) o.open(i3);
+        });
+      }
+    });
+  }
+
+  // src/tile-fill.ts
+  var FIRST3 = 160;
+  var STEP3 = 120;
+  function tileFiller(tiles, scroller2, done) {
+    let run2 = 0;
+    const near = new IntersectionObserver((seen2) => seen2.forEach((it) => {
+      if (!it.isIntersecting) return;
+      near.unobserve(it.target);
+      const img2 = it.target;
+      img2.src = img2.dataset.src;
+      img2.removeAttribute("data-src");
+    }), { root: scroller2, rootMargin: "300px" });
+    const html = (parts2) => parts2.map((draw3) => draw3()).join("");
+    const watch2 = () => tiles.querySelectorAll("img[data-src]").forEach((img2) => near.observe(img2));
+    return {
+      /** Whether a fill is still going, so a tile asked for may not be there yet. */
+      busy: () => tiles.hasAttribute("aria-busy"),
+      /** Draw these tiles; a newer call stops one still going. `whole` draws them all at once, for a view that reads the whole strip. */
+      fill(parts2, whole) {
+        const mine2 = ++run2;
+        const steps = !whole && parts2.length > FIRST3 * 2;
+        tiles.innerHTML = html(steps ? parts2.slice(0, FIRST3) : parts2);
+        if (steps) tiles.setAttribute("aria-busy", "true");
+        else tiles.removeAttribute("aria-busy");
+        watch2();
+        if (!steps) return;
+        let at2 = FIRST3;
+        const more = () => {
+          if (mine2 !== run2) return;
+          tiles.insertAdjacentHTML("beforeend", html(parts2.slice(at2, at2 + STEP3)));
+          at2 += STEP3;
+          watch2();
+          if (at2 < parts2.length) {
+            requestAnimationFrame(more);
+            return;
+          }
+          tiles.removeAttribute("aria-busy");
+          done();
+        };
+        setTimeout(() => requestAnimationFrame(more), reduced() ? 0 : BASE);
+      }
+    };
+  }
+
+  // src/row-window.ts
+  var WINDOW_MIN = 300;
+  var OVERSCAN = 40;
+  var spacer = (h) => h > 0 ? `<tr class="fe-spacer" aria-hidden="true"><td style="--h:${h}px"></td></tr>` : "";
+  function rowWindow(scroller2, tbody, drawn4) {
+    let rows2 = null, tops = [], total = 0, from = 0, to = 0, frame3 = 0;
+    let rowH = 36, headH = 36;
+    const firstAtOrAfter = (y) => {
+      let lo = 0, hi = tops.length;
+      while (lo < hi) {
+        const mid = lo + hi >> 1;
+        if (tops[mid] < y) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const offset = () => tbody.getBoundingClientRect().top - scroller2.getBoundingClientRect().top + scroller2.scrollTop;
+    const layOut = () => {
+      total = 0;
+      tops = rows2.map((r) => {
+        const at2 = total;
+        total += r.idx < 0 ? headH : rowH;
+        return at2;
+      });
+    };
+    function paint3(force = false) {
+      if (!rows2) return;
+      const top2 = scroller2.scrollTop - offset(), n = rows2.length;
+      const a = Math.max(0, firstAtOrAfter(top2) - OVERSCAN);
+      const b = Math.min(n, firstAtOrAfter(top2 + scroller2.clientHeight) + OVERSCAN);
+      if (!force && a >= from && b <= to) return;
+      from = Math.max(0, a - OVERSCAN);
+      to = Math.min(n, b + OVERSCAN);
+      tbody.innerHTML = spacer(tops[from] ?? 0) + rows2.slice(from, to).map((r) => r.draw()).join("") + spacer(total - (to < n ? tops[to] : total));
+      drawn4();
+    }
+    scroller2.addEventListener("scroll", () => {
+      if (!rows2 || frame3) return;
+      frame3 = requestAnimationFrame(() => {
+        frame3 = 0;
+        paint3();
+      });
+    }, { passive: true });
+    return {
+      on: () => !!rows2,
+      off() {
+        rows2 = null;
+      },
+      show(next) {
+        rows2 = next;
+        layOut();
+        paint3(true);
+        const row4 = tbody.querySelector("tr[data-idx]")?.offsetHeight || rowH;
+        const head = tbody.querySelector(".fe-group-hdr")?.offsetHeight || headH;
+        if (row4 === rowH && head === headH) return;
+        rowH = row4;
+        headH = head;
+        layOut();
+        paint3(true);
+      },
+      /** Scroll to a row that is outside the drawn part, and draw it. */
+      reach(idx) {
+        if (!rows2 || tbody.querySelector(`[data-idx="${idx}"]`)) return;
+        const at2 = rows2.findIndex((r) => r.idx === idx);
+        if (at2 < 0) return;
+        scroller2.scrollTop = Math.max(0, offset() + tops[at2] - scroller2.clientHeight / 2);
+        paint3(true);
+      }
+    };
+  }
+
+  // src/name-filter.ts
+  async function filterNames(entries, pattern, signal) {
+    const worker = await openSearchWorker(signal);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish2 = (result, error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer3);
+        signal.removeEventListener("abort", abort);
+        worker.terminate();
+        if (error) reject(error);
+        else resolve(new Set(result));
+      };
+      const abort = () => finish2(void 0, new Error("Name matching stopped"));
+      const timer3 = setTimeout(() => finish2(void 0, Object.assign(new Error("Name regex timed out"), { code: "match-timeout" })), 500);
+      signal.addEventListener("abort", abort, { once: true });
+      worker.onerror = () => finish2(void 0, new Error("Name matching worker failed"));
+      worker.onmessage = (event) => {
+        if (event.data.type !== "name-result") return;
+        finish2(event.data.matched, event.data.error ? new Error(event.data.error) : void 0);
+      };
+      if (signal.aborted) abort();
+      else worker.postMessage({ type: "names", entries, pattern });
+    });
+  }
+
+  // src/name-match.ts
+  function nameMatching(ls, o) {
+    const { applyAll } = o;
+    let nameMatches = null;
+    let nameFilterAbort = null;
+    let nameFilterReady = Promise.resolve();
+    let nameFilterFailure = "";
+    const nameSpots = (name2) => {
+      const { q: q2, regex } = ls.filter;
+      if (!q2 || !regex) return spotsOf(name2, [q2]);
+      const m = nameMatches?.size ? name2.match(new RegExp(q2, "i")) : null;
+      return m?.[0] ? [[m.index, m.index + m[0].length]] : [];
+    };
+    function refreshNameMatches() {
+      nameFilterAbort?.abort();
+      nameFilterAbort = null;
+      nameFilterFailure = "";
+      if (!ls.filter.regex || !ls.filter.q) {
+        nameMatches = null;
+        nameFilterReady = Promise.resolve();
+        applyAll();
+        return;
+      }
+      const controller = new AbortController();
+      nameFilterAbort = controller;
+      nameMatches = /* @__PURE__ */ new Set();
+      applyAll();
+      nameFilterReady = filterNames(o.entries(), ls.filter.q, controller.signal).then((matches2) => {
+        if (nameFilterAbort !== controller) return;
+        nameMatches = matches2;
+        nameFilterAbort = null;
+        applyAll();
+      }).catch((error) => {
+        if (nameFilterAbort !== controller) return;
+        nameMatches = /* @__PURE__ */ new Set();
+        nameFilterAbort = null;
+        nameFilterFailure = errorText(error, "Filtering names");
+        applyAll();
+        o.failed(nameFilterFailure);
+      });
+    }
+    return {
+      refresh: refreshNameMatches,
+      set: () => nameMatches ?? void 0,
+      spots: nameSpots,
+      ready: () => nameFilterReady,
+      busy: () => !!nameFilterAbort,
+      failure: () => nameFilterFailure,
+      stop: () => nameFilterAbort?.abort()
+    };
+  }
+
+  // src/selection.ts
+  function selectionRange(anchor, target) {
+    const lo = Math.min(anchor, target);
+    const hi = Math.max(anchor, target);
+    const out = [];
+    for (let i3 = lo; i3 <= hi; i3++) out.push(i3);
+    return out;
+  }
+
+  // src/listing-select.ts
+  function listingSelection(app2, ls, o) {
+    const { fe, toast, rawPath } = app2;
+    const leadPref = textPref("bfb-lead:" + rawPath, "", "tab");
+    let leadRestored = false;
+    let leadWaits = false;
+    const sel = {
+      entryShown: (en) => !en.isHidden || fe.classList.contains("show-hidden"),
+      selectable: (i3) => {
+        const en = ls.visible[i3];
+        return !!en && !en.isParent && sel.entryShown(en);
+      },
+      setSel(i3) {
+        ls.selSet.clear();
+        ls.selIdx = i3;
+        ls.anchor = i3;
+        if (i3 >= 0) ls.selSet.add(i3);
+        paintSel();
+        scrollToLead();
+        document.dispatchEvent(new CustomEvent("bfb-lead"));
+      },
+      toggleSel(i3) {
+        if (ls.selSet.has(i3)) ls.selSet.delete(i3);
+        else ls.selSet.add(i3);
+        ls.selIdx = i3;
+        ls.anchor = i3;
+        paintSel();
+      },
+      rangeSel(target) {
+        const a = ls.anchor >= 0 ? ls.anchor : target;
+        ls.selSet.clear();
+        selectionRange(a, target).filter(sel.selectable).forEach((i3) => ls.selSet.add(i3));
+        ls.selIdx = target;
+        paintSel();
+        scrollToLead();
+      },
+      selectAll() {
+        ls.selSet.clear();
+        for (let i3 = 0; i3 < ls.visible.length; i3++) if (sel.selectable(i3)) ls.selSet.add(i3);
+        if (ls.selSet.size && ls.selIdx < 0) ls.selIdx = [...ls.selSet][0];
+        paintSel();
+      },
+      moveSel(step2) {
+        let i3 = ls.selIdx;
+        for (let n = 0; n < ls.visible.length; n++) {
+          i3 += step2;
+          if (i3 < 0 || i3 >= ls.visible.length) return;
+          if (sel.entryShown(ls.visible[i3])) {
+            sel.setSel(i3);
+            return;
+          }
+        }
+      },
+      copySelection() {
+        sel.copyPaths([...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]));
+      },
+      copyPaths(list4) {
+        const paths = list4.map((en) => fullPath(rawPath, en));
+        if (!paths.length) return;
+        copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
+      },
+      around(en) {
+        const files2 = ls.visible.filter((x2) => sel.entryShown(x2) && canPreview(x2));
+        return { files: files2, at: files2.findIndex((x2) => x2 === en || x2.href === en.href) };
+      },
+      tryPreview(en) {
+        if (canPreview(en)) {
+          sel.setSel(ls.visible.indexOf(en));
+          openPreview(en);
+        } else if (en.isDir || en.isParent) toast("Folders have no preview. Press Enter to open");
+        else toast("No preview for this file type");
+      },
+      previewStep(step2) {
+        const open2 = previewEntry();
+        if (open2 && stepPreview(open2, step2 < 0 ? -1 : 1)) return;
+        let i3 = ls.selIdx;
+        for (let n = 0; n < ls.visible.length; n++) {
+          i3 += step2;
+          if (i3 < 0 || i3 >= ls.visible.length) return;
+          const en = ls.visible[i3];
+          if (sel.entryShown(en) && canPreview(en)) {
+            sel.setSel(i3);
+            openPreview(en);
+            return;
+          }
+        }
+      }
+    };
+    const countOnce = () => {
+      const c = el("fe-count");
+      c.toggleAttribute("data-twice", c.textContent === el("fe-status-text").textContent);
+    };
+    function paintSel() {
+      els("#fe-scroll [data-idx]").forEach((x2) => x2.classList.toggle("selected", ls.selSet.has(Number(x2.dataset.idx))));
+      if (leadRestored) leadPref.set(ls.selIdx >= 0 ? ls.visible[ls.selIdx]?.name ?? "" : "");
+      const t = el("fe-status-text");
+      if (ls.selSet.size > 1) {
+        t.textContent = `${ls.selSet.size} selected`;
+      } else {
+        const en = ls.selIdx >= 0 ? ls.visible[ls.selIdx] : null;
+        t.textContent = en && !en.isParent ? en.isDir ? `${en.name}/` : `${en.name} \xB7 ${fmtSize(en.rawBytes)}` : app2.fileMode ? "" : ls.baseStatus;
+      }
+      countOnce();
+    }
+    function scrollToLead() {
+      if (ls.selIdx < 0) return;
+      el("fe-scroll").style.setProperty("--fe-th-h", `${document.querySelector("#fe-table thead")?.getBoundingClientRect().height ?? 0}px`);
+      o.reach(ls.selIdx);
+      const drawn4 = els(`#fe-scroll [data-idx="${ls.selIdx}"]`);
+      if (!drawn4.length && o.filling()) leadWaits = true;
+      drawn4.forEach((x2) => {
+        if (x2.offsetParent) x2.scrollIntoView({ block: "nearest" });
+      });
+    }
+    return {
+      sel,
+      paint: paintSel,
+      countOnce,
+      /** The row to select on a draw: the one this tab had here before (Back lands on it), then none, so a sort or a filter starts clear. */
+      firstLead() {
+        if (leadRestored) return -1;
+        leadRestored = true;
+        const name2 = leadPref.get();
+        return name2 ? ls.visible.findIndex((e) => e.name === name2) : -1;
+      },
+      /** The rows are about to be drawn again. */
+      drawing() {
+        leadWaits = false;
+      },
+      /** More tiles are in place. A jump made during the fill may have picked one not drawn yet. */
+      filled() {
+        paintSel();
+        if (leadWaits) {
+          leadWaits = false;
+          scrollToLead();
+        }
+      }
+    };
+  }
+
+  // src/listing-address.ts
+  function folderAddress(app2, ls, o) {
+    const { rawPath } = app2;
+    let addressRead = false, wantLook = "";
+    const inFolder2 = (e) => {
+      const p = e ? decodeURIComponent(new URL(e.href, o.rootUrl).pathname) : "";
+      return p.startsWith(rawPath) ? p.slice(rawPath.length) : "";
+    };
+    function syncAddress() {
+      const now2 = location.hash;
+      if (!addressRead || app2.fileMode || now2 && !/^#(find|look)=/.test(now2)) return;
+      const want = folderHash(o.query(), inFolder2(lookedAt()) || wantLook);
+      if (want !== now2) markPlace(want || location.pathname + location.search);
+    }
+    function showLooked() {
+      const e = (ls.deepOn ? ls.deepEntries ?? [] : o.nonPar).find((x2) => inFolder2(x2) === wantLook);
+      if (!e) {
+        if (ls.deepOn && !ls.deepEntries) return;
+        const path = wantLook;
+        wantLook = "";
+        if (path.includes("/")) openPreview({ name: path.split("/").pop(), href: fileHref(rawPath + path), isDir: false, isParent: false, isHidden: false, rawBytes: -1, dateMs: NaN, dateStr: "" });
+        return;
+      }
+      wantLook = "";
+      o.sel.setSel(ls.visible.indexOf(e));
+      openPreview(e);
+    }
+    watchPreview(syncAddress);
+    return {
+      /** The rows were drawn: write the address, and open the preview it asked for once its row is there. */
+      drawn() {
+        syncAddress();
+        if (wantLook) showLooked();
+      },
+      /** Take what the address asks for. True when it names only a preview, so there is no search to apply. */
+      read() {
+        if (!app2.fileMode) wantLook = lookFromHash(location.hash);
+        addressRead = true;
+        if (findFromHash(location.hash) || !wantLook) return false;
+        showLooked();
+        return true;
+      }
+    };
+  }
+
+  // src/listing-search.ts
+  function listingSearch(app2, ls, o) {
+    const { fe, toast, rawPath } = app2, { nonPar, rootUrl, names: names2, applyAll } = o;
+    let findSession = null;
+    let deepReader = null;
+    el("fe-filter-q").addEventListener("input", function() {
+      stopFind();
+      ls.filter.q = this.value;
+      if (!reachForFilter()) names2.refresh();
+    });
+    el("fe-regex-btn").addEventListener("click", function() {
+      stopFind();
+      ls.filter.regex = !ls.filter.regex;
+      this.classList.toggle("active", ls.filter.regex);
+      this.setAttribute("aria-pressed", String(ls.filter.regex));
+      this.title = ls.filter.regex ? "Regex mode on" : "Toggle regex mode";
+      names2.refresh();
+    });
+    el("fe-type-filter").addEventListener("change", function() {
+      stopFind();
+      ls.filter.type = this.value;
+      applyAll();
+    });
+    const findText = el("fe-find-text");
+    const findCase = el("fe-find-case");
+    const findRegex = el("fe-find-text-regex");
+    const findDepth = el("fe-find-depth");
+    const findStatus = el("fe-find-status");
+    const findError = el("fe-find-error");
+    const findCancel = el("fe-find-cancel");
+    function stopFind() {
+      ls.findSeq++;
+      findSession?.close();
+      findSession = null;
+      ls.pendingFindText = null;
+      ls.contentHits = null;
+      findCancel.hidden = true;
+      findStatus.textContent = "";
+    }
+    function currentFind() {
+      const type = ls.filter.type;
+      return {
+        scope: ls.deepOn ? "deep" : "here",
+        name: ls.filter.q,
+        regex: ls.filter.regex,
+        exts: ["all", "folders", "files"].includes(type) ? [] : [type],
+        kind: type === "folders" || type === "files" ? type : void 0,
+        text: findText.value.trim(),
+        caseSensitive: findCase.checked,
+        textRegex: findRegex.checked,
+        maxDepth: Number(findDepth.value) || 8
+      };
+    }
+    async function runFind(text2) {
+      findSession?.close();
+      const seq2 = ++ls.findSeq;
+      findSession = null;
+      ls.contentText = text2;
+      findError.textContent = "";
+      ls.contentHits = null;
+      applyAll();
+      if (!text2) {
+        findStatus.textContent = "";
+        findCancel.hidden = true;
+        return;
+      }
+      const query = { ...currentFind(), text: text2 };
+      const patternError = textPatternError(query);
+      if (patternError) {
+        findError.textContent = patternError;
+        findStatus.textContent = "";
+        findCancel.hidden = true;
+        return;
+      }
+      if (ls.deepOn && ls.deepScanning) {
+        ls.pendingFindText = text2;
+        findStatus.textContent = "waiting for the folder scan\u2026";
+        findCancel.hidden = false;
+        findCancel.onclick = () => {
+          ls.pendingFindText = null;
+          ls.deepSeq++;
+          deepReader?.close();
+          deepReader = null;
+          ls.deepScanning = false;
+          ls.deepOn = false;
+          deepBtn.classList.remove("on");
+          el("fe-find-depth-wrap").hidden = true;
+          findCancel.hidden = true;
+          findStatus.textContent = "stopped before scanning";
+          applyAll();
+        };
+        return;
+      }
+      if (ls.filter.regex && ls.filter.q) {
+        await names2.ready();
+        if (seq2 !== ls.findSeq) return;
+        if (names2.failure()) {
+          findError.textContent = names2.failure();
+          findCancel.hidden = true;
+          return;
+        }
+      }
+      const source2 = ls.deepOn && ls.deepEntries ? ls.deepEntries : nonPar;
+      const candidates = applyFilter(source2, ls.filter, names2.set()).filter(isTextCandidate);
+      findStatus.textContent = `scanning 0/${candidates.length}`;
+      findCancel.hidden = false;
+      let session;
+      let cancelled = false;
+      findCancel.onclick = () => {
+        cancelled = true;
+        session?.close();
+        findStatus.textContent = "stopping\u2026";
+      };
+      try {
+        session = await SearchSession.open();
+      } catch (error) {
+        if (seq2 !== ls.findSeq) return;
+        findCancel.hidden = true;
+        findError.textContent = errorText(error, "Starting the search");
+        return;
+      }
+      if (seq2 !== ls.findSeq) {
+        session.close();
+        return;
+      }
+      if (cancelled) session.close();
+      findSession = session;
+      const r = await searchContents(
+        candidates,
+        session.read,
+        query,
+        (d, t) => {
+          if (seq2 === ls.findSeq) findStatus.textContent = `scanning ${d}/${t}`;
+        },
+        () => cancelled || session.dead || seq2 !== ls.findSeq,
+        4,
+        session.match
+      );
+      const failure = session.failure, failureError = session.failureError;
+      session.close();
+      if (findSession === session) findSession = null;
+      if (seq2 !== ls.findSeq) return;
+      findCancel.hidden = true;
+      ls.contentHits = r.hits;
+      findStatus.textContent = `${r.hits.size} matching file${r.hits.size === 1 ? "" : "s"} of ${r.scanned} scanned${r.failed ? `, ${r.failed} unreadable or timed out` : ""}${r.cancelled ? " (partial, stopped)" : ""}`;
+      if (failure && failure !== "search stopped") findError.textContent = errorText(failureError ?? failure, "Matching text");
+      applyAll();
+    }
+    el("fe-find-run").addEventListener("click", () => void runFind(findText.value.trim()));
+    findText.addEventListener("input", () => {
+      stopFind();
+      findError.textContent = "";
+      applyAll();
+    });
+    findRegex.addEventListener("change", () => {
+      stopFind();
+      findError.textContent = "";
+      applyAll();
+    });
+    findCase.addEventListener("change", () => {
+      stopFind();
+      applyAll();
+    });
+    findText.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        void runFind(findText.value.trim());
+      } else if (e.key === "Escape") {
+        e.stopPropagation();
+        findText.value = "";
+        void runFind("");
+      }
+    });
+    el("fe-find-save").addEventListener("click", () => {
+      const q2 = currentFind();
+      const hash = findToHash(q2);
+      if (!hash) {
+        toast("Set a name, type, text or deep scope first");
+        return;
+      }
+      saveSaved(upsertPlace(getSaved(), { path: rawPath + hash, label: describeFind(q2) }));
+      app2.refreshSaved();
+      toast("View saved");
+    });
+    function fromHash() {
+      const q2 = findFromHash(location.hash);
+      if (!q2) {
+        if (location.hash.startsWith("#find=")) toast("This saved view link is damaged, so the folder shows unfiltered");
+        return;
+      }
+      ls.filter.q = q2.name;
+      ls.filter.regex = q2.regex;
+      ls.filter.type = q2.kind ?? (q2.exts.length === 1 ? q2.exts[0] : "all");
+      el("fe-filter-q").value = q2.name;
+      el("fe-search").value = q2.name;
+      el("fe-regex-btn").classList.toggle("active", q2.regex);
+      el("fe-regex-btn").setAttribute("aria-pressed", String(q2.regex));
+      const typeDd = el("fe-type-filter");
+      const typeOpts = JSON.parse(typeDd.dataset.opts || "[]");
+      if (!typeOpts.some((o2) => o2.value === ls.filter.type)) typeDd.setOptions([...typeOpts, { value: ls.filter.type, label: "." + ls.filter.type }]);
+      typeDd.value = ls.filter.type;
+      findText.value = q2.text;
+      findCase.checked = q2.caseSensitive;
+      findRegex.checked = q2.textRegex;
+      findDepth.value = String(q2.maxDepth);
+      if (q2.kind || q2.exts.length || q2.text) {
+        el("fe-filter-bar").hidden = false;
+        el("fe-filter-btn").classList.add("on");
+      }
+      if (q2.scope === "deep" !== ls.deepOn) deepBtn.click();
+      reached = ls.deepOn && reaches2();
+      ls.contentHits = null;
+      names2.refresh();
+      if (q2.text) {
+        if (ls.deepOn && (ls.deepScanning || !ls.deepEntries)) ls.pendingFindText = q2.text;
+        else void runFind(q2.text);
+      }
+    }
+    const deepBtn = el("fe-deep-btn");
+    const searchEl = el("fe-search");
+    function startDeepCrawl() {
+      deepReader?.close();
+      const seq2 = ++ls.deepSeq;
+      ls.deepScanning = true;
+      let reader;
+      try {
+        reader = new SearchFileReader();
+      } catch (error) {
+        ls.deepScanning = false;
+        findError.textContent = errorText(error, "Starting the folder scan");
+        return;
+      }
+      deepReader = reader;
+      let scanFailures = 0;
+      crawl(
+        rootUrl,
+        (url) => reader.read(url).then((html) => parseListing(html, url)).catch((error) => {
+          scanFailures++;
+          if (seq2 === ls.deepSeq) findError.textContent = errorText(error, `Reading ${scanFailures} folder${scanFailures === 1 ? "" : "s"}`);
+          throw error;
+        }),
+        {
+          maxDepth: Number(findDepth.value) || 8,
+          includeHidden: fe.classList.contains("show-hidden"),
+          onProgress: (f) => {
+            if (seq2 === ls.deepSeq) {
+              ls.deepFolders = f;
+              applyAll();
+            }
+          }
+        },
+        () => seq2 !== ls.deepSeq
+      ).then((r) => {
+        reader.close();
+        if (deepReader === reader) deepReader = null;
+        if (seq2 !== ls.deepSeq) return;
+        ls.deepCap = [r.entryCapped ? "stopped at 5,000 items" : "", r.depthCapped ? `not deeper than ${findDepth.value} level${findDepth.value === "1" ? "" : "s"}` : ""].filter(Boolean).join(", ");
+        ls.deepEntries = r.entries;
+        ls.deepFolders = r.folders;
+        ls.deepTruncated = r.truncated;
+        ls.deepScanning = false;
+        names2.refresh();
+        if (r.truncated) toast(`Deep search ${ls.deepCap}`);
+        if (ls.pendingFindText !== null) {
+          const t = ls.pendingFindText;
+          ls.pendingFindText = null;
+          void runFind(t);
+        }
+      });
+    }
+    let reached = false;
+    const reaches2 = () => fe.dataset.view === "tree" && treeReachPref.get();
+    function reachForFilter() {
+      const want = reaches2() && !!ls.filter.q;
+      if (want ? ls.deepOn : !reached) return false;
+      setDeep(want);
+      reached = want;
+      return true;
+    }
+    deepBtn.addEventListener("click", () => {
+      reached = false;
+      setDeep(!ls.deepOn);
+      if (ls.deepOn) searchEl.focus();
+    });
+    function setDeep(on) {
+      stopFind();
+      ls.deepOn = on;
+      deepBtn.classList.toggle("on", ls.deepOn);
+      el("fe-find-depth-wrap").hidden = !ls.deepOn;
+      searchEl.placeholder = ls.deepOn ? "Search subfolders" : "Filter";
+      if (ls.deepOn && !ls.deepEntries) startDeepCrawl();
+      if (!ls.deepOn) {
+        ls.deepSeq++;
+        deepReader?.close();
+        deepReader = null;
+        ls.deepScanning = false;
+      }
+      names2.refresh();
+    }
+    findDepth.addEventListener("change", () => {
+      stopFind();
+      ls.deepEntries = null;
+      if (ls.deepOn) startDeepCrawl();
+      else applyAll();
+    });
+    el("fe-empty").addEventListener("click", (e) => {
+      if (e.target.closest("[data-a]")?.dataset.a !== "clear") return;
+      stopFind();
+      findText.value = "";
+      searchEl.value = ls.filter.q = "";
+      el("fe-filter-q").value = "";
+      ls.filter.type = "all";
+      el("fe-type-filter").value = "all";
+      if (!reachForFilter()) names2.refresh();
+      searchEl.focus();
+    });
+    return {
+      fromHash,
+      /** Follow a typed filter into the folders below, or back out. True when that drew the rows again. */
+      reach: reachForFilter,
+      /** Filter by the words in the toolbar's box, which the filter bar's name field repeats. */
+      ask(words5) {
+        stopFind();
+        ls.filter.q = el("fe-filter-q").value = words5;
+        if (!reachForFilter()) names2.refresh();
+      },
+      query: () => ({ ...currentFind(), text: ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? "" }),
+      stop() {
+        findSession?.close();
+        deepReader?.close();
+      }
+    };
+  }
+
+  // src/listing-columns.ts
+  function columnWidths() {
+    const MIN_W4 = 48, LAST_MIN = 110;
+    const lastTh = el("fe-table").querySelector("thead th.c-dt");
+    const applyWidths = () => {
+      const w = getColWidths();
+      els("thead th[data-ck]").forEach((th) => {
+        const px2 = w[th.dataset.ck];
+        th.style.width = px2 ? px2 + "px" : "";
+      });
+      lastTh.style.width = Object.keys(w).length ? "auto" : "";
+    };
+    applyWidths();
+    if (el("fe-table").offsetWidth && lastTh.offsetWidth < LAST_MIN) {
+      saveColWidths({});
+      applyWidths();
+    }
+    els(".fe-col-rz").forEach((handle) => {
+      handle.title = "Drag to resize \xB7 double-click to reset";
+      const th = handle.closest("th");
+      const key = th.dataset.ck;
+      let maxW = Infinity;
+      resizable(handle, {
+        axis: "x",
+        label: `Resize the ${th.textContent?.trim() || "column"} column`,
+        size: () => {
+          maxW = th.offsetWidth + Math.max(0, lastTh.offsetWidth - LAST_MIN);
+          lastTh.style.width = "auto";
+          return { w: th.offsetWidth, h: 0 };
+        },
+        apply: (w) => {
+          th.style.width = Math.min(maxW, Math.max(MIN_W4, w)) + "px";
+        },
+        reset: () => {
+          const widths2 = getColWidths();
+          delete widths2[key];
+          saveColWidths(widths2);
+          applyWidths();
+        },
+        commit: () => {
+          if (!th.style.width || th.style.width === "auto") return;
+          const widths2 = getColWidths();
+          widths2[key] = parseFloat(th.style.width);
+          saveColWidths(widths2);
+        }
+      });
+    });
+  }
+
+  // src/main-surface.ts
+  var askedFor2 = null;
+  var answer = false;
+  function listingShown() {
+    const fe = document.getElementById("fe"), listing = document.getElementById("fe-listing");
+    if (!fe || !listing) return false;
+    if (fe.className !== askedFor2) {
+      askedFor2 = fe.className;
+      answer = getComputedStyle(listing).display !== "none";
+    }
+    return answer;
+  }
+
+  // src/listing-panels.ts
+  function listingPanels() {
+    const sgPanel = el("fe-sg-panel");
+    const isOpen = (panel) => foldingTo(panel) ?? !panel.hidden;
+    const panelButton = (btn2, panel, opened3) => btn2.addEventListener("click", () => {
+      const open2 = !isOpen(panel);
+      foldTo(panel, open2, (on) => {
+        panel.hidden = !on;
+      });
+      btn2.classList.toggle("on", open2);
+      btn2.setAttribute("aria-expanded", String(open2));
+      if (open2) opened3?.();
+    });
+    panelButton(el("fe-sg-btn"), sgPanel);
+    const filterBar = el("fe-filter-bar");
+    panelButton(el("fe-filter-btn"), filterBar, () => el("fe-filter-q").focus());
+    filterBar.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      el("fe-filter-btn").click();
+      document.activeElement?.blur();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !listingShown() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || filterBar.contains(document.activeElement)) return;
+      const btn2 = isOpen(filterBar) ? el("fe-filter-btn") : isOpen(sgPanel) ? el("fe-sg-btn") : null;
+      if (!btn2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      btn2.click();
+    }, true);
+  }
+
+  // src/listing-order.ts
+  function orderControls(ls, setOrder, applyAll) {
+    const sortCols = el("fe-sort-cols"), sortDir = el("fe-sort-dir"), groupSeg = el("fe-group-btns");
+    const SORT_NAMES = { name: "Name", size: "Size", date: "Modified", type: "Type", ext: "Extension" };
+    function showOrder() {
+      const { col, dir: dir2 } = ls.sort;
+      sortCols.value = col ?? "";
+      sortDir.value = dir2;
+      el("fe-sg-cur").textContent = col ? `${SORT_NAMES[col]} ${dir2 === "asc" ? "\u2191" : "\u2193"}` : "Sort";
+      els("th[data-sort]").forEach((h) => {
+        const on = h.dataset.sort === col;
+        h.classList.toggle("sorted", on);
+        h.querySelector(".si").textContent = on ? dir2 === "asc" ? "\u2191" : "\u2193" : "\u2195";
+      });
+      groupSeg.value = ls.group;
+    }
+    const sortBy = (col) => setOrder({ col, dir: ls.sort.col === col && ls.sort.dir === "asc" ? "desc" : "asc" }, ls.group);
+    els("th[data-sort]").forEach((th) => th.addEventListener("click", () => sortBy(th.dataset.sort)));
+    sortCols.addEventListener("change", () => setOrder({ ...ls.sort, col: sortCols.value || null }, ls.group));
+    sortDir.addEventListener("change", () => setOrder({ col: ls.sort.col ?? "name", dir: sortDir.value }, ls.group));
+    const dirsFirstBox = el("fe-sort-dirs");
+    dirsFirstBox.checked = dirsFirstPref.get();
+    const setDirsFirst = (on) => {
+      dirsFirstBox.checked = on;
+      dirsFirstPref.set(on);
+      applyAll();
+    };
+    dirsFirstBox.addEventListener("change", () => setDirsFirst(dirsFirstBox.checked));
+    groupSeg.addEventListener("change", () => setOrder(ls.sort, groupSeg.value));
+    showOrder();
+    return { show: showOrder, sortBy, setDirsFirst };
+  }
+
+  // src/listing.ts
+  function initListing(app2, all2, init) {
+    const { fe, toast, rawPath } = app2;
+    const here2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
+    let keptHere = !!here2;
+    const saveView = (v) => {
+      if (keptHere) keepFolderView(app2.folderPath, { view: v });
+      else viewPref.set(v);
+    };
+    const ls = {
+      all: all2,
+      visible: all2,
+      baseStatus: "",
+      sort: here2?.sort ?? getSortConfig(),
+      group: here2?.group ?? getGroupMode(),
+      filter: { q: "", regex: false, type: "all" },
+      deepOn: false,
+      deepEntries: null,
+      deepFolders: 0,
+      deepTruncated: false,
+      deepCap: "",
+      deepScanning: false,
+      deepSeq: 0,
+      contentHits: null,
+      contentText: "",
+      findSeq: 0,
+      pendingFindText: null,
+      selSet: /* @__PURE__ */ new Set(),
+      selIdx: -1,
+      anchor: -1
+    };
+    let openComments = /* @__PURE__ */ new Map();
+    const ctx2 = () => {
+      const colour2 = new Map(getTags().map((t) => [t.name, t.color]));
+      const byPath = new Map(getSaved().filter((p) => p.tags?.length).map((p) => [p.path.replace(/\/+$/, ""), p.tags]));
+      return {
+        rawPath,
+        iconRules: app2.iconRules,
+        settings: app2.settings,
+        tagsOf: (path) => (byPath.get(path.replace(/\/+$/, "")) ?? []).map((name2) => ({ name: name2, color: colour2.get(name2) ?? "#8b949e" })),
+        openComments: (name2) => openComments.get(name2) ?? 0,
+        spots: names2.spots
+      };
+    };
+    const nonPar = all2.filter((e) => !e.isParent);
+    const dirs = nonPar.filter((e) => e.isDir).length;
+    const files2 = nonPar.filter((e) => !e.isDir).length;
+    const hidden = nonPar.filter((e) => e.isHidden).length;
+    const rootUrl = new URL("./", location.href).href;
+    const countText = () => {
+      const showHidden = fe.classList.contains("show-hidden");
+      const d = showHidden ? dirs : nonPar.filter((e) => e.isDir && !e.isHidden).length;
+      const f = showHidden ? files2 : nonPar.filter((e) => !e.isDir && !e.isHidden).length;
+      const parts2 = [d && `${d} folder${d !== 1 ? "s" : ""}`, f && `${f} file${f !== 1 ? "s" : ""}`].filter(Boolean);
+      return `${parts2.length ? parts2.join(", ") : "Empty"}${!showHidden && hidden ? `${parts2.length ? " \xB7 " : ": "}${hidden} hidden` : ""}`;
+    };
+    ls.baseStatus = countText();
+    const names2 = nameMatching(ls, {
+      entries: () => [...nonPar, ...ls.deepEntries ?? [], ...tree.known()],
+      applyAll,
+      failed: (why) => {
+        el("fe-count").textContent = why;
+        pick.countOnce();
+      }
+      // the foot does not say this, so the bar must
+    });
+    const tree = listingTree(app2, ls, { rootUrl, top: nonPar, names: names2, applyAll, paintSel: () => pick.paint(), reachChanged: () => {
+      if (!search2.reach()) applyAll();
+    } });
+    const filtering = () => !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
+    const rowWin = rowWindow(el("fe-scroll"), el("fe-tbody"), () => pick.paint());
+    const tileFill = tileFiller(el("fe-tiles"), el("fe-scroll"), () => pick.filled());
+    const pick = listingSelection(app2, ls, { reach: (i3) => rowWin.reach(i3), filling: () => tileFill.busy() });
+    const { sel } = pick;
+    let lastSetKey = "";
+    function applyAll() {
+      const parent2 = all2.filter((e) => e.isParent);
+      const deep = ls.deepOn && ls.deepEntries && (fe.dataset.view !== "tree" || filtering()) ? ls.deepEntries : null;
+      let entries = deep ?? nonPar;
+      entries = applyFilter(entries, ls.filter, names2.set());
+      if (ls.contentHits) entries = entries.filter((e) => ls.contentHits.has(e.href));
+      entries = applySort(entries, ls.sort, dirsFirstPref.get());
+      const c = ctx2();
+      const tbody = el("fe-tbody");
+      ls.visible = [];
+      const setKey = rowSetKey(entries.map((e) => e.href), `${ls.group}|${ls.deepOn}`);
+      if (lastSetKey && setKey !== lastSetKey) el("fe-scroll").scrollTop = 0;
+      lastSetKey = setKey;
+      const view = fe.dataset.view ?? "details";
+      const wantTiles = view === "tiles" || view === "icons" || view === "gallery", wantRows = !wantTiles && view !== "tree";
+      const showHidden = fe.classList.contains("show-hidden");
+      const rows2 = [], tileParts = [];
+      const pushEntry = (e) => {
+        const idx = ls.visible.length;
+        ls.visible.push(e);
+        const hit = ls.contentHits?.get(e.href);
+        if (wantRows) rows2.push({ idx, hidden: e.isHidden, draw: () => renderRow(e, c, idx, hit) });
+        if (wantTiles) tileParts.push(() => renderTile(e, c, idx, hit));
+      };
+      parent2.forEach(pushEntry);
+      if (ls.group !== "none") {
+        for (const g of buildGroups(entries, ls.group)) {
+          if (wantRows) rows2.push({ idx: -1, hidden: false, draw: () => `<tr class="fe-group-hdr"><td>${esc(g.label)}</td></tr>` });
+          if (wantTiles) tileParts.push(() => `<div class="fe-group-hdr-tile">${esc(g.label)}</div>`);
+          g.items.forEach(pushEntry);
+        }
+      } else {
+        entries.forEach(pushEntry);
+      }
+      if (rows2.length > WINDOW_MIN) rowWin.show(rows2.filter((r) => showHidden || !r.hidden));
+      else {
+        rowWin.off();
+        flow(tbody, ".fe-row", (r) => r.querySelector(".fe-lnk")?.href, () => {
+          tbody.innerHTML = rows2.map((r) => r.draw()).join("");
+        });
+      }
+      pick.drawing();
+      tileFill.fill(tileParts, view === "gallery");
+      fe.classList.toggle("fe-has-find-hits", !!ls.contentHits);
+      if (fe.dataset.view === "tree") {
+        tree.draw(entries, parent2, deep);
+      }
+      fe.classList.toggle("fe-no-tags", !entries.some((e) => c.tagsOf(fullPath(rawPath, e)).length));
+      const shown3 = fe.dataset.view === "tree" ? entries.length : ls.visible.filter((en) => !en.isParent).length;
+      const filtered = filtering();
+      if (ls.contentHits) {
+        ls.baseStatus = `${shown3} file${shown3 !== 1 ? "s" : ""} containing "${ls.contentText}"${ls.deepOn ? ` in ${ls.deepFolders} folders` : ""}`;
+      } else if (ls.deepOn && (deep || ls.deepScanning)) {
+        ls.baseStatus = ls.deepScanning ? `Scanning\u2026 ${ls.deepFolders} folder${ls.deepFolders !== 1 ? "s" : ""}` : `${shown3} of ${ls.deepEntries?.length ?? 0} items in ${ls.deepFolders} folders${ls.deepTruncated ? ` (${ls.deepCap})` : ""}`;
+      } else {
+        ls.baseStatus = filtered ? `${shown3} of ${nonPar.length} item${nonPar.length !== 1 ? "s" : ""} shown` : countText();
+      }
+      if (!app2.fileMode) el("fe-count").textContent = ls.baseStatus;
+      lastEntries = entries;
+      paintEmpty();
+      sel.setSel(pick.firstLead());
+      address.drawn();
+    }
+    const address = folderAddress(app2, ls, { nonPar, rootUrl, sel, query: () => search2.query() });
+    let lastEntries = [];
+    function paintEmpty() {
+      const box3 = el("fe-empty");
+      const showHidden = fe.classList.contains("show-hidden");
+      const seen2 = lastEntries.filter((e) => showHidden || !e.isHidden).length;
+      const busy2 = ls.deepScanning || names2.busy() || app2.fileMode;
+      const filtered = !!ls.filter.q || ls.filter.type !== "all" || !!ls.contentHits;
+      box3.hidden = busy2 || seen2 > 0;
+      const showThem = keyCap("hidden") ? `Press ${keyCap("hidden")} to show them` : "Hidden files can be shown from View";
+      box3.innerHTML = box3.hidden ? "" : filtered && lastEntries.length ? emptyHtml("filtered", "Only hidden files match", { hintHtml: showThem, actions: [CLEAR] }) : filtered ? emptyHtml("filtered", "Nothing here matches", { actions: [CLEAR] }) : lastEntries.length ? emptyHtml("empty", "Only hidden files here", { hintHtml: showThem }) : ls.deepOn ? emptyHtml("empty", "Nothing in these folders", { hint: showHidden ? "" : "Hidden files are left out of a subfolder search" }) : emptyHtml("empty", "This folder is empty");
+    }
+    void loadOpenCounts(all2).then((m) => {
+      if (m.size) {
+        openComments = m;
+        applyAll();
+      }
+    });
+    const viewGroup = el("fe-view-group");
+    const showView = (v) => {
+      viewGroup.value = v;
+      fe.dataset.view = v;
+    };
+    const setView = (v) => {
+      showView(v);
+      saveView(v);
+      if (!search2.reach()) applyAll();
+    };
+    viewGroup.addEventListener("change", () => setView(viewGroup.value));
+    const keepBtn = document.getElementById("fe-keep-view");
+    keepBtn?.addEventListener("click", () => {
+      if (!keptHere) {
+        keepFolderView(app2.folderPath, { view: viewGroup.value, sort: { ...ls.sort }, group: ls.group });
+        toast("This folder keeps its own view");
+      } else {
+        dropFolderView(app2.folderPath);
+        toast("This folder follows the default view");
+      }
+      syncKept();
+    });
+    function syncKept() {
+      const now2 = app2.fileMode || location.hash === "#home" ? null : folderView(app2.folderPath);
+      keptHere = !!now2;
+      keepBtn?.setAttribute("aria-pressed", String(keptHere));
+      if (keepBtn) keepBtn.title = keptHere ? KEEP_ON : KEEP_OFF;
+      showView(now2?.view ?? getView());
+      ls.sort = now2?.sort ?? getSortConfig();
+      ls.group = now2?.group ?? getGroupMode();
+      order.show();
+      applyAll();
+    }
+    const hiddenBtn = el("fe-hidden-btn");
+    if (init.hidden) fe.classList.add("show-hidden");
+    const setHidden = (on) => {
+      if (fe.classList.contains("show-hidden") === on) return;
+      fe.classList.toggle("show-hidden", on);
+      hiddenBtn.classList.toggle("on", on);
+      hiddenBtn.title = `Hidden files: ${on ? "showing" : "hiding"} dotfiles and comment files \xB7 click to toggle`;
+      hiddenPref.set(on);
+      ls.selSet.forEach((i3) => {
+        if (!sel.selectable(i3)) ls.selSet.delete(i3);
+      });
+      toast(on ? `Showing ${hidden} hidden file${hidden !== 1 ? "s" : ""}` : "Hidden files concealed");
+      if (!app2.fileMode) {
+        el("fe-count").textContent = ls.baseStatus = countText();
+        pick.paint();
+      }
+      if (rowWin.on()) applyAll();
+      else paintEmpty();
+    };
+    hiddenBtn.addEventListener("click", () => setHidden(!fe.classList.contains("show-hidden")));
+    upgradeControls(el("fe-toolbar"));
+    upgradeControls(el("fe-sg-panel"));
+    upgradeControls(el("fe-filter-bar"));
+    viewGroup.value = init.view;
+    el("fe-type-filter").value = ls.filter.type;
+    el("fe-find-depth").value = "8";
+    const density = el("fe-density");
+    density.value = String(init.density);
+    const setDensity = (d) => {
+      const n = Math.max(1, Math.min(5, d));
+      fe.dataset.density = String(n);
+      density.value = String(n);
+      densityPref.set(n);
+      applyAll();
+    };
+    density.addEventListener("input", () => {
+      fe.dataset.density = density.value;
+    });
+    density.addEventListener("change", () => setDensity(Number(density.value)));
+    const scroll = el("fe-scroll");
+    const scrollPref2 = textPref("bfb-scroll:" + rawPath, "", "tab");
+    holdScroll(scroll, () => Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
+    const order = orderControls(ls, setOrder, applyAll);
+    function setOrder(sort, group) {
+      ls.sort = { ...sort };
+      ls.group = group;
+      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group });
+      else {
+        saveSortConfig(ls.sort);
+        saveGroupMode(group);
+      }
+      order.show();
+      applyAll();
+    }
+    columnWidths();
+    listingPanels();
+    const search2 = listingSearch(app2, ls, { nonPar, rootUrl, names: names2, applyAll });
+    const applyFindFromHash = () => {
+      if (!address.read()) search2.fromHash();
+    };
+    window.addEventListener("hashchange", applyFindFromHash);
+    wireFilterBox(el("fe-search"), {
+      names: () => ls.visible.map((en, i3) => sel.selectable(i3) ? en.name : null),
+      at: () => ls.selIdx,
+      select: (i3) => sel.setSel(i3),
+      open: (i3) => go(ls.visible[i3].href),
+      ready: names2.ready,
+      ask: search2.ask
+    });
+    window.addEventListener("pagehide", () => {
+      names2.stop();
+      search2.stop();
+      tree.stop();
+    });
+    return {
+      ls,
+      sel,
+      tree: tree.folds,
+      applyAll,
+      applyFindFromHash,
+      setView,
+      setOrder,
+      sortBy: order.sortBy,
+      setDirsFirst: order.setDirsFirst,
+      setHidden,
+      setDensity,
+      syncKept,
+      order: () => ({ sort: { ...ls.sort }, group: ls.group }),
+      density: () => Number(density.value),
+      keptHere: () => keptHere
+    };
   }
 
   // src/file-menu.ts

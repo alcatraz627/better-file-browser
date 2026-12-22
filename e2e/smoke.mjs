@@ -715,7 +715,7 @@ try {
   const colKeyOff = await h.store.get('bfb-page-column-v2');
   check(colKeyOn === 'lg' && colKeyOff === 'unset', `Settings reading width writes the file-page mode: on=${colKeyOn} off=${colKeyOff}`);
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="data"]');
-  await page.click('#fe-st-export');
+  await page.$eval('#fe-st-export', b => b.click());   // the pane may still be moving
   let exported = '';
   for (let i = 0; i < 140 && !exported; i++) {
     const done = readdirSync(h.downloads).find(f => /^bfb-settings-\d{8}\.json$/.test(f));

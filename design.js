@@ -248,7 +248,7 @@ body{opacity:1!important}
    folders fold; past that they shorten, but never below a readable share. */
 .fe-crumb.cur,.fe-crumb-file{flex-shrink:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-cg:has(.cur){flex-shrink:0;max-width:45%}
-.fe-cg:has(.cur) .fe-crumb.cur{max-width:100%}
+.fe-cg:has(.cur) .fe-crumb.cur{flex-shrink:1;min-width:0;max-width:none}
 .fe-crumb-more{flex:none}
 #fe-bar .fe-crumb-more[hidden]{display:none}
 .fe-crumb:hover{background:var(--hover);color:var(--tx)}

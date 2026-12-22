@@ -36,7 +36,8 @@ try {
   await page.keyboard.type('Open in Zed');
   const palette = await page.evaluate(() => document.body.innerText.includes('Open in Zed'));
   check(palette, 'the palette offers Open in Zed for this page');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');   // clears the words
+  await page.keyboard.press('Escape');   // leaves
 
   await page.keyboard.press(',');
   await page.waitForFunction(() => !document.getElementById('fe-settings-modal').hidden);

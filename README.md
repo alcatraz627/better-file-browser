@@ -250,6 +250,8 @@ better-file-browser/
 │   ├── app.ts                  the shared page context: identity, live settings, the hooks modules hand each other
 │   ├── page.ts                 the page shell (path bar, sidebar, main column, the two dialogs) as one HTML string
 │   ├── listing.ts              the folder listing: sort, group, filter, text and deep search, view, selection
+│   ├── listing-search/-tree/-select/-order.ts  finding in and below a folder, the Tree view, what is selected, sorting and grouping
+│   ├── listing-address/-columns/-panels.ts, name-match.ts  the address after #, column widths, the fold-open panels, which names a filter lets through
 │   ├── listing-input.ts        pointer and keyboard for the listing: click model, hover tip, context menu, keydown router
 │   ├── sidebar.ts              the Saved list, the Notes list, and the bookmark gestures shared by rows, crumbs, dropdown
 │   ├── note-rows/-acts/-menu/-drag/-trash.ts  the Notes list: its rows, what a note can do, the right-click menu, ordering by hand, the deleted view

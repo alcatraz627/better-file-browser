@@ -235,7 +235,7 @@ try {
   await page.keyboard.press('f');
   await page.waitForSelector('#fe-filter-q', { visible: true });
   await page.keyboard.press('Escape');
-  await wait(150);
+  await page.waitForFunction(() => document.getElementById('fe-filter-bar').hidden, { timeout: 2000 }).catch(() => null);
   check(await page.$eval('#fe-filter-bar', b => b.hidden), 'Esc closes the filter panel f opened');
 
   // Removing a Saved place offers Undo from every control, and Undo brings back its name and tags.
