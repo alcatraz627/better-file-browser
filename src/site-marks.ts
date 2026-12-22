@@ -477,7 +477,7 @@ export function reveal(m: Mark) {
     if (r) y = r.top + scrollY;
   }
   if (y == null) { hint('Those words are not on the page now.'); return; }
-  scrollTo({ top: Math.max(0, y - innerHeight / 3), behavior: 'smooth' });
+  scrollTo({ top: Math.max(0, y - innerHeight / 3), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const el = pageLayer().querySelector<HTMLElement>(`[data-id="${m.id}"]`);
   el?.classList.remove('flash');
   void el?.offsetWidth;

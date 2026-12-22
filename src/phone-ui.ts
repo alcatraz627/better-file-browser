@@ -45,18 +45,18 @@ const PHONE_CSS = `
   /* The open lens: a sheet that rises above the bottom bar. */
   .bfb-web #fe-side{position:fixed!important;left:4px;right:4px;bottom:calc(${BAR} + env(safe-area-inset-bottom) + 4px);top:auto;
     width:auto!important;height:min(70vh,600px);z-index:450;border-radius:14px;box-shadow:0 -10px 32px rgb(var(--ink) / .4);
-    transform:translateY(calc(100% + ${BAR} + 24px));transition:transform .24s var(--ease);display:flex!important}
+    transform:translateY(calc(100% + ${BAR} + 24px));transition:transform var(--t-base) var(--ease);display:flex!important}
   .bfb-web #fe-side.fe-drawer-open{transform:none}
   html.bfb-web #fe #fe-side{z-index:450;width:auto!important;flex-direction:column;overflow:hidden;background:var(--side);border:1px solid var(--bd)}
   html.bfb-web #fe #fe-lenses,html.bfb-web #fe #fe-side.open #fe-lenses{display:block!important;position:static!important;width:auto!important;flex:1;min-height:0;
     overflow-y:auto;border:0;box-shadow:none;animation:none;background:none}
   .bfb-web #fe-side::before{content:'';display:block;width:36px;height:4px;margin:6px auto 2px;border-radius:2px;background:var(--bd2);flex:none}
-  .bfb-web .fe-drawer-scrim{position:fixed;inset:0;z-index:440;background:rgb(var(--ink) / .35);opacity:0;pointer-events:none;transition:opacity .2s}
+  .bfb-web .fe-drawer-scrim{position:fixed;inset:0;z-index:440;background:rgb(var(--ink) / .35);opacity:0;pointer-events:none;transition:opacity var(--t-base) var(--ease)}
   .bfb-web .fe-drawer-scrim.on{opacity:1;pointer-events:auto}
 
   /* Menus rise from the bottom as sheets, over a dimmed page. */
   html.bfb-web #fe [data-sheet]{position:fixed;inset:auto 4px calc(4px + env(safe-area-inset-bottom));width:auto;margin:0;min-width:0;max-width:none;max-height:70vh;overflow-y:auto;
-    border-radius:14px;padding:4px 4px 6px;animation:bfb-sheet-in .2s var(--ease);transform-origin:bottom center}
+    border-radius:14px;padding:4px 4px 6px;animation:bfb-sheet-in var(--t-base) var(--ease);transform-origin:bottom center}
   html.bfb-web #fe [data-sheet]::before{content:'';display:block;width:36px;height:4px;margin:2px auto 4px;border-radius:2px;background:var(--bd2)}
   html.bfb-web #fe [data-sheet]::backdrop{background:rgb(0 0 0 / .35)}
   .bfb-web .fe-ctx-key,.bfb-web .fe-ctx-item[data-act="term"],.bfb-web .fe-ctx-item[data-act^="ow:"]{display:none}
@@ -80,7 +80,7 @@ const PHONE_CSS = `
   .bfb-web #bfb-pages-btn span{min-width:20px;height:20px;padding:0 4px;border:1.5px solid currentColor;border-radius:5px;font-size:12px;line-height:17px;text-align:center}
   html.bfb-web #fe-tabbar{position:fixed;left:4px;right:4px;bottom:calc(4px + env(safe-area-inset-bottom));z-index:465;flex-direction:column;align-items:stretch;
     max-height:70vh;overflow-y:auto;padding:4px 4px 6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 -10px 32px rgb(var(--ink) / .4);
-    transform:translateY(calc(100% + 40px));transition:transform .24s var(--ease)}
+    transform:translateY(calc(100% + 40px));transition:transform var(--t-base) var(--ease)}
   html.bfb-web #fe-tabbar::before{content:'';display:block;width:36px;height:4px;margin:2px auto 6px;border-radius:2px;background:var(--bd2);flex:none}
   html.bfb-web #fe-tabbar.bfb-pages-open{transform:none}
   html.bfb-web #fe-tabbar #fe-tabs{flex-direction:column;align-items:stretch;overflow:visible;gap:2px}

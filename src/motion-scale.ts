@@ -11,3 +11,5 @@ export const SLOW = 360;
 export const ARRIVE = 320;
 /** A ring that goes out from something the reader jumped to. */
 export const RING = 600;
+/** How long a mark on something jumped to stays. */
+export const FLASH = 1000;

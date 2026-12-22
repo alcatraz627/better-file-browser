@@ -22,7 +22,8 @@ const cli = (...args) => {
 
 // The extension runs in its own world, so its animate calls cannot be hooked;
 // the document's running animations are shared, so they are sampled instead.
-const kindOf = k => k.some(f => 'boxShadow' in f) ? 'pulse' : k.some(f => f.height === '0px') ? 'collapse' : k.some(f => 'height' in f) ? 'grow' : k.some(f => 'transform' in f) ? 'rise' : 'other';
+// A ring that only stands there (reduced motion) is not movement.
+const kindOf = k => k.some(f => 'boxShadow' in f) ? (new Set(k.map(f => f.boxShadow)).size === 1 ? 'still' : 'pulse') : k.some(f => f.height === '0px') ? 'collapse' : k.some(f => 'height' in f) ? 'grow' : k.some(f => 'transform' in f) ? 'rise' : 'other';
 const sampling = page => page.evaluate(() => {
   window.__seen = new Map();
   window.__stop = false;
@@ -75,7 +76,7 @@ async function run(reduced) {
   await page.mouse.click(at.x, at.y);
   await sleep(300);
   a = await anims(page);
-  check(reduced ? a.length === 0 : a.some(x => x.kind === 'pulse') && a.some(x => x.kind === 'grow'), `${tag}picking words on the page ${reduced ? 'snaps' : 'grows and pulses the card'}: ${JSON.stringify(a)}`);
+  check(reduced ? a.length > 0 && a.every(x => x.kind === 'still') : a.some(x => x.kind === 'pulse') && a.some(x => x.kind === 'grow'), `${tag}picking words on the page ${reduced ? 'snaps, ringing the card without movement' : 'grows and pulses the card'}: ${JSON.stringify(a)}`);
 
   // Reply: the new comment rises in.
   const ta = '#fe-cm .fe-cm-th.on textarea';
@@ -85,7 +86,7 @@ async function run(reduced) {
   await page.waitForFunction(() => [...document.querySelectorAll('#fe-cm .fe-cm-th.on .fe-cm-tx')].some(t => /A reply/.test(t.textContent)), { timeout: 5000 });
   await sleep(100);
   a = await anims(page);
-  check(reduced ? a.length === 0 : a.some(x => x.kind === 'rise' && /fe-cm-c/.test(x.cls)), `${tag}a reply ${reduced ? 'appears at once' : 'rises into place'}: ${JSON.stringify(a)}`);
+  check(reduced ? a.every(x => x.kind === 'still') : a.some(x => x.kind === 'rise' && /fe-cm-c/.test(x.cls)), `${tag}a reply ${reduced ? 'appears at once' : 'rises into place'}: ${JSON.stringify(a)}`);
 
   // Done: the card folds away, then leaves the open list.
   const doneId = await page.$eval('#fe-cm .fe-cm-th.on', e => e.dataset.id);
@@ -93,7 +94,7 @@ async function run(reduced) {
   await sleep(500);
   a = await anims(page);
   const gone = await page.$$eval('#fe-cm .fe-cm-list > .fe-cm-th', (els, id) => !els.some(e => e.dataset.id === id), doneId);
-  check(gone && (reduced ? a.length === 0 : a.some(x => x.kind === 'collapse' && x.id === doneId)), `${tag}done ${reduced ? 'removes the card at once' : 'folds the card away'}, and it leaves the open list: ${JSON.stringify({ gone, a })}`);
+  check(gone && (reduced ? a.every(x => x.kind === 'still') : a.some(x => x.kind === 'collapse' && x.id === doneId)), `${tag}done ${reduced ? 'removes the card at once' : 'folds the card away'}, and it leaves the open list: ${JSON.stringify({ gone, a })}`);
   await page.close();
 }
 

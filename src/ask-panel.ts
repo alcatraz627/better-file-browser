@@ -23,6 +23,7 @@ import { addPaletteSource, bind, runCommand } from './commands';
 import { answerHtml, mountEdits, saveAllowed, type EditHost } from './ask-edit-card';
 import { bareLabel, isImageName, quoteMarkdown, quoteTargets, resolveMention, secondOpinion, sendQuote, takeQuote, type ModelOpt } from './ask-quote';
 import { openLayer, type Layer } from './layer';
+import { riseIn } from './motion';
 import { homeDir, jsonPref, textPref, notesFolder } from './storage';
 import { UI_ICON, line } from './control-icons';
 import { ddHtml, upgradeControls, type DropdownEl, type Opt } from './controls';
@@ -250,7 +251,7 @@ export function initAsk(app: App): void {
   const turnEl = (question: string, files: string[] = [], via = '') => {
     const turn = document.createElement('div');
     turn.className = 'fe-ask-turn';
-    turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files.length ? `<div class="fe-ask-qfiles">${files.map(f => fileChip(f)).join('')}</div>` : ''}<div class="fe-ask-a fe-md"><span class="fe-ask-wait">Thinking…</span></div>
+    turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files.length ? `<div class="fe-ask-qfiles">${files.map(f => fileChip(f)).join('')}</div>` : ''}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking…</span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
@@ -458,7 +459,7 @@ export function initAsk(app: App): void {
       chatChanged();
     };
     const steps: string[] = [];
-    const showSteps = () => { if (!full) out.innerHTML = steps.map(x => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x)}…</span></div>`).join(''); };
+    const showSteps = () => { if (!full) out.innerHTML = steps.map((x, i) => `<div class="fe-ask-step">${UI_ICON.image}<span>${esc(x)}…</span>${i === steps.length - 1 ? '<i class="fe-ask-live"></i>' : ''}</div>`).join(''); };
     let full = '';
     let frame = 0;
     // Some models send nothing until they finish, so the wait shows it is alive.
@@ -497,7 +498,7 @@ export function initAsk(app: App): void {
           const t: AskTurn = { ...base, a: full, model: info.model || base.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut, ...(info.truncated ? { cut: true } : {}) };
           turnData.set(turn, t); paint(turn, full, true);
           out.insertAdjacentHTML('afterbegin', readHtml(steps));
-          meta.textContent = turnMeta(t, info.truncated);
+          meta.textContent = turnMeta(t, info.truncated); riseIn(meta);
           save(t);
           if (base.offers && app.settings.askEdits !== 'off') void saveAllowed(out);
         },

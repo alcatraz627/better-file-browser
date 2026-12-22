@@ -51,7 +51,7 @@ export const PARTS_CSS = `/* Button, the one button part (docs/system/button.md)
 .btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .btn[aria-busy="true"]{position:relative;cursor:progress;color:transparent}
 .btn[aria-busy="true"] > *{visibility:hidden}
-.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic));border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin var(--t-slow) linear infinite}
+.btn[aria-busy="true"]::after{content:'';position:absolute;width:var(--btn-ic,var(--ic));height:var(--btn-ic,var(--ic));border:2px solid var(--mt);border-right-color:transparent;border-radius:var(--r-full);animation:fe-spin calc(var(--t-slow) * 2) linear infinite}
 .btn[data-done],.btn[data-done]:not(:disabled):not([aria-disabled="true"]):hover{color:var(--tone-ok)}
 /* Toolbar, the one bar (docs/system/toolbar.md). Class bar. A bar along a
    page or panel is 40px with 12px sides; its controls are md. data-inset: a

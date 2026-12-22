@@ -121,6 +121,7 @@ const PICTURE = `
 const FRAME = (theme: string, ground: string, sky: string) => `
 *{box-sizing:border-box}
 html{color-scheme:${theme};background:${ground};-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0}
 #fe{min-height:100vh;padding:clamp(0px,2vw,24px);background:${sky};background-attachment:fixed}
 .bfb-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:1120px;margin:0 auto}

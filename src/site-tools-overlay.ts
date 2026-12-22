@@ -53,8 +53,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: grab; pointer-events: auto; }
 .pin svg { transform: rotate(45deg); width: 13px; height: 13px; stroke-width: 2.4; }
 .pin.dragging { cursor: grabbing; opacity: .85; }
-.pin.flash, .badge.flash { animation: flash .9s ease-out 2; }
-@keyframes flash { 50% { box-shadow: 0 0 0 8px rgba(251,191,36,.45); } }
+.pin.flash, .badge.flash { --flash-ring: rgba(251,191,36,.45); animation: flash .9s ease-out 2; }
+@keyframes flash { 50% { box-shadow: 0 0 0 8px var(--flash-ring); } }
+@keyframes flash-still { from, to { box-shadow: 0 0 0 4px var(--flash-ring); } }
+@media (prefers-reduced-motion:reduce) { .pin.flash, .badge.flash { animation: flash-still .9s step-end 1; } }
 
 /* A comment's badge, raised above the end of its first line so it covers no words. */
 .badge { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; margin: -11px 0 0 -5px; border-radius: 50%;

@@ -1,8 +1,9 @@
 // Motion: the sidebar slides, a tag group eases open and shut, a lens slides
 // in, menus and dialogs rise in and fade out, a group's thumb slides to what was
-// picked, sorted rows glide; with reduced motion asked for, all of it snaps.
+// picked, sorted rows glide; with reduced motion asked for, all of it snaps,
+// except the marks that say "you are here", which hold still for a moment.
 import { launch } from './harness.mjs';
-import { rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { rmSync, mkdirSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs';
 
 const store = '/private/tmp/claude-501/bfb-motion-notes';
 rmSync(store, { recursive: true, force: true });
@@ -10,7 +11,7 @@ mkdirSync(store, { recursive: true });
 for (const [rel, pin] of [['a.md', true], ['b.md', true], ['c.md', false]])
   writeFileSync(`${store}/${rel}`, `---\ntitle: "${rel}"\n${pin ? 'pinned: true\n' : ''}---\nbody\n`);
 
-const h = await launch();
+const h = await launch({ lmStub: true });
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) process.exitCode = 1; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -165,6 +166,160 @@ try {
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await new Promise(r => setTimeout(r, 400));
     check(await p.evaluate(() => !document.getElementById('fe-live') && getComputedStyle(document.getElementById('fe')).backgroundImage.includes('radial-gradient')), 'with Reduce Motion on, it is the still sky');
+    await p.close();
+  }
+  // What arrives takes the one curve, what leaves takes ease-in; nothing loops or moves that says nothing.
+  {
+    const p = await h.open();
+    await p.waitForSelector('#fe-toast');
+    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    for (const id of ['fe-toast', 'fe-tip']) {
+      const got = await p.evaluate(id => {
+        const e = document.getElementById(id), read = () => { const c = getComputedStyle(e); return { props: c.transitionProperty, ease: c.transitionTimingFunction }; };
+        const out = read(); e.classList.add('show'); const inn = read(); e.classList.remove('show');
+        return { inn, out };
+      }, id);
+      check(got.inn.ease.startsWith(EASE) && got.out.ease.startsWith('ease-in') && !/ease-in-out|all/.test(got.out.ease + got.out.props), `${id} arrives on the one curve and leaves on ease-in: ${JSON.stringify(got)}`);
+    }
+    // Style alone, on stand-ins: what each part is told to do.
+    const css = await p.evaluate(() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<button class="btn" aria-busy="true">x</button><div class="fe-st-ai-head cold"><span class="fe-st-ai-blink"></span></div><div class="s"><div class="fe-sq-in"></div></div><div class="fe-ask-step"><i class="fe-ask-live"></i></div>';
+      document.getElementById('fe').append(box);
+      const of = (sel, pseudo) => getComputedStyle(box.querySelector(sel), pseudo);
+      const bar = () => { const c = of('.fe-sq-in', '::after'); return { ease: c.animationTimingFunction, play: c.animationPlayState, fade: c.transitionProperty }; };
+      const rest = { ...bar(), seen: of('.fe-sq-in', '::after').opacity };
+      box.querySelector('.s').classList.add('fe-sq-busy');
+      const got = { spin: of('.btn', '::after').animationDuration, cold: of('.fe-st-ai-blink', '::after').animationName, rest, busy: bar(), dot: of('.fe-ask-live').display };
+      box.remove();
+      return got;
+    });
+    check(css.spin === '0.72s', `a busy button turns once in 720ms: ${css.spin}`);
+    check(css.cold === 'none', `a model that is not running does not pulse: ${css.cold}`);
+    check(css.rest.seen === '0' && css.rest.play === 'paused' && css.rest.fade === 'opacity' && css.busy.play === 'running' && css.busy.ease === 'linear', `the search bar sweeps steadily and fades when done: ${JSON.stringify(css)}`);
+    check(css.dot !== 'none', `a step being waited on has its dot: ${css.dot}`);
+
+    await p.keyboard.press(',');
+    await p.click('#fe-settings-modal .fe-dlg-tab[data-tab="look"]');
+    await sleep(400);
+    const plays = () => p.$$eval('.fe-set-sw .fe-set-thumb[data-motion]', all => all.map(t => [...t.querySelectorAll('i')].some(i => getComputedStyle(i).animationName !== 'none' && getComputedStyle(i).animationPlayState === 'running')));
+    const still = await plays();
+    const moving = await p.$$('.fe-set-sw .fe-set-thumb[data-motion]:has(i)');
+    await moving.at(-1).evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await sleep(200);
+    await moving.at(-1).hover();
+    const hovered = await plays();
+    check(still.length > 1 && !still.includes(true) && hovered.filter(Boolean).length === 1, `Movement swatches rest until pointed at: ${still.filter(Boolean).length} then ${hovered.filter(Boolean).length} of ${still.length} moving`);
+    await p.keyboard.press('Escape');
+    await sleep(400);
+
+    const slid = () => p.evaluate(() => { document.getElementById('fe-side-toggle').click(); const t = document.getElementById('fe-side').getAnimations().find(a => a.constructor.name === 'Animation')?.effect.getTiming(); return t ? `${t.duration} ${t.easing}` : 'none'; });
+    const hide = await slid(); await sleep(400);
+    const show = await slid(); await sleep(400);
+    check(hide === '140 ease-in' && show === '240 cubic-bezier(0.22, 1, 0.36, 1)', `the sidebar leaves quicker than it comes: ${hide} / ${show}`);
+
+    await p.click('#fe-rail-notes');
+    await p.waitForSelector('.fe-nt-item[data-rel="c.md"]', { timeout: 10_000 });
+    await sleep(300);
+    const gone = await p.evaluate(async () => {
+      const row = document.querySelector('.fe-nt-item[data-rel="c.md"]');
+      row.querySelector('.fe-rm-btn').click();
+      for (let n = 0; n < 200; n++) {
+        const a = row.getAnimations().find(x => x.constructor.name === 'Animation');
+        if (a) return { ms: a.effect.getTiming().duration, ease: a.effect.getTiming().easing, floor: a.effect.getKeyframes().at(-1).minHeight ?? '' };
+        await new Promise(d => setTimeout(d, 20));
+      }
+      return null;
+    });
+    check(gone?.ms === 140 && gone.ease === 'ease-in' && gone.floor === '0px', `a note sent to .trash shrinks out of the list: ${JSON.stringify(gone)}`);
+    await p.waitForFunction(() => document.querySelector('#fe-toast.show') && !document.querySelector('.fe-nt-item[data-rel="c.md"]'), { timeout: 8000 });
+    await sleep(400);
+    const twice = await p.evaluate(async () => {
+      const toast = document.getElementById('fe-toast'), up = toast.classList.contains('show');
+      const seen = new Promise(done => {
+        new MutationObserver(() => setTimeout(() => done(toast.getAnimations().filter(a => a.constructor.name === 'Animation').length))).observe(toast, { childList: true });
+        setTimeout(() => done(-1), 5000);
+      });
+      document.querySelector('.fe-nt-item[data-rel="b.md"] .fe-rm-btn').click();
+      return { up, came: await seen };
+    });
+    check(twice.up && twice.came === 1, `a message that replaces one still up comes in again: ${JSON.stringify(twice)}`);
+    await p.close();
+  }
+
+  // Marks that say "you are here" stay with less motion, holding still for their moment.
+  {
+    const p = await h.open();
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const marks = await p.evaluate(() => ['fe-area-flash', 'fe-sr-flash', 'fe-cl flash'].map(cls => {
+      const e = document.createElement('div'); e.className = cls;
+      document.getElementById('fe').append(e);
+      const c = getComputedStyle(e), got = `${c.animationName} ${c.animationDuration} ${c.animationTimingFunction}`;
+      e.remove();
+      return got;
+    }));
+    check(marks.every(m => /^fe-[\w-]+ 1s steps\(1\)$/.test(m)), `with reduced motion the area, setting and line marks hold for a second: ${marks.join(' | ')}`);
+
+    const doc = `${h.fixture}/DIRECTIONS.md`;
+    writeFileSync(doc, readFileSync(new URL('../tests/fixtures/directions/standard.md', import.meta.url), 'utf8'));
+    await p.goto('file://' + doc, { waitUntil: 'load' });
+    await p.waitForSelector('#fe-dir-layout', { timeout: 10_000 });
+    await sleep(500);
+    const lit = await p.evaluate(async () => {
+      [...document.querySelectorAll('#fe-page button[data-row], #fe-page a[data-row], #fe-page [data-row]')].find(e => e.checkVisibility() && !e.closest('table'))?.click();
+      await new Promise(d => setTimeout(d, 50));
+      const a = document.querySelector('[data-flash] td')?.getAnimations().find(x => x.constructor.name === 'Animation');
+      return a ? { ms: a.effect.getTiming().duration, held: new Set(a.effect.getKeyframes().map(k => k.backgroundColor)).size === 1 } : null;
+    });
+    check(lit?.ms === 1000 && lit.held, `with reduced motion a row jumped to is still marked: ${JSON.stringify(lit)}`);
+    await p.close();
+  }
+
+  // A file that changed on disk says so with one ring; with less motion the ring stands still.
+  for (const calm of [false, true]) {
+    const p = await h.open();
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }]);
+    await p.goto(`file://${h.fixture}/readme.md`, { waitUntil: 'load' });
+    await p.waitForSelector('#fe-fp-reload');
+    await sleep(2500);
+    const ring = p.evaluate(() => new Promise(done => {
+      const e = document.getElementById('fe-fp-reload');
+      new MutationObserver(() => setTimeout(() => {
+        const a = e.getAnimations().find(x => x.constructor.name === 'Animation');
+        done(a ? { ms: a.effect.getTiming().duration, from: a.effect.getKeyframes()[0].boxShadow } : null);
+      })).observe(e, { childList: true });
+      setTimeout(() => done('not reloaded'), 15_000);
+    }));
+    appendFileSync(`${h.fixture}/readme.md`, `\nchanged ${calm}\n`);
+    const got = await ring;
+    check(got?.ms === (calm ? 1000 : 600) && got.from.includes('inset') === calm, `a reloaded file is ringed${calm ? ', still, with reduced motion' : ''}: ${JSON.stringify(got)}`);
+    await p.close();
+  }
+
+  // Ask shows it is working while it waits, and its last line arrives when the answer is done.
+  {
+    await h.store.set('bfb-lens-v1', 'ask');
+    const p = await h.browser.newPage();
+    await p.setViewport({ width: 1400, height: 900 });
+    await p.goto(`file://${h.fixture}/readme.md`, { waitUntil: 'load' });
+    await p.waitForSelector('#fe-ask-q', { timeout: 15_000 });
+    await sleep(800);
+    await p.evaluate(() => {
+      window.seen = { dot: '', meta: 0 };
+      new MutationObserver(() => {
+        const dot = document.querySelector('.fe-ask-wait .fe-ask-live');
+        if (dot) window.seen.dot = `${getComputedStyle(dot).display} ${getComputedStyle(dot).animationName}`;
+        const meta = [...document.querySelectorAll('.fe-ask-meta')].at(-1);
+        if (meta && /gemma/i.test(meta.textContent)) window.seen.meta = Math.max(window.seen.meta, meta.getAnimations().length);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await p.type('#fe-ask-q', 'What is this file?');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Enter'); await p.keyboard.up('Meta');
+    await p.waitForFunction(() => /gemma/i.test([...document.querySelectorAll('.fe-ask-meta')].at(-1)?.textContent ?? ''), { timeout: 30_000 }).catch(() => null);
+    await sleep(300);
+    const seen = await p.evaluate(() => window.seen);
+    check(seen.dot === 'inline-block fe-ask-live', `a question waiting on a model shows a live dot: ${seen.dot || 'none'}`);
+    check(seen.meta === 1, `an answer that finishes brings in its last line: ${seen.meta}`);
     await p.close();
   }
 } finally {

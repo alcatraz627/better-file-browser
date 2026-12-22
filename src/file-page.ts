@@ -35,6 +35,7 @@ import { KEEP_BTN } from './doc-keep';
 import { wireRailBox } from './rail-box';
 import { copyWithCheck } from './copy-done';
 import { wireDocExport } from './export-window';
+import { pulse } from './motion';
 
 const scrollPref = jsonPref<Record<string, number>>('bfb-page-scroll-v1', {}, v => !!v && typeof v === 'object');
 export const tocPref = flagPref('bfb-page-toc-v1', true);
@@ -662,7 +663,7 @@ export function mountFileContent(opts: { ext: string; text: string; rawPath: str
     text = fresh;
     paintMeta();
     render();
-    live(true, 'reloaded ' + whenText(Date.now()).replace('Today ', ''));
+    live(true, 'reloaded ' + whenText(Date.now()).replace('Today ', '')); pulse(reloadEl);
   };
   const stopWaiting = () => {
     waiting = null;

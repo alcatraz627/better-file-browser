@@ -22,6 +22,7 @@ import { FRESH_DAYS, paintSide, sideModel, type SideInput } from './home-side';
 import { absPath, resolvePath, readable, suggestPaths } from './goto';
 import { openLayer, type Layer } from './layer';
 import { go as navigate } from './nav';
+import { reduced } from './motion';
 import type { App } from './app';
 
 type Chat = { subject: string; chat: AskChat };
@@ -412,14 +413,14 @@ function mountHome(box: HTMLElement, go: Go, layout: 'side' | 'page', app?: App,
       const card = ({ waiting: 'decide', asks: 'repos', asked: 'chats' } as Record<string, string>)[stat];
       const lens = ({ opened: 'history', saved: 'saved', notes: 'notes' } as Record<string, string>)[stat];
       const c = card && box.querySelector<HTMLDetailsElement>(`[data-card="${card}"]`);
-      if (c) { c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (c) { c.open = true; c.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); }
       else if (lens) app?.showLens?.(lens);
       return;
     }
     const jump = hit('[data-jump]');
     if (jump) {
       const c = box.querySelector<HTMLDetailsElement>(`[data-card="${jump.dataset.jump}"]`);
-      if (c) { c.open = true; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (c) { c.open = true; c.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); }
       return;
     }
     const lens = hit('[data-hp-lens]');

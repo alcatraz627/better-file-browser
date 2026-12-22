@@ -21,13 +21,16 @@ import { UI_ICON } from './control-icons';
 import { mountList, mountLayoutSeg, listRow, savedLayout, saveLayout } from './directions-list';
 import { startFilter, hashFor, filterFromHash, isFiltered, isDirectionsDoc, ownsHash, DIR_STATES, rowState, type DirFilter, type DirState } from './directions-state';
 import { markPlace } from './nav';
+import { reduced } from './motion';
+import { BASE, FLASH } from './motion-scale';
 
 /** Light a row up for a moment, so the eye finds it after a jump. */
 function flashRow(row: HTMLTableRowElement): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   row.dataset.flash = '';
-  for (const td of row.cells) td.animate([{ backgroundColor: 'color-mix(in srgb, var(--ac) 24%, transparent)' }, { backgroundColor: 'transparent' }], { duration: 1400, easing: 'ease-out' });
-  window.setTimeout(() => delete row.dataset.flash, 1400);
+  // With less motion the tint holds still instead of fading.
+  const still = reduced(), lit = 'color-mix(in srgb, var(--ac) 24%, transparent)', ms = still ? FLASH : FLASH + BASE;
+  for (const td of row.cells) td.animate([{ backgroundColor: lit }, { backgroundColor: still ? lit : 'transparent' }], { duration: ms, easing: 'ease-out' });
+  window.setTimeout(() => delete row.dataset.flash, ms);
 }
 
 export { DIR_STATES, isDirectionsDoc, rowState, type DirState };
@@ -157,12 +160,12 @@ export function enhanceDirections(root: HTMLElement): void {
   // Show a row in the doc: a row the filter hides brings the whole doc back.
   const jump = (row: HTMLTableRowElement) => {
     if (row.hidden || f.layout !== 'doc') set({ layout: 'doc', ...(row.hidden ? { states: new Set(), q: '', depth: 'full' as const } : {}) });
-    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
     flashRow(row);
   };
   const list = mountList(bar, model, {
     row: jump,
-    section: id => { set({ layout: 'doc' }); document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+    section: id => { set({ layout: 'doc' }); document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); },
   });
 
   // The doc's "How to read this" section explains the marks and the layout;
@@ -234,7 +237,7 @@ export function enhanceDirections(root: HTMLElement): void {
     if (f.layout === 'list') {
       if (row.hidden) set({ states: new Set(), q: '', depth: 'full' });
       const hit = listRow(root, at);
-      if (hit) { hit.scrollIntoView({ block: 'center', behavior: 'smooth' }); flashRow(hit); return; }
+      if (hit) { hit.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); flashRow(hit); return; }
     }
     jump(row);
   });

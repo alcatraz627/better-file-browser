@@ -2,7 +2,7 @@
 // with one curve and three lengths, and anyone who asks the system for less
 // motion gets the snap (docs/system/motion.md).
 import { el } from './el';
-import { EASE, FAST, BASE, SLOW, RING } from './motion-scale';
+import { EASE, FAST, BASE, SLOW, RING, FLASH } from './motion-scale';
 export { EASE, FAST, BASE, SLOW } from './motion-scale';
 
 /// Whether the reader asked the system for less motion.
@@ -52,11 +52,11 @@ export function growFrom(box: HTMLElement, from: number): Promise<void> {
 
 /// Shrink a block to nothing and fade it, for something leaving its list.
 /// Resolves when it is gone from view; the caller removes or repaints it.
-export function collapseOut(box: HTMLElement): Promise<void> {
-  if (reduced()) return Promise.resolve();
+export function collapseOut(box: HTMLElement | null): Promise<void> {
+  if (!box || reduced()) return Promise.resolve();
   box.style.overflow = 'hidden';
-  const a = box.animate([{ height: box.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }],
-    { duration: BASE, easing: EASE, fill: 'forwards' });
+  const a = box.animate([{ height: box.offsetHeight + 'px', opacity: 1 }, { height: '0px', minHeight: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }],
+    { duration: FAST, easing: 'ease-in', fill: 'forwards' });
   return a.finished.then(() => undefined, () => undefined);
 }
 
@@ -68,8 +68,16 @@ export function riseIn(el: HTMLElement): void {
 
 /// Draw the eye to something the reader just jumped to.
 export function pulse(el: HTMLElement): void {
-  if (reduced()) return;
+  // With less motion the ring stands still for a moment, so the place is still shown.
+  const ring = 'inset 0 0 0 2px var(--ac)';
+  if (reduced()) { el.animate?.([{ boxShadow: ring }, { boxShadow: ring }], { duration: FLASH }); return; }
   el.animate([{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }], { duration: RING, easing: 'ease-out' });
+}
+
+/// A message replaced while it is still up comes in again, so the same words twice are seen twice.
+export function comeAgain(el: HTMLElement): void {
+  if (reduced()) return;
+  el.animate?.([{ transform: 'translateX(-50%) translateY(6px)' }, { transform: 'translateX(-50%)' }], { duration: FAST, easing: EASE });
 }
 
 /// Change how the window looks, letting the old sky fade out over the new one, in the window and in an open
@@ -186,7 +194,7 @@ export function flow(box: HTMLElement, rows: string, key: (row: HTMLElement) => 
 export function slidePeek(side: HTMLElement, show: boolean, done?: () => void): Animation | null {
   if (reduced()) { done?.(); return null; }
   const away = { transform: 'translateX(-28px)', opacity: 0 }, here = { transform: 'none', opacity: 1 };
-  const a = side.animate(show ? [away, here] : [here, away], { duration: FAST, easing: EASE });
+  const a = side.animate(show ? [away, here] : [here, away], { duration: FAST, easing: show ? EASE : 'ease-in' });
   a.onfinish = () => done?.();
   return a;
 }
@@ -210,7 +218,7 @@ export function slideSidebar(show: boolean, still = false): void {
   side.classList.add('sliding');
   // Closed, the gap the resize grip holds goes with the card.
   const open = [{ width: '0px', opacity: 0, marginRight: -rz.offsetWidth + 'px' }, { width: w + 'px', opacity: 1, marginRight: '0px' }];
-  running = side.animate(show ? open : [...open].reverse(), { duration: BASE, easing: EASE });
+  running = side.animate(show ? open : [...open].reverse(), { duration: show ? BASE : FAST, easing: show ? EASE : 'ease-in' });
   running.onfinish = () => {
     running = null;
     side.classList.remove('sliding');

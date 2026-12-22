@@ -24,7 +24,7 @@ import { openNote, editingRel, settleNote, type NoteActions } from './preview';
 import { isViewPath } from './find';
 import { fetchFileText } from './file-fetch';
 import { parseListing } from './parse';
-import { foldTo, foldingTo, flow, reduced, BASE, EASE } from './motion';
+import { foldTo, foldingTo, flow, collapseOut, reduced, BASE, EASE } from './motion';
 import { addPaletteSource } from './commands';
 import { keyCap } from './key-overrides';
 import { dismissOutside, openLayer, raise, rovingFocus, type Layer } from './layer';
@@ -936,7 +936,7 @@ export function initSidebar(app: App): void {
       if (open) { rel = open.rel; open.close(); }
     }
     notes.delete(root, rel).then(r => {
-      refreshNotes();
+      void collapseOut(ntList.querySelector<HTMLElement>(`.fe-nt-item[data-rel="${CSS.escape(rel)}"]`)).then(refreshNotes);
       toast('Moved to .trash', 6000, { label: 'Undo', run: () => {
         notes.restore(root, r.trashed, rel).then(() => { refreshNotes(); toast('Put back'); })
           .catch((err: NotesError) => toast(errorText(err, 'Putting the note back')));
