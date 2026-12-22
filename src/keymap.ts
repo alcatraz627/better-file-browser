@@ -245,6 +245,7 @@ export const KEYMAP: KeyDef[] = [
   { id: 'menu-move', group: 'Menus and dialogs', title: 'Move in a menu', keys: ['↑', '↓'], scope: 'menu', own: true, fixed: true },
   { id: 'menu-pick', group: 'Menus and dialogs', title: 'Pick', keys: ['↩'], scope: 'menu', own: true, fixed: true },
   { id: 'dlg-tabs', group: 'Menus and dialogs', title: 'Dialog pages', keys: ['[', ']'], scope: 'dialog', own: true, slots: ['Previous', 'Next'] },
+  { id: 'st-speak', group: 'Menus and dialogs', title: 'Say what to change in Settings', keys: ['v'], scope: 'dialog', own: true, button: '#fe-st-speak', icon: 'mic' },
   { id: 'dlg-fields', group: 'Menus and dialogs', title: 'Next control', keys: ['⇥'], scope: 'dialog', fixed: true },
   { id: 'dlg-choice', group: 'Menus and dialogs', title: 'Change a choice', keys: ['←', '→'], scope: 'dialog', fixed: true },
 

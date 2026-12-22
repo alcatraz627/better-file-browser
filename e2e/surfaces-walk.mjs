@@ -78,9 +78,12 @@ try {
   await page.keyboard.press('Enter');
   await wait(800);
   check(readFileSync(note, 'utf8').includes('tags: "house"'), `Enter renames the tag: ${readFileSync(note, 'utf8').split('\n')[2]}`);
-  await page.evaluate(() => [...document.querySelectorAll('#fe-toast button')].find(b => /Undo/.test(b.textContent))?.click());
+  const CARD = '#fe-st-tags', said = () => page.$eval(CARD, t => { const c = t.previousElementSibling; return { head: c.querySelector('[role="status"]')?.textContent, rows: [...c.querySelectorAll('.row')].map(r => r.textContent) }; });
+  const undo = () => page.$eval(CARD, t => t.previousElementSibling.querySelector('[data-said="undo"]').click());
+  check(JSON.stringify(await said()) === '{"head":"Renamed on 1 item","rows":["Taggedhome house"]}', `a card lists what changed: ${JSON.stringify(await said())}`);
+  await undo();
   await wait(800);
-  check(readFileSync(note, 'utf8').includes('tags: "home"'), 'Undo takes the rename back');
+  check(readFileSync(note, 'utf8').includes('tags: "home"') && (await said()).head === 'Undone', 'Undo takes the rename back');
   await page.waitForSelector(nameBox('home'));
   await page.$eval(nameBox('home'), i => { i.focus(); i.select(); });
   await page.keyboard.type('todo');
@@ -92,6 +95,19 @@ try {
   await page.keyboard.press('Escape');
   await wait(300);
   check(readFileSync(note, 'utf8').includes('tags: "home"'), 'saying no leaves the tag alone');
+  // Two tags made one come apart again, but a note edited since keeps its tags.
+  const third = join(h.notesDir, 'third.md');
+  writeFileSync(third, '---\ntitle: Third\ntags: "home, todo"\n---\n\nWords\n');
+  await page.$eval(nameBox('home'), i => { i.focus(); i.select(); });
+  await page.keyboard.type('todo'); await page.keyboard.press('Enter'); await wait(500);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'Merge tags').click());
+  await wait(1200);
+  check((await said()).head === 'Merged on 2 items' && readFileSync(third, 'utf8').includes('tags: "todo"'), `a merge lists both notes: ${JSON.stringify(await said())}`);
+  if (shots) await page.screenshot({ path: join(shots, `tags-merged-${THEME}.png`) });
+  writeFileSync(note, readFileSync(note, 'utf8').replace('tags: "todo"', 'tags: "todo, new"'));
+  await undo(); await wait(1200);
+  check(readFileSync(third, 'utf8').includes('tags: "home, todo"') && readFileSync(note, 'utf8').includes('tags: "todo, new"') && readFileSync(join(h.notesDir, 'other.md'), 'utf8').includes('tags: "todo"') && (await said()).head === 'Undone, 1 edited since', `Undo pulls a merge apart, and leaves the note edited since: ${JSON.stringify(await said())}`);
+  await page.waitForSelector(nameBox('home'));
 
   // A view picked in Settings shows at once.
   await page.evaluate(() => document.querySelectorAll('.fe-rc-tab,[data-tab]').forEach(t => { if (/Folders/.test(t.textContent)) t.click(); }));

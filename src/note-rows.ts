@@ -3,7 +3,7 @@
 import type { App } from './app';
 import { UI_ICON } from './control-icons';
 import { DISCLOSE, PI } from './icons';
-import { whenShort } from './note-meta-ui';
+import { whenShort } from './note-when';
 import { colorName, isExpired, noteTitle, reminderState, type NoteMeta } from './notes';
 import { getTags } from './storage';
 import { esc, fileHref } from './utils';

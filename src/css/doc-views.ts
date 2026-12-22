@@ -279,7 +279,7 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 .fe-dv-clamp-in{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden}
 .fe-dv-clamp:is(.open,.whole)>.fe-dv-clamp-in{display:block}
 .fe-dv-more{margin-top:var(--sp-1);color:var(--ac)}
-.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:100%;border-radius:var(--r-sm)}
+.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:min(100%,1200px);border-radius:var(--r-sm)}
 .fe-md blockquote{border-left:3px solid var(--bd2);padding:0 1em;color:var(--mt)}
 .fe-md blockquote .fe-md{padding:0}
 .fe-md a{color:var(--ac);text-decoration:none}

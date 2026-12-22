@@ -61,7 +61,7 @@ try {
   await shot(page, 'archive-tar');
 
   await look('broken.zip');
-  check(await until(() => page.$eval('#fe-ql-body', b => /not an archive/.test(b.textContent))), 'a file that is not one says so', await page.$eval('#fe-ql-body', b => b.textContent));
+  check(await until(() => page.$eval('#fe-ql-body', b => /damaged, or not what its name says/.test(b.textContent))), 'a file that is not one says so', await page.$eval('#fe-ql-body', b => b.textContent));
 
   // Types with no reader.
   await look('tool.zig');

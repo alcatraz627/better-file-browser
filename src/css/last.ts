@@ -45,6 +45,7 @@ export const LAST_CSS = `/* Parts that start hidden and are shown by clearing th
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #fe-st-said{left:var(--sp-4)}
   .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}

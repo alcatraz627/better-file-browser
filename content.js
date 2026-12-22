@@ -282,10 +282,10 @@
   var DOTFILE_KINDS = /* @__PURE__ */ new Set(["env", "gitignore", "dockerignore", "npmrc", "editorconfig"]);
   function getExt(e) {
     if (e.isDir || e.isParent) return "";
-    const bare3 = e.name.split("/").pop().toLowerCase();
-    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3)) return bare3;
-    if (bare3.startsWith(".") && bare3.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare3.slice(1)) ? bare3.slice(1) : "";
-    const ext2 = bare3.includes(".") ? bare3.split(".").pop() : "";
+    const bare4 = e.name.split("/").pop().toLowerCase();
+    if (["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare4)) return bare4;
+    if (bare4.startsWith(".") && bare4.indexOf(".", 1) === -1) return DOTFILE_KINDS.has(bare4.slice(1)) ? bare4.slice(1) : "";
+    const ext2 = bare4.includes(".") ? bare4.split(".").pop() : "";
     return ext2.length > 10 ? "" : ext2;
   }
   function fullPath(rawPath, e) {
@@ -531,9 +531,9 @@
     }
     return out.join("\n");
   }
-  function sortNotes(list4) {
+  function sortNotes(list5) {
     const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-    return [...list4].sort((x2, y) => {
+    return [...list5].sort((x2, y) => {
       if (!!x2.pinned !== !!y.pinned) return x2.pinned ? -1 : 1;
       if (!x2.pos !== !y.pos) return x2.pos ? 1 : -1;
       if (!x2.pos) return cmp(y.created ?? "", x2.created ?? "") || cmp(x2.id, y.id);
@@ -621,28 +621,28 @@
   function samePlace(a, b) {
     return a.replace(/\/+$/, "") === b.replace(/\/+$/, "");
   }
-  function dedupePlaces(list4) {
-    return list4.filter((p, i3) => list4.findIndex((q2) => samePlace(q2.path, p.path)) === i3);
+  function dedupePlaces(list5) {
+    return list5.filter((p, i3) => list5.findIndex((q2) => samePlace(q2.path, p.path)) === i3);
   }
-  function upsertPlace(list4, place2) {
-    if (list4.some((p) => samePlace(p.path, place2.path))) return list4;
-    return [...list4, place2];
+  function upsertPlace(list5, place2) {
+    if (list5.some((p) => samePlace(p.path, place2.path))) return list5;
+    return [...list5, place2];
   }
-  function removePlace(list4, path) {
-    return list4.filter((p) => !samePlace(p.path, path));
+  function removePlace(list5, path) {
+    return list5.filter((p) => !samePlace(p.path, path));
   }
-  function renamePlace(list4, path, label) {
-    return list4.map((p) => p.path === path ? { ...p, label } : p);
+  function renamePlace(list5, path, label) {
+    return list5.map((p) => p.path === path ? { ...p, label } : p);
   }
-  function retargetPlace(list4, from, to) {
+  function retargetPlace(list5, from, to) {
     const base5 = (p) => p.split("/").pop() || p;
-    return list4.map((p) => !samePlace(p.path, from) ? p : { ...p, path: to, label: p.label === base5(from) ? base5(to) : p.label });
+    return list5.map((p) => !samePlace(p.path, from) ? p : { ...p, path: to, label: p.label === base5(from) ? base5(to) : p.label });
   }
-  function movePlace(list4, fromPath, toPath) {
-    const from = list4.findIndex((p) => p.path === fromPath);
-    const to = list4.findIndex((p) => p.path === toPath);
-    if (from < 0 || to < 0 || from === to) return list4;
-    const next = [...list4];
+  function movePlace(list5, fromPath, toPath) {
+    const from = list5.findIndex((p) => p.path === fromPath);
+    const to = list5.findIndex((p) => p.path === toPath);
+    if (from < 0 || to < 0 || from === to) return list5;
+    const next = [...list5];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
     return next;
@@ -655,13 +655,13 @@
     }
     return out;
   }
-  function setTags(list4, path, tags2) {
-    return list4.map((p) => p.path === path ? { ...p, tags: tags2.length ? tags2 : void 0 } : p);
+  function setTags(list5, path, tags2) {
+    return list5.map((p) => p.path === path ? { ...p, tags: tags2.length ? tags2 : void 0 } : p);
   }
   var TAG_COLORS = ["blue", "green", "yellow", "pink", "purple", "orange", "teal", "red"].map((c) => COLOR_HEX[c]);
-  function reconcileTags(list4, tags2) {
+  function reconcileTags(list5, tags2) {
     const used = [];
-    for (const p of list4) for (const t of p.tags ?? []) if (!used.includes(t)) used.push(t);
+    for (const p of list5) for (const t of p.tags ?? []) if (!used.includes(t)) used.push(t);
     const kept3 = tags2.filter((t) => used.includes(t.name));
     for (const name2 of used) {
       if (kept3.some((t) => t.name === name2)) continue;
@@ -676,19 +676,19 @@
       return { ...t, color: TAG_COLORS[(i3 + 1) % TAG_COLORS.length] };
     });
   }
-  function filterSaved(list4, text2) {
-    const words5 = text2.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words5.length) return list4;
-    return list4.filter((p) => {
+  function filterSaved(list5, text2) {
+    const words6 = text2.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words6.length) return list5;
+    return list5.filter((p) => {
       const tags2 = (p.tags ?? []).map((t) => t.toLowerCase());
       const hay = `${p.label} ${p.path} ${tags2.join(" ")}`.toLowerCase();
-      return words5.every((w) => w.startsWith("#") ? w.length > 1 && tags2.some((t) => t.includes(w.slice(1))) : hay.includes(w));
+      return words6.every((w) => w.startsWith("#") ? w.length > 1 && tags2.some((t) => t.includes(w.slice(1))) : hay.includes(w));
     });
   }
-  function groupByTag(list4, tags2) {
-    const groups = [{ tag: null, items: list4.filter((p) => !p.tags?.length) }];
+  function groupByTag(list5, tags2) {
+    const groups = [{ tag: null, items: list5.filter((p) => !p.tags?.length) }];
     for (const tag of tags2) {
-      const items = list4.filter((p) => p.tags?.[0] === tag.name);
+      const items = list5.filter((p) => p.tags?.[0] === tag.name);
       if (items.length) groups.push({ tag, items });
     }
     return groups;
@@ -960,9 +960,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var RANDOM = "random";
   var dayNumber = (now2 = /* @__PURE__ */ new Date()) => Math.floor((now2.getTime() - now2.getTimezoneOffset() * 6e4) / 864e5);
   var gcd = (a, b) => b ? gcd(b, a % b) : a;
-  function ofTheDay(list4, stride, day = dayNumber()) {
-    while (gcd(stride, list4.length) !== 1) stride++;
-    return list4[day * stride % list4.length];
+  function ofTheDay(list5, stride, day = dayNumber()) {
+    while (gcd(stride, list5.length) !== 1) stride++;
+    return list5[day * stride % list5.length];
   }
 
   // src/storage.ts
@@ -1147,9 +1147,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   }
   var isSaved = (path) => getSaved().some((p) => samePlace(p.path, path));
   function toggleSaved(path, label) {
-    const list4 = getSaved();
-    const was = list4.some((p) => samePlace(p.path, path));
-    saveSaved(was ? removePlace(list4, path) : upsertPlace(list4, { path, label }));
+    const list5 = getSaved();
+    const was = list5.some((p) => samePlace(p.path, path));
+    saveSaved(was ? removePlace(list5, path) : upsertPlace(list5, { path, label }));
     return !was;
   }
   function removeSavedWithUndo(path, toast, refresh) {
@@ -1184,10 +1184,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function onSavedChanged(fn) {
     savedChanged = fn;
   }
-  function saveSaved(list4) {
-    list4 = dedupePlaces(list4);
-    kvSet(SAVED_KEY, JSON.stringify(list4));
-    kvSet(TAGS_KEY, JSON.stringify(reconcileTags(list4, readList(TAGS_KEY))));
+  function saveSaved(list5) {
+    list5 = dedupePlaces(list5);
+    kvSet(SAVED_KEY, JSON.stringify(list5));
+    kvSet(TAGS_KEY, JSON.stringify(reconcileTags(list5, readList(TAGS_KEY))));
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
@@ -1248,10 +1248,10 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     kvSet(SAVED_DIRTY_KEY, "1");
     savedChanged?.();
   }
-  function setSavedFromFolder(list4, colours, gone = []) {
-    list4 = dedupePlaces(list4);
-    kvSet(SAVED_KEY, JSON.stringify(list4));
-    const reg = reconcileTags(list4, readList(TAGS_KEY)).map((t) => colours?.[t.name] ? { ...t, color: colours[t.name] } : t);
+  function setSavedFromFolder(list5, colours, gone = []) {
+    list5 = dedupePlaces(list5);
+    kvSet(SAVED_KEY, JSON.stringify(list5));
+    const reg = reconcileTags(list5, readList(TAGS_KEY)).map((t) => colours?.[t.name] ? { ...t, color: colours[t.name] } : t);
     kvSet(TAGS_KEY, JSON.stringify(reg));
     if (colours) {
       const x2 = readExtra(), onSaves = new Set(reg.map((t) => t.name));
@@ -1267,15 +1267,15 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
       if (moved) kvSet(TAG_COLOURS_KEY, JSON.stringify(x2));
     }
   }
-  function setSavedQuiet(list4) {
-    kvSet(SAVED_KEY, JSON.stringify(list4));
+  function setSavedQuiet(list5) {
+    kvSet(SAVED_KEY, JSON.stringify(list5));
   }
   var savedUnsent = () => kvGet(SAVED_DIRTY_KEY) === "1";
   var markSavedSent = () => kvRemove(SAVED_DIRTY_KEY);
   function getRecents() {
     try {
-      const list4 = JSON.parse(kvGet(RECENTS_KEY) ?? "[]");
-      return Array.isArray(list4) ? list4.filter((r) => typeof r?.path === "string") : [];
+      const list5 = JSON.parse(kvGet(RECENTS_KEY) ?? "[]");
+      return Array.isArray(list5) ? list5.filter((r) => typeof r?.path === "string") : [];
     } catch {
       return [];
     }
@@ -1285,9 +1285,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   var visitGuard = false;
   function pushRecent(path) {
     myVisit = { path, ts: Date.now() };
-    const list4 = getRecents().filter((r) => r.path !== path);
-    list4.unshift(myVisit);
-    kvSet(RECENTS_KEY, JSON.stringify(list4.slice(0, 40)));
+    const list5 = getRecents().filter((r) => r.path !== path);
+    list5.unshift(myVisit);
+    kvSet(RECENTS_KEY, JSON.stringify(list5.slice(0, 40)));
     if (visitGuard) return;
     visitGuard = true;
     onKvChange((k) => {
@@ -1377,9 +1377,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
   function getView() {
     return viewPref.get();
   }
-  var picked = (pref4, list4, stride) => {
+  var picked = (pref4, list5, stride) => {
     const v = pref4.get();
-    return v === RANDOM ? ofTheDay(list4, stride) : v;
+    return v === RANDOM ? ofTheDay(list5, stride) : v;
   };
   var getPalette = () => picked(palettePref, PALETTES, 7);
   var getSky = () => picked(skyPref, SKY_IDS.filter((s) => s !== LOOK_OFF.sky), 3);
@@ -1905,9 +1905,9 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
     throw new NotesError("notes_exists", `too many notes named ${base5}`);
   }
   function slugForTitle(title2, now2 = /* @__PURE__ */ new Date()) {
-    const bare3 = title2.replace(/^#+\s*/, "").trim();
-    const s = bare3.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
-    return (s || (bare3 ? newId(now2) : "untitled")) + ".md";
+    const bare4 = title2.replace(/^#+\s*/, "").trim();
+    const s = bare4.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+    return (s || (bare4 ? newId(now2) : "untitled")) + ".md";
   }
   function noteTitle(rel, text2) {
     const name2 = rel.split("/").pop().replace(/\.md$/i, "");
@@ -2032,24 +2032,24 @@ ${body}`;
     const a = keep(before), b = keep(after);
     return a.length === b.length && a.every((l, i3) => l === b[i3]) ? [] : [...a.filter((l) => !b.includes(l)).map((l) => `- ${l}`), ...b.filter((l) => !a.includes(l)).map((l) => `+ ${l}`)];
   }
-  function sharedOrder(list4) {
+  function sharedOrder(list5) {
     const made = (n) => n.created ?? 0;
     const id = (n) => n.rel.replace(/\.md$/i, "");
     const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
-    return [...list4].sort((x2, y) => {
+    return [...list5].sort((x2, y) => {
       if (!!x2.pinned !== !!y.pinned) return x2.pinned ? -1 : 1;
       if (!x2.pos !== !y.pos) return x2.pos ? 1 : -1;
       if (!x2.pos) return made(y) - made(x2) || cmp(id(x2), id(y));
       return cmp(x2.pos, y.pos) || cmp(id(x2), id(y));
     });
   }
-  function filterNotes(list4, query) {
-    const words5 = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words5.length) return list4;
-    return list4.filter((n) => {
+  function filterNotes(list5, query) {
+    const words6 = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words6.length) return list5;
+    return list5.filter((n) => {
       const tags2 = (n.tags ?? []).map((t) => t.toLowerCase());
       const hay = `${n.title || noteTitle(n.rel)} ${n.rel} ${colorName(n.color) ?? ""} ${tags2.join(" ")}`.toLowerCase();
-      return words5.every((w) => w.startsWith("colour:") ? w.slice(7) === (colorName(n.color) ?? "") : w.startsWith("#") ? w.length > 1 && tags2.some((t) => t.includes(w.slice(1))) : hay.includes(w));
+      return words6.every((w) => w.startsWith("colour:") ? w.slice(7) === (colorName(n.color) ?? "") : w.startsWith("#") ? w.length > 1 && tags2.some((t) => t.includes(w.slice(1))) : hay.includes(w));
     });
   }
   function keyBetween(a, b) {
@@ -3157,47 +3157,47 @@ ${v}
   var chromesTurn = false;
   var opened = 0;
   var FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
-  function openLayer(el3, opts) {
+  function openLayer(el3, opts2) {
     wire();
-    if (opts.anchor && anchorClosed === opts.anchor) {
+    if (opts2.anchor && anchorClosed === opts2.anchor) {
       anchorClosed = null;
-      return { el: el3, kind: opts.kind, open: false, close() {
+      return { el: el3, kind: opts2.kind, open: false, close() {
       }, place() {
       } };
     }
     const existing = stack.find((l) => l.el === el3);
     existing?.close("replaced");
-    if (opts.group) stack.filter((l) => l.opts.group === opts.group).forEach((l) => l.close("replaced"));
+    if (opts2.group) stack.filter((l) => l.opts.group === opts2.group).forEach((l) => l.close("replaced"));
     const host3 = document.getElementById("fe") ?? document.body;
     const added = !el3.isConnected;
     if (added) host3.appendChild(el3);
-    el3.dataset.layer = opts.kind;
-    if (opts.role) el3.setAttribute("role", opts.role);
-    if (opts.label) el3.setAttribute("aria-label", opts.label);
-    if (MODAL[opts.kind]) el3.setAttribute("aria-modal", "true");
+    el3.dataset.layer = opts2.kind;
+    if (opts2.role) el3.setAttribute("role", opts2.role);
+    if (opts2.label) el3.setAttribute("aria-label", opts2.label);
+    if (MODAL[opts2.kind]) el3.setAttribute("aria-modal", "true");
     if (topLayer) {
       el3.setAttribute("popover", "manual");
       el3.showPopover();
     }
-    const anchor = opts.anchor ?? null;
+    const anchor = opts2.anchor ?? null;
     anchor?.setAttribute("aria-expanded", "true");
     if (anchor && el3.id) anchor.setAttribute("aria-controls", el3.id);
     let open2 = true;
     const layer4 = {
       el: el3,
-      kind: opts.kind,
-      opts,
+      kind: opts2.kind,
+      opts: opts2,
       returnTo: document.activeElement,
       at: null,
       seq: 0,
       get open() {
         return open2;
       },
-      place: () => position(el3, opts),
+      place: () => position(el3, opts2),
       close(why = "api") {
         if (!open2) return;
         open2 = false;
-        if (why !== "replaced" && why !== "scroll" && !(opts.kind === "popover" && opts.place === "none")) fadeAway(el3);
+        if (why !== "replaced" && why !== "scroll" && !(opts2.kind === "popover" && opts2.place === "none")) fadeAway(el3);
         const i3 = stack.indexOf(layer4);
         if (i3 >= 0) stack.splice(i3, 1);
         anchor?.setAttribute("aria-expanded", "false");
@@ -3211,14 +3211,14 @@ ${v}
           const back = anchor ?? layer4.returnTo;
           if (back?.isConnected) back.focus({ preventScroll: true });
         }
-        opts.onClose?.(why);
+        opts2.onClose?.(why);
       }
     };
     stack.push(layer4);
     layer4.seq = ++opened;
-    position(el3, opts);
-    layer4.at = (anchor ?? opts.origin)?.getBoundingClientRect() ?? null;
-    const f = opts.focus ?? (MODAL[opts.kind] ? "first" : "none");
+    position(el3, opts2);
+    layer4.at = (anchor ?? opts2.origin)?.getBoundingClientRect() ?? null;
+    const f = opts2.focus ?? (MODAL[opts2.kind] ? "first" : "none");
     if (f === "first") el3.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
     return layer4;
@@ -3422,21 +3422,21 @@ ${v}
       if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const t = e.target;
       if (t.isContentEditable || t.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=button], [type=submit])")) return;
-      const list4 = [...root2.querySelectorAll(items)].filter((x2) => !x2.hasAttribute("disabled") && x2.offsetParent !== null);
-      if (!list4.length) return;
-      const i3 = list4.indexOf(document.activeElement);
+      const list5 = [...root2.querySelectorAll(items)].filter((x2) => !x2.hasAttribute("disabled") && x2.offsetParent !== null);
+      if (!list5.length) return;
+      const i3 = list5.indexOf(document.activeElement);
       const next = axis !== "horizontal" && e.key === "ArrowDown" || axis !== "vertical" && e.key === "ArrowRight";
       const prev = axis !== "horizontal" && e.key === "ArrowUp" || axis !== "vertical" && e.key === "ArrowLeft";
       let to = -1;
       if (e.key === "Home") to = 0;
-      else if (e.key === "End") to = list4.length - 1;
-      else if (next) to = i3 < 0 ? 0 : i3 + 1 >= list4.length ? o.wrap === false ? i3 : 0 : i3 + 1;
-      else if (prev) to = i3 <= 0 ? o.wrap === false ? 0 : list4.length - 1 : i3 - 1;
+      else if (e.key === "End") to = list5.length - 1;
+      else if (next) to = i3 < 0 ? 0 : i3 + 1 >= list5.length ? o.wrap === false ? i3 : 0 : i3 + 1;
+      else if (prev) to = i3 <= 0 ? o.wrap === false ? 0 : list5.length - 1 : i3 - 1;
       if (to < 0) return;
       e.preventDefault();
       e.stopPropagation();
-      list4[to].focus();
-      o.onMove?.(list4[to]);
+      list5[to].focus();
+      o.onMove?.(list5[to]);
     };
     root2.addEventListener("keydown", onKey);
     return () => root2.removeEventListener("keydown", onKey);
@@ -3478,8 +3478,8 @@ ${v}
   var drawFonts = (box3) => box3.querySelectorAll("[data-font]").forEach((e) => {
     e.style.fontFamily = e.dataset.font;
   });
-  function segHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-seg"${id ? ` id="${id}"` : ""}${size === "md" ? "" : size === "round" ? " data-round" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
+  function segHtml(id, opts2, title2, size = "md") {
+    return `<div class="fe-seg"${id ? ` id="${id}"` : ""}${size === "md" ? "" : size === "round" ? " data-round" : ` data-size="${size}"`} role="radiogroup" aria-label="${esc(title2)}" title="${esc(title2)}">${opts2.map((o) => `<button type="button" role="radio" class="fe-seg-b${o.label ? "" : " ico"}" data-v="${esc(o.value)}" aria-checked="false" tabindex="-1" title="${esc(o.hint ?? o.label ?? o.value)}"${o.label ? "" : ` aria-label="${esc(o.hint ?? o.value)}"`}>${o.icon ?? ""}${o.label ? `<span>${esc(o.label)}</span>` : ""}</button>`).join("")}</div>`;
   }
   function sliderHtml(id, values, unit, title2, names2) {
     return `<div class="fe-sld" id="${id}" data-values="${values.join(",")}" data-unit="${esc(unit)}"${names2 ? ` data-names="${esc(names2.join("|"))}"` : ""} title="${esc(title2)}">
@@ -3487,8 +3487,8 @@ ${v}
     <output></output>
   </div>`;
   }
-  function ddHtml(id, opts, title2, size = "md") {
-    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : size === "quiet" ? " data-quiet" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts))}">
+  function ddHtml(id, opts2, title2, size = "md") {
+    return `<div class="fe-dd" id="${id}"${size === "md" ? "" : size === "quiet" ? " data-quiet" : ` data-size="${size}"`} data-opts="${esc(JSON.stringify(opts2))}">
     <button type="button" class="fe-dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(title2)}"><span class="fe-dd-cur"></span>${CHEVRON_DOWN}</button>
   </div>`;
   }
@@ -3564,11 +3564,11 @@ ${v}
   function upgradeDd(host3) {
     const btn2 = host3.querySelector(".fe-dd-btn");
     const curEl = host3.querySelector(".fe-dd-cur");
-    let opts = JSON.parse(host3.dataset.opts || "[]");
+    let opts2 = JSON.parse(host3.dataset.opts || "[]");
     let cur = "";
     const paint3 = () => {
       host3.dataset.value = cur;
-      const o = opts.find((x2) => x2.value === cur);
+      const o = opts2.find((x2) => x2.value === cur);
       curEl.innerHTML = o ? `${o.icon ?? ""}<span${fontAttr(o)}>${esc(o.label ?? o.value)}</span>` : cur ? `<span>${esc(cur)}</span>` : '<span class="fe-dd-none">None</span>';
       drawFonts(curEl);
     };
@@ -3577,7 +3577,7 @@ ${v}
       paint3();
     } });
     host3.setOptions = (o) => {
-      opts = o;
+      opts2 = o;
       host3.dataset.opts = JSON.stringify(o);
       paint3();
     };
@@ -3587,9 +3587,9 @@ ${v}
       list = document.createElement("div");
       list.className = "fe-dd-list";
       const optHtml = (o) => `<div role="option" class="row fe-dd-opt${o.value === cur ? " on" : ""}" data-v="${esc(o.value)}" aria-selected="${o.value === cur}">${o.icon ?? ""}<span class="fe-dd-l"${fontAttr(o)}>${esc(o.label ?? o.value)}</span>${o.hint ? `<span class="fe-dd-h">${esc(o.hint)}</span>` : ""}</div>`;
-      const groups = [...new Set(opts.map((o) => o.group ?? ""))];
+      const groups = [...new Set(opts2.map((o) => o.group ?? ""))];
       list.innerHTML = groups.map((g) => {
-        const inner = opts.filter((o) => (o.group ?? "") === g).map(optHtml).join("");
+        const inner = opts2.filter((o) => (o.group ?? "") === g).map(optHtml).join("");
         return g ? `<div role="group" aria-label="${esc(g)}"><div class="fe-dd-g" aria-hidden="true">${esc(g)}</div>${inner}</div>` : inner;
       }).join("");
       drawFonts(list);
@@ -3626,7 +3626,7 @@ ${v}
           mark();
         }
       });
-      let typed = "", typedAt = 0;
+      let typed2 = "", typedAt = 0;
       keys2 = (e) => {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           at2 = (at2 + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
@@ -3634,15 +3634,15 @@ ${v}
         } else if (e.key === "Home" || e.key === "End") {
           at2 = e.key === "Home" ? 0 : items.length - 1;
           mark();
-        } else if (e.key === "Enter" || e.key === " " && !(typed && Date.now() - typedAt < 700)) {
+        } else if (e.key === "Enter" || e.key === " " && !(typed2 && Date.now() - typedAt < 700)) {
           if (items[at2]) pick(items[at2].dataset.v);
         } else if (e.key === "Tab") {
           layer4.close("blur");
           return;
         } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
-          typed = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed + e.key.toLowerCase();
+          typed2 = Date.now() - typedAt > 700 ? e.key.toLowerCase() : typed2 + e.key.toLowerCase();
           typedAt = Date.now();
-          const hit = items.findIndex((it) => (it.querySelector(".fe-dd-l")?.textContent ?? "").toLowerCase().startsWith(typed));
+          const hit = items.findIndex((it) => (it.querySelector(".fe-dd-l")?.textContent ?? "").toLowerCase().startsWith(typed2));
           if (hit >= 0) {
             at2 = hit;
             mark();
@@ -4717,12 +4717,12 @@ ${v}
   function fileMeta(text2, ext2, path, bytes = new Blob([text2]).size) {
     const e = ext2.toLowerCase();
     const lines = text2 ? text2.split("\n").length - (text2.endsWith("\n") ? 1 : 0) : 0;
-    const words5 = (text2.match(/\S+/g) || []).length;
+    const words6 = (text2.match(/\S+/g) || []).length;
     const items = [
       { key: "size", label: "Size", value: fmtSize(bytes) },
       { key: "lines", label: "Lines", value: plural(lines, "line") }
     ];
-    if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words5, "word") });
+    if (isMarkdownExt(e) || e === "txt") items.push({ key: "words", label: "Words", value: plural(words6, "word") });
     if (isMarkdownExt(e)) {
       let fenced = false, heads = 0;
       for (const l of text2.split("\n")) {
@@ -9340,8 +9340,8 @@ ${pointer}
 
   // node_modules/yaml/browser/dist/compose/compose-doc.js
   function composeDoc(options, directives, { offset, start, value: value2, end }, onError) {
-    const opts = Object.assign({ _directives: directives }, options);
-    const doc = new Document(void 0, opts);
+    const opts2 = Object.assign({ _directives: directives }, options);
+    const doc = new Document(void 0, opts2);
     const ctx2 = {
       atKey: false,
       atRoot: true,
@@ -9551,8 +9551,8 @@ ${end.comment}` : end.comment;
         yield this.doc;
         this.doc = null;
       } else if (forceDoc) {
-        const opts = Object.assign({ _directives: this.directives }, this.options);
-        const doc = new Document(void 0, opts);
+        const opts2 = Object.assign({ _directives: this.directives }, this.options);
+        const doc = new Document(void 0, opts2);
         if (this.atDirectives)
           this.onError(endOffset, "MISSING_CHAR", "Missing directives-end indicator line");
         doc.range = [0, endOffset, endOffset];
@@ -10281,15 +10281,15 @@ ${end.comment}` : end.comment;
   };
 
   // node_modules/yaml/browser/dist/parse/parser.js
-  function includesToken(list4, type) {
-    for (let i3 = 0; i3 < list4.length; ++i3)
-      if (list4[i3].type === type)
+  function includesToken(list5, type) {
+    for (let i3 = 0; i3 < list5.length; ++i3)
+      if (list5[i3].type === type)
         return true;
     return false;
   }
-  function findNonEmptyIndex(list4) {
-    for (let i3 = 0; i3 < list4.length; ++i3) {
-      switch (list4[i3].type) {
+  function findNonEmptyIndex(list5) {
+    for (let i3 = 0; i3 < list5.length; ++i3) {
+      switch (list5[i3].type) {
         case "space":
         case "comment":
         case "newline":
@@ -11868,11 +11868,11 @@ ${end.comment}` : end.comment;
   }
   var endsHunk = (src, i3) => /^(@@ |diff --git )/.test(src[i3]) || src[i3].startsWith("--- ") && !!src[i3 + 1]?.startsWith("+++ ");
   function wordHunk(src, at2) {
-    let bare3 = false, marked3 = false;
+    let bare4 = false, marked3 = false;
     for (let i3 = at2 + 1; i3 < src.length && !endsHunk(src, i3); i3++) {
-      if (/^[^ +\-\\]/.test(src[i3])) bare3 = true;
+      if (/^[^ +\-\\]/.test(src[i3])) bare4 = true;
       if (src[i3].search(WORDS2) >= 0) marked3 = true;
-      if (bare3 && marked3) return true;
+      if (bare4 && marked3) return true;
     }
     return false;
   }
@@ -11943,10 +11943,10 @@ ${end.comment}` : end.comment;
     const rows2 = lineDiff(cut2(a).join("\n"), cut2(b).join("\n"));
     const ra = [], rb = [];
     let x2 = 0, y = 0, shared = 0;
-    const add2 = (list4, s, from, to) => {
-      const last = list4[list4.length - 1];
+    const add2 = (list5, s, from, to) => {
+      const last = list5[list5.length - 1];
       if (last && !/[\p{L}\p{N}]/u.test(s.slice(last[1], from))) last[1] = to;
-      else list4.push([from, to]);
+      else list5.push([from, to]);
     };
     for (const r of rows2) {
       const n = r.text.length;
@@ -12089,12 +12089,12 @@ ${end.comment}` : end.comment;
     drawn.set(id, { files: files2, href });
     for (const k of drawn.keys()) if (Number(k) < serial - 8 && !document.querySelector(`.fe-df[data-diff="${k}"]`)) drawn.delete(k);
     const all2 = files2.reduce((s, f) => ({ plus: s.plus + f.plus, minus: s.minus + f.minus }), { plus: 0, minus: 0 });
-    const list4 = files2.length < 2 ? "" : `<details class="fe-df-list"${files2.length <= 12 ? " open" : ""}><summary>Files</summary>${files2.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
+    const list5 = files2.length < 2 ? "" : `<details class="fe-df-list"${files2.length <= 12 ? " open" : ""}><summary>Files</summary>${files2.map((f, i3) => `<button type="button" class="row" data-go="${i3}" title="${esc(f.to)}"><span class="fe-df-st" data-state="${f.state}" aria-hidden="true"></span><span class="fe-df-path">${esc(f.to)}</span>${count(f)}${squares(f)}</button>`).join("")}</details>`;
     return `${cut2 ? `<div class="notice fe-ql-note">Showing first ${RENDER_CAPS.codeChars.toLocaleString()} characters. Open the raw file for the rest.</div>` : ""}<div class="fe-df" data-diff="${id}" data-layout="${layout2}">
     <div class="fe-df-bar"><span class="fe-df-sum"><b>${files2.length}</b> file${files2.length === 1 ? "" : "s"}</span>${count(all2)}<span class="fe-df-sp"></span>
       ${files2.length > 1 ? `<button type="button" class="btn" data-size="sm" data-a="fold" title="Fold or open every file">${UI_ICON.list}<span>Fold all</span></button>` : ""}
       ${segHtml(`fe-df-layout-${id}`, [{ value: "one", label: "Unified", hint: "Old and new in one column" }, { value: "two", label: "Split", hint: "Old beside new" }], "How the changes are laid out")}</div>
-    ${list4}${files2.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
+    ${list5}${files2.map((f, i3) => fileHtml(f, i3, layout2)).join("")}
   </div>`;
   }
   async function findFile(path, href) {
@@ -12317,8 +12317,8 @@ ${end.comment}` : end.comment;
     const { docs, lineCounter } = yamlDocs(text2);
     const out = [];
     for (const d of docs) {
-      for (const [list4, severity] of [[d.errors, "error"], [d.warnings, "warn"]]) {
-        for (const e of list4) {
+      for (const [list5, severity] of [[d.errors, "error"], [d.warnings, "warn"]]) {
+        for (const e of list5) {
           const p = lineCounter.linePos(e.pos[0]);
           out.push({ line: p.line + lineOffset, col: p.col, severity, message: e.message.split("\n")[0] });
         }
@@ -12561,7 +12561,7 @@ ${end.comment}` : end.comment;
     try {
       got = await notes.archive(path);
     } catch (err) {
-      if (host3.firstElementChild === mark) host3.innerHTML = emptyHtml("failed", errorText(err, "Opening it"));
+      if (host3.firstElementChild === mark) host3.innerHTML = emptyHtml("failed", errorText(err, "Opening it"), { icon: UI_ICON.file });
       return;
     }
     if (host3.firstElementChild !== mark) return;
@@ -12575,7 +12575,7 @@ ${end.comment}` : end.comment;
       ${about ? `<p class="fe-ar-about">${esc(about)}</p>` : ""}
     </div><div class="fe-ar-main"></div>`;
     host3.replaceChildren(box3);
-    const list4 = box3.querySelector(".fe-ar-list"), main = box3.querySelector(".fe-ar-main"), q2 = box3.querySelector("input");
+    const list5 = box3.querySelector(".fe-ar-list"), main = box3.querySelector(".fe-ar-main"), q2 = box3.querySelector("input");
     const open2 = /* @__PURE__ */ new Set();
     const unfold = (n) => {
       for (const k of n.kids.values()) if (k.kids.size) {
@@ -12594,7 +12594,7 @@ ${end.comment}` : end.comment;
     else lone(top2);
     let picked2 = "";
     const paint3 = () => {
-      const words5 = (q2?.value ?? "").trim().toLowerCase();
+      const words6 = (q2?.value ?? "").trim().toLowerCase();
       const rows2 = [];
       const file3 = (n, depth2, name2) => `<button type="button" class="row fe-ar-row${n.path === picked2 ? " on" : ""}" data-file="${esc(n.path)}" style="--depth:${depth2}" title="${esc(n.path)}"><span class="fe-ar-chev"></span>${icoPath(n.path)}<span>${esc(name2)}</span><em>${n.size ? fmtSize(n.size) : ""}</em></button>`;
       const add2 = (n, depth2) => {
@@ -12609,16 +12609,16 @@ ${end.comment}` : end.comment;
           if (on) add2(k, depth2 + 1);
         }
       };
-      if (words5) for (const e of entries) {
-        if (!e.dir && e.name.toLowerCase().includes(words5)) rows2.push(file3({ name: e.name, path: e.name, kids: /* @__PURE__ */ new Map(), size: e.size, n: 1 }, 0, e.name));
+      if (words6) for (const e of entries) {
+        if (!e.dir && e.name.toLowerCase().includes(words6)) rows2.push(file3({ name: e.name, path: e.name, kids: /* @__PURE__ */ new Map(), size: e.size, n: 1 }, 0, e.name));
         if (rows2.length > ROWS_MAX) break;
       }
       else add2(top2, 0);
-      list4.innerHTML = rows2.slice(0, ROWS_MAX).join("") + (rows2.length > ROWS_MAX ? '<div class="fe-hint">More, with a filter</div>' : "") || emptyHtml("filtered", "Nothing matches", { inline: true });
+      list5.innerHTML = rows2.slice(0, ROWS_MAX).join("") + (rows2.length > ROWS_MAX ? '<div class="fe-hint">More, with a filter</div>' : "") || emptyHtml("filtered", "Nothing matches", { inline: true });
     };
     async function show(name2) {
       picked2 = name2;
-      list4.querySelectorAll("[data-file]").forEach((r) => r.classList.toggle("on", r.dataset.file === name2));
+      list5.querySelectorAll("[data-file]").forEach((r) => r.classList.toggle("on", r.dataset.file === name2));
       const kind = extOf2(name2), head = `<div class="fe-ar-name"><b>${esc(name2.split("/").pop())}</b><span>${esc(name2)}</span></div>`;
       main.innerHTML = head + emptyHtml("loading", "Reading\u2026");
       let body;
@@ -12637,7 +12637,7 @@ ${end.comment}` : end.comment;
       main.innerHTML = head + body;
       main.scrollTop = 0;
     }
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const row4 = e.target.closest(".fe-ar-row");
       if (!row4) return;
       if (row4.dataset.file) {
@@ -12647,9 +12647,9 @@ ${end.comment}` : end.comment;
       const dir2 = row4.dataset.dir;
       if (!open2.delete(dir2)) open2.add(dir2);
       paint3();
-      list4.querySelector(`[data-dir="${CSS.escape(dir2)}"]`)?.focus({ preventScroll: true });
+      list5.querySelector(`[data-dir="${CSS.escape(dir2)}"]`)?.focus({ preventScroll: true });
     });
-    rovingFocus(list4, ".fe-ar-row", { wrap: false });
+    rovingFocus(list5, ".fe-ar-row", { wrap: false });
     q2?.addEventListener("input", paint3);
     const first = FIRST.map((re) => entries.find((e) => !e.dir && re.test(e.name))).find(Boolean) ?? (top2.n === 1 ? entries.find((e) => !e.dir) : void 0);
     if (first) for (let cut2 = first.name.indexOf("/"); cut2 > 0; cut2 = first.name.indexOf("/", cut2 + 1)) open2.add(first.name.slice(0, cut2));
@@ -12874,6 +12874,7 @@ ${end.comment}` : end.comment;
     { id: "menu-move", group: "Menus and dialogs", title: "Move in a menu", keys: ["\u2191", "\u2193"], scope: "menu", own: true, fixed: true },
     { id: "menu-pick", group: "Menus and dialogs", title: "Pick", keys: ["\u21A9"], scope: "menu", own: true, fixed: true },
     { id: "dlg-tabs", group: "Menus and dialogs", title: "Dialog pages", keys: ["[", "]"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
+    { id: "st-speak", group: "Menus and dialogs", title: "Say what to change in Settings", keys: ["v"], scope: "dialog", own: true, button: "#fe-st-speak", icon: "mic" },
     { id: "dlg-fields", group: "Menus and dialogs", title: "Next control", keys: ["\u21E5"], scope: "dialog", fixed: true },
     { id: "dlg-choice", group: "Menus and dialogs", title: "Change a choice", keys: ["\u2190", "\u2192"], scope: "dialog", fixed: true },
     // Last, so whatever else a page does with these keys comes first.
@@ -13073,16 +13074,16 @@ ${end.comment}` : end.comment;
     const id = d.id, out = [];
     for (const o of KEYMAP) {
       if (o.id === id) continue;
-      const same2 = samePlace2(scopeOf(o), scopeOf(d));
+      const same4 = samePlace2(scopeOf(o), scopeOf(d));
       const pair = [scopeOf(o), scopeOf(d)];
-      const near = same2 || pair.includes("any") && pair.some((s) => MAIN.has(s));
-      if (!near || !same2 && (typesText(d) || typesText(o))) continue;
+      const near = same4 || pair.includes("any") && pair.some((s) => MAIN.has(s));
+      if (!near || !same4 && (typesText(d) || typesText(o))) continue;
       for (const k of currentKeys(o.id)) {
         if (!k) continue;
         const digits = k.endsWith(DIGITS) && key.endsWith(DIGITS) ? k === key : k.endsWith(DIGITS) && /[1-9]$/.test(key) && key.slice(0, -1) === k.slice(0, -3);
-        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same2;
+        const starts = !k.includes(" ") !== !key.includes(" ") && firstOf(k) === firstOf(key) && same4;
         if (k === key || digits || starts) {
-          out.push({ id: o.id, title: o.title, key: k, both: !same2 });
+          out.push({ id: o.id, title: o.title, key: k, both: !same4 });
           break;
         }
       }
@@ -13161,15 +13162,15 @@ ${end.comment}` : end.comment;
     }
     return out + esc(text2.slice(i3));
   }
-  function spotsOf(text2, words5) {
+  function spotsOf(text2, words6) {
     const low = text2.toLowerCase();
     if (low.length !== text2.length) return [];
-    return words5.map((w) => w.toLowerCase()).filter((w) => w && low.includes(w)).map((w) => [low.indexOf(w), low.indexOf(w) + w.length]).sort((a, b) => a[0] - b[0]);
+    return words6.map((w) => w.toLowerCase()).filter((w) => w && low.includes(w)).map((w) => [low.indexOf(w), low.indexOf(w) + w.length]).sort((a, b) => a[0] - b[0]);
   }
   function nearHit(text2, at2, room) {
     const first = at2[0]?.[0] ?? 0;
     if (first <= room) return [text2, at2];
-    const word4 = text2.lastIndexOf(" ", first - 12) + 1, cut2 = first - word4 < room ? word4 : first - 12;
+    const word5 = text2.lastIndexOf(" ", first - 12) + 1, cut2 = first - word5 < room ? word5 : first - 12;
     return ["\u2026" + text2.slice(cut2), at2.map(([a, b]) => [a - cut2 + 1, b - cut2 + 1])];
   }
 
@@ -13558,7 +13559,7 @@ ${end.comment}` : end.comment;
     paletteEl = box3;
     const input = box3.querySelector("input");
     const tabsEl = box3.querySelector(".fe-pal-tabs");
-    const list4 = box3.querySelector(".fe-pal-list");
+    const list5 = box3.querySelector(".fe-pal-list");
     let shown3 = [];
     let at2 = 0;
     let tab = "all";
@@ -13567,12 +13568,13 @@ ${end.comment}` : end.comment;
     const paint3 = () => {
       const q2 = input.value.trim();
       const hits = items.map((it) => ({ it, s: matches2(it, q2), t: tabOf(it) })).filter((x2) => x2.s > 0);
-      const counts = /* @__PURE__ */ new Map([["all", hits.length]]);
+      const named2 = hits.filter((x2) => !about(x2.t) || !q2 || score(x2.it.title, q2) > 0), all2 = named2.length ? named2 : hits;
+      const counts = /* @__PURE__ */ new Map([["all", all2.length]]);
       for (const x2 of hits) counts.set(x2.t, (counts.get(x2.t) ?? 0) + 1);
       tabsEl.innerHTML = TABS.map((t) => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? " on" : ""}${counts.get(t.id) ? "" : " is-empty"}" data-tab="${t.id}" title="${t.label}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ""}</button>`).join("");
       if (tab !== "all") tabsEl.querySelector(".on")?.scrollIntoView({ inline: "nearest", block: "nearest" });
       const listed2 = /* @__PURE__ */ new Set();
-      shown3 = hits.filter((x2) => tab === "all" || x2.t === tab).sort((a, b) => q2 ? b.s - about(b.t) - a.s + about(a.t) : 0).filter(({ it }) => {
+      shown3 = (tab === "all" ? all2 : hits.filter((x2) => x2.t === tab)).sort((a, b) => q2 ? b.s - about(b.t) - a.s + about(a.t) : 0).filter(({ it }) => {
         const p = it.path?.replace(/(.)\/$/, "$1");
         if (!q2 || tab !== "all" || !p) return true;
         const fresh = !listed2.has(p);
@@ -13581,12 +13583,12 @@ ${end.comment}` : end.comment;
       }).slice(0, 80).map((x2) => x2.it);
       at2 = Math.min(at2, Math.max(0, shown3.length - 1));
       let lastGroup = "";
-      list4.innerHTML = shown3.length ? shown3.map((it, i3) => {
+      list5.innerHTML = shown3.length ? shown3.map((it, i3) => {
         const head = !q2 && it.group !== lastGroup ? `<div class="fe-pal-g sect" data-level="group">${esc(it.group)}</div>` : "";
         lastGroup = it.group;
         return `${head}<div class="row fe-pal-i${i3 === at2 ? " on" : ""}" role="option" aria-selected="${i3 === at2}" data-i="${i3}" data-tab="${tabOf(it)}">${it.icon ?? ""}<span class="fe-pal-t">${marked(it.title, q2 ? spotsOf(it.title, [q2]) : [])}</span>${it.sub ? `<span class="fe-pal-s">${esc(it.sub)}</span>` : ""}${(it.keys ?? []).slice(0, 1).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</div>`;
       }).join("") : late.length && tab !== "all" && !counts.get(tab) ? emptyHtml("loading", "Loading\u2026") : emptyHtml("filtered", "Nothing matches", { hint: "Try fewer letters, or another tab" });
-      if (at2 > 0 || list4.scrollTop > 0) list4.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+      if (at2 > 0 || list5.scrollTop > 0) list5.querySelector(".on")?.scrollIntoView({ block: "nearest" });
     };
     const setTab = (t) => {
       tab = t;
@@ -13620,9 +13622,9 @@ ${end.comment}` : end.comment;
       } else if (e.key === "Tab") {
         e.preventDefault();
         const ids = TABS.map((t) => t.id);
-        const live3 = ids.filter((id) => id === "all" || tabsEl.querySelector(`[data-tab="${id}"]:not(.is-empty)`));
-        const i3 = live3.indexOf(tab);
-        setTab(live3[(i3 + (e.shiftKey ? -1 : 1) + live3.length) % live3.length]);
+        const live4 = ids.filter((id) => id === "all" || tabsEl.querySelector(`[data-tab="${id}"]:not(.is-empty)`));
+        const i3 = live4.indexOf(tab);
+        setTab(live4[(i3 + (e.shiftKey ? -1 : 1) + live4.length) % live4.length]);
       }
       e.stopPropagation();
     });
@@ -13633,17 +13635,17 @@ ${end.comment}` : end.comment;
         input.focus();
       }
     });
-    list4.addEventListener("mousemove", (e) => {
+    list5.addEventListener("mousemove", (e) => {
       const row4 = e.target.closest(".fe-pal-i");
       if (row4 && Number(row4.dataset.i) !== at2) {
         at2 = Number(row4.dataset.i);
-        list4.querySelectorAll(".fe-pal-i").forEach((r) => {
+        list5.querySelectorAll(".fe-pal-i").forEach((r) => {
           r.classList.toggle("on", r === row4);
           r.setAttribute("aria-selected", String(r === row4));
         });
       }
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const row4 = e.target.closest(".fe-pal-i");
       if (row4) fire2(Number(row4.dataset.i), e.altKey);
     });
@@ -13767,8 +13769,8 @@ ${end.comment}` : end.comment;
           notify: p.notify,
           openNative,
           bar: p.pic,
-          onSize: (words5) => {
-            if (mine2 === seq2) p.onSize?.(words5);
+          onSize: (words6) => {
+            if (mine2 === seq2) p.onSize?.(words6);
           },
           openMore: (anchor) => openWithMenu(anchor, path2, false, ownCommands(getSettings()), p.notify)
         });
@@ -14172,6 +14174,257 @@ ${end.comment}` : end.comment;
     } };
   }
 
+  // src/mic.ts
+  var KINDS2 = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+  var VOICE_BITS = 96e3;
+  var toBase64 = (b) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1] ?? "");
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(b);
+  });
+  var MicError = class extends Error {
+    constructor(code2, message = "") {
+      super(message || code2);
+      this.code = code2;
+    }
+  };
+  var micError = (e) => new MicError(e?.name || "Error", e?.message);
+  var list2 = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label).map((d) => ({ id: d.deviceId, name: d.label }));
+  function meter(stream, level2) {
+    const ctx2 = new AudioContext(), ear = ctx2.createAnalyser();
+    ctx2.createMediaStreamSource(stream).connect(ear);
+    void ctx2.resume().catch(() => {
+    });
+    const wave = new Float32Array(ear.fftSize);
+    const t = setInterval(() => {
+      if (ctx2.state !== "running") return;
+      ear.getFloatTimeDomainData(wave);
+      level2(Math.min(1, wave.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+    }, 100);
+    return () => {
+      clearInterval(t);
+      void ctx2.close().catch(() => {
+      });
+    };
+  }
+  function localMic() {
+    let now2 = null;
+    return {
+      list: list2,
+      async start(device, on) {
+        if (now2) throw new MicError("Busy");
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: device ? { deviceId: { ideal: device } } : true });
+        } catch (e) {
+          throw micError(e);
+        }
+        const track2 = stream.getAudioTracks()[0], parts2 = [];
+        const rec = new MediaRecorder(stream, { mimeType: KINDS2.find((k) => MediaRecorder.isTypeSupported(k)), audioBitsPerSecond: VOICE_BITS });
+        rec.ondataavailable = (e) => {
+          if (e.data.size) parts2.push(e.data);
+        };
+        const going = new Promise((res) => {
+          rec.onstart = () => res();
+        });
+        rec.start(1e3);
+        await going;
+        now2 = { rec, stream, parts: parts2, from: performance.now(), mic: track2.label, quiet: meter(stream, on.level) };
+        track2.onended = () => on.ended();
+        return { mic: track2.label, mics: await list2() };
+      },
+      async stop() {
+        const t = now2;
+        now2 = null;
+        if (!t) throw new MicError("NotRecording");
+        const seconds = (performance.now() - t.from) / 1e3;
+        if (t.rec.state !== "inactive") await new Promise((res) => {
+          t.rec.onstop = () => res();
+          t.rec.stop();
+        });
+        t.quiet();
+        t.stream.getTracks().forEach((x2) => x2.stop());
+        const blob = new Blob(t.parts, { type: t.rec.mimeType });
+        return { base64: await toBase64(blob), mime: t.rec.mimeType, bytes: blob.size, seconds, mic: t.mic };
+      }
+    };
+  }
+
+  // src/mic-frame.ts
+  var READY_MS = 5e3;
+  var frame2 = () => {
+    let f;
+    return {
+      put: (url) => new Promise((ok) => {
+        f = document.createElement("iframe");
+        f.src = url;
+        f.allow = "microphone; autoplay";
+        f.className = "fe-recorder";
+        f.tabIndex = -1;
+        f.setAttribute("aria-hidden", "true");
+        f.onload = () => ok();
+        document.body.append(f);
+      }),
+      away: () => f.remove()
+    };
+  };
+  var frameMic = () => recorderAt(frame2());
+  function recorderAt(place2) {
+    let on = null, seq2 = 0;
+    let opening = null;
+    const waiting = /* @__PURE__ */ new Map();
+    const open2 = () => opening ??= new Promise((ok, no) => {
+      const key = crypto.randomUUID();
+      const fail = () => {
+        clearTimeout(late);
+        opening = null;
+        place2.away();
+        no(new MicError("NoRecorder", "the recorder did not open"));
+      };
+      const late = setTimeout(fail, READY_MS);
+      place2.put(`${chrome.runtime.getURL("recorder.html")}#${key}`).then(() => {
+        const port = chrome.runtime.connect({ name: `bfb-recorder:${key}` });
+        port.onMessage.addListener((m) => {
+          if (m.ready) {
+            clearTimeout(late);
+            ok(port);
+            return;
+          }
+          if (m.level !== void 0) {
+            on?.level(m.level);
+            return;
+          }
+          if (m.ended) {
+            on?.ended();
+            return;
+          }
+          const w = waiting.get(m.n);
+          waiting.delete(m.n);
+          if (m.code) w?.no(new MicError(m.code, m.message));
+          else w?.ok(m.value);
+        });
+        port.onDisconnect.addListener(() => {
+          opening = null;
+          place2.away();
+          for (const w of waiting.values()) w.no(new MicError("NoRecorder", "the recorder closed"));
+          waiting.clear();
+        });
+      }).catch(fail);
+    });
+    const ask = async (what) => {
+      const port = await open2(), n = ++seq2;
+      return new Promise((ok, no) => {
+        waiting.set(n, { ok: (v) => ok(v), no });
+        port.postMessage({ n, ...what });
+      });
+    };
+    return {
+      list: () => ask({ ask: "list" }),
+      start: (device, events) => {
+        on = events;
+        return ask({ ask: "start", device });
+      },
+      stop: () => ask({ ask: "stop" }).finally(() => {
+        on = null;
+      })
+    };
+  }
+
+  // src/ears.ts
+  var MOST_FIELDS = 60;
+  var macEars = { hear: notes.hear, warm: notes.hearWarm, fill: notes.hearForm };
+
+  // src/voice-mic.ts
+  var micPref = textPref("bfb-dp-mic-v1", "");
+  var MIC_WORDS = {
+    NotAllowedError: "Microphone blocked. Allow it when Chrome asks, and for Chrome in macOS Settings, Privacy, Microphone.",
+    NoAsk: "This site blocks the microphone. Press Talk in bfb once to allow it.",
+    NotFoundError: "No microphone found.",
+    Busy: "Already recording on this page.",
+    NotReadableError: "The microphone is in use by another app."
+  };
+  var micWords = (e, doing = "Recording") => MIC_WORDS[e?.code ?? ""] ?? errorText(e, doing);
+  var mic;
+  var pageMic = () => mic ??= location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
+  var current2 = null;
+  var isHearing = () => !!current2;
+  function listen(to, { mic: m = pageMic(), ears = macEars, form: form2 = false } = {}) {
+    current2?.cancel();
+    let dropped = false, stopAsked = false, live4 = false, from = 0;
+    const end = () => {
+      if (current2 === me) current2 = null;
+      to.state("off");
+    };
+    const finish2 = async () => {
+      live4 = false;
+      to.state("writing");
+      try {
+        const take = await m.stop();
+        if (dropped) return;
+        const text2 = await ears.hear(take.base64, take.mime);
+        if (dropped) return;
+        end();
+        if (text2) to.words(text2);
+        else to.failed("Nothing heard");
+      } catch (e) {
+        if (!dropped) {
+          end();
+          to.failed(micWords(e, "Listening"));
+        }
+      }
+    };
+    const me = {
+      stop() {
+        if (live4) void finish2();
+        else stopAsked = true;
+      },
+      cancel() {
+        if (dropped) return;
+        dropped = true;
+        if (live4) {
+          live4 = false;
+          void m?.stop().catch(() => {
+          });
+        }
+        end();
+      }
+    };
+    current2 = me;
+    if (!m) {
+      end();
+      to.failed("This page cannot use a microphone.");
+      return me;
+    }
+    to.state("starting");
+    void ears.warm(form2).catch(() => {
+    });
+    m.start(micPref.get(), {
+      level: (v) => {
+        if (live4) to.level(v, (performance.now() - from) / 1e3);
+      },
+      ended: () => {
+        if (live4) void finish2();
+      }
+    }).then(() => {
+      if (dropped) {
+        void m.stop().catch(() => {
+        });
+        return;
+      }
+      live4 = true;
+      from = performance.now();
+      to.state("listening");
+      if (stopAsked) void finish2();
+    }, (e) => {
+      if (!dropped) {
+        end();
+        to.failed(micWords(e, "Listening"));
+      }
+    });
+    return me;
+  }
+
   // src/dialog.ts
   var mounted = [];
   var openOne = () => mounted.find((d) => d.isOpen());
@@ -14283,7 +14536,7 @@ ${end.comment}` : end.comment;
         box3.focus();
         return;
       }
-      layer4 = openLayer(root2, { kind: "dialog", place: "none", focus: box3, keepOnEsc: () => !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
+      layer4 = openLayer(root2, { kind: "dialog", place: "none", focus: box3, keepOnEsc: () => isHearing() || !!document.activeElement?.closest("[data-own-esc]"), backdrop: root2.querySelector(".fe-dlg-bg"), onClose: () => {
         root2.hidden = true;
         hooks2.onClose?.();
       } });
@@ -14426,10 +14679,10 @@ ${end.comment}` : end.comment;
   var TYPED_MARKER = /^([-*+]|\d+[.)])\s(\[[ xX]\]\s)?/;
   function absorbTypedMarker(text2, sel, auto) {
     if (sel.start !== sel.end || !text2.startsWith(auto.prefix, auto.lineStart) || sel.start < auto.lineStart + auto.prefix.length) return null;
-    const typed = text2.slice(auto.lineStart + auto.prefix.length, sel.start);
-    const m = typed.match(TYPED_MARKER);
+    const typed2 = text2.slice(auto.lineStart + auto.prefix.length, sel.start);
+    const m = typed2.match(TYPED_MARKER);
     if (!m) return null;
-    const rest = typed.slice(m[0].length);
+    const rest = typed2.slice(m[0].length);
     const autoBox = /\[[ xX]\]\s$/.test(auto.prefix);
     if (!m[2] && autoBox && /^\[[ xX]?\]?$|^$/.test(rest)) return null;
     const ind = auto.prefix.match(/^\s*/)[0];
@@ -14698,6 +14951,344 @@ ${body}
     };
   }
 
+  // src/note-when.ts
+  var pad = (n) => String(n).padStart(2, "0");
+  var localValue = (iso) => {
+    const d = new Date(iso);
+    return isFinite(+d) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` : "";
+  };
+  var isoOf = (local) => {
+    const d = new Date(local);
+    return isFinite(+d) ? d.toISOString().replace(/\.\d{3}Z$/, "Z") : null;
+  };
+  var whenShort = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+  // src/note-speak.ts
+  var word = (s) => s[0].toUpperCase() + s.slice(1);
+  var NEVER = "never";
+  var NONE = "none";
+  var REPEATS2 = ["daily", "weekly", "monthly"];
+  var opts = (list5) => list5.map(([value2, label]) => ({ value: value2, label }));
+  function detailFields(p, untitled) {
+    return [
+      { id: "title", label: "Title", type: "text", value: untitled ? "" : p.title },
+      { id: "pinned", label: "Pinned to the top", type: "yesno", value: p.pinned },
+      { id: "color", label: "Colour", type: "choice", value: p.color ?? NONE, options: opts([[NONE, "None"], ...NOTE_COLORS.map((c) => [c, word(c)])]) },
+      { id: "tags", label: "Add tags", type: "text", value: "", hint: "New tags only, with a comma between two" },
+      ...p.tags.length ? [{ id: "untag", label: "Remove tags", type: "many", value: [], options: opts(p.tags.map((t) => [t, t])) }] : [],
+      { id: "remind", label: "Remind me at", type: "datetime", value: p.remindAt ? localValue(p.remindAt) : "" },
+      { id: "repeat", label: "Reminder repeats", type: "choice", value: p.remindRepeat ?? NEVER, options: opts([[NEVER, "Never"], ...REPEATS2.map((r) => [r, word(r)])]) },
+      { id: "on", label: "Reminder rings on", type: "choice", value: p.remindOn === "phone" ? "phone" : "mac", options: opts([["mac", "This Mac"], ["phone", "The phone"]]) },
+      { id: "expires", label: "Note expires at", type: "datetime", value: p.expires ? localValue(p.expires) : "" }
+    ];
+  }
+  function detailChange(p, fills) {
+    const got = new Map(fills.map((f) => [f.id, f.value])), out = {};
+    const text2 = (id) => {
+      const v = got.get(id);
+      return typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+    };
+    const title2 = text2("title").slice(0, 200);
+    if (title2 && title2 !== p.title) out.title = title2;
+    const pin = got.get("pinned");
+    if (typeof pin === "boolean" && pin !== p.pinned) out.pinned = pin;
+    const color = text2("color");
+    if (color === NONE ? p.color : NOTE_COLORS.includes(color) && color !== p.color) out.color = color === NONE ? null : color;
+    const off = [got.get("untag") ?? []].flat(), stay = p.tags.filter((t) => !off.includes(t));
+    const more = text2("tags").split(",").map((t) => t.replace(/^\s*#/, "").trim()).filter((t, i3, a) => t && t.length <= 32 && t.toLowerCase() !== "pin" && !stay.includes(t) && a.indexOf(t) === i3);
+    const tags2 = [...stay, ...more].slice(0, Math.max(12, stay.length));
+    if (tags2.join() !== p.tags.join()) out.tags = tags2;
+    const at2 = isoOf(text2("remind")) ?? p.remindAt;
+    if (at2 && ["remind", "repeat", "on"].some((k) => got.has(k))) {
+      const repeat = got.has("repeat") ? REPEATS2.find((r) => r === text2("repeat")) : p.remindRepeat, on = text2("on") || p.remindOn;
+      const next = { at: at2, ...repeat ? { repeat } : {}, on: on === "phone" ? "phone" : "mac", persist: p.remindPersist };
+      if (remindWords(next) !== remindWords(reminderOf(p))) out.remind = next;
+    }
+    const end = isoOf(text2("expires"));
+    if (end && end !== p.expires) out.expires = end;
+    return out;
+  }
+  var reminderOf = (p) => p.remindAt ? { at: p.remindAt, repeat: p.remindRepeat, on: p.remindOn, persist: p.remindPersist } : null;
+  var remindWords = (r) => r ? `${whenShort(r.at)}${r.repeat ? ` \xB7 ${r.repeat}` : ""}${r.on === "phone" ? " \xB7 on phone" : ""}` : "";
+  var PARTS = {
+    title: { name: "Title", of: (p) => p.title, back: () => null },
+    pin: { name: "Pinned", of: (p) => p.pinned ? "On" : "Off", back: (p) => ({ pinned: p.pinned }) },
+    color: { name: "Colour", of: (p) => p.color ? word(p.color) : "None", back: (p) => ({ color: p.color }) },
+    tag: { name: "Tags", of: (p) => p.tags.join(", "), back: (p) => ({ tags: p.tags }) },
+    remind: { name: "Reminder", of: (p) => remindWords(reminderOf(p)), back: (p) => ({ remind: reminderOf(p) }) },
+    expires: { name: "Expires", of: (p) => p.expires ? whenShort(p.expires) : "", back: (p) => ({ expires: p.expires ?? null }) }
+  };
+  var ALL = Object.keys(PARTS);
+  var detailRows = (was, now2, parts2 = ALL) => parts2.filter((k) => PARTS[k].of(was) !== PARTS[k].of(now2)).map((k) => ({ id: k, item: PARTS[k].name, was: PARTS[k].of(was), now: PARTS[k].of(now2) || "None" }));
+  async function putDetails(n, fills) {
+    const was = n.untitled() ? { ...n.props(), title: "" } : n.props(), before = n.text();
+    const { title: title2, ...change } = detailChange(was, fills);
+    if (title2) n.setTitle(title2);
+    if (Object.keys(change).length) await n.apply(change);
+    const now2 = n.props(), after = n.text(), rows2 = detailRows(was, now2);
+    const undo2 = async () => {
+      if (n.text() === after) {
+        n.restore(before, ["title", "color", "pinned", "tags", "expires", ...REMIND_KEYS, ...changedKeys(change)]);
+        return [];
+      }
+      const live4 = n.props(), mine2 = rows2.map((r) => r.id), same4 = mine2.filter((k) => PARTS[k].of(live4) === PARTS[k].of(now2) && (k !== "title" || was.title));
+      for (const k of same4) {
+        const c = PARTS[k].back(was);
+        if (c) await n.apply(c);
+        else n.setTitle(was.title);
+      }
+      return detailRows(was, n.props(), mine2);
+    };
+    return { rows: rows2, undo: undo2 };
+  }
+
+  // src/grow-box.ts
+  var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
+  var boxOf = (t) => {
+    const grip2 = t?.closest?.(".fe-grip");
+    const ta = grip2?.previousElementSibling;
+    return ta instanceof HTMLTextAreaElement ? ta : null;
+  };
+  function initGrips(root2) {
+    root2.addEventListener("pointerdown", (e) => {
+      const ta = boxOf(e.target);
+      if (!ta || e.button) return;
+      e.preventDefault();
+      const grip2 = e.target, from = e.clientY, was = ta.offsetHeight;
+      grip2.setPointerCapture(e.pointerId);
+      const move = (m) => {
+        ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
+      };
+      const stop = () => {
+        grip2.removeEventListener("pointermove", move);
+        grip2.removeEventListener("pointerup", stop);
+        grip2.removeEventListener("pointercancel", stop);
+      };
+      grip2.addEventListener("pointermove", move);
+      grip2.addEventListener("pointerup", stop);
+      grip2.addEventListener("pointercancel", stop);
+    });
+    root2.addEventListener("dblclick", (e) => {
+      const ta = boxOf(e.target);
+      if (ta) ta.style.minHeight = "";
+    });
+  }
+
+  // src/dp-capture-cards.ts
+  var captureGroup = (c) => c.group || "Your input";
+  var takesKind = (c, kind) => !c.accept?.length || c.accept.includes(kind);
+  var clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  var isLine = (c, t) => t.kind === "audio" && t.line !== void 0 && t.line < (c.prompts?.length ?? 0);
+  var act = (what, n, icon3, title2, tone = "") => `<button type="button" class="btn" data-icon data-size="sm"${tone ? ` data-tone="${tone}"` : ""} data-cap="${what}" data-n="${n}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
+  var takeActs = (t, name2, playing) => `<span class="fe-dp-cap-acts">
+    <button type="button" class="btn" data-size="sm" data-cap="play" data-n="${t.n}" aria-pressed="${playing}" title="${esc(`${playing ? "Stop" : "Play"} ${name2}${t.mic ? `. ${t.mic}` : ""}`)}">${playing ? UI_ICON.stop : UI_ICON.play}<span>${t.seconds === void 0 ? "Play" : clock(Math.max(1, Math.round(t.seconds)))}</span></button>
+    ${act("redo", t.n, UI_ICON.reset, `Record ${name2} again`)}${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span>`;
+  var heardHtml = (t, reading) => t.words ? `<q class="fe-dp-cap-heard">${esc(t.words)}</q>` : reading.has(takeKey(t)) ? '<span class="fe-dp-cap-heard" data-state="loading">Reading</span>' : t.words === "" ? '<span class="fe-dp-cap-heard">No words</span>' : "";
+  var takeKey = (t) => `${t.id}/${t.n}`;
+  function linesHtml(c, takes, at2, playing, reading = /* @__PURE__ */ new Set()) {
+    return (c.prompts ?? []).map((p, i3) => {
+      const t = takes.find((x2) => x2.line === i3 && x2.kind === "audio");
+      return `<li class="fe-dp-cap-line" data-line="${i3}"${i3 === at2 ? ' aria-current="step"' : ""}${t ? " data-got" : ""}>
+      <kbd class="fe-dp-num">${i3 + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i3 + 1}`, playing === t.n) + heardHtml(t, reading) : ""}</li>`;
+    }).join("");
+  }
+  function keptHtml(c, takes, base5, playing, reading = /* @__PURE__ */ new Set()) {
+    let nth = 0;
+    return takes.filter((t) => !isLine(c, t)).map((t) => {
+      const name2 = t.name || (t.kind === "audio" ? `Take ${++nth}` : t.file.split("/").pop()), href = esc(base5 + t.file);
+      if (t.kind === "audio") return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name2)}</span>${takeActs(t, name2, playing === t.n)}${heardHtml(t, reading)}</li>`;
+      const pic2 = t.kind === "image" ? `<img src="${href}" alt="" loading="lazy">` : UI_ICON.file;
+      return `<li class="fe-dp-cap-item">${pic2}<a class="fe-dp-cap-name" href="${href}" target="_blank" rel="noopener">${esc(name2)}</a>
+      <span class="fe-dp-cap-size">${esc(fmtSize(t.bytes))}</span><span class="fe-dp-cap-acts">${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span></li>`;
+    }).join("");
+  }
+  function tallyOf(c, list5) {
+    const mine2 = list5.takes.filter((t) => t.id === c.id), text2 = !!list5.texts[c.id]?.trim();
+    if (mine2.length && !text2 && mine2.every((t) => isLine(c, t))) return `${new Set(mine2.map((t) => t.line)).size}/${c.prompts.length}`;
+    const n = mine2.length + (text2 ? 1 : 0);
+    return n ? String(n) : "";
+  }
+  function captureHtml(c, context) {
+    const voice = takesKind(c, "audio"), files2 = voice || takesKind(c, "image") || takesKind(c, "file");
+    const pick = takesKind(c, "file") ? "" : [takesKind(c, "image") ? "image/*" : "", voice ? "audio/*" : ""].filter(Boolean).join(",");
+    return `<article class="card fe-dp-card" data-id="${esc(c.id)}" data-kind="capture" tabindex="-1">
+    <header class="fe-dp-card-head"><h3 class="fe-dp-q">${esc(c.title || c.id)}</h3><span class="badge fe-dp-cap-tally" data-size="sm" data-tone="quiet"${c.optional ? "" : " hidden"}>${c.optional ? "Optional" : ""}</span></header>
+    ${context}
+    ${c.prompts?.length ? `<ol class="fe-dp-cap-lines">${linesHtml(c, [], 0, null)}</ol>` : ""}
+    ${files2 ? `<div class="fe-dp-cap-tools">
+      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record">${UI_ICON.mic}<span>Record</span></button>
+      <span class="fe-dp-cap-live" hidden><i></i><span class="fe-dp-cap-time">0:00</span></span>` : ""}
+      <button type="button" class="btn" data-variant="outline" data-cap="attach" title="Pick files, or drop or paste them here">${UI_ICON.attach}<span>Attach</span></button>
+      <input type="file" multiple hidden data-cap-files${pick ? ` accept="${pick}"` : ""}>
+      ${voice ? `<input type="file" hidden data-cap-voice accept="audio/*" capture="user"><span class="fe-dp-cap-mic" hidden>${ddHtml(`fe-dp-mic-${esc(c.id)}`, [], "Microphone", "quiet")}</span>` : ""}
+    </div>` : ""}
+    <p class="notice" role="status" hidden></p>
+    <ul class="fe-dp-cap-kept" hidden></ul>
+    ${takesKind(c, "text") ? `<div class="fe-dp-note"><textarea class="tb" data-cap-text rows="2" placeholder="${voice ? "Or type it" : "Type here"}" aria-label="${esc(c.title || c.id)}"></textarea>${gripHtml}</div>` : ""}
+  </article>`;
+  }
+  function captureBands(cfg) {
+    const bands = /* @__PURE__ */ new Map();
+    for (const c of cfg.captures ?? []) bands.set(captureGroup(c), [...bands.get(captureGroup(c)) ?? [], c]);
+    return bands;
+  }
+
+  // src/said-card.ts
+  var ACT = {
+    undo: { icon: UI_ICON.reset, label: "Undo" },
+    keep: { icon: UI_ICON.notes, label: "Keep words", tip: "Add your words to the notes" },
+    copy: { icon: UI_ICON.copy, label: "Copy words" },
+    again: { icon: UI_ICON.mic, label: "Speak" },
+    stop: { icon: UI_ICON.stop, label: "Stop" },
+    close: { icon: UI_ICON.close, label: "Close", bare: true }
+  };
+  var actHtml = (a) => {
+    const { icon: icon3, label, tip, bare: bare4 } = ACT[a];
+    return `<button type="button" class="btn"${bare4 ? " data-icon" : ""} data-size="sm" data-said="${a}"${bare4 || tip ? ` title="${tip ?? label}"` : ""}${bare4 ? ` aria-label="${label}"` : ""}>${icon3}${bare4 ? "" : label}</button>`;
+  };
+  var saidHead = (words6, acts = []) => `<p class="fe-dp-said-head"><strong role="status">${esc(words6)}</strong>${[...acts, "close"].map(actHtml).join("")}</p>`;
+  var copySaid = (b, words6) => {
+    const say2 = (t) => () => {
+      b.lastChild.textContent = t;
+    };
+    void navigator.clipboard.writeText(words6).then(say2("Copied"), say2("Could not copy"));
+  };
+  var saidWords = (said2) => said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : "";
+  var saidList = (rows2) => rows2.length ? `<ul class="fe-dp-said-list">${rows2.map((r) => `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ""}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join("")}</ul>` : "";
+  function listenInto(card5, to, acts, how) {
+    card5.innerHTML = `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span>${acts.map(actHtml).join("")}</p>`;
+    const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
+    return listen({
+      state: (s) => {
+        if (s === "writing") card5.innerHTML = saidHead("Writing it down");
+        to.state(s);
+      },
+      level: (v, seconds) => {
+        bar2.style.setProperty("--lv", String(Math.sqrt(v)));
+        time.textContent = clock(seconds);
+      },
+      words: to.words,
+      failed: to.failed
+    }, { form: true, ...how });
+  }
+
+  // src/changed-card.ts
+  var NO_FIELD = '<p class="fe-said-spare">Not used</p>';
+  function hideChanged(card5) {
+    card5.hidden = true;
+    card5.innerHTML = "";
+    card5.onclick = null;
+  }
+  function showChanged(card5, c) {
+    const more = c.acts ?? [], spare = c.spare ?? "";
+    const draw3 = (words6, acts, rows2, quote = "") => {
+      card5.innerHTML = saidHead(words6, acts) + saidList(rows2) + (rows2.length && quote && quote === spare ? NO_FIELD : "") + saidWords(quote);
+    };
+    let busy2 = false;
+    const undo2 = async () => {
+      if (busy2) return;
+      busy2 = true;
+      try {
+        const kept3 = await c.undo();
+        draw3(kept3.length ? `Undone, ${kept3.length} edited since` : "Undone", more.filter((a) => a !== "copy"), kept3);
+      } catch (e) {
+        draw3(errorText(e, "Undoing"), more, c.rows);
+      }
+      busy2 = false;
+    };
+    card5.hidden = false;
+    card5.onclick = (e) => {
+      const b = e.target.closest("button");
+      const act3 = b?.dataset.said;
+      if (act3 === "undo") void undo2();
+      else if (act3 === "close") {
+        hideChanged(card5);
+        c.closed?.();
+      } else if (act3 === "copy") copySaid(b, spare);
+      else if (act3) c.act?.(act3);
+      else if (b && "go" in b.dataset) c.go?.(b.dataset.go);
+    };
+    draw3(c.words, [...c.undo && c.rows.length ? ["undo"] : [], ...spare ? ["copy"] : [], ...more], c.rows, spare || c.heard);
+  }
+
+  // src/speak-into.ts
+  var canSpeak = () => !!pageMic();
+  function speakInto(p) {
+    let on = null, freeEsc = () => {
+    }, round = 0, state2 = "off";
+    const paint3 = () => {
+      const b = p.button();
+      if (!b) return;
+      const live4 = state2 === "listening", label = b.querySelector("span");
+      b.dataset.state = state2;
+      b.querySelector("svg").outerHTML = live4 ? UI_ICON.stop : UI_ICON.mic;
+      if (label) label.textContent = live4 ? "Stop" : "Speak";
+      b.title = live4 ? "Stop and fill in" : p.tip;
+      b.setAttribute("aria-label", live4 ? "Stop" : "Speak");
+      b.setAttribute("aria-busy", String(state2 !== "off" && !live4));
+    };
+    const dress2 = (s) => {
+      state2 = s;
+      paint3();
+    };
+    const close = () => {
+      round++;
+      on?.cancel();
+      dress2("off");
+      hideChanged(p.card);
+    };
+    const say2 = (words6, said2 = "") => showChanged(p.card, { words: words6, rows: [], spare: said2, acts: ["again"], act: act3 });
+    const heard2 = async (said2) => {
+      const mine2 = ++round, fields = p.fields();
+      dress2("filling");
+      p.card.innerHTML = saidHead("Filling in") + saidWords(said2);
+      try {
+        const got = await macEars.fill(fields, said2);
+        if (mine2 !== round) return;
+        const { rows: rows2, undo: undo2 } = await p.put(got.fills);
+        if (mine2 !== round) return;
+        if (rows2.length) showChanged(p.card, { words: `${rows2.length} changed`, rows: rows2, undo: undo2, go: p.go, spare: got.left, heard: said2, acts: ["again"], act: act3 });
+        else say2("Nothing to change", said2);
+      } catch (e) {
+        if (mine2 === round) say2(errorText(e, "Filling in"), said2);
+      }
+      if (mine2 === round) dress2("off");
+    };
+    const start = () => {
+      round++;
+      p.card.hidden = false;
+      p.card.onclick = (e) => {
+        const a = e.target.closest("[data-said]")?.dataset.said;
+        if (a === "stop") on?.stop();
+        else if (a === "close") close();
+      };
+      freeEsc = takeKeys((e) => {
+        if (e.key !== "Escape" || !on) return false;
+        close();
+        return true;
+      });
+      on = listenInto(p.card, {
+        state: (s) => {
+          dress2(s);
+          if (s === "off") {
+            on = null;
+            freeEsc();
+          }
+        },
+        words: (said2) => void heard2(said2),
+        failed: (why) => say2(why)
+      }, ["stop", "close"], {});
+    };
+    const toggle = () => {
+      if (on) on.stop();
+      else if (state2 === "off") start();
+    };
+    function act3(a) {
+      if (a === "again") toggle();
+    }
+    return { toggle, close, paint: paint3 };
+  }
+
   // src/note-meta-ui.ts
   var colorDot = (c) => dotIcon(c ? `var(--nc-${c})` : null);
   var openMenu = null;
@@ -14744,9 +15335,9 @@ ${body}
     menu2.addEventListener("submit", (e) => {
       e.preventDefault();
       const inp = menu2.querySelector(".fe-pm-add input");
-      const typed = [...new Set(inp.value.split(",").map((x2) => x2.replace(/\s+/g, " ").trim()).filter(Boolean))];
-      const fresh = typed.filter((t) => !cur.tags.includes(t));
-      const why = typed.some((t) => t.toLowerCase() === "pin") ? '"pin" is kept for pins; pin the note instead' : typed.some((t) => t.length > 32) ? "A tag is at most 32 characters" : cur.tags.length + fresh.length > 12 ? "A note keeps at most 12 tags" : "";
+      const typed2 = [...new Set(inp.value.split(",").map((x2) => x2.replace(/\s+/g, " ").trim()).filter(Boolean))];
+      const fresh = typed2.filter((t) => !cur.tags.includes(t));
+      const why = typed2.some((t) => t.toLowerCase() === "pin") ? '"pin" is kept for pins; pin the note instead' : typed2.some((t) => t.length > 32) ? "A tag is at most 32 characters" : cur.tags.length + fresh.length > 12 ? "A note keeps at most 12 tags" : "";
       inp.setCustomValidity(why);
       if (why) {
         inp.reportValidity();
@@ -14758,12 +15349,6 @@ ${body}
     render();
     openMenu = openLayer(menu2, { kind: "popover", anchor, role: "menu", group: "menu", focus: menu2.querySelector(".fe-pm-add input") });
   }
-  var pad = (n) => String(n).padStart(2, "0");
-  var localValue = (iso) => {
-    const d = new Date(iso);
-    return isFinite(+d) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` : "";
-  };
-  var whenShort = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   var plain = (u) => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
   function reminderLabel(p, now2 = Date.now()) {
     const st = reminderState(p, now2);
@@ -14861,6 +15446,28 @@ ${body}
     openMenu = openLayer(menu2, { kind: "popover", anchor, role: "dialog", group: "menu", focus: menu2.querySelector("#fe-exp-at") });
   }
   function mountMetaBar(host3, o) {
+    const card5 = document.createElement("section");
+    card5.className = "card fe-dp-said";
+    card5.dataset.under = "";
+    card5.hidden = true;
+    card5.setAttribute("aria-label", "What you said");
+    host3.after(card5);
+    const speak = canSpeak() ? speakInto({
+      button: () => host3.querySelector('[data-m="speak"]'),
+      card: card5,
+      tip: "Say this note\u2019s title, tags or reminder",
+      fields: () => detailFields(o.props(), o.untitled()),
+      put: async (fills) => {
+        const { rows: rows2, undo: undo2 } = await putDetails(o, fills);
+        draw3();
+        return { rows: rows2, undo: async () => {
+          const kept3 = await undo2();
+          draw3();
+          return kept3;
+        } };
+      },
+      go: (id) => host3.querySelector(id === "title" ? "#fe-meta-title" : `[data-m="${id}"]`)?.focus()
+    }) : null;
     const draw3 = () => {
       const p = o.props();
       const none2 = o.untitled();
@@ -14874,7 +15481,9 @@ ${body}
       ${p.agent ? `<span class="chip fe-chip-agent" title="Last edited by an agent">${UI_ICON.ai}<span>${esc(p.agent)}</span></span>` : ""}
       <button class="btn fe-chip-btn fe-chip-exp${p.expires ? " active" : ""}${p.expires && Date.parse(p.expires) <= Date.now() ? " expired" : ""}" data-size="sm" data-m="expires" title="${p.expires ? "After this time the note is listed under Expired. It is never deleted. Click to change." : "Set a time after which the note is listed under Expired"}">${UI_ICON.clock}<span>${p.expires ? `${Date.parse(p.expires) <= Date.now() ? "Expired" : "Expires"} ${esc(whenShort(p.expires))}` : "Expiry"}</span></button>
       ${p.expires ? `<button class="btn" data-icon data-size="xs" data-tone="danger" data-m="expires-clear" title="Remove the expiry" aria-label="Remove the expiry">${UI_ICON.close}</button>` : ""}
-      ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}`;
+      ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ""}
+      ${speak ? `<button class="btn fe-chip-btn" data-size="sm" data-m="speak">${UI_ICON.mic}<span>Speak</span></button>` : ""}`;
+      speak?.paint();
       const btn2 = host3.querySelector("#fe-meta-title");
       btn2?.addEventListener("click", () => {
         const box3 = document.createElement("textarea");
@@ -14920,6 +15529,10 @@ ${body}
     host3.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-m]");
       if (!b) return;
+      if (b.dataset.m === "speak") {
+        speak?.toggle();
+        return;
+      }
       const p = o.props();
       if (b.dataset.m === "pin") {
         await o.apply({ pinned: !p.pinned });
@@ -15067,24 +15680,24 @@ ${body}
       acFor = null;
     };
     const acShow = (ta) => {
-      const list4 = acList();
+      const list5 = acList();
       const c = completions(ta.value, ta.selectionStart, people(), allTags(), rankOf);
-      if (!list4 || !c) {
+      if (!list5 || !c) {
         acClose();
         return;
       }
       acFor = ta;
       acAt = Math.min(acAt, c.items.length - 1);
-      list4.hidden = false;
-      list4.innerHTML = c.items.map((x2, i3) => {
+      list5.hidden = false;
+      list5.innerHTML = c.items.map((x2, i3) => {
         const hint = hintFor(x2);
         return `<div role="option" data-v="${esc(x2)}" class="${i3 === acAt ? "on" : ""}" aria-selected="${i3 === acAt}">${esc(c.sigil + x2)}${hint ? ` <span>${esc(hint)}</span>` : ""}</div>`;
       }).join("");
       const t = ta.getBoundingClientRect(), b = box3.getBoundingClientRect();
-      list4.style.left = `${t.left - b.left}px`;
-      list4.style.width = `${t.width}px`;
-      const below = t.bottom + list4.offsetHeight + 8 < innerHeight;
-      list4.style.top = `${below ? t.bottom - b.top + 4 : t.top - b.top - list4.offsetHeight - 4}px`;
+      list5.style.left = `${t.left - b.left}px`;
+      list5.style.width = `${t.width}px`;
+      const below = t.bottom + list5.offsetHeight + 8 < innerHeight;
+      list5.style.top = `${below ? t.bottom - b.top + 4 : t.top - b.top - list5.offsetHeight - 4}px`;
     };
     const acPick = (ta, v) => {
       const c = completions(ta.value, ta.selectionStart, people(), allTags(), rankOf);
@@ -15114,9 +15727,9 @@ ${body}
     return {
       close: acClose,
       key(e, ta) {
-        const list4 = acList();
-        if (!list4 || list4.hidden || acFor !== ta) return false;
-        const n = list4.children.length;
+        const list5 = acList();
+        if (!list5 || list5.hidden || acFor !== ta) return false;
+        const n = list5.children.length;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
           acAt = (acAt + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
@@ -15125,7 +15738,7 @@ ${body}
         }
         if (e.key === "Enter" || e.key === "Tab") {
           e.preventDefault();
-          acPick(ta, list4.children[acAt].dataset.v);
+          acPick(ta, list5.children[acAt].dataset.v);
           return true;
         }
         if (e.key === "Escape") {
@@ -15442,10 +16055,10 @@ ${body}
       last = [t, from + part3.trimEnd().length];
     }
     if (!first || !last) return null;
-    const words5 = document.createRange();
-    words5.setStart(...first);
-    words5.setEnd(...last);
-    return words5;
+    const words6 = document.createRange();
+    words6.setStart(...first);
+    words6.setEnd(...last);
+    return words6;
   }
   var rawRows = (page) => [...page.querySelectorAll(".fe-cl")];
   var lineEnd = (text2, i3) => {
@@ -15544,38 +16157,6 @@ ${body}
     return { start: ws, end: we, block: false };
   }
 
-  // src/grow-box.ts
-  var gripHtml = '<span class="fe-grip" title="Drag for more room" aria-hidden="true"></span>';
-  var boxOf = (t) => {
-    const grip2 = t?.closest?.(".fe-grip");
-    const ta = grip2?.previousElementSibling;
-    return ta instanceof HTMLTextAreaElement ? ta : null;
-  };
-  function initGrips(root2) {
-    root2.addEventListener("pointerdown", (e) => {
-      const ta = boxOf(e.target);
-      if (!ta || e.button) return;
-      e.preventDefault();
-      const grip2 = e.target, from = e.clientY, was = ta.offsetHeight;
-      grip2.setPointerCapture(e.pointerId);
-      const move = (m) => {
-        ta.style.minHeight = `${Math.max(32, Math.min(was + m.clientY - from, innerHeight * 0.7))}px`;
-      };
-      const stop = () => {
-        grip2.removeEventListener("pointermove", move);
-        grip2.removeEventListener("pointerup", stop);
-        grip2.removeEventListener("pointercancel", stop);
-      };
-      grip2.addEventListener("pointermove", move);
-      grip2.addEventListener("pointerup", stop);
-      grip2.addEventListener("pointercancel", stop);
-    });
-    root2.addEventListener("dblclick", (e) => {
-      const ta = boxOf(e.target);
-      if (ta) ta.style.minHeight = "";
-    });
-  }
-
   // src/comment-card.ts
   var who = (a) => a.kind === "human" ? "You" : (a.alias || "agent") + (a.role ? ` \xB7 ${a.role}` : "");
   function ago(iso) {
@@ -15594,11 +16175,11 @@ ${body}
   }
   function commentHtml(text2) {
     const out = [];
-    let list4 = [];
+    let list5 = [];
     const flush = () => {
-      if (list4.length) {
-        out.push(`<ul>${list4.map((l) => `<li>${l}</li>`).join("")}</ul>`);
-        list4 = [];
+      if (list5.length) {
+        out.push(`<ul>${list5.map((l) => `<li>${l}</li>`).join("")}</ul>`);
+        list5 = [];
       }
     };
     let para = [];
@@ -15612,7 +16193,7 @@ ${body}
       const item2 = /^\s*[-*]\s+(.*)$/.exec(line2);
       if (item2) {
         end();
-        list4.push(mdInline(item2[1], "", { html: false }));
+        list5.push(mdInline(item2[1], "", { html: false }));
         continue;
       }
       flush();
@@ -15822,10 +16403,10 @@ ${body}
     levelPref.set(m);
   }
   var live2 = null;
-  var current2 = () => live2 && live2.md.isConnected ? live2 : null;
+  var current3 = () => live2 && live2.md.isConnected ? live2 : null;
   function revealInTab(el3) {
     drawAll();
-    const t = current2();
+    const t = current3();
     if (!t || !el3) return false;
     const i3 = t.parts.findIndex((p) => p.els.some((x2) => x2 === el3 || x2.contains(el3)));
     if (i3 < 0 || i3 === t.at) return false;
@@ -15833,12 +16414,12 @@ ${body}
     return true;
   }
   function stepTab(by) {
-    const t = current2();
+    const t = current3();
     if (!t) return false;
     t.show(Math.min(t.parts.length - 1, Math.max(0, t.at + by)), { place: true });
     return true;
   }
-  var hasTabs = () => !!current2();
+  var hasTabs = () => !!current3();
   var host2 = () => document.getElementById("fe-doc-tabs");
   var picker = () => document.getElementById("fe-fp-tabs");
   function clearTabs() {
@@ -15958,7 +16539,7 @@ ${body}
     });
     const q2 = document.getElementById("fe-ff-q");
     const follow4 = () => {
-      const t = current2();
+      const t = current3();
       if (!t) return;
       const on = !!q2?.value;
       if (!on && t.md.hasAttribute("data-tabs-all")) {
@@ -16182,9 +16763,9 @@ ${body}
     const seen2 = /* @__PURE__ */ new Set();
     let companion = o.href + ".bfb.json";
     const readCompanion = () => fetchFileText(companion).then(companionStamp, () => "");
-    let turn = 0;
+    let turn2 = 0;
     const take = (r) => {
-      turn++;
+      turn2++;
       if (r.companion) companion = fileHref(r.companion);
       if (r.stamp !== void 0) lastCompanion = r.stamp;
       const fresh = r.threads.flatMap((t) => t.comments.filter((c) => !seen2.has(c.id) && c.author.kind === "agent").map((c) => c.author));
@@ -16230,10 +16811,10 @@ ${body}
           return false;
         }
         lastText = o.text();
-        const asked = turn;
+        const asked = turn2;
         try {
           const r = await notes.commentsRead(root2, o.rel());
-          if (asked !== turn) return false;
+          if (asked !== turn2) return false;
           take(r);
           notesLine = r.notes;
         } catch (e) {
@@ -16628,10 +17209,10 @@ ${body}
     return m ? m[1] ?? m[2] ?? m[3] ?? "" : "";
   };
   function spanOfElement(src, spot) {
-    const same2 = tagsIn(src).filter((t) => t.tag === spot.tag);
-    if (spot.nth !== void 0 && same2.length === spot.of && same2[spot.nth]) return span(same2[spot.nth]);
+    const same4 = tagsIn(src).filter((t) => t.tag === spot.tag);
+    if (spot.nth !== void 0 && same4.length === spot.of && same4[spot.nth]) return span(same4[spot.nth]);
     const id = /#([\w-]+)$/.exec(spot.path ?? "")?.[1];
-    const named2 = same2.filter((t) => {
+    const named2 = same4.filter((t) => {
       const raw = src.slice(t.start, t.end);
       if (id) return attr(raw, "id") === id;
       return !!spot.text && ["alt", "aria-label", "title", "src", "placeholder"].some((a) => {
@@ -16646,8 +17227,8 @@ ${body}
     const all2 = tagsIn(src);
     const hit = all2.find((t) => t.start === offset) ?? all2.find((t) => t.start <= offset && offset < t.end);
     if (!hit) return null;
-    const same2 = all2.filter((t) => t.tag === hit.tag);
-    return { tag: hit.tag, nth: same2.indexOf(hit), of: same2.length };
+    const same4 = all2.filter((t) => t.tag === hit.tag);
+    return { tag: hit.tag, nth: same4.indexOf(hit), of: same4.length };
   }
   function readable(src) {
     let out = "";
@@ -16760,7 +17341,7 @@ ${body}
     return t.comments.slice(mine2 + 1).some((c) => /(^|\s)@(user|owner)\b/i.test(c.text || ""));
   }
   function commentList(o, ui, d) {
-    const { store: store6, typed, roomy, said: said2, placeOf: placeOf3 } = d;
+    const { store: store6, typed: typed2, roomy, said: said2, placeOf: placeOf3 } = d;
     const visible3 = () => store6.threads.filter((t) => ui.filter === "all" ? true : ui.filter === "done" ? t.status === "done" : ui.filter === "me" ? forOwner(t) : t.status !== "done");
     const noneHtml = () => store6.threads.length ? emptyHtml("filtered", "Nothing here", { icon: UI_ICON.comment, actions: [{ a: "show-all", label: "Show all", title: "Show every thread, open and done" }] }) : emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: o.local ? "Pick a spot,<br>then click or drag a box" : ui.link ? "Select words on the page,<br>or pick a spot" : "Select some text,<br>then press <kbd>c</kbd>" });
     const wanted = (id) => id === "new" ? !!ui.draft : id.startsWith("edit:") ? ui.editing === id.slice(5) : true;
@@ -16769,8 +17350,8 @@ ${body}
       const focus = ae && o.box.contains(ae) && ae.dataset.for ? { id: ae.dataset.for, s: ae.selectionStart, e: ae.selectionEnd } : null;
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
         const id = ta.dataset.for;
-        if (ta.value && wanted(id)) typed.set(id, ta.value);
-        else typed.delete(id);
+        if (ta.value && wanted(id)) typed2.set(id, ta.value);
+        else typed2.delete(id);
         if (ta.style.minHeight && wanted(id)) roomy.set(id, ta.style.minHeight);
         else roomy.delete(id);
       });
@@ -16788,12 +17369,12 @@ ${body}
         o.box.innerHTML = emptyHtml("failed", "Comments could not be read", { icon: UI_ICON.info, hint: store6.failed, actions: [{ a: "retry", label: "Try again", title: "Read the comments again" }] });
         return;
       }
-      const v = { active: ui.active, editing: ui.editing, dueOpen: ui.dueOpen, picking: ui.picking, draft: ui.draft, refused: ui.refused, typed, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => ui.link?.state(id) ?? "unknown" };
-      const list4 = visible3();
-      const groups = ui.filter === "done" || ui.filter === "all" ? [["", list4]] : [
-        ["", list4.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page" || t.place.state === "doc")],
-        ["Moved", list4.filter((t) => t.place.state === "moved")],
-        ["Words gone", list4.filter((t) => t.place.state === "detached")]
+      const v = { active: ui.active, editing: ui.editing, dueOpen: ui.dueOpen, picking: ui.picking, draft: ui.draft, refused: ui.refused, typed: typed2, roomy, text: o.text, said: said2, placeOf: placeOf3, onPage: (id) => ui.link?.state(id) ?? "unknown" };
+      const list5 = visible3();
+      const groups = ui.filter === "done" || ui.filter === "all" ? [["", list5]] : [
+        ["", list5.filter((t) => t.place.state === "anchored" || t.place.state === "ambiguous" || t.place.state === "page" || t.place.state === "doc")],
+        ["Moved", list5.filter((t) => t.place.state === "moved")],
+        ["Words gone", list5.filter((t) => t.place.state === "detached")]
       ];
       const done = ui.filter === "open" ? store6.threads.filter((t) => t.status === "done") : [];
       const count3 = (f) => store6.threads.filter((t) => f === "all" ? true : f === "done" ? t.status === "done" : f === "me" ? forOwner(t) : t.status !== "done").length;
@@ -16801,12 +17382,12 @@ ${body}
       <div class="fe-cm-top">
         <div class="fe-cm-filters" role="tablist">${FILTERS.map((f) => `<button type="button" role="tab" data-f="${f.id}" class="${f.id === ui.filter ? "on" : ""}" aria-selected="${f.id === ui.filter}" title="${f.hint}">${f.icon}<span class="fe-cm-fl">${f.label}</span><span class="fe-cm-fn">${count3(f.id) || ""}</span></button>`).join("")}</div>
         ${iconBtn("whole", UI_ICON.file, "Comment on the whole document")}
-        ${list4.length ? iconBtn("brief-all", UI_ICON.bot, "Copy the threads shown as a brief") : ""}
+        ${list5.length ? iconBtn("brief-all", UI_ICON.bot, "Copy the threads shown as a brief") : ""}
       </div>
       <div class="fe-cm-list">
         ${draftHtml(v)}
         ${store6.notes.map((n) => `<p class="fe-cm-note">${esc(n)}</p>`).join("")}
-        ${list4.length || ui.draft ? "" : noneHtml()}
+        ${list5.length || ui.draft ? "" : noneHtml()}
         ${groups.filter(([, ts]) => ts.length).map(([name2, ts]) => `${name2 ? `<h4 class="sect fe-cm-group" data-level="group">${name2} <span>${ts.length}</span></h4>` : ""}${ts.map((t) => threadHtml(t, v)).join("")}`).join("")}
         ${done.length ? `<details class="fe-cm-done"${done.some((t) => t.id === ui.active) ? " open" : ""}><summary class="sect fe-cm-group" data-level="group">${DISCLOSE}Done <span>${done.length}</span></summary>${done.map((t) => threadHtml(t, v)).join("")}</details>` : ""}
       </div>
@@ -16827,7 +17408,7 @@ ${body}
   // src/comment-writing.ts
   var placeOp = (p) => p.whole ? { whole: true } : { ...p.start >= 0 ? { start: p.start, end: p.end } : {}, ...p.spot ? { spot: p.spot } : {} };
   function commentWriting(o, ui, d) {
-    const { store: store6, typed, said: said2, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
+    const { store: store6, typed: typed2, said: said2, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
     const typedKey = `bfb-cm-typed:${o.path}`;
     let restored = false;
     const restore = () => {
@@ -16837,7 +17418,7 @@ ${body}
         const was = JSON.parse(sessionStorage.getItem(typedKey) ?? "null");
         sessionStorage.removeItem(typedKey);
         if (!was) return;
-        was.typed.forEach(([k, v]) => typed.set(k, v));
+        was.typed.forEach(([k, v]) => typed2.set(k, v));
         was.parked.forEach(([k, v]) => parked.set(k, v));
         if (was.draft) {
           ui.draft = was.draft;
@@ -16848,11 +17429,11 @@ ${body}
     };
     const stow = () => {
       o.box.querySelectorAll("textarea[data-for]").forEach((ta) => {
-        if (ta.value) typed.set(ta.dataset.for, ta.value);
+        if (ta.value) typed2.set(ta.dataset.for, ta.value);
       });
-      if (!typed.size && !parked.size && !ui.draft) return;
+      if (!typed2.size && !parked.size && !ui.draft) return;
       try {
-        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed], parked: [...parked], draft: ui.draft }));
+        sessionStorage.setItem(typedKey, JSON.stringify({ typed: [...typed2], parked: [...parked], draft: ui.draft }));
       } catch {
       }
     };
@@ -16869,9 +17450,9 @@ ${body}
         void d.load();
       }
       if (!ui.draft || spanKey(ui.draft) !== spanKey(span2)) {
-        typed.delete("new");
+        typed2.delete("new");
         const kept3 = parked.get(spanKey(span2));
-        if (kept3 !== void 0) typed.set("new", kept3);
+        if (kept3 !== void 0) typed2.set("new", kept3);
       }
       parked.delete(spanKey(span2));
       ui.draft = { ...span2, quote: quoteOf(span2) };
@@ -16889,7 +17470,7 @@ ${body}
     const spanKey = (s) => s.whole ? "whole" : `${s.start}:${s.end}${s.spot ? `:${s.spot.kind}:${s.spot.path ?? s.spot.text}` : ""}`;
     const quoteOf = (s) => s.whole ? "" : s.spot?.text || said2(o.text().slice(s.start, s.end));
     const cancelDraft = (keep = false) => {
-      const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed.get("new") ?? "";
+      const raw = o.box.querySelector('textarea[data-for="new"]')?.value ?? typed2.get("new") ?? "";
       if (ui.draft) {
         if (keep && raw.trim()) {
           parked.set(spanKey(ui.draft), raw);
@@ -16897,7 +17478,7 @@ ${body}
         } else parked.delete(spanKey(ui.draft));
       }
       ui.draft = null;
-      typed.delete("new");
+      typed2.delete("new");
       d.stopPick();
       paint3();
       redraw();
@@ -16914,7 +17495,7 @@ ${body}
       const r = await write3([{ op: "new", ...placeOp(d2), text: text2 }], "Comment");
       if (!r) return;
       ui.draft = null;
-      typed.delete("new");
+      typed2.delete("new");
       const id = r.results?.[0]?.thread;
       if (id) {
         if (ui.filter === "done") ui.filter = "open";
@@ -16935,12 +17516,12 @@ ${body}
         return;
       }
       if (ta) ta.value = "";
-      typed.delete(id);
+      typed2.delete(id);
       const seen2 = new Set(t.comments.map((c) => c.id));
       const leaving = close && wasOpen && (ui.filter === "open" || ui.filter === "me") ? o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(id)}"]`) : null;
       if (leaving) await collapseOut(leaving);
       if (!await write3(ops, "Reply")) {
-        typed.set(id, text2);
+        typed2.set(id, text2);
         paint3();
         return;
       }
@@ -16975,7 +17556,7 @@ ${body}
       }
     };
     const cancelEdit = () => {
-      typed.delete("edit:" + ui.editing);
+      typed2.delete("edit:" + ui.editing);
       ui.editing = "";
       paint3();
     };
@@ -16987,7 +17568,7 @@ ${body}
         return;
       }
       if (await write3([{ op: "edit", thread: ui.active, comment: cid, text: text2 }], "Edit")) {
-        typed.delete("edit:" + cid);
+        typed2.delete("edit:" + cid);
         ui.editing = "";
         paint3();
       }
@@ -17056,17 +17637,17 @@ ${body}
 
   // src/comment-placing.ts
   function commentPlacing(o, ui, d) {
-    const { store: store6, words: words5, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
+    const { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread } = d, { write: write3 } = store6;
     const stopPick = () => {
       if (!ui.picking) return;
       ui.picking = "";
       ui.link?.stop();
-      words5.stop();
+      words6.stop();
     };
     const startPick = (what) => {
       ui.picking = what;
       ui.held = null;
-      if (!ui.link) words5.ask();
+      if (!ui.link) words6.ask();
       paint3();
       if (ui.link) ui.link.take();
       else o.page.focus({ preventScroll: true });
@@ -17105,7 +17686,7 @@ ${body}
         paint3();
         return;
       }
-      const span2 = ui.held ?? words5.selected()?.span;
+      const span2 = ui.held ?? words6.selected()?.span;
       if (span2) void putOn(what, span2);
       else startPick(what);
     };
@@ -17151,7 +17732,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     const { signal } = o;
     const hash = () => signal ? "" : spotOf(location.hash);
     const ui = { filter: "open", active: "", draft: null, editing: "", dueOpen: "", picking: "", held: null, refused: null, link: null };
-    const typed = /* @__PURE__ */ new Map();
+    const typed2 = /* @__PURE__ */ new Map();
     const roomy = /* @__PURE__ */ new Map();
     const spot = /* @__PURE__ */ new Map();
     const placeOf3 = (t) => {
@@ -17179,7 +17760,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       o.changed();
     };
     const marks = pageMarks({ page: o.page, text: o.text, signal, raw: o.raw, threads: () => store6.threads, placeOf: placeOf3, active: () => ui.active, open: openFromPage });
-    const words5 = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!ui.picking, use: () => useSelection(), cancel: () => {
+    const words6 = selectionTools({ page: o.page, text: o.text, signal, view: o.view, raw: o.raw, picking: () => !!ui.picking, use: () => useSelection(), cancel: () => {
       stopPick();
       paint3();
     } });
@@ -17223,7 +17804,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         paint3();
       });
     };
-    const { paint: paint3, visible: visible3 } = commentList(o, ui, { store: store6, typed, roomy, said: said2, placeOf: placeOf3, closeWords: () => complete.close() });
+    const { paint: paint3, visible: visible3 } = commentList(o, ui, { store: store6, typed: typed2, roomy, said: said2, placeOf: placeOf3, closeWords: () => complete.close() });
     const redraw = () => {
       if (ui.link) ui.link.draw(store6.threads.map((t) => ({ t: { ...t, place: placeOf3(t) }, look: t.id === ui.active ? "on" : t.status === "done" ? "done" : "open" })), ui.draft?.spot ? ui.link.markFor({ spot: ui.draft.spot, span: null }) : null);
       else marks.draw(ui.draft);
@@ -17268,7 +17849,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     o.page.addEventListener("pointerdown", () => {
       ui.held = null;
     }, { signal });
-    const writing = commentWriting(o, ui, { store: store6, words: words5, typed, said: said2, paint: paint3, redraw, load: load2, focusThread: (id) => focusThread(id), stopPick: () => stopPick() });
+    const writing = commentWriting(o, ui, { store: store6, words: words6, typed: typed2, said: said2, paint: paint3, redraw, load: load2, focusThread: (id) => focusThread(id), stopPick: () => stopPick() });
     const { startDraft, cancelDraft, post, reply, startEdit, cancelEdit, saveEdit } = writing;
     const copy = (text2, said3, btn2) => copyWithCheck(btn2, text2).then((ok) => o.status(ok ? said3 : "copy failed"));
     const threadLink = (id) => withSpot(o.remote ? o.href : location.href, "#c=" + encodeURIComponent(id));
@@ -17286,15 +17867,15 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       } catch {
       }
     };
-    const { stopPick, putOn, changeWords: changeWords2, stepSpot } = commentPlacing(o, ui, { store: store6, words: words5, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread });
+    const { stopPick, putOn, changeWords: changeWords2, stepSpot } = commentPlacing(o, ui, { store: store6, words: words6, writing, spot, placeOf: placeOf3, showPlace, paint: paint3, redraw, focusThread });
     const useSelection = () => {
-      const s = words5.selected();
+      const s = words6.selected();
       if (!s) return;
       if (ui.picking) void putOn(ui.picking, s.span);
       else void startDraft(s.span);
     };
     o.box.addEventListener("pointerdown", (e) => {
-      const s = words5.selected();
+      const s = words6.selected();
       if (s) ui.held = s.span;
     });
     commentKeys(o, ui, writing, { complete, paint: paint3, redraw, focusThread });
@@ -17457,19 +18038,19 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       paint3();
       redraw();
     }, { signal });
-    const unwatch = watch(async (live3) => {
+    const unwatch = watch(async (live4) => {
       if (ui.link && o.reread) {
         ui.link.keepPlace();
         await o.reread();
       }
-      if (await store6.moved() && live3()) await load2();
+      if (await store6.moved() && live4()) await load2();
     }, { pause: store6.unsettled });
     const placed = () => store6.threads.filter((t) => t.status !== "done" && (t.place.offset !== null || t.place.state === "page"));
     const step2 = (dir2) => {
-      const list4 = placed();
-      if (!list4.length) return;
-      const i3 = list4.findIndex((t) => t.id === ui.active);
-      const next = list4[i3 === -1 ? dir2 === 1 ? 0 : list4.length - 1 : (i3 + dir2 + list4.length) % list4.length];
+      const list5 = placed();
+      if (!list5.length) return;
+      const i3 = list5.findIndex((t) => t.id === ui.active);
+      const next = list5[i3 === -1 ? dir2 === 1 ? 0 : list5.length - 1 : (i3 + dir2 + list5.length) % list5.length];
       o.reveal();
       focusThread(next.id);
       o.box.querySelector(`.fe-cm-th[data-id="${CSS.escape(next.id)}"]`)?.focus({ preventScroll: true });
@@ -17536,7 +18117,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         return true;
       }
       if (a === "comment") {
-        if (words5.selected()) {
+        if (words6.selected()) {
           useSelection();
           return true;
         }
@@ -17593,7 +18174,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       writing.stow();
       unwatch();
       ui.link?.close();
-      words5.remove();
+      words6.remove();
       marks.remove();
     }, { once: true });
     paint3();
@@ -17607,7 +18188,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
           ui.link.take();
           return true;
         }
-        const s = words5.selected();
+        const s = words6.selected();
         if (s) void startDraft(s.span);
         return !!s;
       },
@@ -17667,7 +18248,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
       if (!s) return;
       stop();
       pick = new AbortController();
-      const signal = pick.signal, opts = { capture: true, signal };
+      const signal = pick.signal, opts2 = { capture: true, signal };
       s.classList.add("fe-cm-picking");
       o.picking(true);
       let from = null, ghost = null;
@@ -17684,13 +18265,13 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ghost.className = "fe-dv-mark";
         ghost.dataset.look = "on";
         host3()?.append(ghost);
-      }, opts);
+      }, opts2);
       s.addEventListener("pointermove", (e) => {
         if (!from || !ghost) return;
         e.stopPropagation();
         const p = at2(e);
         ghost.style.cssText = `--x:${clamp(Math.min(from.x, p.x))};--y:${clamp(Math.min(from.y, p.y))};--w:${clamp(Math.abs(p.x - from.x))};--h:${clamp(Math.abs(p.y - from.y))}`;
-      }, opts);
+      }, opts2);
       s.addEventListener("pointerup", (e) => {
         if (!from) return;
         e.stopPropagation();
@@ -17699,7 +18280,7 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
         ghost?.remove();
         stop();
         o.comment({ spot: box3 ? pictureSpot(Math.min(a.x, p.x), Math.min(a.y, p.y), Math.abs(p.x - a.x), Math.abs(p.y - a.y)) : pictureSpot(a.x, a.y), span: null });
-      }, opts);
+      }, opts2);
     };
     return {
       draw: (threads, draft2) => {
@@ -17950,10 +18531,10 @@ ${href.split("#")[0]}#c=${threads[0].id}`] : [];
     }
     return d[a.length][b.length];
   }
-  function nearest(word4, list4) {
-    const w = word4.toLowerCase();
+  function nearest(word5, list5) {
+    const w = word5.toLowerCase();
     const near = (x2) => distance(w, x2);
-    const best = [...list4].sort((a, b) => near(a) - near(b))[0];
+    const best = [...list5].sort((a, b) => near(a) - near(b))[0];
     return best && near(best) <= (Math.min(w.length, best.length) <= 5 ? 1 : 2) ? best : null;
   }
   var isTime = (v) => /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v));
@@ -18238,7 +18819,7 @@ and ${diags.length - 12} more` : "");
       }
       for (const l of cmRows.keys()) rowEl(l)?.classList.add("cm");
     };
-    const select = (pos, end) => {
+    const select2 = (pos, end) => {
       const t = tw.text();
       let line2 = 0;
       for (let p = t.indexOf("\n"); p !== -1 && p < pos; p = t.indexOf("\n", p + 1)) line2++;
@@ -18324,7 +18905,7 @@ and ${diags.length - 12} more` : "");
         if (big) paintWindow(true);
       },
       /** Select a span and bring its line to the middle, with the focus. */
-      select,
+      select: select2,
       /** Bring the caret's line into view. */
       reveal(block) {
         markLine();
@@ -18493,12 +19074,12 @@ and ${diags.length - 12} more` : "");
       diffBox.innerHTML = lineDiffHtml(disk2, tw.text());
       diffBox.hidden = false;
     };
-    const external = async (live3) => {
+    const external = async (live4) => {
       try {
-        const same2 = (await notes.fileStat(host3.root, host3.rel)).mtime === doc.mtime;
-        if (!live3() || same2 && !gone) return;
+        const same4 = (await notes.fileStat(host3.root, host3.rel)).mtime === doc.mtime;
+        if (!live4() || same4 && !gone) return;
         const now2 = await notes.fileRead(host3.root, host3.rel);
-        if (!live3()) return;
+        if (!live4()) return;
         const returned = back();
         if (now2.text === doc.text) {
           doc = now2;
@@ -18516,7 +19097,7 @@ and ${diags.length - 12} more` : "");
           paint3();
         } else showConflict();
       } catch (err) {
-        if (live3() && err.code === "notes_missing") {
+        if (live4() && err.code === "notes_missing") {
           if (!gone) showGone();
         }
       }
@@ -18792,8 +19373,8 @@ and ${diags.length - 12} more` : "");
         applyEdit(fix);
         return;
       }
-      const typed = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
-      if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed)) autoMarker = null;
+      const typed2 = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
+      if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed2)) autoMarker = null;
     });
     ta.addEventListener("keydown", (e) => {
       if (e.isComposing) {
@@ -19239,7 +19820,7 @@ and ${diags.length - 12} more` : "");
       const layer4 = openLayer(pop, {
         kind: "popover",
         anchor,
-        align: o.align ?? "end",
+        align: o.align ?? (anchor.getBoundingClientRect().left < innerWidth / 2 ? "start" : "end"),
         offset: 8,
         role: "dialog",
         label: title2.replace(/\?$/, ""),
@@ -19438,10 +20019,10 @@ and ${diags.length - 12} more` : "");
     }
     return out.replace(/\/$/, "");
   }
-  async function crawl(rootUrl, listDir4, opts = {}, isCancelled = () => false) {
-    const maxDepth = opts.maxDepth ?? 8;
-    const maxEntries = opts.maxEntries ?? 5e3;
-    const skip = opts.skipDirs ?? DEFAULT_SKIP_DIRS;
+  async function crawl(rootUrl, listDir4, opts2 = {}, isCancelled = () => false) {
+    const maxDepth = opts2.maxDepth ?? 8;
+    const maxEntries = opts2.maxEntries ?? 5e3;
+    const skip = opts2.skipDirs ?? DEFAULT_SKIP_DIRS;
     const perFolderFiles = Math.ceil(maxEntries / 2);
     const entries = [], heldBack = [];
     let folders = 0, entryCapped = false, depthCapped = false;
@@ -19473,7 +20054,7 @@ and ${diags.length - 12} more` : "");
           }
           entries.push({ ...k, name: name2, isHidden: hiddenSeg });
           if (!k.isDir) continue;
-          if (skip.has(k.name) || !opts.includeHidden && k.name.startsWith(".")) continue;
+          if (skip.has(k.name) || !opts2.includeHidden && k.name.startsWith(".")) continue;
           if (b.depth + 1 > maxDepth) {
             depthCapped = true;
             continue;
@@ -19481,7 +20062,7 @@ and ${diags.length - 12} more` : "");
           queue.push({ url: k.href, depth: b.depth + 1 });
         }
       }
-      opts.onProgress?.(folders, entries.length);
+      opts2.onProgress?.(folders, entries.length);
     }
     if (heldBack.length && !isCancelled()) {
       const room = Math.max(0, maxEntries - entries.length);
@@ -19620,31 +20201,31 @@ and ${diags.length - 12} more` : "");
   };
   function listRows(entries, s, shows, root2) {
     const by = SORTS.find((x2) => x2.id === s.sort);
-    const order = (list4) => {
-      if (!("col" in by)) return list4;
-      const own3 = new Map(list4.map((e) => [e.href, e]));
-      return applySort(list4.map((e) => ({ ...e, name: leaf(e) })), { col: by.col, dir: by.dir }, true).map((x2) => own3.get(x2.href));
+    const order = (list5) => {
+      if (!("col" in by)) return list5;
+      const own3 = new Map(list5.map((e) => [e.href, e]));
+      return applySort(list5.map((e) => ({ ...e, name: leaf(e) })), { col: by.col, dir: by.dir }, true).map((x2) => own3.get(x2.href));
     };
-    const fits = (e) => shows(e) && (!s.type || getExt(e) === s.type);
-    const words5 = wordsIn(s.q);
-    if (words5.length) {
+    const fits2 = (e) => shows(e) && (!s.type || getExt(e) === s.type);
+    const words6 = wordsIn(s.q);
+    if (words6.length) {
       const seen2 = /* @__PURE__ */ new Set(), hits = [];
       for (const e of [...entries, ...s.deep ?? []]) {
-        if (e.isDir || seen2.has(addr(e)) || !fits(e)) continue;
+        if (e.isDir || seen2.has(addr(e)) || !fits2(e)) continue;
         seen2.add(addr(e));
         const path = pathIn(e, root2).toLowerCase();
-        if (words5.every((w) => path.includes(w))) hits.push(e);
+        if (words6.every((w) => path.includes(w))) hits.push(e);
       }
       return order(hits).map((e) => ({ kind: "file", e, depth: 0 }));
     }
     const rows2 = [];
-    const add2 = (list4, depth2) => {
-      for (const e of order(list4.filter((x2) => !x2.isParent && (x2.isDir || fits(x2))))) {
+    const add2 = (list5, depth2) => {
+      for (const e of order(list5.filter((x2) => !x2.isParent && (x2.isDir || fits2(x2))))) {
         rows2.push({ kind: e.isDir ? "dir" : "file", e, depth: depth2 });
         if (!e.isDir || !s.opened.has(e.href)) continue;
         const kids = s.kids.get(e.href) ?? "loading";
         if (kids === "loading" || kids === "failed") rows2.push({ kind: kids, depth: depth2 + 1 });
-        else if (!kids.some((k) => k.isDir || fits(k))) rows2.push({ kind: "none", depth: depth2 + 1 });
+        else if (!kids.some((k) => k.isDir || fits2(k))) rows2.push({ kind: "none", depth: depth2 + 1 });
         else add2(kids, depth2 + 1);
       }
     };
@@ -19670,7 +20251,7 @@ and ${diags.length - 12} more` : "");
   var el2 = (id) => document.getElementById(id);
   var box2 = () => el2("fe-qf-q");
   var state = { q: "", type: "", opened: /* @__PURE__ */ new Set(), kids: /* @__PURE__ */ new Map(), deep: null };
-  var current3 = null;
+  var current4 = null;
   var files = [];
   var drawn2 = "";
   var win = { from: 0, to: 0 };
@@ -19678,9 +20259,9 @@ and ${diags.length - 12} more` : "");
   var listDir = async (url) => parseListing(await fetchFileText(url), url).filter((e) => !e.isParent && !e.isHidden);
   var inFolder = (e) => !!source && addr(e).startsWith(source.root);
   function stepPreview(e, dir2) {
-    if (!source || !current3) return false;
-    const a = current3.plain ? source.around(e) : { files, at: files.findIndex((f) => addr(f) === addr(e)) };
-    if (!a.files.length || a.at < 0 && (current3.plain || !inFolder(e))) return false;
+    if (!source || !current4) return false;
+    const a = current4.plain ? source.around(e) : { files, at: files.findIndex((f) => addr(f) === addr(e)) };
+    if (!a.files.length || a.at < 0 && (current4.plain || !inFolder(e))) return false;
     const to = a.at >= 0 ? a.files[a.at + dir2] : a.files[dir2 > 0 ? 0 : a.files.length - 1];
     if (to) source.show(to);
     return true;
@@ -19697,7 +20278,7 @@ and ${diags.length - 12} more` : "");
   }
   var fact = (e, sort) => sort === "newest" || sort === "oldest" ? Number.isFinite(e.dateMs) ? whenText(e.dateMs) : "" : sort === "largest" || sort === "smallest" ? e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "" : "";
   function paintPreviewFiles(e, rules, plain3 = false) {
-    current3 = e ? { e, rules, plain: plain3 } : null;
+    current4 = e ? { e, rules, plain: plain3 } : null;
     if (!e) {
       state.q = state.type = "";
       box2().value = "";
@@ -19705,20 +20286,20 @@ and ${diags.length - 12} more` : "");
     paint();
   }
   function paint() {
-    const here2 = current3 && source && inFolder(current3.e) ? current3 : null;
-    const sort = sortPref.get(), words5 = wordsIn(state.q);
+    const here2 = current4 && source && inFolder(current4.e) ? current4 : null;
+    const sort = sortPref.get(), words6 = wordsIn(state.q);
     const rows2 = here2 ? listRows(source.entries(), { ...state, sort }, source.shows, source.root) : [];
     files = rows2.filter((r) => r.kind === "file").map((r) => r.e);
     const places = here2?.plain ? source.around(here2.e) : { files, at: here2 ? files.findIndex((f) => addr(f) === addr(here2.e)) : -1 };
-    const some = !!here2 && (rows2.length > 1 || !!words5.length || !!state.type);
+    const some = !!here2 && (rows2.length > 1 || !!words6.length || !!state.type);
     el2("fe-ql-step").hidden = el2("fe-ql-list").hidden = !some;
-    const list4 = el2("fe-qf-rows");
+    const list5 = el2("fe-qf-rows");
     el2("fe-qf-sort").classList.toggle("on", sort !== "folder");
     el2("fe-qf-sort").title = `Sort: ${SORTS.find((s) => s.id === sort).label.toLowerCase()}`;
     el2("fe-qf-type").classList.toggle("on", !!state.type);
     el2("fe-qf-type").title = state.type ? `Only ${kindName(state.type)}` : "Kind of file";
     if (!some) {
-      list4.replaceChildren();
+      list5.replaceChildren();
       drawn2 = "";
       paintOpen();
       return;
@@ -19736,25 +20317,25 @@ and ${diags.length - 12} more` : "");
       if (r.kind === "none") return emptyHtml("empty", "Nothing to preview", { inline: true, indent: r.depth });
       const e = r.e, name2 = leaf(e);
       if (r.kind === "dir") return `<button type="button" class="row fe-qf-dir" tabindex="-1" data-dir="${esc(e.href)}" aria-expanded="${state.opened.has(e.href)}" ${at2} title="${esc(name2)}">${DISCLOSE}${getIcon(e, here2.rules)}<span>${esc(name2)}</span></button>`;
-      const under = words5.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
+      const under = words6.length ? pathIn(e, source.root).split("/").slice(0, -1).join("/") : "";
       const facts2 = [e.rawBytes >= 0 ? fmtSize(e.rawBytes) : "", Number.isFinite(e.dateMs) ? whenText(e.dateMs) : ""].filter(Boolean).join(" \xB7 ");
       const f = fact(e, sort);
-      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here2.rules)}<span>${marked(name2, spotsOf(name2, words5))}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
+      return `<a href="${esc(e.href)}" class="row" tabindex="-1" data-file ${at2} title="${esc(name2)}${facts2 ? ` \xB7 ${esc(facts2)}` : ""}">${getIcon(e, here2.rules)}<span>${marked(name2, spotsOf(name2, words6))}</span>${under ? `<i>${esc(under)}</i>` : ""}${f ? `<em>${esc(f)}</em>` : ""}</a>`;
     };
     const html = (more(win.from, "up") + rows2.slice(win.from, win.to).map(row4).join("") + more(rows2.length - win.to, "down") || emptyHtml("filtered", crawling ? "Looking in subfolders\u2026" : "No file matches", { inline: true, actions: crawling ? [] : [CLEAR] })) + (crawling && rows2.length ? emptyHtml("loading", "Looking in subfolders\u2026", { inline: true }) : "");
     if (html !== drawn2) {
-      const top2 = list4.scrollTop;
-      list4.innerHTML = drawn2 = html;
-      list4.scrollTop = top2;
+      const top2 = list5.scrollTop;
+      list5.innerHTML = drawn2 = html;
+      list5.scrollTop = top2;
     }
-    list4.querySelectorAll("[data-file]").forEach((r) => {
+    list5.querySelectorAll("[data-file]").forEach((r) => {
       const on = r.href === addr(here2.e);
       r.classList.toggle("active", on);
       if (on) r.setAttribute("aria-current", "true");
       else r.removeAttribute("aria-current");
     });
     paintOpen();
-    if (!el2("fe-ql-files").hidden) list4.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+    if (!el2("fe-ql-files").hidden) list5.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
   function toggleDir(href) {
     if (state.opened.delete(href)) {
@@ -19806,7 +20387,7 @@ and ${diags.length - 12} more` : "");
   };
   function keyInPreviewFind(key) {
     if (key !== "Esc") {
-      if (current3) stepPreview(current3.e, key === "\u2193" ? 1 : -1);
+      if (current4) stepPreview(current4.e, key === "\u2193" ? 1 : -1);
       return;
     }
     if (state.q) search("");
@@ -20038,8 +20619,8 @@ and ${diags.length - 12} more` : "");
       body: bodyEl,
       modes: document.getElementById("fe-ql-modes"),
       pic: document.getElementById("fe-ql-pic"),
-      onSize: (words5) => {
-        if (currentEntry) document.getElementById("fe-ql-meta").textContent = `${factsOf(currentEntry)} \xB7 ${words5}`;
+      onSize: (words6) => {
+        if (currentEntry) document.getElementById("fe-ql-meta").textContent = `${factsOf(currentEntry)} \xB7 ${words6}`;
       },
       notify: (m) => deps.toast?.(m),
       onText: (text2, facts2) => {
@@ -20387,8 +20968,8 @@ and ${diags.length - 12} more` : "");
           apply2(fix);
           return;
         }
-        const typed = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
-        if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed)) autoMarker = null;
+        const typed2 = ta.value.slice(autoMarker.lineStart + autoMarker.prefix.length, ta.selectionStart);
+        if (!ta.value.startsWith(autoMarker.prefix, autoMarker.lineStart) || ta.selectionStart < autoMarker.lineStart + autoMarker.prefix.length || !/^[-*+\d.)[\] xX]*$/.test(typed2)) autoMarker = null;
       }
       if (!!document.getElementById("fe-ed-clash") !== !!clashSides(ta.value)) showClash();
       st.text = st.head + ta.value;
@@ -20481,14 +21062,19 @@ and ${diags.length - 12} more` : "");
       apply: (c) => {
         change((h) => applyChange(h, c), changedKeys(c));
         return readProps(st.rel, st.text);
+      },
+      text: () => st.text,
+      restore: (text2, keys2) => {
+        const { head: head2, body: body2 } = splitNote(text2);
+        if (change(() => head2, keys2) && body2 !== ta.value) apply2({ text: body2, start: 0, end: 0 });
       }
     });
     editHeader("saved");
     ta.setSelectionRange(0, 0);
     ta.focus();
     ta.scrollTop = 0;
-    st.stopWatch = watch(async (live3) => {
-      const current5 = () => live3() && edit === st && !st.saving;
+    st.stopWatch = watch(async (live4) => {
+      const current5 = () => live4() && edit === st && !st.saving;
       if (!current5()) return;
       try {
         if ((await notes.fileStat(st.root, st.rel)).mtime === st.mtime || !current5()) return;
@@ -20951,9 +21537,9 @@ and ${diags.length - 12} more` : "");
       app2.toast(err.code === "notes_exists" ? `${name2} is already there. Pick another name.` : errorText(err, "Renaming the file"));
       return null;
     }
-    const list4 = getSaved();
-    if (list4.some((p) => samePlace(p.path, path))) {
-      saveSaved(retargetPlace(list4, path, to));
+    const list5 = getSaved();
+    if (list5.some((p) => samePlace(p.path, path))) {
+      saveSaved(retargetPlace(list5, path, to));
       app2.refreshSaved();
     }
     app2.strip?.retarget(path, to);
@@ -21167,10 +21753,6 @@ ${t}`)) say2("Note title saved");
   var onKeys = (el3, fn) => el3.addEventListener("keydown", (e) => {
     if (!e.isComposing) fn(e);
   });
-
-  // src/ears.ts
-  var MOST_FIELDS = 60;
-  var macEars = { hear: notes.hear, warm: notes.hearWarm, fill: notes.hearForm };
 
   // src/dp-io.ts
   var io = {
@@ -21391,7 +21973,7 @@ ${t}`)) say2("Note title saved");
     });
     const plain3 = (t) => String(t ?? "").replace(/<br\s*\/?>/gi, " \xB7 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const lines = (t) => String(t ?? "").split(/<br\s*\/?>/i).map(plain3).filter(Boolean);
-    const bare3 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
+    const bare4 = (t) => t.replace(/^[^\p{L}\p{N}]+/u, "");
     let instances = 0, active = null;
     const KEYS = { out: "-", in: "+", width: "w", all: "f", find: "/" };
     function readDoc(md2) {
@@ -21428,18 +22010,18 @@ ${t}`)) say2("Note title saved");
       const textPath = blocks.find((b) => !b.lang && b.lines.some((x2) => x2.includes("\u25BC")))?.lines ?? [];
       const legendTable = tables.find((t) => /legend/i.test(t.section));
       const legend = new Map((legendTable?.rows ?? []).map((r) => [r[1]?.toLowerCase(), { mark: r[0], name: r[1], meaning: r[2] }]));
-      const word4 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
+      const word5 = (key) => new RegExp(`(^|[^\\w])${key}([^\\w]|$)`);
       return {
         legend,
         rowsFor(key) {
           if (!key) return [];
-          const re = word4(key);
+          const re = word5(key);
           return tables.filter((t) => t !== legendTable).flatMap((t) => t.rows.filter((r) => r.some((c) => re.test(c))).map((r) => ({ t, r })));
         },
         // The step's line in the text path and the branch lines under it, as plain items.
         pathFor(key) {
           if (!key) return [];
-          const re = word4(key), at2 = textPath.findIndex((x2) => re.test(x2));
+          const re = word5(key), at2 = textPath.findIndex((x2) => re.test(x2));
           if (at2 < 0) return [];
           const out = [];
           for (let j = at2 + 1; j < textPath.length && /^\s+[│├]/.test(textPath[j]); j++) {
@@ -21485,9 +22067,9 @@ ${t}`)) say2("Note title saved");
       for (let i3 = 0; i3 < s.length; i3++) h = (h << 5) + h + s.charCodeAt(i3) | 0;
       return (h >>> 0).toString(36) + s.length.toString(36);
     };
-    function mount(root2, opts) {
-      const me = ++instances, KEY = "dl-" + (opts.key ?? "lab") + "-", compact = !!opts.compact;
-      const store6 = opts.store ?? {
+    function mount(root2, opts2) {
+      const me = ++instances, KEY = "dl-" + (opts2.key ?? "lab") + "-", compact = !!opts2.compact;
+      const store6 = opts2.store ?? {
         get(k, d) {
           try {
             const v = localStorage.getItem(KEY + k);
@@ -21503,24 +22085,24 @@ ${t}`)) say2("Note title saved");
           }
         }
       };
-      let M = typeof opts.mermaid === "function" ? null : opts.mermaid ?? window.mermaid;
+      let M = typeof opts2.mermaid === "function" ? null : opts2.mermaid ?? window.mermaid;
       const loadMermaid2 = async () => {
-        if (!M) M = await opts.mermaid();
+        if (!M) M = await opts2.mermaid();
         if (!M.__dlInit) {
           M.initialize({ startOnLoad: false, securityLevel: "strict" });
           M.__dlInit = true;
         }
         if (!M.__dlPrimed) {
-          await M.mermaidAPI.getDiagramFromText(opts.src).catch(() => {
+          await M.mermaidAPI.getDiagramFromText(opts2.src).catch(() => {
           });
           M.__dlPrimed = true;
         }
         return M;
       };
-      const srcHash = hashOf2(opts.src);
-      const ownDir = (opts.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
+      const srcHash = hashOf2(opts2.src);
+      const ownDir = (opts2.src.match(/^\s*(?:flowchart|graph)\s+(TB|TD|BT|RL|LR)\b/m)?.[1] ?? "TD").replace("TB", "TD");
       const view = { layout: store6.get("layout", "elk"), dir: store6.get("dir", ownDir), look: store6.get("look", "classic"), style: store6.get("style", "soft"), edges: store6.get("edges", "curved"), mode: compact ? "navigate" : store6.get("mode", "navigate") };
-      const doc = readDoc(opts.md);
+      const doc = readDoc(opts2.md);
       const nameOf8 = (t) => t.split(" \xB7 ")[0];
       const key = (k) => compact ? "" : ` data-key="${esc2(KEYS[k])}"`;
       const seg = (opt2, label2, items) => `<div class="dl-seg" data-opt="${opt2}" role="group" aria-label="${label2}">${items.map(([v, icon3, title2]) => `<button type="button" data-v="${v}" title="${esc2(title2)}" aria-label="${esc2(nameOf8(title2))}">${icon3}</button>`).join("")}</div>`;
@@ -21529,19 +22111,19 @@ ${t}`)) say2("Note title saved");
       const item2 = (attrs, icon3, name2, note2) => `<button type="button" role="menuitem" ${attrs}>${icon3}<span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`;
       const choices = (opt2, label2, items) => `<div class="dl-menu-sec" data-opt="${opt2}" role="group" aria-label="${label2}"><h4>${label2}</h4>${items.map(([v, name2, note2]) => `<button type="button" role="menuitemradio" data-v="${v}"><span><b>${esc2(name2)}</b><small>${esc2(note2)}</small></span></button>`).join("")}</div>`;
       const EXPORTS = [["svg", ICON2.fsvg, "SVG", "The picture, sharp at any size"], ["png", ICON2.fpng, "PNG", "The picture as an image, twice the size"], ["pdf", ICON2.fpdf, "PDF", "One page holding the picture"], ["md", ICON2.fmd, "Markdown", "The mermaid in a fenced block, to paste in a doc"], ["txt", ICON2.ftxt, "Text", "The mermaid source alone"]];
-      const host3 = opts.themeHost ?? document.documentElement;
+      const host3 = opts2.themeHost ?? document.documentElement;
       const tone = () => {
         root2.dataset.tone = host3.dataset.theme === "light" ? "light" : "dark";
       };
       tone();
       root2.classList.add("dl");
       root2.classList.toggle("dl-compact", compact);
-      if (opts.panel === false || compact) root2.classList.add("dl-nopanel");
-      if (opts.height) root2.style.setProperty("--dl-height", opts.height);
+      if (opts2.panel === false || compact) root2.classList.add("dl-nopanel");
+      if (opts2.height) root2.style.setProperty("--dl-height", opts2.height);
       const modeBtn = (m, icon3, name2, note2) => `<button type="button" role="tab" data-mode="${m}" title="${esc2(note2)}">${icon3}<b>${name2}</b></button>`;
       root2.innerHTML = `
       <div class="dl-top">
-        ${opts.title ? `<div class="dl-title"><span class="dl-title-icon">${opts.icon ?? ICON2.diagram}</span><div><b>${esc2(opts.title)}</b><small class="dl-subtitle">${esc2(opts.subtitle ?? "")}</small></div></div>` : ""}
+        ${opts2.title ? `<div class="dl-title"><span class="dl-title-icon">${opts2.icon ?? ICON2.diagram}</span><div><b>${esc2(opts2.title)}</b><small class="dl-subtitle">${esc2(opts2.subtitle ?? "")}</small></div></div>` : ""}
         ${compact ? "" : `<div class="dl-modes" role="tablist" aria-label="How to read the diagram">
           ${modeBtn("navigate", ICON2.navigate, "Navigate", "Hover and click steps")}
           ${modeBtn("focus", ICON2.focus, "Focus", "One step's part of the flow")}
@@ -21560,13 +22142,13 @@ ${t}`)) say2("Note title saved");
         </div>
         <div class="dl-acts">
           ${actBtn2("reset", ICON2.reset, "Put moved boxes back", "", " disabled")}
-          ${(opts.tools ?? []).map((t) => actBtn2(t.act, t.icon, t.title, t.label ?? "", t.pressed != null ? ` aria-pressed="${t.pressed}"` : "")).join("")}
-          ${compact || opts.panel === false ? "" : actBtn2("panel", ICON2.panel, "Side panel", "", ' aria-pressed="true"')}
+          ${(opts2.tools ?? []).map((t) => actBtn2(t.act, t.icon, t.title, t.label ?? "", t.pressed != null ? ` aria-pressed="${t.pressed}"` : "")).join("")}
+          ${compact || opts2.panel === false ? "" : actBtn2("panel", ICON2.panel, "Side panel", "", ' aria-pressed="true"')}
           ${actBtn2("raw", ICON2.code, "Show the mermaid text", "", ' aria-pressed="false"')}
           ${actBtn2("copy", ICON2.copy, "Copy the mermaid source")}
           ${menu2("export", ICON2.save, "Download", EXPORTS.map(([f, icon3, name2, note2]) => item2(`data-export="${f}"`, icon3, name2, note2)).join(""))}
-          ${opts.expand ? actBtn2("expand", ICON2.expand, "Open large \xB7 adds the side panel") : ""}
-          ${opts.onClose ? actBtn2("close", ICON2.close, "Close (Esc)") : ""}
+          ${opts2.expand ? actBtn2("expand", ICON2.expand, "Open large \xB7 adds the side panel") : ""}
+          ${opts2.onClose ? actBtn2("close", ICON2.close, "Close (Esc)") : ""}
         </div>
       </div>
       <div class="dl-main">
@@ -21610,7 +22192,7 @@ ${t}`)) say2("Note title saved");
         }, 2200);
       };
       const graph = { nodes: /* @__PURE__ */ new Map(), edges: [], out: /* @__PURE__ */ new Map(), in: /* @__PURE__ */ new Map(), classes: {} };
-      const titleOf = (id) => bare3(lines(graph.nodes.get(id)?.text)[0] ?? id);
+      const titleOf = (id) => bare4(lines(graph.nodes.get(id)?.text)[0] ?? id);
       const subOf = (id) => lines(graph.nodes.get(id)?.text).slice(1).join(" \xB7 ");
       const kindOf4 = (n) => n.classes.find((c) => graph.classes[c]);
       function keyOf2(id, depth2 = 0) {
@@ -21628,9 +22210,9 @@ ${t}`)) say2("Note title saved");
         return k.key && !k.via ? k.key : id;
       };
       async function readModel() {
-        let m = await opts.cache?.get("m:" + srcHash).catch(() => null);
+        let m = await opts2.cache?.get("m:" + srcHash).catch(() => null);
         if (!m) {
-          const d = await (await loadMermaid2()).mermaidAPI.getDiagramFromText(opts.src);
+          const d = await (await loadMermaid2()).mermaidAPI.getDiagramFromText(opts2.src);
           m = { flow: typeof d.db.getVertices === "function", nodes: [], edges: [], classes: {} };
           if (m.flow) {
             const verts = d.db.getVertices();
@@ -21642,7 +22224,7 @@ ${t}`)) say2("Note title saved");
               if (stroke) m.classes[name2] = { name: name2, hue: stroke };
             }
           }
-          opts.cache?.set("m:" + srcHash, m);
+          opts2.cache?.set("m:" + srcHash, m);
         }
         graph.flow = m.flow;
         for (const n of m.nodes) graph.nodes.set(n.id, n);
@@ -21676,10 +22258,10 @@ ${t}`)) say2("Note title saved");
         const font2 = getComputedStyle(root2).fontFamily;
         const config = graph.flow ? { layout: view.layout, look: view.look, theme: "base", themeVariables: { fontFamily: font2, fontSize: "13.5px" }, flowchart: { padding: 16, wrappingWidth: 240, nodeSpacing: 40, rankSpacing: 56 } } : { theme: root2.dataset.tone === "light" ? "default" : "dark", themeVariables: { fontFamily: font2 } };
         const head = "---\nconfig:\n" + Object.entries(config).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`).join("\n") + "\n---\n";
-        const code2 = head + (graph.flow ? opts.src.replace(/^(\s*)(flowchart|graph)\s+\w+/m, `$1$2 ${view.dir}`) : opts.src);
+        const code2 = head + (graph.flow ? opts2.src.replace(/^(\s*)(flowchart|graph)\s+\w+/m, `$1$2 ${view.dir}`) : opts2.src);
         const ck = `s:${hashOf2(code2)}`;
         const sized = (t) => typeof t === "string" && /viewBox="[-\d.]+ [-\d.]+ [1-9]/.test(t);
-        let svg2 = await opts.cache?.get(ck).catch(() => null);
+        let svg2 = await opts2.cache?.get(ck).catch(() => null);
         if (!sized(svg2)) {
           try {
             const m = await loadMermaid2();
@@ -21694,7 +22276,7 @@ ${t}`)) say2("Note title saved");
             fail(new Error("mermaid drew nothing"));
             return false;
           }
-          opts.cache?.set(ck, svg2);
+          opts2.cache?.set(ck, svg2);
         }
         stage2.querySelector(".dl-msg")?.remove();
         world.innerHTML = svg2;
@@ -22156,13 +22738,13 @@ ${t}`)) say2("Note title saved");
         }).join("") + "</ul>";
       }
       function fromDoc(id, cap) {
-        if (!opts.md) return "";
+        if (!opts2.md) return "";
         const { key: key2, via } = keyOf2(id);
         if (!key2) return "";
         const rows2 = doc.rowsFor(key2), path = doc.pathFor(key2);
         if (!rows2.length && !path.length) return "";
         const skip = (h) => /^(#|mark)$/i.test(h);
-        const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts.file ? `<a href="${esc2(opts.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline2(c)}</dd>` : "").join("")}</dl></section>`;
+        const sec = ({ t, r }) => `<section><header><span>${esc2(t.section.replace(/^[\dA-Z]+\.\s*/, ""))}</span>${opts2.file ? `<a href="${esc2(opts2.file)}#${esc2(t.anchor)}" target="_blank" rel="noopener" title="Open this part of the doc">Open</a>` : ""}</header><dl class="dl-kv">${r.map((c, i3) => c && !skip(t.headers[i3] ?? "") ? `<dt>${esc2(t.headers[i3] ?? "")}</dt><dd>${inline2(c)}</dd>` : "").join("")}</dl></section>`;
         return `<h3>From the doc${via ? `, via ${esc2(key2)}` : ""}</h3><div class="dl-src">` + (path.length ? `<section><header><span>The path</span></header><ul class="dl-steps">${path.map((x2) => `<li>${inline2(x2)}</li>`).join("")}</ul></section>` : "") + rows2.slice(0, cap).map(sec).join("") + "</div>" + (rows2.length > cap ? `<button type="button" class="dl-more" data-more="1">Show ${rows2.length - cap} more</button>` : "");
       }
       panel.addEventListener("click", (e) => {
@@ -22265,8 +22847,8 @@ ${t}`)) say2("Note title saved");
             return;
           }
           const f = focusSet();
-          const list4 = (xs, t) => xs.length ? `<h3>${t} \xB7 ${xs.length}</h3><ul class="dl-links">${xs.map(([n, d]) => `<li><button type="button" data-go="${esc2(n)}"><small>${d === 1 ? "next" : d + " steps"}</small><span>${esc2(titleOf(n))}</span></button></li>`).join("")}</ul>` : "";
-          panel.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES2.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list4(f.before, "Before it") + list4(f.after, "After it") + fromDoc(id, this.cap);
+          const list5 = (xs, t) => xs.length ? `<h3>${t} \xB7 ${xs.length}</h3><ul class="dl-links">${xs.map(([n, d]) => `<li><button type="button" data-go="${esc2(n)}"><small>${d === 1 ? "next" : d + " steps"}</small><span>${esc2(titleOf(n))}</span></button></li>`).join("")}</ul>` : "";
+          panel.innerHTML = card5(id) + `<div class="dl-scope" role="group" aria-label="How far to follow">${SCOPES2.map(([k, l]) => `<button type="button" data-scope="${k}" aria-pressed="${foc.scope === k}">${l}</button>`).join("")}</div>` + list5(f.before, "Before it") + list5(f.after, "After it") + fromDoc(id, this.cap);
         },
         enter() {
           this.refresh();
@@ -22388,7 +22970,7 @@ ${t}`)) say2("Note title saved");
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
       }
-      const fileBase2 = () => (opts.name ?? "diagram").replace(/[^\w.-]+/g, "-");
+      const fileBase2 = () => (opts2.name ?? "diagram").replace(/[^\w.-]+/g, "-");
       function canvas() {
         return new Promise((res, rej) => {
           const img2 = new Image(), scale = 2;
@@ -22459,12 +23041,12 @@ ${xref}
           if (f === "svg") blob = new Blob([snapshot2()], { type: "image/svg+xml" });
           else if (f === "png") blob = await blobOf(await canvas(), "image/png");
           else if (f === "pdf") blob = await pdf(await canvas());
-          else if (f === "md") blob = new Blob([`${opts.name ? `# ${opts.name}
+          else if (f === "md") blob = new Blob([`${opts2.name ? `# ${opts2.name}
 
 ` : ""}\`\`\`mermaid
-${opts.src.replace(/\n?$/, "\n")}\`\`\`
+${opts2.src.replace(/\n?$/, "\n")}\`\`\`
 `], { type: "text/markdown" });
-          else blob = new Blob([opts.src], { type: "text/plain" });
+          else blob = new Blob([opts2.src], { type: "text/plain" });
           save2(blob, name2);
           toast(`Saved ${name2}`);
         } catch (e) {
@@ -22474,7 +23056,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       async function act3(kind) {
         if (kind === "copy") {
           try {
-            await navigator.clipboard.writeText(opts.src);
+            await navigator.clipboard.writeText(opts2.src);
             toast("Mermaid copied");
           } catch (e) {
             toast("Copy was blocked by the browser");
@@ -22490,13 +23072,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
           return;
         }
         if (kind === "expand") {
-          typeof opts.expand === "function" ? opts.expand({ ...opts, compact: false, expand: false }) : openModal();
+          typeof opts2.expand === "function" ? opts2.expand({ ...opts2, compact: false, expand: false }) : openModal();
           return;
         }
         if (kind === "panel") return showPanel(root2.classList.contains("dl-panel-off"));
         if (kind === "raw") return showRaw(!root2.classList.contains("dl-raw-on"));
-        if (kind === "close") return opts.onClose?.();
-        opts.onTool?.(kind, root2.querySelector(`[data-act="${kind}"]`));
+        if (kind === "close") return opts2.onClose?.();
+        opts2.onTool?.(kind, root2.querySelector(`[data-act="${kind}"]`));
       }
       $(".dl-acts").addEventListener("click", (e) => {
         const x2 = e.target.closest("[data-export]");
@@ -22518,13 +23100,13 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       root2.addEventListener("click", (e) => {
         const btn2 = e.target.closest(".dl-menu-btn");
         if (btn2) {
-          const m = btn2.closest(".dl-menu"), list4 = m.querySelector(".dl-menu-list");
+          const m = btn2.closest(".dl-menu"), list5 = m.querySelector(".dl-menu-list");
           closeMenus(m);
-          list4.hidden = !list4.hidden;
-          btn2.setAttribute("aria-expanded", String(!list4.hidden));
-          if (!list4.hidden) {
-            const r = btn2.getBoundingClientRect(), w = list4.offsetWidth, below = innerHeight - r.bottom > list4.offsetHeight + 12;
-            Object.assign(list4.style, { position: "fixed", top: (below ? r.bottom + 6 : Math.max(8, r.top - 6 - list4.offsetHeight)) + "px", left: Math.max(8, Math.min(innerWidth - w - 8, m.closest(".dl-opts") ? r.left : r.right - w)) + "px", right: "auto" });
+          list5.hidden = !list5.hidden;
+          btn2.setAttribute("aria-expanded", String(!list5.hidden));
+          if (!list5.hidden) {
+            const r = btn2.getBoundingClientRect(), w = list5.offsetWidth, below = innerHeight - r.bottom > list5.offsetHeight + 12;
+            Object.assign(list5.style, { position: "fixed", top: (below ? r.bottom + 6 : Math.max(8, r.top - 6 - list5.offsetHeight)) + "px", left: Math.max(8, Math.min(innerWidth - w - 8, m.closest(".dl-opts") ? r.left : r.right - w)) + "px", right: "auto" });
           }
           return;
         }
@@ -22561,7 +23143,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       });
       function showRaw(on) {
         const pre = $(".dl-raw");
-        if (on) pre.textContent = opts.src;
+        if (on) pre.textContent = opts2.src;
         pre.hidden = !on;
         root2.classList.toggle("dl-raw-on", on);
         const b = $('[data-act="raw"]');
@@ -22588,7 +23170,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         wrap2.addEventListener("pointerdown", (e) => {
           if (e.target === wrap2) close();
         });
-        mount(inner, { ...opts, compact: false, expand: false, height: "100%" });
+        mount(inner, { ...opts2, compact: false, expand: false, height: "100%" });
       }
       function setMode(m) {
         if (!modes[m]) m = "navigate";
@@ -22719,7 +23301,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       function fail(e) {
         stage2.querySelector(".dl-msg")?.remove();
         stage2.insertAdjacentHTML("beforeend", `<div class="dl-msg">Could not render this diagram: ${esc2(e?.message ?? e)}</div>`);
-        opts.onError?.(e);
+        opts2.onError?.(e);
       }
       (async () => {
         try {
@@ -22730,14 +23312,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         }
         const sub = $(".dl-subtitle");
         const count3 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-        if (sub) sub.textContent = [opts.subtitle, graph.flow ? `${count3(graph.nodes.size, "step")}, ${count3(graph.edges.length, "link")}` : "Mermaid diagram"].filter(Boolean).join(" \xB7 ");
+        if (sub) sub.textContent = [opts2.subtitle, graph.flow ? `${count3(graph.nodes.size, "step")}, ${count3(graph.edges.length, "link")}` : "Mermaid diagram"].filter(Boolean).join(" \xB7 ");
         paintOpts();
         if (await draw3()) {
           fitDefault(false);
           setMode(view.mode);
         }
         root2.dataset.ready = "1";
-        opts.onReady?.(els2.svg);
+        opts2.onReady?.(els2.svg);
       })();
       return { root: root2, setMode, setOpt, view, fit: () => fitDefault(true) };
     }
@@ -23399,7 +23981,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     const clearCompare = () => {
       comparing.splice(0).forEach((f) => f.querySelector('[data-media="compare"]')?.setAttribute("aria-pressed", "false"));
     };
-    const labelOf = (f) => f.closest("[data-media-label]")?.dataset.mediaLabel || f.dataset.name;
+    const labelOf2 = (f) => f.closest("[data-media-label]")?.dataset.mediaLabel || f.dataset.name;
     box3.addEventListener("click", (e) => {
       const t = e.target;
       const prose = t.closest("img.fe-dv-prose-img");
@@ -23435,7 +24017,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         f.querySelector('[data-media="compare"]').setAttribute("aria-pressed", "true");
         if (comparing.length === 2) {
           const [a, b] = comparing;
-          openCompare(toMedia(a), toMedia(b), [labelOf(a), labelOf(b)], clearCompare);
+          openCompare(toMedia(a), toMedia(b), [labelOf2(a), labelOf2(b)], clearCompare);
         }
       }
     }, true);
@@ -23444,14 +24026,14 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   // src/docview-stage.ts
   var THEME = /^(light|dark)$/i;
   var SIZE = /^(\d{3,4}|phone|mobile|tablet|desktop|narrow|wide)$/i;
-  var word = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  var word2 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   function shotsOf(names2) {
     const parts2 = names2.map((n) => {
-      const words5 = n.split("/").pop().replace(/\.\w+$/, "").split(/[-_ .]+/).filter(Boolean);
+      const words6 = n.split("/").pop().replace(/\.\w+$/, "").split(/[-_ .]+/).filter(Boolean);
       return {
-        theme: words5.find((w) => THEME.test(w))?.toLowerCase() ?? "",
-        size: words5.find((w) => SIZE.test(w))?.toLowerCase() ?? "",
-        rest: words5.filter((w) => !THEME.test(w) && !SIZE.test(w))
+        theme: words6.find((w) => THEME.test(w))?.toLowerCase() ?? "",
+        size: words6.find((w) => SIZE.test(w))?.toLowerCase() ?? "",
+        rest: words6.filter((w) => !THEME.test(w) && !SIZE.test(w))
       };
     });
     const distinct = new Set(parts2.map((p) => p.rest.join(" "))).size;
@@ -23459,7 +24041,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     while (distinct > 1 && parts2.every((p) => p.rest.length > lead + 1 && p.rest[lead] === parts2[0].rest[lead])) lead++;
     const named2 = (number) => parts2.map((p) => {
       const at2 = number || p.rest.length <= lead + 1 || !/^[a-z]?\d{1,3}$/i.test(p.rest[lead]) ? lead : lead + 1;
-      return { theme: p.theme, size: p.size, screen: word(p.rest.slice(at2).join(" ") || "Screen") };
+      return { theme: p.theme, size: p.size, screen: word2(p.rest.slice(at2).join(" ") || "Screen") };
     });
     const short = named2(false);
     return new Set(short.map((s) => JSON.stringify(s))).size === names2.length ? short : named2(true);
@@ -23472,7 +24054,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     <button type="button" class="btn" data-icon data-size="sm" data-tone-set="light" aria-pressed="false" title="Light pictures" aria-label="Light pictures">${UI_ICON.appearance}</button><button type="button" class="btn" data-icon data-size="sm" data-tone-set="dark" aria-pressed="false" title="Dark pictures" aria-label="Dark pictures">${UI_ICON.moon}</button></span>`;
   function nearest2(shots, want) {
     const mine2 = shots.map((s, i3) => ({ s, i: i3 })).filter((x2) => x2.s.of === want.of);
-    const same2 = mine2.filter((x2) => x2.s.screen === want.screen), of = same2.length || !want.of ? same2 : mine2;
+    const same4 = mine2.filter((x2) => x2.s.screen === want.screen), of = same4.length || !want.of ? same4 : mine2;
     const score2 = (s) => (want.theme && s.theme === want.theme ? 2 : 0) + (want.size && s.size === want.size ? 1 : 0);
     return of.reduce((best, x2) => score2(x2.s) > score2(best.s) ? x2 : best, of[0])?.i ?? 0;
   }
@@ -23535,7 +24117,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       widths2.hidden = values.length < 2;
       widths2.innerHTML = values.length < 2 ? "" : values.map((v) => {
         const there = mine2.some((s) => s.screen === on.screen && s.size === v && s.theme === on.theme);
-        return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on.size}" title="${there ? word(v) : `${word(v)}, in another theme`}">${word(v)}</button>`;
+        return `<button type="button" class="btn" data-size="sm" data-value="${esc(v)}" aria-pressed="${v === on.size}" title="${there ? word2(v) : `${word2(v)}, in another theme`}">${word2(v)}</button>`;
       }).join("");
       stage2.querySelectorAll(".fe-dv-stage-pick").forEach((b) => {
         const is = b.dataset.screen === on.screen;
@@ -23586,8 +24168,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
       else if (v) {
         const shots = shotsIn.get(stage2), on = shots[now2.get(stage2)];
         const value2 = v.dataset.value;
-        const same2 = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2 && x2.theme === on.theme);
-        show(stage2, same2 >= 0 ? same2 : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2));
+        const same4 = shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2 && x2.theme === on.theme);
+        show(stage2, same4 >= 0 ? same4 : shots.findIndex((x2) => x2.of === on.of && x2.screen === on.screen && x2.size === value2));
         stage2.querySelector(`[data-var="size"] [data-value="${CSS.escape(value2)}"]`)?.focus();
       }
     });
@@ -23633,65 +24215,6 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     });
   }
 
-  // src/dp-capture-cards.ts
-  var captureGroup = (c) => c.group || "Your input";
-  var takesKind = (c, kind) => !c.accept?.length || c.accept.includes(kind);
-  var clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-  var isLine = (c, t) => t.kind === "audio" && t.line !== void 0 && t.line < (c.prompts?.length ?? 0);
-  var act = (what, n, icon3, title2, tone = "") => `<button type="button" class="btn" data-icon data-size="sm"${tone ? ` data-tone="${tone}"` : ""} data-cap="${what}" data-n="${n}" title="${esc(title2)}" aria-label="${esc(title2)}">${icon3}</button>`;
-  var takeActs = (t, name2, playing) => `<span class="fe-dp-cap-acts">
-    <button type="button" class="btn" data-size="sm" data-cap="play" data-n="${t.n}" aria-pressed="${playing}" title="${esc(`${playing ? "Stop" : "Play"} ${name2}${t.mic ? `. ${t.mic}` : ""}`)}">${playing ? UI_ICON.stop : UI_ICON.play}<span>${t.seconds === void 0 ? "Play" : clock(Math.max(1, Math.round(t.seconds)))}</span></button>
-    ${act("redo", t.n, UI_ICON.reset, `Record ${name2} again`)}${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span>`;
-  var heardHtml = (t, reading) => t.words ? `<q class="fe-dp-cap-heard">${esc(t.words)}</q>` : reading.has(takeKey(t)) ? '<span class="fe-dp-cap-heard" data-state="loading">Reading</span>' : t.words === "" ? '<span class="fe-dp-cap-heard">No words</span>' : "";
-  var takeKey = (t) => `${t.id}/${t.n}`;
-  function linesHtml(c, takes, at2, playing, reading = /* @__PURE__ */ new Set()) {
-    return (c.prompts ?? []).map((p, i3) => {
-      const t = takes.find((x2) => x2.line === i3 && x2.kind === "audio");
-      return `<li class="fe-dp-cap-line" data-line="${i3}"${i3 === at2 ? ' aria-current="step"' : ""}${t ? " data-got" : ""}>
-      <kbd class="fe-dp-num">${i3 + 1}</kbd><span class="fe-dp-cap-words">${esc(p)}</span>${t ? takeActs(t, `line ${i3 + 1}`, playing === t.n) + heardHtml(t, reading) : ""}</li>`;
-    }).join("");
-  }
-  function keptHtml(c, takes, base5, playing, reading = /* @__PURE__ */ new Set()) {
-    let nth = 0;
-    return takes.filter((t) => !isLine(c, t)).map((t) => {
-      const name2 = t.name || (t.kind === "audio" ? `Take ${++nth}` : t.file.split("/").pop()), href = esc(base5 + t.file);
-      if (t.kind === "audio") return `<li class="fe-dp-cap-item">${UI_ICON.mic}<span class="fe-dp-cap-name">${esc(name2)}</span>${takeActs(t, name2, playing === t.n)}${heardHtml(t, reading)}</li>`;
-      const pic2 = t.kind === "image" ? `<img src="${href}" alt="" loading="lazy">` : UI_ICON.file;
-      return `<li class="fe-dp-cap-item">${pic2}<a class="fe-dp-cap-name" href="${href}" target="_blank" rel="noopener">${esc(name2)}</a>
-      <span class="fe-dp-cap-size">${esc(fmtSize(t.bytes))}</span><span class="fe-dp-cap-acts">${act("drop", t.n, UI_ICON.trash, `Delete ${name2}`, "danger")}</span></li>`;
-    }).join("");
-  }
-  function tallyOf(c, list4) {
-    const mine2 = list4.takes.filter((t) => t.id === c.id), text2 = !!list4.texts[c.id]?.trim();
-    if (mine2.length && !text2 && mine2.every((t) => isLine(c, t))) return `${new Set(mine2.map((t) => t.line)).size}/${c.prompts.length}`;
-    const n = mine2.length + (text2 ? 1 : 0);
-    return n ? String(n) : "";
-  }
-  function captureHtml(c, context) {
-    const voice = takesKind(c, "audio"), files2 = voice || takesKind(c, "image") || takesKind(c, "file");
-    const pick = takesKind(c, "file") ? "" : [takesKind(c, "image") ? "image/*" : "", voice ? "audio/*" : ""].filter(Boolean).join(",");
-    return `<article class="card fe-dp-card" data-id="${esc(c.id)}" data-kind="capture" tabindex="-1">
-    <header class="fe-dp-card-head"><h3 class="fe-dp-q">${esc(c.title || c.id)}</h3><span class="badge fe-dp-cap-tally" data-size="sm" data-tone="quiet"${c.optional ? "" : " hidden"}>${c.optional ? "Optional" : ""}</span></header>
-    ${context}
-    ${c.prompts?.length ? `<ol class="fe-dp-cap-lines">${linesHtml(c, [], 0, null)}</ol>` : ""}
-    ${files2 ? `<div class="fe-dp-cap-tools">
-      ${voice ? `<button type="button" class="btn" data-variant="solid" data-cap="record" title="Record">${UI_ICON.mic}<span>Record</span></button>
-      <span class="fe-dp-cap-live" hidden><i></i><span class="fe-dp-cap-time">0:00</span></span>` : ""}
-      <button type="button" class="btn" data-variant="outline" data-cap="attach" title="Pick files, or drop or paste them here">${UI_ICON.attach}<span>Attach</span></button>
-      <input type="file" multiple hidden data-cap-files${pick ? ` accept="${pick}"` : ""}>
-      ${voice ? `<input type="file" hidden data-cap-voice accept="audio/*" capture="user"><span class="fe-dp-cap-mic" hidden>${ddHtml(`fe-dp-mic-${esc(c.id)}`, [], "Microphone", "quiet")}</span>` : ""}
-    </div>` : ""}
-    <p class="notice" role="status" hidden></p>
-    <ul class="fe-dp-cap-kept" hidden></ul>
-    ${takesKind(c, "text") ? `<div class="fe-dp-note"><textarea class="tb" data-cap-text rows="2" placeholder="${voice ? "Or type it" : "Type here"}" aria-label="${esc(c.title || c.id)}"></textarea>${gripHtml}</div>` : ""}
-  </article>`;
-  }
-  function captureBands(cfg) {
-    const bands = /* @__PURE__ */ new Map();
-    for (const c of cfg.captures ?? []) bands.set(captureGroup(c), [...bands.get(captureGroup(c)) ?? [], c]);
-    return bands;
-  }
-
   // src/dp-cards.ts
   var md = (text2, base5) => `<div class="fe-dp-md">${renderMarkdown(homeInFull(text2).replace(/([^\n])\n(?!\n)/g, "$1  \n"), base5)}</div>`;
   var isLaidOut = (text2) => /[─│┌┐└┘├┤═║╭╮╰╯]/.test(text2) || /\S {3,}\S/.test(text2);
@@ -23720,8 +24243,8 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     return shots.findIndex((o) => o.theme && o.theme !== s.theme && o.screen === s.screen && o.size === s.size);
   };
   var twins = (...sets) => sets.some((ms) => tonesOf(ms.map((m) => m.name)).some(Boolean));
-  function optionHtml(d, o, n, base5, none2 = false, words5 = false) {
-    const imgs = words5 ? [] : mediaList(o.images, base5), tones = tonesOf(imgs.map((m) => m.name));
+  function optionHtml(d, o, n, base5, none2 = false, words6 = false) {
+    const imgs = words6 ? [] : mediaList(o.images, base5), tones = tonesOf(imgs.map((m) => m.name));
     const spots = imgs.length - tones.filter((t) => t).length / 2;
     const twin = tones[0] ? twinOf(imgs, 0) : -1;
     return `<label class="fe-dp-opt${imgs.length ? " tile" : ""}${none2 ? " none" : ""}" data-code="${esc(o.code)}" data-media-label="${esc(`${o.code} \xB7 ${o.label}`)}" data-media-choice="${esc(o.code)}" data-media-name="${esc(o.label)}" data-media-num="${n}"${o.rec ? " data-media-rec" : ""} title="Answer code ${esc(o.code)}">
@@ -23997,7 +24520,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     ["ready", "ready"],
     ["parked|paused|deferred", "parked"],
     ["done|complete|completed|shipped|merged|closed|live|on production|ruled|approved", "done"]
-  ].map(([words5, s]) => [new RegExp(`^(?:${words5})${AFTER}`, "i"), s]);
+  ].map(([words6, s]) => [new RegExp(`^(?:${words6})${AFTER}`, "i"), s]);
   function leadState(text2) {
     for (const [re, state2] of LEADS) {
       const m = re.exec(text2);
@@ -24018,10 +24541,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
         b.className = "fe-stw";
         b.dataset.state = lead.state;
         const from = at2.data.length - at2.data.trimStart().length;
-        const word4 = from ? at2.splitText(from) : at2;
-        word4.splitText(lead.word.length);
-        word4.replaceWith(b);
-        b.append(word4);
+        const word5 = from ? at2.splitText(from) : at2;
+        word5.splitText(lead.word.length);
+        word5.replaceWith(b);
+        b.append(word5);
       }
     }
   }
@@ -24038,10 +24561,10 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
   var SHORT_ID = 4;
   var TAIL = 120;
   function outlineHtml(items, title2) {
-    let group;
+    let group2;
     const rows2 = items.map((it) => {
-      const head = it.group && it.group !== group ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : "";
-      group = it.group;
+      const head = it.group && it.group !== group2 ? `<li class="fe-dv-outline-grp">${esc(it.group)}</li>` : "";
+      group2 = it.group;
       const shortId = !it.quietId && it.id.length <= SHORT_ID;
       return `${head}<li><button type="button" class="row fe-dv-outline-row" data-target="${esc(it.id)}" data-state="${esc(it.state ?? "")}" title="${esc(shortId ? it.label : `${it.id}: ${it.label}`)}">
       <i></i>${shortId ? `<span class="fe-dv-outline-id">${esc(it.id)}</span>` : ""}<span class="fe-dv-outline-lbl">${esc(it.label)}</span><span class="fe-dv-outline-val">${esc(it.value ?? "")}</span>
@@ -24111,7 +24634,7 @@ ${opts.src.replace(/\n?$/, "\n")}\`\`\`
     crop: ddHtml(`${id}-crop`, CROPS, "Cut every picture to one shape", size),
     text: sliderHtml(`${id}-text`, TEXTS, "%", "Text size")
   });
-  var nearest3 = (list4, n) => list4.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
+  var nearest3 = (list5, n) => list5.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
   function wireLookControls(id) {
     const at2 = (k) => document.getElementById(`${id}-${k}`);
     const paint3 = () => {
@@ -24297,252 +24820,6 @@ ${added}`;
     }
   };
 
-  // src/mic.ts
-  var KINDS2 = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
-  var VOICE_BITS = 96e3;
-  var toBase64 = (b) => new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(String(r.result).split(",")[1] ?? "");
-    r.onerror = () => rej(r.error);
-    r.readAsDataURL(b);
-  });
-  var MicError = class extends Error {
-    constructor(code2, message = "") {
-      super(message || code2);
-      this.code = code2;
-    }
-  };
-  var micError = (e) => new MicError(e?.name || "Error", e?.message);
-  var list2 = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label).map((d) => ({ id: d.deviceId, name: d.label }));
-  function meter(stream, level2) {
-    const ctx2 = new AudioContext(), ear = ctx2.createAnalyser();
-    ctx2.createMediaStreamSource(stream).connect(ear);
-    void ctx2.resume().catch(() => {
-    });
-    const wave = new Float32Array(ear.fftSize);
-    const t = setInterval(() => {
-      if (ctx2.state !== "running") return;
-      ear.getFloatTimeDomainData(wave);
-      level2(Math.min(1, wave.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
-    }, 100);
-    return () => {
-      clearInterval(t);
-      void ctx2.close().catch(() => {
-      });
-    };
-  }
-  function localMic() {
-    let now2 = null;
-    return {
-      list: list2,
-      async start(device, on) {
-        if (now2) throw new MicError("Busy");
-        let stream;
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: device ? { deviceId: { ideal: device } } : true });
-        } catch (e) {
-          throw micError(e);
-        }
-        const track2 = stream.getAudioTracks()[0], parts2 = [];
-        const rec = new MediaRecorder(stream, { mimeType: KINDS2.find((k) => MediaRecorder.isTypeSupported(k)), audioBitsPerSecond: VOICE_BITS });
-        rec.ondataavailable = (e) => {
-          if (e.data.size) parts2.push(e.data);
-        };
-        const going = new Promise((res) => {
-          rec.onstart = () => res();
-        });
-        rec.start(1e3);
-        await going;
-        now2 = { rec, stream, parts: parts2, from: performance.now(), mic: track2.label, quiet: meter(stream, on.level) };
-        track2.onended = () => on.ended();
-        return { mic: track2.label, mics: await list2() };
-      },
-      async stop() {
-        const t = now2;
-        now2 = null;
-        if (!t) throw new MicError("NotRecording");
-        const seconds = (performance.now() - t.from) / 1e3;
-        if (t.rec.state !== "inactive") await new Promise((res) => {
-          t.rec.onstop = () => res();
-          t.rec.stop();
-        });
-        t.quiet();
-        t.stream.getTracks().forEach((x2) => x2.stop());
-        const blob = new Blob(t.parts, { type: t.rec.mimeType });
-        return { base64: await toBase64(blob), mime: t.rec.mimeType, bytes: blob.size, seconds, mic: t.mic };
-      }
-    };
-  }
-
-  // src/mic-frame.ts
-  var READY_MS = 5e3;
-  var frame2 = () => {
-    let f;
-    return {
-      put: (url) => new Promise((ok) => {
-        f = document.createElement("iframe");
-        f.src = url;
-        f.allow = "microphone; autoplay";
-        f.className = "fe-recorder";
-        f.tabIndex = -1;
-        f.setAttribute("aria-hidden", "true");
-        f.onload = () => ok();
-        document.body.append(f);
-      }),
-      away: () => f.remove()
-    };
-  };
-  var frameMic = () => recorderAt(frame2());
-  function recorderAt(place2) {
-    let on = null, seq2 = 0;
-    let opening = null;
-    const waiting = /* @__PURE__ */ new Map();
-    const open2 = () => opening ??= new Promise((ok, no) => {
-      const key = crypto.randomUUID();
-      const fail = () => {
-        clearTimeout(late);
-        opening = null;
-        place2.away();
-        no(new MicError("NoRecorder", "the recorder did not open"));
-      };
-      const late = setTimeout(fail, READY_MS);
-      place2.put(`${chrome.runtime.getURL("recorder.html")}#${key}`).then(() => {
-        const port = chrome.runtime.connect({ name: `bfb-recorder:${key}` });
-        port.onMessage.addListener((m) => {
-          if (m.ready) {
-            clearTimeout(late);
-            ok(port);
-            return;
-          }
-          if (m.level !== void 0) {
-            on?.level(m.level);
-            return;
-          }
-          if (m.ended) {
-            on?.ended();
-            return;
-          }
-          const w = waiting.get(m.n);
-          waiting.delete(m.n);
-          if (m.code) w?.no(new MicError(m.code, m.message));
-          else w?.ok(m.value);
-        });
-        port.onDisconnect.addListener(() => {
-          opening = null;
-          place2.away();
-          for (const w of waiting.values()) w.no(new MicError("NoRecorder", "the recorder closed"));
-          waiting.clear();
-        });
-      }).catch(fail);
-    });
-    const ask = async (what) => {
-      const port = await open2(), n = ++seq2;
-      return new Promise((ok, no) => {
-        waiting.set(n, { ok: (v) => ok(v), no });
-        port.postMessage({ n, ...what });
-      });
-    };
-    return {
-      list: () => ask({ ask: "list" }),
-      start: (device, events) => {
-        on = events;
-        return ask({ ask: "start", device });
-      },
-      stop: () => ask({ ask: "stop" }).finally(() => {
-        on = null;
-      })
-    };
-  }
-
-  // src/voice-mic.ts
-  var micPref = textPref("bfb-dp-mic-v1", "");
-  var MIC_WORDS = {
-    NotAllowedError: "Microphone blocked. Allow it when Chrome asks, and for Chrome in macOS Settings, Privacy, Microphone.",
-    NoAsk: "This site blocks the microphone. Press Talk in bfb once to allow it.",
-    NotFoundError: "No microphone found.",
-    Busy: "Already recording on this page.",
-    NotReadableError: "The microphone is in use by another app."
-  };
-  var micWords = (e, doing = "Recording") => MIC_WORDS[e?.code ?? ""] ?? errorText(e, doing);
-  var mic;
-  var pageMic = () => mic ??= location.protocol === "file:" ? frameMic() : navigator.mediaDevices && "MediaRecorder" in window ? localMic() : null;
-  var current4 = null;
-  function listen(to, { mic: m = pageMic(), ears = macEars, form: form2 = false } = {}) {
-    current4?.cancel();
-    let dropped = false, stopAsked = false, live3 = false, from = 0;
-    const end = () => {
-      if (current4 === me) current4 = null;
-      to.state("off");
-    };
-    const finish2 = async () => {
-      live3 = false;
-      to.state("writing");
-      try {
-        const take = await m.stop();
-        if (dropped) return;
-        const text2 = await ears.hear(take.base64, take.mime);
-        if (dropped) return;
-        end();
-        if (text2) to.words(text2);
-        else to.failed("Nothing heard");
-      } catch (e) {
-        if (!dropped) {
-          end();
-          to.failed(micWords(e, "Listening"));
-        }
-      }
-    };
-    const me = {
-      stop() {
-        if (live3) void finish2();
-        else stopAsked = true;
-      },
-      cancel() {
-        if (dropped) return;
-        dropped = true;
-        if (live3) {
-          live3 = false;
-          void m?.stop().catch(() => {
-          });
-        }
-        end();
-      }
-    };
-    current4 = me;
-    if (!m) {
-      end();
-      to.failed("This page cannot use a microphone.");
-      return me;
-    }
-    to.state("starting");
-    void ears.warm(form2).catch(() => {
-    });
-    m.start(micPref.get(), {
-      level: (v) => {
-        if (live3) to.level(v, (performance.now() - from) / 1e3);
-      },
-      ended: () => {
-        if (live3) void finish2();
-      }
-    }).then(() => {
-      if (dropped) {
-        void m.stop().catch(() => {
-        });
-        return;
-      }
-      live3 = true;
-      from = performance.now();
-      to.state("listening");
-      if (stopAsked) void finish2();
-    }, (e) => {
-      if (!dropped) {
-        end();
-        to.failed(micWords(e, "Listening"));
-      }
-    });
-    return me;
-  }
-
   // src/dp-captures.ts
   var MOST_MB = 45;
   var SILENT = 0.01;
@@ -24632,9 +24909,9 @@ ${added}`;
       stop,
       of: (b) => at2?.id === b.cap.id ? at2.n : null,
       toggle(b, t) {
-        const same2 = at2?.id === t.id && at2.n === t.n;
+        const same4 = at2?.id === t.id && at2.n === t.n;
         stop();
-        if (same2) return;
+        if (same4) return;
         at2 = { id: t.id, n: t.n };
         audio.src = base5 + t.file;
         audio.play().catch((e) => {
@@ -24649,11 +24926,11 @@ ${added}`;
   function wireRecorder(shelf, stopPlaying, redraw) {
     const mic2 = pageMic();
     let mics = [], busy2 = false;
-    let live3 = null;
+    let live4 = null;
     const finish2 = async () => {
-      const { box: b, tick: tick2, heard: heard2, peak } = live3;
-      live3 = null;
-      clearInterval(tick2);
+      const { box: b, tick: tick3, heard: heard2, peak } = live4;
+      live4 = null;
+      clearInterval(tick3);
       const line2 = nextLine(b, shelf), replace = b.redo ?? shelf.of(b).find((t) => isTake(t, line2))?.n;
       redraw(b);
       try {
@@ -24678,20 +24955,20 @@ ${added}`;
       try {
         const got = await mic2.start(micPref.get(), {
           level: (v) => {
-            if (live3) {
-              live3.heard = true;
-              live3.peak = Math.max(live3.peak, v);
+            if (live4) {
+              live4.heard = true;
+              live4.peak = Math.max(live4.peak, v);
               bar2.style.setProperty("--lv", String(Math.sqrt(v)));
             }
           },
           ended: () => {
-            if (live3) void alone(finish2);
+            if (live4) void alone(finish2);
           }
         });
         mics = got.mics;
         time.textContent = "0:00";
-        live3 = { box: b, from: Date.now(), peak: 0, heard: false, tick: setInterval(() => {
-          if (live3) time.textContent = clock((Date.now() - live3.from) / 1e3);
+        live4 = { box: b, from: Date.now(), peak: 0, heard: false, tick: setInterval(() => {
+          if (live4) time.textContent = clock((Date.now() - live4.from) / 1e3);
         }, 250) };
         redraw(b);
         const used = mics.find((m) => m.name === got.mic);
@@ -24709,16 +24986,16 @@ ${added}`;
       });
     };
     return {
-      live: () => live3?.box ?? null,
+      live: () => live4?.box ?? null,
       /** Stop and save a take that is running or being saved. */
       settle: async () => {
         await now2;
-        if (live3) await alone(finish2);
+        if (live4) await alone(finish2);
       },
       /** Start in this box, or stop there; a take running in another box is saved first. */
       toggle: (b) => alone(async () => {
-        const was = live3?.box;
-        if (live3) await finish2();
+        const was = live4?.box;
+        if (live4) await finish2();
         if (was !== b) await begin(b);
       }),
       /** Ask for the microphones' names, which Chrome gives once one has been allowed. */
@@ -24730,7 +25007,7 @@ ${added}`;
       paint(b) {
         const btn2 = part(b, '[data-cap="record"]');
         if (!btn2) return;
-        const on = live3?.box === b, line2 = nextLine(b, shelf), done = !on && !!b.cap.prompts?.length && line2 === null;
+        const on = live4?.box === b, line2 = nextLine(b, shelf), done = !on && !!b.cap.prompts?.length && line2 === null;
         const again = b.redo !== null || shelf.of(b).some((t) => isTake(t, line2));
         btn2.innerHTML = on ? `${UI_ICON.stop}<span>Stop</span>` : `${UI_ICON.mic}<span>${again ? "Redo" : "Record"}${line2 === null ? "" : ` line ${line2 + 1}`}</span>`;
         btn2.toggleAttribute("data-live", on);
@@ -24740,7 +25017,7 @@ ${added}`;
         part(b, ".fe-dp-cap-mic").hidden = !mics.length;
         if (!mics.length) return;
         const dd = part(b, ".fe-dp-cap-mic .fe-dd");
-        dd.querySelector("button").disabled = !!live3;
+        dd.querySelector("button").disabled = !!live4;
         dd.setOptions(mics.map((m) => ({ value: m.id, label: m.name, icon: UI_ICON.mic })));
         dd.value = mics.some((m) => m.id === micPref.get()) ? micPref.get() : mics[0].id;
       }
@@ -24764,12 +25041,12 @@ ${added}`;
     }
   }
   function wireText(root2, boxOf2, texts) {
-    const typed = (e, wait) => {
+    const typed2 = (e, wait) => {
       const t = e.target, b = "capText" in t.dataset ? boxOf2(t) : void 0;
       if (b) texts.typed(b.cap.id, t.value, wait);
     };
-    root2.addEventListener("input", (e) => typed(e, true));
-    root2.addEventListener("change", (e) => typed(e, false));
+    root2.addEventListener("input", (e) => typed2(e, true));
+    root2.addEventListener("change", (e) => typed2(e, false));
   }
   function wireDrops(b, shelf) {
     const taken = (e, dt) => {
@@ -24988,39 +25265,6 @@ ${more}` : more;
     return { item: item2, was: c.from && label(c.from), now: label(c.to) };
   }
 
-  // src/said-card.ts
-  var ACT = {
-    undo: { icon: UI_ICON.reset, label: "Undo" },
-    keep: { icon: UI_ICON.notes, label: "Keep words", tip: "Add your words to the notes" },
-    copy: { icon: UI_ICON.copy, label: "Copy words" },
-    again: { icon: UI_ICON.mic, label: "Speak" },
-    stop: { icon: UI_ICON.stop, label: "Stop" },
-    close: { icon: UI_ICON.close, label: "Close", bare: true }
-  };
-  var actHtml = (a) => {
-    const { icon: icon3, label, tip, bare: bare3 } = ACT[a];
-    return `<button type="button" class="btn"${bare3 ? " data-icon" : ""} data-size="sm" data-said="${a}"${bare3 || tip ? ` title="${tip ?? label}"` : ""}${bare3 ? ` aria-label="${label}"` : ""}>${icon3}${bare3 ? "" : label}</button>`;
-  };
-  var saidHead = (words5, acts = []) => `<p class="fe-dp-said-head"><strong role="status">${esc(words5)}</strong>${[...acts, "close"].map(actHtml).join("")}</p>`;
-  var saidWords = (said2) => said2 ? `<q class="fe-dp-said-words">${esc(said2)}</q>` : "";
-  var saidList = (rows2) => rows2.length ? `<ul class="fe-dp-said-list">${rows2.map((r) => `<li><button type="button" class="row" data-go="${esc(r.id)}"><span class="fe-dp-said-item">${esc(r.item)}</span><span class="fe-dp-said-now">${r.was ? `<s>${esc(r.was)}</s> ` : ""}${r.quoted ? `<q>${esc(r.now)}</q>` : esc(r.now)}</span></button></li>`).join("")}</ul>` : "";
-  function listenInto(card5, to, acts, how) {
-    card5.innerHTML = `<p class="fe-dp-said-head"><strong role="status">Listening</strong><span class="fe-talk-live" aria-hidden="true"><i></i></span><span class="fe-dp-said-time"></span>${acts.map(actHtml).join("")}</p>`;
-    const bar2 = card5.querySelector(".fe-talk-live"), time = card5.querySelector(".fe-dp-said-time");
-    return listen({
-      state: (s) => {
-        if (s === "writing") card5.innerHTML = saidHead("Writing it down");
-        to.state(s);
-      },
-      level: (v, seconds) => {
-        bar2.style.setProperty("--lv", String(Math.sqrt(v)));
-        time.textContent = clock(seconds);
-      },
-      words: to.words,
-      failed: to.failed
-    }, { form: true, ...how });
-  }
-
   // src/dp-speak.ts
   var speakBtnHtml = () => `<button type="button" class="btn" id="fe-dp-speak" title="Say your answers" hidden>${UI_ICON.mic}<span>Speak</span></button>`;
   var saidHtml = () => '<section class="card fe-dp-said" id="fe-dp-said" aria-label="What you said" hidden></section>';
@@ -25045,7 +25289,7 @@ ${more}` : more;
       card5.hidden = false;
       card5.innerHTML = body + saidWords(said2);
     };
-    const listHtml2 = (list4) => saidList(list4.map((c) => ({ id: c.id, ...changeWords(cfg, c), quoted: c.kind === "note" || c.kind === "end" })));
+    const listHtml2 = (list5) => saidList(list5.map((c) => ({ id: c.id, ...changeWords(cfg, c), quoted: c.kind === "note" || c.kind === "end" })));
     let changes = [], unread = "";
     const apply2 = (said2, got, why = "") => {
       changes = got ?? (cfg.notes === false ? [] : [asNote(host3.state(), said2)]);
@@ -25597,18 +25841,18 @@ ${more}` : more;
     markRail = followOutline(rail, box3, cards2(), goTo, () => current5, () => box3.querySelector(".fe-dp-bar")?.offsetHeight ?? 0);
     const reachable = () => cards2().filter((c) => one() ? !box3.classList.contains("flagged-only") || !!c.dataset.flag : c.offsetParent !== null);
     const step2 = (by) => {
-      const list4 = reachable();
-      if (!list4.length) return;
-      const at2 = current5 ? list4.indexOf(current5) : -1;
-      focusCard(list4[Math.max(0, Math.min(list4.length - 1, at2 < 0 ? by > 0 ? 0 : list4.length - 1 : at2 + by))]);
+      const list5 = reachable();
+      if (!list5.length) return;
+      const at2 = current5 ? list5.indexOf(current5) : -1;
+      focusCard(list5[Math.max(0, Math.min(list5.length - 1, at2 < 0 ? by > 0 ? 0 : list5.length - 1 : at2 + by))]);
     };
     const one = () => box3.classList.contains("one");
     const paintStep = () => {
-      const list4 = reachable(), at2 = current5 ? list4.indexOf(current5) : -1;
-      box3.querySelector("#fe-dp-at").textContent = `${at2 + 1} of ${list4.length}`;
+      const list5 = reachable(), at2 = current5 ? list5.indexOf(current5) : -1;
+      box3.querySelector("#fe-dp-at").textContent = `${at2 + 1} of ${list5.length}`;
       box3.querySelector("#fe-dp-prev").disabled = at2 <= 0;
-      box3.querySelector("#fe-dp-next").disabled = at2 < 0 || at2 >= list4.length - 1;
-      box3.classList.toggle("at-end", at2 === list4.length - 1);
+      box3.querySelector("#fe-dp-next").disabled = at2 < 0 || at2 >= list5.length - 1;
+      box3.classList.toggle("at-end", at2 === list5.length - 1);
     };
     const setOne = (on) => {
       if (on && !current5) {
@@ -25684,23 +25928,23 @@ ${more}` : more;
       if (id) goTo(id);
       else endNotes();
     }, at: () => current5?.dataset.id ?? "", toast });
-    const live3 = () => !box3.hidden;
-    bind("dp-speak", speak.toggle, live3);
-    bind("dp-next", () => step2(1), live3);
-    bind("dp-prev", () => step2(-1), live3);
-    bind("dp-one", toggleOne, live3);
+    const live4 = () => !box3.hidden;
+    bind("dp-speak", speak.toggle, live4);
+    bind("dp-next", () => step2(1), live4);
+    bind("dp-prev", () => step2(-1), live4);
+    bind("dp-one", toggleOne, live4);
     bind("dp-shot", (k) => {
       const c = current5 ?? cards2().find((x2) => x2.querySelector(".fe-dv-stage"));
       if (c) stages.step(c, k === "\u2190" ? -1 : 1);
-    }, () => live3() && !!box3.querySelector(".fe-dv-stage-rail"));
+    }, () => live4() && !!box3.querySelector(".fe-dv-stage-rail"));
     bind("dp-first", () => {
       const l = reachable();
       if (l[0]) focusCard(l[0]);
-    }, live3);
+    }, live4);
     bind("dp-last", () => {
       const l = reachable();
       if (l.length) focusCard(l[l.length - 1]);
-    }, live3);
+    }, live4);
     bind("dp-pick", (k) => {
       const n = Number(k?.slice(-1));
       const r = current5?.dataset.kind === "decision" ? current5.querySelectorAll('input[type="radio"]')[n - 1] : void 0;
@@ -25708,30 +25952,30 @@ ${more}` : more;
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current5?.dataset.kind === "decision");
+    }, () => live4() && current5?.dataset.kind === "decision");
     bind("dp-agree", () => {
       const sw2 = current5?.querySelector(".fe-dp-agree-sw");
       if (sw2) {
         sw2.checked = !sw2.checked;
         sw2.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }, () => live3() && current5?.dataset.kind === "section");
-    bind("dp-record", () => captures.record(current5), () => live3() && current5?.dataset.kind === "capture");
-    bind("dp-note", () => current5 && openNote2(current5), () => live3() && notesAllowed && !!current5 && current5.dataset.kind !== "capture");
-    bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live3() && notesAllowed);
-    bind("dp-end-notes", endNotes, () => live3() && notesAllowed);
-    bind("dp-flagged", () => flaggedOnly(!box3.classList.contains("flagged-only")), live3);
-    bind("dp-theme", () => runCommand("theme"), live3);
-    bind("dp-panel", () => answer2?.togglePanel(), live3);
-    bind("dp-copy", () => void answer2?.copy(), live3);
-    bind("dp-submit", () => void answer2?.submit(), live3);
+    }, () => live4() && current5?.dataset.kind === "section");
+    bind("dp-record", () => captures.record(current5), () => live4() && current5?.dataset.kind === "capture");
+    bind("dp-note", () => current5 && openNote2(current5), () => live4() && notesAllowed && !!current5 && current5.dataset.kind !== "capture");
+    bind("dp-notes-all", () => allNotes(!notesOn.get()), () => live4() && notesAllowed);
+    bind("dp-end-notes", endNotes, () => live4() && notesAllowed);
+    bind("dp-flagged", () => flaggedOnly(!box3.classList.contains("flagged-only")), live4);
+    bind("dp-theme", () => runCommand("theme"), live4);
+    bind("dp-panel", () => answer2?.togglePanel(), live4);
+    bind("dp-copy", () => void answer2?.copy(), live4);
+    bind("dp-submit", () => void answer2?.submit(), live4);
     const typingNote = () => !!document.activeElement?.closest("#fe-dp textarea");
     bind("dp-esc", () => {
       if (unzoomAll(box3)) return;
       const c = document.activeElement?.closest(".fe-dp-card");
       document.activeElement?.blur();
       if (c) focusCard(c, false);
-    }, () => live3() && (typingNote() || !!box3.querySelector(".zoomed")));
+    }, () => live4() && (typingNote() || !!box3.querySelector(".zoomed")));
     paint3();
     const heavy = [...box3.querySelectorAll(".fe-dv-stage")].filter((s) => s.querySelectorAll(".fe-dv-media").length > 2).length > 1;
     setOne(onePref.get() === "on" || onePref.get() === "auto" && heavy && (box3.parentElement?.clientWidth ?? 0) >= 1e3);
@@ -25914,12 +26158,12 @@ ${more}` : more;
       }
       readTable2(n, section2, rows2);
     }
-    const bare3 = (x2) => plain2(x2).replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
+    const bare4 = (x2) => plain2(x2).replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
     for (const r of rows2) {
       const cells = [...r.el.cells].slice(0, 2);
       const to = cells[0]?.querySelector('a[href^="#"]')?.getAttribute("href")?.slice(1);
-      const names2 = cells.map((td) => bare3(td.textContent ?? "")).filter(Boolean);
-      r.names = sections.find((s) => to && s.el.id === decodeURIComponent(to)) ?? sections.find((s) => names2.includes(bare3(s.title))) ?? null;
+      const names2 = cells.map((td) => bare4(td.textContent ?? "")).filter(Boolean);
+      r.names = sections.find((s) => to && s.el.id === decodeURIComponent(to)) ?? sections.find((s) => names2.includes(bare4(s.title))) ?? null;
       if (!r.names) continue;
       r.summary = true;
       r.names.overview ??= r;
@@ -26031,14 +26275,14 @@ ${more}` : more;
   var askLines = (r) => !r.task ? [esc(plain2(r.silent))].filter(Boolean) : [r.need && esc(plain2(r.need)), r.silent && `<b>No reply</b> ${esc(plain2(r.silent))}`].filter(Boolean);
   function nextHeadHtml(m, h, states) {
     const at2 = (r) => m.rows.indexOf(r);
-    const group = (key, title2, rows2, under, empty, more) => `
+    const group2 = (key, title2, rows2, under, empty, more) => `
     <div class="fe-dir-next-g" data-g="${key}">
       <div class="sect" data-level="group" role="heading" aria-level="3">${title2}<span class="fe-grp-n">${rows2.length || ""}</span>${rows2.length > CAP ? `<button type="button" class="fe-dir-next-more" data-more="${more}" title="Show every row in this state">all ${rows2.length}</button>` : ""}</div>
       ${rows2.length ? `<ol>${rows2.slice(0, CAP).map((r) => item(r, at2(r), under(r), chipsHtml2(r.links.filter((l) => l.attached).slice(0, 3), states))).join("")}</ol>` : `<p class="fe-dir-next-none">${empty}</p>`}
     </div>`;
     const where2 = (r) => [r.when, r.section && plain2(r.section.title)].filter(Boolean).map((s) => esc(s)).join(" \xB7 ");
     const none2 = m.nextLine ? m.nextLine.innerHTML : "Nothing is ready to pick up.";
-    return `${group("you", "On you", h.you, (r) => r.asks ? askLines(r) : [where2(r)], "Nothing waits on you.", "needs")}${group("ready", "Ready for an agent", h.ready, (r) => [where2(r)], none2, "ready")}`;
+    return `${group2("you", "On you", h.you, (r) => r.asks ? askLines(r) : [where2(r)], "Nothing waits on you.", "needs")}${group2("ready", "Ready for an agent", h.ready, (r) => [where2(r)], none2, "ready")}`;
   }
 
   // src/directions-views.ts
@@ -26422,8 +26666,8 @@ ${more}` : more;
         const s = line2.names;
         if (!s?.el.id || s.overview !== line2) continue;
         const name2 = (s.el.firstChild?.textContent ?? "").trim();
-        const bare3 = (x2) => x2.replace(/^[^\p{L}\p{N}]+/u, "").replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
-        const td = [...line2.el.cells].slice(0, 2).find((c) => c.dataset.dirLink || c.querySelector('a[href^="#"]') || bare3(c.textContent ?? "") === bare3(name2));
+        const bare4 = (x2) => x2.replace(/^[^\p{L}\p{N}]+/u, "").replace(/^\d+[.)]?\s*/, "").trim().toLowerCase();
+        const td = [...line2.el.cells].slice(0, 2).find((c) => c.dataset.dirLink || c.querySelector('a[href^="#"]') || bare4(c.textContent ?? "") === bare4(name2));
         if (!td) continue;
         td.dataset.dirLink = s.el.id;
         if (!td.querySelector("a")) td.innerHTML = `<a href="#${esc(s.el.id)}">${esc(td.textContent.trim())}</a>`;
@@ -26468,7 +26712,7 @@ ${more}` : more;
       row4.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
       flashRow(row4);
     };
-    const list4 = mountList(bar2, model, {
+    const list5 = mountList(bar2, model, {
       row: jump,
       section: (id) => {
         set3({ layout: "doc" });
@@ -26497,7 +26741,7 @@ ${more}` : more;
     }
     function render() {
       applyView(root2, model, f);
-      list4.paint(f);
+      list5.paint(f);
       root2.dataset.dirLayout = f.layout;
       layoutSeg.set(f.layout);
       depthSeg.set(f.depth);
@@ -26602,7 +26846,7 @@ ${more}` : more;
         markOutline(model);
       }
       head.innerHTML = nextHeadHtml(model, next, known3);
-      list4.known(known3);
+      list5.known(known3);
       render();
     });
   }
@@ -26728,26 +26972,26 @@ ${more}` : more;
     const now2 = { from: at2 + span2.from - item2.from, to: at2 + span2.to - item2.from };
     if (now2.to >= lines.length || spanText(text2, now2) !== old) return null;
     const first = lines[now2.from].replace(/\r$/, ""), mark = /^\s*[-*+] (?:\[[ xX]\] ?)?/.exec(first)[0], pad2 = " ".repeat(depth(first) + 2);
-    const typed = next.replace(/\r\n/g, "\n").trim().split("\n");
+    const typed2 = next.replace(/\r\n/g, "\n").trim().split("\n");
     const cr = lines[now2.from].endsWith("\r") ? "\r" : "";
-    lines.splice(now2.from, now2.to - now2.from + 1, ...typed.map((l, i3) => (i3 ? l.trim() ? pad2 + l : "" : mark + l + (AT.exec(first)?.[0].trimEnd() ?? "")) + cr));
+    lines.splice(now2.from, now2.to - now2.from + 1, ...typed2.map((l, i3) => (i3 ? l.trim() ? pad2 + l : "" : mark + l + (AT.exec(first)?.[0].trimEnd() ?? "")) + cr));
     return lines.join("\n");
   }
-  function addSub(text2, item2, words5, now2 = /* @__PURE__ */ new Date()) {
+  function addSub(text2, item2, words6, now2 = /* @__PURE__ */ new Date()) {
     const lines = text2.split("\n"), at2 = lineOf(lines, item2);
-    if (at2 < 0 || !words5.trim()) return null;
-    const live3 = readFeedback(text2).find((i3) => i3.from === at2);
-    const nested = lines.slice(live3.from + 1, live3.to + 1).filter((l) => /^\s+[-*+] /.test(l)).map(depth);
+    if (at2 < 0 || !words6.trim()) return null;
+    const live4 = readFeedback(text2).find((i3) => i3.from === at2);
+    const nested = lines.slice(live4.from + 1, live4.to + 1).filter((l) => /^\s+[-*+] /.test(l)).map(depth);
     const cr = lines[at2].endsWith("\r") ? "\r" : "";
-    lines.splice(live3.to + 1, 0, `${" ".repeat(nested.length ? Math.min(...nested) : 2)}- [ ] ${words5.trim().replace(/\s*\n\s*/g, " ")} <!-- ${stampOf(now2)} -->${cr}`);
+    lines.splice(live4.to + 1, 0, `${" ".repeat(nested.length ? Math.min(...nested) : 2)}- [ ] ${words6.trim().replace(/\s*\n\s*/g, " ")} <!-- ${stampOf(now2)} -->${cr}`);
     return lines.join("\n");
   }
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var dayName = (d) => `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, "0")}`;
   var two = (n) => String(n).padStart(2, "0");
   var stampOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-  function asItems(typed, now2) {
-    const lines = typed.replace(/\r\n/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
+  function asItems(typed2, now2) {
+    const lines = typed2.replace(/\r\n/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
     const out = /^\s*([-*+] |\d+[.)] |#{1,6} )/.test(lines[0]) ? lines : lines.map((l, i3) => (i3 === 0 ? "- " : l.trim() ? "  " : "") + l);
     let fence = false;
     return out.map((l) => {
@@ -26760,8 +27004,8 @@ ${more}` : more;
       return now2 && ITEM.test(l) && !AT.test(l) && !/(```|~~~)/.test(l) ? `${l.trimEnd()} <!-- ${stampOf(now2)} -->` : l;
     }).join("\n");
   }
-  function addFeedback(text2, typed, now2 = /* @__PURE__ */ new Date()) {
-    const body = asItems(typed, now2);
+  function addFeedback(text2, typed2, now2 = /* @__PURE__ */ new Date()) {
+    const body = asItems(typed2, now2);
     const lines = text2.replace(/\r\n/g, "\n").split("\n");
     const start = bodyStart(lines);
     const today2 = new RegExp(`^###\\s+${MONTHS[now2.getMonth()]}[a-z]*\\.?\\s+0?${now2.getDate()}\\s*$`, "i");
@@ -26884,10 +27128,10 @@ ${more}` : more;
     if (was) carried.set("");
     return was;
   }
-  function addToFeedback(words5) {
-    draft.set([draft.get().trimEnd(), words5].filter(Boolean).join("\n"));
+  function addToFeedback(words6) {
+    draft.set([draft.get().trimEnd(), words6].filter(Boolean).join("\n"));
   }
-  async function file(typed) {
+  async function file(typed2) {
     const root2 = folder(), rel = fileName();
     for (let i3 = 0; ; i3++) {
       let doc;
@@ -26899,7 +27143,7 @@ ${more}` : more;
         doc = { text: NEW_FEEDBACK_DOC, mtime: made.mtime };
       }
       try {
-        await notes.write(root2, rel, stampUpdated(addFeedback(doc.text, typed)), doc.mtime);
+        await notes.write(root2, rel, stampUpdated(addFeedback(doc.text, typed2)), doc.mtime);
         return;
       } catch (err) {
         if (err.code !== "notes_conflict" || i3 >= TRIES2) throw err;
@@ -26989,19 +27233,19 @@ ${more}` : more;
       return all2.map((s) => added.get(s.path));
     };
     const send = async () => {
-      const typed = ta.value;
+      const typed2 = ta.value;
       if (busy2) return;
       busy2 = true;
       go2.disabled = true;
       say2.textContent = "";
       try {
         await shots.ready;
-        if (!typed.trim() && !shots.picked().length) return;
+        if (!typed2.trim() && !shots.picked().length) return;
         await editorSettled();
-        await file([typed.trimEnd(), ...await pickedLinks()].filter(Boolean).join(" "));
+        await file([typed2.trimEnd(), ...await pickedLinks()].filter(Boolean).join(" "));
         shots.clear();
         added.clear();
-        const rest = ta.value === typed ? "" : ta.value.startsWith(typed) ? ta.value.slice(typed.length).trim() : ta.value;
+        const rest = ta.value === typed2 ? "" : ta.value.startsWith(typed2) ? ta.value.slice(typed2.length).trim() : ta.value;
         if (rest) ta.value = rest;
         draft.set(rest);
         if (!rest) o.close();
@@ -27172,15 +27416,15 @@ ${i3.text}`;
       li2.classList.remove("fe-fb-typing");
     };
     const save2 = async () => {
-      const words5 = ta.value;
-      if (!words5.trim() || ok.disabled) return;
-      if (kind === "edit" && words5.trim() === old.trim()) {
+      const words6 = ta.value;
+      if (!words6.trim() || ok.disabled) return;
+      if (kind === "edit" && words6.trim() === old.trim()) {
         shut();
         return;
       }
       ok.disabled = true;
       const done = await doc.save((t) => {
-        const next = kind === "sub" ? addSub(t, item2, words5) : editSpan(t, item2, span2, old, words5);
+        const next = kind === "sub" ? addSub(t, item2, words6) : editSpan(t, item2, span2, old, words6);
         if (next !== null) typing = kind === "sub" ? { ...now2, value: "" } : null;
         return next;
       });
@@ -27274,19 +27518,19 @@ ${i3.text}`;
     }
     const meta = metaOf("fe-fb-meta", [item2.done ? "" : LABEL[item2.state], whenOf2(item2.at, item2.day)].filter(Boolean).join(" \xB7 "), item2.at ? `Filed ${item2.at}` : "");
     if (meta.textContent) li2.insertBefore(meta, li2.querySelector(":scope > ul, :scope > ol"));
-    const tick2 = document.createElement("button");
-    tick2.type = "button";
-    tick2.className = "fe-fb-tick";
-    tick2.setAttribute("role", "checkbox");
-    tick2.setAttribute("aria-checked", String(item2.done));
-    tick2.title = item2.done ? "Open it again" : "Mark done";
-    tick2.setAttribute("aria-label", tick2.title);
-    tick2.innerHTML = UI_ICON.check;
-    tick2.addEventListener("click", (e) => {
+    const tick3 = document.createElement("button");
+    tick3.type = "button";
+    tick3.className = "fe-fb-tick";
+    tick3.setAttribute("role", "checkbox");
+    tick3.setAttribute("aria-checked", String(item2.done));
+    tick3.title = item2.done ? "Open it again" : "Mark done";
+    tick3.setAttribute("aria-label", tick3.title);
+    tick3.innerHTML = UI_ICON.check;
+    tick3.addEventListener("click", (e) => {
       e.stopPropagation();
       void pageDoc()?.save((t) => setDone(t, item2, !item2.done));
     });
-    li2.prepend(tick2);
+    li2.prepend(tick3);
     const acts = document.createElement("span");
     acts.className = "fe-fb-acts";
     const edit2 = iconButton("", GLYPH.edit, "Edit"), sub = iconButton("", UI_ICON.add, "Add a sub-task");
@@ -27597,8 +27841,8 @@ ${i3.text}`;
       if (!await fileExists(git)) continue;
       const main = /^gitdir: (\/.*)\/\.git\/worktrees\//.exec(await fetchFileText(git).catch(() => ""))?.[1];
       if (!main) return folder2;
-      const same2 = main + folder2.slice(top2.length);
-      return same2 === main || await fileExists(fileHref(same2 + "/")) ? same2 : main;
+      const same4 = main + folder2.slice(top2.length);
+      return same4 === main || await fileExists(fileHref(same4 + "/")) ? same4 : main;
     }
     return folder2;
   }
@@ -27638,7 +27882,7 @@ ${i3.text}`;
       <span class="fe-dir-status" aria-live="polite"></span>
       <form class="fe-rs-add"><input type="text" class="tb" data-size="sm" placeholder="Paste a /catchup line" spellcheck="false" autocomplete="off" aria-label="Add a session" title="A command or a checkpoint path"><button type="submit" class="btn" data-size="sm" data-variant="outline" title="Add it under today">${UI_ICON.add}Add</button></form>
     </div><div class="fe-rs-list"></div>`;
-    const list4 = box3.querySelector(".fe-rs-list");
+    const list5 = box3.querySelector(".fe-rs-list");
     const title2 = root2.querySelector(":scope > h1, :scope > h2, :scope > h3");
     if (title2) title2.after(box3);
     else root2.prepend(box3);
@@ -27647,7 +27891,7 @@ ${i3.text}`;
     const by = box3.querySelector("#fe-rs-group");
     const layout2 = (l) => {
       root2.dataset.rsLayout = l;
-      list4.hidden = by.hidden = l === "doc";
+      list5.hidden = by.hidden = l === "doc";
       seg.value = l;
     };
     layout2(layoutPref3.get());
@@ -27657,7 +27901,7 @@ ${i3.text}`;
       layout2(seg.value);
     });
     let rows2 = [];
-    const gone = /* @__PURE__ */ new Set(), live3 = /* @__PURE__ */ new Set();
+    const gone = /* @__PURE__ */ new Set(), live4 = /* @__PURE__ */ new Set();
     const status = box3.querySelector(".fe-dir-status"), q2 = box3.querySelector(".fe-dir-q input");
     q2.value = words3;
     const paint3 = () => {
@@ -27667,7 +27911,7 @@ ${i3.text}`;
         r.hidden = !w.every((x2) => `${r.textContent} ${all2[Number(r.dataset.i)].project}`.toLowerCase().includes(x2));
         if (!r.hidden) n++;
       });
-      list4.querySelectorAll(".fe-rs-day").forEach((d) => {
+      list5.querySelectorAll(".fe-rs-day").forEach((d) => {
         d.hidden = !d.querySelector(".fe-rs-row:not([hidden])");
       });
       status.textContent = w.length ? `${n} of ${all2.length}` : `${all2.length} session${all2.length === 1 ? "" : "s"}`;
@@ -27676,18 +27920,18 @@ ${i3.text}`;
       const e = all2[Number(r.dataset.i)], missing = gone.has(e.path);
       r.classList.toggle("gone", missing);
       r.querySelector('[data-st="gone"]').hidden = !missing;
-      r.querySelector('[data-st="live"]').hidden = !live3.has(e.name);
+      r.querySelector('[data-st="live"]').hidden = !live4.has(e.name);
       r.querySelector('[data-a="run"]').disabled = missing;
     });
     const openEdit = (row4, v, focus) => {
-      list4.querySelector(".fe-rs-edit")?.remove();
+      list5.querySelector(".fe-rs-edit")?.remove();
       rows2.forEach((r) => r.classList.toggle("editing", r === row4));
       editing = v;
       row4.insertAdjacentHTML("beforeend", formHtml(v));
       if (focus) row4.querySelector(".fe-rs-edit input").select();
     };
     const shutEdit = () => {
-      const row4 = list4.querySelector(".fe-rs-row.editing");
+      const row4 = list5.querySelector(".fe-rs-row.editing");
       editing = null;
       row4?.classList.remove("editing");
       row4?.querySelector(".fe-rs-edit")?.remove();
@@ -27700,8 +27944,8 @@ ${i3.text}`;
         const k = folders ? r.project : r.day;
         groups.set(k, [...groups.get(k) ?? [], i3]);
       });
-      list4.innerHTML = [...groups].map(([k, own3]) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3"${folders ? ` title="${esc(k)}"` : ""}>${folders ? `${projectTile(k)}${esc(projectName(k))}` : esc(k || "Undated")}</div><ul class="card">${own3.map((i3) => rowHtml(all2[i3], i3, folders)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
-      rows2 = [...list4.querySelectorAll(".fe-rs-row")];
+      list5.innerHTML = [...groups].map(([k, own3]) => `<div class="fe-rs-day"><div class="sect" data-level="group" role="heading" aria-level="3"${folders ? ` title="${esc(k)}"` : ""}>${folders ? `${projectTile(k)}${esc(projectName(k))}` : esc(k || "Undated")}</div><ul class="card">${own3.map((i3) => rowHtml(all2[i3], i3, folders)).join("")}</ul></div>`).join("") || emptyHtml("empty", "No sessions listed", { hint: "Paste a /catchup line above, or run zbfb session add in a terminal" });
+      rows2 = [...list5.querySelectorAll(".fe-rs-row")];
       mark();
       paint3();
       const open2 = editing && rows2.find((r) => all2[Number(r.dataset.i)].path === editing.was);
@@ -27727,7 +27971,7 @@ ${i3.text}`;
       if (!await fileExists(fileHref(r.path))) gone.add(r.path);
     })).then(mark);
     void notes.people().then((peers) => {
-      peers.forEach((p) => live3.add(p.alias));
+      peers.forEach((p) => live4.add(p.alias));
       mark();
     }).catch(() => {
     });
@@ -27736,8 +27980,8 @@ ${i3.text}`;
       e.preventDefault();
       const pasted = input.value.trim();
       if (!pasted) return;
-      const read3 = parseResume(pasted, home), typed = read3 ? { ...read3, project: await mainFolder(read3.project) } : pasted;
-      const tried = addResume(doc.text(), typed, /* @__PURE__ */ new Date(), home);
+      const read3 = parseResume(pasted, home), typed2 = read3 ? { ...read3, project: await mainFolder(read3.project) } : pasted;
+      const tried = addResume(doc.text(), typed2, /* @__PURE__ */ new Date(), home);
       if (!tried) {
         toast("No checkpoint in that. It needs a path ending in .claude.md");
         return;
@@ -27746,17 +27990,17 @@ ${i3.text}`;
         toast(`${tried.entry.name} is already on the list`);
         return;
       }
-      void doc.save((t) => addResume(t, typed, /* @__PURE__ */ new Date(), home)?.text ?? null).then((ok) => {
+      void doc.save((t) => addResume(t, typed2, /* @__PURE__ */ new Date(), home)?.text ?? null).then((ok) => {
         if (ok) toast(tried.did === "updated" ? `${tried.entry.name} now points at its newer checkpoint` : `${tried.entry.name} added`);
       });
     });
-    list4.addEventListener("input", (e) => {
+    list5.addEventListener("input", (e) => {
       const f = e.target;
       if (!editing || !f.closest(".fe-rs-edit")) return;
       editing[f.name] = f.value;
       f.removeAttribute("aria-invalid");
     });
-    onKeys(list4, (e) => {
+    onKeys(list5, (e) => {
       if (!e.target.closest(".fe-rs-edit")) return;
       e.stopPropagation();
       if (e.key === "Escape") {
@@ -27764,7 +28008,7 @@ ${i3.text}`;
         shutEdit();
       }
     });
-    list4.addEventListener("submit", async (e) => {
+    list5.addEventListener("submit", async (e) => {
       e.preventDefault();
       const form2 = e.target, v = editing, r = v && all2.find((x2) => x2.path === v.was);
       if (!v || !r) return;
@@ -27795,7 +28039,7 @@ ${i3.text}`;
         if (form2.isConnected) form2.querySelector("input").focus();
       } else if (form2.isConnected) shutEdit();
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]");
       const r = b && all2[Number(b.closest(".fe-rs-row").dataset.i)];
       if (!b || !r) return;
@@ -27888,9 +28132,9 @@ ${i3.text}`;
 
   // src/voice-box.ts
   var canTalk = (t) => t instanceof HTMLTextAreaElement && !t.readOnly && !t.disabled && t.dataset.voice !== "off";
-  function typeIn2(ta, words5, at2 = { start: ta.selectionStart, end: ta.selectionEnd }) {
+  function typeIn2(ta, words6, at2 = { start: ta.selectionStart, end: ta.selectionEnd }) {
     const before = ta.value.slice(0, at2.start), after = ta.value.slice(at2.end);
-    const text2 = (before && !/[\s([{"'“‘]$/.test(before) ? " " : "") + words5 + (after && !/^[\s.,;:!?)\]}"'”’]/.test(after) ? " " : "");
+    const text2 = (before && !/[\s([{"'“‘]$/.test(before) ? " " : "") + words6 + (after && !/^[\s.,;:!?)\]}"'”’]/.test(after) ? " " : "");
     ta.focus({ preventScroll: true });
     ta.setSelectionRange(at2.start, at2.end);
     if (!document.execCommand("insertText", false, text2)) {
@@ -28037,11 +28281,11 @@ ${i3.text}`;
     const day = DAY3.exec(text2), hour = new RegExp(String.raw`\b(?:${HOUR})(?=\W|$)`, "i").exec(text2);
     if (!day && !hour) return null;
     const at2 = new Date(now2);
-    const word4 = day?.[1].toLowerCase() ?? "";
-    if (word4.startsWith("tomorrow")) at2.setDate(at2.getDate() + 1);
-    else if (word4.startsWith("next")) at2.setDate(at2.getDate() + 7);
-    else if (DAYS.includes(word4)) at2.setDate(at2.getDate() + ((DAYS.indexOf(word4) - now2.getDay() + 7) % 7 || 7));
-    let h = word4 === "tonight" ? PART.night - 1 : PART[word4.split(/\s+/)[1] ?? ""] ?? DEFAULT_HOUR, m = 0;
+    const word5 = day?.[1].toLowerCase() ?? "";
+    if (word5.startsWith("tomorrow")) at2.setDate(at2.getDate() + 1);
+    else if (word5.startsWith("next")) at2.setDate(at2.getDate() + 7);
+    else if (DAYS.includes(word5)) at2.setDate(at2.getDate() + ((DAYS.indexOf(word5) - now2.getDay() + 7) % 7 || 7));
+    let h = word5 === "tonight" ? PART.night - 1 : PART[word5.split(/\s+/)[1] ?? ""] ?? DEFAULT_HOUR, m = 0;
     if (hour) {
       h = hour[6] ? /noon/i.test(hour[6]) ? 12 : 0 : Number(hour[1] ?? hour[4]) % 24;
       m = Number(hour[2] ?? hour[5] ?? 0);
@@ -28064,13 +28308,13 @@ ${i3.text}`;
     for (const [to, lead] of LEADS2) {
       const m = lead.exec(line2);
       if (!m) continue;
-      const words5 = line2.slice(m[0].length);
-      if (!words5.trim()) break;
-      if (to !== "note") return { to, words: to === "ask" || to === "feedback" ? capital(tidy(words5)) : tidy(words5).replace(/[.?!]+$/, ""), at: null, sure: true };
-      const asked = /remind me/i.test(line2), when2 = asked ? timeIn(words5, now2) : null;
-      const rest = tidy((when2?.rest ?? words5).replace(REMIND, "").replace(/^(?:to|that|about)\s+/i, ""));
+      const words6 = line2.slice(m[0].length);
+      if (!words6.trim()) break;
+      if (to !== "note") return { to, words: to === "ask" || to === "feedback" ? capital(tidy(words6)) : tidy(words6).replace(/[.?!]+$/, ""), at: null, sure: true };
+      const asked = /remind me/i.test(line2), when2 = asked ? timeIn(words6, now2) : null;
+      const rest = tidy((when2?.rest ?? words6).replace(REMIND, "").replace(/^(?:to|that|about)\s+/i, ""));
       if (!/\w/.test(rest)) break;
-      return { to, words: capital(rest || words5), at: when2?.at ?? null, sure: true };
+      return { to, words: capital(rest || words6), at: when2?.at ?? null, sure: true };
     }
     return QUESTION.test(line2) || /\?$/.test(line2) ? { to: "ask", words: capital(line2), at: null, sure: true } : { to: "note", words: capital(line2), at: null, sure: false };
   }
@@ -28085,22 +28329,22 @@ ${i3.text}`;
   ];
   var ringAt = (d) => d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   var layer2 = null;
-  function toAsk(app2, words5) {
+  function toAsk(app2, words6) {
     app2.showLens?.("ask");
     const q2 = document.getElementById("fe-ask-q");
-    if (q2) typeIn2(q2, words5, { start: q2.value.length, end: q2.value.length });
+    if (q2) typeIn2(q2, words6, { start: q2.value.length, end: q2.value.length });
   }
-  async function toNote(app2, words5, at2) {
+  async function toNote(app2, words6, at2) {
     const root2 = notesFolder();
     const spare = async (why) => {
-      app2.toast(await copyToClipboard(words5) ? `${why} The words are copied.` : why, 8e3);
+      app2.toast(await copyToClipboard(words6) ? `${why} The words are copied.` : why, 8e3);
     };
     if (!root2) {
       app2.openSettings("notes");
       await spare("Pick a notes folder first.");
       return;
     }
-    const made = clipboardNote(words5);
+    const made = clipboardNote(words6);
     if (!made) return;
     try {
       const rel = await createFree(root2, made.base, at2 ? setReminder(made.text, { at: at2.toISOString().replace(/\.\d{3}Z$/, "Z") }) : made.text);
@@ -28124,7 +28368,7 @@ ${i3.text}`;
     <div class="fe-talk-when" hidden>${checkHtml("fe-talk-ring", "Remind me", "Save it with this reminder", true)}</div>
     <div class="fe-talk-to" role="group" aria-label="Where it goes">${PLACES.map((p) => `<button type="button" class="btn" data-variant="outline" data-to="${p.to}" title="${esc(p.title)}">${p.icon}<span>${p.label}</span></button>`).join("")}</div>`;
     const q2 = (s) => box3.querySelector(s);
-    const mic2 = q2('[data-talk="mic"]'), ta = q2("textarea"), say2 = q2(".fe-talk-say"), when2 = q2(".fe-talk-when"), live3 = q2(".fe-talk-live");
+    const mic2 = q2('[data-talk="mic"]'), ta = q2("textarea"), say2 = q2(".fe-talk-say"), when2 = q2(".fe-talk-when"), live4 = q2(".fe-talk-live");
     let on = null, meant = null, touched = false;
     const draw3 = () => {
       const none2 = !ta.value.trim();
@@ -28142,7 +28386,7 @@ ${i3.text}`;
       mic2.innerHTML = `${s === "listening" ? UI_ICON.stop : UI_ICON.mic}<span>${s === "listening" ? "Stop" : ta.value.trim() ? "Say more" : "Talk"}</span>`;
       mic2.setAttribute("aria-busy", String(s === "writing" || s === "starting"));
       mic2.title = s === "listening" ? "Stop" : "Talk";
-      if (s !== "listening") live3.style.removeProperty("--lv");
+      if (s !== "listening") live4.style.removeProperty("--lv");
       if (s === "off") {
         on = null;
         say2.textContent = "";
@@ -28182,7 +28426,7 @@ ${i3.text}`;
           ta.focus();
         },
         level: (v, seconds) => {
-          live3.style.setProperty("--lv", String(Math.sqrt(v)));
+          live4.style.setProperty("--lv", String(Math.sqrt(v)));
           say2.textContent = clock(seconds);
         }
       });
@@ -28192,15 +28436,15 @@ ${i3.text}`;
       else start();
     };
     const send = (to) => {
-      const words5 = ta.value.trim(), at2 = to === "note" && !when2.hidden && when2.querySelector("input").checked ? meant.at : null;
-      if (!words5) return;
+      const words6 = ta.value.trim(), at2 = to === "note" && !when2.hidden && when2.querySelector("input").checked ? meant.at : null;
+      if (!words6) return;
       layer2?.close("pick");
-      if (to === "note") void toNote(app2, words5, at2);
-      else if (to === "ask") toAsk(app2, words5);
-      else if (to === "search") app2.openSearch?.(words5);
-      else if (to === "open") openPalette(words5);
+      if (to === "note") void toNote(app2, words6, at2);
+      else if (to === "ask") toAsk(app2, words6);
+      else if (to === "search") app2.openSearch?.(words6);
+      else if (to === "open") openPalette(words6);
       else {
-        addToFeedback(words5);
+        addToFeedback(words6);
         openFeedback();
       }
     };
@@ -28391,6 +28635,7 @@ button.row{background:none}
    the space the list would fill (docs/system/empty-state.md). */
 .empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8) var(--sp-5) var(--sp-7);
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
+:is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
 .empty-h{color:var(--dm);font-size:var(--fs-sm)}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}
@@ -28802,7 +29047,8 @@ table.fe-rz-fixed{table-layout:fixed}
 .si{font-size:var(--fs-xs);opacity:0}
 th.c-sz .si{position:absolute}
 th.sorted .si{color:var(--ac);opacity:1}
-.c-nm{width:40%}.c-tp{width:14%}.c-tg{width:14%}.c-sz{width:11%;text-align:right}.c-dt{width:21%}
+/* Shares of the pane, each with an end: on a very wide screen the columns stay beside the names, and the last one takes the rest. */
+.c-nm{width:min(40cqw,900px)}.c-tp{width:min(14cqw,180px)}.c-tg{width:min(14cqw,200px)}.c-sz{width:min(11cqw,120px);text-align:right}
 td.c-tg{white-space:nowrap;overflow:hidden}
 /* With nothing in the folder tagged, the Tags column would only be an empty stripe. */
 #fe.fe-no-tags[data-view="details"] .c-tg{display:none}
@@ -28812,8 +29058,7 @@ td.c-tg{white-space:nowrap;overflow:hidden}
 .fe-chips .fe-chip-more{flex:none;min-width:0}
 .c-match{display:none;text-align:right;width:72px;color:var(--dm)}
 #fe.fe-has-find-hits[data-view="details"] .c-match{display:table-cell}
-#fe.fe-has-find-hits[data-view="details"] .c-nm{width:42%}
-#fe.fe-has-find-hits[data-view="details"] .c-dt{width:19%}
+#fe.fe-has-find-hits[data-view="details"] .c-nm{width:min(42cqw,900px)}
 .fe-find-snippet{display:block;color:var(--dm);font-size:var(--fs-sm);margin:var(--sp-2) 0 var(--sp-1) 22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-find-snippet mark{background:var(--ac);color:var(--bg);border-radius:2px;padding:0 var(--sp-1)}
 .fe-find-badge{margin-left:22px}
@@ -28904,7 +29149,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-view="gallery"] #fe-gal-rz{display:block}
 #fe #fe-qlook.gal{flex:1;width:auto!important;max-width:none;margin:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;animation:none}
 #fe #fe-qlook.gal #fe-ql-body > .fe-md{margin:0 auto}
-#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size)){display:none}
+#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size),#fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden],.bar-sep:has(+ #fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden])){display:none}
 .fe-gal-card{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:var(--card);border-bottom:1px solid var(--bd)}
 .fe-gal-card[hidden]{display:none}
 .fe-gal-card-in{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center;padding:var(--sp-7)}
@@ -28928,7 +29173,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-density="2"][data-view="details"] tbody td{padding:var(--sp-4) var(--sp-5)}
 #fe[data-density="2"][data-view="details"] .fe-lnk svg{transform:scale(1.2)}
 #fe[data-density="2"][data-view="details"] :is(.c-tp,.c-tg){display:none}
-#fe[data-density="2"][data-view="details"] .c-nm{width:60%}
+#fe[data-density="2"][data-view="details"] .c-nm{width:min(60cqw,900px)}
 #fe[data-density="4"][data-view="details"] tbody td{padding:var(--sp-2) var(--sp-5)}
 #fe[data-density="5"][data-view="details"] tbody td{padding:var(--sp-1) var(--sp-4);font-size:var(--fs-sm)}
 #fe[data-density="5"][data-view="details"] .fe-lnk svg{transform:scale(.85)}
@@ -29561,7 +29806,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
-#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+#fe-page .fe-md{overflow-wrap:break-word;max-width:1800px;margin:0 auto;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
 #fe.fe-column-md #fe-page .fe-md{max-width:80ch;margin:0 auto}
@@ -29801,6 +30046,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-split > .fe-split-more svg{width:12px;height:12px}
 .fe-ql-html{flex:1;min-height:0;width:100%;border:0;background:rgb(var(--paper))}
 /* The preview panel reads at the same reader sizes as the file page; dialogs keep the base size. */
+#fe-ql-body > .fe-md{margin-inline:auto}
 :is(#fe-ql-body,.fe-fv) .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 
 
@@ -30242,7 +30488,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dv-clamp-in{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden}
 .fe-dv-clamp:is(.open,.whole)>.fe-dv-clamp-in{display:block}
 .fe-dv-more{margin-top:var(--sp-1);color:var(--ac)}
-.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:100%;border-radius:var(--r-sm)}
+.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:min(100%,1200px);border-radius:var(--r-sm)}
 .fe-md blockquote{border-left:3px solid var(--bd2);padding:0 1em;color:var(--mt)}
 .fe-md blockquote .fe-md{padding:0}
 .fe-md a{color:var(--ac);text-decoration:none}
@@ -30510,7 +30756,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 @keyframes fe-lens-in{from{opacity:0;transform:translateX(calc(var(--way,-1) * 14px))}to{opacity:1;transform:none}}
 @keyframes fe-dock-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 .fe-lens.entering{animation:fe-lens-in var(--t-base) var(--ease)}
-#fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:420px;max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
+#fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:clamp(420px,32vw,960px);max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 .fe-sh-collapse svg{transition:transform var(--t-fast) var(--ease)}
 /* Settings and Help read as a page: the title across the top, the sections
    listed on the left the way the sidebar lists lenses, the pane on the right.
@@ -31307,7 +31553,14 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 /* Heads the words below it that found no field. */
 .fe-said-spare{margin:var(--sp-3) 0 calc(var(--sp-2) * -1);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
-#fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
+/* Under a row of chips, a heading or an answer it sits in the flow; in Settings it floats at the foot of the page. */
+.fe-dp-said[data-under]{margin:var(--sp-3) var(--sp-4);flex:none}
+.fe-dp-said[data-under="answer"]{margin-inline:0}
+#fe .fe-dp-said[data-under="answer"]>.fe-dp-said-list{padding:0;margin:var(--sp-3) calc(var(--row-px) * -1) 0}
+#fe .fe-dp-said[data-under="answer"] li{margin:0}
+:is([data-under],#fe-st-said)>.fe-dp-said-list{max-height:calc(var(--row-h) * 7);overflow:auto}
+#fe-st-said{position:absolute;left:216px;right:var(--sp-4);bottom:var(--sp-4);border-radius:0 0 var(--r-lg) var(--r-lg);z-index:var(--z-sticky);margin:0;box-shadow:var(--sheet-sh)}
+:is(#fe-dp-speak,#fe-st-speak,[data-m="speak"])[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-talk-to>button{flex:1 0 auto}
 `;
@@ -31538,6 +31791,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #fe-st-said{left:var(--sp-4)}
   .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}
@@ -32583,9 +32837,9 @@ th.sorted{color:var(--tx)}
     return names2;
   }
   async function pathSuggestions(input, home, limit = 12) {
-    const typed = input.trim().replace(/^['"]|['"]$/g, "");
-    const abs = absPath(typed, home);
-    const tilde = !!home && (typed === "~" || typed.startsWith("~/"));
+    const typed2 = input.trim().replace(/^['"]|['"]$/g, "");
+    const abs = absPath(typed2, home);
+    const tilde = !!home && (typed2 === "~" || typed2.startsWith("~/"));
     const shown3 = (p) => tilde && p.startsWith(home) ? "~" + p.slice(home.length) : p;
     const out = [];
     if (abs) {
@@ -32595,17 +32849,17 @@ th.sorted{color:var(--tx)}
       const hits = names2.filter((n) => n.name.toLowerCase().startsWith(stem) && (stem.startsWith(".") || !n.name.startsWith("."))).sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
       for (const n of hits) out.push(shown3(dir2 + n.name + (n.dir ? "/" : "")));
     }
-    const needle = typed.toLowerCase();
+    const needle = typed2.toLowerCase();
     for (const r of getRecents()) if (needle && r.path.toLowerCase().includes(needle.replace(/^~/, home.toLowerCase())) && !out.includes(shown3(r.path))) out.push(shown3(r.path));
     return out.slice(0, limit);
   }
-  function suggestPaths(input, list4, home) {
+  function suggestPaths(input, list5, home) {
     let seq2 = 0;
     const fill = async () => {
       const mine2 = ++seq2;
-      const opts = await pathSuggestions(input.value, home());
+      const opts2 = await pathSuggestions(input.value, home());
       if (mine2 !== seq2) return;
-      list4.innerHTML = opts.map((p) => `<option value="${esc(p)}"></option>`).join("");
+      list5.innerHTML = opts2.map((p) => `<option value="${esc(p)}"></option>`).join("");
     };
     input.addEventListener("input", () => void fill());
     input.addEventListener("focus", () => void fill());
@@ -32819,8 +33073,8 @@ th.sorted{color:var(--tx)}
   }
   function applyFonts(fe) {
     for (const k of ["text", "head", "code"]) {
-      const list4 = FONT_LISTS[k];
-      fe.style.setProperty(FONT_VARS[k], (list4.find((f) => f.id === fontPrefs[k].get()) ?? list4[0]).stack);
+      const list5 = FONT_LISTS[k];
+      fe.style.setProperty(FONT_VARS[k], (list5.find((f) => f.id === fontPrefs[k].get()) ?? list5[0]).stack);
     }
   }
 
@@ -33070,7 +33324,7 @@ th.sorted{color:var(--tx)}
   // src/doc-icon-ui.ts
   var withMark = (text2, m) => setField(setField(text2, "bfb-icon", m.icon || null), "bfb-color", m.color || null);
   var SHAPES = Object.keys(RULE_GLYPHS).filter((g) => !DOC_KINDS[g] && !Object.values(DOC_KINDS).some(([used]) => used === g));
-  var word2 = (s) => s[0].toUpperCase() + s.slice(1);
+  var word3 = (s) => s[0].toUpperCase() + s.slice(1);
   function showMark(btn2, path) {
     btn2.innerHTML = icoPath(path);
     const link = document.querySelector('link[rel="icon"]'), mark = markOf(path);
@@ -33088,10 +33342,10 @@ th.sorted{color:var(--tx)}
       const now2 = () => readMark(pageDoc()?.text() ?? "") ?? { icon: "", color: "" };
       const paint3 = () => {
         const m = now2();
-        const cell = (name2, tip) => `<button type="button" class="fe-rp-g${m.icon === name2 ? " on" : ""}" data-g="${name2}" title="${esc(tip)}" aria-label="${esc(word2(name2))}">${icoMark({ icon: name2, color: m.color })}</button>`;
+        const cell = (name2, tip) => `<button type="button" class="fe-rp-g${m.icon === name2 ? " on" : ""}" data-g="${name2}" title="${esc(tip)}" aria-label="${esc(word3(name2))}">${icoMark({ icon: name2, color: m.color })}</button>`;
         box3.innerHTML = `
-        <div class="fe-rp-sec"><span class="fe-rp-l">Kind</span><div class="fe-rp-glyphs">${Object.entries(DOC_KINDS).map(([k, [, , use]]) => cell(k, `${word2(k)}: ${use}`)).join("")}</div></div>
-        <div class="fe-rp-sec"><span class="fe-rp-l">Shape</span><div class="fe-rp-glyphs">${SHAPES.map((g) => cell(g, word2(g))).join("")}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Kind</span><div class="fe-rp-glyphs">${Object.entries(DOC_KINDS).map(([k, [, , use]]) => cell(k, `${word3(k)}: ${use}`)).join("")}</div></div>
+        <div class="fe-rp-sec"><span class="fe-rp-l">Shape</span><div class="fe-rp-glyphs">${SHAPES.map((g) => cell(g, word3(g))).join("")}</div></div>
         <div class="fe-rp-sec"><span class="fe-rp-l">Colour</span><div class="fe-rp-sw">${swatchesHtml(m.color)}</div></div>
         <button type="button" class="btn" data-size="sm" data-none title="Back to the usual icon">${UI_ICON.reset}Clear</button>`;
       };
@@ -33242,7 +33496,7 @@ th.sorted{color:var(--tx)}
   var PY_WORDS = new Set("def class return if elif else for while break continue pass import from as with lambda try except finally raise yield global nonlocal assert del in is not and or None True False async await self cls print".split(" "));
   var isReserved = (w, lang) => (lang === "js" ? JS_WORDS : PY_WORDS).has(w);
   function blank(src, ext2) {
-    const words5 = [];
+    const words6 = [];
     let code2 = "", last = 0;
     const gap = (s) => s.replace(/[^\n]/g, " ");
     for (const t of codeTokens(src, ext2)) {
@@ -33250,14 +33504,14 @@ th.sorted{color:var(--tx)}
       last = t.at + t.text.length;
       if (t.kind === "cmt" || t.kind === "str" || t.kind === "regex") {
         code2 += gap(t.text);
-        if (t.text[0] === "`") for (const h of holes(t.text)) for (const w of blank(h.code, ext2).words) words5.push({ name: w.name, at: t.at + h.at + w.at });
+        if (t.text[0] === "`") for (const h of holes(t.text)) for (const w of blank(h.code, ext2).words) words6.push({ name: w.name, at: t.at + h.at + w.at });
       } else {
         code2 += t.text;
-        if (t.kind === "word") words5.push({ name: t.text, at: t.at });
-        else if (t.kind === "deco") words5.push({ name: t.text.slice(1).split(".")[0], at: t.at + 1 });
+        if (t.kind === "word") words6.push({ name: t.text, at: t.at });
+        else if (t.kind === "deco") words6.push({ name: t.text.slice(1).split(".")[0], at: t.at + 1 });
       }
     }
-    return { code: code2 + src.slice(last), words: words5 };
+    return { code: code2 + src.slice(last), words: words6 };
   }
   function holes(text2) {
     const out = [];
@@ -33324,7 +33578,7 @@ th.sorted{color:var(--tx)}
     return out;
   }
   function scanJs(src, ext2) {
-    const { code: code2, words: words5 } = blank(src, ext2);
+    const { code: code2, words: words6 } = blank(src, ext2);
     const lineAt = lineFinder(src);
     const pairs2 = [];
     const closeOf = /* @__PURE__ */ new Map();
@@ -33474,7 +33728,7 @@ th.sorted{color:var(--tx)}
     });
     const imports = [], reexports = [], exportedAs = {};
     const quoted2 = (at2) => /^\s*(["'`])(.*?)\1/.exec(src.slice(at2, at2 + 300))?.[2];
-    const list4 = (text2, at2, fn) => {
+    const list5 = (text2, at2, fn) => {
       for (const m of text2.matchAll(new RegExp(`(?:\\btype\\s+)?(${NAME2})(?:\\s*(?:as|:)\\s*(${NAME2}))?`, "g"))) {
         const name2 = m[2] ?? m[1];
         fn(m[1], name2, at2 + m.index + m[0].lastIndexOf(name2));
@@ -33485,7 +33739,7 @@ th.sorted{color:var(--tx)}
       if (!module) return;
       const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
       if (m[1]) put3("default", m[1], at2 + m[0].indexOf(m[1], 7));
-      if (m[2] !== void 0) list4(m[2], at2 + m[0].indexOf("{") + 1, put3);
+      if (m[2] !== void 0) list5(m[2], at2 + m[0].indexOf("{") + 1, put3);
       if (m[3]) put3("*", m[3], at2 + m[0].lastIndexOf(m[3], m[0].lastIndexOf("from") - 1));
     });
     each(`(?:const|let|var)\\s+(?:(${NAME2})|\\{([^}]*)\\})\\s*=\\s*(?:await\\s+)?(?:require|import)\\s*\\(`, (m, at2) => {
@@ -33493,7 +33747,7 @@ th.sorted{color:var(--tx)}
       if (!module) return;
       const put3 = (orig, name2, pos) => imports.push({ name: name2, orig, module, at: pos, line: lineAt(pos) });
       if (m[1]) put3("*", m[1], at2 + m[0].indexOf(m[1], 4));
-      else list4(m[2], at2 + m[0].indexOf("{") + 1, put3);
+      else list5(m[2], at2 + m[0].indexOf("{") + 1, put3);
     });
     each(`(?<![.\\w$])export\\s+(?:type\\s+)?(?:\\{([^}]*)\\}|\\*(?:\\s*as\\s+(${NAME2}))?)(\\s*from(?=\\s))?`, (m, at2) => {
       const module = m[3] ? quoted2(at2 + m[0].length) : void 0;
@@ -33501,7 +33755,7 @@ th.sorted{color:var(--tx)}
         if (module) reexports.push({ name: m[2] ?? "*", orig: "*", module });
         return;
       }
-      list4(m[1], 0, (orig, name2) => {
+      list5(m[1], 0, (orig, name2) => {
         if (module) reexports.push({ name: name2, orig, module });
         else exportedAs[name2] = orig;
       });
@@ -33513,10 +33767,10 @@ th.sorted{color:var(--tx)}
       exportedAs.default = m[1];
     });
     const importAt = new Set(imports.map((i3) => i3.at));
-    return { defs: defs.filter((d) => !importAt.has(d.at)).sort((a, b) => a.at - b.at), imports, reexports, exportedAs, words: words5.sort((a, b) => a.at - b.at).map((w) => ({ ...w, line: lineAt(w.at) })) };
+    return { defs: defs.filter((d) => !importAt.has(d.at)).sort((a, b) => a.at - b.at), imports, reexports, exportedAs, words: words6.sort((a, b) => a.at - b.at).map((w) => ({ ...w, line: lineAt(w.at) })) };
   }
   function scanPy(src, ext2) {
-    const { code: code2, words: words5 } = blank(src, ext2);
+    const { code: code2, words: words6 } = blank(src, ext2);
     const lineAt = lineFinder(src);
     const defs = [];
     const lines = code2.split("\n");
@@ -33612,7 +33866,7 @@ th.sorted{color:var(--tx)}
       }
     }
     const reexports = imports.filter((i3) => i3.orig !== "*" || i3.name === "*").map((i3) => ({ name: i3.name, orig: i3.orig, module: i3.module }));
-    return { defs: defs.sort((a, b) => a.at - b.at), imports, reexports, exportedAs: {}, words: words5.map((w) => ({ ...w, line: lineAt(w.at) })) };
+    return { defs: defs.sort((a, b) => a.at - b.at), imports, reexports, exportedAs: {}, words: words6.map((w) => ({ ...w, line: lineAt(w.at) })) };
   }
   function scan2(src, ext2) {
     const lang = codeLang(ext2);
@@ -33631,14 +33885,14 @@ th.sorted{color:var(--tx)}
   }
   function docFor(src, d, ext2) {
     const lines = src.split("\n");
-    const tidy2 = (t) => t.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+|#+|"""|''')\s?/gm, "").replace(/\*\/\s*$|"""\s*$|'''\s*$/g, "").trim().split("\n").slice(0, 4).join("\n");
+    const tidy3 = (t) => t.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+|#+|"""|''')\s?/gm, "").replace(/\*\/\s*$|"""\s*$|'''\s*$/g, "").trim().split("\n").slice(0, 4).join("\n");
     if (codeLang(ext2) === "py") {
       for (let i4 = d.line; i4 < Math.min(lines.length, d.line + 12); i4++) {
         const m = /^\s*[rbfuRBFU]*("""|''')/.exec(lines[i4]);
         if (m) {
           const from = lines.slice(i4).join("\n");
           const q2 = m[1], end2 = from.indexOf(q2, from.indexOf(q2) + 3);
-          return tidy2(from.slice(0, end2 < 0 ? 400 : end2));
+          return tidy3(from.slice(0, end2 < 0 ? 400 : end2));
         }
         if (lines[i4].trim() && /:\s*(#.*)?$/.test(lines[i4 - 1] ?? "")) break;
       }
@@ -33649,10 +33903,10 @@ th.sorted{color:var(--tx)}
     if (i3 < 0) return "";
     if (/\*\/\s*$/.test(lines[i3])) {
       while (i3 > 0 && !/\/\*/.test(lines[i3])) i3--;
-      return tidy2(lines.slice(i3, end + 1).join("\n"));
+      return tidy3(lines.slice(i3, end + 1).join("\n"));
     }
     while (i3 >= 0 && /^\s*(?:\/\/|#(?!!))/.test(lines[i3])) i3--;
-    return end > i3 ? tidy2(lines.slice(i3 + 1, end + 1).join("\n")) : "";
+    return end > i3 ? tidy3(lines.slice(i3 + 1, end + 1).join("\n")) : "";
   }
 
   // src/module-paths.ts
@@ -33674,9 +33928,9 @@ th.sorted{color:var(--tx)}
   };
   var JS_ENDS = [".ts", ".tsx", ".d.ts", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".json"];
   function readJsonc(text2) {
-    const bare3 = text2.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
+    const bare4 = text2.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_all, str) => str ?? "").replace(/,(\s*[}\]])/g, "$1");
     try {
-      const v = JSON.parse(bare3);
+      const v = JSON.parse(bare4);
       return v && typeof v === "object" ? v : null;
     } catch {
       return null;
@@ -33714,8 +33968,8 @@ th.sorted{color:var(--tx)}
           const base5 = join(dirOf2(path), o?.baseUrl ?? ".");
           for (const [key, to] of Object.entries(o?.paths ?? {})) {
             const [head, tail = ""] = key.split("*");
-            const fits = key.includes("*") ? spec.startsWith(head) && spec.endsWith(tail) && spec.length >= key.length - 1 : spec === key;
-            if (!fits) continue;
+            const fits2 = key.includes("*") ? spec.startsWith(head) && spec.endsWith(tail) && spec.length >= key.length - 1 : spec === key;
+            if (!fits2) continue;
             const rest = key.includes("*") ? spec.slice(head.length, spec.length - tail.length) : "";
             for (const t of to) {
               const hit = await jsFile(join(base5, t.replace("*", rest)));
@@ -33746,8 +34000,8 @@ th.sorted{color:var(--tx)}
       return [];
     }
     async function packaged(from, spec) {
-      const bare3 = spec.replace(/^node:/, "");
-      const parts2 = bare3.split("/"), pkg = parts2.splice(0, bare3.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
+      const bare4 = spec.replace(/^node:/, "");
+      const parts2 = bare4.split("/"), pkg = parts2.splice(0, bare4.startsWith("@") ? 2 : 1).join("/"), sub = parts2.join("/");
       for (const d of ups(from)) {
         if (!(await names2(d))?.has("node_modules/")) continue;
         const at2 = `${d}node_modules/${pkg}`;
@@ -33759,12 +34013,12 @@ th.sorted{color:var(--tx)}
             const hit = await jsFile(join(at2, t));
             if (hit) hits.push(hit);
           }
-          const typed = hits.find((h) => /\.[mc]?tsx?$/.test(h));
-          if (typed) return typed;
+          const typed2 = hits.find((h) => /\.[mc]?tsx?$/.test(h));
+          if (typed2) return typed2;
           const types2 = await jsFile(`${d}node_modules/@types/${pkg.replace(/^@(.+)\/(.+)$/, "$1__$2")}/${sub || "index"}`);
           return types2 ?? hits[0] ?? null;
         }
-        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare3}`);
+        const types = await jsFile(`${d}node_modules/@types/${pkg}/${sub || "index"}`) ?? await jsFile(`${d}node_modules/@types/node/${bare4}`);
         if (types) return types;
       }
       return null;
@@ -34049,9 +34303,9 @@ th.sorted{color:var(--tx)}
         hover = null;
         page.classList.remove("fe-sym-on");
         s = scan2(src, p.ext);
-        const list4 = listed2();
-        toc.innerHTML = list4.slice(0, MAX_LISTED).map((d) => `<a href="${esc(lineHref(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("") + (list4.length > MAX_LISTED ? `<div class="fe-hint">${(list4.length - MAX_LISTED).toLocaleString()} more</div>` : "");
-        return list4.length;
+        const list5 = listed2();
+        toc.innerHTML = list5.slice(0, MAX_LISTED).map((d) => `<a href="${esc(lineHref(p.path, d.line))}" class="row fe-sym${d.owner ? " in" : ""}" data-line="${d.line}" title="${KIND[d.kind][1]}${d.owner ? ` of ${esc(d.owner)}` : ""}, line ${d.line}">${badge(d.kind)}<span>${esc(d.name)}</span></a>`).join("") + (list5.length > MAX_LISTED ? `<div class="fe-hint">${(list5.length - MAX_LISTED).toLocaleString()} more</div>` : "");
+        return list5.length;
       },
       spy(toc) {
         const box3 = page.getBoundingClientRect();
@@ -34411,11 +34665,11 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
   }
 
   // src/doc-page.ts
-  function splitSelectors(list4) {
+  function splitSelectors(list5) {
     const out = [];
     let depth2 = 0, quote = "", from = 0;
-    for (let i3 = 0; i3 < list4.length; i3++) {
-      const c = list4[i3];
+    for (let i3 = 0; i3 < list5.length; i3++) {
+      const c = list5[i3];
       if (quote) {
         if (c === quote) quote = "";
         continue;
@@ -34424,11 +34678,11 @@ ${[[1, 36], [2, 30], [3, 26], [4, 23], [5, 22], [6, 22]].map(([n, sz]) => `<w:st
       else if (c === "(" || c === "[") depth2++;
       else if (c === ")" || c === "]") depth2--;
       else if (c === "," && !depth2) {
-        out.push(list4.slice(from, i3).trim());
+        out.push(list5.slice(from, i3).trim());
         from = i3 + 1;
       }
     }
-    return [...out, list4.slice(from).trim()].filter(Boolean);
+    return [...out, list5.slice(from).trim()].filter(Boolean);
   }
   var PASSED = /* @__PURE__ */ new Set(["color", "font", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-rendering", "-webkit-font-smoothing"]);
   var STATES2 = /:(?:hover|focus-visible|focus-within|focus|active|visited|target)(?![\w-])/g;
@@ -34556,11 +34810,11 @@ body{margin:0}
 .bfb-toc a:hover{color:var(--tx)}
 @media (min-width:1100px){.bfb-wrap.toc{grid-template-columns:200px minmax(0,1fr);max-width:1340px}
   .bfb-toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}}`;
-  function standalonePage(d, live3, use = "web", contents = true) {
+  function standalonePage(d, live4, use = "web", contents = true) {
     const light = use === "paper";
     const doc = document.implementation.createHTMLDocument(d.title);
-    const app2 = doc.importNode(live3.app.cloneNode(false)), page = doc.importNode(live3.page.cloneNode(false));
-    const theme = light ? "light" : live3.app.dataset.theme ?? "dark";
+    const app2 = doc.importNode(live4.app.cloneNode(false)), page = doc.importNode(live4.page.cloneNode(false));
+    const theme = light ? "light" : live4.app.dataset.theme ?? "dark";
     app2.dataset.theme = theme;
     page.removeAttribute("style");
     page.append(doc.importNode(d.root, true));
@@ -34578,10 +34832,10 @@ body{margin:0}
     wrap2.append(page);
     app2.append(wrap2);
     doc.body.append(app2);
-    const seen2 = getComputedStyle(live3.app);
+    const seen2 = getComputedStyle(live4.app);
     const still = Object.assign(document.createElement("i"), { hidden: true });
     still.style.background = "var(--sky)";
-    live3.app.append(still);
+    live4.app.append(still);
     const image = getComputedStyle(still).backgroundImage;
     still.remove();
     const sky = light ? "#fff" : `${image === "none" ? "" : image + " "}${seen2.backgroundColor}`;
@@ -34772,10 +35026,10 @@ ${app2.outerHTML}
     const root2 = holder.querySelector(".fe-md") ?? holder;
     const meta = [...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim() ?? "", dt.nextElementSibling?.textContent?.trim() ?? ""]);
     root2.querySelectorAll(".fe-md-fm, .fe-md-anchor, .fe-md-code-bar, .fe-col-rz, .fe-md-mermaid-source, button").forEach((n) => n.remove());
-    const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
+    const live4 = [...page.querySelectorAll(".fe-md-mermaid")];
     const diagrams = [];
     root2.querySelectorAll(".fe-md-mermaid").forEach((el3, i3) => {
-      const svg2 = live3[i3]?.querySelector(".dl-world > svg");
+      const svg2 = live4[i3]?.querySelector(".dl-world > svg");
       if (svg2) diagrams.push({ el: el3, ...diagramSvg(svg2) });
       else el3.remove();
     });
@@ -34792,7 +35046,7 @@ ${app2.outerHTML}
     const title2 = root2.querySelector("h1")?.textContent?.trim() || decodeURIComponent(href.split("/").pop() || "Document").replace(/\.\w+$/, "");
     return { root: root2, title: title2, meta, diagrams };
   }
-  function plainHtml(root2, opts = {}) {
+  function plainHtml(root2, opts2 = {}) {
     root2.querySelectorAll(".fe-md-code").forEach((box3) => {
       const pre = box3.querySelector("pre");
       if (!pre) {
@@ -34807,7 +35061,7 @@ ${app2.outerHTML}
     });
     root2.querySelectorAll(".fe-md-l").forEach((l) => l.replaceWith(...l.childNodes));
     root2.querySelectorAll(".fe-md-tablewrap").forEach((w) => {
-      if (opts.wrapTables) {
+      if (opts2.wrapTables) {
         w.className = "table-wrap";
         w.removeAttribute("data-sl");
       } else w.replaceWith(...w.childNodes);
@@ -34833,12 +35087,12 @@ ${app2.outerHTML}
       }
     });
   }
-  async function styledDoc(text2, href, page, use, opts) {
+  async function styledDoc(text2, href, page, use, opts2) {
     const holder = document.createElement("div");
     holder.innerHTML = renderFile(text2, "md", href, "page");
     const root2 = holder.querySelector(".fe-md") ?? holder;
     root2.querySelectorAll("button, .fe-col-rz, .fe-md-mermaid-source, .fe-fm-ico").forEach((n) => n.remove());
-    const mark = use === "web" && opts.icon ? readMark(text2) : null;
+    const mark = use === "web" && opts2.icon ? readMark(text2) : null;
     root2.querySelectorAll(".fe-md-fm dt").forEach((dt) => {
       if (/^bfb-/.test(dt.textContent?.trim() ?? "")) {
         const row4 = dt.parentElement;
@@ -34848,9 +35102,9 @@ ${app2.outerHTML}
         } else row4.remove();
       }
     });
-    const live3 = [...page.querySelectorAll(".fe-md-mermaid")];
+    const live4 = [...page.querySelectorAll(".fe-md-mermaid")];
     root2.querySelectorAll(".fe-md-mermaid").forEach((el3, i3) => {
-      const svg2 = live3[i3]?.querySelector(".dl-world > svg");
+      const svg2 = live4[i3]?.querySelector(".dl-world > svg");
       if (svg2) el3.outerHTML = `<figure class="bfb-fig">${diagramSvg(svg2, use === "paper").svg}</figure>`;
       else el3.remove();
     });
@@ -34870,7 +35124,7 @@ ${app2.outerHTML}
     const meta = new Map([...root2.querySelectorAll(".fe-md-fm dt")].map((dt) => [dt.textContent?.trim().toLowerCase(), dt.nextElementSibling?.textContent?.trim() ?? ""]));
     const title2 = root2.querySelector("h1")?.textContent?.trim() || meta.get("title") || fileName2(href, "x").slice(0, -2);
     const first = (root2.querySelector(":scope > p")?.textContent ?? "").replace(/\s+/g, " ").trim();
-    if (!opts.frontMatter) root2.querySelectorAll(".fe-md-fm").forEach((n) => n.remove());
+    if (!opts2.frontMatter) root2.querySelectorAll(".fe-md-fm").forEach((n) => n.remove());
     return { root: root2, title: title2, description: (meta.get("description") || meta.get("summary") || first).slice(0, 160), icon: mark && markIconUrl(mark) || void 0 };
   }
   function pasteHtml(doc) {
@@ -34893,8 +35147,8 @@ ${app2.outerHTML}
   }
   var fileName2 = (href, ext2) => decodeURIComponent(href.split("/").pop() || "document").replace(/\.[^.]+$/, "") + "." + ext2;
   var bytesOf2 = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  async function docPage(text2, href, page, use, opts = readExportOpts()) {
-    return standalonePage(await styledDoc(text2, href, page, use, opts), { app: document.getElementById("fe"), page }, use, opts.contents);
+  async function docPage(text2, href, page, use, opts2 = readExportOpts()) {
+    return standalonePage(await styledDoc(text2, href, page, use, opts2), { app: document.getElementById("fe"), page }, use, opts2.contents);
   }
   async function docZip(text2, href) {
     const holder = document.createElement("div");
@@ -35122,12 +35376,12 @@ ${app2.outerHTML}
     upgradeControls(root2);
     const q2 = (s) => root2.querySelector(s);
     const box3 = q2(".fe-xp-box"), pick = q2("#fe-xp-fmt"), go2 = q2("[data-go]");
-    const opts = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame3 = q2(".fe-xp-frame");
+    const opts2 = q2(".fe-xp-opts"), state2 = q2(".fe-xp-state"), frame3 = q2(".fe-xp-frame");
     wireSize(q2("#fe-xp-size"), box3, "export");
     let fmt = lastFormat.get(), seq2 = 0;
     const paintSide2 = () => {
       const now2 = readExportOpts(), here2 = optionsFor(fmt);
-      opts.innerHTML = here2.length ? here2.map((o) => `<label class="fe-xp-opt" title="${esc(o.tip)}"><span>${esc(o.label)}</span>${switchHtml({ title: o.tip, label: o.label, checked: now2[o.id], small: true, attrs: `data-opt="${o.id}"` })}</label>`).join("") : '<span class="fe-xp-none">None</span>';
+      opts2.innerHTML = here2.length ? here2.map((o) => `<label class="fe-xp-opt" title="${esc(o.tip)}"><span>${esc(o.label)}</span>${switchHtml({ title: o.tip, label: o.label, checked: now2[o.id], small: true, attrs: `data-opt="${o.id}"` })}</label>`).join("") : '<span class="fe-xp-none">None</span>';
       go2.innerHTML = copies2(fmt) ? `${UI_ICON.copy}Copy` : `${UI_ICON.export}Save`;
       go2.title = copies2(fmt) ? "Copy it" : `Save ${fileName2(d.href, fmt)}`;
     };
@@ -35154,7 +35408,7 @@ ${app2.outerHTML}
       paintSide2();
       void paint3();
     });
-    opts.addEventListener("change", (e) => {
+    opts2.addEventListener("change", (e) => {
       const sw2 = e.target.closest("[data-opt]");
       if (!sw2) return;
       setExportOpt(sw2.dataset.opt, sw2.checked);
@@ -35278,11 +35532,11 @@ ${d.message}` : d.message;
     return true;
   }
   function goLineRendered(page, text2, line2) {
-    const words5 = (text2.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
-    if (!words5.length) return false;
+    const words6 = (text2.split("\n")[line2 - 1] ?? "").replace(/^[\s>#*+|-]+|^\s*\d+[.)]\s+|\[[ x]\]/g, " ").replace(/[*_`|]|\]\([^)]*\)|\[/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!words6.length) return false;
     const flat2 = (s) => s.replace(/\s+/g, " ").trim();
     for (const n of [8, 4, 2, 1]) {
-      const want = words5.slice(0, n).join(" ");
+      const want = words6.slice(0, n).join(" ");
       const hit = [...page.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr,pre,dt,dd")].filter((b) => flat2(b.textContent ?? "").includes(want)).pop();
       if (!hit) continue;
       hit.scrollIntoView({ block: "center" });
@@ -35299,10 +35553,10 @@ ${d.message}` : d.message;
     for (let i3 = 0; i3 < blocks.length && i3 < 2e4; i3++) {
       const r = blocks[i3].getBoundingClientRect();
       if (r.bottom <= top2) continue;
-      const words5 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
+      const words6 = (blocks[i3].textContent ?? "").replace(/^\d+(?=\D)/, "").trim().split(/\s+/);
       for (const n of [6, 3, 1]) {
-        const at2 = text2.indexOf(words5.slice(0, n).join(" "));
-        if (words5[0] && at2 >= 0) return at2;
+        const at2 = text2.indexOf(words6.slice(0, n).join(" "));
+        if (words6[0] && at2 >= 0) return at2;
       }
       return 0;
     }
@@ -35742,7 +35996,7 @@ ${d.message}` : d.message;
   function followDisk(href, state2, show) {
     const reloadEl = document.getElementById("fe-fp-reload");
     let liveTimer = 0;
-    const live3 = (ok, label) => {
+    const live4 = (ok, label) => {
       clearTimeout(liveTimer);
       reloadEl.hidden = false;
       reloadEl.classList.toggle("off", !ok);
@@ -35756,7 +36010,7 @@ ${d.message}` : d.message;
     const take = (fresh) => {
       stopWaiting();
       show(fresh);
-      live3(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
+      live4(true, "reloaded " + whenText(Date.now()).replace("Today ", ""));
       pulse(reloadEl);
     };
     const stopWaiting = () => {
@@ -35800,7 +36054,7 @@ ${d.message}` : d.message;
     }).catch(() => {
       if (current5()) {
         stopWaiting();
-        live3(false, "not watching");
+        live4(false, "not watching");
       }
     }), { pause: () => !!state2.editor });
   }
@@ -35875,9 +36129,9 @@ ${d.message}` : d.message;
         </aside>
       </div>`;
   }
-  function mountFileContent(opts) {
-    const { ext: ext2, rawPath, href } = opts;
-    const state2 = { text: opts.text, raw: false, headings: 0, editor: null, comments: null };
+  function mountFileContent(opts2) {
+    const { ext: ext2, rawPath, href } = opts2;
+    const state2 = { text: opts2.text, raw: false, headings: 0, editor: null, comments: null };
     setPageDoc({ path: rawPath, text: () => state2.text, save: (change) => editing2.saveChange(change) });
     const page = document.getElementById("fe-page");
     page.tabIndex = -1;
@@ -35895,8 +36149,8 @@ ${d.message}` : d.message;
       document.getElementById("fe-ff-next")
     );
     const isMd = isMarkdownExt(ext2);
-    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts.openAt?.(path, line2) });
-    let column = savedColumnMode(opts.column);
+    const code2 = mountCodeNav({ page, path: rawPath, ext: ext2, text: () => state2.text, open: (path, line2) => opts2.openAt?.(path, line2) });
+    let column = savedColumnMode(opts2.column);
     const fe = document.getElementById("fe");
     const paintMeta = (shown3 = state2.text) => {
       const fm2 = fileMeta(shown3, ext2, rawPath);
@@ -35923,7 +36177,7 @@ ${d.message}` : d.message;
     if (isMd) wireMarkPicker(iconBtn3);
     const render = () => {
       if (isMd) {
-        if (learnDoc(rawPath, state2.text)) opts.iconChanged?.();
+        if (learnDoc(rawPath, state2.text)) opts2.iconChanged?.();
         showMark(iconBtn3, rawPath);
       }
       paintMeta();
@@ -36053,8 +36307,8 @@ ${d.message}` : d.message;
       paint: paint3,
       render,
       paintMeta,
-      rename: opts.rename,
-      del: opts.del,
+      rename: opts2.rename,
+      del: opts2.del,
       showComments: () => rail.show("cm"),
       noWrap: (fixed) => {
         wrapFixed = fixed;
@@ -36135,8 +36389,8 @@ ${d.message}` : d.message;
   function filePageExt(pathname, text2 = false) {
     if (pathname.endsWith("/")) return null;
     const name2 = decodeURIComponent(pathname.split("/").pop() || "");
-    const bare3 = name2.toLowerCase();
-    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare3) ? bare3 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
+    const bare4 = name2.toLowerCase();
+    const ext2 = ["dockerfile", "containerfile", "makefile", "gitignore"].includes(bare4) ? bare4 : name2.includes(".") ? name2.split(".").pop().toLowerCase() : "";
     if (!ext2) return text2 ? "txt" : null;
     if (CODE_EXTS.has(ext2) || TABLE_EXTS.has(ext2) || JSONL_EXTS.has(ext2) || ext2 === "json" || ARCHIVE_EXTS.has(ext2)) return ext2;
     return text2 && /^[a-z0-9][\w+-]*$/.test(ext2) ? ext2 : null;
@@ -36173,9 +36427,9 @@ ${d.message}` : d.message;
     if (found) return background ? s : { ...s, active: found.id };
     const tab = { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false };
     const i3 = s.list.findIndex((t) => t.id === s.active);
-    const list4 = [...s.list];
-    list4.splice(Math.max(i3 < 0 ? list4.length : i3 + 1, pinnedCount(s)), 0, tab);
-    return { list: list4, active: background ? s.active : tab.id };
+    const list5 = [...s.list];
+    list5.splice(Math.max(i3 < 0 ? list5.length : i3 + 1, pinnedCount(s)), 0, tab);
+    return { list: list5, active: background ? s.active : tab.id };
   }
   function above(s, path) {
     const out = [];
@@ -36196,12 +36450,12 @@ ${d.message}` : d.message;
       return { ...s, list: s.list.map((t) => t.path !== path ? t : { ...t, spot, from: over ? t.from : from }) };
     }
     const last = s.list.reduce((at2, t, i3) => t.path === from || above(s, t.path).some((u) => u.path === from) ? i3 : at2, -1);
-    const list4 = [...s.list];
-    list4.splice(Math.max(last < 0 ? list4.length : last + 1, pinnedCount(s)), 0, { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false, from, spot });
-    return { ...s, list: list4 };
+    const list5 = [...s.list];
+    list5.splice(Math.max(last < 0 ? list5.length : last + 1, pinnedCount(s)), 0, { id: newId2(), path, kind: kindOf2(path), label: labelFor(path), pinned: false, from, spot });
+    return { ...s, list: list5 };
   }
-  function adopt(s, list4) {
-    return list4.map((t) => !t.from || list4.some((x2) => x2.path === t.from) ? t : { ...t, from: above(s, t.path).find((u) => list4.some((x2) => x2.path === u.path))?.path });
+  function adopt(s, list5) {
+    return list5.map((t) => !t.from || list5.some((x2) => x2.path === t.from) ? t : { ...t, from: above(s, t.path).find((u) => list5.some((x2) => x2.path === u.path))?.path });
   }
   function retargetTabs(s, from, to) {
     if (!s.list.some((t) => t.path === from)) return s;
@@ -36210,21 +36464,21 @@ ${d.message}` : d.message;
   function closeTab(s, id) {
     const i3 = s.list.findIndex((t) => t.id === id);
     if (i3 < 0) return s;
-    const list4 = s.list.filter((t) => t.id !== id);
+    const list5 = s.list.filter((t) => t.id !== id);
     let active = s.active;
-    if (active === id) active = parentOf(s, s.list[i3].path)?.id ?? list4[Math.min(i3, list4.length - 1)]?.id ?? null;
-    return { list: adopt(s, list4), active };
+    if (active === id) active = parentOf(s, s.list[i3].path)?.id ?? list5[Math.min(i3, list5.length - 1)]?.id ?? null;
+    return { list: adopt(s, list5), active };
   }
   function closeToRight(s, id) {
     const at2 = s.list.findIndex((t) => t.id === id);
     if (at2 < 0) return s;
-    const list4 = adopt(s, s.list.filter((t, i3) => i3 <= at2 || t.pinned));
-    return { list: list4, active: list4.some((t) => t.id === s.active) ? s.active : id };
+    const list5 = adopt(s, s.list.filter((t, i3) => i3 <= at2 || t.pinned));
+    return { list: list5, active: list5.some((t) => t.id === s.active) ? s.active : id };
   }
   function closeOthers(s, id) {
     if (!s.list.some((t) => t.id === id)) return s;
-    const list4 = adopt(s, s.list.filter((t) => t.pinned || t.id === id));
-    return { list: list4, active: list4.some((t) => t.id === s.active) ? s.active : id };
+    const list5 = adopt(s, s.list.filter((t) => t.pinned || t.id === id));
+    return { list: list5, active: list5.some((t) => t.id === s.active) ? s.active : id };
   }
   function activate(s, id) {
     return s.list.some((t) => t.id === id) ? { ...s, active: id } : s;
@@ -36246,10 +36500,10 @@ ${d.message}` : d.message;
   function moveTab(s, id, toId) {
     const from = s.list.findIndex((t2) => t2.id === id), to = s.list.findIndex((t2) => t2.id === toId);
     if (from < 0 || to < 0 || from === to || s.list[from].pinned !== s.list[to].pinned) return s;
-    const list4 = [...s.list];
-    const [t] = list4.splice(from, 1);
-    list4.splice(to, 0, t);
-    return { ...s, list: list4 };
+    const list5 = [...s.list];
+    const [t] = list5.splice(from, 1);
+    list5.splice(to, 0, t);
+    return { ...s, list: list5 };
   }
   function dragRange(s, id) {
     const i3 = s.list.findIndex((t) => t.id === id);
@@ -36285,10 +36539,10 @@ ${d.message}` : d.message;
   }
   function insertTab(s, tab, index) {
     if (s.list.some((t) => t.path === tab.path)) return s;
-    const list4 = [...s.list];
-    const at2 = Math.min(Math.max(index, pinnedCount(s)), list4.length);
-    list4.splice(at2, 0, { ...tab, pinned: false });
-    return { ...s, list: list4 };
+    const list5 = [...s.list];
+    const at2 = Math.min(Math.max(index, pinnedCount(s)), list5.length);
+    list5.splice(at2, 0, { ...tab, pinned: false });
+    return { ...s, list: list5 };
   }
   function splitLabel(label, keep = 0) {
     if (label.length <= 12) return { head: label, tail: "" };
@@ -36315,10 +36569,10 @@ ${d.message}` : d.message;
       return bases[i3].length - Math.max(0, shared - 1);
     });
   }
-  function displayLabels(list4) {
+  function displayLabels(list5) {
     const count3 = /* @__PURE__ */ new Map();
-    for (const t of list4) count3.set(t.label, (count3.get(t.label) ?? 0) + 1);
-    return list4.map((t) => {
+    for (const t of list5) count3.set(t.label, (count3.get(t.label) ?? 0) + 1);
+    return list5.map((t) => {
       if ((count3.get(t.label) ?? 0) < 2) return t.label;
       const parts2 = t.path.split("/").filter(Boolean);
       return parts2.length >= 2 ? parts2[parts2.length - 2] + "/" + t.label : t.label;
@@ -36344,15 +36598,15 @@ ${d.message}` : d.message;
       const tab = target.closest(".fe-tab[data-id]");
       if (!tab?.dataset.id || target.closest("button")) return;
       const tabs = [...strip.querySelectorAll(".fe-tab[data-id]")].filter((t) => t.dataset.id);
-      const list4 = host3.state().list, from = tabs.indexOf(tab);
-      if (from < 0 || tabs.length !== list4.length || list4[from].id !== tab.dataset.id) return;
+      const list5 = host3.state().list, from = tabs.indexOf(tab);
+      if (from < 0 || tabs.length !== list5.length || list5[from].id !== tab.dataset.id) return;
       const [lo, hi] = dragRange(host3.state(), tab.dataset.id);
       const rects = tabs.map((t) => t.getBoundingClientRect());
       const centers = rects.map((r) => r.left + r.width / 2);
       const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
       const step2 = rects[from].width + gap;
       const scroll0 = strip.scrollLeft, mine2 = rects[from];
-      const pinned = list4[from].pinned;
+      const pinned = list5[from].pinned;
       let dx = 0, to = from, started = false, cancelled = false, frame3 = 0, push = 0;
       const place2 = () => {
         const ds = pinned ? 0 : strip.scrollLeft - scroll0;
@@ -36404,7 +36658,7 @@ ${d.message}` : d.message;
       }, () => {
         if (!started) return;
         const drop2 = !cancelled && to !== from;
-        const id = tab.dataset.id, toId = list4[to].id;
+        const id = tab.dataset.id, toId = list5[to].id;
         reset();
         if (drop2) host3.move(id, toId);
       }, SLOP);
@@ -36642,13 +36896,13 @@ ${jump} jumps here` : "");
       else if (act3 === "others") o.closeOthers(t.id);
       else if (act3 === "right") o.closeRight(t.id);
     });
-    function list4(all2, labels, here2, anchor) {
+    function list5(all2, labels, here2, anchor) {
       const jump = currentKeys("tab-jump")[0]?.replace("1\u20269", "") ?? "";
       menu2.innerHTML = all2.map((t, i3) => `<div class="row fe-ctx-item${t.id === here2 ? " on" : ""}" data-go="${esc(t.id)}">${t.kind === "file" ? icoPath(t.path) : icoFolder(t.label)}<span>${esc(labels[i3] ?? t.label)}</span>${i3 < 9 && t.id && jump ? `<kbd>${esc(jump)}${i3 + 1}</kbd>` : ""}</div>`).join("");
       menu2.dataset.id = "";
       layer4 = openLayer(menu2, { kind: "popover", anchor, align: "end", role: "menu", group: "menu" });
     }
-    return { open: openMenu3, list: list4 };
+    return { open: openMenu3, list: list5 };
   }
 
   // src/strip.ts
@@ -36941,8 +37195,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const rm = `<button type="button" class="btn fe-nd-rm" data-icon data-size="xs" ${id} title="Take off this list" aria-label="Take ${esc(d.name)} off this list">${UI_ICON.close}</button>`;
     return `<div class="fe-nd" data-state="${d.state}">${d.state === "on" ? `<a href="${esc(fileHref(d.path + "/"))}" class="row fe-si${here2 ? " active" : ""}"${here2 ? ' aria-current="page"' : ""} title="${esc(`${d.share} on ${d.device}`)}">${inner}</a>` : `<button type="button" class="row fe-si fe-nd-join" ${id} title="${esc(d.state === "off" ? `${d.device} does not answer` : `Join ${d.share} on ${d.device}`)}">${inner}</button>`}${rm}</div>`;
   }
-  function wireDisks(list4, toast, changed) {
-    list4.addEventListener("click", async (e) => {
+  function wireDisks(list5, toast, changed) {
+    list5.addEventListener("click", async (e) => {
       const t = e.target;
       const plus = t.closest(".fe-nd-add");
       if (plus) {
@@ -36980,9 +37234,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     if (!layer4.open) return;
     const body = box3.querySelector(".fe-nd-body");
     let picked2 = null;
-    const typed = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
+    const typed2 = `<label class="fe-keep-f"><span class="fe-keep-l">Another address</span><span class="fe-keep-row"><input class="tb" name="address" placeholder="nas.local" spellcheck="false" autocomplete="off" aria-label="Address"><button type="submit" class="btn" data-variant="outline" title="See what it shares">${UI_ICON.next}Next</button></span></label>`;
     const showDevices = (found) => {
-      body.innerHTML = (found.length ? found.map((d) => `<button type="button" class="row fe-si fe-nd-dev" data-address="${esc(d.address)}" data-device="${esc(d.device)}" title="${esc(d.address)}">${PI.root}<span class="fe-sl">${esc(d.device)}</span></button>`).join("") : '<p class="fe-nd-say">No device found</p>') + typed;
+      body.innerHTML = (found.length ? found.map((d) => `<button type="button" class="row fe-si fe-nd-dev" data-address="${esc(d.address)}" data-device="${esc(d.device)}" title="${esc(d.address)}">${PI.root}<span class="fe-sl">${esc(d.device)}</span></button>`).join("") : '<p class="fe-nd-say">No device found</p>') + typed2;
     };
     const openDevice = async (d) => {
       picked2 = d;
@@ -37055,21 +37309,21 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     pref3.set({ ...pref3.get() ?? { favourites: [], disks: [] }, network });
   };
   var networkChanged = (network) => redrawNetwork(network);
-  function followFinder(list4, home, rawPath, toast) {
+  function followFinder(list5, home, rawPath, toast) {
     let asked = 0;
     redrawNetwork = (network) => {
       const now2 = { ...pref3.get() ?? { favourites: [], disks: [] }, network };
       pref3.set(now2);
-      list4.innerHTML = placesHTML(home(), rawPath, now2);
+      list5.innerHTML = placesHTML(home(), rawPath, now2);
     };
-    wireDisks(list4, toast, redrawNetwork);
+    wireDisks(list5, toast, redrawNetwork);
     const ask = () => {
       if (document.hidden || Date.now() - asked < 5e3) return;
       asked = Date.now();
       notes.finderPlaces().then((now2) => {
         if (JSON.stringify(now2) === JSON.stringify(pref3.get())) return;
         pref3.set(now2);
-        list4.innerHTML = placesHTML(home(), rawPath, now2);
+        list5.innerHTML = placesHTML(home(), rawPath, now2);
       }).catch(() => {
       });
     };
@@ -37077,13 +37331,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     document.addEventListener("visibilitychange", ask);
     window.addEventListener("focus", ask);
     setInterval(() => {
-      if (list4.offsetParent) ask();
+      if (list5.offsetParent) ask();
     }, 2e4);
   }
 
   // src/help.ts
   var kbd = (k) => k.startsWith("hold ") ? `<i class="fe-km-then">hold</i><kbd>${esc(k.slice(5))}</kbd>` : k.split(" ").map((p) => `<kbd>${esc(p)}</kbd>`).join('<i class="fe-km-then">then</i>');
-  var keys = (list4) => list4.map(kbd).join('<i class="fe-km-or">or</i>');
+  var keys = (list5) => list5.map(kbd).join('<i class="fe-km-or">or</i>');
   var keyFor = (...ids) => keys(ids.map((id) => KEYMAP.find((d) => d.id === id)?.keys[0] ?? "").filter(Boolean));
   var ROWS = [
     [["esc", "esc", 1.5], ...Array.from({ length: 12 }, (_, i3) => [`f${i3 + 1}`, `F${i3 + 1}`])],
@@ -37098,7 +37352,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     for (const d of KEYMAP) for (const k of d.keys) for (const c of capsFor(k)) uses.set(c, (uses.get(c) ?? 0) + 1);
     const cap = ([id, label, w = 1]) => id === "updown" ? `<span class="fe-km-ud"><span class="fe-km-cap half${uses.has("up") ? " used" : ""}" data-cap="up">\u2191</span><span class="fe-km-cap half${uses.has("down") ? " used" : ""}" data-cap="down">\u2193</span></span>` : `<span class="fe-km-cap${uses.has(id) ? " used" : ""}${/^f\d/.test(id) || id === "esc" ? " fn" : ""}" data-cap="${esc(id)}" style="--w:${w}">${esc(label)}</span>`;
     const board = `<div class="fe-km-board" aria-hidden="true">${ROWS.map((r) => `<div class="fe-km-row-k">${r.map(cap).join("")}</div>`).join("")}</div>`;
-    const list4 = GROUPS.map((g) => {
+    const list5 = GROUPS.map((g) => {
       const defs = KEYMAP.filter((d) => d.group === g.name);
       if (!defs.length) return "";
       return `<section class="fe-km-g card"><h3 class="sect" data-level="group">${PI[g.icon] ?? ""}${esc(g.name)}</h3>${defs.map((d) => `<div class="row fe-km-i" data-caps="${esc([...new Set(d.keys.flatMap(capsFor))].join(" "))}" data-q="${esc((d.title + " " + d.keys.join(" ") + " " + g.name).toLowerCase())}"><span>${esc(d.title)}</span><span class="fe-km-k">${keys(d.keys)}</span></div>`).join("")}</section>`;
@@ -37108,7 +37362,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     <div class="fe-km-bar"><input type="search" class="tb fe-km-q" data-size="lg" data-lead="search" placeholder="Find a key or an action" spellcheck="false" aria-label="Find a key or an action">
       <span class="fe-km-legend">${keyFor("palette")} run any of these \xB7 hold <kbd>\u2325</kbd> to see keys on screen</span>
       <button type="button" class="btn fe-km-edit" data-size="lg" data-variant="outline" title="Change keys in Settings">${UI_ICON.edit}Change keys</button></div>
-    <div class="fe-km-list">${list4}</div>
+    <div class="fe-km-list">${list5}</div>
   </div>`;
   }
   var toned = (tone) => ` style="--tone:${tone}"`;
@@ -37152,7 +37406,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     ) },
     { key: "notes", label: "Notes and AI", hint: "Write, ask, comment", icon: UI_ICON.notes, tone: "var(--nc-orange)", desc: "Plain Markdown on your disk, and models that read it.", body: cards(
       "Notes",
-      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.edit, T.teal, "Speak into a form", "On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.", "<kbd>\u2325\u21E7S</kbd>") + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
+      card(UI_ICON.add, T.orange, "New note", "Untitled until you type.", keyFor("new-note")) + card(UI_ICON.check, T.green, "Autosave", "A pause saves.", keyFor("ed-save")) + card(UI_ICON.pin, T.yellow, "Pin and colour", "Pinned notes sit on top.") + card(UI_ICON.tag, T.pink, "Tags", "Filter with #tag.") + card(UI_ICON.image, T.blue, "Images", "Paste one in.") + card(UI_ICON.versions, T.purple, "Versions", "Every save, from git.") + card(UI_ICON.mic, T.teal, "Talk", "In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.", keyFor("talk")) + card(UI_ICON.edit, T.teal, "Speak into a form", "On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.", "<kbd>\u2325\u21E7S</kbd>") + card(PI.gear, T.teal, "Speak to Settings", "Or to an open note: title, tags, colour, reminder. Each change is listed, with Undo.", keyFor("st-speak")) + card(UI_ICON.bug, T.teal, "Feedback", "File it, with screenshots. Edit it in the page.", keyFor("feedback"))
     ) + cards(
       "AI",
       card(UI_ICON.ai, T.purple, "Ask", "Chat about a file or folder.", keyFor("lens-ask")) + card(UI_ICON.bot, T.green, "On this Mac", "Local models stay local.") + card(UI_ICON.edit, T.green, "File changes", "Ask for one. You see it, then Save.") + card(UI_ICON.quote, T.purple, "Prompts", "Settings, AI. Per model or folder.") + card(i('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9"/>'), T.blue, "Gemini", "Sends the file to Google.")
@@ -37262,7 +37516,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     }
   ];
   var ln = (w, cls = "d-p") => `<i class="${cls}" style="--w:${w}"></i>`;
-  var toks = (list4) => list4.map(([k, w]) => `<b class="t-${k}" style="--w:${w}"></b>`).join("");
+  var toks = (list5) => list5.map(([k, w]) => `<b class="t-${k}" style="--w:${w}"></b>`).join("");
   var code = (rows2) => `<i class="d-code">${rows2.map((r) => `<i class="c-r">${toks(r)}</i>`).join("")}</i>`;
   var li = (w) => `<i class="d-li"><b></b>${ln(w)}</i>`;
   var task = (w, done) => `<i class="d-task${done ? " done" : ""}"><b></b>${ln(w)}</i>`;
@@ -37489,8 +37743,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     for (const [h, m] of Object.entries(s.sites ?? {})) if (isMode(m)) sites[h] = m;
     return { default: isMode(s.default) ? s.default : "off", sites };
   }
-  function hostFrom(typed) {
-    const t = typed.trim().toLowerCase();
+  function hostFrom(typed2) {
+    const t = typed2.trim().toLowerCase();
     if (!t) return null;
     try {
       const host3 = new URL(/^[a-z]+:\/\//.test(t) ? t : `https://${t}`).hostname;
@@ -37971,16 +38225,16 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var card3 = (title2, rows2, action = "") => `<section class="fe-set-group"><h3 class="sect fe-set-h" data-level="group"><span>${title2}</span>${action}</h3><div class="fe-set-card card">${rows2}</div></section>`;
   var sw = (id, title2) => switchHtml({ id, title: title2 });
   var iconBtn2 = (id, icon3, title2) => `<button type="button" id="${id}" class="btn fe-ibtn" data-icon data-size="lg" title="${title2}" aria-label="${title2}">${icon3}</button>`;
-  var fontOpts = (list4) => list4.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
+  var fontOpts = (list5) => list5.map((f) => ({ value: f.id, label: f.name, font: f.stack }));
   var note = (text2, id = "") => `<p class="fe-set-note"${id ? ` id="${id}"` : ""}>${text2}</p>`;
   var WINDOW = '<i class="sb"></i><i class="r1"></i><i class="r2"></i><i class="pill"></i>';
-  var thumb = (group, value2, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group}" value="${value2}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value2}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value2 === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}${kind === "glow" ? `<span class="fe-set-dots fe-sky" data-glow="${value2}"><i></i><i></i></span>` : ""}</span></label>`;
-  var random = (group) => `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
-  var swatches = (group, kind, list4) => `<div class="fe-set-sws grid8">${random(group)}${list4.map(([v, n]) => thumb(group, v, n, kind)).join("")}</div>`;
-  var part2 = (label, desc, kind, list4, attrs = "") => wide(
+  var thumb = (group2, value2, name2, kind) => `<label class="fe-set-sw" title="${name2}"><input type="radio" name="${group2}" value="${value2}" title="${name2}"><span class="fe-set-thumb fe-sky" data-${kind}="${value2}">${kind === "mode" || kind === "p" ? WINDOW : kind === "motion" ? "<i></i><i></i><i></i>" : ""}${value2 === "system" ? `<span class="fe-set-half fe-sky" data-mode="light">${WINDOW}</span>` : ""}</span><span>${name2}${kind === "glow" ? `<span class="fe-set-dots fe-sky" data-glow="${value2}"><i></i><i></i></span>` : ""}</span></label>`;
+  var random = (group2) => `<label class="fe-set-sw" title="Another one each day"><input type="radio" name="${group2}" value="${RANDOM}" title="Random"><span class="fe-set-thumb fe-sky" data-random>${DIE}</span><span>Random</span></label>`;
+  var swatches = (group2, kind, list5) => `<div class="fe-set-sws grid8">${random(group2)}${list5.map(([v, n]) => thumb(group2, v, n, kind)).join("")}</div>`;
+  var part2 = (label, desc, kind, list5, attrs = "") => wide(
     `${label}${switchHtml({ id: `fe-st-${kind}-on`, title: `${label} on or off`, small: true })}`,
     desc,
-    swatches(`bfb-${kind}`, kind, list4.filter(([v]) => v !== LOOK_OFF[kind])),
+    swatches(`bfb-${kind}`, kind, list5.filter(([v]) => v !== LOOK_OFF[kind])),
     attrs
   );
   var PALETTE_NAMES = [
@@ -38015,8 +38269,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     { value: "ext", label: "Extension", icon: i2('<path d="M4 7V5h16v2M9 19h6M12 5v14"/>') }
   ];
   var SORT_DIR_OPTS = [
-    { value: "asc", icon: i2('<path d="M12 19V5M5 12l7-7 7 7"/>'), hint: "Ascending" },
-    { value: "desc", icon: i2('<path d="M12 5v14M19 12l-7 7-7-7"/>'), hint: "Descending" }
+    { value: "asc", icon: i2('<path d="M12 19V5M5 12l7-7 7 7"/>'), hint: "Ascending: A first, oldest first" },
+    { value: "desc", icon: i2('<path d="M12 5v14M19 12l-7 7-7-7"/>'), hint: "Descending: Z first, newest first" }
   ];
   var GROUP_OPTS = [
     { value: "none", label: "None", icon: i2('<path d="M3 6h18M3 12h18M3 18h18"/>') },
@@ -38065,8 +38319,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       mark: PI.gear,
       title: "Settings",
       subtitle: "Changes apply at once",
-      acts: previewToggleHtml(),
-      top: previewHtml(),
+      acts: `<button type="button" class="btn" id="fe-st-speak" data-icon title="Say what to change" aria-label="Speak">${UI_ICON.mic}</button>${previewToggleHtml()}`,
+      top: `${previewHtml()}<section class="card fe-dp-said" id="fe-st-said" aria-label="What you said" hidden></section>`,
       tabs: [
         { key: "look", label: "Look", hint: "Theme, fonts, size", icon: UI_ICON.appearance, tone: "var(--nc-pink)", desc: "Theme, fonts, size and icon.", body: card3(
           "Theme",
@@ -38126,7 +38380,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         ) },
         { key: "sidebar", label: "Sidebar and Home", hint: "Sidebar, new tabs", icon: i2('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'), tone: "var(--nc-yellow)", desc: "The sidebar, and what a new tab shows.", body: card3(
           "Sidebar",
-          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for docked preview", "", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
+          row("Sidebar", "", sw("fe-st-sidebar", "Show the sidebar")) + row("Fold for docked preview", "In a window under 1600 wide", sw("fe-st-dock-fold", "Fold the sidebar while a docked preview is open")) + wide("Sections", "Switch one off to take it off the sidebar. Drag to reorder.", '<div id="fe-st-lenses" class="fe-st-lenses"></div>')
         ) + card3(
           "Edge peek",
           row("Edge", "The strip at the left that opens a hidden sidebar", segHtml("fe-st-peek-edge", [{ value: "thin", label: "Thin" }, { value: "normal", label: "Normal" }, { value: "wide", label: "Wide" }], "How wide the edge is", "lg")) + row("Opens", "", ddHtml("fe-st-peek-open", PEEK_OPEN_OPTS, "How long the pointer rests on the edge before it opens", "lg")) + row("Glows from", "", ddHtml("fe-st-peek-near", PEEK_NEAR_OPTS, "How near the pointer comes before the edge shows", "lg")) + row("Closes", "", ddHtml("fe-st-peek-close", PEEK_OPTS, "How long after the pointer leaves it closes", "lg"))
@@ -39185,8 +39439,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
 
   // src/filter-box.ts
-  function bestMatch(names2, words5) {
-    const w = words5.trim().toLowerCase(), low = names2.map((n) => n?.toLowerCase() ?? null);
+  function bestMatch(names2, words6) {
+    const w = words6.trim().toLowerCase(), low = names2.map((n) => n?.toLowerCase() ?? null);
     const at2 = [low.findIndex((n) => n === w || n?.replace(/\.[^.]+$/, "") === w), low.findIndex((n) => !!n?.startsWith(w)), low.findIndex((n) => n !== null)];
     return at2.find((i3) => i3 >= 0) ?? -1;
   }
@@ -39500,8 +39754,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       copySelection() {
         sel.copyPaths([...ls.selSet].sort((a, b) => a - b).map((i3) => ls.visible[i3]));
       },
-      copyPaths(list4) {
-        const paths = list4.map((en) => fullPath(rawPath, en));
+      copyPaths(list5) {
+        const paths = list5.map((en) => fullPath(rawPath, en));
         if (!paths.length) return;
         copyToClipboard(paths.join("\n")).then(() => toast(`Copied ${paths.length} path${paths.length !== 1 ? "s" : ""}`));
       },
@@ -39946,9 +40200,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       /** Follow a typed filter into the folders below, or back out. True when that drew the rows again. */
       reach: reachForFilter,
       /** Filter by the words in the toolbar's box, which the filter bar's name field repeats. */
-      ask(words5) {
+      ask(words6) {
         stopFind();
-        ls.filter.q = el("fe-filter-q").value = words5;
+        ls.filter.q = el("fe-filter-q").value = words6;
         if (!reachForFilter()) names2.refresh();
       },
       query: () => ({ ...currentFind(), text: ls.contentHits || findSession ? ls.contentText : ls.pendingFindText ?? "" }),
@@ -40327,13 +40581,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const scrollPref2 = textPref("bfb-scroll:" + rawPath, "", "tab");
     holdScroll(scroll, () => Number(scrollPref2.get()) || 0, (t) => scrollPref2.set(String(t)));
     const order = orderControls(ls, setOrder, applyAll);
-    function setOrder(sort, group) {
+    function setOrder(sort, group2) {
       ls.sort = { ...sort };
-      ls.group = group;
-      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group });
+      ls.group = group2;
+      if (keptHere) keepFolderView(app2.folderPath, { sort: { ...ls.sort }, group: group2 });
       else {
         saveSortConfig(ls.sort);
-        saveGroupMode(group);
+        saveGroupMode(group2);
       }
       order.show();
       applyAll();
@@ -40511,8 +40765,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var canTrash = (en) => !en.isParent && !onPhone();
   var leaf3 = (p) => p.split("/").filter(Boolean).pop() ?? p;
   var named = (l) => l.length === 1 ? leaf3(l[0].name) : `${l.length} items`;
-  async function moveToTrash(app2, listing, list4) {
-    const { ls } = listing, going = list4.filter(canTrash);
+  async function moveToTrash(app2, listing, list5) {
+    const { ls } = listing, going = list5.filter(canTrash);
     if (!going.length) return;
     if ((going.length > 1 || going[0].isDir || going[0].isHidden) && !await askYesNo({ title: `Move ${named(going)} to Trash?`, yes: "Move to Trash", icon: UI_ICON.trash, danger: true })) return;
     const root2 = app2.folderPath.replace(/(.)\/+$/, "$1");
@@ -40805,8 +41059,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const shown3 = () => ls.visible.map((_, i3) => i3).filter((i3) => sel.selectable(i3) || ls.visible[i3].isParent);
     const perPage = () => Math.max(1, Math.floor(scroll.clientHeight / (leadRow()?.offsetHeight || 32)) - 1);
     const jump = (to) => {
-      const list4 = shown3();
-      if (list4.length) sel.setSel(list4[Math.max(0, Math.min(list4.length - 1, to))]);
+      const list5 = shown3();
+      if (list5.length) sel.setSel(list5[Math.max(0, Math.min(list5.length - 1, to))]);
     };
     const pos = () => shown3().indexOf(ls.selIdx);
     bind("to-listing", () => {
@@ -40819,8 +41073,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     bind("page-up", () => jump(pos() - perPage()), onListing);
     bind("page-down", () => jump(Math.max(0, pos()) + perPage()), onListing);
     const extend = (dir2) => {
-      const list4 = shown3();
-      const to = list4[list4.indexOf(ls.selIdx) + dir2];
+      const list5 = shown3();
+      const to = list5[list5.indexOf(ls.selIdx) + dir2];
       if (to !== void 0 && sel.selectable(to)) {
         if (ls.anchor < 0) ls.anchor = ls.selIdx;
         sel.rangeSel(to);
@@ -40932,8 +41186,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     bind("sort-rev", () => sortBy(ls.sort.col ?? "name"), onListing);
     const GROUPS3 = ["none", "folders-first", "files-first", "ext", "type"];
     bind("group", () => {
-      const { sort, group } = listing.order();
-      const next = GROUPS3[(GROUPS3.indexOf(group) + 1) % GROUPS3.length];
+      const { sort, group: group2 } = listing.order();
+      const next = GROUPS3[(GROUPS3.indexOf(group2) + 1) % GROUPS3.length];
       listing.setOrder(sort, next);
       toast(`Grouping: ${next.replace("-", " ")}`);
     }, onListing);
@@ -41181,10 +41435,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         const tab = tabs[i3];
         const tabSays = said(tab);
         const hits = [];
-        pane.querySelectorAll(".fe-set-group").forEach((group) => {
-          const title2 = group.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
+        pane.querySelectorAll(".fe-set-group").forEach((group2) => {
+          const title2 = group2.querySelector(".fe-set-h")?.textContent?.trim() ?? "";
           const titleSays = title2.toLowerCase();
-          const units = [...group.querySelectorAll(".fe-set-card > *")];
+          const units = [...group2.querySelectorAll(".fe-set-card > *")];
           const whole = hasAll(tabSays + " " + titleSays, ws);
           let shown3 = 0;
           for (const u of units) {
@@ -41196,26 +41450,26 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
               if (!u.matches(".fe-set-note")) hits.push({ name: nameOf4(u, title2), el: u });
             }
           }
-          group.classList.toggle("fe-sr-miss", !shown3);
-          if (shown3) marked3.push(group.querySelector(".fe-set-h"));
+          group2.classList.toggle("fe-sr-miss", !shown3);
+          if (shown3) marked3.push(group2.querySelector(".fe-set-h"));
         });
         tab.classList.toggle("fe-sr-none", !hits.length);
         if (!hits.length) return;
         total += hits.length;
         results.append(pane);
         tab.querySelector(".fe-dlg-tab-main")?.insertAdjacentHTML("beforeend", `<span class="badge fe-dlg-n" title="${hits.length} matching">${hits.length}</span>`);
-        const list4 = document.createElement("div");
-        list4.className = "fe-dlg-hits";
-        list4.dataset.tab = tab.dataset.tab;
+        const list5 = document.createElement("div");
+        list5.className = "fe-dlg-hits";
+        list5.dataset.tab = tab.dataset.tab;
         const seen2 = /* @__PURE__ */ new Set();
         const named2 = hits.filter((h) => h.name && !seen2.has(h.name) && seen2.add(h.name));
-        list4.innerHTML = named2.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named2.length > 4 ? `<span class="fe-dlg-more">and ${named2.length - 4} more</span>` : "");
-        list4.addEventListener("click", (e) => {
+        list5.innerHTML = named2.slice(0, 4).map((h, j) => `<button type="button" class="fe-dlg-hit" data-j="${j}" title="Go to ${esc(h.name)}">${esc(h.name)}</button>`).join("") + (named2.length > 4 ? `<span class="fe-dlg-more">and ${named2.length - 4} more</span>` : "");
+        list5.addEventListener("click", (e) => {
           const b = e.target.closest(".fe-dlg-hit");
           if (b) goTo(named2[Number(b.dataset.j)].el);
         });
-        tab.after(list4);
-        marked3.push(tab, list4);
+        tab.after(list5);
+        marked3.push(tab, list5);
       });
       if (!total) results.innerHTML = emptyHtml("filtered", `No setting matches \u201C${input.value.trim()}\u201D`, { hint: "Try a shorter word, or a different one" });
       else results.scrollTop = 0;
@@ -41289,7 +41543,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
 
   // src/setting-actions.ts
-  var word3 = (s) => s[0].toUpperCase() + s.slice(1);
+  var word4 = (s) => s[0].toUpperCase() + s.slice(1);
   var look = (title2, name2, pref4, values) => ({ title: title2, tab: "look", control: `input[name="${name2}"]`, values, get: () => pref4.get(), set: (fe, v) => {
     pref4.set(v);
     wearLook(fe);
@@ -41303,7 +41557,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       get: () => themeMode(),
       set: (fe, v) => setThemeMode(fe, v)
     },
-    look("Palette", "bfb-palette", palettePref, PALETTES.map((p) => [p, word3(p)])),
+    look("Palette", "bfb-palette", palettePref, PALETTES.map((p) => [p, word4(p)])),
     look("Shape", "bfb-sky", skyPref, SKIES.map(([id, name2]) => [id, name2])),
     look("Colours", "bfb-glow", glowPref, GLOWS.map(([id, name2]) => [id, name2])),
     look("Movement", "bfb-motion", motionPref, MOTIONS.map(([id, name2]) => [id, name2]))
@@ -41317,8 +41571,12 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       run: () => softly(fe, () => p.set(fe, v))
     })));
   }
-  var text = (e) => e?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-  function dialogRows(id, unit, group, tab, icon3, open2) {
+  var text = (e) => {
+    const own3 = e?.cloneNode(true);
+    own3?.querySelectorAll("[data-key-of]").forEach((k) => k.remove());
+    return own3?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  };
+  function dialogRows(id, unit, group2, tab, icon3, open2) {
     const root2 = document.getElementById(id);
     if (!root2) return [];
     return [...root2.querySelectorAll(".fe-dlg-pane[data-tab]")].flatMap((pane) => {
@@ -41329,8 +41587,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         if (!title2) return [];
         return [{
           title: title2,
-          sub: [where2, card5 && card5 !== title2 ? card5 : ""].filter(Boolean).join(" \xB7 "),
-          group,
+          sub: [where2, card5 && card5 !== title2 && card5 !== where2 ? card5 : ""].filter(Boolean).join(" \xB7 "),
+          group: group2,
           tab,
           icon: icon3,
           run: () => {
@@ -41853,15 +42111,15 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     return base5 + (m[2] ?? "");
   }
   var placeKey = (path) => saveKey(placeUrl(path));
-  function assignPositions(list4) {
-    const n = list4.length;
-    const ok = list4.map((p) => !!p.pos && validPos(p.pos));
+  function assignPositions(list5) {
+    const n = list5.length;
+    const ok = list5.map((p) => !!p.pos && validPos(p.pos));
     const len = new Array(n).fill(0), prevAt = new Array(n).fill(-1);
     let best = -1;
     for (let i3 = 0; i3 < n; i3++) {
       if (!ok[i3]) continue;
       len[i3] = 1;
-      for (let j = 0; j < i3; j++) if (ok[j] && list4[j].pos < list4[i3].pos && len[j] + 1 > len[i3]) {
+      for (let j = 0; j < i3; j++) if (ok[j] && list5[j].pos < list5[i3].pos && len[j] + 1 > len[i3]) {
         len[i3] = len[j] + 1;
         prevAt[i3] = j;
       }
@@ -41871,15 +42129,15 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     for (let i3 = best; i3 >= 0; i3 = prevAt[i3]) keep[i3] = true;
     const out = [];
     let lower2 = null;
-    for (let i3 = 0; i3 < list4.length; i3++) {
+    for (let i3 = 0; i3 < list5.length; i3++) {
       if (keep[i3]) {
-        out.push(list4[i3].pos);
-        lower2 = list4[i3].pos;
+        out.push(list5[i3].pos);
+        lower2 = list5[i3].pos;
         continue;
       }
       let upper = null;
-      for (let j = i3 + 1; j < list4.length; j++) if (keep[j]) {
-        upper = list4[j].pos;
+      for (let j = i3 + 1; j < list5.length; j++) if (keep[j]) {
+        upper = list5[j].pos;
         break;
       }
       const pos = keyBetween(lower2, upper);
@@ -41939,7 +42197,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     }
     return out;
   }
-  async function planSaved(list4, files2, known3 = null, now2 = isoNow(), seen2 = {}) {
+  async function planSaved(list5, files2, known3 = null, now2 = isoNow(), seen2 = {}) {
     const byKey = new Map(files2.map((f) => [f.key, f.text]));
     const keyOfUrl = /* @__PURE__ */ new Map();
     for (const f of files2) {
@@ -41949,7 +42207,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const wanted = /* @__PURE__ */ new Set(), clashed = /* @__PURE__ */ new Set(), moved = /* @__PURE__ */ new Set();
     let rows2 = [];
     let last = "", dragged = false;
-    for (const row4 of list4) {
+    for (const row4 of list5) {
       const key = row4.clash ?? keyOfUrl.get(normaliseUrl(placeUrl(row4.path))) ?? await placeKey(row4.path);
       if (wanted.has(key)) continue;
       const text2 = byKey.get(key), was = seen2[key];
@@ -41969,9 +42227,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         rows2.push({ ...row4, key });
         continue;
       }
-      const same2 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const same4 = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const mine2 = seenOf(row4);
-      if (was && text2 === void 0 && known3?.has(key) && same2(mine2, was)) continue;
+      if (was && text2 === void 0 && known3?.has(key) && same4(mine2, was)) continue;
       wanted.add(key);
       const theirs = was && text2 !== void 0 ? textPlace(text2, key) : null;
       if (!theirs || !was) {
@@ -41979,7 +42237,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         continue;
       }
       const now3 = seenOf(theirs);
-      const take = (k) => same2(mine2[k], was[k]) ? now3[k] : mine2[k];
+      const take = (k) => same4(mine2[k], was[k]) ? now3[k] : mine2[k];
       const merged = { ...row4, key, label: take("label") ?? row4.label, tags: take("tags"), pos: take("pos") };
       if (!merged.tags) delete merged.tags;
       if (merged.pos && merged.pos !== row4.pos) moved.add(merged);
@@ -41999,7 +42257,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const removes = known3 ? [...known3].filter((k) => !wanted.has(k) && byKey.has(k) && !hasClash(byKey.get(k))) : [];
     return { writes, removes, placed, keys: [...wanted], seen: Object.fromEntries(placed.filter((p) => !p.clash).map((p) => [p.key, seenOf(p)])) };
   }
-  var seenFrom = (list4) => Object.fromEntries(list4.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
+  var seenFrom = (list5) => Object.fromEntries(list5.filter((p) => p.key && !p.clash).map((p) => [p.key, seenOf(p)]));
 
   // src/saved-sync.ts
   var where = "unknown";
@@ -42039,10 +42297,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var setColours = (r, colours) => kvSet(SAVED_COLOURS_KEY, JSON.stringify({ root: r, colours }));
   async function pushSaved(r = root(), createOnly = false, tries = 4) {
     const cur = await notes.savedList(r);
-    const list4 = getSaved();
-    const snapshot2 = JSON.stringify(list4);
+    const list5 = getSaved();
+    const snapshot2 = JSON.stringify(list5);
     const last = known2(r);
-    const plan = await planSaved(list4, cur.items, createOnly ? null : last.keys, void 0, createOnly ? {} : last.seen);
+    const plan = await planSaved(list5, cur.items, createOnly ? null : last.keys, void 0, createOnly ? {} : last.seen);
     const was = knownColours(r), folderTags = cur.tags ?? {};
     const gone = forgottenColours();
     const tags2 = Object.fromEntries(getTags().filter((t) => was[t.name] === void 0 ? folderTags[t.name] === void 0 : t.color !== was[t.name]).map((t) => [t.name, t.color]));
@@ -42296,12 +42554,12 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const agents = shown3.filter((n) => lane(n) === "agents"), expired = shown3.filter((n) => lane(n) === "expired");
     const rest = shown3.filter((n) => !n.pinned && !lane(n));
     const folded = o.folds;
-    const group = (key, label, list4) => {
+    const group2 = (key, label, list5) => {
       const open2 = laneOpen(key, folded) || o.filtering;
-      return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list4.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list4.map(row4).join("")}</div>`;
+      return `<button type="button" class="sect fe-nt-grp" data-level="group" data-grp="${key}" data-label="${esc(label.toLowerCase())}" aria-expanded="${open2}" title="${open2 ? "Fold" : "Show"} ${esc(label.toLowerCase())}">${DISCLOSE}${key === "pinned" ? `<span class="fe-nt-grp-pin">${UI_ICON.pin}</span>` : ""}${label}<span class="fe-grp-n">${list5.length}</span></button><div class="fe-nt-gbody"${open2 ? "" : " hidden"}>${list5.map(row4).join("")}</div>`;
     };
     if (!(pinned.length || agents.length || expired.length)) return shown3.map(row4).join("");
-    return (pinned.length ? group("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group("all", "All notes", rest) : "") + (agents.length ? group("agents", "Agents", agents) : "") + (expired.length ? group("expired", "Expired", expired) : "");
+    return (pinned.length ? group2("pinned", "Pinned", pinned) : "") + (pinned.length || rest.length ? group2("all", "All notes", rest) : "") + (agents.length ? group2("agents", "Agents", agents) : "") + (expired.length ? group2("expired", "Expired", expired) : "");
   }
 
   // src/note-acts.ts
@@ -42319,13 +42577,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     }
     function keepFocusOnNote(rel) {
       const until = Date.now() + 1500;
-      const tick2 = () => {
+      const tick3 = () => {
         const on = document.activeElement;
         if (on && on !== document.body && !on.closest("#fe-nt-list")) return;
         if (!on || on === document.body) o.list.querySelector(`.fe-nt-item[data-rel="${CSS.escape(rel)}"] .fe-si-link`)?.focus({ preventScroll: true });
-        if (Date.now() < until) setTimeout(tick2, 100);
+        if (Date.now() < until) setTimeout(tick3, 100);
       };
-      tick2();
+      tick3();
     }
     function renameNote(root2, rel, reopen) {
       const row4 = els(".fe-nt-item", o.list).find((i3) => i3.dataset.rel === rel);
@@ -42481,9 +42739,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     };
     return { open: openNoteRel, rename: renameNote, remove: deleteNote, duplicate: duplicateNote, props: openProps, make: makeNote, fromClipboard };
   }
-  function wireNoteRows(list4, root2, o) {
+  function wireNoteRows(list5, root2, o) {
     const { acts } = o;
-    els(".fe-nt-item", list4).forEach((item2) => {
+    els(".fe-nt-item", list5).forEach((item2) => {
       const rel = item2.dataset.rel;
       item2.querySelector(".fe-si-link").addEventListener("click", (e) => {
         if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -42526,9 +42784,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     function drop2(root2, rel, toPinned, beforeRel, after) {
       const src = o.all().find((n) => n.rel === rel);
       if (!src) return;
-      const group = o.all().filter((n) => !!n.pinned === toPinned && n.rel !== rel);
-      const t = beforeRel ? group.findIndex((n) => n.rel === beforeRel) : -1;
-      const order = [...group];
+      const group2 = o.all().filter((n) => !!n.pinned === toPinned && n.rel !== rel);
+      const t = beforeRel ? group2.findIndex((n) => n.rel === beforeRel) : -1;
+      const order = [...group2];
       order.splice(t < 0 ? 0 : t + (after ? 1 : 0), 0, src);
       const writes = arrangeWrites(order, rel);
       const pinChange = !!src.pinned !== toPinned;
@@ -42744,10 +43002,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         o.refresh();
         return;
       }
-      notes.trashList(root2).then((list4) => {
+      notes.trashList(root2).then((list5) => {
         if (root2 !== o.root()) return;
         const hide = hiddenHistory.get();
-        trashed = list4.filter((t) => !(t.history && hide.includes(t.trashed)));
+        trashed = list5.filter((t) => !(t.history && hide.includes(t.trashed)));
         if (trashOpen) renderTrash(root2);
       }).catch((err) => o.toast(errorText(err, "Listing the trash")));
     }
@@ -42812,9 +43070,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     return names2;
   };
   var insideSaved = async (q2) => {
-    const words5 = q2.toLowerCase().split(/\s+/), found = /* @__PURE__ */ new Map();
+    const words6 = q2.toLowerCase().split(/\s+/), found = /* @__PURE__ */ new Map();
     await Promise.all(getSaved().filter((p) => p.path.endsWith("/") && !isViewPath(p.path) && !isWebPath(p.path)).map(async (p) => {
-      const name2 = (await namesIn2(p.path)).find((n) => words5.every((w) => n.toLowerCase().includes(w)));
+      const name2 = (await namesIn2(p.path)).find((n) => words6.every((w) => n.toLowerCase().includes(w)));
       if (name2) found.set(p.path, name2);
     }));
     return found;
@@ -42984,8 +43242,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const btns = els("#fe-rail .fe-rail-btn");
     const lenses = els("#fe-lenses .fe-lens");
     const show = (lens, paint3 = (f) => f(), quiet = false, named2 = false) => {
-      const usable = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
-      const pick2 = usable.includes(lens) || named2 && btns.some((b) => b.dataset.lens === lens) ? lens : usable.includes("notes") ? "notes" : usable[0] ?? "notes";
+      const usable2 = btns.filter((b) => !b.hidden).map((b) => b.dataset.lens);
+      const pick2 = usable2.includes(lens) || named2 && btns.some((b) => b.dataset.lens === lens) ? lens : usable2.includes("notes") ? "notes" : usable2[0] ?? "notes";
       for (const b of btns) {
         const on = b.dataset.lens === pick2;
         b.setAttribute("aria-selected", String(on));
@@ -43065,9 +43323,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       return was;
     };
     const step2 = (dir2) => {
-      const usable = btns.filter((b) => !b.hidden);
-      const i3 = usable.findIndex((b) => b.classList.contains("on"));
-      pick(usable[(i3 + dir2 + usable.length) % usable.length]);
+      const usable2 = btns.filter((b) => !b.hidden);
+      const i3 = usable2.findIndex((b) => b.classList.contains("on"));
+      pick(usable2[(i3 + dir2 + usable2.length) % usable2.length]);
     };
     rovingFocus(rail, ".fe-rail-btn", { axis: "both", onMove: pick });
     let wheelAt = 0, steppedAt = 0;
@@ -43099,7 +43357,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
 
   // src/saved-card.ts
-  function savedCard(list4, rawPath) {
+  function savedCard(list5, rawPath) {
     const card5 = document.createElement("div");
     card5.id = "fe-sv-card";
     card5.hidden = true;
@@ -43134,7 +43392,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       }
       cardFor2 = item2;
     }
-    list4.addEventListener("pointerover", (e) => {
+    list5.addEventListener("pointerover", (e) => {
       const item2 = e.target.closest(".fe-pl-item");
       if (item2 === cardFor2) {
         if (cardTimer) {
@@ -43154,13 +43412,13 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         showCard(item2);
       }, card5.hidden ? 450 : 120);
     });
-    list4.addEventListener("pointerleave", () => {
+    list5.addEventListener("pointerleave", () => {
       if (cardTimer) clearTimeout(cardTimer);
       cardTimer = setTimeout(hideCard, 200);
     });
-    list4.addEventListener("scroll", hideCard, true);
-    list4.addEventListener("pointerdown", hideCard);
-    list4.addEventListener("dragstart", hideCard);
+    list5.addEventListener("scroll", hideCard, true);
+    list5.addEventListener("pointerdown", hideCard);
+    list5.addEventListener("dragstart", hideCard);
     return { hide: hideCard };
   }
 
@@ -43370,8 +43628,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     app2.moveRow = (row4, dir2) => {
       if (row4.classList.contains("fe-nt-item")) {
         const root2 = notesRoot(), rel = row4.dataset.rel, pinned = row4.classList.contains("pinned");
-        const group = allNotes.filter((n) => !!n.pinned === pinned), at2 = group.findIndex((n) => n.rel === rel);
-        const next = group[at2 + dir2];
+        const group2 = allNotes.filter((n) => !!n.pinned === pinned), at2 = group2.findIndex((n) => n.rel === rel);
+        const next = group2[at2 + dir2];
         if (!root2 || at2 < 0) return;
         if (!next) {
           toast(dir2 > 0 ? "Already last" : "Already first");
@@ -43504,7 +43762,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       }, 250);
     }
     lensFilter.addEventListener("input", applyLensFilter);
-    for (const list4 of [el("fe-sv-list"), ntList]) list4.addEventListener("click", (e) => {
+    for (const list5 of [el("fe-sv-list"), ntList]) list5.addEventListener("click", (e) => {
       const a = e.target.closest(".empty [data-a]")?.dataset.a;
       if (a === "clear") {
         lensFilter.value = "";
@@ -43547,7 +43805,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       if (hadFocus) [...el("fe-lens-tags").querySelectorAll(".fe-lens-tag")].find((c) => c.dataset.tag === tag)?.focus();
     });
     const keptNotes = (root2) => keptNotesList(root2);
-    const keepNotes = (root2, list4) => keepNotesList(root2, list4);
+    const keepNotes = (root2, list5) => keepNotesList(root2, list5);
     function refreshNotes() {
       const root2 = notesRoot(), asked = ++listing;
       if (root2 !== notesOf) {
@@ -43587,11 +43845,11 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
       notes.list(root2).then((unsorted) => {
         if (drag.writing() || asked !== listing || !still(root2)) return;
         const next = sharedOrder(unsorted);
-        const same2 = JSON.stringify(next) === JSON.stringify(allNotes);
+        const same4 = JSON.stringify(next) === JSON.stringify(allNotes);
         allNotes = next;
         keepNotes(root2, next);
         paintSync();
-        if (!same2 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
+        if (!same4 || !ntList.querySelector(".fe-nt-item, .fe-empty")) renderNotes(root2);
       }).catch((err) => {
         if (asked !== listing || !still(root2)) return;
         ntHint.textContent = errorText(err, "Listing the notes");
@@ -43670,10 +43928,10 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
     const out = {};
     for (const store6 of [a, b]) {
       if (!isStore(store6)) continue;
-      for (const [subject, list4] of Object.entries(store6)) {
-        if (!Array.isArray(list4)) continue;
+      for (const [subject, list5] of Object.entries(store6)) {
+        if (!Array.isArray(list5)) continue;
         const mine2 = out[subject] ?? [];
-        for (const chat of list4) {
+        for (const chat of list5) {
           if (!chat || typeof chat.id !== "string" || !Array.isArray(chat.turns)) continue;
           const at2 = mine2.findIndex((c) => c.id === chat.id);
           if (at2 < 0) mine2.push(chat);
@@ -43686,8 +43944,8 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
         out[subject] = mine2;
       }
     }
-    for (const [subject, list4] of Object.entries(out)) {
-      out[subject] = list4.sort((x2, y) => y.at - x2.at).slice(0, CHATS_PER_SUBJECT);
+    for (const [subject, list5] of Object.entries(out)) {
+      out[subject] = list5.sort((x2, y) => y.at - x2.at).slice(0, CHATS_PER_SUBJECT);
       if (!out[subject].length) delete out[subject];
     }
     const subjects = Object.keys(out);
@@ -43732,9 +43990,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   var ANSWER_MAX = 2e4;
   function read2() {
     const gone = deletedPref.get(), store6 = historyPref.get();
-    for (const [subject, list4] of Object.entries(store6)) {
-      const left = list4.filter((c) => !gone[c.id]);
-      if (left.length !== list4.length) {
+    for (const [subject, list5] of Object.entries(store6)) {
+      const left = list5.filter((c) => !gone[c.id]);
+      if (left.length !== list5.length) {
         if (left.length) store6[subject] = left;
         else delete store6[subject];
       }
@@ -43761,7 +44019,7 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
   var chatDeleted = (chatId) => !!deletedPref.get()[chatId];
   function allChats() {
-    return Object.entries(read2()).flatMap(([subject, list4]) => list4.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
+    return Object.entries(read2()).flatMap(([subject, list5]) => list5.map((chat) => ({ subject, chat }))).sort((a, b) => b.chat.at - a.chat.at);
   }
   function chatsUnder(folder2, depth2 = 4) {
     return allChats().filter(({ subject }) => isWithin(subject, folder2, depth2));
@@ -43769,22 +44027,22 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   function chatsFor(subject) {
     return (read2()[subject] ?? []).slice().sort((a, b) => b.at - a.at);
   }
-  function addTurn(subject, chatId, turn) {
-    if (chatDeleted(chatId)) return { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [turn] };
+  function addTurn(subject, chatId, turn2) {
+    if (chatDeleted(chatId)) return { id: chatId, at: turn2.at, title: turn2.q.slice(0, 80), turns: [turn2] };
     const store6 = read2();
-    const list4 = store6[subject] ?? [];
-    let chat = list4.find((c) => c.id === chatId);
+    const list5 = store6[subject] ?? [];
+    let chat = list5.find((c) => c.id === chatId);
     if (!chat) {
-      chat = { id: chatId, at: turn.at, title: turn.q.slice(0, 80), turns: [] };
-      list4.push(chat);
+      chat = { id: chatId, at: turn2.at, title: turn2.q.slice(0, 80), turns: [] };
+      list5.push(chat);
     }
-    const had = chat.turns.findIndex((t) => t.at === turn.at && t.q === turn.q);
+    const had = chat.turns.findIndex((t) => t.at === turn2.at && t.q === turn2.q);
     if (had >= 0 && !chat.turns[had].pending) return chat;
-    const kept3 = { ...turn, a: turn.a.slice(0, ANSWER_MAX) };
+    const kept3 = { ...turn2, a: turn2.a.slice(0, ANSWER_MAX) };
     if (had >= 0) chat.turns[had] = kept3;
     else chat.turns.push(kept3);
-    chat.at = Math.max(chat.at, turn.at);
-    store6[subject] = list4.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
+    chat.at = Math.max(chat.at, turn2.at);
+    store6[subject] = list5.sort((a, b) => b.at - a.at).slice(0, CHATS_PER_SUBJECT2);
     const subjects = Object.keys(store6);
     if (subjects.length > SUBJECTS2) {
       const last = (k) => Math.max(...store6[k].map((c) => c.at));
@@ -43797,9 +44055,9 @@ Not kept${keep ? ` (${esc(keep)})` : ""}">${ico2}${draw3.label(labelFor(rawPath)
   }
   function keepEdits(subject, chatId, at2, edits) {
     const store6 = read2();
-    const turn = store6[subject]?.find((c) => c.id === chatId)?.turns.find((t) => t.at === at2);
-    if (!turn) return;
-    turn.edits = edits;
+    const turn2 = store6[subject]?.find((c) => c.id === chatId)?.turns.find((t) => t.at === at2);
+    if (!turn2) return;
+    turn2.edits = edits;
     write2(store6, subject, chatId);
   }
   function dropTurn(subject, chatId, at2) {
@@ -43913,19 +44171,19 @@ ${body}
     });
   }
   function defaultTier(tiers, def) {
-    const bare3 = (x2) => x2.replace(/:latest$/, "");
-    const d = bare3(def);
+    const bare4 = (x2) => x2.replace(/:latest$/, "");
+    const d = bare4(def);
     if (!d) return -1;
-    const byName = tiers.findIndex((t) => bare3(t.alias) === d);
-    return byName >= 0 ? byName : tiers.findIndex((t) => bare3(t.model) === d);
+    const byName = tiers.findIndex((t) => bare4(t.alias) === d);
+    return byName >= 0 ? byName : tiers.findIndex((t) => bare4(t.model) === d);
   }
   var REMOTE = /^(gemini|gpt):/;
   var isRemote = (value2) => REMOTE.test(value2);
   var bareModel = (value2) => value2.replace(REMOTE, "");
-  function otherLocal(list4, extra = []) {
-    const bare3 = (m) => m.replace(/:latest$/, "");
-    const taken = new Set(list4.tiers.flatMap((t) => [t.alias, bare3(t.model)]));
-    return [...new Set([...list4.installed, ...extra].map(bare3))].filter((m) => !taken.has(m) && !isOff(list4.config, m)).sort();
+  function otherLocal(list5, extra = []) {
+    const bare4 = (m) => m.replace(/:latest$/, "");
+    const taken = new Set(list5.tiers.flatMap((t) => [t.alias, bare4(t.model)]));
+    return [...new Set([...list5.installed, ...extra].map(bare4))].filter((m) => !taken.has(m) && !isOff(list5.config, m)).sort();
   }
   var familyOf = (id) => REMOTE.exec(id)?.[1] ?? "mac";
   var isOff = (c, id) => c.off.includes(id) || c.off.includes(familyOf(id));
@@ -44014,8 +44272,8 @@ ${body}
   var NO_ANSWER = { stop() {
   }, leave() {
   } };
-  function llmQuery(opts, cb, job) {
-    if (localOnly() && opts.model && isRemote(opts.model)) {
+  function llmQuery(opts2, cb, job) {
+    if (localOnly() && opts2.model && isRemote(opts2.model)) {
       cb.onError("local_only", "");
       return NO_ANSWER;
     }
@@ -44027,15 +44285,15 @@ ${body}
     const answer2 = follow2(port, cb, job?.id);
     port.postMessage({
       op: "query",
-      ctx: opts.ctx,
-      ctxName: opts.ctxName,
-      intent: opts.intent,
-      question: opts.question,
-      timeout: opts.timeout ?? 120,
-      model: opts.model,
-      files: opts.files,
-      path: opts.path,
-      edits: opts.edits,
+      ctx: opts2.ctx,
+      ctxName: opts2.ctxName,
+      intent: opts2.intent,
+      question: opts2.question,
+      timeout: opts2.timeout ?? 120,
+      model: opts2.model,
+      files: opts2.files,
+      path: opts2.path,
+      edits: opts2.edits,
       ...job ? { job } : {}
     });
     return answer2;
@@ -44262,21 +44520,21 @@ ${body}
       hereBtn.querySelector("span").textContent = name2;
       hereBtn.title = `Chats about ${name2.toLowerCase()}`;
       const term = find.value.trim().toLowerCase();
-      const list4 = (everywhere.get() ? allChats() : p.here()).filter(({ subject, chat }) => !term || `${chat.title}
+      const list5 = (everywhere.get() ? allChats() : p.here()).filter(({ subject, chat }) => !term || `${chat.title}
 ${subject}
 ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const now2 = p.current();
-      rows2.innerHTML = list4.length ? list4.slice(0, SHOWN2).map(({ subject, chat: c }) => {
+      rows2.innerHTML = list5.length ? list5.slice(0, SHOWN2).map(({ subject, chat: c }) => {
         const place2 = p.place(subject), model = chatModel(c), n = c.turns.length;
         const facts2 = [place2, model, `${n} question${n === 1 ? "" : "s"}`, whenText(c.at)].filter(Boolean);
         return `<div class="row fe-ask-h${c.id === now2 ? " on" : ""}" data-chat="${esc(c.id)}" data-subject="${esc(subject)}">
         <button type="button" class="fe-ask-h-open" title="${esc(c.title)}"><span class="fe-ask-h-t"><i class="fe-ask-live" title="Answering"></i>${esc(c.title)}</span><span class="fe-ask-h-m">${facts2.map(esc).join(" \xB7 ")}</span></button>
         <span class="fe-ask-h-acts"><button type="button" class="btn fe-ask-h-name" data-icon data-size="xs" title="Rename" aria-label="Rename this chat">${UI_ICON.rename}</button><button type="button" class="btn fe-ask-h-del" data-icon data-size="xs" data-tone="danger" title="Delete" aria-label="Delete this chat">${UI_ICON.trash}</button></span>
       </div>`;
-      }).join("") + (list4.length > SHOWN2 ? `<div class="fe-hint">${list4.length - SHOWN2} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
+      }).join("") + (list5.length > SHOWN2 ? `<div class="fe-hint">${list5.length - SHOWN2} more</div>` : "") : emptyHtml("empty", term ? "No chats match" : "No chats yet", { inline: true });
       void llmRunning().then((jobs) => {
-        const live3 = new Set(jobs.map((j) => j.job.chatId));
-        rows2.querySelectorAll(".fe-ask-h").forEach((r) => r.classList.toggle("live", live3.has(r.dataset.chat)));
+        const live4 = new Set(jobs.map((j) => j.job.chatId));
+        rows2.querySelectorAll(".fe-ask-h").forEach((r) => r.classList.toggle("live", live4.has(r.dataset.chat)));
       });
     }
     seg.addEventListener("change", () => {
@@ -44360,7 +44618,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
       const side2 = q2(".fe-ask-side"), panel = q2(".fe-ask-large-box");
       upgradeControls(w);
       const tab = q2("#fe-ask-side-tab");
-      const list4 = mountChatList(q2(".fe-ask-side-chats"), { ...p.list, open: (subject, id) => {
+      const list5 = mountChatList(q2(".fe-ask-side-chats"), { ...p.list, open: (subject, id) => {
         over = false;
         p.list.open(subject, id);
       } });
@@ -44439,7 +44697,7 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
         size();
         if (!on) return;
         if (at2() === "file") void paintFile();
-        else list4.paint();
+        else list5.paint();
       };
       tab.addEventListener("change", () => {
         sideTab.set(tab.value);
@@ -44536,14 +44794,14 @@ ${chat.turns.map((t) => t.q).join("\n")}`.toLowerCase().includes(term));
   }
   var LANE_DEFAULT = /\(((Gemini|Codex) )?default\)$/;
   var bareLabel = (label) => label.replace(/ \(((Gemini|Codex) )?default\)$/, "");
-  function resolveMention(text2, opts) {
+  function resolveMention(text2, opts2) {
     const m = /^@(\S+)\s+([\s\S]*\S)/.exec(text2.trim());
     if (!m) return null;
     const want = m[1].toLowerCase();
-    const lane = (name2) => opts.filter((o) => o.value.startsWith(name2 + ":"));
+    const lane = (name2) => opts2.filter((o) => o.value.startsWith(name2 + ":"));
     const remote = [...lane("gemini"), ...lane("gpt")];
     const laneDefault = (name2) => lane(name2).find((o) => LANE_DEFAULT.test(o.label)) ?? lane(name2)[0];
-    const hit = opts.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
+    const hit = opts2.find((o) => o.value && o.value.toLowerCase() === want) ?? remote.find((o) => o.value.slice(o.value.indexOf(":") + 1).toLowerCase() === want) ?? (want === "gemini" || want === "gpt" ? laneDefault(want) : void 0);
     return hit ? { model: hit.value, label: bareLabel(hit.label), question: m[2] } : null;
   }
   function secondOpinion(question, answer2) {
@@ -44556,6 +44814,40 @@ ${answer2}`;
   function closeOpenFence(text2) {
     const fences = text2.match(/^\s*```/gm)?.length ?? 0;
     return fences % 2 ? text2 + "\n```" : text2;
+  }
+
+  // src/ask-edit-sum.ts
+  function mountSum(out, o) {
+    const card5 = document.createElement("section");
+    card5.className = "card fe-dp-said";
+    card5.dataset.under = "answer";
+    card5.hidden = true;
+    card5.setAttribute("aria-label", "Files changed");
+    out.append(card5);
+    const row4 = (e) => ({ id: e.id, item: e.name, was: "", now: e.size });
+    let shown3 = "", busy2 = false;
+    return () => {
+      const saved = o.saved(), key = saved.map((e) => e.id).join();
+      if (busy2 || key === shown3) return;
+      shown3 = key;
+      if (saved.length < 2) {
+        hideChanged(card5);
+        return;
+      }
+      showChanged(card5, {
+        words: `${saved.length} saved`,
+        rows: saved.map(row4),
+        go: o.open,
+        undo: async () => {
+          busy2 = true;
+          const kept3 = [];
+          for (const e of [...saved].reverse()) if (!await o.undo(e.id)) kept3.unshift(e);
+          shown3 = o.saved().map((e) => e.id).join();
+          busy2 = false;
+          return kept3.map(row4);
+        }
+      });
+    };
   }
 
   // src/ask-rules.ts
@@ -44626,10 +44918,10 @@ ${answer2}`;
   }
   function splitAnswer(answer2) {
     const out = [], lines = answer2.split("\n");
-    let words5 = [];
+    let words6 = [];
     const flush = () => {
-      if (words5.join("").trim()) out.push(words5.join("\n"));
-      words5 = [];
+      if (words6.join("").trim()) out.push(words6.join("\n"));
+      words6 = [];
     };
     let other = "";
     for (let i3 = 0; i3 < lines.length; i3++) {
@@ -44638,7 +44930,7 @@ ${answer2}`;
         const f = /^\s*(`{3,}|~{3,})(.*)$/.exec(lines[i3]);
         if (f && !other) other = f[1];
         else if (f && f[1][0] === other[0] && f[1].length >= other.length && !f[2].trim()) other = "";
-        words5.push(lines[i3]);
+        words6.push(lines[i3]);
         continue;
       }
       flush();
@@ -44718,11 +45010,22 @@ ${answer2}`;
   }
   var drawnEdits = /* @__PURE__ */ new WeakMap();
   function mountEdits(out, answer2, host3) {
-    const list4 = splitAnswer(answer2).filter((p) => typeof p !== "string");
-    if (!list4.length) return;
-    const edits = list4.map((p, i3) => ({ i: i3, p, host: host3, path: pathOf(p.path, host3.folder, host3.home), now: null, mtime: 0, out: null, trouble: "", view: "diff", pick: "once", busy: false, paints: /* @__PURE__ */ new Set() }));
+    const list5 = splitAnswer(answer2).filter((p) => typeof p !== "string");
+    if (!list5.length) return;
+    const edits = list5.map((p, i3) => ({ i: i3, p, host: host3, path: pathOf(p.path, host3.folder, host3.home), now: null, mtime: 0, out: null, trouble: "", view: "diff", pick: "once", busy: false, paints: /* @__PURE__ */ new Set(), all: [] }));
     drawnEdits.set(out, edits);
+    const sum = edits.length > 1 && mountSum(out, {
+      saved: () => edits.filter((e) => e.undo && host3.state(e.i)?.s === "saved").map((e) => ({ id: String(e.i), name: nameOf6(e.path), size: sizeOf2(e.undo) })),
+      undo: async (id) => {
+        const e = edits[Number(id)];
+        await undo(e);
+        return !e.undo;
+      },
+      open: (id) => host3.open(edits[Number(id)].path)
+    });
     for (const e of edits) {
+      e.all = edits;
+      if (sum) e.paints.add(sum);
       const box3 = out.querySelector(`[data-edit="${e.i}"]`);
       if (box3) wire2(box3, e, false);
       void load(e);
@@ -44737,6 +45040,11 @@ ${answer2}`;
         if (!dropsMuch(e.p, e.now)) await save(e, "once", rule);
       }
     }
+  }
+  function sizeOf2(u) {
+    if (u.before === null) return "New file";
+    const rows2 = lineDiff(u.before, u.after), n = (k) => rows2.filter((r) => r.kind === k).length;
+    return `+${n("new")} \u2212${n("gone")}`;
   }
   var repaint = (e) => e.paints.forEach((f) => f());
   async function load(e) {
@@ -44778,6 +45086,9 @@ ${answer2}`;
     const root2 = inside2 ? top2.replace(/(.)\/+$/, "$1") : dirOf3(e.path);
     return [root2, e.path.slice(root2.replace(/\/*$/, "/").length)];
   }
+  function reread(e) {
+    for (const o of e.all) if (o !== e && o.path === e.path && !o.busy && !e.host.state(o.i)) void load(o);
+  }
   async function save(e, pick, by) {
     if (e.busy || !e.out?.ok) return;
     e.busy = true;
@@ -44785,7 +45096,8 @@ ${answer2}`;
     try {
       const before = e.now, text2 = e.out.text, at2 = placeOf2(e, by);
       const r = before === null ? await notes.fileCreate(...at2, text2) : await notes.fileWrite(...at2, text2, e.mtime);
-      e.undo = { before, mtime: r.mtime, at: at2 };
+      e.undo = { before, after: text2, mtime: r.mtime, at: at2 };
+      reread(e);
       const [reach, time] = pick.split(":");
       if (reach !== "once") addRule(reach === "folder" ? dirOf3(e.path) : e.path, reach === "folder", time);
       e.host.keep(e.i, { s: "saved", at: Date.now(), ...by ? { rule: `Allowed: ${by.folder ? nameOf6(by.path) + "/" : "this file"}, ${untilText(by)}` } : {} });
@@ -44805,13 +45117,16 @@ ${answer2}`;
     repaint(e);
     try {
       const { before, mtime, at: [root2, rel] } = e.undo;
-      if (before !== null) await notes.fileWrite(root2, rel, before, mtime);
-      else {
+      if (before !== null) {
+        const now2 = (await notes.fileWrite(root2, rel, before, mtime)).mtime;
+        for (const o of e.all) if (o !== e && o.path === e.path && o.undo?.after === before) o.undo.mtime = now2;
+      } else {
         if ((await notes.fileStat(root2, rel)).mtime !== mtime) throw new NotesError("notes_conflict", "changed since");
         await notes.deleteFile(root2, rel).then((r) => notes.purge(root2, r.trashed));
       }
       e.undo = void 0;
       e.host.keep(e.i, { s: "undone", at: Date.now() });
+      reread(e);
       await load(e);
     } catch (err) {
       e.host.toast(err.code === "notes_conflict" ? "The file changed since, so it was left alone." : errorText(err, "Undoing"));
@@ -44823,7 +45138,7 @@ ${answer2}`;
   var TIMES = [["session", "this session"], ["1h", "1 hour"], ["1d", "1 day"], ["always", "always"]];
   function reachOpts(e) {
     const folder2 = nameOf6(dirOf3(e.path)) || "/", asked = e.p.ask ? `${e.p.ask.folder ? "folder" : "file"}:${e.p.ask.for}` : "";
-    const row4 = (reach, what, group) => TIMES.map(([t, say2]) => ({ value: `${reach}:${t}`, label: `${what}, ${say2}`, group, ...`${reach}:${t}` === asked ? { hint: "asked for" } : {} }));
+    const row4 = (reach, what, group2) => TIMES.map(([t, say2]) => ({ value: `${reach}:${t}`, label: `${what}, ${say2}`, group: group2, ...`${reach}:${t}` === asked ? { hint: "asked for" } : {} }));
     return [{ value: "once", label: "Just this once" }, ...row4("file", "This file", "Later changes to this file too"), ...row4("folder", "This folder", `Later changes in ${folder2} too`)];
   }
   function wire2(box3, e, big) {
@@ -44916,14 +45231,14 @@ ${answer2}`;
     if (d.toDateString() === today2.toDateString()) return "Today";
     return d.toLocaleDateString(void 0, { weekday: "short", month: "short", day: "numeric", ...d.getFullYear() === today2.getFullYear() ? {} : { year: "numeric" } });
   }
-  function editsOf(app2, turn, subject, chat, folder2) {
+  function editsOf(app2, turn2, subject, chat, folder2) {
     return {
       folder: folder2 ? subject : subject.slice(0, subject.lastIndexOf("/")) || "/",
       home: homeDir(subject),
-      cut: () => turn()?.cut === true,
-      state: (i3) => turn()?.edits?.[i3],
+      cut: () => turn2()?.cut === true,
+      state: (i3) => turn2()?.edits?.[i3],
       keep: (i3, st) => {
-        const t = turn();
+        const t = turn2();
         if (!t) return;
         const { [i3]: _was, ...rest } = t.edits ?? {};
         t.edits = st ? { ...rest, [i3]: st } : rest;
@@ -44937,34 +45252,34 @@ ${answer2}`;
     const answers = /* @__PURE__ */ new WeakMap();
     const turnData = /* @__PURE__ */ new WeakMap();
     const turnEl = (question, files2 = [], via = "") => {
-      const turn = document.createElement("div");
-      turn.className = "fe-ask-turn";
-      turn.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
+      const turn2 = document.createElement("div");
+      turn2.className = "fe-ask-turn";
+      turn2.innerHTML = `${via ? `<div class="fe-ask-via">${UI_ICON.opinion}<span>${esc(via)}</span></div>` : `<div class="fe-ask-q">${esc(question)}</div>`}${files2.length ? `<div class="fe-ask-qfiles">${files2.map((f) => fileChip(f)).join("")}</div>` : ""}<div class="fe-ask-a fe-md"><span class="fe-ask-wait"><i class="fe-ask-live"></i>Thinking\u2026</span></div>
       <div class="fe-ask-foot2"><span class="fe-ask-meta"></span><span class="fe-ask-acts">
         <button type="button" class="btn" data-icon data-size="xs" data-act="copy" title="Copy this answer">${UI_ICON.copy}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="note" title="Save this answer to Notes">${UI_ICON.notes}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="quote" title="Quote this answer into a chat">${UI_ICON.quote}</button>
         <button type="button" class="btn" data-icon data-size="xs" data-act="other" title="Ask another model to check this answer">${UI_ICON.opinion}</button></span></div>`;
-      thread.appendChild(turn);
+      thread.appendChild(turn2);
       o.added();
-      return turn;
+      return turn2;
     };
-    const paint3 = (turn, text2, done) => {
-      const out = turn.querySelector(".fe-ask-a");
+    const paint3 = (turn2, text2, done) => {
+      const out = turn2.querySelector(".fe-ask-a");
       const { thinking, answer: answer2, open: open2 } = splitThinking(text2);
-      answers.set(turn, answer2);
-      const words5 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
-      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words5} word${words5 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
+      answers.set(turn2, answer2);
+      const words6 = thinking ? thinking.split(/\s+/).filter(Boolean).length : 0;
+      const think = thinking ? `<details class="fe-ask-think"><summary>${UI_ICON.ai}<span>${open2 ? "Thinking" : "Thought it through"}</span><span class="fe-ask-think-n">${words6} word${words6 === 1 ? "" : "s"}</span></summary><div class="fe-md">${done ? renderMarkdown(thinking) : esc(thinking)}</div></details>` : "";
       const was = out.querySelector(".fe-ask-think")?.open;
       const sc = scroller2();
       const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-      const offers = turnData.get(turn)?.offers !== false;
+      const offers = turnData.get(turn2)?.offers !== false;
       out.innerHTML = think + answerHtml(answer2, done, offers);
-      if (done && offers) mountEdits(out, answer2, editHost(turn));
+      if (done && offers) mountEdits(out, answer2, editHost(turn2));
       if (was) out.querySelector(".fe-ask-think").open = true;
       if (atEnd && !done) sc.scrollTop = sc.scrollHeight;
     };
-    const editHost = (turn) => editsOf(app2, () => turnData.get(turn), now2.key, now2.chatId, now2.isFolder());
+    const editHost = (turn2) => editsOf(app2, () => turnData.get(turn2), now2.key, now2.chatId, now2.isFolder());
     const scroller2 = () => {
       let sc = thread;
       while (sc.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
@@ -44975,14 +45290,14 @@ ${answer2}`;
       sc.scrollTop = sc.scrollHeight;
     };
     const asks2 = /* @__PURE__ */ new WeakMap();
-    const paintError = (turn, code2, message, keep = false) => {
+    const paintError = (turn2, code2, message, keep = false) => {
       const canned = LLM_ERROR_TEXT[code2];
       const why = canned && message && message !== canned ? `${canned} (${message})` : canned ?? (message || "The model did not answer.");
       const card5 = `<div class="fe-ask-err">${UI_ICON.info}<span>${esc(why)}</span><button type="button" class="btn" data-size="sm" data-variant="outline" data-act="retry" title="Ask this again">${UI_ICON.refresh}Retry</button></div>`;
-      const out = turn.querySelector(".fe-ask-a");
+      const out = turn2.querySelector(".fe-ask-a");
       if (keep) out.insertAdjacentHTML("beforeend", card5);
       else out.innerHTML = card5;
-      turn.querySelector(".fe-ask-meta").textContent = "";
+      turn2.querySelector(".fe-ask-meta").textContent = "";
     };
     const clear = () => thread.querySelectorAll(".fe-ask-turn, .fe-ask-day").forEach((t) => t.remove());
     const draw3 = (turns) => {
@@ -45044,14 +45359,14 @@ ${answer2}`;
     const modelName = () => bareModel(model()) || defaultName || "default";
     let reason = "";
     const syncUsable = () => {
-      const usable = localReady || isCloud();
-      q2.readOnly = !usable;
-      go2.disabled = !usable && !now2.cancel;
-      const why = usable ? "" : reason;
+      const usable2 = localReady || isCloud();
+      q2.readOnly = !usable2;
+      go2.disabled = !usable2 && !now2.cancel;
+      const why = usable2 ? "" : reason;
       go2.title = why || (now2.cancel ? "Stop" : "Ask (\u2318\u21A9)");
       q2.placeholder = why ? "Ask is off until the model runs" : `Ask about ${now2.what}`;
       box3.querySelectorAll(".fe-ask-chip").forEach((b) => {
-        b.disabled = !usable;
+        b.disabled = !usable2;
         b.title = why;
       });
       chipDot.className = isCloud() ? "dot ready" : chipDot.dataset.local ?? "dot";
@@ -45078,10 +45393,10 @@ ${answer2}`;
       const saved = askModelPref.get();
       chosen = answersBy(models.config, "");
       const def = bareModel(chosen) || (a.kind === "unavailable" ? "" : (a.status.default_model ?? "").replace(/:latest$/, ""));
-      const opts = pickerOpts(models, def, chosen);
-      pick.setOptions(opts);
+      const opts2 = pickerOpts(models, def, chosen);
+      pick.setOptions(opts2);
       defaultName = a.kind === "ready" ? def : "";
-      pick.value = opts.some((o) => o.value === saved) ? saved : "";
+      pick.value = opts2.some((o) => o.value === saved) ? saved : "";
       syncUsable();
     }
     pick.addEventListener("change", () => {
@@ -45204,33 +45519,33 @@ ${answer2}`;
       const btn2 = e.target.closest("[data-act]");
       if (!btn2) return;
       const inBar = blkBar.contains(btn2);
-      const turn = btn2.closest(".fe-ask-turn");
+      const turn2 = btn2.closest(".fe-ask-turn");
       if (btn2.dataset.act === "retry") {
-        const a = turn && asks2.get(turn), t = turn && turnData.get(turn);
+        const a = turn2 && asks2.get(turn2), t = turn2 && turnData.get(turn2);
         if (!a) return;
         if (t && !t.a) {
           dropTurn(now2.key, now2.chatId, t.at);
           now2.turns = now2.turns.filter((x2) => x2.at !== t.at);
-          turn.remove();
+          turn2.remove();
         }
         void ask(a.intent, a.question, a);
         return;
       }
-      if (btn2.dataset.act === "other" && turn) {
-        askOther(turn, btn2);
+      if (btn2.dataset.act === "other" && turn2) {
+        askOther(turn2, btn2);
         return;
       }
-      const text2 = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn ? answers.get(turn) ?? "" : "");
+      const text2 = selected() || (inBar ? hoverBlock ? blockText(hoverBlock) : "" : turn2 ? answers.get(turn2) ?? "" : "");
       if (btn2.dataset.act === "copy") copyText(text2, btn2);
       else quote(text2, btn2);
     });
-    const askOther = (turn, anchor) => {
-      const answer2 = answers.get(turn) ?? "";
-      const asked = asks2.get(turn);
+    const askOther = (turn2, anchor) => {
+      const answer2 = answers.get(turn2) ?? "";
+      const asked = asks2.get(turn2);
       if (!answer2 || !asked) return;
-      const opts = o.models.options().filter((o2) => o2.value);
-      menuOf(anchor, "Ask another model to check this", opts.map((o2) => ({ label: o2.label, group: o2.group, sub: !isRemote(o2.value) ? void 0 : `Sends the answer to ${o2.value.startsWith("gpt:") ? "OpenAI" : "Google"}`, icon: isRemote(o2.value) ? UI_ICON.info : UI_ICON.ai })), (i3) => {
-        const m = opts[i3];
+      const opts2 = o.models.options().filter((o2) => o2.value);
+      menuOf(anchor, "Ask another model to check this", opts2.map((o2) => ({ label: o2.label, group: o2.group, sub: !isRemote(o2.value) ? void 0 : `Sends the answer to ${o2.value.startsWith("gpt:") ? "OpenAI" : "Google"}`, icon: isRemote(o2.value) ? UI_ICON.info : UI_ICON.ai })), (i3) => {
+        const m = opts2[i3];
         const label = bareLabel(m.label);
         const away = isRemote(m.value) ? `, sent to ${m.value.startsWith("gpt:") ? "OpenAI" : "Google"}` : "";
         void ask("qa", secondOpinion(asked.question ?? asked.shown ?? "", answer2), { model: m.value, shown: `Second opinion from ${label}`, via: `Second opinion from ${label}${away}` });
@@ -45359,9 +45674,9 @@ ${rows2.join("\n")}`, name: name2 };
       const shown3 = own3.shown ?? question ?? (intent === "folder" ? "What is in here?" : intent === "summarize" ? "Summarize" : "Explain");
       const files2 = now2.about?.image && !now2.attached.includes(now2.key) ? [now2.key, ...now2.attached] : now2.attached.slice();
       const useModel = own3.model ?? model();
-      const turn = turnEl(shown3, now2.attached, own3.via);
-      asks2.set(turn, { intent, question, ...own3 });
-      turn.scrollIntoView({ block: "end" });
+      const turn2 = turnEl(shown3, now2.attached, own3.via);
+      asks2.set(turn2, { intent, question, ...own3 });
+      turn2.scrollIntoView({ block: "end" });
       const started = Date.now();
       if (!now2.chatId) now2.chatId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const base5 = {
@@ -45376,7 +45691,7 @@ ${rows2.join("\n")}`, name: name2 };
       const subjectNow = now2.key, chatNow = now2.chatId;
       const earlier = now2.turns.filter((t) => !t.error && !t.via && !t.pending && t.a);
       const waits = { ...base5, a: "", ms: 0, pending: true };
-      turnData.set(turn, waits);
+      turnData.set(turn2, waits);
       now2.turns.push(waits);
       addTurn(now2.key, now2.chatId, waits);
       markFresh(now2.key, false);
@@ -45386,10 +45701,10 @@ ${rows2.join("\n")}`, name: name2 };
         early.how = "stopped";
         free();
         const t = { ...base5, a: "", ms: Date.now() - started, stopped: true };
-        turnData.set(turn, t);
+        turnData.set(turn2, t);
         now2.turns = now2.turns.map((x2) => x2 === waits ? t : x2);
         addTurn(subjectNow, chatNow, t);
-        turn.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
+        turn2.querySelector(".fe-ask-a").textContent = NOTHING_SAID;
         chatChanged();
       }, leave: () => {
         early.how = "left";
@@ -45413,10 +45728,10 @@ ${rows2.join("\n")}`, name: name2 };
         const bad = { ...base5, a: "", ms: 0, error: "unreadable" };
         if (early.how !== "left") giveBack(base5);
         addTurn(subjectNow, chatNow, bad);
-        if (turn.isConnected) {
-          turnData.set(turn, bad);
+        if (turn2.isConnected) {
+          turnData.set(turn2, bad);
           now2.turns = now2.turns.map((t) => t === waits ? bad : t);
-          paintError(turn, "unreadable", "");
+          paintError(turn2, "unreadable", "");
         }
         return;
       }
@@ -45437,7 +45752,7 @@ ${rows2.join("\n")}`, name: name2 };
         path: subjectNow,
         edits: base5.offers
       };
-      if (early.how === "left" || !turn.isConnected) {
+      if (early.how === "left" || !turn2.isConnected) {
         llmQuery(request, { onChunk() {
         }, onDone() {
         }, onError() {
@@ -45445,7 +45760,7 @@ ${rows2.join("\n")}`, name: name2 };
         watchAway();
         return;
       }
-      run2(turn, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
+      run2(turn2, base5, { subject: subjectNow, id: chatNow }, job.id, (cb) => llmQuery(request, cb, job));
     }
     return ask;
   }
@@ -45457,12 +45772,12 @@ ${rows2.join("\n")}`, name: name2 };
   }
   function askRuns(app2, now2, thread, view, o) {
     const { turnEl, turnData, asks: asks2, paint: paint3, paintError } = view, { chatChanged, giveBack, openChat } = o, { showStop } = o.models;
-    function run2(turn, base5, chat, jobId, begin) {
-      const out = turn.querySelector(".fe-ask-a");
-      const meta = turn.querySelector(".fe-ask-meta");
+    function run2(turn2, base5, chat, jobId, begin) {
+      const out = turn2.querySelector(".fe-ask-a");
+      const meta = turn2.querySelector(".fe-ask-meta");
       const started = base5.at;
       const save2 = (t) => {
-        turnData.set(turn, t);
+        turnData.set(turn2, t);
         if (chat.subject === now2.key && chat.id === now2.chatId) {
           const at2 = now2.turns.findIndex((x2) => x2.at === t.at && x2.q === t.q);
           if (at2 < 0) now2.turns.push(t);
@@ -45503,7 +45818,7 @@ ${rows2.join("\n")}`, name: name2 };
           save2({ ...base5, a: "", ms: Date.now() - started, stopped: true });
           return;
         }
-        paint3(turn, full, true);
+        paint3(turn2, full, true);
         const t = { ...base5, a: full, ms: Date.now() - started, stopped: true };
         meta.textContent = turnMeta(t);
         save2(t);
@@ -45523,20 +45838,20 @@ ${rows2.join("\n")}`, name: name2 };
             if (s && !s.isCollapsed && out.contains(s.anchorNode)) return;
             frame3 ||= requestAnimationFrame(() => {
               frame3 = 0;
-              paint3(turn, full, false);
+              paint3(turn2, full, false);
             });
           },
           onDone: (info) => {
             over = true;
             done();
             if (!full.trim()) {
-              paintError(turn, "empty", "");
+              paintError(turn2, "empty", "");
               save2({ ...base5, a: "", ms: info.ms, model: info.model || base5.model, error: "empty" });
               return;
             }
             const t = { ...base5, a: full, model: info.model || base5.model, ms: info.ms, tokensIn: info.tokensIn, tokensOut: info.tokensOut, ...info.truncated ? { cut: true } : {} };
-            turnData.set(turn, t);
-            paint3(turn, full, true);
+            turnData.set(turn2, t);
+            paint3(turn2, full, true);
             out.insertAdjacentHTML("afterbegin", readHtml(steps));
             meta.textContent = turnMeta(t, info.truncated);
             riseIn(meta);
@@ -45552,8 +45867,8 @@ ${rows2.join("\n")}`, name: name2 };
             done();
             const kept3 = !!full.trim();
             if (!kept3) giveBack(base5);
-            if (kept3) paint3(turn, full, true);
-            paintError(turn, code2, message, kept3);
+            if (kept3) paint3(turn2, full, true);
+            paintError(turn2, code2, message, kept3);
             save2({ ...base5, a: full, ms: Date.now() - started, error: code2 });
           }
         },
@@ -45561,7 +45876,7 @@ ${rows2.join("\n")}`, name: name2 };
           replay: (text2, had) => {
             steps.push(...had);
             full = text2;
-            if (full) paint3(turn, full, false);
+            if (full) paint3(turn2, full, false);
             else showSteps();
           },
           // It ended between the check and the pick-up; it is parked, so file it and show the chat.
@@ -45598,18 +45913,18 @@ ${rows2.join("\n")}`, name: name2 };
     }
     async function settleTyped() {
       if (onPhone()) return;
-      const list4 = await notes.terminalAsks({ localOnly: app2.settings.localOnly === true }).catch(() => []);
-      const done = fileAnswers(list4);
+      const list5 = await notes.terminalAsks({ localOnly: app2.settings.localOnly === true }).catch(() => []);
+      const done = fileAnswers(list5);
       if (!done.length) return;
       chatChanged();
       if (await kvFlush()) notes.terminalAsks({ filed: done }).catch(() => {
       });
       const last = chatsFor(now2.key)[0];
-      if (o.idle() && last && list4.some((o2) => o2.job.chatId === last.id)) openChat(last);
+      if (o.idle() && last && list5.some((o2) => o2.job.chatId === last.id)) openChat(last);
     }
-    function fileAnswers(list4) {
+    function fileAnswers(list5) {
       const done = [];
-      for (const o2 of list4) {
+      for (const o2 of list5) {
         try {
           addTurn(o2.job.subject, o2.job.chatId, endedTurn(o2.job.turn, o2.text, o2.frame));
           done.push(o2.job.id);
@@ -45670,9 +45985,9 @@ ${rows2.join("\n")}`, name: name2 };
       }
       const base5 = job.job.turn;
       const there = [...thread.querySelectorAll(".fe-ask-turn")].find((t) => turnData.get(t)?.at === base5.at);
-      const turn = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
-      asks2.set(turn, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
-      run2(turn, base5, { subject: now2.key, id: now2.chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
+      const turn2 = there ?? turnEl(base5.q, base5.files ?? [], base5.via);
+      asks2.set(turn2, { intent: base5.intent ?? "qa", question: base5.intent && base5.intent !== "qa" ? void 0 : base5.q });
+      run2(turn2, base5, { subject: now2.key, id: now2.chatId }, job.id, (cb, resume) => llmAttach(job.id, { ...cb, onReplay: resume.replay, onGone: resume.gone }));
     }
     return { run: run2, settleOrphans, settleTyped, watchAway, pickUp };
   }
@@ -45860,7 +46175,7 @@ ${rows2.join("\n")}`, name: name2 };
       else hist.hidden = true;
     }
     const chatSubject = () => now2.key;
-    const turnOf = (turn) => turnData.get(turn);
+    const turnOf = (turn2) => turnData.get(turn2);
     const saveToNotes = (md2, title3) => {
       const root2 = notesFolder(app2.settings);
       if (!root2) {
@@ -45900,8 +46215,8 @@ ${rows2.join("\n")}`, name: name2 };
     });
     thread.addEventListener("click", (e) => {
       const b = e.target.closest('[data-act="note"]');
-      const turn = b?.closest(".fe-ask-turn");
-      const t = turn && turnOf(turn);
+      const turn2 = b?.closest(".fe-ask-turn");
+      const t = turn2 && turnOf(turn2);
       if (t) saveToNotes(chatMarkdown(chatSubject(), [t], t.q), t.q);
     });
     largeBtn.addEventListener("click", () => {
@@ -46204,10 +46519,10 @@ ${rows2.join("\n")}`, name: name2 };
   var SCOPES = { here: "This folder", project: "Project", notes: "Notes", home: "Everywhere", folder: "Folder" };
   var FILTER = /(^|\s)(-?)(kind|type|changed|path|in|case|ignored):("[^"]*"|\S+)(?=\s|$)/g;
   var DATE = /^(?:today|\d+[dwmy]|\d{4}-\d{2}-\d{2})$/;
-  var add = (list4, more) => [.../* @__PURE__ */ new Set([...list4, ...more.filter(Boolean)])];
+  var add = (list5, more) => [.../* @__PURE__ */ new Set([...list5, ...more.filter(Boolean)])];
   function lift(q2) {
     let out = { ...q2 };
-    const words5 = q2.words.replace(FILTER, (all2, lead, not, key, raw) => {
+    const words6 = q2.words.replace(FILTER, (all2, lead, not, key, raw) => {
       const v = raw.replace(/^"|"$/g, "");
       if (key === "kind" || key === "type") {
         const ks = v.toLowerCase().split(",").map((k) => k.replace(/^\./, ""));
@@ -46224,17 +46539,17 @@ ${rows2.join("\n")}`, name: name2 };
       else return all2;
       return lead;
     });
-    return { ...out, words: out === q2 || words5 === q2.words ? q2.words : words5.replace(/\s+/g, " ").trim() };
+    return { ...out, words: out === q2 || words6 === q2.words ? q2.words : words6.replace(/\s+/g, " ").trim() };
   }
   function termsOf(q2) {
-    const word4 = q2.wholeWord || void 0;
-    if (q2.regex) return q2.words.trim() ? [{ text: q2.words.trim(), regex: true, word: word4 }] : [];
+    const word5 = q2.wholeWord || void 0;
+    if (q2.regex) return q2.words.trim() ? [{ text: q2.words.trim(), regex: true, word: word5 }] : [];
     const out = [];
     for (const m of q2.words.matchAll(/(-?)(?:"([^"]+)"|\/((?:\\.|[^/\\\s])+)\/(?=\s|$)|(\S+))/g)) {
       const not = m[1] === "-" || void 0;
-      if (m[2]) out.push({ text: m[2], word: word4, not });
-      else if (m[3]) out.push({ text: m[3], regex: true, word: word4, not });
-      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word4, not });
+      if (m[2]) out.push({ text: m[2], word: word5, not });
+      else if (m[3]) out.push({ text: m[3], regex: true, word: word5, not });
+      else if (m[4] && !/^["-]+$/.test(m[4])) out.push({ text: m[4].replace(/^"/, ""), word: word5, not });
     }
     return out;
   }
@@ -46363,7 +46678,7 @@ ${rows2.join("\n")}`, name: name2 };
     const sheet2 = document.createElement("div");
     sheet2.className = "panel fe-sq-sheet";
     let sheetLayer = null;
-    const toggles = (id, opts, on) => `<div class="fe-sq-opts" role="group">${opts.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
+    const toggles = (id, opts2, on) => `<div class="fe-sq-opts" role="group">${opts2.map(([v, label]) => `<button type="button" class="chip${on(v) ? " on" : ""}" aria-pressed="${on(v)}" data-size="sm" data-${id}="${v}">${esc(label)}</button>`).join("")}</div>`;
     function paintSheet() {
       sheet2.innerHTML = `<div class="fe-sq-f"><span>Kind</span>${toggles("kind", Object.entries(KINDS3).map(([k, v]) => [k, v.label]), (v) => query().kinds.includes(v))}</div>
       <div class="fe-sq-f"><span>Changed in</span>${toggles("changed", CHANGED, (v) => query().changed === v)}</div>
@@ -46411,13 +46726,13 @@ ${rows2.join("\n")}`, name: name2 };
   var nowPref = textPref("bfb-srch-now-v1", "", "tab");
   var plural3 = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   var icon2 = (path) => path.endsWith("/") ? PI.folder : icoPath(path);
-  function rankFiles(files2, words5, sort, now2 = Date.now() / 1e3) {
+  function rankFiles(files2, words6, sort, now2 = Date.now() / 1e3) {
     const by = [...files2];
     if (sort === "new") return by.sort((a, b) => b.mtime - a.mtime);
     if (sort === "path") return by.sort((a, b) => a.path.localeCompare(b.path, void 0, { numeric: true }));
     const score2 = new Map(files2.map((f) => {
       const name2 = base3(f.path).toLowerCase(), days = (now2 - f.mtime) / 86400;
-      return [f, (words5.length && words5.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5];
+      return [f, (words6.length && words6.every((w) => name2.includes(w)) ? 40 : 0) + (f.lines.some((l) => l.best) ? 30 : 0) + Math.min(20, f.count) + (days < 1 ? 15 : days < 14 ? 8 : 0) - f.path.split("/").length * 0.5];
     }));
     return by.sort((a, b) => score2.get(b) - score2.get(a) || b.mtime - a.mtime);
   }
@@ -46431,7 +46746,7 @@ ${rows2.join("\n")}`, name: name2 };
     ["in:everywhere", "Or project, notes"]
   ];
   function paintIdle() {
-    const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
+    const past = (label, list5, drop2) => list5.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list5.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
     return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
   }
   function besideFiles(saves, threads, short) {
@@ -46484,13 +46799,13 @@ ${rows2.join("\n")}`, name: name2 };
     <div class="fe-sq-status"><span id="fe-srch-status" role="status"></span><button type="button" class="btn" data-size="sm" data-stop hidden title="Stop searching">${UI_ICON.close}Stop</button><button type="button" class="btn" data-icon data-size="sm" data-star hidden></button><span class="fe-sq-sort" hidden>${ddHtml("fe-srch-sort", [{ value: "best", label: "Best" }, { value: "new", label: "Newest" }, { value: "path", label: "Path" }], "Order")}</span></div>
     <div id="fe-srch-list"></div>`;
     const $ = (s) => box3.querySelector(s);
-    const input = $("#fe-srch-q"), status = $("#fe-srch-status"), list4 = $("#fe-srch-list"), chips = $(".fe-sq-chips");
+    const input = $("#fe-srch-q"), status = $("#fe-srch-status"), list5 = $("#fe-srch-list"), chips = $(".fe-sq-chips");
     upgradeControls(box3);
     const where2 = $("#fe-srch-where"), sort = $("#fe-srch-sort");
     sort.value = sortPref2.get();
     const rootsOf = () => q2.scope === "home" ? [home() || "~"] : q2.scope === "project" && project ? [project] : q2.scope === "notes" ? [notesFolder(app2.settings)] : q2.scope === "folder" ? [q2.folder] : [from];
     function paintScope() {
-      const opts = [
+      const opts2 = [
         { value: "here", label: SCOPES.here, icon: UI_ICON.folderOpen, hint: short(from) },
         ...project && project !== from ? [{ value: "project", label: base3(project), icon: PI.folder, hint: "The whole project" }] : [],
         ...app2.settings.notesRoot ? [{ value: "notes", label: SCOPES.notes, icon: UI_ICON.notes, hint: short(notesFolder(app2.settings)) }] : [],
@@ -46498,10 +46813,10 @@ ${rows2.join("\n")}`, name: name2 };
         ...q2.scope === "folder" ? [{ value: "folder", label: base3(q2.folder), icon: PI.folder, hint: short(q2.folder) }] : [],
         { value: "pick", label: "Choose a folder\u2026", icon: UI_ICON.add, hint: "" }
       ];
-      $(".fe-sq-scope").innerHTML = ddHtml("fe-srch-scope", opts, "Where to look");
+      $(".fe-sq-scope").innerHTML = ddHtml("fe-srch-scope", opts2, "Where to look");
       upgradeControls($(".fe-sq-scope"));
       const dd = $("#fe-srch-scope");
-      dd.value = opts.some((o) => o.value === q2.scope) ? q2.scope : "here";
+      dd.value = opts2.some((o) => o.value === q2.scope) ? q2.scope : "here";
       dd.addEventListener("change", async () => {
         if (dd.value !== "pick") {
           set3({ scope: dd.value, ...dd.value === "folder" ? {} : { folder: "" } });
@@ -46581,10 +46896,10 @@ ${rows2.join("\n")}`, name: name2 };
           paintForm();
         }
       });
-      const words5 = q2.regex ? "" : termsOf(q2).filter((t) => !t.not && !t.regex).map((t) => t.text).join(" ");
-      if (!words5 || hasFilters(q2) || q2.where === "names") return;
-      const saves = filterSaved(getSaved(), words5).slice(0, 10);
-      const threads = await notes.commentsSearch(words5).catch(() => []);
+      const words6 = q2.regex ? "" : termsOf(q2).filter((t) => !t.not && !t.regex).map((t) => t.text).join(" ");
+      if (!words6 || hasFilters(q2) || q2.where === "names") return;
+      const saves = filterSaved(getSaved(), words6).slice(0, 10);
+      const threads = await notes.commentsSearch(words6).catch(() => []);
       if (mine2 !== run2) return;
       extra = besideFiles(saves, threads, short);
       beside = [saves.length ? `${saves.length} saved` : "", threads.length ? plural3(threads.length, "comment") : ""].filter(Boolean);
@@ -46599,11 +46914,11 @@ ${rows2.join("\n")}`, name: name2 };
     const remember = () => {
       if (!isIdle(q2)) recentPref.set([toText(q2), ...recentPref.get().filter((t) => t !== toText(q2))].slice(0, 12));
     };
-    const rows2 = () => [...list4.querySelectorAll("a.row,button.row")];
+    const rows2 = () => [...list5.querySelectorAll("a.row,button.row")];
     let old = false;
     let stale = false;
     const cursor = resultCursor(() => rows2().filter((r) => r.dataset.path), (row4) => void large.preview(row4));
-    const scroller2 = () => layer4 ? list4 : document.getElementById("fe-lenses") ?? list4;
+    const scroller2 = () => layer4 ? list5 : document.getElementById("fe-lenses") ?? list5;
     const onlyNames = () => {
       const inText = new Set(files2.map((f) => f.path));
       return names2.filter((n) => !inText.has(n.path));
@@ -46637,27 +46952,27 @@ ${rows2.join("\n")}`, name: name2 };
     function paint3() {
       paintStatus();
       if (isIdle(q2)) {
-        list4.innerHTML = paintIdle();
+        list5.innerHTML = paintIdle();
         return;
       }
-      const focus = document.activeElement instanceof HTMLElement && list4.contains(document.activeElement) ? document.activeElement : null;
+      const focus = document.activeElement instanceof HTMLElement && list5.contains(document.activeElement) ? document.activeElement : null;
       const key = focus?.dataset.path, ln2 = focus?.dataset.line;
-      const words5 = q2.regex ? [] : termsOf(q2).filter((t) => !t.not && !t.regex).map((t) => t.text.toLowerCase());
+      const words6 = q2.regex ? [] : termsOf(q2).filter((t) => !t.not && !t.regex).map((t) => t.text.toLowerCase());
       const only = onlyNames().sort((a, b) => a.path.split("/").length - b.path.split("/").length || b.mtime - a.mtime);
-      const nameRows = only.slice(0, allNames || !files2.length ? 400 : NAMES), ranked = rankFiles(files2, words5, sort.value);
+      const nameRows = only.slice(0, allNames || !files2.length ? 400 : NAMES), ranked = rankFiles(files2, words6, sort.value);
       const at2 = (p) => names2.find((n) => n.path === p)?.at ?? [];
-      list4.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at2(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
-      if (end && !list4.innerHTML) list4.innerHTML = `<div class="fe-srch-none">${[
+      list5.innerHTML = (only.length ? `<div class="sect fe-srch-sect" data-level="group">Names<span class="fe-grp-n">${only.length}</span></div>${nameRows.map((n) => fileRow(n.path, n.at, 0, n.mtime)).join("")}${only.length > nameRows.length ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-names>${UI_ICON.list}All ${only.length} names</button>` : ""}` : "") + (ranked.length ? `${only.length ? `<div class="sect fe-srch-sect" data-level="group">Text<span class="fe-grp-n">${ranked.length}</span></div>` : ""}${ranked.slice(0, shown3).map((f) => `<section class="fe-srch-f">${fileRow(f.path, at2(f.path), f.count, f.mtime)}${linesOf(f)}</section>`).join("")}${ranked.length > shown3 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-next>${ranked.length - shown3} more files</button>` : ""}` : "") + extra;
+      if (end && !list5.innerHTML) list5.innerHTML = `<div class="fe-srch-none">${[
         q2.scope !== "home" ? `<button type="button" class="btn" data-size="sm" data-wider="scope" title="Search the whole home folder">${line(LINE_ICON.home, 14)}Everywhere</button>` : "",
         hasFilters(q2) || q2.where !== "all" ? `<button type="button" class="btn" data-size="sm" data-wider="filters" title="Search again without filters">${GLYPH.filter}Clear filters</button>` : "",
         q2.ignored ? "" : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`
       ].join("")}</div>`;
-      if (key) [...list4.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln2)?.focus({ preventScroll: true });
+      if (key) [...list5.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln2)?.focus({ preventScroll: true });
       if (files2.length || names2.length || end) old = stale = false;
       cursor.drawn();
     }
     const large = searchWindow(app2, {
-      list: list4,
+      list: list5,
       short,
       close: (how) => layer4?.close(how),
       key: (row4) => `${run2} ${row4.dataset.path}:${row4.dataset.line ?? ""}`,
@@ -46690,8 +47005,8 @@ ${rows2.join("\n")}`, name: name2 };
       paint3();
       old = was;
     }
-    app2.openSearch = (words5) => {
-      if (words5 !== void 0) set3({ words: words5 });
+    app2.openSearch = (words6) => {
+      if (words6 !== void 0) set3({ words: words6 });
       openLarge();
     };
     function openRow(row4) {
@@ -46739,11 +47054,11 @@ ${rows2.join("\n")}`, name: name2 };
       },
       leave: () => layer4?.close("esc")
     });
-    list4.addEventListener("focusin", (e) => {
+    list5.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
       if (layer4 && r) void large.preview(r);
     });
-    list4.addEventListener("dblclick", (e) => {
+    list5.addEventListener("dblclick", (e) => {
       const r = e.target.closest("a.row");
       if (layer4 && r) openRow(r);
     });
@@ -47004,10 +47319,10 @@ ${rows2.join("\n")}`, name: name2 };
     return [...new Set([...CSS2.matchAll(new RegExp(`(--${family}-[a-z0-9]+):`, "g"))].map((m) => m[1]))];
   }
   var swatch = (token) => `<button type="button" class="ds-sw" data-copy="var(${token})" title="Copy var(${token})"><i style="background:var(${token})"></i><span>${esc(token.slice(2))}</span><small data-val="${token}"></small></button>`;
-  var swatches2 = (list4) => `<div class="ds-sws">${list4.map(swatch).join("")}</div>`;
+  var swatches2 = (list5) => `<div class="ds-sws">${list5.map(swatch).join("")}</div>`;
   var row2 = (label, body) => `<div class="ds-row"><span class="ds-lbl">${esc(label)}</span>${body}</div>`;
   var value = (token) => `<span class="ds-val" data-val="${token}"></span>`;
-  var names = (list4) => list4.map((n) => `<span class="ds-kbd">${esc(n)}</span>`).join("");
+  var names = (list5) => list5.map((n) => `<span class="ds-kbd">${esc(n)}</span>`).join("");
   function designGroups() {
     return [
       { name: "Foundations", parts: foundations() },
@@ -47198,7 +47513,7 @@ ${rows2.join("\n")}`, name: name2 };
   }
   var ballHtml = (c) => c ? `<i class="fe-ow-ball" style="--c:${safeColor(c)}"></i>` : `<i class="fe-ow-ball none"></i>`;
   function initOpenWithSettings(settings, toast) {
-    const list4 = el("fe-st-ow-list");
+    const list5 = el("fe-st-ow-list");
     let rows2 = [];
     const waits = /* @__PURE__ */ new Map();
     const save2 = () => {
@@ -47217,7 +47532,7 @@ ${rows2.join("\n")}`, name: name2 };
     </div>`;
     }
     function check(i3) {
-      const row4 = list4.querySelector(`.fe-ow-row[data-idx="${i3}"]`);
+      const row4 = list5.querySelector(`.fe-ow-row[data-idx="${i3}"]`);
       const c = rows2[i3];
       if (!row4 || !c) return;
       const st = row4.querySelector(".fe-ow-st");
@@ -47248,7 +47563,7 @@ ${rows2.join("\n")}`, name: name2 };
       }), 350));
     }
     function render() {
-      list4.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml3).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
+      list5.innerHTML = rows2.length ? `<div class="fe-ow-head" aria-hidden="true"><span></span><span>Name</span><span>Command</span><span>Files only</span><span>Window</span><span></span></div>` + rows2.map(rowHtml3).join("") : emptyHtml("empty", "No commands yet", { inline: true, hint: "Add one to see it in Open with" });
       rows2.forEach((_, i3) => check(i3));
     }
     const rowAt = (e) => {
@@ -47256,7 +47571,7 @@ ${rows2.join("\n")}`, name: name2 };
       const i3 = row4 ? Number(row4.dataset.idx) : -1;
       return i3 >= 0 && i3 < rows2.length ? i3 : -1;
     };
-    list4.addEventListener("input", (e) => {
+    list5.addEventListener("input", (e) => {
       const i3 = rowAt(e);
       if (i3 < 0) return;
       const t = e.target;
@@ -47266,7 +47581,7 @@ ${rows2.join("\n")}`, name: name2 };
       save2();
       rows2.forEach((_, j) => check(j));
     });
-    list4.addEventListener("change", (e) => {
+    list5.addEventListener("change", (e) => {
       const i3 = rowAt(e);
       if (i3 < 0) return;
       const t = e.target;
@@ -47279,7 +47594,7 @@ ${rows2.join("\n")}`, name: name2 };
       } else return;
       save2();
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const i3 = rowAt(e);
       if (i3 < 0) return;
       const t = e.target;
@@ -47300,7 +47615,7 @@ ${rows2.join("\n")}`, name: name2 };
       rows2.push({ name: "", cmd: "", terminal: true });
       save2();
       render();
-      list4.querySelector(`.fe-ow-row[data-idx="${rows2.length - 1}"] .fe-ow-name`)?.focus();
+      list5.querySelector(`.fe-ow-row[data-idx="${rows2.length - 1}"] .fe-ow-name`)?.focus();
     });
     let pop = null;
     function openColour(i3, anchor) {
@@ -47339,15 +47654,15 @@ ${rows2.join("\n")}`, name: name2 };
     };
     onKvChange((k) => {
       if (k !== SETTINGS_KEY || !Array.isArray(settings.openWith) || JSON.stringify(settings.openWith) === JSON.stringify(rows2)) return;
-      if (!list4.contains(document.activeElement)) load2();
+      if (!list5.contains(document.activeElement)) load2();
     });
     return load2;
   }
 
   // src/reorder.ts
-  function reorderable(list4, o) {
+  function reorderable(list5, o) {
     const rowOf = (e) => e.target.closest(o.row);
-    list4.addEventListener("keydown", (e) => {
+    list5.addEventListener("keydown", (e) => {
       const grip2 = e.target.closest(o.grip);
       if (!grip2 || !e.altKey || e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       e.preventDefault();
@@ -47360,7 +47675,7 @@ ${rows2.join("\n")}`, name: name2 };
       o.moved();
     });
     let dragged = null, next = null;
-    list4.addEventListener("dragstart", (e) => {
+    list5.addEventListener("dragstart", (e) => {
       dragged = rowOf(e);
       if (!dragged) return;
       next = dragged.nextElementSibling;
@@ -47368,7 +47683,7 @@ ${rows2.join("\n")}`, name: name2 };
       e.dataTransfer.setData("text/plain", dragged.textContent?.trim() ?? "");
       requestAnimationFrame(() => dragged?.classList.add("dragging"));
     });
-    list4.addEventListener("dragover", (e) => {
+    list5.addEventListener("dragover", (e) => {
       const over = rowOf(e);
       if (!dragged || !over || over === dragged) return;
       e.preventDefault();
@@ -47376,8 +47691,8 @@ ${rows2.join("\n")}`, name: name2 };
       if (e.clientY < r.top + r.height / 2) over.before(dragged);
       else over.after(dragged);
     });
-    list4.addEventListener("drop", (e) => e.preventDefault());
-    list4.addEventListener("dragend", () => {
+    list5.addEventListener("drop", (e) => e.preventDefault());
+    list5.addEventListener("dragend", () => {
       if (!dragged) return;
       dragged.classList.remove("dragging");
       const went = dragged.nextElementSibling !== next;
@@ -47388,13 +47703,13 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/settings-lenses.ts
   function initLensSettings(app2, settings, toast) {
-    const list4 = el("fe-st-lenses");
+    const list5 = el("fe-st-lenses");
     const apply2 = () => {
       saveSettings(settings);
       app2.arrangeLenses?.(settings);
     };
     function render() {
-      list4.innerHTML = lensOrder(settings).map((l) => {
+      list5.innerHTML = lensOrder(settings).map((l) => {
         const on = lensOn(settings, l.id);
         return `<div class="fe-lens-row${on ? "" : " off"}" data-lens="${l.id}" draggable="true">
         <button type="button" class="fe-lens-grip" title="Drag, or Alt+arrow, to move" aria-label="Move ${esc(l.label)}">${PI.drag}</button>
@@ -47404,12 +47719,12 @@ ${rows2.join("\n")}`, name: name2 };
       </div>`;
       }).join("");
     }
-    const order = () => [...list4.querySelectorAll(".fe-lens-row")].map((r) => r.dataset.lens);
+    const order = () => [...list5.querySelectorAll(".fe-lens-row")].map((r) => r.dataset.lens);
     const moved = () => {
       settings.lensOrder = order();
       apply2();
     };
-    list4.addEventListener("change", (e) => {
+    list5.addEventListener("change", (e) => {
       const t = e.target;
       if (!t.classList.contains("fe-st-lens-on")) return;
       const row4 = t.closest(".fe-lens-row");
@@ -47422,7 +47737,7 @@ ${rows2.join("\n")}`, name: name2 };
       t.title = t.checked ? "On the sidebar" : "Off the sidebar";
       apply2();
     });
-    reorderable(list4, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved });
+    reorderable(list5, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved });
     return render;
   }
 
@@ -47430,11 +47745,11 @@ ${rows2.join("\n")}`, name: name2 };
   var CUT = "-";
   var grip = (name2) => `<button type="button" class="fe-lens-grip" title="Drag, or Alt+arrow, to move" aria-label="Move ${esc(name2)}">${PI.drag}</button>`;
   function initFileMenuSettings(settings, toast) {
-    const list4 = el("fe-st-menu-list");
+    const list5 = el("fe-st-menu-list");
     const label = new Map(MENU_ROWS.map((r) => [r.id, r]));
     function render() {
       const off = menuHidden(settings);
-      list4.innerHTML = menuSections(settings).map((g) => g.map((id) => {
+      list5.innerHTML = menuSections(settings).map((g) => g.map((id) => {
         const r = label.get(id), on = !off.has(id);
         return `<div class="fe-lens-row${on ? "" : " off"}" data-row="${id}" draggable="true">
         ${grip(r.label)}
@@ -47449,7 +47764,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     const save2 = () => {
       const sections = [[]], hidden = [];
-      list4.querySelectorAll(".fe-lens-row").forEach((r) => {
+      list5.querySelectorAll(".fe-lens-row").forEach((r) => {
         const id = r.dataset.row;
         if (id === CUT) {
           sections.push([]);
@@ -47461,15 +47776,15 @@ ${rows2.join("\n")}`, name: name2 };
       settings.fileMenu = { sections: sections.filter((g) => g.length), hidden };
       saveSettings(settings);
     };
-    reorderable(list4, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved: save2 });
-    list4.addEventListener("change", (e) => {
+    reorderable(list5, { row: ".fe-lens-row", grip: ".fe-lens-grip", moved: save2 });
+    list5.addEventListener("change", (e) => {
       const t = e.target;
       if (!t.classList.contains("fe-st-menu-on")) return;
       t.closest(".fe-lens-row").classList.toggle("off", !t.checked);
       t.title = t.checked ? "In the menu" : "Hidden";
       save2();
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       if (!e.target.closest("[data-cut]")) return;
       e.target.closest(".fe-lens-row").remove();
       save2();
@@ -47482,7 +47797,7 @@ ${rows2.join("\n")}`, name: name2 };
       settings.fileMenu = { sections: groups, hidden: [...menuHidden(settings)] };
       saveSettings(settings);
       render();
-      list4.querySelectorAll(".fe-menu-cut .fe-lens-grip")[at2]?.focus();
+      list5.querySelectorAll(".fe-menu-cut .fe-lens-grip")[at2]?.focus();
     });
     el("fe-st-menu-reset").addEventListener("click", () => {
       const was = settings.fileMenu;
@@ -47504,7 +47819,7 @@ ${rows2.join("\n")}`, name: name2 };
   var shapePref = textPref("bfb-fv-shape", "list");
   var treePref = textPref("bfb-fv-tree", "on");
   function initFolderViewSettings(app2, listing, toast) {
-    const list4 = el("fe-st-fv-list");
+    const list5 = el("fe-st-fv-list");
     const shape = el("fe-st-fv-shape");
     const tree = el("fe-st-fv-tree");
     const home = homeDir(decodeURIComponent(location.pathname));
@@ -47524,26 +47839,26 @@ ${rows2.join("\n")}`, name: name2 };
       shape.value = shapePref.get();
       tree.checked = treePref.get() === "on";
       if (!paths.length) {
-        list4.innerHTML = emptyHtml("empty", "No folder keeps its own view", { inline: true, hint: "Every folder opens with the defaults above" });
+        list5.innerHTML = emptyHtml("empty", "No folder keeps its own view", { inline: true, hint: "Every folder opens with the defaults above" });
         return;
       }
       const inTree = tree.checked;
       const laid = inTree ? folderTree(paths) : [...paths].sort((a, b) => a.localeCompare(b)).map((p) => ({ path: p, depth: 0, tail: p }));
       const viewOf2 = (p) => folderView(p)?.view ?? "details";
       if (shape.value === "view") {
-        list4.innerHTML = VIEW_ICONS.map((v) => {
+        list5.innerHTML = VIEW_ICONS.map((v) => {
           const rows2 = laid.filter((r) => viewOf2(r.path) === v.id);
           return rows2.length ? `<div class="fe-fv-group"><h4 class="sect" data-level="group">${v.ico}${esc(v.label)}<span>${rows2.length}</span></h4>${rows2.map((r) => rowHtml3(r.path, v.id, r.depth, r.tail, inTree)).join("")}</div>` : "";
         }).join("");
       } else {
-        list4.innerHTML = laid.map((r) => rowHtml3(r.path, viewOf2(r.path), r.depth, r.tail, inTree)).join("");
+        list5.innerHTML = laid.map((r) => rowHtml3(r.path, viewOf2(r.path), r.depth, r.tail, inTree)).join("");
       }
-      upgradeControls(list4);
-      list4.querySelectorAll(".fe-fv-row").forEach((row4) => {
+      upgradeControls(list5);
+      list5.querySelectorAll(".fe-fv-row").forEach((row4) => {
         row4.querySelector(".fe-fv-view").value = viewOf2(row4.dataset.path);
       });
     }
-    list4.addEventListener("change", (e) => {
+    list5.addEventListener("change", (e) => {
       const dd = e.target.closest(".fe-fv-view");
       const row4 = dd?.closest(".fe-fv-row");
       if (!dd || !row4) return;
@@ -47553,7 +47868,7 @@ ${rows2.join("\n")}`, name: name2 };
       toast(`${short(row4.dataset.path)} opens in ${VIEW_NAME[v] ?? v}`);
       if (shape.value === "view") render();
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const drop2 = e.target.closest(".fe-fv-drop");
       const row4 = drop2?.closest(".fe-fv-row");
       if (!row4) return;
@@ -47592,16 +47907,16 @@ ${rows2.join("\n")}`, name: name2 };
     const pick = el("fe-st-ai-model");
     const warm = el("fe-st-ai-warm");
     const models = el("fe-st-ai-models"), folders = el("fe-st-ai-folders");
-    let list4 = null, av = null;
+    let list5 = null, av = null;
     const editing2 = /* @__PURE__ */ new Set(), folded = /* @__PURE__ */ new Set();
     let drafts = [];
     const home = () => homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home() && (p + "/").startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
     const own3 = () => av && av.kind !== "unavailable" ? bare2(av.status.default_model ?? "") : "";
     const current5 = () => {
-      const id = list4 ? answersBy(list4.config, "") : "";
-      const at2 = list4 && (!id || familyOf(id) === "mac") ? defaultTier(list4.tiers, id || own3()) : -1;
-      return at2 >= 0 ? list4.tiers[at2].alias : id || own3();
+      const id = list5 ? answersBy(list5.config, "") : "";
+      const at2 = list5 && (!id || familyOf(id) === "mac") ? defaultTier(list5.tiers, id || own3()) : -1;
+      return at2 >= 0 ? list5.tiers[at2].alias : id || own3();
     };
     async function save2(change) {
       const r = await aiChange(change);
@@ -47609,29 +47924,29 @@ ${rows2.join("\n")}`, name: name2 };
         toast(errorText(r, "Saving"));
         return false;
       }
-      if (list4) list4.config = r.config;
+      if (list5) list5.config = r.config;
       return true;
     }
-    const rowsOf = (f) => !list4 ? [] : f === "mac" ? list4.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list4.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list4.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
+    const rowsOf = (f) => !list5 ? [] : f === "mac" ? list5.tiers.map((t) => ({ id: t.alias, name: t.alias, note: t.model, at: "" })) : f === "gemini" ? list5.gemini.map((g) => ({ id: `gemini:${g.name}`, name: g.name.replace(/^gemini-/, "Gemini "), note: "", at: g.default ? "@gemini" : "" })) : list5.gpt.map((g) => ({ id: `gpt:${g.name}`, name: g.label, note: "", at: g.default ? "@gpt" : "" }));
     const promptBtn = (id, name2) => `<button type="button" class="btn" data-icon data-size="sm" data-prompt="${esc(id)}" data-key="p:${esc(id)}" aria-expanded="${editing2.has(id)}" title="Prompt" aria-label="Prompt for ${esc(name2)}">${UI_ICON.quote}</button>`;
     const promptLine = (id) => {
-      const t = list4.config.prompts[id];
+      const t = list5.config.prompts[id];
       return `<span class="fe-ai-said" data-said="${esc(id)}"${t && !editing2.has(id) ? "" : " hidden"}>${esc(oneLine(t ?? ""))}</span>`;
     };
-    const promptBox = (id, name2) => editing2.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list4.config.prompts[id] ?? "")}</textarea>` : "";
+    const promptBox = (id, name2) => editing2.has(id) ? `<textarea class="tb fe-ai-words" data-for="${esc(id)}" placeholder="Sent with every question to ${esc(name2)}" aria-label="Prompt for ${esc(name2)}" spellcheck="true">${esc(list5.config.prompts[id] ?? "")}</textarea>` : "";
     function drawModels() {
-      if (!list4) return;
+      if (!list5) return;
       const def = current5();
-      if (list4.configError) {
-        models.innerHTML = `<p class="fe-set-note" title="${esc(list4.configError)}">The AI settings file cannot be read. Fix it, then check again.</p>`;
+      if (list5.configError) {
+        models.innerHTML = `<p class="fe-set-note" title="${esc(list5.configError)}">The AI settings file cannot be read. Fix it, then check again.</p>`;
         return;
       }
       const html = FAMILIES.map((f) => {
         const rows2 = rowsOf(f.id);
         if (!rows2.length) return "";
         const barred = !!f.to && settings.localOnly === true;
-        const off = barred || list4.config.off.includes(f.id), holds = familyOf(def) === f.id && !off;
-        const on = rows2.filter((r) => !list4.config.off.includes(r.id)).length;
+        const off = barred || list5.config.off.includes(f.id), holds = familyOf(def) === f.id && !off;
+        const on = rows2.filter((r) => !list5.config.off.includes(r.id)).length;
         const shut = off || folded.has(f.id);
         const tip = barred ? "Only on this Mac is on" : holds ? "Has the default model" : off ? "Turn on" : "Turn off";
         return `<div class="fe-ai-fam${off ? " off" : ""}" data-fam="${f.id}">
@@ -47639,7 +47954,7 @@ ${rows2.join("\n")}`, name: name2 };
           ${promptLine(f.id)}<span class="chip" data-size="sm" data-fill data-tone="${f.to ? "due" : "done"}" title="${f.to ? `Sends the page to ${f.to}` : "Nothing leaves this Mac"}">${f.to || "Local"}</span>
           ${promptBtn(f.id, `every ${f.name} model`)}${switchHtml({ title: tip, label: f.name, checked: !off, small: true, attrs: `data-id="${f.id}" data-key="s:${f.id}"${barred || holds ? " disabled" : ""}` })}</div>
         ${promptBox(f.id, `any ${f.name} model`)}${shut ? "" : rows2.map((r) => {
-          const rowOff = list4.config.off.includes(r.id), isDef = r.id === def;
+          const rowOff = list5.config.off.includes(r.id), isDef = r.id === def;
           return `<div class="fe-ai-m${rowOff ? " off" : ""}" data-id="${esc(r.id)}"><b>${esc(r.name)}</b>${r.note ? `<span class="fe-ai-m-id">${esc(r.note)}</span>` : ""}${isDef ? '<span class="chip fe-ai-def" data-size="sm" data-fill style="--chip:var(--ac)" title="Answers unless you pick another">Default</span>' : ""}${r.at ? `<span class="chip" data-size="sm" data-tone="quiet" title="Answers when you write ${r.at}">${r.at}</span>` : ""}${promptLine(r.id)}<span class="fe-ai-gap"></span>
             ${promptBtn(r.id, r.name)}${switchHtml({ title: isDef ? "The default stays on" : rowOff ? "Turn on" : "Turn off", label: r.name, checked: !rowOff, small: true, attrs: `data-id="${esc(r.id)}" data-key="s:${esc(r.id)}"${isDef ? " disabled" : ""}` })}</div>${promptBox(r.id, r.name)}`;
         }).join("")}</div>`;
@@ -47653,23 +47968,23 @@ ${rows2.join("\n")}`, name: name2 };
       if (key) host3.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
     }
     function drawPick() {
-      if (!list4) return;
-      const cfg = list4.config;
-      const extra = otherLocal(list4, av?.kind === "ready" ? av.status.available_models ?? [] : []);
-      const opts = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
-      opts.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
-      pick.setOptions(opts);
+      if (!list5) return;
+      const cfg = list5.config;
+      const extra = otherLocal(list5, av?.kind === "ready" ? av.status.available_models ?? [] : []);
+      const opts2 = FAMILIES.flatMap((f) => (f.to && settings.localOnly ? [] : rowsOf(f.id)).filter((r) => !isOff(cfg, r.id)).map((r) => ({ value: r.id, label: r.name, hint: r.note, icon: f.icon, group: f.to ? `${f.name}, sent to ${f.to}` : f.name })));
+      opts2.push(...extra.map((m) => ({ value: m, label: bare2(m), icon: UI_ICON.bot, group: "Also installed" })));
+      pick.setOptions(opts2);
       pick.value = current5();
     }
     const DEPTHS = [["", "All levels"], ["0", "This folder"], ["1", "1 level down"], ["2", "2 levels down"], ["3", "3 levels down"]];
     function drawFolders() {
-      if (!list4) return;
-      const all2 = [...list4.config.folders, ...drafts].sort((a, b) => a.path < b.path ? -1 : 1);
+      if (!list5) return;
+      const all2 = [...list5.config.folders, ...drafts].sort((a, b) => a.path < b.path ? -1 : 1);
       const inside2 = (p) => all2.filter((f) => f.path !== p && p.startsWith(f.path.replace(/\/?$/, "/"))).length;
       redraw(folders, all2.map((f) => {
         const now2 = f.depth == null ? "" : String(f.depth);
-        const opts = [...DEPTHS, ...DEPTHS.some(([v]) => v === now2) ? [] : [[now2, `${now2} levels down`]]].map(([value2, label]) => ({ value: value2, label }));
-        return `<div class="fe-ai-dir" data-path="${esc(f.path)}" style="--in:${Math.min(inside2(f.path), 4)}"><div class="fe-ai-dir-h">${UI_ICON.folderOpen}<b>${esc(f.path.split("/").pop() || "/")}</b><span class="fe-ai-path" title="${esc(f.path)}">${esc(short(f.path))}</span>${ddHtml("", opts, "How deep it reaches")}
+        const opts2 = [...DEPTHS, ...DEPTHS.some(([v]) => v === now2) ? [] : [[now2, `${now2} levels down`]]].map(([value2, label]) => ({ value: value2, label }));
+        return `<div class="fe-ai-dir" data-path="${esc(f.path)}" style="--in:${Math.min(inside2(f.path), 4)}"><div class="fe-ai-dir-h">${UI_ICON.folderOpen}<b>${esc(f.path.split("/").pop() || "/")}</b><span class="fe-ai-path" title="${esc(f.path)}">${esc(short(f.path))}</span>${ddHtml("", opts2, "How deep it reaches")}
         <button type="button" class="btn" data-icon data-size="md" data-tone="danger" data-drop title="Remove" aria-label="Remove the prompt for ${esc(short(f.path))}">${UI_ICON.trash}</button></div>
         <textarea class="tb fe-ai-words" placeholder="Sent with every question about files in here" aria-label="Prompt for ${esc(short(f.path))}" spellcheck="true">${esc(f.prompt)}</textarea></div>`;
       }).join(""));
@@ -47695,7 +48010,7 @@ ${rows2.join("\n")}`, name: name2 };
         return;
       }
       const s = av.status, def = current5(), to = FAMILIES.find((f) => f.id === familyOf(def)).to;
-      const runs3 = bare2(list4?.tiers.find((t) => t.alias === def)?.model ?? def);
+      const runs3 = bare2(list5?.tiers.find((t) => t.alias === def)?.model ?? def);
       const atOnce = !!to || av.kind === "ready" && !av.cold && (runs3 === own3() || (s.resident_models ?? []).some((m) => bare2(m) === runs3));
       const asleep = av.kind === "down" && !to;
       head.classList.add(atOnce && !asleep ? "ready" : "cold");
@@ -47712,7 +48027,7 @@ ${rows2.join("\n")}`, name: name2 };
       warm.disabled = true;
       void Promise.all([llmAvailability(), llmModels(true)]).then(([a, l]) => {
         av = a;
-        list4 = l;
+        list5 = l;
         drawHead();
         drawPick();
         drawModels();
@@ -47733,8 +48048,8 @@ ${rows2.join("\n")}`, name: name2 };
       });
     });
     pick.addEventListener("change", () => {
-      const at2 = list4 ? defaultTier(list4.tiers, own3()) : -1;
-      const id = at2 >= 0 && list4.tiers[at2].alias === pick.value ? "" : pick.value;
+      const at2 = list5 ? defaultTier(list5.tiers, own3()) : -1;
+      const id = at2 >= 0 && list5.tiers[at2].alias === pick.value ? "" : pick.value;
       void save2({ default: id }).then((ok) => {
         if (ok) {
           if (settings.aiModel) {
@@ -47761,7 +48076,7 @@ ${rows2.join("\n")}`, name: name2 };
         void save2({ prompt: { for: id, text: t.value } }).then(() => {
           const line2 = models.querySelector(`[data-said="${CSS.escape(id)}"]`);
           if (line2) {
-            line2.textContent = oneLine(list4?.config.prompts[id] ?? "");
+            line2.textContent = oneLine(list5?.config.prompts[id] ?? "");
             line2.hidden = editing2.has(id) || !line2.textContent;
           }
         });
@@ -47781,7 +48096,7 @@ ${rows2.join("\n")}`, name: name2 };
           if (ok) drafts = drafts.filter((d) => d !== draft2);
         });
       } else if (!draft2) {
-        const was = list4.config.folders.find((f) => f.path === path);
+        const was = list5.config.folders.find((f) => f.path === path);
         void save2({ folder: { path, text: "" } }).then((ok) => {
           if (ok && was) drafts.push({ ...was, prompt: "" });
         });
@@ -47790,7 +48105,7 @@ ${rows2.join("\n")}`, name: name2 };
     folders.addEventListener("click", (e) => {
       const path = e.target.closest("[data-drop]") && dirOf5(e.target);
       if (!path) return;
-      const gone = list4.config.folders.find((f) => f.path === path);
+      const gone = list5.config.folders.find((f) => f.path === path);
       drafts = drafts.filter((d) => d.path !== path);
       if (!gone) {
         drawFolders();
@@ -47799,14 +48114,14 @@ ${rows2.join("\n")}`, name: name2 };
       void save2({ folder: { path, text: "" } }).then(drawFolders);
     });
     const add2 = el("fe-st-ai-add");
-    const addFolder = (typed) => {
-      const path = typed.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
-      if (!path || !list4) return;
+    const addFolder = (typed2) => {
+      const path = typed2.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
+      if (!path || !list5) return;
       if (!path.startsWith("/")) {
         toast("Type a full path, or one from ~");
         return;
       }
-      if (![...list4.config.folders, ...drafts].some((f) => f.path === path)) drafts.push({ path, depth: null, prompt: "" });
+      if (![...list5.config.folders, ...drafts].some((f) => f.path === path)) drafts.push({ path, depth: null, prompt: "" });
       add2.value = "";
       drawFolders();
       folders.querySelector(`.fe-ai-dir[data-path="${CSS.escape(path)}"] textarea`)?.focus();
@@ -47826,21 +48141,21 @@ ${rows2.join("\n")}`, name: name2 };
   // src/settings-ai-files.ts
   var LASTS = [{ value: "session", label: "This session" }, { value: "1h", label: "1 hour" }, { value: "1d", label: "1 day" }, { value: "always", label: "Always" }];
   function initAiFileSettings(settings, toast) {
-    const list4 = el("fe-st-ai-rules"), on = el("fe-st-ai-edits"), add2 = el("fe-st-ai-rule-add");
+    const list5 = el("fe-st-ai-rules"), on = el("fe-st-ai-edits"), add2 = el("fe-st-ai-rule-add");
     const home = () => homeDir(decodeURIComponent(location.pathname));
     const short = (p) => home() && p.startsWith(home() + "/") ? "~" + p.slice(home().length) : p;
     let shown3 = [];
     function draw3() {
       on.checked = settings.askEdits !== "off";
       shown3 = editRules();
-      list4.innerHTML = shown3.length ? shown3.map((r, i3) => {
+      list5.innerHTML = shown3.length ? shown3.map((r, i3) => {
         const timed = typeof r.until === "number", now2 = r.until === null ? "always" : r.until === "tab" ? "session" : "left";
         return `<div class="fe-arule" data-i="${i3}">${r.folder ? UI_ICON.folderOpen : UI_ICON.file}<b>${esc(r.path.split("/").pop() || "/")}</b><span class="fe-ai-path" title="${esc(r.path)}">${esc(short(r.path))}</span>
         ${ddHtml("", timed ? [{ value: now2, label: untilText(r) }, ...LASTS] : LASTS, "How long")}
         <button type="button" class="btn" data-icon data-size="md" data-tone="danger" data-drop title="Ask again from now on" aria-label="Remove ${esc(short(r.path))}">${UI_ICON.trash}</button></div>`;
       }).join("") : emptyHtml("empty", "Every change asks first", { inline: true });
-      upgradeControls(list4);
-      list4.querySelectorAll(".fe-dd").forEach((d, i3) => {
+      upgradeControls(list5);
+      list5.querySelectorAll(".fe-dd").forEach((d, i3) => {
         const r = shown3[i3];
         d.value = r.until === null ? "always" : r.until === "tab" ? "session" : "left";
       });
@@ -47850,22 +48165,22 @@ ${rows2.join("\n")}`, name: name2 };
       saveSettings(settings);
     });
     const ruleAt = (t) => shown3[Number(t.closest(".fe-arule")?.dataset.i)];
-    list4.addEventListener("change", (e) => {
+    list5.addEventListener("change", (e) => {
       const r = ruleAt(e.target), v = e.target.value;
       if (r && v !== "left") {
         addRule(r.path, r.folder, v);
         draw3();
       }
     });
-    list4.addEventListener("click", (e) => {
+    list5.addEventListener("click", (e) => {
       const r = e.target.closest("[data-drop]") && ruleAt(e.target);
       if (r) {
         dropRule(r);
         draw3();
       }
     });
-    const allow = (typed) => {
-      const path = typed.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
+    const allow = (typed2) => {
+      const path = typed2.trim().replace(/(.)\/+$/, "$1").replace(/^~(?=\/|$)/, home());
       if (!path) return;
       if (!path.startsWith("/")) {
         toast("Type a full path, or one from ~");
@@ -47891,11 +48206,11 @@ ${rows2.join("\n")}`, name: name2 };
   // src/settings-sidebar.ts
   function initSidebarSettings(settings, toast) {
     const v = (id) => el(id);
-    const list4 = el("fe-st-disks");
+    const list5 = el("fe-st-disks");
     const draw3 = (disks) => {
-      list4.innerHTML = disks.length ? disks.map((d) => diskRow(d)).join("") : '<p class="fe-set-note">None yet</p>';
+      list5.innerHTML = disks.length ? disks.map((d) => diskRow(d)).join("") : '<p class="fe-set-note">None yet</p>';
     };
-    wireDisks(list4.closest(".fe-set-group"), toast, (disks) => {
+    wireDisks(list5.closest(".fe-set-group"), toast, (disks) => {
       draw3(disks);
       networkChanged(disks);
     });
@@ -47915,9 +48230,68 @@ ${rows2.join("\n")}`, name: name2 };
       v("fe-st-peek-near").value = String(settings.peekNearPx ?? 48);
       v("fe-st-peek-edge").value = settings.peekEdge ?? "normal";
       notes.netDisk({ action: "list" }).then((r) => draw3(r.disks), () => {
-        list4.innerHTML = '<p class="fe-set-note">Needs the notes helper</p>';
+        list5.innerHTML = '<p class="fe-set-note">Needs the notes helper</p>';
       });
     };
+  }
+
+  // src/tag-rename.ts
+  function swapTag(tags2, old, next) {
+    const out = [];
+    for (const t of tags2.map((x2) => x2 === old ? next : x2)) if (!out.includes(t)) out.push(t);
+    return out;
+  }
+  var cleanTag = (raw) => raw.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  var colourOf = (tag) => getTags().find((t) => t.name === tag)?.color ?? null;
+  var same2 = (a, b) => a.join("\n") === b.join("\n");
+  async function writeTags(root2, rel, from) {
+    const cur = await notes.read(root2, rel), was = readProps(rel, cur.text).tags, now2 = from(was);
+    if (!now2) return null;
+    const text2 = applyChange(cur.text, { tags: now2 });
+    if (frontmatterDrift(cur.text, text2, changedKeys({ tags: now2 })).length) return null;
+    await notes.write(root2, rel, text2, cur.mtime);
+    return { was, now: now2 };
+  }
+  async function renameTag(root2, from, typed2) {
+    const to = cleanTag(typed2), done = { from, to, root: root2, moves: [], colours: { [from]: colourOf(from), [to]: colourOf(to) } };
+    if (!to || to === from) return done;
+    try {
+      const list5 = root2 ? await notes.list(root2) : [];
+      for (const n of list5.filter((x2) => x2.tags?.includes(from))) {
+        const wrote = await writeTags(root2, n.rel, (was) => was.includes(from) ? swapTag(was, from, to) : null);
+        if (wrote) done.moves.push({ kind: "note", id: n.rel, name: n.title || n.rel, ...wrote });
+      }
+    } catch (e) {
+      done.failed = e;
+      return done;
+    }
+    const saved = getSaved();
+    for (const p of saved) if (p.tags?.includes(from)) done.moves.push({ kind: "save", id: p.path, name: p.label, was: p.tags, now: swapTag(p.tags, from, to) });
+    if (saved.some((p) => p.tags?.includes(from))) saveSaved(saved.map((p) => p.tags?.includes(from) ? { ...p, tags: swapTag(p.tags, from, to) } : p));
+    renameTagColour(from, to);
+    if (root2) await notes.savedSync(root2, { tags: { [from]: null } }).catch(() => void 0);
+    return done;
+  }
+  async function undoRename({ from, to, root: root2, moves, colours, failed: failed2 }) {
+    const kept3 = [];
+    for (const m of moves.filter((x2) => x2.kind === "note")) {
+      if (!await writeTags(root2, m.id, (now2) => same2(now2, m.now) ? m.was : null).catch(() => null)) kept3.push(m);
+    }
+    const mine2 = new Map(moves.filter((m) => m.kind === "save").map((m) => [m.id, m])), saved = getSaved(), back = /* @__PURE__ */ new Set();
+    for (const p of saved) {
+      const m = mine2.get(p.path);
+      if (m && same2(p.tags ?? [], m.now)) back.add(p.path);
+    }
+    if (back.size) saveSaved(saved.map((p) => back.has(p.path) ? { ...p, tags: mine2.get(p.path).was } : p));
+    kept3.push(...[...mine2.values()].filter((m) => !back.has(m.id)));
+    if (!failed2) {
+      if (colours[from]) setTagColour(from, colours[from]);
+      if (!colours[to] && !kept3.length) {
+        setTagColour(to, null);
+        if (root2) await notes.savedSync(root2, { tags: { [to]: null } }).catch(() => void 0);
+      }
+    }
+    return kept3;
   }
 
   // src/tag-colours.ts
@@ -47929,46 +48303,23 @@ ${rows2.join("\n")}`, name: name2 };
     const colour2 = new Map(colours.map((c) => [c.name, c.color]));
     return [...count3].map(([tag, n]) => ({ tag, count: n, color: colour2.get(tag) ?? null })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }
-  function swapTag(tags2, old, next) {
-    const out = [];
-    for (const t of tags2.map((x2) => x2 === old ? next : x2)) if (!out.includes(t)) out.push(t);
-    return out;
-  }
-  var cleanTag = (raw) => raw.replace(/,/g, " ").replace(/\s+/g, " ").trim();
-  async function renameTag(root2, old, rawNew) {
-    const next = cleanTag(rawNew);
-    if (!next || next === old) return 0;
-    let changed = 0;
-    const list4 = root2 ? await notes.list(root2) : [];
-    for (const n of list4) {
-      if (!(n.tags ?? []).includes(old)) continue;
-      const cur = await notes.read(root2, n.rel);
-      const tags2 = swapTag(readProps(n.rel, cur.text).tags, old, next);
-      const text2 = applyChange(cur.text, { tags: tags2 });
-      if (frontmatterDrift(cur.text, text2, changedKeys({ tags: tags2 })).length) continue;
-      await notes.write(root2, n.rel, text2, cur.mtime);
-      changed++;
-    }
-    const saved = getSaved();
-    if (saved.some((p) => p.tags?.includes(old))) {
-      saveSaved(saved.map((p) => p.tags?.includes(old) ? { ...p, tags: swapTag(p.tags, old, next) } : p));
-      changed += saved.filter((p) => p.tags?.includes(old)).length;
-    }
-    renameTagColour(old, next);
-    if (root2) await notes.savedSync(root2, { tags: { [old]: null } }).catch(() => void 0);
-    return changed;
-  }
   function mountTagColours(host3, o) {
+    const card5 = document.createElement("section");
+    card5.className = "card fe-dp-said";
+    card5.dataset.under = "";
+    card5.hidden = true;
+    card5.setAttribute("aria-label", "What changed");
+    host3.before(card5);
     const draw3 = async () => {
       const root2 = o.root();
-      let list4 = [];
+      let list5 = [];
       if (root2) {
         try {
-          list4 = await notes.list(root2);
+          list5 = await notes.list(root2);
         } catch {
         }
       }
-      const rows2 = tagRows(list4.map((n) => n.tags ?? []), getSaved(), getTags());
+      const rows2 = tagRows(list5.map((n) => n.tags ?? []), getSaved(), getTags());
       host3.innerHTML = rows2.length ? rows2.map((r) => `
       <div class="fe-tc-row" data-tag="${esc(r.tag)}">
         <button class="fe-tc-sw" data-tc="colour" title="Choose this tag's colour" aria-label="Colour of ${esc(r.tag)}"><i style="--dot:${esc(r.color ?? "var(--dm)")}"></i></button>
@@ -48016,37 +48367,47 @@ ${rows2.join("\n")}`, name: name2 };
         inp.blur();
       }
     }, true);
-    const rename = async (tag, typed) => {
-      const name2 = cleanTag(typed);
+    const rename = async (tag, typed2) => {
+      const name2 = cleanTag(typed2);
       if (!name2 || name2 === tag) {
         await draw3();
         return;
       }
       const taken = await inUse(name2);
-      if (taken && !await askYesNo({ title: `Merge "${tag}" into "${name2}"?`, note: `"${name2}" is already on ${taken} ${taken === 1 ? "item" : "items"}.`, yes: "Merge tags", icon: UI_ICON.tag, danger: true, lasting: true })) {
+      if (taken && !await askYesNo({ title: `Merge "${tag}" into "${name2}"?`, note: `"${name2}" is already on ${taken} ${taken === 1 ? "item" : "items"}.`, yes: "Merge tags", icon: UI_ICON.tag, danger: true })) {
         await draw3();
         return;
       }
-      try {
-        const n = await renameTag(o.root(), tag, name2);
-        if (n) o.toast(`${taken ? "Merged" : "Renamed"} on ${n} ${n === 1 ? "item" : "items"}`, 8e3, taken ? void 0 : { label: "Undo", run: () => {
-          void rename(name2, tag);
-        } });
-        o.refresh();
-      } catch (err) {
-        o.toast(errorText(err, "Renaming the tag"));
-      }
+      const root2 = o.root(), done = await renameTag(root2, tag, name2), n = done.moves.length;
+      const rows2 = (list5) => list5.map((m) => ({ id: `${m.kind}:${m.id}`, item: m.name, was: m.was.join(", "), now: m.now.join(", ") }));
+      if (n) showChanged(card5, {
+        words: `${taken ? "Merged" : "Renamed"} on ${n} ${n === 1 ? "item" : "items"}`,
+        rows: rows2(done.moves),
+        undo: async () => {
+          const kept3 = await undoRename(done);
+          o.refresh();
+          await draw3();
+          return rows2(kept3);
+        },
+        // In its own tab, so this card and its Undo stay.
+        go: (id) => {
+          const at2 = id.slice(id.indexOf(":") + 1);
+          go(fileHref(id.startsWith("note:") ? `${root2}/${at2}` : at2), "chrome-tab");
+        }
+      });
+      if (done.failed) o.toast(errorText(done.failed, "Renaming the tag"));
+      o.refresh();
       await draw3();
     };
     const inUse = async (name2) => {
-      let list4 = [];
+      let list5 = [];
       if (o.root()) {
         try {
-          list4 = await notes.list(o.root());
+          list5 = await notes.list(o.root());
         } catch {
         }
       }
-      return tagRows(list4.map((n) => n.tags ?? []), getSaved(), []).find((r) => r.tag === name2)?.count ?? 0;
+      return tagRows(list5.map((n) => n.tags ?? []), getSaved(), []).find((r) => r.tag === name2)?.count ?? 0;
     };
     return () => {
       void draw3();
@@ -48086,8 +48447,8 @@ ${rows2.join("\n")}`, name: name2 };
       }
     };
     function renderRulesList() {
-      const list4 = el("fe-st-rules-list");
-      list4.innerHTML = app2.iconRules.length ? app2.iconRules.map((rule, i3) => {
+      const list5 = el("fe-st-rules-list");
+      list5.innerHTML = app2.iconRules.length ? app2.iconRules.map((rule, i3) => {
         const bad = badRegex(rule.pattern);
         return `<div class="fe-rule${rule.enabled ? "" : " off"}" data-idx="${i3}">
         ${switchHtml({ title: rule.enabled ? "On" : "Off", label: "Use this rule", checked: rule.enabled, small: true, cls: "fe-st-rule-en" })}
@@ -48430,14 +48791,14 @@ ${rows2.join("\n")}`, name: name2 };
   function initEditFolders(settings, toast) {
     const editList = el("fe-st-edit-list");
     const myHome = () => homeDir(decodeURIComponent(location.pathname));
-    const saveEdit = (list4) => {
-      settings.editableFolders = list4.length ? list4 : void 0;
+    const saveEdit = (list5) => {
+      settings.editableFolders = list5.length ? list5 : void 0;
       saveSettings(settings);
     };
     const fullPath2 = (p) => p === "~" || p.startsWith("~/") ? myHome() + p.slice(1) : p;
     function renderEditList() {
-      const list4 = settings.editableFolders ?? [];
-      editList.innerHTML = list4.map((p, i3) => `<div class="fe-st-folder" data-i="${i3}">
+      const list5 = settings.editableFolders ?? [];
+      editList.innerHTML = list5.map((p, i3) => `<div class="fe-st-folder" data-i="${i3}">
       <input type="text" class="tb fe-st-input" data-size="lg" value="${esc(p)}" spellcheck="false" title="Edit this folder's path" aria-label="Folder ${i3 + 1}">
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="copy" title="Copy the path" aria-label="Copy the path">${UI_ICON.copy}</button>
       <button type="button" class="btn fe-ibtn" data-icon data-size="lg" data-act="finder" title="Open in Finder" aria-label="Open in Finder">${UI_ICON.folderOpen}</button>
@@ -48446,23 +48807,23 @@ ${rows2.join("\n")}`, name: name2 };
     editList.addEventListener("change", (e) => {
       const row4 = e.target.closest(".fe-st-folder");
       if (!row4) return;
-      const list4 = [...settings.editableFolders ?? []];
+      const list5 = [...settings.editableFolders ?? []];
       const val = e.target.value.trim().replace(/\/+$/, "");
-      if (val) list4[Number(row4.dataset.i)] = val;
-      else list4.splice(Number(row4.dataset.i), 1);
-      saveEdit(list4);
+      if (val) list5[Number(row4.dataset.i)] = val;
+      else list5.splice(Number(row4.dataset.i), 1);
+      saveEdit(list5);
       renderEditList();
     });
     editList.addEventListener("click", (e) => {
       const btn2 = e.target.closest("[data-act]");
       const row4 = btn2?.closest(".fe-st-folder");
       if (!btn2 || !row4) return;
-      const i3 = Number(row4.dataset.i), list4 = [...settings.editableFolders ?? []], p = list4[i3];
+      const i3 = Number(row4.dataset.i), list5 = [...settings.editableFolders ?? []], p = list5[i3];
       if (btn2.dataset.act === "copy") void copyWithCheck(btn2, fullPath2(p));
       else if (btn2.dataset.act === "finder") runOpenWith("finder", fullPath2(p), [], toast);
       else if (btn2.dataset.act === "remove") {
-        list4.splice(i3, 1);
-        saveEdit(list4);
+        list5.splice(i3, 1);
+        saveEdit(list5);
         renderEditList();
         toast(`No longer editable: ${p}`, 8e3, { label: "Undo", run: () => {
           const now2 = [...settings.editableFolders ?? []];
@@ -48476,12 +48837,12 @@ ${rows2.join("\n")}`, name: name2 };
     const addFolder = (p) => {
       const val = p.trim().replace(/\/+$/, "");
       if (!val) return;
-      const list4 = settings.editableFolders ?? [];
-      if (list4.includes(val)) {
+      const list5 = settings.editableFolders ?? [];
+      if (list5.includes(val)) {
         toast("Already editable");
         return;
       }
-      saveEdit([...list4, val]);
+      saveEdit([...list5, val]);
       renderEditList();
       addInput.value = "";
     };
@@ -48502,7 +48863,7 @@ ${rows2.join("\n")}`, name: name2 };
 
   // src/settings-look.ts
   var LOOKS = [["bfb-palette", palettePref], ["bfb-sky", skyPref], ["bfb-glow", glowPref], ["bfb-motion", motionPref]];
-  var PARTS = [["sky", skyPref], ["glow", glowPref], ["motion", motionPref]];
+  var PARTS2 = [["sky", skyPref], ["glow", glowPref], ["motion", motionPref]];
   function initLookSettings(app2) {
     const { fe, settings } = app2;
     const v = (id) => el(id);
@@ -48510,7 +48871,7 @@ ${rows2.join("\n")}`, name: name2 };
       for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => {
         r.checked = r.value === pref4.get();
       });
-      for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).checked = pref4.get() !== LOOK_OFF[kind];
+      for (const [kind, pref4] of PARTS2) el(`fe-st-${kind}-on`).checked = pref4.get() !== LOOK_OFF[kind];
     };
     els('input[name="bfb-theme"]').forEach((r) => r.addEventListener("change", () => softly(fe, () => setThemeMode(fe, r.value))));
     for (const [name2, pref4] of LOOKS) els(`input[name="${name2}"]`).forEach((r) => r.addEventListener("change", () => softly(fe, () => {
@@ -48518,7 +48879,7 @@ ${rows2.join("\n")}`, name: name2 };
       wearLook(fe);
       paintLooks();
     })));
-    for (const [kind, pref4] of PARTS) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
+    for (const [kind, pref4] of PARTS2) el(`fe-st-${kind}-on`).addEventListener("change", (e) => softly(fe, () => {
       if (e.target.checked) pref4.set(lastLook[kind].get());
       else {
         lastLook[kind].set(pref4.get());
@@ -48564,6 +48925,337 @@ ${rows2.join("\n")}`, name: name2 };
     return { paint: paint3 };
   }
 
+  // src/form-fields.ts
+  var MOST = 60;
+  var SETTLE_MS = 120;
+  var HOLD_MS = 1500;
+  var TOUCH = ["pointerdown", "keydown", "beforeinput"];
+  var KIND2 = { "": "text", text: "text", search: "text", email: "email", url: "url", tel: "tel", number: "number", range: "number", date: "date", month: "month", time: "time", "datetime-local": "datetime" };
+  var SECRET = /passw|passcode|\bpin\b(?!\s*-?\s*code)|\bcvv?\b|\bcvc\b|card.?(number|no\b)|security.?code|one.?time|\botp\b|\bssn\b|aadhaar|\bcc-|verification.?code/i;
+  var BOX = "input[type=checkbox],[role=checkbox],[role=switch]";
+  var RADIO = "input[type=radio],[role=radio]";
+  var FIELD = `input,textarea,select,${BOX},${RADIO}`;
+  var tidy2 = (s, most = 160) => {
+    const t = (s ?? "").replace(/\s+/g, " ").replace(/\s*[*:]+\s*$/, "").trim();
+    return t.length > most ? `${t.slice(0, most - 1)}\u2026` : t;
+  };
+  function* fieldsUnder(root2) {
+    for (const e of root2.querySelectorAll("*")) {
+      if (e.hasAttribute("data-bfb-overlay")) continue;
+      if (e.matches(FIELD)) yield e;
+      if (e.shadowRoot) yield* fieldsUnder(e.shadowRoot);
+    }
+  }
+  function usable(e) {
+    if (e.disabled || e.readOnly || e.getAttribute("aria-disabled") === "true" || e.getAttribute("aria-readonly") === "true") return false;
+    if (e.closest('[aria-hidden="true"],[inert],fieldset[disabled]') || e.checkVisibility?.({ visibilityProperty: true }) === false) return false;
+    const r = e.getBoundingClientRect();
+    return r.right + scrollX >= 0 && r.bottom + scrollY >= 0;
+  }
+  function wordsOf4(e) {
+    if (!e) return "";
+    if (!e.querySelector("input,select,textarea,button,option,script,style")) return tidy2(e.textContent);
+    const c = e.cloneNode(true);
+    c.querySelectorAll("input,select,textarea,button,script,style").forEach((x2) => x2.remove());
+    return tidy2(c.textContent);
+  }
+  var byIds = (e, attr3) => {
+    const root2 = e.getRootNode();
+    return tidy2((e.getAttribute(attr3) ?? "").split(/\s+/).filter(Boolean).map((id) => wordsOf4(root2.getElementById(id))).join(" "));
+  };
+  function wordsBefore(e) {
+    for (let at2 = e, up = 0; at2 && up < 3 && !at2.matches("form,fieldset,body"); at2 = at2.parentElement, up++) {
+      const near = at2.previousSibling?.nodeType === Node.TEXT_NODE ? tidy2(at2.previousSibling.textContent) : "";
+      const prev = at2.previousElementSibling;
+      const said2 = near || (prev && !prev.matches(FIELD) && !prev.querySelector(FIELD) ? wordsOf4(prev) : "");
+      if (said2 && said2.length <= 120) return said2;
+    }
+    return "";
+  }
+  var human = (s) => tidy2(s.replace(/\[|\]|[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
+  var ownLabel = (e) => tidy2([...e.labels ?? []].map(wordsOf4).join(" ")) || byIds(e, "aria-labelledby") || tidy2(e.getAttribute("aria-label"));
+  var labelOf = (e) => ownLabel(e) || wordsBefore(e) || tidy2(e.getAttribute("placeholder")) || tidy2(e.title) || human(e.getAttribute("name") || e.id || "");
+  var optionLabel = (e) => ownLabel(e) || (e.matches("input") ? "" : wordsOf4(e)) || tidy2(e.nextSibling?.textContent) || human(e.value || "");
+  var legendOf = (e) => wordsOf4(e.closest("fieldset")?.querySelector(":scope > legend"));
+  var groupBox = (e) => e.closest('[role="radiogroup"],[role="group"],fieldset');
+  var groupLabel = (e) => {
+    const box3 = groupBox(e);
+    return box3 ? byIds(box3, "aria-labelledby") || tidy2(box3.getAttribute("aria-label")) || legendOf(e) || wordsBefore(box3) : "";
+  };
+  var isSecret = (e, label) => /password|^cc-|one-time-code/.test(e.getAttribute("autocomplete") ?? "") || SECRET.test(`${label} ${human(e.getAttribute("name") ?? "")} ${human(e.id)}`);
+  var isOn = (e) => e instanceof HTMLInputElement ? e.checked : e.getAttribute("aria-checked") === "true";
+  var turn = (e, on) => {
+    if (isOn(e) === on) return;
+    e.click();
+    if (!on && e instanceof HTMLInputElement && e.checked) {
+      e.checked = false;
+      tell(e);
+    }
+  };
+  var tell = (e) => {
+    e.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    e.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  var list4 = (v) => Array.isArray(v) ? v : v === "" || typeof v === "boolean" ? [] : [v];
+  function typed(e) {
+    const type = e instanceof HTMLTextAreaElement ? "longtext" : KIND2[e.type];
+    return { el: e, field: { label: labelOf(e), type, value: e.value, group: legendOf(e) }, get: () => e.value, set: (v) => {
+      e.value = String(v);
+      tell(e);
+    } };
+  }
+  function select(e) {
+    const many = e.multiple, options = [...e.options].filter((o) => !o.disabled && (o.value || many)).map((o) => ({ value: o.value, label: tidy2(o.label || o.text) }));
+    const get = () => many ? [...e.selectedOptions].map((o) => o.value) : e.value;
+    return { el: e, field: { label: labelOf(e), type: many ? "many" : "choice", value: get(), options, group: legendOf(e) }, get, set: (v) => {
+      if (many) for (const o of e.options) o.selected = list4(v).includes(o.value);
+      else if (v === "") e.selectedIndex = [...e.options].findIndex((o) => !o.value);
+      else e.value = String(v);
+      tell(e);
+    } };
+  }
+  function group(all2, many) {
+    const options = all2.map((o, i3) => ({ value: String(i3), label: optionLabel(o) }));
+    const on = () => all2.flatMap((o, i3) => isOn(o) ? [String(i3)] : []);
+    const get = () => many ? on() : on()[0] ?? "";
+    return { el: all2[0], field: { label: groupLabel(all2[0]) || human(all2[0].getAttribute("name") ?? ""), type: many ? "many" : "choice", value: get(), options }, get, set: (v) => {
+      const want = many ? list4(v) : [String(v)];
+      if (!many && v !== "") {
+        const o = all2[Number(v)];
+        if (o) turn(o, true);
+        return;
+      }
+      all2.forEach((o, i3) => turn(o, want.includes(String(i3))));
+    } };
+  }
+  var tick2 = (e) => ({ el: e, field: { label: optionLabel(e) || labelOf(e), type: "yesno", value: isOn(e), group: groupLabel(e) }, get: () => isOn(e), set: (v) => turn(e, v === true) });
+  function readForm(root2 = document, near = null) {
+    const seen2 = [...fieldsUnder(root2)].filter(usable), taken = /* @__PURE__ */ new Set(), found = [];
+    const together = (e, sel) => {
+      const name2 = e.getAttribute("name"), form3 = e.form ?? null, box3 = groupBox(e);
+      return seen2.filter((o) => o.matches(sel) && (name2 ? o.getAttribute("name") === name2 && (o.form ?? null) === form3 : !!box3 && groupBox(o) === box3 && !o.getAttribute("name")));
+    };
+    for (const e of seen2) {
+      if (taken.has(e)) continue;
+      if (e.matches(RADIO)) {
+        const all2 = together(e, RADIO);
+        all2.forEach((o) => taken.add(o));
+        if (all2.length > 1) found.push(group(all2, false));
+      } else if (e.matches(BOX)) {
+        const all2 = e.getAttribute("name") ? together(e, BOX) : [e];
+        all2.forEach((o) => taken.add(o));
+        found.push(all2.length > 1 ? group(all2, true) : tick2(e));
+      } else if (e instanceof HTMLSelectElement) found.push(select(e));
+      else if (e instanceof HTMLTextAreaElement || e instanceof HTMLInputElement && KIND2[e.type]) found.push(typed(e));
+    }
+    let kept3 = found.filter((f) => f.field.label && !isSecret(f.el, f.field.label) && (!f.field.options || f.field.options.length > 0));
+    const form2 = near?.closest("form");
+    const inForm = form2 ? kept3.filter((f) => form2.contains(f.el)) : [];
+    if (inForm.length > 1) kept3 = inForm;
+    const asks2 = kept3.filter((f) => !f.el.matches('[type="search"],[role="searchbox"],[role="search"] *'));
+    if (asks2.length) kept3 = asks2;
+    return kept3.slice(0, MOST).map((f, i3) => ({ ...f, field: { id: `f${i3}`, ...f.field, group: f.field.group !== f.field.label && f.field.group || void 0 } }));
+  }
+  var same3 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function fits(h, v) {
+    const { type, options } = h.field, was = h.get();
+    if (type === "yesno") return typeof v === "boolean" ? v : null;
+    if (type === "many") {
+      const got = (Array.isArray(v) ? v : [v]).map(String).filter((x2) => options.some((o) => o.value === x2));
+      return got.length ? options.map((o) => o.value).filter((x2) => got.includes(x2)) : null;
+    }
+    if (typeof v !== "string" && typeof v !== "number") return null;
+    const s = String(v);
+    if (type === "choice") return options.some((o) => o.value === s) ? s : null;
+    return type === "longtext" && was ? `${String(was).trimEnd()}
+${s}` : s || null;
+  }
+  function live3(h) {
+    if (h.el.isConnected) return h;
+    const now2 = readForm().filter((x2) => x2.field.label === h.field.label && x2.field.type === h.field.type && x2.field.group === h.field.group);
+    return now2.length === 1 ? now2[0] : h;
+  }
+  var letGo = () => {
+  };
+  function holdBack() {
+    letGo();
+    const submit = (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const leave = (e) => {
+      const n = e;
+      if (!n.destination?.sameDocument && n.navigationType !== "reload") e.preventDefault();
+    };
+    const touched = (e) => {
+      if (e.isTrusted) letGo();
+    };
+    const nav = window.navigation;
+    const timer3 = setTimeout(() => letGo(), HOLD_MS);
+    letGo = () => {
+      letGo = () => {
+      };
+      clearTimeout(timer3);
+      removeEventListener("submit", submit, true);
+      nav?.removeEventListener("navigate", leave);
+      for (const t of TOUCH) removeEventListener(t, touched, true);
+    };
+    addEventListener("submit", submit, true);
+    nav?.addEventListener("navigate", leave);
+    for (const t of TOUCH) addEventListener(t, touched, true);
+  }
+  async function quietly(work, read3) {
+    let early = null;
+    const touched = (e) => {
+      if (e.isTrusted) early ??= { read: read3() };
+    };
+    for (const t of TOUCH) addEventListener(t, touched, true);
+    holdBack();
+    try {
+      work();
+      await new Promise((r) => setTimeout(r, SETTLE_MS));
+    } finally {
+      for (const t of TOUCH) removeEventListener(t, touched, true);
+    }
+    return early ? early.read : read3();
+  }
+  async function fillForm(form2, fills) {
+    const going = fills.flatMap((f) => {
+      const known3 = form2.find((x2) => x2.field.id === f.id), h = known3 && live3(known3), v = h?.el.isConnected ? fits(h, f.value) : null;
+      return h && v !== null && !same3(v, h.get()) ? [{ id: f.id, h, v, was: h.get() }] : [];
+    });
+    return quietly(
+      () => {
+        for (const { h, v } of going) live3(h).set(v);
+      },
+      () => going.map(({ id, h, was }) => ({ id, was, now: live3(h).get() })).filter((x2) => !same3(x2.was, x2.now))
+    );
+  }
+  async function unfillForm(form2, done) {
+    const holds = (d, v) => {
+      const h = live3(form2.find((x2) => x2.field.id === d.id));
+      return h.el.isConnected && same3(h.get(), v);
+    };
+    const back = done.filter((d) => holds(d, d.now));
+    return quietly(() => {
+      for (const d of back) live3(form2.find((x2) => x2.field.id === d.id)).set(d.was);
+    }, () => done.filter((d) => !holds(d, d.was)));
+  }
+  function changedRows(form2, done) {
+    return done.map(({ id, was, now: now2 }) => {
+      const { field } = form2.find((h) => h.field.id === id);
+      const twin = field.group && form2.some((h) => h.field.id !== id && h.field.label === field.label);
+      const added = field.type === "longtext" && was && String(now2).startsWith(`${String(was).trimEnd()}
+`);
+      return { id, item: twin ? `${field.group}: ${field.label}` : field.label, was: added ? "" : valueWords(field, was), now: added ? String(now2).slice(String(was).trimEnd().length + 1) : valueWords(field, now2), quoted: field.type === "longtext" };
+    });
+  }
+  function valueWords(f, v) {
+    if (typeof v === "boolean") return v ? "On" : "Off";
+    if (f.type === "date" && typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) return (/* @__PURE__ */ new Date(`${v}T00:00`)).toLocaleDateString(void 0, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const name2 = (x2) => f.options?.find((o) => o.value === x2)?.label ?? x2;
+    return Array.isArray(v) ? v.map(name2).join(", ") : name2(v);
+  }
+
+  // src/settings-speak.ts
+  var CONTROL = ".fe-switch,.fe-seg,.fe-sld,.fe-dd,input[type=radio]";
+  var NOT_SAID = "#fe-st-phone";
+  var words5 = (e) => {
+    const own3 = e?.cloneNode(true);
+    own3?.querySelectorAll("[data-key-of],input,button").forEach((x2) => x2.remove());
+    return own3?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  };
+  function optionsOf2(e) {
+    if (e.matches(".fe-seg")) return [...e.querySelectorAll(".fe-seg-b")].map((b) => ({ value: b.dataset.v, label: words5(b) || b.getAttribute("aria-label") || b.dataset.v }));
+    if (e.matches(".fe-dd")) return JSON.parse(e.dataset.opts || "[]").map((o) => ({ value: o.value, label: o.label ?? o.value }));
+    const names2 = e.dataset.names?.split("|");
+    return e.dataset.values.split(",").map((v, i3) => ({ value: v, label: names2?.[i3] ?? `${v}${e.dataset.unit ?? ""}` }));
+  }
+  function bare3(root2, e) {
+    if (e.matches("input[type=radio]")) {
+      const name2 = e.name, row4 = e.closest(".fe-set");
+      const all2 = () => [...root2.querySelectorAll(`input[name="${name2}"]`)];
+      const get2 = () => all2().find((r) => r.checked)?.value ?? "";
+      return {
+        field: { type: "choice", value: get2(), options: all2().map((r) => ({ value: r.value, label: r.title })) },
+        find: () => all2()[0] ?? null,
+        get: get2,
+        // Nothing picked is the part switched off.
+        set: (v) => {
+          if (v === "") row4.querySelector(".fe-switch:checked")?.click();
+          else all2().find((r) => r.value === v)?.click();
+        }
+      };
+    }
+    if (!e.id) return null;
+    const find = () => root2.querySelector(`#${e.id}`);
+    if (e.matches(".fe-switch")) {
+      const get2 = () => find()?.checked ? "on" : "off";
+      return { field: { type: "choice", value: get2(), options: [{ value: "on", label: "On" }, { value: "off", label: "Off" }] }, find, get: get2, set: (v) => {
+        if (get2() !== v) find()?.click();
+      } };
+    }
+    const get = () => find()?.value ?? "";
+    const options = optionsOf2(e);
+    if (options.length < 2) return null;
+    return { field: { type: "choice", value: get(), options }, find, get, set: (v) => {
+      const c = find();
+      c.value = String(v);
+      c.dispatchEvent(new Event("change", { bubbles: true }));
+    } };
+  }
+  function settingFields(root2) {
+    const panes = [...root2.querySelectorAll(".fe-dlg-pane[data-tab]")].sort((a, b) => Number(b.classList.contains("on")) - Number(a.classList.contains("on")));
+    const seen2 = /* @__PURE__ */ new Set(), out = [];
+    for (const pane of panes) for (const row4 of pane.querySelectorAll(".fe-set")) {
+      if (row4.closest("[hidden]") && row4.closest("[hidden]") !== root2) continue;
+      const name2 = words5(row4.querySelector(".fe-set-l")) || row4.querySelector('[role="radiogroup"]')?.getAttribute("aria-label") || "";
+      const controls2 = [...row4.querySelectorAll(CONTROL)].filter((c) => !c.matches(`${NOT_SAID},:disabled`));
+      const main = controls2.find((c) => !c.closest(".fe-set-l")) ?? controls2[0];
+      for (const c of controls2) {
+        const key = c.type === "radio" ? c.name : c.id;
+        const b = !key || seen2.has(key) ? null : bare3(root2, c);
+        if (!b) continue;
+        seen2.add(key);
+        const own3 = c.title || c.getAttribute("aria-label") || "", label = c === main ? name2 : !name2 || own3.startsWith(name2) ? own3 : `${name2}: ${own3.toLowerCase()}`;
+        if (!label) continue;
+        const tab = words5(root2.querySelector(`.fe-dlg-tab[data-tab="${pane.dataset.tab}"] b`)), card5 = words5(row4.closest("section")?.querySelector("h3 > span"));
+        out.push({ field: { id: key, label, group: [tab, card5].filter(Boolean).join(", "), hint: c === main ? words5(row4.querySelector(".fe-set-d")) || (c.matches("input[type=radio]") ? void 0 : c.title) || void 0 : void 0, ...b.field }, get el() {
+          return b.find() ?? c;
+        }, get: b.get, set: b.set });
+      }
+    }
+    return out.slice(0, MOST_FIELDS);
+  }
+  function initSettingsSpeak(root2, dialog) {
+    const btn2 = root2.querySelector("#fe-st-speak"), card5 = root2.querySelector("#fe-st-said");
+    if (!canSpeak()) {
+      btn2.hidden = true;
+      return () => hideChanged(card5);
+    }
+    const box3 = root2.querySelector(".fe-dlg-box");
+    let form2 = [];
+    const speak = speakInto({
+      button: () => btn2,
+      card: card5,
+      tip: "Say what to change",
+      fields: () => (form2 = settingFields(box3)).map((h) => h.field),
+      put: async (fills) => {
+        const mine2 = form2, done = await fillForm(mine2, fills);
+        return { rows: changedRows(mine2, done), undo: async () => changedRows(mine2, await unfillForm(mine2, done)) };
+      },
+      go: (id) => {
+        const row4 = form2.find((h) => h.field.id === id)?.el.closest(".fe-set"), tab = row4?.closest(".fe-dlg-pane")?.dataset.tab;
+        if (!row4 || !tab) return;
+        dialog().show(tab);
+        requestAnimationFrame(() => revealSetting(row4));
+      }
+    });
+    btn2.addEventListener("click", speak.toggle);
+    bind("st-speak", speak.toggle, () => !root2.hidden || dialog().isOpen() && box3.contains(document.activeElement));
+    return speak.close;
+  }
+
   // src/settings-ui.ts
   function homeAddress() {
     const home = homeDir(decodeURIComponent(location.pathname));
@@ -48600,10 +49292,12 @@ ${rows2.join("\n")}`, name: name2 };
       preview.tab(tab);
       if (tab === "design") design();
     }, onClose: () => {
+      hushed();
       rules.close();
       resetKeys();
       resetSettingsSearch(el("fe-settings-modal"));
     } });
+    const hushed = initSettingsSpeak(el("fe-settings-modal"), () => settingsDlg);
     initSettingsSearch(el("fe-settings-modal"));
     paintSettingKeys(el("fe-settings-modal"));
     function paintSavedRow() {
@@ -48710,9 +49404,9 @@ ${rows2.join("\n")}`, name: name2 };
       setTooltips(this.checked);
     });
     el("fe-st-feedback").addEventListener("change", function() {
-      const typed = this.value.trim().replace(/^\/+/, "");
-      const bad = typed.split("/").includes("..");
-      const name2 = !typed || bad ? "" : /\.md$/i.test(typed) ? typed : `${typed}.md`;
+      const typed2 = this.value.trim().replace(/^\/+/, "");
+      const bad = typed2.split("/").includes("..");
+      const name2 = !typed2 || bad ? "" : /\.md$/i.test(typed2) ? typed2 : `${typed2}.md`;
       if (bad) toast("That is outside the notes folder");
       this.value = name2;
       settings.feedbackFile = name2 || void 0;
@@ -48724,11 +49418,11 @@ ${rows2.join("\n")}`, name: name2 };
     });
     const applyOrder = () => {
       const sort = { col: v("fe-st-sort").value || null, dir: v("fe-st-sort-dir").value };
-      const group = v("fe-st-group").value;
+      const group2 = v("fe-st-group").value;
       if (listing.keptHere()) {
         saveSortConfig(sort);
-        saveGroupMode(group);
-      } else listing.setOrder(sort, group);
+        saveGroupMode(group2);
+      } else listing.setOrder(sort, group2);
     };
     el("fe-st-sort-dir").addEventListener("change", () => {
       if (!v("fe-st-sort").value) v("fe-st-sort").value = "name";
@@ -48811,10 +49505,10 @@ ${rows2.join("\n")}`, name: name2 };
       paintSamples();
     });
     const readerVar = (id, key, cssVar, unit) => {
-      const live3 = () => fe.style.setProperty(cssVar, v(id).value + unit);
-      v(id).addEventListener("input", live3);
+      const live4 = () => fe.style.setProperty(cssVar, v(id).value + unit);
+      v(id).addEventListener("input", live4);
       v(id).addEventListener("change", () => {
-        live3();
+        live4();
         settings[key] = Number(v(id).value);
         saveSettings(settings);
       });
@@ -48948,7 +49642,7 @@ ${rows2.join("\n")}`, name: name2 };
       return none2;
     }
   }
-  var kindHtml = (icon3, word4) => `<span class="fe-ref-kind">${icon3}<small>${esc(word4)}</small></span>`;
+  var kindHtml = (icon3, word5) => `<span class="fe-ref-kind">${icon3}<small>${esc(word5)}</small></span>`;
   var facts = /* @__PURE__ */ new Map();
   var cardBtn = (act3, icon3, title2) => `<button type="button" class="btn" data-icon data-size="xs" data-${act3} title="${title2}" aria-label="${title2}">${icon3}</button>`;
   var POINTS = 4;
@@ -49116,7 +49810,7 @@ ${rows2.join("\n")}`, name: name2 };
   var isGlob = (s) => /[*…]/.test(s);
   var globRe = (s) => new RegExp(`^${s.split(/[*…]+/).map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`);
   var parentOf2 = (dir2) => dir2.replace(/[^/]+\/$/, "") || "/";
-  async function follow3(from, w, list4) {
+  async function follow3(from, w, list5) {
     let dir2 = from;
     for (let i3 = 0; i3 < w.segs.length; i3++) {
       const seg = w.segs[i3], last = i3 === w.segs.length - 1;
@@ -49125,7 +49819,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (last) return { path: dir2, isDir: true };
         continue;
       }
-      const entries = await list4(dir2);
+      const entries = await list5(dir2);
       if (!entries) return null;
       if (isGlob(seg)) {
         const re = globRe(seg), hits = entries.filter((e) => re.test(e.name) && (!w.folder || !last || e.isDir));
@@ -49146,10 +49840,10 @@ ${rows2.join("\n")}`, name: name2 };
     return null;
   }
   var PathReader = class {
-    constructor(docDir, home, list4) {
+    constructor(docDir, home, list5) {
       this.docDir = docDir;
       this.home = home;
-      this.list = list4;
+      this.list = list5;
       this.root = null;
       /** Folders named so far, the latest last: "kept in `extractor/`" says where the bare names after it are. */
       this.named = [];
@@ -49218,7 +49912,7 @@ ${rows2.join("\n")}`, name: name2 };
   };
 
   // src/doc-path-links.ts
-  var MOST = 600;
+  var MOST2 = 600;
   var FRESH_MS2 = 5e3;
   var READ_MB = 2;
   var PICTURES = /* @__PURE__ */ new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"]);
@@ -49269,7 +49963,7 @@ ${rows2.join("\n")}`, name: name2 };
   function linkDocPaths() {
     const claude = claudeRoot();
     document.querySelectorAll(".fe-md[data-md-base]").forEach((md2) => {
-      const spans = [...md2.querySelectorAll("code")].filter((c) => !looked3.has(c) && !c.closest("pre, a")).slice(0, MOST);
+      const spans = [...md2.querySelectorAll("code")].filter((c) => !looked3.has(c) && !c.closest("pre, a")).slice(0, MOST2);
       if (!spans.length) return;
       spans.forEach((c) => looked3.add(c));
       const from = placeOf(md2.dataset.mdBase)?.path;
@@ -49446,31 +50140,31 @@ ${rows2.join("\n")}`, name: name2 };
     const short = (p) => (home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p).replace(/\/[^/]+$/, "") || "/";
     const due = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const paint3 = () => {
-      const usable = docRows(all2);
-      top2.hidden = !usable.length;
+      const usable2 = docRows(all2);
+      top2.hidden = !usable2.length;
       for (const c of top2.querySelectorAll("[data-f]")) {
         const on = !!f[c.dataset.f];
         c.classList.toggle("on", on);
         c.setAttribute("aria-pressed", String(on));
       }
       const counts = /* @__PURE__ */ new Map();
-      for (const r of usable) for (const g of r.tags ?? []) counts.set(g, (counts.get(g) ?? 0) + 1);
+      for (const r of usable2) for (const g of r.tags ?? []) counts.set(g, (counts.get(g) ?? 0) + 1);
       const tags2 = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([g]) => g);
       if (f.tag && !tags2.includes(f.tag)) tags2.push(f.tag);
       const tagBox = top2.querySelector(".fe-docs-tags");
       const tagHtml = tags2.map((g) => `<button type="button" class="chip fe-lens-tag${f.tag === g ? " on" : ""}" data-size="sm" aria-pressed="${f.tag === g}" data-tag="${esc(g)}" title="Only documents with a thread tagged #${esc(g)}">#${esc(g)}</button>`).join("");
       if (tagBox.innerHTML !== tagHtml) tagBox.innerHTML = tagHtml;
-      const list4 = docRows(all2, f);
-      if (!usable.length) {
+      const list5 = docRows(all2, f);
+      if (!usable2.length) {
         rowsBox.innerHTML = emptyHtml("empty", "No comments yet", { icon: UI_ICON.comment, hintHtml: "Documents you or an agent<br>comment on show up here" });
         return;
       }
-      if (!list4.length) {
+      if (!list5.length) {
         const onlyHere = f.here && docRows(all2, { ...f, here: false }).length > 0;
         rowsBox.innerHTML = onlyHere ? emptyHtml("filtered", "No comments in this folder", { actions: [{ a: "all", label: "Show all", title: "List commented documents from every folder" }] }) : emptyHtml("filtered", "No document matches", { actions: [CLEAR] });
         return;
       }
-      rowsBox.innerHTML = list4.map((r) => `<button type="button" class="row fe-doc-row" data-doc="${esc(r.doc)}" title="${esc(r.doc)}">
+      rowsBox.innerHTML = list5.map((r) => `<button type="button" class="row fe-doc-row" data-doc="${esc(r.doc)}" title="${esc(r.doc)}">
         <span class="fe-row-ico">${icoPath(r.doc)}</span>
         <span class="fe-doc-tx"><span class="fe-doc-name">${midHtml(r.name)}</span><span class="fe-doc-dir">${esc(short(r.doc))}</span></span>
         ${forMe(r) ? `<span class="fe-doc-me" title="Mentions you">${UI_ICON.at}</span>` : ""}
@@ -49664,7 +50358,7 @@ ${rows2.join("\n")}`, name: name2 };
     const roots = i3.repos.map((r) => repoOf(r.path)).sort((a, b) => b.length - a.length);
     for (const w of i3.waiting) if (w.kind !== "decision" && !w.faded)
       add2(roots.find((r) => inside(w.path, r)) ?? w.path.slice(0, w.path.lastIndexOf("/")), { kind: "other", title: w.title, why: w.why, path: w.path, at: w.since });
-    const list4 = [...groups].map(([project, rows2]) => ({ project, rows: rows2.sort((a, b) => b.at - a.at) })).sort((a, b) => Number(b.project === i3.project) - Number(a.project === i3.project) || b.rows[0].at - a.rows[0].at);
+    const list5 = [...groups].map(([project, rows2]) => ({ project, rows: rows2.sort((a, b) => b.at - a.at) })).sort((a, b) => Number(b.project === i3.project) - Number(a.project === i3.project) || b.rows[0].at - a.rows[0].at);
     const directions = i3.repos.find((r) => repoOf(r.path) === i3.project) ?? null;
     const files2 = i3.files.filter((f) => f.path !== i3.here && f.path !== directions?.path).slice(0, FILES);
     const shown3 = /* @__PURE__ */ new Set([i3.here.replace(/\/$/, ""), ...files2.map((f) => f.path)]);
@@ -49674,8 +50368,8 @@ ${rows2.join("\n")}`, name: name2 };
       next: next && { page: next, project: pageProject(next, i3.home) },
       files: files2,
       directions,
-      groups: list4,
-      waitingCount: list4.reduce((s, g) => s + g.rows.length, 0),
+      groups: list5,
+      waitingCount: list5.reduce((s, g) => s + g.rows.length, 0),
       older: waitingPages.length - fresh.length + i3.pages.filter((p) => p.state === "never").length,
       recents: i3.recents.filter((r) => !shown3.has(r.path.replace(/\/$/, ""))).slice(0, RECENT),
       chats,
@@ -49823,7 +50517,7 @@ ${rows2.join("\n")}`, name: name2 };
     const chats = allShown ? d.chats : d.chats.slice(0, PAGE_CHATS);
     const olderLine = older.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="decisions" data-size="sm" title="Pages waiting more than ${FRESH_DAYS} days, in the Decisions lens">${plural5(older.length, "older page")} in Decisions</button>` : "";
     const decide = d.pagesFailed ? none("Decision pages could not be listed") : (fresh.map((r) => pageRow(r, true)).join("") || `<p class="fe-home-none fe-hp-calm">${UI_ICON.circleCheck}<span>Nothing waits on you</span></p>`) + olderLine;
-    const links = (id, o, list4, empty, total, lens, lensName) => card4(id, { ...o, n: total }, list4.length ? `<div class="fe-hp-links">${list4.map(linkCard).join("")}</div>${total > list4.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list4.length} more in ${lensName}</button>` : ""}` : none(empty), folded);
+    const links = (id, o, list5, empty, total, lens, lensName) => card4(id, { ...o, n: total }, list5.length ? `<div class="fe-hp-links">${list5.map(linkCard).join("")}</div>${total > list5.length ? `<button type="button" class="btn fe-home-more" data-hp-lens="${lens}" data-size="sm" title="See them all in the sidebar">${total - list5.length} more in ${lensName}</button>` : ""}` : none(empty), folded);
     const waitRow = (w) => `<div class="fe-hp-link fe-hp-wait${w.faded ? " faded" : ""}" data-kind="${w.kind}"><a class="fe-hp-link-a" href="${esc(pageHref(fileHref(w.path)))}" data-link="${esc(w.path)}" title="${esc(w.path)}${w.faded ? " (waiting more than a week)" : ""}">${w.kind === "reminder" ? UI_ICON.clock : w.kind === "comment" ? UI_ICON.opinion : w.kind === "agent" ? UI_ICON.ai : UI_ICON.notes}<span class="fe-hp-link-tx"><span class="fe-hp-link-l">${esc(w.title)}</span><span class="fe-hp-link-tags"><i>${esc(w.why)}</i></span></span></a></div>`;
     const others = d.waiting.filter((w) => w.kind !== "decision");
     const waitingCard = others.length ? card4("waiting", { icon: UI_ICON.opinion, tone: "var(--nc-red)", title: "Waiting on you", sub: "Missed reminders, comments, captures and agent notes", n: others.length }, others.map(waitRow).join(""), folded) : "";
@@ -49864,7 +50558,7 @@ ${rows2.join("\n")}`, name: name2 };
     let data = null, timer3 = null, seq2 = 0, allShown = false;
     const folded = new Set((layout2 === "page" ? foldedPref : sideFoldedPref).get()), opened3 = /* @__PURE__ */ new Set();
     const notesRoot = () => app2 ? notesFolder(app2.settings) : "";
-    const noteLinks = (list4) => [...list4].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
+    const noteLinks = (list5) => [...list5].sort((a, b) => b.mtime - a.mtime).slice(0, LINKS).map((n) => ({ path: `${notesRoot()}/${n.rel}`, rel: n.rel, label: n.title || name(n.rel).replace(/\.md$/, ""), kind: "note", tags: n.tags }));
     const quick = () => {
       const saved = getSaved(), savedPaths = new Set(saved.map((p) => p.path));
       return {
@@ -49875,7 +50569,7 @@ ${rows2.join("\n")}`, name: name2 };
     const render = () => {
       if (!data) return;
       const input = box3.querySelector(".fe-hp-go-in");
-      const typed = input?.value ?? "", had = !!input && document.activeElement === input;
+      const typed2 = input?.value ?? "", had = !!input && document.activeElement === input;
       if (layout2 === "page") {
         const first = !box3.querySelector(".fe-hp");
         box3.innerHTML = paintPage(data, allShown, folded);
@@ -49887,7 +50581,7 @@ ${rows2.join("\n")}`, name: name2 };
         const side2 = { ...data.side, later: laterPref.get() };
         box3.innerHTML = paintSide(sideModel(side2, allShown), side2, folded, opened3, data.pagesFailed);
       }
-      if (layout2 === "page") wireGo(typed, had);
+      if (layout2 === "page") wireGo(typed2, had);
     };
     const LINKS_MS = 18e4;
     let linksAt = 0, known3 = /* @__PURE__ */ new Map();
@@ -49946,7 +50640,7 @@ ${rows2.join("\n")}`, name: name2 };
         if (!document.hidden && !box3.contains(document.activeElement)) void load2();
       }, 15e3);
     };
-    function wireGo(typed, focus) {
+    function wireGo(typed2, focus) {
       const form2 = box3.querySelector(".fe-hp-go");
       if (!form2) return;
       const input = form2.querySelector("input");
@@ -49956,7 +50650,7 @@ ${rows2.join("\n")}`, name: name2 };
         msg.textContent = text2;
       };
       const home = () => homeDir(location.pathname ? decodeURIComponent(location.pathname) : "");
-      input.value = typed;
+      input.value = typed2;
       if (focus) input.focus();
       suggestPaths(input, form2.querySelector("datalist"), home);
       input.addEventListener("input", () => say2(""));
@@ -50055,9 +50749,9 @@ ${rows2.join("\n")}`, name: name2 };
       form2.querySelector("[data-cancel]").addEventListener("click", () => l.close("api"));
       form2.addEventListener("submit", (e) => {
         e.preventDefault();
-        let list4 = getSaved();
-        if (label.value.trim()) list4 = renamePlace(list4, path, label.value.trim());
-        saveSaved(setTags(list4, path, parseTags(tags2.value)));
+        let list5 = getSaved();
+        if (label.value.trim()) list5 = renamePlace(list5, path, label.value.trim());
+        saveSaved(setTags(list5, path, parseTags(tags2.value)));
         l.close("pick");
         app2?.refreshSaved();
         refreshQuick();
@@ -50219,14 +50913,14 @@ ${rows2.join("\n")}`, name: name2 };
     if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
     return `${Math.floor(s / (7 * 86400))}w`;
   }
-  function recentRows(list4, here2, home = "", now2 = Date.now()) {
+  function recentRows(list5, here2, home = "", now2 = Date.now()) {
     const seen2 = /* @__PURE__ */ new Set();
-    return list4.filter((r) => r.path !== here2 && !seen2.has(r.path) && !!seen2.add(r.path)).slice(0, RECENT_SHOWN).map((r) => {
-      const bare3 = r.path.replace(/\/+$/, ""), cut2 = bare3.lastIndexOf("/");
-      const dir2 = cut2 > 0 ? bare3.slice(0, cut2) : "";
+    return list5.filter((r) => r.path !== here2 && !seen2.has(r.path) && !!seen2.add(r.path)).slice(0, RECENT_SHOWN).map((r) => {
+      const bare4 = r.path.replace(/\/+$/, ""), cut2 = bare4.lastIndexOf("/");
+      const dir2 = cut2 > 0 ? bare4.slice(0, cut2) : "";
       return {
         path: r.path,
-        name: bare3.slice(cut2 + 1) || "/",
+        name: bare4.slice(cut2 + 1) || "/",
         folder: home && (dir2 === home || dir2.startsWith(home + "/")) ? "~" + dir2.slice(home.length) : dir2 || "/",
         ago: agoText(r.ts, now2)
       };
@@ -50417,11 +51111,11 @@ ${rows2.join("\n")}`, name: name2 };
         p.ctx.fillRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
       }
     }
-    function tick2() {
+    function tick3() {
       clearTimeout(timer3);
       timer3 = 0;
       draw3();
-      if (box3 && (awake() || old)) timer3 = window.setTimeout(() => requestAnimationFrame(tick2), old ? 0 : EVERY);
+      if (box3 && (awake() || old)) timer3 = window.setTimeout(() => requestAnimationFrame(tick3), old ? 0 : EVERY);
     }
     function mount() {
       ({ box: box3, ctx: ctx2 } = bed("fe-live", WIDE, 1));
@@ -50472,7 +51166,7 @@ ${rows2.join("\n")}`, name: name2 };
         wear();
         glide();
       }
-      tick2();
+      tick3();
     }
     if (wanted()) {
       const kept3 = inkPref.get(), look2 = lookOf(fe);
@@ -50480,7 +51174,7 @@ ${rows2.join("\n")}`, name: name2 };
         ink = kept3.ink;
         worn = look2;
         mount();
-        tick2();
+        tick3();
       } else requestAnimationFrame(() => setTimeout(refresh, 0));
     }
     new MutationObserver(refresh).observe(fe, { attributes: true, attributeFilter: ["data-theme", "data-palette", "data-glow", "data-sky", "data-motion"] });
@@ -50488,7 +51182,7 @@ ${rows2.join("\n")}`, name: name2 };
     const wake = () => {
       if (box3 && awake() && !timer3) {
         glide();
-        tick2();
+        tick3();
       }
     };
     window.addEventListener("focus", wake);
@@ -50598,7 +51292,7 @@ ${rows2.join("\n")}`, name: name2 };
       const isDir = r.path.endsWith("/");
       return `<a href="${esc(fileHref(r.path))}" class="row fe-si" title="${esc(r.path)}">${isDir ? PI.folder : icoPath(r.path)}<span class="fe-sl">${esc(name2)}</span><span class="fe-rc-ago">${ago5(r.ts)}</span></a>`;
     };
-    const recentRows2 = (list4, kind) => list4.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
+    const recentRows2 = (list5, kind) => list5.filter((r) => r.path.endsWith("/") === (kind === "dirs")).slice(0, 12).map(recentRow).join("") || emptyHtml("empty", kind === "dirs" ? "Folders you open show up here" : "Files you open show up here", { inline: true });
     const recentsHTML = `
       <div class="fe-sec" data-sec="recent" data-collapse="recent">
         <div class="sect fe-sh" data-level="group"><span class="fe-sh-label">Folders</span></div>
@@ -50744,8 +51438,8 @@ ${rows2.join("\n")}`, name: name2 };
         textPref("bfb-lead:" + rawPath, "", "tab").set(to.slice(to.lastIndexOf("/") + 1));
         reload();
       }),
-      // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
-      dockRoom: (docked) => askSidebar("dock", docked && settings.dockFoldsSidebar !== false ? false : null)
+      // Where room is short, a docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
+      dockRoom: (docked) => askSidebar("dock", docked && settings.dockFoldsSidebar !== false && innerWidth < 1600 ? false : null)
     });
     if (fileMode && !fetchSource && isMarkdownExt(fileExt ?? "")) learnDoc(rawPath, fileText);
     app2.strip = mountStrip({ el: el("fe-tabs"), rawPath, homeMode, homePath: () => homeDir(rawPath), toast: app2.toast, onSavedChange: () => app2.refreshSaved(), openInTerminal: (p) => app2.openInTerminal(p) });

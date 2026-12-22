@@ -34,7 +34,14 @@ export const VOICE_CSS = `
 /* Heads the words below it that found no field. */
 .fe-said-spare{margin:var(--sp-3) 0 calc(var(--sp-2) * -1);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
-#fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
+/* Under a row of chips, a heading or an answer it sits in the flow; in Settings it floats at the foot of the page. */
+.fe-dp-said[data-under]{margin:var(--sp-3) var(--sp-4);flex:none}
+.fe-dp-said[data-under="answer"]{margin-inline:0}
+#fe .fe-dp-said[data-under="answer"]>.fe-dp-said-list{padding:0;margin:var(--sp-3) calc(var(--row-px) * -1) 0}
+#fe .fe-dp-said[data-under="answer"] li{margin:0}
+:is([data-under],#fe-st-said)>.fe-dp-said-list{max-height:calc(var(--row-h) * 7);overflow:auto}
+#fe-st-said{position:absolute;left:216px;right:var(--sp-4);bottom:var(--sp-4);border-radius:0 0 var(--r-lg) var(--r-lg);z-index:var(--z-sticky);margin:0;box-shadow:var(--sheet-sh)}
+:is(#fe-dp-speak,#fe-st-speak,[data-m="speak"])[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-talk-to>button{flex:1 0 auto}
 `;

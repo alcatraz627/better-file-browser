@@ -1,13 +1,16 @@
 // The tag colours page in Settings: every tag on a note or a save, with its colour and its name.
 // Renaming a tag renames it on every note and save that carries it, and the colour goes along.
 import { UI_ICON } from './control-icons';
-import { notes, NotesError, applyChange, readProps, frontmatterDrift, changedKeys, type NoteMeta } from './notes';
-import { getSaved, saveSaved, getTags, setTagColour, renameTagColour } from './storage';
+import { notes, type NoteMeta } from './notes';
+import { getSaved, getTags, setTagColour } from './storage';
+import { cleanTag, renameTag, undoRename, type TagMove } from './tag-rename';
+import { showChanged } from './changed-card';
+import { go } from './nav';
 import { askYesNo } from './ask-yes-no';
 import type { Toast } from './toast';
 import { swatchesHtml } from './colours';
 import type { Place, Tag } from './types';
-import { esc } from './utils';
+import { esc, fileHref } from './utils';
 import { errorText } from './errors';
 import { openLayer } from './layer';
 
@@ -24,42 +27,12 @@ export function tagRows(noteTags: string[][], saved: Place[], colours: Tag[]): T
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
-/** A tag list with `old` replaced by `next`, without repeats. */
-export function swapTag(tags: string[], old: string, next: string): string[] {
-  const out: string[] = [];
-  for (const t of tags.map(x => (x === old ? next : x))) if (!out.includes(t)) out.push(t);
-  return out;
-}
-
-const cleanTag = (raw: string) => raw.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
-
-/** Rename a tag on every note and save. Resolves to how many files and saves changed. */
-export async function renameTag(root: string, old: string, rawNew: string): Promise<number> {
-  const next = cleanTag(rawNew);
-  if (!next || next === old) return 0;
-  let changed = 0;
-  const list: NoteMeta[] = root ? await notes.list(root) : [];
-  for (const n of list) {
-    if (!(n.tags ?? []).includes(old)) continue;
-    const cur = await notes.read(root, n.rel);
-    const tags = swapTag(readProps(n.rel, cur.text).tags, old, next);
-    const text = applyChange(cur.text, { tags });
-    if (frontmatterDrift(cur.text, text, changedKeys({ tags })).length) continue;
-    await notes.write(root, n.rel, text, cur.mtime);
-    changed++;
-  }
-  const saved = getSaved();
-  if (saved.some(p => p.tags?.includes(old))) {
-    saveSaved(saved.map(p => (p.tags?.includes(old) ? { ...p, tags: swapTag(p.tags, old, next) } : p)));
-    changed += saved.filter(p => p.tags?.includes(old)).length;
-  }
-  renameTagColour(old, next);
-  if (root) await notes.savedSync(root, { tags: { [old]: null } }).catch(() => undefined);
-  return changed;
-}
-
 /** Draws the page into `host` and answers with a redraw. */
 export function mountTagColours(host: HTMLElement, o: { root: () => string; toast: Toast; refresh: () => void }): () => void {
+  const card = document.createElement('section');
+  card.className = 'card fe-dp-said'; card.dataset.under = ''; card.hidden = true;
+  card.setAttribute('aria-label', 'What changed');
+  host.before(card);
   const draw = async () => {
     const root = o.root();
     let list: NoteMeta[] = [];
@@ -109,17 +82,22 @@ export function mountTagColours(host: HTMLElement, o: { root: () => string; toas
       inp.blur();
     } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); inp.blur(); }
   }, true);
-  /** Rename everywhere. Going onto a name already in use merges two tags, which cannot be pulled apart, so it asks; a plain rename can be undone. */
+  /** Rename everywhere. Going onto a name already in use makes two tags one, so it asks. */
   const rename = async (tag: string, typed: string) => {
     const name = cleanTag(typed);
     if (!name || name === tag) { await draw(); return; }
     const taken = await inUse(name);
-    if (taken && !(await askYesNo({ title: `Merge "${tag}" into "${name}"?`, note: `"${name}" is already on ${taken} ${taken === 1 ? 'item' : 'items'}.`, yes: 'Merge tags', icon: UI_ICON.tag, danger: true, lasting: true }))) { await draw(); return; }
-    try {
-      const n = await renameTag(o.root(), tag, name);
-      if (n) o.toast(`${taken ? 'Merged' : 'Renamed'} on ${n} ${n === 1 ? 'item' : 'items'}`, 8000, taken ? undefined : { label: 'Undo', run: () => { void rename(name, tag); } });
-      o.refresh();
-    } catch (err) { o.toast(errorText(err as NotesError, 'Renaming the tag')); }
+    if (taken && !(await askYesNo({ title: `Merge "${tag}" into "${name}"?`, note: `"${name}" is already on ${taken} ${taken === 1 ? 'item' : 'items'}.`, yes: 'Merge tags', icon: UI_ICON.tag, danger: true }))) { await draw(); return; }
+    const root = o.root(), done = await renameTag(root, tag, name), n = done.moves.length;
+    const rows = (list: TagMove[]) => list.map(m => ({ id: `${m.kind}:${m.id}`, item: m.name, was: m.was.join(', '), now: m.now.join(', ') }));
+    if (n) showChanged(card, {
+      words: `${taken ? 'Merged' : 'Renamed'} on ${n} ${n === 1 ? 'item' : 'items'}`, rows: rows(done.moves),
+      undo: async () => { const kept = await undoRename(done); o.refresh(); await draw(); return rows(kept); },
+      // In its own tab, so this card and its Undo stay.
+      go: id => { const at = id.slice(id.indexOf(':') + 1); go(fileHref(id.startsWith('note:') ? `${root}/${at}` : at), 'chrome-tab'); },
+    });
+    if (done.failed) o.toast(errorText(done.failed, 'Renaming the tag'));
+    o.refresh();
     await draw();
   };
   const inUse = async (name: string) => {

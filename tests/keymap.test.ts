@@ -23,7 +23,8 @@ describe('keymap', () => {
   it('no own single key starts a sequence too', () => {
     // A decision page has no "g …" sequences, and dispatch runs a scoped
     // single key before it waits for a second, so its "g" (first card) is fine.
-    const singles = new Set(KEYMAP.filter(d => d.own && d.scope !== 'decision').flatMap(d => d.keys).filter(k => !k.includes(' ')));
+    // A dialog is the same: nothing behind it answers while it is open.
+    const singles = new Set(KEYMAP.filter(d => d.own && d.scope !== 'decision' && d.scope !== 'dialog').flatMap(d => d.keys).filter(k => !k.includes(' ')));
     const starts = new Set(KEYMAP.filter(d => d.own).flatMap(d => d.keys).filter(k => k.includes(' ') && !k.startsWith('hold ')).map(k => k.split(' ')[0]));
     for (const s of starts) expect(singles.has(s), s).toBe(false);
   });

@@ -43,6 +43,7 @@ import { initIconRules } from './settings-rules';
 import { initDataSettings } from './settings-data';
 import { initEditFolders } from './settings-edit-folders';
 import { initLookSettings } from './settings-look';
+import { initSettingsSpeak } from './settings-speak';
 
 /// Home's address (~/#home), the same one the toolbar button and a new tab open; empty until bfb has seen the home folder.
 function homeAddress(): string {
@@ -78,7 +79,8 @@ export function initSettingsUi(app: App, listing: Listing): void {
   const refreshTagColours = mountTagColours(el('fe-st-tags'), { root: () => notesFolder(settings), toast, refresh: () => { app.refreshSaved(); app.refreshNotes(); } });
   // Mounted before the dialog, which names the first tab as it mounts.
   const preview = mountPreview(el('fe-settings-modal')), design = designTab(el('fe-settings-modal'));
-  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onTab: tab => { preview.tab(tab); if (tab === 'design') design(); }, onClose: () => { rules.close(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
+  const settingsDlg = mountDialog('fe-settings-modal', { onOpen: () => resetKeys(), onTab: tab => { preview.tab(tab); if (tab === 'design') design(); }, onClose: () => { hushed(); rules.close(); resetKeys(); resetSettingsSearch(el('fe-settings-modal')); } });
+  const hushed = initSettingsSpeak(el('fe-settings-modal'), () => settingsDlg);
   initSettingsSearch(el('fe-settings-modal'));
   paintSettingKeys(el('fe-settings-modal'));
   // Where Saved and tag colours live right now, in the words the Saved lens uses.

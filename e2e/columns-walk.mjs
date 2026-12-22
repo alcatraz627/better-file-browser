@@ -39,6 +39,15 @@ try {
       const after = await page.$eval('#fe-help-btn', b => ({ title: b.getAttribute('title'), label: b.getAttribute('aria-label') }));
       check(after.title === before && after.label === null, `leaving restores the title and drops the label: ${JSON.stringify(after)}`);
     }
+    if (theme === 'dark') {
+      // On an ultrawide screen the columns stay beside the names, and a document stands in the middle.
+      await page.setViewport({ width: 3440, height: 900 }); await new Promise(r => setTimeout(r, 300));
+      const at = await page.evaluate(() => { const x = s => document.querySelector(`#fe-tbody tr[data-idx] ${s}`).getBoundingClientRect().left; return { name: x('.c-nm'), date: x('.c-dt') }; });
+      check(at.date - at.name < 1500, `ultrawide: a row's date is ${Math.round(at.date - at.name)} px from its name`);
+      await page.goto('file://' + join(h.fixture, 'readme.md'), { waitUntil: 'load' }); await page.waitForSelector('#fe-page > .fe-md');
+      const doc = await page.evaluate(() => { const m = document.querySelector('#fe-page > .fe-md').getBoundingClientRect(), p = document.querySelector('#fe-page').getBoundingClientRect(); return { w: m.width, l: m.left - p.left, r: p.right - m.right }; });
+      check(doc.w <= 1800 && Math.abs(doc.l - doc.r) < 40, `ultrawide: a document is a centred column: ${JSON.stringify(doc)}`);
+    }
     await page.close();
   }
 } finally {

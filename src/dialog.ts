@@ -11,6 +11,7 @@ import { bind } from './commands';
 import { SIZE_BTN, wireSize } from './panel-size';
 import { getDialogPlace, numberPref, saveDialogPlace, textPref } from './storage';
 import { resizable } from './resize';
+import { isHearing } from './voice-mic';
 
 // Every mounted dialog; the page keys act on the one that is open.
 const mounted: { isOpen: () => boolean; step: (dir: 1 | -1) => void; inSide: () => boolean; close: () => void; box: HTMLElement }[] = [];
@@ -136,8 +137,8 @@ export function mountDialog(id: string, hooks: { onOpen?: () => void; onClose?: 
     }
     root.hidden = false;
     if (layer?.open) { box.focus(); return; }
-    // Esc and focus going back to the opener come from the layer.
-    layer = openLayer(root, { kind: 'dialog', place: 'none', focus: box, keepOnEsc: () => !!document.activeElement?.closest('[data-own-esc]'), backdrop: root.querySelector<HTMLElement>('.fe-dlg-bg'), onClose: () => { root.hidden = true; hooks.onClose?.(); } });
+    // Esc and focus going back to the opener come from the layer. While someone is speaking, Esc drops that instead.
+    layer = openLayer(root, { kind: 'dialog', place: 'none', focus: box, keepOnEsc: () => isHearing() || !!document.activeElement?.closest('[data-own-esc]'), backdrop: root.querySelector<HTMLElement>('.fe-dlg-bg'), onClose: () => { root.hidden = true; hooks.onClose?.(); } });
   }
   function close(): void {
     if (inSide()) {

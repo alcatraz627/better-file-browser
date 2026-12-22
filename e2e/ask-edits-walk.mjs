@@ -113,10 +113,26 @@ try {
   check(/bfb-edit path=/.test(h.lmCalls().filter(x => x.args[0] === 'q').at(-1).args.join(' ')), 'for a long file the model is asked for the lines to change');
   await page.goto('file://' + doc, { waitUntil: 'load' }); await page.waitForSelector('#fe-page .fe-md');
 
+  // Two files and a second change to one of them, saved from one answer: one card for all, one Undo.
+  const kit = join(h.fixture, 'kit.md'), trip0 = readFileSync(doc, 'utf8');
+  await ask(`${F}bfb-file path=kit.md\n# Kit\n${F}\n\n${F}bfb-edit path=trip.md\n<<<<<<< find\n# Trip\n=======\n# Trip north\n>>>>>>>\n${F}\n\n${F}bfb-edit path=trip.md\n<<<<<<< find\nAdded elsewhere.\n=======\nAdded here.\n>>>>>>>\n${F}\n`, 'Two files');
+  const sum = () => page.evaluate(() => { const c = [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-dp-said'); return { hidden: c.hidden, head: c.querySelector('[role="status"]')?.textContent, rows: [...c.querySelectorAll('.row')].map(r => r.textContent) }; });
+  const saveNth = async i => { const go = () => page.evaluate(i => { const c = [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelectorAll('.fe-aedit')[i]; if (c.querySelector('.chip')?.textContent === 'Saved') return true; const b = c.querySelector('[data-e="save"]:not([disabled])'); b?.click(); return false; }, i); await until(async () => { const ok = await go(); await sleep(400); return ok; }); };
+  await saveNth(0);
+  check((await sum()).hidden, 'one saved file needs no card of its own');
+  await saveNth(1); await saveNth(2);
+  const listed = await sum();
+  check(listed.head === '3 saved' && listed.rows.join('|') === 'kit.mdNew file|trip.md+1 −1|trip.md+1 −1', 'one card lists what the answer changed', listed);
+  check(!/Look again/.test(await page.$eval('#fe-toast', t => t.checkVisibility() ? t.textContent : '')), 'the second change to one file saves on the first press');
+  await page.evaluate(() => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-dp-said').scrollIntoView({ block: 'center' })); await sleep(300);
+  await shot(page, 'ask-edit-sum');
+  await page.evaluate(() => [...document.querySelectorAll('.fe-ask-turn')].at(-1).querySelector('.fe-dp-said [data-said="undo"]').click());
+  check(await until(async () => !existsSync(kit) && readFileSync(doc, 'utf8') === trip0 && (await sum()).head === 'Undone'), 'its Undo takes all of them back', { sum: await sum(), doc: readFileSync(doc, 'utf8') });
+
   // The chat remembers what became of each, and Settings lists what is allowed.
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('#fe-page .fe-md'); await sleep(900);
   const chips = await page.$$eval('.fe-aedit', l => l.map(x => x.querySelector('.chip')?.textContent ?? ''));
-  check(chips.join('|') === 'Undone|Saved|Saved|Not saved||Saved|', 'after a reload each card keeps its outcome', chips);
+  check(chips.join('|') === 'Undone|Saved|Saved|Not saved||Saved||Undone|Undone|Undone', 'after a reload each card keeps its outcome', chips);
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press(','); await sleep(500);
   await page.click('#fe-settings-modal .fe-dlg-tab[data-tab="ai"]'); await sleep(700);

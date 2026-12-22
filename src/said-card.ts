@@ -23,6 +23,11 @@ const actHtml = (a: SaidAct): string => {
 /** The card's top line: a few words on how it stands, then what can be done about it. */
 export const saidHead = (words: string, acts: SaidAct[] = []): string =>
   `<p class="fe-dp-said-head"><strong role="status">${esc(words)}</strong>${[...acts, 'close' as const].map(actHtml).join('')}</p>`;
+/** Put the words on the clipboard; the button says how it went. */
+export const copySaid = (b: HTMLElement, words: string): void => {
+  const say = (t: string) => () => { b.lastChild!.textContent = t; };
+  void navigator.clipboard.writeText(words).then(say('Copied'), say('Could not copy'));
+};
 export const saidWords = (said: string): string => said ? `<q class="fe-dp-said-words">${esc(said)}</q>` : '';
 
 /** One change: where it is, what was there, and what is there now. */

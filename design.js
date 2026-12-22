@@ -131,6 +131,7 @@ button.row{background:none}
    the space the list would fill (docs/system/empty-state.md). */
 .empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8) var(--sp-5) var(--sp-7);
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
+:is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
 .empty-h{color:var(--dm);font-size:var(--fs-sm)}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}
@@ -542,7 +543,8 @@ table.fe-rz-fixed{table-layout:fixed}
 .si{font-size:var(--fs-xs);opacity:0}
 th.c-sz .si{position:absolute}
 th.sorted .si{color:var(--ac);opacity:1}
-.c-nm{width:40%}.c-tp{width:14%}.c-tg{width:14%}.c-sz{width:11%;text-align:right}.c-dt{width:21%}
+/* Shares of the pane, each with an end: on a very wide screen the columns stay beside the names, and the last one takes the rest. */
+.c-nm{width:min(40cqw,900px)}.c-tp{width:min(14cqw,180px)}.c-tg{width:min(14cqw,200px)}.c-sz{width:min(11cqw,120px);text-align:right}
 td.c-tg{white-space:nowrap;overflow:hidden}
 /* With nothing in the folder tagged, the Tags column would only be an empty stripe. */
 #fe.fe-no-tags[data-view="details"] .c-tg{display:none}
@@ -552,8 +554,7 @@ td.c-tg{white-space:nowrap;overflow:hidden}
 .fe-chips .fe-chip-more{flex:none;min-width:0}
 .c-match{display:none;text-align:right;width:72px;color:var(--dm)}
 #fe.fe-has-find-hits[data-view="details"] .c-match{display:table-cell}
-#fe.fe-has-find-hits[data-view="details"] .c-nm{width:42%}
-#fe.fe-has-find-hits[data-view="details"] .c-dt{width:19%}
+#fe.fe-has-find-hits[data-view="details"] .c-nm{width:min(42cqw,900px)}
 .fe-find-snippet{display:block;color:var(--dm);font-size:var(--fs-sm);margin:var(--sp-2) 0 var(--sp-1) 22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-find-snippet mark{background:var(--ac);color:var(--bg);border-radius:2px;padding:0 var(--sp-1)}
 .fe-find-badge{margin-left:22px}
@@ -644,7 +645,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-view="gallery"] #fe-gal-rz{display:block}
 #fe #fe-qlook.gal{flex:1;width:auto!important;max-width:none;margin:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;animation:none}
 #fe #fe-qlook.gal #fe-ql-body > .fe-md{margin:0 auto}
-#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size)){display:none}
+#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size),#fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden],.bar-sep:has(+ #fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden])){display:none}
 .fe-gal-card{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:var(--card);border-bottom:1px solid var(--bd)}
 .fe-gal-card[hidden]{display:none}
 .fe-gal-card-in{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center;padding:var(--sp-7)}
@@ -668,7 +669,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-density="2"][data-view="details"] tbody td{padding:var(--sp-4) var(--sp-5)}
 #fe[data-density="2"][data-view="details"] .fe-lnk svg{transform:scale(1.2)}
 #fe[data-density="2"][data-view="details"] :is(.c-tp,.c-tg){display:none}
-#fe[data-density="2"][data-view="details"] .c-nm{width:60%}
+#fe[data-density="2"][data-view="details"] .c-nm{width:min(60cqw,900px)}
 #fe[data-density="4"][data-view="details"] tbody td{padding:var(--sp-2) var(--sp-5)}
 #fe[data-density="5"][data-view="details"] tbody td{padding:var(--sp-1) var(--sp-4);font-size:var(--fs-sm)}
 #fe[data-density="5"][data-view="details"] .fe-lnk svg{transform:scale(.85)}
@@ -1301,7 +1302,7 @@ details.fe-cm-done > summary::-webkit-details-marker{display:none}
 mark.fe-ff-hit{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
 mark.fe-ff-hit.on{background:var(--gold);color:var(--tx-on-gold)}
 #fe-page{flex:1;min-width:0;overflow:auto;font-size:var(--fs-md);transition:--cm-hov var(--t-base) var(--ease)}
-#fe-page .fe-md{overflow-wrap:break-word;max-width:none;margin:0;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
+#fe-page .fe-md{overflow-wrap:break-word;max-width:1800px;margin:0 auto;padding:40px 48px max(96px,22vh);font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 #fe.fe-column-xl #fe-page .fe-md{max-width:150ch;margin:0 auto}
 #fe.fe-column-lg #fe-page .fe-md{max-width:130ch;margin:0 auto}
 #fe.fe-column-md #fe-page .fe-md{max-width:80ch;margin:0 auto}
@@ -1541,6 +1542,7 @@ textarea.fe-chip-title{resize:none;min-height:0;overflow:hidden;box-sizing:borde
 .fe-split > .fe-split-more svg{width:12px;height:12px}
 .fe-ql-html{flex:1;min-height:0;width:100%;border:0;background:rgb(var(--paper))}
 /* The preview panel reads at the same reader sizes as the file page; dialogs keep the base size. */
+#fe-ql-body > .fe-md{margin-inline:auto}
 :is(#fe-ql-body,.fe-fv) .fe-md{font-size:var(--fs-xl);line-height:var(--rd-lh,1.65)}
 
 
@@ -1982,7 +1984,7 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-dv-clamp-in{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden}
 .fe-dv-clamp:is(.open,.whole)>.fe-dv-clamp-in{display:block}
 .fe-dv-more{margin-top:var(--sp-1);color:var(--ac)}
-.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:100%;border-radius:var(--r-sm)}
+.fe-md img{display:block;margin-left:auto;margin-right:auto;cursor:zoom-in;max-width:min(100%,1200px);border-radius:var(--r-sm)}
 .fe-md blockquote{border-left:3px solid var(--bd2);padding:0 1em;color:var(--mt)}
 .fe-md blockquote .fe-md{padding:0}
 .fe-md a{color:var(--ac);text-decoration:none}
@@ -2258,7 +2260,7 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 @keyframes fe-lens-in{from{opacity:0;transform:translateX(calc(var(--way,-1) * 14px))}to{opacity:1;transform:none}}
 @keyframes fe-dock-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 .fe-lens.entering{animation:fe-lens-in var(--t-base) var(--ease)}
-#fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:420px;max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
+#fe-qlook.side{container:ql-docked / inline-size;overflow:hidden;position:relative;inset:auto;z-index:1;flex:none;width:clamp(420px,32vw,960px);max-width:80vw;align-items:stretch;justify-content:stretch;margin-left:var(--sp-4);animation:fe-dock-in var(--t-base) var(--ease);border:0;border-radius:var(--r-sheet);box-shadow:var(--sheet-sh)}
 .fe-sh-collapse svg{transition:transform var(--t-fast) var(--ease)}
 /* Settings and Help read as a page: the title across the top, the sections
    listed on the left the way the sidebar lists lenses, the pane on the right.
@@ -3055,7 +3057,14 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 /* Heads the words below it that found no field. */
 .fe-said-spare{margin:var(--sp-3) 0 calc(var(--sp-2) * -1);font-size:var(--fs-sm);color:var(--mt)}
 .fe-dp-said-words{display:block;margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:1.45;color:var(--dm)}
-#fe-dp-speak[data-state="listening"]{color:var(--tone-danger)}
+/* Under a row of chips, a heading or an answer it sits in the flow; in Settings it floats at the foot of the page. */
+.fe-dp-said[data-under]{margin:var(--sp-3) var(--sp-4);flex:none}
+.fe-dp-said[data-under="answer"]{margin-inline:0}
+#fe .fe-dp-said[data-under="answer"]>.fe-dp-said-list{padding:0;margin:var(--sp-3) calc(var(--row-px) * -1) 0}
+#fe .fe-dp-said[data-under="answer"] li{margin:0}
+:is([data-under],#fe-st-said)>.fe-dp-said-list{max-height:calc(var(--row-h) * 7);overflow:auto}
+#fe-st-said{position:absolute;left:216px;right:var(--sp-4);bottom:var(--sp-4);border-radius:0 0 var(--r-lg) var(--r-lg);z-index:var(--z-sticky);margin:0;box-shadow:var(--sheet-sh)}
+:is(#fe-dp-speak,#fe-st-speak,[data-m="speak"])[data-state="listening"]{color:var(--tone-danger)}
 .fe-talk-to{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .fe-talk-to>button{flex:1 0 auto}
 `;
@@ -3286,6 +3295,7 @@ a.fe-dp-cap-name:hover{text-decoration:underline}
 }
 @container dlg (max-width:720px){
   .fe-dlg-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #fe-st-said{left:var(--sp-4)}
   .fe-dlg-tabs{grid-row:2;flex-direction:row}
   .fe-dlg-tab{flex:none}
   .fe-dlg-tab i,.fe-dlg-tab:not(.on) b{display:none}
@@ -5509,6 +5519,7 @@ th.sorted{color:var(--tx)}
     { id: "menu-move", group: "Menus and dialogs", title: "Move in a menu", keys: ["\u2191", "\u2193"], scope: "menu", own: true, fixed: true },
     { id: "menu-pick", group: "Menus and dialogs", title: "Pick", keys: ["\u21A9"], scope: "menu", own: true, fixed: true },
     { id: "dlg-tabs", group: "Menus and dialogs", title: "Dialog pages", keys: ["[", "]"], scope: "dialog", own: true, slots: ["Previous", "Next"] },
+    { id: "st-speak", group: "Menus and dialogs", title: "Say what to change in Settings", keys: ["v"], scope: "dialog", own: true, button: "#fe-st-speak", icon: "mic" },
     { id: "dlg-fields", group: "Menus and dialogs", title: "Next control", keys: ["\u21E5"], scope: "dialog", fixed: true },
     { id: "dlg-choice", group: "Menus and dialogs", title: "Change a choice", keys: ["\u2190", "\u2192"], scope: "dialog", fixed: true },
     // Last, so whatever else a page does with these keys comes first.

@@ -77,8 +77,8 @@ export const SORT_OPTS: Opt[] = [
   { value: 'ext', label: 'Extension', icon: i('<path d="M4 7V5h16v2M9 19h6M12 5v14"/>') },
 ];
 export const SORT_DIR_OPTS: Opt[] = [
-  { value: 'asc', icon: i('<path d="M12 19V5M5 12l7-7 7 7"/>'), hint: 'Ascending' },
-  { value: 'desc', icon: i('<path d="M12 5v14M19 12l-7 7-7-7"/>'), hint: 'Descending' },
+  { value: 'asc', icon: i('<path d="M12 19V5M5 12l7-7 7 7"/>'), hint: 'Ascending: A first, oldest first' },
+  { value: 'desc', icon: i('<path d="M12 5v14M19 12l-7 7-7-7"/>'), hint: 'Descending: Z first, newest first' },
 ];
 export const GROUP_OPTS: Opt[] = [
   { value: 'none', label: 'None', icon: i('<path d="M3 6h18M3 12h18M3 18h18"/>') },
@@ -110,7 +110,8 @@ export function settingsDialog(): DialogSpec {
   const look = lookControls('fe-st-dp', 'lg');
   return {
     id: 'fe-settings-modal', mark: PI.gear, title: 'Settings', subtitle: 'Changes apply at once',
-    acts: previewToggleHtml(), top: previewHtml(),
+    acts: `<button type="button" class="btn" id="fe-st-speak" data-icon title="Say what to change" aria-label="Speak">${UI_ICON.mic}</button>${previewToggleHtml()}`,
+    top: `${previewHtml()}<section class="card fe-dp-said" id="fe-st-said" aria-label="What you said" hidden></section>`,
     tabs: [
       { key: 'look', label: 'Look', hint: 'Theme, fonts, size', icon: UI_ICON.appearance, tone: 'var(--nc-pink)', desc: 'Theme, fonts, size and icon.', body:
         card('Theme',
@@ -181,7 +182,7 @@ export function settingsDialog(): DialogSpec {
       { key: 'sidebar', label: 'Sidebar and Home', hint: 'Sidebar, new tabs', icon: i('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'), tone: 'var(--nc-yellow)', desc: 'The sidebar, and what a new tab shows.', body:
         card('Sidebar',
           row('Sidebar', '', sw('fe-st-sidebar', 'Show the sidebar')) +
-          row('Fold for docked preview', '', sw('fe-st-dock-fold', 'Fold the sidebar while a docked preview is open')) +
+          row('Fold for docked preview', 'In a window under 1600 wide', sw('fe-st-dock-fold', 'Fold the sidebar while a docked preview is open')) +
           wide('Sections', 'Switch one off to take it off the sidebar. Drag to reorder.', '<div id="fe-st-lenses" class="fe-st-lenses"></div>')) +
         card('Edge peek',
           row('Edge', 'The strip at the left that opens a hidden sidebar', segHtml('fe-st-peek-edge', [{ value: 'thin', label: 'Thin' }, { value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }], 'How wide the edge is', 'lg')) +

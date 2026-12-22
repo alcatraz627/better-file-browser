@@ -620,6 +620,11 @@ export function openNote(root: string, doc: NoteDoc, onSaved?: (rel: string) => 
       st.redrawMeta?.();
     },
     apply: c => { change(h => applyChange(h, c), changedKeys(c)); return readProps(st.rel, st.text); },
+    text: () => st.text,
+    restore: (text, keys) => {
+      const { head, body } = splitNote(text);
+      if (change(() => head, keys) && body !== ta.value) apply({ text: body, start: 0, end: 0 });
+    },
   });
   editHeader('saved');
   // Open at the top, where the render starts; focusing alone leaves the caret

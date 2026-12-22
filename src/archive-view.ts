@@ -2,6 +2,7 @@
 // left with their sizes, and the one picked at the right. Word, Excel and
 // Android files are zips, so they open here too. A file nobody can read shows
 // the words found in it and its first bytes.
+import { UI_ICON } from './control-icons';
 import { emptyHtml } from './empty-state';
 import { errorText } from './errors';
 import { renderFile } from './formats';
@@ -106,7 +107,7 @@ export async function mountArchive(host: HTMLElement, path: string): Promise<voi
   let got: Awaited<ReturnType<typeof notes.archive>>;
   const mark = host.firstElementChild;
   try { got = await notes.archive(path); }
-  catch (err) { if (host.firstElementChild === mark) host.innerHTML = emptyHtml('failed', errorText(err, 'Opening it')); return; }
+  catch (err) { if (host.firstElementChild === mark) host.innerHTML = emptyHtml('failed', errorText(err, 'Opening it'), { icon: UI_ICON.file }); return; }
   if (host.firstElementChild !== mark) return;   // another file took the place meanwhile
   const ext = extOf(path), about = ABOUT.find(([re]) => re.test(ext))?.[1] ?? '';
   // macOS puts a shadow file beside each one it packs; they say nothing.

@@ -66,9 +66,16 @@ try {
   check(await page.$eval('#fe-qlook', q => q.style.display === 'flex'), 'running Preview from the palette opens the preview');
   await page.keyboard.press('Escape');
 
-  // Every Settings row and every Help card is found by its name and opens where it lives.
   await open();
-  await page.click('.fe-pal-tab[data-tab="settings"]');
+  // A word that names a Settings page does not bring every row of that page with it, and a row's name has no key in it.
+  await page.$eval('.fe-pal input', i => { i.value = 'reading'; i.dispatchEvent(new Event('input')); }); await new Promise(r => setTimeout(r, 150));
+  const flood = await page.$$eval('.fe-pal-i[data-tab="settings"]', rs => rs.map(r => r.querySelector('.fe-pal-t').textContent));
+  check(flood.every(t => /reading/i.test(t)), `All lists only Settings rows with the word in their name: ${JSON.stringify(flood)}`);
+  await page.click('.fe-pal-tab[data-tab="settings"]'); await new Promise(r => setTimeout(r, 150));
+  const under = await page.$$eval('.fe-pal-i', rs => rs.map(r => [r.querySelector('.fe-pal-t').textContent, r.querySelector('.fe-pal-s')?.textContent]));
+  check(under.some(([t, s]) => t === 'Width' && s === 'Reading'), `and the Settings tab lists the rest, by plain names: ${JSON.stringify(under.slice(0, 4))}`);
+  // Every Settings row and every Help card is found by its name and opens where it lives.
+  await page.$eval('.fe-pal input', i => { i.value = ''; i.focus(); });
   await page.keyboard.type('glows from');
   const row = await page.$eval('.fe-pal-i', r => ({ t: r.querySelector('.fe-pal-t').textContent, s: r.querySelector('.fe-pal-s')?.textContent }));
   check(row.t === 'Glows from' && /Sidebar and Home · Edge peek/.test(row.s), `the Settings tab finds a row by its name, under its tab and card: ${JSON.stringify(row)}`);

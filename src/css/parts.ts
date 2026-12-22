@@ -84,6 +84,7 @@ button.row{background:none}
    the space the list would fill (docs/system/empty-state.md). */
 .empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8) var(--sp-5) var(--sp-7);
   text-align:center;color:var(--tx);font-size:var(--fs-md);line-height:1.5}
+:is(#fe-ql-body,#fe-page) .empty:not([data-inline]){padding-top:16vh}
 .empty p{margin:0}
 .empty-h{color:var(--dm);font-size:var(--fs-sm)}
 .empty-h kbd{font:inherit;font-family:var(--mono);padding:0 var(--sp-2);border:1px solid var(--bd2);border-radius:var(--sp-2)}

@@ -176,6 +176,9 @@ try {
     await snap(`preview-docked-${wide}`);
   }
   await page.$eval('#fe-qlook', q => { q.style.width = ''; });
+  const side = async w => { await page.click('#fe-ql-dock'); await wait(200); await page.setViewport({ width: w, height: 900 }); await wait(200); await page.click('#fe-ql-dock'); await wait(400); return page.evaluate(() => ({ side: document.querySelector('#fe-rail-ask').checkVisibility() && document.querySelector('#fe-sidebar, #fe-side').getBoundingClientRect().width > 100, dock: Math.round(document.querySelector('#fe-qlook').getBoundingClientRect().width) })); };
+  const big = await side(3440), small = await side(1400);
+  check(big.side && big.dock > 900 && !small.side, `docked on an ultrawide screen the sidebar stays and the preview has room; in a small window the sidebar folds: ${JSON.stringify({ big, small })}`);
   await page.click('#fe-ql-dock'); await wait(300);
   check(await page.$eval('#fe-ql-files', f => f.checkVisibility()), 'floating again, the list is back');
   const listAt = async w => { await page.setViewport({ width: w, height: 900 }); await wait(250); return page.$eval('#fe-ql-files', f => f.checkVisibility()); };

@@ -25,7 +25,7 @@ export function askToAllow(path: string, home: string, anchor: HTMLElement, o: {
       <button type="button" class="btn" data-variant="outline" data-a="file">${UI_ICON.file}Just this file</button>
       <button type="button" class="btn" data-variant="solid" data-a="folder">${UI_ICON.folderOpen}Allow folder</button></div>`}`;
     let got: string | null = null;
-    const layer = openLayer(pop, { kind: 'popover', anchor, align: o.align ?? 'end', offset: 8, role: 'dialog', label: title.replace(/\?$/, ''), group: 'allow',
+    const layer = openLayer(pop, { kind: 'popover', anchor, align: o.align ?? (anchor.getBoundingClientRect().left < innerWidth / 2 ? 'start' : 'end'), offset: 8, role: 'dialog', label: title.replace(/\?$/, ''), group: 'allow',
       focus: pop.querySelector<HTMLElement>('[data-variant="solid"]')!, onClose: () => resolve(got) });
     if (!layer.open) { resolve(null); return; }
     pop.addEventListener('click', e => {

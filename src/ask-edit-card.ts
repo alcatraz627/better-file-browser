@@ -3,6 +3,7 @@
 // how far the permission reaches. Review opens the same card large. Nothing is
 // written before Save, except where a rule the person made covers the file, and
 // then the card says so and offers Undo.
+import { mountSum } from './ask-edit-sum';
 import { addRule, ruleFor, untilText, type EditRule } from './ask-rules';
 import { dropsMuch, outcomeOf, pathOf, splitAnswer, type Outcome, type Proposal, type RuleFor } from './ask-edits';
 import { closeOpenFence } from './ask-quote';
@@ -39,7 +40,9 @@ interface Edit {
   now: string | null; mtime: number; out: Outcome | null; trouble: string;
   view: View; pick: string; busy: boolean;
   /** What to put back, while this page lives; a save also leaves the old text in the backups for 14 days. */
-  undo?: { before: string | null; mtime: number; at: [root: string, rel: string] };
+  undo?: { before: string | null; after: string; mtime: number; at: [root: string, rel: string] };
+  /** Every change of the same answer. */
+  all: Edit[];
   paints: Set<() => void>;
 }
 
@@ -73,9 +76,16 @@ const drawnEdits = new WeakMap<HTMLElement, Edit[]>();
 export function mountEdits(out: HTMLElement, answer: string, host: EditHost): void {
   const list = splitAnswer(answer).filter((p): p is Proposal => typeof p !== 'string');
   if (!list.length) return;
-  const edits = list.map((p, i): Edit => ({ i, p, host, path: pathOf(p.path, host.folder, host.home), now: null, mtime: 0, out: null, trouble: '', view: 'diff', pick: 'once', busy: false, paints: new Set() }));
+  const edits = list.map((p, i): Edit => ({ i, p, host, path: pathOf(p.path, host.folder, host.home), now: null, mtime: 0, out: null, trouble: '', view: 'diff', pick: 'once', busy: false, paints: new Set(), all: [] }));
   drawnEdits.set(out, edits);
+  const sum = edits.length > 1 && mountSum(out, {
+    saved: () => edits.filter(e => e.undo && host.state(e.i)?.s === 'saved').map(e => ({ id: String(e.i), name: nameOf(e.path), size: sizeOf(e.undo!) })),
+    undo: async id => { const e = edits[Number(id)]; await undo(e); return !e.undo; },
+    open: id => host.open(edits[Number(id)].path),
+  });
   for (const e of edits) {
+    e.all = edits;
+    if (sum) e.paints.add(sum);
     const box = out.querySelector<HTMLElement>(`[data-edit="${e.i}"]`);
     if (box) wire(box, e, false);
     void load(e);
@@ -90,6 +100,13 @@ export async function saveAllowed(out: HTMLElement): Promise<void> {
     const rule = e.path && !e.host.state(e.i) ? ruleFor(e.path) : undefined;
     if (rule) { await load(e); if (!dropsMuch(e.p, e.now)) await save(e, 'once', rule); }
   }
+}
+
+/** How much a saved change changed. */
+function sizeOf(u: NonNullable<Edit['undo']>): string {
+  if (u.before === null) return 'New file';
+  const rows = lineDiff(u.before, u.after), n = (k: string) => rows.filter(r => r.kind === k).length;
+  return `+${n('new')} −${n('gone')}`;
 }
 
 const repaint = (e: Edit) => e.paints.forEach(f => f());
@@ -120,13 +137,17 @@ function placeOf(e: Edit, by?: EditRule): [root: string, rel: string] {
   return [root, e.path.slice(root.replace(/\/*$/, '/').length)];
 }
 
+/** The other changes to the same file still waiting start from what it holds now. */
+function reread(e: Edit): void { for (const o of e.all) if (o !== e && o.path === e.path && !o.busy && !e.host.state(o.i)) void load(o); }
+
 async function save(e: Edit, pick: string, by?: EditRule): Promise<void> {
   if (e.busy || !e.out?.ok) return;
   e.busy = true; repaint(e);
   try {
     const before = e.now, text = e.out.text, at = placeOf(e, by);
     const r = before === null ? await notes.fileCreate(...at, text) : await notes.fileWrite(...at, text, e.mtime);
-    e.undo = { before, mtime: r.mtime, at };
+    e.undo = { before, after: text, mtime: r.mtime, at };
+    reread(e);
     const [reach, time] = pick.split(':') as ['once' | 'file' | 'folder', RuleFor];
     if (reach !== 'once') addRule(reach === 'folder' ? dirOf(e.path) : e.path, reach === 'folder', time);
     e.host.keep(e.i, { s: 'saved', at: Date.now(), ...(by ? { rule: `Allowed: ${by.folder ? nameOf(by.path) + '/' : 'this file'}, ${untilText(by)}` } : {}) });
@@ -142,13 +163,18 @@ async function undo(e: Edit): Promise<void> {
   e.busy = true; repaint(e);
   try {
     const { before, mtime, at: [root, rel] } = e.undo;
-    if (before !== null) await notes.fileWrite(root, rel, before, mtime);
+    if (before !== null) {
+      const now = (await notes.fileWrite(root, rel, before, mtime)).mtime;
+      // An earlier change of this answer to the same file is what the disk holds again, so it can be undone too.
+      for (const o of e.all) if (o !== e && o.path === e.path && o.undo?.after === before) o.undo.mtime = now;
+    }
     else {
       if ((await notes.fileStat(root, rel)).mtime !== mtime) throw new NotesError('notes_conflict', 'changed since');
       await notes.deleteFile(root, rel).then(r => notes.purge(root, r.trashed));
     }
     e.undo = undefined;
     e.host.keep(e.i, { s: 'undone', at: Date.now() });
+    reread(e);
     await load(e);
   } catch (err) {
     e.host.toast((err as NotesError).code === 'notes_conflict' ? 'The file changed since, so it was left alone.' : errorText(err, 'Undoing'));

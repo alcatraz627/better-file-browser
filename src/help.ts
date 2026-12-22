@@ -142,6 +142,7 @@ export const helpTabs = (): DialogTab[] => [
       card(UI_ICON.versions, T.purple, 'Versions', 'Every save, from git.') +
       card(UI_ICON.mic, T.teal, 'Talk', 'In a text box, the words go in at the caret. Anywhere else, pick where they go. Nothing is sent. The words are made on this Mac.', keyFor('talk')) +
       card(UI_ICON.edit, T.teal, 'Speak into a form', 'On any website, say what goes in its form and press again. Each change is listed, with Undo. Nothing is submitted.', '<kbd>⌥⇧S</kbd>') +
+      card(PI.gear, T.teal, 'Speak to Settings', 'Or to an open note: title, tags, colour, reminder. Each change is listed, with Undo.', keyFor('st-speak')) +
       card(UI_ICON.bug, T.teal, 'Feedback', 'File it, with screenshots. Edit it in the page.', keyFor('feedback'))) +
     cards('AI',
       card(UI_ICON.ai, T.purple, 'Ask', 'Chat about a file or folder.', keyFor('lens-ask')) +

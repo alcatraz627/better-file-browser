@@ -70,11 +70,11 @@ Find where the time goes first. The list should only build rows that show.
 
 ## 8. Voice where there are forms
 
-Settings and a note's details get Speak through the same reader (`form-fields.ts`) and card (`said-card.ts`). It fills and lists with Undo, as elsewhere. Settings that hold a path to run or a command are left out.
+Settings and a note's details get Speak through the same reader (`form-fields.ts`) and card (`said-card.ts`). It fills and lists with Undo, as elsewhere. Settings that hold a path to run or a command are left out. Built: `settings-speak.ts`, `note-speak.ts` and the flow they share, `speak-into.ts`.
 
 ## 9. One "what changed" card
 
-Where bfb changes several things at once it shows the same list with Undo: renaming or merging a tag, and saved AI file changes. If a surface already does this as well, it is left alone and said so here.
+Where bfb changes several things at once it shows the same list with Undo: renaming or merging a tag, and saved AI file changes. Built: `changed-card.ts`, used by both, by `tag-rename.ts` and by `ask-edit-sum.ts`. A single AI change keeps its own card, which already has Save and Undo; the shared one appears when an answer saved two or more.
 
 ## Out of scope
 

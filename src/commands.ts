@@ -264,12 +264,14 @@ export function openPalette(prefill = ''): void {
     const q = input.value.trim();
     // Each entry is scored once; the tabs count the matches, and an empty one dims.
     const hits = items.map(it => ({ it, s: matches(it, q), t: tabOf(it) })).filter(x => x.s > 0);
-    const counts = new Map<string, number>([['all', hits.length]]);
+    // One of those found only by the page it is on ("read" and everything under Reading) waits in its own tab, unless nothing else matches.
+    const named = hits.filter(x => !about(x.t) || !q || score(x.it.title, q) > 0), all = named.length ? named : hits;
+    const counts = new Map<string, number>([['all', all.length]]);
     for (const x of hits) counts.set(x.t, (counts.get(x.t) ?? 0) + 1);
     tabsEl.innerHTML = TABS.map(t => `<button type="button" role="tab" class="fe-pal-tab${t.id === tab ? ' on' : ''}${counts.get(t.id) ? '' : ' is-empty'}" data-tab="${t.id}" title="${t.label}" aria-selected="${t.id === tab}" tabindex="-1">${t.icon}<span>${t.label}</span>${counts.get(t.id) ? `<i>${counts.get(t.id)}</i>` : ''}</button>`).join('');
     if (tab !== 'all') tabsEl.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     const listed = new Set<string>();
-    shown = hits.filter(x => tab === 'all' || x.t === tab)
+    shown = (tab === 'all' ? all : hits.filter(x => x.t === tab))
       .sort((a, b) => q ? b.s - about(b.t) - a.s + about(a.t) : 0)
       .filter(({ it }) => { const p = it.path?.replace(/(.)\/$/, '$1'); if (!q || tab !== 'all' || !p) return true; const fresh = !listed.has(p); listed.add(p); return fresh; })
       .slice(0, 80).map(x => x.it);

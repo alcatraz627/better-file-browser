@@ -41,7 +41,12 @@ export function settingItems(fe: HTMLElement): PaletteItem[] {
   })));
 }
 
-const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+const text = (e: Element | null | undefined): string => {
+  // A name can carry the key that changes it, which is no part of the name.
+  const own = e?.cloneNode(true) as Element | undefined;
+  own?.querySelectorAll('[data-key-of]').forEach(k => k.remove());
+  return own?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+};
 
 /** Every row of a dialog's tabs as a palette row that opens the dialog there and flashes it.
  *  Read from the dialog itself, so a row added to Settings or Help is found with no list to keep. */
@@ -54,7 +59,7 @@ function dialogRows(id: string, unit: string, group: string, tab: 'settings' | '
       const title = text(row.querySelector('.fe-set-l, .fe-hc-tx > b, .fe-hj-h > b'));
       const card = text(row.closest('section')?.querySelector('h3 > span, h3'));
       if (!title) return [];
-      return [{ title, sub: [where, card && card !== title ? card : ''].filter(Boolean).join(' · '), group, tab, icon,
+      return [{ title, sub: [where, card && card !== title && card !== where ? card : ''].filter(Boolean).join(' · '), group, tab, icon,
         run: () => { open(pane.dataset.tab!); requestAnimationFrame(() => revealSetting(row)); } }];
     });
   });

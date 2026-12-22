@@ -274,8 +274,8 @@ loadKv().catch(() => {}).then(function () {
     savedChanged: () => app.refreshSaved(), openInTerminal: p => app.openInTerminal(p),
     // The renamed file stays selected when its folder reloads.
     rename: (anchor, p) => askRename(app, anchor, p, to => { closePreview(); textPref('bfb-lead:' + rawPath, '', 'tab').set(to.slice(to.lastIndexOf('/') + 1)); reload(); }),
-    // A docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
-    dockRoom: docked => askSidebar('dock', docked && settings.dockFoldsSidebar !== false ? false : null) });
+    // Where room is short, a docked preview folds the sidebar away while it shows; the sidebar's own setting comes back after.
+    dockRoom: docked => askSidebar('dock', docked && settings.dockFoldsSidebar !== false && innerWidth < 1600 ? false : null) });
   // What this page says its icon is, before the strip draws its tab.
   if (fileMode && !fetchSource && isMarkdownExt(fileExt ?? '')) learnDoc(rawPath, fileText);
   // The strip: this Chrome tab's working set. Navigation is real, so the

@@ -100,7 +100,8 @@ table.fe-rz-fixed{table-layout:fixed}
 .si{font-size:var(--fs-xs);opacity:0}
 th.c-sz .si{position:absolute}
 th.sorted .si{color:var(--ac);opacity:1}
-.c-nm{width:40%}.c-tp{width:14%}.c-tg{width:14%}.c-sz{width:11%;text-align:right}.c-dt{width:21%}
+/* Shares of the pane, each with an end: on a very wide screen the columns stay beside the names, and the last one takes the rest. */
+.c-nm{width:min(40cqw,900px)}.c-tp{width:min(14cqw,180px)}.c-tg{width:min(14cqw,200px)}.c-sz{width:min(11cqw,120px);text-align:right}
 td.c-tg{white-space:nowrap;overflow:hidden}
 /* With nothing in the folder tagged, the Tags column would only be an empty stripe. */
 #fe.fe-no-tags[data-view="details"] .c-tg{display:none}
@@ -110,8 +111,7 @@ td.c-tg{white-space:nowrap;overflow:hidden}
 .fe-chips .fe-chip-more{flex:none;min-width:0}
 .c-match{display:none;text-align:right;width:72px;color:var(--dm)}
 #fe.fe-has-find-hits[data-view="details"] .c-match{display:table-cell}
-#fe.fe-has-find-hits[data-view="details"] .c-nm{width:42%}
-#fe.fe-has-find-hits[data-view="details"] .c-dt{width:19%}
+#fe.fe-has-find-hits[data-view="details"] .c-nm{width:min(42cqw,900px)}
 .fe-find-snippet{display:block;color:var(--dm);font-size:var(--fs-sm);margin:var(--sp-2) 0 var(--sp-1) 22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fe-find-snippet mark{background:var(--ac);color:var(--bg);border-radius:2px;padding:0 var(--sp-1)}
 .fe-find-badge{margin-left:22px}
@@ -202,7 +202,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-view="gallery"] #fe-gal-rz{display:block}
 #fe #fe-qlook.gal{flex:1;width:auto!important;max-width:none;margin:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;animation:none}
 #fe #fe-qlook.gal #fe-ql-body > .fe-md{margin:0 auto}
-#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size)){display:none}
+#fe #fe-qlook.gal :is(#fe-ql-close,#fe-ql-dock,#fe-ql-rz-side,#fe-ql-size,.bar-sep:has(+ #fe-ql-size),#fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden],.bar-sep:has(+ #fe-ql-cm[hidden] + #fe-ql-ai-btn[hidden])){display:none}
 .fe-gal-card{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:var(--card);border-bottom:1px solid var(--bd)}
 .fe-gal-card[hidden]{display:none}
 .fe-gal-card-in{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center;padding:var(--sp-7)}
@@ -226,7 +226,7 @@ td.c-tp{font-size:var(--fs-md);color:var(--mt)}
 #fe[data-density="2"][data-view="details"] tbody td{padding:var(--sp-4) var(--sp-5)}
 #fe[data-density="2"][data-view="details"] .fe-lnk svg{transform:scale(1.2)}
 #fe[data-density="2"][data-view="details"] :is(.c-tp,.c-tg){display:none}
-#fe[data-density="2"][data-view="details"] .c-nm{width:60%}
+#fe[data-density="2"][data-view="details"] .c-nm{width:min(60cqw,900px)}
 #fe[data-density="4"][data-view="details"] tbody td{padding:var(--sp-2) var(--sp-5)}
 #fe[data-density="5"][data-view="details"] tbody td{padding:var(--sp-1) var(--sp-4);font-size:var(--fs-sm)}
 #fe[data-density="5"][data-view="details"] .fe-lnk svg{transform:scale(.85)}

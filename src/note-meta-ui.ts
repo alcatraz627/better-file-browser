@@ -6,6 +6,9 @@ import { esc, midHtml } from './utils';
 import { openLayer, type Layer } from './layer';
 import { checkHtml, segHtml, upgradeControls, type ValuedEl } from './controls';
 import { openSite } from './nav';
+import { localValue, whenShort } from './note-when';
+import { detailFields, putDetails, type NoteDetails } from './note-speak';
+import { canSpeak, speakInto } from './speak-into';
 
 export const colorDot = (c: NoteColor | null): string => dotIcon(c ? `var(--nc-${c})` : null);
 
@@ -73,11 +76,6 @@ export function openPropsMenu(anchor: HTMLElement, props: NoteProps, apply: Appl
   openMenu = openLayer(menu, { kind: 'popover', anchor, role: 'menu', group: 'menu', focus: menu.querySelector<HTMLElement>('.fe-pm-add input')! });
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** An ISO time as the value a datetime-local box wants, in the person's own clock. */
-const localValue = (iso: string): string => { const d = new Date(iso); return isFinite(+d) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` : ''; };
-/** A time as a short phrase: "Nov 2, 9:00 AM". */
-export const whenShort = (iso: string): string => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const plain = (u: string): string => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 /** The words on a reminder chip: when it rings, that it was missed, or that another device rings it. */
@@ -175,13 +173,21 @@ export function openExpiryMenu(anchor: HTMLElement, props: NoteProps, apply: App
 }
 
 /// The chip row above the editor text: title, pin, colour and tags. Returns a redraw.
-export function mountMetaBar(host: HTMLElement, o: {
-  props: () => NoteProps;
-  /** True while the note has no title of its own yet (a new, empty note). */
-  untitled: () => boolean;
-  setTitle: (v: string) => void;
-  apply: ApplyChange;
-}): () => void {
+export function mountMetaBar(host: HTMLElement, o: NoteDetails): () => void {
+  const card = document.createElement('section');
+  card.className = 'card fe-dp-said'; card.dataset.under = ''; card.hidden = true;
+  card.setAttribute('aria-label', 'What you said');
+  host.after(card);
+  const speak = canSpeak() ? speakInto({
+    button: () => host.querySelector('[data-m="speak"]'), card, tip: 'Say this note’s title, tags or reminder',
+    fields: () => detailFields(o.props(), o.untitled()),
+    put: async fills => {
+      const { rows, undo } = await putDetails(o, fills);
+      draw();
+      return { rows, undo: async () => { const kept = await undo(); draw(); return kept; } };
+    },
+    go: id => host.querySelector<HTMLElement>(id === 'title' ? '#fe-meta-title' : `[data-m="${id}"]`)?.focus(),
+  }) : null;
   const draw = () => {
     const p = o.props();
     const none = o.untitled();
@@ -195,7 +201,9 @@ export function mountMetaBar(host: HTMLElement, o: {
       ${p.agent ? `<span class="chip fe-chip-agent" title="Last edited by an agent">${UI_ICON.ai}<span>${esc(p.agent)}</span></span>` : ''}
       <button class="btn fe-chip-btn fe-chip-exp${p.expires ? ' active' : ''}${p.expires && Date.parse(p.expires) <= Date.now() ? ' expired' : ''}" data-size="sm" data-m="expires" title="${p.expires ? 'After this time the note is listed under Expired. It is never deleted. Click to change.' : 'Set a time after which the note is listed under Expired'}">${UI_ICON.clock}<span>${p.expires ? `${Date.parse(p.expires) <= Date.now() ? 'Expired' : 'Expires'} ${esc(whenShort(p.expires))}` : 'Expiry'}</span></button>
       ${p.expires ? `<button class="btn" data-icon data-size="xs" data-tone="danger" data-m="expires-clear" title="Remove the expiry" aria-label="Remove the expiry">${UI_ICON.close}</button>` : ''}
-      ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ''}`;
+      ${p.url ? `<span class="chip fe-chip-url" title="${esc(p.url)}">${UI_ICON.link}<span class="fe-chip-url-t">${esc(plain(p.url))}</span><button class="btn" data-icon data-size="xs" data-m="url-open" title="Open ${esc(p.url)}" aria-label="Open the link">${UI_ICON.tab}</button><button class="btn" data-icon data-size="xs" data-m="url-copy" title="Copy the link" aria-label="Copy the link">${UI_ICON.copy ?? UI_ICON.link}</button></span>` : ''}
+      ${speak ? `<button class="btn fe-chip-btn" data-size="sm" data-m="speak">${UI_ICON.mic}<span>Speak</span></button>` : ''}`;
+    speak?.paint();
     // The title shows on one line, middle-truncated; a click opens a box holding the whole title.
     const btn = host.querySelector<HTMLButtonElement>('#fe-meta-title');
     btn?.addEventListener('click', () => {
@@ -227,6 +235,7 @@ export function mountMetaBar(host: HTMLElement, o: {
   host.addEventListener('click', async e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-m]');
     if (!b) return;
+    if (b.dataset.m === 'speak') { speak?.toggle(); return; }
     const p = o.props();
     if (b.dataset.m === 'pin') { await o.apply({ pinned: !p.pinned }); draw(); }
     else if (b.dataset.m === 'remind') openReminderMenu(b, p, async c => { const r = await o.apply(c); draw(); return r; });

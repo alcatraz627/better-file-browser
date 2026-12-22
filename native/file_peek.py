@@ -84,7 +84,7 @@ LINE = re.compile(r'^([\w-])\S*\s+\S+\s+\S+\s+\S+\s+(\d+)\s+(\w{3}\s+\d+\s+[\d:]
 def bsdtar_rows(path):
     out, code = bsdtar('-tvf', path)
     if code and not out:
-        raise PeekError('notes_bad_path', 'this is not an archive bfb can read')
+        raise PeekError('notes_bad_path', 'the file is damaged, or not what its name says')
     rows = []
     for l in out.decode('utf-8', 'replace').splitlines():
         m = LINE.match(l)

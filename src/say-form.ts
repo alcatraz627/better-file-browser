@@ -5,7 +5,7 @@
 // is ever submitted.
 import { errorText } from './errors';
 import { frameLook } from './frame-look';
-import { listenInto, saidHead, saidList, saidWords, type SaidAct } from './said-card';
+import { copySaid, listenInto, saidHead, saidList, saidWords, type SaidAct } from './said-card';
 import type { FromFrame, ToFrame } from './say-wire';
 import { localMic, type Mic } from './mic';
 import { unseenMic } from './mic-frame';
@@ -66,7 +66,7 @@ export function startSay(port: chrome.runtime.Port): (m: ToFrame) => void {
     if (act === 'close') close();
     else if (act === 'stop' || act === 'again') toggle();
     else if (act === 'undo') tell({ k: 'undo' });
-    else if (act === 'copy') void navigator.clipboard.writeText(said).then(() => { b!.lastChild!.textContent = 'Copied'; }, () => { b!.lastChild!.textContent = 'Could not copy'; });
+    else if (act === 'copy') copySaid(b!, said);
     else if (b && 'go' in b.dataset) tell({ k: 'go', id: b.dataset.go! });
   });
   // On the key's release, as the find box does: closing takes this page away, and the press has to end somewhere.
