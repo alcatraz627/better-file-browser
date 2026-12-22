@@ -3305,8 +3305,8 @@ ${v}
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       stack.filter((l) => l.kind === "hovercard").forEach((l) => l.close("esc"));
-      const top2 = [...stack].reverse().find((l) => CLOSES[l.kind].esc && !l.opts.keepOnEsc?.());
-      if (!top2) return;
+      const top2 = [...stack].reverse().find((l) => CLOSES[l.kind].esc);
+      if (!top2 || top2.opts.keepOnEsc?.()) return;
       e.preventDefault();
       e.stopPropagation();
       top2.close("esc");
@@ -12675,6 +12675,8 @@ ${end.comment}` : end.comment;
     // Anywhere
     { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true, named: '[data-hp-act="palette"]' },
     { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard", named: '[data-hp-act="keys"]' },
+    { id: "keys-any", group: "Anywhere", title: "Keyboard map, while typing too", keys: ["\u2318/"], own: true, over: true, field: true, icon: "keyboard" },
+    { id: "undo-shown", group: "Anywhere", title: "Undo, while a message offers it", keys: ["\u2318Z"], own: true, over: true, icon: "reset" },
     { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear", named: '[data-hp-act="settings"]' },
     { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true, icon: "keyboard" },
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },
@@ -13211,9 +13213,7 @@ ${end.comment}` : end.comment;
       const left = Math.min(Math.max(4, anchor), innerWidth - t.width - 4);
       tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top2)}px)`;
     }
-    root2.addEventListener("pointerover", (e) => {
-      if (e.pointerType === "touch") return;
-      const el3 = e.target.closest("[title]");
+    const arrive = (el3) => {
       if (!el3 || el3 === target || !root2.contains(el3)) return;
       hide();
       const text2 = el3.getAttribute("title")?.trim();
@@ -13262,6 +13262,16 @@ ${end.comment}` : end.comment;
         tip.classList.add("on");
         place2();
       }, DELAY);
+    };
+    root2.addEventListener("pointerover", (e) => {
+      if (e.pointerType !== "touch") arrive(e.target.closest("[title]"));
+    });
+    root2.addEventListener("focusin", (e) => {
+      const el3 = e.target;
+      if (el3.matches('button[title]:not(.row),[role="button"][title],input[type=checkbox][title]') && el3.matches(":focus-visible")) arrive(el3);
+    });
+    root2.addEventListener("focusout", (e) => {
+      if (e.target === target) hide();
     });
     root2.addEventListener("pointerout", (e) => {
       if (target && !target.contains(e.relatedTarget)) hide();
@@ -13570,6 +13580,11 @@ ${end.comment}` : end.comment;
       } else if (e.key === "Enter") {
         e.preventDefault();
         fire2(at2, e.altKey);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        input.value = "";
+        at2 = 0;
+        paint3();
       } else if (e.key === "Tab") {
         e.preventDefault();
         const ids = TABS.map((t) => t.id);
@@ -13608,7 +13623,7 @@ ${end.comment}` : end.comment;
       paint3();
     }).catch(() => {
     });
-    const layer4 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, onClose: () => {
+    const layer4 = openLayer(box2, { kind: "command", place: "none", focus: input, backdrop: box2, keepOnEsc: () => !!input.value, onClose: () => {
       paletteEl = null;
       closePalette = null;
     } });
@@ -32954,9 +32969,10 @@ th.sorted{color:var(--tx)}
         go2(cur + (e.shiftKey ? -1 : 1));
       } else if (e.key === "Escape") {
         e.preventDefault();
-        input.value = "";
-        mark();
-        input.blur();
+        if (input.value) {
+          input.value = "";
+          mark();
+        } else input.blur();
       }
       e.stopPropagation();
     });
@@ -38210,6 +38226,58 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     } else tree.openLevels(Number(tool.slice(1)), under);
   }
 
+  // src/filter-box.ts
+  function bestMatch(names2, words5) {
+    const w = words5.trim().toLowerCase(), low = names2.map((n) => n?.toLowerCase() ?? null);
+    const at2 = [low.findIndex((n) => n === w || n?.replace(/\.[^.]+$/, "") === w), low.findIndex((n) => !!n?.startsWith(w)), low.findIndex((n) => n !== null)];
+    return at2.find((i3) => i3 >= 0) ?? -1;
+  }
+  function wireFilterBox(input, o) {
+    let moved = false;
+    const pick = () => {
+      if (moved || !input.value.trim()) return;
+      const i3 = bestMatch(o.names(), input.value);
+      if (i3 >= 0) o.select(i3);
+    };
+    const ask = () => {
+      moved = false;
+      o.ask(input.value);
+      void o.ready().then(pick);
+    };
+    input.addEventListener("input", ask);
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        if (input.value) {
+          input.value = "";
+          ask();
+        } else input.blur();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        const step2 = e.key === "ArrowDown" ? 1 : -1, names2 = o.names();
+        let i3 = o.at() < 0 && step2 < 0 ? names2.length : o.at();
+        do
+          i3 += step2;
+        while (i3 >= 0 && i3 < names2.length && names2[i3] === null);
+        if (i3 >= 0 && i3 < names2.length) {
+          moved = true;
+          o.select(i3);
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        void o.ready().then(() => {
+          pick();
+          const i3 = o.at();
+          if (i3 >= 0 && o.names()[i3] !== null) o.open(i3);
+        });
+      }
+    });
+  }
+
   // src/main-surface.ts
   var askedFor2 = null;
   var answer = false;
@@ -39416,16 +39484,6 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     window.addEventListener("hashchange", applyFindFromHash);
     const deepBtn = el("fe-deep-btn");
     const searchEl = el("fe-search");
-    searchEl.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowDown" && e.key !== "Enter") return;
-      e.preventDefault();
-      e.stopPropagation();
-      const first = ls.visible.findIndex((_, i3) => sel.selectable(i3));
-      if (first < 0) return;
-      searchEl.blur();
-      sel.setSel(first);
-      if (e.key === "Enter") go(ls.visible[first].href);
-    });
     function startDeepCrawl() {
       deepReader?.close();
       const seq2 = ++ls.deepSeq;
@@ -39511,22 +39569,17 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
       if (ls.deepOn) startDeepCrawl();
       else applyAll();
     });
-    searchEl.addEventListener("input", function() {
-      stopFind();
-      ls.filter.q = this.value;
-      el("fe-filter-q").value = this.value;
-      if (!reachForFilter()) refreshNameMatches();
-    });
-    searchEl.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      if (searchEl.value) {
-        searchEl.value = "";
-        ls.filter.q = "";
-        el("fe-filter-q").value = "";
+    wireFilterBox(searchEl, {
+      names: () => ls.visible.map((en, i3) => sel.selectable(i3) ? en.name : null),
+      at: () => ls.selIdx,
+      select: (i3) => sel.setSel(i3),
+      open: (i3) => go(ls.visible[i3].href),
+      ready: () => nameFilterReady,
+      ask: (words5) => {
+        stopFind();
+        ls.filter.q = el("fe-filter-q").value = words5;
         if (!reachForFilter()) refreshNameMatches();
       }
-      searchEl.blur();
     });
     el("fe-empty").addEventListener("click", (e) => {
       if (e.target.closest("[data-a]")?.dataset.a !== "clear") return;
@@ -40786,6 +40839,14 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     }
   }
 
+  // src/shared-keys.ts
+  var undoShown = () => [...document.querySelectorAll(".show .fe-toast-act")].find((b) => b.textContent === "Undo");
+  function bindSharedKeys(showKeys) {
+    bind("keys", showKeys);
+    bind("keys-any", showKeys);
+    bind("undo-shown", () => undoShown()?.click(), () => !!undoShown());
+  }
+
   // src/areas.ts
   var list3 = [];
   function declareArea(a) {
@@ -41032,7 +41093,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
     bind("settings", () => app2.openSettings());
     bind("feedback", () => openFeedback());
     bind("search-large", () => app2.openSearch?.());
-    bind("keys", () => app2.openHelp("keys"));
+    bindSharedKeys(() => app2.openHelp("keys"));
     bind("tab-keep", () => app2.strip.keepHere());
     bind("tab-close", () => app2.strip.closeHere());
     bind("tab-pin", () => app2.strip.pinHere());
@@ -45342,6 +45403,62 @@ ${rows2.join("\n")}`, name: name2 };
     });
   }
 
+  // src/result-cursor.ts
+  var idOf = (r) => `${r.dataset.path}:${r.dataset.line ?? ""}`;
+  function resultCursor(rows2, show) {
+    let at2 = "";
+    const row4 = () => {
+      const all2 = rows2();
+      return all2.find((r) => r.classList.contains("on")) ?? all2.find((r) => idOf(r) === at2) ?? all2[0] ?? null;
+    };
+    return {
+      reset: () => {
+        at2 = "";
+      },
+      drawn: () => {
+        const r = row4();
+        if (r) show(r);
+      },
+      step: (by) => {
+        const all2 = rows2(), now2 = row4(), next = now2 && all2[all2.indexOf(now2) + by];
+        if (!next) return;
+        at2 = idOf(next);
+        show(next);
+        next.scrollIntoView({ block: "nearest" });
+      },
+      row: row4,
+      moved: () => at2 !== ""
+    };
+  }
+  function wireResultKeys(box2, input, rows2, cursor, o) {
+    box2.addEventListener("keydown", (e) => {
+      const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (e.target === input) {
+        e.stopPropagation();
+        const row4 = cursor.row();
+        if (e.key === "Escape") {
+          if (o.clear()) e.preventDefault();
+          else o.leave();
+          return;
+        }
+        if (e.key !== "Enter" && (!by || !row4 && by < 0)) return;
+        e.preventDefault();
+        if (by) {
+          if (row4) cursor.step(by);
+          else rows2()[0]?.focus();
+        } else if (row4 && o.ready()) o.open(row4);
+        else o.run();
+        return;
+      }
+      const all2 = rows2(), i3 = all2.indexOf(document.activeElement);
+      if (i3 < 0 || !by) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (by < 0 && i3 === 0) input.focus();
+      else all2[Math.min(all2.length - 1, i3 + by)].focus();
+    });
+  }
+
   // src/search-client.ts
   function startSearch(q2, sink) {
     let over = false;
@@ -45527,6 +45644,10 @@ ${rows2.join("\n")}`, name: name2 };
     ["path:src", "Only paths holding this"],
     ["in:everywhere", "Or project, notes, ~/Code"]
   ];
+  function paintIdle() {
+    const past = (label, list4, drop2) => list4.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list4.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
+    return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
+  }
   function initSearch(app2) {
     const box2 = document.getElementById("fe-srch");
     if (!box2) return;
@@ -45663,6 +45784,8 @@ ${rows2.join("\n")}`, name: name2 };
       opened3 = "";
       running2 = false;
       unfolded.clear();
+      cursor.reset();
+      old = true;
       if (isIdle(q2) || patternFault(q2)) {
         paint3();
         keep();
@@ -45708,6 +45831,9 @@ ${rows2.join("\n")}`, name: name2 };
     const remember = () => {
       if (!isIdle(q2)) recentPref.set([toText(q2), ...recentPref.get().filter((t) => t !== toText(q2))].slice(0, 12));
     };
+    const rows2 = () => [...list4.querySelectorAll("a.row,button.row")];
+    let old = false;
+    const cursor = resultCursor(() => rows2().filter((r) => r.dataset.path), (row4) => void preview(row4));
     const scroller2 = () => layer4 ? list4 : document.getElementById("fe-lenses") ?? list4;
     const onlyNames = () => {
       const inText = new Set(files2.map((f) => f.path));
@@ -45739,10 +45865,6 @@ ${rows2.join("\n")}`, name: name2 };
       const lines = all2 ? f.lines : best.sort((a, b) => a.n - b.n), more = f.lines.length - lines.length;
       return lines.map((l) => lineRow(f, l)).join("") + (more > 0 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-unfold="${esc(f.path)}">${more} more</button>` : "");
     };
-    function paintIdle() {
-      const past = (label, list5, drop2) => list5.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list5.map((t) => `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === "Saved" ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop2}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join("")}` : "";
-      return past("Saved", starPref.get(), "unstar") + past("Recent", recentPref.get().slice(0, 6), "unrecent") + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join("")}</div>`;
-    }
     function paint3() {
       paintStatus();
       if (isIdle(q2)) {
@@ -45762,6 +45884,8 @@ ${rows2.join("\n")}`, name: name2 };
         q2.ignored ? "" : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`
       ].join("")}</div>`;
       if (key) [...list4.querySelectorAll("[data-path]")].find((r) => r.dataset.path === key && r.dataset.line === ln2)?.focus({ preventScroll: true });
+      if (files2.length || names2.length || end) old = false;
+      cursor.drawn();
     }
     const win2 = document.createElement("div");
     win2.className = "fe-dlg fe-srch-win";
@@ -45773,13 +45897,15 @@ ${rows2.join("\n")}`, name: name2 };
       if (t === "Esc") layer4?.close("esc");
     } });
     wireSize($("[data-sizes]"), pv(".fe-srch-box"), "search");
-    let pvRow = null, pvSeq = 0;
+    let pvAt = "", pvSeq = 0;
     async function preview(row4) {
-      if (row4 === pvRow || !row4.dataset.path) return;
-      pvRow = row4;
-      const mine2 = ++pvSeq, path = row4.dataset.path, body = pv(".fe-srch-pv-b");
+      if (!row4.dataset.path) return;
       list4.querySelectorAll(".on").forEach((r2) => r2.classList.remove("on"));
       row4.classList.add("on");
+      const at2 = `${run2} ${row4.dataset.path}:${row4.dataset.line ?? ""}`;
+      if (!layer4 || at2 === pvAt) return;
+      pvAt = at2;
+      const mine2 = ++pvSeq, path = row4.dataset.path, body = pv(".fe-srch-pv-b");
       pv(".fe-srch-pv-h").hidden = false;
       pv(".fe-srch-pv-n").textContent = base3(path);
       pv(".fe-srch-pv-h .fe-srch-dir").textContent = short(dirOf4(path));
@@ -45829,13 +45955,12 @@ ${rows2.join("\n")}`, name: name2 };
           back2.insertBefore(box2, next);
           win2.remove();
           layer4 = null;
-          pvRow = null;
+          pvAt = "";
           view.clear();
           pv(".fe-srch-pv-h").hidden = true;
         }
       });
-      const first = list4.querySelector(".on[data-path]") ?? list4.querySelector("[data-path]");
-      if (first) void preview(first);
+      cursor.drawn();
     }
     app2.openSearch = (words5) => {
       if (words5 !== void 0) set3({ words: words5 });
@@ -45865,36 +45990,26 @@ ${rows2.join("\n")}`, name: name2 };
         void search2();
       }, 220);
     });
-    const rows2 = () => [...list4.querySelectorAll("a.row,button.row")];
-    box2.addEventListener("keydown", (e) => {
-      if (e.target === input) {
-        e.stopPropagation();
-        if (e.key === "Enter") {
-          e.preventDefault();
-          clearTimeout(timer3);
-          input.value = input.value.trim();
-          set3({ words: input.value });
-          input.value = q2.words;
-          remember();
-        } else if (e.key === "ArrowDown") {
-          const r = rows2()[0];
-          if (r) {
-            e.preventDefault();
-            r.focus();
-          }
-        } else if (e.key === "Escape" && (input.value || hasFilters(q2))) {
-          e.preventDefault();
+    wireResultKeys(box2, input, rows2, cursor, {
+      // Words not searched yet, and results kept from before, are searched before anything is opened.
+      ready: () => input.value.trim() === q2.words && (cursor.moved() || !old),
+      open: openRow,
+      run: () => {
+        clearTimeout(timer3);
+        input.value = input.value.trim();
+        set3({ words: input.value });
+        input.value = q2.words;
+        remember();
+      },
+      clear: () => {
+        const some = !!input.value || hasFilters(q2);
+        if (some) {
           input.value = "";
           set3({ words: "", ...NO_FILTERS });
-        } else if (e.key === "Escape") layer4?.close("esc");
-        return;
-      }
-      const all2 = rows2(), i3 = all2.indexOf(document.activeElement);
-      if (i3 < 0 || e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.key === "ArrowUp" && i3 === 0) input.focus();
-      else all2[Math.min(all2.length - 1, i3 + (e.key === "ArrowDown" ? 1 : -1))].focus();
+        }
+        return some;
+      },
+      leave: () => layer4?.close("esc")
     });
     list4.addEventListener("focusin", (e) => {
       const r = e.target.closest("a.row");
@@ -46021,7 +46136,8 @@ ${rows2.join("\n")}`, name: name2 };
       paint3();
     });
     pv("[data-open]").addEventListener("click", () => {
-      if (pvRow) openRow(pvRow);
+      const row4 = cursor.row();
+      if (row4) openRow(row4);
     });
     let back = null;
     try {
@@ -46038,6 +46154,7 @@ ${rows2.join("\n")}`, name: name2 };
     }
     paintForm();
     paint3();
+    old = true;
     let asked = false;
     document.addEventListener("bfb-lens", (e) => {
       if (e.detail !== "search") return;

@@ -56,12 +56,13 @@ The key then works, and the tooltip, badge, menu, Settings, palette, Help and ke
 
 ## For keys across every app
 
-The other apps (decision pages, Switchboard, the terminal tools) should follow bfb on these points:
+The one list of keys and behaviours the owner's apps share is `~/.claude/conventions/shared-keys.md`. bfb keeps to it. What it means here:
 
-- Each action gets one row holding its name, icon, keys, place and control, and anything that shows a key reads that row.
-- The shared keys are ⌘K for the command palette, `?` for the keyboard map, `,` for settings, Esc to close or step back, and `[` and `]` for previous and next. Two of these already match the examples you gave: comma for settings and ⌘K for the command bar.
-- Dark or light is `t` everywhere, as on decision pages. Keeping a tab, which used `t`, moved to `m`.
-- Key use is worth having in every app, because it shows which keys people actually need.
+- Every search box answers the same way: the best match is selected while you type, ↑ ↓ move the selection and the cursor stays in the box, Enter opens it, the first Esc clears and the second leaves. The listing's filter does it in `src/filter-box.ts`, the search window in `src/result-cursor.ts`, find on a page in `src/find-in-page.ts`.
+- ⌘/ shows the keys from anywhere, typing included, and ⌘Z runs an Undo while a message offers one. Both are in `src/shared-keys.ts`.
+- A tooltip opens on a button reached with Tab as well as under the pointer.
+- ⌘F is ours in a folder. On a file page Chrome's own find opens, and `/` is bfb's.
+- 1 to 9 pick an option on a decision page. In a folder a number follows a letter: `e` for a tab, `g` for a list, `v` for a depth.
 
 ## Settled
 

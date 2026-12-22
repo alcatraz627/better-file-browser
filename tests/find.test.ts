@@ -1,3 +1,4 @@
+import { bestMatch } from '../src/filter-box';
 import { describe, it, expect } from 'vitest';
 import { EMPTY_FIND, isEmptyFind, isTextCandidate, searchContents, scanContent, textPatternError, findToHash, findFromHash, folderHash, lookFromHash, describeFind, isViewPath } from '../src/find';
 import { renderHitSnippet } from '../src/render';
@@ -107,5 +108,16 @@ describe('saved view hash', () => {
     expect(findFromHash(findToHash(q))).toEqual(q);
     expect(describeFind(q)).toBe('folders');
     expect(findFromHash('#find=' + encodeURIComponent(JSON.stringify({ kind: 'bogus', name: 'x' })))!.kind).toBeUndefined();
+  });
+});
+
+describe('the best match in the filter box', () => {
+  const names = [null, 'plan-old.md', 'my plan.md', 'plan.md', 'planning'];
+  it('is the exact name, then one that starts with the words, then the first', () => {
+    expect(bestMatch(names, 'plan')).toBe(3);
+    expect(bestMatch(names, 'PLAN.md')).toBe(3);
+    expect(bestMatch(names, 'plann')).toBe(4);
+    expect(bestMatch(names, 'old')).toBe(1);
+    expect(bestMatch([null], 'old')).toBe(-1);
   });
 });

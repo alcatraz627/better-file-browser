@@ -247,8 +247,9 @@ function wire(): void {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     stack.filter(l => l.kind === 'hovercard').forEach(l => l.close('esc'));
-    const top = [...stack].reverse().find(l => CLOSES[l.kind].esc && !l.opts.keepOnEsc?.());
-    if (!top) return;
+    // One that keeps itself open has its own use for the key; it does not pass to the layer under it.
+    const top = [...stack].reverse().find(l => CLOSES[l.kind].esc);
+    if (!top || top.opts.keepOnEsc?.()) return;
     e.preventDefault(); e.stopPropagation();
     top.close('esc');
   }, true);

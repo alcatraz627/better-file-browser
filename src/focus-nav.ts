@@ -8,6 +8,7 @@ import { KEYMAP, type Scope } from './keymap';
 import { settingItems, settingRows, helpRows } from './setting-actions';
 import { countUse, controlOf } from './key-use';
 import { onKeysChange } from './key-overrides';
+import { bindSharedKeys } from './shared-keys';
 import { bind, bindButtons, listenForKeys, setContext, togglePalette, paletteOpen, runCommand, addPaletteSource, rowOfButton } from './commands';
 import { isWebPath } from './places';
 import { listingShown } from './main-surface';
@@ -220,7 +221,7 @@ export function initFocusNav(app: App): void {
   bind('settings', () => app.openSettings());
   bind('feedback', () => openFeedback());
   bind('search-large', () => app.openSearch?.());
-  bind('keys', () => app.openHelp('keys'));
+  bindSharedKeys(() => app.openHelp('keys'));
   bind('tab-keep', () => app.strip.keepHere());
   bind('tab-close', () => app.strip.closeHere());
   bind('tab-pin', () => app.strip.pinHere());

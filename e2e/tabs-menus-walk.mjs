@@ -185,7 +185,7 @@ try {
   await sleep(150);
   const titles = await page.$$eval('.fe-pal-i .fe-pal-t', r => r.map(x => x.textContent));
   check(titles[0] === 'Settings' && !titles.includes('Copy selected paths'), `"sett" finds Settings and not scattered letters: ${titles.join(' | ')}`);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
   for (const w of [1400, 520]) {
     await page.setViewport({ width: w, height: 900 });
     await open();
@@ -194,7 +194,7 @@ try {
     const chips = await page.$eval('.fe-pal-tabs', el => { const box = el.getBoundingClientRect(); return { clipped: el.scrollWidth > el.clientWidth, out: [...el.children].filter(c => { const r = c.getBoundingClientRect(); return r.right > box.right + 1 || r.left < box.left - 1; }).map(c => c.textContent) }; });
     check(!chips.clipped && chips.out.length === 0, `at ${w}px every palette chip is in view${chips.out.length ? ': out ' + chips.out.join(',') : ''}`);
     if (w === 520) await shot(page, 'tabs-menus-palette-narrow');
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await sleep(150);
   }
 } finally { await h2.close(); }

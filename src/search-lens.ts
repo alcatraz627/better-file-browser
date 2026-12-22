@@ -11,6 +11,7 @@ import { ago } from './dp-lens';
 import { mountFileView } from './file-view';
 import { icoPath, PI } from './icons';
 import { openLayer, type Layer } from './layer';
+import { resultCursor, wireResultKeys } from './result-cursor';
 import { go as openIn } from './nav';
 import { notes, type FoundFile, type FoundName, type SearchEnd } from './notes';
 import { wireSize } from './panel-size';
@@ -57,6 +58,14 @@ const EXAMPLES: [string, string][] = [
   ['"exact words"', 'Together, as typed'], ['-draft', 'Leave these files out'], ['/v\\d+/', 'A pattern'],
   ['kind:docs', 'Or code, data, md, ts'], ['changed:7d', 'Or today, 2w, 2026-12-01'], ['path:src', 'Only paths holding this'], ['in:everywhere', 'Or project, notes, ~/Code'],
 ];
+
+/** What an empty box offers: kept and recent searches, then ways to narrow one down. */
+function paintIdle(): string {
+  const past = (label: string, list: string[], drop: string) => list.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list.map(t =>
+    `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === 'Saved' ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join('')}` : '';
+  return past('Saved', starPref.get(), 'unstar') + past('Recent', recentPref.get().slice(0, 6), 'unrecent')
+    + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join('')}</div>`;
+}
 
 export function initSearch(app: App): void {
   const box = document.getElementById('fe-srch');
@@ -181,7 +190,7 @@ export function initSearch(app: App): void {
     clearTimeout(timer);
     const mine = ++run;
     files = []; names = []; end = null; extra = ''; beside = []; shown = PAGE; allNames = false; opened = ''; running = false;
-    unfolded.clear();
+    unfolded.clear(); cursor.reset(); old = true;
     if (isIdle(q) || patternFault(q)) { paint(); keep(); return; }
     running = true;
     // The old results stay until the first new ones, so typing does not blink.
@@ -210,6 +219,10 @@ export function initSearch(app: App): void {
     nowPref.set(isIdle(q) ? '' : text);
   };
   const remember = () => { if (!isIdle(q)) recentPref.set([toText(q), ...recentPref.get().filter(t => t !== toText(q))].slice(0, 12)); };
+  const rows = () => [...list.querySelectorAll<HTMLElement>('a.row,button.row')];
+  // An opened result is the selection the next time the list is drawn.
+  let old = false;
+  const cursor = resultCursor(() => rows().filter(r => r.dataset.path), row => void preview(row));
   const scroller = () => layer ? list : (document.getElementById('fe-lenses') ?? list);
 
   const onlyNames = () => { const inText = new Set(files.map(f => f.path)); return names.filter(n => !inText.has(n.path)); };
@@ -241,12 +254,6 @@ export function initSearch(app: App): void {
     const lines = all ? f.lines : best.sort((a, b) => a.n - b.n), more = f.lines.length - lines.length;
     return lines.map(l => lineRow(f, l)).join('') + (more > 0 ? `<button type="button" class="btn fe-srch-more" data-size="sm" data-unfold="${esc(f.path)}">${more} more</button>` : '');
   };
-  function paintIdle(): string {
-    const past = (label: string, list: string[], drop: string) => list.length ? `<div class="sect fe-srch-sect" data-level="group">${label}</div>${list.map(t =>
-      `<div class="fe-srch-past"><button type="button" class="row" data-again="${esc(t)}">${label === 'Saved' ? line(LINE_ICON.bm, 14) : UI_ICON.clock}<span class="fe-sl">${esc(t)}</span></button><button type="button" class="btn" data-icon data-size="xs" data-${drop}="${esc(t)}" title="Forget" aria-label="Forget ${esc(t)}">${UI_ICON.close}</button></div>`).join('')}` : '';
-    return past('Saved', starPref.get(), 'unstar') + past('Recent', recentPref.get().slice(0, 6), 'unrecent')
-      + `<div class="sect fe-srch-sect" data-level="group">Narrow it down</div><div class="fe-srch-ex">${EXAMPLES.map(([t, what]) => `<button type="button" class="row" data-add="${esc(t)}"><code>${esc(t)}</code><span>${esc(what)}</span></button>`).join('')}</div>`;
-  }
   function paint(): void {
     paintStatus();
     if (isIdle(q)) { list.innerHTML = paintIdle(); return; }
@@ -265,6 +272,8 @@ export function initSearch(app: App): void {
       hasFilters(q) || q.where !== 'all' ? `<button type="button" class="btn" data-size="sm" data-wider="filters" title="Search again without filters">${GLYPH.filter}Clear filters</button>` : '',
       q.ignored ? '' : `<button type="button" class="btn" data-size="sm" data-wider="ignored" title="Files git ignores, and packages">${UI_ICON.eye}Ignored files</button>`].join('')}</div>`;
     if (key) [...list.querySelectorAll<HTMLElement>('[data-path]')].find(r => r.dataset.path === key && r.dataset.line === ln)?.focus({ preventScroll: true });
+    if (files.length || names.length || end) old = false;
+    cursor.drawn();
   }
 
   const win = document.createElement('div');
@@ -274,13 +283,15 @@ export function initSearch(app: App): void {
   const pv = <T extends HTMLElement = HTMLElement>(s: string) => win.querySelector<T>(s)!;
   const view = mountFileView({ body: pv('.fe-srch-pv-b'), modes: pv('.fe-srch-pv-h [data-modes]'), notify: app.toast, onText: () => {}, onKey: t => { if (t === 'Esc') layer?.close('esc'); } });
   wireSize($('[data-sizes]'), pv('.fe-srch-box'), 'search');
-  let pvRow: HTMLElement | null = null, pvSeq = 0;
+  let pvAt = '', pvSeq = 0;
   async function preview(row: HTMLElement): Promise<void> {
-    if (row === pvRow || !row.dataset.path) return;
-    pvRow = row;
-    const mine = ++pvSeq, path = row.dataset.path, body = pv('.fe-srch-pv-b');
+    if (!row.dataset.path) return;
     list.querySelectorAll('.on').forEach(r => r.classList.remove('on'));
     row.classList.add('on');
+    const at = `${run} ${row.dataset.path}:${row.dataset.line ?? ''}`;
+    if (!layer || at === pvAt) return;
+    pvAt = at;
+    const mine = ++pvSeq, path = row.dataset.path, body = pv('.fe-srch-pv-b');
     pv('.fe-srch-pv-h').hidden = false;
     pv('.fe-srch-pv-n').textContent = base(path);
     pv('.fe-srch-pv-h .fe-srch-dir').textContent = short(dirOf(path));
@@ -308,10 +319,9 @@ export function initSearch(app: App): void {
     pv('.fe-srch-left').append(box!);
     layer = openLayer(win, {
       kind: 'dialog', place: 'none', focus: input, backdrop: pv('.fe-dlg-bg'), keepOnEsc: () => !!sheetLayer?.open,
-      onClose: () => { back.insertBefore(box!, next); win.remove(); layer = null; pvRow = null; view.clear(); pv('.fe-srch-pv-h').hidden = true; },
+      onClose: () => { back.insertBefore(box!, next); win.remove(); layer = null; pvAt = ''; view.clear(); pv('.fe-srch-pv-h').hidden = true; },
     });
-    const first = list.querySelector<HTMLElement>('.on[data-path]') ?? list.querySelector<HTMLElement>('[data-path]');
-    if (first) void preview(first);
+    cursor.drawn();
   }
   app.openSearch = words => { if (words !== undefined) set({ words }); openLarge(); };
 
@@ -336,20 +346,13 @@ export function initSearch(app: App): void {
       void search();
     }, 220);
   });
-  const rows = () => [...list.querySelectorAll<HTMLElement>('a.row,button.row')];
-  box.addEventListener('keydown', e => {
-    if (e.target === input) {
-      e.stopPropagation();
-      if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); input.value = input.value.trim(); set({ words: input.value }); input.value = q.words; remember(); }
-      else if (e.key === 'ArrowDown') { const r = rows()[0]; if (r) { e.preventDefault(); r.focus(); } }
-      else if (e.key === 'Escape' && (input.value || hasFilters(q))) { e.preventDefault(); input.value = ''; set({ words: '', ...NO_FILTERS }); }
-      else if (e.key === 'Escape') layer?.close('esc');
-      return;
-    }
-    const all = rows(), i = all.indexOf(document.activeElement as HTMLElement);
-    if (i < 0 || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.key === 'ArrowUp' && i === 0) input.focus(); else all[Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))].focus();
+  wireResultKeys(box, input, rows, cursor, {
+    // Words not searched yet, and results kept from before, are searched before anything is opened.
+    ready: () => input.value.trim() === q.words && (cursor.moved() || !old),
+    open: openRow,
+    run: () => { clearTimeout(timer); input.value = input.value.trim(); set({ words: input.value }); input.value = q.words; remember(); },
+    clear: () => { const some = !!input.value || hasFilters(q); if (some) { input.value = ''; set({ words: '', ...NO_FILTERS }); } return some; },
+    leave: () => layer?.close('esc'),
   });
   list.addEventListener('focusin', e => { const r = (e.target as Element).closest<HTMLElement>('a.row'); if (layer && r) void preview(r); });
   list.addEventListener('dblclick', e => { const r = (e.target as Element).closest<HTMLElement>('a.row'); if (layer && r) openRow(r); });
@@ -403,7 +406,7 @@ export function initSearch(app: App): void {
   });
   where.addEventListener('change', () => set({ where: where.value as Where }));
   sort.addEventListener('change', () => { sortPref.set(sort.value); paint(); });
-  pv('[data-open]').addEventListener('click', () => { if (pvRow) openRow(pvRow); });
+  pv('[data-open]').addEventListener('click', () => { const row = cursor.row(); if (row) openRow(row); });
 
   // Coming to a page from a result shows the list as it was left. A search of "this folder" stays with the folder it was made in.
   let back: Kept | null = null;
@@ -417,6 +420,7 @@ export function initSearch(app: App): void {
   }
   paintForm();
   paint();
+  old = true;
   let asked = false;
   document.addEventListener('bfb-lens', e => {
     if ((e as CustomEvent).detail !== 'search') return;

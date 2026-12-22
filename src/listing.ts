@@ -10,6 +10,7 @@ import type { FindQuery, ContentHit } from './find';
 import { el, els } from './el';
 import { fileHref, esc, fmtSize, fullPath, copyToClipboard } from './utils';
 import { keyCap } from './key-overrides';
+import { wireFilterBox } from './filter-box';
 import { holdScroll } from './scroll-hold';
 import {
   viewPref, densityPref, hiddenPref, textPref, getColWidths, saveColWidths, getSaved, getTags, saveSaved,
@@ -879,18 +880,6 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   // Deep search: the listing source becomes the crawled subtree.
   const deepBtn = el('fe-deep-btn');
   const searchEl = el<HTMLInputElement>('fe-search');
-  // From the filter box, ↓ goes to the rows and ↩ opens the first match. The Parent Directory
-  // row stays listed under any filter, so it has to be skipped or ↩ would climb a folder.
-  searchEl.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowDown' && e.key !== 'Enter') return;
-    e.preventDefault();
-    e.stopPropagation();
-    const first = ls.visible.findIndex((_, i) => sel.selectable(i));
-    if (first < 0) return;
-    searchEl.blur();
-    sel.setSel(first);
-    if (e.key === 'Enter') go(ls.visible[first].href);
-  });
   function startDeepCrawl(): void {
     deepReader?.close();
     const seq = ++ls.deepSeq;
@@ -956,22 +945,14 @@ export function initListing(app: App, all: Entry[], init: { view: string; densit
   });
 
   // The quick filter box mirrors the filter bar's name field.
-  searchEl.addEventListener('input', function () {
-    stopFind();
-    ls.filter.q = this.value;
-    el<HTMLInputElement>('fe-filter-q').value = this.value;
-    if (!reachForFilter()) refreshNameMatches();
-  });
-  searchEl.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();
-    if (searchEl.value) {
-      searchEl.value = '';
-      ls.filter.q = '';
-      el<HTMLInputElement>('fe-filter-q').value = '';
+  wireFilterBox(searchEl, {
+    names: () => ls.visible.map((en, i) => sel.selectable(i) ? en.name : null),
+    at: () => ls.selIdx, select: i => sel.setSel(i), open: i => go(ls.visible[i].href), ready: () => nameFilterReady,
+    ask: words => {
+      stopFind();
+      ls.filter.q = el<HTMLInputElement>('fe-filter-q').value = words;
       if (!reachForFilter()) refreshNameMatches();
-    }
-    searchEl.blur();
+    },
   });
   // The empty listing's Clear drops every filter: name, type and text search.
   el('fe-empty').addEventListener('click', e => {

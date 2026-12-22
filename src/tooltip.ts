@@ -75,10 +75,7 @@ export function initTooltips(root: HTMLElement): void {
     tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }
 
-  root.addEventListener('pointerover', e => {
-    // A finger does not rest on a control, so its tip would only sit over the page after a tap.
-    if (e.pointerType === 'touch') return;
-    const el = (e.target as Element).closest<HTMLElement>('[title]');
+  const arrive = (el: HTMLElement | null): void => {
     if (!el || el === target || !root.contains(el)) return;
     hide();
     const text = el.getAttribute('title')?.trim();
@@ -128,7 +125,17 @@ export function initTooltips(root: HTMLElement): void {
       tip.classList.add('on');
       place();
     }, DELAY);
+  };
+  root.addEventListener('pointerover', e => {
+    // A finger does not rest on a control, so its tip would only sit over the page after a tap.
+    if (e.pointerType !== 'touch') arrive((e.target as Element).closest<HTMLElement>('[title]'));
   });
+  // Reached with the keyboard, a control says the same. Rows and text boxes are left out: moving through a list is not asking what each one is.
+  root.addEventListener('focusin', e => {
+    const el = e.target as HTMLElement;
+    if (el.matches('button[title]:not(.row),[role="button"][title],input[type=checkbox][title]') && el.matches(':focus-visible')) arrive(el);
+  });
+  root.addEventListener('focusout', e => { if (e.target === target) hide(); });
   root.addEventListener('pointerout', e => {
     if (target && !target.contains(e.relatedTarget as Node)) hide();
   });

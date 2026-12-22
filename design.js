@@ -4901,8 +4901,8 @@ th.sorted{color:var(--tx)}
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       stack.filter((l) => l.kind === "hovercard").forEach((l) => l.close("esc"));
-      const top = [...stack].reverse().find((l) => CLOSES[l.kind].esc && !l.opts.keepOnEsc?.());
-      if (!top) return;
+      const top = [...stack].reverse().find((l) => CLOSES[l.kind].esc);
+      if (!top || top.opts.keepOnEsc?.()) return;
       e.preventDefault();
       e.stopPropagation();
       top.close("esc");
@@ -5305,6 +5305,8 @@ th.sorted{color:var(--tx)}
     // Anywhere
     { id: "palette", group: "Anywhere", title: "Command palette", keys: ["\u2318K"], own: true, over: true, named: '[data-hp-act="palette"]' },
     { id: "keys", group: "Anywhere", title: "Keyboard map", keys: ["?"], own: true, over: true, button: "#fe-help-btn", icon: "keyboard", named: '[data-hp-act="keys"]' },
+    { id: "keys-any", group: "Anywhere", title: "Keyboard map, while typing too", keys: ["\u2318/"], own: true, over: true, field: true, icon: "keyboard" },
+    { id: "undo-shown", group: "Anywhere", title: "Undo, while a message offers it", keys: ["\u2318Z"], own: true, over: true, icon: "reset" },
     { id: "settings", group: "Anywhere", title: "Settings", keys: [","], own: true, over: true, button: "#fe-settings-btn", icon: "pi:gear", named: '[data-hp-act="settings"]' },
     { id: "hints", group: "Anywhere", title: "Show keys on screen", keys: ["hold \u2325"], own: true, over: true, fixed: true, icon: "keyboard" },
     { id: "area-next", group: "Anywhere", title: "Next area", keys: ["F6", "\u2303`"], own: true, over: true, icon: "stack" },

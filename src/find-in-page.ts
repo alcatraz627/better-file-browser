@@ -111,7 +111,7 @@ export function attachFind(page: HTMLElement, input: HTMLInputElement, count: HT
   input.addEventListener('input', mark);
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); go(cur + (e.shiftKey ? -1 : 1)); }
-    else if (e.key === 'Escape') { e.preventDefault(); input.value = ''; mark(); input.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); if (input.value) { input.value = ''; mark(); } else input.blur(); }
     e.stopPropagation();   // page keys must not fire while typing
   });
   prev.addEventListener('click', () => go(cur - 1));

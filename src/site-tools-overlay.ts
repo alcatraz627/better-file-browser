@@ -76,7 +76,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The panel and the spoken form's card. Both hang from the top, so their buttons stay put as they grow and shrink. */
 .root > aside { position: fixed; top: 12px; right: 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--shadow); pointer-events: auto; z-index: 3; }
-.panel { height: 420px; max-height: calc(100vh - 24px); width: min(340px, calc(100vw - 24px)); overflow: hidden; }
+.panel { height: 60vh; max-height: calc(100vh - 24px); width: min(340px, calc(100vw - 24px)); overflow: hidden; }
 .say { width: min(380px, calc(100vw - 24px)); overflow: hidden; }
 aside > iframe { display: block; width: 100%; border: 0; color-scheme: normal; background: transparent; }
 .panel > iframe { height: 100%; }

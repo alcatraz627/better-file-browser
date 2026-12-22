@@ -287,6 +287,8 @@ export function openPalette(prefill = ''): void {
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % Math.max(1, shown.length); paint(); }
     else if (e.key === 'Enter') { e.preventDefault(); fire(at, e.altKey); }
+    // The first Esc clears the words and the second closes, so a press too many never reaches the box underneath.
+    else if (e.key === 'Escape') { e.preventDefault(); input.value = ''; at = 0; paint(); }
     else if (e.key === 'Tab') {
       // Tab and Shift+Tab walk the tabs, skipping the empty ones.
       e.preventDefault();
@@ -307,6 +309,6 @@ export function openPalette(prefill = ''): void {
   paint();
   for (const p of late) p.then(r => { if (paletteEl !== box) return; items.push(...r); paint(); }).catch(() => { /* that tab stays empty */ });
   // The palette sits over every other layer; focus goes back to where it was when it closes.
-  const layer = openLayer(box, { kind: 'command', place: 'none', focus: input, backdrop: box, onClose: () => { paletteEl = null; closePalette = null; } });
+  const layer = openLayer(box, { kind: 'command', place: 'none', focus: input, backdrop: box, keepOnEsc: () => !!input.value, onClose: () => { paletteEl = null; closePalette = null; } });
   closePalette = () => layer.close('api');
 }

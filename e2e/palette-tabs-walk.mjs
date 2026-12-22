@@ -48,6 +48,9 @@ try {
   const noLead = await find('Preview');
   check(noLead !== 'Preview', `Preview is not offered with nothing selected: ${noLead || 'none'}`);
   await page.keyboard.press('Escape');
+  check(await page.$eval('.fe-pal input', i => i.value) === '', 'the first Esc clears what was typed');
+  await page.keyboard.press('Escape');
+  check(!(await page.$('.fe-pal')), 'and the second closes the palette');
   // With a file selected, Preview is offered and runs.
   await page.keyboard.press('End');
   await open();

@@ -101,7 +101,11 @@ try {
 
   // Opening a result lands on the line and keeps the list.
   await ask('pump room');
-  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+  const picked = () => page.evaluate(() => ({ focus: document.activeElement?.id, at: [...document.querySelectorAll('#fe-srch-list a.row')].findIndex(r => r.classList.contains('on')) }));
+  const best = await picked();
+  await page.keyboard.press('ArrowDown');
+  const next = await picked();
+  check(best.at === 0 && next.at === 1 && next.focus === 'fe-srch-q', `the best match is selected, and the arrows move on from it with the cursor in the box: ${JSON.stringify([best, next])}`);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => /plan\.md#L123$/.test(location.href), { timeout: 10000 }).catch(() => null);
   await page.waitForSelector('#fe-page .fe-md p', { timeout: 10000 }).catch(() => null);

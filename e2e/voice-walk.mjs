@@ -125,6 +125,7 @@ try {
   await key('Enter', 'Meta');
   check(await until(() => page.$eval('.fe-pal-q input', i => i.value).catch(() => '')) === 'The plans folder, please.', 'Open looks for it by name');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');   // the first clears the words, the second closes
 
   await turn('.fe-talk', 'Feedback: the tabs jump when I scroll.');
   await page.keyboard.press('Enter');

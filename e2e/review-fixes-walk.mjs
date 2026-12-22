@@ -224,11 +224,8 @@ try {
   await page.focus('#fe-search');
   await page.keyboard.type('long');
   await wait(300);
-  await page.keyboard.press('ArrowDown');
-  await wait(150);
   const sel = await page.evaluate(() => ({ focus: document.activeElement?.id, row: document.querySelector('#fe-scroll [data-idx].selected')?.textContent?.includes('long') }));
-  check(sel.focus !== 'fe-search' && sel.row, `↓ in the filter box goes to the rows: ${JSON.stringify(sel)}`);
-  await page.focus('#fe-search');
+  check(sel.focus === 'fe-search' && sel.row, `typing in the filter box selects the best match and keeps the cursor: ${JSON.stringify(sel)}`);
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.keyboard.press('Enter')]);
   await page.waitForSelector('.fe-md');
   check(page.url().endsWith('/long.md'), `↩ in the filter box opens the first match, not the parent: ${page.url()}`);

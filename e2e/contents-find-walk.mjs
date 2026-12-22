@@ -77,8 +77,10 @@ try {
     const none = await page.$eval('#fe-ff-n', el => ({ t: el.textContent, cls: el.className }));
     check(none.t === 'No match' && none.cls === 'none', `${theme}: no match says so: ${JSON.stringify(none)}`);
     await page.keyboard.press('Escape');
-    const cleared = await page.evaluate(() => ({ marks: document.querySelectorAll('#fe-page mark.fe-ff-hit').length, q: document.getElementById('fe-ff-q').value, text: document.querySelector('#fe-page .fe-md p').textContent }));
-    check(cleared.marks === 0 && cleared.q === '' && cleared.text === 'Intro about apples.', `${theme}: Esc clears the marks and leaves the text whole: ${JSON.stringify(cleared)}`);
+    const cleared = await page.evaluate(() => ({ marks: document.querySelectorAll('#fe-page mark.fe-ff-hit').length, q: document.getElementById('fe-ff-q').value, in: document.activeElement?.id === 'fe-ff-q', text: document.querySelector('#fe-page .fe-md p').textContent }));
+    await page.keyboard.press('Escape');
+    const left = await page.evaluate(() => document.activeElement?.id !== 'fe-ff-q');
+    check(cleared.in && left && cleared.marks === 0 && cleared.q === '' && cleared.text === 'Intro about apples.', `${theme}: Esc clears the marks and leaves the text whole: ${JSON.stringify(cleared)}`);
 
     if (theme === 'dark') {
       await page.click('#fe-fp-toc');

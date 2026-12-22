@@ -151,7 +151,7 @@ try {
   check(afterEnter.row, `Enter from F2 leaves the row in focus: ${JSON.stringify(afterEnter)}`);
   await h.store.set('bfb-lens-v1', 'notes');
 
-  // ↓ in the Search lens reaches its results.
+  // The Search lens has its best match selected, and ↓ moves on with the cursor still in the box.
   writeFileSync(join(h.fixture, 'findme.txt'), 'needle in here\n');
   await arrive(home);
   await press('g', '5');
@@ -163,7 +163,7 @@ try {
   await page.waitForSelector('#fe-srch-list .fe-srch-hit', { timeout: 8000 }).catch(() => null);
   await page.focus('#fe-srch-q');
   await press('ArrowDown');
-  check(await page.evaluate(() => !!document.activeElement?.matches('.fe-srch-hit')), '↓ in the Search box goes to the first result');
+  check(await page.evaluate(() => document.activeElement?.id === 'fe-srch-q' && document.querySelectorAll('#fe-srch-list .fe-srch-hit.on').length === 1 && !document.querySelector('#fe-srch-list .fe-srch-hit').classList.contains('on')), '↓ in the Search box selects the next result and stays in the box');
   await page.evaluate(() => document.getElementById('fe-rail-notes')?.click());
 
   // j k G gg scroll a file page, and h goes up from it.
@@ -351,6 +351,22 @@ try {
       check(tabKeys.join() === 'p,w', `the tab menu shows Pin p and Close w from the map: ${tabKeys.join()}`);
       await page.keyboard.press('Escape'); await sleep(200);
     } else check(false, 'a strip tab to right-click');
+
+    // The keys every app of the owner's shares.
+    await page.focus('#fe-ff-q'); await page.keyboard.type('half a thought');
+    await page.keyboard.down('Meta'); await page.keyboard.press('/'); await page.keyboard.up('Meta'); await sleep(400);
+    check(await page.$eval('#fe-help-modal', e => e.checkVisibility()), '⌘/ shows the keys while typing');
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.down('Meta'); await page.keyboard.press('k'); await page.keyboard.up('Meta'); await sleep(300);
+    await page.keyboard.type('settings'); await sleep(200);
+    await page.keyboard.press('Escape'); await sleep(200); await page.keyboard.press('Escape'); await sleep(300);
+    const half = await page.$eval('#fe-ff-q', e => e.value);
+    check(half === 'half a thought' && !(await page.$('.fe-pal')), `⌘K, a search and two Escs leave the words typed before: ${half}`);
+    await page.$eval('#fe-ff-q', e => { e.value = ''; e.dispatchEvent(new Event('input')); e.blur(); });
+    await page.mouse.move(0, 0); await page.focus('#fe-fp-raw'); await page.keyboard.press('Tab'); await sleep(600);
+    const spoken = await page.evaluate(() => { const t = document.getElementById('fe-hint'), a = document.activeElement; return { on: t.classList.contains('on'), text: t.textContent, at: a.id }; });
+    check(spoken.on && spoken.text.length > 2, `reaching a button with Tab shows its tooltip: ${JSON.stringify(spoken)}`);
+    await page.mouse.click(700, 600);
 
     // A control with no key, clicked often, is offered a free key, and the key then clicks it.
     await page.evaluate(() => { window.__phone = 0; document.querySelector('#fe-tab-recent').addEventListener('click', () => window.__phone++); });

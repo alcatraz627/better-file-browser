@@ -163,8 +163,10 @@ try {
   check(at() === 'sub/', `a folder link opens the folder: ${at()}`);
   await p2.click('#fe-search'); await p2.keyboard.type('zz'); await p2.keyboard.press('Escape'); await sleep(400);
   check(at().startsWith('sub/'), 'Esc in its filter only clears the filter');
+  await p2.keyboard.press('Escape'); await sleep(200);
+  check(at().startsWith('sub/') && await p2.evaluate(() => document.activeElement?.id !== 'fe-search'), 'the next one leaves the box');
   await press('Escape');
-  check(at() === 'top.md', `and the next Esc goes back: ${at()}`);
+  check(at() === 'top.md', `and the one after goes back: ${at()}`);
   await follow('table', { alt: true });
   check(/view=t\.csv/.test(p2.url()), `a table opens in its viewer: ${p2.url().split('/').pop()}`);
   await press('Backspace');

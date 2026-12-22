@@ -9,8 +9,8 @@ are shown as `code`.
 - Single-letter keys fire only when no text field is focused and no dialog is open.
 - `⌘`/`Ctrl` and middle clicks on anything with an address reach the browser,
   except on listing rows, where `⌘` and `⇧` clicks belong to multi-select.
-- `Esc` closes the topmost overlay: a menu, then a dialog, then the preview. When
-  the filter box has focus, `Esc` also clears it; elsewhere it does not.
+- `Esc` closes the topmost overlay: a menu, then a dialog, then the preview. In
+  a search box the first `Esc` clears the words and the second leaves the box.
 
 ## Keys (listing has focus, nothing else open)
 

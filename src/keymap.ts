@@ -38,6 +38,8 @@ export const KEYMAP: KeyDef[] = [
   // Anywhere
   { id: 'palette', group: 'Anywhere', title: 'Command palette', keys: ['⌘K'], own: true, over: true, named: '[data-hp-act="palette"]' },
   { id: 'keys', group: 'Anywhere', title: 'Keyboard map', keys: ['?'], own: true, over: true, button: '#fe-help-btn', icon: 'keyboard', named: '[data-hp-act="keys"]' },
+  { id: 'keys-any', group: 'Anywhere', title: 'Keyboard map, while typing too', keys: ['⌘/'], own: true, over: true, field: true, icon: 'keyboard' },
+  { id: 'undo-shown', group: 'Anywhere', title: 'Undo, while a message offers it', keys: ['⌘Z'], own: true, over: true, icon: 'reset' },
   { id: 'settings', group: 'Anywhere', title: 'Settings', keys: [','], own: true, over: true, button: '#fe-settings-btn', icon: 'pi:gear', named: '[data-hp-act="settings"]' },
   { id: 'hints', group: 'Anywhere', title: 'Show keys on screen', keys: ['hold ⌥'], own: true, over: true, fixed: true, icon: 'keyboard' },
   { id: 'area-next', group: 'Anywhere', title: 'Next area', keys: ['F6', '⌃`'], own: true, over: true, icon: 'stack' },
