@@ -383,6 +383,28 @@ function keepDisplayAwake() {
 
 // savedFolder: leave Saved syncing with the notes folder. Other walks seed Saved straight into storage,
 // which the folder would read over, so they start with Saved kept in the browser (what Undo leaves).
+// Puppeteer reads where a thing is, then presses there. On a busy Mac a dialog or
+// pane still sliding in has moved on by then, and the press lands beside it, so a
+// click waits for its target to stand still first, as a person's would.
+function steadyClicks(page) {
+  const click = page.click.bind(page);
+  page.click = async (selector, options) => {
+    await page.evaluate(sel => new Promise(done => {
+      const el = document.querySelector(sel), end = Date.now() + 1500;
+      let last = '', same = 0;
+      const look = () => {
+        const r = el?.getBoundingClientRect(), now = r ? [r.x, r.y, r.width, r.height].join() : '';
+        same = now === last ? same + 1 : 0;
+        last = now;
+        if (!el || same >= 2 || Date.now() > end) done(); else setTimeout(look, 16);
+      };
+      look();
+    }), selector).catch(() => null);   // a selector only Puppeteer knows, or a page on its way out
+    return click(selector, options);
+  };
+  return page;
+}
+
 export async function launch({ headless = true, pickReply, lmStub = false, savedFolder = false, cmdCheck = false, args = [] } = {}) {
   keepDisplayAwake();
   // BFB_BUILT=1 when the bundles are fresh already, so several walks can run side by side without rebuilding under each other.
@@ -408,6 +430,9 @@ export async function launch({ headless = true, pickReply, lmStub = false, saved
     defaultViewport: { width: 1400, height: 900 },
     dumpio: !!process.env.BFB_DUMPIO,
   });
+
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async (...a) => steadyClicks(await newPage(...a));
 
   // Settings live in chrome.storage.local, which only extension contexts can
   // reach; the service worker is the one that is always there.
