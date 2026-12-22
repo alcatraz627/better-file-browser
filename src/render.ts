@@ -127,7 +127,7 @@ const savedFileExt = (path: string) => path.endsWith('/') ? '' : (path.split('/'
  *  `hits` holds places found by looking inside them (a deep search), each with
  *  the name that matched; they show even when their own name does not match. */
 export function renderSavedList(saved: Place[], tags: Tag[], rawPath: string, filter = '', folded: Set<string> = new Set(), hits: Map<string, string> = new Map()): string {
-  if (!saved.length) return emptyHtml('empty', 'Nothing saved yet', { inline: true, hint: 'Click ☆ in the path bar, or + to name this folder' });
+  if (!saved.length) return emptyHtml('empty', 'Nothing saved yet', { inline: true, hint: 'Use the bookmark at the top, or + to name this folder' });
   const byName = filterSaved(saved, filter);
   saved = saved.filter(p => byName.includes(p) || hits.has(p.path));
   if (!saved.length) return emptyHtml('filtered', 'No saved item matches', { inline: true, actions: [CLEAR] });

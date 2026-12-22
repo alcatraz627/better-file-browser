@@ -2964,13 +2964,30 @@ ${v}
     "Public",
     "Sites"
   ]);
+  var rgb = (hex) => [1, 3, 5].map((i3) => parseInt(hex.slice(i3, i3 + 2), 16));
+  var lum = (c) => c.map((v) => v / 255).map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i3) => n + v * [0.2126, 0.7152, 0.0722][i3], 0);
+  var LIGHT_PAGE = lum(rgb("#fafbfe"));
+  var DARK_PAGE = lum(rgb("#1b222c"));
+  var MIN_CONTRAST = 3;
+  function standOut(hex, dark) {
+    const from = rgb(hex), to = dark ? 255 : 0, page = dark ? DARK_PAGE : LIGHT_PAGE;
+    let c = from;
+    for (let mix2 = 0; mix2 <= 1; mix2 += 0.05) {
+      c = from.map((v) => Math.round(v + (to - v) * mix2));
+      const l = lum(c);
+      if ((Math.max(l, page) + 0.05) / (Math.min(l, page) + 0.05) >= MIN_CONTRAST) break;
+    }
+    return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+  }
+  var inks = /* @__PURE__ */ new Map();
+  var inksOf = (c) => inks.get(c) ?? inks.set(c, [standOut(c, false), standOut(c, true)]).get(c);
   function icoFile(ext2) {
-    const c = EXT_COLORS[ext2.toLowerCase()] ?? "#6e7681";
+    const c = EXT_COLORS[ext2.toLowerCase()] ?? "#6e7681", ink = `var(--fi,${c})`, [light, dark] = inksOf(c);
     const lbl = ext2.length <= 3 ? ext2.toUpperCase() : ext2.slice(0, 3).toUpperCase();
-    return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">
-    <path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${c}1a" stroke="${c}" stroke-width="1.1"/>
-    <path d="M10 0.5v5.5h5.5" fill="none" stroke="${c}" stroke-width="1.1"/>
-    <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${c}">${lbl}</text>
+    return `<svg data-fi style="--fi-l:${light};--fi-d:${dark}" width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${ink}" fill-opacity=".1" stroke="${ink}" stroke-width="1.1"/>
+    <path d="M10 0.5v5.5h5.5" fill="none" stroke="${ink}" stroke-width="1.1"/>
+    <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${ink}">${lbl}</text>
   </svg>`;
   }
   function icoFolder(name2 = "") {
@@ -29740,7 +29757,9 @@ a.fe-fm-path{color:var(--ac);text-decoration:none}
 a.fe-fm-path:hover{text-decoration:underline}
 .fe-md li.fe-task{list-style:none;margin-left:-1.3em;padding-left:0}
 .fe-md li.fe-task > :is(ul,ol){margin-left:1.3em}
-.fe-md li.fe-task input{accent-color:var(--ac);margin-right:var(--sp-3);vertical-align:-2px}
+.fe-md li.fe-task input{appearance:none;position:relative;display:inline-block;width:1em;height:1em;margin:0 var(--sp-3) 0 0;vertical-align:-.14em;border:1.5px solid var(--dm);border-radius:.22em}
+.fe-md li.fe-task input:checked{border-color:var(--ac);background:var(--ac)}
+.fe-md li.fe-task input:checked::before{content:'';position:absolute;inset:.16em auto auto .12em;width:.52em;height:.26em;box-sizing:content-box;border:solid var(--tx-on-ac);border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .fe-md-tablewrap{overflow-x:auto;position:relative}
 /* Save-as-picture: in a code block's bar beside Copy; on a table, top right while the pointer is on it (doc-export.ts). */
 .fe-md-code-acts{display:inline-flex;gap:var(--sp-1)}
@@ -29776,9 +29795,9 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-fb-meta{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-md .fe-fb li>.fe-fb-meta{display:inline;margin-left:var(--sp-3)}
 .fe-md .fe-fb>ul{margin:var(--sp-2) 0 0}
-.fe-md .fe-fb li.fe-task input{appearance:none;display:inline-grid;place-items:center;width:1em;height:1em;margin:0 var(--sp-3) 0 0;border:1.5px solid var(--nc-orange);border-radius:var(--r-xs);cursor:pointer}
+.fe-md .fe-fb li.fe-task input{border-color:var(--nc-orange);cursor:pointer}
 .fe-md .fe-fb li.fe-task input:checked{border-color:var(--nc-teal);background:var(--nc-teal)}
-.fe-md .fe-fb li.fe-task input:checked::before{content:'';width:.5em;height:.25em;margin-top:-.12em;border:solid var(--bg);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.fe-md .fe-fb li.fe-task input:checked::before{border-color:var(--bg)}
 .fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 -1.6em;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--mt)}
 .fe-fb-sig{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-fb-sig b{margin-right:var(--sp-3);color:var(--mt)}
@@ -30673,7 +30692,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
-.fe-set-card > .fe-set-note:first-child{padding-top:var(--sp-5)}
+.fe-set-group > .fe-set-h > svg + span{flex:1}
+:is(.fe-set-card,.fe-ai-models) > .fe-set-note:first-child{padding-top:var(--sp-5)}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
 /* Theme and palette pickers: a small window drawn in the colours each one
    picks. Palette windows follow the current mode; mode windows show both. */
@@ -31636,7 +31656,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-web-title:hover{text-decoration:underline}
 .fe-web-meta{color:var(--dm);font-size:var(--fs-sm);white-space:nowrap}
 #fe-st-web-add-host{width:200px}
-#fe-st-web-sites>.empty,#fe-st-web-marks>.empty{padding-inline:var(--sp-6)}
+:is(#fe-st-web-sites,#fe-st-web-marks,#fe-st-ai-rules)>.empty{padding-inline:var(--sp-6)}
 /* A note inside a list that is already padded would be indented twice. */
 .fe-tc>.fe-set-note{padding-inline:0;grid-column:1/-1}
 /* Settings, Data: what Export holds, a switch each. */
@@ -31998,8 +32018,11 @@ button.chip:disabled{opacity:.45;cursor:default}
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
 .fe-dp-note textarea{background-color:var(--field)}
+/* A file's icon takes the shade of its type that stands out on this theme. */
+svg[data-fi]{--fi:var(--fi-d)}
+[data-theme="light"] svg[data-fi]{--fi:var(--fi-l)}
 /* A folder takes its palette's own colour. */
-:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
+#fe svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
 /* Notes to the reader take the note inks, not browser blue. */
 #fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}
 #fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}
@@ -38111,7 +38134,7 @@ Not kept yet \xB7 t or double-click keeps \xB7 p pins">${ico2}${lblHtml(labelFor
   }
   var savedFileExt = (path) => path.endsWith("/") ? "" : path.split("/").pop().match(/\.([^.]+)$/)?.[1].toLowerCase() ?? "";
   function renderSavedList(saved, tags2, rawPath, filter = "", folded = /* @__PURE__ */ new Set(), hits = /* @__PURE__ */ new Map()) {
-    if (!saved.length) return emptyHtml("empty", "Nothing saved yet", { inline: true, hint: "Click \u2606 in the path bar, or + to name this folder" });
+    if (!saved.length) return emptyHtml("empty", "Nothing saved yet", { inline: true, hint: "Use the bookmark at the top, or + to name this folder" });
     const byName = filterSaved(saved, filter);
     saved = saved.filter((p) => byName.includes(p) || hits.has(p.path));
     if (!saved.length) return emptyHtml("filtered", "No saved item matches", { inline: true, actions: [CLEAR] });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getIcon, ruleFor, IMG_EXTS, safeColor } from '../src/icons';
+import { EXT_COLORS, getIcon, ruleFor, IMG_EXTS, safeColor, standOut } from '../src/icons';
 import type { Entry, IconRule } from '../src/types';
 
 const file = (name: string): Entry =>
@@ -13,6 +13,18 @@ const rules: IconRule[] = [
   { id: 'r1', pattern: '\\.md$', label: 'MD', color: '#4a9eff', enabled: true },
   { id: 'r2', pattern: '\\.log$', label: 'LOG', color: '#888', enabled: false },
 ];
+
+describe('standOut', () => {
+  const lum = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const against = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  it('every type can be told from the page in both themes', () => {
+    for (const c of Object.values(EXT_COLORS)) {
+      expect(against(standOut(c, false), '#fafbfe')).toBeGreaterThanOrEqual(3);
+      expect(against(standOut(c, true), '#1b222c')).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('a colour that already stands out is left alone', () => expect([standOut('#cc342d', false), standOut('#f0db4f', true)]).toEqual(['#cc342d', '#f0db4f']));
+});
 
 describe('getIcon', () => {
   it('returns SVG for parent entry', () => {

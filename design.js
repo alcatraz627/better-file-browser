@@ -1678,7 +1678,9 @@ a.fe-fm-path{color:var(--ac);text-decoration:none}
 a.fe-fm-path:hover{text-decoration:underline}
 .fe-md li.fe-task{list-style:none;margin-left:-1.3em;padding-left:0}
 .fe-md li.fe-task > :is(ul,ol){margin-left:1.3em}
-.fe-md li.fe-task input{accent-color:var(--ac);margin-right:var(--sp-3);vertical-align:-2px}
+.fe-md li.fe-task input{appearance:none;position:relative;display:inline-block;width:1em;height:1em;margin:0 var(--sp-3) 0 0;vertical-align:-.14em;border:1.5px solid var(--dm);border-radius:.22em}
+.fe-md li.fe-task input:checked{border-color:var(--ac);background:var(--ac)}
+.fe-md li.fe-task input:checked::before{content:'';position:absolute;inset:.16em auto auto .12em;width:.52em;height:.26em;box-sizing:content-box;border:solid var(--tx-on-ac);border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .fe-md-tablewrap{overflow-x:auto;position:relative}
 /* Save-as-picture: in a code block's bar beside Copy; on a table, top right while the pointer is on it (doc-export.ts). */
 .fe-md-code-acts{display:inline-flex;gap:var(--sp-1)}
@@ -1714,9 +1716,9 @@ a.fe-fm-path:hover{text-decoration:underline}
 .fe-fb-meta{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-md .fe-fb li>.fe-fb-meta{display:inline;margin-left:var(--sp-3)}
 .fe-md .fe-fb>ul{margin:var(--sp-2) 0 0}
-.fe-md .fe-fb li.fe-task input{appearance:none;display:inline-grid;place-items:center;width:1em;height:1em;margin:0 var(--sp-3) 0 0;border:1.5px solid var(--nc-orange);border-radius:var(--r-xs);cursor:pointer}
+.fe-md .fe-fb li.fe-task input{border-color:var(--nc-orange);cursor:pointer}
 .fe-md .fe-fb li.fe-task input:checked{border-color:var(--nc-teal);background:var(--nc-teal)}
-.fe-md .fe-fb li.fe-task input:checked::before{content:'';width:.5em;height:.25em;margin-top:-.12em;border:solid var(--bg);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.fe-md .fe-fb li.fe-task input:checked::before{border-color:var(--bg)}
 .fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 -1.6em;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--mt)}
 .fe-fb-sig{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-fb-sig b{margin-right:var(--sp-3);color:var(--mt)}
@@ -2619,7 +2621,8 @@ a.fe-lens-ib:not([href]){opacity:.45;pointer-events:none}
 .fe-set-group > .fe-set-h{min-height:var(--ctl-sm);padding:0 var(--sp-2) 0 var(--sp-3);gap:var(--sp-3)}
 .fe-set-card{overflow:hidden;background:var(--group)}
 .fe-set-card > .fe-set:first-child{border-top:0}
-.fe-set-card > .fe-set-note:first-child{padding-top:var(--sp-5)}
+.fe-set-group > .fe-set-h > svg + span{flex:1}
+:is(.fe-set-card,.fe-ai-models) > .fe-set-note:first-child{padding-top:var(--sp-5)}
 .fe-set-card #fe-st-reset-rules{margin:var(--sp-4) var(--sp-6) var(--sp-5)}
 /* Theme and palette pickers: a small window drawn in the colours each one
    picks. Palette windows follow the current mode; mode windows show both. */
@@ -3582,7 +3585,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-web-title:hover{text-decoration:underline}
 .fe-web-meta{color:var(--dm);font-size:var(--fs-sm);white-space:nowrap}
 #fe-st-web-add-host{width:200px}
-#fe-st-web-sites>.empty,#fe-st-web-marks>.empty{padding-inline:var(--sp-6)}
+:is(#fe-st-web-sites,#fe-st-web-marks,#fe-st-ai-rules)>.empty{padding-inline:var(--sp-6)}
 /* A note inside a list that is already padded would be indented twice. */
 .fe-tc>.fe-set-note{padding-inline:0;grid-column:1/-1}
 /* Settings, Data: what Export holds, a switch each. */
@@ -4012,8 +4015,11 @@ ${Object.entries(PALETTE_HUES).map(([id, h]) => ["", '[data-theme="light"]'].map
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
 .fe-dp-note textarea{background-color:var(--field)}
+/* A file's icon takes the shade of its type that stands out on this theme. */
+svg[data-fi]{--fi:var(--fi-d)}
+[data-theme="light"] svg[data-fi]{--fi:var(--fi-l)}
 /* A folder takes its palette's own colour. */
-:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
+#fe svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
 /* Notes to the reader take the note inks, not browser blue. */
 #fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}
 #fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}
@@ -4659,6 +4665,10 @@ th.sorted{color:var(--tx)}
   // src/icons.ts
   var DISCLOSE = '<svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEVRON_DOWN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  var lum = (c) => c.map((v) => v / 255).map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  var LIGHT_PAGE = lum(rgb("#fafbfe"));
+  var DARK_PAGE = lum(rgb("#1b222c"));
   var PI = {
     ...Object.fromEntries(Object.entries(LINE_ICON).map(([k, body]) => [k, line(body)])),
     drag: `<svg width="10" height="14" viewBox="0 0 10 14"><circle cx="3" cy="3" r="1.2" fill="currentColor"/><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="3" cy="11" r="1.2" fill="currentColor"/><circle cx="7" cy="3" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="11" r="1.2" fill="currentColor"/></svg>`

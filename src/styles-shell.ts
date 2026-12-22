@@ -15,8 +15,11 @@ export const SHELL_CSS = SKY_CSS + `
 #fe-table thead,#fe-page .fe-cl-n{background:var(--pane)}
 /* A field sits on the glass and catches the light. */
 .fe-dp-note textarea{background-color:var(--field)}
+/* A file's icon takes the shade of its type that stands out on this theme. */
+svg[data-fi]{--fi:var(--fi-d)}
+[data-theme="light"] svg[data-fi]{--fi:var(--fi-l)}
 /* A folder takes its palette's own colour. */
-:is(.dir,.fe-tab-ico,.fe-pal-i,.fe-dd-item) svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
+#fe svg[viewBox="0 0 18 15"] path{fill:color-mix(in srgb,var(--dir) 72%,transparent);stroke:var(--dir)}
 /* Notes to the reader take the note inks, not browser blue. */
 #fe .fe-md-alert,#fe[data-theme] .fe-md-alert{--al:var(--ac)}
 #fe[data-theme] .fe-md-alert-tip{--al:var(--nc-green)}

@@ -293,7 +293,7 @@ button.chip:disabled{opacity:.45;cursor:default}
 .fe-web-title:hover{text-decoration:underline}
 .fe-web-meta{color:var(--dm);font-size:var(--fs-sm);white-space:nowrap}
 #fe-st-web-add-host{width:200px}
-#fe-st-web-sites>.empty,#fe-st-web-marks>.empty{padding-inline:var(--sp-6)}
+:is(#fe-st-web-sites,#fe-st-web-marks,#fe-st-ai-rules)>.empty{padding-inline:var(--sp-6)}
 /* A note inside a list that is already padded would be indented twice. */
 .fe-tc>.fe-set-note{padding-inline:0;grid-column:1/-1}
 /* Settings, Data: what Export holds, a switch each. */

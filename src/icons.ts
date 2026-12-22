@@ -39,13 +39,31 @@ const SPECIAL_FOLDERS = new Set([
   'Movies','Music','Pictures','Applications','Code','Public','Sites',
 ]);
 
+// A type's colour can be too pale for the light theme or too deep for the dark one, so each theme gets
+// the nearest shade of it that stands out from its page.
+const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const lum = (c: number[]) => c.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+const LIGHT_PAGE = lum(rgb('#fafbfe')), DARK_PAGE = lum(rgb('#1b222c')), MIN_CONTRAST = 3;
+export function standOut(hex: string, dark: boolean): string {
+  const from = rgb(hex), to = dark ? 255 : 0, page = dark ? DARK_PAGE : LIGHT_PAGE;
+  let c = from;
+  for (let mix = 0; mix <= 1; mix += 0.05) {
+    c = from.map(v => Math.round(v + (to - v) * mix));
+    const l = lum(c);
+    if ((Math.max(l, page) + 0.05) / (Math.min(l, page) + 0.05) >= MIN_CONTRAST) break;
+  }
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+const inks = new Map<string, [light: string, dark: string]>();
+const inksOf = (c: string) => inks.get(c) ?? inks.set(c, [standOut(c, false), standOut(c, true)]).get(c)!;
+
 export function icoFile(ext: string): string {
-  const c = EXT_COLORS[ext.toLowerCase()] ?? '#6e7681';
+  const c = EXT_COLORS[ext.toLowerCase()] ?? '#6e7681', ink = `var(--fi,${c})`, [light, dark] = inksOf(c);
   const lbl = ext.length <= 3 ? ext.toUpperCase() : ext.slice(0, 3).toUpperCase();
-  return `<svg width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">
-    <path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${c}1a" stroke="${c}" stroke-width="1.1"/>
-    <path d="M10 0.5v5.5h5.5" fill="none" stroke="${c}" stroke-width="1.1"/>
-    <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${c}">${lbl}</text>
+  return `<svg data-fi style="--fi-l:${light};--fi-d:${dark}" width="16" height="18" viewBox="0 0 16 18" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 0.5h8l5.5 5.5V17a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V1A.5.5 0 0 1 2 0.5z" fill="${ink}" fill-opacity=".1" stroke="${ink}" stroke-width="1.1"/>
+    <path d="M10 0.5v5.5h5.5" fill="none" stroke="${ink}" stroke-width="1.1"/>
+    <text x="8" y="14.5" text-anchor="middle" font-family="'SF Mono',Menlo,Consolas,monospace" font-size="4.5" font-weight="700" fill="${ink}">${lbl}</text>
   </svg>`;
 }
 

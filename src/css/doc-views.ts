@@ -26,9 +26,9 @@ export const DOC_VIEWS_CSS = `/* A directions doc: one tone per state mark, on t
 .fe-fb-meta{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-md .fe-fb li>.fe-fb-meta{display:inline;margin-left:var(--sp-3)}
 .fe-md .fe-fb>ul{margin:var(--sp-2) 0 0}
-.fe-md .fe-fb li.fe-task input{appearance:none;display:inline-grid;place-items:center;width:1em;height:1em;margin:0 var(--sp-3) 0 0;border:1.5px solid var(--nc-orange);border-radius:var(--r-xs);cursor:pointer}
+.fe-md .fe-fb li.fe-task input{border-color:var(--nc-orange);cursor:pointer}
 .fe-md .fe-fb li.fe-task input:checked{border-color:var(--nc-teal);background:var(--nc-teal)}
-.fe-md .fe-fb li.fe-task input:checked::before{content:'';width:.5em;height:.25em;margin-top:-.12em;border:solid var(--bg);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.fe-md .fe-fb li.fe-task input:checked::before{border-color:var(--bg)}
 .fe-md li.fe-fb-reply{list-style:none;margin:var(--sp-3) 0 0 -1.6em;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--mt)}
 .fe-fb-sig{display:block;font-size:var(--fs-sm);line-height:1.6;color:var(--dm)}
 .fe-fb-sig b{margin-right:var(--sp-3);color:var(--mt)}

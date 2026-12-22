@@ -42,18 +42,18 @@ try {
   await page.click(`${row('sidebar')} .fe-key-k`);
   await sleep(80);
   await shot('keys-recording');
-  await page.keyboard.press('m');
+  await page.keyboard.press(';');
   await sleep(1200);
-  check((await keysOf(page, 'sidebar')).join() === 'm', 'a pressed key becomes the action\'s key', await keysOf(page, 'sidebar'));
+  check((await keysOf(page, 'sidebar')).join() === ';', 'a pressed key becomes the action\'s key', await keysOf(page, 'sidebar'));
   await closeSettings(page);
   const was = await sideShown(page);
   await page.keyboard.press('\\');
   await sleep(400);
   check(await sideShown(page) === was, 'the old key no longer runs it');
-  await page.keyboard.press('m');
+  await page.keyboard.press(';');
   await sleep(500);
   check(await sideShown(page) !== was, 'the new key runs it');
-  await page.keyboard.press('m');
+  await page.keyboard.press(';');
   await sleep(400);
 
   // Another tab follows without a reload.
@@ -114,7 +114,7 @@ try {
   await page.click('#fe-st-keys');
   await sleep(200);
   const onMap = await page.$$eval('#fe-help-modal .fe-km-i', r => r.find(x => x.textContent.includes('Sidebar on or off'))?.querySelector('.fe-km-k').textContent);
-  check(onMap === 'm', 'the keyboard map shows the new key', onMap);
+  check(onMap === ';', 'the keyboard map shows the new key', onMap);
   await page.click('.fe-km-edit');
   await sleep(200);
   check(await page.$eval('#fe-settings-modal .fe-dlg-pane[data-tab="keys"]', p => p.checkVisibility()), 'Change keys on the map opens this page');
